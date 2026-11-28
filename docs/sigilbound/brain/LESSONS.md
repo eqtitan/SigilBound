@@ -180,16 +180,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: character-td notes; RIGGING.md.
 - Related: L008, L009, L022
 - Evidence: fix/ctd-pilot, fix/ctd-roster-1
+- Update (roster batches 1-2): also failed on Lazlo, Neve, Holt (coats hugging the legs / layered meshes), Vorgrim's cloak (chains took leg vertices) and tails weighted to a leg or the pelvis (Nettle tore from its tip). Tails and capes need rig-time landmarks or a remodel with shorter cloth (Wystan/Vorgrim remodels worked).
 
 ## L019 - Face locks must be tight
-- Status: open
+- Status: solved
 - Systems: hero-models, character-td
 - Symptom: a head lock fixed face drift but dragged manes, hoods and shells into the shoulders.
 - Cause: the lock covered the whole head region, not just the face.
-- Fix: in progress - tight face mask with soft falloff (fix/ctd-faces).
-- Prevention: per-frame visual verdict.
-- Related: L008
-- Evidence: scratchpad reviews/clipping.md
+- Fix: face-only mask (front-view ellipse x front layer, soft falloff, hands/props/springs excluded), in place via blenderforge/face_lock.py + face_lock.json. Kit faces lock to Head; image-to-3D faces lock to the mean of their own weights (see L024). 85 heroes shipped, Lazlo/Bram/Sorrel kept their models.
+- Prevention: per-frame visual verdict plus a show-through scan (newly visible back faces near the head) before/after; re-run face_lock.py after any re-rig.
+- Related: L008, L033
+- Evidence: fix/ctd-faces; scratchpad ctd_faces/summary.json; RIGGING.md "Faces"
 
 ## L020 - Balance ripples
 - Status: solved
@@ -301,7 +302,57 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L005, L014
 - Evidence: git ls-remote --heads origin (2026-11-28 07:00); Actions runs 191-208 cancelled, 209/210 running
 
-## L031 - Humanoid retargeting works with glTFast heroes: bake in the editor, avatar at runtime
+## L031 - The recommended store package name was already one of our app ids
+- Status: open
+- Systems: platform, process
+- Symptom: READINESS and ROADMAP recommended `com.sigilbound.game` for the Play app "so it sits beside the tester app", and the owner chose it; only while wiring it did the comment in ProjectSetup.cs show it is also the old Capacitor web-wrapper app's id (`mobile/`, release `android-latest`, signed with the committed test key).
+- Cause: the review compared the store id only with the Unity tester id (`com.sigilbound.unity`) and never grepped the repo for other apps (`mobile/android/app/build.gradle`, `capacitor.config.json`). Android refuses to install an app over one with the same id and a different signing key.
+- Fix: kept the owner's permanent choice (feat/store-config, PLAN step 123); READINESS item 5, PLAY_CONSOLE and ROADMAP now say to uninstall the old Capacitor app before installing from Play, and suggest retiring or re-iding `android-latest` before the closed test.
+- Prevention: before recommending an app id, grep the whole repo (`grep -rn "com\.sigilbound\." --include=*.gradle --include=*.json --include=*.cs`) and list every app that already uses it.
+- Related: L030
+- Evidence: mobile/android/app/build.gradle (applicationId "com.sigilbound.game"); unity/Assets/Sigilbound/Editor/ProjectSetup.cs; docs/sigilbound/store/READINESS.md item 5
+
+## L032 - A model arriving mid-coroutine nulls the stand-in's bones
+- Status: solved
+- Systems: qa, runtime
+- Symptom: build 214, one in-house tour of six: NullReferenceException in CharacterView.Attack right after "SBMODEL view kettle: model shown"; the turn never ended and the battle stayed frozen until the tour's 150 s timeout.
+- Cause: battles start before every model has loaded (loading placeholders). The stand-in attack checked `ArmR != null` once, then wrote `ArmR.localRotation` every frame; the model load sets `ArmL = ArmR = null` mid-loop. BattleController waits on that coroutine, so one exception stalls the whole turn loop.
+- Fix: re-read the arms every frame and stop posing when they are gone (fix/attack-model-swap).
+- Prevention: in any coroutine that spans frames, re-check references the model loader can replace (ArmL/ArmR, _model, _animator) after every `yield`; never cache a "not null" check across a yield. Open follow-up: ShotsMode should log "battle did not finish" on its timeout and the smoke check should fail on it, so a frozen battle without an exception is caught too.
+- Related: L027
+- Evidence: docs/sigilbound/qa/inhouse-2026-11-28-c500092.md bug 1
+
+## L033 - A Head-locked face slides on a neck-weighted head
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: locking image-to-3D faces to Head cut face warp but opened holes at the face edge (Odo's frog hood, Lazlo's shark head, under Nyssa's hood); default kit mask crumpled bow strings in front of Bram's and Sorrel's chins.
+- Cause: on bone-heat rigs the skull/hood around the face follows neck and clavicle weights, so a rigid-to-Head face moves against it; the mask had no notion of separate pieces in front of the face.
+- Fix: image-to-3D faces take the mean of their own weights (one piece, no internal warp, no slide); narrow masks where a slide remains; leave heroes with nothing to fix untouched.
+- Prevention: never judge a face fix by drift-to-Head alone; scan for newly visible back faces and look at the flagged frames. Faces whose whole skull drifts need a re-rig, not a weight patch.
+- Related: L008, L019, L022
+- Evidence: fix/ctd-faces; scratchpad ctd_faces/bscan, ctd_faces/bs_*.png
+
+## L034 - Head gear "floating": check top and side views before automating
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: owner: head accessories float "in battle / on Home", in the faces sheet, on crowns/circlets and hats, and on image-to-3D heroes.
+- Cause: four, all at build time (kit_head.py): (1) hat crowns were one inward-facing sheet, invisible under the game's back-face culling, so only brim and band showed and the hair poked through (L035); (2) hats were sized by a 4-ray ellipse centred on the head's bounding box: a gap in front, cut into the hair behind, ~1.5 cm wide at the sides; (3) rings were fitted to one height of the hair (wider than the hair above it) and crowns sat high on the dome; (4) hats and helms sat over full-volume hair. The first ring fit (hg_seat.py, in place) helped four heroes but could not fix the others; lowering hats in place put hair through them.
+- Fix: (open only for owner approval of the kit rebuild and for image-to-3D sockets, L022) fix/ctd-headgear-2, kit heroes rebuilt (not patched): hair under hats/caps/helms/kerchiefs/wimples flattened toward the scalp (re-imported unculled body head, max 0.7-1.0 cm; beards and hair below the brim untouched), crowns placed where the hair is near-vertical, every ring and rim conformed to the hair per angle (and height for rings, taper <= 6 mm) 3 mm proud, hat crowns faced outward, halos set to a measured 4 cm gap. Gear stays 100% Head; the head region is rigid on Head, so gear vs hair is the same in every frame as at rest. Image-to-3D heroes: no separate accessory islands on the neck exist; fused gear that shears (Aurex sunburst, Nettle fox head, Lazlo shark head) needs separate accessory meshes on sockets in the skeleton rebuild.
+- Prevention: before fixing a "floating" report, render head front + side + back + TOP close-ups with back-face culling AND labelled cross-sections (ubc.py SB_HEADDUMP + xsec); reproduce in a real build's gallery shot; rebuild kit gear in kit_head.py instead of nudging shipped GLBs; never hide an accessory from any view.
+- Related: L008, L019, L035, L022
+- Evidence: fix/ctd-headgear-2; scratchpad ctd2/ (sheets/, hgsw/, xs_*.jpg, real_zoom.jpg = build 190 gallery: Cole's hat a bare ring, Dunstan's hair through his hat)
+
+## L035 - Single-sheet gear vanishes under back-face culling
+- Status: solved
+- Systems: hero-models, materials, character-td
+- Symptom: hats read as a floating brim with hair inside; offline renders without culling looked fine.
+- Cause: the hero shader culls back faces (SigilCharacterPainted _Cull = Back, HeroPainted.mat from shader defaults); a lathe built as one sheet (hat crown) had its faces pointing into the head, so it disappeared from outside. 21 kit heroes (every lathe hat) were affected.
+- Fix: kit_head._crown_out faces the crown sheet outward; opensheets.py (scratchpad ctd2/tools) scans for open inward sheets.
+- Prevention: preview with back-face culling (ctdlib.render_lit cull=True); any new single-sheet piece must be solidified or oriented outward; scan new builds with opensheets.py.
+- Related: L004, L034
+- Evidence: fix/ctd-headgear-2; scratchpad ctd2/real_zoom.jpg, ctd2/t1_a.jpg
+
+## L036 - Humanoid retargeting works with glTFast heroes: bake in the editor, avatar at runtime
 - Status: solved
 - Systems: animation, rig-runtime, hero-models, ci
 - Symptom: the skeleton-library plan needed Humanoid (muscle-space) clips for heroes loaded at runtime by glTFast, with no FBX pipeline and no AnimatorController authoring at runtime.
@@ -311,63 +362,64 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L022, L002, L004
 - Evidence: run 208 (player.log SBHUMAN lines), feat/skeleton-library commits c483bc0, docs/sigilbound/art/SKELETON_LIBRARY.md
 
-## L032 - A screenshot tour step inherits the previous step's running battle
+## L037 - A screenshot tour step inherits the previous step's running battle
 - Status: solved
 - Systems: ci, qa
 - Symptom: the first pilot tour (run 208) photographed the Titan practice fight 600 times instead of the pilot heroes, and the smoke check still passed.
 - Cause: ShotsMode's Titan step leaves its practice battle running (the loop ends on a shot count, not on Battle.End); the battle camera and its cinematics overrode the tour's camera, and the tour's heroes stood off-screen.
 - Fix: the pilot tour calls Battle.End first and re-applies its camera override before every frame.
 - Prevention: a new tour step starts from a known screen (end any battle, close modals); judge the real frames, not just the log lines (L004, L016).
-- Related: L004, L016
+- Related: L004, L016, L025
 - Evidence: run 208 smoke artifact (pilot-*.jpg), ShotsMode.PilotTour
 
-## L033 - Physics standard: one collider set, cape chains need their own tuning
+## L038 - Physics standard: one collider set, cape chains need their own tuning
 - Status: decision
 - Systems: hero-models, rig-runtime, character-td, art-pipeline
 - Symptom: owner 2026-11-28: "colliders as a base standard for all models and game physics to everything". Two branches started separate collider sets (feat/skeleton-library, feat/physics-standard). First cape chains: legs out of the cape when lying face down (Defeat_Slump), the cape squeezed and stretched between back and floor (Death01), whipped 90 degrees by a dash ult, and a thigh through the hem at a wide stance (Ult_Uppercut).
 - Cause: duplicate APIs for the same thing; cape defaults copied from the skirt pilot (gravity pulled the cape into the legs, bare capsules thinner than trousers/boots, a ground collider squeezing a cape the hero lies on, no swing limit, 3 bones too coarse at the hem).
-- Fix: one standard - the library's RigPhysics.BodySet/BodyPhysics for every hero (legacy via RigProfiles.Legacy), sized from measured girth (BodyColliderData); GLB chains by chain number (Core/Rig/RigChains.cs). Cape defaults: gravity 0, colliders inflated 4.5 cm, no ground (later restored with FloorBand: without it lying capes sat under the floor, L037), MaxAngle 12 degrees per joint, 5-7 chains x 4 bones. Batch 1: ten kit capes.
+- Fix: one standard - the library's RigPhysics.BodySet/BodyPhysics for every hero (legacy via RigProfiles.Legacy), sized from measured girth (BodyColliderData); GLB chains by chain number (Core/Rig/RigChains.cs). Cape defaults: gravity 0, colliders inflated 4.5 cm, no ground (later restored with FloorBand: without it lying capes sat under the floor, L042), MaxAngle 12 degrees per joint, 5-7 chains x 4 bones. Batch 1: ten kit capes.
 - Prevention: every new hero is classified and rigged as part of rigging (art-pipeline skill step, character-td rules); PhysicsTests check the set for every hero, chain budgets and rest clearance; verdicts from the frame sweep (L008), worst-candidate frames from the inside/stretch detectors.
-- Related: L008, L018, L022, L031
+- Related: L008, L018, L022, L036
 - Evidence: docs/sigilbound/art/PHYSICS.md; scratchpad physics/<hero>/ (sweeps, worst_after.jpg, before_after.jpg, motion.gif), physics/summary.json
+- Update (merge of main, 2026-11-28): main rebuilt the head gear of 15 caped heroes, so their GLBs conflicted. physics_rig.py rebuilt from the old base reproduced every shipped chained GLB byte for byte, so the merge took main's GLBs and re-ran physics_rig.py with overrides.json (never pick one side of a binary GLB). The rebuild also moved a few cape and pelvis vertices and weights, which shifted chain roots by up to 4 cm on 9 heroes: frames match within 2.3 cm in the run, but small differences grow in chaotic contact (Death01 up to 18 cm, aldric Ult_Whirlwind 20 cm with a thigh through the cape in 2 swept frames). Sweep the merged heroes again and compare them with the shipped ones. Do not re-measure girth (physics_classify --all) on chained GLBs: cape vertices weighted to the sb_ chains leave the pelvis sample and the hips shrink by 2-8 cm. Measure on the GLBs before the chains are added.
 
-## L034 - The dangling-part classifier is only reliable on kit heroes
+## L039 - The dangling-part classifier is only reliable on kit heroes
 - Status: open
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: on fused image-to-3D meshes physics_classify.py labels armour plates and boots as skirt, robe backs as tails and long hair as cape; on kit heroes it first called the back of the legs a cape and knee pads a skirt.
 - Cause: a fused TRELLIS mesh is one island with bone-heat weights, so geometry-only rules can't separate cloth from body; kit cloth is its own island.
 - Fix: rules grown from an anchor band (a cape is the sheet connected to the upper back, a skirt the cloth connected to the waist), leg/arm-dominant vertices excluded, whole islands taken for kit parts; image-to-3D proposals are hints only (colour view partview.py) and still follow L018.
 - Prevention: never ship chains from the classifier alone; look at the part colour view and sweep. Image-to-3D heroes need part splitting or rig-time landmarks first.
-- Related: L018, L009, L033
+- Related: L018, L009, L038
 - Batch 2 (2026-11-28): even on kit heroes "cape" can be the back half of a gown or a panel joined to a tabard (aelira, corvan, pell: reverted), and "hair" was a hood, a veil, scarf ends or headband tails (kaelith, sable, drift, kaito: reverted). Check in the part view that a cape is a free sheet hanging from the shoulders and that hair is a separate lock that hangs below the head before rigging.
 - Evidence: scratchpad physics/pv1.jpg, pv2.jpg, pv3.jpg, pv_b2a.jpg, pv_b2b.jpg, classify_all.json
 
-## L035 - Timing checks measured the build configuration, not the solver
+## L040 - Timing checks measured the build configuration, not the solver
 - Status: solved
 - Systems: tests, ci, rig-runtime
 - Symptom: CI run 46143425817 failed two PhysicsTests cost checks: one 48-joint hero 229.7 us per frame (budget 150), a full battle 2.30 ms (budget 1.5); the author measured ~24 us locally and the local gate passed.
 - Cause: CI runs `dotnet run --project unity/Tests~` (Debug, JIT optimiser off); the documented gate is `-c Release`. The solver was already allocation-free (0 B per step) and LINQ-free; its SVec/SQuat operators and properties are not inlined in unoptimised IL, so it ran ~9x slower (Debug 210-230 us, Release 21-23 us on the same machine). Warm-up, GC and timer resolution were not it (tier-0 JIT costs ~2.5x only for the first ~0.1 s; 1 ns Stopwatch; 0 collections). Absolute microsecond budgets also depend on the runner's core.
 - Fix: unity/Tests~/CoreTests.csproj sets Optimize=true for every configuration; PhysicsTests asserts the core is not JIT-unoptimised (DebuggableAttribute), asserts 0 allocated bytes over 2000 updates, warms up 0.4 s, and checks the median of 9 interleaved batches against a fixed scalar reference workload in reference units (RefUs 12.5 us = the reference machine; budgets unchanged: 12 units = 150 us, 120 = 1.5 ms). Now ~1.6-1.8 units per hero in Debug and Release.
 - Prevention: a performance check states and asserts what it measures: optimised code, a warm JIT, zero allocations (exact), and a ratio to an in-process reference rather than absolute time. When a local gate and CI disagree, first diff how they invoke the build (configuration, flags) before touching code or budgets.
-- Related: L001, L033
+- Related: L001, L038
 - Evidence: CI run 46143425817 (checks job); scratchpad physprof/ (Debug 213 us, Release 23 us, cold Release first batch 54 us, 40 B per batch = the Stopwatch object only); unity/Tests~/PhysicsTests.cs section 4; docs/sigilbound/art/PHYSICS.md section 4
 
-## L036 - Slow headless frames can fake a still cape
+## L041 - Slow headless frames can fake a still cape
 - Status: solved
 - Systems: ci, qa, rig-runtime
 - Symptom: planning the real-frame cape check (smoke tour, software GL): a frame slower than 0.25 s restarts every spring chain from rest, and the solver catches up at most 4 steps of 1/60 s per frame, so on a slow CI frame rate a cape would look kinematic (no swing) or lag the animation, and the frames could not judge the physics.
 - Cause: Core/SpringSolver.cs ResetDt = 0.25 s (a pause or the first frame restarts from rest) and MaxSteps = 4 (a slow frame drops the rest) are right for a phone, but the headless player renders far slower and each JPEG encode stretches the next frame.
 - Fix: ShotsMode.CapeTour caps Time.maximumDeltaTime at SpringSolver.Step x MaxSteps for its frames (animation and cloth slow down together, never reset), forces High quality (Low is kinematic), warms up 1 s, and logs "SBCAPE <hero> <state> joints=<n> active=<bool> steps=<n>" per frame from SpringBones.StepsRun.
 - Prevention: tools/unity-smoke-check.sh fails a cape frame without active=true; PhysicsTests checks the tour keeps the cap, High quality and the log line. Any tour that judges time-based motion (springs, particles) states its frame-time handling.
-- Related: L032, L033, L035
+- Related: L037, L038, L040
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeTour), Client/SpringBones.cs (StepsRun), unity/Tests~/PhysicsTests.cs section 5b, docs/sigilbound/art/PHYSICS.md section 5
 
-## L037 - A cape under the floor looked like a cape hidden under the body
+## L042 - A cape under the floor looked like a cape hidden under the body
 - Status: solved
 - Systems: rig-runtime, character-td, ci, tests
 - Symptom: run 221's cape tour showed no cape at all in Death01's lying frames (death-1, death-2) for all six caped heroes (kaija, wick, nocturne, clemence, ottavia, aurelia); SBCAPE said active=true, the offline sweeps showed the cape, and PhysicsTests' "ground keeps chains above the floor" passed.
-- Cause: the capes had no ground collider (L033 removed it), and a cape's animated rest flares out behind the back, so a hero on its back points it about 0.5 m into the floor (mirror replay: 87-95% of cape vertices under y=0, lowest -0.46 to -0.50 m, the same with or without physics; MaxAngle 12 deg keeps it near that rest). Not culling: one skinned mesh for body and cape, updateWhenOffscreen on, no NaN. Three checks were fooled: the preview sweeps draw no floor (the cape under it still showed), the ground test hands the solver a ground the cape kind never got, and SBCAPE only proves the solver ran.
+- Cause: the capes had no ground collider (L038 removed it), and a cape's animated rest flares out behind the back, so a hero on its back points it about 0.5 m into the floor (mirror replay: 87-95% of cape vertices under y=0, lowest -0.46 to -0.50 m, the same with or without physics; MaxAngle 12 deg keeps it near that rest). Not culling: one skinned mesh for body and cape, updateWhenOffscreen on, no NaN. Three checks were fooled: the preview sweeps draw no floor (the cape under it still showed), the ground test hands the solver a ground the cape kind never got, and SBCAPE only proves the solver ran.
 - Fix: capes collide with the ground again, and SpringRig.FloorBand (cape default 5 cm, Core/SpringSolver.cs) lays a joint on the floor flat along it, heading from the animation alone, meeting only the floor; a plain ground made the cape curl 0.3-0.5 m up off the floor, a parent-based heading tore it. After: lowest simulated cape node +2.5 cm, cape vertices under -2 cm 6-14% (the strip skinned to the sunk spine), every other clip of the six heroes unchanged (77 clips, 0.0 cm), face down unchanged.
 - Prevention: preview sweeps of anything near the ground draw the floor (scratchpad capes_death/tools/floorview.py); PhysicsTests checks the cape kind's own mask and settings, a cape under a hero on its back and face down, and a second solver parity fixture for the floor path; the smoke tour logs SBCAPE low= (lowest simulated node) and bounds=, adds a 70-degree top view of the lying pose, and unity-smoke-check.sh fails low < -0.05 m. A check of a feature must use the real kind's configuration, not hand the solver the feature.
-- Related: L033, L036, L004, L016
+- Related: L038, L041, L004, L016
 - Evidence: CI run 46189614765 (run 221) smoke frames *-cape-*-death-*.jpg; scratchpad capes_death/ (death_before*.jpg, death_after*.jpg, fall_*.jpg, slump_*.jpg, clipdiff.log, before.json, after.json); docs/sigilbound/art/PHYSICS.md section 2

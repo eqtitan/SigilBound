@@ -45,7 +45,7 @@ namespace Sigilbound.Client
         public static System.Func<bool> LowQuality = () => Quality.I != null && Quality.I.Tier == 0;
 
         // Lowest world height of the simulated chain nodes, tips included; the roots (sb_<k>_0) ride on the body, which
-        // Death01 sinks ~10 cm into the floor (screenshot tour SBCAPE low=: a cape under the floor, L037).
+        // Death01 sinks ~10 cm into the floor (screenshot tour SBCAPE low=: a cape under the floor, L042).
         public float LowestNodeY()
         {
             float lo = float.PositiveInfinity;

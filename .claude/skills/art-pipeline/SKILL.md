@@ -36,6 +36,24 @@ Prompt rules that make good 3D input (learned the hard way):
   no floor, no cast shadow, clean solid stylized painterly game asset".
 - Originality: no real-world religious symbols (use the game's Sigil), avoid archetypes ART_BIBLE §11.4 lists.
 
+## 1b. Separate accessory meshes (skeleton library, owner decision 2026-11-28)
+A fused image-to-3D shell (body, clothes, props in one mesh) is why props followed the legs, capes couldn't swing and
+headgear floated. New heroes and remodels are generated as **separate parts** (docs/sigilbound/art/SKELETON_LIBRARY.md 7.3):
+1. **Base body without accessories** (`unity/Tools~/artgen/prompts/base_body.txt`): the approved concept's character,
+   same face, outfit and colours, but no hat/helmet/crown, no weapon, no shield, no cape, no back gear, arms slightly
+   away from the body, the standard 3D-input block above.
+2. **One image per accessory** (`prompts/accessory.txt`, one run per item): the single object from the concept, three-
+   quarter view, plain background, nothing else in frame; for a cape: laid out flat seen from behind.
+3. Cut out and TRELLIS each image (`cutout.py`, `fal_trellis.py`) -> `<id>_body.glb`, `<id>_<item>.glb`.
+4. Rig the body on the library skeleton (`i3d_prep.py`, landmarks, `i3d_rig.py`), then attach the items:
+   `bpyenv/bin/python blenderforge/accessory_attach.py -- rig/SB_Hero_<id>_HD.glb OUT_DIR <id> mace.glb:hand_r cape.glb:back:chain`
+   (up to two items per atlas; `--size ITEM=m`, `--grip ITEM=fraction`, `--chains K --bones J`). Rigid items snap to
+   their standard socket (`head_top`, `hand_r`, `hand_l`, `shield_arm`, `back`, `hip_l/r`) and are bound 100% to its
+   bone; `:chain` cloth is stripped of any wearer TRELLIS invented, hung off the back and weighted to K x J spring
+   chains (`sb_<k>_<j>` nodes, Client/SpringBones.cs; settings in Core/Kit/SpringRigs.cs). Pilot: Augustin, 22c,
+   docs/sigilbound/art/SKELETON_LIBRARY.md 7.3.
+5. Review as usual (every frame, character-td); the profile in `Core/Rig/RigProfiles.cs` lists the chains and rigid items.
+
 ## 2. Owner pick
 `python3 unity/Tools~/artgen/sheet.py out/<id>_options.jpg A=out/<id>_a_1.png B=out/<id>_b_1.png` and send it with a
 one-line recommendation per option. Wait for the pick (AskUserQuestion).
@@ -49,7 +67,7 @@ in `<out>.request` so an unclear submit is resumed, never billed twice). Batch w
 - Heroes: rig with `unity/Tools~/blenderforge/i3d_prep.py`, `i3d_landmarks*.py` (add the hero's landmarks), `i3d_rig.py`
   (props rigid to the hand/forearm, capes/shells/wings to the spine, gowns partly to the pelvis); creatures use
   `creature_i3d.py`; animal legs `i3d_legs.py`. Blender python is a local venv (`bpy`) - create one if missing.
-  **Physics standard (required for every new hero, L033):** after rigging and `compress-hd.mjs`, run
+  **Physics standard (required for every new hero, L038):** after rigging and `compress-hd.mjs`, run
   `blenderforge/physics_classify.py` on the GLB, regenerate `Core/Rig/BodyColliderData.cs` (`--all`), enable the
   swinging parts (capes, long hair, tails, skirts that hang free) in `Tools~/models/physics/overrides.json`, add chains
   with `physics_rig.py` (last step), and verify them in the character-td frame sweep (docs/sigilbound/art/PHYSICS.md).

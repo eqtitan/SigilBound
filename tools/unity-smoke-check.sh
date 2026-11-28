@@ -11,7 +11,8 @@
 #     into the sky or smeared into a sheet still counts as a "real model" with skinned>0; build 180),
 #   - with the capes step (shots.log says "capes tour on"): SBCAPE lines, and every one says active=true (the spring
 #     solver really ran between frames: High quality, not kinematic or over the battle budget),
-#     and no cape node more than 5 cm under the floor (low=; run 221 hid every lying cape 0.5 m under it, L037),
+#     and no cape node more than 5 cm under the floor (low=; run 221 hid every lying cape 0.5 m under it, L042),
+#   - no skeleton-library move breaks a body (SBMOVE lines: joint range, stance foot sliding, limb through body),
 #   - player.log has no NullReferenceException / MissingReferenceException /
 #     IndexOutOfRangeException whose message or stack trace is in Sigilbound code.
 set -uo pipefail
@@ -67,6 +68,17 @@ if [ -f "$SHOTS" ] && grep -q '^capes tour on' "$SHOTS"; then
   sunk=$(grep -E '^SBCAPE ' "$SHOTS" | awk '{for(i=1;i<=NF;i++) if($i ~ /^low=/){v=substr($i,5); if (v+0 < -0.05) print}}' || true)
   if [ -n "$sunk" ]; then bad "cape frames with the cape under the floor (low < -0.05 m):"; sed 's/^/    /' <<<"$sunk"
   elif grep -qE '^SBCAPE .* low=' "$SHOTS"; then echo "ok: no cape under the floor (SBCAPE low=)"; fi
+fi
+
+# Per-move checks of the skeleton-library heroes (ShotsMode.MoveChecks, SKELETON_LIBRARY.md 7.6): any SBMOVE ... BAD
+# line fails, unless "<hero> <clip>" is accepted in docs/sigilbound/art/move_baseline.txt (one per line, # comments).
+if [ -f "$SHOTS" ] && grep -q '^SBMOVE-TOTAL' "$SHOTS"; then
+  BASE="$(dirname "$0")/../docs/sigilbound/art/move_baseline.txt"
+  badm=$(grep -E '^SBMOVE .* BAD' "$SHOTS" | while read -r _ hero clip rest; do
+    if [ -f "$BASE" ] && grep -qxF "$hero $clip" <(sed 's/#.*//; s/[[:space:]]*$//' "$BASE"); then continue; fi
+    echo "SBMOVE $hero $clip $rest"; done)
+  if [ -n "$badm" ]; then bad "moves that break a body (SBMOVE BAD, not in move_baseline.txt):"; sed 's/^/    /' <<<"$badm"
+  else echo "ok: $(grep '^SBMOVE-TOTAL' "$SHOTS" | tail -n 1)"; fi
 fi
 
 if [ ! -f "$PLAYER" ]; then

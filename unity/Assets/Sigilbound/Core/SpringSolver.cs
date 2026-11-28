@@ -124,7 +124,7 @@ namespace Sigilbound.Core
                 float L = _len[i];
                 if (band > 0) _arot[i] = ((_parent[i] < 0 ? anchorRot[_anchor[i]] : _arot[_parent[i]]) * _lrot[i]).Normalized;
                 var boneDir = restR.Rotate(_axis[i]); var restDir = boneDir;
-                // Lying on the floor (the floor = holder y 0, as ChainKinds.Ground; L037): a joint whose head is on the floor
+                // Lying on the floor (the floor = holder y 0, as ChainKinds.Ground; L042): a joint whose head is on the floor
                 // and whose rest direction points into it (or whose parent already lies flat) aims along the floor at
                 // joint-radius height, heading as the animation alone would point it (steady across neighbouring chains; the
                 // simulated parents' bends made headings swing and the sheet tear), and meets only the floor - not the limbs

@@ -251,7 +251,24 @@ swing. New flow (`unity/Tools~/artgen`, `.claude/skills/art-pipeline/SKILL.md`):
 3. TRELLIS per image -> separate meshes. The body is rigged on the library skeleton; rigid items are snapped to their
    socket (`head_top`, `hand_r`, `shield_arm`, `back`); cloth items (capes) get a chain at rig time and are weighted
    onto it.
-Pilot candidate: Augustin (body + mace + cape) or Nyssa (body + wings).
+Tool: `unity/Tools~/blenderforge/accessory_attach.py` (one mesh, one atlas: body albedo on the left two thirds, up to
+two accessory textures in the right third, so the HD loader is unchanged).
+
+**Pilot, Augustin (2026-11-28, Blender previews only, not shipped, owner review pending).** Inputs: 4 Gemini images
+(two base bodies, mace, cape; body B picked for its leg gap) + 3 TRELLIS models = 22 US cents. Body rigged as
+`augustin_acc` (`i3d_landmarks_portrait.py`, tail rigid on the pelvis), 10.8k tris; with mace and cape 17.0k tris,
+91 bones (66 + 5x5 cape chain nodes), atlas 1536x1024, GLB 2.7 MB. Findings:
+- The mace is 100% on `hand_r` (every exported mace vertex) and stays in the fist in every clip checked (idle,
+  sword attack, overhead ult, walk, hit): the props-follow-the-legs failure is gone by construction.
+- The cape hangs from `spine_03` on 5 chains x 4 bones, top band blended into the spine, pushed off the back where
+  it met the body. TRELLIS modelled the cape **worn by an invented mannequin** (a whole torso and legs inside) and
+  as a back view; the tool now finds the cape's outer side (the smoothest first-hit surface) and drops every face
+  hidden more than 2 cm behind it, and the cape prompt no longer says "as if hanging from the shoulders".
+- Still open: the cape's inner side shows dark specks where mannequin texture stayed near the edges; the tail pokes
+  out under the cape (it's part of the body mesh); the body itself has the usual image-to-3D armpit/shoulder tears
+  (an i3d_rig landmark issue, not an accessory one). Swing is only visible in game (SpringBones), so the next CI
+  run with this model is the real check; needs a `SpringRigs` entry and the `RigProfiles` rigid/chain lines.
+Frames: scratchpad `acc_pilot/augustin_acc_compare.jpg`, `rev_sheet3.jpg`.
 
 ### 7.4 Twist bones and facial basics (phase 2)
 
@@ -305,5 +322,33 @@ built from those real frames. Results are recorded below per build.
   Resources); all five pilots loaded as `rig humanoid` in the player (52 human bones each; Corran
   BipedDigitigrade, Titan Brute), no exceptions, smoke passed, every gallery `SBBOUNDS` ok, APK 172.7 MB (budget 190).
   Gallery and Titan-fight shots show the pilots on the new path (scratchpad `skel_pilot/stage1/`). The pilot tour
-  itself photographed the still-running Titan practice fight instead of the pilots (L032); fixed in ba8fde8.
+  itself photographed the still-running Titan practice fight instead of the pilots (L037); fixed in ba8fde8.
 - **Run 211** (ba8fde8, with the physics standard and the tour fix): cancelled to free the queue for main.
+- **Run 46121700973** (cf9e479, stage 2): Android and Windows built; the smoke tour ran to the end (`DONE 750`, all
+  `SBBUDGET`/`SBBOUNDS` ok, no exceptions) and failed only on the new per-move gate (below). The pilot tour now
+  shoots the pilots themselves: 660 frames, five before/after sheets and GIFs (scratchpad `skel_pilot/stage2/`).
+  - Motion: the library matches the legacy path state for state (same clips through the avatar), with one clear
+    gain: Augustin's death falls in place on the library, where the legacy path dropped him out of frame. The
+    mace stays in the fist through attack and physics on both paths.
+  - Physics: frame 1 of each library physics row shows the body colliders (head, chest, spine, hips, arms, legs)
+    sitting on the body for all five, the Titan's around its oversized arms.
+  - SBMOVE, first real run: 306 hero-clip pairs, 272 BAD. 269 are "joint past its range" and not real: idles flag
+    too (max |muscle| median 1.84, max 3.34), so the limit was miscalibrated; the check now looks at body muscles only
+    (finger curls of the grip poses excluded), names the worst muscle and flags above 1.5; the next run confirms it.
+    3 are real candidates: right forearm into the chest in Augustin `Ult_Volley` (8.7 cm), Titan `Titan_Slam`
+    (9.5 cm) and `Titan_Sweep` (21 cm); to look at frame by frame before fixing or listing them in move_baseline.txt.
+    Foot sliding stays under 4.2 cm in every stance clip (limit 10).
+  - The three limb-through-body cases, frame by frame: **Titan_Sweep fixed** in `titan_moves.py` (the follow-through
+    now ends out in front and the return to idle loops forward; the right forearm was 21 cm into the chest at the old
+    end pose and on the way back, now 6.5 cm by the offline check, events and impact window unchanged); **Titan_Slam
+    accepted** (the hunch over the fists around the overhead slam, not visible at battle distance); **Augustin
+    Ult_Volley accepted** (never played by Augustin, whose ult is Ult_Blessing). Both accepts are in move_baseline.txt.
+- **Run 46126451038** (050271e, confirm build): Android and Windows built, smoke tour to the end, no exceptions; red
+  only on SBMOVE. Titan_Sweep measures 5.5 cm in the game (was 21; ok). Naming the muscle showed the joint-range
+  rule is not a break detector: 156 flags, led by UpperChest Front-Back (72), right wrist In-Out (30) and shoulder
+  Front-Back (31), all authored poses of the shared source clips measured against Unity's narrow default muscle
+  ranges, and the same on the legacy path. Joint range is now an advisory `warn:` (until it measures degrees against
+  anatomical limits), and every failing reason is listed, which surfaced clips the joint flag had hidden: Titan_Land
+  (landing crouch over the fists, 9.3 cm), Nyssa's Ult_TwinFlurry cross-slash (8.3 cm), and three clips the hero never
+  plays (ysolde Ult_TwinFlurry and Pistol_Aim_Down, titan Punch_Cross): all looked at and accepted in
+  move_baseline.txt. Replayed against this run's log, the gate passes.

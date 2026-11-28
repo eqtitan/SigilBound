@@ -29,8 +29,8 @@ namespace Sigilbound.Core
         public static BodyGroup Mask(ChainKind c) => c switch
         {
             ChainKind.Skirt => BodyGroup.Hips | BodyGroup.Thighs | BodyGroup.Calves | BodyGroup.Ground,
-            // ground plus FloorBand (L037): without the ground a hero lying on its back pushed the cape 0.5 m through the
-            // floor (hidden in every Death01 frame); the ground alone squeezed it between back and floor (L033), so joints
+            // ground plus FloorBand (L042): without the ground a hero lying on its back pushed the cape 0.5 m through the
+            // floor (hidden in every Death01 frame); the ground alone squeezed it between back and floor (L038), so joints
             // on the floor lie flat on it and skip the body colliders (SpringSolver).
             ChainKind.Cape => BodyGroup.Torso | BodyGroup.Hips | BodyGroup.Thighs | BodyGroup.Calves | BodyGroup.Extra | BodyGroup.Ground,
             ChainKind.Tail => BodyGroup.Hips | BodyGroup.Thighs | BodyGroup.Calves | BodyGroup.Ground,
