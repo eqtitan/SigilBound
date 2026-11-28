@@ -322,7 +322,7 @@ built from those real frames. Results are recorded below per build.
   Resources); all five pilots loaded as `rig humanoid` in the player (52 human bones each; Corran
   BipedDigitigrade, Titan Brute), no exceptions, smoke passed, every gallery `SBBOUNDS` ok, APK 172.7 MB (budget 190).
   Gallery and Titan-fight shots show the pilots on the new path (scratchpad `skel_pilot/stage1/`). The pilot tour
-  itself photographed the still-running Titan practice fight instead of the pilots (L033); fixed in ba8fde8.
+  itself photographed the still-running Titan practice fight instead of the pilots (L037); fixed in ba8fde8.
 - **Run 211** (ba8fde8, with the physics standard and the tour fix): cancelled to free the queue for main.
 - **Run 46121700973** (cf9e479, stage 2): Android and Windows built; the smoke tour ran to the end (`DONE 750`, all
   `SBBUDGET`/`SBBOUNDS` ok, no exceptions) and failed only on the new per-move gate (below). The pilot tour now

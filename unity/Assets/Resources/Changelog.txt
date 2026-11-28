@@ -2,6 +2,14 @@
 # Keep lines short and friendly; this is shown in the game after each update.
 # Start a NEW "## date | title" entry for each batch of changes (the game remembers which entries were seen).
 
+## 2026-11-28 | Hats that fit
+fix: Hats, helms, crowns and circlets sit on their heroes' heads: 21 hats were missing their tops (only the brim showed, with hair poking through), hair is now tucked under hats and helms, and 61 heroes' head pieces were refitted to their hair.
+change: Halos float at the same height above every hero's head.
+fix: Faces no longer warp in battle: 31 remodelled heroes' faces move as one piece with their heads, and the chins of 54 more stay put.
+
+## 2026-11-28 | Battle freeze fix
+fix: A battle could stop for good (nobody acting, the timer still counting) if a hero's 3D model finished loading in the middle of its attack.
+
 ## 2026-11-28 | Screens that match
 fix: Team setup hero cards are readable again: the frame no longer covers the name, level and power.
 fix: The stage list's Team button says TEAM on one line; one-word buttons shrink instead of breaking a word.
