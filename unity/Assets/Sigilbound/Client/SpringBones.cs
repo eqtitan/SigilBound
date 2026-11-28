@@ -33,6 +33,7 @@ namespace Sigilbound.Client
         readonly List<Group> _groups = new List<Group>();
         int _joints;
         bool _counted;
+        Transform[] _nodes = new Transform[0];   // every simulated sb_ node: the chain roots' children, tips included (LowestNodeY)
 
         static int s_active;   // simulated joints of all enabled SpringBones (battle budget)
         public static int ActiveJoints => s_active;
@@ -42,6 +43,15 @@ namespace Sigilbound.Client
         // really simulated between two frames (ShotsMode SBCAPE lines).
         public long StepsRun { get; private set; }
         public static System.Func<bool> LowQuality = () => Quality.I != null && Quality.I.Tier == 0;
+
+        // Lowest world height of the simulated chain nodes, tips included; the roots (sb_<k>_0) ride on the body, which
+        // Death01 sinks ~10 cm into the floor (screenshot tour SBCAPE low=: a cape under the floor, L037).
+        public float LowestNodeY()
+        {
+            float lo = float.PositiveInfinity;
+            foreach (var t in _nodes) if (t != null && t.position.y < lo) lo = t.position.y;
+            return lo;
+        }
 
         public static bool Needed(Transform root) => FirstChainRoot(root) != null;
         static Transform FirstChainRoot(Transform t)
@@ -67,8 +77,10 @@ namespace Sigilbound.Client
             _body = body != null ? body : GetComponent<BodyPhysics>();
             if (_body == null) { _body = gameObject.AddComponent<BodyPhysics>(); _body.Init(model, RigProfiles.Legacy(heroId)); }
             var chains = new SortedDictionary<int, SortedDictionary<int, Transform>>();
+            var nodes = new List<Transform>();
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
-                if (Parse(t.name, out int c, out int b)) { if (!chains.TryGetValue(c, out var d)) chains[c] = d = new SortedDictionary<int, Transform>(); d[b] = t; }
+                if (Parse(t.name, out int c, out int b)) { if (!chains.TryGetValue(c, out var d)) chains[c] = d = new SortedDictionary<int, Transform>(); d[b] = t; if (b > 0) nodes.Add(t); }
+            _nodes = nodes.ToArray();
             var byKind = new SortedDictionary<ChainKind, List<List<Transform>>>();
             foreach (var kv in chains)
             {

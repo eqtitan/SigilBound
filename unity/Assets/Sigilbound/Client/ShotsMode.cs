@@ -277,7 +277,7 @@ namespace Sigilbound.Client
             ("aurelia", null, null, false),
         };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
-        static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the accepted natural cape lag in the fall
+        static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L037), plus a top view
 
         IEnumerator CapeTour()
         {
@@ -306,6 +306,7 @@ namespace Sigilbound.Client
                 var sb = m.Root.GetComponentInChildren<SpringBones>();
                 if (sb == null) { ShotLog($"capes {id}: no spring chains"); Destroy(v.gameObject); continue; }
                 var pelvis = BodyShaper.Find(m.Root.transform, "pelvis");
+                var smr = m.Root.GetComponentInChildren<SkinnedMeshRenderer>();
                 const float H = 2.4f;
                 float el = 33f * Mathf.Deg2Rad, dist = H * 1.9f, az = 90f;   // side on (the hero faces +Z)
                 void Cam()
@@ -330,7 +331,11 @@ namespace Sigilbound.Client
                     yield return ShotCrop($"cape-{id}-{state}");
                     long steps = sb.StepsRun - lastSteps; lastSteps = sb.StepsRun;
                     bool active = sb.isActiveAndEnabled && !sb.Kinematic && !SpringBones.LowQuality() && steps > 0;
-                    ShotLog($"SBCAPE {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00}");
+                    // low: lowest simulated chain node (not the roots on the body) above the hero's floor (m; the solver's ground is the holder's y 0, L037);
+                    // bounds: the skinned renderer's world box (y range) and whether it was drawn (stale bounds = culled)
+                    float floorY = v.transform.position.y, low = sb.LowestNodeY() - floorY;
+                    string bounds = smr != null ? $"{smr.bounds.min.y - floorY:0.00}..{smr.bounds.max.y - floorY:0.00} drawn={(smr.isVisible ? "true" : "false")} offscreenUpdate={(smr.updateWhenOffscreen ? "true" : "false")}" : "none";
+                    ShotLog($"SBCAPE {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00} low={low:0.000} bounds={bounds}");
                 }
                 bool Begin(string clip, bool loop, bool clamp = false)
                 {
@@ -376,6 +381,9 @@ namespace Sigilbound.Client
                 {
                     float len = m.Length(death);
                     for (int k = 0; k < 3; k++) yield return At(len * CapeDeathFrac[k], $"death-{k}");
+                    // lying still: the same pose from high above (70 degrees) - from the battle camera's 33 degrees a cape
+                    // flat under the body and a cape missing look the same (L037)
+                    el = 70f * Mathf.Deg2Rad; yield return Frame("death-2-top", true); el = 33f * Mathf.Deg2Rad;
                 }
                 ShotLog($"capes {id}: done in {Time.realtimeSinceStartup - t0:0.0} s");
                 Arena.ClearOverride();

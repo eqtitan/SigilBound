@@ -181,6 +181,32 @@ static class PhysicsTests
             check(low > -0.005f, $"physics: ground keeps chains above the floor ({(kin ? "kinematic" : "dynamic")}, lowest tail {low * 100:0.0} cm)");
         }
 
+        // 3a. capes meet the floor (L037): run 221's Death01 frames showed no cape on any of the six caped heroes - with no
+        //     ground the cape's animated rest (flared out behind the back) pointed 0.5 m into the floor once the hero lay on
+        //     its back; test 3 above passed all along because it handed the solver a ground the cape kind never got.
+        {
+            var cape = ChainKinds.Defaults(ChainKind.Cape);
+            check((ChainKinds.Mask(ChainKind.Cape) & BodyGroup.Ground) != 0 && cape.FloorBand > 0,
+                  $"physics: capes collide with the ground and lie flat on it (FloorBand {cape.FloorBand * 100:0} cm)");
+            foreach (bool kin in new[] { false, true })
+            foreach (bool back in new[] { true, false })
+            {
+                var s = Sheet(4, cape); var ar = new SQuat[1]; var ap = new SVec[1]; var caps = new SCapsule[2];
+                float lo = 9, hi = -9, endY = back ? -0.03f : 0.15f;   // on its back the body sinks 3 cm into the floor, as Death01
+                for (int f = 0; f < 240; f++)
+                {
+                    float t = Math.Min(1f, f / 120f), ang = (back ? -1.5f : 1.5f) * t;
+                    ar[0] = new SQuat((float)Math.Sin(ang / 2), 0, 0, (float)Math.Cos(ang / 2)); ap[0] = new SVec(0, 1.3f + (endY - 1.3f) * t, 0);
+                    caps[0] = new SCapsule { A = ap[0] + ar[0].Rotate(new SVec(0, 0.25f, 0)), B = ap[0] + ar[0].Rotate(new SVec(0, -0.35f, 0)), R = 0.12f };
+                    caps[1] = ChainKinds.Ground();
+                    s.Update(1 / 60f, ar, ap, caps, 2, kin);
+                }
+                for (int i = 0; i < s.Joints; i++) { lo = Math.Min(lo, s.Tail(i).Y); hi = Math.Max(hi, s.Tail(i).Y); }
+                if (back) check(lo > -0.005f && hi < 0.08f, $"physics: a cape under a hero lying on its back lies on the floor, not in it or curled off it ({(kin ? "kinematic" : "dynamic")}, tails {lo * 100:0.0} to {hi * 100:0.0} cm)");
+                else check(lo > 0.2f, $"physics: a cape on a hero lying face down stays on its back ({(kin ? "kinematic" : "dynamic")}, lowest tail {lo * 100:0.0} cm)");
+            }
+        }
+
         // 3b. swing limit: a teleporting anchor (a dash ult) can't whip a joint past MaxAngle from its animated rest direction
         {
             var rig = ChainKinds.Defaults(ChainKind.Cape); var s = Sheet(1, rig); var ar = new[] { SQuat.Identity }; var none = new SCapsule[0];
@@ -261,8 +287,9 @@ static class PhysicsTests
             {
                 var shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs")); var sm = File.ReadAllText(smoke);
                 check(shots.Contains("yield return CapeTour();") && shots.Contains("q.Set(\"High\"") && shots.Contains("Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps")
-                      && shots.Contains("SBCAPE {id} {state} joints={sb.Joints} active=") && sm.Contains("capes tour on") && sm.Contains("active=true"),
-                    "physics: the smoke tour shoots the capes live (High quality, frame time capped at the solver's catch-up) and the smoke check fails a frame without a live solver");
+                      && shots.Contains("SBCAPE {id} {state} joints={sb.Joints} active=") && sm.Contains("capes tour on") && sm.Contains("active=true")
+                      && shots.Contains("low={low:0.000} bounds={bounds}") && shots.Contains("\"death-2-top\"") && sm.Contains("v+0 < -0.05"),
+                    "physics: the smoke tour shoots the capes live (High quality, frame time capped at the solver's catch-up, lowest cape node, renderer bounds, a top view of the lying pose) and the smoke check fails a frame without a live solver or with the cape under the floor");
             }
         }
 

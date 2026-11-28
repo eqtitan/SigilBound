@@ -51,18 +51,22 @@ static class SpringTests
 
     public static void Run(Action<bool, string> check)
     {
-        // 1. parity with the preview solver (scratchpad ctd/tools/springsim.py -> fixtures/spring_parity.json)
-        var fx = Path.Combine(AppContext.BaseDirectory, "fixtures", "spring_parity.json");
-        if (!File.Exists(fx)) check(false, "spring: parity fixture missing");
-        else
+        // 1. parity with the preview solver (scratchpad ctd/tools/springsim.py -> fixtures/spring_parity.json; the floor
+        //    case - a cape-like sheet falling onto its back with FloorBand, MaxAngle, a torso and the ground, L037 -
+        //    scratchpad capes_death/tools/mkfixture_floor.py -> fixtures/spring_parity_floor.json)
+        foreach (var (file, what, minFlat) in new[] { ("spring_parity.json", "", -1), ("spring_parity_floor.json", " (lying on the floor)", 1) })
         {
+            var fx = Path.Combine(AppContext.BaseDirectory, "fixtures", file);
+            if (!File.Exists(fx)) { check(false, $"spring: parity fixture {file} missing"); continue; }
             using var d = JsonDocument.Parse(File.ReadAllText(fx));
             var r = d.RootElement; var rg = r.GetProperty("rig");
-            var rig = new SpringRig { Stiffness = rg.GetProperty("Stiffness").GetSingle(), Drag = rg.GetProperty("Drag").GetSingle(), Gravity = rg.GetProperty("Gravity").GetSingle(), JointRadius = rg.GetProperty("JointRadius").GetSingle() };
+            float Opt(string k) => rg.TryGetProperty(k, out var e) ? e.GetSingle() : 0f;
+            var rig = new SpringRig { Stiffness = rg.GetProperty("Stiffness").GetSingle(), Drag = rg.GetProperty("Drag").GetSingle(), Gravity = rg.GetProperty("Gravity").GetSingle(), JointRadius = rg.GetProperty("JointRadius").GetSingle(),
+                                      MaxAngle = Opt("MaxAngle"), FloorBand = Opt("FloorBand") };
             var js = r.GetProperty("joints").EnumerateArray().ToList();
             var s = new SpringSolver(js.Select(j => j.GetProperty("parent").GetInt32()).ToArray(), js.Select(j => j.GetProperty("anchor").GetInt32()).ToArray(),
                 js.Select(j => V(j.GetProperty("lpos"))).ToArray(), js.Select(j => Q(j.GetProperty("lrot"))).ToArray(), js.Select(j => V(j.GetProperty("axis"))).ToArray(), rig);
-            float worst = 0; int n = 0;
+            float worst = 0; int n = 0; float lowest = 9;
             foreach (var f in r.GetProperty("frames").EnumerateArray())
             {
                 var caps = f.GetProperty("caps").EnumerateArray().Select(c => new SCapsule { A = V(c, 0), B = V(c, 3), R = c[6].GetSingle() }).ToArray();
@@ -71,7 +75,10 @@ static class SpringTests
                 foreach (var q in f.GetProperty("out").EnumerateArray()) { worst = Math.Max(worst, QDist(s.Local[i++], Q(q))); }
                 n++;
             }
-            check(n > 100 && worst < 1e-4f, $"spring: game solver matches the preview solver over {n} frames (worst quaternion gap {worst:E1})");
+            for (int i = 0; i < s.Joints; i++) lowest = Math.Min(lowest, s.Tail(i).Y);
+            check(n > 100 && worst < 1e-4f, $"spring: game solver matches the preview solver{what} over {n} frames (worst quaternion gap {worst:E1})");
+            if (minFlat > 0) check(rig.FloorBand > 0 && lowest > 0f && Enumerable.Range(0, s.Joints).All(i => s.Tail(i).Y < 0.05f),
+                                   $"spring: the floor fixture ends with the sheet lying flat on the floor (tails {lowest * 100:0.0}-5 cm)");
         }
 
         // 2. determinism: the same frame sequence twice gives bit-identical bones; uneven frame times too

@@ -29,8 +29,10 @@ namespace Sigilbound.Core
         public static BodyGroup Mask(ChainKind c) => c switch
         {
             ChainKind.Skirt => BodyGroup.Hips | BodyGroup.Thighs | BodyGroup.Calves | BodyGroup.Ground,
-            // no ground: a hero lying on its back squeezed the cape between back and floor (stretched; L033)
-            ChainKind.Cape => BodyGroup.Torso | BodyGroup.Hips | BodyGroup.Thighs | BodyGroup.Calves | BodyGroup.Extra,
+            // ground plus FloorBand (L037): without the ground a hero lying on its back pushed the cape 0.5 m through the
+            // floor (hidden in every Death01 frame); the ground alone squeezed it between back and floor (L033), so joints
+            // on the floor lie flat on it and skip the body colliders (SpringSolver).
+            ChainKind.Cape => BodyGroup.Torso | BodyGroup.Hips | BodyGroup.Thighs | BodyGroup.Calves | BodyGroup.Extra | BodyGroup.Ground,
             ChainKind.Tail => BodyGroup.Hips | BodyGroup.Thighs | BodyGroup.Calves | BodyGroup.Ground,
             ChainKind.SoftWings => BodyGroup.Torso | BodyGroup.Arms | BodyGroup.Head,
             ChainKind.Hair => BodyGroup.Head | BodyGroup.Neck | BodyGroup.Torso | BodyGroup.Arms | BodyGroup.Ground,
@@ -42,7 +44,7 @@ namespace Sigilbound.Core
         // Default motion per kind (UniVRM terms; a hero's SpringRigs entry overrides).
         public static SpringRig Defaults(ChainKind c) => c switch
         {
-            ChainKind.Cape => new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f },
+            ChainKind.Cape => new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f },
             ChainKind.Tail => new SpringRig { Stiffness = 2.0f, Drag = 0.35f, Gravity = 0f, JointRadius = 0.04f },
             ChainKind.SoftWings => new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f },
             ChainKind.Hair => new SpringRig { Stiffness = 2.5f, Drag = 0.5f, Gravity = 0.1f, JointRadius = 0.02f, MaxAngle = 35f },

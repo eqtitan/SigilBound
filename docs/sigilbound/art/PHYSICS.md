@@ -35,7 +35,7 @@ The chain number gives the library's `ChainKind` (`ChainKinds.Of`, `Core/Rig/Rig
 | k | Kind | Collides with | Defaults (stiffness, drag, gravity, joint r, swing limit) |
 |---|---|---|---|
 | 0-19 | Skirt (robe panel, coat tail) | hips, thighs, calves, ground | 1.5, 0.45, 0, 3 cm, - |
-| 20-29 | Cape | torso, hips, thighs, calves +4.5 cm (no ground: lying on it squeezed it, L033) | 2.2, 0.55, 0, 2.5 cm, 12 deg |
+| 20-29 | Cape | torso, hips, thighs, calves +4.5 cm, ground with FloorBand 5 cm (lies flat on the floor, L037) | 2.2, 0.55, 0, 2.5 cm, 12 deg |
 | 30-34 | Tail | hips, thighs, calves, ground | 2.0, 0.35, 0, 4 cm, - |
 | 35-39 | SoftWings | torso, arms, head | 3.0, 0.5, 0, 3 cm, - |
 | 40-49 | Hair | head, neck, torso, upper arms, ground | 2.5, 0.5, 0.1, 2 cm, 35 deg |
@@ -47,6 +47,16 @@ Per-hero settings override the defaults in `Core/Kit/SpringRigs.cs` (`["id:kind"
 its own solver (`Core/SpringSolver.cs`, after UniVRM's VRMSpringBone, MIT, credited in `Models/CREDITS.md`).
 The swing limit (`SpringRig.MaxAngle`, per joint from its animated rest direction) stops a clip whose root teleports
 (a dash ult) from whipping a cape round the body.
+
+**Lying on the floor (`SpringRig.FloorBand`, capes, L037).** A cape's animated rest flares out behind the back, so when a
+hero lies on its back (Death01) it points about 0.5 m into the floor: with no ground the whole cape sat under the arena
+floor in every lying frame (run 221), and a plain ground collider made it curl up off the floor or get squeezed (L033).
+Now a cape joint whose head is within FloorBand of the floor and whose rest direction points into it (or whose parent
+already lies flat) aims along the floor at joint-radius height, with the heading the animation alone gives it (not the
+simulated parents', which swung and tore the sheet), and meets only the floor, not the limbs lying on it. Result: the
+cape lies on the floor under and around the body; every other clip of the six caped heroes is unchanged to 0.0 cm
+(77 clips, every frame), a hero lying face down keeps the cape on its back. The previews must draw the floor to judge
+this: the old sweeps had none, so a cape under the floor still showed (scratchpad `capes_death/tools/floorview.py`).
 
 **Rigid, never physics:** weapons, shields, staffs, crowns, helmets, hats, halos (`RigidSpec` in the library). The
 classifier lists them as RIGID; `blenderforge/prop_rigid.py` binds props 100% to their bone. Head-gear seating is
@@ -97,9 +107,11 @@ determinism, ground, cost budget, Low-quality behaviour, and the preview/game so
 ottavia (batch 2, the two notes) alone on the arena, close up from the battle camera's 33 degrees, side on, playing live
 at High quality after a 1 s warm-up: idle, run x3 and one from behind, attack x3 (kaija Ult_Uppercut, clemence
 Ult_DashStrike round her f18 note plus a back frame there, ottavia Spear_Thrust round her f26 note, the others their first
-strike), hit, Death01 x3 (the accepted lag). Frame time is capped at the solver's catch-up (L036). JPEGs
-`NNN-cape-<hero>-<state>.jpg` (73), one `SBCAPE <hero> <state> joints=<n> active=<bool> steps=<n>` line each; the smoke
-check fails on active=false. `-sbShotsNoCapes` skips it.
+strike), hit, Death01 x3 and the lying pose again from 70 degrees up (`death-2-top`: from 33 degrees a cape flat under
+the body and a missing cape look alike, L037). Frame time is capped at the solver's catch-up (L036). JPEGs
+`NNN-cape-<hero>-<state>.jpg` (79), one `SBCAPE <hero> <state> joints=<n> active=<bool> steps=<n> clip=.. t=..
+low=<lowest simulated cape node above the floor, m> bounds=<renderer y range> drawn=<bool> offscreenUpdate=<bool>` line
+each; the smoke check fails on active=false or low < -0.05. `-sbShotsNoCapes` skips it.
 
 ## 6. Remediation log
 
