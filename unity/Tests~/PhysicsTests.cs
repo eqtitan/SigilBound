@@ -249,6 +249,23 @@ static class PhysicsTests
             check(same, "physics: Low quality (kinematic) with body colliders keeps no history");
         }
 
+        // 5b. the smoke tour shoots the spring capes in real frames with the solver live (SBCAPE), and the smoke check holds it
+        {
+            string client = null, smoke = null;
+            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            {
+                var c = Path.Combine(dir.FullName, "unity", "Assets", "Sigilbound", "Client"); var t = Path.Combine(dir.FullName, "tools", "unity-smoke-check.sh");
+                if (Directory.Exists(c) && File.Exists(t)) { client = c; smoke = t; break; }
+            }
+            if (client != null)
+            {
+                var shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs")); var sm = File.ReadAllText(smoke);
+                check(shots.Contains("yield return CapeTour();") && shots.Contains("q.Set(\"High\"") && shots.Contains("Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps")
+                      && shots.Contains("SBCAPE {id} {state} joints={sb.Joints} active=") && sm.Contains("capes tour on") && sm.Contains("active=true"),
+                    "physics: the smoke tour shoots the capes live (High quality, frame time capped at the solver's catch-up) and the smoke check fails a frame without a live solver");
+            }
+        }
+
         // 6. every shipped hero: complete body set (creatures excepted), sane sizes, data line; chains in budget and outside at rest
         string models = null;
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)

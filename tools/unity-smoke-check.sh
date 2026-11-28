@@ -9,6 +9,8 @@
 #   - the Titan's pose is sane in every Titan shot (SBBOUNDS titan-*)
 #   - every gallery hero's pose is sane: shots.log has SBBOUNDS lines and none says BAD (a body flung
 #     into the sky or smeared into a sheet still counts as a "real model" with skinned>0; build 180),
+#   - with the capes step (shots.log says "capes tour on"): SBCAPE lines, and every one says active=true (the spring
+#     solver really ran between frames: High quality, not kinematic or over the battle budget),
 #   - player.log has no NullReferenceException / MissingReferenceException /
 #     IndexOutOfRangeException whose message or stack trace is in Sigilbound code.
 set -uo pipefail
@@ -53,6 +55,14 @@ if [ -f "$SHOTS" ]; then
   nt=$(grep -c '^SBBOUNDS titan-' "$SHOTS" || true)
   if [ "${nt:-0}" -eq 0 ]; then bad "no SBBOUNDS titan-* lines in shots.log (Titan pose check did not run)"
   else echo "ok: $nt Titan shots pose-checked (SBBOUNDS titan-*; any BAD fails above)"; fi
+fi
+
+if [ -f "$SHOTS" ] && grep -q '^capes tour on' "$SHOTS"; then
+  nc=$(grep -c '^SBCAPE ' "$SHOTS" || true)
+  dead=$(grep -E '^SBCAPE ' "$SHOTS" | grep -v ' active=true' || true)
+  if [ "${nc:-0}" -eq 0 ]; then bad "capes step ran but logged no SBCAPE lines"
+  elif [ -n "$dead" ]; then bad "cape frames without a live spring solver:"; sed 's/^/    /' <<<"$dead"
+  else echo "ok: $nc cape frames with the spring solver live (SBCAPE)"; fi
 fi
 
 if [ ! -f "$PLAYER" ]; then

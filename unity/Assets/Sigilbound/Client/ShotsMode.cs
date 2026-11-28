@@ -249,12 +249,144 @@ namespace Sigilbound.Client
             for (int i = 1; i <= 6 && Battle.InProgress; i++) { yield return Shot($"titan-{i}"); LogBudget($"titan-{i}"); LogTitanBounds($"titan-{i}"); yield return new WaitForSecondsRealtime(3.2f); }
 
             if (!NoPilotArg()) yield return PilotTour();
+            if (!NoCapesArg()) yield return CapeTour();
 
             ShotLog($"DONE {_shotCount}");
             Application.Quit(0);
         }
 
         static bool NoPilotArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPilot");
+        static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
+
+        // Spring capes in real game frames (docs/sigilbound/art/PHYSICS.md, batches 1 and 2): six caped heroes, each alone
+        // on the arena, close up from the battle camera's 33 degrees, side on so the cape shows, playing live (not posed)
+        // so the spring solver carries its history from frame to frame. Batch 1: kaija (5 x 4 bones), wick and nocturne
+        // (the worst cape severities before the fix), aurelia; batch 2: clemence and ottavia (the two SHIP WITH NOTE heroes).
+        // Each hero's attack is the clip its note or its tuning came from (overrides.json), else its first strike, and
+        // the frames centre on that note's time. Graphics are forced to High (Low quality runs the chains kinematic) and
+        // the frame time is capped at the solver's catch-up limit (4 steps of 1/60 s) so a slow software-GL frame never
+        // drops or resets the simulation: animation and cloth slow down together. JPEGs cape-<hero>-<state>, one log
+        // line per frame: "SBCAPE <hero> <state> joints=<n> active=<bool> steps=<fixed steps since the last frame> clip=..".
+        static readonly (string id, string attack, float[] at, bool backAtNote)[] CapeHeroes =
+        {
+            ("kaija", "Ult_Uppercut", null, false),          // 4-bone chains: 3 let the knee through the hem at the end of this clip
+            ("wick", null, null, false),
+            ("nocturne", null, null, false),
+            ("clemence", "Ult_DashStrike", new[] { 0.45f, 0.6f, 0.75f }, true),  // note: f18 back, wide stance, cape arches round the leg
+            ("ottavia", "Spear_Thrust", new[] { 0.7f, 0.87f, 1.0f }, false),     // note: f26 soft crease at the hem (side)
+            ("aurelia", null, null, false),
+        };
+        static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
+        static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the accepted natural cape lag in the fall
+
+        IEnumerator CapeTour()
+        {
+            ShotLog("capes tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L032: never inherit a running battle
+            CloseModal();
+            _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true; _lineupKey = "";
+            Go(ScreenId.Home);
+            RigProfiles.ForceLegacy = false;
+            var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
+            if (q != null) q.Set("High", q.FpsMode);
+            float keepTs = Time.timeScale, keepMaxDt = Time.maximumDeltaTime;
+            Time.timeScale = 1f;
+            Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps;
+            float tourStart = Time.realtimeSinceStartup;
+            yield return new WaitForSecondsRealtime(1f);
+            foreach (var (id, attackPick, attackAt, backAtNote) in CapeHeroes)
+            {
+                var def = GameData.Hero(id);
+                if (def == null) { ShotLog($"capes {id}: no such hero"); continue; }
+                var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "C0" }, Vector3.zero, 0f, 1f);
+                float wait = Time.realtimeSinceStartup + 40f;
+                while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                if (v == null || v.Hero == null) { ShotLog($"capes {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                var m = v.Hero;
+                var sb = m.Root.GetComponentInChildren<SpringBones>();
+                if (sb == null) { ShotLog($"capes {id}: no spring chains"); Destroy(v.gameObject); continue; }
+                var pelvis = BodyShaper.Find(m.Root.transform, "pelvis");
+                const float H = 2.4f;
+                float el = 33f * Mathf.Deg2Rad, dist = H * 1.9f, az = 90f;   // side on (the hero faces +Z)
+                void Cam()
+                {
+                    var c = pelvis != null ? pelvis.position : v.transform.position;
+                    var look = new Vector3(c.x, H * 0.42f, c.z);
+                    float a = az * Mathf.Deg2Rad;
+                    Arena.Override(look + new Vector3(Mathf.Sin(a) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(a) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+                }
+                // game time, frame by frame, the camera re-applied every frame (the menu framing clears overrides)
+                IEnumerator Advance(float seconds)
+                {
+                    float until = Time.time + seconds;
+                    while (Time.time < until) { Cam(); yield return null; }
+                    Cam();
+                }
+                long lastSteps = sb.StepsRun; float clipStart = Time.time; string curClip = null;
+                IEnumerator Frame(string state, bool turned = false)
+                {
+                    Cam();
+                    if (turned) { yield return null; Cam(); }   // a new camera side: let the arena compose it once first
+                    yield return ShotCrop($"cape-{id}-{state}");
+                    long steps = sb.StepsRun - lastSteps; lastSteps = sb.StepsRun;
+                    bool active = sb.isActiveAndEnabled && !sb.Kinematic && !SpringBones.LowQuality() && steps > 0;
+                    ShotLog($"SBCAPE {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00}");
+                }
+                bool Begin(string clip, bool loop, bool clamp = false)
+                {
+                    if (clip == null || !m.Has(clip)) { ShotLog($"capes {id}: no clip {clip}"); return false; }
+                    m.Play(clip, loop, 0.12f, 1f, clamp); curClip = clip; clipStart = Time.time; return true;
+                }
+                // At (seconds into the current clip): advance to it, then shoot
+                IEnumerator At(float t, string state, bool turned = false) { yield return Advance(clipStart + t - Time.time); yield return Frame(state, turned); }
+
+                float t0 = Time.realtimeSinceStartup; int f0 = Time.frameCount;
+                // warm-up: a second of idle with the solver live, then the idle frame
+                Begin(m.Style.Idle != null && m.Has(m.Style.Idle) ? m.Style.Idle : "Idle", true);
+                yield return Advance(1f);
+                ShotLog($"capes {id}: {sb.Joints} spring joints, kinematic={sb.Kinematic}, tier={(q != null ? q.TierName : "?")}, warm-up {(Time.frameCount - f0) / Mathf.Max(0.01f, Time.realtimeSinceStartup - t0):0.0} fps");
+                yield return Frame("idle");
+                // run (the battle's own speed, HeroModel.Run): half a second into the stride, three frames over one step, then from behind
+                if (m.Has("Run"))
+                {
+                    m.Run(); curClip = "Run"; clipStart = Time.time;
+                    yield return At(0.5f, "run-0"); yield return At(0.65f, "run-1"); yield return At(0.8f, "run-2");
+                    yield return Advance(clipStart + 0.95f - Time.time);
+                    az = 180f; yield return Frame("run-back", true); az = 90f;
+                }
+                else ShotLog($"capes {id}: no clip Run");
+                // the attack or dash
+                var atk = attackPick != null && m.Has(attackPick) ? attackPick : m.Style.Strike.FirstOrDefault(m.Has);
+                if (Begin(atk, false))
+                {
+                    float len = m.Length(atk);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float t = attackAt != null ? Mathf.Min(attackAt[k], len * 0.98f) : len * CapeAttackFrac[k];
+                        if (backAtNote && k == 1) { yield return Advance(clipStart + t - Time.time); az = 180f; yield return Frame("attack-note-back", true); az = 90f; }
+                        yield return At(t, $"attack-{k}", backAtNote && k == 1);
+                    }
+                    yield return Advance(Mathf.Max(0f, clipStart + len - Time.time));
+                }
+                // a hit, then the Death01 fall straight out of it
+                var hit = m.Style.Hit.FirstOrDefault(m.Has);
+                if (Begin(hit, false)) yield return At(m.Length(hit) * 0.4f, "hit");
+                var death = m.Has("Death01") ? "Death01" : m.Style.Death.FirstOrDefault(m.Has);
+                if (Begin(death, false, true))
+                {
+                    float len = m.Length(death);
+                    for (int k = 0; k < 3; k++) yield return At(len * CapeDeathFrac[k], $"death-{k}");
+                }
+                ShotLog($"capes {id}: done in {Time.realtimeSinceStartup - t0:0.0} s");
+                Arena.ClearOverride();
+                Destroy(v.gameObject);
+                yield return null;
+            }
+            Time.maximumDeltaTime = keepMaxDt; Time.timeScale = keepTs;
+            if (q != null) q.Set(keepChoice, keepFps);
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            ShotLog($"capes tour took {Time.realtimeSinceStartup - tourStart:0.0} s");
+        }
 
         // Skeleton library pilot (docs/sigilbound/art/SKELETON_LIBRARY.md): each migrated hero alone on the arena, battle
         // camera (33 degrees up, three-quarter front), playing ten battle states, frozen at six points of each clip

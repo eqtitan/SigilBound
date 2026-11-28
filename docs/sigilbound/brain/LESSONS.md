@@ -351,3 +351,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a performance check states and asserts what it measures: optimised code, a warm JIT, zero allocations (exact), and a ratio to an in-process reference rather than absolute time. When a local gate and CI disagree, first diff how they invoke the build (configuration, flags) before touching code or budgets.
 - Related: L001, L033
 - Evidence: CI run 46143425817 (checks job); scratchpad physprof/ (Debug 213 us, Release 23 us, cold Release first batch 54 us, 40 B per batch = the Stopwatch object only); unity/Tests~/PhysicsTests.cs section 4; docs/sigilbound/art/PHYSICS.md section 4
+
+## L036 - Slow headless frames can fake a still cape
+- Status: solved
+- Systems: ci, qa, rig-runtime
+- Symptom: planning the real-frame cape check (smoke tour, software GL): a frame slower than 0.25 s restarts every spring chain from rest, and the solver catches up at most 4 steps of 1/60 s per frame, so on a slow CI frame rate a cape would look kinematic (no swing) or lag the animation, and the frames could not judge the physics.
+- Cause: Core/SpringSolver.cs ResetDt = 0.25 s (a pause or the first frame restarts from rest) and MaxSteps = 4 (a slow frame drops the rest) are right for a phone, but the headless player renders far slower and each JPEG encode stretches the next frame.
+- Fix: ShotsMode.CapeTour caps Time.maximumDeltaTime at SpringSolver.Step x MaxSteps for its frames (animation and cloth slow down together, never reset), forces High quality (Low is kinematic), warms up 1 s, and logs "SBCAPE <hero> <state> joints=<n> active=<bool> steps=<n>" per frame from SpringBones.StepsRun.
+- Prevention: tools/unity-smoke-check.sh fails a cape frame without active=true; PhysicsTests checks the tour keeps the cap, High quality and the log line. Any tour that judges time-based motion (springs, particles) states its frame-time handling.
+- Related: L032, L033, L035
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeTour), Client/SpringBones.cs (StepsRun), unity/Tests~/PhysicsTests.cs section 5b, docs/sigilbound/art/PHYSICS.md section 5

@@ -38,6 +38,9 @@ namespace Sigilbound.Client
         public static int ActiveJoints => s_active;
         public int Joints => _joints;
         public bool Kinematic { get; private set; }
+        // Fixed solver steps run since Init, all kinds summed (0 while kinematic): the screenshot tour's proof that a cape
+        // really simulated between two frames (ShotsMode SBCAPE lines).
+        public long StepsRun { get; private set; }
         public static System.Func<bool> LowQuality = () => Quality.I != null && Quality.I.Tier == 0;
 
         public static bool Needed(Transform root) => FirstChainRoot(root) != null;
@@ -155,7 +158,7 @@ namespace Sigilbound.Client
                 for (int i = 0; i < g.ExtraR.Length; i++)
                     g.Caps[n++] = new SCapsule { A = V(_space.InverseTransformPoint(g.Extra[i, 0].position)), B = V(_space.InverseTransformPoint(g.Extra[i, 1].position)), R = g.ExtraR[i] };
                 if (g.Ground) g.Caps[n++] = ChainKinds.Ground();
-                g.Solver.Update(Time.deltaTime, g.ARot, g.APos, g.Caps, n, Kinematic);
+                StepsRun += g.Solver.Update(Time.deltaTime, g.ARot, g.APos, g.Caps, n, Kinematic);
                 for (int i = 0; i < g.Joints.Length; i++) g.Joints[i].localRotation = U(g.Solver.Local[i]);
             }
         }

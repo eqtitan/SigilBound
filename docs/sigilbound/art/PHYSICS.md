@@ -93,6 +93,14 @@ Body set built for every shipped humanoid hero (no missing bones, radii inside t
 measured data line), chains well formed and in budget, every chain joint at rest outside its kind's colliders,
 determinism, ground, cost budget, Low-quality behaviour, and the preview/game solver parity fixture.
 
+**Real frames (smoke tour, `ShotsMode.CapeTour`, every commit):** kaija, wick, nocturne, aurelia (batch 1) and clemence,
+ottavia (batch 2, the two notes) alone on the arena, close up from the battle camera's 33 degrees, side on, playing live
+at High quality after a 1 s warm-up: idle, run x3 and one from behind, attack x3 (kaija Ult_Uppercut, clemence
+Ult_DashStrike round her f18 note plus a back frame there, ottavia Spear_Thrust round her f26 note, the others their first
+strike), hit, Death01 x3 (the accepted lag). Frame time is capped at the solver's catch-up (L036). JPEGs
+`NNN-cape-<hero>-<state>.jpg` (73), one `SBCAPE <hero> <state> joints=<n> active=<bool> steps=<n>` line each; the smoke
+check fails on active=false. `-sbShotsNoCapes` skips it.
+
 ## 6. Remediation log
 
 Worst-first by the classifier's severity; skipped: Neve (other TD), Lazlo and Holt (being remodelled), the skeleton
