@@ -180,16 +180,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: character-td notes; RIGGING.md.
 - Related: L008, L009, L022
 - Evidence: fix/ctd-pilot, fix/ctd-roster-1
+- Update (roster batches 1-2): also failed on Lazlo, Neve, Holt (coats hugging the legs / layered meshes), Vorgrim's cloak (chains took leg vertices) and tails weighted to a leg or the pelvis (Nettle tore from its tip). Tails and capes need rig-time landmarks or a remodel with shorter cloth (Wystan/Vorgrim remodels worked).
 
 ## L019 - Face locks must be tight
-- Status: open
+- Status: solved
 - Systems: hero-models, character-td
 - Symptom: a head lock fixed face drift but dragged manes, hoods and shells into the shoulders.
 - Cause: the lock covered the whole head region, not just the face.
-- Fix: in progress - tight face mask with soft falloff (fix/ctd-faces).
-- Prevention: per-frame visual verdict.
-- Related: L008
-- Evidence: scratchpad reviews/clipping.md
+- Fix: face-only mask (front-view ellipse x front layer, soft falloff, hands/props/springs excluded), in place via blenderforge/face_lock.py + face_lock.json. Kit faces lock to Head; image-to-3D faces lock to the mean of their own weights (see L024). 85 heroes shipped, Lazlo/Bram/Sorrel kept their models.
+- Prevention: per-frame visual verdict plus a show-through scan (newly visible back faces near the head) before/after; re-run face_lock.py after any re-rig.
+- Related: L008, L033
+- Evidence: fix/ctd-faces; scratchpad ctd_faces/summary.json; RIGGING.md "Faces"
 
 ## L020 - Balance ripples
 - Status: solved
@@ -321,3 +322,32 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L027
 - Evidence: docs/sigilbound/qa/inhouse-2026-11-28-c500092.md bug 1
 
+## L033 - A Head-locked face slides on a neck-weighted head
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: locking image-to-3D faces to Head cut face warp but opened holes at the face edge (Odo's frog hood, Lazlo's shark head, under Nyssa's hood); default kit mask crumpled bow strings in front of Bram's and Sorrel's chins.
+- Cause: on bone-heat rigs the skull/hood around the face follows neck and clavicle weights, so a rigid-to-Head face moves against it; the mask had no notion of separate pieces in front of the face.
+- Fix: image-to-3D faces take the mean of their own weights (one piece, no internal warp, no slide); narrow masks where a slide remains; leave heroes with nothing to fix untouched.
+- Prevention: never judge a face fix by drift-to-Head alone; scan for newly visible back faces and look at the flagged frames. Faces whose whole skull drifts need a re-rig, not a weight patch.
+- Related: L008, L019, L022
+- Evidence: fix/ctd-faces; scratchpad ctd_faces/bscan, ctd_faces/bs_*.png
+
+## L034 - Head gear "floating": check top and side views before automating
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: owner: head accessories float "in battle / on Home", in the faces sheet, on crowns/circlets and hats, and on image-to-3D heroes.
+- Cause: four, all at build time (kit_head.py): (1) hat crowns were one inward-facing sheet, invisible under the game's back-face culling, so only brim and band showed and the hair poked through (L035); (2) hats were sized by a 4-ray ellipse centred on the head's bounding box: a gap in front, cut into the hair behind, ~1.5 cm wide at the sides; (3) rings were fitted to one height of the hair (wider than the hair above it) and crowns sat high on the dome; (4) hats and helms sat over full-volume hair. The first ring fit (hg_seat.py, in place) helped four heroes but could not fix the others; lowering hats in place put hair through them.
+- Fix: (open only for owner approval of the kit rebuild and for image-to-3D sockets, L022) fix/ctd-headgear-2, kit heroes rebuilt (not patched): hair under hats/caps/helms/kerchiefs/wimples flattened toward the scalp (re-imported unculled body head, max 0.7-1.0 cm; beards and hair below the brim untouched), crowns placed where the hair is near-vertical, every ring and rim conformed to the hair per angle (and height for rings, taper <= 6 mm) 3 mm proud, hat crowns faced outward, halos set to a measured 4 cm gap. Gear stays 100% Head; the head region is rigid on Head, so gear vs hair is the same in every frame as at rest. Image-to-3D heroes: no separate accessory islands on the neck exist; fused gear that shears (Aurex sunburst, Nettle fox head, Lazlo shark head) needs separate accessory meshes on sockets in the skeleton rebuild.
+- Prevention: before fixing a "floating" report, render head front + side + back + TOP close-ups with back-face culling AND labelled cross-sections (ubc.py SB_HEADDUMP + xsec); reproduce in a real build's gallery shot; rebuild kit gear in kit_head.py instead of nudging shipped GLBs; never hide an accessory from any view.
+- Related: L008, L019, L035, L022
+- Evidence: fix/ctd-headgear-2; scratchpad ctd2/ (sheets/, hgsw/, xs_*.jpg, real_zoom.jpg = build 190 gallery: Cole's hat a bare ring, Dunstan's hair through his hat)
+
+## L035 - Single-sheet gear vanishes under back-face culling
+- Status: solved
+- Systems: hero-models, materials, character-td
+- Symptom: hats read as a floating brim with hair inside; offline renders without culling looked fine.
+- Cause: the hero shader culls back faces (SigilCharacterPainted _Cull = Back, HeroPainted.mat from shader defaults); a lathe built as one sheet (hat crown) had its faces pointing into the head, so it disappeared from outside. 21 kit heroes (every lathe hat) were affected.
+- Fix: kit_head._crown_out faces the crown sheet outward; opensheets.py (scratchpad ctd2/tools) scans for open inward sheets.
+- Prevention: preview with back-face culling (ctdlib.render_lit cull=True); any new single-sheet piece must be solidified or oriented outward; scan new builds with opensheets.py.
+- Related: L004, L034
+- Evidence: fix/ctd-headgear-2; scratchpad ctd2/real_zoom.jpg, ctd2/t1_a.jpg
