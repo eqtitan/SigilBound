@@ -36,6 +36,7 @@ namespace Sigilbound.Client
         public Vector3 Direction => _dir;       // toward the body (world, unit)
         static Texture2D _discTex, _haloTex, _moonTex, _beamTex;
         static Shader _shader; static bool _looked;
+        public static string ShaderStatus { get; private set; } = "not looked up yet";   // ShotsMode logs it (SBSKY)
 
         // Builds the disc for this stage under the scenery root. tint: the sky's horizon colour (warms or cools the halo).
         public static SkyDisc Build(Transform root, SceneLight li, Color horizon, bool storm)
@@ -66,6 +67,7 @@ namespace Sigilbound.Client
             _el = li.DiscElevation; _storm = storm;
             var hc = Look(li, horizon).halo; float mx = Mathf.Max(0.01f, Mathf.Max(hc.r, Mathf.Max(hc.g, hc.b)));
             _edgeTint = new Color(hc.r / mx, hc.g / mx, hc.b / mx, 1f);
+            if (!Moon) _edgeTint = Color.Lerp(_edgeTint, new Color(1f, 0.82f, 0.55f), 0.35f);   // warm light, even at a pale noon
             _edge = new GameObject("SkyEdge").transform; _edge.SetParent(transform, false);
             _edgeGlow = Quad("SkyEdgeGlow", _haloTex, Color.black, out _edgeGlowMat, _edge, EdgeQueue);
             int tier = Quality.I != null ? Quality.I.Tier : 2;
@@ -98,7 +100,12 @@ namespace Sigilbound.Client
             var r = q.GetComponent<MeshRenderer>();
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-            if (!_looked) { _shader = Shader.Find("Sigilbound/SkyGlow"); _looked = true; }
+            if (!_looked)
+            {
+                _shader = Shader.Find("Sigilbound/SkyGlow"); _looked = true;
+                ShaderStatus = _shader == null ? "Sigilbound/SkyGlow MISSING, fallback Sprites/Default" : _shader.isSupported ? "Sigilbound/SkyGlow found" : "Sigilbound/SkyGlow found but not supported";
+                Debug.Log("[sky] " + ShaderStatus);
+            }
             if (_shader != null)
             {
                 mat = new Material(_shader) { name = name };
@@ -142,10 +149,14 @@ namespace Sigilbound.Client
             if (!on) return;
             const float d = 1f;                                           // metres in front of the camera (near clip 0.1)
             float h = 2f * d * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            var src = cam.ViewportToWorldPoint(new Vector3((float)sx, 1.12f, d));   // just above the top edge, on the body's side
+            // Centred just above the top edge on the body's side: the HUD's top band (turn bar, buttons, about the top 14%)
+            // covers the brightest part, so the glow is wide enough (half-size 0.75 of the frame's height) that its body
+            // reads below the HUD and fades out by the middle of the frame. Build 1 placed it at 1.12 with a profile at
+            // 30% (L035): 0.84 in the log, nothing on screen.
+            var src = cam.ViewportToWorldPoint(new Vector3((float)sx, (float)SkyEdge.GlowY, d));
             _edgeGlow.position = src; _edgeGlow.rotation = ct.rotation;
-            _edgeGlow.localScale = new Vector3(h * 1.7f, h * 1.7f, 1f);
-            Tint(_edgeGlowMat, _edgeTint * (float)glow * (Moon ? 0.55f : 0.34f));
+            _edgeGlow.localScale = new Vector3(h * 2f * (float)SkyEdge.GlowHalf, h * 2f * (float)SkyEdge.GlowHalf, 1f);
+            Tint(_edgeGlowMat, _edgeTint * (float)glow * (float)(Moon ? SkyEdge.GlowMoon : SkyEdge.GlowSun));
             // Beams lean in toward the middle of the screen and fan out; each breathes slowly (still with Reduce motion).
             float lean = Mathf.Atan2(((float)sx - 0.5f) * -1.1f, 1f) * Mathf.Rad2Deg;
             float t = Access.ReduceMotion ? 0f : Time.time;
@@ -158,7 +169,7 @@ namespace Sigilbound.Client
                 _beams[i].rotation = Quaternion.LookRotation(ct.forward, -dir);
                 _beams[i].localScale = new Vector3(wid, len, 1f);
                 float breath = 0.7f + 0.3f * Mathf.Sin(t * (0.25f + 0.07f * i) + i * 1.9f);
-                Tint(_beamMats[i], _edgeTint * (float)beams * 0.12f * breath);
+                Tint(_beamMats[i], _edgeTint * (float)beams * (float)SkyEdge.BeamPeak * breath);
             }
         }
 
@@ -187,47 +198,32 @@ namespace Sigilbound.Client
             foreach (var m in _beamMats) if (m) Destroy(m);
         }
 
-        // Radial profiles, made once: the sun a bright core with a soft rim, the halo a long Gaussian tail that dies at
-        // the quad's edge, the moon a cooler disc with a faint darker limb and a couple of soft "seas".
+        // Radial profiles, made once from Core/SkyProfile (Unity-free, checked by SkyTests): the sun a bright core with a
+        // soft rim, the halo a long Gaussian tail that dies at the quad's edge, the moon a cooler disc with a faint darker
+        // limb and a couple of soft "seas", the beam soft across and fading down. Every profile is 0 at the quad's edge,
+        // so the disc is round whichever shader draws it (SkyGlow, or the Sprites/Default fallback).
         static void EnsureTextures()
         {
             if (_discTex != null) return;
             const int N = 64;
-            _discTex = Radial(N, "SkySunTex", r => Mathf.Clamp01(1f - Mathf.SmoothStep(0.30f, 0.42f, r)) + 0.35f * Mathf.Exp(-r * r * 18f) * (1f - Mathf.SmoothStep(0.8f, 1f, r)));
-            _haloTex = Radial(N, "SkyHaloTex", r => Mathf.Exp(-r * r * 5.5f) * (1f - Mathf.SmoothStep(0.7f, 1f, r)));
-            _moonTex = new Texture2D(N, N, TextureFormat.RGBA32, false) { name = "SkyMoonTex", wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
-                {
-                    float u = (x + 0.5f) / N * 2 - 1, v = (y + 0.5f) / N * 2 - 1, r = Mathf.Sqrt(u * u + v * v);
-                    float disc = 1f - Mathf.SmoothStep(0.36f, 0.44f, r);
-                    float limb = Mathf.Lerp(1f, 0.82f, Mathf.Clamp01(r / 0.44f));
-                    float seas = 1f - 0.18f * Mathf.Exp(-((u + 0.12f) * (u + 0.12f) + (v - 0.1f) * (v - 0.1f)) * 60f) - 0.14f * Mathf.Exp(-((u - 0.14f) * (u - 0.14f) + (v + 0.08f) * (v + 0.08f)) * 80f);
-                    float glow = 0.18f * Mathf.Exp(-r * r * 10f) * (1f - Mathf.SmoothStep(0.8f, 1f, r));
-                    _moonTex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(disc * limb * seas + glow)));
-                }
-            _moonTex.Apply(false, true);
-            // A beam: soft across, brightest at the top (where it enters) and fading out down its length.
-            _beamTex = new Texture2D(16, 64, TextureFormat.RGBA32, false) { name = "SkyBeamTex", wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < 64; y++)
-                for (int x = 0; x < 16; x++)
-                {
-                    float u = (x + 0.5f) / 16 * 2 - 1, v = (y + 0.5f) / 64;   // v = 1 at the top
-                    float a = Mathf.Pow(1 - Mathf.Abs(u), 2f) * Mathf.SmoothStep(0f, 1f, v) * Mathf.SmoothStep(0f, 1f, (1 - v) / 0.08f);
-                    _beamTex.SetPixel(x, y, new Color(1, 1, 1, a));
-                }
-            _beamTex.Apply(false, true);
+            _discTex = Radial(N, "SkySunTex", r => (float)SkyProfile.Sun(r));
+            _haloTex = Radial(N, "SkyHaloTex", r => (float)SkyProfile.Halo(r));
+            _moonTex = Grid(N, N, "SkyMoonTex", (u, v) => (float)SkyProfile.Moon(u * 2 - 1, v * 2 - 1));
+            _beamTex = Grid(16, 64, "SkyBeamTex", (u, v) => (float)SkyProfile.Beam(u * 2 - 1, v));   // v = 1 at the top
         }
 
-        static Texture2D Radial(int n, string name, System.Func<float, float> a)
+        static Texture2D Radial(int n, string name, System.Func<float, float> a) =>
+            Grid(n, n, name, (u, v) => a(Mathf.Sqrt((u * 2 - 1) * (u * 2 - 1) + (v * 2 - 1) * (v * 2 - 1))));
+
+        // w x h alpha texture (white), a(u, v) with u, v the pixel centres in 0..1. Bilinear, clamped, no mips.
+        static Texture2D Grid(int w, int h, string name, System.Func<float, float, float> a)
         {
-            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float u = (x + 0.5f) / n * 2 - 1, v = (y + 0.5f) / n * 2 - 1;
-                    t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(a(Mathf.Sqrt(u * u + v * v)))));
-                }
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(a((x + 0.5f) / w, (y + 0.5f) / h)) * 255f));
+            t.SetPixels32(px);
             t.Apply(false, true);
             return t;
         }

@@ -65,7 +65,7 @@ static class SkyTests
     public static void Run(Action<bool, string> check)
     {
         var keep = SkyClock.Current; SkyClock.Current = null;
-        try { Sun(check); Moon(check); Bands(check); Mapping(check); Guess(check); Light(check); Edge(check); Tour(check); Popups(check); Sources(check); }
+        try { Sun(check); Moon(check); Bands(check); Mapping(check); Guess(check); Light(check); Looks(check); Profiles(check); Edge(check); Tour(check); Popups(check); Sources(check); }
         finally { SkyClock.Current = keep; }
     }
 
@@ -210,6 +210,62 @@ static class SkyTests
         check(!SceneGen.Generate(0, 1).Light.Real, "sky light: with SkyClock cleared the layout is authored again");
     }
 
+    // ---------- the band's light and the heroes' faces (L036) ----------
+    // Unity's Euler(pitch, yaw) forward, negated: the direction toward the light.
+    static V3 Toward(double pitch, double yaw) { double p = pitch * Math.PI / 180, y = yaw * Math.PI / 180; return new V3(-Math.Sin(y) * Math.Cos(p), Math.Sin(p), -Math.Cos(y) * Math.Cos(p)); }
+    static double Wrap(double ndl) => Math.Max(0, Math.Min(1, (ndl + 0.3) / 1.3));   // the character shaders' wrap diffuse (_Wrap 0.3)
+    // A face turned to the default battle camera, as the character shaders light it: main light (wrap), ambient (flat,
+    // about 0.7 of RenderSettings' strength after the stage tint) and, under the real sky, the front fill from behind the camera.
+    public static double Face(SceneLight li)
+    {
+        var v = BattleLayout.View(BattleLayout.DefaultCamera, 16.0 / 9, false); var n = (v.Eye - v.Target).Normalized;
+        double f = Wrap(n.Dot(Toward(li.SunPitch, li.SunYaw))) * li.Sun + li.Ambient * 0.7;
+        if (li.HasLook) f += Wrap(n.Dot(Toward(26, SolarClock.CameraHeading + 12))) * li.Look.Fill;
+        return f;
+    }
+    // Light on level ground (SceneGen's lane check uses the same measure).
+    public static double Ground(SceneLight li) => li.Sun * Math.Sin(li.SunPitch * Math.PI / 180) + li.Ambient * 0.55;
+
+    static void Looks(Action<bool, string> check)
+    {
+        var day = new DateTime(2026, 11, 28, 0, 0, 0, DateTimeKind.Utc);
+        SceneLight At(double h) => SceneGen.LightOf(0, 1, false, false, SkyState.At(day.AddHours(h), 40.7, -74));
+        var authored = SceneGen.LightOf(0, 0, false, false, null);   // chapter 1 stop 1: authored Day (build 214's battle)
+        var dawn = At(12); var noon = At(17); var dusk = At(22.5); var night = At(27);
+        check(!authored.HasLook && authored.Mood == Mood.Day, "sky look: authored light has no band look and no hero fill (unchanged)");
+        double gA = Ground(authored), gN = Ground(noon), gD = Ground(dawn), gNi = Ground(night);
+        check(gN >= gA * 0.9, $"sky look: NY noon in November lights the field like the authored day ({gN:0.00} vs {gA:0.00}), though the sun is only {noon.SunPitch:0} degrees up");
+        check(gD < gN * 0.6 && gNi < gN * 0.5 && gNi > gN * 0.25, $"sky look: dawn and night clearly darker than noon, night still readable (noon {gN:0.00}, dawn {gD:0.00}, night {gNi:0.00})");
+        check(dawn.Look.SunR > dawn.Look.SunG && dawn.Look.SunG > dawn.Look.SunB && night.Look.SunB > night.Look.SunR && night.Look.AmbB > night.Look.AmbR,
+            "sky look: dawn and dusk light is warm, moonlight and the night ambient cool");
+        check(dusk.Night && dusk.HasLook, "sky look: 17:30 in late November is already night (sun 11 degrees down)");
+        // The heroes' faces: build 1 lit them by ambient alone under a real sun ahead of the camera (26% of build 214's).
+        double fA = Face(authored), fN = Face(noon), fNi = Face(night), fD = Face(dawn);
+        var bare = SceneGen.LightOf(0, 1, false, false, SkyState.At(day.AddHours(17), 40.7, -74)); bare.HasLook = false; bare.Sun = 1.15f; bare.Ambient = 0.55f;
+        check(Face(bare) < fA * 0.4, $"sky look: without the front fill a noon face gets {Face(bare) / fA:0%} of the authored light (build 1's dark heroes)");
+        check(fN >= fA * 0.9 && fN <= fA * 1.2, $"sky look: a face at NY noon matches build 214's battle ({fN / fA:0%})");
+        check(fNi >= fA * 0.55 && fNi < fN && fD >= fA * 0.55, $"sky look: faces stay readable at dawn ({fD / fA:0%}) and night ({fNi / fA:0%}), dimmer than noon");
+        var lair = SceneGen.LightOf(6, 5, false, false, SkyState.At(day.AddHours(17), 40.7, -74));
+        check(lair.DesignNight && lair.HasLook && Math.Abs(lair.Sun - SceneGen.LightOf(6, 5, false, false, null).Sun * 0.9) < 1e-4, "sky look: a night-by-design lair keeps its authored strength and gains the front fill");
+    }
+
+    // ---------- the textures' alpha profiles (L035: build 1 drew the sun and moon as squares) ----------
+    static void Profiles(Action<bool, string> check)
+    {
+        check(SkyProfile.Sun(0) == 1 && SkyProfile.Sun(0.5) < 0.01 && SkyProfile.Sun(1) == 0 && SkyProfile.Sun(Math.Sqrt(2)) == 0, $"sky disc: the sun is a round core that is gone well inside the quad (r 0.5: {SkyProfile.Sun(0.5):0.000})");
+        check(SkyProfile.Halo(0) == 1 && SkyProfile.Halo(1) == 0 && SkyProfile.Halo(0.5) > 0.2, "sky disc: the halo is a soft tail that dies at the quad's edge");
+        double edgeMid = SkyProfile.Moon(0.98, 0), corner = SkyProfile.Moon(0.98, 0.98), centre = SkyProfile.Moon(0, 0);
+        check(centre > 0.7 && edgeMid < 0.01 && corner < 0.01 && Math.Abs(SkyProfile.Moon(0.6, 0) - SkyProfile.Moon(0, 0.6)) < 0.05, $"sky disc: the moon is round (centre {centre:0.00}, edge {edgeMid:0.000}, corner {corner:0.000})");
+        // Round: the same alpha at the same radius in any direction (the build-1 bug kept ~0.6 out to the corners).
+        double r = 0.36, a1 = SkyProfile.Sun(r), a2 = SkyProfile.Sun(Math.Sqrt(r * r / 2) * Math.Sqrt(2));
+        check(Math.Abs(a1 - a2) < 1e-9 && SkyProfile.Sun(0.7) < 0.001, "sky disc: the sun's quad corners are fully transparent");
+        check(SkyProfile.Beam(0, 0.9) > 0.6 && SkyProfile.Beam(1, 0.9) == 0 && SkyProfile.Beam(0, 0) == 0, "sky disc: beams are soft across and fade out down their length");
+        // The edge glow as the player sees it: below the HUD's top band (y 0.86) at NY noon's strength, and gone by mid-frame.
+        double g = SkyEdge.GlowAt(SkyEdge.HudBottom, 0.84, false), mid = SkyEdge.GlowAt(0.5, 0.84, false);
+        check(g >= 0.18 && g <= 0.35 && mid < 0.03, $"edge glow: adds {g:0.00} (linear) just below the HUD at NY noon and fades out by mid-frame ({mid:0.000})");
+        check(SkyEdge.GlowAt(SkyEdge.HudBottom, 0.2, true) < g * 0.3, "edge glow: the moon's is faint");
+    }
+
     // ---------- the edge glow (owner decision: the disc stays true; a glow and beams from the top edge) ----------
     static V3 Dir(double yawDeg, double elDeg)
     {
@@ -247,6 +303,20 @@ static class SkyTests
         var lf = (low.Target - low.Eye).Normalized; double lowYaw = Math.Atan2(lf.X, lf.Z) * 180 / Math.PI;
         var inLow = InView(low, 16.0 / 9, Dir(lowYaw, 3));
         check(inLow.outDeg == 0 && SkyEdge.Strength(inLow.outDeg, 3, false, false).glow == 0, "edge glow: none when the disc is truly in frame (Cinematic, low sun ahead)");
+    }
+
+    // The dome (radius 80 around (0, 8, 0)) stays inside the camera's far plane (120 m) from every battle view, portrait
+    // and boss tilt included.
+    static bool SceneryDomeFar()
+    {
+        foreach (var key in new[] { "classic", "high", "low", "angle", "front" })
+            foreach (var aspect in new[] { 16.0 / 9, 9.0 / 19.5 })
+                foreach (var boss in new[] { false, true })
+                {
+                    var e = BattleLayout.View(key, aspect, boss).Eye - new V3(0, 8, 0);
+                    if (e.Length + 80 > 118) return false;
+                }
+        return true;
     }
 
     // ---------- the screenshot tour and the tests never depend on the hour ----------
@@ -308,5 +378,20 @@ static class SkyTests
         check(disc.Contains("EdgeQueue = 3100") && disc.Contains("tier >= 2 ? 5 : tier == 1 ? 3 : 0") && disc.Contains("int beams = Moon ? 0") && shots.Contains("edge glow"),
             "edge glow: drawn over the 3D scene and under the HUD, 5 beams (3 on Medium, none on Low or by moonlight), logged by the tour");
         check(scen.Contains("SkyDisc.Queue - 1") && disc.Contains("Queue = 2996") && scen.Contains("2996 + i"), "sky: the disc draws after the painted sky and before the backdrop ridges");
+        // L035: Unity's Mathf.SmoothStep(from, to, t) eases between from and to; only (0, 1) bounds behave like smoothstep.
+        var client = Directory.GetFiles(Path.Combine(root, "Assets", "Sigilbound"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"Mathf\.SmoothStep\(\s*(?!0f?\s*,\s*1f?\s*,)(?!1f?\s*,\s*0f?\s*,)-?[\d.]")).Select(Path.GetFileName).ToArray();
+        check(client.Length == 0, "sky disc: no Mathf.SmoothStep used as GLSL smoothstep (bounds other than 0 and 1)" + (client.Length > 0 ? ": " + string.Join(", ", client) : ""));
+        check(disc.Contains("SkyProfile.Sun(r)") && disc.Contains("SkyProfile.Moon(") && disc.Contains("SkyProfile.Halo(r)") && disc.Contains("ShaderStatus") && shots.Contains("SkyDisc.ShaderStatus"),
+            "sky disc: the textures come from Core/SkyProfile and the tour logs whether the SkyGlow shader was found");
+        var ch = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Shaders", "SigilCharacter.shader"));
+        var cp = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Shaders", "SigilCharacterPainted.shader"));
+        check(ch.Contains("_SigilFillColor.rgb * saturate((dot(n, _SigilFillDir.xyz)") && cp.Contains("_SigilFillColor.rgb * saturate((dot(n, _SigilFillDir.xyz)")
+              && arena.Contains("Shader.SetGlobalColor(FillColorId, heroFill ?") && arena.Contains(": Color.black)"),
+            "sky look: both character shaders add the front fill, and the arena sets it black under authored light");
+        var paint = Src("Client/SceneryPaint.cs");
+        check(scen.Contains("Backdrop(root, \"SkyDome\"") && scen.Contains("SkyDisc.Queue - 2") && paint.Contains("C32(o, EndFade(u))") && paint.Contains("* EndFade((x + 0.5f) / w)")
+              && SceneryDomeFar(),
+            "sky dome: a gradient dome behind the painted arcs, whose ends fade (sky) and sink (ridges) instead of stopping in a wall");
     }
 }

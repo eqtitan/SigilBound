@@ -133,11 +133,51 @@ namespace Sigilbound.Client
                         cloud = cloud + (horizon - cloud) * ((1 - Smooth(0, 0.4f, v)) * 0.6f);
                         o = L(b, cloud, mask * 0.92f);
                     }
-                    px[y * w + x] = C32(o);
+                    px[y * w + x] = C32(o, EndFade(u));
                 }
             }
             t.SetPixels32(px); t.Apply(false, true);
             return t;
+        }
+
+        // The painted arcs end behind the camera's sides (Backdrop: u 0 and 1 at backZ). Build 1's turned-up sky frames
+        // showed a hard vertical wall where they stopped (L037): the sky fades out over the last 10% of its length into
+        // the dome behind it (Dome), and the ridges sink to nothing there, like hills falling away.
+        public const float EndLength = 0.1f;
+        public static float EndFade(float u) => Smooth(0, EndLength, u) * Smooth(0, EndLength, 1 - u);
+
+        // ---------- the sky dome: behind and above the painted arcs, the same horizon-to-zenith gradient as the painted
+        // sky (Sky), so a turned or low camera never sees a seam or the flat clear colour. A coarse sphere with vertex
+        // colours (about 300 vertices, one draw, no texture), radius 80 around the arena at camera height. ----------
+        public const float DomeRadius = 80f, DomeY = 8f;
+        public static Mesh Dome(Color horizon, Color top, int seg = 24, int rings = 12)
+        {
+            var m = new Mesh { name = "SkyDome" };
+            var v = new Vector3[(seg + 1) * (rings + 1)]; var col = new Color[v.Length]; var tri = new int[seg * rings * 6];
+            for (int r = 0; r <= rings; r++)
+            {
+                float el = Mathf.Lerp(-90f, 90f, r / (float)rings) * Mathf.Deg2Rad;
+                // the painted sky's gradient (Sky: horizon at its foot, the zenith colour from 85% of its height up),
+                // as the battle cameras see the arc: its foot about 10 degrees below the horizon, 85% about 28 degrees up
+                float t = Mathf.Pow(Smooth(-8f, 28f, el * Mathf.Rad2Deg), 0.8f);
+                var c = L(horizon, top, t);
+                for (int i = 0; i <= seg; i++)
+                {
+                    float az = i / (float)seg * Mathf.PI * 2f;
+                    int k = r * (seg + 1) + i;
+                    v[k] = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * DomeRadius + new Vector3(0, DomeY, 0);
+                    col[k] = c;
+                }
+            }
+            int n = 0;
+            for (int r = 0; r < rings; r++)
+                for (int i = 0; i < seg; i++)
+                {
+                    int a = r * (seg + 1) + i, b = a + seg + 1;
+                    tri[n++] = a; tri[n++] = a + 1; tri[n++] = b; tri[n++] = a + 1; tri[n++] = b + 1; tri[n++] = b;
+                }
+            m.vertices = v; m.colors = col; m.triangles = tri; m.RecalculateBounds();
+            return m;
         }
 
         // ---------- distant ridges: layer 0 is the farthest; style per theme ----------
@@ -176,7 +216,7 @@ namespace Sigilbound.Client
             var t = Tex(w, h, "Ridge" + layer, false, TextureWrapMode.Clamp);
             var px = new Color32[w * h];
             var hs = new float[w];
-            for (int x = 0; x < w; x++) hs[x] = RidgeHeight((x + 0.5f) / w, layer, style, seed);
+            for (int x = 0; x < w; x++) hs[x] = RidgeHeight((x + 0.5f) / w, layer, style, seed) * EndFade((x + 0.5f) / w);
             float aerial = layer == 0 ? 0.72f : layer == 1 ? 0.45f : 0.2f;
             Color col = L(sil, fog, aerial);
             Color lava = new Color(1f, 0.45f, 0.12f);

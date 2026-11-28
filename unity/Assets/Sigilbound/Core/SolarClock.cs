@@ -185,6 +185,14 @@ namespace Sigilbound.Core
             return (Math.Sqrt(ox * ox + oy * oy), Math.Max(0.06, Math.Min(0.94, x)), lz < 0);
         }
 
+        // Where and how bright SkyDisc draws it: the glow's centre in viewport y (just above the top edge), its half-size as a
+        // fraction of the frame's height, and its peak (linear, additive) per unit of strength for the sun and the moon;
+        // each beam's peak. The HUD covers about the top 14% of the frame, so what the player sees starts at y 0.86.
+        public const double GlowY = 1.02, GlowHalf = 0.75, GlowSun = 0.36, GlowMoon = 0.3, BeamPeak = 0.13, HudBottom = 0.86;
+
+        // The glow's added light (linear) at viewport height y for a strength (SkyProfile.Halo along the vertical).
+        public static double GlowAt(double y, double strength, bool moon) => strength * (moon ? GlowMoon : GlowSun) * SkyProfile.Halo(Math.Abs(GlowY - y) / GlowHalf);
+
         // Strength of the glow and of the beams (0..1 before colour). Zero while the disc is truly in frame (it fades in over
         // the first 4 degrees outside, so the two never double up) or below the horizon; weaker the farther outside (never
         // gone while the body is up: a sun behind the camera still warms the top edge a little); weaker for a high noon
@@ -201,6 +209,73 @@ namespace Sigilbound.Core
         }
 
         static double Smooth(double a, double b, double v) { double t = Math.Max(0, Math.Min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
+    }
+
+    // The alpha profiles of the sky's textures (Client/SkyDisc builds them once at 64 px). r: distance from the quad's
+    // centre, 0 there and 1 at the middle of an edge (sqrt 2 in the corners). Each is 0 from r = 1 out, so the quad's
+    // square outline can never show. Smooth is GLSL smoothstep: Unity's Mathf.SmoothStep(from, to, t) is NOT (it eases
+    // between from and to), and with it the first real build drew the sun and moon as flat squares (L035).
+    public static class SkyProfile
+    {
+        public static double Smooth(double a, double b, double v) { double t = Math.Max(0, Math.Min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
+        static double Clamp01(double v) => Math.Max(0, Math.Min(1, v));
+
+        // The sun: a bright core with a soft rim (fully lit to r 0.30, gone by 0.42) and a short glow just outside it.
+        public static double Sun(double r) => Clamp01((1 - Smooth(0.30, 0.42, r)) + 0.35 * Math.Exp(-r * r * 18) * (1 - Smooth(0.8, 1, r)));
+
+        // The halo, and the edge glow: a long Gaussian tail that dies at the quad's edge.
+        public static double Halo(double r) => Math.Exp(-r * r * 5.5) * (1 - Smooth(0.7, 1, r));
+
+        // The moon: a cooler disc with a faint darker limb, two soft "seas" and a faint glow. u, v in -1..1.
+        public static double Moon(double u, double v)
+        {
+            double r = Math.Sqrt(u * u + v * v);
+            double disc = 1 - Smooth(0.36, 0.44, r);
+            double limb = 1 + (0.82 - 1) * Clamp01(r / 0.44);
+            double seas = 1 - 0.18 * Math.Exp(-((u + 0.12) * (u + 0.12) + (v - 0.1) * (v - 0.1)) * 60) - 0.14 * Math.Exp(-((u - 0.14) * (u - 0.14) + (v + 0.08) * (v + 0.08)) * 80);
+            double glow = 0.18 * Math.Exp(-r * r * 10) * (1 - Smooth(0.8, 1, r));
+            return Clamp01(disc * limb * seas + glow);
+        }
+
+        // A beam: soft across (u in -1..1), brightest near the top where it enters (v = 1) and fading down its length.
+        public static double Beam(double u, double v) => Math.Pow(1 - Math.Abs(u), 2) * Smooth(0, 1, v) * Smooth(0, 1, (1 - v) / 0.08);
+    }
+
+    // How the real sky lights the arena, per band (SceneGen.LightOf fills SceneLight from it; Client/Arena applies it).
+    // Before this the bands only changed the light's direction: the sun kept 1.0-1.15 and the ambient 0.55 at noon,
+    // dusk and night alike, so the first real build's NY 07:00, 12:00, 17:30 and 22:00 looked the same (L036).
+    //   Sun: the key light's intensity. A low sun lights level ground at sin(pitch), so the day bands make up part of
+    //        the loss against the authored 50 degree sun (at most x1.3) so the field still reads as daylight.
+    //   Ambient: RenderSettings ambient strength (the authored 0.55 at every hour before), with a tint per band.
+    //   Fill: the heroes' front fill from behind the camera (the character shaders' _SigilFill): the real sun faces
+    //        the camera (L034), so without it the faces the player sees are lit by ambient alone.
+    public static class SkyLook
+    {
+        public struct Look
+        {
+            public float Sun, Ambient, Fill;
+            public float SunR, SunG, SunB, AmbR, AmbG, AmbB, FillR, FillG, FillB;
+        }
+
+        public const double AuthoredPitch = 50;   // the authored Day light (SceneGen.LightOf)
+
+        public static Look Of(Mood band, double pitch, bool moon, bool storm)
+        {
+            double comp = Math.Max(1, Math.Min(1.3, Math.Sin(AuthoredPitch * Math.PI / 180) / Math.Max(0.05, Math.Sin(pitch * Math.PI / 180))));
+            float st = storm ? 0.85f : 1f;
+            Look k;
+            if (moon || band == Mood.Night)
+                k = new Look { Sun = 0.7f, Ambient = 0.5f, Fill = 0.3f, SunR = 0.62f, SunG = 0.72f, SunB = 1f, AmbR = 0.5f, AmbG = 0.6f, AmbB = 1f, FillR = 0.7f, FillG = 0.8f, FillB = 1f };
+            else switch (band)
+            {
+                case Mood.Dusk: k = new Look { Sun = 1.05f, Ambient = 0.55f, Fill = 0.74f, SunR = 1f, SunG = 0.6f, SunB = 0.38f, AmbR = 0.95f, AmbG = 0.68f, AmbB = 0.7f, FillR = 1f, FillG = 0.82f, FillB = 0.72f }; break;
+                case Mood.Golden: k = new Look { Sun = 1.3f, Ambient = 0.6f, Fill = 0.8f, SunR = 1f, SunG = 0.8f, SunB = 0.56f, AmbR = 1f, AmbG = 0.85f, AmbB = 0.75f, FillR = 1f, FillG = 0.9f, FillB = 0.82f }; break;
+                case Mood.Late: k = new Look { Sun = (float)(1.15 * comp), Ambient = 0.68f, Fill = 0.8f, SunR = 1f, SunG = 0.93f, SunB = 0.8f, AmbR = 0.92f, AmbG = 0.94f, AmbB = 1f, FillR = 0.95f, FillG = 0.95f, FillB = 1f }; break;
+                default: k = new Look { Sun = (float)(1.15 * comp), Ambient = 0.78f, Fill = 0.85f, SunR = 1f, SunG = 0.98f, SunB = 0.92f, AmbR = 0.86f, AmbG = 0.92f, AmbB = 1f, FillR = 0.95f, FillG = 0.97f, FillB = 1f }; break;
+            }
+            k.Sun *= st; k.Ambient *= storm ? 0.92f : 1f;
+            return k;
+        }
     }
 
     // Where the player probably is, without asking (and the fallback when they say no or there is no fix).

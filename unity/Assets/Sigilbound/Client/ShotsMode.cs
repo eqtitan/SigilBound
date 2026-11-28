@@ -332,6 +332,7 @@ namespace Sigilbound.Client
                 var li = Arena.Light; var sky = SkyClock.Current;
                 ShotLog($"SBSKY {k.name} {sky} band {li?.Mood} light pitch {li?.SunPitch:0.0} yaw {li?.SunYaw:0.0} disc el {li?.DiscElevation:0.0} yaw {li?.DiscYaw:0.0} (compass {(sky != null && li != null ? SolarClock.AzimuthOf(li.DiscYaw, sky.Lat) : 0):0}) {(li != null && li.DiscMoon ? "moon" : "sun")}{(li != null && li.DesignNight ? " night-by-design" : "")}");
                 ShotLog($"SBSKY {k.name} edge glow {(Arena.Sky != null ? Arena.Sky.EdgeGlow : 0f):0.00} in the battle view");
+                ShotLog($"SBSKY {k.name} shader {SkyDisc.ShaderStatus}; sun {Arena.Sun?.intensity:0.00} {(Arena.Sun != null ? ColorUtility.ToHtmlStringRGB(Arena.Sun.color) : "-")} ambient {ColorUtility.ToHtmlStringRGB(RenderSettings.ambientLight)} hero fill {(li != null && li.HasLook ? li.Look.Fill : 0f):0.00}");
                 yield return Shot("sky-" + k.name);
                 if (Arena.Sky != null)
                 {

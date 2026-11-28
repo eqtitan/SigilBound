@@ -37,6 +37,9 @@ namespace Sigilbound.Core
         public float DiscYaw = 150, DiscElevation = 48; public bool DiscMoon;
         public bool Real;              // lit by the real sun or moon (SkyClock), not the stage's authored time of day
         public bool DesignNight;       // the stage is night by design (story night stops, Hard mode): it stays night
+        // Under the real sky: the band's light (Core/SkyLook): key strength and colour, ambient, and the heroes' front fill.
+        // HasLook false (authored light, the Titan) keeps Arena's authored colours and no hero fill.
+        public SkyLook.Look Look; public bool HasLook;
     }
 
     public sealed class SceneLayout
@@ -236,6 +239,13 @@ namespace Sigilbound.Core
             L.Sun = (b.Storm && !titan ? 0.97f : 1.15f) * Math.Max(0.88f, light);
             if (real && L.DiscMoon) L.Sun *= 0.9f;   // the real moon: a dimmer, cool light (Arena tints it)
             L.Ambient = 0.55f;
+            if (real)
+            {
+                // The band's own light (L036): day reads as day, dawn and dusk warm and low, night cool and dim. A stop that
+                // is night by design keeps its authored strength (its lair reveal was lit for it) and gains the front fill.
+                L.Look = SkyLook.Of(mood, L.SunPitch, L.DiscMoon, b.Storm); L.HasLook = true;
+                if (!designNight) { L.Sun = L.Look.Sun; L.Ambient = L.Look.Ambient; }
+            }
             // a floor for the lit lane: L* 16 (Y about 0.022) under this light
             double lit = LaneAlbedo(b, L) * Light(L);
             if (lit < 0.0225) L.LaneLift = (float)Math.Min(1.8, 0.0225 / Math.Max(1e-4, lit));

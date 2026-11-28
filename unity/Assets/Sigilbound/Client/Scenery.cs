@@ -32,6 +32,7 @@ namespace Sigilbound.Client
         // The painted textures for the last arena (they are rebuilt only when the arena changes).
         static string _paintKey; static readonly List<Object> _paint = new List<Object>();
         static Material _groundMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
+        static Material _domeMat; static Mesh _dome;   // the sky dome behind the painted arcs (SceneryPaint.Dome)
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
         static Color32[] _rampPx, _farRampPx;                                       // the ramps on the CPU, to paint generated landmarks
         static readonly Dictionary<string, Material> _landmarkMats = new Dictionary<string, Material>();
@@ -102,6 +103,10 @@ namespace Sigilbound.Client
                     m.renderQueue = i == 0 ? SkyDisc.Queue - 1 : 2996 + i; // far to near, before the effects; the sun or moon disc (SkyDisc) between the sky and the ridges
                     if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
                 }
+                // The sky dome (L037): drawn first of the backdrop (queue 2994), unlit and without depth write; whatever is
+                // nearer (ground, ridges, the painted sky) covers it.
+                _dome = Keep(SceneryPaint.Dome(fog, top));
+                _domeMat = Keep(Materials.Unlit(Color.white)); _domeMat.renderQueue = SkyDisc.Queue - 2;
                 if (kit)
                 {
                     _rampPx = SceneryPaint.RampPixels(Rows(th, tint), Palette.Hex(th.Sil), sunTint);
@@ -131,6 +136,7 @@ namespace Sigilbound.Client
             }
 
             // ---- sky and distant ridges ----
+            Backdrop(root, "SkyDome", _dome, _domeMat);
             for (int i = 0; i < 4; i++) Backdrop(root, i == 0 ? "Sky" : "SkyRidge" + (i - 1), _arcs[i], _backMats[i]);
 
             // ---- ground: the painted 90 m field and a plain far field under the ridges ----

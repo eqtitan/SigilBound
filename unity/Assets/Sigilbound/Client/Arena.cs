@@ -256,6 +256,8 @@ namespace Sigilbound.Client
         // A campaign boss stage (stage 6 of a chapter, Normal and Hard): FrameBattle uses the tilted views.
         public bool BossTilt { get; private set; }
 
+        static readonly int FillDirId = Shader.PropertyToID("_SigilFillDir"), FillColorId = Shader.PropertyToID("_SigilFillColor");
+
         public void Build(int chapter, bool titan, bool interactive = false, int stage = -1, bool hard = false)
         {
             BossTilt = !titan && stage == GameData.StagesPerChapter - 1;
@@ -287,12 +289,17 @@ namespace Sigilbound.Client
             bool lair = set != null && stage == GameData.StagesPerChapter - 1;
             // Hero exposure stays constant (art review M2): the ambient and sun keep a floor on every stop, night included;
             // the mood darkens the world's albedo (SceneLight.WorldTint, painted into the ground and the ramps) and the sky.
-            RenderSettings.ambientLight = Color.Lerp(bottom, Color.white, 0.35f) * li.Ambient;
+            // Under the real sky (SceneLight.Look, Core/SkyLook) the band sets the strengths and tints: daylight at noon, warm
+            // and low at dawn and dusk, cool and dim by moonlight (L036). The stage palette still shows through a little.
+            bool band = li.HasLook && !li.DesignNight && !titan;
+            var lk = li.Look;
+            RenderSettings.ambientLight = (band ? Color.Lerp(Color.Lerp(bottom, Color.white, 0.35f), new Color(lk.AmbR, lk.AmbG, lk.AmbB), 0.55f) : Color.Lerp(bottom, Color.white, 0.35f)) * li.Ambient;
             if (Sun != null)
             {
                 Sun.color = Color.Lerp(Color.white, Color.Lerp(bottom, Color.white, 0.4f), 0.35f);
                 Sun.intensity = li.Sun;
-                if (night) Sun.color = Color.Lerp(Sun.color, new Color(0.7f, 0.8f, 1f), 0.5f); // moonlight
+                if (band) Sun.color = Color.Lerp(new Color(lk.SunR, lk.SunG, lk.SunB), Sun.color, 0.25f);
+                else if (night) Sun.color = Color.Lerp(Sun.color, new Color(0.7f, 0.8f, 1f), 0.5f); // moonlight
                 // time of day: the real sun's (or moon's) direction, or the authored drop along the route; the Titan keeps
                 // its fixed sun (its cinematics and caldera sky were lit for it).
                 Sun.transform.rotation = Quaternion.Euler(titan ? 48 : li.SunPitch, titan ? -30 : li.SunYaw, 0);
@@ -307,6 +314,12 @@ namespace Sigilbound.Client
                 Fill.intensity = front ? (li.DiscMoon ? 0.42f : 0.5f) : 0.35f;
                 Fill.color = front ? new Color(0.72f, 0.8f, 1f) : new Color(0.6f, 0.7f, 1f);
             }
+            // The heroes' front fill (L036): the character shaders light only from the main light and ambient, so the Fill
+            // light above never reached a face. Under the real sky they add _SigilFillColor from _SigilFillDir (behind the
+            // camera, the Fill's direction); authored light and the Titan set it to black, exactly as before.
+            bool heroFill = li.HasLook && !titan && Fill != null;
+            Shader.SetGlobalVector(FillDirId, heroFill ? -Fill.transform.forward : Vector3.up);
+            Shader.SetGlobalColor(FillColorId, heroFill ? new Color(lk.FillR, lk.FillG, lk.FillB) * lk.Fill : Color.black);
             // The sky (painted clouds) and the distant ridges are painted arcs built with the scenery.
 
             // Ground, water or lava, scatter, horizon silhouettes and motes (scenery.mjs themes).
