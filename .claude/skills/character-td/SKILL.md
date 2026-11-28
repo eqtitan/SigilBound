@@ -5,7 +5,7 @@ description: The character TD's living playbook for Sigilbound hero models - rev
 
 # Character TD playbook (load first, append last)
 
-Role: `.claude/agents/character-td.md`. Brain: `docs/sigilbound/brain/` (L004, L008, L010, L018, L019, L022-L026).
+Role: `.claude/agents/character-td.md`. Brain: `docs/sigilbound/brain/` (L004, L008, L010, L018, L019, L022-L034).
 **Rule:** read this file before touching a hero; before you report, add what you learned (new failure mode, a tool
 result, an owner preference) to the sections below with the date and branch. Keep entries one or two lines.
 
@@ -31,9 +31,9 @@ result, an owner preference) to the sections below with the date and branch. Kee
 | Prop lying on the floor / pointing at the next hero | gallery shot; the prop's PCA axis vs forearm | i3d prop held mid-haft, pointing forward | prop_turn.py |
 | Weapon through the head | headhit.py (prop verts inside a head sphere per frame) | Punch_Cross / Punch_Enter with long props | HdOverrides Strike=Sword_Attack, NoBlock |
 | Shield through helmet/arm | shieldmetric | shield centred on the forearm | shield_slide.py (cap 20 cm) + prop_rigid |
-| Floating head gear | head FRONT/SIDE/BACK/TOP close-ups WITH back-face culling + labelled cross-sections (ubc.py SB_HEADDUMP, ctd2/tools/xsec.py, hgrow.py); real build gallery | single-sheet hat crowns culled (L026); hats sized by a bbox-centred ellipse; rings fitted to one hair height / high on the dome; full hair under hats | kit: REBUILD with kit_head.py seating (compress_hair, seat/seat_zone, crown_height, _crown_out, clear_hover HALO_GAP) + post.sh re-patches; i3d: sockets (L025) |
-| Gear/hair shown inside a closed piece | opensheets.py on the head dump | lathe sheet faces point inward | orient outward or solidify (L026) |
-| Face warp / face slides on the head | face drift vs Head bone; face close-up frames | i3d faces weighted to neck/clavicles; Head-lock on a neck-weighted head slides (L024) | face_lock.py (tight mask; "avg" mode for i3d) |
+| Floating head gear | head FRONT/SIDE/BACK/TOP close-ups WITH back-face culling + labelled cross-sections (ubc.py SB_HEADDUMP, ctd2/tools/xsec.py, hgrow.py); real build gallery | single-sheet hat crowns culled (L034); hats sized by a bbox-centred ellipse; rings fitted to one hair height / high on the dome; full hair under hats | kit: REBUILD with kit_head.py seating (compress_hair, seat/seat_zone, crown_height, _crown_out, clear_hover HALO_GAP) + post.sh re-patches; i3d: sockets (L033) |
+| Gear/hair shown inside a closed piece | opensheets.py on the head dump | lathe sheet faces point inward | orient outward or solidify (L034) |
+| Face warp / face slides on the head | face drift vs Head bone; face close-up frames | i3d faces weighted to neck/clavicles; Head-lock on a neck-weighted head slides (L032) | face_lock.py (tight mask; "avg" mode for i3d) |
 | Lower layer showing through (shirt under armour) | detect.py inner-face metric | layered kit pieces | usually leave (tiny at battle distance) |
 | Dark, metallic, sparkling hero | game render / maskproof | no _glow and no _mat map -> default white mask (L023) | neutral mask in HeroModels (shipped on fix/ctd-roster-3) |
 | Metal reads as cloth | close-ups of blades/rims | mask metal 0 everywhere | hd_materials.py _mat maps + shader metal reflection |
@@ -97,6 +97,6 @@ result, an owner preference) to the sections below with the date and branch. Kee
 ## 6. Log (append: date, branch, one line)
 - 2026-11-28 fix/ctd-pilot: spring bones, Jasper coat, Hask shield, gown clip overrides.
 - 2026-11-28 fix/ctd-roster-1/2: rigid props, islands, metal maps + reflection, Wystan/Vorgrim remodels.
-- 2026-11-28 fix/ctd-headgear: ring fit shipped for Quill/Vaelith/Ondessa/Pell; lowering hats/helms and tight rings rejected (rings sink out of sight); L025.
+- 2026-11-28 fix/ctd-headgear: ring fit shipped for Quill/Vaelith/Ondessa/Pell; lowering hats/helms and tight rings rejected (rings sink out of sight); L033.
 - 2026-11-28 fix/ctd-roster-3: L010 root cause = missing mask (L023); Obrecht pick turned; Nell idle; NoBlock weapons.
-- 2026-11-28 fix/ctd-headgear-2: 61 kit heroes REBUILT with seated head gear (L025, L026); a rebuild drifts the body where later global builder changes landed (light-plate tint, coat-skirt triggers) - diff the body below AND at the neck vs shipped (ctd2/tools/drift.py, NECKPX=30) and pin the old look in blenderforge/legacy_look.json (27 heroes); i3d head gear: no neck-weighted islands, Aurex/Nettle/Lazlo fused gear needs sockets; realistic re-renders: Lazlo faithful (fal mesh + first rig WIP: torn left wrist in Sword_Attack, rapier breaks - not shipped), Neve/Holt drifted -> owner.
+- 2026-11-28 fix/ctd-headgear-2: 61 kit heroes REBUILT with seated head gear (L033, L034); a rebuild drifts the body where later global builder changes landed (light-plate tint, coat-skirt triggers) - diff the body below AND at the neck vs shipped (ctd2/tools/drift.py, NECKPX=30) and pin the old look in blenderforge/legacy_look.json (27 heroes); i3d head gear: no neck-weighted islands, Aurex/Nettle/Lazlo fused gear needs sockets; realistic re-renders: Lazlo faithful (fal mesh + first rig WIP: torn left wrist in Sword_Attack, rapier breaks - not shipped), Neve/Holt drifted -> owner.

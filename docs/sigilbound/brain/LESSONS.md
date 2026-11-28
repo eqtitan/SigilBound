@@ -7,7 +7,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: build-pipeline, tests
 - Symptom: model-pack test failed locally ("snapping moves vertices 1780/16384") right after a merge; a script pushed anyway.
 - Cause: StreamingAssets/Models held models prepared before the merge; tests compare prepared files with sources. The push was chained on a grep's exit code, not on the test result.
-- Fix: run `cd unity/Tools~/models && node prepare-models.mjs` before tests; push only when the LAST test line is exactly "All checks passed." and every CompileCheck says 0 errors.
+- Fix: run `cd unity/Tools~/models && node prepare-models.mjs` before tests; push only when the LAST test line is exactly "All checks passed." and every CompileCheck says 0 errors.; in a fresh checkout run `npm ci --no-audit --no-fund` in unity/Tools~/models first (prepare-models fails with ERR_MODULE_NOT_FOUND otherwise), and check the APK-budget test no longer says "not prepared here (skipped)"
 - Prevention: every agent brief and the in-house tester require prepare-models first and a last-line check.
 - Related: L007
 - Evidence: commit b5a8401 (merge), re-run showed all checks passed
@@ -30,7 +30,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: fix/titan-runtime (58ae756, on top of 108bacd): HeroModels gives a Titan with its own clips no RigExtras at all (`ownTitanClips`). Run 203 (dispatch of the branch): all 7 Titan shots compact and hunched, SBBOUNDS titan-* all ok (head 0.97-1.05, top <= 1.82, wide <= 2.02).
 - Prevention: SBBOUNDS titan-<shot> in ShotsMode (intro + 6 shots; BAD past head 0.4-1.3 / 0.8 sideways, top 2.3 or wide 2.6: the baked clips stay under 1.85 wide, the bind pose is 2.65) and unity-smoke-check.sh fails on a BAD line or a missing Titan check; TitanMechanicsTests asserts the RigExtras skip and the guard. The skeleton-library rebuild (L022) removes the patch layer.
 - Related: L002, L004, L016, L022
-- Evidence: docs/sigilbound/qa/inhouse-2026-11-28-4a2723d.md; run 46114432755 (#203) sigilbound-unity-smoke 78-titan-intro..84-titan-6
+- Evidence: docs/sigilbound/qa/inhouse-2026-11-28-4a2723d.md; run 46114432755 (#203) sigilbound-unity-smoke 78-titan-intro..84-titan-6; build 207 (8610b2b) tours at 1280x720, 2400x1080, 1080x2400, 1024x768 show a coherent Titan in every shot (docs/sigilbound/qa/evidence/8610b2b/titan-now-2400-1024.jpg) - likely fixed by the L002 clip-clearing; keep open until confirmed on a phone and the Titan is in the SBBOUNDS guard
 ## L004 - Offline previews are not the game
 - Status: solved
 - Systems: ci, qa, hero-models, scenes
@@ -99,7 +99,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: HeroModels always builds a mask (neutral when there is no glow/metal map); Obrecht's pick turned in the hand (blenderforge/prop_turn.py); Nell idles with Idle_Loop. fix/ctd-roster-3.
 - Prevention: before fixing a tester's visual report, reproduce it in a real build's gallery shot (CI smoke artifact) and identify the exact pixels; offline previews must use the game's material inputs (mask defaults included). See L004.
 - Related: L001, L004, L023
-- Evidence: docs/sigilbound/qa/inhouse-2026-11-28-4a2723d.md; CI smoke artifact of run 46107643548 (gallery-10); scratchpad ctd/smoke190/maskproof.png
+- Evidence: docs/sigilbound/qa/inhouse-2026-11-28-4a2723d.md; CI smoke artifact of run 46107643548 (gallery-10); scratchpad ctd/smoke190/maskproof.png; still visible in build 207 (8610b2b): Nell piece, Holt speck, Fennick specks (docs/sigilbound/qa/evidence/8610b2b/fragments-nell-fennick-holt-brega.jpg)
 
 ## L011 - GUI.depth across scripts is unreliable
 - Status: solved
@@ -189,7 +189,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the lock covered the whole head region, not just the face.
 - Fix: face-only mask (front-view ellipse x front layer, soft falloff, hands/props/springs excluded), in place via blenderforge/face_lock.py + face_lock.json. Kit faces lock to Head; image-to-3D faces lock to the mean of their own weights (see L024). 85 heroes shipped, Lazlo/Bram/Sorrel kept their models.
 - Prevention: per-frame visual verdict plus a show-through scan (newly visible back faces near the head) before/after; re-run face_lock.py after any re-rig.
-- Related: L008, L024
+- Related: L008, L032
 - Evidence: fix/ctd-faces; scratchpad ctd_faces/summary.json; RIGGING.md "Faces"
 
 ## L020 - Balance ripples
@@ -232,7 +232,87 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L010
 - Evidence: fix/ctd-roster-3 commit c52e108
 
-## L024 - A Head-locked face slides on a neck-weighted head
+## L024 - A green main run can publish no APK
+- Status: solved
+- Systems: ci, qa
+- Symptom: run 207 (8610b2b) showed linux-preview and windows green and unity-preview updated, but the android job was cancelled after 3 minutes and publish-android skipped; testers stayed on build 190.
+- Cause: queue concurrency (L005) cancelled the waiting android job when newer pushes and dispatches arrived; the preview job still ran.
+- Fix: the tester checks publish-android's result and the unity-latest build number, not only "the preview names the commit".
+- Prevention: in-house reports state which APK build testers actually have; the lead re-runs or waits for the next main build before announcing.
+- Related: L005, L016
+- Evidence: docs/sigilbound/qa/inhouse-2026-11-28-8610b2b.md, run 207 jobs
+
+## L025 - Headless tours run at 96 dpi
+- Status: solved
+- Systems: qa, ui
+- Symptom: a 56 dp "Larger tap targets" overflow in the portrait battle row (build 190) never showed in any tour, even with the option seeded.
+- Cause: Ui.Dp scales by Screen.dpi/160; the xvfb player reports 96 dpi, so every dp size sits at its unit floor and density bugs are invisible.
+- Fix: check dp layouts by arithmetic at real densities (1080 px wide, 400-480 dpi, 390-unit portrait canvas) when reading the code; the portrait row now wraps (8610b2b).
+- Prevention: tester definition 5c; a rule test that lays out the HUD rows at 56 dp and 480 dpi would catch it for good.
+- Related: L016, L017
+- Evidence: docs/sigilbound/qa/inhouse-2026-11-28-4a2723d.md (bug 4)
+
+## L026 - Tours share one PlayerPrefs file
+- Status: solved
+- Systems: qa, tests
+- Symptom: tours were not independent (changelog-seen and Act II intro flags carried over); accessibility options had no tour switch.
+- Cause: the Linux player keeps PlayerPrefs in ~/.config/unity3d/unknown/unknown/prefs, shared by every run on the machine; the tour only resets the save.
+- Fix: for a settings tour, back up the file, add sb.textSize, sb.palette (base64 string), sb.flash, sb.reduceMotion, sb.bigTaps, run tools/unity-shots.sh, restore the file.
+- Prevention: a -sbPrefs flag or a seeding option in tools/unity-shots.sh (suggested); until then the tester restores the file after every seeded run.
+- Related: L004, L025
+- Evidence: docs/sigilbound/qa/inhouse-2026-11-28-4a2723d.md, docs/sigilbound/qa/inhouse-2026-11-28-8610b2b.md (a11y-1080x2400 tours)
+
+## L027 - The preview can change between tour sizes
+- Status: solved
+- Systems: qa, ci
+- Symptom: the f7ddd6b portrait tour would have downloaded a newer commit's preview; three sizes take about 20 minutes and main moves faster.
+- Cause: tools/unity-shots.sh downloads unity-preview at the start of each run and every main build replaces it.
+- Fix: re-read the preview notes before each size and stop if they changed; a newer commit that only touches unity/Tools~ (not built) is the same game and may stand in, said so in the report.
+- Prevention: the tester's tour loop checks the notes per size (tours/<sha>/run-*.txt record it).
+- Related: L005, L024
+- Evidence: docs/sigilbound/qa/inhouse-2026-11-28-f7ddd6b.md (portrait run on 35ea51d)
+
+## L028 - Painted plates hide card text after shared-skin changes
+- Status: solved
+- Systems: ui, qa
+- Symptom: build 207 team-setup hero cards (prep and arena prep, every landscape size, 1024x768 and portrait) have the painted chip frame drawn over the name, level and power; the stage row button reads "TEA / M".
+- Cause: (1) the UI consistency pass gave in-team cards the ChipOn look via `Ui.Plate`, which paints the `button_chipon` art as a 9-slice scaled to the card's height; that art's crown ornaments sit in the stretched middle column (outside the declared 33/36 px borders), so on a 48-unit card they smear into gold bands across the top and bottom thirds, exactly where the two text lines were placed at fixed offsets (r.y+2, r.y+24) with no reference to the frame. The preset chips had the same two-line problem. (2) "TEAM ▶": the 88-unit button left a 28-unit label room after the plate inset and the arrow, `ButtonPx` never shrinks at the Default text size (top == floor), and the button style had word wrap on, so Unity broke inside the word.
+- Fix: branch fix/ui-regressions (PLAN 122). Cards use the small card frame (`Ui.CardFrame`, `UiLayout.CardFrameK`) plus the shared selected mark, and lay out from `UiLayout.HeroCard` inside `UiLayout.FrameInner` (skin.txt 9-slice borders x `UiLayout.FrameScale`, which `Skin.DrawFrame` now uses too). One-word and arrow labels are drawn without wrap and shrink to fit (`Ui.OneLinePx`: to 11 points, then sans); the stage Team button is 108 wide. Same pass: compact Home (camera shift, full-height column) and gear rows (name on its own line).
+- Prevention: lay text out against the frame's content rect from Core arithmetic, never at fixed offsets from the outer rect; chip plates only for one-line labels; UxRulesTests "L028" checks card text inside the inner rect at 640/1067/1422 and portrait, one-line labels and the Team button's label room. Keep a tour shot of prep and the stage list in every gate and compare with the last report (UxRulesTests check sizes, not paint).
+- Related: L017, L011, L025
+- Evidence: docs/sigilbound/qa/evidence/8610b2b/prep-card-frames-cover-text.jpg, docs/sigilbound/qa/inhouse-2026-11-28-8610b2b.md (bugs 1-4), branch fix/ui-regressions
+
+## L029 - Parallel branches take the same lesson and PLAN step ids
+- Status: solved
+- Systems: docs, process, tests
+- Symptom: by 07:00 on 2026-11-28 three different lessons were called L023 (main, perf/textures-lod, fix/ctd-faces), perf/textures-lod also added L029-L025, and its PLAN step "119" duplicates main's 119 (UI/UX consistency).
+- Cause: each branch takes the next id from its own base; BrainTests require ids sequential from L001, so a branch cannot reserve a higher id. Collisions are guaranteed whenever two branches add lessons or steps.
+- Fix: the lead renumbers the incoming branch's lessons and steps at merge (next free id on main, update Related links, MAP.md rows and any "Lxxx" mentions in its docs); ROADMAP lists the pending renumbers.
+- Prevention: merge checklist (L013) now includes lesson ids: after merging, run BrainTests ("lesson ids are unique/sequential") and grep the branch's docs for the old ids. PMO flags colliding branches in ROADMAP "In progress".
+- Related: L013, L014
+- Evidence: git diff origin/main...origin/perf/textures-lod and ...origin/fix/ctd-faces (LESSONS.md, PLAN.md); ROADMAP.md 2026-11-28
+
+## L030 - Status can only be as good as what is pushed
+- Status: solved
+- Systems: process, docs, ci
+- Symptom: the PMO brief listed feat/physics-standard, fix/ctd-headgear and the Lazlo/Neve/Holt remodels as in flight, but none was on origin; and the testers kept NO-GO build 190 for hours while builds 191-208 of main were all cancelled by the queue (L005), so nothing merged after 190 had been seen in a real build.
+- Cause: agents work locally until done; the CI queue keeps one pending run, and branch dispatches plus frequent main merges keep cancelling main's build.
+- Fix: ROADMAP marks such work "Not on origin yet" and says which main build last completed instead of assuming merged means built.
+- Prevention: agents push a WIP branch as soon as they start (push their own branch only, L014); PMO checks `gh run list -w "Sigilbound Unity" -b main` for the last completed main build before reporting what testers have; after a hotfix for a NO-GO build, hold other merges and dispatches until main's build publishes.
+- Related: L005, L014
+- Evidence: git ls-remote --heads origin (2026-11-28 07:00); Actions runs 191-208 cancelled, 209/210 running
+
+## L031 - The recommended store package name was already one of our app ids
+- Status: open
+- Systems: platform, process
+- Symptom: READINESS and ROADMAP recommended `com.sigilbound.game` for the Play app "so it sits beside the tester app", and the owner chose it; only while wiring it did the comment in ProjectSetup.cs show it is also the old Capacitor web-wrapper app's id (`mobile/`, release `android-latest`, signed with the committed test key).
+- Cause: the review compared the store id only with the Unity tester id (`com.sigilbound.unity`) and never grepped the repo for other apps (`mobile/android/app/build.gradle`, `capacitor.config.json`). Android refuses to install an app over one with the same id and a different signing key.
+- Fix: kept the owner's permanent choice (feat/store-config, PLAN step 123); READINESS item 5, PLAY_CONSOLE and ROADMAP now say to uninstall the old Capacitor app before installing from Play, and suggest retiring or re-iding `android-latest` before the closed test.
+- Prevention: before recommending an app id, grep the whole repo (`grep -rn "com\.sigilbound\." --include=*.gradle --include=*.json --include=*.cs`) and list every app that already uses it.
+- Related: L030
+- Evidence: mobile/android/app/build.gradle (applicationId "com.sigilbound.game"); unity/Assets/Sigilbound/Editor/ProjectSetup.cs; docs/sigilbound/store/READINESS.md item 5
+
+## L032 - A Head-locked face slides on a neck-weighted head
 - Status: solved
 - Systems: hero-models, character-td
 - Symptom: locking image-to-3D faces to Head cut face warp but opened holes at the face edge (Odo's frog hood, Lazlo's shark head, under Nyssa's hood); default kit mask crumpled bow strings in front of Bram's and Sorrel's chins.
@@ -242,22 +322,22 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L008, L019, L022
 - Evidence: fix/ctd-faces; scratchpad ctd_faces/bscan, ctd_faces/bs_*.png
 
-## L025 - Head gear "floating": check top and side views before automating
+## L033 - Head gear "floating": check top and side views before automating
 - Status: open
 - Systems: hero-models, character-td
 - Symptom: owner: head accessories float "in battle / on Home", in the faces sheet, on crowns/circlets and hats, and on image-to-3D heroes.
-- Cause: four, all at build time (kit_head.py): (1) hat crowns were one inward-facing sheet, invisible under the game's back-face culling, so only brim and band showed and the hair poked through (L026); (2) hats were sized by a 4-ray ellipse centred on the head's bounding box: a gap in front, cut into the hair behind, ~1.5 cm wide at the sides; (3) rings were fitted to one height of the hair (wider than the hair above it) and crowns sat high on the dome; (4) hats and helms sat over full-volume hair. The first ring fit (hg_seat.py, in place) helped four heroes but could not fix the others; lowering hats in place put hair through them.
+- Cause: four, all at build time (kit_head.py): (1) hat crowns were one inward-facing sheet, invisible under the game's back-face culling, so only brim and band showed and the hair poked through (L034); (2) hats were sized by a 4-ray ellipse centred on the head's bounding box: a gap in front, cut into the hair behind, ~1.5 cm wide at the sides; (3) rings were fitted to one height of the hair (wider than the hair above it) and crowns sat high on the dome; (4) hats and helms sat over full-volume hair. The first ring fit (hg_seat.py, in place) helped four heroes but could not fix the others; lowering hats in place put hair through them.
 - Fix: (open only for owner approval of the kit rebuild and for image-to-3D sockets, L022) fix/ctd-headgear-2, kit heroes rebuilt (not patched): hair under hats/caps/helms/kerchiefs/wimples flattened toward the scalp (re-imported unculled body head, max 0.7-1.0 cm; beards and hair below the brim untouched), crowns placed where the hair is near-vertical, every ring and rim conformed to the hair per angle (and height for rings, taper <= 6 mm) 3 mm proud, hat crowns faced outward, halos set to a measured 4 cm gap. Gear stays 100% Head; the head region is rigid on Head, so gear vs hair is the same in every frame as at rest. Image-to-3D heroes: no separate accessory islands on the neck exist; fused gear that shears (Aurex sunburst, Nettle fox head, Lazlo shark head) needs separate accessory meshes on sockets in the skeleton rebuild.
 - Prevention: before fixing a "floating" report, render head front + side + back + TOP close-ups with back-face culling AND labelled cross-sections (ubc.py SB_HEADDUMP + xsec); reproduce in a real build's gallery shot; rebuild kit gear in kit_head.py instead of nudging shipped GLBs; never hide an accessory from any view.
-- Related: L008, L019, L026, L022
+- Related: L008, L019, L034, L022
 - Evidence: fix/ctd-headgear-2; scratchpad ctd2/ (sheets/, hgsw/, xs_*.jpg, real_zoom.jpg = build 190 gallery: Cole's hat a bare ring, Dunstan's hair through his hat)
 
-## L026 - Single-sheet gear vanishes under back-face culling
+## L034 - Single-sheet gear vanishes under back-face culling
 - Status: solved
 - Systems: hero-models, materials, character-td
 - Symptom: hats read as a floating brim with hair inside; offline renders without culling looked fine.
 - Cause: the hero shader culls back faces (SigilCharacterPainted _Cull = Back, HeroPainted.mat from shader defaults); a lathe built as one sheet (hat crown) had its faces pointing into the head, so it disappeared from outside. 21 kit heroes (every lathe hat) were affected.
 - Fix: kit_head._crown_out faces the crown sheet outward; opensheets.py (scratchpad ctd2/tools) scans for open inward sheets.
 - Prevention: preview with back-face culling (ctdlib.render_lit cull=True); any new single-sheet piece must be solidified or oriented outward; scan new builds with opensheets.py.
-- Related: L004, L025
+- Related: L004, L033
 - Evidence: fix/ctd-headgear-2; scratchpad ctd2/real_zoom.jpg, ctd2/t1_a.jpg
