@@ -12,7 +12,9 @@ namespace Sigilbound.Client
     [DefaultExecutionOrder(150)]
     public sealed class BodyPhysics : MonoBehaviour
     {
-        public struct Body { public string Name; public Transform A, B; public float R; public CapsuleCollider Collider; }
+        // R: the collider radius (measured girth when the hero has data, RigPhysics.Radius); RStd: the library's standard size
+        // (RigPhysics.StandardRadius), which the per-move check measures limb-through-body with (independent of the measured data).
+        public struct Body { public string Name; public Transform A, B; public float R, RStd; public CapsuleCollider Collider; }
         public readonly List<Body> Bodies = new List<Body>();
         public readonly Dictionary<string, Transform> Sockets = new Dictionary<string, Transform>();
         sealed class Chain { public SpringSolver Solver; public Transform[] Joints; public Quaternion[] Rest, Base, Written; public Transform[] Anchors; public SQuat[] ARot; public SVec[] APos; }
@@ -32,7 +34,8 @@ namespace Sigilbound.Client
                 if (c.Tip != null && b == null) continue;
                 float len = b != null ? Vector3.Distance(space.InverseTransformPoint(a.position), space.InverseTransformPoint(b.position))
                                       : a.parent != null ? Vector3.Distance(space.InverseTransformPoint(a.position), space.InverseTransformPoint(a.parent.position)) : 0.1f;
-                float r = Mathf.Clamp(c.Radius * len * girth, 0.02f, 0.6f);
+                float r = Mathf.Clamp(RigPhysics.Radius(p.Id, c, len, girth), 0.02f, 0.6f);   // measured girth when the hero has it
+                float rStd = Mathf.Clamp(RigPhysics.StandardRadius(c, len, girth), 0.02f, 0.6f);
                 var col = a.gameObject.AddComponent<CapsuleCollider>();
                 col.isTrigger = true; col.radius = r;
                 if (b != null)
@@ -43,7 +46,7 @@ namespace Sigilbound.Client
                     col.center = tip * 0.5f; col.height = tip.magnitude + 2f * r;
                 }
                 else { col.center = Vector3.zero; col.height = 2f * r; col.direction = 1; }
-                Bodies.Add(new Body { Name = c.Name, A = a, B = b ?? a, R = r, Collider = col });
+                Bodies.Add(new Body { Name = c.Name, A = a, B = b ?? a, R = r, RStd = rStd, Collider = col });
             }
             // standard sockets (socket_<name>): attachment points for weapons, shields, back gear, headgear
             foreach (var so in RigPhysics.StandardSockets)

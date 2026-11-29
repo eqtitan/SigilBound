@@ -1,4 +1,4 @@
-// Hang reporter for the screenshot tour (Client/ShotsMode.cs, L039). Main build 229 sat silent for 25 minutes after its
+// Hang reporter for the screenshot tour (Client/ShotsMode.cs, L045). Main build 229 sat silent for 25 minutes after its
 // first rendered frame: no exception, no log line, no screenshot, and the CI step only said "no DONE line". This
 // watches two clocks from a background thread and says which one stopped and what happened last:
 //   - frames: the main thread's frame counter (a native or managed stall stops every coroutine at once),

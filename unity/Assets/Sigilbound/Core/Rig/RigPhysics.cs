@@ -20,6 +20,10 @@ namespace Sigilbound.Core
 
     public enum ChainKind { Hair, Cape, Skirt, Sash, Tail, Ears, Chain, Pouch, Banner, SoftWings }
 
+    // Collider groups a spring chain kind collides with (feat/physics-standard, Core/Rig/RigChains.cs).
+    [System.Flags]
+    public enum BodyGroup { None = 0, Head = 1, Neck = 2, Torso = 4, Hips = 8, Arms = 16, Forearms = 32, Thighs = 64, Calves = 128, Extra = 256, Ground = 512, All = 1023 }
+
     public sealed class ChainSpec
     {
         public ChainKind Kind;
@@ -78,6 +82,48 @@ namespace Sigilbound.Core
 
         // Girth per skeleton (times the hero's own GaitAmount-independent Girth): a brute is broad.
         public static float SkeletonGirth(SkeletonKind k) => k == SkeletonKind.Brute ? 1.45f : 1f;
+
+        // The library's own size of a body collider: fraction x bone length x girth, never the measured data. The per-move
+        // check (ShotsMode.MoveChecks, SBMOVE intersect) measures motion with it, so its numbers and the 8 cm limit do not
+        // move when the cloth colliders are re-measured or padded (run 233: measured sizes added 2.7-5.9 cm, motion unchanged).
+        public static float StandardRadius(ColliderSpec c, float len, float girth) => c.Radius * len * girth;
+
+        // --- feat/physics-standard additions (compatible: library rigs without measured data behave as before) ---
+        // Measured radii (metres, model space) per hero and collider name, from blenderforge/physics_classify.py
+        // (generated BodyColliderData.cs). When a hero has a line, BodyPhysics uses it instead of fraction x length x
+        // girth, so the colliders follow that hero's own mesh girth (a lean elf, a broad dwarf in plate).
+        public static float Radius(string heroId, ColliderSpec c, float len, float girth)
+        {
+            float fallback = StandardRadius(c, len, girth);
+            if (heroId != null && BodyColliderData.ById.TryGetValue(heroId, out var r))
+            {
+                int i = BodyColliderData.Names.IndexOf(c.Name);
+                if (i >= 0 && i < r.Length && r[i] > 0) return r[i];
+            }
+            return fallback;
+        }
+
+        // Bone length a collider's radius fraction is taken of (BodyPhysics' rule: Bone -> Tip, a sphere Bone -> parent).
+        public static float RefLength(ColliderSpec c, System.Func<string, SVec?> pos, string parentOfBone)
+        {
+            var a = pos(c.Bone); var b = pos(c.Tip ?? parentOfBone);
+            return a.HasValue && b.HasValue ? (a.Value - b.Value).Length : 0.1f;
+        }
+
+        // Which group a body collider belongs to (spring chains collide with groups, Core/Rig/RigChains.cs).
+        public static BodyGroup Group(string colliderName)
+        {
+            if (colliderName == null) return BodyGroup.None;
+            if (colliderName == "head") return BodyGroup.Head;
+            if (colliderName == "neck") return BodyGroup.Neck;
+            if (colliderName == "chest" || colliderName == "spine") return BodyGroup.Torso;
+            if (colliderName == "hips") return BodyGroup.Hips;
+            if (colliderName.StartsWith("upperarm")) return BodyGroup.Arms;
+            if (colliderName.StartsWith("lowerarm")) return BodyGroup.Forearms;
+            if (colliderName.StartsWith("thigh")) return BodyGroup.Thighs;
+            if (colliderName.StartsWith("calf")) return BodyGroup.Calves;
+            return BodyGroup.Extra;
+        }
 
         public static readonly string[] ChainKindsThatMove = { "hair/braids", "capes", "skirts", "sashes", "tails", "ears", "chains", "pouches", "banners", "soft wings" };
     }
