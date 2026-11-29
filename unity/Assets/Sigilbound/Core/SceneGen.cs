@@ -40,6 +40,9 @@ namespace Sigilbound.Core
         // Under the real sky: the band's light (Core/SkyLook): key strength and colour, ambient, and the heroes' front fill.
         // HasLook false (authored light, the Titan) keeps Arena's authored colours and no hero fill.
         public SkyLook.Look Look; public bool HasLook;
+        // The sun's elevation the sky's colours follow (Core/SkyColors): the real sun's, or a nominal one per mood (a stop
+        // that is night by design, or authored light): Day 50, Late 20, Golden 8, Dusk 0, Night -20.
+        public float SkyElevation = 50;
     }
 
     public sealed class SceneLayout
@@ -223,6 +226,7 @@ namespace Sigilbound.Core
             // time of day: the sun drops and swings toward the side through the route
             (L.SunPitch, L.SunYaw) = mood switch { Mood.Late => (44f, -38f), Mood.Golden => (32f, -52f), Mood.Dusk => (24f, -62f), Mood.Night => (42f, -20f), _ => (50f, -30f) };
             L.DiscElevation = L.SunPitch; L.DiscYaw = (float)SolarClock.Wrap180(L.SunYaw + 180); L.DiscMoon = L.Night;
+            L.SkyElevation = real && !designNight ? (float)sky.Sun.Elevation : mood switch { Mood.Late => 20f, Mood.Golden => 8f, Mood.Dusk => 0f, Mood.Night => -20f, _ => 50f };
             if (real)
             {
                 // The light comes from the body the player sees: the sun, or by night the moon (SkyState.NightMoon).

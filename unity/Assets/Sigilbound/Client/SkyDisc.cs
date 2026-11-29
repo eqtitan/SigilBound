@@ -4,7 +4,7 @@
 //   - Distance: 42 m from the camera, every frame (Arena.LateUpdate calls Follow after composing the camera), so the
 //     body sits "at infinity" and never moves against the hills when the camera swings. The painted sky arc is
 //     50+ m out and the nearest ridge card 28 m, all drawn without depth: the order is the render queue
-//     (sky 2995, halo and disc 2996, ridges 2997-2999), so the ridges hide a low sun and the disc sits on the sky.
+//     (dome 2993, sky 2994, stars 2995, halo and disc 2996, ridges 2997-2999), so the ridges hide a low sun and the disc sits on the sky.
 //     Its depth test still lets scenery, heroes and the ground (all written to depth) cover it.
 //   - Cost: two quads, one material each, no post-processing, no extra light; on every tier.
 //   - Edge glow (owner decision 2026-11-28): the disc stays exactly true, so when it is above or beside the frame (always
@@ -23,7 +23,7 @@ namespace Sigilbound.Client
     public sealed class SkyDisc : MonoBehaviour
     {
         public const float Distance = 42f;
-        public const int Queue = 2996;          // after the painted sky (2995), before the ridges (2997-2999)
+        public const int Queue = 2996;          // after the painted sky (2994) and the stars (2995), before the ridges (2997-2999)
         public const int EdgeQueue = 3100;      // the edge glow: over the 3D scene and its effects, under the HUD
         Transform _disc, _halo; Material _discMat, _haloMat;
         Transform _edge, _edgeGlow; readonly System.Collections.Generic.List<Transform> _beams = new System.Collections.Generic.List<Transform>();
@@ -82,7 +82,8 @@ namespace Sigilbound.Client
         // a small cool moon with a faint glow. Sizes are angular diameters in degrees (stylised: the real sun is 0.5).
         static (Color disc, Color halo, float discDeg, float haloDeg) Look(SceneLight li, Color horizon)
         {
-            if (li.DiscMoon) return (new Color(0.86f, 0.9f, 1f) * 0.85f, Color.Lerp(new Color(0.55f, 0.65f, 1f), horizon, 0.3f) * 0.2f, 3.2f, 16f);
+            // the moon: a little brighter than the first pass, so it stands out against the deep blue night sky (SkyColors)
+            if (li.DiscMoon) return (new Color(0.86f, 0.9f, 1f) * 0.95f, Color.Lerp(new Color(0.55f, 0.65f, 1f), horizon, 0.3f) * 0.26f, 3.2f, 18f);
             switch (li.Mood)
             {
                 case Mood.Dusk: return (new Color(1f, 0.58f, 0.32f), Color.Lerp(new Color(1f, 0.45f, 0.22f), horizon, 0.3f) * 0.6f, 4.6f, 40f);

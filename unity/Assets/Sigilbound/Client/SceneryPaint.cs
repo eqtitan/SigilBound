@@ -3,6 +3,7 @@
 // numpy mirror used for the review renders; keep the two in step (same hash, noise and formulas).
 // See docs/sigilbound/art/SCENERY.md.
 using UnityEngine;
+using Sigilbound.Core;
 
 namespace Sigilbound.Client
 {
@@ -148,19 +149,23 @@ namespace Sigilbound.Client
 
         // ---------- the sky dome: behind and above the painted arcs, the same horizon-to-zenith gradient as the painted
         // sky (Sky), so a turned or low camera never sees a seam or the flat clear colour. A coarse sphere with vertex
-        // colours (about 300 vertices, one draw, no texture), radius 80 around the arena at camera height. ----------
-        public const float DomeRadius = 80f, DomeY = 8f;
-        public static Mesh Dome(Color horizon, Color top, int seg = 24, int rings = 12)
+        // colours (about 450 vertices, one draw, no texture), radius 80 around the arena at camera height.
+        // Vertex colours reach the shader as they are: in this Linear project a texture's sRGB texels are decoded on the
+        // way in, a mesh colour is not, so the colours are converted here (VertexColor). Build 2's dome got the stage's
+        // zenith undecoded and drew it far lighter and greyer than the painted sky: the flat grey night skies and the
+        // hard band where the two met (L062). ----------
+        public const float DomeRadius = (float)SkyColors.DomeRadius, DomeY = (float)SkyColors.DomeY;
+        public static Color VertexColor(Color c, float a = 1f) { var o = QualitySettings.activeColorSpace == ColorSpace.Linear ? c.linear : c; o.a = a; return o; }
+        public static Mesh Dome(Color horizon, Color top, int seg = 24, int rings = 18)
         {
             var m = new Mesh { name = "SkyDome" };
             var v = new Vector3[(seg + 1) * (rings + 1)]; var col = new Color[v.Length]; var tri = new int[seg * rings * 6];
             for (int r = 0; r <= rings; r++)
             {
                 float el = Mathf.Lerp(-90f, 90f, r / (float)rings) * Mathf.Deg2Rad;
-                // the painted sky's gradient (Sky: horizon at its foot, the zenith colour from 85% of its height up),
-                // as the battle cameras see the arc: its foot about 10 degrees below the horizon, 85% about 28 degrees up
-                float t = Mathf.Pow(Smooth(-8f, 28f, el * Mathf.Rad2Deg), 0.8f);
-                var c = L(horizon, top, t);
+                // the painted sky's gradient as the battle cameras see the arc (Core/SkyColors.DomeT)
+                float t = (float)SkyColors.DomeT(el * Mathf.Rad2Deg);
+                var c = VertexColor(L(horizon, top, t));
                 for (int i = 0; i <= seg; i++)
                 {
                     float az = i / (float)seg * Mathf.PI * 2f;
@@ -176,6 +181,33 @@ namespace Sigilbound.Client
                     int a = r * (seg + 1) + i, b = a + seg + 1;
                     tri[n++] = a; tri[n++] = a + 1; tri[n++] = b; tri[n++] = a + 1; tri[n++] = b + 1; tri[n++] = b;
                 }
+            m.vertices = v; m.colors = col; m.triangles = tri; m.RecalculateBounds();
+            return m;
+        }
+
+        // ---------- the night's stars (Core/SkyColors.StarField): a few hundred soft points just inside the dome, each a
+        // small diamond whose centre carries the brightness and whose tips fade to nothing (no texture, one draw).
+        // strength: SkyColors.Stars (0 by day and on Low, where no mesh is built). Drawn after the painted sky and before
+        // the disc, so the moon sits over them and the ridges, trees and landmarks hide them. ----------
+        public static Mesh Stars(int count, float strength, Color tint)
+        {
+            var field = SkyColors.StarField(count);
+            var m = new Mesh { name = "SkyStars" };
+            var v = new Vector3[field.Count * 5]; var col = new Color[v.Length]; var tri = new int[field.Count * 12];
+            float r = DomeRadius - 3f; var centre = new Vector3(0, DomeY, 0);
+            for (int i = 0; i < field.Count; i++)
+            {
+                var (d, size, bright) = field[i];
+                var dir = new Vector3((float)d.X, (float)d.Y, (float)d.Z);
+                var right = Vector3.Cross(Vector3.up, dir).normalized; var up = Vector3.Cross(dir, right);
+                float half = r * Mathf.Tan((float)size * 0.5f * Mathf.Deg2Rad) * 1.6f;   // the tips: the visible core is about half of it
+                var p = centre + dir * r; int b = i * 5;
+                v[b] = p; v[b + 1] = p + right * half; v[b + 2] = p + up * half; v[b + 3] = p - right * half; v[b + 4] = p - up * half;
+                col[b] = VertexColor(tint, Mathf.Clamp01((float)bright * strength));
+                for (int k = 1; k < 5; k++) col[b + k] = VertexColor(tint, 0f);
+                int t = i * 12;
+                for (int k = 0; k < 4; k++) { tri[t + k * 3] = b; tri[t + k * 3 + 1] = b + 1 + k; tri[t + k * 3 + 2] = b + 1 + (k + 1) % 4; }
+            }
             m.vertices = v; m.colors = col; m.triangles = tri; m.RecalculateBounds();
             return m;
         }
@@ -424,27 +456,38 @@ namespace Sigilbound.Client
         // straight lines from the high battle cameras (a curved arc bowed into an arch).
         // vTop: the texture's v at the top edge; above 1 the clamped top row (the sky's zenith colour, the same
         // as the camera's clear colour) carries on, so low upward shots (the lair reveal) never run out of sky.
-        public static Mesh Backdrop(float halfW, float z, float backZ, float y0, float height, float vTop = 1f)
+        // fadeTop: the top fraction of the height over which the strip's alpha (vertex alpha) falls to 0, so the
+        // painted sky ends in the dome's identical zenith colour instead of on a line (L062).
+        public static Mesh Backdrop(float halfW, float z, float backZ, float y0, float height, float vTop = 1f, float fadeTop = 0f)
         {
             float c = 8f; // chamfer
             var path = new[] { new Vector2(-halfW, backZ), new Vector2(-halfW, z - c), new Vector2(-halfW + c, z), new Vector2(halfW - c, z), new Vector2(halfW, z - c), new Vector2(halfW, backZ) };
             var len = new float[path.Length];
             for (int i = 1; i < path.Length; i++) len[i] = len[i - 1] + Vector2.Distance(path[i - 1], path[i]);
+            // rows up the strip: the foot, (the start of the fade, eased in two steps,) the top
+            var rows = fadeTop > 0 ? new[] { 0f, 1f - fadeTop, 1f - fadeTop * 0.5f, 1f } : new[] { 0f, 1f };
+            int R = rows.Length;
             var m = new Mesh { name = "Backdrop" };
-            var v = new Vector3[path.Length * 2]; var uv = new Vector2[v.Length]; var tri = new int[(path.Length - 1) * 6];
+            var v = new Vector3[path.Length * R]; var uv = new Vector2[v.Length]; var col = new Color[v.Length]; var tri = new int[(path.Length - 1) * (R - 1) * 6];
             for (int i = 0; i < path.Length; i++)
             {
-                v[i * 2] = new Vector3(path[i].x, y0, path[i].y); v[i * 2 + 1] = new Vector3(path[i].x, y0 + height, path[i].y);
                 float u = len[i] / len[path.Length - 1];
-                uv[i * 2] = new Vector2(u, 0); uv[i * 2 + 1] = new Vector2(u, vTop);
+                for (int j = 0; j < R; j++)
+                {
+                    v[i * R + j] = new Vector3(path[i].x, y0 + height * rows[j], path[i].y);
+                    uv[i * R + j] = new Vector2(u, vTop * rows[j]);
+                    col[i * R + j] = new Color(1, 1, 1, fadeTop > 0 ? (float)SkyColors.ArcAlphaAt(rows[j]) : 1f);
+                }
             }
+            int n = 0;
             for (int i = 0; i < path.Length - 1; i++)
-            {
-                int b = i * 2; // seen from inside (the materials draw both sides anyway)
-                tri[i * 6] = b; tri[i * 6 + 1] = b + 1; tri[i * 6 + 2] = b + 3;
-                tri[i * 6 + 3] = b; tri[i * 6 + 4] = b + 3; tri[i * 6 + 5] = b + 2;
-            }
-            m.vertices = v; m.uv = uv; m.triangles = tri; m.RecalculateBounds(); m.RecalculateNormals();
+                for (int j = 0; j < R - 1; j++)
+                {
+                    int b = i * R + j, b2 = b + R; // seen from inside (the materials draw both sides anyway)
+                    tri[n++] = b; tri[n++] = b + 1; tri[n++] = b2 + 1;
+                    tri[n++] = b; tri[n++] = b2 + 1; tri[n++] = b2;
+                }
+            m.vertices = v; m.uv = uv; m.colors = col; m.triangles = tri; m.RecalculateBounds(); m.RecalculateNormals();
             return m;
         }
     }

@@ -278,6 +278,123 @@ namespace Sigilbound.Core
         }
     }
 
+    // A display (sRGB) colour, 0..1 per channel, Unity-free (Client converts with new Color(r, g, b)).
+    public struct Rgb
+    {
+        public double R, G, B;
+        public Rgb(double r, double g, double b) { R = r; G = g; B = b; }
+        public static Rgb Lerp(Rgb a, Rgb b, double t) => new Rgb(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t);
+        public Rgb Times(double k) => new Rgb(R * k, G * k, B * k);
+        public double Luma => 0.2126 * R + 0.7152 * G + 0.0722 * B;
+        public double MaxDiff(Rgb o) => Math.Max(Math.Abs(R - o.R), Math.Max(Math.Abs(G - o.G), Math.Abs(B - o.B)));
+        // What the GPU must be handed for this display colour when the value is not decoded on the way in (vertex colours
+        // in a Linear project, L062): the sRGB transfer curve undone.
+        public Rgb Linear => new Rgb(ToLinear(R), ToLinear(G), ToLinear(B));
+        public static double ToLinear(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        public static double ToSrgb(double c) => c <= 0.0031308 ? c * 12.92 : 1.055 * Math.Pow(c, 1 / 2.4) - 0.055;
+        public static Rgb Hex(string h)
+        {
+            h = h.TrimStart('#');
+            return new Rgb(Convert.ToInt32(h.Substring(0, 2), 16) / 255.0, Convert.ToInt32(h.Substring(2, 2), 16) / 255.0, Convert.ToInt32(h.Substring(4, 2), 16) / 255.0);
+        }
+        public override string ToString() => $"({R:0.000}, {G:0.000}, {B:0.000})";
+    }
+
+    // The sky's colours under the real sky (owner feedback on run 46300118533: night skies read flat grey, a hard band
+    // where the dome met the painted sky). One horizon and one zenith colour per moment, shared by the painted sky arc
+    // (SceneryPaint.Sky), the ridges' haze, the dome behind them (SceneryPaint.Dome) and the camera's clear colour, so
+    // every layer agrees at every hour. Day keeps the stage's own palette; golden hour, dusk and dawn pass through warm
+    // horizons; night is a deep blue horizon under an indigo zenith, with faint stars (none on Low).
+    public static class SkyColors
+    {
+        static double Smooth(double a, double b, double v) { double t = Math.Max(0, Math.Min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+        // Night: deep blue at the horizon, indigo and darker at the zenith.
+        public static readonly Rgb NightHorizon = new Rgb(0.10, 0.14, 0.30), NightZenith = new Rgb(0.03, 0.035, 0.11);
+        // Twilight keys (by the sun's elevation): blue hour with a violet horizon, the warm horizon around sunrise and
+        // sunset, and the gold of the first degrees.
+        static readonly Rgb BlueHorizon = new Rgb(0.30, 0.22, 0.38), BlueZenith = new Rgb(0.06, 0.07, 0.19);
+        static readonly Rgb WarmHorizon = new Rgb(0.80, 0.44, 0.30), WarmZenith = new Rgb(0.15, 0.17, 0.37);
+        static readonly Rgb GoldHorizon = new Rgb(0.95, 0.64, 0.40), GoldZenith = new Rgb(0.26, 0.33, 0.56);
+
+        // sunEl: the sun's elevation (degrees; SceneLight.SkyElevation). stageHorizon / stageTop: the stop's palette
+        // (Palette.Scene after its mood), which day keeps exactly and the other keys keep a little of.
+        public static (Rgb horizon, Rgb zenith) Of(double sunEl, Rgb stageHorizon, Rgb stageTop, bool storm)
+        {
+            var nightH = Rgb.Lerp(NightHorizon, stageHorizon.Times(0.35), 0.15); var nightZ = Rgb.Lerp(NightZenith, stageTop.Times(0.4), 0.15);
+            var goldH = Rgb.Lerp(stageHorizon, GoldHorizon, 0.7); var goldZ = Rgb.Lerp(stageTop, GoldZenith, 0.6);
+            var lateH = Rgb.Lerp(stageHorizon, GoldHorizon, 0.25); var lateZ = Rgb.Lerp(stageTop, GoldZenith, 0.2);
+            // keys by elevation, eased between neighbours (never a jump when the band changes)
+            var keys = new (double el, Rgb h, Rgb z)[]
+            {
+                (-12, nightH, nightZ), (-6, Rgb.Lerp(BlueHorizon, nightH, 0.2), Rgb.Lerp(BlueZenith, nightZ, 0.2)), (-1, WarmHorizon, WarmZenith),
+                (5, goldH, goldZ), (14, lateH, lateZ), (25, stageHorizon, stageTop),
+            };
+            Rgb h = keys[0].h, z = keys[0].z;
+            if (sunEl >= keys[keys.Length - 1].el) { h = stageHorizon; z = stageTop; }
+            else
+                for (int i = 1; i < keys.Length; i++)
+                    if (sunEl < keys[i].el)
+                    {
+                        double t = Smooth(keys[i - 1].el, keys[i].el, sunEl);
+                        h = Rgb.Lerp(keys[i - 1].h, keys[i].h, t); z = Rgb.Lerp(keys[i - 1].z, keys[i].z, t);
+                        break;
+                    }
+            if (storm)
+            {
+                // storm cloud cover: greyer and a little darker
+                h = Rgb.Lerp(h, new Rgb(h.Luma, h.Luma, h.Luma), 0.4).Times(0.85); z = Rgb.Lerp(z, new Rgb(z.Luma, z.Luma, z.Luma), 0.4).Times(0.85);
+            }
+            return (h, z);
+        }
+
+        // How much of the star field shows (0..1): none by day, fading in through nautical twilight (-4 to -10 degrees),
+        // full on a stop that is night by design; storms hide most; none on Low (tier 0).
+        public static double Stars(double sunEl, int tier, bool storm)
+        {
+            if (tier <= 0) return 0;
+            double k = 1 - Smooth(-10, -4, sunEl);
+            return k * (storm ? 0.3 : 1);
+        }
+
+        // The painted sky's gradient along its height (SceneryPaint.Sky): v 0 at its foot, 1 at the texture's top (the arc
+        // is drawn with v up to 1.8, the clamped top row carrying the zenith colour on above that).
+        public static double ArcT(double v) => Math.Pow(Smooth(0, 0.85, Math.Min(1, Math.Max(0, v))), 0.8);
+        // The dome's gradient at an elevation (degrees, seen from its centre). It shows through the painted sky where the
+        // arc feathers out: at its top (all zenith on both, exact) and at its ends beside and behind the camera, where no
+        // fixed gradient matches the strip from every eye; this one is the best fit over the views that see the ends
+        // (SkyTests.Join: the battle views and the reveal match, a look straight up from the default eye is within 0.1).
+        public static double DomeT(double elDeg) => Smooth(-19, 34, elDeg);
+        public static Rgb At(Rgb horizon, Rgb zenith, double t) => Rgb.Lerp(horizon, zenith, t);
+
+        // The painted sky arc's geometry (Client/Scenery: SceneryPaint.Backdrop(50, 44, -32, -2, 90, 1.8f)) and its feathered
+        // top: the arc's alpha falls to 0 over the top FadeTop of its height, onto the dome's identical zenith colour.
+        public const double ArcHalfW = 50, ArcZ = 44, ArcBackZ = -32, ArcY0 = -2, ArcHeight = 90, ArcVTop = 1.8, ArcFadeTop = 0.18;
+        public const double DomeRadius = 80, DomeY = 8;
+        public static double ArcAlphaAt(double heightFrac) => 1 - Smooth(1 - ArcFadeTop, 1, heightFrac);
+
+        // A few hundred stars on the upper sky, the same every run: unit direction (from the dome's centre), size in
+        // degrees and brightness 0..1. Low stars fade out (the painted clouds and the haze sit there).
+        public static List<(V3 dir, double size, double bright)> StarField(int count, uint seed = 7)
+        {
+            var list = new List<(V3, double, double)>(count);
+            var rng = new Random((int)seed);
+            while (list.Count < count)
+            {
+                double z = 0.2 + rng.NextDouble() * 0.8;              // sin(elevation): uniform over the cap above ~12 degrees
+                double az = rng.NextDouble() * Math.PI * 2, c = Math.Sqrt(1 - z * z);
+                var dir = new V3(Math.Sin(az) * c, z, Math.Cos(az) * c);
+                double el = Math.Asin(z) * 180 / Math.PI;
+                double mag = rng.NextDouble();
+                double bright = (0.35 + 0.65 * mag * mag * mag) * Smooth(14, 32, el);   // a few bright ones, many faint
+                double size = 0.16 + 0.22 * mag;
+                list.Add((dir, size, bright));
+            }
+            return list;
+        }
+        public static int StarCount(int tier) => tier <= 0 ? 0 : tier == 1 ? 260 : 400;
+    }
+
     // Where the player probably is, without asking (and the fallback when they say no or there is no fix).
     public static class LocationGuess
     {

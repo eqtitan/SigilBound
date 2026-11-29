@@ -4,6 +4,7 @@
 // question in the pop-up queue, and the client wiring (no network, coarse location only, both builds).
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using Sigilbound.Core;
 
@@ -65,7 +66,7 @@ static class SkyTests
     public static void Run(Action<bool, string> check)
     {
         var keep = SkyClock.Current; SkyClock.Current = null;
-        try { Sun(check); Moon(check); Bands(check); Mapping(check); Guess(check); Light(check); Looks(check); Profiles(check); Edge(check); Tour(check); Popups(check); Sources(check); }
+        try { Sun(check); Moon(check); Bands(check); Mapping(check); Guess(check); Light(check); Looks(check); Profiles(check); Edge(check); Colors(check); Join(check); Tour(check); Popups(check); Sources(check); }
         finally { SkyClock.Current = keep; }
     }
 
@@ -305,6 +306,153 @@ static class SkyTests
         check(inLow.outDeg == 0 && SkyEdge.Strength(inLow.outDeg, 3, false, false).glow == 0, "edge glow: none when the disc is truly in frame (Cinematic, low sun ahead)");
     }
 
+    // ---------- the sky's colours per time of day (owner feedback, run 46300118533: flat grey nights, a band at the dome) ----------
+    static (Rgb h, Rgb z) SkyOf(int chapter, double sunEl, bool storm = false)
+    {
+        var b = Biomes.Of(chapter);
+        return SkyColors.Of(sunEl, Rgb.Hex(b.SkyBottom), Rgb.Hex(b.SkyTop), storm);
+    }
+
+    static void Colors(Action<bool, string> check)
+    {
+        var day = new DateTime(2026, 11, 28, 0, 0, 0, DateTimeKind.Utc);
+        SceneLight At(double h, int ch = 0, int st = 1) => SceneGen.LightOf(ch, st, false, false, SkyState.At(day.AddHours(h), 40.7, -74));
+        var night = At(27); var noon = At(17); var lair = At(17, 6, 5); var dawn = At(12);
+        check(night.SkyElevation < -20 && Math.Abs(noon.SkyElevation - noon.DiscElevation) < 1e-3 && lair.SkyElevation == -20 && SceneGen.LightOf(0, 0, false, false, null).SkyElevation == 50,
+            $"sky colours: the sky follows the real sun (NY 22:00 {night.SkyElevation:0}, noon {noon.SkyElevation:0}); a night-by-design lair at noon keeps a night sky");
+        int chapters = 0; bool allBlue = true; string worst = "";
+        for (int i = 0; i < Biomes.Count; i++)
+        {
+            var b = Biomes.ByIndex(i);
+            chapters++;
+            var (h, z) = SkyColors.Of(-20, Rgb.Hex(b.SkyBottom), Rgb.Hex(b.SkyTop), b.Storm);
+            bool ok = z.Luma < h.Luma * 0.6 && z.B > z.R * 1.8 && z.B > z.G * 1.6 && h.B > h.R * 1.5 && h.B > h.G && h.Luma < 0.2;
+            if (!ok) { allBlue = false; worst += $" {b.Name}: h {h} z {z}"; }
+        }
+        var (nh, nz) = SkyOf(0, night.SkyElevation);
+        check(allBlue && chapters >= 10, $"sky colours: every stage's night is a deep blue horizon under a darker, bluer indigo zenith (chapter 1: horizon {nh}, zenith {nz}; {chapters} stages){worst}");
+        var (dh, dz) = SkyOf(0, noon.SkyElevation); var b0 = Biomes.Of(0);
+        check(dh.MaxDiff(Rgb.Hex(b0.SkyBottom)) < 1e-9 && dz.MaxDiff(Rgb.Hex(b0.SkyTop)) < 1e-9, "sky colours: day (sun above 25 degrees) keeps the stage's own painted palette exactly");
+        check(nz.Luma < dz.Luma && nh.Luma < dh.Luma * 0.5, "sky colours: night is darker than day at both ends");
+        foreach (var el in new[] { -2.0, 0.5, 3.0 })
+        {
+            var (wh, wz) = SkyOf(1, el);
+            check(wh.R > wh.B * 1.4 && wh.R > wh.G && wz.B > wz.R && wh.Luma > wz.Luma, $"sky colours: around sunrise and sunset (sun {el:0.0}) the horizon is warm under a cooler zenith ({wh} / {wz})");
+        }
+        // No jumps: a minute of sun (a quarter degree) never changes the sky by more than a hair, across every band edge.
+        double jump = 0;
+        for (double el = -20; el < 40; el += 0.25) { var a = SkyOf(0, el); var c = SkyOf(0, el + 0.25); jump = Math.Max(jump, Math.Max(a.h.MaxDiff(c.h), a.z.MaxDiff(c.z))); }
+        check(jump < 0.05, $"sky colours: dawn and dusk blend smoothly through the bands (largest step per quarter degree, about a minute of sun: {jump:0.000})");
+        var (sh, _) = SkyOf(0, 50, true);
+        check(Math.Abs(sh.R - sh.B) < Math.Abs(dh.R - dh.B), "sky colours: storms grey the sky");
+
+        // Stars: present at night, absent by day and on Low (tier 0); a few hundred, all in the upper sky.
+        check(SkyColors.Stars(night.SkyElevation, 2, false) > 0.9 && SkyColors.Stars(lair.SkyElevation, 1, false) > 0.9, "stars: shown at real night and on a night-by-design stop");
+        check(SkyColors.Stars(noon.SkyElevation, 3, false) == 0 && SkyColors.Stars(dawn.SkyElevation, 3, false) == 0 && SkyColors.Stars(-3, 2, false) == 0, "stars: none by day, at dawn or in civil twilight");
+        check(SkyColors.Stars(night.SkyElevation, 0, false) == 0 && SkyColors.StarCount(0) == 0, "stars: none on Low");
+        check(SkyColors.Stars(-20, 2, true) < 0.5, "stars: storms hide most of them");
+        var field = SkyColors.StarField(SkyColors.StarCount(2));
+        double minEl = field.Min(f => Math.Asin(f.dir.Y) * 180 / Math.PI);
+        check(field.Count >= 200 && field.Count <= 600 && minEl > 11 && field.All(f => Math.Abs(f.dir.Length - 1) < 1e-9 && f.bright >= 0 && f.bright <= 1)
+              && SkyColors.StarField(50)[7].dir.X == SkyColors.StarField(50)[7].dir.X,
+            $"stars: {field.Count} points above {minEl:0} degrees, the same every run");
+        // A Linear project does not decode vertex colours (L062): the dome's colour handed to the GPU undone, the round trip exact.
+        var c0 = Rgb.Hex(b0.SkyTop); var lin = c0.Linear;
+        check(lin.R < c0.R * 0.3 && Math.Abs(Rgb.ToSrgb(lin.R) - c0.R) < 1e-9 && Math.Abs(Rgb.ToSrgb(Rgb.ToLinear(0.5)) - 0.5) < 1e-9,
+            $"sky dome: vertex colours are converted to linear (stage zenith {c0} -> {lin}); undecoded it showed as {new Rgb(Rgb.ToSrgb(c0.R), Rgb.ToSrgb(c0.G), Rgb.ToSrgb(c0.B))} (build 2's grey band)");
+    }
+
+    // A point on the painted sky arc (SceneryPaint.Backdrop's path, SkyColors' arc constants): u along it, h up its height.
+    static V3 ArcPoint(double u, double h)
+    {
+        double W = SkyColors.ArcHalfW, Z = SkyColors.ArcZ, B = SkyColors.ArcBackZ, c = 8;
+        var path = new[] { (-W, B), (-W, Z - c), (-W + c, Z), (W - c, Z), (W, Z - c), (W, B) };
+        var len = new double[path.Length];
+        for (int i = 1; i < path.Length; i++) len[i] = len[i - 1] + Math.Sqrt(Math.Pow(path[i].Item1 - path[i - 1].Item1, 2) + Math.Pow(path[i].Item2 - path[i - 1].Item2, 2));
+        double d = u * len[path.Length - 1];
+        int k = 1; while (k < path.Length - 1 && len[k] < d) k++;
+        double t = (d - len[k - 1]) / Math.Max(1e-9, len[k] - len[k - 1]);
+        return new V3(path[k - 1].Item1 + (path[k].Item1 - path[k - 1].Item1) * t, SkyColors.ArcY0 + SkyColors.ArcHeight * h, path[k - 1].Item2 + (path[k].Item2 - path[k - 1].Item2) * t);
+    }
+    // The dome's elevation (from its centre) where the ray from the eye through p meets it.
+    static double DomeElevationBehind(V3 eye, V3 p)
+    {
+        var c = new V3(0, SkyColors.DomeY, 0); var d = (p - eye).Normalized; var o = eye - c;
+        double bq = o.Dot(d), cq = o.Dot(o) - SkyColors.DomeRadius * SkyColors.DomeRadius;
+        double t = -bq + Math.Sqrt(Math.Max(0, bq * bq - cq));
+        var hit = o + d * t;
+        return Math.Asin(Math.Max(-1, Math.Min(1, hit.Y / SkyColors.DomeRadius))) * 180 / Math.PI;
+    }
+    // The cameras that can see the painted sky's join: every battle view (16:9 and portrait, boss tilt) through its own
+    // frame, the default view's eye turned anywhere up to 40 degrees with a 62 degree lens (ShotsMode's "-up" frames,
+    // which stand for any look toward the sky), and the lair reveal's shots.
+    public static IEnumerable<(string name, CamView view, double aspect, bool turned)> SkyEyes()
+    {
+        foreach (var key in new[] { "classic", "high", "low", "angle", "front" })
+            foreach (var aspect in new[] { 16.0 / 9, 9.0 / 19.5 })
+                foreach (var boss in new[] { false, true })
+                {
+                    var v = BattleLayout.View(key, aspect, boss);
+                    string name = $"{key}{(aspect < 1 ? " portrait" : "")}{(boss ? " boss" : "")}";
+                    yield return (name, v, aspect, false);
+                    if (key == BattleLayout.DefaultCamera) yield return (name + " turned up", v, 16.0 / 9, true);
+                }
+        foreach (var ch in new[] { 0, 6 })
+            foreach (var cam in SceneGen.Generate(ch, GameData.StagesPerChapter - 1).Cams)
+                if (cam.Name.StartsWith("reveal")) yield return ($"lair {ch} {cam.Name}", cam.View, cam.Aspect > 0 ? cam.Aspect : 16.0 / 9, false);
+    }
+    static bool Sees((string name, CamView view, double aspect, bool turned) c, V3 p)
+    {
+        if (c.turned)
+        {
+            var d = (p - c.view.Eye).Normalized; double el = Math.Asin(d.Y) * 180 / Math.PI;
+            return el >= -8 - 31 && el <= 40 + 31;
+        }
+        var q = BattleLayout.ProjectTo(c.view.Eye, c.view.Target, c.view.Fov, c.aspect, p);
+        return q != null && Math.Abs(q.Value.x) <= 1 && Math.Abs(q.Value.y) <= 1;
+    }
+    // Where the dome shows through the painted sky (its feathered top, and its ends fading over the last 10% of its length):
+    // the largest colour difference between the two that any of those cameras can see.
+    // ends: the battle views, Cinematic and the lair reveal; turned: the default eye turned toward the sky (the ends sit
+    // beside and behind it, where one fixed dome cannot match a strip seen from every eye; a soft 24 m fade there).
+    public static (double top, double ends, double turned, string where) JoinDelta(Rgb horizon, Rgb zenith)
+    {
+        double top = 0, ends = 0, turned = 0; string where = "";
+        foreach (var cam in SkyEyes())
+        {
+            for (double u = 0; u <= 1.0001; u += 0.01)
+                for (double h = 0; h <= 1.0001; h += 0.01)
+                {
+                    bool fadeTop = h >= 1 - SkyColors.ArcFadeTop, fadeEnd = u < SceneryEndLength || u > 1 - SceneryEndLength;
+                    if (!fadeTop && !fadeEnd) continue;
+                    var p = ArcPoint(u, h);
+                    if (p.Y < 4 || !Sees(cam, p)) continue;   // under the ground and the ridges, or out of that camera's frame
+                    var arc = SkyColors.At(horizon, zenith, SkyColors.ArcT(SkyColors.ArcVTop * h));
+                    var dome = SkyColors.At(horizon, zenith, SkyColors.DomeT(DomeElevationBehind(cam.view.Eye, p)));
+                    double dd = arc.MaxDiff(dome);
+                    if (fadeTop && dd > top) top = dd;
+                    if (fadeEnd && !fadeTop && cam.turned && dd > turned) { turned = dd; where = $"{cam.name} u {u:0.00} h {h:0.00}"; }
+                    if (fadeEnd && !fadeTop && !cam.turned && dd > ends) ends = dd;
+                }
+        }
+        return (top, ends, turned, where);
+    }
+    const double SceneryEndLength = 0.1;   // SceneryPaint.EndLength
+
+    static void Join(Action<bool, string> check)
+    {
+        foreach (var (band, el) in new[] { ("night", -20.0), ("blue hour", -6.0), ("dusk", -1.0), ("dawn", 2.0), ("golden", 8.0), ("late", 18.0), ("day", 50.0) })
+            foreach (var ch in new[] { 0, 6 })
+            {
+                var (h, z) = SkyOf(ch, el);
+                var (top, ends, turned, where) = JoinDelta(h, z);
+                check(top < 0.01 && ends < 0.03 && turned < 0.1, $"sky join: dome and painted sky agree where they meet at {band}, chapter {ch + 1} (feathered top {top:0.000}; faded ends {ends:0.000} from the battle, Cinematic and reveal views, {turned:0.000} looking up from the default eye at {where})");
+            }
+        check(SkyColors.ArcAlphaAt(0) == 1 && SkyColors.ArcAlphaAt(1 - SkyColors.ArcFadeTop) == 1 && SkyColors.ArcAlphaAt(1) == 0 && SkyColors.ArcFadeTop >= 0.15 && SkyColors.ArcFadeTop <= 0.2,
+            "sky join: the painted sky's top edge feathers out over its last 15-20%");
+        check(SkyColors.ArcT(SkyColors.ArcVTop * (1 - SkyColors.ArcFadeTop)) == 1, "sky join: the feathered band is all zenith colour on the arc, the same colour the dome has there");
+    }
+
     // The dome (radius 80 around (0, 8, 0)) stays inside the camera's far plane (120 m) from every battle view, portrait
     // and boss tilt included.
     static bool SceneryDomeFar()
@@ -377,7 +525,8 @@ static class SkyTests
         check(sh.Contains("Blend One One") && sh.Contains("ZWrite Off") && !sh.Contains("multi_compile_fog"), "sky: the disc is unlit additive light with no fog and no depth write");
         check(disc.Contains("EdgeQueue = 3100") && disc.Contains("tier >= 2 ? 5 : tier == 1 ? 3 : 0") && disc.Contains("int beams = Moon ? 0") && shots.Contains("edge glow"),
             "edge glow: drawn over the 3D scene and under the HUD, 5 beams (3 on Medium, none on Low or by moonlight), logged by the tour");
-        check(scen.Contains("SkyDisc.Queue - 1") && disc.Contains("Queue = 2996") && scen.Contains("2996 + i"), "sky: the disc draws after the painted sky and before the backdrop ridges");
+        check(scen.Contains("i == 0 ? SkyDisc.Queue - 2") && scen.Contains("_starMat.renderQueue = SkyDisc.Queue - 1") && disc.Contains("Queue = 2996") && scen.Contains("2996 + i"),
+            "sky: the stars and then the disc draw after the painted sky and before the backdrop ridges");
         // L059: Unity's Mathf.SmoothStep(from, to, t) eases between from and to; only (0, 1) bounds behave like smoothstep.
         var client = Directory.GetFiles(Path.Combine(root, "Assets", "Sigilbound"), "*.cs", SearchOption.AllDirectories)
             .Where(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"Mathf\.SmoothStep\(\s*(?!0f?\s*,\s*1f?\s*,)(?!1f?\s*,\s*0f?\s*,)-?[\d.]")).Select(Path.GetFileName).ToArray();
@@ -390,8 +539,14 @@ static class SkyTests
               && arena.Contains("Shader.SetGlobalColor(FillColorId, heroFill ?") && arena.Contains(": Color.black)"),
             "sky look: both character shaders add the front fill, and the arena sets it black under authored light");
         var paint = Src("Client/SceneryPaint.cs");
-        check(scen.Contains("Backdrop(root, \"SkyDome\"") && scen.Contains("SkyDisc.Queue - 2") && paint.Contains("C32(o, EndFade(u))") && paint.Contains("* EndFade((x + 0.5f) / w)")
+        check(scen.Contains("Backdrop(root, \"SkyDome\"") && scen.Contains("_domeMat.renderQueue = SkyDisc.Queue - 3") && paint.Contains("C32(o, EndFade(u))") && paint.Contains("* EndFade((x + 0.5f) / w)")
               && SceneryDomeFar(),
             "sky dome: a gradient dome behind the painted arcs, whose ends fade (sky) and sink (ridges) instead of stopping in a wall");
+        check(paint.Contains("var c = VertexColor(L(horizon, top, t));") && paint.Contains("c.linear") && paint.Contains("SkyColors.DomeT(") && paint.Contains("SkyColors.ArcAlphaAt(rows[j])")
+              && scen.Contains("(float)SkyColors.ArcFadeTop)") && scen.Contains("SceneryPaint.Dome(skyHorizon, skyTop)") && scen.Contains("SceneryPaint.Sky(skyTop, skyHorizon"),
+            "sky dome: its vertex colours are converted for the Linear project (L062), the painted sky feathers its top into it, and both use the same colours");
+        check(arena.Contains("SkyColors.Of(li.SkyElevation") && arena.Contains("SkyColors.Stars(li.SkyElevation, tier, storm)") && scen.Contains("SkyColors.StarCount(tier) > 0")
+              && arena.Contains("Cam.backgroundColor = skyT != default ? skyT : top;"),
+            "sky colours: the arena colours the sky by the hour and builds stars only at night and above Low");
     }
 }

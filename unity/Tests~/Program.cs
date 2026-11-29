@@ -75,6 +75,8 @@ static class Program
             return 0;
         }
         // `-- sky [csv]`: the real-sun proof cases (SkyTour's moments) and, with csv, sun paths for charts.
+        // `-- skymock <dir>`: offline mock-ups of the real sky from Core/SkyColors (PPM images).
+        if (args.Length > 1 && args[0] == "skymock") { SkyMock.Run(args[1]); return 0; }
         if (args.Length > 0 && args[0] == "sky") { SkyTests.Probe(args.Length > 1 && args[1] == "csv"); return 0; }
         // `-- scenetests`: only the scene generator checks (Core/SceneGen.cs).
         if (args.Length > 0 && args[0] == "scenetests") { SceneGenTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }

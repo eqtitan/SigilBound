@@ -281,7 +281,18 @@ namespace Sigilbound.Client
                 bottom = Color.Lerp(bottom, sil * 1.6f, dusk);
                 top = Color.Lerp(top, top * 0.55f, night ? 0.7f : dusk);
             }
-            Cam.backgroundColor = top;
+            // Under the real sky the sky's own colours follow the hour (Core/SkyColors): the stage palette by day, warm
+            // horizons through golden hour, dusk and dawn, deep blue to indigo with faint stars by night (none on Low). The
+            // painted sky, the ridges' haze, the dome and the clear colour all take them (no seam between layers, L062).
+            Color skyH = default, skyT = default; float stars = 0f;
+            if (li.HasLook && !titan)
+            {
+                bool storm = Scenery.Stormy(chapter, false);
+                var (h, z) = SkyColors.Of(li.SkyElevation, new Rgb(bottom.r, bottom.g, bottom.b), new Rgb(top.r, top.g, top.b), storm);
+                skyH = new Color((float)h.R, (float)h.G, (float)h.B); skyT = new Color((float)z.R, (float)z.G, (float)z.B);
+                stars = (float)SkyColors.Stars(li.SkyElevation, tier, storm);
+            }
+            Cam.backgroundColor = skyT != default ? skyT : top;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = bottom;
             // Fog per theme: thicker over marsh, fen, barrow and storm, clearer over the badlands (the battle camera sits ~19 m out).
             var (fogNear, fogFar) = Scenery.FogRange(chapter, titan);
@@ -325,11 +336,11 @@ namespace Sigilbound.Client
             // Ground, water or lava, scatter, horizon silhouettes and motes (scenery.mjs themes).
             // Scatter density by tier; Ultra stays at High's count (budget pass after build 138: ~25k scenery triangles).
             float density = SceneGen.Density[tier];
-            Scenery.Build(_scenery.transform, chapter, titan, density, bottom, top, interactive, Sun, set, hard, Layout);
+            Scenery.Build(_scenery.transform, chapter, titan, density, bottom, top, interactive, Sun, set, hard, Layout, skyH, skyT, stars);
             if (lair && night) LairRim(set, Scenery.ShadowColor(chapter, false));
             StaticBatch(_scenery);
             // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).
-            Sky = titan ? null : SkyDisc.Build(_scenery.transform, li, bottom, Scenery.Stormy(chapter, false));
+            Sky = titan ? null : SkyDisc.Build(_scenery.transform, li, skyH != default ? skyH : bottom, Scenery.Stormy(chapter, false));
             if (Sky != null) Sky.Follow(Cam);
             // The rune circle, after the static batch so it can grow with the line-up (SetRing): units stand inside
             // its rim (BattleLayout.Slot keeps every footprint in), the whole circle scaled about BattleLayout.Centre.

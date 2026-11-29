@@ -618,3 +618,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding a camera direction (tours, reveals, sky shots), list what lies behind the backdrop in that direction; SkyTests keeps the dome inside the far plane for every battle view.
 - Related: L056
 - Evidence: runsun smoke 82, 86, 88 -up frames; Client/Scenery.cs backdrop; Client/SceneryPaint.cs Dome/EndFade
+
+## L062 - Vertex colours are not decoded in a Linear project: the sky dome drew grey
+- Status: solved
+- Systems: sky, scenes
+- Symptom: real-sun build 2 (run 46300118533): night skies were flat grey instead of dark blue, and a hard light band sat where the sky dome met the painted sky arc (clearest in sydney-1200-up: arc top (31, 43, 70), dome just above it (101, 116, 143)).
+- Cause: the project renders in Linear colour space (ProjectSetup). The painted sky is a texture, whose sRGB texels Unity decodes on the way in; the dome (SceneryPaint.Dome, L061) is a mesh with vertex colours on Sprites/Default, and Mesh.colors reach the shader as they are. The stage's zenith #1f2b46 was read as linear and shown as sRGB (98, 115, 143), exactly the measured dome. Both layers took the same Color values, so the code looked consistent. Second cause of the grey nights: the sky kept the stage's daytime palette (darkened) at every hour.
+- Fix: SceneryPaint.VertexColor converts every vertex colour with Color.linear when QualitySettings.activeColorSpace is Linear (dome and stars); the painted sky's top 18% feathers out with vertex alpha onto the dome's identical zenith colour; Core/SkyColors gives one horizon and zenith per moment (stage palette by day, warm horizons through golden hour, dusk and dawn, deep blue to indigo at night) for the painted sky, the ridges' haze, the dome and the clear colour, plus a few hundred faint stars (none by day or on Low).
+- Prevention: any colour handed to the GPU outside a texture or a material property (mesh colours, vertex streams, raw shader vectors) is converted to linear first; SkyTests checks the conversion, night blue and darker at the zenith, stars by band and tier, and the dome against the arc where it shows through (top exact; the ends from every battle view, the reveal and a look up). Reproduce a reported colour from the code's numbers before tuning palettes (the sky mock's "before" frame matched the CI band).
+- Related: L061, L059, L004
+- Evidence: runsun2 90-sky-sydney-1200-up.png, 88-sky-ny-2200-up.png; Client/SceneryPaint.cs VertexColor/Dome/Stars/Backdrop; Core/SolarClock.cs SkyColors; Tests~/SkyMock.cs (`-- skymock <dir>`)
