@@ -337,7 +337,7 @@ static class PhysicsTests
             if (sb.Count == 0) continue;
             rigged++;
             var chains = sb.GroupBy(n => int.Parse(n.Split('_')[1])).ToList();
-            int joints = chains.Sum(g => g.Count() - 1);
+            int joints = chains.Where(g => ChainKinds.CountsTowardHeroLimit(g.Key)).Sum(g => g.Count() - 1);
             check(joints <= ChainKinds.MaxJointsPerHero && chains.All(g => g.Count() >= 3), $"physics: {id} {chains.Count} chains, {joints} spring joints (budget {ChainKinds.MaxJointsPerHero})");
             float worst = 9; string where = "";
             foreach (var g in chains)

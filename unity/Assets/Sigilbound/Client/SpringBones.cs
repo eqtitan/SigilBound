@@ -38,6 +38,8 @@ namespace Sigilbound.Client
         static int s_active;   // simulated joints of all enabled SpringBones (battle budget)
         public static int ActiveJoints => s_active;
         public int Joints => _joints;
+        // Joints that count toward ChainKinds.MaxJointsPerHero: all but Hell's Puzzle's hang chain (owner decision 2026-11-29).
+        public int HeroLimitJoints { get; private set; }
         public bool Kinematic { get; private set; }
         // Fixed solver steps run since Init, all kinds summed (0 while kinematic): the screenshot tour's proof that a cape
         // really simulated between two frames (ShotsMode SBCAPE lines).
@@ -90,6 +92,9 @@ namespace Sigilbound.Client
                 l.Add(new List<Transform>(kv.Value.Values));
             }
             Count(false); _groups.Clear(); _joints = 0;
+            int heroJoints = 0;
+            foreach (var kv in chains) if (ChainKinds.CountsTowardHeroLimit(kv.Key)) heroJoints += kv.Value.Count - 1;
+            HeroLimitJoints = heroJoints;
             foreach (var kv in byKind) _groups.Add(MakeGroup(model, heroId, (ChainKind)(kv.Key / 2), kv.Value, kv.Key % 2 == 1 ? SpringRigs.HellsPuzzle : null));
             if (isActiveAndEnabled) Count(true); // AddComponent ran OnEnable before the chains existed
         }

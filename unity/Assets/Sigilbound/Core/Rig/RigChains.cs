@@ -15,6 +15,10 @@ namespace Sigilbound.Core
         // Hell's Puzzle's hang chain (Client/HellsPuzzle.cs): nodes sb_66_0..3 made at runtime on the holder's hip_r, a
         // chain kind with its own settings (SpringRigs.HellsPuzzle) in a group of its own. No hero GLB uses sb_66.
         public const int PuzzleChain = 66;
+        // Owner decision 2026-11-29: the puzzle's 3 hang joints (sb_66_1..3) don't count toward MaxJointsPerHero, so a
+        // hero already at the limit can still hold it. They still count toward BattleBudget (they cost solver time).
+        public const int PuzzleJoints = 3;
+        public static bool CountsTowardHeroLimit(int chain) => chain != PuzzleChain;
 
         // 0-19 skirt/robe panels/coat tails, 20-29 cape, 30-34 tail, 35-39 soft wing, 40-49 hair, 50-54 ears,
         // 55-59 sash/belt flap/tassel, 60-63 pouch, 64-66 chain, 67-69 banner.

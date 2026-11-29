@@ -291,6 +291,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: merge checklist (L013) now includes lesson ids: after merging, run BrainTests ("lesson ids are unique/sequential") and grep the branch's docs for the old ids. PMO flags colliding branches in ROADMAP "In progress".
 - Related: L013, L014
 - Evidence: git diff origin/main...origin/perf/textures-lod and ...origin/fix/ctd-faces (LESSONS.md, PLAN.md); ROADMAP.md 2026-11-28
+- Update (feat/hells-puzzle, 2026-11-29): when the branch shares lessons with main under other ids (both carried feat/physics-standard, which main had renumbered), renumber first: one commit on the branch that applies the whole id map to every tracked text file at once (simultaneous map, so L043->L038 and L038->L039 do not chain; leave out the README format example and binaries), then merge main. The shared text then matches main and only the real conflicts remain. Check main's highest id right before merging: a parallel branch (feat/gloam) landed mid-task and moved this branch's lessons from L046 to L050.
 
 ## L030 - Status can only be as good as what is pushed
 - Status: solved

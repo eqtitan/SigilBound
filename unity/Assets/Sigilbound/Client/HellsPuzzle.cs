@@ -128,15 +128,15 @@ namespace Sigilbound.Client
             var n0 = new GameObject($"sb_{ChainKinds.PuzzleChain}_0").transform;
             n0.SetParent(holder, false); n0.localPosition = anchor; n0.localRotation = Quaternion.identity; n0.localScale = Vector3.one;
             n0.SetParent(pelvis, true);   // rides on the hips; keeps the holder's space for its children
-            var prev = n0; var links = new Transform[3];
-            for (int i = 1; i <= 3; i++)
+            var prev = n0; var links = new Transform[ChainKinds.PuzzleJoints];
+            for (int i = 1; i <= ChainKinds.PuzzleJoints; i++)
             {
                 var n = new GameObject($"sb_{ChainKinds.PuzzleChain}_{i}").transform;
                 n.SetParent(prev, false); n.localPosition = new Vector3(0, -LinkPitch, 0); n.localRotation = Quaternion.identity;
                 links[i - 1] = prev; prev = n;
             }
             var ironMat = Materials.Lit(new Color(0.16f, 0.14f, 0.13f), 0.7f, 0.45f);
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < ChainKinds.PuzzleJoints; i++)
             {
                 var l = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 var col = l.GetComponent<Collider>(); if (col != null) Destroy(col);
@@ -176,7 +176,7 @@ namespace Sigilbound.Client
             var host = body.gameObject;
             var sb = host.GetComponent<SpringBones>() ?? host.AddComponent<SpringBones>();
             sb.Init(holder, _view.Unit?.Template?.Id, body);
-            Debug.Log($"SBPUZZLE hung {_view.Unit?.Template?.Id} at {Socket} side={(side > 0 ? "+x" : "-x")} anchor=({anchor.x:0.000},{anchor.y:0.000},{anchor.z:0.000}) thighR={thighR:0.000} joints={sb.Joints}");
+            Debug.Log($"SBPUZZLE hung {_view.Unit?.Template?.Id} at {Socket} side={(side > 0 ? "+x" : "-x")} anchor=({anchor.x:0.000},{anchor.y:0.000},{anchor.z:0.000}) thighR={thighR:0.000} joints={sb.Joints} heroLimitJoints={sb.HeroLimitJoints}");
 #else
             yield break;
 #endif

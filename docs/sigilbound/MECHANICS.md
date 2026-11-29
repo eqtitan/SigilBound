@@ -738,6 +738,8 @@ A unique relic given once to every save in the tester build (GitHub APK and Wind
 | Bonus as a hit | its own Damage event after the hit: shields absorb it like any hit; no crit, element, enrage or pace scaling; counts as the holder's damage dealt and toward Titan reward damage |
 | Price | then the holder loses floor(30% of its CURRENT HP) straight from HP (its shield doesn't pay it), never the last point (1-3 HP: nothing) |
 | Determinism | no RNG; a new Unit per battle, so auto battle, auto replay and Auto Climb open it once per battle |
+| Store build | a tester save moved into the Play Store build (SB_STORE) keeps it: load, save, battle rule and relic slot all compile there; only the grant and the changelog entry (`\| tester`) are tester-only |
+| Spring joints | its 3 hang joints don't count toward the 48-joint per-hero limit (`ChainKinds.CountsTowardHeroLimit`), but do count toward the battle budget |
 | Account | one per account, a save flag plus the holder's uid (optional `relics` save key); any hero can hold it, never in the gear bag, never sold; a released holder drops it back into the relic slot; the holder is protected from bulk release |
 
 Events: `PuzzleBeat.Open` (Text on the holder, Source = the target), `Crush` (the bonus Damage), `Price` (Damage on the

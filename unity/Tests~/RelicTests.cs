@@ -264,6 +264,33 @@ static class RelicTests
             return System.Text.Encoding.UTF8.GetString(b, 20, len).Contains("\"sb_66_");
         }).Select(Path.GetFileName).ToList() : new List<string>();
         check(Directory.Exists(hdDir) && with66.Count == 0, "puzzle wiring: no hero GLB uses chain 66 (reserved for the puzzle's hang chain) " + string.Join(", ", with66));
+        // Owner decision 2026-11-29: the puzzle's 3 hang joints are exempt from the 48-joint per-hero limit (not from the battle budget).
+        check(ChainKinds.PuzzleJoints == 3 && !ChainKinds.CountsTowardHeroLimit(ChainKinds.PuzzleChain)
+              && Enumerable.Range(0, 70).Where(k => k != ChainKinds.PuzzleChain).All(ChainKinds.CountsTowardHeroLimit),
+            "puzzle joints: only chain 66 (the puzzle's 3 joints) is exempt from the per-hero joint limit");
+        {
+            // a hero at the limit (12 chains x 4 joints = 48) plus the puzzle's chain: within the hero limit, all 51 in the battle count
+            var heroChains = Enumerable.Range(20, 10).Concat(Enumerable.Range(40, 2)).Select(k => (k, n: 4)).Append((k: ChainKinds.PuzzleChain, n: ChainKinds.PuzzleJoints)).ToList();
+            int heroLimit = heroChains.Where(c => ChainKinds.CountsTowardHeroLimit(c.k)).Sum(c => c.n), battle = heroChains.Sum(c => c.n);
+            check(heroLimit == ChainKinds.MaxJointsPerHero && battle == ChainKinds.MaxJointsPerHero + 3,
+                $"puzzle joints: a hero at the limit ({heroLimit}/{ChainKinds.MaxJointsPerHero}) can still hold it; the battle budget counts {battle}");
+        }
+        var sbSrc = Src("Assets/Sigilbound/Client/SpringBones.cs"); var physT = Src("Tests~/PhysicsTests.cs");
+        check(sbSrc.Contains("ChainKinds.CountsTowardHeroLimit(kv.Key)") && sbSrc.Contains("_joints += g.Joints.Length") && view.Contains("i <= ChainKinds.PuzzleJoints")
+              && (physT.Length == 0 || physT.Contains("ChainKinds.CountsTowardHeroLimit(g.Key)")),
+            "puzzle joints: SpringBones and the GLB budget check skip the puzzle for the hero limit, the battle budget still counts it, the pendant makes PuzzleJoints links");
+
+        // Owner decision 2026-11-29: a tester save moved into the store build keeps the puzzle (load, save, battle rule and
+        // relic slot all compile with SB_STORE; only the grant is tester-only).
+        {
+            var codec = StoreBuildTests.Visible(Src("Assets/Sigilbound/Core/SaveCodec.cs"), true);
+            var relics = StoreBuildTests.Visible(Src("Assets/Sigilbound/Core/Relics.cs"), true);
+            var battleSrc = StoreBuildTests.Visible(Src("Assets/Sigilbound/Core/Battle.cs"), true);
+            var screens = StoreBuildTests.Visible(Src("Assets/Sigilbound/Client/Screens.cs"), true);
+            check(codec.Contains("s.puzzleOwned = true") && codec.Contains("if (s.puzzleOwned)") && relics.Contains("PuzzleBonus") && relics.Contains("EquipPuzzle")
+                  && !relics.Contains("GrantTesterGift") && battleSrc.Contains("Relics.PuzzleBonus(") && battleSrc.Contains("Relics.PuzzlePrice(") && screens.Contains("DrawRelicSlot(h, ref y, tap)"),
+                "puzzle store: a tester save keeps the puzzle in the store build (load, save, battle rule, relic slot); only the grant is tester-only");
+        }
         check(Src("Assets/Sigilbound/Client/Sound.cs").Contains("[\"hellsPuzzle\"] = \"sfx_hells_puzzle\"") && File.Exists(Path.Combine(root2, "Assets", "Resources", "Audio", "sfx_hells_puzzle.ogg")),
             "puzzle wiring: its sound cue exists");
     }

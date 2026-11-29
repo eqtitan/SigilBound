@@ -96,7 +96,9 @@ Previews use strength 3.2 x hp_glow.
   `sb_66_0..3` (ChainKinds.PuzzleChain, a chain-kind group of its own) under the pelvis, beside the right thigh's top,
   pushed out by the thigh collider's radius + 1.5 cm, with `SpringRigs.HellsPuzzle` (chain motion, JointRadius **0.10**:
   the spec's 0.07 for the 15 cm box scaled by 1.4) so the whole pendant rests outside the thigh. The holder's SpringBones
-  simulates it with its other chains (3 joints more; a hero at the 48-joint budget goes to 51 while holding it).
+  simulates it with its other chains (3 joints more; a hero at the 48-joint budget goes to 51 while holding it). Owner
+  decision 2026-11-29 (follow-up): these 3 joints are exempt from the 48-joint per-hero limit
+  (`ChainKinds.CountsTowardHeroLimit`, `SpringBones.HeroLimitJoints`) but still count toward the battle budget.
 - **Clearance (15 cm notes):** a 15 cm box beside a hip overlaps the thigh at rest, so the tool swings the chain out sideways in 3 deg
   steps until no box vertex is inside the hip/leg surface (nearer the leg bone axis than the surface) or within 1 cm of
   it. Kaija: 60 deg (cleared); Fennick: 60 deg cap with his flared coat still touching (warned). In game the chain's
@@ -191,6 +193,15 @@ Offline Blender renders (Cycles); the chain is kinematic there. The swing is onl
 Answers: 8.1 21 cm; 8.2 30% of CURRENT HP, never fatal; 8.3 a giveaway for beta testers (every tester-build save, once;
 any hero can equip it); 8.4 its own renderer and material on the holder; 8.5 glyphs approved. Mechanic: once per battle,
 +15% of a boss's max HP (5% of the Titan's), unique (one per account, never duplicated, sold or released).
+Follow-up decisions (2026-11-29, after the merge with main):
+- the puzzle's 3 hang joints are exempt from the 48-joint per-hero limit (they still count toward the battle budget);
+- its changelog entry is tester-only (`## ... | Hell's Puzzle | tester`): the store build (SB_STORE) leaves it out of What's New;
+- a tester save moved into the store build keeps the puzzle (load, save, battle rule and relic slot compile with SB_STORE;
+  only the grant is tester-only);
+- the Titan bonus stays +11,000 (5% of the 220k top tier); bosses stay at 15% of max HP; the price stays 30% of current HP;
+- the whisper stays the placeholder: the words only as a subtitle, no voice (the cue keeps its wordless breath).
+RelicTests and ChangelogTests check the first three.
+
 The questions as asked:
 
 1. **Size.** 15 cm reads well up close, but at true battle size the box is about 10 px (the bloom shows as a red spark).
