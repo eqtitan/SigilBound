@@ -556,3 +556,75 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: time added to a cinematic goes before its cue starts or where the cue can wait (PlayCue + Pause), never between a cue's events; PuzzleCloseupTests checks the hold, the paused cue and that the camera is back before the chains.
 - Related: L004
 - Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs, Client/BattleController.Puzzle.cs, Client/Sound.cs (PlayCue), unity/Tests~/PuzzleCloseupTests.cs
+
+## L056 - The battle cameras never see the sky
+- Status: solved
+- Systems: sky, scenes
+- Symptom: the owner asked for a sun disc "in view for most of the day"; placed at its true elevation it is off screen in the menu and every default battle view, at any hour.
+- Cause: by design (Scenery.cs ridge comment, art review M1) the menu camera looks 30 degrees down with a 42 degree lens and the Three-quarter battle view 30 degrees down with 50 degrees, so the top of the frame is 5-10 degrees below the horizon (the boss tilt adds 6, reaching about +1); painted ridges fill the top. Only low views (Cinematic, portrait's wider lens, the lair reveal, the Titan's views) show sky. Also: the sky arc and ridges are Sprites/Default (no depth write, no fog), so their order is purely the render queue, and the arena's linear fog would erase anything ~42 m out drawn with a fogged shader.
+- Fix: branch feat/real-sun keeps the disc exactly on the light's line (owner rule) and draws it at 42 m from the camera with its own unfogged additive shader (Shaders/SigilSkyGlow.shader, queue 2996 between the sky 2995 and the ridges 2997-2999); the shadows show the sun's direction in every view. ShotsMode's SkyTour adds a "-up" frame per case, the same eye turned toward the disc.
+- Fix (owner decision 2026-11-28): the disc stays exactly true; when it is outside the frame an edge glow (warm radial glow plus 3-5 slow beams from the top edge on its side; faint and cool by moonlight; storms dim it; no beams on Low) stands in, from Core/SkyEdge (out-of-frame angle and strength) drawn by SkyDisc at queue 3100, under the IMGUI HUD.
+- Prevention: before promising something "visible" in the arena, project it through BattleLayout.View for the default preset at 16:9 and portrait; SkyTests checks the edge glow shows in the default battle view at NY 12:00 and 17:30 and is off when the disc is truly in frame.
+- Related: L004, L058
+- Evidence: Core/BattleLayout.cs Cameras (angle: pitch 30, FovFor 50), Arena.FrameMenu (pitch ~30.5, fov 42), Client/Scenery.cs backdrop comment; branch feat/real-sun SkyTour
+
+## L057 - Unity adds precise location when a script uses Input.location
+- Status: open
+- Systems: sky, platform
+- Symptom: none yet (caught while wiring the real-sun location); the owner asked for coarse location only.
+- Cause: Unity's Android build adds ACCESS_FINE_LOCATION to the unityLibrary manifest on its own whenever any script references Input.location; the project has no Plugins/Android manifest to override it, and the permission would show on the Play listing as precise location.
+- Fix: Editor/AndroidLocationPermission.cs (IPostGenerateGradleAndroidProject, both tester and store builds) removes ACCESS_FINE_LOCATION from the generated manifest and adds ACCESS_COARSE_LOCATION; SkySun asks only for coarse and starts the service at 5 km accuracy.
+- Prevention: SkyTests checks the post-processor is not store-gated and removes the fine permission; after the first AAB/APK with it, run `bundletool dump manifest` / `aapt dump permissions` and confirm COARSE without FINE (READINESS item 11). Not yet verified that Input.location starts with only coarse granted on every Android version: check on a phone.
+- Related: L031
+- Evidence: Editor/AndroidLocationPermission.cs, Client/SkySun.cs, docs/sigilbound/store/READINESS.md items 8 and 11
+
+## L058 - The authored sun stood behind the camera
+- Status: open
+- Systems: sky, scenes
+- Symptom: drawing a disc "exactly along the light" with the old light (Euler 48, -30) would have put it behind the default camera, invisible; facing the camera toward the equator flips it in front and backlights the heroes.
+- Cause: every authored mood's light yaw (-20 to -62) travels away from the camera: the sun sat behind its right shoulder so faces were front-lit (art review M2 "hero exposure stays constant" relies on it). The owner's "face the equator" rule puts the real sun in front of the camera for most of the day.
+- Fix: under the real sky the Fill light moves behind the camera (camera heading + 12, pitch 26, 0.5; 0.42 by moonlight) instead of the old far-side rim fill; ambient keeps its floor; the light's pitch keeps a 12 degree floor. "Real sun" off keeps the authored light exactly as before.
+- Fix (after build 1, run 46193712399): that Fill light never reached a hero - the character shaders read only the main light and ambient (L060). The front fill is now a shader global (_SigilFillDir/_SigilFillColor) per band.
+- Prevention: judge hero exposure in the SkyTour frames of a real build (L004) before approval; if heroes read too dark, raise the fill or ambient under the real sun rather than turning the sun back behind the camera.
+- Related: L056, L004
+- Evidence: Core/SceneGen.cs LightOf (authored yaws), Client/Arena.cs Build (Fill), branch feat/real-sun
+
+## L059 - Mathf.SmoothStep is not smoothstep: the sun was a square
+- Status: solved
+- Systems: sky, tests
+- Symptom: real-sun build 1 (run 46193712399) drew the sun and the moon as the same hard-edged grey-white square in every "-up" frame; the halo was faint and the edge glow, logged "0.84 in the battle view" at NY noon, did not show.
+- Cause: SkyDisc built its alpha profiles with Unity's Mathf.SmoothStep(0.30f, 0.42f, r) as if it were GLSL smoothstep(edge0, edge1, x). Unity's version eases BETWEEN its first two arguments (t clamped), so 1 - SmoothStep(0.30, 0.42, r) stayed 0.58-0.70 out to the quad's corners (a square), and the halo's 1 - SmoothStep(0.7, 1, r) capped it at 30%. The shader was fine: it shipped (Always Included list) and drew the halo additively. The tests only checked strings and angles, and the log printed the intended strength, not what reached the screen. The edge glow also sat with its centre at viewport y 1.12, its brightest part under the HUD's top band.
+- Fix: the profiles live in Core/SkyProfile with a real smoothstep (SkyTests: 0 at the quad edge and corners, round); the edge glow is centred at y 1.02 with a wider body (SkyEdge.GlowY/GlowHalf/GlowAt); SkyDisc logs whether Shader.Find found SigilSkyGlow and the tour prints it (SBSKY ... shader).
+- Prevention: SkyTests fails on any Mathf.SmoothStep whose bounds are not 0 and 1; texture maths goes in Core where it can be tested; a "visible" log line must print what reaches the screen (GlowAt below the HUD), not the input strength. Reproduce a reported visual bug offline from the code's own formulas before guessing at the pipeline (the mock of the old profile matched the CI square exactly).
+- Related: L056, L023, L004
+- Evidence: runsun smoke 84-sky-ny-1200-up.png (square, 215-240 grey inside, hard edge); Client/SkyDisc.cs EnsureTextures; Core/SolarClock.cs SkyProfile
+
+## L060 - The real sun changed the light's direction, not the light
+- Status: open
+- Systems: sky, scenes, hero-models
+- Symptom: build 1's NY 07:00, 12:00, 17:30 and 22:00 battle views looked nearly identical and dark; noon did not read as day; heroes were near-black silhouettes next to build 214's.
+- Cause: (1) the bands only picked a mood: sun 1.15 x max(0.88, mood light) and ambient 0.55 at every hour ("hero exposure stays constant", art review M2), so dawn, noon and night differed by a few percent; (2) a November noon sun is 28 degrees up and ahead of the camera, so level ground got sin 28 = 0.47 of the light (authored: sin 50 = 0.77) and every surface the player sees faces away from it; (3) L058's fix moved the Fill light behind the camera, but Sigilbound/Character and CharacterPainted light only from GetMainLight and SampleSH, so the fill never reached a hero: faces got ambient alone, about 26% of build 214's.
+- Fix: Core/SkyLook per band (SceneGen.LightOf, Arena.Build): day makes up part of a low sun's loss (up to x1.3) with a brighter ambient, dawn and dusk warm and low, night cool and dim; both character shaders add a front fill from shader globals (_SigilFillDir, _SigilFillColor) that the arena sets under the real sky and to black otherwise (authored light unchanged). SkyTests models a face for the default camera: NY noon about 95% of build 214's, dawn and night about 70-75%, ground light at night about 37% of noon.
+- Prevention: before relying on a light for heroes, check the hero shaders read it (grep GetAdditionalLight / the global); SkyTests checks face and ground light per band. Open: judge the real build's SkyTour faces against build 214 (L004) and tune SkyLook if needed.
+- Related: L058, L004, L056
+- Evidence: runsun smoke 81/83/85/87 vs build 214 66-battle-start; Client/Shaders/SigilCharacter.shader Frag; Core/SolarClock.cs SkyLook
+
+## L061 - The painted sky arc ends behind the camera's shoulders
+- Status: solved
+- Systems: sky, scenes
+- Symptom: build 1's turned-up sky frames (and so the Cinematic camera, the lair reveal and any look toward a moon behind the camera) showed large flat navy patches and a hard vertical wall where the painted sky and ridges stopped.
+- Cause: the sky and ridge arcs (SceneryPaint.Backdrop) are open toward the back (they end at z -32 to -24, beside and behind the camera), and above about 60 degrees there is nothing either; everywhere else the camera's clear colour (the stage's top colour) shows. The default views never look there, so nobody saw it until the real sun put the disc behind the camera.
+- Fix: a cheap sky dome (SceneryPaint.Dome: ~300-vertex sphere, vertex colours with the painted sky's horizon-to-zenith gradient, radius 80 around (0, 8, 0), queue 2994, no depth write) behind the arcs; the sky arc fades out over the last 10% of its length and the ridges sink to nothing there (SceneryPaint.EndFade).
+- Prevention: when adding a camera direction (tours, reveals, sky shots), list what lies behind the backdrop in that direction; SkyTests keeps the dome inside the far plane for every battle view.
+- Related: L056
+- Evidence: runsun smoke 82, 86, 88 -up frames; Client/Scenery.cs backdrop; Client/SceneryPaint.cs Dome/EndFade
+
+## L062 - Vertex colours are not decoded in a Linear project: the sky dome drew grey
+- Status: solved
+- Systems: sky, scenes
+- Symptom: real-sun build 2 (run 46300118533): night skies were flat grey instead of dark blue, and a hard light band sat where the sky dome met the painted sky arc (clearest in sydney-1200-up: arc top (31, 43, 70), dome just above it (101, 116, 143)).
+- Cause: the project renders in Linear colour space (ProjectSetup). The painted sky is a texture, whose sRGB texels Unity decodes on the way in; the dome (SceneryPaint.Dome, L061) is a mesh with vertex colours on Sprites/Default, and Mesh.colors reach the shader as they are. The stage's zenith #1f2b46 was read as linear and shown as sRGB (98, 115, 143), exactly the measured dome. Both layers took the same Color values, so the code looked consistent. Second cause of the grey nights: the sky kept the stage's daytime palette (darkened) at every hour.
+- Fix: SceneryPaint.VertexColor converts every vertex colour with Color.linear when QualitySettings.activeColorSpace is Linear (dome and stars); the painted sky's top 18% feathers out with vertex alpha onto the dome's identical zenith colour; Core/SkyColors gives one horizon and zenith per moment (stage palette by day, warm horizons through golden hour, dusk and dawn, deep blue to indigo at night) for the painted sky, the ridges' haze, the dome and the clear colour, plus a few hundred faint stars (none by day or on Low).
+- Prevention: any colour handed to the GPU outside a texture or a material property (mesh colours, vertex streams, raw shader vectors) is converted to linear first; SkyTests checks the conversion, night blue and darker at the zenith, stars by band and tier, and the dome against the arc where it shows through (top exact; the ends from every battle view, the reveal and a look up). Reproduce a reported colour from the code's numbers before tuning palettes (the sky mock's "before" frame matched the CI band).
+- Related: L061, L059, L004
+- Evidence: runsun2 90-sky-sydney-1200-up.png, 88-sky-ny-2200-up.png; Client/SceneryPaint.cs VertexColor/Dome/Stars/Backdrop; Core/SolarClock.cs SkyColors; Tests~/SkyMock.cs (`-- skymock <dir>`)
