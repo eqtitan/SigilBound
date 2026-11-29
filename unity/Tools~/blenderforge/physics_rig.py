@@ -20,7 +20,7 @@ import physics_classify as pc
 
 MAX_JOINTS = 48  # ChainKinds.MaxJointsPerHero
 INFLATE = {"cape": 0.045}  # ChainKinds.Defaults Inflate
-JOINT_R = {"cape": 0.025, "tail": 0.04, "hair": 0.02, "flap": 0.02, "skirt": 0.03, "ear": 0.015, "wing": 0.03}  # ChainKinds.Defaults
+JOINT_R = {"cape": 0.025, "tail": 0.04, "hair": 0.02, "flap": 0.02, "chain": 0.02, "skirt": 0.03, "ear": 0.015, "wing": 0.03}  # ChainKinds.Defaults
 
 
 def smooth(e0, e1, x):
@@ -44,14 +44,29 @@ class Builder:
 
     def pos(self, n): return self.body.pos(n)
 
+    def rig_override(self, kind):
+        """ThighR / CalfR of the hero's SpringRigs entry ("id:kind", then "id"; Core/Kit/SpringRigs.cs): the runtime uses
+        them instead of the measured radius + inflate, so the rest clearance must too."""
+        import re
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets", "Sigilbound", "Core", "Kit", "SpringRigs.cs")
+        if not os.path.exists(src): return {}
+        txt = open(src).read()
+        for key in (f"{self.hid}:{kind}", self.hid):
+            m = re.search(r'\["%s"\]\s*=\s*new SpringRig\s*\{([^}]*)\}' % re.escape(key), txt)
+            if m: return {k: float(v) for k, v in re.findall(r'(ThighR|CalfR)\s*=\s*([\d.]+)f?', m.group(1)) if float(v) > 0}
+        return {}
+
     def push_out(self, pts, kind):
         """Chain joints at rest must sit outside the colliders their kind collides with, by the kind's joint radius."""
         mask = pc.KIND_MASK[kind]; jr = JOINT_R[kind] + INFLATE.get(kind, 0.0) + 0.005; out = []
+        ov = self.rig_override(kind)
         for p in pts:
             p = np.array(p, float)
             for _ in range(3):
-                for (_, A, B, r, g) in self.caps:
+                for (nm, A, B, r, g) in self.caps:
                     if not (g & mask): continue
+                    if nm.startswith("thigh") and "ThighR" in ov: r = ov["ThighR"] - INFLATE.get(kind, 0.0)
+                    if nm.startswith("calf") and "CalfR" in ov: r = ov["CalfR"] - INFLATE.get(kind, 0.0)
                     ab = B - A; t = float(np.clip(((p - A) @ ab) / max(ab @ ab, 1e-12), 0, 1)); c = A + ab * t
                     d = p - c; dl = float(np.linalg.norm(d))
                     if dl < r + jr: p = c + (d / max(dl, 1e-9) if dl > 1e-6 else np.array([0, 0, -1.0])) * (r + jr)
@@ -159,9 +174,62 @@ class Builder:
         self.report.append(dict(kind="tail", chains=1, bones=len(tb), joints=len(tb), verts=0, from_rig=True))
         return len(tb)
 
+    def boxes(self, ov):
+        """Explicit parts for fused image-to-3D meshes, where the classifier only gives hints (L040): each entry names a
+        kind, a box in glTF space [x0, x1, y0, y1, z0, z1] (y up, +z front), the anchor bone, the first chain number k0,
+        K chains across x and J bones from "top" down to the part's lowest point (Gloam's tabard panels and key ring)."""
+        total = 0
+        for e in ov.get("boxes", []):
+            x0, x1, y0, y1, z0, z1 = e["box"]; P = self.P
+            m = (P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1) & (P[:, 2] >= z0) & (P[:, 2] <= z1)
+            if e.get("dom"): m &= np.isin(self.body.dom, e["dom"])
+            if e.get("layer"):
+                # only the outer layer seen along z (a tabard panel over the legs): vertices within "layer" of the
+                # front-most (z0 > 0) or back-most (z1 < 0) vertex of their 2 cm x/y cell
+                sgn = 1.0 if z0 > 0 else -1.0; cell = 0.02
+                key = np.floor(P[:, 0] / cell).astype(int) * 100003 + np.floor(P[:, 1] / cell).astype(int)
+                best = {}
+                for i in np.nonzero(m)[0]: best[key[i]] = max(best.get(key[i], -9.0), sgn * P[i, 2])
+                m &= np.array([bool(m[i]) and sgn * P[i, 2] >= best[key[i]] - e["layer"] for i in range(len(P))])
+            if e.get("rebind"):
+                # cloth that bone heat gave to the legs (or elsewhere) rides the anchor before the chains go on, so the top
+                # band blends into the anchor, not into a thigh (L018: legs splitting cloth)
+                ai = self.body.names.index(e["anchor"]); ji = self.sk["joints"].index(ai)
+                rb = [self.sk["joints"].index(self.body.names.index(n)) for n in e["rebind"]]
+                for i in np.nonzero(m)[0]:
+                    w = sum(self.W[i, q] for q in range(4) if int(self.J[i, q]) in rb)
+                    if w <= 0: continue
+                    ws = {}
+                    for q in range(4):
+                        if self.W[i, q] <= 0: continue
+                        jj = ji if int(self.J[i, q]) in rb else int(self.J[i, q]); ws[jj] = ws.get(jj, 0) + self.W[i, q]
+                    top = sorted(ws.items(), key=lambda kv: -kv[1])[:4]; s_ = sum(x for _, x in top)
+                    self.J[i] = [k for k, _ in top] + [0] * (4 - len(top)); self.W[i] = [x / s_ for _, x in top] + [0.0] * (4 - len(top))
+            j0 = len(self.sk["joints"])
+            n = self.sheet(e["kind"], m, e["anchor"], e["k0"], e.get("K", 1), e.get("J", 2), e["top"],
+                           top_band=tuple(e.get("top_band", (0.05, 0.15))), min_band=e.get("min_band", 8))
+            if not n: raise SystemExit(f"box {e} built no chain")
+            if e.get("cut"):
+                # free the panel: faces below the chain roots that join a chained vertex to an unchained one (the fused
+                # mesh's skin between the panel and a leg or a side flap) become degenerate, so the panel's edge swings
+                # free instead of stretching a sheet to the leg (L018, L040)
+                cw = np.zeros(len(P))
+                for q in range(4): cw += np.where(self.J[:, q] >= j0, self.W[:, q], 0.0)
+                F = self.h.F; c = cw[F]
+                cut = (c.max(1) - c.min(1) > e["cut"]) & (P[F, 1].mean(1) < e["top"] - 0.05)
+                # and the specks the cut leaves: chained islands of a few faces
+                keep = ~cut & (F[:, 0] != F[:, 1]); lab = glbio.components(F[keep], self.body.wid)
+                ids, cnt = np.unique(lab, return_counts=True); tiny = set(ids[cnt < 8])
+                kf = np.nonzero(keep)[0]; specks = np.array([f for f, l in zip(kf, lab) if l in tiny and c[f].max() > 0.5], int)
+                if len(specks): cut[specks] = True
+                self.cut_faces = np.r_[getattr(self, "cut_faces", np.zeros(0, int)), np.nonzero(cut)[0]]
+                self.report[-1]["cut_faces"] = int(cut.sum())
+            total += n
+        return total
+
     def build(self, ov):
         kinds = ov.get("chains", [])
-        total = 0; flap_k = 55
+        total = self.boxes(ov); flap_k = 55
         for p in self.parts:
             o = ov.get(p["kind"], {})
             if p["kind"] not in kinds: continue
@@ -179,6 +247,9 @@ class Builder:
         j, b = self.j, self.bin
         at = j["meshes"][0]["primitives"][0]["attributes"]
         write_acc(b, j, at["JOINTS_0"], self.J); write_acc(b, j, at["WEIGHTS_0"], self.W)
+        if len(getattr(self, "cut_faces", [])):
+            F = self.h.F.copy(); F[self.cut_faces] = F[self.cut_faces, :1]
+            write_acc(b, j, j["meshes"][0]["primitives"][0]["indices"], F.ravel())
         if self.ibm_new:
             ai = self.sk["inverseBindMatrices"]; acc = j["accessors"][ai]; bv = j["bufferViews"][acc["bufferView"]]
             end = bv.get("byteOffset", 0) + bv["byteLength"]

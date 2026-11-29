@@ -2,6 +2,10 @@
 # Keep lines short and friendly; this is shown in the game after each update.
 # Start a NEW "## date | title" entry for each batch of changes (the game remembers which entries were seen).
 
+## 2026-11-29 | Gloam Barrowgate
+new: Gloam Barrowgate joins the roster: a hunched Shadow defender with obsidian claws who locks the barrow doors each night. He taunts to shield his team, and while he does, his lantern-moth Wisp flares at anyone who strikes him (ATK down); his ultimate flares at every enemy.
+new: Gloam is dedicated to the memory of Sam Kieth (1963 – 2026). The dedication is on his hero page and in Settings > Credits.
+
 ## 2026-11-28 | Capes that move
 new: Sixteen heroes' capes now swing with their steps and slide off the legs instead of being cut by them: Wick, Nocturne, Imogen, Sprig, Aurelia, Tallow, Dunstan, Kaija, Hilde, Bastian, Clemence, Ottavia, Ilsabet, Aldric, Dorian and Lucan.
 change: Every hero now has body colliders, so capes, hair and tails added later keep clear of the body. On Low quality capes hang still but still stay off the legs.

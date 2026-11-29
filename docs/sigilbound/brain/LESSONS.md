@@ -455,7 +455,47 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L016, L027, L032, L037, L038
 - Evidence: run 46201726541 (player.log, shots.log, job log), unity-preview zip of fe790d6 run locally under xvfb, fix/main-smoke-hang
 
-## L046 - Every legacy-rig hero failed to load in the editor, while every build was fine
+## L046 - A brute's back sank through the floor in every lying clip
+- Status: solved
+- Systems: rig-runtime, character-td, hero-models
+- Symptom: Gloam Barrowgate (hunched brute, shoulder plates and back 0.3-0.4 m behind his spine) lay 0.18-0.65 m under the arena floor at the end of Death01, and his trunk dipped into it in Hit_Kneel and Defeat_Slump; the frame sweep without a floor would have shown nothing wrong.
+- Cause: the shared clips place the hips for a reference-girth body (and the Humanoid avatar only scales the hips height by the legs); nothing knows how far a hero's mass reaches behind the spine, so a deep back lies under y = 0.
+- Fix: RigProfile.GroundClamp (Gloam on): after the clip, BodyPhysics lifts the pelvis so the lowest trunk, head and arm collider (RigPhysics.ClampsGround, GroundLift) sits on the floor; legs are excluded so knees and feet still touch it; the clip rewrites the hips every frame, so nothing accumulates. Previews mirror it (scratchpad brute/3dwork/tools/review.py clamp).
+- Prevention: sweep every clip with the floor drawn (L043); turn GroundClamp on for any brute or bulky-backed hero; PhysicsTests check the lift rule. Still open: rigid claws reach under the floor in Hit_Kneel (hands on the ground), and the real build has not judged the clamp yet (L004).
+- Related: L043, L039, L022, L004
+- Evidence: feat/gloam; scratchpad brute/3dwork/lying.jpg (before), z1.jpg and 3d/gif_death.gif (after)
+
+## L047 - Chains on a fused image-to-3D tabard need the panel freed first
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline, rig-runtime
+- Symptom: Gloam's tabard panels on cape-kind chains (box-selected, the classifier called the back panel a "tail", L040) tore long grey spikes from the boots and glass-like sheets from the legs in Jog and Walk, and the panel's top stayed glued to the thighs.
+- Cause: the TRELLIS mesh is one surface: the panel boxes took boot heels and leg skin behind the panel; bone heat had given the panel's upper part to the thighs, so the chains' top band blended into a leg; and the panel's sides are skin-joined to the legs and side flaps, so a swinging panel stretches those faces.
+- Fix: physics_rig.py "boxes" (explicit parts in overrides.json) with "layer" (only the outermost layer along z per 2 cm cell), "rebind" (thigh/calf weights in the panel go to the anchor before the chains), "cut" (faces below the chain roots that join chained to unchained vertices, and the specks that leaves, become degenerate, so the panel's edge swings free), plus a hero SpringRigs entry (ThighR/CalfR for knee pads and boots, MaxAngle 35).
+- Prevention: on a fused mesh, check the dominant-bone colour view (scratchpad brute/3dwork/tools/domview.py) and a per-frame stretch scan (stretch.py) before judging the chains; never let a cloth box reach below the hem. Still a note: a knee pad shows over the panel's corner in Jog from the front.
+- Related: L018, L040, L039, L043
+- Evidence: feat/gloam; scratchpad brute/3dwork/dom1.jpg (before), dom3.jpg (after), z2.jpg / z4.jpg
+
+## L048 - Image-to-3D outputs don't share a facing, and the UBC root bone is turned
+- Status: solved
+- Systems: art-pipeline, hero-models, rig-runtime
+- Symptom: Gloam's TRELLIS body faced +X after import (i3d_prep's "front" render showed his side) while Wisp, from the same endpoint, faced -Y; turning Wisp like the body made it walk sideways. Wisp's bob and hip-follow moved it toward the camera, not up, until the offsets were taken in holder space. i3d_rig put Gloam's hips at the tabard (the first solid layer from the front at hip height), so the thighs pulled the cloth.
+- Cause: TRELLIS picks its own orientation per model; the rig's "root" bone carries a -90 degree turn about x (glTF), so its local y is not up; a landmark given as (x, z) takes y from the first front surface, which on a tabard-wearer is the cloth.
+- Fix: check each model's facing in a 4-view render before rigging (scratchpad brute/3dwork/tools/hunch.py turns the body, gloam_parts.py keeps Wisp as generated); Client/Companion.cs works in the holder's space (y up); Gloam's hip landmarks are pinned (x, y, z).
+- Prevention: art-pipeline skill: look at front/side/back before landmarks; pin y on any joint hidden behind cloth; code that moves a node under the rig root converts through the holder, never the root's local axes.
+- Related: L009, L034, L040
+- Evidence: feat/gloam; scratchpad brute/3dwork/prep/g0.png, 3d/wisp_and_heel.jpg
+
+## L049 - A shared strike swept the guard hand through a hunched hero's head
+- Status: solved
+- Systems: animation, rig-runtime, character-td, tests
+- Symptom: CI run 46224656475 (feat/gloam) failed only on SBMOVE: gloam Punch_Cross 8.5 cm (lowerarm_l/head) and Pistol_Aim_Up 8.0 cm (upperarm_r/head). Frame by frame the cross's guard hand (left) crossed his face at f8-16 with the forearm and the long claws through the hood and visor, and the claws in the shoulder/chest plates.
+- Cause: the shared clip keeps the guard fist beside a reference head; Gloam's head sits low and forward between the shoulders (hunched rest), so the same muscles put the forearm through it. Per-hero clip overrides (HdOverrides), the old remedy, are retired for library heroes (RigLibraryTests), and swapping to Sword_Attack meant a 1.5 s spinning sword swing.
+- Fix: RigProfile.MoveOffsets: a muscle offset on one clip, added in HumanoidRig's posture job, scaled by that clip's mix weight and eased in and out over its time (the stance frames shared with jab and guard stay as authored). Gloam: Punch_Cross + Left Forearm Stretch 0.45 (about 36 degrees of elbow extension): offline SBMOVE 9.4 -> 0.0 cm (the offline ruler read 0.9-2.3 cm above the game on the same clips), claw vertices inside the head mesh 506-573 -> 161-273 (visor rim grazes), inside the plates 243-281 -> 7-19. Pistol_Aim_Up accepted in move_baseline.txt: no clip table names it.
+- Prevention: before accepting or overriding an SBMOVE clip, check whether the hero plays it (AnimStyle.Hd, HeroUlts, aliases); for a body the clip doesn't fit, adjust the clip in muscle space per hero (MoveOffsets) and measure offline with the standard radii plus a claw-through-mesh test (scratchpad gloam_punch/tools: sbmove.py, meshpen.py, basheet.py). Prefer one-axis muscles (Forearm Stretch: a hinge, 80 degrees per unit) whose offline mirror is exact. RigLibraryTests checks offsets are known muscles on baked clips, under 0.5 and zero at the clip's ends. Not yet proven in a real build (L004).
+- Related: L044, L046, L022, L008, L004
+- Evidence: feat/gloam; scratchpad gloam_punch/before_after_Punch_Cross.jpg, closeups_before_after.jpg, summary_Punch_Cross.json; rungl/shots.log
+
+## L050 - Every legacy-rig hero failed to load in the editor, while every build was fine
 - Status: open
 - Systems: hero-models, rig-runtime, tests
 - Symptom: laptop review in the Unity 6000.0.58f1 editor (2026-11-29): the cape tour logged "capes <id>: model did not load" for all six caped heroes, and the console had MissingComponentException "There is no 'Animation' attached to the "Model" game object" from HeroModels.BuildHd. Phones, the Windows build and CI never showed it.
@@ -465,7 +505,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L015, L032
 - Evidence: laptop_review/SUMMARY.md (not committed), editor console seq 7557, cape tour shots.log "model did not load"
 
-## L047 - A branch switch that hid git's error reviewed the wrong branch twice
+## L051 - A branch switch that hid git's error reviewed the wrong branch twice
 - Status: solved
 - Systems: qa
 - Symptom: the laptop review's augustin-parts and perf/textures-lod results showed real-sun's sky and an "LOD1/KTX2 assets missing" finding that was false; HEAD was still feat/real-sun.

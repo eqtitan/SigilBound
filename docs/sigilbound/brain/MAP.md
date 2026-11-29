@@ -4,16 +4,16 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 |
-| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 |
-| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 |
+| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 |
+| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L050 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 |
-| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 |
-| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 |
+| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 |
+| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 |
 | build-pipeline | prepare-models, compress, credits | L001 L007 L010 |
-| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L046 |
+| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L050 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 |
-| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L047 |
+| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L051 |
 | scenes | campaign scenery, cameras | L004 |
 | balance | curves, pools, roles, probes | L006 L020 L038 |
 | campaign | stages, waves, eases | L006 |
@@ -38,6 +38,12 @@ graph LR
   L039 --> L042
   L039 --> L043[L043 cape under the floor]
   L042 --> L043
+  L043 --> L046[L046 brute sinks through the floor]
+  L040 --> L047[L047 free a fused tabard before chains]
+  L018 --> L047
+  L009 --> L048[L048 i3d facing and the turned root]
+  L044 --> L049[L049 guard hand through a hunched head]
+  L046 --> L049
   L002[L002 exploded legs] --> L016[L016 pose guard]
   L003[L003 mangled Titan] --> L016
   L002 --> L022[L022 skeleton library]
@@ -67,7 +73,7 @@ graph LR
   L027 --> L032[L032 model load mid-attack froze battle]
   L001 --> L038[L038 golden number depended on the weekday]
   L032 --> L045[L045 silent hang after the first frame]
-  L015 --> L046[L046 editor fake null, no Animation]
-  L032 --> L046
-  L026 --> L047[L047 hidden checkout error, wrong branch reviewed]
+  L015 --> L050[L050 editor fake null, no Animation]
+  L032 --> L050
+  L026 --> L051[L051 hidden checkout error, wrong branch reviewed]
 ```
