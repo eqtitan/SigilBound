@@ -5,7 +5,7 @@ description: The character TD's living playbook for Sigilbound hero models - rev
 
 # Character TD playbook (load first, append last)
 
-Role: `.claude/agents/character-td.md`. Brain: `docs/sigilbound/brain/` (L004, L008, L010, L018, L019, L022-L042).
+Role: `.claude/agents/character-td.md`. Brain: `docs/sigilbound/brain/` (L004, L008, L010, L018, L019, L022-L043).
 **Rule:** read this file before touching a hero; before you report, add what you learned (new failure mode, a tool
 result, an owner preference) to the sections below with the date and branch. Keep entries one or two lines.
 
@@ -40,8 +40,8 @@ result, an owner preference) to the sections below with the date and branch. Kee
 | Specks floating off i3d meshes | component scan (comps.py), gallery close-up | TRELLIS islands | mesh_fix.py islands (check each: some pieces are intentional) - but first rule out L023 |
 | Holes from behind | rimsim.py (back faces) | inside-out patches, thin shells | winding fix tried, rejected (exposes unpainted insides); open |
 | Mirrored mesh (prop in the wrong hand) | front grid of the prep render | generator mirrored the image | flip x and recentre before rigging (rend.py "mirror", "shift") |
-| Body under the floor when lying (brute, deep back) | lowest trunk collider per frame; floor drawn in the sweep | clips place hips for a reference-girth body | RigProfile.GroundClamp (L044) |
-| Cloth panel spikes to boots / legs (fused mesh) | stretch.py, domview.py | panel box took boot/leg skin; seams joined to legs | physics_rig boxes layer/rebind/cut (L045) |
+| Body under the floor when lying (brute, deep back) | lowest trunk collider per frame; floor drawn in the sweep | clips place hips for a reference-girth body | RigProfile.GroundClamp (L046) |
+| Cloth panel spikes to boots / legs (fused mesh) | stretch.py, domview.py | panel box took boot/leg skin; seams joined to legs | physics_rig boxes layer/rebind/cut (L047) |
 | Tail glued to a leg / pelvis | domcol.py dominant-bone colours | bone heat | needs rig-time tail landmarks (spring chains on these tore) |
 
 ## 3. Tools (unity/Tools~/blenderforge unless noted; all patch the shipped GLB in place unless noted)
@@ -50,7 +50,7 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - `prop_turn.py SRC DST BONE [GRIP]` - turn a long prop to run along the forearm.
 - `mesh_fix.py SRC DST [--orient] [--no-islands]` - remove small loose pieces; winding fix is opt-in (rejected).
 - `hd_materials.py DIR [ids]` - `_mat.png` metal/smoothness for steel/gold prop texels + kit helms/crowns (hair-coloured skipped) + `index_mat.txt`.
-- `spring_rig.py SRC DST HERO` - pilot skirt ring + leg re-skin (Jasper). New chains: `physics_classify.py` + `physics_rig.py` (run LAST: compress-hd prunes tips; after a kit rebuild re-run `physics_rig.py` on the rebuilt GLB, L038).
+- `spring_rig.py SRC DST HERO` - pilot skirt ring + leg re-skin (Jasper). New chains: `physics_classify.py` + `physics_rig.py` (run LAST: compress-hd prunes tips; after a kit rebuild re-run `physics_rig.py` on the rebuilt GLB, L039).
 - `shield_slide.py SRC DST MAX`, `face_lock.py face_lock.json SRC DST [ids]` (faces branch), `hg_seat.py SRC DST HERO` (headgear, superseded by the kit rebuild).
 - Kit rebuild of a hero (headgear pass 2): `ubc.py` (SB_HEADDUMP=DIR dumps labelled head triangles, SB_HEADONLY=1 stops after the head pass, 2-5 s) then
   scratchpad `ctd2/post.sh OUT STAGE ids` = compress-hd + compress-textures + the in-place patches the shipped kit GLBs carry
@@ -76,7 +76,7 @@ result, an owner preference) to the sections below with the date and branch. Kee
   (stretched more); double-sided / winding fix for i3d holes; uncapped shield slide (held by the top edge);
   whole-head lock (manes turned with the head, L019); head gear in metal maps by height (gold hair turned metal).
 
-## 4b. Physics standard (feat/physics-standard; docs/sigilbound/art/PHYSICS.md, L038, L039)
+## 4b. Physics standard (feat/physics-standard; docs/sigilbound/art/PHYSICS.md, L039, L040)
 - Every hero has the library's body collider set (BodyPhysics; legacy heroes via RigProfiles.Legacy), sized from
   measured girth (`physics_classify.py --all` -> Core/Rig/BodyColliderData.cs). Regenerate after any model change.
 - New/changed hero: `physics_classify.py GLB` (parts + severity), colour view `physics/tools/partview.py`, enable kinds
@@ -84,20 +84,20 @@ result, an owner preference) to the sections below with the date and branch. Kee
   `physics/tools/sweep.py --spring` (physim = the runtime: per-kind solvers, inflated colliders, swing limit),
   `metrics.py` (inside/stretch candidates) -> `mksheets.py` (worst_after.jpg to LOOK at, before_after.jpg for the owner),
   `review.py` (every clip, 6 phases, L/R/back pairs), `gif.py` (run + hit). Copy DST over the shipped GLB only on SHIP.
-- Capes (kit, own island) work: gravity 0, colliders +4.5 cm, ground with FloorBand 5 cm (lies flat when the hero lies on its back, L042), MaxAngle 12 deg,
+- Capes (kit, own island) work: gravity 0, colliders +4.5 cm, ground with FloorBand 5 cm (lies flat when the hero lies on its back, L043), MaxAngle 12 deg,
   5-7 chains x 4 bones (3 bones let a knee poke through the hem). Expect the cape to trail below a falling body in Death01.
-- Classifier: reliable on kit heroes; on fused image-to-3D meshes treat parts as hints (L039, L018).
+- Classifier: reliable on kit heroes; on fused image-to-3D meshes treat parts as hints (L040, L018).
 - Before rigging, look at the part view: ship only a cape that is a free sheet from the shoulders. Gown backs, panels joined to a tabard and short shoulder capes tore or creased (batch 2). "Hair" that is a hood, veil, scarf end or headband tail crumples or flips up: no chains.
 - Simulate in the model holder's space at fixed 1/60 s (deterministic, matches previews); Low = kinematic + collisions.
 - Two collision passes per joint; joint radius ~3-4 cm; thigh 9-13 cm, calf 7-11 cm capsules for robes; feet capsule for gowns.
 - Cloth that hugs the legs or sits on layered meshes tears from the waist when put on chains; only free-hanging cloth worked (Jasper).
 - Chains added after export: compress-hd prunes empty leaf nodes, so add tips last (SpringTests catches it).
 - Tails/capes need rig-time landmarks; bone-heat weights on arms/legs make chains tear at the boundary.
-- Fused image-to-3D cloth panels (Gloam's tabard, 2026-11-29, L045): pick the panel by box in overrides.json ("boxes"), keep only
+- Fused image-to-3D cloth panels (Gloam's tabard, 2026-11-29, L047): pick the panel by box in overrides.json ("boxes"), keep only
   the outer layer ("layer"), move its leg weights to the anchor ("rebind") and cut its seams to the legs ("cut") before judging;
   check `domview.py` (dominant-bone colours) and `stretch.py` (faces > 3x rest) in scratchpad brute/3dwork/tools. Knee pads and
   boots need a hero SpringRigs ThighR/CalfR (physics_rig's rest push-out honours it) and MaxAngle above 12 for a heavy stride.
-- Brutes and deep backs sink through the floor in lying clips: RigProfile.GroundClamp (L044). Draw the floor in every sweep.
+- Brutes and deep backs sink through the floor in lying clips: RigProfile.GroundClamp (L046). Draw the floor in every sweep.
 
 ## 5. Owner preferences (learned)
 - A visual verdict beats any metric; "good in some frames, horrible in others" = not done (L008).
@@ -118,7 +118,7 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - 2026-11-28 fix/ctd-headgear: ring fit shipped for Quill/Vaelith/Ondessa/Pell; lowering hats/helms and tight rings rejected (rings sink out of sight); L034.
 - 2026-11-28 fix/ctd-roster-3: L010 root cause = missing mask (L023); Obrecht pick turned; Nell idle; NoBlock weapons.
 - 2026-11-28 fix/ctd-headgear-2: 61 kit heroes REBUILT with seated head gear (L034, L035); a rebuild drifts the body where later global builder changes landed (light-plate tint, coat-skirt triggers) - diff the body below AND at the neck vs shipped (ctd2/tools/drift.py, NECKPX=30) and pin the old look in blenderforge/legacy_look.json (27 heroes); i3d head gear: no neck-weighted islands, Aurex/Nettle/Lazlo fused gear needs sockets; realistic re-renders: Lazlo faithful (fal mesh + first rig WIP: torn left wrist in Sword_Attack, rapier breaks - not shipped), Neve/Holt drifted -> owner.
-- 2026-11-28 feat/physics-standard: physics standard on the library API (measured girth, chain kinds by number, swing limit, inflate); batch 1 = ten kit capes (summary in scratchpad physics/summary.json); L038, L039.
+- 2026-11-28 feat/physics-standard: physics standard on the library API (measured girth, chain kinds by number, swing limit, inflate); batch 1 = ten kit capes (summary in scratchpad physics/summary.json); L039, L040.
 - 2026-11-28 feat/physics-standard batch 2: 6 capes SHIP (clemence, ottavia, ilsabet, aldric, dorian, lucan), 8 REVERT (gown backs, joined panel, shoulder cape, and all four "hair" heroes - no real long hair).
 - 2026-11-28 feat/physics-standard merge of main: the 16 capes rebuilt with physics_rig.py on main's rebuilt head gear (the tool reproduces the shipped chains byte for byte from the old base, so re-run it rather than merge GLBs); 5 heroes identical to 0.0 cm, the others' chain roots moved up to 4 cm with main's cape and pelvis vertices (run within 2.3 cm, Death01 up to 18 cm); aldric Ult_Whirlwind has a thigh through the cape in 2 frames (new).
-- 2026-11-29 feat/gloam: new original hero Gloam Barrowgate (brute, TRELLIS body + Wisp, built key ring, baked embroidery): ground clamp for brutes (L044), fused-tabard chains need layer/rebind/cut (L045), i3d facing differs per model and the UBC root bone is turned (L046); jog front view shows a knee pad over the tabard corner, claws dip under the floor in Hit_Kneel.
+- 2026-11-29 feat/gloam: new original hero Gloam Barrowgate (brute, TRELLIS body + Wisp, built key ring, baked embroidery): ground clamp for brutes (L046), fused-tabard chains need layer/rebind/cut (L047), i3d facing differs per model and the UBC root bone is turned (L048); jog front view shows a knee pad over the tabard corner, claws dip under the floor in Hit_Kneel.

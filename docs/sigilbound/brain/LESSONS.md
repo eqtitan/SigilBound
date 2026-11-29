@@ -372,94 +372,115 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L016, L025
 - Evidence: run 208 smoke artifact (pilot-*.jpg), ShotsMode.PilotTour
 
-## L038 - Physics standard: one collider set, cape chains need their own tuning
-- Status: decision
-- Systems: hero-models, rig-runtime, character-td, art-pipeline
-- Symptom: owner 2026-11-28: "colliders as a base standard for all models and game physics to everything". Two branches started separate collider sets (feat/skeleton-library, feat/physics-standard). First cape chains: legs out of the cape when lying face down (Defeat_Slump), the cape squeezed and stretched between back and floor (Death01), whipped 90 degrees by a dash ult, and a thigh through the hem at a wide stance (Ult_Uppercut).
-- Cause: duplicate APIs for the same thing; cape defaults copied from the skirt pilot (gravity pulled the cape into the legs, bare capsules thinner than trousers/boots, a ground collider squeezing a cape the hero lies on, no swing limit, 3 bones too coarse at the hem).
-- Fix: one standard - the library's RigPhysics.BodySet/BodyPhysics for every hero (legacy via RigProfiles.Legacy), sized from measured girth (BodyColliderData); GLB chains by chain number (Core/Rig/RigChains.cs). Cape defaults: gravity 0, colliders inflated 4.5 cm, no ground (later restored with FloorBand: without it lying capes sat under the floor, L042), MaxAngle 12 degrees per joint, 5-7 chains x 4 bones. Batch 1: ten kit capes.
-- Prevention: every new hero is classified and rigged as part of rigging (art-pipeline skill step, character-td rules); PhysicsTests check the set for every hero, chain budgets and rest clearance; verdicts from the frame sweep (L008), worst-candidate frames from the inside/stretch detectors.
-- Related: L008, L018, L022, L036
-- Evidence: docs/sigilbound/art/PHYSICS.md; scratchpad physics/<hero>/ (sweeps, worst_after.jpg, before_after.jpg, motion.gif), physics/summary.json
-- Update (merge of main, 2026-11-28): main rebuilt the head gear of 15 caped heroes, so their GLBs conflicted. physics_rig.py rebuilt from the old base reproduced every shipped chained GLB byte for byte, so the merge took main's GLBs and re-ran physics_rig.py with overrides.json (never pick one side of a binary GLB). The rebuild also moved a few cape and pelvis vertices and weights, which shifted chain roots by up to 4 cm on 9 heroes: frames match within 2.3 cm in the run, but small differences grow in chaotic contact (Death01 up to 18 cm, aldric Ult_Whirlwind 20 cm with a thigh through the cape in 2 swept frames). Sweep the merged heroes again and compare them with the shipped ones. Do not re-measure girth (physics_classify --all) on chained GLBs: cape vertices weighted to the sb_ chains leave the pelvis sample and the hips shrink by 2-8 cm. Measure on the GLBs before the chains are added.
 
-## L039 - The dangling-part classifier is only reliable on kit heroes
-- Status: open
-- Systems: hero-models, art-pipeline, character-td
-- Symptom: on fused image-to-3D meshes physics_classify.py labels armour plates and boots as skirt, robe backs as tails and long hair as cape; on kit heroes it first called the back of the legs a cape and knee pads a skirt.
-- Cause: a fused TRELLIS mesh is one island with bone-heat weights, so geometry-only rules can't separate cloth from body; kit cloth is its own island.
-- Fix: rules grown from an anchor band (a cape is the sheet connected to the upper back, a skirt the cloth connected to the waist), leg/arm-dominant vertices excluded, whole islands taken for kit parts; image-to-3D proposals are hints only (colour view partview.py) and still follow L018.
-- Prevention: never ship chains from the classifier alone; look at the part colour view and sweep. Image-to-3D heroes need part splitting or rig-time landmarks first.
-- Related: L018, L009, L038
-- Batch 2 (2026-11-28): even on kit heroes "cape" can be the back half of a gown or a panel joined to a tabard (aelira, corvan, pell: reverted), and "hair" was a hood, a veil, scarf ends or headband tails (kaelith, sable, drift, kaito: reverted). Check in the part view that a cape is a free sheet hanging from the shoulders and that hair is a separate lock that hangs below the head before rigging.
-- Evidence: scratchpad physics/pv1.jpg, pv2.jpg, pv3.jpg, pv_b2a.jpg, pv_b2b.jpg, classify_all.json
-
-## L040 - Timing checks measured the build configuration, not the solver
-- Status: solved
-- Systems: tests, ci, rig-runtime
-- Symptom: CI run 46143425817 failed two PhysicsTests cost checks: one 48-joint hero 229.7 us per frame (budget 150), a full battle 2.30 ms (budget 1.5); the author measured ~24 us locally and the local gate passed.
-- Cause: CI runs `dotnet run --project unity/Tests~` (Debug, JIT optimiser off); the documented gate is `-c Release`. The solver was already allocation-free (0 B per step) and LINQ-free; its SVec/SQuat operators and properties are not inlined in unoptimised IL, so it ran ~9x slower (Debug 210-230 us, Release 21-23 us on the same machine). Warm-up, GC and timer resolution were not it (tier-0 JIT costs ~2.5x only for the first ~0.1 s; 1 ns Stopwatch; 0 collections). Absolute microsecond budgets also depend on the runner's core.
-- Fix: unity/Tests~/CoreTests.csproj sets Optimize=true for every configuration; PhysicsTests asserts the core is not JIT-unoptimised (DebuggableAttribute), asserts 0 allocated bytes over 2000 updates, warms up 0.4 s, and checks the median of 9 interleaved batches against a fixed scalar reference workload in reference units (RefUs 12.5 us = the reference machine; budgets unchanged: 12 units = 150 us, 120 = 1.5 ms). Now ~1.6-1.8 units per hero in Debug and Release.
-- Prevention: a performance check states and asserts what it measures: optimised code, a warm JIT, zero allocations (exact), and a ratio to an in-process reference rather than absolute time. When a local gate and CI disagree, first diff how they invoke the build (configuration, flags) before touching code or budgets.
-- Related: L001, L038
-- Evidence: CI run 46143425817 (checks job); scratchpad physprof/ (Debug 213 us, Release 23 us, cold Release first batch 54 us, 40 B per batch = the Stopwatch object only); unity/Tests~/PhysicsTests.cs section 4; docs/sigilbound/art/PHYSICS.md section 4
-
-## L041 - Slow headless frames can fake a still cape
-- Status: solved
-- Systems: ci, qa, rig-runtime
-- Symptom: planning the real-frame cape check (smoke tour, software GL): a frame slower than 0.25 s restarts every spring chain from rest, and the solver catches up at most 4 steps of 1/60 s per frame, so on a slow CI frame rate a cape would look kinematic (no swing) or lag the animation, and the frames could not judge the physics.
-- Cause: Core/SpringSolver.cs ResetDt = 0.25 s (a pause or the first frame restarts from rest) and MaxSteps = 4 (a slow frame drops the rest) are right for a phone, but the headless player renders far slower and each JPEG encode stretches the next frame.
-- Fix: ShotsMode.CapeTour caps Time.maximumDeltaTime at SpringSolver.Step x MaxSteps for its frames (animation and cloth slow down together, never reset), forces High quality (Low is kinematic), warms up 1 s, and logs "SBCAPE <hero> <state> joints=<n> active=<bool> steps=<n>" per frame from SpringBones.StepsRun.
-- Prevention: tools/unity-smoke-check.sh fails a cape frame without active=true; PhysicsTests checks the tour keeps the cap, High quality and the log line. Any tour that judges time-based motion (springs, particles) states its frame-time handling.
-- Related: L037, L038, L040
-- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeTour), Client/SpringBones.cs (StepsRun), unity/Tests~/PhysicsTests.cs section 5b, docs/sigilbound/art/PHYSICS.md section 5
-
-## L042 - A cape under the floor looked like a cape hidden under the body
-- Status: solved
-- Systems: rig-runtime, character-td, ci, tests
-- Symptom: run 221's cape tour showed no cape at all in Death01's lying frames (death-1, death-2) for all six caped heroes (kaija, wick, nocturne, clemence, ottavia, aurelia); SBCAPE said active=true, the offline sweeps showed the cape, and PhysicsTests' "ground keeps chains above the floor" passed.
-- Cause: the capes had no ground collider (L038 removed it), and a cape's animated rest flares out behind the back, so a hero on its back points it about 0.5 m into the floor (mirror replay: 87-95% of cape vertices under y=0, lowest -0.46 to -0.50 m, the same with or without physics; MaxAngle 12 deg keeps it near that rest). Not culling: one skinned mesh for body and cape, updateWhenOffscreen on, no NaN. Three checks were fooled: the preview sweeps draw no floor (the cape under it still showed), the ground test hands the solver a ground the cape kind never got, and SBCAPE only proves the solver ran.
-- Fix: capes collide with the ground again, and SpringRig.FloorBand (cape default 5 cm, Core/SpringSolver.cs) lays a joint on the floor flat along it, heading from the animation alone, meeting only the floor; a plain ground made the cape curl 0.3-0.5 m up off the floor, a parent-based heading tore it. After: lowest simulated cape node +2.5 cm, cape vertices under -2 cm 6-14% (the strip skinned to the sunk spine), every other clip of the six heroes unchanged (77 clips, 0.0 cm), face down unchanged.
-- Prevention: preview sweeps of anything near the ground draw the floor (scratchpad capes_death/tools/floorview.py); PhysicsTests checks the cape kind's own mask and settings, a cape under a hero on its back and face down, and a second solver parity fixture for the floor path; the smoke tour logs SBCAPE low= (lowest simulated node) and bounds=, adds a 70-degree top view of the lying pose, and unity-smoke-check.sh fails low < -0.05 m. A check of a feature must use the real kind's configuration, not hand the solver the feature.
-- Related: L038, L041, L004, L016
-- Evidence: CI run 46189614765 (run 221) smoke frames *-cape-*-death-*.jpg; scratchpad capes_death/ (death_before*.jpg, death_after*.jpg, fall_*.jpg, slump_*.jpg, clipdiff.log, before.json, after.json); docs/sigilbound/art/PHYSICS.md section 2
-
-## L043 - A golden battle number depended on the day of the week
+## L038 - A golden battle number depended on the day of the week
 - Status: solved
 - Systems: tests, ci, balance
 - Symptom: CI run 230 (a00c13e, the capes merge) failed "titan damage: unchanged by the remodel (24 fixed-seed fights: 1,067,287, before 1,061,452)"; run 229 (main fe790d6) passed the same check 36 minutes earlier, and main gave 1,067,287 locally too. The suspects (stale prepare-models, Optimize=true Debug vs Release, RNG use by the cape code, a merge changing hero data or a baseline) were all ruled out: the number is the same for df9a8d9, c7e8422, fe790d6 and a00c13e, in Debug and Release.
 - Cause: Battle.ForTitan takes the Titan's element from GameData.TitanElement(g.Now()) (DayOfWeek % 5), and Game.Now defaults to the wall clock. The golden was measured on a Saturday (Gale); run 229 ran Saturday 23:29 UTC, run 230 Sunday 00:05 UTC (Flame). Fixed seeds do not make a fight deterministic while the clock is an input.
 - Fix: TitanMechanicsTests pins the clock (Game.Now) and checks one golden per Titan element, all measured on df9a8d9 (Flame 1,067,287, Gale 1,061,452, Tide 1,093,022, Light 1,092,769, Shadow 1,105,628). The old single number is the Gale one, unchanged.
 - Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
-- Related: L001, L040
+- Related: L001
 - Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
 
-## L044 - A brute's back sank through the floor in every lying clip
+## L039 - Physics standard: one collider set, cape chains need their own tuning
+- Status: decision
+- Systems: hero-models, rig-runtime, character-td, art-pipeline
+- Symptom: owner 2026-11-28: "colliders as a base standard for all models and game physics to everything". Two branches started separate collider sets (feat/skeleton-library, feat/physics-standard). First cape chains: legs out of the cape when lying face down (Defeat_Slump), the cape squeezed and stretched between back and floor (Death01), whipped 90 degrees by a dash ult, and a thigh through the hem at a wide stance (Ult_Uppercut).
+- Cause: duplicate APIs for the same thing; cape defaults copied from the skirt pilot (gravity pulled the cape into the legs, bare capsules thinner than trousers/boots, a ground collider squeezing a cape the hero lies on, no swing limit, 3 bones too coarse at the hem).
+- Fix: one standard - the library's RigPhysics.BodySet/BodyPhysics for every hero (legacy via RigProfiles.Legacy), sized from measured girth (BodyColliderData); GLB chains by chain number (Core/Rig/RigChains.cs). Cape defaults: gravity 0, colliders inflated 4.5 cm, no ground (later restored with FloorBand: without it lying capes sat under the floor, L043), MaxAngle 12 degrees per joint, 5-7 chains x 4 bones. Batch 1: ten kit capes.
+- Prevention: every new hero is classified and rigged as part of rigging (art-pipeline skill step, character-td rules); PhysicsTests check the set for every hero, chain budgets and rest clearance; verdicts from the frame sweep (L008), worst-candidate frames from the inside/stretch detectors.
+- Related: L008, L018, L022, L036
+- Evidence: docs/sigilbound/art/PHYSICS.md; scratchpad physics/<hero>/ (sweeps, worst_after.jpg, before_after.jpg, motion.gif), physics/summary.json
+- Update (merge of main, 2026-11-28): main rebuilt the head gear of 15 caped heroes, so their GLBs conflicted. physics_rig.py rebuilt from the old base reproduced every shipped chained GLB byte for byte, so the merge took main's GLBs and re-ran physics_rig.py with overrides.json (never pick one side of a binary GLB). The rebuild also moved a few cape and pelvis vertices and weights, which shifted chain roots by up to 4 cm on 9 heroes: frames match within 2.3 cm in the run, but small differences grow in chaotic contact (Death01 up to 18 cm, aldric Ult_Whirlwind 20 cm with a thigh through the cape in 2 swept frames). Sweep the merged heroes again and compare them with the shipped ones. Do not re-measure girth (physics_classify --all) on chained GLBs: cape vertices weighted to the sb_ chains leave the pelvis sample and the hips shrink by 2-8 cm. Measure on the GLBs before the chains are added.
+
+## L040 - The dangling-part classifier is only reliable on kit heroes
+- Status: open
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: on fused image-to-3D meshes physics_classify.py labels armour plates and boots as skirt, robe backs as tails and long hair as cape; on kit heroes it first called the back of the legs a cape and knee pads a skirt.
+- Cause: a fused TRELLIS mesh is one island with bone-heat weights, so geometry-only rules can't separate cloth from body; kit cloth is its own island.
+- Fix: rules grown from an anchor band (a cape is the sheet connected to the upper back, a skirt the cloth connected to the waist), leg/arm-dominant vertices excluded, whole islands taken for kit parts; image-to-3D proposals are hints only (colour view partview.py) and still follow L018.
+- Prevention: never ship chains from the classifier alone; look at the part colour view and sweep. Image-to-3D heroes need part splitting or rig-time landmarks first.
+- Related: L018, L009, L039
+- Batch 2 (2026-11-28): even on kit heroes "cape" can be the back half of a gown or a panel joined to a tabard (aelira, corvan, pell: reverted), and "hair" was a hood, a veil, scarf ends or headband tails (kaelith, sable, drift, kaito: reverted). Check in the part view that a cape is a free sheet hanging from the shoulders and that hair is a separate lock that hangs below the head before rigging.
+- Evidence: scratchpad physics/pv1.jpg, pv2.jpg, pv3.jpg, pv_b2a.jpg, pv_b2b.jpg, classify_all.json
+
+## L041 - Timing checks measured the build configuration, not the solver
+- Status: solved
+- Systems: tests, ci, rig-runtime
+- Symptom: CI run 46143425817 failed two PhysicsTests cost checks: one 48-joint hero 229.7 us per frame (budget 150), a full battle 2.30 ms (budget 1.5); the author measured ~24 us locally and the local gate passed.
+- Cause: CI runs `dotnet run --project unity/Tests~` (Debug, JIT optimiser off); the documented gate is `-c Release`. The solver was already allocation-free (0 B per step) and LINQ-free; its SVec/SQuat operators and properties are not inlined in unoptimised IL, so it ran ~9x slower (Debug 210-230 us, Release 21-23 us on the same machine). Warm-up, GC and timer resolution were not it (tier-0 JIT costs ~2.5x only for the first ~0.1 s; 1 ns Stopwatch; 0 collections). Absolute microsecond budgets also depend on the runner's core.
+- Fix: unity/Tests~/CoreTests.csproj sets Optimize=true for every configuration; PhysicsTests asserts the core is not JIT-unoptimised (DebuggableAttribute), asserts 0 allocated bytes over 2000 updates, warms up 0.4 s, and checks the median of 9 interleaved batches against a fixed scalar reference workload in reference units (RefUs 12.5 us = the reference machine; budgets unchanged: 12 units = 150 us, 120 = 1.5 ms). Now ~1.6-1.8 units per hero in Debug and Release.
+- Prevention: a performance check states and asserts what it measures: optimised code, a warm JIT, zero allocations (exact), and a ratio to an in-process reference rather than absolute time. When a local gate and CI disagree, first diff how they invoke the build (configuration, flags) before touching code or budgets.
+- Related: L001, L039
+- Evidence: CI run 46143425817 (checks job); scratchpad physprof/ (Debug 213 us, Release 23 us, cold Release first batch 54 us, 40 B per batch = the Stopwatch object only); unity/Tests~/PhysicsTests.cs section 4; docs/sigilbound/art/PHYSICS.md section 4
+
+## L042 - Slow headless frames can fake a still cape
+- Status: solved
+- Systems: ci, qa, rig-runtime
+- Symptom: planning the real-frame cape check (smoke tour, software GL): a frame slower than 0.25 s restarts every spring chain from rest, and the solver catches up at most 4 steps of 1/60 s per frame, so on a slow CI frame rate a cape would look kinematic (no swing) or lag the animation, and the frames could not judge the physics.
+- Cause: Core/SpringSolver.cs ResetDt = 0.25 s (a pause or the first frame restarts from rest) and MaxSteps = 4 (a slow frame drops the rest) are right for a phone, but the headless player renders far slower and each JPEG encode stretches the next frame.
+- Fix: ShotsMode.CapeTour caps Time.maximumDeltaTime at SpringSolver.Step x MaxSteps for its frames (animation and cloth slow down together, never reset), forces High quality (Low is kinematic), warms up 1 s, and logs "SBCAPE <hero> <state> joints=<n> active=<bool> steps=<n>" per frame from SpringBones.StepsRun.
+- Prevention: tools/unity-smoke-check.sh fails a cape frame without active=true; PhysicsTests checks the tour keeps the cap, High quality and the log line. Any tour that judges time-based motion (springs, particles) states its frame-time handling.
+- Related: L037, L039, L041
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeTour), Client/SpringBones.cs (StepsRun), unity/Tests~/PhysicsTests.cs section 5b, docs/sigilbound/art/PHYSICS.md section 5
+
+## L043 - A cape under the floor looked like a cape hidden under the body
+- Status: solved
+- Systems: rig-runtime, character-td, ci, tests
+- Symptom: run 221's cape tour showed no cape at all in Death01's lying frames (death-1, death-2) for all six caped heroes (kaija, wick, nocturne, clemence, ottavia, aurelia); SBCAPE said active=true, the offline sweeps showed the cape, and PhysicsTests' "ground keeps chains above the floor" passed.
+- Cause: the capes had no ground collider (L039 removed it), and a cape's animated rest flares out behind the back, so a hero on its back points it about 0.5 m into the floor (mirror replay: 87-95% of cape vertices under y=0, lowest -0.46 to -0.50 m, the same with or without physics; MaxAngle 12 deg keeps it near that rest). Not culling: one skinned mesh for body and cape, updateWhenOffscreen on, no NaN. Three checks were fooled: the preview sweeps draw no floor (the cape under it still showed), the ground test hands the solver a ground the cape kind never got, and SBCAPE only proves the solver ran.
+- Fix: capes collide with the ground again, and SpringRig.FloorBand (cape default 5 cm, Core/SpringSolver.cs) lays a joint on the floor flat along it, heading from the animation alone, meeting only the floor; a plain ground made the cape curl 0.3-0.5 m up off the floor, a parent-based heading tore it. After: lowest simulated cape node +2.5 cm, cape vertices under -2 cm 6-14% (the strip skinned to the sunk spine), every other clip of the six heroes unchanged (77 clips, 0.0 cm), face down unchanged.
+- Prevention: preview sweeps of anything near the ground draw the floor (scratchpad capes_death/tools/floorview.py); PhysicsTests checks the cape kind's own mask and settings, a cape under a hero on its back and face down, and a second solver parity fixture for the floor path; the smoke tour logs SBCAPE low= (lowest simulated node) and bounds=, adds a 70-degree top view of the lying pose, and unity-smoke-check.sh fails low < -0.05 m. A check of a feature must use the real kind's configuration, not hand the solver the feature.
+- Related: L039, L042, L004, L016
+- Evidence: CI run 46189614765 (run 221) smoke frames *-cape-*-death-*.jpg; scratchpad capes_death/ (death_before*.jpg, death_after*.jpg, fall_*.jpg, slump_*.jpg, clipdiff.log, before.json, after.json); docs/sigilbound/art/PHYSICS.md section 2
+
+## L044 - A motion check measured with the cloth colliders grew when they were re-sized
+- Status: solved
+- Systems: tests, ci, rig-runtime
+- Symptom: CI run 46210597610 (233, feat/physics-standard) failed only on SBMOVE "limb through body": titan Titan_Slam 15.4 cm, Titan_Land 15.2, Titan_Sweep 11.3, nyssa Pistol_Reload 9.6, Pistol_Aim_Up 8.2, Ult_TwinFlurry 11.0, where main (run 232) measured 9.5, 9.3, 5.5, 6.9, 5.4, 8.3 on the same clips.
+- Cause: ShotsMode.MoveChecks measured penetration as A.R + B.R - distance with the game's BodyPhysics radii, and this branch sizes those from each hero's measured girth (BodyColliderData). The titan's chest grew 33.8 -> 38.2 cm and forearm 11.5 -> 13.0 cm (+5.9 cm per pair), nyssa's forearms +2.7 cm per pair; every changed number equals that growth to 0.1 cm, the muscle values of all 306 clips are identical (one 0.01 rounding), and the pilot-tour frames of Titan_Slam, Titan_Sweep and Ult_TwinFlurry show the same body poses. The motion did not change; the ruler did.
+- Fix: BodyPhysics keeps the library's standard size per collider (RigPhysics.StandardRadius = fraction x bone length x girth, never the measured data) as Body.RStd; SBMOVE gates on it, so its numbers and the 8 cm limit mean what they meant when move_baseline.txt was accepted. The measured colliders' overlap is still logged as colliders=<cm>, information only. PhysicsTests checks both.
+- Prevention: a check of one thing (motion) must not read a quantity another feature tunes (cloth collider sizes, padding, Inflate). When a gate's number moves, first diff its inputs between the runs (here radii vs. per-frame muscles) before re-baselining; the baseline is by clip name only, so re-baselining a ruler change would also hide a later real regression.
+- Related: L039, L041, L043
+- Evidence: CI runs 46210565047 (232) and 46210597610 (233) shots.log SBMOVE lines; scratchpad physgate/ (titan_slam.jpg, titan_sweep.jpg, nyssa_twin.jpg, replay233/), physgate_tools/verify.py, radii.py
+
+## L045 - A smoke tour hung silently after its first frame, and the same build passed elsewhere
+- Status: open
+- Systems: ci, qa, tests
+- Symptom: main run 229 (fe790d6, skeleton library merged onto the freeze fix and the head-gear rebuild): the Linux smoke tour logged "RenderGraph is now enabled." (the first rendered frame) and then nothing for 25 minutes until `timeout` killed it; no exception, shots.log stopped at "start 1280x720", the check only said "no DONE line". "SBMODEL read heroes/index.txt: MISSING" in that log is normal (every green run has it; only heroes_hd ships).
+- Cause: not in the merge's code. Every coroutine (tour, model loader, sound loader) and the tour's 12 s realtime wait stopped at once, so the whole player loop stopped (native or engine-level stall at the first frames). Code from green run 216 (a2d7e95) to fe790d6 differs only by CharacterView's null-guards plus models and tooling, and the skeleton code has no loop that can spin without a yield. The exact 229 binary (from the unity-preview release) passed the full tour locally (DONE 750, SMOKE PASSED) and 11 more start-ups, also CPU-starved and four in parallel; local Mesa was 25.2.8, CI's 26.0.8. Most likely a runner/driver flake or a rare race; nothing in the log could say which.
+- Fix: a stall reporter instead of a guess (fix/main-smoke-hang): Core/StallWatch.cs + a ShotsMode background thread write "SBSTALL frames" (no new frame for 60 s) or "SBSTALL tour" (frames run, no tour line for 300 s) with the last frame, tour line and log line to shots.log; tools/unity-run-watched.sh stops a player stalled for 240 s (not 25 min) and saves every thread's native stack with gdb to unity-smoke/stacks.txt; the smoke check prints them. The Titan damage golden that started failing every branch at midnight UTC on 2026-11-29 is a separate cause, fixed on main (L038).
+- Prevention: a hang must leave a location: read SBSTALL and stacks.txt before guessing. Reproduce with the exact failing binary first (the unity-preview release keeps failed main builds, notes say "SMOKE TOUR FAILED"): if it passes there, the cause is not in the code diff. StallWatchTests replay build 229's timeline. If it happens again, compare stacks.txt (gfx thread in llvmpipe/swap = driver; main thread in managed code = ours).
+- Related: L004, L016, L027, L032, L037, L038
+- Evidence: run 46201726541 (player.log, shots.log, job log), unity-preview zip of fe790d6 run locally under xvfb, fix/main-smoke-hang
+
+## L046 - A brute's back sank through the floor in every lying clip
 - Status: solved
 - Systems: rig-runtime, character-td, hero-models
 - Symptom: Gloam Barrowgate (hunched brute, shoulder plates and back 0.3-0.4 m behind his spine) lay 0.18-0.65 m under the arena floor at the end of Death01, and his trunk dipped into it in Hit_Kneel and Defeat_Slump; the frame sweep without a floor would have shown nothing wrong.
 - Cause: the shared clips place the hips for a reference-girth body (and the Humanoid avatar only scales the hips height by the legs); nothing knows how far a hero's mass reaches behind the spine, so a deep back lies under y = 0.
 - Fix: RigProfile.GroundClamp (Gloam on): after the clip, BodyPhysics lifts the pelvis so the lowest trunk, head and arm collider (RigPhysics.ClampsGround, GroundLift) sits on the floor; legs are excluded so knees and feet still touch it; the clip rewrites the hips every frame, so nothing accumulates. Previews mirror it (scratchpad brute/3dwork/tools/review.py clamp).
-- Prevention: sweep every clip with the floor drawn (L042); turn GroundClamp on for any brute or bulky-backed hero; PhysicsTests check the lift rule. Still open: rigid claws reach under the floor in Hit_Kneel (hands on the ground), and the real build has not judged the clamp yet (L004).
-- Related: L042, L038, L022, L004
+- Prevention: sweep every clip with the floor drawn (L043); turn GroundClamp on for any brute or bulky-backed hero; PhysicsTests check the lift rule. Still open: rigid claws reach under the floor in Hit_Kneel (hands on the ground), and the real build has not judged the clamp yet (L004).
+- Related: L043, L039, L022, L004
 - Evidence: feat/gloam; scratchpad brute/3dwork/lying.jpg (before), z1.jpg and 3d/gif_death.gif (after)
 
-## L045 - Chains on a fused image-to-3D tabard need the panel freed first
+## L047 - Chains on a fused image-to-3D tabard need the panel freed first
 - Status: solved
 - Systems: hero-models, character-td, art-pipeline, rig-runtime
-- Symptom: Gloam's tabard panels on cape-kind chains (box-selected, the classifier called the back panel a "tail", L039) tore long grey spikes from the boots and glass-like sheets from the legs in Jog and Walk, and the panel's top stayed glued to the thighs.
+- Symptom: Gloam's tabard panels on cape-kind chains (box-selected, the classifier called the back panel a "tail", L040) tore long grey spikes from the boots and glass-like sheets from the legs in Jog and Walk, and the panel's top stayed glued to the thighs.
 - Cause: the TRELLIS mesh is one surface: the panel boxes took boot heels and leg skin behind the panel; bone heat had given the panel's upper part to the thighs, so the chains' top band blended into a leg; and the panel's sides are skin-joined to the legs and side flaps, so a swinging panel stretches those faces.
 - Fix: physics_rig.py "boxes" (explicit parts in overrides.json) with "layer" (only the outermost layer along z per 2 cm cell), "rebind" (thigh/calf weights in the panel go to the anchor before the chains), "cut" (faces below the chain roots that join chained to unchained vertices, and the specks that leaves, become degenerate, so the panel's edge swings free), plus a hero SpringRigs entry (ThighR/CalfR for knee pads and boots, MaxAngle 35).
 - Prevention: on a fused mesh, check the dominant-bone colour view (scratchpad brute/3dwork/tools/domview.py) and a per-frame stretch scan (stretch.py) before judging the chains; never let a cloth box reach below the hem. Still a note: a knee pad shows over the panel's corner in Jog from the front.
-- Related: L018, L039, L038, L042
+- Related: L018, L040, L039, L043
 - Evidence: feat/gloam; scratchpad brute/3dwork/dom1.jpg (before), dom3.jpg (after), z2.jpg / z4.jpg
 
-## L046 - Image-to-3D outputs don't share a facing, and the UBC root bone is turned
+## L048 - Image-to-3D outputs don't share a facing, and the UBC root bone is turned
 - Status: solved
 - Systems: art-pipeline, hero-models, rig-runtime
 - Symptom: Gloam's TRELLIS body faced +X after import (i3d_prep's "front" render showed his side) while Wisp, from the same endpoint, faced -Y; turning Wisp like the body made it walk sideways. Wisp's bob and hip-follow moved it toward the camera, not up, until the offsets were taken in holder space. i3d_rig put Gloam's hips at the tabard (the first solid layer from the front at hip height), so the thighs pulled the cloth.
 - Cause: TRELLIS picks its own orientation per model; the rig's "root" bone carries a -90 degree turn about x (glTF), so its local y is not up; a landmark given as (x, z) takes y from the first front surface, which on a tabard-wearer is the cloth.
 - Fix: check each model's facing in a 4-view render before rigging (scratchpad brute/3dwork/tools/hunch.py turns the body, gloam_parts.py keeps Wisp as generated); Client/Companion.cs works in the holder's space (y up); Gloam's hip landmarks are pinned (x, y, z).
 - Prevention: art-pipeline skill: look at front/side/back before landmarks; pin y on any joint hidden behind cloth; code that moves a node under the rig root converts through the holder, never the root's local axes.
-- Related: L009, L034, L039
+- Related: L009, L034, L040
 - Evidence: feat/gloam; scratchpad brute/3dwork/prep/g0.png, 3d/wisp_and_heel.jpg

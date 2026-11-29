@@ -24,7 +24,8 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 LIMIT=1500; [ -n "${SB_SHOTS_SCENES:-}" ] && LIMIT=3000
 echo "== running the screenshot mode (${W}x${H})"
 # Software GL (llvmpipe) is slow but enough for screenshots. -force-glcore avoids Vulkan.
-LIBGL_ALWAYS_SOFTWARE=1 timeout "$LIMIT" xvfb-run -a -s "-screen 0 ${W}x${H}x24" \
+# unity-run-watched.sh: timeout LIMIT, but a hung player (SBSTALL) stops early with native stacks in $OUT/stacks.txt.
+LIBGL_ALWAYS_SOFTWARE=1 bash "$(dirname "$0")/unity-run-watched.sh" "$LIMIT" "$OUT" -- xvfb-run -a -s "-screen 0 ${W}x${H}x24" \
   "$BIN" -screen-fullscreen 0 -screen-width "$W" -screen-height "$H" -force-glcore \
   -logFile "$OUT/player.log" -sbShots="$OUT" ${SB_SHOTS_SCENES:+-sbShotsScenes} || true
 

@@ -2,7 +2,8 @@
 # Pass/fail check of a screenshot tour (tools/unity-shots.sh, or the CI smoke run in
 # .github/workflows/sigilbound-unity.yml). Usage: tools/unity-smoke-check.sh DIR
 # DIR holds the tour's shots.log and player.log. Passes when:
-#   - shots.log has the "DONE <n>" line (the tour reached its end),
+#   - shots.log has the "DONE <n>" line (the tour reached its end); SBSTALL watchdog lines, if any, are printed
+#     (where a hung tour stopped),
 #   - the battle-mid and titan-* SBBUDGET lines are there and each reports skinned>0
 #     (hero models actually loaded and animated, not stand-ins); with the scene tour (-sbShotsScenes,
 #     shots.log says "scenes on") also every scene-* line (47 stops: 15 chapters x 3, plus 2 Hard lairs),
@@ -11,7 +12,7 @@
 #     into the sky or smeared into a sheet still counts as a "real model" with skinned>0; build 180),
 #   - with the capes step (shots.log says "capes tour on"): SBCAPE lines, and every one says active=true (the spring
 #     solver really ran between frames: High quality, not kinematic or over the battle budget),
-#     and no cape node more than 5 cm under the floor (low=; run 221 hid every lying cape 0.5 m under it, L042),
+#     and no cape node more than 5 cm under the floor (low=; run 221 hid every lying cape 0.5 m under it, L043),
 #   - no skeleton-library move breaks a body (SBMOVE lines: joint range, stance foot sliding, limb through body),
 #   - player.log has no NullReferenceException / MissingReferenceException /
 #     IndexOutOfRangeException whose message or stack trace is in Sigilbound code.
@@ -28,6 +29,14 @@ elif grep -q '^DONE ' "$SHOTS"; then
 else
   bad "shots.log has no DONE line (the tour did not finish); last lines:"
   tail -n 15 "$SHOTS" | sed 's/^/    /'
+fi
+# Hang reports (ShotsMode watchdog, Core/StallWatch.cs, L045): "SBSTALL frames" = the main thread stopped (no new frame),
+# "SBSTALL tour" = frames ran but the tour waited on something. They say where it stuck; a tour that still reached DONE
+# only gets a warning (a long hitch on software GL), one that didn't already failed above.
+if [ -f "$SHOTS" ] && grep -q '^SBSTALL ' "$SHOTS"; then
+  echo "WARN: the tour stalled (watchdog lines from shots.log):"
+  grep '^SBSTALL ' "$SHOTS" | head -n 10 | sed 's/^/    /'
+  [ -s "$DIR/stacks.txt" ] && echo "    native thread stacks of the stalled player: $DIR/stacks.txt"
 fi
 
 if [ -f "$SHOTS" ]; then

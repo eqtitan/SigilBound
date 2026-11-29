@@ -181,7 +181,7 @@ static class PhysicsTests
             check(low > -0.005f, $"physics: ground keeps chains above the floor ({(kin ? "kinematic" : "dynamic")}, lowest tail {low * 100:0.0} cm)");
         }
 
-        // 3a. capes meet the floor (L042): run 221's Death01 frames showed no cape on any of the six caped heroes - with no
+        // 3a. capes meet the floor (L043): run 221's Death01 frames showed no cape on any of the six caped heroes - with no
         //     ground the cape's animated rest (flared out behind the back) pointed 0.5 m into the floor once the hero lay on
         //     its back; test 3 above passed all along because it handed the solver a ground the cape kind never got.
         {
@@ -224,13 +224,13 @@ static class PhysicsTests
         }
 
         // 4. cost: a full-budget hero (48 joints) against a full body set (16 shapes + ground), and a whole battle.
-        //    Machine-relative (L040): CI's shared runner differs from a dev box, so the solver is timed against a fixed
+        //    Machine-relative (L041): CI's shared runner differs from a dev box, so the solver is timed against a fixed
         //    scalar reference workload in the same process (interleaved batches, median, after a JIT warm-up), and the
         //    budget is in reference units: RefUs = what the reference costs on the reference machine (CI class, 4 cores),
         //    so "150 us" still means 150 us there. Allocation-free is checked exactly, not timed.
         {
             var dbg = (DebuggableAttribute)Attribute.GetCustomAttribute(typeof(SpringSolver).Assembly, typeof(DebuggableAttribute));
-            check(dbg == null || !dbg.IsJITOptimizerDisabled, "physics: the game core is timed as optimised code (Tests~ builds with Optimize=true; unoptimised IL runs the solver ~9x slower than any player build - L040)");
+            check(dbg == null || !dbg.IsJITOptimizerDisabled, "physics: the game core is timed as optimised code (Tests~ builds with Optimize=true; unoptimised IL runs the solver ~9x slower than any player build - L041)");
             var rig = ChainKinds.Defaults(ChainKind.Cape); var s = Sheet(16, rig); var sk = Sheet(16, rig);
             var caps = new SCapsule[17]; var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) };
             for (int i = 0; i < 16; i++) caps[i] = new SCapsule { A = new SVec(-0.2f + 0.025f * i, 0.2f + 0.08f * i, 0), B = new SVec(-0.2f + 0.025f * i, 0.3f + 0.08f * i, 0.05f), R = 0.08f };
@@ -290,6 +290,20 @@ static class PhysicsTests
                       && shots.Contains("SBCAPE {id} {state} joints={sb.Joints} active=") && sm.Contains("capes tour on") && sm.Contains("active=true")
                       && shots.Contains("low={low:0.000} bounds={bounds}") && shots.Contains("\"death-2-top\"") && sm.Contains("v+0 < -0.05"),
                     "physics: the smoke tour shoots the capes live (High quality, frame time capped at the solver's catch-up, lowest cape node, renderer bounds, a top view of the lying pose) and the smoke check fails a frame without a live solver or with the cape under the floor");
+                // L044: the per-move limb-through-body check gates on the library's standard sizes, so re-measuring or padding
+                // the game's colliders cannot move its numbers (run 233: +2.7-5.9 cm on unchanged motion)
+                var bodyPhys = File.ReadAllText(Path.Combine(client, "BodyPhysics.cs"));
+                check(shots.Contains("float pen = A.RStd + B.RStd - dist;") && shots.Contains("colliders={interCol * 100:0.0}cm")
+                      && bodyPhys.Contains("RigPhysics.StandardRadius(c, len, girth)") && bodyPhys.Contains("RStd = rStd"),
+                    "physics: SBMOVE measures limb-through-body with the library's standard collider sizes (the measured colliders are logged only)");
+            }
+            {
+                var titanChest = RigPhysics.BodySet(SkeletonKind.Brute).First(c => c.Name == "chest");
+                float g = RigPhysics.SkeletonGirth(SkeletonKind.Brute) * 1.1f, std = RigPhysics.StandardRadius(titanChest, 0.265f, g);
+                check(Math.Abs(std - titanChest.Radius * 0.265f * g) < 1e-6f && BodyColliderData.ById.ContainsKey("titan")
+                      && Math.Abs(RigPhysics.Radius("titan", titanChest, 0.265f, g) - std) > 0.01f
+                      && Math.Abs(RigPhysics.Radius(null, titanChest, 0.265f, g) - std) < 1e-6f,
+                    $"physics: StandardRadius is fraction x length x girth and ignores the measured data (titan chest {std:0.000} m, measured {RigPhysics.Radius("titan", titanChest, 0.265f, g):0.000} m)");
             }
         }
 

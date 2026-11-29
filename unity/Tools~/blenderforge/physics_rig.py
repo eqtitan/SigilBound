@@ -175,7 +175,7 @@ class Builder:
         return len(tb)
 
     def boxes(self, ov):
-        """Explicit parts for fused image-to-3D meshes, where the classifier only gives hints (L039): each entry names a
+        """Explicit parts for fused image-to-3D meshes, where the classifier only gives hints (L040): each entry names a
         kind, a box in glTF space [x0, x1, y0, y1, z0, z1] (y up, +z front), the anchor bone, the first chain number k0,
         K chains across x and J bones from "top" down to the part's lowest point (Gloam's tabard panels and key ring)."""
         total = 0
@@ -212,7 +212,7 @@ class Builder:
             if e.get("cut"):
                 # free the panel: faces below the chain roots that join a chained vertex to an unchained one (the fused
                 # mesh's skin between the panel and a leg or a side flap) become degenerate, so the panel's edge swings
-                # free instead of stretching a sheet to the leg (L018, L039)
+                # free instead of stretching a sheet to the leg (L018, L040)
                 cw = np.zeros(len(P))
                 for q in range(4): cw += np.where(self.J[:, q] >= j0, self.W[:, q], 0.0)
                 F = self.h.F; c = cw[F]
