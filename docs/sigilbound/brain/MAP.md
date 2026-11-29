@@ -11,11 +11,11 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L038 L039 |
 | character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L038 L039 L042 |
 | build-pipeline | prepare-models, compress, credits | L001 L007 L010 |
-| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L040 L042 |
-| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L040 L041 L042 |
+| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L040 L042 L043 |
+| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L040 L041 L042 L043 |
 | qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L041 |
 | scenes | campaign scenery, cameras | L004 |
-| balance | curves, pools, roles, probes | L006 L020 |
+| balance | curves, pools, roles, probes | L006 L020 L043 |
 | campaign | stages, waves, eases | L006 |
 | ui | IMGUI, shared components, overlays | L011 L017 L025 L028 |
 | arena | ArenaReactor, effects | L015 |
@@ -31,6 +31,7 @@ graph LR
   L036 --> L038
   L038 --> L039[L039 classifier limits]
   L001 --> L040[L040 timing measured the build config]
+  L040 --> L043[L043 golden battle number followed the weekday]
   L038 --> L040
   L037 --> L041[L041 slow headless frames fake a still cape]
   L038 --> L041

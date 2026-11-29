@@ -423,3 +423,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: preview sweeps of anything near the ground draw the floor (scratchpad capes_death/tools/floorview.py); PhysicsTests checks the cape kind's own mask and settings, a cape under a hero on its back and face down, and a second solver parity fixture for the floor path; the smoke tour logs SBCAPE low= (lowest simulated node) and bounds=, adds a 70-degree top view of the lying pose, and unity-smoke-check.sh fails low < -0.05 m. A check of a feature must use the real kind's configuration, not hand the solver the feature.
 - Related: L038, L041, L004, L016
 - Evidence: CI run 46189614765 (run 221) smoke frames *-cape-*-death-*.jpg; scratchpad capes_death/ (death_before*.jpg, death_after*.jpg, fall_*.jpg, slump_*.jpg, clipdiff.log, before.json, after.json); docs/sigilbound/art/PHYSICS.md section 2
+
+## L043 - A golden battle number depended on the day of the week
+- Status: solved
+- Systems: tests, ci, balance
+- Symptom: CI run 230 (a00c13e, the capes merge) failed "titan damage: unchanged by the remodel (24 fixed-seed fights: 1,067,287, before 1,061,452)"; run 229 (main fe790d6) passed the same check 36 minutes earlier, and main gave 1,067,287 locally too. The suspects (stale prepare-models, Optimize=true Debug vs Release, RNG use by the cape code, a merge changing hero data or a baseline) were all ruled out: the number is the same for df9a8d9, c7e8422, fe790d6 and a00c13e, in Debug and Release.
+- Cause: Battle.ForTitan takes the Titan's element from GameData.TitanElement(g.Now()) (DayOfWeek % 5), and Game.Now defaults to the wall clock. The golden was measured on a Saturday (Gale); run 229 ran Saturday 23:29 UTC, run 230 Sunday 00:05 UTC (Flame). Fixed seeds do not make a fight deterministic while the clock is an input.
+- Fix: TitanMechanicsTests pins the clock (Game.Now) and checks one golden per Titan element, all measured on df9a8d9 (Flame 1,067,287, Gale 1,061,452, Tide 1,093,022, Light 1,092,769, Shadow 1,105,628). The old single number is the Gale one, unchanged.
+- Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
+- Related: L001, L040
+- Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
