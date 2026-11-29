@@ -11,11 +11,11 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 |
 | character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 |
 | build-pipeline | prepare-models, compress, credits | L001 L007 L010 |
-| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L039 |
-| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L039 |
+| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L039 |
+| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L039 |
 | qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L039 |
 | scenes | campaign scenery, cameras | L004 |
-| balance | curves, pools, roles, probes | L006 L020 |
+| balance | curves, pools, roles, probes | L006 L020 L038 |
 | campaign | stages, waves, eases | L006 |
 | ui | IMGUI, shared components, overlays | L011 L017 L025 L028 |
 | arena | ArenaReactor, effects | L015 |
@@ -54,5 +54,6 @@ graph LR
   L025 --> L028
   L030 --> L031[L031 store id already taken]
   L027 --> L032[L032 model load mid-attack froze battle]
+  L001 --> L038[L038 golden number depended on the weekday]
   L032 --> L039[L039 silent hang after the first frame]
 ```
