@@ -76,5 +76,8 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
       with a red "-30%". It happens once per battle, never on ordinary enemies, and never knocks the holder out.
 - [ ] Is the box readable at battle size? Does it swing clear of the leg when the hero runs? Any hero where it pokes
       into the thigh or a coat?
-- [ ] With Settings > Accessibility > Reduce motion on, the chains appear without whipping and the screen doesn't shake.
+- [ ] When the box opens, the camera moves in close on the holder's hip, then pulls back before the chains fly. Is the
+      unfold easy to see? Does the camera ever pass through a hero? Does a tap send it straight back?
+- [ ] With Settings > Accessibility > Reduce motion on, the chains appear without whipping and the screen doesn't shake, and the camera
+      stays in the normal battle view (no close-up).
 

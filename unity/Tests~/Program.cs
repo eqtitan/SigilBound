@@ -151,6 +151,7 @@ static class Program
         SceneGenTests.Run(Check);
         SaveSafetyTests.Run(Check);
         RelicTests.Run(Check);
+        PuzzleCloseupTests.Run(Check);
         RankUpTests.Run(Check);
         ReleaseTests.Run(Check);
         CachePolicyTests.Run(Check);

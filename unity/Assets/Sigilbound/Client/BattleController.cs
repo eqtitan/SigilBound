@@ -1163,7 +1163,7 @@ namespace Sigilbound.Client
         // runs (code review M4): restore the camera, the HUD, the Titan's place and pose, and drop "Tap to skip".
         void ResetCinema()
         {
-            _cinema = _skippable = false; _revealTitle = null;
+            _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _revealTitle = null;
             if (App?.Arena != null) { App.Arena.ClearOverride(); App.Arena.BreathTarget = 0; }
             foreach (var kv in _views) if (kv.Key.Titan && kv.Value != null) kv.Value.ResetToHome();
         }
@@ -1176,6 +1176,7 @@ namespace Sigilbound.Client
             {
                 // Titan cinematics and the lair reveal: the HUD steps aside (a skip hint during the arrivals).
                 if (_revealTitle != null) DrawRevealTitle();
+                if (_puzzleCam && !string.IsNullOrEmpty(_banner)) Ui.Text(new Rect(0, Ui.Safe.yMax - 76, Ui.W, 30), _banner, 19, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter, false, true); // Hell's Puzzle's subtitle over its close-up
                 if (_skippable) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
                 return;
             }

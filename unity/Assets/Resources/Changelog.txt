@@ -6,6 +6,7 @@
 ## 2026-11-29 | Hell's Puzzle | tester
 new: Hell's Puzzle, a thank-you for our testers: every save in the tester build gets this one-of-a-kind relic once. Give it to any hero from their hero screen.
 new: Once per battle, the holder's next hit on a boss tears off an extra 15% of its max HP (5% on the Titan). Then the puzzle takes 30% of the holder's current HP. It never knocks them out.
+new: The camera now moves in close on the box as it unfolds, then pulls back for the chains. Tap to skip it; Reduce motion turns it off.
 
 ## 2026-11-29 | Gloam Barrowgate
 new: Gloam Barrowgate joins the roster: a hunched Shadow defender with obsidian claws who locks the barrow doors each night. He taunts to shield his team, and while he does, his lantern-moth Wisp flares at anyone who strikes him (ATK down); his ultimate flares at every enemy.

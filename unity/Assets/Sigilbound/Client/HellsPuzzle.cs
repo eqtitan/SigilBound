@@ -201,6 +201,12 @@ namespace Sigilbound.Client
             _anim.Play(ClipName);
             return true;
         }
+        // Holds the unfold where it is (the close-up easing back at bloom's end), then lets it run on.
+        public void Hold(bool on)
+        {
+            var st = _anim != null ? _anim[ClipName] : null;
+            if (st != null) st.speed = on ? 0f : 1f;
+        }
         // Spent without the show (a battle skipped or the cinematic cut short): dull glow, shut.
         public void MarkSpent() { Spent = true; Pose(ClipLength); }
         public float GlowNow => _glowBone != null ? _glowBone.localScale.x : -1f;

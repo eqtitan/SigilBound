@@ -546,3 +546,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a script writes C# (or any code) containing escapes, use raw strings or the Edit tool, and run CompileCheck straight after the edit rather than at the end.
 - Related: L001
 - Evidence: feat/hells-puzzle (App.ShowPuzzleThanks); CompileCheck Client run before the fix
+
+## L055 - Adding time inside a cinematic splits it from its one-file sound cue
+- Status: solved
+- Systems: scenes, arena
+- Symptom: planning Hell's Puzzle's close-up: the camera needs time to ease back after the bloom, before the chains (the unfold's 0.80), but the cue `sfx_hells_puzzle` is one 1.6 s file timed to the same grid (the chain whoosh at 0.80), so a hold there would play the whoosh before the chains fly.
+- Cause: effect cues go through Sound.Play on a shared pool of 16 sources with PlayOneShot, which cannot be paused or seeked for one cue; the cinematic's clock (scaled time) and the cue's (1x, real time) only agree while nothing is inserted.
+- Fix: Sound.PlayCue plays a long timeline cue on a source of its own; the puzzle's hold pauses it (after a 0.04 s fade) and the clip (HellsPuzzle.Hold) together and resumes both; the push-in is added before the cue starts. At 2x/3x the cue already runs behind the pictures, so it is not paused there.
+- Prevention: time added to a cinematic goes before its cue starts or where the cue can wait (PlayCue + Pause), never between a cue's events; PuzzleCloseupTests checks the hold, the paused cue and that the camera is back before the chains.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs, Client/BattleController.Puzzle.cs, Client/Sound.cs (PlayCue), unity/Tests~/PuzzleCloseupTests.cs

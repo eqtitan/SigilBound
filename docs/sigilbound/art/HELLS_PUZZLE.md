@@ -246,12 +246,25 @@ Spend for this step: 2 Gemini images (8 c) + 1 TRELLIS model (2 c) = **10 US cen
   bursts for now. Red flash sphere and the crit screen flash (Flash effects setting), shake 0.18 / 0.22 (Screen shake
   setting), the big red number (1.6x a crit) captioned "Hell's Puzzle", the holder's red "-30%" with the HP lost under it.
   Reduce motion: no whip, coil or shake; the chains appear in place.
+- **Close-up (owner request after CI run 46238013232, where the bloom was a few pixels):** `Core/PuzzleCloseup.cs`. A 0.25 s
+  push-in on the holder's hip and the dormant box, the unfold's 0.00-0.80 (awakening, opening, bloom) in the close-up
+  (FOV 34, box about 18% of the frame height, the torso in view), then a 0.40 s hold with the box open (clip and sound
+  paused at 1x) while the camera eases back, so the chains, the crush and the "-30%" play in the battle view. 0.65 s
+  added at 1x, scaled by battle speed (0.33 s at 2x, 0.22 s at 3x). The eye stands front-outward of the holder (the box's
+  side), a little above it; 9 angles x 2 distances are tried and the first whose 0.22 m camera sphere and sight lines
+  clear every unit's BodyPhysics capsules (a rough capsule for a stand-in) wins; none clear = no close-up. Skipped with
+  Reduce motion, in auto-replay/Auto Climb once seen this session (the lair reveal's replay rule; there is no 3x rule for
+  cinematics), and when no box hangs; a tap eases it back in 0.12 s and cuts the rest of the pre-roll or hold. The HUD
+  steps aside ("Tap to skip"); the subtitle stays. Log: `SBPUZZLE cam=closeup eye=.. look=.. box=..` or
+  `SBPUZZLE cam=battle reason=..`. Tests: PuzzleCloseupTests.
 - **Sound:** `sfx_hells_puzzle.ogg`, one code-made cue on the section 5.5 timeline (`Tools~/audio/make_puzzle.py`). The
   whisper is a **placeholder**: breath noise through moving vowel formants, no words; the line shows as a subtitle in the
   battle banner ("Open me..." then "...and owe me."). No voice asset or TTS was used. The cue plays at 1x pitch at any
   battle speed (at 2x/3x it runs past the visuals).
 - **Tour:** `ShotsMode.PuzzleTour` (skip with `-sbShotsNoPuzzle`): a pilot hero holds it, Home frame, then a 2-6 boss
-  fight on auto; every beat freezes the battle for one frame (puzzle-<n>-<beat>.jpg) and logs `SBPUZZLE` lines.
+  fight on auto; every beat freezes the battle for one frame (puzzle-<n>-<beat>.jpg) and logs `SBPUZZLE` lines; dormant,
+  awakening, opening and bloom are shot from the close-up (`SBPUZZLE beat <b> cam=closeup w=1.00` and
+  `SBPUZZLE cam=closeup beat=<b>`), the chains onward from the battle view.
 - **Needs a real build:** the hang and swing against the thigh, glTFast's clip binding on the pendant, the material's
   look, the cinematic's timing and the chains' readability at battle size, the sound mix.
 

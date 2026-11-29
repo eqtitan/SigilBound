@@ -158,6 +158,19 @@ namespace Sigilbound.Client
             Play(name, volume, rate, jitter, PanOf(world));
         }
 
+        // A long cue on a source of its own (Hell's Puzzle's 1.5 s timeline), so its cinematic can hold it with
+        // Pause/UnPause while the close-up eases back, without touching the shared effect sources.
+        AudioSource _cue;
+        public AudioSource PlayCue(string name, Vector3 world, float volume = 1)
+        {
+            if (SfxVol <= 0 || string.IsNullOrEmpty(name)) return null;
+            var set = Clips(name); if (set.Length == 0) return null;
+            if (_cue == null) { _cue = gameObject.AddComponent<AudioSource>(); _cue.playOnAwake = false; _cue.loop = false; }
+            _cue.Stop(); _cue.clip = set[0]; _cue.pitch = 1; _cue.panStereo = PanOf(world); _cue.volume = volume * SfxVol;
+            _cue.Play();
+            return _cue;
+        }
+
         // ---- per weapon / armour / element / status (each hero sounds like its weapon) ----
         static string Fam(WeaponFamily f) => f switch
         {

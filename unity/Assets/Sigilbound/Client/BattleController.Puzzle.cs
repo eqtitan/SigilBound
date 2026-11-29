@@ -7,6 +7,11 @@
 //   (1.6x a crit, "Hell's Puzzle" under it), 1.05 the chains shatter into ember sparks, 1.05-1.12 the box snaps shut,
 //   1.15 the price: a red wisp from the holder into the seams, the holder flinches with its red "-30%", 1.30 spent: the
 //   seams stay dim for the rest of the battle.
+// The close-up (Core/PuzzleCloseup.cs, owner request after CI run 46238013232): a 0.25 s push-in on the holder's hip and
+// the box before the unfold, the unfold's 0.00-0.80 in the close-up, then a 0.40 s hold with the box open while the
+// camera eases back, so the chains, the crush and the flinch play in the battle view (0.65 s added at 1x, scaled by
+// battle speed). The sound cue waits through the hold at 1x. Skipped with Reduce motion, in auto-replay/Auto Climb once
+// seen this session, when no box hangs or no clear angle exists; a tap eases it back at once.
 // Reduce motion: no whip, coil or shake (the chains appear in place and fade), the flash sphere doesn't swell. Flash
 // effects (Settings > Accessibility) scale the red flash and the screen flash. Low quality: half the links, no sparks.
 // The whispered line "Open me... and owe me." is a code-made placeholder breath in the sound cue (no voice asset yet);
@@ -48,10 +53,45 @@ namespace Sigilbound.Client
             int dealt = crush.Sum(e => e.Amount), paid = price.Sum(e => e.Amount);
             Debug.Log($"SBPUZZLE open holder={u.Template.Id} target={target.Template.Id} boss={(target.Boss ? "true" : "false")} titan={(target.Titan ? "true" : "false")} maxHp={target.MaxHp} bonus={dealt + absorbed} dealt={dealt} absorbed={absorbed} price={paid} holderHp={u.Hp}/{u.MaxHp} reduceMotion={(reduce ? "true" : "false")} low={(low ? "true" : "false")} line=\"{Relics.PuzzleLine}\"");
             view.Face(tv.transform.position);
+            // The close-up (Core/PuzzleCloseup.cs): pushed in on the hip and the box for the unfold's first 0.80 s, eased
+            // back to the battle view, the box held open, before the chains launch.
+            var arena = App.Arena;
+            var shot = PuzzleCloseupShot(u, view, tv, pz, reduce);
+            bool close = shot.Found;
+            float c0 = Time.time, real0 = Time.unscaledTime, skipT = -1, skipW = 0, w = 0;
+            int phase = 0;   // 0 pre-roll, 1 unfold to the chains, 2 hold (easing back), 3 battle view
+            float phaseT = Time.time;
+            float Weight()
+            {
+                if (!close) return 0;
+                if (skipT >= 0) return skipW * (float)PuzzleCloseup.EaseBack((Time.time - skipT) / PuzzleCloseup.SkipEase);
+                return phase == 0 ? (float)PuzzleCloseup.PushIn((Time.time - phaseT) / PuzzleCloseup.PreRoll)
+                     : phase == 1 ? 1f : phase == 2 ? (float)PuzzleCloseup.EaseBack((Time.time - phaseT) / PuzzleCloseup.Back) : 0f;
+            }
+            void Cam()
+            {
+                if (!close || phase == 3) return;
+                if (skipT < 0 && phase < 3 && Time.unscaledTime - real0 > PuzzleCloseup.TapGuard && Input.GetMouseButtonDown(0))
+                {
+                    skipW = Weight(); skipT = Time.time;
+                    Debug.Log($"SBPUZZLE cam=battle reason=tap at={Time.time - c0:0.00}");
+                }
+                w = Weight();
+                if (w > 0.001f) arena.Override(Arena.ToUnity(shot.Eye), Arena.ToUnity(shot.Look), (float)shot.Fov, w); else arena.ClearOverride();
+                _cinema = _skippable = _puzzleCam = w > 0.001f; PuzzleCamWeight = w;
+            }
+            bool SkipDone() => skipT >= 0 && Time.time - skipT >= PuzzleCloseup.SkipEase;
+            if (close)
+            {
+                Debug.Log($"SBPUZZLE cam=closeup eye={shot.Eye} look={shot.Look} fov={shot.Fov:0} dist={shot.Distance:0.00} yaw={shot.Yaw} box={PuzzleCloseup.BoxFraction(shot, HolderHeight(view)):0.00} preRoll={PuzzleCloseup.PreRoll} back={PuzzleCloseup.Back} added={PuzzleCloseup.Added(Time.timeScale):0.00}s speed={Time.timeScale:0.#}");
+                _closeupSeen = true;
+                while (Time.time - phaseT < PuzzleCloseup.PreRoll && skipT < 0) { Cam(); yield return null; }
+            }
+            phase = 1;
             bool animated = pz != null && pz.Open();
-            Sound.I?.PlayAt("hellsPuzzle", view.Center, 0.95f);
+            var cue = Sound.I?.PlayCue("hellsPuzzle", view.Center, 0.95f);
             float t0 = Time.time;
-            IEnumerator Until(float t) { while (Time.time - t0 < t) yield return null; }
+            IEnumerator Until(float t) { while (Time.time - t0 < t) { Cam(); yield return null; } }
             void Beat(int i) { PuzzleBeatHook?.Invoke(PuzzleBeats[i]); }
             Beat(0);
             _banner = Relics.PuzzleName;
@@ -59,6 +99,24 @@ namespace Sigilbound.Client
             yield return Until(0.35f); Beat(2);
             yield return Until(0.55f); Beat(3);
             yield return Until(0.80f);
+            if (close && !SkipDone())
+            {
+                // the hold: the box stays open at bloom's end, the sound waits with it (at 1x; at 2x/3x the cue already
+                // runs behind the pictures), and the camera eases back before the chains launch
+                phase = 2; phaseT = Time.time;
+                pz?.Hold(true);
+                bool hush = cue != null && Time.timeScale <= 1.01f; float vol = cue != null ? cue.volume : 0;
+                while (Time.time - phaseT < PuzzleCloseup.Back && !SkipDone())
+                {
+                    if (hush && cue.isPlaying) { cue.volume = vol * Mathf.Clamp01(1 - (Time.time - phaseT) / 0.04f); if (cue.volume <= 0) cue.Pause(); }
+                    Cam(); yield return null;
+                }
+                if (hush && cue != null) { cue.volume = vol; cue.UnPause(); }
+                pz?.Hold(false);
+                t0 += Time.time - phaseT;   // every later beat moves by the hold
+            }
+            phase = 3;
+            if (close) { arena.ClearOverride(); _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; Debug.Log($"SBPUZZLE cam=battle chains at={Time.time - c0:0.00}"); }
             var chains = StartCoroutine(PuzzleChains(pz, view, tv, target.Titan, reduce, low, t0));
             yield return Until(0.95f); Beat(4);
             yield return Until(1.00f);
@@ -81,6 +139,43 @@ namespace Sigilbound.Client
             if (!animated) pz?.MarkSpent();
             yield return chains;
             _banner = "";
+        }
+
+        // ---------- the close-up (Core/PuzzleCloseup.cs) ----------
+        bool _puzzleCam;                 // the close-up is on screen: the HUD steps aside, the subtitle stays
+        static bool _closeupSeen;        // auto-replay and Auto Climb show it once per session
+        public float PuzzleCamWeight { get; private set; }   // 0 = the battle view, 1 = the close-up (the screenshot tour logs it)
+        public static void ForgetPuzzleCloseup() => _closeupSeen = false;   // the screenshot tour
+        static V3 V(Vector3 p) => new V3(p.x, p.y, p.z);
+        static float HolderHeight(CharacterView v) => v != null && v.HeadTop ? Mathf.Max(1f, (v.HeadTop.position.y - v.transform.position.y) / 0.87f) : 1.8f;
+
+        // The shot for this holder, or Found = false (and why, in the log) when the close-up is skipped.
+        CloseupShot PuzzleCloseupShot(Unit u, CharacterView view, CharacterView tv, HellsPuzzle pz, bool reduce)
+        {
+            var why = PuzzleCloseup.SkipReason(reduce, Replaying, _closeupSeen);
+            if (why == null && (pz == null || !pz.Hung)) why = "noBox";
+            if (why != null) { Debug.Log($"SBPUZZLE cam=battle reason={why}"); return default; }
+            // every unit's body: its BodyPhysics capsules (the physics standard), or a rough capsule for a stand-in
+            var bodies = new List<CamCapsule>();
+            foreach (var kv in _views)
+            {
+                var v = kv.Value; if (v == null) continue;
+                var bp = v.Hero != null && v.Hero.Root != null ? v.Hero.Root.GetComponentInChildren<BodyPhysics>() : null;
+                if (bp != null && bp.Bodies.Count > 0)
+                {
+                    foreach (var b in bp.Bodies)
+                        if (b.A != null && b.B != null) bodies.Add(new CamCapsule(V(b.A.position), V(b.B.position), b.R * Mathf.Abs(b.A.lossyScale.x)));
+                }
+                else
+                {
+                    float h = HolderHeight(v), r = 0.35f * h / 1.8f; var f = v.transform.position;
+                    bodies.Add(new CamCapsule(V(f + Vector3.up * r), V(f + Vector3.up * Mathf.Max(r, h - r)), r));
+                }
+            }
+            var feet = view.transform.position;
+            var shot = PuzzleCloseup.Frame(V(feet), HolderHeight(view), V(tv.transform.position - feet), V(pz.Core), bodies);
+            if (!shot.Found) Debug.Log($"SBPUZZLE cam=battle reason=blocked bodies={bodies.Count}");
+            return shot;
         }
 
         // Four rune-chains from the open box to the target: whip (0.80-0.90), coil and cinch (0.90-1.00), shatter (1.05-1.15).

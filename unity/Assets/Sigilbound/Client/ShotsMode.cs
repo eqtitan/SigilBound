@@ -307,6 +307,9 @@ namespace Sigilbound.Client
         // opening, bloom (the 5 unfold phases with snap and spent), the chains, the impact and the holder's flinch. Log
         // lines: "SBPUZZLE beat <name> glow=<hp_glow scale>" plus the battle's own SBPUZZLE open/crush/price lines with the
         // damage and the cost. Waves before the boss run at 3x; the boss wave at 1x. High quality (Low halves the chains).
+        // The close-up (Core/PuzzleCloseup.cs): dormant, awakening, opening and bloom are shot from it, the chains and
+        // everything after from the battle view; each beat logs cam=closeup|easing|battle and its weight, and the
+        // close-up beats a "SBPUZZLE cam=closeup beat=<name>" line.
         IEnumerator PuzzleTour()
         {
             ShotLog("puzzle tour on");
@@ -330,6 +333,8 @@ namespace Sigilbound.Client
             if (q != null) q.Set("High", q.FpsMode);
             string pending = null; int n = 0; bool opened = false;
             BattleController.PuzzleBeatHook = b => { pending = b; Time.timeScale = 0f; };
+            BattleController.ForgetPuzzleCloseup();   // the close-up plays (awakening, opening and bloom are shot from it)
+            ShotLog($"SBPUZZLE tour reduceMotion={(Access.ReduceMotion ? "true" : "false")}");
             G.S.settings.auto = true; G.S.settings.speed = 1;
             int stage = GameData.StagesPerChapter * 2 - 1;   // 2-6, a boss stage
             Battle.Begin(BattleSpec.ForStage(stage));
@@ -344,7 +349,9 @@ namespace Sigilbound.Client
                     var view = Battle.Engine?.Allies.FirstOrDefault(u => u.Puzzle);
                     yield return ShotCrop($"puzzle-{n}-{b}");
                     var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
-                    ShotLog($"SBPUZZLE beat {b} glow={(pv != null ? pv.GlowNow : -1):0.00} holderHp={view?.Hp}/{view?.MaxHp}");
+                    float cw = Battle.PuzzleCamWeight;
+                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} holderHp={view?.Hp}/{view?.MaxHp}");
+                    if (cw >= 0.999f) ShotLog($"SBPUZZLE cam=closeup beat={b}");
                     Time.timeScale = 1f;
                     if (b == "spent") spentAt = Time.realtimeSinceStartup;
                 }
