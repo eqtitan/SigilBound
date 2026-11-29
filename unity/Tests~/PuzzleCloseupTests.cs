@@ -1,0 +1,104 @@
+// Hell's Puzzle's close-up (Core/PuzzleCloseup.cs, owner request after CI run 46238013232): when it is skipped, its
+// timing (fully in on awakening, opening and bloom; back at the battle view before the chains launch; about 1 s added at
+// most, scaled by battle speed), the framing (the box large, the camera never inside a body, the outward side first)
+// and the client wiring (tap to skip, the held sound, the tour's close-up frames).
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Sigilbound.Core;
+
+static class PuzzleCloseupTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        // ---- skip conditions ----
+        check(PuzzleCloseup.Plays(false, false, false) && PuzzleCloseup.Plays(false, false, true),
+            "puzzle close-up: plays in a normal battle, every time (seen before or not)");
+        check(!PuzzleCloseup.Plays(true, false, false) && !PuzzleCloseup.Plays(true, true, false) && PuzzleCloseup.SkipReason(true, false, false) == "reduceMotion",
+            "puzzle close-up: skipped with Reduce motion");
+        check(PuzzleCloseup.Plays(false, true, false) && !PuzzleCloseup.Plays(false, true, true) && PuzzleCloseup.SkipReason(false, true, true) == "replay",
+            "puzzle close-up: in auto-replay and Auto Climb it plays once per session, like the lair reveal (AutoClimb.SkipLairReveal)");
+        check(AutoClimb.SkipLairReveal(false, true, false) && !AutoClimb.SkipLairReveal(false, false, false),
+            "puzzle close-up: the lair reveal's replay rule it follows is unchanged");
+
+        // ---- timing ----
+        double[] beats = { 0.15, 0.35, 0.55 };   // awakening, first opening, full bloom (HELLS_PUZZLE.md 3)
+        check(beats.All(b => Math.Abs(PuzzleCloseup.Weight(PuzzleCloseup.ShowTime(b)) - 1) < 1e-9) && Math.Abs(PuzzleCloseup.Weight(PuzzleCloseup.PreRoll) - 1) < 1e-9,
+            "puzzle close-up: fully in from the unfold's start through awakening, opening and bloom");
+        check(Math.Abs(PuzzleCloseup.Weight(PuzzleCloseup.PreRoll + 0.79) - 1) < 1e-9 && PuzzleCloseup.Weight(PuzzleCloseup.ChainLaunch) < 1e-9
+              && PuzzleCloseup.Weight(PuzzleCloseup.ChainLaunch - 0.01) < 0.01 && PuzzleCloseup.Weight(0) < 1e-9,
+            "puzzle close-up: starts from the battle view and is back at it when the chains launch");
+        check(Math.Abs(PuzzleCloseup.UnfoldTime(PuzzleCloseup.ChainLaunch) - PuzzleCloseup.ChainsAt) < 1e-9
+              && Math.Abs(PuzzleCloseup.UnfoldTime(PuzzleCloseup.ChainLaunch - 0.2) - PuzzleCloseup.ChainsAt) < 1e-9
+              && Math.Abs(PuzzleCloseup.ShowTime(0.95) - PuzzleCloseup.ChainLaunch - 0.15) < 1e-9 && PuzzleCloseup.ChainsAt == 0.80,
+            "puzzle close-up: the box is held open (unfold 0.80) while the camera eases back; the chains, crush and flinch keep their order after it");
+        bool monotone = true; double prev = 1;
+        for (double c = PuzzleCloseup.PreRoll + PuzzleCloseup.ChainsAt; c <= PuzzleCloseup.ChainLaunch + 1e-9; c += 0.01) { double w = PuzzleCloseup.Weight(c); monotone &= w <= prev + 1e-12; prev = w; }
+        check(monotone, "puzzle close-up: eases back without bouncing");
+        check(PuzzleCloseup.Added(1) <= 1.0 && PuzzleCloseup.Added(1) > 0.3 && Math.Abs(PuzzleCloseup.Added(2) - PuzzleCloseup.Added(1) / 2) < 1e-9
+              && Math.Abs(PuzzleCloseup.Added(3) - PuzzleCloseup.Added(1) / 3) < 1e-9,
+            $"puzzle close-up: adds {PuzzleCloseup.Added(1):0.00} s at 1x (at most 1 s), {PuzzleCloseup.Added(2):0.00} s at 2x, {PuzzleCloseup.Added(3):0.00} s at 3x");
+        check(PuzzleCloseup.SkipEase <= 0.15 && PuzzleCloseup.EaseBack(1) == 0 && PuzzleCloseup.PushIn(1) == 1,
+            "puzzle close-up: a tap eases it back within 0.15 s");
+
+        // ---- framing ----
+        // A 1.8 m holder at the origin facing +z (toward the enemies), the box at its right hip (+x in Unity).
+        var feet = new V3(0, 0, 0); var facing = new V3(0, 0, 1); var box = new V3(0.27, 0.78, 0.02);
+        var self = Body(feet, 1.8);
+        var alone = PuzzleCloseup.Frame(feet, 1.8, facing, box, self);
+        check(alone.Found && alone.Yaw == 0 && alone.Eye.X > 0.3 && alone.Eye.Z > 0.3,
+            $"puzzle close-up: alone, the camera stands front-outward of the holder (the box's side) eye={alone.Eye} yaw={alone.Yaw}");
+        double frac = PuzzleCloseup.BoxFraction(alone, 1.8);
+        check(frac >= 0.15 && frac <= 0.35, $"puzzle close-up: the box fills {frac:0.00} of the frame height (it was a few pixels at the battle camera)");
+        check(alone.Look.Y > box.Y && alone.Look.Y < 0.72 * 1.8 && alone.Eye.Y > alone.Look.Y && alone.Fov <= 40,
+            "puzzle close-up: aimed between the box and the chest (torso in view), from a little above");
+        check(self.All(c => PuzzleCloseup.PointSeg(alone.Eye, c.A, c.B) > c.R + PuzzleCloseup.EyeRadius),
+            "puzzle close-up: the camera's sphere stays outside the holder's body");
+        // a neighbour standing on the preferred line: another angle, still clear of every body
+        var neighbourAt = alone.Eye + (alone.Look - alone.Eye) * 0.15; neighbourAt.Y = 0;
+        var crowd = self.Concat(Body(neighbourAt, 1.8)).ToList();
+        var moved = PuzzleCloseup.Frame(feet, 1.8, facing, box, crowd);
+        check(moved.Found && (moved.Yaw != 0 || moved.DistanceScale != 1) && PuzzleCloseup.Clear(moved.Eye, box, moved.Look, crowd)
+              && crowd.All(c => PuzzleCloseup.PointSeg(moved.Eye, c.A, c.B) > c.R + PuzzleCloseup.EyeRadius),
+            $"puzzle close-up: a hero in the way moves the camera to a clear angle (yaw {moved.Yaw}, distance x{moved.DistanceScale})");
+        check(!PuzzleCloseup.Clear(alone.Eye, box, alone.Look, crowd), "puzzle close-up: the sight-line check sees the hero in the way");
+        // walled in by heroes all round: no close-up rather than a camera inside someone
+        var ring = self.ToList();
+        for (int i = 0; i < 24; i++) { double a = i * Math.PI / 12; ring.AddRange(Body(new V3(Math.Cos(a) * 1.2, 0, Math.Sin(a) * 1.2), 1.8)); }
+        check(!PuzzleCloseup.Frame(feet, 1.8, facing, box, ring).Found, "puzzle close-up: no clear angle means no close-up");
+        check(Math.Abs(PuzzleCloseup.SegSeg(new V3(0, 0, 0), new V3(1, 0, 0), new V3(0.5, 1, -1), new V3(0.5, 1, 1)) - 1) < 1e-9
+              && Math.Abs(PuzzleCloseup.SegSeg(new V3(0, 0, 0), new V3(1, 0, 0), new V3(2, 0, 0), new V3(3, 0, 0)) - 1) < 1e-9
+              && Math.Abs(PuzzleCloseup.PointSeg(new V3(0, 2, 0), new V3(0, 0, 0), new V3(0, 1, 0)) - 1) < 1e-9,
+            "puzzle close-up: segment distances (crossing, end to end, point past the end)");
+
+        // ---- wiring (sources) ----
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound")); i++) root = Path.GetDirectoryName(root);
+        if (root == null) { check(true, "puzzle close-up wiring: sources not found here (skipped)"); return; }
+        string Src(string rel) { var p = Path.Combine(root, rel); return File.Exists(p) ? File.ReadAllText(p) : ""; }
+        var bc = Src("Assets/Sigilbound/Client/BattleController.Puzzle.cs"); var shots = Src("Assets/Sigilbound/Client/ShotsMode.cs");
+        check(bc.Contains("PuzzleCloseup.SkipReason(reduce, Replaying, _closeupSeen)") && bc.Contains("Input.GetMouseButtonDown(0)") && bc.Contains("PuzzleCloseup.TapGuard"),
+            "puzzle close-up wiring: the battle applies Reduce motion, the replay rule and tap to skip");
+        check(bc.Contains("BodyPhysics") && bc.Contains("PuzzleCloseup.Frame("), "puzzle close-up wiring: the camera checks every unit's body capsules");
+        check(bc.Contains("PlayCue(\"hellsPuzzle\"") && bc.Contains("cue.Pause()") && bc.Contains("cue.UnPause()") && bc.Contains("pz?.Hold(true)"),
+            "puzzle close-up wiring: the breath cue is kept and waits with the held box at 1x");
+        int closeAt = bc.IndexOf("phase = 3;", StringComparison.Ordinal), chainsAt = bc.IndexOf("StartCoroutine(PuzzleChains(", StringComparison.Ordinal);
+        check(closeAt > 0 && chainsAt > closeAt, "puzzle close-up wiring: the camera is back at the battle view before the chains start");
+        check(bc.Contains("SBPUZZLE cam=closeup") && shots.Contains("SBPUZZLE cam=closeup") && shots.Contains("ForgetPuzzleCloseup") && shots.Contains("PuzzleCamWeight"),
+            "puzzle close-up wiring: the tour shoots its beats from the close-up and logs SBPUZZLE cam=closeup");
+    }
+
+    // A hero's rough body as capsules: legs, torso, head (1.8 m scale).
+    static List<CamCapsule> Body(V3 f, double h)
+    {
+        double s = h / 1.8;
+        return new List<CamCapsule>
+        {
+            new CamCapsule(f + new V3(-0.1, 0.1, 0) * s, f + new V3(-0.1, 0.85, 0) * s, 0.08 * s),
+            new CamCapsule(f + new V3(0.1, 0.1, 0) * s, f + new V3(0.1, 0.85, 0) * s, 0.08 * s),
+            new CamCapsule(f + new V3(0, 0.9, 0) * s, f + new V3(0, 1.4, 0) * s, 0.17 * s),
+            new CamCapsule(f + new V3(0, 1.5, 0) * s, f + new V3(0, 1.7, 0) * s, 0.11 * s),
+        };
+    }
+}

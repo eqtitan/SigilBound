@@ -134,6 +134,7 @@ namespace Sigilbound.Core
                 : S.team.Contains(h.uid) ? "In your team"
                 : (p & Protect.SavedTeams) != 0 && InSavedTeam(h) ? "In a saved team"
                 : (p & Protect.Geared) != 0 && Geared(h) ? "Wearing gear"
+                : (p & Protect.Geared) != 0 && HoldsPuzzle(h) ? "Holding " + Relics.PuzzleName
                 : (p & Protect.RankedUp) != 0 && RankedUp(h) ? "Ranked up"
                 : (p & Protect.MaxLevel) != 0 && h.level >= MaxLevelFor(h.stars) ? "Max level"
                 : (p & Protect.HighRarity) != 0 && t.Rarity >= Rarity.Epic ? t.Rarity.ToString()

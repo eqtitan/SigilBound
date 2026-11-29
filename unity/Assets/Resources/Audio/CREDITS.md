@@ -58,3 +58,8 @@ The interface and summon sounds (`sfx_tap`, `sfx_confirm`, `sfx_reward`, `sfx_su
 are synthesized from scratch by `unity/Tools~/audio/make_sfx.py` and `make_music.py` (numpy, encoded with
 ffmpeg/libvorbis): no samples, no third-party material; they belong to the project. Re-run the scripts
 to regenerate them.
+
+`sfx_hells_puzzle.ogg` (Hell's Puzzle's unfold, chains, crush and price on one cue) is synthesized from scratch by
+`unity/Tools~/audio/make_puzzle.py` (numpy, ffmpeg/libvorbis): modal metal, filtered noise, a formant-filtered breath
+standing in for the whispered line (a placeholder, no voice recording, no text-to-speech); no samples, no third-party
+material.
