@@ -44,7 +44,46 @@ namespace Sigilbound.Client
             // player sits in its paused loop (frames frozen, coroutines stopped). Keep running.
             Application.runInBackground = true;
             try { Directory.CreateDirectory(dir); File.WriteAllText(Path.Combine(dir, "shots.log"), $"started {DateTime.Now:O}\n"); } catch (Exception) { }
+            StartWatchdog(dir);
             StartCoroutine(RunShots(dir));
+        }
+
+        // Hang reporter (Core/StallWatch.cs, L045): main build 229 stopped after its first frame and logged nothing for
+        // 25 minutes. A background thread now writes "SBSTALL frames ..." (the main thread stopped: no new frame) or
+        // "SBSTALL tour ..." (frames run, the tour doesn't move) with the last tour line and the last log line, to
+        // shots.log first (plain file IO, works even if Unity's logger is the thing stuck) and then to the player log.
+        static readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+        static double Now => _clock.Elapsed.TotalSeconds;
+        static readonly object _shotsLogLock = new object();
+        StallWatch _watch;
+        volatile bool _watchStop;
+
+        sealed class ShotsHeartbeat : MonoBehaviour
+        {
+            public StallWatch Watch;
+            void Update() => Watch?.Frame(Time.frameCount, Now);
+        }
+
+        void StartWatchdog(string dir)
+        {
+            _watch = new StallWatch(Now);
+            gameObject.AddComponent<ShotsHeartbeat>().Watch = _watch;
+            var watch = _watch;
+            Application.logMessageReceivedThreaded += (msg, stack, type) => { if (msg != null && !msg.StartsWith("SBSTALL", StringComparison.Ordinal)) watch.Log(msg); };
+            var log = Path.Combine(dir, "shots.log");
+            var t = new System.Threading.Thread(() =>
+            {
+                while (!_watchStop)
+                {
+                    System.Threading.Thread.Sleep(5000);
+                    var line = watch.Check(Now);
+                    if (line == null) continue;
+                    try { lock (_shotsLogLock) File.AppendAllText(log, line + "\n"); } catch (Exception) { }
+                    try { Console.Error.WriteLine(line); } catch (Exception) { }
+                    Debug.LogWarning(line);
+                }
+            }) { IsBackground = true, Name = "SBShotsWatchdog" };
+            t.Start();
         }
 
         static bool ScenesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsScenes");
@@ -52,7 +91,8 @@ namespace Sigilbound.Client
         void ShotLog(string line)
         {
             Debug.Log("SBSHOTS " + line);
-            try { File.AppendAllText(Path.Combine(_shotDir, "shots.log"), line + "\n"); } catch (Exception) { }
+            _watch?.Step(line, Now);
+            try { lock (_shotsLogLock) File.AppendAllText(Path.Combine(_shotDir, "shots.log"), line + "\n"); } catch (Exception) { }
         }
 
         const int ClassicChaptersForShots = GameData.ClassicChapters;
@@ -253,6 +293,7 @@ namespace Sigilbound.Client
             if (!NoPuzzleArg()) yield return PuzzleTour();
 
             ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
             Application.Quit(0);
         }
 
@@ -590,7 +631,8 @@ namespace Sigilbound.Client
 
         // Per-move checks (SKELETON_LIBRARY.md 7.6): every migrated hero x every clip it can play, sampled at 13 points on
         // its real runtime rig, logged as "SBMOVE <hero> <clip> limits=<largest muscle |value|> slide=<cm a planted foot
-        // drifts in a stance clip> intersect=<cm of the deepest limb-into-body overlap of its colliders> (<pair>) ok|BAD <why>"
+        // drifts in a stance clip> intersect=<cm of the deepest limb-into-body overlap of the library's standard collider
+        // sizes> (<pair>) colliders=<the same with the game's measured colliders, information only> ok|BAD <why>"
         // in model centimetres; tools/unity-smoke-check.sh fails on BAD unless the pair is accepted in
         // docs/sigilbound/art/move_baseline.txt. No screenshots: poses are evaluated directly (HeroModel.Pose).
         static readonly (string a, string b)[] MovePairs =
@@ -647,7 +689,7 @@ namespace Sigilbound.Client
                 int heroBad = 0;
                 foreach (var clip in hr.Library.Keys.OrderBy(k => k))
                 {
-                    float limits = 0, inter = 0; string pair = "-", muscle = "-"; bool nan = false;
+                    float limits = 0, inter = 0, interCol = 0; string pair = "-", muscle = "-"; bool nan = false;
                     var feet = new System.Collections.Generic.List<(Vector3 l, Vector3 r)>();
                     for (int k = 0; k <= 12; k++)
                     {
@@ -666,8 +708,11 @@ namespace Sigilbound.Client
                         {
                             if (!bodies.TryGetValue(pa, out var A) || !bodies.TryGetValue(pb, out var B)) continue;
                             float dist = SegDist(space.InverseTransformPoint(A.A.position), space.InverseTransformPoint(A.B.position), space.InverseTransformPoint(B.A.position), space.InverseTransformPoint(B.B.position));
-                            float pen = A.R + B.R - dist;
+                            // gated on the library's standard sizes, not the measured cloth colliders: run 233 measured the
+                            // same motion 2.7-5.9 cm deeper only because the per-hero girth data made the capsules fatter (L044)
+                            float pen = A.RStd + B.RStd - dist;
                             if (pen > inter) { inter = pen; pair = pa + "/" + pb; }
+                            interCol = Mathf.Max(interCol, A.R + B.R - dist);   // with the game's colliders, logged only
                         }
                         if (fl != null && fr != null) feet.Add((space.InverseTransformPoint(fl.position), space.InverseTransformPoint(fr.position)));
                     }
@@ -693,7 +738,7 @@ namespace Sigilbound.Client
                     if (inter > 0.08f) whys.Add("limb through body");
                     string warn = limits > 1.5f ? $" warn: past default muscle range ({muscle})" : "";
                     total++; if (whys.Count > 0) { bad++; heroBad++; }
-                    ShotLog($"SBMOVE {id} {clip} limits={limits:0.00}({muscle}) slide={slide * 100:0.0}cm intersect={inter * 100:0.0}cm ({pair}) " + (whys.Count == 0 ? "ok" : "BAD " + string.Join(", ", whys)) + warn);
+                    ShotLog($"SBMOVE {id} {clip} limits={limits:0.00}({muscle}) slide={slide * 100:0.0}cm intersect={inter * 100:0.0}cm ({pair}) colliders={interCol * 100:0.0}cm " + (whys.Count == 0 ? "ok" : "BAD " + string.Join(", ", whys)) + warn);
                 }
                 handler.Dispose();
                 ShotLog($"SBMOVE-SUMMARY {id} clips={hr.Library.Count} bad={heroBad}");

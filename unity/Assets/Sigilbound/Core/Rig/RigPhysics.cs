@@ -81,7 +81,17 @@ namespace Sigilbound.Core
         }
 
         // Girth per skeleton (times the hero's own GaitAmount-independent Girth): a brute is broad.
+        // Ground clamp (RigProfile.GroundClamp): which body colliders may not go below the floor (the trunk, head and arms;
+        // not the legs, whose knees and feet are meant to touch it) and how far the hips are lifted for the lowest of them.
+        public static bool ClampsGround(string colliderName) => (Group(colliderName) & (BodyGroup.Head | BodyGroup.Neck | BodyGroup.Torso | BodyGroup.Hips | BodyGroup.Arms | BodyGroup.Forearms)) != 0;
+        public static float GroundLift(float lowestBottom) => lowestBottom < 0f && lowestBottom > -2f ? -lowestBottom : 0f;
+
         public static float SkeletonGirth(SkeletonKind k) => k == SkeletonKind.Brute ? 1.45f : 1f;
+
+        // The library's own size of a body collider: fraction x bone length x girth, never the measured data. The per-move
+        // check (ShotsMode.MoveChecks, SBMOVE intersect) measures motion with it, so its numbers and the 8 cm limit do not
+        // move when the cloth colliders are re-measured or padded (run 233: measured sizes added 2.7-5.9 cm, motion unchanged).
+        public static float StandardRadius(ColliderSpec c, float len, float girth) => c.Radius * len * girth;
 
         // --- feat/physics-standard additions (compatible: library rigs without measured data behave as before) ---
         // Measured radii (metres, model space) per hero and collider name, from blenderforge/physics_classify.py
@@ -89,7 +99,7 @@ namespace Sigilbound.Core
         // girth, so the colliders follow that hero's own mesh girth (a lean elf, a broad dwarf in plate).
         public static float Radius(string heroId, ColliderSpec c, float len, float girth)
         {
-            float fallback = c.Radius * len * girth;
+            float fallback = StandardRadius(c, len, girth);
             if (heroId != null && BodyColliderData.ById.TryGetValue(heroId, out var r))
             {
                 int i = BodyColliderData.Names.IndexOf(c.Name);

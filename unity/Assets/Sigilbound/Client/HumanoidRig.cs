@@ -27,6 +27,8 @@ namespace Sigilbound.Client
     {
         public NativeArray<MuscleHandle> Offset; public NativeArray<float> OffsetValue;
         public NativeArray<MuscleHandle> Limit; public NativeArray<float> LimitMin, LimitMax;
+        // per-clip adjustments (RigProfile.MoveOffsets): the value already scaled by its clip's weight and envelope this frame
+        public NativeArray<MuscleHandle> Move; public NativeArray<float> MoveValue;
         public float Weight;
         public void ProcessRootMotion(AnimationStream stream) { }
         public void ProcessAnimation(AnimationStream stream)
@@ -34,6 +36,7 @@ namespace Sigilbound.Client
             if (!stream.isHumanStream) return;
             var h = stream.AsHuman();
             for (int i = 0; i < Offset.Length; i++) h.SetMuscle(Offset[i], h.GetMuscle(Offset[i]) + OffsetValue[i] * Weight);
+            for (int i = 0; i < Move.Length; i++) h.SetMuscle(Move[i], h.GetMuscle(Move[i]) + MoveValue[i]);
             for (int i = 0; i < Limit.Length; i++) h.SetMuscle(Limit[i], Mathf.Clamp(h.GetMuscle(Limit[i]), LimitMin[i], LimitMax[i]));
         }
     }
@@ -72,6 +75,7 @@ namespace Sigilbound.Client
         readonly List<Slot> _slots = new List<Slot>();
         readonly Slot[] _byInput = new Slot[Inputs];
         PlayableGraph _graph; AnimationMixerPlayable _mixer; AnimationScriptPlayable _posture; PostureJob _job;
+        List<MoveOffset> _moves = new List<MoveOffset>();
         Slot _current; (string name, float speed)? _queued;
         public bool Frozen;
         public bool PostureOn = true;
@@ -148,8 +152,10 @@ namespace Sigilbound.Client
             foreach (var h in all) byName[h.name] = h;
             var off = Gait.Offsets.Where(kv => byName.ContainsKey(kv.Key)).ToList();
             var lim = Profile.Limits.Where(l => byName.ContainsKey(l.Muscle)).ToList();
+            _moves = Profile.MoveOffsets.Where(mo => byName.ContainsKey(mo.Muscle)).ToList();
             foreach (var kv in Gait.Offsets) if (!byName.ContainsKey(kv.Key)) Debug.LogWarning($"SBHUMAN unknown muscle '{kv.Key}'");
             foreach (var l in Profile.Limits) if (!byName.ContainsKey(l.Muscle)) Debug.LogWarning($"SBHUMAN unknown muscle '{l.Muscle}'");
+            foreach (var mo in Profile.MoveOffsets) if (!byName.ContainsKey(mo.Muscle)) Debug.LogWarning($"SBHUMAN unknown muscle '{mo.Muscle}'");
             return new PostureJob
             {
                 Offset = new NativeArray<MuscleHandle>(off.Select(kv => byName[kv.Key]).ToArray(), Allocator.Persistent),
@@ -157,6 +163,8 @@ namespace Sigilbound.Client
                 Limit = new NativeArray<MuscleHandle>(lim.Select(l => byName[l.Muscle]).ToArray(), Allocator.Persistent),
                 LimitMin = new NativeArray<float>(lim.Select(l => l.Min).ToArray(), Allocator.Persistent),
                 LimitMax = new NativeArray<float>(lim.Select(l => l.Max).ToArray(), Allocator.Persistent),
+                Move = new NativeArray<MuscleHandle>(_moves.Select(mo => byName[mo.Muscle]).ToArray(), Allocator.Persistent),
+                MoveValue = new NativeArray<float>(_moves.Count, Allocator.Persistent),
                 Weight = 1f,
             };
         }
@@ -169,6 +177,8 @@ namespace Sigilbound.Client
             if (_job.Limit.IsCreated) _job.Limit.Dispose();
             if (_job.LimitMin.IsCreated) _job.LimitMin.Dispose();
             if (_job.LimitMax.IsCreated) _job.LimitMax.Dispose();
+            if (_job.Move.IsCreated) _job.Move.Dispose();
+            if (_job.MoveValue.IsCreated) _job.MoveValue.Dispose();
         }
 
         // ---------- playback (HeroModel's vocabulary) ----------
@@ -278,6 +288,14 @@ namespace Sigilbound.Client
             float want = !PostureOn ? 0f : calm ? 1f : Gait.ActionWeight;
             _postureW = dt <= 0f ? want : Mathf.MoveTowards(_postureW, want, dt * 3f);
             _job.Weight = _postureW;
+            // per-clip adjustments: each follows its clip's share of the mix and its envelope over the clip's time
+            for (int i = 0; i < _moves.Count; i++)
+            {
+                var mo = _moves[i]; float w = 0f;
+                foreach (var s in _slots)
+                    if (s.Name == mo.Clip) w += (sum > 1e-4f ? s.Weight / sum : (s == _current ? 1f : 0f)) * mo.Envelope(SampleTime(s) / s.Length);
+                _job.MoveValue[i] = mo.Value * Mathf.Clamp01(w);
+            }
             _posture.SetJobData(_job);
             // non-human bones the extras turn: the Animator never writes them, so they start every frame from rest
             foreach (var h in _hocks) h.Meta.localRotation = h.MetaRest;

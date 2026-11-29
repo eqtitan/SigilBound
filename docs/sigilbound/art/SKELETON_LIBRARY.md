@@ -89,6 +89,7 @@ less ankle roll on a digitigrade leg, neck and head turn for all).
 | `HockFold` | Digitigrade: metatarsal fold per degree of knee bend | Corran 0.6 |
 | `ClipSets` | Baked clip sets, searched in order | Titan: `titan` (its own moves), then `biped` |
 | `Bones` | Override of the automatic human-bone mapping | (none needed in the pilot) |
+| `MoveOffsets` | Per-clip muscle adjustments, added in the posture job while that clip plays, eased in and out over its time (replaces per-hero clip overrides) | Gloam: `Punch_Cross` + `Left Forearm Stretch` 0.45, the guard forearm in front of his low visor (L049) |
 
 `RigProfiles.Migrated(id)` is the per-hero flag. `RigProfiles.ForceLegacy` turns every hero back to the old path
 (used by the before/after tour).
@@ -299,7 +300,8 @@ when image-to-3D fuses them (L050).
 An editor batch step in the CI build (the same place the clips are baked) plays every migrated hero x every clip it
 can play on its runtime avatar (sampled every 2nd frame) and reports lines like SBBOUNDS:
 `SBMOVE <hero> <clip> limits=<worst muscle over its range> slide=<cm a planted foot moves> intersect=<worst
-limb/prop penetration of the body colliders, cm> ok|BAD <why>`; the smoke check fails CI on BAD or a regression
+limb/prop penetration of the body colliders at the library's standard sizes, cm> colliders=<the same with the game's
+measured colliders, information only> ok|BAD <why>`; the smoke check fails CI on BAD or a regression
 against the last accepted numbers (`docs/sigilbound/art/move_baseline.json`). The pilot tour's `SBPOSE` lines are the
 first step (head height, top, width per frozen frame in the real player).
 
@@ -357,3 +359,25 @@ built from those real frames. Results are recorded below per build.
   (landing crouch over the fists, 9.3 cm), Nyssa's Ult_TwinFlurry cross-slash (8.3 cm), and three clips the hero never
   plays (ysolde Ult_TwinFlurry and Pistol_Aim_Down, titan Punch_Cross): all looked at and accepted in
   move_baseline.txt. Replayed against this run's log, the gate passes.
+- **Run 46210597610** (233, feat/physics-standard 5b893d8): smoke tour to DONE 829, red only on SBMOVE. Not a motion
+  change: the branch sizes the game's body colliders from measured girth, and SBMOVE measured with them (titan chest +
+  forearm +5.9 cm, nyssa forearms +2.7 cm; every changed number equals that growth, all 306 clips' muscles identical,
+  pilot frames of Titan_Slam/Titan_Sweep/Ult_TwinFlurry show the same poses). SBMOVE now gates on the library's standard
+  sizes (`RigPhysics.StandardRadius`, L044) and logs the measured overlap as `colliders=`; the numbers are main's again.
+
+### Gloam Barrowgate (2026-11-29, feat/gloam): first new hero built on the library
+
+Brute skeleton, heavy gait, hunched rest (his spine and neck lean forward to the mesh's own head, so every clip keeps the
+hunch), claws rigid on both hands, Wisp's wing lobes as flutter + soft-wing chains, and the new **ground clamp**
+(`RigProfile.GroundClamp`, `BodyPhysics`): after the clip the hips are lifted so the lowest trunk, head or arm collider
+sits on the floor, since the shared clips lie a reference-girth body down and his back reaches 0.3-0.4 m behind the
+spine (L046). Separate parts per 7.3 (`blenderforge/gloam_parts.py`): TRELLIS body and Wisp (4 US cents), the key ring and
+bell built in code, the tabard embroidery and the R.I.P. heel baked from vector art (`gloam_decals.py`). Wisp rides a
+`wisp` bone under the root, moved by `Client/Companion.cs` (hover bob, follows the hips with a lag).
+
+His cross (CI run 46224656475, SBMOVE 8.5 cm lowerarm_l/head): the shared Punch_Cross holds the guard fist beside a
+reference head, and his sits low and forward, so the forearm and claws went through the hood and visor at f8-16. Fixed with
+a per-clip muscle offset (`RigProfile.MoveOffsets`, Left Forearm Stretch +0.45, eased in over f2-8 and out over f21-28):
+offline SBMOVE 9.4 -> 0.0 cm (standard radii), claws pass lower and in front of the visor and leave the chest plates
+(scratchpad `gloam_punch/before_after_Punch_Cross.jpg`). `Pistol_Aim_Up` (8.0 cm) is accepted: no clip table plays it.
+

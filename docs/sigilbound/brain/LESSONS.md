@@ -372,6 +372,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L016, L025
 - Evidence: run 208 smoke artifact (pilot-*.jpg), ShotsMode.PilotTour
 
+
+## L038 - A golden battle number depended on the day of the week
+- Status: solved
+- Systems: tests, ci, balance
+- Symptom: CI run 230 (a00c13e, the capes merge) failed "titan damage: unchanged by the remodel (24 fixed-seed fights: 1,067,287, before 1,061,452)"; run 229 (main fe790d6) passed the same check 36 minutes earlier, and main gave 1,067,287 locally too. The suspects (stale prepare-models, Optimize=true Debug vs Release, RNG use by the cape code, a merge changing hero data or a baseline) were all ruled out: the number is the same for df9a8d9, c7e8422, fe790d6 and a00c13e, in Debug and Release.
+- Cause: Battle.ForTitan takes the Titan's element from GameData.TitanElement(g.Now()) (DayOfWeek % 5), and Game.Now defaults to the wall clock. The golden was measured on a Saturday (Gale); run 229 ran Saturday 23:29 UTC, run 230 Sunday 00:05 UTC (Flame). Fixed seeds do not make a fight deterministic while the clock is an input.
+- Fix: TitanMechanicsTests pins the clock (Game.Now) and checks one golden per Titan element, all measured on df9a8d9 (Flame 1,067,287, Gale 1,061,452, Tide 1,093,022, Light 1,092,769, Shadow 1,105,628). The old single number is the Gale one, unchanged.
+- Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
+- Related: L001, L041
+- Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
+
 ## L039 - Physics standard: one collider set, cape chains need their own tuning
 - Status: decision
 - Systems: hero-models, rig-runtime, character-td, art-pipeline
@@ -424,15 +435,65 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L042, L004, L016
 - Evidence: CI run 46189614765 (run 221) smoke frames *-cape-*-death-*.jpg; scratchpad capes_death/ (death_before*.jpg, death_after*.jpg, fall_*.jpg, slump_*.jpg, clipdiff.log, before.json, after.json); docs/sigilbound/art/PHYSICS.md section 2
 
-## L038 - A golden battle number depended on the day of the week
+## L044 - A motion check measured with the cloth colliders grew when they were re-sized
 - Status: solved
-- Systems: tests, ci, balance
-- Symptom: CI run 230 (a00c13e, the capes merge) failed "titan damage: unchanged by the remodel (24 fixed-seed fights: 1,067,287, before 1,061,452)"; run 229 (main fe790d6) passed the same check 36 minutes earlier, and main gave 1,067,287 locally too. The suspects (stale prepare-models, Optimize=true Debug vs Release, RNG use by the cape code, a merge changing hero data or a baseline) were all ruled out: the number is the same for df9a8d9, c7e8422, fe790d6 and a00c13e, in Debug and Release.
-- Cause: Battle.ForTitan takes the Titan's element from GameData.TitanElement(g.Now()) (DayOfWeek % 5), and Game.Now defaults to the wall clock. The golden was measured on a Saturday (Gale); run 229 ran Saturday 23:29 UTC, run 230 Sunday 00:05 UTC (Flame). Fixed seeds do not make a fight deterministic while the clock is an input.
-- Fix: TitanMechanicsTests pins the clock (Game.Now) and checks one golden per Titan element, all measured on df9a8d9 (Flame 1,067,287, Gale 1,061,452, Tide 1,093,022, Light 1,092,769, Shadow 1,105,628). The old single number is the Gale one, unchanged.
-- Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
-- Related: L001, L041
-- Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
+- Systems: tests, ci, rig-runtime
+- Symptom: CI run 46210597610 (233, feat/physics-standard) failed only on SBMOVE "limb through body": titan Titan_Slam 15.4 cm, Titan_Land 15.2, Titan_Sweep 11.3, nyssa Pistol_Reload 9.6, Pistol_Aim_Up 8.2, Ult_TwinFlurry 11.0, where main (run 232) measured 9.5, 9.3, 5.5, 6.9, 5.4, 8.3 on the same clips.
+- Cause: ShotsMode.MoveChecks measured penetration as A.R + B.R - distance with the game's BodyPhysics radii, and this branch sizes those from each hero's measured girth (BodyColliderData). The titan's chest grew 33.8 -> 38.2 cm and forearm 11.5 -> 13.0 cm (+5.9 cm per pair), nyssa's forearms +2.7 cm per pair; every changed number equals that growth to 0.1 cm, the muscle values of all 306 clips are identical (one 0.01 rounding), and the pilot-tour frames of Titan_Slam, Titan_Sweep and Ult_TwinFlurry show the same body poses. The motion did not change; the ruler did.
+- Fix: BodyPhysics keeps the library's standard size per collider (RigPhysics.StandardRadius = fraction x bone length x girth, never the measured data) as Body.RStd; SBMOVE gates on it, so its numbers and the 8 cm limit mean what they meant when move_baseline.txt was accepted. The measured colliders' overlap is still logged as colliders=<cm>, information only. PhysicsTests checks both.
+- Prevention: a check of one thing (motion) must not read a quantity another feature tunes (cloth collider sizes, padding, Inflate). When a gate's number moves, first diff its inputs between the runs (here radii vs. per-frame muscles) before re-baselining; the baseline is by clip name only, so re-baselining a ruler change would also hide a later real regression.
+- Related: L039, L041, L043
+- Evidence: CI runs 46210565047 (232) and 46210597610 (233) shots.log SBMOVE lines; scratchpad physgate/ (titan_slam.jpg, titan_sweep.jpg, nyssa_twin.jpg, replay233/), physgate_tools/verify.py, radii.py
+
+## L045 - A smoke tour hung silently after its first frame, and the same build passed elsewhere
+- Status: open
+- Systems: ci, qa, tests
+- Symptom: main run 229 (fe790d6, skeleton library merged onto the freeze fix and the head-gear rebuild): the Linux smoke tour logged "RenderGraph is now enabled." (the first rendered frame) and then nothing for 25 minutes until `timeout` killed it; no exception, shots.log stopped at "start 1280x720", the check only said "no DONE line". "SBMODEL read heroes/index.txt: MISSING" in that log is normal (every green run has it; only heroes_hd ships).
+- Cause: not in the merge's code. Every coroutine (tour, model loader, sound loader) and the tour's 12 s realtime wait stopped at once, so the whole player loop stopped (native or engine-level stall at the first frames). Code from green run 216 (a2d7e95) to fe790d6 differs only by CharacterView's null-guards plus models and tooling, and the skeleton code has no loop that can spin without a yield. The exact 229 binary (from the unity-preview release) passed the full tour locally (DONE 750, SMOKE PASSED) and 11 more start-ups, also CPU-starved and four in parallel; local Mesa was 25.2.8, CI's 26.0.8. Most likely a runner/driver flake or a rare race; nothing in the log could say which.
+- Fix: a stall reporter instead of a guess (fix/main-smoke-hang): Core/StallWatch.cs + a ShotsMode background thread write "SBSTALL frames" (no new frame for 60 s) or "SBSTALL tour" (frames run, no tour line for 300 s) with the last frame, tour line and log line to shots.log; tools/unity-run-watched.sh stops a player stalled for 240 s (not 25 min) and saves every thread's native stack with gdb to unity-smoke/stacks.txt; the smoke check prints them. The Titan damage golden that started failing every branch at midnight UTC on 2026-11-29 is a separate cause, fixed on main (L038).
+- Prevention: a hang must leave a location: read SBSTALL and stacks.txt before guessing. Reproduce with the exact failing binary first (the unity-preview release keeps failed main builds, notes say "SMOKE TOUR FAILED"): if it passes there, the cause is not in the code diff. StallWatchTests replay build 229's timeline. If it happens again, compare stacks.txt (gfx thread in llvmpipe/swap = driver; main thread in managed code = ours).
+- Related: L004, L016, L027, L032, L037, L038
+- Evidence: run 46201726541 (player.log, shots.log, job log), unity-preview zip of fe790d6 run locally under xvfb, fix/main-smoke-hang
+
+## L046 - A brute's back sank through the floor in every lying clip
+- Status: solved
+- Systems: rig-runtime, character-td, hero-models
+- Symptom: Gloam Barrowgate (hunched brute, shoulder plates and back 0.3-0.4 m behind his spine) lay 0.18-0.65 m under the arena floor at the end of Death01, and his trunk dipped into it in Hit_Kneel and Defeat_Slump; the frame sweep without a floor would have shown nothing wrong.
+- Cause: the shared clips place the hips for a reference-girth body (and the Humanoid avatar only scales the hips height by the legs); nothing knows how far a hero's mass reaches behind the spine, so a deep back lies under y = 0.
+- Fix: RigProfile.GroundClamp (Gloam on): after the clip, BodyPhysics lifts the pelvis so the lowest trunk, head and arm collider (RigPhysics.ClampsGround, GroundLift) sits on the floor; legs are excluded so knees and feet still touch it; the clip rewrites the hips every frame, so nothing accumulates. Previews mirror it (scratchpad brute/3dwork/tools/review.py clamp).
+- Prevention: sweep every clip with the floor drawn (L043); turn GroundClamp on for any brute or bulky-backed hero; PhysicsTests check the lift rule. Still open: rigid claws reach under the floor in Hit_Kneel (hands on the ground), and the real build has not judged the clamp yet (L004).
+- Related: L043, L039, L022, L004
+- Evidence: feat/gloam; scratchpad brute/3dwork/lying.jpg (before), z1.jpg and 3d/gif_death.gif (after)
+
+## L047 - Chains on a fused image-to-3D tabard need the panel freed first
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline, rig-runtime
+- Symptom: Gloam's tabard panels on cape-kind chains (box-selected, the classifier called the back panel a "tail", L040) tore long grey spikes from the boots and glass-like sheets from the legs in Jog and Walk, and the panel's top stayed glued to the thighs.
+- Cause: the TRELLIS mesh is one surface: the panel boxes took boot heels and leg skin behind the panel; bone heat had given the panel's upper part to the thighs, so the chains' top band blended into a leg; and the panel's sides are skin-joined to the legs and side flaps, so a swinging panel stretches those faces.
+- Fix: physics_rig.py "boxes" (explicit parts in overrides.json) with "layer" (only the outermost layer along z per 2 cm cell), "rebind" (thigh/calf weights in the panel go to the anchor before the chains), "cut" (faces below the chain roots that join chained to unchained vertices, and the specks that leaves, become degenerate, so the panel's edge swings free), plus a hero SpringRigs entry (ThighR/CalfR for knee pads and boots, MaxAngle 35).
+- Prevention: on a fused mesh, check the dominant-bone colour view (scratchpad brute/3dwork/tools/domview.py) and a per-frame stretch scan (stretch.py) before judging the chains; never let a cloth box reach below the hem. Still a note: a knee pad shows over the panel's corner in Jog from the front.
+- Related: L018, L040, L039, L043
+- Evidence: feat/gloam; scratchpad brute/3dwork/dom1.jpg (before), dom3.jpg (after), z2.jpg / z4.jpg
+
+## L048 - Image-to-3D outputs don't share a facing, and the UBC root bone is turned
+- Status: solved
+- Systems: art-pipeline, hero-models, rig-runtime
+- Symptom: Gloam's TRELLIS body faced +X after import (i3d_prep's "front" render showed his side) while Wisp, from the same endpoint, faced -Y; turning Wisp like the body made it walk sideways. Wisp's bob and hip-follow moved it toward the camera, not up, until the offsets were taken in holder space. i3d_rig put Gloam's hips at the tabard (the first solid layer from the front at hip height), so the thighs pulled the cloth.
+- Cause: TRELLIS picks its own orientation per model; the rig's "root" bone carries a -90 degree turn about x (glTF), so its local y is not up; a landmark given as (x, z) takes y from the first front surface, which on a tabard-wearer is the cloth.
+- Fix: check each model's facing in a 4-view render before rigging (scratchpad brute/3dwork/tools/hunch.py turns the body, gloam_parts.py keeps Wisp as generated); Client/Companion.cs works in the holder's space (y up); Gloam's hip landmarks are pinned (x, y, z).
+- Prevention: art-pipeline skill: look at front/side/back before landmarks; pin y on any joint hidden behind cloth; code that moves a node under the rig root converts through the holder, never the root's local axes.
+- Related: L009, L034, L040
+- Evidence: feat/gloam; scratchpad brute/3dwork/prep/g0.png, 3d/wisp_and_heel.jpg
+
+## L049 - A shared strike swept the guard hand through a hunched hero's head
+- Status: solved
+- Systems: animation, rig-runtime, character-td, tests
+- Symptom: CI run 46224656475 (feat/gloam) failed only on SBMOVE: gloam Punch_Cross 8.5 cm (lowerarm_l/head) and Pistol_Aim_Up 8.0 cm (upperarm_r/head). Frame by frame the cross's guard hand (left) crossed his face at f8-16 with the forearm and the long claws through the hood and visor, and the claws in the shoulder/chest plates.
+- Cause: the shared clip keeps the guard fist beside a reference head; Gloam's head sits low and forward between the shoulders (hunched rest), so the same muscles put the forearm through it. Per-hero clip overrides (HdOverrides), the old remedy, are retired for library heroes (RigLibraryTests), and swapping to Sword_Attack meant a 1.5 s spinning sword swing.
+- Fix: RigProfile.MoveOffsets: a muscle offset on one clip, added in HumanoidRig's posture job, scaled by that clip's mix weight and eased in and out over its time (the stance frames shared with jab and guard stay as authored). Gloam: Punch_Cross + Left Forearm Stretch 0.45 (about 36 degrees of elbow extension): offline SBMOVE 9.4 -> 0.0 cm (the offline ruler read 0.9-2.3 cm above the game on the same clips), claw vertices inside the head mesh 506-573 -> 161-273 (visor rim grazes), inside the plates 243-281 -> 7-19. Pistol_Aim_Up accepted in move_baseline.txt: no clip table names it.
+- Prevention: before accepting or overriding an SBMOVE clip, check whether the hero plays it (AnimStyle.Hd, HeroUlts, aliases); for a body the clip doesn't fit, adjust the clip in muscle space per hero (MoveOffsets) and measure offline with the standard radii plus a claw-through-mesh test (scratchpad gloam_punch/tools: sbmove.py, meshpen.py, basheet.py). Prefer one-axis muscles (Forearm Stretch: a hinge, 80 degrees per unit) whose offline mirror is exact. RigLibraryTests checks offsets are known muscles on baked clips, under 0.5 and zero at the clip's ends. Not yet proven in a real build (L004).
+- Related: L044, L046, L022, L008, L004
+- Evidence: feat/gloam; scratchpad gloam_punch/before_after_Punch_Cross.jpg, closeups_before_after.jpg, summary_Punch_Cross.json; rungl/shots.log
 
 ## L050 - Image-to-3D fuses a mechanical object's moving parts, and Gemini drifts to real symbols
 - Status: solved
@@ -484,4 +545,3 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a script writes C# (or any code) containing escapes, use raw strings or the Edit tool, and run CompileCheck straight after the edit rather than at the end.
 - Related: L001
 - Evidence: feat/hells-puzzle (App.ShowPuzzleThanks); CompileCheck Client run before the fix
-

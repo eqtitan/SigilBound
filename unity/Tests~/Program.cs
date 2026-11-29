@@ -157,6 +157,7 @@ static class Program
         ModelPackTests.Run(Check);
         DigitigradeTests.Run(Check);
         RigLibraryTests.Run(Check);
+        GloamTests.Run(Check);
         UpdaterTests.Run(Check);
         StoreBuildTests.Run(Check);
         FrameRateTests.Run(Check);
@@ -172,6 +173,7 @@ static class Program
         PhoneCheckTests.Run(Check);
         BrainTests.Run(Check);
         BattleVisualsTests.Run(Check);
+        StallWatchTests.Run(Check);
 
         // Win-rate sweep like the web sim's fixed-team check (geared team at stage level).
         Console.WriteLine("\nStage win rates (fixed teams at stage level, 30 runs):");

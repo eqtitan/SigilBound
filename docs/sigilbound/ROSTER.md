@@ -273,6 +273,12 @@ Designs: `docs/sigilbound/concepts/new_heroes.json` and `NEW_HEROES.md`. Brought
 | `hartwin` | Hartwin Sunhorn | Legendary | Light | Hp | stag-folk | The bells of Bellspire fell silent a century ago, but the white stag still walks the ruins, his antlers hung with the last of them. |
 | `nyssa` | Nyssa Duskwing | Legendary | Shadow | Attack | human | The barrow-folk of Wraithmoor say the moths there carry the dreams of the dead. |
 
+## Original heroes (owner-approved)
+
+| Id | Name | Rarity | Element | Role | Species | Lore |
+|---|---|---|---|---|---|---|
+| `gloam` | Gloam Barrowgate | Legendary | Shadow | Defense | hunched barrow-keeper (brute), with Wisp the lantern-moth | Night-watchman of the Wraithmoor barrows: he locks the old doors each dusk so the dead can rest, and walks the same round every night. Passive Wisp's Flare: while he Taunts, Wisp flares at whoever strikes him (ATK Down); his ultimate flares at every enemy. Dedicated to Sam Kieth (1963 – 2026). |
+
 ## Creature heroes
 
 Heroes on their own creature rigs (`Core/Kit/Creatures.cs`, built by `unity/Tools~/blenderforge/creature.py` from `docs/sigilbound/concepts/creatures.json`).
