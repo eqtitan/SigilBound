@@ -65,4 +65,5 @@ graph LR
   L025 --> L028
   L030 --> L031[L031 store id already taken]
   L027 --> L032[L032 model load mid-attack froze battle]
+  L001 --> L038[L038 golden number depended on the weekday]
 ```

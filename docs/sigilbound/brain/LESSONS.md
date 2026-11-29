@@ -372,6 +372,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L016, L025
 - Evidence: run 208 smoke artifact (pilot-*.jpg), ShotsMode.PilotTour
 
+
 ## L038 - A golden battle number depended on the day of the week
 - Status: solved
 - Systems: tests, ci, balance
