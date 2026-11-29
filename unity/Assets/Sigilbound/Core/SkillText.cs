@@ -106,7 +106,9 @@ namespace Sigilbound.Core
 
         // A hero's passive, or null (Unity-only roster heroes).
         public static string Passive(HeroDef h) =>
-            h != null && h.FallHeal > 0 ? $"Last Light: when an ally falls, heals all allies {h.FallHeal * 100:0}% HP" : null;
+            h != null && h.FallHeal > 0 ? $"Last Light: when an ally falls, heals all allies {h.FallHeal * 100:0}% HP"
+            : h != null && h.Flare > 0 ? $"Wisp's Flare: while taunting, {h.Flare * 100:0}% chance to give ATK Down (2 turns) to a single-target attacker that hits him"
+            : null;
 
         public static string StatName(GameData.Stat s, int v) => s switch
         {

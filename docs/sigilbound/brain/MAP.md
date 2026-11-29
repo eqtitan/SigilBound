@@ -4,29 +4,54 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L032 |
-| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L032 |
-| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L032 |
-| titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 |
-| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 |
-| character-td | per-frame visual review method | L008 L018 L019 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 |
+| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 |
+| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 |
+| titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 |
+| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 |
+| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 |
 | build-pipeline | prepare-models, compress, credits | L001 L007 L010 |
-| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 |
-| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L032 L033 |
-| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L033 |
-| scenes | campaign scenery, cameras | L004 |
-| balance | curves, pools, roles, probes | L006 L020 |
+| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 |
+| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 |
+| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 |
+| scenes | campaign scenery, cameras | L004 L055 |
+| balance | curves, pools, roles, probes | L006 L020 L038 L053 |
 | campaign | stages, waves, eases | L006 |
 | ui | IMGUI, shared components, overlays | L011 L017 L025 L028 |
-| arena | ArenaReactor, effects | L015 |
+| arena | ArenaReactor, effects | L015 L055 |
 | platform | Windows/Android specifics, app ids | L021 L031 |
 | licensing | credits, licences | L007 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 |
 | process | who pushes, approvals | L014 L029 L030 L031 |
-| tooling | keys, scripts | L012 |
+| tooling | keys, scripts | L012 L051 L054 |
 
 ```mermaid
 graph LR
+  L018 --> L039[L039 physics standard]
+  L036 --> L039
+  L039 --> L040[L040 classifier limits]
+  L001 --> L041[L041 timing measured the build config]
+  L041 --> L038
+  L039 --> L044[L044 motion check used the cloth colliders]
+  L039 --> L041
+  L037 --> L042[L042 slow headless frames fake a still cape]
+  L039 --> L042
+  L039 --> L043[L043 cape under the floor]
+  L042 --> L043
+  L043 --> L046[L046 brute sinks through the floor]
+  L040 --> L047[L047 free a fused tabard before chains]
+  L018 --> L047
+  L009 --> L048[L048 i3d facing and the turned root]
+  L044 --> L049[L049 guard hand through a hunched head]
+  L046 --> L049
+  L022 --> L050[L050 i3d fuses moving parts]
+  L009 --> L050
+  L023 --> L052[L052 item glow vs hero atlas]
+  L050 --> L052
+  L020 --> L053[L053 percent of the Titan's placeholder HP]
+  L038 --> L053
+  L001 --> L054[L054 script edits unescaped C# strings]
+  L004 --> L055[L055 added cinematic time vs one-file cue]
   L002[L002 exploded legs] --> L016[L016 pose guard]
   L003[L003 mangled Titan] --> L016
   L002 --> L022[L022 skeleton library]
@@ -41,6 +66,9 @@ graph LR
   L006[L006 Act II pool] --> L020[L020 balance ripples]
   L008[L008 frames vs averages] --> L019[L019 tight face locks]
   L008 --> L018
+  L008 --> L034[L034 floating head gear]
+  L034 --> L035[L035 single-sheet gear culled]
+  L019 --> L033[L033 face slides on neck-weighted head]
   L009[L009 i3d input rules] --> L018
   L011[L011 GUI.depth] --> L017[L017 shared UI]
   L015[L015 OnEnable/Start] --> L016
@@ -50,4 +78,7 @@ graph LR
   L017 --> L028[L028 plates over text, solved]
   L025 --> L028
   L030 --> L031[L031 store id already taken]
+  L027 --> L032[L032 model load mid-attack froze battle]
+  L001 --> L038[L038 golden number depended on the weekday]
+  L032 --> L045[L045 silent hang after the first frame]
 ```

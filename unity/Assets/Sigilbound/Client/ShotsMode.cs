@@ -44,7 +44,46 @@ namespace Sigilbound.Client
             // player sits in its paused loop (frames frozen, coroutines stopped). Keep running.
             Application.runInBackground = true;
             try { Directory.CreateDirectory(dir); File.WriteAllText(Path.Combine(dir, "shots.log"), $"started {DateTime.Now:O}\n"); } catch (Exception) { }
+            StartWatchdog(dir);
             StartCoroutine(RunShots(dir));
+        }
+
+        // Hang reporter (Core/StallWatch.cs, L045): main build 229 stopped after its first frame and logged nothing for
+        // 25 minutes. A background thread now writes "SBSTALL frames ..." (the main thread stopped: no new frame) or
+        // "SBSTALL tour ..." (frames run, the tour doesn't move) with the last tour line and the last log line, to
+        // shots.log first (plain file IO, works even if Unity's logger is the thing stuck) and then to the player log.
+        static readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+        static double Now => _clock.Elapsed.TotalSeconds;
+        static readonly object _shotsLogLock = new object();
+        StallWatch _watch;
+        volatile bool _watchStop;
+
+        sealed class ShotsHeartbeat : MonoBehaviour
+        {
+            public StallWatch Watch;
+            void Update() => Watch?.Frame(Time.frameCount, Now);
+        }
+
+        void StartWatchdog(string dir)
+        {
+            _watch = new StallWatch(Now);
+            gameObject.AddComponent<ShotsHeartbeat>().Watch = _watch;
+            var watch = _watch;
+            Application.logMessageReceivedThreaded += (msg, stack, type) => { if (msg != null && !msg.StartsWith("SBSTALL", StringComparison.Ordinal)) watch.Log(msg); };
+            var log = Path.Combine(dir, "shots.log");
+            var t = new System.Threading.Thread(() =>
+            {
+                while (!_watchStop)
+                {
+                    System.Threading.Thread.Sleep(5000);
+                    var line = watch.Check(Now);
+                    if (line == null) continue;
+                    try { lock (_shotsLogLock) File.AppendAllText(log, line + "\n"); } catch (Exception) { }
+                    try { Console.Error.WriteLine(line); } catch (Exception) { }
+                    Debug.LogWarning(line);
+                }
+            }) { IsBackground = true, Name = "SBShotsWatchdog" };
+            t.Start();
         }
 
         static bool ScenesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsScenes");
@@ -52,7 +91,8 @@ namespace Sigilbound.Client
         void ShotLog(string line)
         {
             Debug.Log("SBSHOTS " + line);
-            try { File.AppendAllText(Path.Combine(_shotDir, "shots.log"), line + "\n"); } catch (Exception) { }
+            _watch?.Step(line, Now);
+            try { lock (_shotsLogLock) File.AppendAllText(Path.Combine(_shotDir, "shots.log"), line + "\n"); } catch (Exception) { }
         }
 
         const int ClassicChaptersForShots = GameData.ClassicChapters;
@@ -249,12 +289,222 @@ namespace Sigilbound.Client
             for (int i = 1; i <= 6 && Battle.InProgress; i++) { yield return Shot($"titan-{i}"); LogBudget($"titan-{i}"); LogTitanBounds($"titan-{i}"); yield return new WaitForSecondsRealtime(3.2f); }
 
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
+            if (!NoCapesArg()) yield return CapeTour();
+            if (!NoPuzzleArg()) yield return PuzzleTour();
 
             ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
             Application.Quit(0);
         }
 
         static bool NoPilotArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPilot");
+        static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
+        static bool NoPuzzleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPuzzle");
+
+        // Hell's Puzzle (docs/sigilbound/art/HELLS_PUZZLE.md, BattleController.Puzzle.cs): a skeleton-library pilot hero holds
+        // it (throwaway save, nothing written), stands on Home with the pendant at its hip, then fights a campaign boss on
+        // auto. Each beat of the cinematic freezes the battle (time scale 0) for one cropped frame: dormant, awakening,
+        // opening, bloom (the 5 unfold phases with snap and spent), the chains, the impact and the holder's flinch. Log
+        // lines: "SBPUZZLE beat <name> glow=<hp_glow scale>" plus the battle's own SBPUZZLE open/crush/price lines with the
+        // damage and the cost. Waves before the boss run at 3x; the boss wave at 1x. High quality (Low halves the chains).
+        // The close-up (Core/PuzzleCloseup.cs): dormant, awakening, opening and bloom are shot from it, the chains and
+        // everything after from the battle view; each beat logs cam=closeup|easing|battle and its weight, and the
+        // close-up beats a "SBPUZZLE cam=closeup beat=<name>" line.
+        IEnumerator PuzzleTour()
+        {
+            ShotLog("puzzle tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
+            CloseModal();
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            RigProfiles.ForceLegacy = false;
+            var pilot = RigProfiles.Table.Keys.FirstOrDefault(k => k != "titan" && GameData.Hero(k) != null) ?? GameData.Starters[0];
+            var keepTeam = G.S.team.ToList(); bool keepOwned = G.S.puzzleOwned; int keepHolder = G.S.puzzleHolder;
+            var ph = G.AddHero(pilot); ph.stars = GameData.MaxStars; ph.level = GameData.MaxLevelFor(ph.stars);
+            G.S.team.Clear(); G.S.team.Add(ph.uid); G.S.team.AddRange(keepTeam.Where(x => x != ph.uid).Take(3));
+            G.S.puzzleOwned = true; G.EquipPuzzle(ph);
+            ShotLog($"SBPUZZLE tour holder={pilot}");
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(5f);
+            var hv = _lineup.FirstOrDefault(x => x != null && x.Unit != null && x.Unit.Template.Id == pilot);
+            var hp = HellsPuzzle.Of(hv);
+            ShotLog($"SBPUZZLE home hung={(hp != null && hp.Hung ? "true" : "false")} glow={(hp != null ? hp.GlowNow : -1):0.00}");
+            yield return Shot("puzzle-home");
+            var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
+            if (q != null) q.Set("High", q.FpsMode);
+            string pending = null; int n = 0; bool opened = false;
+            BattleController.PuzzleBeatHook = b => { pending = b; Time.timeScale = 0f; };
+            BattleController.ForgetPuzzleCloseup();   // the close-up plays (awakening, opening and bloom are shot from it)
+            ShotLog($"SBPUZZLE tour reduceMotion={(Access.ReduceMotion ? "true" : "false")}");
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            int stage = GameData.StagesPerChapter * 2 - 1;   // 2-6, a boss stage
+            Battle.Begin(BattleSpec.ForStage(stage));
+            float until = Time.realtimeSinceStartup + 240f, spentAt = -1;
+            while (Battle.InProgress && Time.realtimeSinceStartup < until)
+            {
+                var core = Battle.Engine;
+                if (pending == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
+                if (pending != null)
+                {
+                    var b = pending; pending = null; opened = true; n++;
+                    var view = Battle.Engine?.Allies.FirstOrDefault(u => u.Puzzle);
+                    yield return ShotCrop($"puzzle-{n}-{b}");
+                    var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
+                    float cw = Battle.PuzzleCamWeight;
+                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} holderHp={view?.Hp}/{view?.MaxHp}");
+                    if (cw >= 0.999f) ShotLog($"SBPUZZLE cam=closeup beat={b}");
+                    Time.timeScale = 1f;
+                    if (b == "spent") spentAt = Time.realtimeSinceStartup;
+                }
+                if (spentAt > 0 && Time.realtimeSinceStartup - spentAt > 2f) { yield return ShotCrop("puzzle-after"); break; }
+                yield return null;
+            }
+            if (!opened) ShotLog("SBPUZZLE did not open (the boss wave was not reached in time)");
+            BattleController.PuzzleBeatHook = null;
+            Time.timeScale = 1f;
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            if (q != null) q.Set(keepChoice, keepFps);
+            G.S.team.Clear(); G.S.team.AddRange(keepTeam); G.S.puzzleOwned = keepOwned; G.S.puzzleHolder = keepHolder; G.Release(ph, false);
+            _lineupKey = "";
+            ShotLog($"puzzle tour: {n} beats");
+        }
+
+        // Spring capes in real game frames (docs/sigilbound/art/PHYSICS.md, batches 1 and 2): six caped heroes, each alone
+        // on the arena, close up from the battle camera's 33 degrees, side on so the cape shows, playing live (not posed)
+        // so the spring solver carries its history from frame to frame. Batch 1: kaija (5 x 4 bones), wick and nocturne
+        // (the worst cape severities before the fix), aurelia; batch 2: clemence and ottavia (the two SHIP WITH NOTE heroes).
+        // Each hero's attack is the clip its note or its tuning came from (overrides.json), else its first strike, and
+        // the frames centre on that note's time. Graphics are forced to High (Low quality runs the chains kinematic) and
+        // the frame time is capped at the solver's catch-up limit (4 steps of 1/60 s) so a slow software-GL frame never
+        // drops or resets the simulation: animation and cloth slow down together. JPEGs cape-<hero>-<state>, one log
+        // line per frame: "SBCAPE <hero> <state> joints=<n> active=<bool> steps=<fixed steps since the last frame> clip=..".
+        static readonly (string id, string attack, float[] at, bool backAtNote)[] CapeHeroes =
+        {
+            ("kaija", "Ult_Uppercut", null, false),          // 4-bone chains: 3 let the knee through the hem at the end of this clip
+            ("wick", null, null, false),
+            ("nocturne", null, null, false),
+            ("clemence", "Ult_DashStrike", new[] { 0.45f, 0.6f, 0.75f }, true),  // note: f18 back, wide stance, cape arches round the leg
+            ("ottavia", "Spear_Thrust", new[] { 0.7f, 0.87f, 1.0f }, false),     // note: f26 soft crease at the hem (side)
+            ("aurelia", null, null, false),
+        };
+        static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
+        static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
+
+        IEnumerator CapeTour()
+        {
+            ShotLog("capes tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
+            CloseModal();
+            _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true; _lineupKey = "";
+            Go(ScreenId.Home);
+            RigProfiles.ForceLegacy = false;
+            var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
+            if (q != null) q.Set("High", q.FpsMode);
+            float keepTs = Time.timeScale, keepMaxDt = Time.maximumDeltaTime;
+            Time.timeScale = 1f;
+            Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps;
+            float tourStart = Time.realtimeSinceStartup;
+            yield return new WaitForSecondsRealtime(1f);
+            foreach (var (id, attackPick, attackAt, backAtNote) in CapeHeroes)
+            {
+                var def = GameData.Hero(id);
+                if (def == null) { ShotLog($"capes {id}: no such hero"); continue; }
+                var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "C0" }, Vector3.zero, 0f, 1f);
+                float wait = Time.realtimeSinceStartup + 40f;
+                while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                if (v == null || v.Hero == null) { ShotLog($"capes {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                var m = v.Hero;
+                var sb = m.Root.GetComponentInChildren<SpringBones>();
+                if (sb == null) { ShotLog($"capes {id}: no spring chains"); Destroy(v.gameObject); continue; }
+                var pelvis = BodyShaper.Find(m.Root.transform, "pelvis");
+                var smr = m.Root.GetComponentInChildren<SkinnedMeshRenderer>();
+                const float H = 2.4f;
+                float el = 33f * Mathf.Deg2Rad, dist = H * 1.9f, az = 90f;   // side on (the hero faces +Z)
+                void Cam()
+                {
+                    var c = pelvis != null ? pelvis.position : v.transform.position;
+                    var look = new Vector3(c.x, H * 0.42f, c.z);
+                    float a = az * Mathf.Deg2Rad;
+                    Arena.Override(look + new Vector3(Mathf.Sin(a) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(a) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+                }
+                // game time, frame by frame, the camera re-applied every frame (the menu framing clears overrides)
+                IEnumerator Advance(float seconds)
+                {
+                    float until = Time.time + seconds;
+                    while (Time.time < until) { Cam(); yield return null; }
+                    Cam();
+                }
+                long lastSteps = sb.StepsRun; float clipStart = Time.time; string curClip = null;
+                IEnumerator Frame(string state, bool turned = false)
+                {
+                    Cam();
+                    if (turned) { yield return null; Cam(); }   // a new camera side: let the arena compose it once first
+                    yield return ShotCrop($"cape-{id}-{state}");
+                    long steps = sb.StepsRun - lastSteps; lastSteps = sb.StepsRun;
+                    bool active = sb.isActiveAndEnabled && !sb.Kinematic && !SpringBones.LowQuality() && steps > 0;
+                    // low: lowest simulated chain node (not the roots on the body) above the hero's floor (m; the solver's ground is the holder's y 0, L043);
+                    // bounds: the skinned renderer's world box (y range) and whether it was drawn (stale bounds = culled)
+                    float floorY = v.transform.position.y, low = sb.LowestNodeY() - floorY;
+                    string bounds = smr != null ? $"{smr.bounds.min.y - floorY:0.00}..{smr.bounds.max.y - floorY:0.00} drawn={(smr.isVisible ? "true" : "false")} offscreenUpdate={(smr.updateWhenOffscreen ? "true" : "false")}" : "none";
+                    ShotLog($"SBCAPE {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00} low={low:0.000} bounds={bounds}");
+                }
+                bool Begin(string clip, bool loop, bool clamp = false)
+                {
+                    if (clip == null || !m.Has(clip)) { ShotLog($"capes {id}: no clip {clip}"); return false; }
+                    m.Play(clip, loop, 0.12f, 1f, clamp); curClip = clip; clipStart = Time.time; return true;
+                }
+                // At (seconds into the current clip): advance to it, then shoot
+                IEnumerator At(float t, string state, bool turned = false) { yield return Advance(clipStart + t - Time.time); yield return Frame(state, turned); }
+
+                float t0 = Time.realtimeSinceStartup; int f0 = Time.frameCount;
+                // warm-up: a second of idle with the solver live, then the idle frame
+                Begin(m.Style.Idle != null && m.Has(m.Style.Idle) ? m.Style.Idle : "Idle", true);
+                yield return Advance(1f);
+                ShotLog($"capes {id}: {sb.Joints} spring joints, kinematic={sb.Kinematic}, tier={(q != null ? q.TierName : "?")}, warm-up {(Time.frameCount - f0) / Mathf.Max(0.01f, Time.realtimeSinceStartup - t0):0.0} fps");
+                yield return Frame("idle");
+                // run (the battle's own speed, HeroModel.Run): half a second into the stride, three frames over one step, then from behind
+                if (m.Has("Run"))
+                {
+                    m.Run(); curClip = "Run"; clipStart = Time.time;
+                    yield return At(0.5f, "run-0"); yield return At(0.65f, "run-1"); yield return At(0.8f, "run-2");
+                    yield return Advance(clipStart + 0.95f - Time.time);
+                    az = 180f; yield return Frame("run-back", true); az = 90f;
+                }
+                else ShotLog($"capes {id}: no clip Run");
+                // the attack or dash
+                var atk = attackPick != null && m.Has(attackPick) ? attackPick : m.Style.Strike.FirstOrDefault(m.Has);
+                if (Begin(atk, false))
+                {
+                    float len = m.Length(atk);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float t = attackAt != null ? Mathf.Min(attackAt[k], len * 0.98f) : len * CapeAttackFrac[k];
+                        if (backAtNote && k == 1) { yield return Advance(clipStart + t - Time.time); az = 180f; yield return Frame("attack-note-back", true); az = 90f; }
+                        yield return At(t, $"attack-{k}", backAtNote && k == 1);
+                    }
+                    yield return Advance(Mathf.Max(0f, clipStart + len - Time.time));
+                }
+                // a hit, then the Death01 fall straight out of it
+                var hit = m.Style.Hit.FirstOrDefault(m.Has);
+                if (Begin(hit, false)) yield return At(m.Length(hit) * 0.4f, "hit");
+                var death = m.Has("Death01") ? "Death01" : m.Style.Death.FirstOrDefault(m.Has);
+                if (Begin(death, false, true))
+                {
+                    float len = m.Length(death);
+                    for (int k = 0; k < 3; k++) yield return At(len * CapeDeathFrac[k], $"death-{k}");
+                    // lying still: the same pose from high above (70 degrees) - from the battle camera's 33 degrees a cape
+                    // flat under the body and a cape missing look the same (L043)
+                    el = 70f * Mathf.Deg2Rad; yield return Frame("death-2-top", true); el = 33f * Mathf.Deg2Rad;
+                }
+                ShotLog($"capes {id}: done in {Time.realtimeSinceStartup - t0:0.0} s");
+                Arena.ClearOverride();
+                Destroy(v.gameObject);
+                yield return null;
+            }
+            Time.maximumDeltaTime = keepMaxDt; Time.timeScale = keepTs;
+            if (q != null) q.Set(keepChoice, keepFps);
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            ShotLog($"capes tour took {Time.realtimeSinceStartup - tourStart:0.0} s");
+        }
 
         // Skeleton library pilot (docs/sigilbound/art/SKELETON_LIBRARY.md): each migrated hero alone on the arena, battle
         // camera (33 degrees up, three-quarter front), playing ten battle states, frozen at six points of each clip
@@ -388,7 +638,8 @@ namespace Sigilbound.Client
 
         // Per-move checks (SKELETON_LIBRARY.md 7.6): every migrated hero x every clip it can play, sampled at 13 points on
         // its real runtime rig, logged as "SBMOVE <hero> <clip> limits=<largest muscle |value|> slide=<cm a planted foot
-        // drifts in a stance clip> intersect=<cm of the deepest limb-into-body overlap of its colliders> (<pair>) ok|BAD <why>"
+        // drifts in a stance clip> intersect=<cm of the deepest limb-into-body overlap of the library's standard collider
+        // sizes> (<pair>) colliders=<the same with the game's measured colliders, information only> ok|BAD <why>"
         // in model centimetres; tools/unity-smoke-check.sh fails on BAD unless the pair is accepted in
         // docs/sigilbound/art/move_baseline.txt. No screenshots: poses are evaluated directly (HeroModel.Pose).
         static readonly (string a, string b)[] MovePairs =
@@ -445,7 +696,7 @@ namespace Sigilbound.Client
                 int heroBad = 0;
                 foreach (var clip in hr.Library.Keys.OrderBy(k => k))
                 {
-                    float limits = 0, inter = 0; string pair = "-", muscle = "-"; bool nan = false;
+                    float limits = 0, inter = 0, interCol = 0; string pair = "-", muscle = "-"; bool nan = false;
                     var feet = new System.Collections.Generic.List<(Vector3 l, Vector3 r)>();
                     for (int k = 0; k <= 12; k++)
                     {
@@ -464,8 +715,11 @@ namespace Sigilbound.Client
                         {
                             if (!bodies.TryGetValue(pa, out var A) || !bodies.TryGetValue(pb, out var B)) continue;
                             float dist = SegDist(space.InverseTransformPoint(A.A.position), space.InverseTransformPoint(A.B.position), space.InverseTransformPoint(B.A.position), space.InverseTransformPoint(B.B.position));
-                            float pen = A.R + B.R - dist;
+                            // gated on the library's standard sizes, not the measured cloth colliders: run 233 measured the
+                            // same motion 2.7-5.9 cm deeper only because the per-hero girth data made the capsules fatter (L044)
+                            float pen = A.RStd + B.RStd - dist;
                             if (pen > inter) { inter = pen; pair = pa + "/" + pb; }
+                            interCol = Mathf.Max(interCol, A.R + B.R - dist);   // with the game's colliders, logged only
                         }
                         if (fl != null && fr != null) feet.Add((space.InverseTransformPoint(fl.position), space.InverseTransformPoint(fr.position)));
                     }
@@ -491,7 +745,7 @@ namespace Sigilbound.Client
                     if (inter > 0.08f) whys.Add("limb through body");
                     string warn = limits > 1.5f ? $" warn: past default muscle range ({muscle})" : "";
                     total++; if (whys.Count > 0) { bad++; heroBad++; }
-                    ShotLog($"SBMOVE {id} {clip} limits={limits:0.00}({muscle}) slide={slide * 100:0.0}cm intersect={inter * 100:0.0}cm ({pair}) " + (whys.Count == 0 ? "ok" : "BAD " + string.Join(", ", whys)) + warn);
+                    ShotLog($"SBMOVE {id} {clip} limits={limits:0.00}({muscle}) slide={slide * 100:0.0}cm intersect={inter * 100:0.0}cm ({pair}) colliders={interCol * 100:0.0}cm " + (whys.Count == 0 ? "ok" : "BAD " + string.Join(", ", whys)) + warn);
                 }
                 handler.Dispose();
                 ShotLog($"SBMOVE-SUMMARY {id} clips={hr.Library.Count} bad={heroBad}");

@@ -79,6 +79,10 @@ static class CombatStats
 // Quick probes for combat tuning (Program.cs "stagerate idx [runs]", "campaign [runs]", "roles [battles]" and "titandmg").
 static class CombatProbes
 {
+    // `-- titandmg puzzle` / `-- campaign 60 puzzle`: the first hero of every probe team holds Hell's Puzzle (Core/Relics.cs).
+    public static bool Puzzle;
+    static void GivePuzzle(Game g) { if (!Puzzle || g.S.team.Count == 0) return; g.S.puzzleOwned = true; g.EquipPuzzle(g.HeroByUid(g.S.team[0])); }
+
     static readonly string[][] Lineups = { new[] { "ysolde", "corvan", "hask", "kaito" }, new[] { "maelis", "oriel", "aurelia", "vaelith" } };
 
     static int Wins(string[] ids, int idx, int runs)
@@ -95,6 +99,7 @@ static class CombatProbes
                 foreach (Slot s in Enum.GetValues(typeof(Slot))) { var gr = gg.MakeGear(Math.Min(5, 1 + idx / 12), s); gr.level = Math.Min(10, idx / 6 + 2); gg.Equip(hh, gr); }
                 return hh.uid;
             }).ToList();
+            GivePuzzle(gg);
             if (Battle.ForStage(gg, idx).RunAuto() == BattleResult.Victory) wins++;
         }
         return wins;
@@ -184,10 +189,11 @@ static class CombatProbes
                 var g = new Game(seed: 5000 + k + lv * 1000);
                 var pick = Heroes.OrderBy(_ => rng.Next()).Take(4).ToList();
                 g.S.team = pick.Select(t => { var h = g.AddHero(t.Id); h.stars = Math.Min(MaxStars, Math.Max(h.stars, lv / 10)); h.level = Math.Min(MaxLevelFor(h.stars), lv); return h.uid; }).ToList();
+                GivePuzzle(g);
                 var b = Battle.ForTitan(g); b.RunAuto();
                 total += b.TitanDamage; n++;
             }
-        Console.WriteLine($"TITAN avg damage {total / n:N0} over {n} fights");
+        Console.WriteLine($"TITAN avg damage {total / n:N0} over {n} fights{(Puzzle ? " (first hero holds Hell's Puzzle)" : "")}");
         // Reward tier reach for a maxed team (6 stars, level 60, Mythic +10 gear): share of fights reaching each tier.
         var dm = new List<long>();
         for (int k = 0; k < 150; k++)
@@ -200,6 +206,7 @@ static class CombatProbes
                 foreach (Slot s in Enum.GetValues(typeof(Slot))) { var gr = g.MakeGear(5, s); gr.level = 10; g.Equip(h, gr); }
                 return h.uid;
             }).ToList();
+            GivePuzzle(g);
             var b = Battle.ForTitan(g); b.RunAuto(); dm.Add(b.TitanDamage);
         }
         dm.Sort();

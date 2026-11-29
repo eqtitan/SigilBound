@@ -1109,8 +1109,13 @@ namespace Sigilbound.Client
                 // over the shared clips of the same name on the legs only.
                 if (DigitigradeLegs.Needed(holder)) root.AddComponent<DigitigradeLegs>().Init(holder, anim, bk.Gltf.GetAnimationClips());
             }
-            // Spring bones (skirts, robes, coat tails; Core/SpringSolver.cs): simulated after the clip, off the legs.
-            if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id);
+            // Physics standard (Core/Rig/RigPhysics.cs, docs/sigilbound/art/PHYSICS.md): every hero gets the body collider
+            // set - a library rig got its BodyPhysics above; a legacy hero gets one from the default biped profile here (no
+            // chains of its own). Spring chains in the GLB (sb_* nodes: capes, skirts, tails, hair) collide with it.
+            var bodyPhys = root.GetComponent<BodyPhysics>();
+            if (bodyPhys == null) { bodyPhys = root.AddComponent<BodyPhysics>(); bodyPhys.Init(holder, RigProfiles.Legacy(profileId)); }
+            if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id, bodyPhys);
+            if (Companion.Needed(holder)) root.AddComponent<Companion>().Init(holder);   // a companion in the GLB (Gloam's Wisp)
             if (titan)
             {
                 root.AddComponent<HandGrip>(); ApplyGlowCut(holder);
@@ -1218,6 +1223,14 @@ namespace Sigilbound.Client
 
         // Decodes a JPEG/PNG into a mip-mapped texture. Unless the caller still needs the pixels, the CPU copy
         // is dropped after upload (markNonReadable), which halves its memory.
+        // For models loaded beside the heroes (Hell's Puzzle, Client/HellsPuzzle.cs): the same packed-and-gzipped read, image
+        // decode, glow-to-mask rule (blue = glow, matte) and glTF loader (our URP materials, legacy clips).
+        public static IEnumerator ReadModelFile(string file, Action<byte[]> done) => ReadBytes(file, done);
+        public static Texture2D DecodeImage(byte[] bytes, bool linear, bool readable = false) => LoadPng(bytes, linear, readable);
+        public static Color32[] GlowMask(Color32[] glow, int w, int h) => MaskFromGlow(glow, w, h);
+        public static GLTFast.GltfImport NewImport() => new GLTFast.GltfImport(null, null, new SigilMaterialGenerator());
+        public static GLTFast.ImportSettings LegacyClips => new GLTFast.ImportSettings { AnimationMethod = GLTFast.AnimationMethod.Legacy, GenerateMipMaps = false };
+
         static Texture2D LoadPng(byte[] bytes, bool linear, bool readable = false)
         {
             if (bytes == null) return null;

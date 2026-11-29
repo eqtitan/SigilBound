@@ -165,6 +165,7 @@ namespace Sigilbound.Core
             ["crusk"] = Motif.Water,
             ["hartwin"] = Motif.Notes,
             ["nyssa"] = Motif.Smoke,
+            ["gloam"] = Motif.Wisps,
             ["vessa"] = Motif.Runes,
         };
         // Heroes wearing a gown or robe: they idle upright (a wide stance stretches the skirt).

@@ -135,4 +135,26 @@ LANDMARKS = {
         ],
         "glow_hue": (400, 400),
     },
+    # Gloam Barrowgate (owner-approved original, 2026-11-29): fal TRELLIS from the blank-tabard front view, turned to
+    # face -Y and given round 4's deeper hunch by gloam_hunch.py (head/hood 12 cm forward and
+    # 10 cm down between the shoulder plates, upper back swelled 6 cm). Brute proportions: long arms with obsidian
+    # claws to the knees (rigid on the hands), short legs. The fused key ring is trimmed (blenderforge/gloam_parts.py
+    # rebuilds it as its own piece on a spring chain); the lower tabard panels are free sheets (chains, physics_rig).
+    "gloam": {
+        "joints": {
+            "pelvis": (0, 0.0, 0.84), "spine_01": (0, 0.02, 0.96), "spine_02": (0, 0.04, 1.10), "spine_03": (0, 0.05, 1.25),
+            "neck": (0, -0.08, 1.38), "head": (0, -0.20, 1.45), "head_top": (0, -0.26, 1.70),
+            "shoulder_l": (0.34, 0.02, 1.30), "elbow_l": (0.52, 0.02, 1.04), "wrist_l": (0.60, -0.02, 0.80), "handend_l": (0.62, -0.04, 0.60),
+            "shoulder_r": (-0.34, 0.02, 1.30), "elbow_r": (-0.52, 0.02, 1.04), "wrist_r": (-0.60, -0.02, 0.80), "handend_r": (-0.62, -0.04, 0.60),
+            **_legs((0.16, 0.78), (0.25, -0.02, 0.46), (-0.25, -0.02, 0.46), (0.27, 0.04, 0.13), (-0.27, 0.04, 0.13),
+                    (0.29, -0.22, 0.03), (-0.29, -0.22, 0.03)),
+            # pinned: the first solid layer from the front at hip height is the tabard, not the thigh
+            "hip_l": (0.16, 0.0, 0.78), "hip_r": (-0.16, 0.0, 0.78),
+        },
+        "trim": [lambda p: 0.06 < p.x < 0.26 and 1.06 < p.z < 1.36 and p.y < -0.19],
+        "tear": 2.5, "fill_holes": True, "arm_reach": 0.24, "max_tris": 17000,
+        "rigid": [  # the gauntlets' obsidian claws are one piece with the hand (claw-hand sockets)
+                  ("hand_l", lambda p: p.x > 0.47 and 0.19 < p.z < 0.82), ("hand_r", lambda p: p.x < -0.47 and 0.19 < p.z < 0.82)],
+        "glow_hue": (175, 200), "glow_sv": (90, 170),
+    },
 }

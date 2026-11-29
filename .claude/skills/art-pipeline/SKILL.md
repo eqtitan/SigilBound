@@ -53,6 +53,11 @@ headgear floated. New heroes and remodels are generated as **separate parts** (d
    chains (`sb_<k>_<j>` nodes, Client/SpringBones.cs; settings in Core/Kit/SpringRigs.cs). Pilot: Augustin, 22c,
    docs/sigilbound/art/SKELETON_LIBRARY.md 7.3.
 5. Review as usual (every frame, character-td); the profile in `Core/Rig/RigProfiles.cs` lists the chains and rigid items.
+6. Mechanical items with parts that must move (sliding plates, lids, hinges): TRELLIS fuses them into one shell (L050),
+   so build them procedurally in Blender, texture from the image, give them their own bones and clip, and hang or seat
+   them with `ITEM.glb:hip_r:hang` (own armature on a 2-3 link spring chain). Example and spec: Hell's Puzzle,
+   `blenderforge/hells_puzzle/`, docs/sigilbound/art/HELLS_PUZZLE.md. Check Gemini's glyphs/symbols in the image: it
+   drifts to real symbols despite the prompt (eye in a triangle, crescents); paint ours over them (`repaint.py`).
 
 ## 2. Owner pick
 `python3 unity/Tools~/artgen/sheet.py out/<id>_options.jpg A=out/<id>_a_1.png B=out/<id>_b_1.png` and send it with a
@@ -67,6 +72,10 @@ in `<out>.request` so an unclear submit is resumed, never billed twice). Batch w
 - Heroes: rig with `unity/Tools~/blenderforge/i3d_prep.py`, `i3d_landmarks*.py` (add the hero's landmarks), `i3d_rig.py`
   (props rigid to the hand/forearm, capes/shells/wings to the spine, gowns partly to the pelvis); creatures use
   `creature_i3d.py`; animal legs `i3d_legs.py`. Blender python is a local venv (`bpy`) - create one if missing.
+  **Physics standard (required for every new hero, L039):** after rigging and `compress-hd.mjs`, run
+  `blenderforge/physics_classify.py` on the GLB, regenerate `Core/Rig/BodyColliderData.cs` (`--all`), enable the
+  swinging parts (capes, long hair, tails, skirts that hang free) in `Tools~/models/physics/overrides.json`, add chains
+  with `physics_rig.py` (last step), and verify them in the character-td frame sweep (docs/sigilbound/art/PHYSICS.md).
   Render `<id>_fal_compare.jpg` (input | raw | rigged front/side/back) and an anim GIF (idle, strike, cast/ult, hit).
   Anything with motion problems goes to the **character-td** agent (.claude/agents/character-td.md).
 - Landmarks/props: `unity/Tools~/scenery/i3d_landmark.py` (see docs/sigilbound/art/CAMPAIGN_SCENES_PLAN.md).

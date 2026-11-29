@@ -12,18 +12,22 @@ namespace Sigilbound.Client
     [DefaultExecutionOrder(150)]
     public sealed class BodyPhysics : MonoBehaviour
     {
-        public struct Body { public string Name; public Transform A, B; public float R; public CapsuleCollider Collider; }
+        // R: the collider radius (measured girth when the hero has data, RigPhysics.Radius); RStd: the library's standard size
+        // (RigPhysics.StandardRadius), which the per-move check measures limb-through-body with (independent of the measured data).
+        public struct Body { public string Name; public Transform A, B; public float R, RStd; public CapsuleCollider Collider; }
         public readonly List<Body> Bodies = new List<Body>();
         public readonly Dictionary<string, Transform> Sockets = new Dictionary<string, Transform>();
         sealed class Chain { public SpringSolver Solver; public Transform[] Joints; public Quaternion[] Rest, Base, Written; public Transform[] Anchors; public SQuat[] ARot; public SVec[] APos; }
         readonly List<Chain> _chains = new List<Chain>();
         Transform _space; SCapsule[] _caps;
+        Transform _hips; bool _clamp; public float GroundLift { get; private set; }
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
         // space: the model holder (unscaled glTF metres); called on the rest pose, before the holder is scaled.
         public void Init(Transform space, RigProfile p)
         {
             _space = space;
+            _clamp = p.GroundClamp; _hips = p.GroundClamp ? BodyShaper.Find(space, "pelvis") : null;
             float girth = RigPhysics.SkeletonGirth(p.Skeleton) * p.Girth;
             foreach (var c in p.Colliders)
             {
@@ -32,7 +36,8 @@ namespace Sigilbound.Client
                 if (c.Tip != null && b == null) continue;
                 float len = b != null ? Vector3.Distance(space.InverseTransformPoint(a.position), space.InverseTransformPoint(b.position))
                                       : a.parent != null ? Vector3.Distance(space.InverseTransformPoint(a.position), space.InverseTransformPoint(a.parent.position)) : 0.1f;
-                float r = Mathf.Clamp(c.Radius * len * girth, 0.02f, 0.6f);
+                float r = Mathf.Clamp(RigPhysics.Radius(p.Id, c, len, girth), 0.02f, 0.6f);   // measured girth when the hero has it
+                float rStd = Mathf.Clamp(RigPhysics.StandardRadius(c, len, girth), 0.02f, 0.6f);
                 var col = a.gameObject.AddComponent<CapsuleCollider>();
                 col.isTrigger = true; col.radius = r;
                 if (b != null)
@@ -43,7 +48,7 @@ namespace Sigilbound.Client
                     col.center = tip * 0.5f; col.height = tip.magnitude + 2f * r;
                 }
                 else { col.center = Vector3.zero; col.height = 2f * r; col.direction = 1; }
-                Bodies.Add(new Body { Name = c.Name, A = a, B = b ?? a, R = r, Collider = col });
+                Bodies.Add(new Body { Name = c.Name, A = a, B = b ?? a, R = r, RStd = rStd, Collider = col });
             }
             // standard sockets (socket_<name>): attachment points for weapons, shields, back gear, headgear
             foreach (var so in RigPhysics.StandardSockets)
@@ -91,7 +96,9 @@ namespace Sigilbound.Client
 
         void LateUpdate()
         {
-            if (_space == null || _chains.Count == 0) return;
+            if (_space == null) return;
+            if (_clamp && _hips != null) Clamp();
+            if (_chains.Count == 0) return;
             var inv = Quaternion.Inverse(_space.rotation);
             for (int i = 0; i < Bodies.Count; i++)
                 _caps[i] = new SCapsule { A = V(_space.InverseTransformPoint(Bodies[i].A.position)), B = V(_space.InverseTransformPoint(Bodies[i].B.position)), R = Bodies[i].R };
@@ -109,6 +116,23 @@ namespace Sigilbound.Client
                     c.Written[i] = c.Joints[i].localRotation = c.Base[i] * (Quaternion.Inverse(c.Rest[i]) * U(c.Solver.Local[i]));
                 }
             }
+        }
+
+        // Ground clamp (RigProfile.GroundClamp, brute bodies): the shared clips lay a reference-girth body on the floor, so a
+        // hunched brute's back and shoulder plates (0.3-0.4 m behind the spine) sank through it in Death01 and the kneels.
+        // After the clip, lift the hips so the lowest trunk, head and arm collider sits on the floor (RigPhysics.GroundLift).
+        // The clip rewrites the hips every frame, so the lift never accumulates.
+        void Clamp()
+        {
+            float lowest = float.MaxValue;
+            for (int i = 0; i < Bodies.Count; i++)
+            {
+                if (!RigPhysics.ClampsGround(Bodies[i].Name)) continue;
+                float a = _space.InverseTransformPoint(Bodies[i].A.position).y, b = _space.InverseTransformPoint(Bodies[i].B.position).y;
+                lowest = Mathf.Min(lowest, Mathf.Min(a, b) - Bodies[i].R);
+            }
+            GroundLift = RigPhysics.GroundLift(lowest);
+            if (GroundLift > 0f) _hips.position += _space.TransformVector(new Vector3(0f, GroundLift, 0f));
         }
 
         static SVec V(Vector3 v) => new SVec(v.x, v.y, v.z);

@@ -4,6 +4,8 @@
 //   new: Forty heroes ...
 //   fix: In-app updates ...
 // Tags: new, fix, change, balance. Lines starting with "#" (one hash) or blank are ignored.
+// A header ending in "| tester" (## 2026-11-29 | Hell's Puzzle | tester) is for the tester build only: the Play Store
+// build (SB_STORE) parses with store = true and leaves the whole entry out (owner decision 2026-11-29).
 using System;
 using System.Collections.Generic;
 
@@ -12,6 +14,7 @@ namespace Sigilbound.Core
     public sealed class ChangelogEntry
     {
         public string Date, Title;
+        public bool TesterOnly;
         public readonly List<(string Tag, string Text)> Items = new List<(string, string)>();
         // What "seen" remembers: the header plus the number of lines, so an entry that gains lines after
         // it was seen shows again (it used to stay silent when notes were added to the same entry).
@@ -22,7 +25,9 @@ namespace Sigilbound.Core
     {
         public static readonly string[] Tags = { "new", "fix", "change", "balance" };
 
-        public static List<ChangelogEntry> Parse(string text)
+        public const string TesterMark = "tester";
+
+        public static List<ChangelogEntry> Parse(string text, bool store = false)
         {
             var list = new List<ChangelogEntry>();
             ChangelogEntry cur = null;
@@ -35,6 +40,11 @@ namespace Sigilbound.Core
                     var head = line.Substring(3);
                     int bar = head.IndexOf('|');
                     cur = new ChangelogEntry { Date = (bar < 0 ? "" : head.Substring(0, bar)).Trim(), Title = (bar < 0 ? head : head.Substring(bar + 1)).Trim() };
+                    int last = cur.Title.LastIndexOf('|');
+                    if (last >= 0 && string.Equals(cur.Title.Substring(last + 1).Trim(), TesterMark, StringComparison.OrdinalIgnoreCase))
+                    {
+                        cur.TesterOnly = true; cur.Title = cur.Title.Substring(0, last).Trim();
+                    }
                     list.Add(cur);
                     continue;
                 }
@@ -45,6 +55,7 @@ namespace Sigilbound.Core
                 if (Array.IndexOf(Tags, tag) < 0) continue;
                 cur.Items.Add((tag, line.Substring(colon + 1).Trim()));
             }
+            if (store) list.RemoveAll(e => e.TesterOnly);
             return list;
         }
 

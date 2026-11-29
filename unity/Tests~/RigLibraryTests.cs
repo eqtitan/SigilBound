@@ -47,6 +47,12 @@ static class RigLibraryTests
             check(g.Tempo >= 0.6f && g.Tempo <= 1.4f && g.IdleTempo >= 0.6f && g.IdleTempo <= 1.4f && g.ActionWeight >= 0 && g.ActionWeight <= 1, $"rig library: {p.Id} gait tempo in 0.6-1.4");
             check(p.HockFold == 0 || p.Skeleton == SkeletonKind.BipedDigitigrade, $"rig library: {p.Id} hock fold only on a digitigrade biped");
             check(!AnimStyle.HdOverrides.ContainsKey(p.Id), $"rig library: migrated {p.Id} has no per-hero clip override (the library retires them)");
+            // per-clip muscle adjustments: known body muscles, a clip the library bakes, small, and eased so the clip's
+            // first and last frames (the stance shared with the clips around it) stay as authored
+            var badMove = p.MoveOffsets.Where(mo => !known.Contains(mo.Muscle) || !AnimStyle.HdClips.Contains(mo.Clip) || Math.Abs(mo.Value) > 0.5f
+                                                    || mo.Envelope(0f) > 1e-4f || mo.Envelope(1f) > 1e-4f || mo.Envelope(0.5f) < 0.999f
+                                                    || !(mo.InFrom < mo.InTo && mo.InTo <= mo.OutFrom && mo.OutFrom < mo.OutTo)).Select(mo => mo.Clip + ":" + mo.Muscle).ToList();
+            check(badMove.Count == 0, $"rig library: {p.Id} move offsets are known muscles on baked clips, each under 0.5, eased to zero at the clip's ends {string.Join(",", badMove)}");
             check(p.ClipSets.Length > 0 && p.ClipSets.All(s => RigProfiles.ClipSources.Any(c => c.Set == s)), $"rig library: {p.Id} clip sets are baked sets");
         }
         RigProfiles.ForceLegacy = true;
@@ -63,7 +69,7 @@ static class RigLibraryTests
         if (hm != null)
         {
             var src = File.ReadAllText(hm);
-            int gate = src.IndexOf("if (hr == null)", StringComparison.Ordinal), end = src.IndexOf("// Spring bones (skirts", StringComparison.Ordinal);
+            int gate = src.IndexOf("if (hr == null)", StringComparison.Ordinal), end = src.IndexOf("var bodyPhys = root.GetComponent<BodyPhysics>()", StringComparison.Ordinal); // after the legacy block (feat/physics-standard)
             int rx = src.IndexOf("AddComponent<RigExtras>", StringComparison.Ordinal), dl = src.IndexOf("AddComponent<DigitigradeLegs>", StringComparison.Ordinal);
             check(gate > 0 && end > gate && rx > gate && rx < end && dl > gate && dl < end && src.IndexOf("AddComponent<RigExtras>", rx + 1, StringComparison.Ordinal) < 0,
                   "rig library: RigExtras and DigitigradeLegs are added only on the legacy path (never with a humanoid rig)");
