@@ -423,3 +423,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: preview sweeps of anything near the ground draw the floor (scratchpad capes_death/tools/floorview.py); PhysicsTests checks the cape kind's own mask and settings, a cape under a hero on its back and face down, and a second solver parity fixture for the floor path; the smoke tour logs SBCAPE low= (lowest simulated node) and bounds=, adds a 70-degree top view of the lying pose, and unity-smoke-check.sh fails low < -0.05 m. A check of a feature must use the real kind's configuration, not hand the solver the feature.
 - Related: L038, L041, L004, L016
 - Evidence: CI run 46189614765 (run 221) smoke frames *-cape-*-death-*.jpg; scratchpad capes_death/ (death_before*.jpg, death_after*.jpg, fall_*.jpg, slump_*.jpg, clipdiff.log, before.json, after.json); docs/sigilbound/art/PHYSICS.md section 2
+
+## L043 - Image-to-3D fuses a mechanical object's moving parts, and Gemini drifts to real symbols
+- Status: solved
+- Systems: art-pipeline, hero-models
+- Symptom: Hell's Puzzle (12 sliding plates, a lid) came back from fal TRELLIS as one shell with about 20 irregular cells instead of 12 pentagon plates, with invented glyph blobs on the hidden side; no plate could be cut out to slide. The Gemini input, prompted "invented glyphs, no religious or astrological symbols", still had eyes in triangles and crescents on its plates, and its "dodecahedron" was not regular.
+- Cause: image-to-3D reconstructs one surface from one view (the same fusion as L022/L018 for capes and props); an image model reproduces the motifs its training ties to "occult puzzle box" whatever the negative prompt says.
+- Fix: built the object procedurally (blenderforge/hells_puzzle/hp_build.py: regular dodecahedron, frame, pockets, 12 plate prisms, rods, lid; own bones and clip) and textured it from the input (bone and iron projected, our glyphs painted); painted our glyphs over the Gemini image before TRELLIS (repaint.py: per-plate inpaint + perspective-warped glyphs). TRELLIS kept as a reference only (2 c).
+- Prevention: art-pipeline skill 1b step 6: items whose parts must move are modelled procedurally from the start; check every generated glyph/symbol against the originality rules before it goes further; keep the glyph set in code (glyphs.py) with the rejected look-alikes listed.
+- Related: L009, L022, L018
+- Evidence: docs/sigilbound/art/HELLS_PUZZLE.md 1-2; scratchpad hells_puzzle/3d/hells_puzzle_trellis_vs_rebuild.jpg, 3d/gen/A_i3d_a_1.png (drift), 3d/work/raw_sheet.jpg
+
+## L044 - The glTF importer adds an "Icosphere" mesh to every rig
+- Status: solved
+- Systems: art-pipeline, hero-models, tooling
+- Symptom: accessory_attach.py hang mode "attached" the Hell's Puzzle but the hero kept its triangle count; the joined object was a 296-polygon icosphere and the puzzle was left out. Every hero GLB imported in Blender also shows an extra "Icosphere" mesh.
+- Cause: Blender's glTF importer creates a bone-display shape (an icosphere mesh object) whenever it imports an armature; a script that takes "the meshes of the import" or ms[0] picks it up.
+- Fix: hang_item keeps only meshes with an Armature modifier (skinned); the hero body was already chosen that way.
+- Prevention: any Blender tool that imports a rigged GLB selects meshes by Armature modifier or by name, never "all meshes"; print triangle counts before and after a join.
+- Related: L022
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (hang_item)
+
+## L045 - An item's own glow and the hero's other maps don't survive the hero atlas
+- Status: open
+- Systems: hero-models, art-pipeline, rig-runtime
+- Symptom: planning the Hell's Puzzle in game: its seams must glow ember red, ramp up and go dark on their own clip, but merged into a hero (accessory_attach.py) they would glow in the hero's element colour and dim with the hero's eyes; the merged test fits also re-lay only the albedo and glow atlases.
+- Cause: HeroModels builds one CharacterPainted material per hero: the glow is a single _GlowColor (element colour x 2.2) on one mask channel; accessory_attach.py squeezes the body UVs into the left two thirds and rebuilds albedo and glow only, so a hero's _normal.jpg and _mat.png no longer line up (kit heroes all have a normal map).
+- Fix: (open) the puzzle stays a separate GLB with its own material for the game (hp_glow bone scale drives its emissive); test fits are previews only. Before any merged accessory ships on a hero with _normal/_mat maps, accessory_attach must re-lay those too.
+- Prevention: HELLS_PUZZLE.md 8.4 and 6; check which texture inputs a hero has (L023) before merging an accessory into its atlas.
+- Related: L023, L022, L010
+- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (_GlowColor, MaskFromGlow); docs/sigilbound/art/HELLS_PUZZLE.md 4, 8
+
+## L046 - The Titan damage golden fails on main and on feat/physics-standard
+- Status: open
+- Systems: tests, balance, ci
+- Symptom: 2026-11-29, `dotnet run -c Release` ends "1 check(s) failed.": "titan damage: unchanged by the remodel (24 fixed-seed fights: 1,067,287, before 1,061,452)". Same number on a clean origin/main checkout (fe790d6) in Release and in Debug, on feat/physics-standard (a00c13e) after prepare-models, and in that branch's own CI run 46204573169 (checks job). The same commit in another worktree with stale prepared models gave 1,460,506. Main's CI checks job showed 1,061,452 (PASS) earlier.
+- Cause: unknown. Not this branch (feat/hells-puzzle changes no C#), not the optimisation level (Debug = Release locally). The fight sample depends on something outside the Core sources (the result changed with the worktree's prepared files), or main changed the roster/combat after the golden was taken (df9a8d9) and the CI pass came from an older checkout.
+- Fix: none yet; the lead decides whether to re-measure GoldenDamage or find what feeds the fights. feat/hells-puzzle was not pushed because the gate is red (L001).
+- Prevention: when the gate fails on a docs/tools-only change, run the same command on a clean origin/main worktree before touching anything; a golden-number test should state its inputs (roster, files) so an environment change cannot move it silently.
+- Related: L001, L040, L020
+- Evidence: scratchpad hells_puzzle/3d/work/tests.log; gh run view 46204573169 --log-failed

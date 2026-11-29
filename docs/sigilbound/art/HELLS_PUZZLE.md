@@ -1,0 +1,202 @@
+# Hell's Puzzle (design A "Ember Dodecahedron"): 3D accessory, unfold clip, VFX/SFX spec
+
+Owner-approved design A, 2026-11-29: a fist-sized twelve-sided ball of blackened iron with sliding carved-bone plates,
+ember seams, a half-lidded eye keyhole on top and a short hanging chain. Activation is 5 phases over about 1.5 s:
+4 thick rune-chains whip out, bind the target and crush it in a red flash, then the box snaps shut and goes dark. No
+hooks, no gore. Whispered line: "Open me... and owe me."
+
+Status: **3D and previews only, for owner review.** Not assigned to any hero, not loaded by the game, no item code.
+Concept and beat grid: scratchpad `hells_puzzle/` (phases_A.jpg, phases_timing.md, research.md). Previews: scratchpad
+`hells_puzzle/3d/` (see 7).
+
+Originality rules (kept): not a cube, no gold lattice, no film references, no hooks, no gore. The glyphs are our own
+(section 2): not letters, not runes of a real alphabet, not religious, astrological or alchemical symbols.
+
+## 1. The asset
+
+`unity/Tools~/models/accessories/hells_puzzle/SB_Acc_hells_puzzle.glb` (not under `heroes_hd`, so prepare-models does
+not ship it):
+
+| | |
+|---|---|
+| Size | 15 cm across (circumradius 7.5 cm); a 1.8 m hero's big stylized fist. Owner decision 8.1. |
+| Mesh | one skinned mesh, 1,700 tris (budget 3-5k: chunky forms need no more), flat shaded |
+| Material | one: 1024 albedo atlas + emissive mask (embedded); also loaded by `accessory_attach.py` into a hero atlas slot |
+| Bones (16) | `hp_root` (the top of the bail ring = the hanging point) > `hp_body` (frame, bail) > `hp_plate_00..11` > `hp_lid` (on plate 00); `hp_glow` (no geometry: its scale is the emissive multiplier) |
+| Clip | `HellsPuzzle_Unfold`, 1.5 s, sampled at 60 fps (91 keys per moving channel) |
+
+Plate order: 00 the top face (eye keyhole), 01-05 the upper ring (01 = front-top), 06-10 the lower ring, 11 the bottom.
+Each plate bone sits at the plate's bottom centre, its Y axis on the face normal (the slide) and its X axis along the
+plate's horizontal (the tilt). Each plate carries a hexagonal rod that reaches into the core: hidden while shut, it
+shows as the plate slides out (the "plates on rods" of the concept).
+
+**Hanging:** the box hangs from a vertex of its top face (the bail), so its centre is straight below `hp_root` and the
+eye face is tilted 37 degrees off vertical toward the front (-Y in Blender, a hero's front): it reads from above (battle
+camera 33 degrees) and from the front (menu).
+
+**Route: procedural rebuild.** fal TRELLIS (one model, 2 c) gave one fused shell with about 20 irregular cells instead
+of 12 pentagon plates, and invented the hidden back glyphs; no plate could be separated, so the frame, pockets, 12 plates,
+rods, lid and bail are modelled in Blender (`blenderforge/hells_puzzle/hp_build.py`: regular dodecahedron, bevelled
+iron frame, inset pockets whose walls are the ember seams and whose floor is the glowing core, bevelled plate prisms)
+and textured from the concept: bone and iron colour/grain projected from the cleaned 3D input
+(`bone_source.png`), our glyphs painted per plate (`hp_tex.py`). Compare sheet: `hells_puzzle_trellis_vs_rebuild.jpg`.
+The TRELLIS GLB stays in the scratchpad (not shipped).
+
+## 2. Glyphs (ours)
+
+`blenderforge/hells_puzzle/glyphs.py`, sheet `models/accessories/hells_puzzle/glyphs.png`. Eleven glyphs from circles,
+arcs, dots, small triangles and one short spiral, matching A's circles/triangles/dots style: ember_ladder, split_ring,
+orbit, twin_chevron, chain_rings, tri_ring_tri, coil, ring_bar, step_arcs, dot_kite, tri_chain (one per plate; plate 00
+has the eye). Rejected while designing because they read as something real: a circle with a centred dot (astrological
+sun), an eye in a triangle (religious), a crescent, up/down triangles on their own (alchemical fire/water), overlapping
+triangles (a hexagram), a V (a letter), two rings under an arc (a face).
+The Gemini input drifted to eye-in-triangle and crescent motifs despite the prompt, so its glyphs were painted over with
+these before TRELLIS (`repaint.py`; L043).
+
+## 3. Unfold clip (`hp_anim.py`, keys on the accessory's own bones)
+
+Times at 1x battle speed; scale with battle speed. The chain crush is locked to 1.00 s (the holder's empowered hit
+contact frame).
+
+| Phase | Time (s) | Bones |
+|---|---|---|
+| Dormant | 0.00-0.15 | all shut; `hp_glow` 0.10; lid shut (half-lidded look: a sliver of iris shows); `hp_body` shiver 2 deg at 0.08-0.16 |
+| 1 Awakening | 0.15-0.35 | `hp_glow` 0.10 -> 1.0 (ease-in); lid snaps open 0 -> 80 deg in 0.20-0.25 (3 frames); plate 01 (front-top) slides out 20% (0.20-0.30) |
+| 2 First opening | 0.35-0.55 | upper ring 01-05 slide out 3.75 cm (back-out ease, 0.12 s each) and tilt 35 deg, stagger 0.03 s round the ring |
+| 3 Full bloom | 0.55-0.80 | lower ring 06-10, bottom 11, top 00 slide out and tilt 55 deg (stagger 0.02 s); upper ring 35 -> 55 deg (0.55-0.70); `hp_glow` 1.0 -> 1.6 peak at 0.75, held to 0.80 |
+| (release) | 0.80-1.05 | held open while the chains fly and bind (VFX, 4); `hp_glow` 1.6 -> 1.2 by 1.00 |
+| 4 Snap shut | 1.05-1.12 | all 12 slam back in one ripple (top first, bottom last, 0.03 s each, ease-in); `hp_glow` -> 0.5; recoil wobble on `hp_body` 1.11-1.22 (3 deg, damped) |
+| (price) | 1.15-1.30 | `hp_glow` 0.5 -> 1.0 as the red wisp from the holder enters the seams |
+| 5 Spent | 1.30-1.50 | lid shuts 1.30-1.40; `hp_glow` 1.0 -> 0.15; stays dull for the rest of the battle |
+
+**Emissive parameter:** `hp_glow`'s local scale (uniform) = the multiplier of the glow mask (seams, core, iris), colour
+ember red `#FF4A1C`. glTF cannot animate material values without KHR_animation_pointer, which glTFast does not map
+reliably, so the clip drives a bone and the game copies `hp_glow.localScale.x` into the material each frame (one line).
+Previews use strength 3.2 x hp_glow.
+
+## 4. On the hip (accessory_attach.py hang mode)
+
+`bpyenv/bin/python blenderforge/accessory_attach.py -- HERO_HD.glb OUT_DIR <id> SB_Acc_hells_puzzle.glb:hip_r:hang [--links 3]`
+
+- **Socket** `hip_r` (pelvis, `RigPhysics.StandardSockets`), the anchor pushed 1.5 cm outside the hip surface.
+- **Spring chain:** 3 links (`--links`, 2-3) = nodes `sb_64_0..3`, chain kind **Chain** (64-66, `Core/Rig/RigChains.cs`:
+  stiffness 1.5, drag 0.5, gravity 0.2, joint radius 2 cm, swing limit 40 deg, collides with hips, thighs and ground).
+  4 joints of the 48 a hero may have. Iron oval links (2.4 cm pitch, every second turned 90 deg) bound 100% to their node.
+- **The box** hangs on the chain tip (`hp_root` parented to `sb_64_3`), turned 45 deg so the eye faces outward-forward,
+  keeping its own 16 bones and weights; its clip plays on those names (the hero GLB carries no clips).
+- **Clearance:** a 15 cm box beside a hip overlaps the thigh at rest, so the tool swings the chain out sideways in 3 deg
+  steps until no box vertex is inside the hip/leg surface (nearer the leg bone axis than the surface) or within 1 cm of
+  it. Kaija: 60 deg (cleared); Fennick: 60 deg cap with his flared coat still touching (warned). In game the chain's
+  joints, not the box, meet the colliders: give the holder `SpringRigs["<id>:chain"]` with `JointRadius` ~0.07 (the
+  box's radius) so the whole pendant rests outside the thigh instead of only its links.
+- **Test fits (previews only, not committed):** Kaija (kit hero, already has cape chains `sb_20..`) and Fennick
+  (image-to-3D). The tool lays out only the albedo and glow atlases; a hero's `_normal`/`_mat` maps would no longer line
+  up with the re-laid body UVs (L045), so a shipped fit needs those re-laid too.
+
+## 5. VFX and SFX spec (for implementation after owner review)
+
+### 5.1 Chains (4)
+- **Count and source:** 4 chains from the core, leaving through the gaps between the open plates at 0.80: upper-front-left,
+  upper-front-right, lower-front-left, lower-front-right (box space, so they fan toward the target whichever way the holder
+  faces).
+- **Path:** each a quadratic arc from the box (holder's `hip_r`) to its wrap point on the target, apex 0.6 m above the
+  straight line, lateral spread +/-0.35 m at the apex (the four never cross before the target). Travel 0.80 -> 0.90 (whip:
+  head accelerates, ease-in, the links trail with a 0.04 s lag per 10 links).
+- **Wrap 0.90-1.00:** each chain coils 1.25 turns round the target's torso, at 45/55/65/75% of the target's height,
+  radius from collider radius + 0.15 m down to + 0.02 m (cinch). Titan: same 4 chains round the arm/torso socket nearest
+  the camera.
+- **Look:** thick oval links 0.14 m long, 0.035 m bar (hero scale), dark iron with ember edges; blunt ring ends, no hooks.
+  About 1 link per 0.11 m of path (instanced, not skinned).
+- **Emissive glyph decal:** every 2nd link carries one glyph from section 2 (not the eye) as an emissive decal, ember
+  `#FF4A1C`, intensity 2.0 in flight, 4.0 pulsing at 8 Hz while wrapped; plain links 0.6. One shared 256x256 mask
+  atlas of the 11 glyphs, picked per link in order.
+- **End 1.05-1.15:** the chains shatter into glyph sparks (40 per chain, the glyph shapes as particle sprites, ember to
+  dark red, 0.4 s life, slight upward drift). Nothing is left on the target.
+
+### 5.2 Red flash (1.00)
+- On the target: additive rim colour `#FF2A14`, 0 -> 3.0 at 1.00, back to 0 by 1.18 (ease-out).
+- A red burst sphere 1.2x the target's bounds, alpha 0.6 -> 0 in 0.18 s.
+- Screen: red vignette 4% for 0.12 s; camera shake `Vfx.Shake(0.18f)` (Titan 0.22).
+- The target plays Hit_Big (Titan: Titan_HitBig) at 1.00.
+
+### 5.3 Damage number (1.00)
+Large red number of the real damage (about 15% of a boss's max HP, about 5% of the Titan's; section 6), from the normal
+floating-number path (`Vfx.Number`) at 1.6x the crit size, colour `#FF3322` with a dark outline, small "Hell's Puzzle"
+caption under it, rising 0.6 s. One number (the four chains are one hit).
+
+### 5.4 The holder's price (1.15)
+- Red wisp ribbon from the holder's chest into the box seams 1.15-1.30 (the clip's glow rises with it).
+- The holder flinches: plays its Hit clip (Hit_Chest on the UBC set) at 1.15, with its own red "-30%" number
+  (the HP actually lost) at 1.15. Owner decision 8.2: 30% of current or of max HP.
+
+### 5.5 Sound
+| Time (s) | Sound |
+|---|---|
+| 0.10 | dry iron tick (the shiver) |
+| 0.15-0.70 | whisper, first half: "Open me..." |
+| 0.20 | lid snap (small metal latch) |
+| 0.35-0.80 | bone-on-iron slides, a rising ripple (12 short grinds, pitch up) and a core hum swelling to 0.75 |
+| 0.80 | chain whip whoosh (x4, slightly detuned) |
+| 0.90-1.00 | chain rattle tightening |
+| 1.00 | crush: low impact + bass drop + red-flash sizzle |
+| 1.05 | glyph shatter tinkle |
+| 1.12 | hard metallic clack (snap shut) |
+| 1.10-1.60 | whisper, second half: "...and owe me." (ends just after spent) |
+| 1.15-1.30 | wisp suck-in |
+| 1.30-1.50 | cooling hiss |
+
+Whisper: one dry voice, close-miked, low-passed at 6 kHz, short dark reverb, panned to the holder, 6 dB under the SFX;
+the line is split so "owe me" lands on the price. Optional subtitle in the battle log.
+
+## 6. Next steps (not done here; after the owner has seen the 3D)
+
+Item mechanic, with the approved numbers:
+- once per battle; unique; one per account;
+- the empowered hit deals about **15% of a boss's max HP** (about **5% of the Titan's**);
+- the holder loses **30% HP** (8.2: of current or max);
+- the box starts 1.00 s before the holder's contact frame so the crush lands on it.
+
+Integration work:
+1. The puzzle as its own renderer and material on the holder (8.4), glow colour ember, `_GlowColor` x `hp_glow`.
+2. Play `HellsPuzzle_Unfold` on the `hp_*` bones (legacy Animation on the hero instance, or a second clip set) and
+   the chain VFX/SFX above.
+3. `SpringRigs["<id>:chain"]` JointRadius ~0.07 for the holder; a real build (smoke tour frames) to judge the swing.
+4. Pick the holder(s) (8.3); re-lay `_normal`/`_mat` atlases if the item is merged into the hero atlas (L045).
+5. Credits are in place (models CREDITS, both copies).
+
+## 7. Previews (scratchpad `hells_puzzle/3d/`)
+
+- `hells_puzzle_phases_strip.jpg` (dormant for reference + the 5 phases), `hells_puzzle_unfold.gif` (1x, 30 fps) and
+  `hells_puzzle_unfold_halfspeed.gif`.
+- `hip_fit_battle_kaija.jpg`, `hip_fit_battle_fennick.jpg` (battle camera 33 deg: idle, bloom, walk, sword attack, and
+  the true battle size: FOV 42 at 12.4 m, a 360x480 crop of a 1920x1080 frame), `hip_fit_menu_*.jpg` (menu camera 8 deg).
+- `hells_puzzle_trellis_vs_rebuild.jpg`, `hells_puzzle_3d_input.png`, `glyph_sheet.png`.
+Offline Blender renders (Cycles); the chain is kinematic there. The swing is only real in game (L004).
+
+## 8. Owner decisions
+
+1. **Size.** 15 cm reads well up close, but at true battle size the box is about 10 px (the bloom shows as a red spark).
+   The hip mock-up was thigh-sized; 20-22 cm would read better in battle but is no longer "fist-sized".
+2. **Holder's 30%:** of current HP (can never kill) or max HP (can; then is the item blocked below 30%?).
+3. **Who holds it** (no hero assigned yet) and how it is obtained.
+4. **Material** (lead): the hero material has one glow colour (the hero's element) on one mask, so an ember glow that
+   ramps and dims on its own cannot live in the hero atlas; recommend the puzzle as a separate renderer on the holder.
+5. Glyph set (section 2).
+
+## 9. Reproduce
+
+```
+cd unity/Tools~/artgen
+python3 gemini_image.py gemini-2.5-flash-image prompts/hells_puzzle_closed.txt out/hp 1
+python3 ../blenderforge/hells_puzzle/repaint.py out/hp_1.png out/hp_clean.png    # our glyphs over the drift
+python3 cutout.py out/hp_clean.png out/hp_cut.png
+python3 fal_trellis.py out/hp_cut.png out/hp_trellis.glb                          # reference only (fused)
+cd ../blenderforge/hells_puzzle
+python3 hp_tex.py ../../models/accessories/hells_puzzle/bone_source.png /tmp/hp_albedo.jpg /tmp/hp_glow.png
+bpyenv/bin/python hp_build.py -- ../../models/accessories/hells_puzzle /tmp/hp_albedo.jpg /tmp/hp_glow.png
+bpyenv/bin/python hp_render.py -- SB_Acc_hells_puzzle.glb out/p "0.05,0.30,0.52,0.78,1.10,1.50" 512
+bpyenv/bin/python ../accessory_attach.py -- HERO_HD.glb OUT <id> SB_Acc_hells_puzzle.glb:hip_r:hang
+bpyenv/bin/python hp_fit.py -- OUT/SB_Hero_<id>_HD.glb OUT/SB_Hero_<id>_HD SB_Acc_hells_puzzle.glb ubc_anims.glb out/fit "Idle_Loop,0.3,0.78,-70,33,close"
+```
+
+Spend for this step: 2 Gemini images (8 c) + 1 TRELLIS model (2 c) = **10 US cents** (concepts before: 104 c).

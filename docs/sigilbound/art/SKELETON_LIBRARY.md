@@ -270,6 +270,11 @@ two accessory textures in the right third, so the HD loader is unchanged).
   run with this model is the real check; needs a `SpringRigs` entry and the `RigProfiles` rigid/chain lines.
 Frames: scratchpad `acc_pilot/augustin_acc_compare.jpg`, `rev_sheet3.jpg`.
 
+**Hang mode (Hell's Puzzle, 2026-11-29):** `ITEM.glb:hip_r:hang` hangs an accessory that has its own armature and clip
+from a socket on a 2-3 link Chain-kind spring chain (`sb_64_*`), its root bone on the chain tip, swung out until it
+clears the hip (docs/sigilbound/art/HELLS_PUZZLE.md 4). Items with moving parts (plates, lids) are built procedurally
+when image-to-3D fuses them (L043).
+
 ### 7.4 Twist bones and facial basics (phase 2)
 
 - Biped gains `upperarm_twist`, `lowerarm_twist` (Unity's twist distribution already spreads twist when they are

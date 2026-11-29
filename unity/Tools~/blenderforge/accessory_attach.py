@@ -1,7 +1,7 @@
 """Attach separately generated accessories (skeleton library 7.3, owner decision 2026-11-28) to a rigged HD hero.
 
     bpyenv/bin/python accessory_attach.py -- HERO_HD.glb OUT_DIR HERO_ID ITEM.glb:SOCKET[:chain] [ITEM.glb:SOCKET[:chain]]
-        [--size ITEM=METRES] [--grip ITEM=FRACTION] [--chains K] [--bones J]
+        [--size ITEM=METRES] [--grip ITEM=FRACTION] [--chains K] [--bones J] [--links N] [--yaw ITEM=DEGREES]
 
 HERO_HD.glb is i3d_rig's output (UBC skeleton in T-pose, placeholder material, SB_Hero_<id>_HD_albedo.jpg [+ _glow.png]
 beside it). Each ITEM.glb is a raw TRELLIS model of one accessory (artgen/prompts/accessory.txt). Writes
@@ -21,6 +21,14 @@ to Blender's: x_b = -x, y_b = -z, z_b = y):
                     to K spring chains of J bones (nodes sb_<k>_<j>, the last node the tip, parented to spine_03),
                     the top band blended into spine_03. Client/SpringBones.cs finds and simulates them; the per-hero
                     numbers are Core/Kit/SpringRigs.cs.
+  hip_l:hang / hip_r:hang / back:hang  a pendant on a short spring chain (Hell's Puzzle, docs/sigilbound/art/HELLS_PUZZLE.md).
+                    ITEM.glb is an accessory with its OWN armature (bones keep their names and weights, e.g. hp_root >
+                    hp_body > hp_plate_00..11 > hp_lid, hp_glow) whose root bone is the hanging point. N links (--links,
+                    default 3) of a Chain-kind spring chain (sb_<k>_0..N, k from 64, Core/Rig/RigChains.cs) hang from
+                    the socket, pushed just outside the body surface; the item's root bone is parented to the chain tip,
+                    turned by --yaw (default: its front toward the outside of that hip, 45 deg forward). Iron oval links
+                    are added, each bound 100% to its chain bone. The item keeps its native size (no --size). Its clips
+                    stay in its own GLB (the game plays them on the same bone names).
 Every rigid item is bound 100% to its bone, so it can never follow the legs (the fused-shell failure this replaces).
 """
 import bpy, bmesh, sys, os, math, argparse
@@ -45,9 +53,10 @@ def args():
     ap.add_argument("hero_glb"); ap.add_argument("out"); ap.add_argument("hero_id"); ap.add_argument("items", nargs="+")
     ap.add_argument("--size", action="append", default=[]); ap.add_argument("--grip", action="append", default=[])
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
+    ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
-    a.size, a.grip = kv(a.size), kv(a.grip)
+    a.size, a.grip, a.yaw = kv(a.size), kv(a.grip), kv(a.yaw)
     return a
 
 
@@ -97,6 +106,58 @@ def item_mesh(path, max_tris):
                 if n.type == "TEX_IMAGE" and n.image and any(l.to_socket.name == "Base Color" for l in n.outputs[0].links):
                     img = n.image
     return o, img
+
+
+def hang_item(path):
+    """An accessory GLB with its own armature: returns the skinned mesh (unparented, groups kept), its base colour and
+    emissive images, and its bones as (name, head, tail, z axis, parent, deform) in Blender world space."""
+    new = import_glb(path)
+    iarm = next(o for o in new if o.type == "ARMATURE")
+    # skinned meshes only: the glTF importer also adds an "Icosphere" bone-display shape for every armature
+    ms = [o for o in new if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers)]
+    for o in bpy.context.selected_objects: o.select_set(False)
+    for o in ms: o.select_set(True)
+    bpy.context.view_layer.objects.active = ms[0]
+    if len(ms) > 1: bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+    for m in list(o.modifiers): o.modifiers.remove(m)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    aw = iarm.matrix_world
+    bones = [(b.name, aw @ b.head_local, aw @ b.tail_local, (aw.to_3x3() @ b.matrix_local.to_3x3().col[2]).normalized(),
+              b.parent.name if b.parent else None, b.use_deform) for b in iarm.data.bones]
+    img = gimg = None
+    for mat in o.data.materials:
+        if mat and mat.use_nodes:
+            for n in mat.node_tree.nodes:
+                if n.type == "TEX_IMAGE" and n.image:
+                    socks = [l.to_socket.name for l in n.outputs[0].links]
+                    if "Base Color" in socks: img = n.image
+                    if any(x.startswith("Emissi") for x in socks): gimg = n.image
+    for e in new:
+        if e != o and e.name in bpy.data.objects: bpy.data.objects.remove(e, do_unlink=True)
+    return o, img, gimg, bones
+
+
+def oval_links(n, pitch, top, rmaj, rmin, stretch=1.7, seg=12, sid=6, axis=Vector((0, 0, -1))):
+    """n interlocking oval links hanging from `top` along `axis` (link j spans j*pitch .. (j+1)*pitch, every second
+    one turned 90 deg). Returns [(verts, faces)] per link, in world space."""
+    out = []
+    for j in range(n):
+        al = Vector((0, 0, -1)).rotation_difference(axis).to_matrix()
+        c = top + axis * ((j + 0.5) * pitch); rot = al @ Matrix.Rotation(math.pi / 2 * (j % 2), 3, "Z")
+        vs, fs = [], []
+        for i in range(seg):
+            t = 2 * math.pi * i / seg
+            for k in range(sid):
+                b = 2 * math.pi * k / sid
+                r = rmaj + rmin * math.cos(b)
+                vs.append(c + rot @ Vector((r * math.cos(t), rmin * math.sin(b), r * math.sin(t) * stretch)))
+        for i in range(seg):
+            for k in range(sid):
+                fs.append((i * sid + k, ((i + 1) % seg) * sid + k, ((i + 1) % seg) * sid + (k + 1) % sid, i * sid + (k + 1) % sid))
+        out.append((vs, fs))
+    return out
 
 
 def cloth_shell(o, thick=0.02):
@@ -164,14 +225,22 @@ def main():
 
     for slot, spec in enumerate(a.items):
         parts = spec.split(":"); path, sock = parts[0], parts[1]; chain = len(parts) > 2 and parts[2] == "chain"
+        hang = len(parts) > 2 and parts[2] == "hang"
         key = os.path.splitext(os.path.basename(path))[0]
-        o, img = item_mesh(path, MAX_TRIS["chain" if chain else "rigid"])
+        gimg = None
+        if hang: o, img, gimg, ibones = hang_item(path)
+        else: o, img = item_mesh(path, MAX_TRIS["chain" if chain else "rigid"])
         # texture into the slot (right third, slot 0 top, slot 1 bottom), UVs remapped
         sx0, sy0, sw = W, slot * (H // 2), W // 2
         if img is not None:
             tmp = os.path.join(a.out, f"_tex_{slot}.png"); os.makedirs(a.out, exist_ok=True)
             img.filepath_raw = tmp; img.file_format = "PNG"; img.save()
             atlas.paste(Image.open(tmp).convert("RGB").resize((sw, sw), Image.LANCZOS), (sx0, sy0)); os.remove(tmp)
+        if gimg is not None:
+            tmp = os.path.join(a.out, f"_glow_{slot}.png")
+            gimg.filepath_raw = tmp; gimg.file_format = "PNG"; gimg.save()
+            if gatlas is None: gatlas = Image.new("RGB", (AW // 2, H // 2))
+            gatlas.paste(Image.open(tmp).convert("RGB").resize((sw // 2, sw // 2), Image.LANCZOS), (sx0 // 2, sy0 // 2)); os.remove(tmp)
         uvl = o.data.uv_layers.active
         for l in uvl.data:
             u, v = l.uv
@@ -182,7 +251,104 @@ def main():
         P = verts_w(o); lo, hi = bbox(P)
         size = a.size.get(key, DEFAULT_SIZE[sock])
         groups = {}
-        if chain:
+        if hang:
+            # anchor: the socket at the hip, pushed just outside the body surface on that side
+            sx = -1 if sock == "hip_r" else 1 if sock == "hip_l" else 0
+            anc = head(bname) + b_off(off)
+            if sx:
+                # the hip's own surface: near the socket height, front-back and within 30 cm of the middle (not a
+                # T-posed hand, wing or prop at that height)
+                band = [p for p in BP if abs(p.z - anc.z) < 0.05 and abs(p.y - anc.y) < 0.08 and 0 < p.x * sx < 0.3]
+                anc.x = sx * (max(p.x * sx for p in band) + 0.015) if band else anc.x
+            else:
+                band = [p for p in BP if abs(p.z - anc.z) < 0.05 and abs(p.x) < 0.1]
+                anc.y = max(p.y for p in band) + 0.015 if band else anc.y
+            N = a.links; PITCH, RMAJ, RMIN = 0.024, 0.0075, 0.0024
+            ib = {b[0]: b for b in ibones}; root = next(b for b in ibones if b[4] is None)
+            yaw = math.radians(a.yaw.get(key, -45 if sx < 0 else 45 if sx > 0 else 180))
+            R = Matrix.Rotation(yaw, 4, "Z")
+            # the hanging item must clear the body at rest (a coat or thigh): swing the chain out sideways (or back
+            # for the back socket) in 3 degree steps until no item vertex is inside the body or within 1 cm of it
+            IV = [v.co.copy() for v in list(o.data.vertices)[::3]]
+            # only the hip and leg surface (vertices led by pelvis/spine_01/thigh/calf): not a hand, weapon or cape at rest
+            HIPS = {"pelvis", "spine_01", "thigh_l", "thigh_r", "calf_l", "calf_r"}
+            gname = {g.index: g.name for g in body.vertex_groups}
+            keep = set()
+            for v in body.data.vertices:
+                if v.groups:
+                    g = max(v.groups, key=lambda x: x.weight)
+                    if gname.get(g.group) in HIPS: keep.add(v.index)
+            hb = bmesh.new(); hb.from_mesh(body.data)
+            bmesh.ops.delete(hb, geom=[f for f in hb.faces if not all(v.index in keep for v in f.verts)], context="FACES")
+            bvh = BVHTree.FromBMesh(hb); hb.free()
+            binv = body.matrix_world.inverted()
+            # inside = nearer to the leg/hip bone axis than the surface point nearest to it (normals of fused
+            # image-to-3D meshes and coats over legs make normal or parity tests unreliable)
+            segs = [(head(x), head(y)) for x, y in (("pelvis", "thigh_r"), ("pelvis", "thigh_l"), ("thigh_r", "calf_r"), ("thigh_l", "calf_l"),
+                                                     ("calf_r", "foot_r"), ("calf_l", "foot_l")) if x in arm.data.bones and y in arm.data.bones]
+            def axis_d(q):
+                best = 9.0
+                for s0, s1 in segs:
+                    d = s1 - s0; t = max(0.0, min(1.0, (q - s0).dot(d) / max(d.length_squared, 1e-9)))
+                    best = min(best, (q - (s0 + d * t)).length)
+                return best
+            def touching(M):
+                n = 0
+                for p in IV:
+                    w = M @ p; q = binv @ w; hit = bvh.find_nearest(q, 0.25)
+                    if hit[0] is None: continue
+                    if hit[3] < 0.01 or axis_d(w) < axis_d(body.matrix_world @ hit[0]): n += 1
+                return n
+            out_dir = Vector((sx, 0, 0)) if sx else Vector((0, 1, 0))
+            for step in range(0, 21):
+                th = math.radians(3 * step); dvec = (Vector((0, 0, -1)) * math.cos(th) + out_dir * math.sin(th)).normalized()
+                tip = anc + dvec * (N * PITCH)
+                M = Matrix.Translation(tip) @ R @ Matrix.Translation(-root[1])
+                hits = touching(M)
+                if os.environ.get("ACC_DEBUG"):
+                    W_ = [M @ p for p in IV]; ds = sorted(bvh.find_nearest(binv @ w, 1.0)[3] or 9 for w in W_[:200])
+                    print("[acc] swing", 3 * step, "touching", hits, "of", len(IV), "z", round(min(w.z for w in W_), 3), round(max(w.z for w in W_), 3), "x", round(min(w.x for w in W_), 3), round(max(w.x for w in W_), 3), "near", [round(d, 3) for d in ds[::40]], "axis", [round(axis_d(w), 3) for w in W_[:200:40]])
+                if hits == 0: break
+            swing = 3 * step
+            if hits: print(f"[acc] {key}: WARNING still {hits} sampled vertices touch the body at the widest swing")
+            o.data.transform(M)
+            # links: UVs borrowed from the item's own faces nearest its root (its bail ring: same iron)
+            ruv = o.data.uv_layers.active
+            near = sorted(range(len(o.data.vertices)), key=lambda i: (o.data.vertices[i].co - tip).length)[:40]
+            nset = set(near); pool = [ruv.data[l.index].uv.copy() for p in o.data.polygons for l in [o.data.loops[k] for k in p.loop_indices] if l.vertex_index in nset] or [Vector((0.9, 0.9))]
+            base = max([64] + [int(b.name.split("_")[1]) + 1 for b in arm.data.bones if b.name.startswith("sb_") and b.name.count("_") == 2 and int(b.name.split("_")[1]) >= 64])
+            bm = bmesh.new(); bm.from_mesh(o.data); uvb = bm.loops.layers.uv.active; dl = bm.verts.layers.deform.verify()
+            gi = {g.name: g.index for g in o.vertex_groups}
+            for j, (vs, fs) in enumerate(oval_links(N, PITCH, anc, RMAJ, RMIN, axis=dvec)):
+                nm = f"sb_{base}_{j}"; vg = o.vertex_groups.new(name=nm)
+                bv = [bm.verts.new(v) for v in vs]
+                for v in bv: v[dl][vg.index] = 1.0
+                for q, f in enumerate(fs):
+                    face = bm.faces.new([bv[i] for i in f])
+                    for t_, l in enumerate(face.loops): l[uvb].uv = pool[(q * 4 + t_) % len(pool)]
+            bm.normal_update(); bm.to_mesh(o.data); bm.free()
+            # bones: the chain (Chain kind: sash/pouch/chain settings, collides with hips, thighs, ground), then the item's own rig on its tip
+            bpy.context.view_layer.objects.active = arm
+            bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)
+            bpy.ops.object.mode_set(mode="EDIT")
+            eb = arm.data.edit_bones; inv = mw.inverted()
+            names = []
+            for j in range(N + 1):
+                nm = f"sb_{base}_{j}"; b = eb.new(nm)
+                h = anc + dvec * (j * PITCH); t = h + dvec * (PITCH if j < N else PITCH * 0.5)
+                b.head, b.tail = inv @ h, inv @ t
+                b.parent = eb[bname] if j == 0 else eb[names[-1]]
+                b.use_connect = j > 0; b.use_deform = j < N
+                names.append(nm)
+            for (nm, h, t, z, par, dfm) in ibones:
+                b = eb.new(nm); b.head, b.tail = inv @ (M @ h), inv @ (M @ t)
+                b.align_roll(inv.to_3x3() @ (R.to_3x3() @ z))
+                b.use_deform = dfm
+            for (nm, h, t, z, par, dfm) in ibones:
+                eb[nm].parent = eb[par] if par else eb[names[-1]]
+            bpy.ops.object.mode_set(mode="OBJECT")
+            print(f"[acc] {key}: hangs from {bname} ({sock}) on {N} links sb_{base}_0..{N}, {len(ibones)} own bones, yaw {math.degrees(yaw):.0f}, chain swung out {swing} deg to clear the body, anchor {tuple(round(x, 3) for x in anc)}")
+        elif chain:
             # cape: strip the invented wearer, outer side to +Y (behind the hero)
             cloth_shell(o)
             P = verts_w(o); lo, hi = bbox(P)
@@ -285,7 +451,7 @@ def main():
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
             groups[bname] = [(v.index, 1.0) for v in o.data.vertices]
             print(f"[acc] {key}: rigid on {bname} ({sock}), {len(o.data.vertices)} verts, scale {k:.3f}")
-        o.vertex_groups.clear()
+        if not hang: o.vertex_groups.clear()
         for n, lst in groups.items():
             vg = o.vertex_groups.new(name=n)
             for i, w in lst: vg.add([i], w, "REPLACE")
