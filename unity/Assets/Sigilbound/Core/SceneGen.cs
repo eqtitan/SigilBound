@@ -353,10 +353,13 @@ namespace Sigilbound.Core
 
         // Moves the landmark (and its parts) to the legal spot nearest its authored one whose framing in the default view
         // is best: x searched across the background band, z a little nearer or farther.
+        static readonly double[] DepthSteps = { 0, -0.5, 0.5, -1, 1, -1.5, 1.5, -2, 2, -2.5, 2.5, -3, 3, -3.5, 3.5, -4, -4.5, -5, -5.5, -6 };   // -6 .. +3.5 m
         static (float dx, float dz) FrameLandmark(SceneLayout L, Placement m, float top, Rng rng)
         {
             double bestScore = double.MaxValue; float bdx = 0, bdz = 0;
-            foreach (double ddz in new[] { 0.0, -1.0, 1.0, -2.0, 2.0, 3.5, -3.0, -4.5, -6.0 })
+            // Depth steps of 0.5 m (were 1-1.5 m): the steeper Three-quarter view (2026-11-29) frames less far background,
+            // so every early stop's far copy is pulled in; fine steps keep each one as far back as its frame allows.
+            foreach (double ddz in DepthSteps)
                 for (double x = -24; x <= 14; x += 0.5)
                 {
                     var c = new Placement { Mesh = m.Mesh, X = (float)x, Z = (float)(m.Z + ddz), Y = m.Y, Scale = m.Scale, Yaw = m.Yaw, Layer = Layer.Landmark, Far = m.Far };

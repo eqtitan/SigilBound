@@ -30,26 +30,29 @@ static class RenderTests
         check(Looks.Of("hask").Base == "monarch" && Looks.Of("mira").Base == "hooded" && Looks.Of("brannoc").Base == "adventurer" && Looks.Of("mira").Hide.Contains("hood"), "base model and hidden parts per hero");
         check(Looks.RoleOf("hooded", true, "Brown") == "eye" && Looks.RoleOf("hooded", false, "Brown") == "cloth" && Looks.RoleOf("titan", false, "Eye_Black") == "maw", "material roles (head-specific roles too)");
 
-        // Layout: allies on the near arc, enemies on the far arc, 2.2 m apart, facing the centre.
+        // Layout: allies on the near row, enemies on the far row, 2.8 m apart, facing the centre (at the ring the
+        // battle grows to for 4 v 3, as BattleController sets it).
+        BattleLayout.Ring = BattleLayout.RingScale(4, 3);
         var allies = Enumerable.Range(0, 4).Select(i => BattleLayout.Slot(true, i, 4)).ToArray();
         var foes = Enumerable.Range(0, 3).Select(i => BattleLayout.Slot(false, i, 3)).ToArray();
         // Inside the rim now (art review M1): each footprint wholly within the circle (BattleVisualsTests covers every size).
         bool rim = allies.Concat(foes).All(p => BattleLayout.InsideRim(p, BattleLayout.FootR));
         check(rim && allies.All(p => p.Z < BattleLayout.RimCz) && foes.All(p => p.Z > BattleLayout.RimCz), "units stand inside the rune circle: allies near side, enemies far side");
         double gap = (allies[1] - allies[0]).Length;
-        check(gap > 2.1 && gap < 2.3 && Math.Abs(allies[0].X + allies[3].X) < 1e-9, $"neighbours ~2.2 m apart along the arc (chord {gap:0.00} m), rows centred");
+        check(gap > 2.7 && gap < 2.9 && Math.Abs(allies[1].X - allies[0].X - BattleLayout.Spacing) < 1e-9 && Math.Abs(allies[0].X + allies[3].X) < 1e-9, $"neighbours 2.8 m apart along the row (distance {gap:0.00} m), rows centred");
+        BattleLayout.Ring = 1;
         double yaw = BattleLayout.FacingCentreYaw(BattleLayout.Slot(true, 0, 1));
         check(Math.Abs(yaw) < 1e-9 && Math.Abs(Math.Abs(BattleLayout.FacingCentreYaw(BattleLayout.Slot(false, 0, 1))) - 180) < 1e-9, "a lone ally faces +Z (toward the centre), a lone enemy faces back");
 
-        // Camera: the default is Three-quarter (yaw 38, pitch 30), fitted to a portrait frame.
+        // Camera: the default is Three-quarter (yaw 15, pitch 38, aimed 1 m toward the enemies), fitted to a portrait frame.
         var cam = BattleLayout.Camera("nope");
         double aspect = 1080.0 / 2340.0, dist = BattleLayout.FitDistance(cam, aspect, false);
         var eye = BattleLayout.CameraPosition(cam, dist);
         var pts = BattleLayout.FramePoints(false);
-        bool inside = pts.All(p => { var q = BattleLayout.Project(eye, BattleLayout.FovFor(aspect), aspect, p); return q != null && Math.Abs(q.Value.x) <= 0.95 + 1e-6 && Math.Abs(q.Value.y) <= 0.84 + 1e-6; });
+        bool inside = pts.All(p => { var q = BattleLayout.Project(eye, BattleLayout.FovFor(aspect), aspect, p, false, cam); return q != null && Math.Abs(q.Value.x) <= 0.95 + 1e-6 && Math.Abs(q.Value.y) <= 0.84 + 1e-6; });
         var closer = BattleLayout.CameraPosition(cam, dist * 0.95);
-        bool clipsCloser = pts.Any(p => { var q = BattleLayout.Project(closer, BattleLayout.FovFor(aspect), aspect, p); return q == null || Math.Abs(q.Value.x) > 0.95 || Math.Abs(q.Value.y) > 0.84; });
-        check(cam.Key == "angle" && cam.Yaw == 38 && cam.Pitch == 30 && inside && clipsCloser && eye.X > 0 && eye.Z < 0, $"Three-quarter camera fits the whole circle on a phone screen (distance {dist:0.0} m, fov {BattleLayout.FovFor(aspect)})");
+        bool clipsCloser = pts.Any(p => { var q = BattleLayout.Project(closer, BattleLayout.FovFor(aspect), aspect, p, false, cam); return q == null || Math.Abs(q.Value.x) > 0.95 || Math.Abs(q.Value.y) > 0.84; });
+        check(cam.Key == "angle" && cam.Yaw == 15 && cam.Pitch == 38 && cam.Tz == 1 && inside && clipsCloser && eye.X > 0 && eye.Z < 0, $"Three-quarter camera fits the whole circle on a phone screen (distance {dist:0.0} m, fov {BattleLayout.FovFor(aspect)})");
         check(BattleLayout.FitDistance(cam, aspect, true) >= dist, "Titan battles pull the camera back to fit the Titan");
     }
 }
