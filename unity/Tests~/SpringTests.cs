@@ -52,7 +52,7 @@ static class SpringTests
     public static void Run(Action<bool, string> check)
     {
         // 1. parity with the preview solver (scratchpad ctd/tools/springsim.py -> fixtures/spring_parity.json; the floor
-        //    case - a cape-like sheet falling onto its back with FloorBand, MaxAngle, a torso and the ground, L042 -
+        //    case - a cape-like sheet falling onto its back with FloorBand, MaxAngle, a torso and the ground, L043 -
         //    scratchpad capes_death/tools/mkfixture_floor.py -> fixtures/spring_parity_floor.json)
         foreach (var (file, what, minFlat) in new[] { ("spring_parity.json", "", -1), ("spring_parity_floor.json", " (lying on the floor)", 1) })
         {

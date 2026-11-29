@@ -277,7 +277,7 @@ namespace Sigilbound.Client
             ("aurelia", null, null, false),
         };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
-        static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L042), plus a top view
+        static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
 
         IEnumerator CapeTour()
         {
@@ -331,7 +331,7 @@ namespace Sigilbound.Client
                     yield return ShotCrop($"cape-{id}-{state}");
                     long steps = sb.StepsRun - lastSteps; lastSteps = sb.StepsRun;
                     bool active = sb.isActiveAndEnabled && !sb.Kinematic && !SpringBones.LowQuality() && steps > 0;
-                    // low: lowest simulated chain node (not the roots on the body) above the hero's floor (m; the solver's ground is the holder's y 0, L042);
+                    // low: lowest simulated chain node (not the roots on the body) above the hero's floor (m; the solver's ground is the holder's y 0, L043);
                     // bounds: the skinned renderer's world box (y range) and whether it was drawn (stale bounds = culled)
                     float floorY = v.transform.position.y, low = sb.LowestNodeY() - floorY;
                     string bounds = smr != null ? $"{smr.bounds.min.y - floorY:0.00}..{smr.bounds.max.y - floorY:0.00} drawn={(smr.isVisible ? "true" : "false")} offscreenUpdate={(smr.updateWhenOffscreen ? "true" : "false")}" : "none";
@@ -382,7 +382,7 @@ namespace Sigilbound.Client
                     float len = m.Length(death);
                     for (int k = 0; k < 3; k++) yield return At(len * CapeDeathFrac[k], $"death-{k}");
                     // lying still: the same pose from high above (70 degrees) - from the battle camera's 33 degrees a cape
-                    // flat under the body and a cape missing look the same (L042)
+                    // flat under the body and a cape missing look the same (L043)
                     el = 70f * Mathf.Deg2Rad; yield return Frame("death-2-top", true); el = 33f * Mathf.Deg2Rad;
                 }
                 ShotLog($"capes {id}: done in {Time.realtimeSinceStartup - t0:0.0} s");
