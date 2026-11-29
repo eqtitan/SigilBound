@@ -424,7 +424,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L038, L041, L004, L016
 - Evidence: CI run 46189614765 (run 221) smoke frames *-cape-*-death-*.jpg; scratchpad capes_death/ (death_before*.jpg, death_after*.jpg, fall_*.jpg, slump_*.jpg, clipdiff.log, before.json, after.json); docs/sigilbound/art/PHYSICS.md section 2
 
-## L043 - Image-to-3D fuses a mechanical object's moving parts, and Gemini drifts to real symbols
+## L043 - A golden battle number depended on the day of the week
+- Status: solved
+- Systems: tests, ci, balance
+- Symptom: CI run 230 (a00c13e, the capes merge) failed "titan damage: unchanged by the remodel (24 fixed-seed fights: 1,067,287, before 1,061,452)"; run 229 (main fe790d6) passed the same check 36 minutes earlier, and main gave 1,067,287 locally too. The suspects (stale prepare-models, Optimize=true Debug vs Release, RNG use by the cape code, a merge changing hero data or a baseline) were all ruled out: the number is the same for df9a8d9, c7e8422, fe790d6 and a00c13e, in Debug and Release.
+- Cause: Battle.ForTitan takes the Titan's element from GameData.TitanElement(g.Now()) (DayOfWeek % 5), and Game.Now defaults to the wall clock. The golden was measured on a Saturday (Gale); run 229 ran Saturday 23:29 UTC, run 230 Sunday 00:05 UTC (Flame). Fixed seeds do not make a fight deterministic while the clock is an input.
+- Fix: TitanMechanicsTests pins the clock (Game.Now) and checks one golden per Titan element, all measured on df9a8d9 (Flame 1,067,287, Gale 1,061,452, Tide 1,093,022, Light 1,092,769, Shadow 1,105,628). The old single number is the Gale one, unchanged.
+- Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
+- Related: L001, L040
+- Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
+
+## L044 - Image-to-3D fuses a mechanical object's moving parts, and Gemini drifts to real symbols
 - Status: solved
 - Systems: art-pipeline, hero-models
 - Symptom: Hell's Puzzle (12 sliding plates, a lid) came back from fal TRELLIS as one shell with about 20 irregular cells instead of 12 pentagon plates, with invented glyph blobs on the hidden side; no plate could be cut out to slide. The Gemini input, prompted "invented glyphs, no religious or astrological symbols", still had eyes in triangles and crescents on its plates, and its "dodecahedron" was not regular.
@@ -434,7 +444,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L009, L022, L018
 - Evidence: docs/sigilbound/art/HELLS_PUZZLE.md 1-2; scratchpad hells_puzzle/3d/hells_puzzle_trellis_vs_rebuild.jpg, 3d/gen/A_i3d_a_1.png (drift), 3d/work/raw_sheet.jpg
 
-## L044 - The glTF importer adds an "Icosphere" mesh to every rig
+## L045 - The glTF importer adds an "Icosphere" mesh to every rig
 - Status: solved
 - Systems: art-pipeline, hero-models, tooling
 - Symptom: accessory_attach.py hang mode "attached" the Hell's Puzzle but the hero kept its triangle count; the joined object was a 296-polygon icosphere and the puzzle was left out. Every hero GLB imported in Blender also shows an extra "Icosphere" mesh.
@@ -444,7 +454,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L022
 - Evidence: unity/Tools~/blenderforge/accessory_attach.py (hang_item)
 
-## L045 - An item's own glow and the hero's other maps don't survive the hero atlas
+## L046 - An item's own glow and the hero's other maps don't survive the hero atlas
 - Status: open
 - Systems: hero-models, art-pipeline, rig-runtime
 - Symptom: planning the Hell's Puzzle in game: its seams must glow ember red, ramp up and go dark on their own clip, but merged into a hero (accessory_attach.py) they would glow in the hero's element colour and dim with the hero's eyes; the merged test fits also re-lay only the albedo and glow atlases.
@@ -453,13 +463,3 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: HELLS_PUZZLE.md 8.4 and 6; check which texture inputs a hero has (L023) before merging an accessory into its atlas.
 - Related: L023, L022, L010
 - Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (_GlowColor, MaskFromGlow); docs/sigilbound/art/HELLS_PUZZLE.md 4, 8
-
-## L046 - The Titan damage golden fails on main and on feat/physics-standard
-- Status: open
-- Systems: tests, balance, ci
-- Symptom: 2026-11-29, `dotnet run -c Release` ends "1 check(s) failed.": "titan damage: unchanged by the remodel (24 fixed-seed fights: 1,067,287, before 1,061,452)". Same number on a clean origin/main checkout (fe790d6) in Release and in Debug, on feat/physics-standard (a00c13e) after prepare-models, and in that branch's own CI run 46204573169 (checks job). The same commit in another worktree with stale prepared models gave 1,460,506. Main's CI checks job showed 1,061,452 (PASS) earlier.
-- Cause: unknown. Not this branch (feat/hells-puzzle changes no C#), not the optimisation level (Debug = Release locally). The fight sample depends on something outside the Core sources (the result changed with the worktree's prepared files), or main changed the roster/combat after the golden was taken (df9a8d9) and the CI pass came from an older checkout.
-- Fix: none yet; the lead decides whether to re-measure GoldenDamage or find what feeds the fights. feat/hells-puzzle was not pushed because the gate is red (L001).
-- Prevention: when the gate fails on a docs/tools-only change, run the same command on a clean origin/main worktree before touching anything; a golden-number test should state its inputs (roster, files) so an environment change cannot move it silently.
-- Related: L001, L040, L020
-- Evidence: scratchpad hells_puzzle/3d/work/tests.log; gh run view 46204573169 --log-failed

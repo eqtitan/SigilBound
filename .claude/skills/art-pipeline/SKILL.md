@@ -53,7 +53,7 @@ headgear floated. New heroes and remodels are generated as **separate parts** (d
    chains (`sb_<k>_<j>` nodes, Client/SpringBones.cs; settings in Core/Kit/SpringRigs.cs). Pilot: Augustin, 22c,
    docs/sigilbound/art/SKELETON_LIBRARY.md 7.3.
 5. Review as usual (every frame, character-td); the profile in `Core/Rig/RigProfiles.cs` lists the chains and rigid items.
-6. Mechanical items with parts that must move (sliding plates, lids, hinges): TRELLIS fuses them into one shell (L043),
+6. Mechanical items with parts that must move (sliding plates, lids, hinges): TRELLIS fuses them into one shell (L044),
    so build them procedurally in Blender, texture from the image, give them their own bones and clip, and hang or seat
    them with `ITEM.glb:hip_r:hang` (own armature on a 2-3 link spring chain). Example and spec: Hell's Puzzle,
    `blenderforge/hells_puzzle/`, docs/sigilbound/art/HELLS_PUZZLE.md. Check Gemini's glyphs/symbols in the image: it

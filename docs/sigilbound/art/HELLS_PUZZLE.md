@@ -51,7 +51,7 @@ has the eye). Rejected while designing because they read as something real: a ci
 sun), an eye in a triangle (religious), a crescent, up/down triangles on their own (alchemical fire/water), overlapping
 triangles (a hexagram), a V (a letter), two rings under an arc (a face).
 The Gemini input drifted to eye-in-triangle and crescent motifs despite the prompt, so its glyphs were painted over with
-these before TRELLIS (`repaint.py`; L043).
+these before TRELLIS (`repaint.py`; L044).
 
 ## 3. Unfold clip (`hp_anim.py`, keys on the accessory's own bones)
 
@@ -91,7 +91,7 @@ Previews use strength 3.2 x hp_glow.
   box's radius) so the whole pendant rests outside the thigh instead of only its links.
 - **Test fits (previews only, not committed):** Kaija (kit hero, already has cape chains `sb_20..`) and Fennick
   (image-to-3D). The tool lays out only the albedo and glow atlases; a hero's `_normal`/`_mat` maps would no longer line
-  up with the re-laid body UVs (L045), so a shipped fit needs those re-laid too.
+  up with the re-laid body UVs (L046), so a shipped fit needs those re-laid too.
 
 ## 5. VFX and SFX spec (for implementation after owner review)
 
@@ -161,7 +161,7 @@ Integration work:
 2. Play `HellsPuzzle_Unfold` on the `hp_*` bones (legacy Animation on the hero instance, or a second clip set) and
    the chain VFX/SFX above.
 3. `SpringRigs["<id>:chain"]` JointRadius ~0.07 for the holder; a real build (smoke tour frames) to judge the swing.
-4. Pick the holder(s) (8.3); re-lay `_normal`/`_mat` atlases if the item is merged into the hero atlas (L045).
+4. Pick the holder(s) (8.3); re-lay `_normal`/`_mat` atlases if the item is merged into the hero atlas (L046).
 5. Credits are in place (models CREDITS, both copies).
 
 ## 7. Previews (scratchpad `hells_puzzle/3d/`)
