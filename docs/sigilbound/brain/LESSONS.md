@@ -454,3 +454,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a hang must leave a location: read SBSTALL and stacks.txt before guessing. Reproduce with the exact failing binary first (the unity-preview release keeps failed main builds, notes say "SMOKE TOUR FAILED"): if it passes there, the cause is not in the code diff. StallWatchTests replay build 229's timeline. If it happens again, compare stacks.txt (gfx thread in llvmpipe/swap = driver; main thread in managed code = ours).
 - Related: L004, L016, L027, L032, L037, L038
 - Evidence: run 46201726541 (player.log, shots.log, job log), unity-preview zip of fe790d6 run locally under xvfb, fix/main-smoke-hang
+
+## L046 - Plates collide because the camera frames the fight for a screen whose top third is HUD
+- Status: open
+- Systems: ui, scenes, titan
+- Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
+- Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
+- Fix: none yet (owner to pick). Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i: A = rows 2.8 m apart + Classic at 40 degrees aimed 1 m further (0 collisions, smallest heroes), B = same rows + Three-quarter yaw 15 / pitch 38, C = Classic 40 degrees only. Rows 3.0 m apart need ring 1.43-1.49 (over MaxRing 1.4).
+- Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
+- Related: L004, L025, L028, L047
+- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2
+
+## L047 - Driving the editor from scripts: a frozen battle keeps its cinematic camera, and the CLI eats loop input
+- Status: solved
+- Systems: tooling, qa, titan
+- Symptom: Titan screenshots for ten different views all came out identical (camera never moved); a bash `while read` matrix ran only the first camera of each formation; `script eval ... -- --project-path` failed; a node filter argument "/ angle" matched nothing.
+- Cause: Time.timeScale = 0 froze a Titan cinematic coroutine mid-shot; it re-applies `Arena.Override` every frame, so `ClearOverride` + `FrameBattle` from a script lost. The Unity CLI reads stdin, consuming the loop's file. Arguments after `--` go to the script command, not the CLI. Git Bash (MSYS) rewrites arguments starting with "/" into Windows paths.
+- Fix: before freezing a Titan fight, poll until `Arena._ovW == 0`, `_awaiting` is true and `_cinema` is false twice in a row; normal battles: `Begin` then timeScale 0 at once (the same first frame every run). Call the CLI with `< /dev/null`; pin the editor with the UNITY_PROJECT_PATH env var; don't start script arguments with "/".
+- Prevention: check one capture of every new kind of shot before running a batch; log the camera position with each measurement.
+- Related: L046, L042
+- Evidence: scratchpad lab.cs / matrix.sh of this session (T4 rows: camPos constant until the wait was added)
