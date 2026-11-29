@@ -2,6 +2,10 @@
 # Keep lines short and friendly; this is shown in the game after each update.
 # Start a NEW "## date | title" entry for each batch of changes (the game remembers which entries were seen).
 
+## 2026-11-28 | Capes that move
+new: Sixteen heroes' capes now swing with their steps and slide off the legs instead of being cut by them: Wick, Nocturne, Imogen, Sprig, Aurelia, Tallow, Dunstan, Kaija, Hilde, Bastian, Clemence, Ottavia, Ilsabet, Aldric, Dorian and Lucan.
+change: Every hero now has body colliders, so capes, hair and tails added later keep clear of the body. On Low quality capes hang still but still stay off the legs.
+
 ## 2026-11-28 | Hats that fit
 fix: Hats, helms, crowns and circlets sit on their heroes' heads: 21 hats were missing their tops (only the brim showed, with hair poking through), hair is now tucked under hats and helms, and 61 heroes' head pieces were refitted to their hair.
 change: Halos float at the same height above every hero's head.

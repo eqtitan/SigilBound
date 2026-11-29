@@ -160,6 +160,17 @@ namespace Sigilbound.Core
         public static RigProfile Of(string id) => id != null && Table.TryGetValue(id, out var p) ? p : null;
         public static bool Migrated(string id) => !ForceLegacy && Of(id) != null;
 
+        // The physics standard on the legacy path (feat/physics-standard): a hero without a library rig (or whose
+        // humanoid setup failed) still gets the body collider set - a plain biped profile (the Titan's brute girth kept),
+        // no chains (its spring chains are sb_* nodes in its GLB, Client/SpringBones.cs).
+        public static RigProfile Legacy(string id)
+        {
+            var t = Of(id);
+            var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
+            if (t != null) p.Girth = t.Girth;
+            return p;
+        }
+
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =
         {

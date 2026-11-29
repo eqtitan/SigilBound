@@ -59,7 +59,7 @@ static class RigLibraryTests
         if (hm != null)
         {
             var src = File.ReadAllText(hm);
-            int gate = src.IndexOf("if (hr == null)", StringComparison.Ordinal), end = src.IndexOf("// Spring bones (skirts", StringComparison.Ordinal);
+            int gate = src.IndexOf("if (hr == null)", StringComparison.Ordinal), end = src.IndexOf("var bodyPhys = root.GetComponent<BodyPhysics>()", StringComparison.Ordinal); // after the legacy block (feat/physics-standard)
             int rx = src.IndexOf("AddComponent<RigExtras>", StringComparison.Ordinal), dl = src.IndexOf("AddComponent<DigitigradeLegs>", StringComparison.Ordinal);
             check(gate > 0 && end > gate && rx > gate && rx < end && dl > gate && dl < end && src.IndexOf("AddComponent<RigExtras>", rx + 1, StringComparison.Ordinal) < 0,
                   "rig library: RigExtras and DigitigradeLegs are added only on the legacy path (never with a humanoid rig)");

@@ -4,16 +4,16 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 |
-| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 |
+| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 |
-| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 |
-| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 |
+| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 |
+| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 |
 | build-pipeline | prepare-models, compress, credits | L001 L007 L010 |
-| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 |
-| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 |
-| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 |
+| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 |
+| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 |
+| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 |
 | scenes | campaign scenery, cameras | L004 |
 | balance | curves, pools, roles, probes | L006 L020 L038 |
 | campaign | stages, waves, eases | L006 |
@@ -27,6 +27,17 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 ```mermaid
 graph LR
+  L018 --> L039[L039 physics standard]
+  L036 --> L039
+  L039 --> L040[L040 classifier limits]
+  L001 --> L041[L041 timing measured the build config]
+  L041 --> L038
+  L039 --> L044[L044 motion check used the cloth colliders]
+  L039 --> L041
+  L037 --> L042[L042 slow headless frames fake a still cape]
+  L039 --> L042
+  L039 --> L043[L043 cape under the floor]
+  L042 --> L043
   L002[L002 exploded legs] --> L016[L016 pose guard]
   L003[L003 mangled Titan] --> L016
   L002 --> L022[L022 skeleton library]

@@ -294,7 +294,8 @@ Frames: scratchpad `acc_pilot/augustin_acc_compare.jpg`, `rev_sheet3.jpg`.
 An editor batch step in the CI build (the same place the clips are baked) plays every migrated hero x every clip it
 can play on its runtime avatar (sampled every 2nd frame) and reports lines like SBBOUNDS:
 `SBMOVE <hero> <clip> limits=<worst muscle over its range> slide=<cm a planted foot moves> intersect=<worst
-limb/prop penetration of the body colliders, cm> ok|BAD <why>`; the smoke check fails CI on BAD or a regression
+limb/prop penetration of the body colliders at the library's standard sizes, cm> colliders=<the same with the game's
+measured colliders, information only> ok|BAD <why>`; the smoke check fails CI on BAD or a regression
 against the last accepted numbers (`docs/sigilbound/art/move_baseline.json`). The pilot tour's `SBPOSE` lines are the
 first step (head height, top, width per frozen frame in the real player).
 
@@ -352,3 +353,8 @@ built from those real frames. Results are recorded below per build.
   (landing crouch over the fists, 9.3 cm), Nyssa's Ult_TwinFlurry cross-slash (8.3 cm), and three clips the hero never
   plays (ysolde Ult_TwinFlurry and Pistol_Aim_Down, titan Punch_Cross): all looked at and accepted in
   move_baseline.txt. Replayed against this run's log, the gate passes.
+- **Run 46210597610** (233, feat/physics-standard 5b893d8): smoke tour to DONE 829, red only on SBMOVE. Not a motion
+  change: the branch sizes the game's body colliders from measured girth, and SBMOVE measured with them (titan chest +
+  forearm +5.9 cm, nyssa forearms +2.7 cm; every changed number equals that growth, all 306 clips' muscles identical,
+  pilot frames of Titan_Slam/Titan_Sweep/Ult_TwinFlurry show the same poses). SBMOVE now gates on the library's standard
+  sizes (`RigPhysics.StandardRadius`, L044) and logs the measured overlap as `colliders=`; the numbers are main's again.

@@ -9,7 +9,7 @@
 // rest direction onto the tail. Fixed steps make it deterministic for a given frame sequence and keep it the
 // same as the Blender/numpy previews (scratchpad ctd/tools/springsim.py mirrors this file line by line).
 // Kinematic mode (Low quality): no inertia or history, the rest direction pushed out of the colliders once per
-// frame - cloth still slides off the legs, nothing swings.
+// frame - cloth still slides off the legs, nothing swings. FloorBand (capes): joints on the floor lie flat on it.
 using System;
 
 namespace Sigilbound.Core
@@ -71,6 +71,8 @@ namespace Sigilbound.Core
         readonly float[] _len;
         readonly SVec[] _cur, _prev, _head;
         readonly SQuat[] _rot;
+        readonly bool[] _flat;               // joint lying on the floor this step (SpringRig.FloorBand)
+        readonly SQuat[] _arot;              // purely animated rotation (parents at their animated rest): the heading on the floor
         public readonly SQuat[] Local;       // output: local rotation per joint (relative to its parent)
         public readonly SpringRig Rig;
         bool _started; float _acc;
@@ -82,7 +84,7 @@ namespace Sigilbound.Core
             int n = parent.Length;
             _parent = parent; _anchor = anchor; _lpos = lpos; _lrot = lrot; _axis = axis; Rig = rig ?? new SpringRig();
             _len = new float[n]; for (int i = 0; i < n; i++) _len[i] = Math.Max(1e-5f, axis[i].Length);
-            _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; Local = new SQuat[n];
+            _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n];
             for (int i = 0; i < n; i++) Local[i] = lrot[i];
         }
 
@@ -110,6 +112,8 @@ namespace Sigilbound.Core
         void Solve(SQuat[] anchorRot, SVec[] anchorPos, SCapsule[] caps, int nCaps, float dt, bool kinematic)
         {
             float drag = Rig.Drag, stiff = Rig.Stiffness * dt, grav = Rig.Gravity * dt, jr = Rig.JointRadius;
+            float cosMax = Rig.MaxAngle > 0 ? (float)Math.Cos(Rig.MaxAngle * Math.PI / 180.0) : -2f;
+            float band = Rig.FloorBand;
             for (int i = 0; i < _parent.Length; i++)
             {
                 SQuat pr; SVec pp;
@@ -118,14 +122,42 @@ namespace Sigilbound.Core
                 var head = pp + pr.Rotate(_lpos[i]);
                 var restR = (pr * _lrot[i]).Normalized;
                 float L = _len[i];
-                var restDir = restR.Rotate(_axis[i]);
+                if (band > 0) _arot[i] = ((_parent[i] < 0 ? anchorRot[_anchor[i]] : _arot[_parent[i]]) * _lrot[i]).Normalized;
+                var boneDir = restR.Rotate(_axis[i]); var restDir = boneDir;
+                // Lying on the floor (the floor = holder y 0, as ChainKinds.Ground; L043): a joint whose head is on the floor
+                // and whose rest direction points into it (or whose parent already lies flat) aims along the floor at
+                // joint-radius height, heading as the animation alone would point it (steady across neighbouring chains; the
+                // simulated parents' bends made headings swing and the sheet tear), and meets only the floor - not the limbs
+                // lying on it. A cape under a hero on its back then lies on the floor instead of 0.5 m inside it.
+                bool flat = band > 0 && head.Y < jr + band && (restDir.Y < 0 || _parent[i] >= 0 && _flat[_parent[i]]);
+                _flat[i] = flat;
+                if (flat)
+                {
+                    var ad = _arot[i].Rotate(_axis[i]); var hz = new SVec(ad.X, 0, ad.Z); float hl = hz.Length;
+                    if (hl > 1e-4f * L)
+                    {
+                        float sy = Math.Min(0.95f, Math.Max(-0.95f, (jr - head.Y) / L));
+                        restDir = (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L;
+                    }
+                }
                 SVec next;
                 if (kinematic || !_started) next = head + restDir;
                 else next = _cur[i] + (_cur[i] - _prev[i]) * (1f - drag) + restDir * (stiff / L) + new SVec(0, -grav, 0);
                 next = head + (next - head).Normalized * L;
+                if (cosMax > -1.5f)
+                {   // swing limit (physics standard): a teleporting clip root (a dash) can't whip the chain past MaxAngle
+                    var d = (next - head) * (1f / L); var r = restDir * (1f / L); float c = SVec.Dot(d, r);
+                    if (c < cosMax)
+                    {
+                        var perp = (d - r * c).Normalized; float sin = (float)Math.Sqrt(Math.Max(0f, 1f - cosMax * cosMax));
+                        if (perp.Length < 0.5f) perp = SVec.Cross(r, new SVec(1, 0, 0)).Normalized;
+                        next = head + (r * cosMax + perp * sin) * L;
+                    }
+                }
                 for (int it = 0; it < CollisionPasses; it++)
                 for (int k = 0; k < nCaps; k++)
                 {
+                    if (flat && caps[k].R < ChainKinds.GroundR * 0.5f) continue;
                     var ab = caps[k].B - caps[k].A; float abl = SVec.Dot(ab, ab);
                     float t = abl > 1e-12f ? Math.Max(0f, Math.Min(1f, SVec.Dot(next - caps[k].A, ab) / abl)) : 0f;
                     var c = caps[k].A + ab * t; float rr = caps[k].R + jr; var dv = next - c; float dl = dv.Length;
@@ -140,7 +172,7 @@ namespace Sigilbound.Core
                     _prev[i] = _started ? _cur[i] : next;
                     _cur[i] = next;
                 }
-                var q = (SQuat.FromTo(restDir, next - head) * restR).Normalized;
+                var q = (SQuat.FromTo(boneDir, next - head) * restR).Normalized;
                 _rot[i] = q; _head[i] = head;
                 Local[i] = (pr.Inverse * q).Normalized;
             }

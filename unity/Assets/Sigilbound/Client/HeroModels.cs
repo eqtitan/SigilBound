@@ -1109,8 +1109,12 @@ namespace Sigilbound.Client
                 // over the shared clips of the same name on the legs only.
                 if (DigitigradeLegs.Needed(holder)) root.AddComponent<DigitigradeLegs>().Init(holder, anim, bk.Gltf.GetAnimationClips());
             }
-            // Spring bones (skirts, robes, coat tails; Core/SpringSolver.cs): simulated after the clip, off the legs.
-            if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id);
+            // Physics standard (Core/Rig/RigPhysics.cs, docs/sigilbound/art/PHYSICS.md): every hero gets the body collider
+            // set - a library rig got its BodyPhysics above; a legacy hero gets one from the default biped profile here (no
+            // chains of its own). Spring chains in the GLB (sb_* nodes: capes, skirts, tails, hair) collide with it.
+            var bodyPhys = root.GetComponent<BodyPhysics>();
+            if (bodyPhys == null) { bodyPhys = root.AddComponent<BodyPhysics>(); bodyPhys.Init(holder, RigProfiles.Legacy(profileId)); }
+            if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id, bodyPhys);
             if (titan)
             {
                 root.AddComponent<HandGrip>(); ApplyGlowCut(holder);
