@@ -241,7 +241,7 @@ namespace Sigilbound.Core
             L.Ambient = 0.55f;
             if (real)
             {
-                // The band's own light (L036): day reads as day, dawn and dusk warm and low, night cool and dim. A stop that
+                // The band's own light (L060): day reads as day, dawn and dusk warm and low, night cool and dim. A stop that
                 // is night by design keeps its authored strength (its lair reveal was lit for it) and gains the front fill.
                 L.Look = SkyLook.Of(mood, L.SunPitch, L.DiscMoon, b.Storm); L.HasLook = true;
                 if (!designNight) { L.Sun = L.Look.Sun; L.Ambient = L.Look.Ambient; }

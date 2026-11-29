@@ -1,12 +1,34 @@
 # Sigilbound "What's new" (player-facing; newest first). Tags: new, fix, change, balance.
 # Keep lines short and friendly; this is shown in the game after each update.
 # Start a NEW "## date | title" entry for each batch of changes (the game remembers which entries were seen).
+# End a header with "| tester" for an entry only the tester build shows (the Play Store build leaves it out).
 
-## 2026-11-28 | The real sun
+## 2026-11-29 | The real sun
 new: The sun now shines in the sky above the arena, with a soft glow, right where the light and shadows come from. At night you see the moon. When the sun is above the view, its warm glow and soft beams come in from the top of the screen on its side.
 new: The sky follows your real time of day: morning light, a high noon sun, golden evenings and moonlit nights. Story stages that are set at night stay night.
 new: Settings > Sky: turn Real sun at my location on or off, or tap Use my location. Your location stays on your device and is never sent anywhere; without it, your time zone places the sun.
 change: The arena now faces the sun's path across the sky, so the sun rises on one side, crosses and sets on the other.
+
+## 2026-11-29 | Hell's Puzzle | tester
+new: Hell's Puzzle, a thank-you for our testers: every save in the tester build gets this one-of-a-kind relic once. Give it to any hero from their hero screen.
+new: Once per battle, the holder's next hit on a boss tears off an extra 15% of its max HP (5% on the Titan). Then the puzzle takes 30% of the holder's current HP. It never knocks them out.
+new: The camera now moves in close on the box as it unfolds, then pulls back for the chains. Tap to skip it; Reduce motion turns it off.
+
+## 2026-11-29 | Gloam Barrowgate
+new: Gloam Barrowgate joins the roster: a hunched Shadow defender with obsidian claws who locks the barrow doors each night. He taunts to shield his team, and while he does, his lantern-moth Wisp flares at anyone who strikes him (ATK down); his ultimate flares at every enemy.
+new: Gloam is dedicated to the memory of Sam Kieth (1963 – 2026). The dedication is on his hero page and in Settings > Credits.
+
+## 2026-11-28 | Capes that move
+new: Sixteen heroes' capes now swing with their steps and slide off the legs instead of being cut by them: Wick, Nocturne, Imogen, Sprig, Aurelia, Tallow, Dunstan, Kaija, Hilde, Bastian, Clemence, Ottavia, Ilsabet, Aldric, Dorian and Lucan.
+change: Every hero now has body colliders, so capes, hair and tails added later keep clear of the body. On Low quality capes hang still but still stay off the legs.
+
+## 2026-11-28 | Hats that fit
+fix: Hats, helms, crowns and circlets sit on their heroes' heads: 21 hats were missing their tops (only the brim showed, with hair poking through), hair is now tucked under hats and helms, and 61 heroes' head pieces were refitted to their hair.
+change: Halos float at the same height above every hero's head.
+fix: Faces no longer warp in battle: 31 remodelled heroes' faces move as one piece with their heads, and the chins of 54 more stay put.
+
+## 2026-11-28 | Battle freeze fix
+fix: A battle could stop for good (nobody acting, the timer still counting) if a hero's 3D model finished loading in the middle of its attack.
 
 ## 2026-11-28 | Screens that match
 fix: Team setup hero cards are readable again: the frame no longer covers the name, level and power.

@@ -338,6 +338,12 @@ namespace Sigilbound.Client
                 { GUIUtility.systemCopyBuffer = ExportSaveCode(); Toast("Save code copied"); }
                 y += Tap + 10;
 
+                // Credits: dedications (owner request, 2026-11-29); the full asset credits ship as Models/CREDITS.md.
+                SettingGroup(ref y, b, "Credits");
+                foreach (var line in GameData.CreditLines)
+                { Ui.Text(new Rect(b.x, y, b.width, 36), line, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperLeft, true); y += 38; }
+                y += 6;
+
                 // Danger zone (UX review #17: "Reset save" sat on Home beside "How to play").
                 y += 6;
                 SettingGroup(ref y, b, "Danger zone");

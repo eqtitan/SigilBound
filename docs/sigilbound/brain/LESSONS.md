@@ -180,16 +180,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: character-td notes; RIGGING.md.
 - Related: L008, L009, L022
 - Evidence: fix/ctd-pilot, fix/ctd-roster-1
+- Update (roster batches 1-2): also failed on Lazlo, Neve, Holt (coats hugging the legs / layered meshes), Vorgrim's cloak (chains took leg vertices) and tails weighted to a leg or the pelvis (Nettle tore from its tip). Tails and capes need rig-time landmarks or a remodel with shorter cloth (Wystan/Vorgrim remodels worked).
 
 ## L019 - Face locks must be tight
-- Status: open
+- Status: solved
 - Systems: hero-models, character-td
 - Symptom: a head lock fixed face drift but dragged manes, hoods and shells into the shoulders.
 - Cause: the lock covered the whole head region, not just the face.
-- Fix: in progress - tight face mask with soft falloff (fix/ctd-faces).
-- Prevention: per-frame visual verdict.
-- Related: L008
-- Evidence: scratchpad reviews/clipping.md
+- Fix: face-only mask (front-view ellipse x front layer, soft falloff, hands/props/springs excluded), in place via blenderforge/face_lock.py + face_lock.json. Kit faces lock to Head; image-to-3D faces lock to the mean of their own weights (see L024). 85 heroes shipped, Lazlo/Bram/Sorrel kept their models.
+- Prevention: per-frame visual verdict plus a show-through scan (newly visible back faces near the head) before/after; re-run face_lock.py after any re-rig.
+- Related: L008, L033
+- Evidence: fix/ctd-faces; scratchpad ctd_faces/summary.json; RIGGING.md "Faces"
 
 ## L020 - Balance ripples
 - Status: solved
@@ -290,6 +291,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: merge checklist (L013) now includes lesson ids: after merging, run BrainTests ("lesson ids are unique/sequential") and grep the branch's docs for the old ids. PMO flags colliding branches in ROADMAP "In progress".
 - Related: L013, L014
 - Evidence: git diff origin/main...origin/perf/textures-lod and ...origin/fix/ctd-faces (LESSONS.md, PLAN.md); ROADMAP.md 2026-11-28
+- Update (feat/hells-puzzle, 2026-11-29): when the branch shares lessons with main under other ids (both carried feat/physics-standard, which main had renumbered), renumber first: one commit on the branch that applies the whole id map to every tracked text file at once (simultaneous map, so L043->L038 and L038->L039 do not chain; leave out the README format example and binaries), then merge main. The shared text then matches main and only the real conflicts remain. Check main's highest id right before merging: a parallel branch (feat/gloam) landed mid-task and moved this branch's lessons from L046 to L050.
 
 ## L030 - Status can only be as good as what is pushed
 - Status: solved
@@ -311,7 +313,251 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L030
 - Evidence: mobile/android/app/build.gradle (applicationId "com.sigilbound.game"); unity/Assets/Sigilbound/Editor/ProjectSetup.cs; docs/sigilbound/store/READINESS.md item 5
 
-## L032 - The battle cameras never see the sky
+## L032 - A model arriving mid-coroutine nulls the stand-in's bones
+- Status: solved
+- Systems: qa, runtime
+- Symptom: build 214, one in-house tour of six: NullReferenceException in CharacterView.Attack right after "SBMODEL view kettle: model shown"; the turn never ended and the battle stayed frozen until the tour's 150 s timeout.
+- Cause: battles start before every model has loaded (loading placeholders). The stand-in attack checked `ArmR != null` once, then wrote `ArmR.localRotation` every frame; the model load sets `ArmL = ArmR = null` mid-loop. BattleController waits on that coroutine, so one exception stalls the whole turn loop.
+- Fix: re-read the arms every frame and stop posing when they are gone (fix/attack-model-swap).
+- Prevention: in any coroutine that spans frames, re-check references the model loader can replace (ArmL/ArmR, _model, _animator) after every `yield`; never cache a "not null" check across a yield. Open follow-up: ShotsMode should log "battle did not finish" on its timeout and the smoke check should fail on it, so a frozen battle without an exception is caught too.
+- Related: L027
+- Evidence: docs/sigilbound/qa/inhouse-2026-11-28-c500092.md bug 1
+
+## L033 - A Head-locked face slides on a neck-weighted head
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: locking image-to-3D faces to Head cut face warp but opened holes at the face edge (Odo's frog hood, Lazlo's shark head, under Nyssa's hood); default kit mask crumpled bow strings in front of Bram's and Sorrel's chins.
+- Cause: on bone-heat rigs the skull/hood around the face follows neck and clavicle weights, so a rigid-to-Head face moves against it; the mask had no notion of separate pieces in front of the face.
+- Fix: image-to-3D faces take the mean of their own weights (one piece, no internal warp, no slide); narrow masks where a slide remains; leave heroes with nothing to fix untouched.
+- Prevention: never judge a face fix by drift-to-Head alone; scan for newly visible back faces and look at the flagged frames. Faces whose whole skull drifts need a re-rig, not a weight patch.
+- Related: L008, L019, L022
+- Evidence: fix/ctd-faces; scratchpad ctd_faces/bscan, ctd_faces/bs_*.png
+
+## L034 - Head gear "floating": check top and side views before automating
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: owner: head accessories float "in battle / on Home", in the faces sheet, on crowns/circlets and hats, and on image-to-3D heroes.
+- Cause: four, all at build time (kit_head.py): (1) hat crowns were one inward-facing sheet, invisible under the game's back-face culling, so only brim and band showed and the hair poked through (L035); (2) hats were sized by a 4-ray ellipse centred on the head's bounding box: a gap in front, cut into the hair behind, ~1.5 cm wide at the sides; (3) rings were fitted to one height of the hair (wider than the hair above it) and crowns sat high on the dome; (4) hats and helms sat over full-volume hair. The first ring fit (hg_seat.py, in place) helped four heroes but could not fix the others; lowering hats in place put hair through them.
+- Fix: (open only for owner approval of the kit rebuild and for image-to-3D sockets, L022) fix/ctd-headgear-2, kit heroes rebuilt (not patched): hair under hats/caps/helms/kerchiefs/wimples flattened toward the scalp (re-imported unculled body head, max 0.7-1.0 cm; beards and hair below the brim untouched), crowns placed where the hair is near-vertical, every ring and rim conformed to the hair per angle (and height for rings, taper <= 6 mm) 3 mm proud, hat crowns faced outward, halos set to a measured 4 cm gap. Gear stays 100% Head; the head region is rigid on Head, so gear vs hair is the same in every frame as at rest. Image-to-3D heroes: no separate accessory islands on the neck exist; fused gear that shears (Aurex sunburst, Nettle fox head, Lazlo shark head) needs separate accessory meshes on sockets in the skeleton rebuild.
+- Prevention: before fixing a "floating" report, render head front + side + back + TOP close-ups with back-face culling AND labelled cross-sections (ubc.py SB_HEADDUMP + xsec); reproduce in a real build's gallery shot; rebuild kit gear in kit_head.py instead of nudging shipped GLBs; never hide an accessory from any view.
+- Related: L008, L019, L035, L022
+- Evidence: fix/ctd-headgear-2; scratchpad ctd2/ (sheets/, hgsw/, xs_*.jpg, real_zoom.jpg = build 190 gallery: Cole's hat a bare ring, Dunstan's hair through his hat)
+
+## L035 - Single-sheet gear vanishes under back-face culling
+- Status: solved
+- Systems: hero-models, materials, character-td
+- Symptom: hats read as a floating brim with hair inside; offline renders without culling looked fine.
+- Cause: the hero shader culls back faces (SigilCharacterPainted _Cull = Back, HeroPainted.mat from shader defaults); a lathe built as one sheet (hat crown) had its faces pointing into the head, so it disappeared from outside. 21 kit heroes (every lathe hat) were affected.
+- Fix: kit_head._crown_out faces the crown sheet outward; opensheets.py (scratchpad ctd2/tools) scans for open inward sheets.
+- Prevention: preview with back-face culling (ctdlib.render_lit cull=True); any new single-sheet piece must be solidified or oriented outward; scan new builds with opensheets.py.
+- Related: L004, L034
+- Evidence: fix/ctd-headgear-2; scratchpad ctd2/real_zoom.jpg, ctd2/t1_a.jpg
+
+## L036 - Humanoid retargeting works with glTFast heroes: bake in the editor, avatar at runtime
+- Status: solved
+- Systems: animation, rig-runtime, hero-models, ci
+- Symptom: the skeleton-library plan needed Humanoid (muscle-space) clips for heroes loaded at runtime by glTFast, with no FBX pipeline and no AnimatorController authoring at runtime.
+- Cause: Humanoid clips can only be written in the editor; glTFast's own importer makes Generic/legacy clips only.
+- Fix: Editor/HumanoidClipBaker.cs runs at the start of every BuildScript build (game-ci's editor), rebuilds the reference skeleton from the GLB, reads HumanPoseHandler poses per frame and writes Humanoid .anim files to Resources/HumanoidClips; at runtime HumanoidRig builds an avatar from the glTFast instance (AvatarBuilder, rest pose = T-pose) and plays the clips through a PlayableGraph (manual evaluate). Build 208: 59 + 11 clips baked, all five pilots "rig humanoid", no exceptions.
+- Prevention: RigLibraryTests (mapping completeness, T-pose rest, every clip retargets, no legacy components on migrated heroes); runtime falls back to the legacy path and logs "rig LEGACY" if the avatar or clips are missing; finger muscles are spelled LeftHand.Index.1 Stretched in clip curves (RigProfiles.CurveName).
+- Related: L022, L002, L004
+- Evidence: run 208 (player.log SBHUMAN lines), feat/skeleton-library commits c483bc0, docs/sigilbound/art/SKELETON_LIBRARY.md
+
+## L037 - A screenshot tour step inherits the previous step's running battle
+- Status: solved
+- Systems: ci, qa
+- Symptom: the first pilot tour (run 208) photographed the Titan practice fight 600 times instead of the pilot heroes, and the smoke check still passed.
+- Cause: ShotsMode's Titan step leaves its practice battle running (the loop ends on a shot count, not on Battle.End); the battle camera and its cinematics overrode the tour's camera, and the tour's heroes stood off-screen.
+- Fix: the pilot tour calls Battle.End first and re-applies its camera override before every frame.
+- Prevention: a new tour step starts from a known screen (end any battle, close modals); judge the real frames, not just the log lines (L004, L016).
+- Related: L004, L016, L025
+- Evidence: run 208 smoke artifact (pilot-*.jpg), ShotsMode.PilotTour
+
+
+## L038 - A golden battle number depended on the day of the week
+- Status: solved
+- Systems: tests, ci, balance
+- Symptom: CI run 230 (a00c13e, the capes merge) failed "titan damage: unchanged by the remodel (24 fixed-seed fights: 1,067,287, before 1,061,452)"; run 229 (main fe790d6) passed the same check 36 minutes earlier, and main gave 1,067,287 locally too. The suspects (stale prepare-models, Optimize=true Debug vs Release, RNG use by the cape code, a merge changing hero data or a baseline) were all ruled out: the number is the same for df9a8d9, c7e8422, fe790d6 and a00c13e, in Debug and Release.
+- Cause: Battle.ForTitan takes the Titan's element from GameData.TitanElement(g.Now()) (DayOfWeek % 5), and Game.Now defaults to the wall clock. The golden was measured on a Saturday (Gale); run 229 ran Saturday 23:29 UTC, run 230 Sunday 00:05 UTC (Flame). Fixed seeds do not make a fight deterministic while the clock is an input.
+- Fix: TitanMechanicsTests pins the clock (Game.Now) and checks one golden per Titan element, all measured on df9a8d9 (Flame 1,067,287, Gale 1,061,452, Tide 1,093,022, Light 1,092,769, Shadow 1,105,628). The old single number is the Gale one, unchanged.
+- Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
+- Related: L001, L041
+- Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
+
+## L039 - Physics standard: one collider set, cape chains need their own tuning
+- Status: decision
+- Systems: hero-models, rig-runtime, character-td, art-pipeline
+- Symptom: owner 2026-11-28: "colliders as a base standard for all models and game physics to everything". Two branches started separate collider sets (feat/skeleton-library, feat/physics-standard). First cape chains: legs out of the cape when lying face down (Defeat_Slump), the cape squeezed and stretched between back and floor (Death01), whipped 90 degrees by a dash ult, and a thigh through the hem at a wide stance (Ult_Uppercut).
+- Cause: duplicate APIs for the same thing; cape defaults copied from the skirt pilot (gravity pulled the cape into the legs, bare capsules thinner than trousers/boots, a ground collider squeezing a cape the hero lies on, no swing limit, 3 bones too coarse at the hem).
+- Fix: one standard - the library's RigPhysics.BodySet/BodyPhysics for every hero (legacy via RigProfiles.Legacy), sized from measured girth (BodyColliderData); GLB chains by chain number (Core/Rig/RigChains.cs). Cape defaults: gravity 0, colliders inflated 4.5 cm, no ground (later restored with FloorBand: without it lying capes sat under the floor, L043), MaxAngle 12 degrees per joint, 5-7 chains x 4 bones. Batch 1: ten kit capes.
+- Prevention: every new hero is classified and rigged as part of rigging (art-pipeline skill step, character-td rules); PhysicsTests check the set for every hero, chain budgets and rest clearance; verdicts from the frame sweep (L008), worst-candidate frames from the inside/stretch detectors.
+- Related: L008, L018, L022, L036
+- Evidence: docs/sigilbound/art/PHYSICS.md; scratchpad physics/<hero>/ (sweeps, worst_after.jpg, before_after.jpg, motion.gif), physics/summary.json
+- Update (merge of main, 2026-11-28): main rebuilt the head gear of 15 caped heroes, so their GLBs conflicted. physics_rig.py rebuilt from the old base reproduced every shipped chained GLB byte for byte, so the merge took main's GLBs and re-ran physics_rig.py with overrides.json (never pick one side of a binary GLB). The rebuild also moved a few cape and pelvis vertices and weights, which shifted chain roots by up to 4 cm on 9 heroes: frames match within 2.3 cm in the run, but small differences grow in chaotic contact (Death01 up to 18 cm, aldric Ult_Whirlwind 20 cm with a thigh through the cape in 2 swept frames). Sweep the merged heroes again and compare them with the shipped ones. Do not re-measure girth (physics_classify --all) on chained GLBs: cape vertices weighted to the sb_ chains leave the pelvis sample and the hips shrink by 2-8 cm. Measure on the GLBs before the chains are added.
+
+## L040 - The dangling-part classifier is only reliable on kit heroes
+- Status: open
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: on fused image-to-3D meshes physics_classify.py labels armour plates and boots as skirt, robe backs as tails and long hair as cape; on kit heroes it first called the back of the legs a cape and knee pads a skirt.
+- Cause: a fused TRELLIS mesh is one island with bone-heat weights, so geometry-only rules can't separate cloth from body; kit cloth is its own island.
+- Fix: rules grown from an anchor band (a cape is the sheet connected to the upper back, a skirt the cloth connected to the waist), leg/arm-dominant vertices excluded, whole islands taken for kit parts; image-to-3D proposals are hints only (colour view partview.py) and still follow L018.
+- Prevention: never ship chains from the classifier alone; look at the part colour view and sweep. Image-to-3D heroes need part splitting or rig-time landmarks first.
+- Related: L018, L009, L039
+- Batch 2 (2026-11-28): even on kit heroes "cape" can be the back half of a gown or a panel joined to a tabard (aelira, corvan, pell: reverted), and "hair" was a hood, a veil, scarf ends or headband tails (kaelith, sable, drift, kaito: reverted). Check in the part view that a cape is a free sheet hanging from the shoulders and that hair is a separate lock that hangs below the head before rigging.
+- Evidence: scratchpad physics/pv1.jpg, pv2.jpg, pv3.jpg, pv_b2a.jpg, pv_b2b.jpg, classify_all.json
+
+## L041 - Timing checks measured the build configuration, not the solver
+- Status: solved
+- Systems: tests, ci, rig-runtime
+- Symptom: CI run 46143425817 failed two PhysicsTests cost checks: one 48-joint hero 229.7 us per frame (budget 150), a full battle 2.30 ms (budget 1.5); the author measured ~24 us locally and the local gate passed.
+- Cause: CI runs `dotnet run --project unity/Tests~` (Debug, JIT optimiser off); the documented gate is `-c Release`. The solver was already allocation-free (0 B per step) and LINQ-free; its SVec/SQuat operators and properties are not inlined in unoptimised IL, so it ran ~9x slower (Debug 210-230 us, Release 21-23 us on the same machine). Warm-up, GC and timer resolution were not it (tier-0 JIT costs ~2.5x only for the first ~0.1 s; 1 ns Stopwatch; 0 collections). Absolute microsecond budgets also depend on the runner's core.
+- Fix: unity/Tests~/CoreTests.csproj sets Optimize=true for every configuration; PhysicsTests asserts the core is not JIT-unoptimised (DebuggableAttribute), asserts 0 allocated bytes over 2000 updates, warms up 0.4 s, and checks the median of 9 interleaved batches against a fixed scalar reference workload in reference units (RefUs 12.5 us = the reference machine; budgets unchanged: 12 units = 150 us, 120 = 1.5 ms). Now ~1.6-1.8 units per hero in Debug and Release.
+- Prevention: a performance check states and asserts what it measures: optimised code, a warm JIT, zero allocations (exact), and a ratio to an in-process reference rather than absolute time. When a local gate and CI disagree, first diff how they invoke the build (configuration, flags) before touching code or budgets.
+- Related: L001, L039
+- Evidence: CI run 46143425817 (checks job); scratchpad physprof/ (Debug 213 us, Release 23 us, cold Release first batch 54 us, 40 B per batch = the Stopwatch object only); unity/Tests~/PhysicsTests.cs section 4; docs/sigilbound/art/PHYSICS.md section 4
+
+## L042 - Slow headless frames can fake a still cape
+- Status: solved
+- Systems: ci, qa, rig-runtime
+- Symptom: planning the real-frame cape check (smoke tour, software GL): a frame slower than 0.25 s restarts every spring chain from rest, and the solver catches up at most 4 steps of 1/60 s per frame, so on a slow CI frame rate a cape would look kinematic (no swing) or lag the animation, and the frames could not judge the physics.
+- Cause: Core/SpringSolver.cs ResetDt = 0.25 s (a pause or the first frame restarts from rest) and MaxSteps = 4 (a slow frame drops the rest) are right for a phone, but the headless player renders far slower and each JPEG encode stretches the next frame.
+- Fix: ShotsMode.CapeTour caps Time.maximumDeltaTime at SpringSolver.Step x MaxSteps for its frames (animation and cloth slow down together, never reset), forces High quality (Low is kinematic), warms up 1 s, and logs "SBCAPE <hero> <state> joints=<n> active=<bool> steps=<n>" per frame from SpringBones.StepsRun.
+- Prevention: tools/unity-smoke-check.sh fails a cape frame without active=true; PhysicsTests checks the tour keeps the cap, High quality and the log line. Any tour that judges time-based motion (springs, particles) states its frame-time handling.
+- Related: L037, L039, L041
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeTour), Client/SpringBones.cs (StepsRun), unity/Tests~/PhysicsTests.cs section 5b, docs/sigilbound/art/PHYSICS.md section 5
+
+## L043 - A cape under the floor looked like a cape hidden under the body
+- Status: solved
+- Systems: rig-runtime, character-td, ci, tests
+- Symptom: run 221's cape tour showed no cape at all in Death01's lying frames (death-1, death-2) for all six caped heroes (kaija, wick, nocturne, clemence, ottavia, aurelia); SBCAPE said active=true, the offline sweeps showed the cape, and PhysicsTests' "ground keeps chains above the floor" passed.
+- Cause: the capes had no ground collider (L039 removed it), and a cape's animated rest flares out behind the back, so a hero on its back points it about 0.5 m into the floor (mirror replay: 87-95% of cape vertices under y=0, lowest -0.46 to -0.50 m, the same with or without physics; MaxAngle 12 deg keeps it near that rest). Not culling: one skinned mesh for body and cape, updateWhenOffscreen on, no NaN. Three checks were fooled: the preview sweeps draw no floor (the cape under it still showed), the ground test hands the solver a ground the cape kind never got, and SBCAPE only proves the solver ran.
+- Fix: capes collide with the ground again, and SpringRig.FloorBand (cape default 5 cm, Core/SpringSolver.cs) lays a joint on the floor flat along it, heading from the animation alone, meeting only the floor; a plain ground made the cape curl 0.3-0.5 m up off the floor, a parent-based heading tore it. After: lowest simulated cape node +2.5 cm, cape vertices under -2 cm 6-14% (the strip skinned to the sunk spine), every other clip of the six heroes unchanged (77 clips, 0.0 cm), face down unchanged.
+- Prevention: preview sweeps of anything near the ground draw the floor (scratchpad capes_death/tools/floorview.py); PhysicsTests checks the cape kind's own mask and settings, a cape under a hero on its back and face down, and a second solver parity fixture for the floor path; the smoke tour logs SBCAPE low= (lowest simulated node) and bounds=, adds a 70-degree top view of the lying pose, and unity-smoke-check.sh fails low < -0.05 m. A check of a feature must use the real kind's configuration, not hand the solver the feature.
+- Related: L039, L042, L004, L016
+- Evidence: CI run 46189614765 (run 221) smoke frames *-cape-*-death-*.jpg; scratchpad capes_death/ (death_before*.jpg, death_after*.jpg, fall_*.jpg, slump_*.jpg, clipdiff.log, before.json, after.json); docs/sigilbound/art/PHYSICS.md section 2
+
+## L044 - A motion check measured with the cloth colliders grew when they were re-sized
+- Status: solved
+- Systems: tests, ci, rig-runtime
+- Symptom: CI run 46210597610 (233, feat/physics-standard) failed only on SBMOVE "limb through body": titan Titan_Slam 15.4 cm, Titan_Land 15.2, Titan_Sweep 11.3, nyssa Pistol_Reload 9.6, Pistol_Aim_Up 8.2, Ult_TwinFlurry 11.0, where main (run 232) measured 9.5, 9.3, 5.5, 6.9, 5.4, 8.3 on the same clips.
+- Cause: ShotsMode.MoveChecks measured penetration as A.R + B.R - distance with the game's BodyPhysics radii, and this branch sizes those from each hero's measured girth (BodyColliderData). The titan's chest grew 33.8 -> 38.2 cm and forearm 11.5 -> 13.0 cm (+5.9 cm per pair), nyssa's forearms +2.7 cm per pair; every changed number equals that growth to 0.1 cm, the muscle values of all 306 clips are identical (one 0.01 rounding), and the pilot-tour frames of Titan_Slam, Titan_Sweep and Ult_TwinFlurry show the same body poses. The motion did not change; the ruler did.
+- Fix: BodyPhysics keeps the library's standard size per collider (RigPhysics.StandardRadius = fraction x bone length x girth, never the measured data) as Body.RStd; SBMOVE gates on it, so its numbers and the 8 cm limit mean what they meant when move_baseline.txt was accepted. The measured colliders' overlap is still logged as colliders=<cm>, information only. PhysicsTests checks both.
+- Prevention: a check of one thing (motion) must not read a quantity another feature tunes (cloth collider sizes, padding, Inflate). When a gate's number moves, first diff its inputs between the runs (here radii vs. per-frame muscles) before re-baselining; the baseline is by clip name only, so re-baselining a ruler change would also hide a later real regression.
+- Related: L039, L041, L043
+- Evidence: CI runs 46210565047 (232) and 46210597610 (233) shots.log SBMOVE lines; scratchpad physgate/ (titan_slam.jpg, titan_sweep.jpg, nyssa_twin.jpg, replay233/), physgate_tools/verify.py, radii.py
+
+## L045 - A smoke tour hung silently after its first frame, and the same build passed elsewhere
+- Status: open
+- Systems: ci, qa, tests
+- Symptom: main run 229 (fe790d6, skeleton library merged onto the freeze fix and the head-gear rebuild): the Linux smoke tour logged "RenderGraph is now enabled." (the first rendered frame) and then nothing for 25 minutes until `timeout` killed it; no exception, shots.log stopped at "start 1280x720", the check only said "no DONE line". "SBMODEL read heroes/index.txt: MISSING" in that log is normal (every green run has it; only heroes_hd ships).
+- Cause: not in the merge's code. Every coroutine (tour, model loader, sound loader) and the tour's 12 s realtime wait stopped at once, so the whole player loop stopped (native or engine-level stall at the first frames). Code from green run 216 (a2d7e95) to fe790d6 differs only by CharacterView's null-guards plus models and tooling, and the skeleton code has no loop that can spin without a yield. The exact 229 binary (from the unity-preview release) passed the full tour locally (DONE 750, SMOKE PASSED) and 11 more start-ups, also CPU-starved and four in parallel; local Mesa was 25.2.8, CI's 26.0.8. Most likely a runner/driver flake or a rare race; nothing in the log could say which.
+- Fix: a stall reporter instead of a guess (fix/main-smoke-hang): Core/StallWatch.cs + a ShotsMode background thread write "SBSTALL frames" (no new frame for 60 s) or "SBSTALL tour" (frames run, no tour line for 300 s) with the last frame, tour line and log line to shots.log; tools/unity-run-watched.sh stops a player stalled for 240 s (not 25 min) and saves every thread's native stack with gdb to unity-smoke/stacks.txt; the smoke check prints them. The Titan damage golden that started failing every branch at midnight UTC on 2026-11-29 is a separate cause, fixed on main (L038).
+- Prevention: a hang must leave a location: read SBSTALL and stacks.txt before guessing. Reproduce with the exact failing binary first (the unity-preview release keeps failed main builds, notes say "SMOKE TOUR FAILED"): if it passes there, the cause is not in the code diff. StallWatchTests replay build 229's timeline. If it happens again, compare stacks.txt (gfx thread in llvmpipe/swap = driver; main thread in managed code = ours).
+- Related: L004, L016, L027, L032, L037, L038
+- Evidence: run 46201726541 (player.log, shots.log, job log), unity-preview zip of fe790d6 run locally under xvfb, fix/main-smoke-hang
+
+## L046 - A brute's back sank through the floor in every lying clip
+- Status: solved
+- Systems: rig-runtime, character-td, hero-models
+- Symptom: Gloam Barrowgate (hunched brute, shoulder plates and back 0.3-0.4 m behind his spine) lay 0.18-0.65 m under the arena floor at the end of Death01, and his trunk dipped into it in Hit_Kneel and Defeat_Slump; the frame sweep without a floor would have shown nothing wrong.
+- Cause: the shared clips place the hips for a reference-girth body (and the Humanoid avatar only scales the hips height by the legs); nothing knows how far a hero's mass reaches behind the spine, so a deep back lies under y = 0.
+- Fix: RigProfile.GroundClamp (Gloam on): after the clip, BodyPhysics lifts the pelvis so the lowest trunk, head and arm collider (RigPhysics.ClampsGround, GroundLift) sits on the floor; legs are excluded so knees and feet still touch it; the clip rewrites the hips every frame, so nothing accumulates. Previews mirror it (scratchpad brute/3dwork/tools/review.py clamp).
+- Prevention: sweep every clip with the floor drawn (L043); turn GroundClamp on for any brute or bulky-backed hero; PhysicsTests check the lift rule. Still open: rigid claws reach under the floor in Hit_Kneel (hands on the ground), and the real build has not judged the clamp yet (L004).
+- Related: L043, L039, L022, L004
+- Evidence: feat/gloam; scratchpad brute/3dwork/lying.jpg (before), z1.jpg and 3d/gif_death.gif (after)
+
+## L047 - Chains on a fused image-to-3D tabard need the panel freed first
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline, rig-runtime
+- Symptom: Gloam's tabard panels on cape-kind chains (box-selected, the classifier called the back panel a "tail", L040) tore long grey spikes from the boots and glass-like sheets from the legs in Jog and Walk, and the panel's top stayed glued to the thighs.
+- Cause: the TRELLIS mesh is one surface: the panel boxes took boot heels and leg skin behind the panel; bone heat had given the panel's upper part to the thighs, so the chains' top band blended into a leg; and the panel's sides are skin-joined to the legs and side flaps, so a swinging panel stretches those faces.
+- Fix: physics_rig.py "boxes" (explicit parts in overrides.json) with "layer" (only the outermost layer along z per 2 cm cell), "rebind" (thigh/calf weights in the panel go to the anchor before the chains), "cut" (faces below the chain roots that join chained to unchained vertices, and the specks that leaves, become degenerate, so the panel's edge swings free), plus a hero SpringRigs entry (ThighR/CalfR for knee pads and boots, MaxAngle 35).
+- Prevention: on a fused mesh, check the dominant-bone colour view (scratchpad brute/3dwork/tools/domview.py) and a per-frame stretch scan (stretch.py) before judging the chains; never let a cloth box reach below the hem. Still a note: a knee pad shows over the panel's corner in Jog from the front.
+- Related: L018, L040, L039, L043
+- Evidence: feat/gloam; scratchpad brute/3dwork/dom1.jpg (before), dom3.jpg (after), z2.jpg / z4.jpg
+
+## L048 - Image-to-3D outputs don't share a facing, and the UBC root bone is turned
+- Status: solved
+- Systems: art-pipeline, hero-models, rig-runtime
+- Symptom: Gloam's TRELLIS body faced +X after import (i3d_prep's "front" render showed his side) while Wisp, from the same endpoint, faced -Y; turning Wisp like the body made it walk sideways. Wisp's bob and hip-follow moved it toward the camera, not up, until the offsets were taken in holder space. i3d_rig put Gloam's hips at the tabard (the first solid layer from the front at hip height), so the thighs pulled the cloth.
+- Cause: TRELLIS picks its own orientation per model; the rig's "root" bone carries a -90 degree turn about x (glTF), so its local y is not up; a landmark given as (x, z) takes y from the first front surface, which on a tabard-wearer is the cloth.
+- Fix: check each model's facing in a 4-view render before rigging (scratchpad brute/3dwork/tools/hunch.py turns the body, gloam_parts.py keeps Wisp as generated); Client/Companion.cs works in the holder's space (y up); Gloam's hip landmarks are pinned (x, y, z).
+- Prevention: art-pipeline skill: look at front/side/back before landmarks; pin y on any joint hidden behind cloth; code that moves a node under the rig root converts through the holder, never the root's local axes.
+- Related: L009, L034, L040
+- Evidence: feat/gloam; scratchpad brute/3dwork/prep/g0.png, 3d/wisp_and_heel.jpg
+
+## L049 - A shared strike swept the guard hand through a hunched hero's head
+- Status: solved
+- Systems: animation, rig-runtime, character-td, tests
+- Symptom: CI run 46224656475 (feat/gloam) failed only on SBMOVE: gloam Punch_Cross 8.5 cm (lowerarm_l/head) and Pistol_Aim_Up 8.0 cm (upperarm_r/head). Frame by frame the cross's guard hand (left) crossed his face at f8-16 with the forearm and the long claws through the hood and visor, and the claws in the shoulder/chest plates.
+- Cause: the shared clip keeps the guard fist beside a reference head; Gloam's head sits low and forward between the shoulders (hunched rest), so the same muscles put the forearm through it. Per-hero clip overrides (HdOverrides), the old remedy, are retired for library heroes (RigLibraryTests), and swapping to Sword_Attack meant a 1.5 s spinning sword swing.
+- Fix: RigProfile.MoveOffsets: a muscle offset on one clip, added in HumanoidRig's posture job, scaled by that clip's mix weight and eased in and out over its time (the stance frames shared with jab and guard stay as authored). Gloam: Punch_Cross + Left Forearm Stretch 0.45 (about 36 degrees of elbow extension): offline SBMOVE 9.4 -> 0.0 cm (the offline ruler read 0.9-2.3 cm above the game on the same clips), claw vertices inside the head mesh 506-573 -> 161-273 (visor rim grazes), inside the plates 243-281 -> 7-19. Pistol_Aim_Up accepted in move_baseline.txt: no clip table names it.
+- Prevention: before accepting or overriding an SBMOVE clip, check whether the hero plays it (AnimStyle.Hd, HeroUlts, aliases); for a body the clip doesn't fit, adjust the clip in muscle space per hero (MoveOffsets) and measure offline with the standard radii plus a claw-through-mesh test (scratchpad gloam_punch/tools: sbmove.py, meshpen.py, basheet.py). Prefer one-axis muscles (Forearm Stretch: a hinge, 80 degrees per unit) whose offline mirror is exact. RigLibraryTests checks offsets are known muscles on baked clips, under 0.5 and zero at the clip's ends. Not yet proven in a real build (L004).
+- Related: L044, L046, L022, L008, L004
+- Evidence: feat/gloam; scratchpad gloam_punch/before_after_Punch_Cross.jpg, closeups_before_after.jpg, summary_Punch_Cross.json; rungl/shots.log
+
+## L050 - Image-to-3D fuses a mechanical object's moving parts, and Gemini drifts to real symbols
+- Status: solved
+- Systems: art-pipeline, hero-models
+- Symptom: Hell's Puzzle (12 sliding plates, a lid) came back from fal TRELLIS as one shell with about 20 irregular cells instead of 12 pentagon plates, with invented glyph blobs on the hidden side; no plate could be cut out to slide. The Gemini input, prompted "invented glyphs, no religious or astrological symbols", still had eyes in triangles and crescents on its plates, and its "dodecahedron" was not regular.
+- Cause: image-to-3D reconstructs one surface from one view (the same fusion as L022/L018 for capes and props); an image model reproduces the motifs its training ties to "occult puzzle box" whatever the negative prompt says.
+- Fix: built the object procedurally (blenderforge/hells_puzzle/hp_build.py: regular dodecahedron, frame, pockets, 12 plate prisms, rods, lid; own bones and clip) and textured it from the input (bone and iron projected, our glyphs painted); painted our glyphs over the Gemini image before TRELLIS (repaint.py: per-plate inpaint + perspective-warped glyphs). TRELLIS kept as a reference only (2 c).
+- Prevention: art-pipeline skill 1b step 6: items whose parts must move are modelled procedurally from the start; check every generated glyph/symbol against the originality rules before it goes further; keep the glyph set in code (glyphs.py) with the rejected look-alikes listed.
+- Related: L009, L022, L018
+- Evidence: docs/sigilbound/art/HELLS_PUZZLE.md 1-2; scratchpad hells_puzzle/3d/hells_puzzle_trellis_vs_rebuild.jpg, 3d/gen/A_i3d_a_1.png (drift), 3d/work/raw_sheet.jpg
+
+## L051 - The glTF importer adds an "Icosphere" mesh to every rig
+- Status: solved
+- Systems: art-pipeline, hero-models, tooling
+- Symptom: accessory_attach.py hang mode "attached" the Hell's Puzzle but the hero kept its triangle count; the joined object was a 296-polygon icosphere and the puzzle was left out. Every hero GLB imported in Blender also shows an extra "Icosphere" mesh.
+- Cause: Blender's glTF importer creates a bone-display shape (an icosphere mesh object) whenever it imports an armature; a script that takes "the meshes of the import" or ms[0] picks it up.
+- Fix: hang_item keeps only meshes with an Armature modifier (skinned); the hero body was already chosen that way.
+- Prevention: any Blender tool that imports a rigged GLB selects meshes by Armature modifier or by name, never "all meshes"; print triangle counts before and after a join.
+- Related: L022
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (hang_item)
+
+## L052 - An item's own glow and the hero's other maps don't survive the hero atlas
+- Status: open
+- Systems: hero-models, art-pipeline, rig-runtime
+- Symptom: planning the Hell's Puzzle in game: its seams must glow ember red, ramp up and go dark on their own clip, but merged into a hero (accessory_attach.py) they would glow in the hero's element colour and dim with the hero's eyes; the merged test fits also re-lay only the albedo and glow atlases.
+- Cause: HeroModels builds one CharacterPainted material per hero: the glow is a single _GlowColor (element colour x 2.2) on one mask channel; accessory_attach.py squeezes the body UVs into the left two thirds and rebuilds albedo and glow only, so a hero's _normal.jpg and _mat.png no longer line up (kit heroes all have a normal map).
+- Fix: (open) the puzzle stays a separate GLB with its own material for the game (hp_glow bone scale drives its emissive); test fits are previews only. Before any merged accessory ships on a hero with _normal/_mat maps, accessory_attach must re-lay those too.
+- Prevention: HELLS_PUZZLE.md 8.4 and 6; check which texture inputs a hero has (L023) before merging an accessory into its atlas.
+- Related: L023, L022, L010
+- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (_GlowColor, MaskFromGlow); docs/sigilbound/art/HELLS_PUZZLE.md 4, 8
+- Update (2026-11-29): the Hell's Puzzle ships this way: its own GLB, renderer and material instance on the holder (Client/HellsPuzzle.cs), glow from the hp_glow bone every frame. Still open for any accessory merged into a hero's atlas (accessory_attach.py re-lays albedo and glow only).
+
+## L053 - A percent-of-max-HP rule meets the Titan's placeholder HP
+- Status: solved
+- Systems: balance, titan, tests
+- Symptom: planning Hell's Puzzle's "+5% of the Titan's max HP": the Titan unit's MaxHp is 99,999,999 (it can't be killed), so 5% would have been about 5,000,000 damage, 23x the top reward tier (220k), in one hit.
+- Cause: the Titan's HP is a placeholder; what the player sees as its health is the top TitanTiers threshold (TitanSpec.Health). Any rule written as a share of MaxHp is meaningless on it (DotCap already caps percent damage over time on bosses and the Titan for the same reason).
+- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000), so the puzzle adds 11,000 on the Titan; RelicTests checks the exact value with the clock pinned (L038), and the probes measured the tier reach with and without it (MECHANICS.md 14).
+- Prevention: a new effect that scales with max HP states what it does on the Titan and on bosses (Curve.BossHp) and is probed with `titandmg` and `campaign`; a percent of the Titan's MaxHp never reaches a damage number. Also seen: a +15% boss hit paid for with 30% of the holder's HP is about neutral in campaign auto battles, so judge such trades by probe, not by the headline number.
+- Related: L020, L038
+- Evidence: unity/Assets/Sigilbound/Core/Relics.cs (TitanMaxHp, PuzzleBonus); unity/Tests~/RelicTests.cs; docs/sigilbound/MECHANICS.md 14
+
+## L054 - Python edit scripts turned "\n" inside C# strings into real line breaks
+- Status: solved
+- Systems: tooling, tests
+- Symptom: CompileCheck failed with 29 errors (unterminated string literal, query body must end with select) in App.cs right after a scripted edit that added a pop-up's text.
+- Cause: the edit was a Python heredoc with ordinary '''...''' strings; Python unescaped the C# text's "\n" (and "“") before writing, so the C# string literal was split over three lines.
+- Fix: rewrote the lines with a raw string (r'''...'''); CompileCheck back to 0 errors.
+- Prevention: when a script writes C# (or any code) containing escapes, use raw strings or the Edit tool, and run CompileCheck straight after the edit rather than at the end.
+- Related: L001
+- Evidence: feat/hells-puzzle (App.ShowPuzzleThanks); CompileCheck Client run before the fix
+
+## L055 - Adding time inside a cinematic splits it from its one-file sound cue
+- Status: solved
+- Systems: scenes, arena
+- Symptom: planning Hell's Puzzle's close-up: the camera needs time to ease back after the bloom, before the chains (the unfold's 0.80), but the cue `sfx_hells_puzzle` is one 1.6 s file timed to the same grid (the chain whoosh at 0.80), so a hold there would play the whoosh before the chains fly.
+- Cause: effect cues go through Sound.Play on a shared pool of 16 sources with PlayOneShot, which cannot be paused or seeked for one cue; the cinematic's clock (scaled time) and the cue's (1x, real time) only agree while nothing is inserted.
+- Fix: Sound.PlayCue plays a long timeline cue on a source of its own; the puzzle's hold pauses it (after a 0.04 s fade) and the clip (HellsPuzzle.Hold) together and resumes both; the push-in is added before the cue starts. At 2x/3x the cue already runs behind the pictures, so it is not paused there.
+- Prevention: time added to a cinematic goes before its cue starts or where the cue can wait (PlayCue + Pause), never between a cue's events; PuzzleCloseupTests checks the hold, the paused cue and that the camera is back before the chains.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs, Client/BattleController.Puzzle.cs, Client/Sound.cs (PlayCue), unity/Tests~/PuzzleCloseupTests.cs
+
+## L056 - The battle cameras never see the sky
 - Status: solved
 - Systems: sky, scenes
 - Symptom: the owner asked for a sun disc "in view for most of the day"; placed at its true elevation it is off screen in the menu and every default battle view, at any hour.
@@ -319,10 +565,10 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: branch feat/real-sun keeps the disc exactly on the light's line (owner rule) and draws it at 42 m from the camera with its own unfogged additive shader (Shaders/SigilSkyGlow.shader, queue 2996 between the sky 2995 and the ridges 2997-2999); the shadows show the sun's direction in every view. ShotsMode's SkyTour adds a "-up" frame per case, the same eye turned toward the disc.
 - Fix (owner decision 2026-11-28): the disc stays exactly true; when it is outside the frame an edge glow (warm radial glow plus 3-5 slow beams from the top edge on its side; faint and cool by moonlight; storms dim it; no beams on Low) stands in, from Core/SkyEdge (out-of-frame angle and strength) drawn by SkyDisc at queue 3100, under the IMGUI HUD.
 - Prevention: before promising something "visible" in the arena, project it through BattleLayout.View for the default preset at 16:9 and portrait; SkyTests checks the edge glow shows in the default battle view at NY 12:00 and 17:30 and is off when the disc is truly in frame.
-- Related: L004, L034
+- Related: L004, L058
 - Evidence: Core/BattleLayout.cs Cameras (angle: pitch 30, FovFor 50), Arena.FrameMenu (pitch ~30.5, fov 42), Client/Scenery.cs backdrop comment; branch feat/real-sun SkyTour
 
-## L033 - Unity adds precise location when a script uses Input.location
+## L057 - Unity adds precise location when a script uses Input.location
 - Status: open
 - Systems: sky, platform
 - Symptom: none yet (caught while wiring the real-sun location); the owner asked for coarse location only.
@@ -332,43 +578,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L031
 - Evidence: Editor/AndroidLocationPermission.cs, Client/SkySun.cs, docs/sigilbound/store/READINESS.md items 8 and 11
 
-## L034 - The authored sun stood behind the camera
+## L058 - The authored sun stood behind the camera
 - Status: open
 - Systems: sky, scenes
 - Symptom: drawing a disc "exactly along the light" with the old light (Euler 48, -30) would have put it behind the default camera, invisible; facing the camera toward the equator flips it in front and backlights the heroes.
 - Cause: every authored mood's light yaw (-20 to -62) travels away from the camera: the sun sat behind its right shoulder so faces were front-lit (art review M2 "hero exposure stays constant" relies on it). The owner's "face the equator" rule puts the real sun in front of the camera for most of the day.
 - Fix: under the real sky the Fill light moves behind the camera (camera heading + 12, pitch 26, 0.5; 0.42 by moonlight) instead of the old far-side rim fill; ambient keeps its floor; the light's pitch keeps a 12 degree floor. "Real sun" off keeps the authored light exactly as before.
-- Fix (after build 1, run 46193712399): that Fill light never reached a hero - the character shaders read only the main light and ambient (L036). The front fill is now a shader global (_SigilFillDir/_SigilFillColor) per band.
+- Fix (after build 1, run 46193712399): that Fill light never reached a hero - the character shaders read only the main light and ambient (L060). The front fill is now a shader global (_SigilFillDir/_SigilFillColor) per band.
 - Prevention: judge hero exposure in the SkyTour frames of a real build (L004) before approval; if heroes read too dark, raise the fill or ambient under the real sun rather than turning the sun back behind the camera.
-- Related: L032, L004
+- Related: L056, L004
 - Evidence: Core/SceneGen.cs LightOf (authored yaws), Client/Arena.cs Build (Fill), branch feat/real-sun
 
-## L035 - Mathf.SmoothStep is not smoothstep: the sun was a square
+## L059 - Mathf.SmoothStep is not smoothstep: the sun was a square
 - Status: solved
 - Systems: sky, tests
 - Symptom: real-sun build 1 (run 46193712399) drew the sun and the moon as the same hard-edged grey-white square in every "-up" frame; the halo was faint and the edge glow, logged "0.84 in the battle view" at NY noon, did not show.
 - Cause: SkyDisc built its alpha profiles with Unity's Mathf.SmoothStep(0.30f, 0.42f, r) as if it were GLSL smoothstep(edge0, edge1, x). Unity's version eases BETWEEN its first two arguments (t clamped), so 1 - SmoothStep(0.30, 0.42, r) stayed 0.58-0.70 out to the quad's corners (a square), and the halo's 1 - SmoothStep(0.7, 1, r) capped it at 30%. The shader was fine: it shipped (Always Included list) and drew the halo additively. The tests only checked strings and angles, and the log printed the intended strength, not what reached the screen. The edge glow also sat with its centre at viewport y 1.12, its brightest part under the HUD's top band.
 - Fix: the profiles live in Core/SkyProfile with a real smoothstep (SkyTests: 0 at the quad edge and corners, round); the edge glow is centred at y 1.02 with a wider body (SkyEdge.GlowY/GlowHalf/GlowAt); SkyDisc logs whether Shader.Find found SigilSkyGlow and the tour prints it (SBSKY ... shader).
 - Prevention: SkyTests fails on any Mathf.SmoothStep whose bounds are not 0 and 1; texture maths goes in Core where it can be tested; a "visible" log line must print what reaches the screen (GlowAt below the HUD), not the input strength. Reproduce a reported visual bug offline from the code's own formulas before guessing at the pipeline (the mock of the old profile matched the CI square exactly).
-- Related: L032, L023, L004
+- Related: L056, L023, L004
 - Evidence: runsun smoke 84-sky-ny-1200-up.png (square, 215-240 grey inside, hard edge); Client/SkyDisc.cs EnsureTextures; Core/SolarClock.cs SkyProfile
 
-## L036 - The real sun changed the light's direction, not the light
+## L060 - The real sun changed the light's direction, not the light
 - Status: open
 - Systems: sky, scenes, hero-models
 - Symptom: build 1's NY 07:00, 12:00, 17:30 and 22:00 battle views looked nearly identical and dark; noon did not read as day; heroes were near-black silhouettes next to build 214's.
-- Cause: (1) the bands only picked a mood: sun 1.15 x max(0.88, mood light) and ambient 0.55 at every hour ("hero exposure stays constant", art review M2), so dawn, noon and night differed by a few percent; (2) a November noon sun is 28 degrees up and ahead of the camera, so level ground got sin 28 = 0.47 of the light (authored: sin 50 = 0.77) and every surface the player sees faces away from it; (3) L034's fix moved the Fill light behind the camera, but Sigilbound/Character and CharacterPainted light only from GetMainLight and SampleSH, so the fill never reached a hero: faces got ambient alone, about 26% of build 214's.
+- Cause: (1) the bands only picked a mood: sun 1.15 x max(0.88, mood light) and ambient 0.55 at every hour ("hero exposure stays constant", art review M2), so dawn, noon and night differed by a few percent; (2) a November noon sun is 28 degrees up and ahead of the camera, so level ground got sin 28 = 0.47 of the light (authored: sin 50 = 0.77) and every surface the player sees faces away from it; (3) L058's fix moved the Fill light behind the camera, but Sigilbound/Character and CharacterPainted light only from GetMainLight and SampleSH, so the fill never reached a hero: faces got ambient alone, about 26% of build 214's.
 - Fix: Core/SkyLook per band (SceneGen.LightOf, Arena.Build): day makes up part of a low sun's loss (up to x1.3) with a brighter ambient, dawn and dusk warm and low, night cool and dim; both character shaders add a front fill from shader globals (_SigilFillDir, _SigilFillColor) that the arena sets under the real sky and to black otherwise (authored light unchanged). SkyTests models a face for the default camera: NY noon about 95% of build 214's, dawn and night about 70-75%, ground light at night about 37% of noon.
 - Prevention: before relying on a light for heroes, check the hero shaders read it (grep GetAdditionalLight / the global); SkyTests checks face and ground light per band. Open: judge the real build's SkyTour faces against build 214 (L004) and tune SkyLook if needed.
-- Related: L034, L004, L032
+- Related: L058, L004, L056
 - Evidence: runsun smoke 81/83/85/87 vs build 214 66-battle-start; Client/Shaders/SigilCharacter.shader Frag; Core/SolarClock.cs SkyLook
 
-## L037 - The painted sky arc ends behind the camera's shoulders
+## L061 - The painted sky arc ends behind the camera's shoulders
 - Status: solved
 - Systems: sky, scenes
 - Symptom: build 1's turned-up sky frames (and so the Cinematic camera, the lair reveal and any look toward a moon behind the camera) showed large flat navy patches and a hard vertical wall where the painted sky and ridges stopped.
 - Cause: the sky and ridge arcs (SceneryPaint.Backdrop) are open toward the back (they end at z -32 to -24, beside and behind the camera), and above about 60 degrees there is nothing either; everywhere else the camera's clear colour (the stage's top colour) shows. The default views never look there, so nobody saw it until the real sun put the disc behind the camera.
 - Fix: a cheap sky dome (SceneryPaint.Dome: ~300-vertex sphere, vertex colours with the painted sky's horizon-to-zenith gradient, radius 80 around (0, 8, 0), queue 2994, no depth write) behind the arcs; the sky arc fades out over the last 10% of its length and the ridges sink to nothing there (SceneryPaint.EndFade).
 - Prevention: when adding a camera direction (tours, reveals, sky shots), list what lies behind the backdrop in that direction; SkyTests keeps the dome inside the far plane for every battle view.
-- Related: L032
+- Related: L056
 - Evidence: runsun smoke 82, 86, 88 -up frames; Client/Scenery.cs backdrop; Client/SceneryPaint.cs Dome/EndFade

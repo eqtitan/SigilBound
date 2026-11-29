@@ -290,7 +290,7 @@ namespace Sigilbound.Client
             // Hero exposure stays constant (art review M2): the ambient and sun keep a floor on every stop, night included;
             // the mood darkens the world's albedo (SceneLight.WorldTint, painted into the ground and the ramps) and the sky.
             // Under the real sky (SceneLight.Look, Core/SkyLook) the band sets the strengths and tints: daylight at noon, warm
-            // and low at dawn and dusk, cool and dim by moonlight (L036). The stage palette still shows through a little.
+            // and low at dawn and dusk, cool and dim by moonlight (L060). The stage palette still shows through a little.
             bool band = li.HasLook && !li.DesignNight && !titan;
             var lk = li.Look;
             RenderSettings.ambientLight = (band ? Color.Lerp(Color.Lerp(bottom, Color.white, 0.35f), new Color(lk.AmbR, lk.AmbG, lk.AmbB), 0.55f) : Color.Lerp(bottom, Color.white, 0.35f)) * li.Ambient;
@@ -314,7 +314,7 @@ namespace Sigilbound.Client
                 Fill.intensity = front ? (li.DiscMoon ? 0.42f : 0.5f) : 0.35f;
                 Fill.color = front ? new Color(0.72f, 0.8f, 1f) : new Color(0.6f, 0.7f, 1f);
             }
-            // The heroes' front fill (L036): the character shaders light only from the main light and ambient, so the Fill
+            // The heroes' front fill (L060): the character shaders light only from the main light and ambient, so the Fill
             // light above never reached a face. Under the real sky they add _SigilFillColor from _SigilFillDir (behind the
             // camera, the Fill's direction); authored light and the Titan set it to black, exactly as before.
             bool heroFill = li.HasLook && !titan && Fill != null;

@@ -53,7 +53,7 @@ static class TitanMechanicsTests
         string Src(string f) { var q = Path.Combine(client, f); return File.Exists(q) ? File.ReadAllText(q) : ""; }
         var hm = Src("HeroModels.cs"); var shots = Src("ShotsMode.cs");
         var smoke = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(hd)), "..", "..", "tools", "unity-smoke-check.sh");
-        check(hm.Contains("bool rigExt = RigExtras.Needed(holder) && !ownTitanClips;") && hm.Contains("ClearClips(anim);"),
+        check(hm.Contains("rigExt = RigExtras.Needed(holder) && !ownTitanClips;") && hm.Contains("ClearClips(anim);"),
             "titan runtime: no RigExtras rest fix on a Titan with its own clips (glTFast's auto-added clips cleared first)");
         check(shots.Contains("LogTitanBounds(\"titan-intro\")") && shots.Contains("LogTitanBounds($\"titan-{i}\")") && shots.Contains("stretched sideways or bind pose")
               && File.Exists(smoke) && File.ReadAllText(smoke).Contains("SBBOUNDS titan-"),
@@ -150,15 +150,29 @@ static class TitanMechanicsTests
               && TitanMoveLore.Length == 3 && TitanMoveLore.All(l => l.Length > 40),
             "titan moves: new names (Bedrock Hammer, Faultline Leap, Heartfire Torrent) that no hero skill uses, each with a description of the body move");
         // Damage unchanged: a fixed-seed sample of Titan fights gives exactly the damage it gave before the remodel.
-        long total = 0; var rng = new Random(11);
-        for (int i = 0; i < 24; i++)
+        // The Titan's element is the day's (TitanElement(g.Now()), wall clock by default), so each fight pins the clock:
+        // one golden per element, measured on the code before the remodel (df9a8d9). Unpinned, the sum changed at
+        // midnight UTC (CI run 230 ran on a Sunday, Flame, against the Saturday, Gale, number).
+        var day0 = new DateTime(2026, 11, 22, 12, 0, 0, DateTimeKind.Utc);   // a Sunday: Elements[0]
+        var dmg = new long[Elements.Length];
+        for (int e = 0; e < Elements.Length; e++)
         {
-            var gm = new Game(seed: 7100 + i);
-            var pick = Heroes.Where(h => h.Id != "titan").OrderBy(_ => rng.Next()).Take(4).ToList();
-            gm.S.team = pick.Select(h => { var o = gm.AddHero(h.Id); o.stars = 4; o.level = 40; return o.uid; }).ToList();
-            var b = Battle.ForTitan(gm); b.RunAuto(); total += b.TitanDamage;
+            var date = day0.AddDays(e); var rng = new Random(11);
+            for (int i = 0; i < 24; i++)
+            {
+                var gm = new Game(seed: 7100 + i) { Now = () => date };
+                var pick = Heroes.Where(h => h.Id != "titan" && !AddedAfterTitanGolden.Contains(h.Id)).OrderBy(_ => rng.Next()).Take(4).ToList();
+                gm.S.team = pick.Select(h => { var o = gm.AddHero(h.Id); o.stars = 4; o.level = 40; return o.uid; }).ToList();
+                var b = Battle.ForTitan(gm); b.RunAuto(); dmg[(int)TitanElement(date)] += b.TitanDamage;
+            }
         }
-        check(total == GoldenDamage, $"titan damage: unchanged by the remodel (24 fixed-seed fights: {total:N0}, before {GoldenDamage:N0})");
+        check(Elements.Select((el, i) => TitanElement(day0.AddDays(i)) == el).All(x => x) && dmg.SequenceEqual(GoldenDamage),
+            "titan damage: unchanged by the remodel (24 fixed-seed fights per Titan element, clock pinned: "
+            + string.Join(", ", Elements.Select((el, i) => $"{el} {dmg[i]:N0} (before {GoldenDamage[i]:N0})")) + ")");
     }
-    const long GoldenDamage = 1061452;   // measured on the code before the remodel (df9a8d9)
+    // Per Titan element (Flame, Gale, Tide, Light, Shadow), measured on the code before the remodel (df9a8d9) with the
+    // clock pinned; Gale (1,061,452) is the single number this check had before, measured on a Saturday.
+    static readonly long[] GoldenDamage = { 1067287, 1061452, 1093022, 1092769, 1105628 };
+    // Heroes added after that measurement stay out of the random teams, so the sample (and the goldens) hold (L006).
+    static readonly string[] AddedAfterTitanGolden = { "gloam" };
 }

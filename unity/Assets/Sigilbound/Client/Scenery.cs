@@ -103,7 +103,7 @@ namespace Sigilbound.Client
                     m.renderQueue = i == 0 ? SkyDisc.Queue - 1 : 2996 + i; // far to near, before the effects; the sun or moon disc (SkyDisc) between the sky and the ridges
                     if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
                 }
-                // The sky dome (L037): drawn first of the backdrop (queue 2994), unlit and without depth write; whatever is
+                // The sky dome (L061): drawn first of the backdrop (queue 2994), unlit and without depth write; whatever is
                 // nearer (ground, ridges, the painted sky) covers it.
                 _dome = Keep(SceneryPaint.Dome(fog, top));
                 _domeMat = Keep(Materials.Unlit(Color.white)); _domeMat.renderQueue = SkyDisc.Queue - 2;

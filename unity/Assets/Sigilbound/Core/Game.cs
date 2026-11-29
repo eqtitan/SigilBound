@@ -222,6 +222,7 @@ namespace Sigilbound.Core
         public int Release(HeroSave h, bool giveEssence = true)
         {
             S.heroes.Remove(h); S.team.Remove(h.uid);
+            if (S.puzzleHolder == h.uid) S.puzzleHolder = 0; // Hell's Puzzle goes back to its slot (it is never released)
             int ess = giveEssence ? EssenceValue(Hero(h.id).Rarity) * h.stars : 0;
             S.essence += ess;
             return ess;

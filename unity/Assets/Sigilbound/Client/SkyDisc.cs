@@ -8,7 +8,7 @@
 //     Its depth test still lets scenery, heroes and the ground (all written to depth) cover it.
 //   - Cost: two quads, one material each, no post-processing, no extra light; on every tier.
 //   - Edge glow (owner decision 2026-11-28): the disc stays exactly true, so when it is above or beside the frame (always
-//     in the default battle and menu views, which end below the horizon, L032) a warm radial glow and 3-5 soft, slowly
+//     in the default battle and menu views, which end below the horizon, L056) a warm radial glow and 3-5 soft, slowly
 //     breathing beams come in from the top edge on its side (Core/SkyEdge: how far outside, how strong). A faint cool
 //     glow by moonlight, no beams; storms dim it; no beams on Low. Quads 1 m in front of the camera, drawn after the 3D
 //     effects (queue 3100) and before the IMGUI HUD, which always paints over them; the glow's centre sits above the
@@ -152,7 +152,7 @@ namespace Sigilbound.Client
             // Centred just above the top edge on the body's side: the HUD's top band (turn bar, buttons, about the top 14%)
             // covers the brightest part, so the glow is wide enough (half-size 0.75 of the frame's height) that its body
             // reads below the HUD and fades out by the middle of the frame. Build 1 placed it at 1.12 with a profile at
-            // 30% (L035): 0.84 in the log, nothing on screen.
+            // 30% (L059): 0.84 in the log, nothing on screen.
             var src = cam.ViewportToWorldPoint(new Vector3((float)sx, (float)SkyEdge.GlowY, d));
             _edgeGlow.position = src; _edgeGlow.rotation = ct.rotation;
             _edgeGlow.localScale = new Vector3(h * 2f * (float)SkyEdge.GlowHalf, h * 2f * (float)SkyEdge.GlowHalf, 1f);

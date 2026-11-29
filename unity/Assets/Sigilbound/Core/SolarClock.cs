@@ -168,7 +168,7 @@ namespace Sigilbound.Core
     }
 
     // The edge glow (owner decision 2026-11-28): the disc stays exactly true, so when the sun (or moon) is above or beside
-    // the frame - always, in the default battle and menu views, which end below the horizon (L032) - a warm glow and a few
+    // the frame - always, in the default battle and menu views, which end below the horizon (L056) - a warm glow and a few
     // soft beams come in from the top edge on its side. How far outside the frame and how strong (Client/SkyDisc).
     public static class SkyEdge
     {
@@ -214,7 +214,7 @@ namespace Sigilbound.Core
     // The alpha profiles of the sky's textures (Client/SkyDisc builds them once at 64 px). r: distance from the quad's
     // centre, 0 there and 1 at the middle of an edge (sqrt 2 in the corners). Each is 0 from r = 1 out, so the quad's
     // square outline can never show. Smooth is GLSL smoothstep: Unity's Mathf.SmoothStep(from, to, t) is NOT (it eases
-    // between from and to), and with it the first real build drew the sun and moon as flat squares (L035).
+    // between from and to), and with it the first real build drew the sun and moon as flat squares (L059).
     public static class SkyProfile
     {
         public static double Smooth(double a, double b, double v) { double t = Math.Max(0, Math.Min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
@@ -243,12 +243,12 @@ namespace Sigilbound.Core
 
     // How the real sky lights the arena, per band (SceneGen.LightOf fills SceneLight from it; Client/Arena applies it).
     // Before this the bands only changed the light's direction: the sun kept 1.0-1.15 and the ambient 0.55 at noon,
-    // dusk and night alike, so the first real build's NY 07:00, 12:00, 17:30 and 22:00 looked the same (L036).
+    // dusk and night alike, so the first real build's NY 07:00, 12:00, 17:30 and 22:00 looked the same (L060).
     //   Sun: the key light's intensity. A low sun lights level ground at sin(pitch), so the day bands make up part of
     //        the loss against the authored 50 degree sun (at most x1.3) so the field still reads as daylight.
     //   Ambient: RenderSettings ambient strength (the authored 0.55 at every hour before), with a tint per band.
     //   Fill: the heroes' front fill from behind the camera (the character shaders' _SigilFill): the real sun faces
-    //        the camera (L034), so without it the faces the player sees are lit by ambient alone.
+    //        the camera (L058), so without it the faces the player sees are lit by ambient alone.
     public static class SkyLook
     {
         public struct Look

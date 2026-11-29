@@ -210,7 +210,7 @@ static class SkyTests
         check(!SceneGen.Generate(0, 1).Light.Real, "sky light: with SkyClock cleared the layout is authored again");
     }
 
-    // ---------- the band's light and the heroes' faces (L036) ----------
+    // ---------- the band's light and the heroes' faces (L060) ----------
     // Unity's Euler(pitch, yaw) forward, negated: the direction toward the light.
     static V3 Toward(double pitch, double yaw) { double p = pitch * Math.PI / 180, y = yaw * Math.PI / 180; return new V3(-Math.Sin(y) * Math.Cos(p), Math.Sin(p), -Math.Cos(y) * Math.Cos(p)); }
     static double Wrap(double ndl) => Math.Max(0, Math.Min(1, (ndl + 0.3) / 1.3));   // the character shaders' wrap diffuse (_Wrap 0.3)
@@ -249,7 +249,7 @@ static class SkyTests
         check(lair.DesignNight && lair.HasLook && Math.Abs(lair.Sun - SceneGen.LightOf(6, 5, false, false, null).Sun * 0.9) < 1e-4, "sky look: a night-by-design lair keeps its authored strength and gains the front fill");
     }
 
-    // ---------- the textures' alpha profiles (L035: build 1 drew the sun and moon as squares) ----------
+    // ---------- the textures' alpha profiles (L059: build 1 drew the sun and moon as squares) ----------
     static void Profiles(Action<bool, string> check)
     {
         check(SkyProfile.Sun(0) == 1 && SkyProfile.Sun(0.5) < 0.01 && SkyProfile.Sun(1) == 0 && SkyProfile.Sun(Math.Sqrt(2)) == 0, $"sky disc: the sun is a round core that is gone well inside the quad (r 0.5: {SkyProfile.Sun(0.5):0.000})");
@@ -378,7 +378,7 @@ static class SkyTests
         check(disc.Contains("EdgeQueue = 3100") && disc.Contains("tier >= 2 ? 5 : tier == 1 ? 3 : 0") && disc.Contains("int beams = Moon ? 0") && shots.Contains("edge glow"),
             "edge glow: drawn over the 3D scene and under the HUD, 5 beams (3 on Medium, none on Low or by moonlight), logged by the tour");
         check(scen.Contains("SkyDisc.Queue - 1") && disc.Contains("Queue = 2996") && scen.Contains("2996 + i"), "sky: the disc draws after the painted sky and before the backdrop ridges");
-        // L035: Unity's Mathf.SmoothStep(from, to, t) eases between from and to; only (0, 1) bounds behave like smoothstep.
+        // L059: Unity's Mathf.SmoothStep(from, to, t) eases between from and to; only (0, 1) bounds behave like smoothstep.
         var client = Directory.GetFiles(Path.Combine(root, "Assets", "Sigilbound"), "*.cs", SearchOption.AllDirectories)
             .Where(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"Mathf\.SmoothStep\(\s*(?!0f?\s*,\s*1f?\s*,)(?!1f?\s*,\s*0f?\s*,)-?[\d.]")).Select(Path.GetFileName).ToArray();
         check(client.Length == 0, "sky disc: no Mathf.SmoothStep used as GLSL smoothstep (bounds other than 0 and 1)" + (client.Length > 0 ? ": " + string.Join(", ", client) : ""));

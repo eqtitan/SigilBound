@@ -86,6 +86,7 @@ namespace Sigilbound.Client
             App.Arena.FrameBattle(CamKey, IsTitan);
             Clear();
             Spawn(_b.Allies, true); Spawn(_b.Enemies, false);
+            HangPuzzles(); // Hell's Puzzle on its holder's hip (BattleController.Puzzle.cs)
             _finished = false; _awaiting = false; _banner = ""; _actor = null;
             ResetCinema(); // a cinematic cut short by leaving the last battle
             _t0 = Time.unscaledTime; _paused = false; _taken.Clear(); _healed.Clear();
@@ -342,9 +343,9 @@ namespace Sigilbound.Client
         float _plantPrev = -1;
         void WalkPlants(CharacterView v, HeroModel m, string clip, Unit u, float shake, float vol)
         {
-            if (m.Anim == null || !m.Has(clip)) return;
-            float L = m.Length(clip); var st = m.Anim[clip]; if (st == null || L <= 0) return;
-            float now = st.time / L, prev = _plantPrev; _plantPrev = now;
+            if (!m.Has(clip)) return;
+            float L = m.Length(clip), tt = m.StateTime(clip); if (tt < 0 || L <= 0) return;
+            float now = tt / L, prev = _plantPrev; _plantPrev = now;
             if (prev < 0 || now < prev - 1.5f) return;
             foreach (var e in new[] { "plant_l", "plant_r" })
             {
@@ -676,6 +677,9 @@ namespace Sigilbound.Client
             var events = _b.Act(u, skillIdx, target);
             var color = Palette.Element(u.El);
             var view = _views.TryGetValue(u, out var v) ? v : null;
+            // Hell's Puzzle (BattleController.Puzzle.cs): its cinematic first, then the attack with the rest of the events.
+            var pzOpen = events.FirstOrDefault(e => e.Puzzle == PuzzleBeat.Open);
+            if (pzOpen != null) { var left = events; yield return PuzzleShow(u, view, pzOpen.Source, events, l => left = l); events = left; }
             var hit = events.Where(e => e.Type == EvType.Damage && e.Unit != u).Select(e => e.Unit).Distinct().ToList();
             bool melee = sk.Mult > 0 && !u.Titan && !Looks.IsCaster(u.Template.Id) && sk.Target == Target.Enemy;
             // As ui.js: ult = the third skill or an all-enemies skill; support = no damage; single = one target.
@@ -798,6 +802,7 @@ namespace Sigilbound.Client
                 switch (e.Type)
                 {
                     case EvType.Damage:
+                        if (e.Puzzle != PuzzleBeat.None) { PuzzleNumber(e, v); break; } // Hell's Puzzle's crush and price
                         if (e.Dot) { SkillFx.I?.DebuffTick(v.transform.position, "poison"); Vfx.I.Number(NumberAnchor(e.Unit, v), Ui.Fmt(e.Amount), new Color(0.5f, 1f, 0.45f)); break; }
                         if (e.Amount <= 0) { v.Hit(false, true); break; } // fully absorbed by a shield: the "Shield" number says it (no "CRIT 0"); only now may it dodge
                         // weapon x armour: the attacker's weapon landing and the defender's armour answering (plate clangs,
@@ -1158,7 +1163,7 @@ namespace Sigilbound.Client
         // runs (code review M4): restore the camera, the HUD, the Titan's place and pose, and drop "Tap to skip".
         void ResetCinema()
         {
-            _cinema = _skippable = false; _revealTitle = null;
+            _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _revealTitle = null;
             if (App?.Arena != null) { App.Arena.ClearOverride(); App.Arena.BreathTarget = 0; }
             foreach (var kv in _views) if (kv.Key.Titan && kv.Value != null) kv.Value.ResetToHome();
         }
@@ -1171,6 +1176,7 @@ namespace Sigilbound.Client
             {
                 // Titan cinematics and the lair reveal: the HUD steps aside (a skip hint during the arrivals).
                 if (_revealTitle != null) DrawRevealTitle();
+                if (_puzzleCam && !string.IsNullOrEmpty(_banner)) Ui.Text(new Rect(0, Ui.Safe.yMax - 76, Ui.W, 30), _banner, 19, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter, false, true); // Hell's Puzzle's subtitle over its close-up
                 if (_skippable) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
                 return;
             }

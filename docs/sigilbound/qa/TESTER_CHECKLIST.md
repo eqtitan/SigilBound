@@ -8,9 +8,11 @@ Please send back: your phone model, what you tried, and anything that looked wro
 A screenshot helps a lot. Settings → Send feedback also copies a report with your device and recent errors.
 
 
-> **Old "Sigilbound" web app (Capacitor, from the android-latest link):** it is retired. Its app id is now
-> reserved for the Play Store version. If you still have it, open it, go to Settings > Save code > Copy and keep
-> the code, then uninstall it. Paste the code into the Unity app (Settings > Paste and Load code) to keep your progress.
+> **Old "Sigilbound" web app (from the android-latest link) is retired.** If you still have it and it has MORE progress
+> than your Unity app: in the Unity app first copy your own code (Settings > Save code > Copy mine) and keep it, then in
+> the old app copy its code, paste it into the Unity app (Settings > Paste, Load code) and check the preview before
+> tapping Load: it REPLACES the Unity app's progress. Then uninstall the old app. If your Unity app is further along,
+> just uninstall the old app.
 
 ## 1. NEW in this build: screens and buttons (please check these first)
 - [ ] **Home:** quests on the left, your team in the middle, and a **Continue Campaign** button on the right
@@ -67,3 +69,18 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 ## 7. Heroes
 - [ ] Any hero whose portrait or 3D model looks wrong (floating hair, odd blocks, stretched parts)? Tell us the name.
       (New 3D models for many heroes are on the way, so don't worry about animal heroes looking human for now.)
+
+## 8. NEW: Hell's Puzzle (a thank-you for testing)
+- [ ] After updating, a "Thank you for testing: Hell's Puzzle" pop-up shows once on Home. Did you get it, and only once?
+- [ ] Open any hero's screen: under Gear there is a Relic row. Give the puzzle to a hero, then to another: does it move
+      (only one hero can hold it)? Does the holder show the box hanging at the right hip on Home and the hero screen?
+- [ ] Fight a boss stage (stage 6) or the Titan with the holder in your team. On the holder's first hit on the boss the
+      box should unfold, four glowing chains bind the boss, a red flash and a big red number land, then the holder flinches
+      with a red "-30%". It happens once per battle, never on ordinary enemies, and never knocks the holder out.
+- [ ] Is the box readable at battle size? Does it swing clear of the leg when the hero runs? Any hero where it pokes
+      into the thigh or a coat?
+- [ ] When the box opens, the camera moves in close on the holder's hip, then pulls back before the chains fly. Is the
+      unfold easy to see? Does the camera ever pass through a hero? Does a tap send it straight back?
+- [ ] With Settings > Accessibility > Reduce motion on, the chains appear without whipping and the screen doesn't shake, and the camera
+      stays in the normal battle view (no close-up).
+

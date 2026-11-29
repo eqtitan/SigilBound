@@ -141,7 +141,7 @@ namespace Sigilbound.Client
         }
 
         // The painted arcs end behind the camera's sides (Backdrop: u 0 and 1 at backZ). Build 1's turned-up sky frames
-        // showed a hard vertical wall where they stopped (L037): the sky fades out over the last 10% of its length into
+        // showed a hard vertical wall where they stopped (L061): the sky fades out over the last 10% of its length into
         // the dome behind it (Dome), and the ridges sink to nothing there, like hills falling away.
         public const float EndLength = 0.1f;
         public static float EndFade(float u) => Smooth(0, EndLength, u) * Smooth(0, EndLength, 1 - u);

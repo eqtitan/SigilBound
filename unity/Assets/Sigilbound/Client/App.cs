@@ -264,10 +264,16 @@ namespace Sigilbound.Client
             // The tutorial already walks a new player through Home and the battle screen.
             if (Tutorial.Step >= 6) Tips.MarkShown(G, "welcome");
             if (Tutorial.Step >= 8) Tips.MarkShown(G, "battle");
+#if !SB_STORE
+            // Testers' thank-you (owner decision 2026-11-29): Hell's Puzzle, granted once to every save in the tester build
+            // (GitHub APK, Windows); the Play Store build (SB_STORE) doesn't compile this (StoreBuildTests).
+            if (!NoSave && G.S.started && G.GrantTesterGift()) { Save(); Debug.Log("SBPUZZLE granted (tester build)"); }
+#endif
             var ctx = new PopupContext
             {
                 ModalOpen = ModalOpen, TutorialBlocking = Tutorial.Blocking, FirstLaunch = _firstLaunch,
                 InBattle = battleScreen, OnHome = Screen == ScreenId.Home, OnMap = Screen == ScreenId.Campaign,
+                GiftPending = !NoSave && G.S.puzzleOwned && !G.S.puzzleThanked,
                 WhatsNewPending = WhatsNewPending(), Act2Pending = Act2IntroPending(),
                 TipPending = (!battleScreen || inBattle) && Tips.Peek(G, Screen == ScreenId.Home, inBattle) != null,
                 UpdateAvailable = Updater.LatestBuild > 0,
@@ -278,6 +284,7 @@ namespace Sigilbound.Client
             _bannerOk = next == Popup.UpdateBanner;
             switch (next)
             {
+                case Popup.Gift: ShowPuzzleThanks(); break;
                 case Popup.WhatsNew: ShowWhatsNewOnce(); break;
                 case Popup.Act2Intro: ShowAct2Intro(); break;
                 case Popup.SkyAsk: ShowSkyAsk(); break;
@@ -316,6 +323,22 @@ namespace Sigilbound.Client
             });
         }
 
+        // The testers' thank-you (PopupQueue Gift): shown once; the puzzle then waits in the relic slot of any hero screen.
+        void ShowPuzzleThanks()
+        {
+            G.S.puzzleThanked = true; Save();
+            Debug.Log("SBPUZZLE thank-you shown");
+            InfoModal(Relics.ThanksTitle, 300, b =>
+            {
+                float t = Mathf.Max(44, Ui.Tap);
+                Ui.Heading(new Rect(b.x, b.y, b.width, 30), "Thank you for testing: " + Relics.PuzzleName, 18, TextAnchor.MiddleCenter);
+                Ui.Text(new Rect(b.x, b.y + 36, b.width, b.height - 36 - t - 10),
+                    $"A small gift for helping us test Sigilbound. {Relics.PuzzleBlurb}\n\nOne per account. Give it to any hero from their hero screen.\n\n{Ui.ColorTag("\u201c" + Relics.PuzzleLine + "\u201d", HellsPuzzle.Ember)}",
+                    13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                if (ModalFooter(b, "Thank you")) CloseModal();
+            });
+        }
+
         // ---------- 3D lineup behind the menus ----------
         // Menu lineup x: 1.4 m per gap for normal heroes, more next to wide ones (Creatures.LineupXs).
         static float LineupX(List<string> ids, int i) => ids.Count <= 1 ? 0 : (float)Creatures.LineupXs(ids)[i];
@@ -324,6 +347,7 @@ namespace Sigilbound.Client
         {
             List<(HeroDef def, Element el)> want;
             List<GearLook> gear = null; // equipped gear on our own heroes (helm, chest, boots, weapon)
+            List<bool> puzzle = null;   // which of them holds Hell's Puzzle (HellsPuzzle.cs hangs it on the hip)
             float scale = 1f; bool single = false;
             switch (Screen)
             {
@@ -331,6 +355,7 @@ namespace Sigilbound.Client
                     var h = G.HeroByUid(_heroUid);
                     want = h == null ? new List<(HeroDef, Element)>() : new List<(HeroDef, Element)> { (GameData.Hero(h.id), GameData.Hero(h.id).Element) };
                     gear = new List<GearLook> { G.GearLookOf(h) };
+                    puzzle = new List<bool> { G.HoldsPuzzle(h) };
                     scale = 1.5f; single = true; break;
 #if !SB_STORE
                 case ScreenId.FriendProfile:
@@ -345,15 +370,17 @@ namespace Sigilbound.Client
                     want = GameData.Starters.Select(id => (GameData.Hero(id), GameData.Hero(id).Element)).ToList(); break;
                 default:
                     want = G.Team.Select(x => (GameData.Hero(x.id), GameData.Hero(x.id).Element)).ToList();
-                    gear = G.Team.Select(x => G.GearLookOf(x)).ToList(); break;
+                    gear = G.Team.Select(x => G.GearLookOf(x)).ToList();
+                    puzzle = G.Team.Select(G.HoldsPuzzle).ToList(); break;
             }
             if (_shotLineup != null)
             {
                 want = _shotLineup.Select(id => (GameData.Hero(id), GameData.Hero(id).Element)).ToList();
-                gear = null; scale = 1f; single = false;
+                gear = null; puzzle = null; scale = 1f; single = false;
             }
             GearLook GearAt(int i) => gear != null && i < gear.Count ? gear[i] : null;
-            string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-"))) + (single ? "!" : "");
+            bool PuzzleAt(int i) => puzzle != null && i < puzzle.Count && puzzle[i];
+            string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : ""))) + (single ? "!" : "");
             if (key == _lineupKey) return;
             ClearLineup();       // resets _lineupKey, so set the key after it (the other way round rebuilt
             _lineupKey = key;    // the menu heroes every frame, and their models never finished loading)
@@ -364,6 +391,7 @@ namespace Sigilbound.Client
                 if (want.Count == 1 && !single) pos = new Vector3(0, 0, 0.6f);
                 var toCam = Arena.Cam.transform.position - pos; toCam.y = 0;
                 var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, scale, GearAt(i));
+                if (PuzzleAt(i)) HellsPuzzle.Attach(v);
                 _lineup.Add(v);
             }
         }

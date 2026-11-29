@@ -18,7 +18,12 @@ namespace Sigilbound.Client
             if (_changelog == null)
             {
                 var ta = Resources.Load<TextAsset>("Changelog");
-                _changelog = Changelog.Parse(ta != null ? ta.text : "");
+#if SB_STORE
+                const bool store = true;    // tester-only entries ("| tester", e.g. Hell's Puzzle) stay out of the Play Store build
+#else
+                const bool store = false;
+#endif
+                _changelog = Changelog.Parse(ta != null ? ta.text : "", store);
             }
             return _changelog;
         }
