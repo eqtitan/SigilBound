@@ -44,7 +44,46 @@ namespace Sigilbound.Client
             // player sits in its paused loop (frames frozen, coroutines stopped). Keep running.
             Application.runInBackground = true;
             try { Directory.CreateDirectory(dir); File.WriteAllText(Path.Combine(dir, "shots.log"), $"started {DateTime.Now:O}\n"); } catch (Exception) { }
+            StartWatchdog(dir);
             StartCoroutine(RunShots(dir));
+        }
+
+        // Hang reporter (Core/StallWatch.cs, L038): main build 229 stopped after its first frame and logged nothing for
+        // 25 minutes. A background thread now writes "SBSTALL frames ..." (the main thread stopped: no new frame) or
+        // "SBSTALL tour ..." (frames run, the tour doesn't move) with the last tour line and the last log line, to
+        // shots.log first (plain file IO, works even if Unity's logger is the thing stuck) and then to the player log.
+        static readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+        static double Now => _clock.Elapsed.TotalSeconds;
+        static readonly object _shotsLogLock = new object();
+        StallWatch _watch;
+        volatile bool _watchStop;
+
+        sealed class ShotsHeartbeat : MonoBehaviour
+        {
+            public StallWatch Watch;
+            void Update() => Watch?.Frame(Time.frameCount, Now);
+        }
+
+        void StartWatchdog(string dir)
+        {
+            _watch = new StallWatch(Now);
+            gameObject.AddComponent<ShotsHeartbeat>().Watch = _watch;
+            var watch = _watch;
+            Application.logMessageReceivedThreaded += (msg, stack, type) => { if (msg != null && !msg.StartsWith("SBSTALL", StringComparison.Ordinal)) watch.Log(msg); };
+            var log = Path.Combine(dir, "shots.log");
+            var t = new System.Threading.Thread(() =>
+            {
+                while (!_watchStop)
+                {
+                    System.Threading.Thread.Sleep(5000);
+                    var line = watch.Check(Now);
+                    if (line == null) continue;
+                    try { lock (_shotsLogLock) File.AppendAllText(log, line + "\n"); } catch (Exception) { }
+                    try { Console.Error.WriteLine(line); } catch (Exception) { }
+                    Debug.LogWarning(line);
+                }
+            }) { IsBackground = true, Name = "SBShotsWatchdog" };
+            t.Start();
         }
 
         static bool ScenesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsScenes");
@@ -52,7 +91,8 @@ namespace Sigilbound.Client
         void ShotLog(string line)
         {
             Debug.Log("SBSHOTS " + line);
-            try { File.AppendAllText(Path.Combine(_shotDir, "shots.log"), line + "\n"); } catch (Exception) { }
+            _watch?.Step(line, Now);
+            try { lock (_shotsLogLock) File.AppendAllText(Path.Combine(_shotDir, "shots.log"), line + "\n"); } catch (Exception) { }
         }
 
         const int ClassicChaptersForShots = GameData.ClassicChapters;
@@ -251,6 +291,7 @@ namespace Sigilbound.Client
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
 
             ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
             Application.Quit(0);
         }
 
