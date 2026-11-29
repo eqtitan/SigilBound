@@ -48,7 +48,7 @@ namespace Sigilbound.Client
             StartCoroutine(RunShots(dir));
         }
 
-        // Hang reporter (Core/StallWatch.cs, L038): main build 229 stopped after its first frame and logged nothing for
+        // Hang reporter (Core/StallWatch.cs, L039): main build 229 stopped after its first frame and logged nothing for
         // 25 minutes. A background thread now writes "SBSTALL frames ..." (the main thread stopped: no new frame) or
         // "SBSTALL tour ..." (frames run, the tour doesn't move) with the last tour line and the last log line, to
         // shots.log first (plain file IO, works even if Unity's logger is the thing stuck) and then to the player log.

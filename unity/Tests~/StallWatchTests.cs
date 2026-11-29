@@ -1,4 +1,4 @@
-// Screenshot-tour hang reporter (Core/StallWatch.cs, L038). Main build 229 stopped right after its first rendered frame
+// Screenshot-tour hang reporter (Core/StallWatch.cs, L039). Main build 229 stopped right after its first rendered frame
 // and logged nothing for 25 minutes; the smoke step only said "no DONE line". These checks replay that timeline on a
 // fake clock and check the wiring: ShotsMode feeds the watch, CI stops a stalled player early with native stacks.
 using System;

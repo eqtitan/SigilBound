@@ -27,7 +27,7 @@ else
   bad "shots.log has no DONE line (the tour did not finish); last lines:"
   tail -n 15 "$SHOTS" | sed 's/^/    /'
 fi
-# Hang reports (ShotsMode watchdog, Core/StallWatch.cs, L038): "SBSTALL frames" = the main thread stopped (no new frame),
+# Hang reports (ShotsMode watchdog, Core/StallWatch.cs, L039): "SBSTALL frames" = the main thread stopped (no new frame),
 # "SBSTALL tour" = frames ran but the tour waited on something. They say where it stuck; a tour that still reached DONE
 # only gets a warning (a long hitch on software GL), one that didn't already failed above.
 if [ -f "$SHOTS" ] && grep -q '^SBSTALL ' "$SHOTS"; then

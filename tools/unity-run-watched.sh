@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the screenshot tour's player and stops it when it hangs, saving where it hung first (L038).
+# Runs the screenshot tour's player and stops it when it hangs, saving where it hung first (L039).
 # Usage: tools/unity-run-watched.sh LIMIT OUT -- command...   (command = the xvfb-run ... Sigilbound.x86_64 line)
 #   LIMIT  seconds before the player is stopped whatever it is doing (the old `timeout LIMIT`)
 #   OUT    the tour folder (-sbShots=OUT): its shots.log is read for the ShotsMode watchdog's "SBSTALL frames" lines
