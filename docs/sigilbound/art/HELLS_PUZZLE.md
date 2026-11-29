@@ -55,7 +55,7 @@ has the eye). Rejected while designing because they read as something real: a ci
 sun), an eye in a triangle (religious), a crescent, up/down triangles on their own (alchemical fire/water), overlapping
 triangles (a hexagram), a V (a letter), two rings under an arc (a face).
 The Gemini input drifted to eye-in-triangle and crescent motifs despite the prompt, so its glyphs were painted over with
-these before TRELLIS (`repaint.py`; L044).
+these before TRELLIS (`repaint.py`; L050).
 
 ## 3. Unfold clip (`hp_anim.py`, keys on the accessory's own bones)
 
@@ -92,7 +92,7 @@ Previews use strength 3.2 x hp_glow.
   sampled vertices, Fennick 422), as expected for a box this big on a kinematic chain; in game the spring chain's 10 cm
   joints meet the thigh colliders (below). Preview: scratchpad `hells_puzzle/3d/hip_fit_21cm_kaija.jpg` (battle camera
   dormant and bloom, and a close-up): the bloom now reads as the box, not a spark.
-- **In game (Client/HellsPuzzle.cs):** not merged into the hero (L046). At runtime the pendant hangs from nodes
+- **In game (Client/HellsPuzzle.cs):** not merged into the hero (L052). At runtime the pendant hangs from nodes
   `sb_66_0..3` (ChainKinds.PuzzleChain, a chain-kind group of its own) under the pelvis, beside the right thigh's top,
   pushed out by the thigh collider's radius + 1.5 cm, with `SpringRigs.HellsPuzzle` (chain motion, JointRadius **0.10**:
   the spec's 0.07 for the 15 cm box scaled by 1.4) so the whole pendant rests outside the thigh. The holder's SpringBones
@@ -104,7 +104,7 @@ Previews use strength 3.2 x hp_glow.
   box's radius) so the whole pendant rests outside the thigh instead of only its links.
 - **Test fits (previews only, not committed):** Kaija (kit hero, already has cape chains `sb_20..`) and Fennick
   (image-to-3D). The tool lays out only the albedo and glow atlases; a hero's `_normal`/`_mat` maps would no longer line
-  up with the re-laid body UVs (L046), so a shipped fit needs those re-laid too.
+  up with the re-laid body UVs (L052), so a shipped fit needs those re-laid too.
 
 ## 5. VFX and SFX spec (for implementation after owner review)
 
@@ -174,7 +174,7 @@ Integration work:
 2. Play `HellsPuzzle_Unfold` on the `hp_*` bones (legacy Animation on the hero instance, or a second clip set) and
    the chain VFX/SFX above.
 3. `SpringRigs["<id>:chain"]` JointRadius ~0.07 for the holder; a real build (smoke tour frames) to judge the swing.
-4. Pick the holder(s) (8.3); re-lay `_normal`/`_mat` atlases if the item is merged into the hero atlas (L046).
+4. Pick the holder(s) (8.3); re-lay `_normal`/`_mat` atlases if the item is merged into the hero atlas (L052).
 5. Credits are in place (models CREDITS, both copies).
 
 ## 7. Previews (scratchpad `hells_puzzle/3d/`)

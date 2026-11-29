@@ -1,6 +1,6 @@
 // Hell's Puzzle on its holder (docs/sigilbound/art/HELLS_PUZZLE.md 4-6, Core/Relics.cs). The pendant is its own GLB
 // (StreamingAssets/Models/accessories/SB_Acc_hells_puzzle.glbz, shipped by prepare-models with the hero models) with its
-// own renderer and its own material (L046: inside the hero atlas its ember glow would take the hero's element colour and
+// own renderer and its own material (L052: inside the hero atlas its ember glow would take the hero's element colour and
 // dim with the hero's eyes). The material is the hero shader (Sigilbound/CharacterPainted) with the puzzle's albedo and a
 // mask from its glow map; every frame its _GlowColor is ember x GlowGain x the hp_glow bone's scale, which the clip
 // HellsPuzzle_Unfold animates (glTF can't animate material values, so the clip drives a bone).

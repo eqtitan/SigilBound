@@ -11,7 +11,7 @@
 #     into the sky or smeared into a sheet still counts as a "real model" with skinned>0; build 180),
 #   - with the capes step (shots.log says "capes tour on"): SBCAPE lines, and every one says active=true (the spring
 #     solver really ran between frames: High quality, not kinematic or over the battle budget),
-#     and no cape node more than 5 cm under the floor (low=; run 221 hid every lying cape 0.5 m under it, L042),
+#     and no cape node more than 5 cm under the floor (low=; run 221 hid every lying cape 0.5 m under it, L043),
 #   - no skeleton-library move breaks a body (SBMOVE lines: joint range, stance foot sliding, limb through body),
 #   - player.log has no NullReferenceException / MissingReferenceException /
 #     IndexOutOfRangeException whose message or stack trace is in Sigilbound code.

@@ -181,7 +181,7 @@ static class PhysicsTests
             check(low > -0.005f, $"physics: ground keeps chains above the floor ({(kin ? "kinematic" : "dynamic")}, lowest tail {low * 100:0.0} cm)");
         }
 
-        // 3a. capes meet the floor (L042): run 221's Death01 frames showed no cape on any of the six caped heroes - with no
+        // 3a. capes meet the floor (L043): run 221's Death01 frames showed no cape on any of the six caped heroes - with no
         //     ground the cape's animated rest (flared out behind the back) pointed 0.5 m into the floor once the hero lay on
         //     its back; test 3 above passed all along because it handed the solver a ground the cape kind never got.
         {
@@ -224,13 +224,13 @@ static class PhysicsTests
         }
 
         // 4. cost: a full-budget hero (48 joints) against a full body set (16 shapes + ground), and a whole battle.
-        //    Machine-relative (L040): CI's shared runner differs from a dev box, so the solver is timed against a fixed
+        //    Machine-relative (L041): CI's shared runner differs from a dev box, so the solver is timed against a fixed
         //    scalar reference workload in the same process (interleaved batches, median, after a JIT warm-up), and the
         //    budget is in reference units: RefUs = what the reference costs on the reference machine (CI class, 4 cores),
         //    so "150 us" still means 150 us there. Allocation-free is checked exactly, not timed.
         {
             var dbg = (DebuggableAttribute)Attribute.GetCustomAttribute(typeof(SpringSolver).Assembly, typeof(DebuggableAttribute));
-            check(dbg == null || !dbg.IsJITOptimizerDisabled, "physics: the game core is timed as optimised code (Tests~ builds with Optimize=true; unoptimised IL runs the solver ~9x slower than any player build - L040)");
+            check(dbg == null || !dbg.IsJITOptimizerDisabled, "physics: the game core is timed as optimised code (Tests~ builds with Optimize=true; unoptimised IL runs the solver ~9x slower than any player build - L041)");
             var rig = ChainKinds.Defaults(ChainKind.Cape); var s = Sheet(16, rig); var sk = Sheet(16, rig);
             var caps = new SCapsule[17]; var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) };
             for (int i = 0; i < 16; i++) caps[i] = new SCapsule { A = new SVec(-0.2f + 0.025f * i, 0.2f + 0.08f * i, 0), B = new SVec(-0.2f + 0.025f * i, 0.3f + 0.08f * i, 0.05f), R = 0.08f };

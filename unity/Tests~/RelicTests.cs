@@ -6,7 +6,7 @@
 // - deterministic (no RNG), so auto battle, auto replay and a replayed seed all behave the same;
 // - the save keeps it (optional "relics" key), damaged values load cleanly, it is never in the gear bag, never sold,
 //   never released with its holder; the grant runs once.
-// Exact Titan values pin Game.Now (L043: the Titan's element follows the weekday).
+// Exact Titan values pin Game.Now (L038: the Titan's element follows the weekday).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -146,7 +146,7 @@ static class RelicTests
             check(a.Hp == 3500 && a.Shield != null && a.Shield.Val == 999, "puzzle: the holder's own shield doesn't pay the price (it comes from HP)");
         }
 
-        // ---- the Titan: 5% of 220k, counted as reward damage; exact, clock pinned (L043) ----
+        // ---- the Titan: 5% of 220k, counted as reward damage; exact, clock pinned (L038) ----
         {
             var g = Team(31, "ysolde", 4, 40);
             var b = Battle.ForTitan(g);
@@ -249,7 +249,7 @@ static class RelicTests
         check(app.Contains("GrantTesterGift") && StoreBuildTests.Visible(app, true).IndexOf("GrantTesterGift", StringComparison.Ordinal) < 0 && app.Contains("Popup.Gift"),
             "puzzle wiring: the app grants it in tester builds only and shows the thank-you through the pop-up queue");
         check(view.Contains("\"hp_glow\"") && view.Contains("_GlowColor") && view.Contains("new Material(") && view.Contains("HellsPuzzle_Unfold") && view.Contains("\"hip_r\""),
-            "puzzle wiring: its own renderer and material (L046), emissive from hp_glow every frame, the unfold clip, hung at hip_r");
+            "puzzle wiring: its own renderer and material (L052), emissive from hp_glow every frame, the unfold clip, hung at hip_r");
         check(springs.Contains("HellsPuzzle = new SpringRig") && springs.Contains("JointRadius = 0.10f") && Src("Assets/Sigilbound/Core/Rig/RigChains.cs").Contains("PuzzleChain = 66"),
             "puzzle wiring: the hang chain (sb_66, chain kind) has its own wide joint radius so the pendant clears the thigh");
         check(bc.Contains("Access.ReduceMotion") && bc.Contains("Quality.I") && bc.Contains("-30%") && bc.Contains(Relics.PuzzleName.Replace("'", "'")),

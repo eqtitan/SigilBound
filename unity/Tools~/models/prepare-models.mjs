@@ -144,7 +144,7 @@ if (fs.existsSync(hdSrc)) {
   console.log(`High-detail heroes: ${ids.join(", ") || "none"}`);
 }
 if (fs.existsSync(path.resolve(here, "ubc_anims.glb"))) fs.copyFileSync(path.resolve(here, "ubc_anims.glb"), path.join(out, "ubc_anims.glb"));
-// Accessories the game loads on their own (Hell's Puzzle: its own renderer and material on the holder, L046): the GLB
+// Accessories the game loads on their own (Hell's Puzzle: its own renderer and material on the holder, L052): the GLB
 // without its embedded images (the game builds its material from the _albedo/_glow files beside it, as for heroes),
 // plus those two files. Only the shipped list below; the folder also holds design sources (concept, glyph sheet).
 const accShip = [["hells_puzzle", "SB_Acc_hells_puzzle"]];

@@ -372,69 +372,69 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L016, L025
 - Evidence: run 208 smoke artifact (pilot-*.jpg), ShotsMode.PilotTour
 
-## L038 - Physics standard: one collider set, cape chains need their own tuning
+## L039 - Physics standard: one collider set, cape chains need their own tuning
 - Status: decision
 - Systems: hero-models, rig-runtime, character-td, art-pipeline
 - Symptom: owner 2026-11-28: "colliders as a base standard for all models and game physics to everything". Two branches started separate collider sets (feat/skeleton-library, feat/physics-standard). First cape chains: legs out of the cape when lying face down (Defeat_Slump), the cape squeezed and stretched between back and floor (Death01), whipped 90 degrees by a dash ult, and a thigh through the hem at a wide stance (Ult_Uppercut).
 - Cause: duplicate APIs for the same thing; cape defaults copied from the skirt pilot (gravity pulled the cape into the legs, bare capsules thinner than trousers/boots, a ground collider squeezing a cape the hero lies on, no swing limit, 3 bones too coarse at the hem).
-- Fix: one standard - the library's RigPhysics.BodySet/BodyPhysics for every hero (legacy via RigProfiles.Legacy), sized from measured girth (BodyColliderData); GLB chains by chain number (Core/Rig/RigChains.cs). Cape defaults: gravity 0, colliders inflated 4.5 cm, no ground (later restored with FloorBand: without it lying capes sat under the floor, L042), MaxAngle 12 degrees per joint, 5-7 chains x 4 bones. Batch 1: ten kit capes.
+- Fix: one standard - the library's RigPhysics.BodySet/BodyPhysics for every hero (legacy via RigProfiles.Legacy), sized from measured girth (BodyColliderData); GLB chains by chain number (Core/Rig/RigChains.cs). Cape defaults: gravity 0, colliders inflated 4.5 cm, no ground (later restored with FloorBand: without it lying capes sat under the floor, L043), MaxAngle 12 degrees per joint, 5-7 chains x 4 bones. Batch 1: ten kit capes.
 - Prevention: every new hero is classified and rigged as part of rigging (art-pipeline skill step, character-td rules); PhysicsTests check the set for every hero, chain budgets and rest clearance; verdicts from the frame sweep (L008), worst-candidate frames from the inside/stretch detectors.
 - Related: L008, L018, L022, L036
 - Evidence: docs/sigilbound/art/PHYSICS.md; scratchpad physics/<hero>/ (sweeps, worst_after.jpg, before_after.jpg, motion.gif), physics/summary.json
 - Update (merge of main, 2026-11-28): main rebuilt the head gear of 15 caped heroes, so their GLBs conflicted. physics_rig.py rebuilt from the old base reproduced every shipped chained GLB byte for byte, so the merge took main's GLBs and re-ran physics_rig.py with overrides.json (never pick one side of a binary GLB). The rebuild also moved a few cape and pelvis vertices and weights, which shifted chain roots by up to 4 cm on 9 heroes: frames match within 2.3 cm in the run, but small differences grow in chaotic contact (Death01 up to 18 cm, aldric Ult_Whirlwind 20 cm with a thigh through the cape in 2 swept frames). Sweep the merged heroes again and compare them with the shipped ones. Do not re-measure girth (physics_classify --all) on chained GLBs: cape vertices weighted to the sb_ chains leave the pelvis sample and the hips shrink by 2-8 cm. Measure on the GLBs before the chains are added.
 
-## L039 - The dangling-part classifier is only reliable on kit heroes
+## L040 - The dangling-part classifier is only reliable on kit heroes
 - Status: open
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: on fused image-to-3D meshes physics_classify.py labels armour plates and boots as skirt, robe backs as tails and long hair as cape; on kit heroes it first called the back of the legs a cape and knee pads a skirt.
 - Cause: a fused TRELLIS mesh is one island with bone-heat weights, so geometry-only rules can't separate cloth from body; kit cloth is its own island.
 - Fix: rules grown from an anchor band (a cape is the sheet connected to the upper back, a skirt the cloth connected to the waist), leg/arm-dominant vertices excluded, whole islands taken for kit parts; image-to-3D proposals are hints only (colour view partview.py) and still follow L018.
 - Prevention: never ship chains from the classifier alone; look at the part colour view and sweep. Image-to-3D heroes need part splitting or rig-time landmarks first.
-- Related: L018, L009, L038
+- Related: L018, L009, L039
 - Batch 2 (2026-11-28): even on kit heroes "cape" can be the back half of a gown or a panel joined to a tabard (aelira, corvan, pell: reverted), and "hair" was a hood, a veil, scarf ends or headband tails (kaelith, sable, drift, kaito: reverted). Check in the part view that a cape is a free sheet hanging from the shoulders and that hair is a separate lock that hangs below the head before rigging.
 - Evidence: scratchpad physics/pv1.jpg, pv2.jpg, pv3.jpg, pv_b2a.jpg, pv_b2b.jpg, classify_all.json
 
-## L040 - Timing checks measured the build configuration, not the solver
+## L041 - Timing checks measured the build configuration, not the solver
 - Status: solved
 - Systems: tests, ci, rig-runtime
 - Symptom: CI run 46143425817 failed two PhysicsTests cost checks: one 48-joint hero 229.7 us per frame (budget 150), a full battle 2.30 ms (budget 1.5); the author measured ~24 us locally and the local gate passed.
 - Cause: CI runs `dotnet run --project unity/Tests~` (Debug, JIT optimiser off); the documented gate is `-c Release`. The solver was already allocation-free (0 B per step) and LINQ-free; its SVec/SQuat operators and properties are not inlined in unoptimised IL, so it ran ~9x slower (Debug 210-230 us, Release 21-23 us on the same machine). Warm-up, GC and timer resolution were not it (tier-0 JIT costs ~2.5x only for the first ~0.1 s; 1 ns Stopwatch; 0 collections). Absolute microsecond budgets also depend on the runner's core.
 - Fix: unity/Tests~/CoreTests.csproj sets Optimize=true for every configuration; PhysicsTests asserts the core is not JIT-unoptimised (DebuggableAttribute), asserts 0 allocated bytes over 2000 updates, warms up 0.4 s, and checks the median of 9 interleaved batches against a fixed scalar reference workload in reference units (RefUs 12.5 us = the reference machine; budgets unchanged: 12 units = 150 us, 120 = 1.5 ms). Now ~1.6-1.8 units per hero in Debug and Release.
 - Prevention: a performance check states and asserts what it measures: optimised code, a warm JIT, zero allocations (exact), and a ratio to an in-process reference rather than absolute time. When a local gate and CI disagree, first diff how they invoke the build (configuration, flags) before touching code or budgets.
-- Related: L001, L038
+- Related: L001, L039
 - Evidence: CI run 46143425817 (checks job); scratchpad physprof/ (Debug 213 us, Release 23 us, cold Release first batch 54 us, 40 B per batch = the Stopwatch object only); unity/Tests~/PhysicsTests.cs section 4; docs/sigilbound/art/PHYSICS.md section 4
 
-## L041 - Slow headless frames can fake a still cape
+## L042 - Slow headless frames can fake a still cape
 - Status: solved
 - Systems: ci, qa, rig-runtime
 - Symptom: planning the real-frame cape check (smoke tour, software GL): a frame slower than 0.25 s restarts every spring chain from rest, and the solver catches up at most 4 steps of 1/60 s per frame, so on a slow CI frame rate a cape would look kinematic (no swing) or lag the animation, and the frames could not judge the physics.
 - Cause: Core/SpringSolver.cs ResetDt = 0.25 s (a pause or the first frame restarts from rest) and MaxSteps = 4 (a slow frame drops the rest) are right for a phone, but the headless player renders far slower and each JPEG encode stretches the next frame.
 - Fix: ShotsMode.CapeTour caps Time.maximumDeltaTime at SpringSolver.Step x MaxSteps for its frames (animation and cloth slow down together, never reset), forces High quality (Low is kinematic), warms up 1 s, and logs "SBCAPE <hero> <state> joints=<n> active=<bool> steps=<n>" per frame from SpringBones.StepsRun.
 - Prevention: tools/unity-smoke-check.sh fails a cape frame without active=true; PhysicsTests checks the tour keeps the cap, High quality and the log line. Any tour that judges time-based motion (springs, particles) states its frame-time handling.
-- Related: L037, L038, L040
+- Related: L037, L039, L041
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeTour), Client/SpringBones.cs (StepsRun), unity/Tests~/PhysicsTests.cs section 5b, docs/sigilbound/art/PHYSICS.md section 5
 
-## L042 - A cape under the floor looked like a cape hidden under the body
+## L043 - A cape under the floor looked like a cape hidden under the body
 - Status: solved
 - Systems: rig-runtime, character-td, ci, tests
 - Symptom: run 221's cape tour showed no cape at all in Death01's lying frames (death-1, death-2) for all six caped heroes (kaija, wick, nocturne, clemence, ottavia, aurelia); SBCAPE said active=true, the offline sweeps showed the cape, and PhysicsTests' "ground keeps chains above the floor" passed.
-- Cause: the capes had no ground collider (L038 removed it), and a cape's animated rest flares out behind the back, so a hero on its back points it about 0.5 m into the floor (mirror replay: 87-95% of cape vertices under y=0, lowest -0.46 to -0.50 m, the same with or without physics; MaxAngle 12 deg keeps it near that rest). Not culling: one skinned mesh for body and cape, updateWhenOffscreen on, no NaN. Three checks were fooled: the preview sweeps draw no floor (the cape under it still showed), the ground test hands the solver a ground the cape kind never got, and SBCAPE only proves the solver ran.
+- Cause: the capes had no ground collider (L039 removed it), and a cape's animated rest flares out behind the back, so a hero on its back points it about 0.5 m into the floor (mirror replay: 87-95% of cape vertices under y=0, lowest -0.46 to -0.50 m, the same with or without physics; MaxAngle 12 deg keeps it near that rest). Not culling: one skinned mesh for body and cape, updateWhenOffscreen on, no NaN. Three checks were fooled: the preview sweeps draw no floor (the cape under it still showed), the ground test hands the solver a ground the cape kind never got, and SBCAPE only proves the solver ran.
 - Fix: capes collide with the ground again, and SpringRig.FloorBand (cape default 5 cm, Core/SpringSolver.cs) lays a joint on the floor flat along it, heading from the animation alone, meeting only the floor; a plain ground made the cape curl 0.3-0.5 m up off the floor, a parent-based heading tore it. After: lowest simulated cape node +2.5 cm, cape vertices under -2 cm 6-14% (the strip skinned to the sunk spine), every other clip of the six heroes unchanged (77 clips, 0.0 cm), face down unchanged.
 - Prevention: preview sweeps of anything near the ground draw the floor (scratchpad capes_death/tools/floorview.py); PhysicsTests checks the cape kind's own mask and settings, a cape under a hero on its back and face down, and a second solver parity fixture for the floor path; the smoke tour logs SBCAPE low= (lowest simulated node) and bounds=, adds a 70-degree top view of the lying pose, and unity-smoke-check.sh fails low < -0.05 m. A check of a feature must use the real kind's configuration, not hand the solver the feature.
-- Related: L038, L041, L004, L016
+- Related: L039, L042, L004, L016
 - Evidence: CI run 46189614765 (run 221) smoke frames *-cape-*-death-*.jpg; scratchpad capes_death/ (death_before*.jpg, death_after*.jpg, fall_*.jpg, slump_*.jpg, clipdiff.log, before.json, after.json); docs/sigilbound/art/PHYSICS.md section 2
 
-## L043 - A golden battle number depended on the day of the week
+## L038 - A golden battle number depended on the day of the week
 - Status: solved
 - Systems: tests, ci, balance
 - Symptom: CI run 230 (a00c13e, the capes merge) failed "titan damage: unchanged by the remodel (24 fixed-seed fights: 1,067,287, before 1,061,452)"; run 229 (main fe790d6) passed the same check 36 minutes earlier, and main gave 1,067,287 locally too. The suspects (stale prepare-models, Optimize=true Debug vs Release, RNG use by the cape code, a merge changing hero data or a baseline) were all ruled out: the number is the same for df9a8d9, c7e8422, fe790d6 and a00c13e, in Debug and Release.
 - Cause: Battle.ForTitan takes the Titan's element from GameData.TitanElement(g.Now()) (DayOfWeek % 5), and Game.Now defaults to the wall clock. The golden was measured on a Saturday (Gale); run 229 ran Saturday 23:29 UTC, run 230 Sunday 00:05 UTC (Flame). Fixed seeds do not make a fight deterministic while the clock is an input.
 - Fix: TitanMechanicsTests pins the clock (Game.Now) and checks one golden per Titan element, all measured on df9a8d9 (Flame 1,067,287, Gale 1,061,452, Tide 1,093,022, Light 1,092,769, Shadow 1,105,628). The old single number is the Gale one, unchanged.
 - Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
-- Related: L001, L040
+- Related: L001, L041
 - Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
 
-## L044 - Image-to-3D fuses a mechanical object's moving parts, and Gemini drifts to real symbols
+## L050 - Image-to-3D fuses a mechanical object's moving parts, and Gemini drifts to real symbols
 - Status: solved
 - Systems: art-pipeline, hero-models
 - Symptom: Hell's Puzzle (12 sliding plates, a lid) came back from fal TRELLIS as one shell with about 20 irregular cells instead of 12 pentagon plates, with invented glyph blobs on the hidden side; no plate could be cut out to slide. The Gemini input, prompted "invented glyphs, no religious or astrological symbols", still had eyes in triangles and crescents on its plates, and its "dodecahedron" was not regular.
@@ -444,7 +444,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L009, L022, L018
 - Evidence: docs/sigilbound/art/HELLS_PUZZLE.md 1-2; scratchpad hells_puzzle/3d/hells_puzzle_trellis_vs_rebuild.jpg, 3d/gen/A_i3d_a_1.png (drift), 3d/work/raw_sheet.jpg
 
-## L045 - The glTF importer adds an "Icosphere" mesh to every rig
+## L051 - The glTF importer adds an "Icosphere" mesh to every rig
 - Status: solved
 - Systems: art-pipeline, hero-models, tooling
 - Symptom: accessory_attach.py hang mode "attached" the Hell's Puzzle but the hero kept its triangle count; the joined object was a 296-polygon icosphere and the puzzle was left out. Every hero GLB imported in Blender also shows an extra "Icosphere" mesh.
@@ -454,7 +454,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L022
 - Evidence: unity/Tools~/blenderforge/accessory_attach.py (hang_item)
 
-## L046 - An item's own glow and the hero's other maps don't survive the hero atlas
+## L052 - An item's own glow and the hero's other maps don't survive the hero atlas
 - Status: open
 - Systems: hero-models, art-pipeline, rig-runtime
 - Symptom: planning the Hell's Puzzle in game: its seams must glow ember red, ramp up and go dark on their own clip, but merged into a hero (accessory_attach.py) they would glow in the hero's element colour and dim with the hero's eyes; the merged test fits also re-lay only the albedo and glow atlases.
@@ -465,17 +465,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (_GlowColor, MaskFromGlow); docs/sigilbound/art/HELLS_PUZZLE.md 4, 8
 - Update (2026-11-29): the Hell's Puzzle ships this way: its own GLB, renderer and material instance on the holder (Client/HellsPuzzle.cs), glow from the hp_glow bone every frame. Still open for any accessory merged into a hero's atlas (accessory_attach.py re-lays albedo and glow only).
 
-## L047 - A percent-of-max-HP rule meets the Titan's placeholder HP
+## L053 - A percent-of-max-HP rule meets the Titan's placeholder HP
 - Status: solved
 - Systems: balance, titan, tests
 - Symptom: planning Hell's Puzzle's "+5% of the Titan's max HP": the Titan unit's MaxHp is 99,999,999 (it can't be killed), so 5% would have been about 5,000,000 damage, 23x the top reward tier (220k), in one hit.
 - Cause: the Titan's HP is a placeholder; what the player sees as its health is the top TitanTiers threshold (TitanSpec.Health). Any rule written as a share of MaxHp is meaningless on it (DotCap already caps percent damage over time on bosses and the Titan for the same reason).
-- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000), so the puzzle adds 11,000 on the Titan; RelicTests checks the exact value with the clock pinned (L043), and the probes measured the tier reach with and without it (MECHANICS.md 14).
+- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000), so the puzzle adds 11,000 on the Titan; RelicTests checks the exact value with the clock pinned (L038), and the probes measured the tier reach with and without it (MECHANICS.md 14).
 - Prevention: a new effect that scales with max HP states what it does on the Titan and on bosses (Curve.BossHp) and is probed with `titandmg` and `campaign`; a percent of the Titan's MaxHp never reaches a damage number. Also seen: a +15% boss hit paid for with 30% of the holder's HP is about neutral in campaign auto battles, so judge such trades by probe, not by the headline number.
-- Related: L020, L043
+- Related: L020, L038
 - Evidence: unity/Assets/Sigilbound/Core/Relics.cs (TitanMaxHp, PuzzleBonus); unity/Tests~/RelicTests.cs; docs/sigilbound/MECHANICS.md 14
 
-## L048 - Python edit scripts turned "\n" inside C# strings into real line breaks
+## L054 - Python edit scripts turned "\n" inside C# strings into real line breaks
 - Status: solved
 - Systems: tooling, tests
 - Symptom: CompileCheck failed with 29 errors (unterminated string literal, query body must end with select) in App.cs right after a scripted edit that added a pop-up's text.

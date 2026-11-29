@@ -42,7 +42,7 @@ sc.render.engine = "CYCLES"; sc.cycles.samples = 32
 w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0.42, 0.42, 0.45, 1)
 bpy.ops.object.light_add(type="SUN", rotation=(math.radians(48), 0, math.radians(-30))); bpy.context.object.data.energy = 3.0
 bpy.ops.object.light_add(type="SUN", rotation=(math.radians(70), 0, math.radians(160))); bpy.context.object.data.energy = 1.0
-# the floor (L042: previews near the ground draw it)
+# the floor (L043: previews near the ground draw it)
 bpy.ops.mesh.primitive_plane_add(size=8); fl = bpy.context.object; fm = bpy.data.materials.new("F"); fm.use_nodes = True
 fm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.25, 0.23, 0.21, 1); fl.data.materials.append(fm)
 bpy.ops.object.camera_add(); cam = bpy.context.object; sc.camera = cam
