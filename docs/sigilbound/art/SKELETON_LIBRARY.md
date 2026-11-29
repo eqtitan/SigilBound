@@ -89,6 +89,7 @@ less ankle roll on a digitigrade leg, neck and head turn for all).
 | `HockFold` | Digitigrade: metatarsal fold per degree of knee bend | Corran 0.6 |
 | `ClipSets` | Baked clip sets, searched in order | Titan: `titan` (its own moves), then `biped` |
 | `Bones` | Override of the automatic human-bone mapping | (none needed in the pilot) |
+| `MoveOffsets` | Per-clip muscle adjustments, added in the posture job while that clip plays, eased in and out over its time (replaces per-hero clip overrides) | Gloam: `Punch_Cross` + `Left Forearm Stretch` 0.45, the guard forearm in front of his low visor (L049) |
 
 `RigProfiles.Migrated(id)` is the per-hero flag. `RigProfiles.ForceLegacy` turns every hero back to the old path
 (used by the before/after tour).
@@ -368,4 +369,10 @@ sits on the floor, since the shared clips lie a reference-girth body down and hi
 spine (L046). Separate parts per 7.3 (`blenderforge/gloam_parts.py`): TRELLIS body and Wisp (4 US cents), the key ring and
 bell built in code, the tabard embroidery and the R.I.P. heel baked from vector art (`gloam_decals.py`). Wisp rides a
 `wisp` bone under the root, moved by `Client/Companion.cs` (hover bob, follows the hips with a lag).
+
+His cross (CI run 46224656475, SBMOVE 8.5 cm lowerarm_l/head): the shared Punch_Cross holds the guard fist beside a
+reference head, and his sits low and forward, so the forearm and claws went through the hood and visor at f8-16. Fixed with
+a per-clip muscle offset (`RigProfile.MoveOffsets`, Left Forearm Stretch +0.45, eased in over f2-8 and out over f21-28):
+offline SBMOVE 9.4 -> 0.0 cm (standard radii), claws pass lower and in front of the visor and leave the chest plates
+(scratchpad `gloam_punch/before_after_Punch_Cross.jpg`). `Pistol_Aim_Up` (8.0 cm) is accepted: no clip table plays it.
 

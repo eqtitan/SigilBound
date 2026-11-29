@@ -47,6 +47,12 @@ static class GloamTests
               && p0.Addons.Any(a => a.Kind == AddonKind.Wings && a.Bones.Contains("wisp_wing_l")), "gloam: claws rigid on both hands, Wisp's wings flutter and swing");
         check(AnimStyle.Hd("gloam").Strike.SequenceEqual(new[] { "Punch_Jab", "Punch_Cross" }) && AnimStyle.Hd("gloam").Ready == "Punch_Enter" && HeroUlts.ClipFor("gloam") == "Ult_GroundPound",
               "gloam: claw strikes (jab, cross), guard stance, ground-pound ultimate");
+        // his head sits low and forward, so the shared cross swept the guard forearm through the visor (SBMOVE 8.5 cm,
+        // run 46224656475): the guard (left) forearm is extended through the cross, eased in and out, nothing else changes
+        var cross = p0.MoveOffsets.Where(mo => mo.Clip == "Punch_Cross").ToList();
+        check(cross.Count == 1 && cross[0].Muscle == "Left Forearm Stretch" && cross[0].Value >= 0.35f && cross[0].Value <= 0.5f
+              && p0.MoveOffsets.All(mo => mo.Clip == "Punch_Cross") && cross[0].Envelope(8f / 30f) > 0.95f && cross[0].Envelope(16f / 30f) > 0.99f,
+              "gloam: the cross extends the guard forearm (Left Forearm Stretch 0.35-0.5, full by frame 8 of 30) so it passes in front of the visor; no other clip adjusted");
 
         // ground clamp and companion rules
         check(RigPhysics.GroundLift(-0.2f) == 0.2f && RigPhysics.GroundLift(0.05f) == 0f && RigPhysics.GroundLift(-5f) == 0f, "ground clamp: lifts by the depth under the floor, never down, ignores nonsense");

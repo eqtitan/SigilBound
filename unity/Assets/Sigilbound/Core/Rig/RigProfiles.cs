@@ -38,6 +38,18 @@ namespace Sigilbound.Core
         public readonly Dictionary<string, float> Offsets = new Dictionary<string, float>(); // muscle -> added value
     }
 
+    // A per-hero adjustment of one shared clip in muscle space (RigProfile.MoveOffsets): Value is added to Muscle while
+    // Clip plays, scaled by that clip's mix weight and eased in and out over the clip's own time, so the clip's first and
+    // last frames (the stance it shares with the clips around it) stay as authored. For a body the shared clip doesn't fit
+    // (Gloam's low, forward head and his guard hand), without a second clip or a per-hero override (the library retires those).
+    public sealed class MoveOffset
+    {
+        public string Clip, Muscle; public float Value;
+        public float InFrom = 0.05f, InTo = 0.25f, OutFrom = 0.70f, OutTo = 0.95f;   // normalized clip time
+        static float Smooth(float x) { x = x < 0f ? 0f : x > 1f ? 1f : x; return x * x * (3f - 2f * x); }
+        public float Envelope(float u) => Smooth((u - InFrom) / Math.Max(1e-4f, InTo - InFrom)) * (1f - Smooth((u - OutFrom) / Math.Max(1e-4f, OutTo - OutFrom)));
+    }
+
     public sealed class RigProfile
     {
         public string Id;
@@ -55,6 +67,7 @@ namespace Sigilbound.Core
         public bool GroundClamp;                            // lift the hips so the trunk never sinks through the floor (BodyPhysics; brutes)
         public readonly List<ChainSpec> Chains = new List<ChainSpec>();
         public readonly List<RigidSpec> Rigid = new List<RigidSpec>();
+        public readonly List<MoveOffset> MoveOffsets = new List<MoveOffset>();   // per-clip muscle adjustments (HumanoidRig's posture job)
         public List<ColliderSpec> Colliders => RigPhysics.BodySet(Skeleton);
     }
 
@@ -155,9 +168,14 @@ namespace Sigilbound.Core
             // rigid piece with each hand (claw-hand sockets); Wisp's wing lobes flutter and swing as soft wings; the tabard
             // panels and the key ring are sb_ chains in the GLB (SpringBones). His back and plates sit far behind the spine,
             // so the ground clamp keeps them on the floor when he lies down.
+            // His cross: his head sits low and forward between the shoulders, so the shared Punch_Cross's guard hand (left)
+            // swept its forearm and claws through the visor (SBMOVE 8.5 cm lowerarm_l/head, run 46224656475). The guard
+            // forearm is extended about 36 degrees through the strike (80 degrees per unit), so it passes lower and in front
+            // of the visor and the claws leave the chest plates; the jab-cross pair and the guard stance are unchanged.
             ["gloam"] = P("gloam", SkeletonKind.Brute, GaitStyle.Heavy, p =>
             {
                 p.GaitAmount = 1.0f; p.Girth = 1.0f; p.GroundClamp = true;
+                p.MoveOffsets.Add(new MoveOffset { Clip = "Punch_Cross", Muscle = "Left Forearm Stretch", Value = 0.45f });
                 p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_l")); p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r"));
                 p.Addons.Add(new AddonChain { Kind = AddonKind.Wings, Bones = new[] { "wisp_wing_l", "wisp_wing_r" }, Amplitude = 18f, Frequency = 2.2f });
                 p.Chains.Add(new ChainSpec { Kind = ChainKind.SoftWings, Bones = new[] { "wisp_wing_l" }, Stiffness = 0.9f, Drag = 0.3f, Gravity = 0.02f, Radius = 0.02f, TipLength = 0.12f });
