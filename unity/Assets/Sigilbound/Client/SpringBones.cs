@@ -38,6 +38,8 @@ namespace Sigilbound.Client
         static int s_active;   // simulated joints of all enabled SpringBones (battle budget)
         public static int ActiveJoints => s_active;
         public int Joints => _joints;
+        // Joints that count toward ChainKinds.MaxJointsPerHero: all but Hell's Puzzle's hang chain (owner decision 2026-11-29).
+        public int HeroLimitJoints { get; private set; }
         public bool Kinematic { get; private set; }
         // Fixed solver steps run since Init, all kinds summed (0 while kinematic): the screenshot tour's proof that a cape
         // really simulated between two frames (ShotsMode SBCAPE lines).
@@ -81,19 +83,23 @@ namespace Sigilbound.Client
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
                 if (Parse(t.name, out int c, out int b)) { if (!chains.TryGetValue(c, out var d)) chains[c] = d = new SortedDictionary<int, Transform>(); d[b] = t; if (b > 0) nodes.Add(t); }
             _nodes = nodes.ToArray();
-            var byKind = new SortedDictionary<ChainKind, List<List<Transform>>>();
+            // Grouped by kind; Hell's Puzzle's hang chain (sb_66, Client/HellsPuzzle.cs) is a group of its own with its own settings.
+            var byKind = new SortedDictionary<int, List<List<Transform>>>();
             foreach (var kv in chains)
             {
-                var k = ChainKinds.Of(kv.Key);
+                int k = (int)ChainKinds.Of(kv.Key) * 2 + (kv.Key == ChainKinds.PuzzleChain ? 1 : 0);
                 if (!byKind.TryGetValue(k, out var l)) byKind[k] = l = new List<List<Transform>>();
                 l.Add(new List<Transform>(kv.Value.Values));
             }
             Count(false); _groups.Clear(); _joints = 0;
-            foreach (var kv in byKind) _groups.Add(MakeGroup(model, heroId, kv.Key, kv.Value));
+            int heroJoints = 0;
+            foreach (var kv in chains) if (ChainKinds.CountsTowardHeroLimit(kv.Key)) heroJoints += kv.Value.Count - 1;
+            HeroLimitJoints = heroJoints;
+            foreach (var kv in byKind) _groups.Add(MakeGroup(model, heroId, (ChainKind)(kv.Key / 2), kv.Value, kv.Key % 2 == 1 ? SpringRigs.HellsPuzzle : null));
             if (isActiveAndEnabled) Count(true); // AddComponent ran OnEnable before the chains existed
         }
 
-        Group MakeGroup(Transform model, string heroId, ChainKind kind, List<List<Transform>> chains)
+        Group MakeGroup(Transform model, string heroId, ChainKind kind, List<List<Transform>> chains, SpringRig rigOverride = null)
         {
             var joints = new List<Transform>(); var parent = new List<int>(); var anchorIdx = new List<int>(); var anchors = new List<Transform>();
             var lpos = new List<SVec>(); var lrot = new List<SQuat>(); var axis = new List<SVec>();
@@ -109,7 +115,7 @@ namespace Sigilbound.Client
                     else { parent.Add(joints.Count - 1); anchorIdx.Add(-1); }
                     joints.Add(t); lpos.Add(V(t.localPosition)); lrot.Add(Q(t.localRotation)); axis.Add(V(bones[s + 1].localPosition));
                 }
-            var rig = SpringRigs.Of(heroId, kind);
+            var rig = rigOverride ?? SpringRigs.Of(heroId, kind);
             var g = new Group { Kind = kind, Joints = joints.ToArray(), Anchors = anchors.ToArray() };
             g.Solver = new SpringSolver(parent.ToArray(), anchorIdx.ToArray(), lpos.ToArray(), lrot.ToArray(), axis.ToArray(), rig);
             g.ARot = new SQuat[g.Anchors.Length]; g.APos = new SVec[g.Anchors.Length];

@@ -725,3 +725,39 @@ per move (wind-up, impact, recovery) from the battle camera with the effects, pl
 sheet. Owner to judge: do the fists connect when the damage lands, does the fire come from the chest, do the wind-up
 flare and the crystals breaking read at phone size? **Status: awaiting owner review.**
 
+## 14. Hell's Puzzle (relic, 2026-11-29)
+
+A unique relic given once to every save in the tester build (GitHub APK and Windows; never the Play Store build,
+`SB_STORE`). Rules in `Core/Relics.cs` and `Core/Battle.cs` (`PuzzleOpens`); art and timing in
+`docs/sigilbound/art/HELLS_PUZZLE.md`.
+
+| Rule | Value |
+|---|---|
+| Trigger | once per battle: the holder's first full hit of its own turn that leaves a boss or the Titan standing (a hit that kills keeps it closed; counters, Pierce's half hit and damage over time never open it) |
+| Bonus | +15% of the boss's max HP, +5% of the Titan's "max HP" = its health bar's top tier (220,000), so 11,000 |
+| Bonus as a hit | its own Damage event after the hit: shields absorb it like any hit; no crit, element, enrage or pace scaling; counts as the holder's damage dealt and toward Titan reward damage |
+| Price | then the holder loses floor(30% of its CURRENT HP) straight from HP (its shield doesn't pay it), never the last point (1-3 HP: nothing) |
+| Determinism | no RNG; a new Unit per battle, so auto battle, auto replay and Auto Climb open it once per battle |
+| Store build | a tester save moved into the Play Store build (SB_STORE) keeps it: load, save, battle rule and relic slot all compile there; only the grant and the changelog entry (`\| tester`) are tester-only |
+| Spring joints | its 3 hang joints don't count toward the 48-joint per-hero limit (`ChainKinds.CountsTowardHeroLimit`), but do count toward the battle budget |
+| Account | one per account, a save flag plus the holder's uid (optional `relics` save key); any hero can hold it, never in the gear bag, never sold; a released holder drops it back into the relic slot; the holder is protected from bulk release |
+
+Events: `PuzzleBeat.Open` (Text on the holder, Source = the target), `Crush` (the bonus Damage), `Price` (Damage on the
+holder, no Source). The client (`Client/BattleController.Puzzle.cs`) stages them before the holder's attack on the
+clip's 1.5 s beat grid (scaled by battle speed).
+
+Probes (2026-11-29, `dotnet run -c Release -- titandmg [puzzle]`, `-- campaign 60 [puzzle]`; the first hero of every
+probe team holds it):
+
+| | without | with |
+|---|---|---|
+| Titan, average damage (360 fights, levels 20/40/60) | 52,928 | 63,524 |
+| Titan, maxed team median / p90 | 134,380 / 220,472 | 145,996 / 231,472 |
+| Titan tier reach, maxed team (15k / 40k / 80k / 140k / 220k) | 100 / 99 / 82 / 43 / 10% | 100 / 100 / 89 / 55 / 13% |
+| Campaign boss stages (15), mid / strong lineup win rate | 86.3 / 96.7% | 85.4 / 96.2% |
+| Campaign, all 90 stages, mid / strong | 95.7 / 98.8% | 95.5 / 98.8% |
+
+On the Titan it is a flat +11,000 (about one reward tier step for teams near 140k). In campaign auto battles it is
+about neutral (within the probe's noise, slightly negative on bosses): the 30% price on a front-line hero offsets 15% of
+a boss's HP.
+

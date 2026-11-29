@@ -137,5 +137,16 @@ static class StoreBuildTests
         check(go.Contains("if (FriendsScreen(s)) s = ScreenId.Home;"), "store: any way into a Friends screen lands on Home in the store build");
         var battle = Src("Client/BattleController.cs");
         check(!battle.Contains("App.Online") && battle.Contains("App.PushProfile();"), "store: battles push the Friends profile through App (a no-op in the store build)");
+
+        // Hell's Puzzle is a thank-you for testers (owner decision 2026-11-29): the grant exists only in tester builds. The
+        // store build compiles neither the grant (Core/Relics.cs Game.GrantTesterGift) nor its call (App.CheckPopups); a
+        // save that already holds it (a tester's save code) still loads and plays, it is just never given out there.
+        var grantStore = files.Where(f => Visible(File.ReadAllText(f), true).Contains("GrantTesterGift")).Select(Path.GetFileName).ToList();
+        var grantTester = files.Where(f => Visible(File.ReadAllText(f), false).Contains("GrantTesterGift")).Select(Path.GetFileName).ToList();
+        check(grantStore.Count == 0 && grantTester.Contains("Relics.cs") && grantTester.Contains("App.cs"),
+            "store: Hell's Puzzle's tester grant isn't compiled in the store build (tester builds: " + string.Join(", ", grantTester) + "; store: " + (grantStore.Count == 0 ? "none" : string.Join(", ", grantStore)) + ")");
+        var relics = Src("Core/Relics.cs");
+        check(Block(relics, "#if !SB_STORE", "#endif").Contains("public bool GrantTesterGift()") && Visible(app, false).Contains("G.GrantTesterGift()"),
+            "store: the grant method sits inside #if !SB_STORE and only the tester variant of the app calls it");
     }
 }

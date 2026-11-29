@@ -97,3 +97,12 @@ house, warehouse, chapel, shipwreck, gatehouse, cairn) were made from the projec
 (Gemini, prompts describing the object only) through fal.ai's hosted **`fal-ai/trellis`** endpoint (the
 MIT-licensed TRELLIS model). They are the project's own art; sources and prompts are in
 `unity/Tools~/models/landmarks/`.
+
+## Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild)
+
+`unity/Tools~/models/accessories/hells_puzzle/SB_Acc_hells_puzzle.glb` is modelled procedurally in Blender
+(`unity/Tools~/blenderforge/hells_puzzle/`) from the project's own concept: the closed-state reference image was made
+with Google Gemini (owner-approved design A) and its glyphs repainted with our own; one reference mesh was made from it
+with fal.ai's hosted **`fal-ai/trellis`** endpoint (the MIT-licensed TRELLIS model) and not used as geometry. Bone and
+iron textures are projected from that image; the glyphs are the project's own. The glyph inpainting uses **OpenCV**
+(Apache 2.0) and **Pillow** (MIT-CMU licence) as tools. The asset is the project's own art.

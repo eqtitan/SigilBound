@@ -291,6 +291,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: merge checklist (L013) now includes lesson ids: after merging, run BrainTests ("lesson ids are unique/sequential") and grep the branch's docs for the old ids. PMO flags colliding branches in ROADMAP "In progress".
 - Related: L013, L014
 - Evidence: git diff origin/main...origin/perf/textures-lod and ...origin/fix/ctd-faces (LESSONS.md, PLAN.md); ROADMAP.md 2026-11-28
+- Update (feat/hells-puzzle, 2026-11-29): when the branch shares lessons with main under other ids (both carried feat/physics-standard, which main had renumbered), renumber first: one commit on the branch that applies the whole id map to every tracked text file at once (simultaneous map, so L043->L038 and L038->L039 do not chain; leave out the README format example and binaries), then merge main. The shared text then matches main and only the real conflicts remain. Check main's highest id right before merging: a parallel branch (feat/gloam) landed mid-task and moved this branch's lessons from L046 to L050.
 
 ## L030 - Status can only be as good as what is pushed
 - Status: solved
@@ -380,7 +381,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: Battle.ForTitan takes the Titan's element from GameData.TitanElement(g.Now()) (DayOfWeek % 5), and Game.Now defaults to the wall clock. The golden was measured on a Saturday (Gale); run 229 ran Saturday 23:29 UTC, run 230 Sunday 00:05 UTC (Flame). Fixed seeds do not make a fight deterministic while the clock is an input.
 - Fix: TitanMechanicsTests pins the clock (Game.Now) and checks one golden per Titan element, all measured on df9a8d9 (Flame 1,067,287, Gale 1,061,452, Tide 1,093,022, Light 1,092,769, Shadow 1,105,628). The old single number is the Gale one, unchanged.
 - Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
-- Related: L001
+- Related: L001, L041
 - Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
 
 ## L039 - Physics standard: one collider set, cape chains need their own tuning
@@ -495,7 +496,68 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L044, L046, L022, L008, L004
 - Evidence: feat/gloam; scratchpad gloam_punch/before_after_Punch_Cross.jpg, closeups_before_after.jpg, summary_Punch_Cross.json; rungl/shots.log
 
-## L050 - Every legacy-rig hero failed to load in the editor, while every build was fine
+## L050 - Image-to-3D fuses a mechanical object's moving parts, and Gemini drifts to real symbols
+- Status: solved
+- Systems: art-pipeline, hero-models
+- Symptom: Hell's Puzzle (12 sliding plates, a lid) came back from fal TRELLIS as one shell with about 20 irregular cells instead of 12 pentagon plates, with invented glyph blobs on the hidden side; no plate could be cut out to slide. The Gemini input, prompted "invented glyphs, no religious or astrological symbols", still had eyes in triangles and crescents on its plates, and its "dodecahedron" was not regular.
+- Cause: image-to-3D reconstructs one surface from one view (the same fusion as L022/L018 for capes and props); an image model reproduces the motifs its training ties to "occult puzzle box" whatever the negative prompt says.
+- Fix: built the object procedurally (blenderforge/hells_puzzle/hp_build.py: regular dodecahedron, frame, pockets, 12 plate prisms, rods, lid; own bones and clip) and textured it from the input (bone and iron projected, our glyphs painted); painted our glyphs over the Gemini image before TRELLIS (repaint.py: per-plate inpaint + perspective-warped glyphs). TRELLIS kept as a reference only (2 c).
+- Prevention: art-pipeline skill 1b step 6: items whose parts must move are modelled procedurally from the start; check every generated glyph/symbol against the originality rules before it goes further; keep the glyph set in code (glyphs.py) with the rejected look-alikes listed.
+- Related: L009, L022, L018
+- Evidence: docs/sigilbound/art/HELLS_PUZZLE.md 1-2; scratchpad hells_puzzle/3d/hells_puzzle_trellis_vs_rebuild.jpg, 3d/gen/A_i3d_a_1.png (drift), 3d/work/raw_sheet.jpg
+
+## L051 - The glTF importer adds an "Icosphere" mesh to every rig
+- Status: solved
+- Systems: art-pipeline, hero-models, tooling
+- Symptom: accessory_attach.py hang mode "attached" the Hell's Puzzle but the hero kept its triangle count; the joined object was a 296-polygon icosphere and the puzzle was left out. Every hero GLB imported in Blender also shows an extra "Icosphere" mesh.
+- Cause: Blender's glTF importer creates a bone-display shape (an icosphere mesh object) whenever it imports an armature; a script that takes "the meshes of the import" or ms[0] picks it up.
+- Fix: hang_item keeps only meshes with an Armature modifier (skinned); the hero body was already chosen that way.
+- Prevention: any Blender tool that imports a rigged GLB selects meshes by Armature modifier or by name, never "all meshes"; print triangle counts before and after a join.
+- Related: L022
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (hang_item)
+
+## L052 - An item's own glow and the hero's other maps don't survive the hero atlas
+- Status: open
+- Systems: hero-models, art-pipeline, rig-runtime
+- Symptom: planning the Hell's Puzzle in game: its seams must glow ember red, ramp up and go dark on their own clip, but merged into a hero (accessory_attach.py) they would glow in the hero's element colour and dim with the hero's eyes; the merged test fits also re-lay only the albedo and glow atlases.
+- Cause: HeroModels builds one CharacterPainted material per hero: the glow is a single _GlowColor (element colour x 2.2) on one mask channel; accessory_attach.py squeezes the body UVs into the left two thirds and rebuilds albedo and glow only, so a hero's _normal.jpg and _mat.png no longer line up (kit heroes all have a normal map).
+- Fix: (open) the puzzle stays a separate GLB with its own material for the game (hp_glow bone scale drives its emissive); test fits are previews only. Before any merged accessory ships on a hero with _normal/_mat maps, accessory_attach must re-lay those too.
+- Prevention: HELLS_PUZZLE.md 8.4 and 6; check which texture inputs a hero has (L023) before merging an accessory into its atlas.
+- Related: L023, L022, L010
+- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (_GlowColor, MaskFromGlow); docs/sigilbound/art/HELLS_PUZZLE.md 4, 8
+- Update (2026-11-29): the Hell's Puzzle ships this way: its own GLB, renderer and material instance on the holder (Client/HellsPuzzle.cs), glow from the hp_glow bone every frame. Still open for any accessory merged into a hero's atlas (accessory_attach.py re-lays albedo and glow only).
+
+## L053 - A percent-of-max-HP rule meets the Titan's placeholder HP
+- Status: solved
+- Systems: balance, titan, tests
+- Symptom: planning Hell's Puzzle's "+5% of the Titan's max HP": the Titan unit's MaxHp is 99,999,999 (it can't be killed), so 5% would have been about 5,000,000 damage, 23x the top reward tier (220k), in one hit.
+- Cause: the Titan's HP is a placeholder; what the player sees as its health is the top TitanTiers threshold (TitanSpec.Health). Any rule written as a share of MaxHp is meaningless on it (DotCap already caps percent damage over time on bosses and the Titan for the same reason).
+- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000), so the puzzle adds 11,000 on the Titan; RelicTests checks the exact value with the clock pinned (L038), and the probes measured the tier reach with and without it (MECHANICS.md 14).
+- Prevention: a new effect that scales with max HP states what it does on the Titan and on bosses (Curve.BossHp) and is probed with `titandmg` and `campaign`; a percent of the Titan's MaxHp never reaches a damage number. Also seen: a +15% boss hit paid for with 30% of the holder's HP is about neutral in campaign auto battles, so judge such trades by probe, not by the headline number.
+- Related: L020, L038
+- Evidence: unity/Assets/Sigilbound/Core/Relics.cs (TitanMaxHp, PuzzleBonus); unity/Tests~/RelicTests.cs; docs/sigilbound/MECHANICS.md 14
+
+## L054 - Python edit scripts turned "\n" inside C# strings into real line breaks
+- Status: solved
+- Systems: tooling, tests
+- Symptom: CompileCheck failed with 29 errors (unterminated string literal, query body must end with select) in App.cs right after a scripted edit that added a pop-up's text.
+- Cause: the edit was a Python heredoc with ordinary '''...''' strings; Python unescaped the C# text's "\n" (and "“") before writing, so the C# string literal was split over three lines.
+- Fix: rewrote the lines with a raw string (r'''...'''); CompileCheck back to 0 errors.
+- Prevention: when a script writes C# (or any code) containing escapes, use raw strings or the Edit tool, and run CompileCheck straight after the edit rather than at the end.
+- Related: L001
+- Evidence: feat/hells-puzzle (App.ShowPuzzleThanks); CompileCheck Client run before the fix
+
+## L055 - Adding time inside a cinematic splits it from its one-file sound cue
+- Status: solved
+- Systems: scenes, arena
+- Symptom: planning Hell's Puzzle's close-up: the camera needs time to ease back after the bloom, before the chains (the unfold's 0.80), but the cue `sfx_hells_puzzle` is one 1.6 s file timed to the same grid (the chain whoosh at 0.80), so a hold there would play the whoosh before the chains fly.
+- Cause: effect cues go through Sound.Play on a shared pool of 16 sources with PlayOneShot, which cannot be paused or seeked for one cue; the cinematic's clock (scaled time) and the cue's (1x, real time) only agree while nothing is inserted.
+- Fix: Sound.PlayCue plays a long timeline cue on a source of its own; the puzzle's hold pauses it (after a 0.04 s fade) and the clip (HellsPuzzle.Hold) together and resumes both; the push-in is added before the cue starts. At 2x/3x the cue already runs behind the pictures, so it is not paused there.
+- Prevention: time added to a cinematic goes before its cue starts or where the cue can wait (PlayCue + Pause), never between a cue's events; PuzzleCloseupTests checks the hold, the paused cue and that the camera is back before the chains.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs, Client/BattleController.Puzzle.cs, Client/Sound.cs (PlayCue), unity/Tests~/PuzzleCloseupTests.cs
+
+## L056 - Every legacy-rig hero failed to load in the editor, while every build was fine
 - Status: open
 - Systems: hero-models, rig-runtime, tests
 - Symptom: laptop review in the Unity 6000.0.58f1 editor (2026-11-29): the cape tour logged "capes <id>: model did not load" for all six caped heroes, and the console had MissingComponentException "There is no 'Animation' attached to the "Model" game object" from HeroModels.BuildHd. Phones, the Windows build and CI never showed it.
@@ -505,7 +567,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L015, L032
 - Evidence: laptop_review/SUMMARY.md (not committed), editor console seq 7557, cape tour shots.log "model did not load"
 
-## L051 - A branch switch that hid git's error reviewed the wrong branch twice
+## L057 - A branch switch that hid git's error reviewed the wrong branch twice
 - Status: solved
 - Systems: qa
 - Symptom: the laptop review's augustin-parts and perf/textures-lod results showed real-sun's sky and an "LOD1/KTX2 assets missing" finding that was false; HEAD was still feat/real-sun.

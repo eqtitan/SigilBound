@@ -43,6 +43,9 @@ The chain number gives the library's `ChainKind` (`ChainKinds.Of`, `Core/Rig/Rig
 | 55-59 / 60-63 / 64-66 | Sash / Pouch / Chain | hips, thighs, ground | 1.5, 0.5, 0.2, 2 cm, 40 deg |
 | 67-69 | Banner | torso, hips | same |
 
+Hanging accessories (a pendant on `hip_l/r`, `accessory_attach.py ...:hang`) use the Chain kind (64-66): only the
+chain joints collide, so a heavy pendant needs the holder's `SpringRigs["<id>:chain"]` JointRadius raised to its own
+radius (Hell's Puzzle: ~0.07 m, docs/sigilbound/art/HELLS_PUZZLE.md 4).
 Per-hero settings override the defaults in `Core/Kit/SpringRigs.cs` (`["id:kind"]`, then `["id"]`). Each kind runs
 its own solver (`Core/SpringSolver.cs`, after UniVRM's VRMSpringBone, MIT, credited in `Models/CREDITS.md`).
 The swing limit (`SpringRig.MaxAngle`, per joint from its animated rest direction) stops a clip whose root teleports
