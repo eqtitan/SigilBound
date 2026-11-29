@@ -5,7 +5,10 @@ ember seams, a half-lidded eye keyhole on top and a short hanging chain. Activat
 4 thick rune-chains whip out, bind the target and crush it in a red flash, then the box snaps shut and goes dark. No
 hooks, no gore. Whispered line: "Open me... and owe me."
 
-Status: **3D and previews only, for owner review.** Not assigned to any hero, not loaded by the game, no item code.
+Status: **in the game (feat/hells-puzzle, 2026-11-29), owner decisions 8.1-8.5 taken (section 8).** A relic given once
+to every save in the tester build; any hero can hold it. Rules: `Core/Relics.cs`, `Core/Battle.cs` (`PuzzleOpens`),
+MECHANICS.md 14. In game: `Client/HellsPuzzle.cs` (pendant, chain, material), `Client/BattleController.Puzzle.cs`
+(cinematic), `Client/ShotsMode.cs` (`PuzzleTour`). Not yet seen in a real build (L004): see section 10.
 Concept and beat grid: scratchpad `hells_puzzle/` (phases_A.jpg, phases_timing.md, research.md). Previews: scratchpad
 `hells_puzzle/3d/` (see 7).
 
@@ -14,12 +17,13 @@ Originality rules (kept): not a cube, no gold lattice, no film references, no ho
 
 ## 1. The asset
 
-`unity/Tools~/models/accessories/hells_puzzle/SB_Acc_hells_puzzle.glb` (not under `heroes_hd`, so prepare-models does
-not ship it):
+`unity/Tools~/models/accessories/hells_puzzle/SB_Acc_hells_puzzle.glb` plus `_albedo.jpg` and `_glow.png` beside it.
+prepare-models ships these three to `StreamingAssets/Models/accessories/` (the GLB without its embedded images, packed
+and gzipped: 53 KB + 111 KB + 3 KB), loaded like the hero models:
 
 | | |
 |---|---|
-| Size | 15 cm across (circumradius 7.5 cm); a 1.8 m hero's big stylized fist. Owner decision 8.1. |
+| Size | **21 cm across** (circumradius 10.5 cm; owner decision 8.1, 2026-11-29; it was 15 cm, about 10 px in battle). `hp_build.py` RC = 0.105; every detail and the slide distance scale with it. |
 | Mesh | one skinned mesh, 1,700 tris (budget 3-5k: chunky forms need no more), flat shaded |
 | Material | one: 1024 albedo atlas + emissive mask (embedded); also loaded by `accessory_attach.py` into a hero atlas slot |
 | Bones (16) | `hp_root` (the top of the bail ring = the hanging point) > `hp_body` (frame, bail) > `hp_plate_00..11` > `hp_lid` (on plate 00); `hp_glow` (no geometry: its scale is the emissive multiplier) |
@@ -84,7 +88,16 @@ Previews use strength 3.2 x hp_glow.
   4 joints of the 48 a hero may have. Iron oval links (2.4 cm pitch, every second turned 90 deg) bound 100% to their node.
 - **The box** hangs on the chain tip (`hp_root` parented to `sb_64_3`), turned 45 deg so the eye faces outward-forward,
   keeping its own 16 bones and weights; its clip plays on those names (the hero GLB carries no clips).
-- **Clearance:** a 15 cm box beside a hip overlaps the thigh at rest, so the tool swings the chain out sideways in 3 deg
+- **21 cm re-fit (2026-11-29):** the tool still swings the chain to its 60 deg cap and reports the box touching (Kaija 106
+  sampled vertices, Fennick 422), as expected for a box this big on a kinematic chain; in game the spring chain's 10 cm
+  joints meet the thigh colliders (below). Preview: scratchpad `hells_puzzle/3d/hip_fit_21cm_kaija.jpg` (battle camera
+  dormant and bloom, and a close-up): the bloom now reads as the box, not a spark.
+- **In game (Client/HellsPuzzle.cs):** not merged into the hero (L046). At runtime the pendant hangs from nodes
+  `sb_66_0..3` (ChainKinds.PuzzleChain, a chain-kind group of its own) under the pelvis, beside the right thigh's top,
+  pushed out by the thigh collider's radius + 1.5 cm, with `SpringRigs.HellsPuzzle` (chain motion, JointRadius **0.10**:
+  the spec's 0.07 for the 15 cm box scaled by 1.4) so the whole pendant rests outside the thigh. The holder's SpringBones
+  simulates it with its other chains (3 joints more; a hero at the 48-joint budget goes to 51 while holding it).
+- **Clearance (15 cm notes):** a 15 cm box beside a hip overlaps the thigh at rest, so the tool swings the chain out sideways in 3 deg
   steps until no box vertex is inside the hip/leg surface (nearer the leg bone axis than the surface) or within 1 cm of
   it. Kaija: 60 deg (cleared); Fennick: 60 deg cap with his flared coat still touching (warned). In game the chain's
   joints, not the box, meet the colliders: give the holder `SpringRigs["<id>:chain"]` with `JointRadius` ~0.07 (the
@@ -148,12 +161,12 @@ caption under it, rising 0.6 s. One number (the four chains are one hit).
 Whisper: one dry voice, close-miked, low-passed at 6 kHz, short dark reverb, panned to the holder, 6 dB under the SFX;
 the line is split so "owe me" lands on the price. Optional subtitle in the battle log.
 
-## 6. Next steps (not done here; after the owner has seen the 3D)
+## 6. Next steps (done 2026-11-29 unless noted; kept for the record)
 
 Item mechanic, with the approved numbers:
 - once per battle; unique; one per account;
 - the empowered hit deals about **15% of a boss's max HP** (about **5% of the Titan's**);
-- the holder loses **30% HP** (8.2: of current or max);
+- the holder loses **30% HP** (8.2: of CURRENT HP, never fatal);
 - the box starts 1.00 s before the holder's contact frame so the crush lands on it.
 
 Integration work:
@@ -173,7 +186,12 @@ Integration work:
 - `hells_puzzle_trellis_vs_rebuild.jpg`, `hells_puzzle_3d_input.png`, `glyph_sheet.png`.
 Offline Blender renders (Cycles); the chain is kinematic there. The swing is only real in game (L004).
 
-## 8. Owner decisions
+## 8. Owner decisions (taken 2026-11-29)
+
+Answers: 8.1 21 cm; 8.2 30% of CURRENT HP, never fatal; 8.3 a giveaway for beta testers (every tester-build save, once;
+any hero can equip it); 8.4 its own renderer and material on the holder; 8.5 glyphs approved. Mechanic: once per battle,
++15% of a boss's max HP (5% of the Titan's), unique (one per account, never duplicated, sold or released).
+The questions as asked:
 
 1. **Size.** 15 cm reads well up close, but at true battle size the box is about 10 px (the bloom shows as a red spark).
    The hip mock-up was thigh-sized; 20-22 cm would read better in battle but is no longer "fist-sized".
@@ -200,3 +218,29 @@ bpyenv/bin/python hp_fit.py -- OUT/SB_Hero_<id>_HD.glb OUT/SB_Hero_<id>_HD SB_Ac
 ```
 
 Spend for this step: 2 Gemini images (8 c) + 1 TRELLIS model (2 c) = **10 US cents** (concepts before: 104 c).
+
+## 10. In game (2026-11-29)
+
+- **Integration:** a relic slot of its own on the hero screen (under Gear), not a fifth gear slot: gear is a bag of
+  web-format items with sets, auto-equip, selling and scores, none of which applies; the puzzle is a save flag plus the
+  holder's uid (optional `relics` save key, written only once owned). See `Core/Relics.cs`.
+- **Giveaway:** `App.CheckPopups` grants it once to a started save in tester builds (`#if !SB_STORE`, StoreBuildTests);
+  a "Thank you for testing: Hell's Puzzle" pop-up through the pop-up queue (after a save problem, before What's New).
+- **Material:** the hero shader with the puzzle's albedo and a glow mask; `_GlowColor` = ember #FF4A1C x 3.2 x
+  `hp_glow.localScale.x`, set every frame. The clip is sampled at 0 (glow 0.10) when hung; after opening it stays at its
+  end (glow 0.15: dim for the rest of the battle).
+- **Cinematic:** `BattleController.PuzzleShow` before the holder's attack, on the beat grid of section 3 (scaled by
+  battle speed). Chains: 4 instanced oval links per 0.11 m (Low quality: per 0.22 m, no sparks), every second link ember
+  and pulsing at 8 Hz while wrapped; the glyph decals and glyph-shaped sparks are simplified to glowing links and ember
+  bursts for now. Red flash sphere and the crit screen flash (Flash effects setting), shake 0.18 / 0.22 (Screen shake
+  setting), the big red number (1.6x a crit) captioned "Hell's Puzzle", the holder's red "-30%" with the HP lost under it.
+  Reduce motion: no whip, coil or shake; the chains appear in place.
+- **Sound:** `sfx_hells_puzzle.ogg`, one code-made cue on the section 5.5 timeline (`Tools~/audio/make_puzzle.py`). The
+  whisper is a **placeholder**: breath noise through moving vowel formants, no words; the line shows as a subtitle in the
+  battle banner ("Open me..." then "...and owe me."). No voice asset or TTS was used. The cue plays at 1x pitch at any
+  battle speed (at 2x/3x it runs past the visuals).
+- **Tour:** `ShotsMode.PuzzleTour` (skip with `-sbShotsNoPuzzle`): a pilot hero holds it, Home frame, then a 2-6 boss
+  fight on auto; every beat freezes the battle for one frame (puzzle-<n>-<beat>.jpg) and logs `SBPUZZLE` lines.
+- **Needs a real build:** the hang and swing against the thigh, glTFast's clip binding on the pendant, the material's
+  look, the cinematic's timing and the chains' readability at battle size, the sound mix.
+

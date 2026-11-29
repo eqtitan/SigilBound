@@ -7,15 +7,15 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L038 L039 L044 L045 L046 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 |
 | rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L038 L040 L041 L042 L046 |
-| titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 |
+| titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L047 |
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L038 L039 L044 L045 L046 |
 | character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L038 L039 L042 |
 | build-pipeline | prepare-models, compress, credits | L001 L007 L010 |
-| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L040 L042 L043 |
+| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L040 L042 L043 L047 L048 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L040 L041 L042 L043 |
 | qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L041 |
 | scenes | campaign scenery, cameras | L004 |
-| balance | curves, pools, roles, probes | L006 L020 L043 |
+| balance | curves, pools, roles, probes | L006 L020 L043 L047 |
 | campaign | stages, waves, eases | L006 |
 | ui | IMGUI, shared components, overlays | L011 L017 L025 L028 |
 | arena | ArenaReactor, effects | L015 |
@@ -23,7 +23,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | licensing | credits, licences | L007 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 |
 | process | who pushes, approvals | L014 L029 L030 L031 |
-| tooling | keys, scripts | L012 L045 |
+| tooling | keys, scripts | L012 L045 L048 |
 
 ```mermaid
 graph LR
@@ -40,6 +40,9 @@ graph LR
   L009 --> L044
   L023 --> L046[L046 item glow vs hero atlas]
   L044 --> L046
+  L020 --> L047[L047 percent of the Titan's placeholder HP]
+  L043 --> L047
+  L001 --> L048[L048 script edits unescaped C# strings]
   L041 --> L042
   L002[L002 exploded legs] --> L016[L016 pose guard]
   L003[L003 mangled Titan] --> L016

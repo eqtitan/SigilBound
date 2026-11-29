@@ -1222,6 +1222,14 @@ namespace Sigilbound.Client
 
         // Decodes a JPEG/PNG into a mip-mapped texture. Unless the caller still needs the pixels, the CPU copy
         // is dropped after upload (markNonReadable), which halves its memory.
+        // For models loaded beside the heroes (Hell's Puzzle, Client/HellsPuzzle.cs): the same packed-and-gzipped read, image
+        // decode, glow-to-mask rule (blue = glow, matte) and glTF loader (our URP materials, legacy clips).
+        public static IEnumerator ReadModelFile(string file, Action<byte[]> done) => ReadBytes(file, done);
+        public static Texture2D DecodeImage(byte[] bytes, bool linear, bool readable = false) => LoadPng(bytes, linear, readable);
+        public static Color32[] GlowMask(Color32[] glow, int w, int h) => MaskFromGlow(glow, w, h);
+        public static GLTFast.GltfImport NewImport() => new GLTFast.GltfImport(null, null, new SigilMaterialGenerator());
+        public static GLTFast.ImportSettings LegacyClips => new GLTFast.ImportSettings { AnimationMethod = GLTFast.AnimationMethod.Legacy, GenerateMipMaps = false };
+
         static Texture2D LoadPng(byte[] bytes, bool linear, bool readable = false)
         {
             if (bytes == null) return null;

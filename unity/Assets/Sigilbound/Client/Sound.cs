@@ -39,6 +39,7 @@ namespace Sigilbound.Client
             ["lairBell"] = "sfx_lair_bell", ["lairWheel"] = "sfx_lair_wheel", ["lairPyre"] = "sfx_lair_pyre", ["lairBeam"] = "sfx_lair_beam",
             ["lairSnuff"] = "sfx_lair_snuff", ["lairThunder"] = "sfx_lair_thunder", ["lairChime"] = "sfx_lair_chime", ["lairDrip"] = "sfx_lair_drip", ["lairShard"] = "sfx_lair_shard",
             ["lairReveal"] = "sfx_lair_reveal",   // the boss-lair camera reveal: sub swell, choir/wind pad, a low boom at ~2.2 s
+            ["hellsPuzzle"] = "sfx_hells_puzzle",   // Hell's Puzzle: the whole 1.5 s unfold on one cue, with a code-made whisper placeholder (Tools~/audio/make_puzzle.py)
         };
         // Ambience beds (amb_*.ogg, loaded when a battle starts) and the bed each arena theme uses
         // (index = GameData.ThemeOf(chapter), the Scenery theme order); the Titan's caldera has its own.

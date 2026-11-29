@@ -463,3 +463,25 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: HELLS_PUZZLE.md 8.4 and 6; check which texture inputs a hero has (L023) before merging an accessory into its atlas.
 - Related: L023, L022, L010
 - Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (_GlowColor, MaskFromGlow); docs/sigilbound/art/HELLS_PUZZLE.md 4, 8
+- Update (2026-11-29): the Hell's Puzzle ships this way: its own GLB, renderer and material instance on the holder (Client/HellsPuzzle.cs), glow from the hp_glow bone every frame. Still open for any accessory merged into a hero's atlas (accessory_attach.py re-lays albedo and glow only).
+
+## L047 - A percent-of-max-HP rule meets the Titan's placeholder HP
+- Status: solved
+- Systems: balance, titan, tests
+- Symptom: planning Hell's Puzzle's "+5% of the Titan's max HP": the Titan unit's MaxHp is 99,999,999 (it can't be killed), so 5% would have been about 5,000,000 damage, 23x the top reward tier (220k), in one hit.
+- Cause: the Titan's HP is a placeholder; what the player sees as its health is the top TitanTiers threshold (TitanSpec.Health). Any rule written as a share of MaxHp is meaningless on it (DotCap already caps percent damage over time on bosses and the Titan for the same reason).
+- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000), so the puzzle adds 11,000 on the Titan; RelicTests checks the exact value with the clock pinned (L043), and the probes measured the tier reach with and without it (MECHANICS.md 14).
+- Prevention: a new effect that scales with max HP states what it does on the Titan and on bosses (Curve.BossHp) and is probed with `titandmg` and `campaign`; a percent of the Titan's MaxHp never reaches a damage number. Also seen: a +15% boss hit paid for with 30% of the holder's HP is about neutral in campaign auto battles, so judge such trades by probe, not by the headline number.
+- Related: L020, L043
+- Evidence: unity/Assets/Sigilbound/Core/Relics.cs (TitanMaxHp, PuzzleBonus); unity/Tests~/RelicTests.cs; docs/sigilbound/MECHANICS.md 14
+
+## L048 - Python edit scripts turned "\n" inside C# strings into real line breaks
+- Status: solved
+- Systems: tooling, tests
+- Symptom: CompileCheck failed with 29 errors (unterminated string literal, query body must end with select) in App.cs right after a scripted edit that added a pop-up's text.
+- Cause: the edit was a Python heredoc with ordinary '''...''' strings; Python unescaped the C# text's "\n" (and "“") before writing, so the C# string literal was split over three lines.
+- Fix: rewrote the lines with a raw string (r'''...'''); CompileCheck back to 0 errors.
+- Prevention: when a script writes C# (or any code) containing escapes, use raw strings or the Edit tool, and run CompileCheck straight after the edit rather than at the end.
+- Related: L001
+- Evidence: feat/hells-puzzle (App.ShowPuzzleThanks); CompileCheck Client run before the fix
+

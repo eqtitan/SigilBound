@@ -22,14 +22,21 @@ namespace Sigilbound.Core
         public bool Has(FxType t) { for (int i = 0; i < Effects.Count; i++) if (Effects[i].Type == t) return true; return false; } // a loop: the HUD asks this per unit per GUI event (no closure garbage)
         // Weakness break (PLAN step 98): hits from the element that beats this unit fill the meter; full = Broken.
         public double Break; public int BreakGuard;
+        // Hell's Puzzle (Core/Relics.cs): this unit holds it, and whether it has opened in this battle (once per battle:
+        // a new Unit is made for every battle, so replays and auto battles start closed).
+        public bool Puzzle, PuzzleSpent;
         public Effect Shield { get { for (int i = 0; i < Effects.Count; i++) if (Effects[i].Type == FxType.Shield) return Effects[i]; return null; } }
     }
 
     public enum EvType { Skill, Damage, Heal, Absorb, Status, Text, Death }
+    // Hell's Puzzle beats (Battle.Hit): Open (a Text on the holder, Source = the target), Crush (the bonus Damage on the
+    // target, Source = the holder) and Price (a Damage on the holder, no Source: not counted as damage dealt).
+    public enum PuzzleBeat { None, Open, Crush, Price }
     public sealed class BattleEvent
     {
         public EvType Type; public Unit Unit; public Unit Source; public int Amount; public bool Crit; public double Elem = 1;
         public bool Dot; public FxType Fx; public string Text; public SkillDef Skill;
+        public PuzzleBeat Puzzle;
     }
 
     public enum BattleResult { None, Victory, Defeat, Timeout }
@@ -117,6 +124,7 @@ namespace Sigilbound.Core
         {
             var u = Make(true, Hero(h.id), g.HeroStats(h));
             u.HeroUid = h.uid; u.Level = h.level; u.Stars = h.stars; u.SkillLv = h.skillLv.ToArray();
+            u.Puzzle = g.HoldsPuzzle(h);
             return u;
         }
         public static Unit FromEnemy(EnemySpec e)
@@ -552,7 +560,26 @@ namespace Sigilbound.Core
             if (crit) dmg *= 1 + u.Cdmg / 100.0;
             dmg *= 0.95 + _rng.NextDouble() * 0.1;
             ApplyDamage(t, Math.Max(1, Js.RoundInt(dmg)), u, ev, crit, em, false);
+            if (part >= 1) PuzzleOpens(u, t, ev);
             if (em > 1 && t.Alive) AddBreak(t, ev);
+        }
+
+        // Hell's Puzzle (Core/Relics.cs): the holder's first full hit of its own turn that leaves a boss or the Titan
+        // standing (a hit that kills keeps the puzzle closed for the next boss). Not on counters (another unit's turn),
+        // Pierce's half hit or damage over time. The bonus is its own hit: a shield absorbs it like any other, it never
+        // crits or scales (enrage, element, pace), and on the Titan it counts toward the reward damage. Then the holder
+        // pays 30% of its current HP straight from its health (shields don't take it), never the last point. No RNG.
+        void PuzzleOpens(Unit u, Unit t, List<BattleEvent> ev)
+        {
+            if (!u.Puzzle || u.PuzzleSpent || u != _current || !u.Alive || !t.Alive || t.Ally == u.Ally || (!t.Boss && !t.Titan)) return;
+            u.PuzzleSpent = true;
+            ev.Add(new BattleEvent { Type = EvType.Text, Unit = u, Source = t, Text = Relics.PuzzleName, Puzzle = PuzzleBeat.Open });
+            int n = ev.Count;
+            ApplyDamage(t, Relics.PuzzleBonus(t), u, ev, false, 1, false);
+            for (int i = n; i < ev.Count; i++) if (ev[i].Type == EvType.Damage && ev[i].Unit == t) { ev[i].Puzzle = PuzzleBeat.Crush; break; }
+            int price = Relics.PuzzlePrice(u.Hp);
+            u.Hp -= price;
+            ev.Add(new BattleEvent { Type = EvType.Damage, Unit = u, Amount = price, Puzzle = PuzzleBeat.Price });
         }
 
         void AddBreak(Unit t, List<BattleEvent> ev)

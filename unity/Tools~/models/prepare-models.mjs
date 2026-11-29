@@ -144,6 +144,23 @@ if (fs.existsSync(hdSrc)) {
   console.log(`High-detail heroes: ${ids.join(", ") || "none"}`);
 }
 if (fs.existsSync(path.resolve(here, "ubc_anims.glb"))) fs.copyFileSync(path.resolve(here, "ubc_anims.glb"), path.join(out, "ubc_anims.glb"));
+// Accessories the game loads on their own (Hell's Puzzle: its own renderer and material on the holder, L046): the GLB
+// without its embedded images (the game builds its material from the _albedo/_glow files beside it, as for heroes),
+// plus those two files. Only the shipped list below; the folder also holds design sources (concept, glyph sheet).
+const accShip = [["hells_puzzle", "SB_Acc_hells_puzzle"]];
+const accOut = path.join(out, "accessories");
+fs.rmSync(accOut, { recursive: true, force: true });
+fs.mkdirSync(accOut, { recursive: true });
+for (const [dir, name] of accShip) {
+  const accSrc = path.resolve(here, "accessories", dir);
+  const doc = await io.read(path.join(accSrc, name + ".glb"));
+  for (const t of doc.getRoot().listTextures()) t.dispose();
+  for (const ext of doc.getRoot().listExtensionsUsed()) if (ext.extensionName === "EXT_meshopt_compression") ext.dispose();
+  const bytes = await io.writeBinary(doc);
+  fs.writeFileSync(path.join(accOut, name + ".glb"), bytes);
+  for (const f of [name + "_albedo.jpg", name + "_glow.png"]) fs.copyFileSync(path.join(accSrc, f), path.join(accOut, f));
+  console.log(`accessory ${name}: ${(bytes.length / 1024).toFixed(0)} KB without images, ${doc.getRoot().listAnimations().length} clips`);
+}
 // Gzip the generated GLBs (see the header): the hero folders and the clip file, almost all of the size.
 // The four small base models committed in StreamingAssets/Models stay plain (no tracked files change).
 // Plain copies are removed so only one form ships.
@@ -159,6 +176,6 @@ function gz(p) {
   fs.writeFileSync(p + "z", packed); fs.rmSync(p);
   before += raw.length; after += packed.length;
 }
-for (const n of ["heroes_hd", "heroes", "ubc_anims.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
+for (const n of ["heroes_hd", "heroes", "accessories", "ubc_anims.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
 console.log(`GLBs gzipped: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB`);
 console.log(`Models ready in ${path.relative(process.cwd(), out)}`);

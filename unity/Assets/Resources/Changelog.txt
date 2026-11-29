@@ -2,6 +2,10 @@
 # Keep lines short and friendly; this is shown in the game after each update.
 # Start a NEW "## date | title" entry for each batch of changes (the game remembers which entries were seen).
 
+## 2026-11-29 | Hell's Puzzle
+new: Hell's Puzzle, a thank-you for our testers: every save in the tester build gets this one-of-a-kind relic once. Give it to any hero from their hero screen.
+new: Once per battle, the holder's next hit on a boss tears off an extra 15% of its max HP (5% on the Titan). Then the puzzle takes 30% of the holder's current HP. It never knocks them out.
+
 ## 2026-11-28 | Capes that move
 new: Sixteen heroes' capes now swing with their steps and slide off the legs instead of being cut by them: Wick, Nocturne, Imogen, Sprig, Aurelia, Tallow, Dunstan, Kaija, Hilde, Bastian, Clemence, Ottavia, Ilsabet, Aldric, Dorian and Lucan.
 change: Every hero now has body colliders, so capes, hair and tails added later keep clear of the body. On Low quality capes hang still but still stay off the legs.

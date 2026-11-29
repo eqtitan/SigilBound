@@ -17,7 +17,7 @@ import hp_tex as TX
 a = sys.argv[sys.argv.index("--") + 1:]; OUT, ALB, GLOW = a[:3]
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-RC = 0.075                # circumradius: 15 cm across, a big stylized fist at hero scale (1.8 m heroes)
+RC = 0.105                # circumradius: 21 cm across (owner decision 2026-11-29: 15 cm was ~10 px in battle)
 S = RC / 0.06             # every detail below was tuned at RC 0.06
 BEVEL, FRAME, DEPTH, GAP, PROUD = 0.0022 * S, 0.0068 * S, 0.008 * S, 0.0008 * S, 0.0014 * S
 

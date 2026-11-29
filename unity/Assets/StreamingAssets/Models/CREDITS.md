@@ -86,7 +86,7 @@ house, warehouse, chapel, shipwreck, gatehouse, cairn) were made from the projec
 MIT-licensed TRELLIS model). They are the project's own art; sources and prompts are in
 `unity/Tools~/models/landmarks/`.
 
-## Accessory: Hell's Puzzle (2026-11-29, preview only, not shipped yet)
+## Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild)
 
 `unity/Tools~/models/accessories/hells_puzzle/SB_Acc_hells_puzzle.glb` is modelled procedurally in Blender
 (`unity/Tools~/blenderforge/hells_puzzle/`) from the project's own concept: the closed-state reference image was made

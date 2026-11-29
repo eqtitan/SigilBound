@@ -86,6 +86,7 @@ namespace Sigilbound.Client
             App.Arena.FrameBattle(CamKey, IsTitan);
             Clear();
             Spawn(_b.Allies, true); Spawn(_b.Enemies, false);
+            HangPuzzles(); // Hell's Puzzle on its holder's hip (BattleController.Puzzle.cs)
             _finished = false; _awaiting = false; _banner = ""; _actor = null;
             ResetCinema(); // a cinematic cut short by leaving the last battle
             _t0 = Time.unscaledTime; _paused = false; _taken.Clear(); _healed.Clear();
@@ -676,6 +677,9 @@ namespace Sigilbound.Client
             var events = _b.Act(u, skillIdx, target);
             var color = Palette.Element(u.El);
             var view = _views.TryGetValue(u, out var v) ? v : null;
+            // Hell's Puzzle (BattleController.Puzzle.cs): its cinematic first, then the attack with the rest of the events.
+            var pzOpen = events.FirstOrDefault(e => e.Puzzle == PuzzleBeat.Open);
+            if (pzOpen != null) { var left = events; yield return PuzzleShow(u, view, pzOpen.Source, events, l => left = l); events = left; }
             var hit = events.Where(e => e.Type == EvType.Damage && e.Unit != u).Select(e => e.Unit).Distinct().ToList();
             bool melee = sk.Mult > 0 && !u.Titan && !Looks.IsCaster(u.Template.Id) && sk.Target == Target.Enemy;
             // As ui.js: ult = the third skill or an all-enemies skill; support = no damage; single = one target.
@@ -798,6 +802,7 @@ namespace Sigilbound.Client
                 switch (e.Type)
                 {
                     case EvType.Damage:
+                        if (e.Puzzle != PuzzleBeat.None) { PuzzleNumber(e, v); break; } // Hell's Puzzle's crush and price
                         if (e.Dot) { SkillFx.I?.DebuffTick(v.transform.position, "poison"); Vfx.I.Number(NumberAnchor(e.Unit, v), Ui.Fmt(e.Amount), new Color(0.5f, 1f, 0.45f)); break; }
                         if (e.Amount <= 0) { v.Hit(false, true); break; } // fully absorbed by a shield: the "Shield" number says it (no "CRIT 0"); only now may it dodge
                         // weapon x armour: the attacker's weapon landing and the defender's armour answering (plate clangs,
