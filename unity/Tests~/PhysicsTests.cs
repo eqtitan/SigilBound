@@ -290,6 +290,20 @@ static class PhysicsTests
                       && shots.Contains("SBCAPE {id} {state} joints={sb.Joints} active=") && sm.Contains("capes tour on") && sm.Contains("active=true")
                       && shots.Contains("low={low:0.000} bounds={bounds}") && shots.Contains("\"death-2-top\"") && sm.Contains("v+0 < -0.05"),
                     "physics: the smoke tour shoots the capes live (High quality, frame time capped at the solver's catch-up, lowest cape node, renderer bounds, a top view of the lying pose) and the smoke check fails a frame without a live solver or with the cape under the floor");
+                // L044: the per-move limb-through-body check gates on the library's standard sizes, so re-measuring or padding
+                // the game's colliders cannot move its numbers (run 233: +2.7-5.9 cm on unchanged motion)
+                var bodyPhys = File.ReadAllText(Path.Combine(client, "BodyPhysics.cs"));
+                check(shots.Contains("float pen = A.RStd + B.RStd - dist;") && shots.Contains("colliders={interCol * 100:0.0}cm")
+                      && bodyPhys.Contains("RigPhysics.StandardRadius(c, len, girth)") && bodyPhys.Contains("RStd = rStd"),
+                    "physics: SBMOVE measures limb-through-body with the library's standard collider sizes (the measured colliders are logged only)");
+            }
+            {
+                var titanChest = RigPhysics.BodySet(SkeletonKind.Brute).First(c => c.Name == "chest");
+                float g = RigPhysics.SkeletonGirth(SkeletonKind.Brute) * 1.1f, std = RigPhysics.StandardRadius(titanChest, 0.265f, g);
+                check(Math.Abs(std - titanChest.Radius * 0.265f * g) < 1e-6f && BodyColliderData.ById.ContainsKey("titan")
+                      && Math.Abs(RigPhysics.Radius("titan", titanChest, 0.265f, g) - std) > 0.01f
+                      && Math.Abs(RigPhysics.Radius(null, titanChest, 0.265f, g) - std) < 1e-6f,
+                    $"physics: StandardRadius is fraction x length x girth and ignores the measured data (titan chest {std:0.000} m, measured {RigPhysics.Radius("titan", titanChest, 0.265f, g):0.000} m)");
             }
         }
 

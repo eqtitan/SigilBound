@@ -433,3 +433,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
 - Related: L001, L040
 - Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
+
+## L044 - A motion check measured with the cloth colliders grew when they were re-sized
+- Status: solved
+- Systems: tests, ci, rig-runtime
+- Symptom: CI run 46210597610 (233, feat/physics-standard) failed only on SBMOVE "limb through body": titan Titan_Slam 15.4 cm, Titan_Land 15.2, Titan_Sweep 11.3, nyssa Pistol_Reload 9.6, Pistol_Aim_Up 8.2, Ult_TwinFlurry 11.0, where main (run 232) measured 9.5, 9.3, 5.5, 6.9, 5.4, 8.3 on the same clips.
+- Cause: ShotsMode.MoveChecks measured penetration as A.R + B.R - distance with the game's BodyPhysics radii, and this branch sizes those from each hero's measured girth (BodyColliderData). The titan's chest grew 33.8 -> 38.2 cm and forearm 11.5 -> 13.0 cm (+5.9 cm per pair), nyssa's forearms +2.7 cm per pair; every changed number equals that growth to 0.1 cm, the muscle values of all 306 clips are identical (one 0.01 rounding), and the pilot-tour frames of Titan_Slam, Titan_Sweep and Ult_TwinFlurry show the same body poses. The motion did not change; the ruler did.
+- Fix: BodyPhysics keeps the library's standard size per collider (RigPhysics.StandardRadius = fraction x bone length x girth, never the measured data) as Body.RStd; SBMOVE gates on it, so its numbers and the 8 cm limit mean what they meant when move_baseline.txt was accepted. The measured colliders' overlap is still logged as colliders=<cm>, information only. PhysicsTests checks both.
+- Prevention: a check of one thing (motion) must not read a quantity another feature tunes (cloth collider sizes, padding, Inflate). When a gate's number moves, first diff its inputs between the runs (here radii vs. per-frame muscles) before re-baselining; the baseline is by clip name only, so re-baselining a ruler change would also hide a later real regression.
+- Related: L038, L040, L042
+- Evidence: CI runs 46210565047 (232) and 46210597610 (233) shots.log SBMOVE lines; scratchpad physgate/ (titan_slam.jpg, titan_sweep.jpg, nyssa_twin.jpg, replay233/), physgate_tools/verify.py, radii.py

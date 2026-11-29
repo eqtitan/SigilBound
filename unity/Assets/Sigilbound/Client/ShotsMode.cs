@@ -528,7 +528,8 @@ namespace Sigilbound.Client
 
         // Per-move checks (SKELETON_LIBRARY.md 7.6): every migrated hero x every clip it can play, sampled at 13 points on
         // its real runtime rig, logged as "SBMOVE <hero> <clip> limits=<largest muscle |value|> slide=<cm a planted foot
-        // drifts in a stance clip> intersect=<cm of the deepest limb-into-body overlap of its colliders> (<pair>) ok|BAD <why>"
+        // drifts in a stance clip> intersect=<cm of the deepest limb-into-body overlap of the library's standard collider
+        // sizes> (<pair>) colliders=<the same with the game's measured colliders, information only> ok|BAD <why>"
         // in model centimetres; tools/unity-smoke-check.sh fails on BAD unless the pair is accepted in
         // docs/sigilbound/art/move_baseline.txt. No screenshots: poses are evaluated directly (HeroModel.Pose).
         static readonly (string a, string b)[] MovePairs =
@@ -585,7 +586,7 @@ namespace Sigilbound.Client
                 int heroBad = 0;
                 foreach (var clip in hr.Library.Keys.OrderBy(k => k))
                 {
-                    float limits = 0, inter = 0; string pair = "-", muscle = "-"; bool nan = false;
+                    float limits = 0, inter = 0, interCol = 0; string pair = "-", muscle = "-"; bool nan = false;
                     var feet = new System.Collections.Generic.List<(Vector3 l, Vector3 r)>();
                     for (int k = 0; k <= 12; k++)
                     {
@@ -604,8 +605,11 @@ namespace Sigilbound.Client
                         {
                             if (!bodies.TryGetValue(pa, out var A) || !bodies.TryGetValue(pb, out var B)) continue;
                             float dist = SegDist(space.InverseTransformPoint(A.A.position), space.InverseTransformPoint(A.B.position), space.InverseTransformPoint(B.A.position), space.InverseTransformPoint(B.B.position));
-                            float pen = A.R + B.R - dist;
+                            // gated on the library's standard sizes, not the measured cloth colliders: run 233 measured the
+                            // same motion 2.7-5.9 cm deeper only because the per-hero girth data made the capsules fatter (L044)
+                            float pen = A.RStd + B.RStd - dist;
                             if (pen > inter) { inter = pen; pair = pa + "/" + pb; }
+                            interCol = Mathf.Max(interCol, A.R + B.R - dist);   // with the game's colliders, logged only
                         }
                         if (fl != null && fr != null) feet.Add((space.InverseTransformPoint(fl.position), space.InverseTransformPoint(fr.position)));
                     }
@@ -631,7 +635,7 @@ namespace Sigilbound.Client
                     if (inter > 0.08f) whys.Add("limb through body");
                     string warn = limits > 1.5f ? $" warn: past default muscle range ({muscle})" : "";
                     total++; if (whys.Count > 0) { bad++; heroBad++; }
-                    ShotLog($"SBMOVE {id} {clip} limits={limits:0.00}({muscle}) slide={slide * 100:0.0}cm intersect={inter * 100:0.0}cm ({pair}) " + (whys.Count == 0 ? "ok" : "BAD " + string.Join(", ", whys)) + warn);
+                    ShotLog($"SBMOVE {id} {clip} limits={limits:0.00}({muscle}) slide={slide * 100:0.0}cm intersect={inter * 100:0.0}cm ({pair}) colliders={interCol * 100:0.0}cm " + (whys.Count == 0 ? "ok" : "BAD " + string.Join(", ", whys)) + warn);
                 }
                 handler.Dispose();
                 ShotLog($"SBMOVE-SUMMARY {id} clips={hr.Library.Count} bad={heroBad}");
