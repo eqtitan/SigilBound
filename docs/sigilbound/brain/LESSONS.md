@@ -454,3 +454,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a hang must leave a location: read SBSTALL and stacks.txt before guessing. Reproduce with the exact failing binary first (the unity-preview release keeps failed main builds, notes say "SMOKE TOUR FAILED"): if it passes there, the cause is not in the code diff. StallWatchTests replay build 229's timeline. If it happens again, compare stacks.txt (gfx thread in llvmpipe/swap = driver; main thread in managed code = ours).
 - Related: L004, L016, L027, L032, L037, L038
 - Evidence: run 46201726541 (player.log, shots.log, job log), unity-preview zip of fe790d6 run locally under xvfb, fix/main-smoke-hang
+
+## L046 - Every legacy-rig hero failed to load in the editor, while every build was fine
+- Status: open
+- Systems: hero-models, rig-runtime, tests
+- Symptom: laptop review in the Unity 6000.0.58f1 editor (2026-11-29): the cape tour logged "capes <id>: model did not load" for all six caped heroes, and the console had MissingComponentException "There is no 'Animation' attached to the "Model" game object" from HeroModels.BuildHd. Phones, the Windows build and CI never showed it.
+- Cause: `root.GetComponent<Animation>() ?? root.AddComponent<Animation>()`. In the editor a missing component comes back as Unity's "fake null" object (non-null to C#, == null to Unity), so `??` keeps it and no Animation is added; players return a real null, so builds work. Same pattern in HeroModels.cs (2x), CreatureRig.cs, BodyPhysics.cs (Rigidbody), and on feat/hells-puzzle HellsPuzzle.cs:168 and :177.
+- Fix: none on main yet. The review used a local, uncommitted `var x = go.GetComponent<T>(); if (!x) x = go.AddComponent<T>();` at each site, after which every hero loaded. Apply that on main.
+- Prevention: never use `??` or `?.` on UnityEngine.Object values; a CompileCheck/rule test that greps `GetComponent<...>() ??` would catch new ones. Editor Play mode is a real review path now (laptop has the editor and the Unity CLI), so editor-only failures matter.
+- Related: L015, L032
+- Evidence: laptop_review/SUMMARY.md (not committed), editor console seq 7557, cape tour shots.log "model did not load"
+
+## L047 - A branch switch that hid git's error reviewed the wrong branch twice
+- Status: solved
+- Systems: qa
+- Symptom: the laptop review's augustin-parts and perf/textures-lod results showed real-sun's sky and an "LOD1/KTX2 assets missing" finding that was false; HEAD was still feat/real-sun.
+- Cause: the switch script ran `git checkout -- A B C` to drop local patches (one path did not exist on that branch, so the whole command failed and restored nothing), then `git checkout --detach origin/<branch> | tail -1`, which hid "Your local changes would be overwritten" and kept going on the old branch. A later branch also changed Packages/manifest.json, which blocked the checkout the same way.
+- Fix: restore each patched file on its own, drop local manifest edits before the checkout and re-add the local package after, and stop unless `git rev-parse HEAD` equals `git rev-parse origin/<branch>`.
+- Prevention: every review step that switches code states the HEAD sha it ran on, and a script compares it with the target before testing; never pipe a checkout through tail/head without checking its result.
+- Related: L014, L026
+- Evidence: laptop_review/WRONG-was-real-sun-augustin, laptop_review/WRONG-was-real-sun-textures-lod (not committed)
