@@ -18,12 +18,14 @@ namespace Sigilbound.Client
         sealed class Chain { public SpringSolver Solver; public Transform[] Joints; public Quaternion[] Rest, Base, Written; public Transform[] Anchors; public SQuat[] ARot; public SVec[] APos; }
         readonly List<Chain> _chains = new List<Chain>();
         Transform _space; SCapsule[] _caps;
+        Transform _hips; bool _clamp; public float GroundLift { get; private set; }
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
         // space: the model holder (unscaled glTF metres); called on the rest pose, before the holder is scaled.
         public void Init(Transform space, RigProfile p)
         {
             _space = space;
+            _clamp = p.GroundClamp; _hips = p.GroundClamp ? BodyShaper.Find(space, "pelvis") : null;
             float girth = RigPhysics.SkeletonGirth(p.Skeleton) * p.Girth;
             foreach (var c in p.Colliders)
             {
@@ -91,7 +93,9 @@ namespace Sigilbound.Client
 
         void LateUpdate()
         {
-            if (_space == null || _chains.Count == 0) return;
+            if (_space == null) return;
+            if (_clamp && _hips != null) Clamp();
+            if (_chains.Count == 0) return;
             var inv = Quaternion.Inverse(_space.rotation);
             for (int i = 0; i < Bodies.Count; i++)
                 _caps[i] = new SCapsule { A = V(_space.InverseTransformPoint(Bodies[i].A.position)), B = V(_space.InverseTransformPoint(Bodies[i].B.position)), R = Bodies[i].R };
@@ -109,6 +113,23 @@ namespace Sigilbound.Client
                     c.Written[i] = c.Joints[i].localRotation = c.Base[i] * (Quaternion.Inverse(c.Rest[i]) * U(c.Solver.Local[i]));
                 }
             }
+        }
+
+        // Ground clamp (RigProfile.GroundClamp, brute bodies): the shared clips lay a reference-girth body on the floor, so a
+        // hunched brute's back and shoulder plates (0.3-0.4 m behind the spine) sank through it in Death01 and the kneels.
+        // After the clip, lift the hips so the lowest trunk, head and arm collider sits on the floor (RigPhysics.GroundLift).
+        // The clip rewrites the hips every frame, so the lift never accumulates.
+        void Clamp()
+        {
+            float lowest = float.MaxValue;
+            for (int i = 0; i < Bodies.Count; i++)
+            {
+                if (!RigPhysics.ClampsGround(Bodies[i].Name)) continue;
+                float a = _space.InverseTransformPoint(Bodies[i].A.position).y, b = _space.InverseTransformPoint(Bodies[i].B.position).y;
+                lowest = Mathf.Min(lowest, Mathf.Min(a, b) - Bodies[i].R);
+            }
+            GroundLift = RigPhysics.GroundLift(lowest);
+            if (GroundLift > 0f) _hips.position += _space.TransformVector(new Vector3(0f, GroundLift, 0f));
         }
 
         static SVec V(Vector3 v) => new SVec(v.x, v.y, v.z);

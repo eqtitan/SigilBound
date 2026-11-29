@@ -94,6 +94,27 @@ static class MechanicsTests
             check(!n2.Has(FxType.Poison), "Spread: nothing spreads if the target survives");
         }
 
+        // Wisp's Flare (HeroDef.Flare, Gloam): while the holder Taunts, a single-target attacker that hits it gets ATK Down
+        // (at the Flare chance); no Taunt, an AoE hit, or a holder without the passive: nothing.
+        {
+            var flareDef = new HeroDef { Id = "flare", Name = "flare", Rarity = Rarity.Rare, Element = Element.Flame, Role = Role.Defense, Flare = 0.6, Skills = new[] { Basic() } };
+            var a = U(true, dummy); var t = U(false, flareDef);
+            t.Effects.Add(new Effect { Type = FxType.Taunt, Turns = 2 });
+            var ev = Fight(a, t).Act(a, 0, t);   // fixed roll 0.5 <= 0.6: it flares
+            check(a.Has(FxType.AtkDown) && ev.Any(e => e.Text == "Flare!" && e.Unit == t), "Wisp's Flare: a taunting holder hit by a single-target attack gives the attacker ATK Down");
+            var a2 = U(true, dummy); var t2 = U(false, flareDef); Fight(a2, t2).Act(a2, 0, t2);
+            var a3 = U(true, Def("aoe2", new SkillDef { Name = "Wave", Target = Target.AllEnemies, Mult = 1.0 })); var t3 = U(false, flareDef);
+            t3.Effects.Add(new Effect { Type = FxType.Taunt, Turns = 2 }); Fight(a3, t3).Act(a3, 0, t3);
+            var lowDef = new HeroDef { Id = "flare2", Name = "flare2", Rarity = Rarity.Rare, Element = Element.Flame, Role = Role.Defense, Flare = 0.4, Skills = new[] { Basic() } };
+            var a4 = U(true, dummy); var t4 = U(false, lowDef); t4.Effects.Add(new Effect { Type = FxType.Taunt, Turns = 2 }); Fight(a4, t4).Act(a4, 0, t4);
+            check(!a2.Has(FxType.AtkDown) && !a3.Has(FxType.AtkDown) && !a4.Has(FxType.AtkDown), "Wisp's Flare: nothing without Taunt, on an area attack, or when the roll misses the chance");
+            var g = Heroes.First(h => h.Id == "gloam");
+            check(g.Flare > 0 && g.Role == Role.Defense && g.Element == Element.Shadow && g.Skills.Any(k => k.Fx.Any(f => f.Type == FxType.Taunt && f.To == FxTo.Self))
+                  && g.Skills.Any(k => k.Target == Target.AllEnemies && k.Fx.Any(f => f.Type == FxType.AtkDown)) && SkillText.Passive(g).StartsWith("Wisp's Flare"),
+                  "Gloam: Shadow Defense, taunts himself, his ultimate flares ATK Down at every enemy, the hero screen shows Wisp's Flare");
+            check(Classic.All(h => h.Flare == 0), "Wisp's Flare: none of the web game's heroes has it (web parity)");
+        }
+
         // Counter: hit by a single-target attack, the holder strikes back at half power; a buff (Strip removes it).
         {
             var a = U(true, dummy); var t = U(false, dummy);

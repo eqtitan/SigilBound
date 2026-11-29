@@ -433,3 +433,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
 - Related: L001, L040
 - Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
+
+## L044 - A brute's back sank through the floor in every lying clip
+- Status: solved
+- Systems: rig-runtime, character-td, hero-models
+- Symptom: Gloam Barrowgate (hunched brute, shoulder plates and back 0.3-0.4 m behind his spine) lay 0.18-0.65 m under the arena floor at the end of Death01, and his trunk dipped into it in Hit_Kneel and Defeat_Slump; the frame sweep without a floor would have shown nothing wrong.
+- Cause: the shared clips place the hips for a reference-girth body (and the Humanoid avatar only scales the hips height by the legs); nothing knows how far a hero's mass reaches behind the spine, so a deep back lies under y = 0.
+- Fix: RigProfile.GroundClamp (Gloam on): after the clip, BodyPhysics lifts the pelvis so the lowest trunk, head and arm collider (RigPhysics.ClampsGround, GroundLift) sits on the floor; legs are excluded so knees and feet still touch it; the clip rewrites the hips every frame, so nothing accumulates. Previews mirror it (scratchpad brute/3dwork/tools/review.py clamp).
+- Prevention: sweep every clip with the floor drawn (L042); turn GroundClamp on for any brute or bulky-backed hero; PhysicsTests check the lift rule. Still open: rigid claws reach under the floor in Hit_Kneel (hands on the ground), and the real build has not judged the clamp yet (L004).
+- Related: L042, L038, L022, L004
+- Evidence: feat/gloam; scratchpad brute/3dwork/lying.jpg (before), z1.jpg and 3d/gif_death.gif (after)
+
+## L045 - Chains on a fused image-to-3D tabard need the panel freed first
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline, rig-runtime
+- Symptom: Gloam's tabard panels on cape-kind chains (box-selected, the classifier called the back panel a "tail", L039) tore long grey spikes from the boots and glass-like sheets from the legs in Jog and Walk, and the panel's top stayed glued to the thighs.
+- Cause: the TRELLIS mesh is one surface: the panel boxes took boot heels and leg skin behind the panel; bone heat had given the panel's upper part to the thighs, so the chains' top band blended into a leg; and the panel's sides are skin-joined to the legs and side flaps, so a swinging panel stretches those faces.
+- Fix: physics_rig.py "boxes" (explicit parts in overrides.json) with "layer" (only the outermost layer along z per 2 cm cell), "rebind" (thigh/calf weights in the panel go to the anchor before the chains), "cut" (faces below the chain roots that join chained to unchained vertices, and the specks that leaves, become degenerate, so the panel's edge swings free), plus a hero SpringRigs entry (ThighR/CalfR for knee pads and boots, MaxAngle 35).
+- Prevention: on a fused mesh, check the dominant-bone colour view (scratchpad brute/3dwork/tools/domview.py) and a per-frame stretch scan (stretch.py) before judging the chains; never let a cloth box reach below the hem. Still a note: a knee pad shows over the panel's corner in Jog from the front.
+- Related: L018, L039, L038, L042
+- Evidence: feat/gloam; scratchpad brute/3dwork/dom1.jpg (before), dom3.jpg (after), z2.jpg / z4.jpg
+
+## L046 - Image-to-3D outputs don't share a facing, and the UBC root bone is turned
+- Status: solved
+- Systems: art-pipeline, hero-models, rig-runtime
+- Symptom: Gloam's TRELLIS body faced +X after import (i3d_prep's "front" render showed his side) while Wisp, from the same endpoint, faced -Y; turning Wisp like the body made it walk sideways. Wisp's bob and hip-follow moved it toward the camera, not up, until the offsets were taken in holder space. i3d_rig put Gloam's hips at the tabard (the first solid layer from the front at hip height), so the thighs pulled the cloth.
+- Cause: TRELLIS picks its own orientation per model; the rig's "root" bone carries a -90 degree turn about x (glTF), so its local y is not up; a landmark given as (x, z) takes y from the first front surface, which on a tabard-wearer is the cloth.
+- Fix: check each model's facing in a 4-view render before rigging (scratchpad brute/3dwork/tools/hunch.py turns the body, gloam_parts.py keeps Wisp as generated); Client/Companion.cs works in the holder's space (y up); Gloam's hip landmarks are pinned (x, y, z).
+- Prevention: art-pipeline skill: look at front/side/back before landmarks; pin y on any joint hidden behind cloth; code that moves a node under the rig root converts through the holder, never the root's local axes.
+- Related: L009, L034, L039
+- Evidence: feat/gloam; scratchpad brute/3dwork/prep/g0.png, 3d/wisp_and_heel.jpg

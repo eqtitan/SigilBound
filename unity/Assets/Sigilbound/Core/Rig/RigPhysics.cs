@@ -81,6 +81,11 @@ namespace Sigilbound.Core
         }
 
         // Girth per skeleton (times the hero's own GaitAmount-independent Girth): a brute is broad.
+        // Ground clamp (RigProfile.GroundClamp): which body colliders may not go below the floor (the trunk, head and arms;
+        // not the legs, whose knees and feet are meant to touch it) and how far the hips are lifted for the lowest of them.
+        public static bool ClampsGround(string colliderName) => (Group(colliderName) & (BodyGroup.Head | BodyGroup.Neck | BodyGroup.Torso | BodyGroup.Hips | BodyGroup.Arms | BodyGroup.Forearms)) != 0;
+        public static float GroundLift(float lowestBottom) => lowestBottom < 0f && lowestBottom > -2f ? -lowestBottom : 0f;
+
         public static float SkeletonGirth(SkeletonKind k) => k == SkeletonKind.Brute ? 1.45f : 1f;
 
         // --- feat/physics-standard additions (compatible: library rigs without measured data behave as before) ---

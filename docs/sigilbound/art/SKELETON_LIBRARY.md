@@ -352,3 +352,14 @@ built from those real frames. Results are recorded below per build.
   (landing crouch over the fists, 9.3 cm), Nyssa's Ult_TwinFlurry cross-slash (8.3 cm), and three clips the hero never
   plays (ysolde Ult_TwinFlurry and Pistol_Aim_Down, titan Punch_Cross): all looked at and accepted in
   move_baseline.txt. Replayed against this run's log, the gate passes.
+
+### Gloam Barrowgate (2026-11-29, feat/gloam): first new hero built on the library
+
+Brute skeleton, heavy gait, hunched rest (his spine and neck lean forward to the mesh's own head, so every clip keeps the
+hunch), claws rigid on both hands, Wisp's wing lobes as flutter + soft-wing chains, and the new **ground clamp**
+(`RigProfile.GroundClamp`, `BodyPhysics`): after the clip the hips are lifted so the lowest trunk, head or arm collider
+sits on the floor, since the shared clips lie a reference-girth body down and his back reaches 0.3-0.4 m behind the
+spine (L044). Separate parts per 7.3 (`blenderforge/gloam_parts.py`): TRELLIS body and Wisp (4 US cents), the key ring and
+bell built in code, the tabard embroidery and the R.I.P. heel baked from vector art (`gloam_decals.py`). Wisp rides a
+`wisp` bone under the root, moved by `Client/Companion.cs` (hover bob, follows the hips with a lag).
+

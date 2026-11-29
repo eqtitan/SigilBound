@@ -1,0 +1,81 @@
+// Gloam Barrowgate (owner-approved original hero, 2026-11-29): the data, runtime and model pieces that make him work.
+//   - the dedication: hero page line, Settings > Credits, both CREDITS.md copies;
+//   - the library profile: brute, heavy, hunched rest, claws rigid on the hands, Wisp's wings, the ground clamp;
+//   - the ground clamp and companion motion rules (plain C#, the previews mirror them);
+//   - the shipped GLB: wisp bone under the root, tabard and key-ring chains in budget, the 2048 x 1024 atlas.
+using System;
+using System.IO;
+using System.Linq;
+using Sigilbound.Core;
+using static Sigilbound.Core.GameData;
+
+static class GloamTests
+{
+    static string Find(params string[] rel)
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+        {
+            var p = Path.Combine(new[] { d.FullName }.Concat(rel).ToArray());
+            if (File.Exists(p) || Directory.Exists(p)) return p;
+        }
+        return null;
+    }
+
+    public static void Run(Action<bool, string> check)
+    {
+        Console.WriteLine("\nGloam Barrowgate:");
+        var g = Heroes.FirstOrDefault(h => h.Id == "gloam");
+        check(g != null && g.Name == "Gloam Barrowgate" && g.Dedication == "Sam Kieth (1963 – 2026)", "gloam: hero page dedication reads \"Dedicated to Sam Kieth (1963 – 2026)\" (en dash)");
+        check(CreditLines.Contains("Gloam Barrowgate is dedicated to the memory of Sam Kieth."), "gloam: the in-game credits carry the dedication");
+        check(Heroes.Count(h => !string.IsNullOrEmpty(h.Dedication)) == 1, "gloam: the only hero with a dedication line");
+        var screens = Find("unity", "Assets", "Sigilbound", "Client", "Screens.cs"); var settings = Find("unity", "Assets", "Sigilbound", "Client", "SettingsScreen.cs");
+        if (screens != null && settings != null)
+            check(File.ReadAllText(screens).Contains("\"Dedicated to \" + t.Dedication") && File.ReadAllText(settings).Contains("GameData.CreditLines"),
+                  "gloam: the hero page shows the dedication and Settings lists the credit lines");
+        foreach (var rel in new[] { new[] { "public", "game", "models", "CREDITS.md" }, new[] { "unity", "Assets", "StreamingAssets", "Models", "CREDITS.md" } })
+        {
+            var p = Find(rel); if (p == null) continue;
+            check(File.ReadAllText(p).Contains("Gloam Barrowgate is dedicated to the memory of Sam Kieth."), $"gloam: {string.Join("/", rel)} carries the dedication");
+        }
+        check(Find("unity", "Assets", "Resources", "Portraits", "portrait_gloam.jpg") != null, "gloam: has a portrait");
+
+        // library profile
+        var p0 = RigProfiles.Of("gloam");
+        check(p0 != null && p0.Skeleton == SkeletonKind.Brute && p0.Gait == GaitStyle.Heavy && p0.GroundClamp && RigProfiles.Legacy("gloam").GroundClamp,
+              "gloam: brute skeleton, heavy gait, ground clamp on both paths");
+        check(p0 != null && p0.Rigid.Count(r => r.Bone == "hand_l" || r.Bone == "hand_r") == 2 && p0.Chains.Count(c => c.Kind == ChainKind.SoftWings) == 2
+              && p0.Addons.Any(a => a.Kind == AddonKind.Wings && a.Bones.Contains("wisp_wing_l")), "gloam: claws rigid on both hands, Wisp's wings flutter and swing");
+        check(AnimStyle.Hd("gloam").Strike.SequenceEqual(new[] { "Punch_Jab", "Punch_Cross" }) && AnimStyle.Hd("gloam").Ready == "Punch_Enter" && HeroUlts.ClipFor("gloam") == "Ult_GroundPound",
+              "gloam: claw strikes (jab, cross), guard stance, ground-pound ultimate");
+
+        // ground clamp and companion rules
+        check(RigPhysics.GroundLift(-0.2f) == 0.2f && RigPhysics.GroundLift(0.05f) == 0f && RigPhysics.GroundLift(-5f) == 0f, "ground clamp: lifts by the depth under the floor, never down, ignores nonsense");
+        check(RigPhysics.ClampsGround("chest") && RigPhysics.ClampsGround("head") && RigPhysics.ClampsGround("lowerarm_l") && !RigPhysics.ClampsGround("thigh_l") && !RigPhysics.ClampsGround("calf_r"),
+              "ground clamp: trunk, head and arms keep above the floor; knees and feet may touch it");
+        var off = new SVec(0, 0, 0); var hip = new SVec(0.4f, 0.3f, -0.2f);
+        for (int i = 0; i < 240; i++) off = CompanionMotion.Follow(off, hip, 1 / 60f);
+        var once = CompanionMotion.Follow(new SVec(0, 0, 0), hip, 1 / 60f);
+        check(Math.Abs(off.X - 0.34f) < 0.01f && off.Y == 0f && Math.Abs(off.Z + 0.17f) < 0.01f && once.X > 0 && once.X < 0.05f
+              && Enumerable.Range(0, 100).All(i => Math.Abs(CompanionMotion.Bob(i * 0.05f)) <= CompanionMotion.BobHeight + 1e-6f),
+              "companion: follows 85% of the hips' ground offset with a lag, stays at its height, bobs within 3 cm");
+
+        // the shipped model
+        var models = Find("unity", "Tools~", "models", "heroes_hd");
+        var glb = models != null ? Path.Combine(models, "SB_Hero_gloam_HD.glb") : null;
+        if (glb == null || !File.Exists(glb)) { check(Environment.GetEnvironmentVariable("CI") != "true", "gloam: model not found here (skipped)"); return; }
+        var ga = GlbAnim.Read(File.ReadAllBytes(glb));
+        int wisp = ga.Find("wisp"), root = ga.Find("root");
+        check(wisp >= 0 && ga.Nodes[wisp].Parent == root && ga.Find("wisp_wing_l") >= 0 && ga.Find("wisp_wing_r") >= 0, "gloam: Wisp's bone hangs off the root (the clips never move it), with its two wing bones");
+        var sb = ga.Hierarchy().Select(n => n.Name).Where(n => n.StartsWith("sb_")).ToList();
+        int chains = sb.Select(n => n.Split('_')[1]).Distinct().Count(), joints = sb.Count - chains;
+        check(sb.Count(n => n.StartsWith("sb_2")) > 0 && sb.Any(n => n.StartsWith("sb_64_")) && joints <= ChainKinds.MaxJointsPerHero,
+              $"gloam: tabard panels on cape-kind chains, the key ring on a chain-kind chain, {joints} spring joints (budget {ChainKinds.MaxJointsPerHero})");
+        var alb = Path.Combine(models, "SB_Hero_gloam_HD_albedo.jpg");
+        if (File.Exists(alb))
+        {
+            var b = File.ReadAllBytes(alb); int w = 0, h = 0;
+            for (int i = 2; i + 9 < b.Length; i++) if (b[i] == 0xFF && (b[i + 1] == 0xC0 || b[i + 1] == 0xC2)) { h = b[i + 5] << 8 | b[i + 6]; w = b[i + 7] << 8 | b[i + 8]; break; }
+            check(w == 2048 && h == 1024, $"gloam: one atlas, 2048 x 1024 (body left, tabard panel, Wisp, heel and key ring right): {w} x {h}");
+        }
+    }
+}

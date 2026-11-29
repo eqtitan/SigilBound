@@ -181,5 +181,80 @@
   "batch": 2,
   "verdict": "REVERT",
   "why": "the 'hair' is a veil over the head: tears a strip at the cheek, nothing gained"
+ },
+ "gloam": {
+  "chains": [],
+  "boxes": [
+   {
+    "kind": "cape",
+    "box": [
+     -0.19,
+     0.19,
+     0.24,
+     0.86,
+     0.12,
+     0.4
+    ],
+    "anchor": "pelvis",
+    "k0": 20,
+    "K": 4,
+    "J": 3,
+    "top": 0.64,
+    "layer": 0.035,
+    "rebind": [
+     "thigh_l",
+     "thigh_r",
+     "calf_l",
+     "calf_r"
+    ],
+    "cut": 0.6
+   },
+   {
+    "kind": "cape",
+    "box": [
+     -0.2,
+     0.2,
+     0.26,
+     0.86,
+     -0.45,
+     -0.2
+    ],
+    "anchor": "pelvis",
+    "k0": 24,
+    "K": 4,
+    "J": 3,
+    "top": 0.64,
+    "layer": 0.035,
+    "rebind": [
+     "thigh_l",
+     "thigh_r",
+     "calf_l",
+     "calf_r"
+    ],
+    "cut": 0.6
+   },
+   {
+    "kind": "chain",
+    "box": [
+     0.07,
+     0.25,
+     1.1,
+     1.31,
+     0.228,
+     0.3
+    ],
+    "anchor": "spine_03",
+    "k0": 64,
+    "K": 1,
+    "J": 2,
+    "top": 1.29,
+    "top_band": [
+     0.01,
+     0.03
+    ]
+   }
+  ],
+  "verdict": "pending (feat/gloam frame sweep)",
+  "note": "fused TRELLIS body: the tabard's free lower panels (front and back) and the rebuilt key ring are chosen by box, not by the classifier (L039); cape kind = FloorBand on the floor (L042)"
  }
 }

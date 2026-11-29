@@ -515,6 +515,14 @@ namespace Sigilbound.Core
                     if (basic.Mult > 0) Hit(t, u, basic, ev, 0.5);
                     if (!u.Alive) break;
                 }
+            // Wisp's Flare (HeroDef.Flare): a taunting holder's companion flares at a single-target attacker that hit it.
+            if (sk.Mult > 0 && sk.Target == Target.Enemy && u.Alive)
+                foreach (var t in targets.Where(t => t.Alive && t.Ally != u.Ally && t.Template.Flare > 0 && t.Has(FxType.Taunt)))
+                {
+                    if (_rng.NextDouble() > t.Template.Flare) continue;
+                    ev.Add(new BattleEvent { Type = EvType.Text, Unit = t, Text = "Flare!" });
+                    ApplyFx(t, u, new FxDef { Type = FxType.AtkDown, Turns = 2 }, ev);
+                }
             foreach (var f in sk.Fx)
             {
                 var recips = f.To == FxTo.Self ? new List<Unit> { u } : f.To == FxTo.Allies ? Living(own) : f.To == FxTo.Enemies ? Living(foes) : targets.Where(t => t.Alive).ToList();

@@ -155,6 +155,7 @@ static class Program
         ModelPackTests.Run(Check);
         DigitigradeTests.Run(Check);
         RigLibraryTests.Run(Check);
+        GloamTests.Run(Check);
         UpdaterTests.Run(Check);
         StoreBuildTests.Run(Check);
         FrameRateTests.Run(Check);

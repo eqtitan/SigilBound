@@ -52,6 +52,7 @@ namespace Sigilbound.Core
         // Physics standard (Core/Rig/RigPhysics.cs): body colliders from the skeleton, chains for what should move,
         // rigid binding for weapons, shields and headgear.
         public float Girth = 1f;                            // collider girth on top of the skeleton's (RigPhysics.SkeletonGirth)
+        public bool GroundClamp;                            // lift the hips so the trunk never sinks through the floor (BodyPhysics; brutes)
         public readonly List<ChainSpec> Chains = new List<ChainSpec>();
         public readonly List<RigidSpec> Rigid = new List<RigidSpec>();
         public List<ColliderSpec> Colliders => RigPhysics.BodySet(Skeleton);
@@ -149,6 +150,19 @@ namespace Sigilbound.Core
                 p.Chains.Add(new ChainSpec { Kind = ChainKind.SoftWings, Bones = new[] { "wing_l" }, Stiffness = 0.9f, Drag = 0.3f, Gravity = 0.05f, Radius = 0.05f, TipLength = 0.35f });
                 p.Chains.Add(new ChainSpec { Kind = ChainKind.SoftWings, Bones = new[] { "wing_r" }, Stiffness = 0.9f, Drag = 0.3f, Gravity = 0.05f, Radius = 0.05f, TipLength = 0.35f });
             }),
+            // Gloam Barrowgate (2026-11-29): a hunched brute on the library brute (long arms, short legs), heavy and slow;
+            // his hunch is in the rest pose (the spine and neck lean forward to the mesh's own head). Obsidian claws are one
+            // rigid piece with each hand (claw-hand sockets); Wisp's wing lobes flutter and swing as soft wings; the tabard
+            // panels and the key ring are sb_ chains in the GLB (SpringBones). His back and plates sit far behind the spine,
+            // so the ground clamp keeps them on the floor when he lies down.
+            ["gloam"] = P("gloam", SkeletonKind.Brute, GaitStyle.Heavy, p =>
+            {
+                p.GaitAmount = 1.0f; p.Girth = 1.0f; p.GroundClamp = true;
+                p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_l")); p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r"));
+                p.Addons.Add(new AddonChain { Kind = AddonKind.Wings, Bones = new[] { "wisp_wing_l", "wisp_wing_r" }, Amplitude = 18f, Frequency = 2.2f });
+                p.Chains.Add(new ChainSpec { Kind = ChainKind.SoftWings, Bones = new[] { "wisp_wing_l" }, Stiffness = 0.9f, Drag = 0.3f, Gravity = 0.02f, Radius = 0.02f, TipLength = 0.12f });
+                p.Chains.Add(new ChainSpec { Kind = ChainKind.SoftWings, Bones = new[] { "wisp_wing_r" }, Stiffness = 0.9f, Drag = 0.3f, Gravity = 0.02f, Radius = 0.02f, TipLength = 0.12f });
+            }),
             ["titan"] = P("titan", SkeletonKind.Brute, GaitStyle.Heavy, p =>
             {
                 p.ClipSets = new[] { "titan", "biped" }; p.GaitAmount = 0.8f; p.Girth = 1.1f;
@@ -167,7 +181,7 @@ namespace Sigilbound.Core
         {
             var t = Of(id);
             var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
-            if (t != null) p.Girth = t.Girth;
+            if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
             return p;
         }
 
