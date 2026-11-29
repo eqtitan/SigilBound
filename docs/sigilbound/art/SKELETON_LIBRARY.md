@@ -89,6 +89,7 @@ less ankle roll on a digitigrade leg, neck and head turn for all).
 | `HockFold` | Digitigrade: metatarsal fold per degree of knee bend | Corran 0.6 |
 | `ClipSets` | Baked clip sets, searched in order | Titan: `titan` (its own moves), then `biped` |
 | `Bones` | Override of the automatic human-bone mapping | (none needed in the pilot) |
+| `MoveOffsets` | Per-clip muscle adjustments, added in the posture job while that clip plays, eased in and out over its time (replaces per-hero clip overrides) | Gloam: `Punch_Cross` + `Left Forearm Stretch` 0.45, the guard forearm in front of his low visor (L049) |
 
 `RigProfiles.Migrated(id)` is the per-hero flag. `RigProfiles.ForceLegacy` turns every hero back to the old path
 (used by the before/after tour).
@@ -270,6 +271,11 @@ two accessory textures in the right third, so the HD loader is unchanged).
   run with this model is the real check; needs a `SpringRigs` entry and the `RigProfiles` rigid/chain lines.
 Frames: scratchpad `acc_pilot/augustin_acc_compare.jpg`, `rev_sheet3.jpg`.
 
+**Hang mode (Hell's Puzzle, 2026-11-29):** `ITEM.glb:hip_r:hang` hangs an accessory that has its own armature and clip
+from a socket on a 2-3 link Chain-kind spring chain (`sb_64_*`), its root bone on the chain tip, swung out until it
+clears the hip (docs/sigilbound/art/HELLS_PUZZLE.md 4). Items with moving parts (plates, lids) are built procedurally
+when image-to-3D fuses them (L050).
+
 ### 7.4 Twist bones and facial basics (phase 2)
 
 - Biped gains `upperarm_twist`, `lowerarm_twist` (Unity's twist distribution already spreads twist when they are
@@ -358,3 +364,20 @@ built from those real frames. Results are recorded below per build.
   forearm +5.9 cm, nyssa forearms +2.7 cm; every changed number equals that growth, all 306 clips' muscles identical,
   pilot frames of Titan_Slam/Titan_Sweep/Ult_TwinFlurry show the same poses). SBMOVE now gates on the library's standard
   sizes (`RigPhysics.StandardRadius`, L044) and logs the measured overlap as `colliders=`; the numbers are main's again.
+
+### Gloam Barrowgate (2026-11-29, feat/gloam): first new hero built on the library
+
+Brute skeleton, heavy gait, hunched rest (his spine and neck lean forward to the mesh's own head, so every clip keeps the
+hunch), claws rigid on both hands, Wisp's wing lobes as flutter + soft-wing chains, and the new **ground clamp**
+(`RigProfile.GroundClamp`, `BodyPhysics`): after the clip the hips are lifted so the lowest trunk, head or arm collider
+sits on the floor, since the shared clips lie a reference-girth body down and his back reaches 0.3-0.4 m behind the
+spine (L046). Separate parts per 7.3 (`blenderforge/gloam_parts.py`): TRELLIS body and Wisp (4 US cents), the key ring and
+bell built in code, the tabard embroidery and the R.I.P. heel baked from vector art (`gloam_decals.py`). Wisp rides a
+`wisp` bone under the root, moved by `Client/Companion.cs` (hover bob, follows the hips with a lag).
+
+His cross (CI run 46224656475, SBMOVE 8.5 cm lowerarm_l/head): the shared Punch_Cross holds the guard fist beside a
+reference head, and his sits low and forward, so the forearm and claws went through the hood and visor at f8-16. Fixed with
+a per-clip muscle offset (`RigProfile.MoveOffsets`, Left Forearm Stretch +0.45, eased in over f2-8 and out over f21-28):
+offline SBMOVE 9.4 -> 0.0 cm (standard radii), claws pass lower and in front of the visor and leave the chest plates
+(scratchpad `gloam_punch/before_after_Punch_Cross.jpg`). `Pistol_Aim_Up` (8.0 cm) is accepted: no clip table plays it.
+

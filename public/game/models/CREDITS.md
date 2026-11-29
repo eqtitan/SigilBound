@@ -64,6 +64,18 @@ terms as above.
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
 
+## Gloam Barrowgate (original hero, 2026-11-29)
+
+**Gloam Barrowgate is dedicated to the memory of Sam Kieth.**
+
+Gloam's body and his companion Wisp were generated from front images the owner approved (Google Gemini, owner's
+prompts) through fal.ai's hosted **`fal-ai/trellis`** endpoint (TRELLIS, Microsoft, **MIT licence**), same terms as
+above; rigged and assembled in Blender (`unity/Tools~/blenderforge/i3d_rig.py`, `gloam_parts.py`). The key ring,
+keys and bell are built in code. The tabard embroidery (the "Seal ring" monogram, "Sam Kieth" and "1963 – 2026")
+and the R.I.P. heel are the project's own vector art (`unity/Tools~/artgen/sources/gloam/`), baked into the texture
+by `gloam_decals.py`; the lettering uses glyph outlines of **Liberation Serif Bold** (SIL Open Font License 1.1;
+only rendered into the texture, the font file is not shipped), read with **fontTools** (MIT).
+
 ## Spring bones (code)
 
 Skirts, robes and coat tails on some high-detail heroes swing on spring-bone chains simulated at runtime by
@@ -85,3 +97,12 @@ house, warehouse, chapel, shipwreck, gatehouse, cairn) were made from the projec
 (Gemini, prompts describing the object only) through fal.ai's hosted **`fal-ai/trellis`** endpoint (the
 MIT-licensed TRELLIS model). They are the project's own art; sources and prompts are in
 `unity/Tools~/models/landmarks/`.
+
+## Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild)
+
+`unity/Tools~/models/accessories/hells_puzzle/SB_Acc_hells_puzzle.glb` is modelled procedurally in Blender
+(`unity/Tools~/blenderforge/hells_puzzle/`) from the project's own concept: the closed-state reference image was made
+with Google Gemini (owner-approved design A) and its glyphs repainted with our own; one reference mesh was made from it
+with fal.ai's hosted **`fal-ai/trellis`** endpoint (the MIT-licensed TRELLIS model) and not used as geometry. Bone and
+iron textures are projected from that image; the glyphs are the project's own. The glyph inpainting uses **OpenCV**
+(Apache 2.0) and **Pillow** (MIT-CMU licence) as tools. The asset is the project's own art.

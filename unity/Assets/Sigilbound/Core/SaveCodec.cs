@@ -156,6 +156,11 @@ namespace Sigilbound.Core
             s.roster = RosterFrom(Json.Obj(root, "roster"));
             s.playerName = Json.Str(root, "playerName");
             s.gameVersion = Json.Str(root, "gameVersion");
+            // Hell's Puzzle (Unity only, Core/Relics.cs): "relics": { "hells_puzzle": { "holder": uid, "thanked": true } }.
+            // Anything malformed reads as not owned; a holder missing from the roster goes back to the slot.
+            var pz = Json.Obj(Json.Obj(root, "relics"), Relics.PuzzleId);
+            if (pz != null) { s.puzzleOwned = true; s.puzzleHolder = Json.Int(pz, "holder"); s.puzzleThanked = Json.Bool(pz, "thanked"); }
+            Game.FixPuzzle(s);
 
             var m = Json.Obj(root, "modes");
             if (m != null)
@@ -303,6 +308,17 @@ namespace Sigilbound.Core
             // from the defaults, or when the source save had it.
             if (s.roster != null && (!s.roster.IsDefault || root.ContainsKey("roster"))) root["roster"] = RosterJson(s.roster, Json.Obj(root, "roster"));
             if (!string.IsNullOrEmpty(s.playerName)) root["playerName"] = s.playerName;
+            // Hell's Puzzle: written only once owned (saves without it stay byte-for-byte as they were); other relic
+            // keys a newer build added are kept.
+            if (s.puzzleOwned)
+            {
+                var rel = Json.Obj(root, "relics") ?? new Dictionary<string, object>();
+                var pz = new Dictionary<string, object>();
+                if (s.puzzleHolder != 0) pz["holder"] = s.puzzleHolder;
+                if (s.puzzleThanked) pz["thanked"] = true;
+                rel[Relics.PuzzleId] = pz;
+                root["relics"] = rel;
+            }
             if (!string.IsNullOrEmpty(s.gameVersion)) root["gameVersion"] = s.gameVersion;
 
             if (s.modes != null && s.modes.initialized)

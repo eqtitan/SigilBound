@@ -43,6 +43,9 @@ The chain number gives the library's `ChainKind` (`ChainKinds.Of`, `Core/Rig/Rig
 | 55-59 / 60-63 / 64-66 | Sash / Pouch / Chain | hips, thighs, ground | 1.5, 0.5, 0.2, 2 cm, 40 deg |
 | 67-69 | Banner | torso, hips | same |
 
+Hanging accessories (a pendant on `hip_l/r`, `accessory_attach.py ...:hang`) use the Chain kind (64-66): only the
+chain joints collide, so a heavy pendant needs the holder's `SpringRigs["<id>:chain"]` JointRadius raised to its own
+radius (Hell's Puzzle: ~0.07 m, docs/sigilbound/art/HELLS_PUZZLE.md 4).
 Per-hero settings override the defaults in `Core/Kit/SpringRigs.cs` (`["id:kind"]`, then `["id"]`). Each kind runs
 its own solver (`Core/SpringSolver.cs`, after UniVRM's VRMSpringBone, MIT, credited in `Models/CREDITS.md`).
 The swing limit (`SpringRig.MaxAngle`, per joint from its animated rest direction) stops a clip whose root teleports
@@ -126,6 +129,8 @@ sweeps, review sheets, `before_after.jpg`, `motion.gif`), summary `physics/summa
 
 | 2 | next kit capes + kit "long hair": clemence, ottavia, ilsabet, aldric, dorian, lucan, pell, corvan, aelira, ignis, kaelith, drift, kaito, sable | 6 SHIP (ilsabet, aldric, dorian, lucan; clemence and ottavia with notes), 8 REVERT. Shipped: free back capes, same defaults as batch 1 (ottavia 5 x 4 bones). Reverted: gown backs and joined panels (aelira, corvan, pell; L018), a short shoulder cape (ignis), and all four "hair" heroes - none has long hair on a separate piece: hood (kaelith), veil (sable), scarf ends and headband tails (drift, kaito). Reasons per hero in overrides.json. |
 | merge of main | all 16 capes rebuilt on main's head gear (fix/ctd-headgear-2) | GLBs conflicted, so the merge took main's GLBs (new head gear) and ran `physics_rig.py` with overrides.json again: every build succeeded with the same chain counts (bastian's GLB was unchanged on main, so it keeps the branch file, which a rebuild reproduces exactly). Chains match the shipped build to 0.0 cm on bastian, ilsabet, imogen, kaija and sprig; on the others main's rebuild moved a few cape and pelvis vertices, so chain roots moved by up to 4 cm (ottavia). Run within 2.3 cm (ottavia 4.7), Death01 up to 18 cm (hilde), still lying flat on the floor (lowest simulated node in the preview mirror, every 2nd frame: within -5 cm except hilde -15 cm (was -16), ilsabet -10 and kaija -9 (unchanged)). Note: aldric Ult_Whirlwind has a thigh through the cape in 2 swept frames that the old build did not have. Every-frame check on the branch (mirror solver, 30 fps): the thigh plate pokes through a hand-sized patch at the cape's lower middle in f17-18 and f33-34 only (deepest 3.8 cm, 32 vertices), once per spin, clear in every other frame (scratchpad `aldric/`). Scratchpad `capes_rebase/` (chaindiff, chainqual, cmp/, sweep). |
+
+| new hero | gloam (Gloam Barrowgate, fused TRELLIS body) | tabard front and back panels on cape-kind chains (4 x 3 bones each, FloorBand), key ring on a chain-kind chain (1 x 2), Wisp's wing lobes as soft wings in his RigProfile; 26 GLB spring joints. The panels are chosen by box (overrides.json "boxes": outer layer only, leg weights rebound to the pelvis, seams to the legs cut) because the classifier only gives hints on a fused mesh (L040, L047); "gloam:cape" widens the thigh/calf capsules to his knee pads and boots and lifts the swing limit to 35 degrees. New runtime: RigProfile.GroundClamp (his back and plates no longer sink through the floor when he lies down, L046). Verdict SHIP WITH NOTE (frames in scratchpad brute/3d/). |
 
 Tuning history (batch 1, so the next batch starts from the right defaults - L039): the skirt pilot's settings made
 capes sag into the legs when a hero lay face down (gravity), get squeezed by the floor under a lying hero (ground

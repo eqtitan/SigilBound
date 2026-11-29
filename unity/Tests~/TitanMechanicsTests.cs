@@ -161,7 +161,7 @@ static class TitanMechanicsTests
             for (int i = 0; i < 24; i++)
             {
                 var gm = new Game(seed: 7100 + i) { Now = () => date };
-                var pick = Heroes.Where(h => h.Id != "titan").OrderBy(_ => rng.Next()).Take(4).ToList();
+                var pick = Heroes.Where(h => h.Id != "titan" && !AddedAfterTitanGolden.Contains(h.Id)).OrderBy(_ => rng.Next()).Take(4).ToList();
                 gm.S.team = pick.Select(h => { var o = gm.AddHero(h.Id); o.stars = 4; o.level = 40; return o.uid; }).ToList();
                 var b = Battle.ForTitan(gm); b.RunAuto(); dmg[(int)TitanElement(date)] += b.TitanDamage;
             }
@@ -173,4 +173,6 @@ static class TitanMechanicsTests
     // Per Titan element (Flame, Gale, Tide, Light, Shadow), measured on the code before the remodel (df9a8d9) with the
     // clock pinned; Gale (1,061,452) is the single number this check had before, measured on a Saturday.
     static readonly long[] GoldenDamage = { 1067287, 1061452, 1093022, 1092769, 1105628 };
+    // Heroes added after that measurement stay out of the random teams, so the sample (and the goldens) hold (L006).
+    static readonly string[] AddedAfterTitanGolden = { "gloam" };
 }

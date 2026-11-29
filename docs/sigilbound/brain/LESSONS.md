@@ -291,6 +291,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: merge checklist (L013) now includes lesson ids: after merging, run BrainTests ("lesson ids are unique/sequential") and grep the branch's docs for the old ids. PMO flags colliding branches in ROADMAP "In progress".
 - Related: L013, L014
 - Evidence: git diff origin/main...origin/perf/textures-lod and ...origin/fix/ctd-faces (LESSONS.md, PLAN.md); ROADMAP.md 2026-11-28
+- Update (feat/hells-puzzle, 2026-11-29): when the branch shares lessons with main under other ids (both carried feat/physics-standard, which main had renumbered), renumber first: one commit on the branch that applies the whole id map to every tracked text file at once (simultaneous map, so L043->L038 and L038->L039 do not chain; leave out the README format example and binaries), then merge main. The shared text then matches main and only the real conflicts remain. Check main's highest id right before merging: a parallel branch (feat/gloam) landed mid-task and moved this branch's lessons from L046 to L050.
 
 ## L030 - Status can only be as good as what is pushed
 - Status: solved
@@ -380,7 +381,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: Battle.ForTitan takes the Titan's element from GameData.TitanElement(g.Now()) (DayOfWeek % 5), and Game.Now defaults to the wall clock. The golden was measured on a Saturday (Gale); run 229 ran Saturday 23:29 UTC, run 230 Sunday 00:05 UTC (Flame). Fixed seeds do not make a fight deterministic while the clock is an input.
 - Fix: TitanMechanicsTests pins the clock (Game.Now) and checks one golden per Titan element, all measured on df9a8d9 (Flame 1,067,287, Gale 1,061,452, Tide 1,093,022, Light 1,092,769, Shadow 1,105,628). The old single number is the Gale one, unchanged.
 - Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
-- Related: L001
+- Related: L001, L041
 - Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
 
 ## L039 - Physics standard: one collider set, cape chains need their own tuning
@@ -455,22 +456,133 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L016, L027, L032, L037, L038
 - Evidence: run 46201726541 (player.log, shots.log, job log), unity-preview zip of fe790d6 run locally under xvfb, fix/main-smoke-hang
 
-## L046 - Plates collide because the camera frames the fight for a screen whose top third is HUD
+## L046 - A brute's back sank through the floor in every lying clip
+- Status: solved
+- Systems: rig-runtime, character-td, hero-models
+- Symptom: Gloam Barrowgate (hunched brute, shoulder plates and back 0.3-0.4 m behind his spine) lay 0.18-0.65 m under the arena floor at the end of Death01, and his trunk dipped into it in Hit_Kneel and Defeat_Slump; the frame sweep without a floor would have shown nothing wrong.
+- Cause: the shared clips place the hips for a reference-girth body (and the Humanoid avatar only scales the hips height by the legs); nothing knows how far a hero's mass reaches behind the spine, so a deep back lies under y = 0.
+- Fix: RigProfile.GroundClamp (Gloam on): after the clip, BodyPhysics lifts the pelvis so the lowest trunk, head and arm collider (RigPhysics.ClampsGround, GroundLift) sits on the floor; legs are excluded so knees and feet still touch it; the clip rewrites the hips every frame, so nothing accumulates. Previews mirror it (scratchpad brute/3dwork/tools/review.py clamp).
+- Prevention: sweep every clip with the floor drawn (L043); turn GroundClamp on for any brute or bulky-backed hero; PhysicsTests check the lift rule. Still open: rigid claws reach under the floor in Hit_Kneel (hands on the ground), and the real build has not judged the clamp yet (L004).
+- Related: L043, L039, L022, L004
+- Evidence: feat/gloam; scratchpad brute/3dwork/lying.jpg (before), z1.jpg and 3d/gif_death.gif (after)
+
+## L047 - Chains on a fused image-to-3D tabard need the panel freed first
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline, rig-runtime
+- Symptom: Gloam's tabard panels on cape-kind chains (box-selected, the classifier called the back panel a "tail", L040) tore long grey spikes from the boots and glass-like sheets from the legs in Jog and Walk, and the panel's top stayed glued to the thighs.
+- Cause: the TRELLIS mesh is one surface: the panel boxes took boot heels and leg skin behind the panel; bone heat had given the panel's upper part to the thighs, so the chains' top band blended into a leg; and the panel's sides are skin-joined to the legs and side flaps, so a swinging panel stretches those faces.
+- Fix: physics_rig.py "boxes" (explicit parts in overrides.json) with "layer" (only the outermost layer along z per 2 cm cell), "rebind" (thigh/calf weights in the panel go to the anchor before the chains), "cut" (faces below the chain roots that join chained to unchained vertices, and the specks that leaves, become degenerate, so the panel's edge swings free), plus a hero SpringRigs entry (ThighR/CalfR for knee pads and boots, MaxAngle 35).
+- Prevention: on a fused mesh, check the dominant-bone colour view (scratchpad brute/3dwork/tools/domview.py) and a per-frame stretch scan (stretch.py) before judging the chains; never let a cloth box reach below the hem. Still a note: a knee pad shows over the panel's corner in Jog from the front.
+- Related: L018, L040, L039, L043
+- Evidence: feat/gloam; scratchpad brute/3dwork/dom1.jpg (before), dom3.jpg (after), z2.jpg / z4.jpg
+
+## L048 - Image-to-3D outputs don't share a facing, and the UBC root bone is turned
+- Status: solved
+- Systems: art-pipeline, hero-models, rig-runtime
+- Symptom: Gloam's TRELLIS body faced +X after import (i3d_prep's "front" render showed his side) while Wisp, from the same endpoint, faced -Y; turning Wisp like the body made it walk sideways. Wisp's bob and hip-follow moved it toward the camera, not up, until the offsets were taken in holder space. i3d_rig put Gloam's hips at the tabard (the first solid layer from the front at hip height), so the thighs pulled the cloth.
+- Cause: TRELLIS picks its own orientation per model; the rig's "root" bone carries a -90 degree turn about x (glTF), so its local y is not up; a landmark given as (x, z) takes y from the first front surface, which on a tabard-wearer is the cloth.
+- Fix: check each model's facing in a 4-view render before rigging (scratchpad brute/3dwork/tools/hunch.py turns the body, gloam_parts.py keeps Wisp as generated); Client/Companion.cs works in the holder's space (y up); Gloam's hip landmarks are pinned (x, y, z).
+- Prevention: art-pipeline skill: look at front/side/back before landmarks; pin y on any joint hidden behind cloth; code that moves a node under the rig root converts through the holder, never the root's local axes.
+- Related: L009, L034, L040
+- Evidence: feat/gloam; scratchpad brute/3dwork/prep/g0.png, 3d/wisp_and_heel.jpg
+
+## L049 - A shared strike swept the guard hand through a hunched hero's head
+- Status: solved
+- Systems: animation, rig-runtime, character-td, tests
+- Symptom: CI run 46224656475 (feat/gloam) failed only on SBMOVE: gloam Punch_Cross 8.5 cm (lowerarm_l/head) and Pistol_Aim_Up 8.0 cm (upperarm_r/head). Frame by frame the cross's guard hand (left) crossed his face at f8-16 with the forearm and the long claws through the hood and visor, and the claws in the shoulder/chest plates.
+- Cause: the shared clip keeps the guard fist beside a reference head; Gloam's head sits low and forward between the shoulders (hunched rest), so the same muscles put the forearm through it. Per-hero clip overrides (HdOverrides), the old remedy, are retired for library heroes (RigLibraryTests), and swapping to Sword_Attack meant a 1.5 s spinning sword swing.
+- Fix: RigProfile.MoveOffsets: a muscle offset on one clip, added in HumanoidRig's posture job, scaled by that clip's mix weight and eased in and out over its time (the stance frames shared with jab and guard stay as authored). Gloam: Punch_Cross + Left Forearm Stretch 0.45 (about 36 degrees of elbow extension): offline SBMOVE 9.4 -> 0.0 cm (the offline ruler read 0.9-2.3 cm above the game on the same clips), claw vertices inside the head mesh 506-573 -> 161-273 (visor rim grazes), inside the plates 243-281 -> 7-19. Pistol_Aim_Up accepted in move_baseline.txt: no clip table names it.
+- Prevention: before accepting or overriding an SBMOVE clip, check whether the hero plays it (AnimStyle.Hd, HeroUlts, aliases); for a body the clip doesn't fit, adjust the clip in muscle space per hero (MoveOffsets) and measure offline with the standard radii plus a claw-through-mesh test (scratchpad gloam_punch/tools: sbmove.py, meshpen.py, basheet.py). Prefer one-axis muscles (Forearm Stretch: a hinge, 80 degrees per unit) whose offline mirror is exact. RigLibraryTests checks offsets are known muscles on baked clips, under 0.5 and zero at the clip's ends. Not yet proven in a real build (L004).
+- Related: L044, L046, L022, L008, L004
+- Evidence: feat/gloam; scratchpad gloam_punch/before_after_Punch_Cross.jpg, closeups_before_after.jpg, summary_Punch_Cross.json; rungl/shots.log
+
+## L050 - Image-to-3D fuses a mechanical object's moving parts, and Gemini drifts to real symbols
+- Status: solved
+- Systems: art-pipeline, hero-models
+- Symptom: Hell's Puzzle (12 sliding plates, a lid) came back from fal TRELLIS as one shell with about 20 irregular cells instead of 12 pentagon plates, with invented glyph blobs on the hidden side; no plate could be cut out to slide. The Gemini input, prompted "invented glyphs, no religious or astrological symbols", still had eyes in triangles and crescents on its plates, and its "dodecahedron" was not regular.
+- Cause: image-to-3D reconstructs one surface from one view (the same fusion as L022/L018 for capes and props); an image model reproduces the motifs its training ties to "occult puzzle box" whatever the negative prompt says.
+- Fix: built the object procedurally (blenderforge/hells_puzzle/hp_build.py: regular dodecahedron, frame, pockets, 12 plate prisms, rods, lid; own bones and clip) and textured it from the input (bone and iron projected, our glyphs painted); painted our glyphs over the Gemini image before TRELLIS (repaint.py: per-plate inpaint + perspective-warped glyphs). TRELLIS kept as a reference only (2 c).
+- Prevention: art-pipeline skill 1b step 6: items whose parts must move are modelled procedurally from the start; check every generated glyph/symbol against the originality rules before it goes further; keep the glyph set in code (glyphs.py) with the rejected look-alikes listed.
+- Related: L009, L022, L018
+- Evidence: docs/sigilbound/art/HELLS_PUZZLE.md 1-2; scratchpad hells_puzzle/3d/hells_puzzle_trellis_vs_rebuild.jpg, 3d/gen/A_i3d_a_1.png (drift), 3d/work/raw_sheet.jpg
+
+## L051 - The glTF importer adds an "Icosphere" mesh to every rig
+- Status: solved
+- Systems: art-pipeline, hero-models, tooling
+- Symptom: accessory_attach.py hang mode "attached" the Hell's Puzzle but the hero kept its triangle count; the joined object was a 296-polygon icosphere and the puzzle was left out. Every hero GLB imported in Blender also shows an extra "Icosphere" mesh.
+- Cause: Blender's glTF importer creates a bone-display shape (an icosphere mesh object) whenever it imports an armature; a script that takes "the meshes of the import" or ms[0] picks it up.
+- Fix: hang_item keeps only meshes with an Armature modifier (skinned); the hero body was already chosen that way.
+- Prevention: any Blender tool that imports a rigged GLB selects meshes by Armature modifier or by name, never "all meshes"; print triangle counts before and after a join.
+- Related: L022
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (hang_item)
+
+## L052 - An item's own glow and the hero's other maps don't survive the hero atlas
+- Status: open
+- Systems: hero-models, art-pipeline, rig-runtime
+- Symptom: planning the Hell's Puzzle in game: its seams must glow ember red, ramp up and go dark on their own clip, but merged into a hero (accessory_attach.py) they would glow in the hero's element colour and dim with the hero's eyes; the merged test fits also re-lay only the albedo and glow atlases.
+- Cause: HeroModels builds one CharacterPainted material per hero: the glow is a single _GlowColor (element colour x 2.2) on one mask channel; accessory_attach.py squeezes the body UVs into the left two thirds and rebuilds albedo and glow only, so a hero's _normal.jpg and _mat.png no longer line up (kit heroes all have a normal map).
+- Fix: (open) the puzzle stays a separate GLB with its own material for the game (hp_glow bone scale drives its emissive); test fits are previews only. Before any merged accessory ships on a hero with _normal/_mat maps, accessory_attach must re-lay those too.
+- Prevention: HELLS_PUZZLE.md 8.4 and 6; check which texture inputs a hero has (L023) before merging an accessory into its atlas.
+- Related: L023, L022, L010
+- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (_GlowColor, MaskFromGlow); docs/sigilbound/art/HELLS_PUZZLE.md 4, 8
+- Update (2026-11-29): the Hell's Puzzle ships this way: its own GLB, renderer and material instance on the holder (Client/HellsPuzzle.cs), glow from the hp_glow bone every frame. Still open for any accessory merged into a hero's atlas (accessory_attach.py re-lays albedo and glow only).
+
+## L053 - A percent-of-max-HP rule meets the Titan's placeholder HP
+- Status: solved
+- Systems: balance, titan, tests
+- Symptom: planning Hell's Puzzle's "+5% of the Titan's max HP": the Titan unit's MaxHp is 99,999,999 (it can't be killed), so 5% would have been about 5,000,000 damage, 23x the top reward tier (220k), in one hit.
+- Cause: the Titan's HP is a placeholder; what the player sees as its health is the top TitanTiers threshold (TitanSpec.Health). Any rule written as a share of MaxHp is meaningless on it (DotCap already caps percent damage over time on bosses and the Titan for the same reason).
+- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000), so the puzzle adds 11,000 on the Titan; RelicTests checks the exact value with the clock pinned (L038), and the probes measured the tier reach with and without it (MECHANICS.md 14).
+- Prevention: a new effect that scales with max HP states what it does on the Titan and on bosses (Curve.BossHp) and is probed with `titandmg` and `campaign`; a percent of the Titan's MaxHp never reaches a damage number. Also seen: a +15% boss hit paid for with 30% of the holder's HP is about neutral in campaign auto battles, so judge such trades by probe, not by the headline number.
+- Related: L020, L038
+- Evidence: unity/Assets/Sigilbound/Core/Relics.cs (TitanMaxHp, PuzzleBonus); unity/Tests~/RelicTests.cs; docs/sigilbound/MECHANICS.md 14
+
+## L054 - Python edit scripts turned "\n" inside C# strings into real line breaks
+- Status: solved
+- Systems: tooling, tests
+- Symptom: CompileCheck failed with 29 errors (unterminated string literal, query body must end with select) in App.cs right after a scripted edit that added a pop-up's text.
+- Cause: the edit was a Python heredoc with ordinary '''...''' strings; Python unescaped the C# text's "\n" (and "“") before writing, so the C# string literal was split over three lines.
+- Fix: rewrote the lines with a raw string (r'''...'''); CompileCheck back to 0 errors.
+- Prevention: when a script writes C# (or any code) containing escapes, use raw strings or the Edit tool, and run CompileCheck straight after the edit rather than at the end.
+- Related: L001
+- Evidence: feat/hells-puzzle (App.ShowPuzzleThanks); CompileCheck Client run before the fix
+
+## L055 - Adding time inside a cinematic splits it from its one-file sound cue
+- Status: solved
+- Systems: scenes, arena
+- Symptom: planning Hell's Puzzle's close-up: the camera needs time to ease back after the bloom, before the chains (the unfold's 0.80), but the cue `sfx_hells_puzzle` is one 1.6 s file timed to the same grid (the chain whoosh at 0.80), so a hold there would play the whoosh before the chains fly.
+- Cause: effect cues go through Sound.Play on a shared pool of 16 sources with PlayOneShot, which cannot be paused or seeked for one cue; the cinematic's clock (scaled time) and the cue's (1x, real time) only agree while nothing is inserted.
+- Fix: Sound.PlayCue plays a long timeline cue on a source of its own; the puzzle's hold pauses it (after a 0.04 s fade) and the clip (HellsPuzzle.Hold) together and resumes both; the push-in is added before the cue starts. At 2x/3x the cue already runs behind the pictures, so it is not paused there.
+- Prevention: time added to a cinematic goes before its cue starts or where the cue can wait (PlayCue + Pause), never between a cue's events; PuzzleCloseupTests checks the hold, the paused cue and that the camera is back before the chains.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs, Client/BattleController.Puzzle.cs, Client/Sound.cs (PlayCue), unity/Tests~/PuzzleCloseupTests.cs
+
+## L056 - Plates collide because the camera frames the fight for a screen whose top third is HUD
 - Status: open
 - Systems: ui, scenes, titan
 - Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
 - Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
-- Fix: none yet (owner to pick). Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i: A = rows 2.8 m apart + Classic at 40 degrees aimed 1 m further (0 collisions, smallest heroes), B = same rows + Three-quarter yaw 15 / pitch 38, C = Classic 40 degrees only. Rows 3.0 m apart need ring 1.43-1.49 (over MaxRing 1.4).
+- Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open: floating numbers reserve only the top 12% (`Vfx.Number`) and status icons overlap the next plate. Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
 - Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
-- Related: L004, L025, L028, L047
+- Related: L004, L025, L028, L057, L058
 - Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2
 
-## L047 - Driving the editor from scripts: a frozen battle keeps its cinematic camera, and the CLI eats loop input
+## L057 - Driving the editor from scripts: a frozen battle keeps its cinematic camera, and the CLI eats loop input
 - Status: solved
 - Systems: tooling, qa, titan
 - Symptom: Titan screenshots for ten different views all came out identical (camera never moved); a bash `while read` matrix ran only the first camera of each formation; `script eval ... -- --project-path` failed; a node filter argument "/ angle" matched nothing.
 - Cause: Time.timeScale = 0 froze a Titan cinematic coroutine mid-shot; it re-applies `Arena.Override` every frame, so `ClearOverride` + `FrameBattle` from a script lost. The Unity CLI reads stdin, consuming the loop's file. Arguments after `--` go to the script command, not the CLI. Git Bash (MSYS) rewrites arguments starting with "/" into Windows paths.
 - Fix: before freezing a Titan fight, poll until `Arena._ovW == 0`, `_awaiting` is true and `_cinema` is false twice in a row; normal battles: `Begin` then timeScale 0 at once (the same first frame every run). Call the CLI with `< /dev/null`; pin the editor with the UNITY_PROJECT_PATH env var; don't start script arguments with "/".
 - Prevention: check one capture of every new kind of shot before running a batch; log the camera position with each measurement.
-- Related: L046, L042
+- Related: L056, L042
 - Evidence: scratchpad lab.cs / matrix.sh of this session (T4 rows: camPos constant until the wait was added)
+
+## L058 - A steeper default camera squeezed the landmark's "draws nearer" route into a 1 m window
+- Status: open
+- Systems: scenes
+- Symptom: after the Three-quarter view went to yaw 15 / pitch 38 (owner pick B, L056), SceneGenTests "every chapter's landmark draws nearer along the route" failed for chapter 1: stops 1-5 landed at 20.0, 20.5, 20.5, 20.5, 21.0 m (stop 5 farther than stop 1).
+- Cause: `SceneGen.FrameLandmark` keeps the landmark's mid point inside the default views' background band (`SceneRules.FrameError`, BandLo 0 .. BandHiFar 0.92) at every aspect. A steeper camera sees less far ground, so the band covers only about 20-21 m: the far copy authored at 24.5 - 5 x progress is pulled in on every early stop, and its old 1-1.5 m depth steps overshot (stop 1 to 20.0 m). Stop 5's authored piece is smaller (top 3.0 m vs 3.5 m), so it frames only from 21 m.
+- Fix: depth steps of 0.5 m (`SceneGen.DepthSteps`) so each stop stays as far back as its frame allows; the test allows stop 5 up to 1 m past stop 1 (the lair at stop 6 must still be nearest).
+- Prevention: a camera pitch or target change moves the background band: run SceneGenTests and `-- scenedebug <chapter>` and compare landmark distances per stop before and after. If the route should read as "drawing nearer" again, author the far copies' distances for the band the default view actually frames (about 20-21 m with view B), or scale them per stop.
+- Related: L056, L028
+- Evidence: branch claude/battle-layout-review-4b86c2; `dotnet run -c Release -- scenedebug 0`

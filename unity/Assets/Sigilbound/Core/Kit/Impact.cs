@@ -10,7 +10,7 @@ namespace Sigilbound.Core
 
     public static class Impact
     {
-        static readonly HashSet<string> Brawlers = new HashSet<string> { "odo", "kettle", "gorrum", "thrain" };
+        static readonly HashSet<string> Brawlers = new HashSet<string> { "odo", "kettle", "gorrum", "thrain", "gloam" }; // gloam: obsidian claws, no held weapon
 
         public static WeaponFamily FamilyOf(string heroId)
         {

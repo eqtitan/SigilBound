@@ -290,6 +290,7 @@ namespace Sigilbound.Client
 
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
+            if (!NoPuzzleArg()) yield return PuzzleTour();
 
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
@@ -298,6 +299,74 @@ namespace Sigilbound.Client
 
         static bool NoPilotArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPilot");
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
+        static bool NoPuzzleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPuzzle");
+
+        // Hell's Puzzle (docs/sigilbound/art/HELLS_PUZZLE.md, BattleController.Puzzle.cs): a skeleton-library pilot hero holds
+        // it (throwaway save, nothing written), stands on Home with the pendant at its hip, then fights a campaign boss on
+        // auto. Each beat of the cinematic freezes the battle (time scale 0) for one cropped frame: dormant, awakening,
+        // opening, bloom (the 5 unfold phases with snap and spent), the chains, the impact and the holder's flinch. Log
+        // lines: "SBPUZZLE beat <name> glow=<hp_glow scale>" plus the battle's own SBPUZZLE open/crush/price lines with the
+        // damage and the cost. Waves before the boss run at 3x; the boss wave at 1x. High quality (Low halves the chains).
+        // The close-up (Core/PuzzleCloseup.cs): dormant, awakening, opening and bloom are shot from it, the chains and
+        // everything after from the battle view; each beat logs cam=closeup|easing|battle and its weight, and the
+        // close-up beats a "SBPUZZLE cam=closeup beat=<name>" line.
+        IEnumerator PuzzleTour()
+        {
+            ShotLog("puzzle tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
+            CloseModal();
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            RigProfiles.ForceLegacy = false;
+            var pilot = RigProfiles.Table.Keys.FirstOrDefault(k => k != "titan" && GameData.Hero(k) != null) ?? GameData.Starters[0];
+            var keepTeam = G.S.team.ToList(); bool keepOwned = G.S.puzzleOwned; int keepHolder = G.S.puzzleHolder;
+            var ph = G.AddHero(pilot); ph.stars = GameData.MaxStars; ph.level = GameData.MaxLevelFor(ph.stars);
+            G.S.team.Clear(); G.S.team.Add(ph.uid); G.S.team.AddRange(keepTeam.Where(x => x != ph.uid).Take(3));
+            G.S.puzzleOwned = true; G.EquipPuzzle(ph);
+            ShotLog($"SBPUZZLE tour holder={pilot}");
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(5f);
+            var hv = _lineup.FirstOrDefault(x => x != null && x.Unit != null && x.Unit.Template.Id == pilot);
+            var hp = HellsPuzzle.Of(hv);
+            ShotLog($"SBPUZZLE home hung={(hp != null && hp.Hung ? "true" : "false")} glow={(hp != null ? hp.GlowNow : -1):0.00}");
+            yield return Shot("puzzle-home");
+            var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
+            if (q != null) q.Set("High", q.FpsMode);
+            string pending = null; int n = 0; bool opened = false;
+            BattleController.PuzzleBeatHook = b => { pending = b; Time.timeScale = 0f; };
+            BattleController.ForgetPuzzleCloseup();   // the close-up plays (awakening, opening and bloom are shot from it)
+            ShotLog($"SBPUZZLE tour reduceMotion={(Access.ReduceMotion ? "true" : "false")}");
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            int stage = GameData.StagesPerChapter * 2 - 1;   // 2-6, a boss stage
+            Battle.Begin(BattleSpec.ForStage(stage));
+            float until = Time.realtimeSinceStartup + 240f, spentAt = -1;
+            while (Battle.InProgress && Time.realtimeSinceStartup < until)
+            {
+                var core = Battle.Engine;
+                if (pending == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
+                if (pending != null)
+                {
+                    var b = pending; pending = null; opened = true; n++;
+                    var view = Battle.Engine?.Allies.FirstOrDefault(u => u.Puzzle);
+                    yield return ShotCrop($"puzzle-{n}-{b}");
+                    var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
+                    float cw = Battle.PuzzleCamWeight;
+                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} holderHp={view?.Hp}/{view?.MaxHp}");
+                    if (cw >= 0.999f) ShotLog($"SBPUZZLE cam=closeup beat={b}");
+                    Time.timeScale = 1f;
+                    if (b == "spent") spentAt = Time.realtimeSinceStartup;
+                }
+                if (spentAt > 0 && Time.realtimeSinceStartup - spentAt > 2f) { yield return ShotCrop("puzzle-after"); break; }
+                yield return null;
+            }
+            if (!opened) ShotLog("SBPUZZLE did not open (the boss wave was not reached in time)");
+            BattleController.PuzzleBeatHook = null;
+            Time.timeScale = 1f;
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            if (q != null) q.Set(keepChoice, keepFps);
+            G.S.team.Clear(); G.S.team.AddRange(keepTeam); G.S.puzzleOwned = keepOwned; G.S.puzzleHolder = keepHolder; G.Release(ph, false);
+            _lineupKey = "";
+            ShotLog($"puzzle tour: {n} beats");
+        }
 
         // Spring capes in real game frames (docs/sigilbound/art/PHYSICS.md, batches 1 and 2): six caped heroes, each alone
         // on the arena, close up from the battle camera's 33 degrees, side on so the cape shows, playing live (not posed)
