@@ -133,6 +133,18 @@ static class HeroTextureLodTests
         bool threw = false; try { HdLod.Parse(broken); } catch (FormatException) { threw = true; }
         var shortFile = bytes.Take(bytes.Length - 2).ToArray(); bool threw2 = false; try { HdLod.Parse(shortFile); } catch (FormatException) { threw2 = true; }
         check(threw && threw2, "hero LOD1: a damaged LOD file is an error, not a garbled mesh");
+
+        // Bind poses (laptop review 2026-11-29): glTFast adds a skinned mesh's bind poses only at instantiation, so the LOD1
+        // built at load had none and every LOD1 figure lay flat, unskinned. The swap must copy them from the full mesh and
+        // refuse a LOD1 that still has none; the smoke check fails on that warning.
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
+        if (root == null) { check(true, "hero LOD1: client sources not found here (skipped)"); return; }
+        var hm = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "HeroModels.cs"));
+        var smoke = Path.Combine(root, "..", "tools", "unity-smoke-check.sh");
+        check(hm.Contains("bk.Lod.bindposes = fullPoses") && hm.Contains("if (bk.Lod.bindposes.Length > 0) smr.sharedMesh = bk.Lod;")
+              && (!File.Exists(smoke) || File.ReadAllText(smoke).Contains("no bind poses")),
+              "hero LOD1: the swap copies the full mesh's instantiation-time bind poses and never draws a LOD1 without them (smoke check fails on it)");
     }
 
     // KTX2 header (Khronos KTX 2.0 spec, section 3): identifier, vkFormat, typeSize, pixelWidth, pixelHeight, depth,

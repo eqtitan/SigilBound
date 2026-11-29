@@ -1107,7 +1107,7 @@ namespace Sigilbound.Client
                 o.SetSubMesh(0, new UnityEngine.Rendering.SubMeshDescriptor(0, tris.Length), UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds | UnityEngine.Rendering.MeshUpdateFlags.DontValidateIndices);
                 var m = new Mesh { name = full.name + "_LOD1" };
                 Mesh.ApplyAndDisposeWritableMeshData(outData, m, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
-                m.bindposes = full.bindposes;
+                m.bindposes = full.bindposes; // usually empty here: glTFast adds them at instantiation, where the LOD1 gets them (BuildHd)
                 m.bounds = full.bounds;
                 if (full.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.BlendIndices) != m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.BlendIndices))
                 { UnityEngine.Object.Destroy(m); Debug.LogWarning($"Sigilbound: LOD1 of {id} lost its skin, using the full mesh"); return null; }
@@ -1190,7 +1190,16 @@ namespace Sigilbound.Client
                 if (r is SkinnedMeshRenderer smr)
                 {
                     smr.updateWhenOffscreen = true;
-                    if (bk.Lod != null && smr.sharedMesh == bk.Full) smr.sharedMesh = bk.Lod; // LOD1: same bones, fewer triangles
+                    if (bk.Lod != null && smr.sharedMesh == bk.Full) // LOD1: same bones, fewer triangles
+                    {
+                        // glTFast gives a skinned mesh its bind poses only when the scene is instantiated (they come from the
+                        // node's skin), so BuildLodMesh, which runs at load, copied none: a LOD1 with 0 bind poses isn't skinned
+                        // and every LOD1 figure lay flat in its rig's space (laptop review 2026-11-29). Copy them here, once.
+                        var fullPoses = bk.Full.bindposes;   // a copy; once per figure, not per frame
+                        if (bk.Lod.bindposes.Length != fullPoses.Length) bk.Lod.bindposes = fullPoses;
+                        if (bk.Lod.bindposes.Length > 0) smr.sharedMesh = bk.Lod;
+                        else Debug.LogWarning($"Sigilbound: LOD1 of {id} has no bind poses, using the full mesh");
+                    }
                 }
             }
             // The clips' curve paths start at the glTF root node ("Armature/pelvis/..."), so the Animation must
