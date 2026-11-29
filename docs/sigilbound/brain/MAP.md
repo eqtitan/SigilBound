@@ -4,26 +4,27 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L056 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 |
-| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L056 |
+| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 |
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 |
 | character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 |
 | build-pipeline | prepare-models, compress, credits | L001 L007 L010 |
-| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L056 |
+| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 |
-| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L057 |
-| scenes | campaign scenery, cameras | L004 L055 |
+| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L064 |
+| scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 |
 | campaign | stages, waves, eases | L006 |
 | ui | IMGUI, shared components, overlays | L011 L017 L025 L028 |
 | arena | ArenaReactor, effects | L015 L055 |
-| platform | Windows/Android specifics, app ids | L021 L031 |
+| platform | Windows/Android specifics, app ids | L021 L031 L057 |
 | licensing | credits, licences | L007 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 |
 | process | who pushes, approvals | L014 L029 L030 L031 |
 | tooling | keys, scripts | L012 L051 L054 |
+| sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 |
 
 ```mermaid
 graph LR
@@ -81,7 +82,14 @@ graph LR
   L027 --> L032[L032 model load mid-attack froze battle]
   L001 --> L038[L038 golden number depended on the weekday]
   L032 --> L045[L045 silent hang after the first frame]
-  L015 --> L056[L056 editor fake null, no Animation]
-  L032 --> L056
-  L026 --> L057[L057 hidden checkout error, wrong branch reviewed]
+  L004 --> L056[L056 cameras never see the sky]
+  L056 --> L058[L058 sun behind the camera]
+  L056 --> L059[L059 smoothstep made the sun square]
+  L058 --> L060[L060 bands changed direction, not light]
+  L056 --> L061[L061 sky arc ends behind the camera]
+  L061 --> L062[L062 vertex colours not decoded: grey dome]
+  L031 --> L057[L057 Unity adds fine location]
+  L015 --> L063[L063 editor fake null, no Animation]
+  L032 --> L063
+  L026 --> L064[L064 hidden checkout error, wrong branch reviewed]
 ```
