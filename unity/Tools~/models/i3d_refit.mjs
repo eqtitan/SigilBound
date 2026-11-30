@@ -76,6 +76,15 @@ FITS.obrecht = {
 // (L065). Only that is changed here: weights, islands and the mesh stay as i3d_rig wrote them.
 for (const h of ["lazlo", "aveline", "benedict", "saskia", "perpetua"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
 
+FITS.corran = {
+  // The T-pose step tore his left hand off at the wrist: it hangs at his hip in the generated pose, skinned to thigh_l,
+  // while the arm moves without it. It goes back on through the landmark arm pose (i3d_landmarks_portrait.py: elbow
+  // (0.30, 1.08), wrist (0.38, 0.80)), rigid on hand_l. His digitigrade legs keep their weights (keepWeights); small torn
+  // cloth and finger bits are dropped. The staff is stood upright afterwards with blenderforge/prop_upright.py.
+  mid: 0, joints: {}, keepWeights: true, minIsland: 80,
+  pieces: [{ bone: "hand_l", pivot: "wrist", sel: { verts: true, x: [0.38, 0.53], y: [0.58, 0.93], z: [-0.3, -0.02] }, src: { elbow: [0.30, 1.08], wrist: [0.38, 0.80] } }],
+};
+
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
   "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"];
 const NEXT = { pelvis: "spine_01", spine_01: "spine_02", spine_02: "spine_03", spine_03: "neck_01", neck_01: "Head",

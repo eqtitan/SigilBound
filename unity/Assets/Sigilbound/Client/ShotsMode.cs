@@ -651,8 +651,8 @@ namespace Sigilbound.Client
         // 2026-11-30: Lazlo and Aveline re-rigged from their generated-pose meshes (arms out of the coat / gown); the
         // re-fits and ground clamps of PR #15 (maelis, obrecht, benedict, marrow, saskia) had their owner review and left the list
         // then Benedict, Saskia and Perpetua re-rigged the same way (Lazlo and Aveline had their review and left the list)
-        static readonly string[] ClipCheckHeroes = { "benedict", "saskia", "perpetua" };
-        const int ClipCheckBothSides = 3;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
+        static readonly string[] ClipCheckHeroes = { "benedict", "saskia", "perpetua", "corran" };   // corran: hand re-attached, staff upright
+        const int ClipCheckBothSides = 4;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
 
         IEnumerator ClipCheckTour()
         {
