@@ -81,14 +81,16 @@ static class SceneGenTests
         var a = SceneGen.Generate(1, 2); var b = SceneGen.Generate(1, 2); var d = SceneGen.Generate(1, 3);
         check(a.Items.Count == b.Items.Count && a.Items.Zip(b.Items, (x, y) => x.Mesh == y.Mesh && x.X == y.X && x.Z == y.Z).All(z => z)
               && !(a.Items.Count == d.Items.Count && a.Items.Zip(d.Items, (x, y) => x.Mesh == y.Mesh && x.X == y.X).All(z => z)), "scenes: seeded per stage (same stage, same scene; next stop, a different one)");
-        // the route closes in on the lair: the landmark is nearer at the lair than on the first two stops
+        // the route closes in on the lair: the landmark is nearer at the lair than on the first two stops. Stop 5 may
+        // sit up to 1 m farther than stop 1: the steeper Three-quarter view (owner pick B, 2026-11-29) frames the
+        // background band in a window about 1 m deep, so stops 1-5 all stand near the same distance (L070).
         var far = new List<string>();
         for (int c = 0; c < GameData.Chapters.Length; c++)
         {
             double D(int s) { var m = SceneGen.Generate(c, s).Landmark; return Math.Sqrt(m.X * m.X + (m.Z - 0.6) * (m.Z - 0.6)); }
-            if (!(D(5) < D(0) && D(5) < D(1) && D(4) <= D(0) + 0.01)) far.Add($"{c + 1} ({D(0):0}, {D(1):0}, {D(4):0}, {D(5):0} m)");
+            if (!(D(5) < D(0) && D(5) < D(1) && D(4) <= D(0) + 1.0)) far.Add($"{c + 1} ({D(0):0.0}, {D(1):0.0}, {D(4):0.0}, {D(5):0.0} m)");
         }
-        check(far.Count == 0, "scenes: every chapter's landmark draws nearer along the route (stops 1-2 far, 5 close, the lair at its foot)" + Few(far));
+        check(far.Count == 0, "scenes: every chapter's landmark draws nearer along the route (stops 1-2 far, 5 no farther than 1 m past stop 1, the lair at its foot)" + Few(far));
         // readability (art review M2): no pitch-black lane, and value contrast against a hero's mid-tone on every stage
         var dark = new List<string>();
         foreach (var (c, s) in Stages())
