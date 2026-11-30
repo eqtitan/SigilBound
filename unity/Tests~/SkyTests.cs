@@ -122,7 +122,7 @@ static class SkyTests
     static void Mapping(Action<bool, string> check)
     {
         double head = SolarClock.CameraHeading;
-        check(Math.Abs(head - (-BattleLayout.Camera(BattleLayout.DefaultCamera).Yaw)) < 1e-9 && Math.Abs(head + 38) < 1e-9, $"sky: the equator lies along the default camera's heading ({head:0.0} degrees yaw)");
+        check(Math.Abs(head - (-BattleLayout.Camera(BattleLayout.DefaultCamera).Yaw)) < 1e-9 && Math.Abs(head + 15) < 1e-9, $"sky: the equator lies along the default camera's heading ({head:0.0} degrees yaw)");
         check(Math.Abs(SolarClock.SceneYaw(180, 40) - head) < 1e-9 && Math.Abs(SolarClock.SceneYaw(0, -34) - head) < 1e-9,
             "sky: south is straight ahead of the default camera in the north, north straight ahead in the south");
         // Where east lands on screen in the default battle view (landscape): left in the north, right in the south.

@@ -680,27 +680,77 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L014, L026
 - Evidence: laptop_review/WRONG-was-real-sun-augustin, laptop_review/WRONG-was-real-sun-textures-lod (not committed)
 
-## L071 - glTFast skin weights are vertex data, not BoneWeight1
+## L068 - Plates collide because the camera frames the fight for a screen whose top third is HUD
+- Status: open
+- Systems: ui, scenes, titan
+- Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
+- Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
+- Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open: floating numbers reserve only the top 12% (`Vfx.Number`) and status icons overlap the next plate. Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
+- Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
+- Related: L004, L025, L028, L069, L070
+- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2
+
+## L069 - Driving the editor from scripts: a frozen battle keeps its cinematic camera, and the CLI eats loop input
+- Status: solved
+- Systems: tooling, qa, titan
+- Symptom: Titan screenshots for ten different views all came out identical (camera never moved); a bash `while read` matrix ran only the first camera of each formation; `script eval ... -- --project-path` failed; a node filter argument "/ angle" matched nothing.
+- Cause: Time.timeScale = 0 froze a Titan cinematic coroutine mid-shot; it re-applies `Arena.Override` every frame, so `ClearOverride` + `FrameBattle` from a script lost. The Unity CLI reads stdin, consuming the loop's file. Arguments after `--` go to the script command, not the CLI. Git Bash (MSYS) rewrites arguments starting with "/" into Windows paths.
+- Fix: before freezing a Titan fight, poll until `Arena._ovW == 0`, `_awaiting` is true and `_cinema` is false twice in a row; normal battles: `Begin` then timeScale 0 at once (the same first frame every run). Call the CLI with `< /dev/null`; pin the editor with the UNITY_PROJECT_PATH env var; don't start script arguments with "/".
+- Prevention: check one capture of every new kind of shot before running a batch; log the camera position with each measurement.
+- Related: L068, L042
+- Evidence: scratchpad lab.cs / matrix.sh of this session (T4 rows: camPos constant until the wait was added)
+
+## L070 - A steeper default camera squeezed the landmark's "draws nearer" route into a 1 m window
+- Status: open
+- Systems: scenes
+- Symptom: after the Three-quarter view went to yaw 15 / pitch 38 (owner pick B, L068), SceneGenTests "every chapter's landmark draws nearer along the route" failed for chapter 1: stops 1-5 landed at 20.0, 20.5, 20.5, 20.5, 21.0 m (stop 5 farther than stop 1).
+- Cause: `SceneGen.FrameLandmark` keeps the landmark's mid point inside the default views' background band (`SceneRules.FrameError`, BandLo 0 .. BandHiFar 0.92) at every aspect. A steeper camera sees less far ground, so the band covers only about 20-21 m: the far copy authored at 24.5 - 5 x progress is pulled in on every early stop, and its old 1-1.5 m depth steps overshot (stop 1 to 20.0 m). Stop 5's authored piece is smaller (top 3.0 m vs 3.5 m), so it frames only from 21 m.
+- Fix: depth steps of 0.5 m (`SceneGen.DepthSteps`) so each stop stays as far back as its frame allows; the test allows stop 5 up to 1 m past stop 1 (the lair at stop 6 must still be nearest).
+- Prevention: a camera pitch or target change moves the background band: run SceneGenTests and `-- scenedebug <chapter>` and compare landmark distances per stop before and after. If the route should read as "drawing nearer" again, author the far copies' distances for the band the default view actually frames (about 20-21 m with view B), or scale them per stop.
+- Related: L068, L028
+- Evidence: branch claude/battle-layout-review-4b86c2; `dotnet run -c Release -- scenedebug 0`
+
+## L071 - The shipped image-to-3D GLB was its own source mesh: undo the T-pose step instead of regenerating
+- Status: solved
+- Systems: hero-models, art-pipeline, rig-runtime, character-td
+- Symptom: Lazlo's arms stayed inside his coat sleeves and Aveline's inside her gown and wings in every battle clip and on the hero detail screen (L065 follow-up); Lazlo's rapier floated beside him, Aveline's hoop floated off to her side, both sank through the floor in Death01 (Aveline 1 m). The TRELLIS source meshes were never committed, and the laptop had no Blender, fal or Gemini.
+- Cause: the landmarks missed the bodies. Lazlo: i3d_prep centred the box with the rapier, so his body sat 15 cm to his left of x 0 (and 8 cm back), and the arm joints sat beside the sleeves; i3d_rig's arm_reach (14 cm from the landmark arm) then cut the arm weight off the real arms, and the "blend pelvis 0.6" box for the coat skirt also took both hands. Aveline: her right "arm" landmarks lay on the hair blowing to her right (the old upperarm_r/lowerarm_r owned only hair), and her real arms, bent forward to hold the hoop, got nothing. Pelvis rests were 54-66 degrees off the clip library.
+- Fix: blenderforge/i3d_unpose.py rebuilds the generated-pose mesh from the shipped GLB: i3d_rig moved each vertex by v_T = sum w X_b^-1 v_g (X_b = the landmark aim of each limb bone), so v_g = (sum w X_b^-1)^-1 v_T with the old landmarks (i3d_landmarks_portrait.PREV_JOINTS), then recentres the body (--dx/--dz) and writes a clean .blend. New landmarks measured on cross-sections of that mesh (each sleeve is its own tube below 1.25 m on Lazlo; Aveline seen with wings/hoop/hair hidden), then i3d_rig.py as for any i3d hero, plus two options: "min_island" (drop loose pieces the tear cut free unless they ride a hand/forearm or are rigid) and "rigid_comps" (a whole loose piece by its centre: the hoop, whose box would also take the gown front). Then i3d_refit "restLike: pelvis" (16.4 degrees), compress-hd, face_lock (Aveline re-measured: cx -0.036, cy 0.005), RigProfiles.LegacyGroundClamp, BodyColliderData re-measured. No chains: the coat and gown are fused, leg-hugging cloth (L018, L040); wings and the hair blowing out stay rigid on spine_03.
+- Prevention: before paying for a regeneration, check whether the shipped GLB still holds the generated pose (bind render coloured by bone: limbs that never moved are still there); i3d_unpose.py gets the mesh back. Read arm landmarks off cross-sections, not the front view: a sleeve hanging against a coat looks like the coat from the front. After any i3d rig: rig_audit.mjs, the pelvis rest vs ubc_anims.glb, and a matched before/after of every clip (same clip time and camera, floor drawn).
+- Related: L065, L064, L009, L018, L040, L039, L046, L008
+- Evidence: claude/awesome-cori-lmlwgx; scratchpad ctd/<hero>/ba/<clip>.jpg (matched before/after, every clip), rerig/<hero>_gen.jpg; rig_audit lazlo before FLAG, after thigh 0.57, head 0.01, legs 0.03; Death01 lowest 1% before -0.31 / -1.08 m, after -0.22 / -0.64 m (offline, before the ground clamp)
+
+## L072 - Rebuilding the generated pose: ray-cast landmark depths depend on the mesh being rebuilt
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: the first i3d_unpose.py pass put Aveline's hoop up behind her head, while Lazlo came back right. Iterating (ray on the rebuilt mesh, rebuild again) did not converge: passes 2 and 4 agreed, pass 3 flipped, and once the hoop was back in front it caught the pelvis and knee rays (pelvis -0.36, knee -0.78 m).
+- Cause: i3d_rig gives 2D landmarks (x, height) their depth by a ray from the front into the mesh in its generated pose. On the shipped T-posed mesh the hoop was no longer in front of the elbow, so the ray missed (depth 0) and the left arm, and the hoop rigid on its hand, were rebuilt turned the wrong way.
+- Fix: rays once on the shipped mesh for the trunk and legs (they barely move in the T-pose step); a 2D elbow takes the depth where both its bones have their A1 lengths (the bind skeleton stores them: |shoulder - elbow|, |elbow - wrist|). Aveline's elbow came out at -0.31 m and the hoop back in her hands in front of the gown, as in the portrait.
+- Prevention: when undoing a rig step, take every unknown from what the shipped rig stored (bone lengths, bind matrices), not from a measurement on the mesh you are changing; look at the rebuilt mesh beside the portrait before rigging it.
+- Related: L071, L065
+- Evidence: claude/awesome-cori-lmlwgx; blenderforge/i3d_unpose.py; scratchpad rerig/aveline_gen4.jpg (hoop behind the head) vs aveline_gen5.jpg
+
+## L073 - glTFast skin weights are vertex data, not BoneWeight1
 - Status: solved
 - Systems: hero-models, build-pipeline
 - Symptom: first LOD1 build: LOD1 heroes lay flat and Hollow enemies vanished in the smoke tour (run 195); tests, compile checks and "skinned>0" all passed.
 - Cause: HeroModels.BuildLodMesh rebuilt the mesh with GetBonesPerVertex/GetAllBoneWeights, which returned nothing for glTFast meshes (glTFast writes BlendWeight/BlendIndices into the vertex buffer), so the LOD mesh had bind poses but no skin and drew in the rig's unrotated space.
 - Fix: copy each kept vertex's raw bytes stream by stream with Mesh.AcquireReadOnlyMeshData / AllocateWritableMeshData in the full mesh's own layout; refuse a result without BlendIndices (commit 8e4b8b1).
 - Prevention: never rebuild a glTFast mesh attribute by attribute; copy vertex streams. Judge LOD/mesh changes from real smoke frames (L004); the SBBOUNDS guard (L016) covers gallery heroes at Ultra (full mesh), not LOD1 Hollow enemies, so look at a battle shot too.
-- Related: L004, L016, L072
+- Related: L004, L016, L074
 - Evidence: runs 46111046415 (broken, shot 61-battle-mid) and the rerun after 8e4b8b1; docs/sigilbound/APK_SIZE.md
 
-## L072 - A full LOD1 GLB per hero does not fit the APK; triangle soups don't simplify
+## L074 - A full LOD1 GLB per hero does not fit the APK; triangle soups don't simplify
 - Status: decision
 - Systems: hero-models, build-pipeline
 - Symptom: meshoptimizer LOD1 at 45% triangles still gzipped to ~63% of the full GLB (~45 MB for 158 heroes, APK over 190 MB); 38 image-to-3D heroes stayed at 100% triangles.
 - Cause: vertex data dominates the GLB and LOD1 keeps ~57% of the vertices; the image-to-3D meshes are flat-shaded triangle soups (no shared vertices), so every edge is an attribute seam meshopt won't collapse without Permissive (which would put other faces' normals/UVs on triangles).
 - Fix: ship LOD1 as kept-vertex ids plus new triangles over the shipped mesh ("SBL1", Core/HdLod.cs, ~60 KB per hero, 6.8 MB total), built at load from the full mesh; soups and the Titan keep the full mesh (index_lod1.txt lists who has one).
 - Prevention: HeroTextureLodTests checks every LOD1 against its full mesh (counts, first triangle, skin) and the triangle ratio (30-60%); LOD must be computed from the snapped mesh that ships.
-- Related: L071, L001
+- Related: L073, L001
 - Evidence: commit 6a7b51a; docs/sigilbound/APK_SIZE.md "Hero textures as KTX2 and LOD1 meshes"
 
-## L073 - KTX2 hero textures: sizes, encode time and measuring them
+## L075 - KTX2 hero textures: sizes, encode time and measuring them
 - Status: solved
 - Systems: build-pipeline, ci, hero-models
 - Symptom: GPU-compressed hero maps were assumed to cost +65 MB of APK (ASTC estimate) and were never shipped; a first timing of the KTX load showed ~0 ms because the work runs in async continuations.
