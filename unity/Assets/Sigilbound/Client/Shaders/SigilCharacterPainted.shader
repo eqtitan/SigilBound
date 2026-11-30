@@ -92,6 +92,8 @@ Shader "Sigilbound/CharacterPainted"
 
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
+            // The real sky's front fill (Client/Arena: from behind the camera; black under authored light, so no change).
+            float4 _SigilFillDir; float4 _SigilFillColor;
 
             struct Attributes
             {
@@ -159,6 +161,7 @@ Shader "Sigilbound/CharacterPainted"
                 float3 diffuseCol = albedo * (1.0 - metal * 0.85);
                 float3 col = diffuseCol * light.color * diffuse * atten;
                 col += diffuseCol * SampleSH(n) * ao;
+                col += diffuseCol * _SigilFillColor.rgb * saturate((dot(n, _SigilFillDir.xyz) + _Wrap) / (1.0 + _Wrap)) * ao;
 
                 float3 h = normalize(light.direction + v);
                 float specPow = exp2(2.0 + smooth * 9.0);

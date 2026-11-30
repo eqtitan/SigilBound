@@ -76,8 +76,10 @@ namespace Sigilbound.Client
             Sound.Create(this);
             Battle = gameObject.AddComponent<BattleController>();
             Battle.App = this;
-            Online = gameObject.AddComponent<Online>();
+#if !SB_STORE
+            Online = gameObject.AddComponent<Online>(); // Friends and chat (not in Play Store builds for v1)
             Online.App = this;
+#endif
             Screen = G.S.started ? ScreenId.Home : ScreenId.Intro;
             _firstLaunch = !G.S.started; // no save yet: What's New waits for the next update (PopupQueue)
             if (_firstLaunch) MarkChangelogSeen();
@@ -193,6 +195,9 @@ namespace Sigilbound.Client
 
         public void Go(ScreenId s)
         {
+#if SB_STORE
+            if (FriendsScreen(s)) s = ScreenId.Home; // no Friends screens in Play Store builds (v1)
+#endif
             if (s != Screen && ManyWaysIn(s) && TabRoot(Screen)) _cameFrom[s] = Screen;
             if (s != Screen) HeroModels.TrimSoon(); // let go of hero models the new screen doesn't show
             Screen = s; _scroll = Vector2.zero; CloseModal();
@@ -204,6 +209,7 @@ namespace Sigilbound.Client
             Scroller.Tick();
             if (Input.GetKeyDown(KeyCode.Escape)) Back(); // Android back button
             if (Screen != ScreenId.Battle) UpdateLineup();
+            if (Arena != null) Arena.MenuShift = Screen == ScreenId.Home && Ui.Landscape && !_shotNoUi && _shotLineup == null ? _homeShiftX : 0f;
             if (Screen == ScreenId.Hero && !ModalOpen) UpdateHeroViewer();
             CheckPopups();
             UpdatePower();
@@ -258,21 +264,30 @@ namespace Sigilbound.Client
             // The tutorial already walks a new player through Home and the battle screen.
             if (Tutorial.Step >= 6) Tips.MarkShown(G, "welcome");
             if (Tutorial.Step >= 8) Tips.MarkShown(G, "battle");
+#if !SB_STORE
+            // Testers' thank-you (owner decision 2026-11-29): Hell's Puzzle, granted once to every save in the tester build
+            // (GitHub APK, Windows); the Play Store build (SB_STORE) doesn't compile this (StoreBuildTests).
+            if (!NoSave && G.S.started && G.GrantTesterGift()) { Save(); Debug.Log("SBPUZZLE granted (tester build)"); }
+#endif
             var ctx = new PopupContext
             {
                 ModalOpen = ModalOpen, TutorialBlocking = Tutorial.Blocking, FirstLaunch = _firstLaunch,
                 InBattle = battleScreen, OnHome = Screen == ScreenId.Home, OnMap = Screen == ScreenId.Campaign,
+                GiftPending = !NoSave && G.S.puzzleOwned && !G.S.puzzleThanked,
                 WhatsNewPending = WhatsNewPending(), Act2Pending = Act2IntroPending(),
                 TipPending = (!battleScreen || inBattle) && Tips.Peek(G, Screen == ScreenId.Home, inBattle) != null,
                 UpdateAvailable = Updater.LatestBuild > 0,
+                SkyAskPending = SkySun.AskPending(G.S.cleared),
                 SinceClose = Time.unscaledTime - _modalClosedAt,
             };
             var next = PopupQueue.Next(ctx);
             _bannerOk = next == Popup.UpdateBanner;
             switch (next)
             {
+                case Popup.Gift: ShowPuzzleThanks(); break;
                 case Popup.WhatsNew: ShowWhatsNewOnce(); break;
                 case Popup.Act2Intro: ShowAct2Intro(); break;
+                case Popup.SkyAsk: ShowSkyAsk(); break;
                 case Popup.Tip:
                     var tip = Tips.Next(G, Screen == ScreenId.Home, inBattle);
                     if (tip == null) break;
@@ -290,6 +305,40 @@ namespace Sigilbound.Client
             }
         }
 
+        // The one-time sky question (Client/SkySun): says why before the system's location prompt; "Not now" keeps the
+        // time zone estimate, and Settings > Sky > Use my location asks again later.
+        void ShowSkyAsk()
+        {
+            SkySun.MarkAsked();
+            Modal("The real sun", 250, b =>
+            {
+                Ui.Text(new Rect(b.x, b.y, b.width, b.height - Tap - 12), SkySun.Why + "\n\n" + SkySun.Stays + " Without it, your time zone places the sun.", 14, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                float w = (b.width - 8) / 2, by = b.yMax - Tap;
+                if (Ui.Button(new Rect(b.x, by, w, Tap), "Not now", Ui.Kind.Secondary, 13)) { CloseModal(); Toast("Using your time zone for the sun"); }
+                if (Ui.Button(new Rect(b.x + w + 8, by, w, Tap), "Allow", Ui.Kind.Primary, 13))
+                {
+                    CloseModal();
+                    StartCoroutine(SkySun.RequestLocation(msg => { if (Screen != ScreenId.Battle) Arena.Build(Mathf.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false); Toast(msg); }));
+                }
+            });
+        }
+
+        // The testers' thank-you (PopupQueue Gift): shown once; the puzzle then waits in the relic slot of any hero screen.
+        void ShowPuzzleThanks()
+        {
+            G.S.puzzleThanked = true; Save();
+            Debug.Log("SBPUZZLE thank-you shown");
+            InfoModal(Relics.ThanksTitle, 300, b =>
+            {
+                float t = Mathf.Max(44, Ui.Tap);
+                Ui.Heading(new Rect(b.x, b.y, b.width, 30), "Thank you for testing: " + Relics.PuzzleName, 18, TextAnchor.MiddleCenter);
+                Ui.Text(new Rect(b.x, b.y + 36, b.width, b.height - 36 - t - 10),
+                    $"A small gift for helping us test Sigilbound. {Relics.PuzzleBlurb}\n\nOne per account. Give it to any hero from their hero screen.\n\n{Ui.ColorTag("\u201c" + Relics.PuzzleLine + "\u201d", HellsPuzzle.Ember)}",
+                    13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                if (ModalFooter(b, "Thank you")) CloseModal();
+            });
+        }
+
         // ---------- 3D lineup behind the menus ----------
         // Menu lineup x: 1.4 m per gap for normal heroes, more next to wide ones (Creatures.LineupXs).
         static float LineupX(List<string> ids, int i) => ids.Count <= 1 ? 0 : (float)Creatures.LineupXs(ids)[i];
@@ -298,6 +347,7 @@ namespace Sigilbound.Client
         {
             List<(HeroDef def, Element el)> want;
             List<GearLook> gear = null; // equipped gear on our own heroes (helm, chest, boots, weapon)
+            List<bool> puzzle = null;   // which of them holds Hell's Puzzle (HellsPuzzle.cs hangs it on the hip)
             float scale = 1f; bool single = false;
             switch (Screen)
             {
@@ -305,27 +355,32 @@ namespace Sigilbound.Client
                     var h = G.HeroByUid(_heroUid);
                     want = h == null ? new List<(HeroDef, Element)>() : new List<(HeroDef, Element)> { (GameData.Hero(h.id), GameData.Hero(h.id).Element) };
                     gear = new List<GearLook> { G.GearLookOf(h) };
+                    puzzle = new List<bool> { G.HoldsPuzzle(h) };
                     scale = 1.5f; single = true; break;
+#if !SB_STORE
                 case ScreenId.FriendProfile:
                     var fr = Online.Friend(_friendId);
                     want = fr?.profile?.heroes == null ? new List<(HeroDef, Element)>()
                         : fr.profile.heroes.Where(x => GameData.Hero(x.id) != null).Take(4).Select(x => (GameData.Hero(x.id), GameData.Hero(x.id).Element)).ToList();
                     break;
+#endif
                 case ScreenId.Chat: case ScreenId.Blocked:
                     want = new List<(HeroDef, Element)>(); break;
                 case ScreenId.Intro:
                     want = GameData.Starters.Select(id => (GameData.Hero(id), GameData.Hero(id).Element)).ToList(); break;
                 default:
                     want = G.Team.Select(x => (GameData.Hero(x.id), GameData.Hero(x.id).Element)).ToList();
-                    gear = G.Team.Select(x => G.GearLookOf(x)).ToList(); break;
+                    gear = G.Team.Select(x => G.GearLookOf(x)).ToList();
+                    puzzle = G.Team.Select(G.HoldsPuzzle).ToList(); break;
             }
             if (_shotLineup != null)
             {
                 want = _shotLineup.Select(id => (GameData.Hero(id), GameData.Hero(id).Element)).ToList();
-                gear = null; scale = 1f; single = false;
+                gear = null; puzzle = null; scale = 1f; single = false;
             }
             GearLook GearAt(int i) => gear != null && i < gear.Count ? gear[i] : null;
-            string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-"))) + (single ? "!" : "");
+            bool PuzzleAt(int i) => puzzle != null && i < puzzle.Count && puzzle[i];
+            string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : ""))) + (single ? "!" : "");
             if (key == _lineupKey) return;
             ClearLineup();       // resets _lineupKey, so set the key after it (the other way round rebuilt
             _lineupKey = key;    // the menu heroes every frame, and their models never finished loading)
@@ -336,6 +391,7 @@ namespace Sigilbound.Client
                 if (want.Count == 1 && !single) pos = new Vector3(0, 0, 0.6f);
                 var toCam = Arena.Cam.transform.position - pos; toCam.y = 0;
                 var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, scale, GearAt(i));
+                if (PuzzleAt(i)) HellsPuzzle.Attach(v);
                 _lineup.Add(v);
             }
         }
@@ -418,10 +474,12 @@ namespace Sigilbound.Client
                 case ScreenId.Trials: DrawTrials(content); break;
                 case ScreenId.Dungeon: DrawDungeon(content); break;
                 case ScreenId.ArenaPvp: DrawArenaPvp(content); break;
+#if !SB_STORE
                 case ScreenId.Friends: DrawFriends(content); break;
                 case ScreenId.FriendProfile: DrawFriendProfile(content); break;
                 case ScreenId.Chat: DrawChat(content); break;
                 case ScreenId.Blocked: DrawBlocked(content); break;
+#endif
             }
             DrawNav(new Rect(0, bottom - 64, Ui.W, 64 + (Ui.H - bottom)));
             Tutorial.Draw(this, bottom - 64); // first-time guide (new saves only)
@@ -464,13 +522,51 @@ namespace Sigilbound.Client
             if (Screen == ScreenId.Campaign && Ui.Landscape) DrawCampaignSwitches(new Rect(x + 12, bar.y + 4, menuHit.x - x - 24, bar.height - 8));
         }
 
+        // The bottom nav's tabs, in order (the tutorial points at Home 0, Battle 1, Heroes 2 and Summon 3). Play Store
+        // builds (SB_STORE) have no Friends tab for v1 (owner decision 2026-11-28: the server isn't live); the other
+        // five share the band (UiLayout.NavCell), in both orientations.
+        public static readonly (ScreenId id, string label, Icon icon)[] NavItems =
+        {
+            (ScreenId.Home, "Home", Icon.Home), (ScreenId.Modes, "Battle", Icon.Sword), (ScreenId.Heroes, "Heroes", Icon.Helm),
+            (ScreenId.Summon, "Summon", Icon.Portal), (ScreenId.Trials, "Trials", Icon.Tower),
+#if !SB_STORE
+            (ScreenId.Friends, "Friends", Icon.Friends),
+#endif
+        };
+        public static bool FriendsScreen(ScreenId s) => s == ScreenId.Friends || s == ScreenId.FriendProfile || s == ScreenId.Chat || s == ScreenId.Blocked;
+
         // Cells of the bottom nav: a centred band (at most 560 wide) inside the safe area, the same on every screen.
         public static Rect NavCell(int i, float top)
         {
             var sc = Ui.SafeContent(8);
             float w = Ui.Landscape ? Mathf.Min(sc.width, 560) : Ui.W;
             float x0 = Ui.Landscape ? sc.center.x - w / 2 : 0;
-            return new Rect(x0 + i * w / 6f, top, w / 6f, 64);
+            var b = UiLayout.NavCell(i, NavItems.Length, x0, w, top);
+            return new Rect(b.X, b.Y, b.W, b.H);
+        }
+
+        // Friends: the profile push after a win, the tab's tap and badge. Nothing in Play Store builds.
+        public void PushProfile()
+        {
+#if !SB_STORE
+            Online.PushProfile();
+#endif
+        }
+        void NavGo(ScreenId id)
+        {
+#if !SB_STORE
+            if (id == ScreenId.Friends) { OpenFriends(); return; }
+#endif
+            Go(id);
+        }
+        int NavBadge(ScreenId id)
+        {
+            if (id == ScreenId.Home) return HomeBadge();
+            if (id == ScreenId.Trials) return G.TrialsBadge();
+#if !SB_STORE
+            if (id == ScreenId.Friends && Online.SignedIn) return Online.Unread.messages + Online.Unread.requests;
+#endif
+            return 0;
         }
 
         void DrawNav(Rect r)
@@ -478,23 +574,22 @@ namespace Sigilbound.Client
             // Stone bar with a gold edge and a glowing active tab (style.css .nav).
             GUI.DrawTexture(new Rect(Ui.Left, r.y, Ui.FullW, r.height), Ui.GradientTex(Palette.CardAlt, Palette.Well, null, 2));
             Ui.GoldRule(new Rect(Ui.Left, r.y, Ui.FullW, 1));
-            var items = new (ScreenId id, string label, Icon icon)[] { (ScreenId.Home, "Home", Icon.Home), (ScreenId.Modes, "Battle", Icon.Sword), (ScreenId.Heroes, "Heroes", Icon.Helm), (ScreenId.Summon, "Summon", Icon.Portal), (ScreenId.Trials, "Trials", Icon.Tower), (ScreenId.Friends, "Friends", Icon.Friends) };
+            var items = NavItems;
             for (int i = 0; i < items.Length; i++)
             {
                 var cell = NavCell(i, r.y); float w = cell.width;
                 var it = items[i];
                 bool on = Screen == it.id || (it.id == ScreenId.Home && Screen == ScreenId.Achievements) || (it.id == ScreenId.Modes && (Screen == ScreenId.Campaign || Screen == ScreenId.Prep)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
                     || ((Screen == ScreenId.Titan || Screen == ScreenId.Dungeon || Screen == ScreenId.ArenaPvp) && it.id == CameFrom(Screen, ScreenId.Trials)) // the tab it was opened from
-                    || (it.id == ScreenId.Friends && (Screen == ScreenId.FriendProfile || Screen == ScreenId.Chat || Screen == ScreenId.Blocked));
-                if (Ui.Button(cell, "", Ui.Kind.Ghost)) { if (it.id == ScreenId.Friends) OpenFriends(); else Go(it.id); }
+                    || (it.id == ScreenId.Friends && FriendsScreen(Screen));
+                if (Ui.Button(cell, "", Ui.Kind.Ghost)) NavGo(it.id);
                 if (on) { Ui.Round(new Rect(cell.x + 6, r.y + 4, w - 12, 56), new Color(0.95f, 0.77f, 0.36f, 0.12f), null, 12); Ui.GoldRule(new Rect(cell.x + w * 0.22f, r.y + 1, w * 0.56f, 2)); }
                 var tint = on ? Palette.Gold : Palette.Hex("#c4b89f"); // inactive labels 9:1 on the bar (art review H5: they were under 3:1 at phone size)
                 // Painted nav icons (dimmed when not selected) with the skin on; drawn ones without.
                 string pn = it.id == ScreenId.Home ? "home" : it.id == ScreenId.Modes ? "sword" : it.id == ScreenId.Heroes ? "helm" : it.id == ScreenId.Summon ? "portal" : it.id == ScreenId.Trials ? "tower" : "heart";
                 if (!Icons.Painted(new Rect(cell.x + w / 2 - 15, r.y + 4, 30, 30), pn, on ? 1f : 0.55f)) Icons.Draw(new Rect(cell.x + w / 2 - 12, r.y + 8, 24, 24), it.icon, tint);
                 Ui.FitText(new Rect(cell.x + 1, r.y + 34, w - 2, 22), it.label, 12, tint); // shrinks to its cell at any text size
-                int badge = it.id == ScreenId.Home ? HomeBadge() : it.id == ScreenId.Trials ? G.TrialsBadge()
-                    : it.id == ScreenId.Friends && Online.SignedIn ? Online.Unread.messages + Online.Unread.requests : 0;
+                int badge = NavBadge(it.id);
                 Ui.Badge(new Vector2(cell.x + w / 2 + 22, r.y + 16), badge); // the one red badge (blue on Trials before)
             }
         }

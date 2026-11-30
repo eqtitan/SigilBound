@@ -76,6 +76,8 @@ Shader "Sigilbound/Character"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_DetailTex); SAMPLER(sampler_DetailTex);
+            // The real sky's front fill (Client/Arena: from behind the camera; black under authored light, so no change).
+            float4 _SigilFillDir; float4 _SigilFillColor;
 
             struct Attributes
             {
@@ -170,6 +172,7 @@ Shader "Sigilbound/Character"
                 float3 diffuseCol = albedo * (1.0 - _Metallic * 0.85);
                 float3 col = diffuseCol * light.color * diffuse * atten;
                 col += diffuseCol * SampleSH(n);
+                col += diffuseCol * _SigilFillColor.rgb * saturate((dot(n, _SigilFillDir.xyz) + _Wrap) / (1.0 + _Wrap));
 
                 // Specular (Blinn-Phong; metals tint it by their albedo).
                 float3 h = normalize(light.direction + v);

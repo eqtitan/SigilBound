@@ -19,7 +19,7 @@ namespace Sigilbound.Client
         // holder: the model's holder (its "Armature" child is the glTF root); clips: the model's own clips.
         public static HeroModel Setup(GameObject holder, GameObject animRoot, IEnumerable<AnimationClip> clips, CreatureSpec spec)
         {
-            var anim = animRoot.GetComponent<Animation>() ?? animRoot.AddComponent<Animation>();
+            var anim = animRoot.TryGetComponent<Animation>(out var hasAnim) ? hasAnim : animRoot.AddComponent<Animation>();   // never ?? on a component: the editor's fake null defeats it
             foreach (var c in clips ?? Enumerable.Empty<AnimationClip>()) if (c != null) anim.AddClip(c, c.name);
             anim.playAutomatically = false;
             float k = (float)spec.Scale;

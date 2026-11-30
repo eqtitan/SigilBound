@@ -9,7 +9,8 @@ namespace Sigilbound.Client
     public sealed class Arena : MonoBehaviour
     {
         public Camera Cam;
-        public Light Sun;
+        public Light Sun, Fill;
+        public SkyDisc Sky { get; private set; }   // the visible sun or moon of the arena last built (none for the Titan)
         GameObject _scenery;
         string _camKey = BattleLayout.DefaultCamera; bool _framedBattle, _framedTitan; float _framedAspect;
 
@@ -27,7 +28,7 @@ namespace Sigilbound.Client
             var sun = a.Sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.intensity = 1.15f; sun.shadows = LightShadows.Soft;
             sun.transform.rotation = Quaternion.Euler(48, -30, 0);
-            var fill = new GameObject("Fill").AddComponent<Light>();
+            var fill = a.Fill = new GameObject("Fill").AddComponent<Light>();
             fill.type = LightType.Directional; fill.intensity = 0.35f; fill.color = new Color(0.6f, 0.7f, 1f);
             fill.transform.rotation = Quaternion.Euler(20, 150, 0);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -75,6 +76,7 @@ namespace Sigilbound.Client
         public Vector3 PosePosition => _posePos;
         public Quaternion PoseRotation => _poseRot;
 
+        public float MenuShift; float _menuShift; // metres, x right
         void ComposeCamera()
         {
             // Breathing tilt: eases toward the target in ~0.35 s (time-based, frame-rate independent).
@@ -82,6 +84,12 @@ namespace Sigilbound.Client
             float b = Mathf.SmoothStep(0, 1, _breath) * MotionScale;
             var pos = _posePos + Vector3.down * 0.7f * b - (_poseRot * Vector3.forward) * 0.6f * b;
             if (pos.y < 0.4f) pos.y = 0.4f;
+            // Compact landscape Home: the menu view slides sideways (eye and aim together) so the team stands clear of
+            // the card column (App sets MenuShift from Core/HomeLayout.ShiftFor; in-house report build 207).
+            // A battle view snaps back at once; Reduce motion snaps instead of sliding.
+            if (_framedBattle || _framedTitan) _menuShift = 0f;
+            else _menuShift = Access.ReduceMotion ? MenuShift : Mathf.MoveTowards(_menuShift, MenuShift, Time.deltaTime * 10f);
+            pos += Vector3.right * _menuShift;
             var rot = b > 0 && BreathFocus != Vector3.zero ? Quaternion.Slerp(_poseRot, Quaternion.LookRotation(BreathFocus - pos), 0.3f * b) : _poseRot;
             float fov = _poseFov;
             if (Access.ReduceMotion) ReducedOverride(ref pos, ref rot, ref fov);
@@ -228,6 +236,7 @@ namespace Sigilbound.Client
             // Re-fit when the screen changes shape (rotation, split screen, foldables).
             if (_framedBattle && Mathf.Abs(Cam.aspect - _framedAspect) > 0.01f) FrameBattle(_camKey, _framedTitan);
             ComposeCamera();
+            if (Sky != null) Sky.Follow(Cam);   // the sun stays "at infinity" wherever the camera went this frame
         }
 
         public void Show(bool on)
@@ -241,9 +250,13 @@ namespace Sigilbound.Client
         // (Core.StoryScenes) and its time of day. hard: Hard mode, the same stops by night.
         // The generated layout of the arena last built (Core/SceneGen): the lair reveal reads its landmark from it.
         public SceneLayout Layout { get; private set; }
+        // The light of the arena last built (Core/SceneGen.LightOf): band, direction, disc (ShotsMode logs it).
+        public SceneLight Light { get; private set; }
 
         // A campaign boss stage (stage 6 of a chapter, Normal and Hard): FrameBattle uses the tilted views.
         public bool BossTilt { get; private set; }
+
+        static readonly int FillDirId = Shader.PropertyToID("_SigilFillDir"), FillColorId = Shader.PropertyToID("_SigilFillColor");
 
         public void Build(int chapter, bool titan, bool interactive = false, int stage = -1, bool hard = false)
         {
@@ -251,8 +264,10 @@ namespace Sigilbound.Client
             var set = titan || stage < 0 ? null : StoryScenes.Of(chapter, stage);
             int tier = Mathf.Clamp(Quality.I == null ? 2 : Quality.I.Tier, 0, 3);
             // The procedural scene (CAMPAIGN_SCENES_PLAN.md): campaign stops, and the chapter's ground for other modes.
+            // The real sky (Core/SolarClock): the device's clock and coarse place, or the tour's fixed moment (SkySun).
+            SkySun.Refresh();
             Layout = titan ? null : SceneGen.Generate(chapter, stage, hard, tier);
-            var li = SceneGen.LightOf(chapter, stage, hard, titan);
+            var li = Light = SceneGen.LightOf(chapter, stage, hard, titan);
             var mood = li.Mood; float dusk = li.Dusk, fogK = li.FogK;
             bool night = li.Night;
             PostFx.SetArena(chapter, titan, true, night); // per-arena colour grade (postfx2 presets), cooler by night
@@ -266,7 +281,18 @@ namespace Sigilbound.Client
                 bottom = Color.Lerp(bottom, sil * 1.6f, dusk);
                 top = Color.Lerp(top, top * 0.55f, night ? 0.7f : dusk);
             }
-            Cam.backgroundColor = top;
+            // Under the real sky the sky's own colours follow the hour (Core/SkyColors): the stage palette by day, warm
+            // horizons through golden hour, dusk and dawn, deep blue to indigo with faint stars by night (none on Low). The
+            // painted sky, the ridges' haze, the dome and the clear colour all take them (no seam between layers, L062).
+            Color skyH = default, skyT = default; float stars = 0f;
+            if (li.HasLook && !titan)
+            {
+                bool storm = Scenery.Stormy(chapter, false);
+                var (h, z) = SkyColors.Of(li.SkyElevation, new Rgb(bottom.r, bottom.g, bottom.b), new Rgb(top.r, top.g, top.b), storm);
+                skyH = new Color((float)h.R, (float)h.G, (float)h.B); skyT = new Color((float)z.R, (float)z.G, (float)z.B);
+                stars = (float)SkyColors.Stars(li.SkyElevation, tier, storm);
+            }
+            Cam.backgroundColor = skyT != default ? skyT : top;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = bottom;
             // Fog per theme: thicker over marsh, fen, barrow and storm, clearer over the badlands (the battle camera sits ~19 m out).
             var (fogNear, fogFar) = Scenery.FogRange(chapter, titan);
@@ -274,23 +300,48 @@ namespace Sigilbound.Client
             bool lair = set != null && stage == GameData.StagesPerChapter - 1;
             // Hero exposure stays constant (art review M2): the ambient and sun keep a floor on every stop, night included;
             // the mood darkens the world's albedo (SceneLight.WorldTint, painted into the ground and the ramps) and the sky.
-            RenderSettings.ambientLight = Color.Lerp(bottom, Color.white, 0.35f) * li.Ambient;
+            // Under the real sky (SceneLight.Look, Core/SkyLook) the band sets the strengths and tints: daylight at noon, warm
+            // and low at dawn and dusk, cool and dim by moonlight (L060). The stage palette still shows through a little.
+            bool band = li.HasLook && !li.DesignNight && !titan;
+            var lk = li.Look;
+            RenderSettings.ambientLight = (band ? Color.Lerp(Color.Lerp(bottom, Color.white, 0.35f), new Color(lk.AmbR, lk.AmbG, lk.AmbB), 0.55f) : Color.Lerp(bottom, Color.white, 0.35f)) * li.Ambient;
             if (Sun != null)
             {
                 Sun.color = Color.Lerp(Color.white, Color.Lerp(bottom, Color.white, 0.4f), 0.35f);
                 Sun.intensity = li.Sun;
-                if (night) Sun.color = Color.Lerp(Sun.color, new Color(0.7f, 0.8f, 1f), 0.5f); // moonlight
-                // time of day: the sun drops and swings to the side along the route (the Titan keeps its fixed sun)
+                if (band) Sun.color = Color.Lerp(new Color(lk.SunR, lk.SunG, lk.SunB), Sun.color, 0.25f);
+                else if (night) Sun.color = Color.Lerp(Sun.color, new Color(0.7f, 0.8f, 1f), 0.5f); // moonlight
+                // time of day: the real sun's (or moon's) direction, or the authored drop along the route; the Titan keeps
+                // its fixed sun (its cinematics and caldera sky were lit for it).
                 Sun.transform.rotation = Quaternion.Euler(titan ? 48 : li.SunPitch, titan ? -30 : li.SunYaw, 0);
             }
+            if (Fill != null)
+            {
+                // The real sun stands in front of the default camera (it faces the equator), so the heroes' camera side
+                // would sit in shadow: the fill then comes from behind the camera, a little stronger. Authored light keeps
+                // the old rim fill from the far side.
+                bool front = li.Real && !titan;
+                Fill.transform.rotation = front ? Quaternion.Euler(26, (float)SolarClock.CameraHeading + 12, 0) : Quaternion.Euler(20, 150, 0);
+                Fill.intensity = front ? (li.DiscMoon ? 0.42f : 0.5f) : 0.35f;
+                Fill.color = front ? new Color(0.72f, 0.8f, 1f) : new Color(0.6f, 0.7f, 1f);
+            }
+            // The heroes' front fill (L060): the character shaders light only from the main light and ambient, so the Fill
+            // light above never reached a face. Under the real sky they add _SigilFillColor from _SigilFillDir (behind the
+            // camera, the Fill's direction); authored light and the Titan set it to black, exactly as before.
+            bool heroFill = li.HasLook && !titan && Fill != null;
+            Shader.SetGlobalVector(FillDirId, heroFill ? -Fill.transform.forward : Vector3.up);
+            Shader.SetGlobalColor(FillColorId, heroFill ? new Color(lk.FillR, lk.FillG, lk.FillB) * lk.Fill : Color.black);
             // The sky (painted clouds) and the distant ridges are painted arcs built with the scenery.
 
             // Ground, water or lava, scatter, horizon silhouettes and motes (scenery.mjs themes).
             // Scatter density by tier; Ultra stays at High's count (budget pass after build 138: ~25k scenery triangles).
             float density = SceneGen.Density[tier];
-            Scenery.Build(_scenery.transform, chapter, titan, density, bottom, top, interactive, Sun, set, hard, Layout);
+            Scenery.Build(_scenery.transform, chapter, titan, density, bottom, top, interactive, Sun, set, hard, Layout, skyH, skyT, stars);
             if (lair && night) LairRim(set, Scenery.ShadowColor(chapter, false));
             StaticBatch(_scenery);
+            // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).
+            Sky = titan ? null : SkyDisc.Build(_scenery.transform, li, skyH != default ? skyH : bottom, Scenery.Stormy(chapter, false));
+            if (Sky != null) Sky.Follow(Cam);
             // The rune circle, after the static batch so it can grow with the line-up (SetRing): units stand inside
             // its rim (BattleLayout.Slot keeps every footprint in), the whole circle scaled about BattleLayout.Centre.
             _ring = new GameObject("CircleRing").transform; _ring.SetParent(_scenery.transform, false);

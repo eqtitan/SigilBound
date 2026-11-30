@@ -90,7 +90,7 @@ jobs:
         run: python3 "unity/Tools~/blenderforge/audit.py" --check
       - name: Compile check (Client + Editor scripts against Unity reference assemblies)
         run: dotnet build unity/Tests~/CompileCheck/Editor.csproj
-      - name: Compile check of the Play Store variant (SB_STORE, no in-app updater)
+      - name: Compile check of the Play Store variant (SB_STORE, no in-app updater, no Friends or chat)
         run: dotnet build unity/Tests~/CompileCheck/Client.csproj -p:ExtraDefines=SB_STORE -o "$RUNNER_TEMP/store-out"
       - name: Fetch the real Unity 6 assemblies (from the game-ci editor image; no Docker, no license)
         id: unityrefs
@@ -363,7 +363,7 @@ jobs:
         run: |
           for i in 1 2 3; do
             sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
-              xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libglu1-mesa libxrandr2 libxcursor1 libxi6 libxinerama1 libasound2t64 \
+              xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libglu1-mesa libxrandr2 libxcursor1 libxi6 libxinerama1 libasound2t64 gdb \
               && break
             sleep 20
           done
@@ -382,7 +382,9 @@ jobs:
           EXTRA=(); LIMIT=1500
           if [ -n "$SCENES" ]; then EXTRA=(-sbShotsScenes); LIMIT=3000; echo "Scene tour on"; fi
           # Software GL (llvmpipe) is slow but enough for the tour. -force-glcore avoids Vulkan.
-          LIBGL_ALWAYS_SOFTWARE=1 timeout "$LIMIT" xvfb-run -a -s "-screen 0 1280x720x24" \
+          # unity-run-watched.sh = timeout LIMIT, plus: a player whose main thread stopped (ShotsMode's SBSTALL lines) is
+          # stopped after 4 minutes, not 25, with every thread's native stack in unity-smoke/stacks.txt (L045, build 229).
+          LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh "$LIMIT" "$OUT" -- xvfb-run -a -s "-screen 0 1280x720x24" \
             "$BIN" -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-glcore \
             -logFile "$OUT/player.log" -sbShots="$OUT" "${EXTRA[@]}" || echo "player exited with $?"
           echo "Smoke tour took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
@@ -449,10 +451,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES_TAIL: >-
-            The native Unity version, in progress alongside the web app. It installs as a separate app,
-            "Sigilbound (Unity)", next to the regular Sigilbound app. To bring your progress over: in the
-            regular app open Settings > Save code > Copy, then in the Unity app open Settings, tap Paste
-            and Load code. Windows 10+: download Sigilbound-Windows.zip, unzip it, run Sigilbound.exe
+            The Sigilbound tester build. After the first install the game offers updates itself.
+            The old web app (android-latest) is retired: see the tester checklist before moving progress from it.
+            Windows 10+: download Sigilbound-Windows.zip, unzip it, run Sigilbound.exe
             (Windows may warn about an unknown publisher: More info > Run anyway).
         # Replace the APK in place (never delete the release first, so the link keeps working).
         run: |

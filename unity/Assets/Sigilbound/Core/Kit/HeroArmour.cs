@@ -166,6 +166,7 @@ namespace Sigilbound.Core
             ["crusk"] = ArmourClass.Plate,
             ["hartwin"] = ArmourClass.Plate,
             ["nyssa"] = ArmourClass.Leather,
+            ["gloam"] = ArmourClass.Plate,
             ["vessa"] = ArmourClass.Leather,
         };
         // Unlisted ids (enemies built from other templates): by role, defenders wear plate.
