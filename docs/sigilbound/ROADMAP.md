@@ -159,6 +159,18 @@ Each item is something only you can do. Most urgent first.
 - On-demand hero downloads (Play Asset Delivery, to cut the install to ~60 MB).
 - iOS / TestFlight once there's an Apple account.
 
+### From the laptop review (2026-11-29, Unity editor at 2400x1080)
+Severity: S1 unusable, S2 broken, S3 visible defect, S4 polish. Seen in the editor, not yet in a real build (L004).
+- **S1 perf/textures-lod:** every figure on a LOD1 mesh lies flat, tipped 90° at the feet: all heroes on Low/Medium, Hollow enemies on every tier. Both CI runs on the branch were cancelled, so no build has shown it. The branch base is old (`d911552`); HeroModels.cs will conflict with main.
+- **S3 feat/augustin-parts:** Augustin's tail hangs out below the cape hem (idle, run, Lion's Grip). The mace stays in his hand; the cape is fine.
+- **S3 feat/gloam:** the hero page dedication line is cut in half by the Level panel and covered by Wisp. S4: Gloam renders almost black in battle; the tabard's ring lettering is unreadable at phone size.
+- **S3 feat/real-sun:** a camera tilted 50°+ up shows a flat dark sky facet with hard edges (also with Real sun off on the branch, so likely the new sky dome). S4: noon reads as dusk. Not verified: boss lairs stay night (Hard was locked on the test save).
+- **S3 feat/hells-puzzle:** the big "Hell's Puzzle" number is drawn over the boss's name plate. S4: the thank-you pop-up title repeats. The branch adds two `GetComponent ?? AddComponent` sites that FakeNullTests will flag once the fake-null fix lands.
+- **S3 main:** enemy name plates and badges overlap (worse in portrait); floating numbers land on the top turn bar; Ulfgar's flat white back cloth; Aelira's flat blob on her back; the Titan cinematic camera clips into the Titan's body and a hero; the Titan's marker disc floats mid-air during Faultline Leap.
+- **S4 main:** Kaija, Clemence and Ottavia capes are flat white in the albedo itself; Aurelia's cape is gold (ART_DIRECTION says blue); the campaign map has empty dark bands on both sides; the hero page's last skill line ("Skill Tomes: …") is cut off at the right.
+- **Not reproduced in the editor:** "Team 1 · empt" and the Home "Daily Quests" header cut-off. The editor's dpi differs from a phone's (L025), so check those at real density.
+- **Passed:** feat/physics-standard capes (all 7 heroes, capes on the floor after death), the Hell's Puzzle flow, Gloam's credits, tabard and skills, and the fix/main-smoke-hang code review. Editor Play mode needs the fake-null fix (eqtitan/SigilBound#8, L066).
+
 ## Release checklist (each tester build)
 - [ ] Version/changelog: a dated "## date | title" entry in `unity/Assets/Resources/Changelog.txt` with new:/fix:/change:/balance: lines (L013).
 - [ ] CI green: checks, android, linux-preview smoke tour (SBBOUNDS pose lines all ok), publish-android, windows.

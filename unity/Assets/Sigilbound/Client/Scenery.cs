@@ -32,6 +32,7 @@ namespace Sigilbound.Client
         // The painted textures for the last arena (they are rebuilt only when the arena changes).
         static string _paintKey; static readonly List<Object> _paint = new List<Object>();
         static Material _groundMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
+        static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
         static Color32[] _rampPx, _farRampPx;                                       // the ramps on the CPU, to paint generated landmarks
         static readonly Dictionary<string, Material> _landmarkMats = new Dictionary<string, Material>();
@@ -40,9 +41,11 @@ namespace Sigilbound.Client
         // Builds the arena under `root`. density: scatter density (quality tier). top/fog: the sky's
         // zenith and horizon (Palette.Scene, after the stop's mood). interactive: a boss stage or the Titan
         // (ArenaReactor). set: the campaign stop (Core.StoryScenes) whose set-pieces stand here; night: Hard
-        // mode, the same stops by night with lanterns lit.
+        // mode, the same stops by night with lanterns lit. skyHorizon/skyTop: the sky's own colours under the real sky
+        // (Core/SkyColors, per time of day) for the painted sky, the ridges' haze and the dome; default: fog and top.
+        // stars: how much of the star field shows (SkyColors.Stars; 0 by day and on Low).
         public static void Build(Transform root, int chapter, bool titan, float density, Color fog, Color top = default, bool interactive = false, Light sun = null,
-                                 StageSet set = null, bool night = false, SceneLayout layout = null)
+                                 StageSet set = null, bool night = false, SceneLayout layout = null, Color skyHorizon = default, Color skyTop = default, float stars = 0f)
         {
             var th = ThemeOf(chapter, titan);
             if (titan) layout = null;   // the Titan keeps its caldera build (Caldera, the scatter loop below)
@@ -50,11 +53,19 @@ namespace Sigilbound.Client
             var rng = new System.Random(titan ? 1337 : 101 + chapter * 7);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             if (top == default) top = Color.Lerp(fog, Color.black, 0.6f);
+            bool bandSky = skyHorizon != default;
+            if (!bandSky) { skyHorizon = fog; skyTop = top; }
+            if (skyTop == default) skyTop = top;
+            // the ridges' haze leans to the sky's horizon, so they sit in the same air as the sky behind them
+            Color ridgeFog = bandSky ? Color.Lerp(fog, skyHorizon, 0.6f) : fog;
+            Color skySun = bandSky ? Color.Lerp(skyHorizon, Color.white, 0.45f) : Color.Lerp(fog, Color.white, 0.45f);
             Color sunTint = Color.Lerp(fog, Color.white, 0.45f);
             bool kit = SceneryKit.Ready;
             float waterZ = th.Water != null || titan ? 10f : -1f;
 
-            string key = $"{th.Name}/{chapter}/{layout?.Stage ?? -1}/{titan}/{kit}/{ColorUtility.ToHtmlStringRGB(fog)}{ColorUtility.ToHtmlStringRGB(top)}"; // per stage: the road and the mood // the mood changes sky and ridges
+            // Under the real sun (SceneLight.Real) the painted sky has no fixed sun-side glow: the disc's halo is the glow.
+            bool realSun = layout != null && layout.Light.Real;
+            string key = $"{th.Name}/{chapter}/{layout?.Stage ?? -1}/{titan}/{kit}/{realSun}/{ColorUtility.ToHtmlStringRGB(fog)}{ColorUtility.ToHtmlStringRGB(top)}/{ColorUtility.ToHtmlStringRGB(skyHorizon)}{ColorUtility.ToHtmlStringRGB(skyTop)}/{stars:0.00}"; // per stage: the road and the mood // the mood changes sky and ridges
             if (key != _paintKey)
             {
                 foreach (var o in _paint) if (o != null) Object.Destroy(o);
@@ -73,7 +84,7 @@ namespace Sigilbound.Client
                 // ridge card stands at z 28 (x +-30), inside the ground the high menu/gallery and battle cameras see at the
                 // top of the frame (they look down ~30 degrees and never see the true horizon), so the field
                 // always ends in painted hills; low Titan cameras see the farther ranges and the sky above.
-                _arcs = new[] { Keep(SceneryPaint.Backdrop(50, 44, -32, -2, 90, 1.8f)), Keep(SceneryPaint.Backdrop(42, 38, -28, -1.5f, 15)),
+                _arcs = new[] { Keep(SceneryPaint.Backdrop((float)SkyColors.ArcHalfW, (float)SkyColors.ArcZ, (float)SkyColors.ArcBackZ, (float)SkyColors.ArcY0, (float)SkyColors.ArcHeight, (float)SkyColors.ArcVTop, (float)SkyColors.ArcFadeTop)), Keep(SceneryPaint.Backdrop(42, 38, -28, -1.5f, 15)),
                                 Keep(SceneryPaint.Backdrop(36, 33, -26, -1.5f, 10)), Keep(SceneryPaint.Backdrop(30, 28, -24, -1.5f, 7)) };
                 // water: painted, low gloss (a glossy plane mirrored Unity's default blue sky and a hard sun streak);
                 // lava: dark crust with glowing veins, the glow building only far out
@@ -95,10 +106,25 @@ namespace Sigilbound.Client
                 _backMats = new Material[4];
                 for (int i = 0; i < 4; i++)
                 {
-                    var tex = Keep(i == 0 ? SceneryPaint.Sky(top, fog, sunTint, seed, th.Clouds, th.Storm) : SceneryPaint.Ridge(i - 1, th.Style, Palette.Hex(th.Sil), fog, sunTint, seed));
+                    var tex = Keep(i == 0 ? SceneryPaint.Sky(skyTop, skyHorizon, skySun, seed, th.Clouds, th.Storm, realSun ? 0f : 0.55f) : SceneryPaint.Ridge(i - 1, th.Style, Palette.Hex(th.Sil), ridgeFog, skySun, seed));
                     var m = _backMats[i] = Keep(Materials.Unlit(Color.white)); m.mainTexture = tex;
-                    m.renderQueue = 2996 + i; // far to near, before the effects
+                    m.renderQueue = i == 0 ? SkyDisc.Queue - 2 : 2996 + i; // far to near, before the effects; the stars (2995) and the sun or moon disc (SkyDisc, 2996) between the sky and the ridges
                     if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+                }
+                // The sky dome (L061): drawn first of the backdrop (queue 2993), unlit and without depth write; whatever is
+                // nearer (ground, ridges, the painted sky) covers it. Its colours are the painted sky's, converted for vertex
+                // colours (L062), so the two agree where the sky's feathered top ends.
+                _dome = Keep(SceneryPaint.Dome(skyHorizon, skyTop));
+                _domeMat = Keep(Materials.Unlit(Color.white)); _domeMat.renderQueue = SkyDisc.Queue - 3;
+                // The night's stars (none by day, on Low or with no real sky): after the painted sky, before the moon. Fewer
+                // where the stage is cloudy.
+                _stars = null; _starMat = null;
+                int tier = Quality.I != null ? Quality.I.Tier : 2;
+                float starK = stars * (1f - 0.5f * th.Clouds);
+                if (starK > 0.01f && SkyColors.StarCount(tier) > 0)
+                {
+                    _stars = Keep(SceneryPaint.Stars(SkyColors.StarCount(tier), starK, new Color(0.92f, 0.95f, 1f)));
+                    _starMat = Keep(Materials.Unlit(Color.white)); _starMat.renderQueue = SkyDisc.Queue - 1;
                 }
                 if (kit)
                 {
@@ -129,6 +155,8 @@ namespace Sigilbound.Client
             }
 
             // ---- sky and distant ridges ----
+            Backdrop(root, "SkyDome", _dome, _domeMat);
+            if (_stars != null) Backdrop(root, "SkyStars", _stars, _starMat);
             for (int i = 0; i < 4; i++) Backdrop(root, i == 0 ? "Sky" : "SkyRidge" + (i - 1), _arcs[i], _backMats[i]);
 
             // ---- ground: the painted 90 m field and a plain far field under the ridges ----

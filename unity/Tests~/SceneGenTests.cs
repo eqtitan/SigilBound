@@ -83,7 +83,7 @@ static class SceneGenTests
               && !(a.Items.Count == d.Items.Count && a.Items.Zip(d.Items, (x, y) => x.Mesh == y.Mesh && x.X == y.X).All(z => z)), "scenes: seeded per stage (same stage, same scene; next stop, a different one)");
         // the route closes in on the lair: the landmark is nearer at the lair than on the first two stops. Stop 5 may
         // sit up to 1 m farther than stop 1: the steeper Three-quarter view (owner pick B, 2026-11-29) frames the
-        // background band in a window about 1 m deep, so stops 1-5 all stand near the same distance (L058).
+        // background band in a window about 1 m deep, so stops 1-5 all stand near the same distance (L070).
         var far = new List<string>();
         for (int c = 0; c < GameData.Chapters.Length; c++)
         {
