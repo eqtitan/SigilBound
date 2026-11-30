@@ -44,6 +44,8 @@ namespace Sigilbound.Client
             var dir = ShotsArg();
             if (string.IsNullOrEmpty(dir)) return;
             NoSave = true;
+            Ui.NoHover = true;
+            Ui.ForceMobileScale = MobileScaleArg();
             // Under xvfb there is no window manager, so the window never gets focus and the Linux
             // player sits in its paused loop (frames frozen, coroutines stopped). Keep running.
             Application.runInBackground = true;
@@ -91,6 +93,25 @@ namespace Sigilbound.Client
         }
 
         static bool ScenesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsScenes");
+        // -sbMobileScale: lay the UI out at the phone scale (Ui.RefH 480). -sbShotsPhone: the short phone tour (PhoneShots).
+        static bool MobileScaleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbMobileScale");
+        static bool PhoneArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsPhone");
+        // -sbShotsTier=<Low|Medium|High|Ultra>: the game tier the tour is pinned to (default High for the main tour, Medium
+        // for the phone tour). Without a pin, Auto stepped the slow CI runner down to Low within the first shots, while the
+        // budget lines said "Ultra" (Unity's quality level name): every battle verdict judged the Low look (L076).
+        static string TierArg(string fallback)
+        {
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (a.StartsWith("-sbShotsTier=", StringComparison.Ordinal) && Array.IndexOf(Quality.Tiers, a.Substring(13)) >= 0) return a.Substring(13);
+            return fallback;
+        }
+        void PinTier(string tier, string why)
+        {
+            var q = Quality.I;
+            if (q == null) { ShotLog($"SBTIER no Quality component ({why})"); return; }
+            if (q.TierName != tier || q.Choice == "auto") q.Set(tier, q.FpsMode);
+            ShotLog($"SBTIER {q.TierName} pinned ({why}; choice={q.Choice}, unity level {QualitySettings.names[QualitySettings.GetQualityLevel()]}, ui scale {(Ui.MobileScale ? "phone 480" : "desktop 600")})");
+        }
 
         void ShotLog(string line)
         {
@@ -106,6 +127,8 @@ namespace Sigilbound.Client
             _shotDir = dir;
             Directory.CreateDirectory(dir);
             ShotLog($"start {UnityEngine.Screen.width}x{UnityEngine.Screen.height} -> {Path.GetFullPath(dir)}");
+            if (PhoneArg()) { yield return PhoneShots(); yield break; }
+            PinTier(TierArg("High"), "main tour");
             // Fresh game, beginner tips held back so they don't cover every screen (one is shot on purpose).
             G = new Game(new SaveData());
             G.EnsureDaily();
@@ -298,7 +321,73 @@ namespace Sigilbound.Client
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
             yield return ClipCheckTour();
+            yield return LowTierPass();
 
+            ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
+            Application.Quit(0);
+        }
+
+        // One battle at the Low tier at the end of the main tour (the tour itself is pinned to High): the look and the
+        // budget of the lightest tier, shot after everything else so no other check runs on a mid-tour tier change.
+        IEnumerator LowTierPass()
+        {
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            CloseModal(); _lineupKey = ""; Go(ScreenId.Home);
+            PinTier("Low", "low-tier pass");
+            yield return new WaitForSecondsRealtime(3f);
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            Battle.Begin(0);
+            yield return new WaitForSecondsRealtime(2.5f);
+            yield return Shot("lowtier-battle-start");
+            yield return new WaitForSecondsRealtime(4f);
+            yield return Shot("lowtier-battle-mid");
+            LogBudget("lowtier-battle-mid");
+            Battle.End(ScreenId.Home);
+            PinTier(TierArg("High"), "back after the low-tier pass");
+        }
+
+        // The phone tour (-sbShotsPhone, with -sbMobileScale and a phone-shaped screen): the screens and battle frames
+        // where layout depends on the UI scale, at the tier a typical phone gets (Medium). Short on purpose (~3 min), so
+        // CI can run it portrait and landscape after the main tour. Ends with its own DONE line.
+        IEnumerator PhoneShots()
+        {
+            PinTier(TierArg("Medium"), "phone tour");
+            G = new Game(new SaveData());
+            G.EnsureDaily();
+            _tipAt = float.MaxValue;
+            CloseModal();
+            Go(ScreenId.Intro);
+            yield return new WaitForSecondsRealtime(12f);
+            yield return Shot("phone-intro");
+            G.StartWith(GameData.Starters[0]);
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Heroes, ScreenId.Trials, ScreenId.Achievements })
+            {
+                Go(s);
+                yield return Shot("phone-" + s.ToString().ToLowerInvariant());
+            }
+            if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("phone-hero"); }
+            int keepTrials = G.S.cleared; G.S.cleared = System.Math.Max(G.S.cleared, Trials.ArenaUnlock);
+            Go(ScreenId.Trials); Go(ScreenId.Titan); yield return Shot("phone-titan");
+            Go(ScreenId.Trials); Go(ScreenId.Dungeon); yield return Shot("phone-dungeon");
+            G.S.cleared = keepTrials;
+            Go(ScreenId.Campaign); _chapterOpen = 0; yield return Shot("phone-campaign-stages"); _chapterOpen = -1;
+            OpenPrep(0, false, ScreenId.Campaign); yield return Shot("phone-prep"); CloseModal();
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            Battle.Begin(0);
+            yield return new WaitForSecondsRealtime(2.5f);
+            yield return Shot("phone-battle-start");
+            yield return new WaitForSecondsRealtime(4f);
+            yield return Shot("phone-battle-mid");
+            LogBudget("phone-battle-mid");
+            var core = Battle.Engine;
+            if (core != null) { core.SkipToRound(Sigilbound.Core.Battle.EnrageFrom + 2); yield return Shot("phone-combat-ui"); LogBudget("phone-combat-ui"); }
+            Battle.End(ScreenId.Home);
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+            Battle.Begin(BattleSpec.TitanPractice());
+            yield return new WaitForSecondsRealtime(5.6f);
+            yield return Shot("phone-titan-1"); LogBudget("phone-titan-1");
+            Battle.End(ScreenId.Home);
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);
@@ -995,12 +1084,18 @@ namespace Sigilbound.Client
                 string key = (hero ? "hero:" : scen ? "" : "other:") + (scen || m == null ? r.gameObject.name : m.name);
                 by[key] = by.TryGetValue(key, out var e) ? (e.n + 1, e.t + t) : (1, t);
             }
+            // Plates (PLAN step 137, L068/L083): how many name plates the battle HUD laid out, how many still overlap,
+            // and how many floating numbers sit on one, at this shot's screen and UI scale.
+            if (Battle != null && Battle.InProgress)
+                ShotLog($"SBPLATES {name} plates={Battle.PlateCount} overlaps={Battle.PlateOverlaps} numbersOnPlates={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} ui={(Ui.MobileScale ? "phone" : "desktop")} {UnityEngine.Screen.width}x{UnityEngine.Screen.height}");
             ShotLog($"SBBUDGET-SPLIT {name} heroes={heroes} scenery={scenery} other={other}");
             ShotLog($"SBBUDGET-TOP {name} " + string.Join(", ", by.OrderByDescending(kv => kv.Value.t).Take(14).Select(kv => $"{kv.Key} x{kv.Value.n}={kv.Value.t}")));
             foreach (var ps in FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)) if (ps.particleCount > 0) { systems++; particles += ps.particleCount; }
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.enabled && l.gameObject.activeInHierarchy) lights++;
             foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None)) if (a.isPlaying) audio++;
-            ShotLog($"SBBUDGET {name} tier={QualitySettings.names[QualitySettings.GetQualityLevel()]} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio}");
+            // tier= is the GAME tier (Quality.I, what picks LOD1, render scale and skinning); unity= is Unity's quality level
+            // name, which this line used to print as "tier" (L076).
+            ShotLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio}");
         }
 
         // Pose sanity per gallery hero (in-house report on build 180: Tansy smeared into a sheet with her head on

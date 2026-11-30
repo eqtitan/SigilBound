@@ -11,6 +11,7 @@ set -uo pipefail
 LIMIT="${1:?usage: unity-run-watched.sh LIMIT OUT -- command...}"; OUT="${2:?}"; shift 2
 [ "${1:-}" = "--" ] && shift
 STALL_ABORT="${STALL_ABORT:-240}"
+TOUR_ABORT="${TOUR_ABORT:-600}"   # "SBSTALL tour": frames run but the tour has not moved (perf review H3)
 mkdir -p "$OUT"
 "$@" &
 RUN=$!
@@ -20,6 +21,9 @@ while kill -0 "$RUN" 2>/dev/null; do
   if [ $(( $(date +%s) - START )) -ge "$LIMIT" ]; then reason="time limit of ${LIMIT} s"; break; fi
   s=$(grep -oE '^SBSTALL frames: no new frame for [0-9]+' "$OUT/shots.log" 2>/dev/null | tail -n 1 | grep -oE '[0-9]+$' || true)
   if [ -n "$s" ] && [ "$s" -ge "$STALL_ABORT" ]; then reason="no new frame for ${s} s (SBSTALL)"; break; fi
+  # Only while the tour's LAST line is a tour stall (an earlier stall the tour got past does not count).
+  t=$(tail -n 1 "$OUT/shots.log" 2>/dev/null | grep -oE '^SBSTALL tour: no tour progress for [0-9]+' | grep -oE '[0-9]+$' || true)
+  if [ -n "$t" ] && [ "$t" -ge "$TOUR_ABORT" ]; then reason="no tour progress for ${t} s (SBSTALL tour)"; break; fi
 done
 if [ -z "$reason" ]; then wait "$RUN"; exit $?; fi
 

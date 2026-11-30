@@ -1,0 +1,473 @@
+# The What's New file as shipped in the last tester release (build 278, main 3e4a408). ChangelogTests checks that
+# every entry not in this copy sits above its newest entry, so a merged entry is never buried below ones players saw.
+# After a release with new entries, replace this file with that release's Assets/Resources/Changelog.txt (keep these lines).
+# Sigilbound "What's new" (player-facing; newest first). Tags: new, fix, change, balance.
+# Keep lines short and friendly; this is shown in the game after each update.
+# Start a NEW "## date | title" entry for each batch of changes (the game remembers which entries were seen).
+# End a header with "| tester" for an entry only the tester build shows (the Play Store build leaves it out).
+
+## 2026-11-30 | Lazlo and Aveline move their arms
+fix: Lazlo Swordbill's arms come out of his coat sleeves: he swings his rapier, the rapier stays in his hand, and no shards float around him.
+fix: Aveline Skyloom's arms move again and her hoop stays in her hand instead of floating beside her. She no longer sinks through the floor when she falls.
+
+## 2026-11-30 | Maelis in one piece
+fix: Maelis Deepcurrent is whole again: his left arm is back on the trident, his legs walk on their own, and his head turns with his neck instead of his shoulder. No more floating shards around his head and arms. He holds his trident upright at his side, and he no longer sinks through the floor when he falls.
+fix: Obrecht's forearms and stone fists are back on his arms, his pick is whole and in his hand, and he no longer sinks through the floor when he falls.
+fix: Benedict, Marrow and Saskia no longer sink through the floor when they fall.
+
+## 2026-11-29 | The real sun
+new: The sun now shines in the sky above the arena, with a soft glow, right where the light and shadows come from. At night you see the moon. When the sun is above the view, its warm glow and soft beams come in from the top of the screen on its side.
+new: The sky follows your real time of day: morning light, a high noon sun, golden evenings and moonlit nights. Story stages that are set at night stay night.
+new: Settings > Sky: turn Real sun at my location on or off, or tap Use my location. Your location stays on your device and is never sent anywhere; without it, your time zone places the sun.
+change: The arena now faces the sun's path across the sky, so the sun rises on one side, crosses and sets on the other.
+
+## 2026-11-29 | Hell's Puzzle | tester
+new: Hell's Puzzle, a thank-you for our testers: every save in the tester build gets this one-of-a-kind relic once. Give it to any hero from their hero screen.
+new: Once per battle, the holder's next hit on a boss tears off an extra 15% of its max HP (5% on the Titan). Then the puzzle takes 30% of the holder's current HP. It never knocks them out.
+new: The camera now moves in close on the box as it unfolds, then pulls back for the chains. Tap to skip it; Reduce motion turns it off.
+
+## 2026-11-29 | Gloam Barrowgate
+new: Gloam Barrowgate joins the roster: a hunched Shadow defender with obsidian claws who locks the barrow doors each night. He taunts to shield his team, and while he does, his lantern-moth Wisp flares at anyone who strikes him (ATK down); his ultimate flares at every enemy.
+new: Gloam is dedicated to the memory of Sam Kieth (1963 – 2026). The dedication is on his hero page and in Settings > Credits.
+
+## 2026-11-28 | Capes that move
+new: Sixteen heroes' capes now swing with their steps and slide off the legs instead of being cut by them: Wick, Nocturne, Imogen, Sprig, Aurelia, Tallow, Dunstan, Kaija, Hilde, Bastian, Clemence, Ottavia, Ilsabet, Aldric, Dorian and Lucan.
+change: Every hero now has body colliders, so capes, hair and tails added later keep clear of the body. On Low quality capes hang still but still stay off the legs.
+
+## 2026-11-28 | Hats that fit
+fix: Hats, helms, crowns and circlets sit on their heroes' heads: 21 hats were missing their tops (only the brim showed, with hair poking through), hair is now tucked under hats and helms, and 61 heroes' head pieces were refitted to their hair.
+change: Halos float at the same height above every hero's head.
+fix: Faces no longer warp in battle: 31 remodelled heroes' faces move as one piece with their heads, and the chins of 54 more stay put.
+
+## 2026-11-28 | Battle freeze fix
+fix: A battle could stop for good (nobody acting, the timer still counting) if a hero's 3D model finished loading in the middle of its attack.
+
+## 2026-11-28 | Lighter on your phone
+change: Heroes take far less memory, so long play sessions and browsing the hero list are much less likely to close the game.
+change: Heroes appear with fewer stutters while the team screen loads them.
+change: On Low and Medium graphics, heroes and Hollow enemies use lighter models, so battles run smoother on older phones.
+
+## 2026-11-28 | Screens that match
+fix: Team setup hero cards are readable again: the frame no longer covers the name, level and power.
+fix: The stage list's Team button says TEAM on one line; one-word buttons shrink instead of breaking a word.
+fix: Home on tablets and small windows keeps the whole team in view and shows Achievements above Continue Campaign.
+fix: Gear names on the equipment screen have their own line instead of running under Lock.
+change: Every button is at least a finger wide to tap, including hero detail, gear, skill upgrades, presets, achievements, friends and the Trials screens.
+change: Sub-screens share one header: a Back button and the screen's title. Back returns to where you came from, so the Titan, dungeons and arena go back to the Battle tab when you opened them there.
+change: Selected chips, tabs and switches all look the same: a gold rim, an underline and a check mark.
+change: Buttons have three looks: gold for the main action (always on the right), dark for the others, red only for things like Release, Sell, Reset and Stop.
+change: Locked cards and floors are solid and readable, say "Clear stage X to unlock" and show your progress; a Claim button you can't use yet shows how far along you are.
+change: Every battle ends on the same results screen, in every mode and holding the phone either way: arena fights and Replay runs included, with the MVP, damage and Edit Team.
+change: Results buttons read the same everywhere: Back to Map, Edit Team, Again or Retry, and Next.
+new: The arena opens team setup before a fight, like every other battle.
+fix: On 4:3 tablets and small windows, team setup, the stage list, results, the Battle tab and Home rearrange instead of overlapping or cutting off names.
+fix: The painted campaign maps keep their shape on wide and narrow screens, with each chapter on its landmark.
+change: Dialogs are the same width over every screen; tips, help and the status legend have a close button and close when you tap outside.
+change: Settings is grouped under headings: Accessibility, Audio, Battle, Updates, Display and performance, Help, Account and data, Danger zone.
+change: In battle the corner buttons are in the same order whichever way you hold the phone, and the upright skill buttons show the skill's icon, short name and "2 turns" while cooling down.
+fix: The WEAK and RESIST tags no longer cross the "your turn" banner.
+change: Coins, shards, essence and tomes look the same everywhere, counts read 12,345 up to 99,999, and no text is smaller than 11 points.
+change: The update banner sits below the top bar and matches the rest of the game.
+
+## 2026-11-28 | Clearer battles
+fix: Skill pillars, heals and shields are now soft see-through light that fades out at the top, so you can always see who they hit.
+fix: Spell circles are the size of the caster's floor disc instead of a big stamp over the neighbours.
+fix: Damage numbers float above the name and health bar instead of over the body, spread a little, stack when several land at once and stay on screen.
+change: WEAK! and RESIST sit on their own line under the number, with a dark shadow so they read on any background.
+fix: Everyone stands inside the rune circle, allies on the near side and enemies on the far side; the circle grows a little for wide heroes like Vorgrim and Nyssa.
+fix: Hollow enemies have a clean red outline and glowing red eyes instead of pink speckles.
+fix: Boss-stage braziers are iron fire bowls with glowing embers and a small flame, not glowing lamp shades.
+
+## 2026-11-28 | A journey to every lair
+fix: Fennick, Brega, Holt and about 25 other remodelled heroes no longer look dark and metallic with sparkling specks (their shine settings were missing).
+fix: Obrecht holds his pick upright instead of letting it lie on the ground in front of the next hero.
+fix: Nell stands holding her scythe instead of crouching with its blade on the ground.
+new: Every campaign stop has its own scene, built around the battle cameras: the road leads toward the chapter's landmark, which draws nearer stop by stop until you fight at its foot.
+new: Hand-painted landmarks: the drowned mill, the leaning bell tower, the Stormcrown crag, the lighthouse, the sea-cliff throne, the sunken cathedral and more.
+fix: Scenery never stands between the camera and your heroes, and each chapter's landmark is now in view behind the enemies instead of cut off at the edge.
+fix: Heroes stay bright and readable at dusk and at night; the world darkens around them instead.
+change: Rolling ground, trees and rocks framing the edges, and skylines that match each land.
+change: On boss stages the camera looks up a little, so the whole lair and the sky above it are in view.
+
+## 2026-11-28 | New heroes and a new Titan
+fix: A battle could stop acting after an ultimate or a boss blow on some stages; it now carries on.
+fix: A Titan fight after a practice fight starts with a full health bar and whole crystals.
+new: Settings has a Phone check: one tap plays a 60-second route (team screen, a big battle, the Titan) and copies a report on smoothness, memory and battery to send to the developer. Nothing is saved or spent.
+new: The Titan moves like its new body: it knuckle-walks in on its huge fists, roars, and has its own hits and stagger.
+change: The Titan's moves are now Bedrock Hammer (a two-fist overhead slam), Faultline Leap (a leap and quake) and Heartfire Torrent (fire from its open chest). Same damage as before.
+change: The Titan's blows land the moment its fists hit the ground, with the damage, the shake and the cracks right there.
+new: The Titan's seams and chest core flare before each big move, its crystal ridges glow, and the crystals break off as its health bar falls.
+new: If your team outlasts the Titan it sinks to its knees, its glow dying. The Titan screen lists its moves.
+change: Wystan has a new model with a knee-length tunic robe, so he jogs and casts without his robe tearing.
+change: Vorgrim has a new model with a half-cloak that hangs from his back and stays clear of his arms and legs.
+change: Steel and gold weapons, shield rims, helmets and crowns now reflect light like metal (off on Low graphics).
+fix: Sable, Vaelith, Rhea and Lumen walk formally and take heavy hits standing, so their skirts stay closed.
+fix: Solenne, Aelira, Ember, Azura, Morwenna and Kasimir walk formally and take heavy hits standing, so their gowns stay closed.
+fix: Shields and two-handed props no longer bend with the arm or legs (Hobb, Hask, Gorrum, Dunstan, Ivo, Merrit, Oswin, Tallow, Sable, Oriel, Benedict, Marrow, Maelis, Barley and more).
+fix: The loose specks around Fennick, Brega and Holt and the stray piece by Nell's feet are gone.
+change: Steel and gold blades and shield rims catch the light.
+new: Settings has an Accessibility section at the top: text size (Small, Default, Large, Extra large), reduce motion, screen shake, flash effects, a colour-blind palette, hold time and larger buttons.
+new: Text size makes every label bigger; anything without room shrinks to fit instead of spilling over, never smaller than Default, and tiny text is gone.
+new: Reduce motion turns off screen shake and holds the Titan and lair cinematics on still shots with gentle cuts instead of sweeping camera moves.
+new: Flash effects (On, Reduced, Off) dims or removes crit and ultimate flashes, flickering lightning and bright bursts.
+new: Colour-blind palettes for red-green and blue-yellow colour blindness change element and rarity colours; element icons and rarity letters stay, with preview chips in Settings.
+new: Hold to confirm can be shorter or longer, and Larger tap targets makes every button at least 56 dp.
+fix: Tansy and Corran stand and move properly again, now with hare and goat legs that fold at the hock (they showed up stretched and broken).
+fix: Jasper's long coat now swings and slides off his legs instead of splitting around them, and his boots and trousers bend with his knees.
+fix: Hask's tower shield sits closer to his fist so it no longer cuts through his helmet, and he attacks with sword swings only.
+change: Kaelith and Wystan glide at a formal walk instead of jogging and take heavy hits on their feet, so their gown and robe stay closed.
+fix: Act II stages have the same enemies as before the new heroes arrived, so its gentler climb (12-6, 14-6 and 15-5) is back.
+fix: Undo after releasing heroes puts them back in your saved teams in the same order.
+fix: Holding the phone upright, battles get the big round buttons, a Pause button and turn chips with ally and enemy marks.
+fix: Holding the phone upright, the campaign has the Normal/Hard and Act I/II switches, bigger stage buttons and solid locked chapters.
+fix: Enemy names on the stage list are no longer cut off; the level moves under a long name.
+fix: The release review marks every copy of a hero with "!" when you release all of them.
+fix: Wide heroes (Vorgrim, Talvo, Wystan, Crusk, Hartwin, Nyssa, Vessa) get more room in the Home line-up.
+fix: Heroes no longer flash in a T-pose on Home while their models load.
+new: Auto Climb: tap Climb in battle or on the results screen and, after each win, the next stage, Hard stage, dungeon floor or arena fight starts by itself until you lose or run out, then a summary shows what you earned. The game remembers your choice.
+fix: The update banner on Windows stays on top after you tap the bottom bar instead of slipping behind the screen.
+new: On Windows the game now keeps running when you click into another window, so battles don't freeze (Settings lets you pause instead, and mute the sound in the background).
+new: Six new heroes join the summon pool: Vorgrim Ashscale, Talvo Brassfang, Wystan Quillmere, Crusk Brineclaw, Hartwin Sunhorn and Nyssa Duskwing.
+new: A new Legendary hero: Vessa Silkmourne, the spider-folk Weaver of Wraithmoor, on eight legs that step and plant like a real spider's.
+new: Vessa's skills: Silk Snare slows, Widow's Venom poisons every enemy, and Silkfall Pounce leaps on a foe.
+change: The Titan has a new look: a hunched basalt colossus with huge fists, crystal ridges and molten seams that glow in its element's colour.
+change: The Titan's arena is now a caldera with lava veins and a crater rim.
+fix: The Titan's arrival is filmed from between your heroes looking up at its face, its jump keeps the ground in view, and its name tag clears its horns and the skill banner.
+change: Brannoc, Vex and Aurex have new 3D models that match their portraits.
+change: New portraits for Vex Hollowking (a crown of sigil shards) and Aurex Lightsworn (a golden sunburst); Mother Agathe, Isla and Sister Wren now wear Sigil medallions.
+change: Painted icons for the Gale, Light and Shadow elements on the campaign map, and each shard type has its own coloured crystal.
+change: Battle skill buttons show the skill's name instead of A1/A2/A3, and a skill on cooldown says how many turns are left.
+new: Picking a target shows WEAK or RESIST for the chosen skill, and a Status button explains the status icons on any turn, yours included.
+change: Hard, Titan and dungeon results use the full results screen, with each hero's damage, damage taken and healing.
+change: Pop-ups keep a readable width on wide screens.
+change: Dungeon floors open team setup before the fight, like the campaign and the Titan.
+change: Saving a team preset over a different team asks first.
+change: Reset save moved from Home to Settings, under Danger zone, behind a confirm.
+change: Clearer names: one name per shard (Worn, Mystic and Radiant Shard), the HP role, the View button, Replay for auto-replay, and Team on the stage list.
+fix: The tutorial, What's New, the update notice, tips and the Act II intro now show one at a time, and What's New no longer opens on your very first launch.
+fix: The turn order bar always matches who really acts next.
+change: Smoother team screen: hero models now load bit by bit over several frames instead of freezing the screen for a moment per hero.
+change: Faster first launch: sounds and effect textures now load in the background.
+fix: Fewer small stutters in long sessions: menus and the battle screen create much less throwaway data every frame.
+balance: Slow and Speed Up now change speed by 20% (was 30%).
+balance: Gear can add at most +50 speed to a hero.
+balance: Kettle, Oriel and Wren toned down; Corvan, Ysolde, Brannoc, Nyx, Tamsin and Sable strengthened.
+balance: 45 more heroes retuned for the new speeds.
+balance: Stage 13-6 and the final stage 15-6 are a little easier.
+new: Enemy intent: a small icon over each foe shows its next move (attack, attack all, heal, buff, debuff, ultimate ready or stunned) and who it will hit. Tap it for the skill.
+change: Home in portrait folds login, quests and achievements into tabs under the title, so your team stands in full view; Continue Campaign stays at the bottom.
+new: Heroes still loading on Home show a soft portrait card with a light sweep instead of an empty spot.
+change: Menus, panels and plain buttons are deep slate with gold trim; violet now means the Shadow element only.
+fix: The Act II world map no longer shows fold lines across the parchment.
+balance: Stage 13-6 is a little easier again (it got much harder after the Act II enemy pool change).
+
+## 2026-11-27 | Fairer chapters and clearer battles
+change: New portraits for Vex Hollowking (a crown of sigil shards) and Aurex Lightsworn (a golden sunburst); Mother Agathe, Isla and Sister Wren now wear Sigil medallions.
+change: Vex, Aurex, Brannoc, Odo and 27 more heroes have new 3D models that match their portraits.
+new: Release Heroes: filter by rarity, stars, element, role and level, keep the best copies, save presets, review before you release, and undo within 2 minutes.
+new: Rank Up shows the fodder it will use; change any slot, Auto-fill with the cheapest safe heroes, or Rank up all to a chosen star with a cost preview.
+fix: Rank-up no longer offers a newly summoned Epic or Legendary before your levelled Commons, and the confirm shows each hero's rarity and stars.
+change: The Heroes list remembers your sort choice.
+change: Easier to tap and read on phones: whole stage rows are tappable, battle buttons and text are bigger, and Continue Campaign is always visible on Home.
+fix: Menus stay clear of camera holes and rounded corners; locked buttons, the Hard and Act switches, elements and rarities no longer rely on faint text or colour alone.
+fix: The Round and Enrage banner now sits under the turn order bar instead of running beneath it.
+balance: Light and Shadow chapters are easier: Flame, Gale and Tide heroes have no edge there, so those enemies are 8% weaker.
+balance: Stage 10-1 no longer jumps in difficulty, and Act II climbs more gently to a beatable final boss.
+balance: Act II stages now give more gold and XP the further you go.
+balance: Role speeds rebalanced: attackers stay quick, supports lose their double speed bonus, and tanks and bruisers are less slow.
+balance: Titan reward tiers are now 15k, 40k, 80k, 140k and 220k damage, so the top rewards (and the Radiant shard) can be earned.
+balance: 38 heroes retuned for the new speeds.
+new: A round counter in battle turns red when the fight Enrages (from round 10), with a one-time tip explaining it.
+new: Broken heroes and enemies have their own icon and look, so a Break no longer looks like a Stun.
+fix: A Break caused by a counter-attack now really costs the next turn.
+fix: Stuns no longer wear off the Break protection, so Stun and Break can't chain.
+fix: Auto battle judges which enemy it can finish off correctly.
+fix: The Healing column on the results screen now counts healing.
+fix: Late in a long fight, auto battle stops casting heals and shields that Enrage has made useless.
+fix: The dodge roll only plays when a hit does no damage; the Break tip says your heroes can be Broken too.
+
+## 2026-11-27 | Fair tries
+change: A Titan try and an arena fight now count as soon as the fight starts. Leaving or closing the game mid-fight no longer gives a free retry (an arena fight left this way counts as a loss). Titan practice and the campaign stay free.
+fix: Leaving a Titan fight during one of its big moves no longer leaves the camera stuck, the Titan in mid-air or "Tap to skip" on screen.
+
+## 2026-11-27 | Cooler and longer battery
+change: The game now runs at 60 fps by default. Phones with a 90 or 120 Hz screen can pick it in Settings > Frame rate.
+change: Auto-replay runs at 30 fps to keep the phone cool during long sessions.
+change: The screen can turn off in the menus as usual; it stays on only during battles.
+change: The 3D arena is no longer drawn behind the title screen and the Summon altar, which cover it.
+
+## 2026-11-27 | Safer updates
+fix: The in-game updater now checks that a downloaded update is complete before installing it, on Android and Windows.
+
+## 2026-11-27 | Smaller download
+change: The game download is about 30 MB smaller: hero models are packed more tightly, with no visible difference.
+
+## 2026-11-27 | Lighter on memory
+fix: The game no longer keeps every hero you have seen in memory: heroes not on screen are let go (the last few stay for quick reuse), which should stop the game being closed by Android during long sessions.
+fix: Hero textures use about half the memory they did, and small leaks during long auto-replay sessions are cleaned up after each battle.
+fix: A hero whose model failed to load once now gets another try instead of staying a block figure.
+
+## 2026-11-27 | Safer saves
+fix: If your save ever can't be read, the game no longer starts over on top of it: the damaged save is kept, the backup from your previous save is loaded, and nothing is saved over your progress until you choose.
+fix: The game now keeps a backup of your previous save.
+fix: Heroes from a newer version of the game are kept in your save instead of being removed by an older version.
+
+## 2026-11-27 | Faster, deeper battles
+change: Battles are about a third shorter: every hit, heal, shield and damage-over-time is stronger, so a typical fight lasts around 8 rounds.
+new: Weakness Break: hit a foe three times with the element that beats it and it is Broken, losing its next turn. Bosses take twice as long to break; the Titan can't be broken.
+new: A one-time tip explains Weakness Break the first time you see a foe Broken.
+new: Poison and Burn stack up to 3 times; each stack ticks. The Titan doesn't stack them, so Titan damage and rewards stay the same.
+change: Speed matters more: attackers and supports are faster, tanks and bruisers slower, and the fastest unit usually acts first.
+change: Critical hits can now land on an element disadvantage, at half the usual chance (not against the Titan).
+change: Auto battle opens with team-wide heal and shield skills when they help, not only when someone is hurt.
+balance: Stage 14-4 eased so it fits between its neighbours again.
+balance: 39 heroes retuned for the new pace; Vex's King's Command and Crown of Ruin cooldowns swapped; Obrecht, Ondessa, Morvoren and Solenne's taunt skills trimmed.
+
+## 2026-11-27 | Sharper battles
+change: Long fights now Enrage from round 10: damage rises and healing and shields shrink each round, so no battle can stall forever.
+change: Shields are 20% smaller.
+change: Auto battle is smarter: it no longer casts cleanses, shields or buffs that would do nothing, and finishes off enemies it can kill.
+balance: Poison and Burn on campaign bosses are capped like on the Titan, so they no longer melt bosses.
+balance: 22 heroes retuned for the new rules.
+
+## 2026-11-27 | The storm coast, painted
+new: Act II has its own painted map, from Saltreach harbour past the fens, barrows and ember groves to the Hollow King's spire.
+
+## 2026-11-27 | Painted portraits
+new: Every hero now has a hand-painted portrait card.
+
+## 2026-11-27 | A painted world
+new: The Act I campaign map is now a hand-painted world map, with every chapter on its own land from the western woods to the corrupted east.
+new: The summon altar glows behind your shards, and the citadel greets new players on the title screen.
+new: Painted icons for gold, shards and essence, the menu bar and the battle modes, ribbon banners on screen titles, and bronze frames on hero rows.
+
+## 2026-11-27 | Gilded menus
+new: Painted blue buttons, gem chips for tabs and filters, and ornate gold frames around panels and cards.
+
+## 2026-11-27 | New music
+new: Boss stages have their own dark battle theme, with war drums, low brass and a choir. It starts as the lair reveal ends.
+new: Act II battles have a stormy coastal theme with a fiddle and frame drum.
+new: The campaign map has its own calm theme.
+
+## 2026-11-27 | Faces for every hero
+new: Every hero has a portrait, shown on the victory screen, in the hero list and on a single summon.
+fix: Magic crowns hover just above the head with glowing motes, and halos no longer cut through hats and helms.
+
+## 2026-11-27 | Arriving at the lair
+new: Boss stages open with a short reveal: the camera starts low behind your team, looking up at the lair against the sky, then settles into the battle as its name appears. Tap to skip.
+change: Lair landmarks stand at full size again: the Bellspire, the Hollow King's throne, the lighthouse and the rest tower over the fight.
+
+## 2026-11-27 | Lighter, clearer lairs
+fix: Arenas draw far fewer triangles: lighter trees, rocks, walls and mesas, and Ultra no longer adds extra scatter.
+fix: The Glass Wastes' spires and crystals are now glassy pale cyan and lilac instead of glowing white shapes; they still flash when they sing.
+fix: Night lairs are lit by a cool moonlight so the Hollow King's throne and the Stormcrown crag stand out of the dark.
+fix: Every lair's landmark now fits in the battle view, tops included.
+
+## 2026-11-26 | Cleaner menus
+fix: Tapping a stage in an open chapter no longer presses the map button hidden behind the list.
+fix: Stage names are easier to read, and the gear chance no longer runs under the Replay button.
+change: The victory screen has crisp hero cards with an MVP crown, labelled damage, taken and healing, and an XP bar.
+fix: Card and frame edges across the menus are sharp instead of soft and smeared.
+
+## 2026-11-26 | Every chapter is a journey
+new: Each campaign chapter now travels through its own place: every stage is a new stop on the road, with the chapter's landmark ahead, and the boss waits in its lair at stage 6.
+new: Lairs answer the fight: the mill wheel spins, the Bellspire tolls, glass spires sing, lightning strikes the crown crag and the Hollow King's throne, the Last Pyre roars, and the fen lanterns go out one by one.
+new: The Glass Wastes are now a pale glass desert, and Stormcrown Heights a cold mountain crag.
+new: Act I chapters have their own story lines, and every stage shows the name of its stop.
+change: Hard mode walks the same roads by night, under lit torches and lanterns.
+
+## 2026-11-26 | No more stand-ins
+fix: Heroes and the Titan no longer appear as old block figures before their real models load; they now arrive as themselves.
+
+## 2026-11-26 | Clearer horizons and a fiercer caldera
+fix: Painted hills now close off every arena, also from the home screen's high view, instead of a flat blue band.
+fix: Sea and lake water is painted with waves and a foam line instead of mirroring a blue sky.
+change: The Titan's lava lake is dark crusted rock split by glowing veins, burning brightest far out.
+
+## 2026-11-26 | Spells with more sparkle
+new: Flame spells lick with real fire, embers and smoke; gale spells whip wind ribbons and leaves; tide spells splash with droplets and foam.
+new: Light spells blaze with rays and a halo flare; shadow spells spill inky smoke and curling violet tendrils.
+change: Arrows, bolts, orbs and shards each have their own look in flight, and hits flash, ring and throw sparks. Critical hits hit harder.
+change: Cinder Breath pours rolling flames with heat shimmer and molten splashes; its lava pools crust over and bubble.
+change: Titan slams and cracks hurl rock chunks and roll out clouds of dust.
+
+## 2026-11-26 | Real battle sound
+new: Armour answers every blow: plate clangs and rattles, chainmail jingles, leather slaps and robes thud, matched to each hero's outfit.
+change: New weapon sounds built from real recordings: blades bite, hammers crunch, spears punch, daggers scrape, arrows thunk.
+new: Sound is in stereo and comes from where things happen on screen.
+new: The Titan's plates grind and its chains rattle with every step; a deep growling roar, ground-shaking slams with falling debris and a real torrent of fire.
+new: Each arena has its own quiet ambience under the music: birdsong, surf, wind, marsh insects, crackling fires, a storm, and the Titan's rumbling caldera.
+
+## 2026-11-26 | Painted battlefields
+change: Every arena has been repainted: fuller trees with layered leaves, carved rocks, ruined columns and walls, banners, braziers, crystals, mushrooms and reeds.
+change: Painted skies with drifting clouds, distant mountains, mesas, ruins or a smoking volcano, and fog that suits each land.
+new: Boss battles and the Titan come alive: trees and banners sway from big blows, braziers flare when a foe falls, lava and sea spray burst, rocks rain down on critical hits, the ground cracks under a warlord's slam, and lightning splits stormy skies.
+fix: The water behind shore arenas now reaches the horizon instead of floating as a small square.
+
+## 2026-11-26 | Finer outfits
+change: Heroes in gowns now wear fitted bodices that match their dress, some with flowing sleeves.
+change: Masks fit the face, animal heroes have proper muzzles and beaks, and small held items are easier to see.
+
+## 2026-11-26 | Titan moves, longer and fiercer
+change: Crushing Palm and Cinder Breath play longer, with the whole Titan kept in view.
+new: Cinder Breath pours a real stream of fire, leaves pools of glowing lava and sets your heroes ablaze.
+
+## 2026-11-26 | The Titan's three moves
+new: Crushing Palm: the Titan strides up and slams its target, seen from the victim's eyes in slow motion.
+new: Quake: its leap now sends aftershocks rolling across the arena.
+new: Cinder Breath: it rears, gathers fire and sweeps a torrent of embers across your team.
+
+## 2026-11-26 | New player guide and feedback
+new: New players get a short guided tour: summoning, heroes, the first battle and rewards. Skip it any time, or replay it from Settings.
+new: Settings > Send feedback: write a note and copy a report (with device details and recent errors) to send to the developer.
+new: A new app icon: the gold Sigil with the five element gems.
+
+## 2026-11-26 | Signature ultimates
+new: Every Legendary and Epic hero now has its own ultimate animation: leaping slams, whirlwinds, overhead chops, dash strikes, uppercuts, ground pounds, channelled blasts, arrow volleys, staff twirls, blessings and blade flurries.
+
+## 2026-11-26 | New sounds and music
+new: Every weapon now sounds like itself: blades ring, hammers thud, spears stab, daggers flick, bows twang, shields clang.
+new: Spells sound like their element, and buffs, debuffs, stuns and poison have their own sounds.
+new: The Titan roars, slams and cracks the ground; the Meteor Leap whooshes.
+new: A menu theme, a Titan battle theme and a victory fanfare; music now crossfades between screens.
+new: Summon reveals have their own sting for Rare, Epic and Legendary.
+
+## 2026-11-26 | Titan framing
+change: Worm's-eye now frames the Titan with its name and health bars above it.
+change: Meteor Leap: slow motion as the Titan leaps while the view widens to follow it to the top; then full speed and a tight view as it crashes down.
+
+## 2026-11-26 | Smoother on Low
+change: Low graphics quality is lighter on older phones: simpler hero shading and skinning.
+
+## 2026-11-26 | Status icons
+new: Buffs and debuffs now show as icons under each health bar (gold rims for buffs, violet for debuffs) with the turns left. Tap them to see what each one means.
+
+## 2026-11-26 | Titan camera rework
+change: Worm's-eye now sits just behind your team, low and looking up, with your heroes in the foreground and the Titan towering behind them.
+change: Meteor Leap: the camera zooms out to take in the Titan's whole leap, fall and slam, then zooms back in.
+
+## 2026-11-26 | Every hero remade
+new: Every hero has been rebuilt with real modelled weapons and shields, flowing gowns, proper wings, crowns, horns, hats, masks, veils and accessories from their designs.
+new: Hand-painted shading on every hero: soft shadows in folds and worn, brighter edges.
+
+## 2026-11-26 | Ready for hero portraits
+new: Heroes can now show painted portraits on the hero list and in the summon reveal (they arrive as the art is made).
+
+## 2026-11-26 | Titan practice
+new: Practice against the Titan as often as you like from the Titan screen: no rewards and no daily try used.
+
+## 2026-11-26 | The fallen stay down
+fix: Fallen heroes and enemies now stay where they fell instead of sinking out of sight.
+fix: The smaller-download change now actually shrinks the Android download.
+
+## 2026-11-26 | Hollow enemies in high detail
+new: Hollow enemies now use the heroes' high-detail models, as dark violet shadows with a crimson glow.
+
+## 2026-11-26 | The Titan, colossal
+new: The Titan now towers over your team, far bigger than before.
+new: Three Titan-only camera views on the View button: Worm's-eye (looking up past your team, the new default), Side duel and over the Titan's shoulder.
+new: Titan fights open with an arrival: the camera climbs the Titan from its feet to its burning visor as it roars. Tap to skip.
+new: The Titan's ultimate is now the Meteor Leap: it bounds out of sight and crashes down on your team.
+new: Its fight-ending blow is the Earthsplitter: a slow-motion overhead slam that cracks the ground.
+change: On the Titan's turns the camera dips and looks up at it as it winds up (less with Reduced screen shake, none with Off).
+
+## 2026-11-26 | Steady lakes
+fix: Lakes behind the arena no longer flicker in and out of view.
+
+## 2026-11-26 | Titan in view
+fix: In Titan fights every camera view now keeps the Titan in full view below the turn bar and skill name.
+
+## 2026-11-26 | Signature effects
+new: Every hero now has a signature effect from their design: embers, wind swirls, splashes, petals, lightning, wisps, notes and more, on every hit and big on ultimates.
+new: Melee strikes leave a glowing trail in the hero's element colour.
+new: Legendary heroes carry a faint aura of their signature effect.
+
+## 2026-11-26 | Painted buttons
+new: Buttons are now hand-painted gold, violet and crimson plates with jewelled ornaments. Prefer the old look? Settings > Painted interface > Classic.
+
+## 2026-11-26 | Counters and body language
+new: Heroes with Counter now turn and strike back at their attacker.
+new: Heroes stand taller when buffed, sag their shoulders when weakened, and tremble while poisoned or burning.
+
+## 2026-11-26 | A much smaller download
+change: The game download is a lot smaller: hero models are now packed tighter, with no change in how they look.
+
+## 2026-11-26 | Heroes move again
+fix: High-detail heroes no longer stand frozen with their arms out; they breathe, run, strike and react again (the Titan too).
+fix: The Titan's name tag no longer covers the skill name at the top of the screen.
+
+## 2026-11-26 | Combat stances
+new: Heroes take their combat stance when their turn starts: archers draw, brawlers raise their fists, casters gather power.
+new: Stuns from heavy weapons, the Titan or ultimates knock the target to the ground before they stagger back up.
+change: Idle breathing no longer speeds up at 2x and 3x battle speed; only the action does.
+
+## 2026-11-26 | A new Titan
+new: The Titan is now a colossal horned stone guardian with a giant maul; its visor and chest rune burn in its current element's colour.
+
+## 2026-11-26 | Heroes move again (for real)
+fix: High-detail heroes play their animations instead of standing frozen with their arms out.
+
+## 2026-11-26 | Fifty new heroes and sharper models
+new: Forty more new heroes join the summons, for a roster of 150: elves, gnomes, beastfolk, golems, a barrow wraith and more.
+change: Every high-detail hero was rebuilt: weapons sit in the hand, shields are strapped to the forearm, crowns and halos sit on the head, robes flow like cloth.
+change: Heroes now have their own sizes: gnomes stand short, golems tall and broad.
+balance: Every new hero was tested in thousands of simulated battles against the original hero of its rarity and role.
+
+## 2026-11-26 | High-detail heroes move again
+fix: High-detail heroes no longer stand frozen with their arms out: their animations play again.
+
+## 2026-11-26 | All 100 original heroes in high detail
+new: Perrin, Loam, Merrit, Sienna, Calder, Dorian, Ivo, Saoirse, Gideon, Liora, Bastian, Elowen, Faelan, Saint, Azura, Pyrrhus, Kaelith, Aurex, Gale and Vex complete the high-detail roster: every original hero now uses their new model.
+
+## 2026-11-26 | Eighty heroes in high detail
+new: Grimsby, Marrow, Ember, Quill, Drift, Sprig, Tallow, Hollis, Auren, Cinder, Thessaly, Umbra, Lucan, Kharra, Nocturne, Aelira, Zephyrine, Solenne, Nell and Briar join the high-detail heroes.
+
+## 2026-11-26 | Sixty heroes in high detail
+new: Kestrel, Sorrel, Amber, Tobias, Nerys, Hale, Juno, Pike, Rhea, Corwin, Astrid, Caspian, Ignis, Lyra, Malachar, Rowan, Selene, Brann, Ysra and Oswin join the high-detail heroes.
+
+## 2026-11-26 | Ten new heroes
+new: Ten new heroes join the summons: Dace the gnome chimney sweep, Dulcie, Holt the bear-folk, Rhosyn, Ansel, Saskia the ember dryad, Kasimir, Imogen, Ilsabet and Obrecht the hearth golem.
+balance: Each new hero was tested in thousands of simulated battles against the original hero of the same rarity and role.
+
+## 2026-11-26 | Forty heroes in high detail
+new: Vaelith, Morwenna, Seraphine, Ulfgar, Bram, Nettle, Hobb, Greta, Cole, Tilly, Ronan, Isla, Dunstan, Marisol, Vesper, Brega, Fennick, Orla, Silas and Wynn join the high-detail heroes.
+
+## 2026-11-26 | Twenty heroes in high detail
+new: Brannoc, Mira, Pell, Odo, Wren, Kettle, Ysolde, Corvan, Hask, Lumen, Nyx, Tamsin, Gorrum, Velka, Aurelia, Sable, Kaito, Maelis, Thrain and Oriel now use their new high-detail models.
+new: Archers hold a real bow in their left hand.
+
+## 2026-11-26 | Spear thrusts, heavy hits and fairer defeats
+new: Spear and polearm heroes attack with a real lunge and thrust.
+new: Heavy hits drop a hero to one knee before they rise.
+change: The kneel-and-slump defeat now plays only when you lose an Arena (PvP) battle; heroes who fall in battle use the death animation.
+change: Concept weapons and shields are held in the hand and on the forearm.
+
+## 2026-11-25 | Battle feel, frame rate and a clearer camera
+new: High-detail heroes move by weapon type: daggers, bows, casters, shields and brawlers each have their own stance and attacks; defenders block, and the losing team shows it.
+new: Hits land on contact and freeze for a split second (hit-stop), so attacks feel heavier, at any frame rate.
+fix: Low camera views (Cinematic) no longer get stuck behind or inside rocks and trees: scenery in the way is hidden.
+new: Test: Brannoc, Lumen, Morwenna and Aurelia appear as the first high-detail models (work in progress).
+new: Frame rate "Auto" matches your screen (up to 120 Hz on phones that support it); 60 and 30 are still in Settings.
+new: Screen shake setting: Full, Reduced or Off.
+change: Screen shake looks the same at any frame rate.
+fix: On Samsung phones, the update banner now explains Auto Blocker ("Unknown app blocked") and where to turn it off.
+fix: The "What's new" window shows again after updates.
+new: Defeated heroes on the losing side now fall to their knees and slump forward.
+new: Saved by Revive, a hero buckles toward the ground and rises back up; stunned heroes slump, dazed.
+change: Multi-hit skills land each hit on its own beat; arrows and spells fly at a steady speed; knockback snaps out and eases back.
+
+## 2026-11-25 | Heroines and a smoother updater
+new: Forty heroines now have their own bodies: knights and rogues in hooded leathers, witches and mages in flowing dresses, and rangers in light gear.
+new: A "What's new" window like this one appears after every update. Find it again any time in Settings.
+fix: In-app updates on Android work again ("There's a problem with the app file").
+fix: If an update can't install, the banner now says why instead of failing quietly.
+change: The newest updates download faster to check, and the game always picks the latest build.
+
+## 2026-11-24 | Act II: The Drowned Coast
+new: Act II opens after chapter 10: five new chapters from Saltreach Harbor to the Storm Coast, each with its own story and scenery.
+new: The world map has an Act I / Act II switch.
+new: The roster grows to 100 heroes, each with a baked 3D model.
+new: New combat effects: Burn, Pull, Counter and Revive, plus piercing, executing and rage skills.
+balance: New heroes were tested against the original heroes of the same rarity and role.
+fix: Battle backgrounds no longer flicker when the graphics quality adjusts itself.
+fix: Heroes no longer float above the battlefield or walk on stilts.

@@ -30,7 +30,12 @@ namespace Sigilbound.Client
 
         // Draws the icons left to right from (x, y) (or centred on x when centre), each `size` square with its
         // turns in the corner. Effects without art fall back to their text tag. Returns the area covered.
-        public static Rect Row(float x, float y, IList<Effect> effects, float size, bool centre)
+        public static Rect Row(float x, float y, IList<Effect> effects, float size, bool centre) => Row(x, y, effects, size, centre, null);
+
+        // pops: effects just applied, with their age 0..1. Each pops on its icon (drawn 1.7x, easing back, on a soft glow
+        // in the buff or debuff colour) instead of floating its name over the battle (PLAN step 137: "Regen" and
+        // "Taunt" landed on the plates).
+        public static Rect Row(float x, float y, IList<Effect> effects, float size, bool centre, IList<(FxType fx, float k)> pops)
         {
             // A stacked effect (Poison/Burn x2/x3) gets extra room on its right for a readable "x3" (the
             // corner badge was too small to read at battle size).
@@ -45,7 +50,16 @@ namespace Sigilbound.Client
                 var e = effects[i]; var r = new Rect(cx, y, size, size);
                 cx += size + gap + (e.Stacks > 1 ? sw : 0);
                 var t = Get(e.Type);
-                if (t != null) GUI.DrawTexture(r, t);
+                float pk = -1;
+                if (pops != null) for (int p = 0; p < pops.Count; p++) if (pops[p].fx == e.Type) pk = pops[p].k;
+                if (pk >= 0)
+                {
+                    float s = 1f + 0.7f * (1f - pk) * (1f - pk), gsz = size * (s + 0.35f);
+                    var c = FxDef.IsBuff(e.Type) ? new Color(1f, 0.85f, 0.4f, 0.55f * (1f - pk)) : new Color(0.75f, 0.45f, 1f, 0.55f * (1f - pk));
+                    Ui.Round(new Rect(r.center.x - gsz / 2, r.center.y - gsz / 2, gsz, gsz), c, null, Mathf.RoundToInt(gsz / 2));
+                    if (t != null) GUI.DrawTexture(new Rect(r.center.x - size * s / 2, r.center.y - size * s / 2, size * s, size * s), t);
+                }
+                else if (t != null) GUI.DrawTexture(r, t);
                 else Ui.Text(r, SkillText.EffectShort(e.Type), 11, FxDef.IsBuff(e.Type) ? Palette.Gold : Palette.Hex("#c07aff"), FontStyle.Bold, TextAnchor.MiddleCenter);
                 if (e.Stacks > 1)
                 {

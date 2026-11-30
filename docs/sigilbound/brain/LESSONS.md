@@ -93,7 +93,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 
 ## L010 - In-place mesh fixes didn't reach the game
 - Status: solved
-- Systems: hero-models, build-pipeline, materials
+- Systems: hero-models, build-pipeline
 - Symptom: specks around Fennick, Brega, Holt and Nell still visible in build 190 after the "removed" fix shipped; a "stray prop" in front of Tansy.
 - Cause: the mesh fix DID ship (the shipped GLBs carry 117/299/204/175 degenerate triangles where the islands were), but the islands were not what the tester saw. (1) The specks were material: heroes with no _glow PNG and no _mat PNG got no mask texture, so the shader's default white _MaskMap made them metal 1 / smoothness 1 everywhere - dark, metallic, sparkling on noisy fur (30 image-to-3D heroes). (2) Nell's "loose piece" is her own scythe blade resting on the ground in the crouching idle. (3) The prop in front of Tansy is Obrecht's 1.7 m pick, held mid-haft and pointing forward from the next gallery slot.
 - Fix: HeroModels always builds a mask (neutral when there is no glow/metal map); Obrecht's pick turned in the hand (blenderforge/prop_turn.py); Nell idles with Idle_Loop. fix/ctd-roster-3.
@@ -224,7 +224,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 
 ## L023 - Missing texture inputs fall back to shader defaults
 - Status: solved
-- Systems: materials, hero-models
+- Systems: hero-models
 - Symptom: some heroes looked dark, metallic and speckled; others with the same shader looked fine.
 - Cause: optional per-hero maps (_glow, _mat) were only turned into a mask when present; with neither, the material kept the shader's default "white" _MaskMap = full metal and smoothness. Every new optional input needs a neutral fallback.
 - Fix: neutral mask always built (metal 0, AO 1, glow 0, smoothness 90/255).
@@ -345,7 +345,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 
 ## L035 - Single-sheet gear vanishes under back-face culling
 - Status: solved
-- Systems: hero-models, materials, character-td
+- Systems: hero-models, character-td
 - Symptom: hats read as a floating brim with hair inside; offline renders without culling looked fine.
 - Cause: the hero shader culls back faces (SigilCharacterPainted _Cull = Back, HeroPainted.mat from shader defaults); a lathe built as one sheet (hat crown) had its faces pointing into the head, so it disappeared from outside. 21 kit heroes (every lathe hat) were affected.
 - Fix: kit_head._crown_out faces the crown sheet outward; opensheets.py (scratchpad ctd2/tools) scans for open inward sheets.
@@ -681,14 +681,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: laptop_review/WRONG-was-real-sun-augustin, laptop_review/WRONG-was-real-sun-textures-lod (not committed)
 
 ## L068 - Plates collide because the camera frames the fight for a screen whose top third is HUD
-- Status: open
+- Status: solved
 - Systems: ui, scenes, titan
 - Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
 - Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
 - Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open: floating numbers reserve only the top 12% (`Vfx.Number`) and status icons overlap the next plate. Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
 - Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
 - Related: L004, L025, L028, L069, L070
-- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2
+- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2; re-measured at the phone UI scale after step 137: SBPLATES overlaps=0 in every battle shot of runs 46517816015 and 46525408804
 
 ## L069 - Driving the editor from scripts: a frozen battle keeps its cinematic camera, and the CLI eats loop input
 - Status: solved
@@ -738,7 +738,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: copy each kept vertex's raw bytes stream by stream with Mesh.AcquireReadOnlyMeshData / AllocateWritableMeshData in the full mesh's own layout; refuse a result without BlendIndices (commit 8e4b8b1).
 - Prevention: never rebuild a glTFast mesh attribute by attribute; copy vertex streams. Judge LOD/mesh changes from real smoke frames (L004); the SBBOUNDS guard (L016) covers gallery heroes at Ultra (full mesh), not LOD1 Hollow enemies, so look at a battle shot too.
 - Related: L004, L016, L074
-- Evidence: runs 46111046415 (broken, shot 61-battle-mid) and the rerun after 8e4b8b1; docs/sigilbound/APK_SIZE.md
+- Evidence: runs 46111046415 (broken, shot 61-battle-mid) and the rerun after 8e4b8b1; docs/sigilbound/APK_SIZE.md; real-build proof: main build 278 (run 46492975130) green, smoke DONE 1298, every hero load KTX2, no LOD1 refused (docs/sigilbound/qa/inhouse-2026-11-30-3e4a408.md)
 
 ## L074 - A full LOD1 GLB per hero does not fit the APK; triangle soups don't simplify
 - Status: decision
@@ -758,9 +758,99 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: prepare-models encodes with ktx2-encoder (MIT; Basis Apache-2.0) on worker threads, cached by input hash in Tools~/models/.ktx-cache (CI actions/cache, restore-keys so only changed maps re-encode); runtime KTX for Unity 3.7.1 (Apache-2.0) via SB_KTX; main-thread time measured with a SynchronizationContext wrapper (HeroModels.TimedContext). 768 px maps are fine (multiple of 4, not power of two). Hollow tint moved to the shader (_Hollow), since compressed maps have no CPU pixels. Heroes with no glow or metal map ship no mask file and get the neutral 4x4 mask at load (L023).
 - Prevention: HeroTextureLodTests (valid KTX2, full mips, no JPEG/PNG shipped); the smoke check fails on "KTX2 map not loaded" or a refused LOD1; SBPERF hd lines name the GPU formats and MB per hero.
 - Related: L001, L005, L007, L023
-- Evidence: commit 6a7b51a; smoke run 46111046415 (192 KTX2 loads, ETC2_RGB / ETC_RGB4 / ASTC_4x4, 1.38 MB per hero)
+- Evidence: commit 6a7b51a; smoke run 46111046415 (192 KTX2 loads, ETC2_RGB / ETC_RGB4 / ASTC_4x4, 1.38 MB per hero); main build 278 (run 46492975130): APK 183.2 MB, KTX2 on every hero load
 
-## L076 - rig_audit flags are not re-rig orders: look at the shipped clips first, and patched weights break the unpose
+## L076 - The smoke tour shoots the Low tier while its budget line says "Ultra"
+- Status: solved
+- Systems: ci, qa, hero-models
+- Symptom: owner verdicts and triangle budgets were read from smoke shots believed to be Ultra/full mesh; the battle shots looked pixelated and props looked dotted.
+- Cause: Quality auto-steps the slow headless runner down to game tier 0 (Low: render scale 0.6, no MSAA, two-bone skin, LOD1, no normal maps); Player.log loads heroes as "<id>|l1|lo" (396 loads in run 46481287559). ShotsMode.cs:1002 prints Unity's QualitySettings level name, not Quality.I.TierName, so SBBUDGET says tier=Ultra.
+- Fix: step 130: ShotsMode pins the game tier (High for the main tour, -sbShotsTier= overrides, a Low battle at the end, Medium for the phone tour) and logs SBTIER lines; SBBUDGET tier= is the game tier, unity= the level name; the smoke check fails a tour without a pin. Proven in run 46507457102: 176 full-mesh hero loads, battle-mid tier=High 124k triangles, lowtier-battle-mid tier=Low 76k.
+- Prevention: every log line that reports a setting names its source (game tier vs Unity level); before judging a smoke frame, grep Player.log for "|lo" / "|l1" on that hero.
+- Related: L004, L073, L025
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R05; smoke run 46481287559 Player.log line 137 on
+
+## L077 - Pose and bounds checks passed a hero torn apart at the waist
+- Status: open
+- Systems: character-td, qa, hero-models
+- Symptom: Aveline shipped as fixed (re-rig, PR #16); in the real build her torso folds off an empty gown in every front frame of her cast and her death pose falls apart, while SBPOSE and SBBOUNDS were normal.
+- Cause: the checks measure head height and bounds, which a torn mesh keeps; the tear shows only from the front, and the matched before/after was judged without both sides of every ClipCheckTour frame.
+- Fix: not yet (review steps 131 and 136).
+- Prevention: before calling a re-rig SHIP, look at front AND back of every ClipCheckTour frame (L008); add a triangle-stretch metric (skinned edges longer than 3x their bind length) to the smoke tour.
+- Related: L016, L008, L071
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
+
+## L078 - A backdated What's New entry from a long-lived branch is never shown
+- Status: solved
+- Systems: docs, tests
+- Symptom: PR #17 merged "2026-11-28 | Lighter on your phone" below the 11-29 and 11-30 entries; players who saw any newer entry will never see it.
+- Cause: Changelog.Unseen shows only entries above the last one seen; the branch kept the date it was written; ChangelogTests compares dates with >= and the dates tie.
+- Fix: step 126: the entry moved to the top as 2026-11-30, a layout B entry added; ChangelogTests compares Changelog.txt with Tests~/fixtures/changelog-released.txt (the file shipped in the last release) and fails when a new entry sits below one players saw.
+- Prevention: at merge, a branch's entry goes on top with the merge date; test new entry keys against a fixture of the last shipped Changelog.txt.
+- Related: L013, L029
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R04; unity/Assets/Resources/Changelog.txt:42
+
+## L079 - Per-job concurrency groups cancel a main run piece by piece
+- Status: solved
+- Systems: ci
+- Symptom: main run 275 (PR #16) published no APK, but its Windows zip did, so unity-latest held APK 271 next to Windows 275.
+- Cause: android, linux-preview and windows each have their own concurrency group that keeps one pending job (L005); a branch dispatch bumped main's pending android job only.
+- Fix: step 128: one workflow-level concurrency group per ref (no job-level groups), Windows publish needs this run's APK, a release-check job fails a main run with no APK; CiWorkflowTests. A branch dispatch (run 46507457102) ran beside another branch's run without either cancelling; main run 46515420845 (build 284) then published the APK and the Windows zip of the same build, and release-check printed "Published: APK and Windows zip of build 284."
+- Prevention: main never yields to a branch; Windows publish gated on publish-android; a main run with no published APK ends red, not green (L024).
+- Related: L005, L024, L030
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R03; runs 46480883144 (275) and 46481287559 (276)
+
+## L080 - The APK estimates ran low: a stale overhead constant and a hand estimate
+- Status: solved
+- Systems: build-pipeline, tests
+- Symptom: the KTX2/LOD1 change was estimated at 175.8 MB (APK_SIZE.md); the real build 278 APK is 183.2 MB (190 MB gate). The review first blamed the test for counting texture sources, because one test line prints "textures 39.6 MB" (the JPEG/PNG sources).
+- Cause: the hand estimate used an older, smaller roster; the offline gate (ModelPackTests "apk budget") does count the shipped KTX2 but added a 48 MB "rest of the APK" constant measured in build 169, while the real rest is 49.5 MB (the KTX for Unity plugin and growth since). It estimated 181.7 MB, 1.5 MB low. The "39.6 MB" line is a source-texture budget, and its label did not say so.
+- Fix: step 127: constant recalibrated from build 278 (50 MB), a WARN line over 180 MB in the test and a ::warning:: in the android job, the estimate split into glbz/KTX2/LOD1, the source line relabelled "texture sources (JPEG/PNG, not shipped)", APK_SIZE.md gives the measured numbers.
+- Prevention: after any engine, plugin or format change, recalibrate ApkBaseline from the next real APK (APK size minus StreamingAssets/Models minus landmarks); read the test line that names what it measures before trusting a size claim.
+- Related: L075, L074, L010
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes
+
+## L081 - Image-to-3D heroes are flat-shaded triangle soups: blocky Odo
+- Status: open
+- Systems: hero-models, build-pipeline, art-pipeline
+- Symptom: Odo (and Brega, the Titan) look blocky with a speckled outline in battle; the first guesses were KTX2 compression or LOD1.
+- Cause: every image-to-3D GLB has a split vertex per triangle with face normals (Odo 47,453 vertices for 8,393 positions); the element rim lights single facets along the silhouette. The textures are fine (1024 px ETC2, full mips) and Odo has no LOD1 at all; the same soups are why L074 gave 39 heroes no LOD1.
+- Fix: not yet (review step 133: weld by position + UV, recompute smooth normals with a crease, then LOD1).
+- Prevention: rule out shading before blaming textures: check the vertex/position ratio and flat-normal share of a GLB first; vertex-index tools run after any weld.
+- Related: L074, L075, L009
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R10; 67-battle-mid.png and 29-gallery-9.png of run 46481287559
+
+## L082 - A Unity-only mechanic got round an immunity written for its web twin
+- Status: solved
+- Systems: titan, balance, tests
+- Symptom: Pull (Pike, Jory) takes turn meter from the Titan, which is immune to Stun and TmDrain, giving extra team turns in a 20-Titan-turn fight.
+- Cause: Battle.cs:657 names Stun and TmDrain only; Pull (TmDrain plus a gain) was added later and nobody listed the exclusions of its nearest kin; no test applies control effects to a Titan unit.
+- Fix: step 141: Battle.ApplyFx adds Pull to the Titan immunity ("Immune", no meter moved); MechanicsTests apply Pull, TmDrain and Stun to Battle.TitanUnit and check an ordinary boss is still pulled; Titan damage goldens re-measured (-0.2% on average). Slow on the Titan stays (owner decision). Break was already blocked (Battle.cs Break rule).
+- Prevention: a new FxType lists every exclusion that applies to its nearest kin (Titan immunity, boss Execute, DotCap, Break) and gets a test on Battle.TitanUnit.
+- Related: L053, L020
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R07; unity/Assets/Sigilbound/Core/Battle.cs:657-670
+
+## L083 - The editor and CI lay out the UI at desktop scale; phones get a 25% bigger HUD
+- Status: solved
+- Systems: ui, qa, scenes
+- Symptom: layout B was measured at 0 plate collisions, but on a phone the plate floor sits at 40% of the screen, not 32%, and battle text is about 8 dp.
+- Cause: Ui.RefH is 480 only when Application.isMobilePlatform (600 in the editor and the CI player); plate floor and HUD constants are in units, so every off-device measurement understates phones.
+- Fix: step 130 (evidence): Ui.ForceMobileScale and a phone tour (-sbShotsPhone -sbMobileScale) in portrait 720x1600 and landscape 1600x720. Run 46507457102 shows the problem at once: in phone-landscape combat-ui the two enemy plates touch, "Regen" and the skill name pile on them, and the Enrage pill is clipped. The layout fix is step 137. Step 137: plates sized from their names at 12 units and laid out by Core.PlateLayout in both orientations, numbers avoid plates and stay under the round pill; runs 46517816015 and 46525408804 report overlaps=0 at the phone scale. The portrait HUD had its own plate code that no landscape fix had ever touched (it reported plates=0 until it was moved onto the shared layout).
+- Prevention: layout metrics and tours run with RefH forced to 480 as well as 600; no layout verdict is closed before a phone-scale frame.
+- Related: L025, L068, L028
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R06; unity/Assets/Sigilbound/Client/Ui.cs:21, BattleController.cs:1455
+
+## L084 - A review compared live probe numbers with stale doc figures
+- Status: solved
+- Systems: docs, balance, process
+- Symptom: the 2026-11-30 whole-game review reported "13-6 moved from 37/62 to 63/82 with no curve change" and "the APK gate under-counts by about 7 MB"; both were wrong.
+- Cause: the baselines came from doc text, not from the code or test that owns the number: 13-6's 37/62 was an older PLAN note (step 116 had since eased it to 0.88 and measured 63/82), and the 7 MB was APK_SIZE.md's hand estimate, while the test's own estimate was 1.5 MB off. A specialist report was taken on its word for the second.
+- Fix: both corrected in the review (R02, R30) while implementing steps 127 and 146's notes; L080 rewritten.
+- Prevention: before calling a number "moved" or "wrong", find the PLAN step or test line that last set it (git log -S on the constant, the test's own PASS line) and compare with that; a reviewer quotes the measuring line, not a doc summary of it.
+- Related: L013, L020, L080
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02 and R30 corrections; PLAN step 116; unity/Tests~ "apk budget" line
+
+## L085 - rig_audit flags are not re-rig orders: look at the shipped clips first, and patched weights break the unpose
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td, tooling
 - Symptom: re-rigging the rest of the rig_audit list the L071 way (2026-11-30): of 11 flagged heroes, Poppy, Talvo, Rook, Brega and Vex already moved fine in the shipped clips (flags from props, gowns, tails, a hoop), and a Vex re-rig with his own landmarks split his orb apart; Marrow's re-rig looked no better than the shipped rig (PR #15 found the same for his re-fit); Corran's rebuilt generated pose put his left hand at hip height apart from an outstretched sleeve. Benedict, Saskia and Perpetua came out clearly better.

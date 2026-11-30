@@ -6,8 +6,13 @@ name: Sigilbound Unity
 #   web game's own code), compiles the Unity client and editor scripts against Unity reference
 #   assemblies (2021.3 nuget + stubs, then the real Unity 6 ones from the game-ci image) and
 #   compiles the HLSL shaders with DXC. No Unity license needed.
-# Order of the build jobs (one Unity license seat, so the three builds run one after another):
-#   android -> linux-preview (build + smoke tour) -> publish-android -> windows
+# Order of the build jobs inside a run (one Unity job at a time per run, chained by needs:):
+#   android -> linux-preview (build + smoke tour + phone tour) -> publish-android -> windows -> release-check
+# Concurrency (L005, L079): one group per ref for the WHOLE run (workflow-level, below). A newer run on the same ref
+# replaces an older pending run as a whole, so a run is never cancelled job by job, and a branch dispatch can never bump
+# a main run (build 275 lost its APK that way while its Windows zip still published). Runs on different refs can build at
+# the same time, so up to two Unity license activations overlap (main + one branch); Personal activation has allowed that
+# (three at once were seen on 2026-11-30). The manual store-aab and license tasks have groups of their own.
 # - android: builds an APK with game-ci and uploads it (Sigilbound-Unity.apk and
 #   Sigilbound-Unity-<version>-build<n>.apk) as the "sigilbound-unity-android" workflow artifact only.
 #   It no longer publishes anything. Runs only when Unity license secrets exist; otherwise skipped.
@@ -24,8 +29,9 @@ name: Sigilbound Unity
 #   id com.sigilbound.unity, so both apps install side by side), replacing the files in place.
 # - windows: after publish-android, builds a Windows 10+ (64-bit) test build and attaches it to the
 #   same "unity-latest" release as Sigilbound-Windows.zip, also only if the smoke passed. It waits for
-#   linux-preview so two builds never hold the Personal license seat at once, and for publish-android
-#   so the two never edit the unity-latest release at the same moment.
+#   linux-preview (one Unity job at a time per run), and for publish-android: it publishes only when the APK of the
+#   same run was published, so unity-latest never mixes builds.
+# - release-check: on main, fails the run when no APK was published for it (L024: a green run with no APK).
 # - Nothing is published unless the run is on main (github.ref == refs/heads/main): a
 #   workflow_dispatch on another branch builds and smoke-tests, and only uploads workflow artifacts.
 #   A broken build therefore never replaces the tester download; testers get each build about one
@@ -63,10 +69,15 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: sigilbound-unity-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && inputs.task || 'build-apk' }}
+  cancel-in-progress: false
+
 jobs:
   checks:
     if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
@@ -85,7 +96,16 @@ jobs:
       - name: Prepare hero models (so the APK budget and packed-model checks run; CI fails them if skipped)
         run: (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
-        run: dotnet run --project unity/Tests~
+        run: dotnet run -c Release --project unity/Tests~
+      - name: Hand the prepared models to the build jobs (prepared once per run; the bytes the APK budget measured)
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-prepared-models
+          path: unity/Assets/StreamingAssets/Models/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
       - name: Hero uniqueness audit (no new near-twins; docs/sigilbound/UNIQUE.md)
         run: python3 "unity/Tools~/blenderforge/audit.py" --check
       - name: Compile check (Client + Editor scripts against Unity reference assemblies)
@@ -117,6 +137,7 @@ jobs:
         with:
           node-version: 22
       - name: Do the parity fixtures still match the web game?
+        id: parity
         # Regenerates the fixtures from public/game/*.js. A difference means the web game's rules
         # changed and the Unity core needs the same change (then commit the new fixtures).
         continue-on-error: true
@@ -128,6 +149,7 @@ jobs:
             exit 1
           fi
       - name: Does the hero art (kit, builds, faces, colours) still match the web game?
+        id: heroart
         # Re-runs the web's own buildKit()/roleColors() (needs three from the root package) and
         # regenerates the art tables. A difference means three3d.mjs or art.js changed.
         continue-on-error: true
@@ -141,10 +163,26 @@ jobs:
             git diff --stat -- unity/Tests~/fixtures unity/Assets/Sigilbound/Core/HeroArt.Generated.cs
             exit 1
           fi
+      - name: Summary of the steps allowed to fail (continue-on-error shows them as "success" in the run list)
+        if: always()
+        env:
+          REFS: ${{ steps.unityrefs.outcome }}
+          PARITY: ${{ steps.parity.outcome }}
+          HEROART: ${{ steps.heroart.outcome }}
+        run: |
+          word() { case "$1" in success) echo "ran, clean";; failure) echo "**drifted or failed**";; *) echo "not run ($1)";; esac; }
+          { echo "### Soft checks"; echo "| Check | Result |"; echo "|---|---|"
+            echo "| Real Unity 6 assemblies fetched (else the real-assembly compile check was skipped) | $(word "$REFS") |"
+            echo "| Web rules parity fixtures | $(word "$PARITY") |"
+            echo "| Web hero art fixtures | $(word "$HEROART") |"; } >> "$GITHUB_STEP_SUMMARY"
+          [ "$REFS" = success ] || echo "::warning::The compile check against the real Unity 6 assemblies did not run (assembly fetch: $REFS)."
+          [ "$PARITY" = failure ] && echo "::warning::Web rules parity drifted (see the step above)." || true
+          [ "$HEROART" = failure ] && echo "::warning::Web hero art drifted (see the step above)." || true
 
   secrets:
     if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       can_build: ${{ steps.check.outputs.can_build }}
     steps:
@@ -168,9 +206,6 @@ jobs:
     if: needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    concurrency:
-      group: sigilbound-unity-release
-      cancel-in-progress: false
     steps:
       - name: Free disk space (the Unity Android image is large)
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -185,24 +220,29 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Restore the KTX2 hero textures encoded by earlier runs (prepare-models encodes only new or changed ones)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: The hero models checks prepared (the exact bytes the APK budget test measured; prepared once per run)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          path: unity/Tools~/models/.ktx-cache
-          key: hero-ktx-${{ hashFiles('unity/Tools~/models/heroes_hd/*.jpg', 'unity/Tools~/models/heroes_hd/*.png', 'unity/Tools~/models/heroes_hd/titan.json', 'unity/Tools~/models/ktx-worker.mjs', 'unity/Tools~/models/package-lock.json') }}
-          restore-keys: |
-            hero-ktx-
-      - name: Prepare hero models and build number
+          name: sigilbound-prepared-models
+          path: unity/Assets/StreamingAssets/Models
+      - name: Build number and version
         run: |
-          (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
           echo "${{ github.run_number }}" > unity/build-number.txt
           VERSION=$(node -p "require('fs').readFileSync('public/game/version.js','utf8').match(/version: \"([^\"]+)\"/)[1]")
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: Week key for the Unity Library cache
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore the Unity Library cache
+        id: lib
+        # Keyed by packages, Unity version and ISO week, not by every asset (L079/L080 review: one 2.5 GB Android save per
+        # commit put the cache at 12.6 GB of a 10 GB limit and evictions made builds cold). Restore on every ref; save on main
+        # only, once a week per platform (the save step at the end of the job).
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ hashFiles('unity/Assets/**') }}
+          key: unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
           restore-keys: |
             unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
             unity-library-android-
@@ -284,6 +324,8 @@ jobs:
           SIZE=$(stat -c %s Sigilbound-Unity.apk); LIMIT=190000000
           echo "APK: $SIZE bytes ($((SIZE / 1000000)) MB), budget $((LIMIT / 1000000)) MB"
           if [ "$SIZE" -gt "$LIMIT" ]; then echo "::error::APK is $((SIZE / 1000000)) MB, over the $((LIMIT / 1000000)) MB budget (Play's limit is 200 MB). See docs/sigilbound/APK_SIZE.md."; exit 1; fi
+          # Warning band (L080): above 180 MB the next few heroes cross the gate; Play Asset Delivery is an open owner decision.
+          WARN=180000000; if [ "$SIZE" -gt "$WARN" ]; then echo "::warning::APK is $((SIZE / 1000000)) MB, over the $((WARN / 1000000)) MB warning line: $(((LIMIT - SIZE) / 1000000)) MB left under the gate. See docs/sigilbound/APK_SIZE.md."; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sigilbound-unity-android
@@ -292,18 +334,23 @@ jobs:
             Sigilbound-Unity.apk
             Sigilbound-Unity-*.apk
           if-no-files-found: error
+          # unity-latest keeps the published APK; the run artifact is only for publish-android and branch checks.
+          retention-days: 14
+      - name: Save the Unity Library cache (main only, once a week)
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && steps.apk1.outcome != 'skipped' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: unity/Library
+          key: unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
 
   linux-preview:
-    # Right after android (one license seat: never two builds at once), even if the APK build failed.
+    # Right after android (one Unity job at a time per run), even if the APK build failed.
     needs: [checks, secrets, android]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     outputs:
       smoke: ${{ steps.smoke.outputs.smoke }}
-    concurrency:
-      group: sigilbound-unity-preview-release
-      cancel-in-progress: false
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -318,19 +365,23 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Restore the KTX2 hero textures encoded by earlier runs (prepare-models encodes only new or changed ones)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: The hero models checks prepared (the exact bytes the APK budget test measured; prepared once per run)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          path: unity/Tools~/models/.ktx-cache
-          key: hero-ktx-${{ hashFiles('unity/Tools~/models/heroes_hd/*.jpg', 'unity/Tools~/models/heroes_hd/*.png', 'unity/Tools~/models/heroes_hd/titan.json', 'unity/Tools~/models/ktx-worker.mjs', 'unity/Tools~/models/package-lock.json') }}
-          restore-keys: |
-            hero-ktx-
-      - name: Prepare hero models
-        run: (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+          name: sigilbound-prepared-models
+          path: unity/Assets/StreamingAssets/Models
+      - name: Week key for the Unity Library cache
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore the Unity Library cache
+        id: lib
+        # Keyed by packages, Unity version and ISO week, not by every asset (L079/L080 review: one 2.5 GB Android save per
+        # commit put the cache at 12.6 GB of a 10 GB limit and evictions made builds cold). Restore on every ref; save on main
+        # only, once a week per platform (the save step at the end of the job).
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ hashFiles('unity/Assets/**') }}
+          key: unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
           restore-keys: |
             unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
             unity-library-linux-
@@ -348,6 +399,12 @@ jobs:
           buildMethod: Sigilbound.EditorTools.BuildScript.Linux
           versioning: None
           allowDirtyBuild: true
+      - name: Save the Unity Library cache (main only, once a week)
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && true }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: unity/Library
+          key: unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
       - name: Zip the preview
         id: zip
         run: |
@@ -370,7 +427,8 @@ jobs:
           command -v xvfb-run
       - name: Smoke tour (screenshot mode, headless; same run as tools/unity-shots.sh)
         id: smoke
-        # The per-commit tour takes about 5 minutes; with the scene tour (workflow_dispatch input "scenes",
+        # The per-commit tour took 10-13.5 minutes in November 2026 (pinned to the High tier since step 130; the run log
+        # prints its time) against the 25-minute limit; with the scene tour (workflow_dispatch input "scenes",
         # -sbShotsScenes: 15 chapters x 3 stops + reveals + 2 Hard lairs) allow it up to 50.
         timeout-minutes: 55
         env:
@@ -383,7 +441,9 @@ jobs:
           if [ -n "$SCENES" ]; then EXTRA=(-sbShotsScenes); LIMIT=3000; echo "Scene tour on"; fi
           # Software GL (llvmpipe) is slow but enough for the tour. -force-glcore avoids Vulkan.
           # unity-run-watched.sh = timeout LIMIT, plus: a player whose main thread stopped (ShotsMode's SBSTALL lines) is
-          # stopped after 4 minutes, not 25, with every thread's native stack in unity-smoke/stacks.txt (L045, build 229).
+          # stopped after 4 minutes, not 25, with every thread's native stack in unity-smoke/stacks.txt (L045, build 229);
+          # a tour stuck while frames run (SBSTALL tour) is stopped after 10 minutes.
+          # The tour pins the game tier itself (High, plus one Low battle at the end; -sbShotsTier=<tier> overrides; L076).
           LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh "$LIMIT" "$OUT" -- xvfb-run -a -s "-screen 0 1280x720x24" \
             "$BIN" -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-glcore \
             -logFile "$OUT/player.log" -sbShots="$OUT" "${EXTRA[@]}" || echo "player exited with $?"
@@ -394,6 +454,23 @@ jobs:
             echo "::error::Smoke tour failed (details above; shots and logs in the sigilbound-unity-smoke artifact). Nothing is published to unity-latest."
             exit 1
           fi
+      - name: Phone tour (phone-shaped screens at the phone UI scale, portrait and landscape; L083)
+        # A short second tour (-sbShotsPhone, about 3 minutes each) at the phone's UI scale (-sbMobileScale: 480 units tall,
+        # 25% bigger than the desktop scale of the main tour) and the Medium tier. Not a gate yet: a tour that does not
+        # reach DONE is a warning. Shots go to unity-smoke/phone-portrait and unity-smoke/phone-landscape.
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          for shape in portrait:720x1600 landscape:1600x720; do
+            name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
+            OUT="$PWD/unity-smoke/phone-$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
+            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 600 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24" \
+              "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
+              -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPhone -sbMobileScale || echo "player exited with $?"
+            echo "Phone tour $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET' "$OUT/shots.log" || true
+            else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
+          done
       - name: Upload the smoke shots and logs (every run, pass or fail)
         if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -461,10 +538,11 @@ jobs:
           NOTES="Sigilbound (Unity) v$VERSION, build $BUILD (${GITHUB_SHA::7}, branch ${GITHUB_REF_NAME}, $(date -u +%Y-%m-%d)). $NOTES_TAIL"
           TITLE="Sigilbound (Unity) for Android v$VERSION (build $BUILD)"
           if gh release view unity-latest >/dev/null 2>&1; then
-            for a in $(gh release view unity-latest --json assets -q '.assets[].name' | grep '^Sigilbound-Unity-' || true); do
+            # Upload first, then remove the older versioned copies: a failed upload never leaves the release without one.
+            retry gh release upload unity-latest Sigilbound-Unity.apk "Sigilbound-Unity-$VERSION-build$BUILD.apk" --clobber
+            for a in $(gh release view unity-latest --json assets -q '.assets[].name' | grep '^Sigilbound-Unity-' | grep -vxF "Sigilbound-Unity-$VERSION-build$BUILD.apk" || true); do
               gh release delete-asset unity-latest "$a" --yes || true
             done
-            retry gh release upload unity-latest Sigilbound-Unity.apk "Sigilbound-Unity-$VERSION-build$BUILD.apk" --clobber
             retry gh release edit unity-latest --title "$TITLE" --notes "$NOTES"
           else
             gh release create unity-latest Sigilbound-Unity.apk "Sigilbound-Unity-$VERSION-build$BUILD.apk" --prerelease \
@@ -472,16 +550,13 @@ jobs:
           fi
 
   windows:
-    # After linux-preview (one license seat: never two builds at once) and publish-android (never two
-    # jobs editing unity-latest at once). Builds even if the Android build or the smoke failed, so one
-    # platform's problem doesn't hide another's; only the publish step needs the smoke to have passed.
+    # After linux-preview (one Unity job at a time per run) and publish-android (never two jobs editing
+    # unity-latest at once). Builds even if the Android build or the smoke failed, so one platform's
+    # problem doesn't hide another's; it publishes only when this run's APK was published (L079).
     needs: [checks, secrets, android, linux-preview, publish-android]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    concurrency:
-      group: sigilbound-unity-windows-release
-      cancel-in-progress: false
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -496,24 +571,29 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Restore the KTX2 hero textures encoded by earlier runs (prepare-models encodes only new or changed ones)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: The hero models checks prepared (the exact bytes the APK budget test measured; prepared once per run)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          path: unity/Tools~/models/.ktx-cache
-          key: hero-ktx-${{ hashFiles('unity/Tools~/models/heroes_hd/*.jpg', 'unity/Tools~/models/heroes_hd/*.png', 'unity/Tools~/models/heroes_hd/titan.json', 'unity/Tools~/models/ktx-worker.mjs', 'unity/Tools~/models/package-lock.json') }}
-          restore-keys: |
-            hero-ktx-
-      - name: Prepare hero models and version
+          name: sigilbound-prepared-models
+          path: unity/Assets/StreamingAssets/Models
+      - name: Build number and version
         run: |
-          (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
           echo "${{ github.run_number }}" > unity/build-number.txt
           VERSION=$(node -p "require('fs').readFileSync('public/game/version.js','utf8').match(/version: \"([^\"]+)\"/)[1]")
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: Week key for the Unity Library cache
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore the Unity Library cache
+        id: lib
+        # Keyed by packages, Unity version and ISO week, not by every asset (L079/L080 review: one 2.5 GB Android save per
+        # commit put the cache at 12.6 GB of a 10 GB limit and evictions made builds cold). Restore on every ref; save on main
+        # only, once a week per platform (the save step at the end of the job).
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ hashFiles('unity/Assets/**') }}
+          key: unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
           restore-keys: |
             unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
             unity-library-windows-
@@ -531,6 +611,12 @@ jobs:
           buildMethod: Sigilbound.EditorTools.BuildScript.Windows
           versioning: None
           allowDirtyBuild: true
+      - name: Save the Unity Library cache (main only, once a week)
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && true }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: unity/Library
+          key: unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
       - name: Zip the Windows build
         run: |
           EXE=$(find build unity/build unity/Builds -name 'Sigilbound.exe' 2>/dev/null | head -n 1)
@@ -547,9 +633,11 @@ jobs:
         with:
           name: sigilbound-unity-windows
           path: Sigilbound-Windows-*.zip
+          retention-days: 14
       - name: Publish to the unity-latest release
-        # Main only, and only when the Linux smoke tour of the same commit passed.
-        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed'
+        # Main only, only when the Linux smoke tour of the same commit passed, and only when this run's APK was published,
+        # so the release never holds an APK and a Windows zip of different builds (build 271 + 275, L079).
+        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.publish-android.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         # Only touches the Windows files, so the Android APKs on the same release stay as they are.
@@ -559,10 +647,32 @@ jobs:
             gh release create unity-latest --prerelease --title "Sigilbound (Unity) test builds" \
               --notes "Sigilbound (Unity) test builds. Android: Sigilbound-Unity.apk. Windows 10+: Sigilbound-Windows.zip (unzip, then run Sigilbound.exe)." || true
           fi
-          for a in $(gh release view unity-latest --json assets -q '.assets[].name' | grep '^Sigilbound-Windows-' || true); do
+          retry gh release upload unity-latest Sigilbound-Windows.zip "Sigilbound-Windows-$VERSION-build$BUILD.zip" --clobber
+          for a in $(gh release view unity-latest --json assets -q '.assets[].name' | grep '^Sigilbound-Windows-' | grep -vxF "Sigilbound-Windows-$VERSION-build$BUILD.zip" || true); do
             gh release delete-asset unity-latest "$a" --yes || true
           done
-          retry gh release upload unity-latest Sigilbound-Windows.zip "Sigilbound-Windows-$VERSION-build$BUILD.zip" --clobber
+
+  # L024/L079: a main run that published no APK used to end green. Fails the run instead, naming why.
+  release-check:
+    needs: [secrets, android, linux-preview, publish-android, windows]
+    if: ${{ always() && github.ref == 'refs/heads/main' && needs.secrets.outputs.can_build == 'true' && (github.event_name == 'push' || inputs.task == 'build-apk') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Was this commit published to testers?
+        env:
+          ANDROID: ${{ needs.android.result }}
+          SMOKE: ${{ needs.linux-preview.outputs.smoke }}
+          PUBLISH: ${{ needs.publish-android.result }}
+          WINDOWS: ${{ needs.windows.result }}
+        run: |
+          echo "android=$ANDROID smoke=${SMOKE:-not passed} publish-android=$PUBLISH windows=$WINDOWS"
+          if [ "$PUBLISH" != success ]; then
+            echo "::error::No APK was published for this main commit (android=$ANDROID, smoke=${SMOKE:-not passed}, publish-android=$PUBLISH). Testers stay on the previous build."
+            exit 1
+          fi
+          if [ "$WINDOWS" != success ]; then echo "::error::The APK was published but the Windows build was not (windows=$WINDOWS)."; exit 1; fi
+          echo "Published: APK and Windows zip of build ${{ github.run_number }}."
 
   # Fallback: headless web activation to get a .ulf license file (needs the Unity account's
   # two-step verification OFF, or UNITY_TOTP_KEY). Unity has been restricting manual activation
@@ -574,9 +684,6 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.task == 'build-store-aab'
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    concurrency:
-      group: sigilbound-unity-release
-      cancel-in-progress: false
     steps:
       - name: Check the store secrets
         env:
@@ -615,12 +722,12 @@ jobs:
         run: |
           (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
           echo "${{ github.run_number }}" > unity/build-number.txt
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: Restore the Unity Library cache (the APK builds' Android cache; never saved from here)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ hashFiles('unity/Assets/**') }}
+          key: unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
           restore-keys: |
-            unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
             unity-library-android-
       - name: Build the app bundle (game-ci)
         uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
