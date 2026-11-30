@@ -681,14 +681,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: laptop_review/WRONG-was-real-sun-augustin, laptop_review/WRONG-was-real-sun-textures-lod (not committed)
 
 ## L068 - Plates collide because the camera frames the fight for a screen whose top third is HUD
-- Status: open
+- Status: solved
 - Systems: ui, scenes, titan
 - Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
 - Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
 - Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open: floating numbers reserve only the top 12% (`Vfx.Number`) and status icons overlap the next plate. Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
 - Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
 - Related: L004, L025, L028, L069, L070
-- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2
+- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2; re-measured at the phone UI scale after step 137: SBPLATES overlaps=0 in every battle shot of runs 46517816015 and 46525408804
 
 ## L069 - Driving the editor from scripts: a frozen battle keeps its cinematic camera, and the CLI eats loop input
 - Status: solved
@@ -831,11 +831,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R07; unity/Assets/Sigilbound/Core/Battle.cs:657-670
 
 ## L083 - The editor and CI lay out the UI at desktop scale; phones get a 25% bigger HUD
-- Status: open
+- Status: solved
 - Systems: ui, qa, scenes
 - Symptom: layout B was measured at 0 plate collisions, but on a phone the plate floor sits at 40% of the screen, not 32%, and battle text is about 8 dp.
 - Cause: Ui.RefH is 480 only when Application.isMobilePlatform (600 in the editor and the CI player); plate floor and HUD constants are in units, so every off-device measurement understates phones.
-- Fix: step 130 (evidence): Ui.ForceMobileScale and a phone tour (-sbShotsPhone -sbMobileScale) in portrait 720x1600 and landscape 1600x720. Run 46507457102 shows the problem at once: in phone-landscape combat-ui the two enemy plates touch, "Regen" and the skill name pile on them, and the Enrage pill is clipped. The layout fix is step 137.
+- Fix: step 130 (evidence): Ui.ForceMobileScale and a phone tour (-sbShotsPhone -sbMobileScale) in portrait 720x1600 and landscape 1600x720. Run 46507457102 shows the problem at once: in phone-landscape combat-ui the two enemy plates touch, "Regen" and the skill name pile on them, and the Enrage pill is clipped. The layout fix is step 137. Step 137: plates sized from their names at 12 units and laid out by Core.PlateLayout in both orientations, numbers avoid plates and stay under the round pill; runs 46517816015 and 46525408804 report overlaps=0 at the phone scale. The portrait HUD had its own plate code that no landscape fix had ever touched (it reported plates=0 until it was moved onto the shared layout).
 - Prevention: layout metrics and tours run with RefH forced to 480 as well as 600; no layout verdict is closed before a phone-scale frame.
 - Related: L025, L068, L028
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R06; unity/Assets/Sigilbound/Client/Ui.cs:21, BattleController.cs:1455

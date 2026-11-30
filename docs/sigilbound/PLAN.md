@@ -700,7 +700,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (R12, R23, R42)
 
 ### Phase 3: battle and menu readability (art-director with unity-ui; judged with step 130's phone pass)
-- [ ] **137. Numbers off plates:**
+- [x] **137. Numbers off plates:**
   - `NumberLayout` treats tags as obstacles
   - buff words become icon pops
   - the plate floor follows the HUD
@@ -709,7 +709,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - a rule test at RefH 480
 
   Re-measure L068 at phone scale. (R06, R14)
-  - Built 2026-11-30 (owner: "start step 137 next"): numbers treat the plates as obstacles (`NumberLayout.Place(..., avoid)`); plates sized from their name text at the new battle text floor of 12 (`BattleController.BattleText`) and laid out by `Core.PlateLayout` (up, then sideways, then down a row when a portrait row is too narrow); status words pop on their icon (`StatusIcons.Row` pops) instead of floating; the round pill is measured. The plate floor stays HUD-derived in units (banner + chip + tag): moving it would let the skill banner cover plates. Tests at RefH 480 in BattleVisualsTests; the tour logs `SBPLATES <shot> plates= overlaps= numbersOnPlates=`. Turn-bar names stay at 11 (their 6-character slot is full). Proof: one real build.
+  - Built 2026-11-30 (owner: "start step 137 next"): numbers treat the plates as obstacles (`NumberLayout.Place(..., avoid)`); plates sized from their name text at the new battle text floor of 12 (`BattleController.BattleText`) and laid out by `Core.PlateLayout` (up, then sideways, then down a row when a portrait row is too narrow); status words pop on their icon (`StatusIcons.Row` pops) instead of floating; the round pill is measured. The plate floor stays HUD-derived in units (banner + chip + tag): moving it would let the skill banner cover plates. Tests at RefH 480 in BattleVisualsTests; the tour logs `SBPLATES <shot> plates= overlaps= numbersOnPlates=`. Turn-bar names stay at 11 (their 6-character slot is full). Portrait got the same layout after the first build showed it drew its own unchecked plates (plates=0). Proof: runs 46517816015 and 46525408804: every SBPLATES line has overlaps=0 (desktop 1280x720, phone 1600x720 and 720x1600), numbersOnPlates=0 except one portrait battle-mid number touching Odo's plate edge; the Enrage pill reads in full. Trade-off: when the band above is full, a number drops onto a unit's body instead of a plate. **Open: owner check of the 12-unit size.**
 - [ ] **138. Text fit sweep:** shrink-and-ellipsize by default, Achievements on `FrameInner`, a font-metric UxRules
   rule for the eight screens. (R15)
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
