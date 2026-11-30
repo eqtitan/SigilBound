@@ -4,7 +4,7 @@ Owned by the **character-mechanics** agent (`.claude/agents/character-mechanics.
 spec for how heroes move and react in battle: beats, states, clips, timing, hit-stop, frame
 rate and the animation tests the owner approves. PLAN.md phase G implements it.
 
-_Last updated: 2026-11-28 (section 9.8: Slow/SpdUp ±20% and the gear speed cap, PLAN step 109; combat rules section 9 added 2026-11-27; first version 2026-11-25, written from genre knowledge)._
+_Last updated: 2026-11-30 (doc fixes from the whole-game review: sections 2, 3.1, 9.1, 9.3 and 9.7; section 14 Hell's Puzzle added 2026-11-29; section 9.8: Slow/SpdUp ±20% and the gear speed cap, PLAN step 109; combat rules section 9 added 2026-11-27; first version 2026-11-25, written from genre knowledge)._
 
 **Ground rules (apply to everything below):**
 - **Time, not frames.** All times are in seconds at **1x battle speed**, and all event times are
@@ -66,6 +66,8 @@ A melee basic attack is ≈1.4 s at 1x, and a caster basic is ≈1.3 s. Ultimate
 
 **Overlap rule.** The next actor's **Ready** beat may start during the current actor's Return,
 0.10 s before it ends. That keeps 3x speed snappy without the two actions overlapping on screen.
+**Deferred (2026-11-30):** not built. The battle loop runs one action strictly after another, with a 0.25 s tail
+(`BattleController.Loop`).
 
 ### 2.1 Scaling with battle speed
 
@@ -126,7 +128,7 @@ Fallbacks are the current base-rig clips (`Idle_Sword`, `Sword_Slash`, `Punch_Ri
 | Stunned **new** | yes | 0.20 | Stun applied; holds until the skipped turn ends | `Crouch_Idle_Loop` at 0.55x | Idle at 0.6x, slumped 8° | the status icon's orbiting stars |
 | Knocked_Down **new** | clamp, then get up | 0.05 | a heavy-family or ultimate hit that also applies Stun, or Pull | `Hit_Knockback` *(not in the free tier: use the fallback)* → `LayToIdle` *(not in the free tier: use the fallback)* | `Death01` up to 0.55, then reversed to stand | down at 0.35, rise starts after 0.6 s held |
 | Death | clamp | 0.10 | `EvType.Death` | `Death01` | `Death` | sinks after 1.2 s |
-| Revive **new** | no | 0.10 | `Revived!` from Revive (`Battle.ApplyDamage`). Add `EvType.Revive` | `Death01` to 0.50, then `LayToIdle` *(not in the free tier: use the fallback)* | `Death01` played backwards from 0.6 to 0 at 1.4x, plus a light pillar | stands at 0.85 |
+| Revive **new** | no | 0.10 | `Revived!` Text event from Revive (`Battle.ApplyDamage`). There is no `EvType.Revive`: PLAN step 67 asked for one, but it was not added | `Death01` to 0.50, then `LayToIdle` *(not in the free tier: use the fallback)* | `Death01` played backwards from 0.6 to 0 at 1.4x, plus a light pillar | stands at 0.85 |
 | Counter **new** | no | 0.05 | `Counter!` text event | the hero's Attack_1 at 1.3x, turning in place in 0.10 s | same | `impact` as Attack_1 |
 | Buffed / Debuffed **new**, additive | no | 0.10 | `EvType.Status` | additive layer: chest-up 4° (buff), shoulders down 4° (debuff), 0.4 s | the effect alone | |
 | Victory | yes | 0.25 | winners after the last wave, staggered 0.10–0.12 s | per role, see section 5 | `Wave`, `Yes` | |
@@ -465,6 +467,11 @@ Status column: **pending** until the owner approves, rejects or asks for changes
 - **2026-11-28:** Section 9.8 (PLAN step 109): Slow and SpdUp ±20%, gear speed capped at +50, the
   balance band extended to the original 24 heroes, 54 heroes retuned, 13-6 and 15-6 eased.
 - **2026-11-28:** Section 13 (the remodelled Titan's own moves, clips, timings and body effects; PLAN step 114).
+- **2026-11-29:** Section 14 (Hell's Puzzle relic, tester builds only).
+- **2026-11-30:** Doc fixes from the whole-game review (PLAN step 125; mechanics review L-3, L-4, L-5, L-10, L-11). No game
+  numbers changed. Section 2: the overlap rule is marked deferred. Section 3.1: Revive uses the "Revived!" Text event, not an
+  `EvType.Revive`. Section 9.1: excess turn meter is lost; a Counter does damage only. Section 9.3: Cleanse removes Broken.
+  Section 9.7: current 15-6 and 13-6 win rates, and 13-6's ease is 0.88 (step 116), not 0.92.
 
 
 ## 9. Combat rules (2026-11-27)
@@ -479,7 +486,7 @@ of battles reach round 10.
 
 | Rule | Value | Where | Presentation |
 |---|---|---|---|
-| Turn meter | full at 1000; each tick adds speed × 0.7; the highest full meter acts, ties to the faster unit | `NextActor`, `PredictTurns` | turn-order bar (next 7) |
+| Turn meter | full at 1000; each tick adds speed × 0.7; the highest full meter acts, ties to the faster unit. Excess meter is lost: the meter resets to 0 when the unit's turn starts, so meter gained above 1000 is wasted (web parity) | `NextActor`, `PredictTurns` | turn-order bar (next 7) |
 | Starting meter | speed × 3 + random 0-40 (the fastest unit acts first about 70% of the time) | `StartTm` | |
 | New wave | allies' meters are capped at 60% | `CheckEnd` | "Wave N!" banner |
 | Speed | 95 + 2 × rarity tier + role + `RoleSpdShift` + (stars − 1); gear adds at most `Game.GearSpdCap` (+50, **Unity-only**); SpdUp +20%, Slow −20% (`Battle.SpeedFx`, ±30% until step 109). Section 9.8 | `Game.BaseStats`, `Game.HeroStats`, `Speed` | |
@@ -494,8 +501,8 @@ of battles reach round 10.
 | Poison / Burn | 4% / 5% of max HP × Pace a turn, once per stack, up to `MaxDotStacks` 3; ignore shields, DEF and enrage. The Titan never stacks (a re-apply only refreshes) | `BeginTurn` | one tick number per stack; "×2"/"×3" beside the icon |
 | DotCap | on bosses and the Titan a tick (per stack) is capped at 3 × the strongest opponent's ATK × Pace. It never binds in the campaign (raw ticks are a third of the cap or less); it only acts on the Titan | `DotCap` | |
 | Durations | effects lose a turn at the end of the holder's turn; an effect a unit puts on itself (or a Broken it takes on its own turn) is `Fresh` and skips its first countdown | `EndTurn` | turns left on the icon |
-| Stun | the next turn is lost; the Titan is immune to Stun and TmDrain | `BeginTurn` | Stunned state, "Stunned!" |
-| Execute, Pierce, Spread, Counter, Revive, Rage, Last Light | Unity-only roster mechanics (ROSTER.md section 4; `Tests~/MechanicsTests.cs`). Counter: half-power basic back at a single-target attacker; counter hits never counter | `Act`, `ApplyDamage` | see 3.1 |
+| Stun | the next turn is lost; the Titan is immune to Stun, TmDrain and Pull (Pull since step 141: it moved meter like TmDrain); Slow still applies | `BeginTurn` | Stunned state, "Stunned!" |
+| Execute, Pierce, Spread, Counter, Revive, Rage, Last Light | Unity-only roster mechanics (ROSTER.md section 4; `Tests~/MechanicsTests.cs`). Counter: a half-power basic back at a single-target attacker, damage only (the basic's effects, such as Burn, Slow or Stun, are not applied); counter hits never counter | `Act`, `ApplyDamage` | see 3.1 |
 
 ### 9.2 Enrage
 
@@ -512,6 +519,7 @@ of battles reach round 10.
 - While Broken or guarded, hits add nothing. The guard counts down only on turns the unit **acts** after the lost one (step 99: a turn lost to Stun no longer counts, which removed Stun → Break → Stun chains).
 - A Break that lands during the unit's own turn (a Counter hit on the attacker) is `Fresh`, so it still costs the next turn (step 99: it used to be used up at once).
 - The meter is cleared on death.
+- Cleanse removes Broken (and Stun), because neither counts as a buff. `BreakGuard` stays. (Written down 2026-11-30; this is how the code already works.)
 
 ### 9.4 Broken presentation
 
@@ -533,7 +541,7 @@ of battles reach round 10.
 ### 9.7 Campaign curve and rewards (step 99)
 
 - Enemy multiplier: Act I follows the web curve (`Curve.Start`..`End`, `Shape`, chapter factors `Curve.Chapter`); Act II is `End × (1 + Act2Ramp × (stage − 59))` with `Act2Ramp` 0.015 (was 0.02).
-- **Unity-only `Game.CampaignEase`** on top (campaign and Hard stages, not dungeons): Light/Shadow chapters × `LSEase` 0.92 (a Flame/Gale/Tide team has no advantage there), chapter 10's factor 0.98 in place of 1.04 (`ChapterFix`), and `StageEase` per stage in both acts: 13-6 × 0.92 and 15-6 × 0.85 (step 109; 15-6 was 0.90), 14-4 × 0.926.
+- **Unity-only `Game.CampaignEase`** on top (campaign and Hard stages, not dungeons): Light/Shadow chapters × `LSEase` 0.92 (a Flame/Gale/Tide team has no advantage there), chapter 10's factor 0.98 in place of 1.04 (`ChapterFix`), and `StageEase` per stage in both acts: 13-6 × 0.88 (step 116; was 0.92) and 15-6 × 0.85 (step 109; was 0.90), 14-4 × 0.926.
 - Gold and XP per clear grow 2% per stage past the level cap (stage index 61): 15-6 pays 5,928 gold and 18,065 XP (was 3,800 and 11,580, flat for the last 29 stages).
 - Titan reward tiers (**Unity-only** thresholds): 0 / 15k / 40k / 80k / 140k / 220k (was up to 400k and 1M, never reached). A maxed team (6 stars, level 60, Mythic +10) has median 112k and p90 186k damage: 29% reach 140k, 3% reach 220k.
 
@@ -543,11 +551,16 @@ of battles reach round 10.
 | Act II Light/Shadow, mid / strong team | 39.6% / 80.0% | 82.6% / 96.5% |
 | Act II triangle, mid / strong team | 86.8% / 98.4% | 90.0% / 99.2% |
 | 10-1, mid / strong | 5% / 100% | 63% / 100% |
-| 15-6, mid / strong | 0% / 2% | 8% / 78% |
+| 15-6, mid / strong | 0% / 2% | 8% / 78%. **Now (2026-11-30): 35% / 73%**, after the step 109 ease |
+| 13-6, mid / strong | not measured | 37% / 62%. **Now (2026-11-30): 63% / 82%**, after the step 116 ease (`StageEase[77]` 0.92 -> 0.88; step 116 measured the same 63% / 82%) |
 | Role vs role (3 shared fillers, Epic, 1,500 a pair): Attack / Defense / HP / Support | 49.3 / 42.7 / 46.9 / 61.1 (spread 18.3) | 48.7 / 47.7 / 50.0 / 53.6 (spread 5.9) |
 | Median battle (combatstats) | 67 turns | 65 turns |
 
 Mid team: Ysolde, Corvan, Hask, Kaito. Strong team: Maelis, Oriel, Aurelia, Vaelith (the suite's lineups).
+
+The 2026-11-30 figures come from `-- campaign 60` on main `3e4a408`
+(`docs/sigilbound/reviews/2026-11-30-whole-game/probe-campaign60.txt`). The same run gives Act II Light/Shadow mid
+86.3% / strong 95.6%. At 60 runs a stage these numbers move by several points between runs.
 
 ### 9.8 Speed trim and gear speed cap (step 109)
 

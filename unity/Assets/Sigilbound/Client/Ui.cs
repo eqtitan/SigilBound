@@ -18,7 +18,14 @@ namespace Sigilbound.Client
         // offset by Left), while full-width screens (the battle) get W = the whole width.
         public const float ColumnW = 390f;
         public static bool Landscape => Screen.width > Screen.height;
-        static float RefH => Application.isMobilePlatform ? 480f : 600f;
+        // Phones lay out 480 units tall, desktops 600. ForceMobileScale makes a desktop/CI player use the phone scale, so
+        // the smoke tour's phone pass (-sbMobileScale) shows what a phone shows (L083: the HUD is 25% bigger there).
+        public static bool ForceMobileScale;
+        public static bool MobileScale => Application.isMobilePlatform || ForceMobileScale;
+        static float RefH => MobileScale ? 480f : 600f;
+        // The screenshot tour turns mouse hover off: under xvfb the pointer sits at the screen centre, so every battle
+        // shot had a hover box over the middle enemy (review 2026-11-30 art-ui L1).
+        public static bool NoHover;
         public static float Scale => Landscape ? Screen.height / RefH : Screen.width / ColumnW;
         public static float FullW => Screen.width / Scale;        // the whole screen, logical units
         public static float W { get; private set; } = ColumnW;    // the width screens lay out in
@@ -218,7 +225,7 @@ namespace Sigilbound.Client
         public static bool Held(Rect r) => GUI.enabled && Input.GetMouseButton(0) && r.Contains(Event.current.mousePosition) && !Scroller.WasDragging && !(Cover.HasValue && !OnTop && Cover.Value.Contains(Event.current.mousePosition));
         static void PressOverlay(Rect r, bool held)
         {
-            bool hover = !held && GUI.enabled && !Application.isMobilePlatform && !Input.GetMouseButton(0) && r.Contains(Event.current.mousePosition);
+            bool hover = !held && !NoHover && GUI.enabled && !Application.isMobilePlatform && !Input.GetMouseButton(0) && r.Contains(Event.current.mousePosition);
             if (!held && !hover) return;
             int rad = Mathf.Abs(r.width - r.height) < 1 ? Mathf.RoundToInt(r.width / 2) : Mathf.RoundToInt(Mathf.Min(12, Mathf.Min(r.width, r.height) / 2));
             Round(r, held ? new Color(1f, 0.93f, 0.75f, 0.16f) : new Color(1f, 0.93f, 0.75f, 0.07f), held ? new Color(1f, 0.85f, 0.5f, 0.45f) : null, rad);

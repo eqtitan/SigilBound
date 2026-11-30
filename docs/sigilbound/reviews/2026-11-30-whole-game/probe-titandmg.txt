@@ -1,0 +1,2 @@
+TITAN avg damage 55,316 over 360 fights
+TITAN maxed team median 127,947 p90 230,131; tier reach: >=15k 100%  >=40k 99%  >=80k 83%  >=140k 42%  >=220k 13%

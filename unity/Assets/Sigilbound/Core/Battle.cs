@@ -654,7 +654,8 @@ namespace Sigilbound.Core
         void ApplyFx(Unit u, Unit r, FxDef f, List<BattleEvent> ev)
         {
             if (f.Chance >= 0 && _rng.NextDouble() > f.Chance) return;
-            if (r.Titan && (f.Type == FxType.Stun || f.Type == FxType.TmDrain)) { ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Immune" }); return; }
+            // The Titan keeps its turns: immune to Stun, TmDrain and Pull (Pull takes meter like TmDrain; step 141, L082). Slow stays (owner decision open).
+            if (r.Titan && (f.Type == FxType.Stun || f.Type == FxType.TmDrain || f.Type == FxType.Pull)) { ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Immune" }); return; }
             switch (f.Type)
             {
                 case FxType.Heal: HealUnit(r, r.MaxHp * f.Pct * _boost, ev, u); return;

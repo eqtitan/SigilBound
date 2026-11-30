@@ -1,0 +1,67 @@
+// The Unity workflow's release rules (review 2026-11-30, PLAN steps 128-130; L024, L076, L079, L080), read from the
+// workflow and tour sources so a later edit can't quietly bring back:
+// - per-job concurrency groups that cancel a main run job by job (build 275: no APK, its Windows zip still published),
+// - a Windows publish that doesn't wait for the same run's APK (unity-latest mixed builds 271 and 275),
+// - a main run that ends green with no APK,
+// - a Library cache keyed by every asset (12.6 GB of a 10 GB limit),
+// - a smoke tour whose game tier floats with Auto while its budget line names Unity's quality level.
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+static class CiWorkflowTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        string dir = AppContext.BaseDirectory, repo = null;
+        for (int i = 0; i < 9 && dir != null && repo == null; i++, dir = Path.GetDirectoryName(dir))
+            if (File.Exists(Path.Combine(dir, ".github", "workflows", "sigilbound-unity.yml"))) repo = dir;
+        if (repo == null) { check(true, "ci workflow: .github not here (skipped)"); return; }
+        string y = File.ReadAllText(Path.Combine(repo, ".github", "workflows", "sigilbound-unity.yml")).Replace("\r\n", "\n");
+        string Job(string name)
+        {
+            int a = y.IndexOf("\n  " + name + ":\n", StringComparison.Ordinal);
+            if (a < 0) return "";
+            var m = Regex.Match(y.Substring(a + 1), @"\n  [a-z][a-z-]*:\n");
+            return m.Success ? y.Substring(a + 1, m.Index + 1) : y.Substring(a + 1);
+        }
+
+        // One group per ref for the whole run, before the jobs; none of the Unity build jobs has a group of its own.
+        int jobsAt = y.IndexOf("\njobs:\n", StringComparison.Ordinal), conc = y.IndexOf("\nconcurrency:\n", StringComparison.Ordinal);
+        check(conc > 0 && conc < jobsAt && y.Substring(conc, 200).Contains("${{ github.ref }}") && y.Substring(conc, 200).Contains("cancel-in-progress: false"),
+            "ci workflow: one concurrency group per ref for the whole run (a branch dispatch never bumps a main run; L079)");
+        var build = new[] { "android", "linux-preview", "windows" };
+        check(build.All(j => Job(j).Length > 0 && !Job(j).Contains("concurrency:")),
+            "ci workflow: android, linux-preview and windows have no job-level concurrency group (no job-by-job cancelling)");
+        string win = Job("windows");
+        check(Regex.IsMatch(win, @"Publish to the unity-latest release[\s\S]*needs\.publish-android\.result == 'success'"),
+            "ci workflow: the Windows zip is published only when the same run's APK was (unity-latest never mixes builds)");
+        string rc = Job("release-check");
+        check(rc.Contains("always()") && rc.Contains("refs/heads/main") && rc.Contains("needs.publish-android.result") && rc.Contains("exit 1"),
+            "ci workflow: release-check fails a main run that published no APK (L024)");
+        string pa = Job("publish-android");
+        int up = pa.IndexOf("retry gh release upload unity-latest Sigilbound-Unity.apk", StringComparison.Ordinal), del = pa.IndexOf("delete-asset", StringComparison.Ordinal);
+        check(up > 0 && del > up, "ci workflow: publish-android uploads the new APK before removing the old versioned copy");
+        check(!y.Contains("hashFiles('unity/Assets/**')") && build.All(j => Job(j).Contains("actions/cache/save@") && Job(j).Contains("refs/heads/main")),
+            "ci workflow: the Unity Library cache is not keyed by every asset and is saved from main only");
+        check(Job("checks").Contains("timeout-minutes:") && Job("secrets").Contains("timeout-minutes:") && Job("checks").Contains("dotnet run -c Release --project unity/Tests~"),
+            "ci workflow: checks and secrets have timeouts; the tests run in Release (L001, L041)");
+        check(Job("checks").Contains("name: sigilbound-prepared-models") && build.All(j => Job(j).Contains("name: sigilbound-prepared-models") && !Job(j).Contains("node prepare-models.mjs")),
+            "ci workflow: models are prepared once (checks) and every build ships those exact bytes");
+        check(Job("android").Contains("WARN=180000000") && Job("android").Contains("LIMIT=190000000"), "ci workflow: the APK step errors over 190 MB and warns over 180 MB (L080)");
+        check(Job("linux-preview").Contains("-sbShotsPhone -sbMobileScale"), "ci workflow: the smoke tour has a phone pass at the phone UI scale (L083)");
+
+        // The tour pins the game tier, and its budget line names the game tier (L076).
+        string shots = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
+        int start = shots.IndexOf("IEnumerator RunShots(", StringComparison.Ordinal);
+        check(start > 0 && shots.IndexOf("PinTier(TierArg(\"High\"), \"main tour\")", start, StringComparison.Ordinal) > start
+            && shots.Contains("SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName"),
+            "ci workflow: the smoke tour pins the game tier and SBBUDGET logs the game tier, not Unity's level name (L076)");
+        string smoke = File.ReadAllText(Path.Combine(repo, "tools", "unity-smoke-check.sh"));
+        check(smoke.Contains("pinned \\(main tour"), "ci workflow: the smoke check fails a tour that did not pin its tier");
+        string ui = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "Ui.cs"));
+        check(ui.Contains("static float RefH => MobileScale ? 480f : 600f;") && ui.Contains("!held && !NoHover"),
+            "ci workflow: the tour can force the phone UI scale and turns desktop hover off");
+    }
+}

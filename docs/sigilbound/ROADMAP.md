@@ -3,81 +3,87 @@
 Owned by the **pmo** agent (`.claude/agents/pmo.md`). Status of the project, what's next,
 what's blocked, and decisions made. Update it whenever work lands or plans change.
 
-_Last updated: 2026-11-28, about 07:00 UTC (main `d911552`)._
+_Last updated: 2026-11-30 (main `3e4a408`, plus branch `claude/vigilant-panini-d6809e`: the whole-game review `d3cbcbf` and Phase 1 work in progress)._
 
-**How we know (sources for this page):** `git log origin/main`, `git ls-remote --heads origin`, `PLAN.md` steps 99–121,
-`unity/Assets/Resources/Changelog.txt`, the in-house tester reports on branch `qa/reports`
-(`docs/sigilbound/qa/inhouse-2026-11-28-{a6d2fee,902e814,f7ddd6b,4a2723d}.md`), `store/READINESS.md`,
-`qa/PHONE_CHECK.md` and the GitHub Actions run list. "Not verified" means nobody has looked at it in a real build yet.
+**How we know (sources for this page):** `git log` on main `3e4a408`, `gh run view 46492975130` (build 278: every job
+green), `gh release view unity-latest` (build 278 assets), the whole-game review
+`docs/sigilbound/reviews/2026-11-30-whole-game-review.md` and its specialist files (`reviews/2026-11-30-whole-game/`),
+`PLAN.md` steps 94-149, `unity/Assets/Resources/Changelog.txt`, `store/READINESS.md` and `qa/PHONE_CHECK.md`.
+"Not verified" means nobody has looked at it in a real build yet.
 
 ## Where things stand
 
 > **Real-device check (2026-11-22):** the web/Capacitor app v0.15.0 ran very smoothly on the owner's Galaxy S26+.
 > **The Unity build has never been measured on a real phone.** The phone check (step 117) exists; nobody has run it yet.
 
-> **Builds right now:** the live testers have **build 190** (`4a2723d`), which the in-house tester rated **NO-GO**
-> (mangled Titan, an arena crash in portrait). Both are fixed on main (`108bacd`, `58ae756`), but every main build
-> from 191 to 208 was cancelled by the CI queue (L005). **Build 209** (`2b75de4`, all of this morning's merges) and
-> **210** (`d911552`) are running now. Nothing merged after build 190 has been seen in a real build of main yet.
+> **Builds right now:** testers have **build 278** (main `3e4a408`, run 46492975130), for both the APK and Windows.
+> The APK is **183.2 MB** (183,248,085 bytes). Every job in that run finished green: checks, android, linux-preview
+> smoke tour, publish-android and windows. It is the first Android build with Lazlo and Aveline (PR #16) and the lighter
+> textures and models (PR #17). The in-house tester has **not** run on it yet (step 125). The whole-game review found
+> that **Aveline comes apart** in this build (R01, step 131), although What's New says she is fixed.
+
+> **Whole-game review (2026-11-30):** 46 findings on main `3e4a408`, with a phased plan as PLAN steps 125-149.
+> The owner approved Phase 1 (steps 125-130: release trust and evidence) and step 131 (Aveline).
 
 | Area | Status | Notes and how we know |
 |---|---|---|
-| Unity Android app (tester APK, `unity-latest`) | 🟡 Build 190 live, NO-GO; fix build running | 165 MB, targetSdk 36, 64-bit, 16 KB pages (READINESS items 1–3, read from the build-188 manifest). APKs publish only after the smoke tour passes (`ci/gate-publish`, merged). |
-| Gameplay (Unity) | ✅ Feature-complete for a first test | 150+ heroes, campaign Acts I–II with Hard, Titan, Trials, arena, gear, skill tomes, Auto Climb (step 112), roster tools (107), accessibility (115). 326+ tests pass on main. |
-| Balance | ✅ Patched (step 99), 🟡 owner check pending | Probes: Act II Light/Shadow mid team 87% (build 180 report), 10-1 at 63%, role spread 5.9 points, every hero in 40–60%. 15-6 finale still 8% for a mid team (by design, to confirm). |
-| Hero models | 🟡 Usable; quality work in flight | 28+ heroes remodelled from their portraits (portrait canon). Known defects: some faces warp (fix on hold), head accessories float (fix in progress), long weapons pass through heads (deferred to the rebuild). |
-| Character system rebuild | 🟡 Pilot built, not merged | `feat/skeleton-library`: skeleton library + Unity Humanoid retargeting + per-hero profiles, pilot on 5 heroes, physics standard on library rigs. Pilot build (run 46118984547) dispatched 06:57. |
-| Campaign scenes | ✅ Merged (step 118); 🟡 owner look pending | All 90 stops and 15 lairs, real screenshots of build 182 checked. |
-| UI/UX | ✅ Merged (steps 106, 109, 116, 119, 120) | Shared components and design rules as tests (UxRulesTests). Owner phone checks pending; most screenshots were mock-ups, not real builds. |
-| Google Play release | ⛔ Waiting on the owner | Code ready (store AAB task, updater left out). Needs the developer account, upload key, privacy contact (see "Waiting on the owner"). Package name decided: `com.sigilbound.game`, store build only (`feat/store-config`, step 123). |
+| Unity Android app (tester APK, `unity-latest`) | 🟡 Build 278 live; in-house gate not run | 183.2 MB, 6.8 MB under the 190 MB gate (release asset size). The offline size check under-counts by about 7 MB (R02, step 127). APK and Windows are from the same run this time; a main run can still publish no APK (R03, step 128). |
+| Gameplay (Unity) | ✅ Feature-complete for a first test | 159 heroes, campaign Acts I-II with Hard, Titan, Trials, arena, gear, Auto Climb, Hell's Puzzle (tester gift). Tests: "All checks passed." on `3e4a408` (review baseline). |
+| Balance | 🟡 Healthy, one exploit | Review probes: role spread 6.8 points, all 158 balanced heroes in 40-60%, Act II Light/Shadow mid team 86.3%. 15-6 finale mid 35% / strong 73% (owner to confirm it is the intended wall). Pull gets round the Titan's turn-meter immunity (R07, step 141). |
+| Hero models | 🟡 Usable; visible defects | Aveline torn (R01, step 131); Corran's staff in pieces (R09, step 132); the 39 image-to-3D heroes are flat-shaded, which is why Odo looks blocky (R10, step 133). Shipped since 11-28: faces pass, headgear fix, capes that move, Maelis and Obrecht, Lazlo, Augustin. |
+| Character system rebuild | ✅ Library and physics standard merged | Skeleton library (PR #3) and colliders on every hero (PR #5). Vessa still has no body colliders (R41, step 135). |
+| Campaign scenes and sky | ✅ Merged; 🟡 owner look pending | Real sun and moon (PR #13). Noon reads as sunset and night stages are near-black (R27, step 140). |
+| UI/UX | 🟡 Merged; text problems in the real build | Battle layout B (PR #12). Numbers still cover name plates (R06, step 137); text is clipped on about 8 screens (R15, step 138). |
+| Build and release pipeline | 🟡 Works, fragile | Build 278 green. Actions cache over its 10 GB limit (R13), job-by-job cancellation on main (R03); steps 128-129. Smoke frames are shot at Low on a desktop UI scale (R05, step 130). |
+| Google Play release | ⛔ Waiting on the owner | Code ready (store AAB task, updater left out). Needs the developer account, upload key, privacy contact (see "Waiting on the owner"). Package `com.sigilbound.game`, store build only (step 123). |
 | iOS | ⏸ Parked | Needs an Apple Developer account ($99/year). |
-| Friends & chat | ⛔ Built, not live | D1 database missing. Hidden in the store build for v1 (owner decision 2026-11-28, `feat/store-config`); tester builds keep it. |
-| Web game (`public/game/`) | ⏸ Maintenance only | v0.21.1. New work goes into Unity. |
+| Friends & chat | ⛔ Built, not live | D1 database missing. Hidden in the store build for v1 (owner decision 2026-11-28); tester builds keep it. |
+| Web game (`public/game/`) | ⏸ Maintenance only | v0.21.1. New work goes into Unity. The Unity version line is also still v0.21.1 (owner decision D1). |
 | Hero card art | ✅ Done | 150 painted portraits (step 92); 3D busts as fallback. |
 
-### Shipped today (merged to main, 2026-11-28)
+### Shipped since the last update (merged to main, 2026-11-28 to 2026-11-30)
 
-| What | PLAN step / commit | Seen in a real build? |
+Earlier work is in PLAN steps 1-124. Every row below is in build 278. "Review" means the whole-game review looked at
+the smoke frames of run 46481287559 (same content as main).
+
+| What | PR / commit | Seen in a real build? |
 |---|---|---|
-| Save safety, model memory cache, smaller APK, store build without the updater (the four P0s) | 100–103 | Yes (builds 169–190); store AAB never built |
-| 60 fps default, 30 in auto-replay; quit rule for Titan and arena | 104, 105 | Tests; phone not measured |
-| Phone-sized screens and controls; polish pass | 106, 109 | Landscape yes (build 175); portrait fixed in 111 (build 180) |
-| Roster tools (bulk release, rank-up fodder, Rank up all) | 107 | Rules yes (build 175); panel not in the tour |
-| Titan scene; Titan's own moves for its new body; Titan runtime fix | 108, 114, `58ae756` | Moves broke in build 190 (L003); fix proven in branch run 203, main build 209 running |
-| Load hitches, garbage, speed rules, original 24 rebalanced | 110 | Tests (build 180) |
-| In-house tester fixes (builds 175/176) | 111 | Yes (build 180) |
-| Auto Climb | 112 | Yes (build 180) |
-| Digitigrade legs for Tansy and Corran | 113 | Exploded in build 180 (L002), rolled back, fixed `411e789`; plain rigs in build 190 |
-| Accessibility settings | 115 | Yes (build 190, two layout nits) |
-| Gameplay and UI gaps; release readiness (phone check, Play review, Android CI pin) | 116, 117 | Not yet (build 209 running) |
-| Procedural campaign scenes | 118 | Branch build 182 |
-| UI/UX consistency; battle visuals | 119, 120 | Not yet (build 209 running) |
-| Heroes without a glow map get a neutral mask; Obrecht's pick, Nell's idle | `658af9c` (L010, L023) | Not yet (build 210 running) |
-| Six new heroes, Vessa, new Titan model, portrait-canon remodels, CI publish gate, in-house tester agent, character TD agent, art pipeline, project brain | `release/models-1`, `feat/portrait-canon`, `ci/gate-publish`, `8b1d831` | Yes (builds 176–190) |
+| Faces pass and headgear fix | PR #2 `947f862` (step 121) | Build 278; owner approval per hero pending |
+| Battle freeze fix (attack model swap) | PR #1 `5e6d070` | Build 278 |
+| UI regressions from run 207; Play Store configuration | step 122 `706fac2`, step 123 `c500092` | Build 278; first AAB never built |
+| Old Capacitor test app retired | `526357f` | n/a (publish step disabled) |
+| Skeleton library | PR #3 `fe790d6` | Build 278 |
+| Titan damage check pinned to a clock | PR #4 `a3adb7d` | Tests only |
+| Physics standard: body colliders for every hero, capes that move | PR #5 `f5c2b0e` | Build 278 |
+| Smoke-tour hang watchdog | PR #6 `1feea5b` | CI (no hang caught since, L045) |
+| Laptop review (editor) | PR #7 `6992858` | Docs only |
+| Editor fake-null fix | PR #8 `0cd4b5f` | Editor Play mode; FakeNullTests |
+| LOD1 figures no longer lie flat | PR #9 `6f980f6` | Build 278 (smoke ran at Low, 396 LOD1 loads in Player.log) |
+| Gloam Barrowgate | PR #10 `b8412df` | Review: the tabard reads "Sam Kirch" (R40, step 140) |
+| Hell's Puzzle (tester gift relic) | PR #11 `cf97141` | Build 278 |
+| Battle layout B | PR #12 `d5b7f89` | Review: fewer plate collisions, but numbers still cover plates (R06) |
+| Real sun and moon | PR #13 `b9a6928` | Review: noon reads as sunset (R27) |
+| Augustin from parts | PR #14 `7a0e9f6` | Build 278; his cape whips flat (R22) |
+| Maelis and Obrecht re-fit, ground clamp | PR #15 `c8fa135` | Build 278 |
+| Lazlo and Aveline re-rig | PR #16 `496c9c5` | Review: Aveline torn (R01) |
+| GPU-compressed hero textures, LOD1 meshes | PR #17 `3e4a408` (step 124) | Build 278, APK 183.2 MB |
 
-### In progress (branches on origin, not merged)
+### In progress
 
-| Branch | What | State (how we know) |
+| What | Who | State (how we know) |
 |---|---|---|
-| `feat/skeleton-library` | Character system rebuild: skeleton library, Humanoid retargeting, per-hero profiles; physics standard (body colliders, chains, sockets) on library rigs | Pilot (Titan, Ysolde, Augustin, Corran, Nyssa) + `RigLibraryTests`; design in `art/SKELETON_LIBRARY.md`; pilot build dispatched 06:57. Still to come per the owner's brief: sockets/grips/two-hand IK, separate accessory meshes, twist bones and facial basics, life layers and partial ragdoll, per-move CI checks, then hero batches (~2 weeks). |
-| physics standard for all heroes (owner's `feat/physics-standard`) | Colliders and physics for every hero, remediation in batches | **Not on origin yet.** The first part is commit `75423fa` on `feat/skeleton-library`. |
-| `perf/textures-lod` | KTX2 hero textures, LOD1 meshes (P2-1, P2-2) | LOD1 skinning bug found and fixed on the branch (`8e4b8b1`). **Merge note:** its PLAN step "119" and lessons L023–L025 collide with main; renumber to step 122 and to the next free lesson ids on main at merge time (L024). |
-| `fix/ctd-faces` (step 121) | Face-only lock for 85 heroes | **On hold** until the headgear fix lands (owner decision). Sheets in scratchpad `ctd_faces/`. Its lesson L023 also collides. |
-| owner's `fix/ctd-headgear` | Floating head accessories + a character-TD skill | **Not on origin yet.** |
-| Lazlo (option A), Neve (option B: full braid with physics), Holt (option A) remodels | Owner-picked remodel options | **Not on origin yet.** |
-| `fix/ctd-roster-3` `0f3ed27` | Long weapons out of the head (Tallow, Saoirse, Hobb, Hask) | **Deferred**: waits for the rebuild's grips and two-hand IK. The rest of this branch is on main. |
-| `feat/new-heroes-6` | One `i3d_rig.py` tweak left | The heroes themselves shipped via `release/models-1`. |
-| `qa/reports` | In-house reports for builds 175, 176, 180, 190 | Docs only; merge any time. |
+| Review Phase 1, steps 125-130 (gate build 278, What's New repair, APK gate, main always publishes, CI hygiene, honest smoke evidence) | Lead with pmo and inhouse-tester | Branch `claude/vigilant-panini-d6809e`, not pushed or merged. Docs, Changelog, size-check and workflow edits under way. |
+| Step 131: Aveline (fix forward, or revert as the owner's fallback) | Character TD | Running on its own branch (owner approved 2026-11-30). |
+| Six remote branches with unmerged commits (`art-round2`, `unity-landscape`, `feat/new-heroes-6`, `feat/titan-model`, `fix/model-clipping`, `fix/model-clipping-pc`) | Lead, after the owner's OK | Keep or drop (R46). About 80 other branches are fully merged. |
 
 ### Blocked
 
 | What | Blocked on | Since |
 |---|---|---|
-| Play Store closed test | Owner: developer account, upload key, package name, privacy contact | 2026-11-28 (READINESS) |
-| Real performance numbers (memory, heat, frame time) | Owner/testers: run the phone check on a real phone | 2026-11-27 |
-| Faces pass (`fix/ctd-faces`) | Engineering: headgear fix first | 2026-11-28 |
-| Weapon-through-head fix | Engineering: skeleton rebuild (grips, two-hand IK) | 2026-11-28 |
-| Owner checks of steps 99–121 (see each step's "Owner check") | Engineering: a real build of main (build 209/210) for screenshots | 2026-11-28 |
+| Play Store closed test | Owner: developer account, upload key, privacy contact | 2026-11-28 (READINESS) |
+| Real performance numbers (memory, heat, frame time); steps 58 and 81 | Owner/testers: run the phone check on a real phone | 2026-11-27 |
+| Owner checks of steps 95-124 and today's merges (see each step's "Owner check") | Owner: look at build 278 (decision list below) | 2026-11-30 |
+| Long weapons out of the head (`0f3ed27`, on main) | Engineering: check in build 278 that Tallow, Saoirse, Hobb and Hask strike clear of the head | 2026-11-30 |
 | Friends & chat | Owner: D1 database ID + the v1 decision | 2026-11-22 |
 | iOS / TestFlight | Owner: Apple Developer account | 2026-11-22 |
 
@@ -88,8 +94,8 @@ scratchpad `reviews/PMO_PLAN.md` (outside the repo). Status below is from PLAN.m
 
 **P0 (all four done)**
 1. ✅ Failed save no longer overwrites the real save; backup and corrupt copy (step 100).
-2. ✅ Hero model memory: reference-counted cache, frees beyond 8 (step 101). GPU-compressed textures are the follow-up on `perf/textures-lod`.
-3. ✅ APK size: 195 → 165 MB, CI budget 190 MB (step 102). Play Asset Delivery planned for when it passes 185 MB (READINESS).
+2. ✅ Hero model memory: reference-counted cache, frees beyond 8 (step 101). GPU-compressed textures followed in step 124 (PR #17).
+3. ✅ APK size: 195 → 165 MB, CI budget 190 MB (step 102). Now 183.2 MB at build 278, after step 124. Play Asset Delivery is an open owner decision.
 4. ✅ Store build compiles without the updater (step 103). **Not verified on an actual AAB** (never built).
 
 **P1**
@@ -103,9 +109,8 @@ scratchpad `reviews/PMO_PLAN.md` (outside the repo). Status below is from PLAN.m
 - ✅ Process: APK publishes only after the smoke tour (`ci/gate-publish`); combat rules have tests (step 99); pose guard SBBOUNDS (L016).
 - ⬜ Hartwin trim: approved 2026-11-27, **no commit found**; he tests at 42–57%. Confirm whether it's still wanted.
 
-**P2 (done)** P2-3/4/20/21 (110), P2-9/10 (120), P2-14/15 (116), P2-15/16/18/19/23/24 (109), P2-17 (115), P2-26 (117).
-**P2 (in flight)** P2-1/P2-2 textures and LOD (`perf/textures-lod`).
-**Left from the review:** Light/Shadow counter hint on the prep screen, Hit_Big × Pace, defeat reasons (step 99 "Not in this patch"); Play Asset Delivery (when needed); every owner device check listed in steps 99–121.
+**P2 (done)** P2-1/P2-2 (124), P2-3/4/20/21 (110), P2-9/10 (120), P2-14/15 (116), P2-15/16/18/19/23/24 (109), P2-17 (115), P2-26 (117).
+**Left from the review:** Light/Shadow counter hint on the prep screen, Hit_Big × Pace, defeat reasons (step 99 "Not in this patch"); Play Asset Delivery (owner decision); every owner device check listed in steps 99–124.
 
 ## Waiting on the owner
 
@@ -132,44 +137,57 @@ Each item is something only you can do. Most urgent first.
    Play Console > App content > Privacy policy.
 5. ✅ **Friends and chat in v1** decided 2026-11-28: hidden in the store build (`feat/store-config`); turn them on in an update once
    the server is live and someone reads reports weekly.
-6. **Run the phone check on a real phone** (about 30 minutes, `docs/sigilbound/qa/PHONE_CHECK.md`) once build 209/210 is out:
+6. **Run the phone check on a real phone** (about 30 minutes, `docs/sigilbound/qa/PHONE_CHECK.md`) on build 278:
    Settings > Graphics quality > Auto > Run phone check, paste the report; again at Low; play 20 minutes; a third check while warm.
-   This gives the first real memory, heat and frame-time numbers.
-7. **Look at today's work and say yes or no** (once build 209/210 screenshots are posted): campaign scene sheets and the
-   boss-stage camera tilt; the balance/enrage/Broken look; the skeleton-library pilot frames; the face sheets (after headgear).
-8. **Older items, still open:** Cloudflare D1 database ID and merging PR #1 (only if Friends goes on); the paid UAL clip
-   tier (start free); screen-shake setting; animation tests T1–T12 (step 69); Apple account (only for iPhone).
-9. **Later:** a Discord server for testers and players (not needed for the closed test).
+   This gives the first real memory, heat and frame-time numbers, and unlocks steps 58 and 81.
+7. **Look at build 278 and say yes or no:** the new battle line-up and camera (layout B); Lazlo, Maelis and Obrecht
+   (Aveline is being fixed in step 131); the real sun and the sky at noon; Hell's Puzzle; Gloam; hero colours and detail on
+   Low and High after the texture change (step 124); the Phase H outfit rebuild (step 95); Vessa's renders (step 96).
+8. **Open decisions (not yet made):**
+   - **D1 Version number.** The game still says v0.21.1. Bump to 0.22.0 now, or start a 1.0-beta line for the store test?
+   - **Play Asset Delivery.** The APK is 183.2 MB against a 190 MB gate. Start moving heroes into on-demand downloads now, or later?
+   - **Battle text size:** a floor of 12-13 units (wider plates)?
+   - **Real sun at noon:** may a stage drawn for evening turn to daylight at real noon?
+   - **Odo:** rebuild through the art pipeline (uses credits), or wait for the step 133 fix first? **Aurelia:** keep the model or keep the brief?
+   - **15-6 finale:** is a 35% win rate for a mid team the intended wall?
+   - **Hartwin trim:** approved on 11-27 but never built. Still wanted?
+   - **Location in the store build:** the sky uses your rough location, kept on the phone. Is that fine with the store's
+     "no data collected" answer, or should the real sun be off in the store build?
+   - **Old web app id:** the retired web app still builds under the store's app id. OK to rename it so the two can never clash?
+9. **Older items, still open:** the Cloudflare D1 database ID (only if Friends goes on; the Friends code is already on main,
+   `502c781`, and only needs the ID pasted into `wrangler.toml`); the paid UAL clip tier (start free); screen-shake setting;
+   animation tests T1–T12 (step 69); Apple account (only for iPhone).
+10. **Later:** a Discord server for testers and players (not needed for the closed test).
 
 ## Next up (priority order)
 
-1. **Get build 209/210 to the testers and run the in-house tester on it.** Live testers have a NO-GO build; the fixes are merged but unproven. *Engineering + in-house tester. Don't push to main or dispatch while it's pending (L005).*
-2. **Headgear fix (`fix/ctd-headgear`), then the faces pass (`fix/ctd-faces`).** Floating hats and warped faces are the most visible model flaws; faces wait on headgear. *Character TD.*
-3. **Skeleton library: finish the rig features and the pilot verdict.** Sockets/grips/two-hand IK, accessory meshes, twist bones and facial basics, life layers and partial ragdoll, per-move CI checks; owner approval of the pilot frames, then hero batches. It removes the patch layer behind L002/L003 and unblocks the weapon-through-head fix. *Engineering + character TD.*
-4. **Physics standard for all heroes, in batches.** Builds on the library rigs; every hero gets colliders so cloth, hair and props stop passing through bodies. *Engineering + character TD.*
-5. **Merge `perf/textures-lod`** after renumbering its step and lesson ids. Cuts memory and loading on phones; needs one real build. *Engineering.*
-6. **Store release prep that doesn't wait on the owner:** ~~hide Friends in `SB_STORE` builds~~ (`feat/store-config`), in-game privacy link, fresh store screenshots from a real build (READINESS items 7, 9, 14). Short tasks that remove days from the release path. *Engineering.*
-7. **Lazlo A, Neve B (braid with physics), Holt A remodels.** Owner-picked; Neve's braid should use the physics standard. *Art pipeline + character TD.*
-8. **Review leftovers:** Light/Shadow counter hint, defeat reasons, Hit_Big × Pace. Small player-facing clarity wins. *Engineering.*
-9. **Play Asset Delivery** before the APK passes 185 MB. Not needed for the first upload. *Engineering.*
+1. **Review Phase 1, steps 125-130** (approved). Testers need a build they can trust and notes that tell the truth: the in-house GO / NO-GO on build 278, What's New fixed, a size check that counts what ships, and CI that can't silently skip a build. *Lead, pmo, inhouse-tester, engineering.*
+2. **Step 131: Aveline** (approved). She is torn apart in the build testers have now, and What's New says she is fixed. *Character TD.*
+3. **Step 141: Titan Pull exploit.** A small code fix that protects the Titan reward; recommended by the review, needs the owner's OK. *Engineering (character-mechanics).*
+4. **Steps 137-138: numbers off plates, and text that fits.** Every battle and about eight screens show it, worst on phones. *Art-director with engineering.*
+5. **Step 142: skill text tells the truth.** The text shows heals about 1.6x and shields about 1.3x smaller than they really are. Cheap and player-facing. *Engineering.*
+6. **Steps 132-133: Corran, and the image-to-3D weld** (fixes blocky Odo and 38 others in one tool change). *Character TD.*
+7. **Play Asset Delivery,** once the owner decides. Only 6.8 MB of room is left under the gate, so the next big model batch will hit it. *Engineering.*
+8. **The rest of the review plan,** steps 134-136, 139-140 and 143-149. *Per step owner in PLAN.md.*
 
 ## Backlog
 - Arena against friends' teams using the friends server.
-- Hero voice lines.
+- Hero voice lines (the Hell's Puzzle whisper is still a stand-in, R45).
 - On-demand hero downloads (Play Asset Delivery, to cut the install to ~60 MB).
 - iOS / TestFlight once there's an Apple account.
 
 ### From the laptop review (2026-11-29, Unity editor at 2400x1080)
-Severity: S1 unusable, S2 broken, S3 visible defect, S4 polish. Seen in the editor, not yet in a real build (L004).
-- **S1 perf/textures-lod:** every figure on a LOD1 mesh lies flat, tipped 90° at the feet: all heroes on Low/Medium, Hollow enemies on every tier. Both CI runs on the branch were cancelled, so no build has shown it. The branch base is old (`d911552`); HeroModels.cs will conflict with main.
-- **S3 feat/augustin-parts:** Augustin's tail hangs out below the cape hem (idle, run, Lion's Grip). The mace stays in his hand; the cape is fine.
-- **S3 feat/gloam:** the hero page dedication line is cut in half by the Level panel and covered by Wisp. S4: Gloam renders almost black in battle; the tabard's ring lettering is unreadable at phone size.
-- **S3 feat/real-sun:** a camera tilted 50°+ up shows a flat dark sky facet with hard edges (also with Real sun off on the branch, so likely the new sky dome). S4: noon reads as dusk. Not verified: boss lairs stay night (Hard was locked on the test save).
-- **S3 feat/hells-puzzle:** the big "Hell's Puzzle" number is drawn over the boss's name plate. S4: the thank-you pop-up title repeats. The branch adds two `GetComponent ?? AddComponent` sites that FakeNullTests will flag once the fake-null fix lands.
-- **S3 main:** enemy name plates and badges overlap (worse in portrait); floating numbers land on the top turn bar; Ulfgar's flat white back cloth; Aelira's flat blob on her back; the Titan cinematic camera clips into the Titan's body and a hero; the Titan's marker disc floats mid-air during Faultline Leap.
-- **S4 main:** Kaija, Clemence and Ottavia capes are flat white in the albedo itself; Aurelia's cape is gold (ART_DIRECTION says blue); the campaign map has empty dark bands on both sides; the hero page's last skill line ("Skill Tomes: …") is cut off at the right.
-- **Not reproduced in the editor:** "Team 1 · empt" and the Home "Daily Quests" header cut-off. The editor's dpi differs from a phone's (L025), so check those at real density.
-- **Passed:** feat/physics-standard capes (all 7 heroes, capes on the floor after death), the Hell's Puzzle flow, Gloam's credits, tabard and skills, and the fix/main-smoke-hang code review. Editor Play mode needed the fake-null fix, now in (eqtitan/SigilBound#8, L066).
+Severity: S1 unusable, S2 broken, S3 visible defect, S4 polish. Status as of 2026-11-30 (pmo review M5): **fixed** (commit),
+**to verify** (a fix is in build 278 but nobody has judged it, L004), or **open**.
+- **S1 perf/textures-lod:** every figure on a LOD1 mesh lies flat. **Fixed** `0086755` (PR #9); build 278's smoke tour ran at Low with LOD1 loaded.
+- **S3 feat/augustin-parts:** Augustin's tail hangs out below the cape hem. **To verify:** `5f2990c` (PR #14) says the tail is fixed. *Character TD.*
+- **S3 feat/gloam:** the hero page dedication line is cut in half by the Level panel. **Open** (step 138). S4: Gloam renders almost black in battle. **Open** (step 140). *Art-director.*
+- **S3 feat/real-sun:** a camera tilted 50°+ up shows a flat dark sky facet. **Open.** S4: noon reads as dusk. **Open** (R27, step 140). *Art-director.*
+- **S3 feat/hells-puzzle:** the big "Hell's Puzzle" number over the boss's name plate, and the repeated pop-up title. **Open** (step 137). The two `GetComponent ?? AddComponent` sites: **fixed** `1112f24` (PR #8). *Engineering.*
+- **S3 main:** enemy name plates and badges overlap. **To verify:** layout B (PR #12, L068); the review still sees numbers over plates (R06, step 137). Floating numbers on the top turn bar: **open** (step 137). The Titan cinematic camera clips into the Titan: **to verify** (PR #12 moved the shoulder view; the worm's-eye view still cuts heroes, R11, step 139). The Titan's marker disc floating in Faultline Leap: **open.** Ulfgar's and Aelira's back cloth: **open.** *Character TD and art-director.*
+- **S4 main:** Kaija, Clemence and Ottavia white capes: **open.** Aurelia's cape gold, not blue: **open** (owner decision, step 140). Campaign map side bands: **open** (step 140). The hero page's last skill line cut off: **open** (step 138). *Art-director.*
+- **"Not reproduced in the editor"** ("Team 1 · empt", Home "Daily Quests" header): the review **did** see these in the real build (R15). **Open** (step 138).
+- **Passed:** feat/physics-standard capes (all 7 heroes, capes on the floor after death), the Hell's Puzzle flow, Gloam's credits, tabard and skills, and the fix/main-smoke-hang code review. Editor Play mode needed the fake-null fix, now in (PR #8, L066).
 
 ## Release checklist (each tester build)
 - [ ] Version/changelog: a dated "## date | title" entry in `unity/Assets/Resources/Changelog.txt` with new:/fix:/change:/balance: lines (L013).
@@ -180,7 +198,20 @@ Severity: S1 unusable, S2 broken, S3 visible defect, S4 polish. Seen in the edit
 - [ ] Phone check report from a real phone at Auto and Low (`docs/sigilbound/qa/PHONE_CHECK.md`).
 - [ ] For a store build: walk `docs/sigilbound/store/READINESS.md`.
 
+**Build 278 walk (2026-11-30):** CI green, verified (`gh run view 46492975130`: every job success). Visual changes judged
+from real frames: partly, by the whole-game review (run 46481287559), which found Aveline torn. Changelog: entries exist,
+but the PR #17 entry was buried and layout B had none (being fixed in step 126). **Not checked:** in-house report (step 125),
+install over the previous APK, phone check. So build 278 is **not** called ready yet.
+
 ## Decisions log
+Newest first.
+- **2026-11-30:** Owner approved review Phase 1 (steps 125-130) and Aveline (131).
+- **2026-11-30:** Of the PR #15 re-fits, keep only Obrecht's; Marrow, Saskia, Corran and Benedict go back to their earlier models (`bf46974`).
+- **2026-11-30:** **Editor fake-null fix:** every `GetComponent ?? AddComponent` site uses `TryGetComponent`, and FakeNullTests forbids `??` and `?.` on Unity objects (PR #8, L066).
+- **2026-11-29:** Owner picked **battle layout B**: straighter rows 2.8 m apart, a gentler Three-quarter view, the Titan shoulder view kept clear of the Titan (`2965a16`, L068).
+- **2026-11-29:** **Hell's Puzzle** is a tester-only gift relic: tester builds grant it once per save, and the store build never grants it (PR #11).
+- **2026-11-29:** **Gloam** is dedicated to the memory of Sam Kieth, on his hero page and in Settings > Credits (PR #10). It is a dedication, not a licence; the art-director checks the design is original (step 140).
+- **2026-11-29:** **Real sun** from the player's time and rough (coarse) location, kept on the device; precise location is removed from the build (PR #13, L057). Store-build use is an open owner decision.
 - **2026-11-28:** **Project brain** (`docs/sigilbound/brain/`): every session reads the lessons before work and adds lessons when done; BrainTests check the format.
 - **2026-11-28:** **In-house tester on demand**: an agent that tours each build at three screen sizes and writes a GO / NO-GO report before the live testers rely on it; APKs publish only after the smoke tour passes (`ci/gate-publish`).
 - **2026-11-28:** **Character system rebuild** (L022): a skeleton library (biped, digitigrade biped, brute, multi-leg, add-on chains) with Unity Humanoid retargeting and per-hero profiles, CC0 and own clips only (no Mixamo), switched on per hero with fallback. Pilot: Titan, Ysolde, Augustin, Corran, Nyssa.
@@ -193,14 +224,14 @@ Severity: S1 unusable, S2 broken, S3 visible defect, S4 polish. Seen in the edit
 - **2026-11-28:** Roster tools (bulk release, rank-up fodder, Rank up all) and Auto Climb approved and built (steps 107, 112); animal-folk get digitigrade legs (step 113).
 - **2026-11-28:** All campaign scenes built procedurally around the battle cameras; image-to-3D landmarks within a $5 default budget (`art/CAMPAIGN_SCENES_PLAN.md`).
 - **2026-11-28:** Agents push their own branches only; the lead merges after owner approval and green gates (L014).
+- **2026-11-28:** **Old Capacitor test app retired** (`android-latest`, id `com.sigilbound.game`) so the id belongs to the Play Store build; its publish step is disabled (owner, `526357f`).
 - **2026-11-27:** **Portrait is canon** for the ~30 heroes whose model differed; models remodelled from portraits. Vex and Aurex regenerated; real-world crosses replaced by sigil medallions.
 - **2026-11-27:** **60 fps by default**, the screen's 90/120 Hz as an opt-in, 30 in auto-replay (replaces the 2026-11-25 "Auto" recommendation; step 104).
 - **2026-11-27:** **Quit rule:** leaving a Titan or arena fight doesn't give a free retry; the try counts at the start (step 105).
 - **2026-11-27:** **Balance patch as one change:** Light/Shadow ×0.92, role speed shift (Attack +8, Defense −2, HP −4, Support 0), smaller chapter-10 jump, gentler Act II, Titan tiers 15k/40k/80k/140k/220k (step 99). Hartwin trim approved (not yet done).
-- **2026-11-27:** **Play Asset Delivery** for the store build: yes, when the APK nears 185 MB (READINESS plan).
+- **2026-11-27:** **Play Asset Delivery** for the store build: yes, when the APK nears 185 MB (READINESS plan). The APK is now 183.2 MB, so when to start is an open owner decision.
 - **2026-11-25:** The owner asked the pmo to set up a character mechanics agent: research common mechanics, build the battle animations, match the device's refresh rate, and send animation tests to the owner. Done: `.claude/agents/character-mechanics.md`, `MECHANICS.md`, PLAN phase G (steps 64–69). Rules: time-based animation, CC0 clips only, UAL first.
 - **2026-11-22:** Focus is the Android app. Fully free to play, with no shop or paid currency.
 - **2026-11-22:** Unity port resumed in parallel (app id `com.sigilbound.unity`, release `unity-latest`); it is now where new work goes.
 - **2026-11-22:** Every asset must be CC0 or owned, with provenance in `models/CREDITS.md`.
 - **2026-11-22:** Hero card art from the owner's AI-generated images or commissions (done: 150 painted portraits).
-- 2026-11-28: Old Capacitor test app (`android-latest`, id com.sigilbound.game) retired so the id belongs to the Play Store build; its publish step is disabled (owner).
