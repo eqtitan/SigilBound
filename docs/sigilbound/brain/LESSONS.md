@@ -628,3 +628,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: any colour handed to the GPU outside a texture or a material property (mesh colours, vertex streams, raw shader vectors) is converted to linear first; SkyTests checks the conversion, night blue and darker at the zenith, stars by band and tier, and the dome against the arc where it shows through (top exact; the ends from every battle view, the reveal and a look up). Reproduce a reported colour from the code's numbers before tuning palettes (the sky mock's "before" frame matched the CI band).
 - Related: L061, L059, L004
 - Evidence: runsun2 90-sky-sydney-1200-up.png, 88-sky-ny-2200-up.png; Client/SceneryPaint.cs VertexColor/Dome/Stars/Backdrop; Core/SolarClock.cs SkyColors; Tests~/SkyMock.cs (`-- skymock <dir>`)
+
+## L063 - A tool numbered cape chains as skirt chains, so the cape got the skirt's physics
+- Status: solved
+- Systems: rig-runtime, art-pipeline, hero-models, tests
+- Symptom: merging feat/augustin-parts with main's physics standard: Augustin's separate-parts cape (accessory_attach.py, 5 chains x 4) would have got none of the cape standard. In the offline sweep with the game's solver the lying cape stood straight up out of his back in Death01 (no ground, no FloorBand), with no torso collider or swing limit in any clip; SpringRigs["augustin:cape"] would never have been read.
+- Cause: the chain number is the chain kind (Core/Rig/RigChains.cs: 0-19 skirt, 20-29 cape, 64+ chain). accessory_attach.py numbered new cape chains from the next free number, 0, which was written before the kinds existed; the branch's hero-wide SpringRigs["augustin"] entry then set skirt-style settings and its own thigh/calf radii for every kind, so neither the cape kind's ground + FloorBand (L043) nor the measured colliders applied. Tests passed: every check saw "5 chains, settings found".
+- Fix: accessory_attach.py numbers cape chains from 20 and refuses to leave 20-29; Augustin rebuilt (sb_20..24); SpringRigs["augustin:cape"] = the cape kind's settings plus a hip sphere for the tail, no radius overrides; BodyColliderData re-measured on the parts body before the cape is added (hips 0.373 -> 0.168 m, the old line came from the fused shell); overrides.json lists him with "tool": "accessory_attach.py".
+- Prevention: any tool that adds sb_ chains picks the number range of the kind it means (RigChains.Kind) and the hero's SpringRigs entry is keyed "id:kind"; when a branch predates a standard, check the GLB's chain numbers, not only that a settings entry exists. Judge lying frames with the floor (L043).
+- Related: L039, L043, L022, L040
+- Evidence: feat/augustin-parts; scratchpad aug_parts/sheet/Death01.jpg (before: cape upright; after: on the floor); unity/Tools~/blenderforge/accessory_attach.py
+
+## L064 - "Tears" on an image-to-3D hero were holes the rig tool left open, not stretched faces
+- Status: solved
+- Systems: art-pipeline, hero-models, character-td
+- Symptom: owner review of the Augustin pilot: armpit and shoulder tears. A per-face stretch scan found shoulder faces stretched in Sword_Attack, and smoothing the shoulder weights (positions merged across UV seams) left the count where it was; smoothing per vertex "fixed" the scan and opened every UV seam as a dark crack.
+- Cause: i3d_rig.py drops faces that stretch when the mesh moves from its generated pose (arms against the sides) to the T-pose, then caps the new holes only when a loop is under fill_max (0.6 m), and holes_fill can't close a loop with a shared vertex. Augustin's armpit loops were 1.8 and 2.2 m: see-through holes under the arms (238 open boundary edges). The glTF import splits vertices along UV seams (63k vertices for 12.5k points), so per-vertex edits must work on merged positions.
+- Fix: landmarks fill_max 3.0 + fan_fill (i3d_rig.py): loops holes_fill leaves open get a fan from their centre with mean weights; forearm and hand edges stay open (a fan to the shoulder became a sheet across the chest in Sword_Attack); each cap gets one flat texel a little darker than its surroundings (per-corner UVs smeared texture strips). 238 -> 29 open edges.
+- Prevention: before fixing "tears" look at open boundaries (scratchpad aug_parts/tools/holes.py) as well as stretch; any big cap is checked in a cross-body swing (Sword_Attack) for sheets; per-vertex mesh edits on imported GLBs merge co-located vertices first.
+- Related: L009, L040, L047, L008
+- Evidence: feat/augustin-parts; scratchpad aug_parts/holes_rig0.jpg (before), arm_rig2.jpg, pose_rf.jpg; unity/Tools~/blenderforge/i3d_rig.py (fan_fill), i3d_landmarks_portrait.py (augustin_acc)
