@@ -225,7 +225,26 @@ def main():
             if d < bd: best, bd = n, d
         return best
     mw = body.matrix_world
-    over = L.get("rigid", [])
+    over = list(L.get("rigid", []))
+    if L.get("rigid_comps"):
+        # whole loose pieces whose centre passes the test go rigid (a hoop whose box would also take the gown front)
+        bmc = bmesh.new(); bmc.from_mesh(body.data); bmc.verts.ensure_lookup_table(); seen_c = set()
+        for v0 in bmc.verts:
+            if v0.index in seen_c: continue
+            comp, st = [], [v0]; seen_c.add(v0.index)
+            while st:
+                v_ = st.pop(); comp.append(v_)
+                for e_ in v_.link_edges:
+                    w_ = e_.other_vert(v_)
+                    if w_.index not in seen_c: seen_c.add(w_.index); st.append(w_)
+            c_ = mw @ (sum((v_.co for v_ in comp), Vector()) / len(comp))
+            for bn_, test_ in L["rigid_comps"]:
+                if test_(c_):
+                    keys = {tuple(round(x, 4) for x in (mw @ v_.co)) for v_ in comp}
+                    over.append((bn_, (lambda K: lambda p: tuple(round(x, 4) for x in p) in K)(keys)))
+                    print(f"[i3d] {a.hero}: rigid piece of {len(comp)} vertices on {bn_}")
+                    break
+        bmc.free()
     for name, *_ in L.get("extra_bones", []):
         if name in body.vertex_groups:
             g = body.vertex_groups[name]; g.remove([v.index for v in body.data.vertices])
@@ -320,6 +339,30 @@ def main():
     open0 = {frozenset((e.verts[0][oid], e.verts[1][oid])) for e in bm.edges if e.is_boundary}
     bmesh.ops.delete(bm, geom=kill, context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    if L.get("min_island"):
+        # small pieces the tear cut loose (coat lining between a sleeve and the coat side, re-rig 2026-11-30) hang in the
+        # air once the arm leaves; drop them unless they ride on a hand or forearm (a fist, a guard) or are rigid
+        dl_ = bm.verts.layers.deform.active; gn_ = {g.index: g.name for g in body.vertex_groups}
+        def domb(v):
+            w = v[dl_] if dl_ else {}
+            return gn_[max(w.items(), key=lambda kv: kv[1])[0]] if w else ""
+        seen_, drop_ = set(), []
+        for f0 in bm.faces:
+            if f0 in seen_: continue
+            grp, st = [], [f0]; seen_.add(f0)
+            while st:
+                f = st.pop(); grp.append(f)
+                for e in f.edges:
+                    for g2 in e.link_faces:
+                        if g2 not in seen_: seen_.add(g2); st.append(g2)
+            if len(grp) >= L["min_island"]: continue
+            vs = {v for f in grp for v in f.verts}
+            if any(domb(v).startswith(("hand_", "lowerarm_")) for v in vs): continue
+            if any(t_(mw @ v.co) for v in vs for _, t_ in over): continue
+            drop_ += grp
+        bmesh.ops.delete(bm, geom=drop_, context="FACES")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        print(f"[i3d] {a.hero}: dropped {len(drop_)} faces of loose pieces under {L['min_island']} faces")
     filled_n = 0
     if L.get("fill_holes"):
         # close the holes the tear opened (the generator never modelled what an arm hid): each loop of new

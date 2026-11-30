@@ -225,6 +225,25 @@ BATCH["lazlo"] = {**_STD,
     "rigid": [("hand_r", _near_poly([(-0.36, 0.0, 0.92), (-0.42, -0.13, 0.60), (-0.56, -0.39, 0.30), (-0.63, -0.52, 0.18)], 0.045)), ("hand_r", lambda p: p.x < -0.42 and 0.8 < p.z < 1.0)],
     "blend": [("pelvis", 0.6, lambda p: 0.4 < p.z < 0.95 and (abs(p.x) > 0.21 or p.y > 0.12))],
     "glow_hue": (400, 400)}
+# The joints Lazlo was rigged with on 2026-11-28 (c1cf740): i3d_unpose.py needs them to undo that T-pose step.
+PREV_JOINTS = {"lazlo": BATCH["lazlo"]["joints"]}
+# Re-rig 2026-11-30 (L065 follow-up): the shipped rig's landmarks missed his body (i3d_prep centred the box with the
+# rapier, so the body sat 15 cm to his left of x 0 and 8 cm back) and put the arm joints beside the sleeves, so the arms
+# never left the generated pose. i3d_unpose.py rebuilt the generated-pose mesh from the shipped GLB (recentred:
+# x -0.15, z +0.077); these joints are measured on that mesh's cross-sections (each sleeve is its own tube below 1.25 m).
+BATCH["lazlo"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 120,
+    "joints": {"pelvis": (0, 0.0, 0.98), "spine_01": (0, 0.0, 1.08), "spine_02": (0, 0.0, 1.20), "spine_03": (0, 0.0, 1.33),
+               "neck": (0, 0.03, 1.52), "head": (0, 0.02, 1.58), "head_top": (0, 0.0, 1.85),
+               "shoulder_l": (0.22, 0.10, 1.42), "elbow_l": (0.33, 0.11, 1.18), "wrist_l": (0.37, 0.09, 0.96), "handend_l": (0.36, 0.04, 0.85),
+               "shoulder_r": (-0.22, 0.09, 1.42), "elbow_r": (-0.34, 0.08, 1.18), "wrist_r": (-0.39, 0.06, 0.96), "handend_r": (-0.44, 0.05, 0.86),
+               "hip_l": (0.11, 0.0, 0.93), "hip_r": (-0.11, 0.0, 0.93), "knee_l": (0.17, 0.0, 0.50), "knee_r": (-0.19, 0.0, 0.50),
+               "ankle_l": (0.24, 0.08, 0.10), "ankle_r": (-0.21, 0.08, 0.10), "toe_l": (0.36, -0.15, 0.02), "toe_r": (-0.29, -0.15, 0.02)},
+    # the rapier: fist, shell guard and blade (their own pieces beside the coat below the cuff)
+    "rigid": [("hand_r", lambda p: (p.x < -0.38 and 0.80 < p.z < 0.95) or (p.x < -0.42 and 0.62 < p.z <= 0.80)),
+              ("hand_r", _near_line((-0.50, -0.12, 0.70), (-0.77, -0.60, 0.18), 0.06))],
+    # the coat skirt shares its weight with the pelvis so it doesn't split with the legs; not the hands beside it
+    "blend": [("pelvis", 0.6, lambda p: 0.4 < p.z < 0.88 and (abs(p.x) > 0.16 or p.y > 0.1) and abs(p.x) < 0.30)],
+    "glow_hue": (400, 400)}
 BATCH["wenna"] = {**_STD,
     "joints": _hum((0.85, 0.95, 1.10, 1.25, (-0.05, 1.48), (-0.12, 1.55), (-0.15, 1.82)), (0.33, 1.38),
                    ((0.45, 1.05), (0.50, 0.72), (0.50, 0.62)), ((-0.45, 1.05), (-0.45, -0.12, 0.90), (-0.45, -0.20, 0.85)),
@@ -344,6 +363,25 @@ BATCH["aveline"] = {**_STD,
     "rigid": [("hand_l", lambda p: p.y < -0.2 and 0.45 < p.z < 1.32 and -0.2 < p.x < 0.5),            # the hoop
               ("spine_03", lambda p: (p.y > 0.22 and 0.3 < p.z < 1.0) or (p.y > 0.1 and p.z >= 1.0 and abs(p.x) > 0.12)),   # the wings
               ("spine_03", lambda p: abs(p.x) > 0.45 and p.z > 0.3)],
+    "blend": [("pelvis", 0.75, lambda p: p.z < 0.95)],
+    "glow_hue": (400, 400)}
+PREV_JOINTS["aveline"] = BATCH["aveline"]["joints"]
+# Re-rig 2026-11-30: the shipped rig had her right arm on the hair blowing to her right and nothing on her real arms,
+# which hold the hoop upright in front of her (left hand at its top right, right hand on its left rim), so the arms never
+# left the generated pose inside the gown. i3d_unpose.py rebuilt the generated-pose mesh (x -0.04, z -0.12; elbow depths
+# from the shipped bone lengths); joints measured on that mesh with the wings, hoop and hair hidden.
+BATCH["aveline"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60,
+    "joints": {"pelvis": (-0.02, 0.0, 0.95), "spine_01": (-0.02, 0.0, 1.03), "spine_02": (-0.02, 0.0, 1.13), "spine_03": (-0.01, 0.0, 1.24),
+               "neck": (0.0, 0.02, 1.37), "head": (0.0, 0.02, 1.43), "head_top": (0.01, 0.02, 1.62),
+               "shoulder_l": (0.14, 0.0, 1.32), "elbow_l": (0.23, 0.04, 1.10), "wrist_l": (0.24, -0.12, 1.18), "handend_l": (0.25, -0.18, 1.22),
+               "shoulder_r": (-0.12, 0.0, 1.32), "elbow_r": (-0.19, 0.03, 1.10), "wrist_r": (-0.18, -0.10, 1.03), "handend_r": (-0.17, -0.16, 1.01),
+               **_legs((0.08, 0.93), (0.07, 0.50), (-0.11, 0.50), (0.06, 0.08), (-0.10, 0.08), (0.08, -0.03, 0.02), (-0.12, -0.03, 0.02))},
+    # the hoop is its own piece in front of the gown (a box would also take the gown front): rigid in the left hand
+    "rigid_comps": [("hand_l", lambda c: c.y < -0.1 and 0.7 < c.z < 1.1 and abs(c.x) < 0.3)],
+    "rigid": [("spine_03", lambda p: (p.y > 0.34 and 0.3 < p.z < 1.0) or (p.y > 0.22 and p.z >= 1.0 and abs(p.x + 0.04) > 0.12)),   # the wings
+              ("spine_03", lambda p: abs(p.x + 0.04) > 0.45 and p.z > 0.3),
+              # the hair blowing out to her right, beyond the right arm: heat gave it to the right thigh and upper arm
+              ("spine_03", lambda p: p.x < -0.27 and p.z > 0.95 and p.y > -0.08)],
     "blend": [("pelvis", 0.75, lambda p: p.z < 0.95)],
     "glow_hue": (400, 400)}
 BATCH["astrid"] = {**_STD,
