@@ -679,3 +679,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: every review step that switches code states the HEAD sha it ran on, and a script compares it with the target before testing; never pipe a checkout through tail/head without checking its result.
 - Related: L014, L026
 - Evidence: laptop_review/WRONG-was-real-sun-augustin, laptop_review/WRONG-was-real-sun-textures-lod (not committed)
+
+## L068 - Plates collide because the camera frames the fight for a screen whose top third is HUD
+- Status: open
+- Systems: ui, scenes, titan
+- Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
+- Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
+- Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open: floating numbers reserve only the top 12% (`Vfx.Number`) and status icons overlap the next plate. Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
+- Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
+- Related: L004, L025, L028, L069, L070
+- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2
+
+## L069 - Driving the editor from scripts: a frozen battle keeps its cinematic camera, and the CLI eats loop input
+- Status: solved
+- Systems: tooling, qa, titan
+- Symptom: Titan screenshots for ten different views all came out identical (camera never moved); a bash `while read` matrix ran only the first camera of each formation; `script eval ... -- --project-path` failed; a node filter argument "/ angle" matched nothing.
+- Cause: Time.timeScale = 0 froze a Titan cinematic coroutine mid-shot; it re-applies `Arena.Override` every frame, so `ClearOverride` + `FrameBattle` from a script lost. The Unity CLI reads stdin, consuming the loop's file. Arguments after `--` go to the script command, not the CLI. Git Bash (MSYS) rewrites arguments starting with "/" into Windows paths.
+- Fix: before freezing a Titan fight, poll until `Arena._ovW == 0`, `_awaiting` is true and `_cinema` is false twice in a row; normal battles: `Begin` then timeScale 0 at once (the same first frame every run). Call the CLI with `< /dev/null`; pin the editor with the UNITY_PROJECT_PATH env var; don't start script arguments with "/".
+- Prevention: check one capture of every new kind of shot before running a batch; log the camera position with each measurement.
+- Related: L068, L042
+- Evidence: scratchpad lab.cs / matrix.sh of this session (T4 rows: camPos constant until the wait was added)
+
+## L070 - A steeper default camera squeezed the landmark's "draws nearer" route into a 1 m window
+- Status: open
+- Systems: scenes
+- Symptom: after the Three-quarter view went to yaw 15 / pitch 38 (owner pick B, L068), SceneGenTests "every chapter's landmark draws nearer along the route" failed for chapter 1: stops 1-5 landed at 20.0, 20.5, 20.5, 20.5, 21.0 m (stop 5 farther than stop 1).
+- Cause: `SceneGen.FrameLandmark` keeps the landmark's mid point inside the default views' background band (`SceneRules.FrameError`, BandLo 0 .. BandHiFar 0.92) at every aspect. A steeper camera sees less far ground, so the band covers only about 20-21 m: the far copy authored at 24.5 - 5 x progress is pulled in on every early stop, and its old 1-1.5 m depth steps overshot (stop 1 to 20.0 m). Stop 5's authored piece is smaller (top 3.0 m vs 3.5 m), so it frames only from 21 m.
+- Fix: depth steps of 0.5 m (`SceneGen.DepthSteps`) so each stop stays as far back as its frame allows; the test allows stop 5 up to 1 m past stop 1 (the lair at stop 6 must still be nearest).
+- Prevention: a camera pitch or target change moves the background band: run SceneGenTests and `-- scenedebug <chapter>` and compare landmark distances per stop before and after. If the route should read as "drawing nearer" again, author the far copies' distances for the band the default view actually frames (about 20-21 m with view B), or scale them per stop.
+- Related: L068, L028
+- Evidence: branch claude/battle-layout-review-4b86c2; `dotnet run -c Release -- scenedebug 0`

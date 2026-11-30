@@ -52,16 +52,18 @@ static class BattleVisualsTests
                             for (int i = 0; i < all.Count && why == null; i++)
                                 for (int j = i + 1; j < all.Count && why == null; j++)
                                     if ((all[i].p - all[j].p).Length < all[i].r + all[j].r) why = $"footprints {i} and {j} overlap";
-                            // Rows centred, and within MaxHalf of the centre line.
+                            // Rows centred.
                             if (why == null && (Math.Abs(pa.First().X + pa.Last().X) > 1e-6 && mode == 0)) why = "allies not centred";
                             if (why != null) { bad++; firstBad ??= $"{na}v{ne} widths {wa:0.##}/{we:0.##} mode {mode}: {why} (ring {BattleLayout.Ring:0.###})"; }
                             if (BattleLayout.Ring >= BattleLayout.MaxRing - 1e-9 && Math.Max(BattleLayout.RowLength(allies), BattleLayout.RowLength(foes)) > 0) squeezed++;
                         }
         check(bad == 0, $"line-up inside the rune circle: every footprint in, rows apart, no overlaps ({cases - bad}/{cases} team sizes 1-5 x widths {string.Join("/", kinds.Select(k => k.ToString("0.##")))}){(firstBad != null ? " first: " + firstBad : "")}");
 
-        // The classic battle (4 heroes v 3 Hollow) keeps the classic ring; a wide line-up grows it; it never shrinks.
+        // The classic battle (4 heroes v 3 Hollow) grows the ring to hold a 2.8 m row (owner pick B, 2026-11-29: about
+        // 1.33x); 3 v 3 needs less; a wide line-up grows it more; it never shrinks.
         BattleLayout.Ring = BattleLayout.RingScale(4, 3);
-        check(Math.Abs(BattleLayout.Ring - 1) < 1e-9, $"4 v 3 normal heroes keep the classic ring (scale {BattleLayout.Ring:0.###})");
+        double k3 = BattleLayout.RingScale(3, 3);
+        check(BattleLayout.Ring > 1.2 && BattleLayout.Ring < BattleLayout.MaxRing && k3 < BattleLayout.Ring, $"4 v 3 normal heroes grow the ring to fit the 2.8 m row, under the cap (scale {BattleLayout.Ring:0.###}, 3 v 3 {k3:0.###})");
         var wide = new List<double> { Creatures.WideHeroes["vorgrim"], Creatures.WideHeroes["nyssa"], Creatures.WideHeroes["crusk"], Creatures.WideHeroes["hartwin"] };
         double kw = BattleLayout.RingScale(wide, new List<double> { 1, 1, 1 });
         check(kw > 1.0001 && kw <= BattleLayout.MaxRing, $"a wide line-up (Vorgrim, Nyssa, Crusk, Hartwin) grows the ring (scale {kw:0.###})");
@@ -75,7 +77,7 @@ static class BattleVisualsTests
         bool inFrame = Enumerable.Range(0, 4).All(i =>
         {
             var p = BattleLayout.Slot(true, i, wide, wide.Max());
-            var q = BattleLayout.Project(eye, BattleLayout.FovFor(2.17), 2.17, p + new V3(0, 2.0, 0));
+            var q = BattleLayout.Project(eye, BattleLayout.FovFor(2.17), 2.17, p + new V3(0, 2.0, 0), false, cam);
             return q != null && Math.Abs(q.Value.x) <= 0.95 && Math.Abs(q.Value.y) <= 0.84;
         });
         check(d2 > d1 && inFrame, $"the camera fits the grown ring ({d1:0.0} m -> {d2:0.0} m) with every hero's head in frame");

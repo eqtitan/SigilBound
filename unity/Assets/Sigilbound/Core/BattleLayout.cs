@@ -21,7 +21,8 @@ namespace Sigilbound.Core
         public override string ToString() => $"({X:0.###}, {Y:0.###}, {Z:0.###})";
     }
 
-    public sealed class CameraPreset { public string Key, Name; public double Yaw, Pitch; public bool TitanOnly; }
+    // Tz: this preset aims Tz metres further toward the enemies than the usual target (Target).
+    public sealed class CameraPreset { public string Key, Name; public double Yaw, Pitch, Tz; public bool TitanOnly; }
 
     // A solved camera: where it stands, what it looks at, its vertical field of view (degrees).
     public struct CamView { public V3 Eye, Target; public double Fov; }
@@ -30,12 +31,17 @@ namespace Sigilbound.Core
     {
         // The rune circle's rim (an ellipse): three.js RIM { cx 0, cz -0.6, rx 4.2, rz 3.95 }.
         public const double RimCx = 0, RimCz = 0.6, RimRx = 4.2, RimRz = 3.95;
-        public const double Spacing = 2.2;               // metres of arc between neighbours
+        // Rows (owner pick B, battle layout review 2026-11-29): each side stands on a nearly straight line, 2.8 m
+        // between neighbours (was 2.2 m round the ring, where the row ends wrapped behind the next hero), the two row
+        // lines RowGap apart, the ends bent RowBend toward the middle so the whole row still faces the fight.
+        public const double Spacing = 2.8;               // metres between neighbours (x the mean width of the pair)
+        public const double RowGap = 6.6, RowBend = 0.6;
         public static readonly V3 Centre = new V3(RimCx, 0, RimCz);
         public static readonly V3 CamTarget = new V3(0, 1.0, 0.5); // three.js camTarget (0, 1, -0.5)
         // Titan fights aim higher and further back, so the 3.6x Titan sits lower on screen, under the HUD.
         public static readonly V3 TitanCamTarget = new V3(0, 2.1, 1.4);
         public static V3 Target(bool titan) => titan ? TitanCamTarget : CamTarget;
+        public static V3 Target(CameraPreset c, bool titan) => Target(titan) + new V3(0, 0, c?.Tz ?? 0);
         // The Titan's head and name tag (it stands at Slot(false, 0, 1), head near 3.6 m, horns and tag above)
         // must stay below this screen height (NDC): the header, turn-order bar, skill banner and its own tag
         // cover the top of the screen (owner report, 2026-11-26).
@@ -44,13 +50,11 @@ namespace Sigilbound.Core
         // ---------- line-up on the ring (art review M1, PMO P2-9) ----------
         // Units used to stand ON the rim (half of each body outside the ring, the ends of a row wrapping round to
         // the sides). Now every unit's footprint stays inside the ring: they stand on an inner "stand" ellipse,
-        // inset from the rim by the widest unit's footprint plus a margin, allies on the near arc and enemies on the
-        // far arc, each row within MaxHalf of its centre line (so the ring's middle stays clear and the two rows
-        // never meet at the sides). When a line-up needs more arc than the ring has (wide heroes, creatures, a long
-        // row), the ring itself grows (Ring, up to MaxRing) instead of the units spilling off it.
+        // inset from the rim by the widest unit's footprint plus a margin, allies on the near row and enemies on the
+        // far row (RowLine). When a line-up is wider than the stand ellipse (four heroes at 2.8 m, wide heroes,
+        // creatures), the ring itself grows (Ring, up to MaxRing) instead of the units spilling off it.
         public const double FootR = 0.42;                // a normal hero's footprint radius (metres)
         public const double FootMargin = 0.22;           // clear ground between a footprint and the rim line
-        public const double MaxHalf = 58 * Math.PI / 180; // a row's half-spread around its centre line
         public const double MaxRing = 1.4;               // the ring grows at most this much (the scenery keeps clear to ~1.42x)
         public const double BossWidth = 1.35;            // a boss stands 1.35x (BattleController's view scale)
 
@@ -63,9 +67,8 @@ namespace Sigilbound.Core
 
         // How far the stand ellipse sits inside the rim for this widest unit (width 1 = a normal hero).
         public static double Inset(double maxWidth) => FootR * Math.Max(1, maxWidth) + FootMargin;
-        static double MeanR(double ring) => (RimRx + RimRz) / 2 * ring;
 
-        // Arc length (metres) a row of these widths needs: Spacing x the mean width of each neighbouring pair.
+        // Length (metres) a row of these widths needs: Spacing x the mean width of each neighbouring pair.
         public static double RowLength(IList<double> widths)
         {
             double total = 0;
@@ -75,38 +78,68 @@ namespace Sigilbound.Core
         static double MaxW(IList<double> a, IList<double> b) => Math.Max(a == null || a.Count == 0 ? 1 : a.Max(), b == null || b.Count == 0 ? 1 : b.Max());
 
         // The ring scale that fits both rows of this battle (widths per unit; null or empty = nobody on that side).
+        // The smallest ring (1..MaxRing) whose stand ellipse holds both rows at full spacing.
         public static double RingScale(IList<double> allies, IList<double> enemies)
         {
             double inset = Inset(MaxW(allies, enemies));
-            double need = Math.Max(RowLength(allies), RowLength(enemies));   // the longer row decides
-            double k = (need / (2 * MaxHalf) + inset) / MeanR(1);
-            return Math.Max(1, Math.Min(MaxRing, k));
+            bool Fits(double k) => RowFits(allies, inset, k, 1) && RowFits(enemies, inset, k, 1);
+            if (Fits(1)) return 1;
+            if (!Fits(MaxRing)) return MaxRing;
+            double lo = 1, hi = MaxRing;
+            for (int i = 0; i < 30; i++) { double m = (lo + hi) / 2; if (Fits(m)) hi = m; else lo = m; }
+            return hi;
+        }
+
+        // A row laid out on its line: x (centred, Spacing x the pair's mean width apart, times the squeeze s) and the
+        // distance d from Centre toward that row's side (the row line, its ends bent RowBend toward the middle).
+        static (double x, double d)[] RowLine(IList<double> widths, double half, double s)
+        {
+            int n = widths?.Count ?? 0; var r = new (double x, double d)[n];
+            if (n == 0) return r;
+            var at = new double[n]; double total = 0;
+            for (int k = 1; k < n; k++) { total += Spacing * (widths[k - 1] + widths[k]) / 2; at[k] = total; }
+            for (int k = 0; k < n; k++)
+            {
+                double e = total > 0 ? (at[k] - total / 2) / (total / 2) : 0;   // -1..1 along the row
+                r[k] = ((at[k] - total / 2) * s, half - RowBend * e * e);
+            }
+            return r;
+        }
+        // The stand ellipse at ring k for this inset (half-axes sx, sz) and the row line's distance from Centre.
+        static (double sx, double sz, double half) Stand(double inset, double k)
+        {
+            double sx = RimRx * k - inset, sz = RimRz * k - inset;
+            return (sx, sz, Math.Min(RowGap / 2, sz));
+        }
+        static bool RowFits(IList<double> widths, double inset, double k, double s)
+        {
+            var (sx, sz, half) = Stand(inset, k);
+            foreach (var (x, d) in RowLine(widths, half, s)) if (x * x / (sx * sx) + d * d / (sz * sz) > 1 + 1e-9) return false;
+            return true;
         }
         public static double RingScale(int allies, int enemies) => RingScale(Ones(allies), Ones(enemies));
         static double[] Ones(int n) { var a = new double[Math.Max(0, n)]; for (int i = 0; i < a.Length; i++) a[i] = 1; return a; }
 
-        // Allies along the near arc, enemies along the far arc, ~2.2 m apart, all of normal width.
+        // Allies on the near row, enemies on the far row, 2.8 m apart, all of normal width.
         public static V3 Slot(bool ally, int i, int n) => Slot(ally, i, Ones(Math.Max(1, n)));
 
         // As Slot, with per-unit widths (Creatures.SlotWidth / LineupWidth, bosses x BossWidth): each gap is
-        // Spacing x the mean width of its two neighbours, the row stays centred, inside the ring at its current
-        // scale (Ring) and within MaxHalf; a row too long even for that is squeezed (closer than Spacing).
+        // Spacing x the mean width of its two neighbours, the row stays centred on its line and inside the stand
+        // ellipse at the current ring scale (Ring); a row too long even for that is squeezed (closer than Spacing).
         // maxWidth: the widest unit in the whole battle (both rows share one stand ellipse); 0 = this row's widest.
         public static V3 Slot(bool ally, int i, IList<double> widths, double maxWidth = 0)
         {
-            int n = widths.Count;
             double inset = Inset(maxWidth > 0 ? maxWidth : widths.Max());
-            double sx = Rx - inset, sz = Rz - inset, mean = (sx + sz) / 2;
-            double t = 0;
-            if (n > 1)
+            double s = 1;
+            if (!RowFits(widths, inset, Ring, 1))
             {
-                var at = new double[n]; double total = 0;
-                for (int k = 1; k < n; k++) { total += Spacing * (widths[k - 1] + widths[k]) / 2; at[k] = total; }
-                double half = total / 2 / mean, scale = Math.Min(1.0, MaxHalf / Math.Max(1e-6, half));
-                t = (at[i] - total / 2) / mean * scale;
+                double lo = 0, hi = 1;
+                for (int k = 0; k < 30; k++) { double m = (lo + hi) / 2; if (RowFits(widths, inset, Ring, m)) lo = m; else hi = m; }
+                s = lo;
             }
-            double a = ally ? t : Math.PI - t;               // 0 = near side (camera), PI = far side
-            return new V3(RimCx + Math.Sin(a) * sx, 0, RimCz - Math.Cos(a) * sz);
+            var (x, d) = RowLine(widths, Stand(inset, Ring).half, s)[i];
+            // The enemy row mirrors the allies' (its first unit on the camera's right, as on the old far arc).
+            return new V3(RimCx + (ally ? x : -x), 0, RimCz + (ally ? -d : d));
         }
 
         // True when a footprint of radius r at p lies wholly inside the rim (sampled round its edge).
@@ -128,7 +161,9 @@ namespace Sigilbound.Core
             new CameraPreset { Key = "classic", Name = "Classic", Yaw = 0, Pitch = 34 },
             new CameraPreset { Key = "high", Name = "Overhead", Yaw = 0, Pitch = 60 },
             new CameraPreset { Key = "low", Name = "Cinematic", Yaw = 0, Pitch = 16 },
-            new CameraPreset { Key = "angle", Name = "Three-quarter", Yaw = 38, Pitch = 30 },
+            // Owner pick B (2026-11-29): 15 degrees to the side (was 38) and 38 down (was 30), aimed 1 m further toward
+            // the enemies, so the enemy plates sit under the HUD and the end heroes no longer stand behind each other.
+            new CameraPreset { Key = "angle", Name = "Three-quarter", Yaw = 15, Pitch = 38, Tz = 1 },
             new CameraPreset { Key = "front", Name = "Hero view", Yaw = 180, Pitch = 30 },
         };
         public const string DefaultCamera = "angle";
@@ -139,7 +174,7 @@ namespace Sigilbound.Core
 
         public static V3 CameraPosition(CameraPreset c, double dist, bool titan = false)
         {
-            var t = Target(titan);
+            var t = Target(c, titan);
             double pitch = c.Pitch * Math.PI / 180, yaw = c.Yaw * Math.PI / 180, h = Math.Cos(pitch) * dist;
             return new V3(t.X + Math.Sin(yaw) * h, t.Y + Math.Sin(pitch) * dist, t.Z - Math.Cos(yaw) * h);
         }
@@ -166,10 +201,16 @@ namespace Sigilbound.Core
             new CameraPreset { Key = "shoulder", Name = "Titan's shoulder", TitanOnly = true },
         };
         public const string DefaultTitanCamera = "worm";
-        // The View button's cycle in a Titan fight: the Titan views first, then the usual five.
-        public static CameraPreset[] TitanCycle => TitanCameras.Concat(Cameras).ToArray();
-        public static CameraPreset AnyCamera(string key, bool titan) =>
-            (titan ? Array.Find(TitanCameras, c => c.Key == key) : null) ?? Camera(key);
+        // The View button's cycle in a Titan fight: the Titan views first, then the usual views except Hero view
+        // (it looks back at the team through the Titan's back; layout review 2026-11-29). A saved Hero view
+        // falls back to the default Titan view there.
+        public static bool InTitanCycle(CameraPreset c) => c.Key != "front";
+        public static CameraPreset[] TitanCycle => TitanCameras.Concat(Cameras.Where(InTitanCycle)).ToArray();
+        public static CameraPreset AnyCamera(string key, bool titan)
+        {
+            var c = (titan ? Array.Find(TitanCameras, t => t.Key == key) : null) ?? Camera(key);
+            return titan && !InTitanCycle(c) ? Array.Find(TitanCameras, t => t.Key == DefaultTitanCamera) : c;
+        }
 
         static V3 NearArc => new V3(RimCx, 0, RimCz - Rz);
         public static V3 TeamCentre => new V3(0, 0, RimCz - Rz * 0.72);
@@ -208,6 +249,19 @@ namespace Sigilbound.Core
             return true;
         }
 
+        // The Titan's body as a box round TitanSlot (half-width TitanHalf on x and z, up to its horns): a camera must
+        // stay TitanClear metres outside it (layout review 2026-11-29: the shoulder view's eye sat 0.1 m from the
+        // Titan's bounds, so the screen was filled with its rock skin).
+        public const double TitanClear = 2.0;
+        public static double TitanHalf => TitanHead * 0.45;
+        public static double TitanGap(V3 eye)
+        {
+            var ts = TitanSlot();
+            double dx = Math.Max(0, Math.Abs(eye.X - ts.X) - TitanHalf), dz = Math.Max(0, Math.Abs(eye.Z - ts.Z) - TitanHalf);
+            double dy = Math.Max(0, eye.Y - TitanSpec.Current.HornWorld);
+            return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        }
+
         // Solves a Titan view for this aspect: each kind has a rail (eye(d)) and the closest d that fits.
         public static CamView TitanView(string key, double aspect)
         {
@@ -229,9 +283,11 @@ namespace Sigilbound.Core
                 default:
                     return WormView(aspect);
             }
+            bool clear = key == "shoulder";   // the only view whose rail starts at the Titan's body
+            bool Ok(CamView v) => TitanViewFits(v, aspect, head) && (!clear || TitanGap(v.Eye) >= TitanClear);
             double lo = 0, hi = 60;
-            if (!TitanViewFits(rail(hi), aspect, head)) return rail(hi);
-            for (int i = 0; i < 26; i++) { double m = (lo + hi) / 2; if (TitanViewFits(rail(m), aspect, head)) hi = m; else lo = m; }
+            if (!Ok(rail(hi))) return rail(hi);
+            for (int i = 0; i < 26; i++) { double m = (lo + hi) / 2; if (Ok(rail(m))) hi = m; else lo = m; }
             return rail(hi);
         }
 
@@ -336,7 +392,7 @@ namespace Sigilbound.Core
             var c = AnyCamera(key, titan);
             if (c.TitanOnly) return TitanView(c.Key, aspect);
             if (boss && !titan && Tilts(c)) return BossView(c, aspect);
-            return new CamView { Eye = CameraPosition(c, FitDistance(c, aspect, titan), titan), Target = Target(titan), Fov = FovFor(aspect) };
+            return new CamView { Eye = CameraPosition(c, FitDistance(c, aspect, titan), titan), Target = Target(c, titan), Fov = FovFor(aspect) };
         }
 
         // ---------- Boss-stage tilt (owner decision 2026-11-28, art review M1) ----------
@@ -371,7 +427,7 @@ namespace Sigilbound.Core
         public static CamView BossView(CameraPreset c, double aspect)
         {
             double fov = FovFor(aspect);
-            CamView At(double dist) { var eye = CameraPosition(c, dist); return new CamView { Eye = eye, Target = TiltedTarget(eye, CamTarget, BossTilt), Fov = fov }; }
+            CamView At(double dist) { var eye = CameraPosition(c, dist); return new CamView { Eye = eye, Target = TiltedTarget(eye, Target(c, false), BossTilt), Fov = fov }; }
             double lo = 5, hi = 60;
             for (int i = 0; i < 24; i++) { double mid = (lo + hi) / 2; if (FrameFits(At(mid), aspect)) hi = mid; else lo = mid; }
             return At(hi);
@@ -394,9 +450,10 @@ namespace Sigilbound.Core
 
         // Projects p for a camera at `eye` looking at CamTarget (vertical fov in degrees);
         // returns normalized device coordinates (-1..1), or null if behind the camera.
-        public static (double x, double y)? Project(V3 eye, double fovDeg, double aspect, V3 p, bool titan = false)
+        // c: the preset whose target the camera looks at (its Tz); null = the usual target.
+        public static (double x, double y)? Project(V3 eye, double fovDeg, double aspect, V3 p, bool titan = false, CameraPreset c = null)
         {
-            var f = (Target(titan) - eye).Normalized;
+            var f = (Target(c, titan) - eye).Normalized;
             var r = new V3(0, 1, 0).Cross(f).Normalized;   // left-handed: right = up x forward
             var u = f.Cross(r);
             var d = p - eye;
@@ -418,12 +475,12 @@ namespace Sigilbound.Core
                 var eye = CameraPosition(c, dist, titan);
                 foreach (var p in pts)
                 {
-                    var q = Project(eye, fov, aspect, p, titan);
+                    var q = Project(eye, fov, aspect, p, titan, c);
                     if (q == null || Math.Abs(q.Value.x) > 0.95 || q.Value.y > 0.84 || q.Value.y < -0.84) return false;
                 }
                 foreach (var p in head)
                 {
-                    var q = Project(eye, fov, aspect, p, titan);
+                    var q = Project(eye, fov, aspect, p, titan, c);
                     if (q == null || Math.Abs(q.Value.x) > 0.95 || q.Value.y > TitanCeiling) return false;
                 }
                 return true;
