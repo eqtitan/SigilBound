@@ -36,6 +36,11 @@ const FITS = {
     // forearm meets the left fist on the trident (the right arm sits 11 cm forward of the shoulder line)
     mirror: { box: { x: [-0.865, -0.41], y: [1.15, 1.62] }, dz: -0.11 },
     rigid: ["hand_l"],
+    // the trident (and the fist round it) came out of the T-pose upright in bind space, which Sword_Idle (the polearm
+    // idle) tips 42 degrees across the body. Turn it about the hand joint so its haft points along "up" - the hand_l
+    // bind-space direction that is world-up in Sword_Idle (measured in the editor on the hero detail screen) - so it
+    // stands upright beside him as in his portrait.
+    turn: { bone: "hand_l", up: [-0.497, 0.744, 0.448] },
     // where the arms start (world x): the torso is wider on his left than on his right (the right shoulder was
     // pulled in when the arm was posed), so the arm bones take nothing inside these lines
     armStart: { l: 0.165, r: -0.28 },
@@ -160,6 +165,25 @@ export async function refit(hero, inPath, outPath, log = console.log) {
     }
     I = I.concat(nI);
     log(`[refit] mirrored ${sel.size} vertices, ${nI.length / 3} triangles`);
+  }
+
+  // 3b. turn a held prop (rigid vertices on one bone) about that bone's joint so its long axis points along F.turn.up
+  if (F.turn) {
+    const sel = P.map((_, i) => rigidOf[i] === F.turn.bone);
+    const idx = sel.map((b, i) => (b ? i : -1)).filter((i) => i >= 0);
+    const c = [0, 1, 2].map((k) => idx.reduce((a, i) => a + P[i][k], 0) / idx.length);
+    const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (const i of idx) for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) C[r][q] += (P[i][r] - c[r]) * (P[i][q] - c[q]);
+    let ax = [0, 1, 0]; for (let it = 0; it < 60; it++) { const n = [0, 1, 2].map((r) => C[r][0] * ax[0] + C[r][1] * ax[1] + C[r][2] * ax[2]); const L = Math.hypot(...n); ax = n.map((x) => x / L); }
+    if (ax[1] < 0) ax = ax.map((x) => -x);   // the head end is up in bind space
+    const up = F.turn.up.map((x) => x / Math.hypot(...F.turn.up));
+    const v = [ax[1] * up[2] - ax[2] * up[1], ax[2] * up[0] - ax[0] * up[2], ax[0] * up[1] - ax[1] * up[0]], cs = ax[0] * up[0] + ax[1] * up[1] + ax[2] * up[2];
+    const K = [[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]];
+    const K2 = K.map((r, i) => [0, 1, 2].map((q) => r[0] * K[0][q] + r[1] * K[1][q] + r[2] * K[2][q]));
+    const R = [0, 1, 2].map((i) => [0, 1, 2].map((q) => (i === q ? 1 : 0) + K[i][q] + K2[i][q] / (1 + cs)));
+    const piv = jw(F.turn.bone); const rot = (x) => [0, 1, 2].map((r) => R[r][0] * x[0] + R[r][1] * x[1] + R[r][2] * x[2]);
+    for (const i of idx) { const d = rot([P[i][0] - piv[0], P[i][1] - piv[1], P[i][2] - piv[2]]); P[i] = [d[0] + piv[0], d[1] + piv[1], d[2] + piv[2]]; N[i] = rot(N[i]); }
+    log(`[refit] turned ${idx.length} ${F.turn.bone} vertices by ${(Math.acos(Math.min(1, cs)) * 180 / Math.PI).toFixed(1)} degrees (axis ${ax.map((x) => x.toFixed(2))})`);
   }
 
   // 4. weights
