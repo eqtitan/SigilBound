@@ -89,6 +89,16 @@ The physics standard (capes, hair, tails and other chains on every hero; `Core/R
 for its per-chain collider groups (VRMSpringBoneColliderGroup) and the sphere/capsule body colliders; the swing
 limit, measured collider girth and dangling-part classifier are our own.
 
+## Hero texture compression (code, 2026-11-28)
+
+The high-detail heroes' textures ship as KTX2 (`*_HD_*.ktx2`), encoded at build time by `prepare-models.mjs`
+with **ktx2-encoder** (https://github.com/gz65555/ktx2-encoder, **MIT licence**), which bundles a WebAssembly build
+of **Basis Universal** (https://github.com/BinomialLLC/basis_universal, **Apache License 2.0**, Copyright (c)
+2016-2026 Binomial LLC; "Basis Universal" is a trademark of Binomial LLC). The game transcodes them with
+**KTX for Unity** (`com.unity.cloud.ktx`, **Apache License 2.0**, Copyright (c) 2023 Unity Technologies and the
+KTX for Unity authors), which includes libktx and the Basis Universal transcoder (Apache License 2.0). The images
+themselves are the heroes' own textures, on the same terms as above.
+
 ## Image-to-3D scenery landmarks (campaign scenes, 2026-11-28)
 
 The 16 campaign landmarks in `unity/Assets/Resources/Scenery/Landmarks/` (drowned mill, cottage, wagon,

@@ -161,6 +161,7 @@ static class Program
         ReleaseTests.Run(Check);
         CachePolicyTests.Run(Check);
         ModelPackTests.Run(Check);
+        HeroTextureLodTests.Run(Check);
         DigitigradeTests.Run(Check);
         RigLibraryTests.Run(Check);
         GloamTests.Run(Check);

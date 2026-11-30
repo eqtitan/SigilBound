@@ -39,6 +39,11 @@ fix: Faces no longer warp in battle: 31 remodelled heroes' faces move as one pie
 ## 2026-11-28 | Battle freeze fix
 fix: A battle could stop for good (nobody acting, the timer still counting) if a hero's 3D model finished loading in the middle of its attack.
 
+## 2026-11-28 | Lighter on your phone
+change: Heroes take far less memory, so long play sessions and browsing the hero list are much less likely to close the game.
+change: Heroes appear with fewer stutters while the team screen loads them.
+change: On Low and Medium graphics, heroes and Hollow enemies use lighter models, so battles run smoother on older phones.
+
 ## 2026-11-28 | Screens that match
 fix: Team setup hero cards are readable again: the frame no longer covers the name, level and power.
 fix: The stage list's Team button says TEAM on one line; one-word buttons shrink instead of breaking a word.

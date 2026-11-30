@@ -729,3 +729,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when undoing a rig step, take every unknown from what the shipped rig stored (bone lengths, bind matrices), not from a measurement on the mesh you are changing; look at the rebuilt mesh beside the portrait before rigging it.
 - Related: L071, L065
 - Evidence: claude/awesome-cori-lmlwgx; blenderforge/i3d_unpose.py; scratchpad rerig/aveline_gen4.jpg (hoop behind the head) vs aveline_gen5.jpg
+
+## L073 - glTFast skin weights are vertex data, not BoneWeight1
+- Status: solved
+- Systems: hero-models, build-pipeline
+- Symptom: first LOD1 build: LOD1 heroes lay flat and Hollow enemies vanished in the smoke tour (run 195); tests, compile checks and "skinned>0" all passed.
+- Cause: HeroModels.BuildLodMesh rebuilt the mesh with GetBonesPerVertex/GetAllBoneWeights, which returned nothing for glTFast meshes (glTFast writes BlendWeight/BlendIndices into the vertex buffer), so the LOD mesh had bind poses but no skin and drew in the rig's unrotated space.
+- Fix: copy each kept vertex's raw bytes stream by stream with Mesh.AcquireReadOnlyMeshData / AllocateWritableMeshData in the full mesh's own layout; refuse a result without BlendIndices (commit 8e4b8b1).
+- Prevention: never rebuild a glTFast mesh attribute by attribute; copy vertex streams. Judge LOD/mesh changes from real smoke frames (L004); the SBBOUNDS guard (L016) covers gallery heroes at Ultra (full mesh), not LOD1 Hollow enemies, so look at a battle shot too.
+- Related: L004, L016, L074
+- Evidence: runs 46111046415 (broken, shot 61-battle-mid) and the rerun after 8e4b8b1; docs/sigilbound/APK_SIZE.md
+
+## L074 - A full LOD1 GLB per hero does not fit the APK; triangle soups don't simplify
+- Status: decision
+- Systems: hero-models, build-pipeline
+- Symptom: meshoptimizer LOD1 at 45% triangles still gzipped to ~63% of the full GLB (~45 MB for 158 heroes, APK over 190 MB); 38 image-to-3D heroes stayed at 100% triangles.
+- Cause: vertex data dominates the GLB and LOD1 keeps ~57% of the vertices; the image-to-3D meshes are flat-shaded triangle soups (no shared vertices), so every edge is an attribute seam meshopt won't collapse without Permissive (which would put other faces' normals/UVs on triangles).
+- Fix: ship LOD1 as kept-vertex ids plus new triangles over the shipped mesh ("SBL1", Core/HdLod.cs, ~60 KB per hero, 6.8 MB total), built at load from the full mesh; soups and the Titan keep the full mesh (index_lod1.txt lists who has one).
+- Prevention: HeroTextureLodTests checks every LOD1 against its full mesh (counts, first triangle, skin) and the triangle ratio (30-60%); LOD must be computed from the snapped mesh that ships.
+- Related: L073, L001
+- Evidence: commit 6a7b51a; docs/sigilbound/APK_SIZE.md "Hero textures as KTX2 and LOD1 meshes"
+
+## L075 - KTX2 hero textures: sizes, encode time and measuring them
+- Status: solved
+- Systems: build-pipeline, ci, hero-models
+- Symptom: GPU-compressed hero maps were assumed to cost +65 MB of APK (ASTC estimate) and were never shipped; a first timing of the KTX load showed ~0 ms because the work runs in async continuations.
+- Cause: raw ASTC/ETC is ~4x a JPEG, but Basis ETC1S (supercompressed) is JPEG-sized (albedo +6%, normals +7%, prebuilt UASTC mask +0.2 MB); the WASM encoder takes ~3.5 min for 414 maps on 4 threads; KTX for Unity creates and uploads the texture in a continuation outside the caller's stopwatch.
+- Fix: prepare-models encodes with ktx2-encoder (MIT; Basis Apache-2.0) on worker threads, cached by input hash in Tools~/models/.ktx-cache (CI actions/cache, restore-keys so only changed maps re-encode); runtime KTX for Unity 3.7.1 (Apache-2.0) via SB_KTX; main-thread time measured with a SynchronizationContext wrapper (HeroModels.TimedContext). 768 px maps are fine (multiple of 4, not power of two). Hollow tint moved to the shader (_Hollow), since compressed maps have no CPU pixels. Heroes with no glow or metal map ship no mask file and get the neutral 4x4 mask at load (L023).
+- Prevention: HeroTextureLodTests (valid KTX2, full mips, no JPEG/PNG shipped); the smoke check fails on "KTX2 map not loaded" or a refused LOD1; SBPERF hd lines name the GPU formats and MB per hero.
+- Related: L001, L005, L007, L023
+- Evidence: commit 6a7b51a; smoke run 46111046415 (192 KTX2 loads, ETC2_RGB / ETC_RGB4 / ASTC_4x4, 1.38 MB per hero)
