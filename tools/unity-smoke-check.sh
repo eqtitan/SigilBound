@@ -81,7 +81,7 @@ if [ -f "$PLAYER" ]; then
   ktx=$(grep -c 'SBPERF hd .*KTX2 maps' "$PLAYER" || true)
   jpg=$(grep -c 'SBPERF hd .*JPEG maps' "$PLAYER" || true)
   nok=$(grep -cE 'Sigilbound: KTX2 (map not loaded|transcoding failed)' "$PLAYER" || true)
-  lodbad=$(grep -cE "Sigilbound: LOD1 of .*(doesn't match|not built|unreadable)" "$PLAYER" || true)
+  lodbad=$(grep -cE "Sigilbound: LOD1 of .*(doesn't match|not built|unreadable|no bind poses)" "$PLAYER" || true)
   lod=$(grep -c 'SBPERF hd .*LOD1 ' "$PLAYER" || true)
   if [ "$nok" -gt 0 ] || { [ "$jpg" -gt 0 ] && [ "$ktx" -eq 0 ]; }; then
     bad "hero KTX2 maps: $ktx loaded as KTX2, $jpg as JPEG, $nok load warnings"; grep -m 3 -E 'Sigilbound: KTX2' "$PLAYER" | sed 's/^/    /'
