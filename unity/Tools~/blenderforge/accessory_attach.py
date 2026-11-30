@@ -2,6 +2,7 @@
 
     bpyenv/bin/python accessory_attach.py -- HERO_HD.glb OUT_DIR HERO_ID ITEM.glb:SOCKET[:chain] [ITEM.glb:SOCKET[:chain]]
         [--size ITEM=METRES] [--grip ITEM=FRACTION] [--chains K] [--bones J] [--links N] [--yaw ITEM=DEGREES]
+        [--hem 0..1] [--flare FRACTION]
 
 HERO_HD.glb is i3d_rig's output (UBC skeleton in T-pose, placeholder material, SB_Hero_<id>_HD_albedo.jpg [+ _glow.png]
 beside it). Each ITEM.glb is a raw TRELLIS model of one accessory (artgen/prompts/accessory.txt). Writes
@@ -18,7 +19,7 @@ to Blender's: x_b = -x, y_b = -z, z_b = y):
   back / hip_l / hip_r  rigid on spine_03 / pelvis, touching the body surface there. --size = length (default 0.7 m).
   back:chain        cloth (capes): generated seen from behind, laid flat. Scaled from the shoulders to the knees and
                     the shoulder width, hung just off the back (pushed out of the body where they meet), and weighted
-                    to K spring chains of J bones (nodes sb_<k>_<j>, the last node the tip, parented to spine_03),
+                    to K spring chains of J bones (nodes sb_<k>_<j>, k from 20 = the cape kind, the last node the tip, parented to spine_03),
                     the top band blended into spine_03. Client/SpringBones.cs finds and simulates them; the per-hero
                     numbers are Core/Kit/SpringRigs.cs.
   hip_l:hang / hip_r:hang / back:hang  a pendant on a short spring chain (Hell's Puzzle, docs/sigilbound/art/HELLS_PUZZLE.md).
@@ -53,6 +54,7 @@ def args():
     ap.add_argument("hero_glb"); ap.add_argument("out"); ap.add_argument("hero_id"); ap.add_argument("items", nargs="+")
     ap.add_argument("--size", action="append", default=[]); ap.add_argument("--grip", action="append", default=[])
     ap.add_argument("--hem", type=float, default=0.0, help="cape hem: 0 = knee, 1 = ankle")
+    ap.add_argument("--flare", type=float, default=0.0, help="cape hem width added, as a fraction of the shoulder width")
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
     a = ap.parse_args(argv)
@@ -161,13 +163,15 @@ def oval_links(n, pitch, top, rmaj, rmin, stretch=1.7, seg=12, sid=6, axis=Vecto
     return out
 
 
-def cloth_shell(o, thick=0.02, nx=44, nz=76):
+def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3):
     """Image-to-3D models a cape as worn by an invented mannequin (pilot 2026-11-28: a whole torso and legs inside, and
     bits of it survive any face-culling rule). So the cape is rebuilt as a sheet: its outer side is the one that looks
     like a smooth surface from outside (lowest spread of first-hit depth); an nx x nz grid of rays from that side
     samples the first outward-facing hit (depth + texture UV), and a fresh grid mesh is built from the hits. Only what
-    shows from behind survives; folds stay as relief. The inside is that sheet again, flipped and `thick`/5 in, flagged
-    `inner` so the texture step paints it plain (the hero shader culls back faces). Ends with the outer side at +Y."""
+    shows from behind survives; folds stay as soft relief (`relax` passes on depth; quads across a depth step over
+    `cliff` are dropped). The inside is that sheet again, flipped and `thick`/5 in (default 0: the same positions, so the
+    two sides can never poke through each other; the hero shader culls back faces, so exactly one side draws), flagged
+    `inner` so the texture step paints it plain. Ends with the outer side at +Y."""
     from mathutils.geometry import barycentric_transform
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces); bm.faces.ensure_lookup_table()
     uvl = bm.loops.layers.uv.active
@@ -197,16 +201,33 @@ def cloth_shell(o, thick=0.02, nx=44, nz=76):
                     grid[(i, j)] = (h[0].copy(), (uv.x, uv.y)); break
                 org = h[0] + dr * 1e-3
     bm.free()
+    # soften the relief (depth only, UVs stay): steep walls between grid rows show their inside from the battle camera's
+    # angle as dark specks and jagged spikes along the edges (pilot review 2026-11-29)
+    for _ in range(relax):
+        ny = {}
+        for (i, j), (co, uv) in grid.items():
+            ns = [grid[k][0].y for k in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if k in grid and abs(grid[k][0].y - co.y) < cliff]
+            if ns: ny[(i, j)] = 0.5 * co.y + 0.5 * sum(ns) / len(ns)
+        for k, y in ny.items(): grid[k][0].y = y
     nb = bmesh.new(); ul = nb.loops.layers.uv.new("UVMap"); vid = {}
     for k, (co, uv) in grid.items(): vid[k] = nb.verts.new(co)
-    nquads = 0
+    nquads = nseam = 0
     for i in range(nx):
         for j in range(nz):
             ks = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
             if not all(k in vid for k in ks): continue
-            if max(grid[k][0].y for k in ks) - min(grid[k][0].y for k in ks) > 0.2: continue   # a cliff: two layers
+            if max(grid[k][0].y for k in ks) - min(grid[k][0].y for k in ks) > cliff: continue   # a cliff: two layers
             vs = [vid[k] for k in ks] if side < 0 else [vid[k] for k in reversed(ks)]
             f = nb.faces.new(vs); nquads += 1
+            uvs = [grid[k][1] for k in ks]
+            if max(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p in uvs for q in uvs) > 0.03:
+                # the corners hit different texture islands: interpolating between them paints the atlas gap (dark
+                # padding, other islands) across the quad, the dark zigzags at the cape's edges. One corner's texel
+                # (the one nearest the others) for the whole quad instead
+                best = min(uvs, key=lambda p: sum(abs(p[0] - q[0]) + abs(p[1] - q[1]) for q in uvs))
+                for l in f.loops: l[ul].uv = best
+                nseam += 1
+                continue
             for l in f.loops:
                 k = next(k for k in ks if vid[k] == l.vert); l[ul].uv = grid[k][1]
     nb.verts.ensure_lookup_table()
@@ -234,7 +255,7 @@ def cloth_shell(o, thick=0.02, nx=44, nz=76):
     for i, val in enumerate(o.data.attributes["inner"].data): val.value = i >= n_out
     if side < 0:
         o.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
-    print(f"[acc] cloth: outer side {'+Y' if side > 0 else '-Y'} as generated, rebuilt as a {nx}x{nz} sheet: {n_out} quads outside + inside")
+    print(f"[acc] cloth: outer side {'+Y' if side > 0 else '-Y'} as generated, rebuilt as a {nx}x{nz} sheet: {n_out} quads outside + inside, {nseam} across texture seams")
     return side
 
 
@@ -293,7 +314,7 @@ def main():
         uvl = o.data.uv_layers.active
         inner = o.data.attributes.get("inner")
         if inner is not None and img is not None:
-            # the cape's colour: median texel under the outer faces; the inside gets a 16 px swatch of it, a shade darker
+            # the cape's colour: median texel under the outer faces; the inside gets a 48 px swatch of it, a shade darker
             timg = Image.open(tmp_img).convert("RGB"); tw_, th_ = timg.size; px_ = timg.load(); cols = []
             for poly, fl in zip(o.data.polygons, inner.data):
                 if fl.value: continue
@@ -301,8 +322,8 @@ def main():
                 cols.append(px_[min(tw_ - 1, max(0, int(u_ * tw_))), min(th_ - 1, max(0, int((1 - v_) * th_)))])
             med = tuple(sorted(c[i] for c in cols)[len(cols) // 2] for i in range(3)) if cols else (100, 30, 30)
             dark = tuple(int(c * 0.9) for c in med)
-            atlas.paste(Image.new("RGB", (16, 16), dark), (sx0 + sw - 16, sy0 + sw - 16))
-            su, sv = (sx0 + sw - 8) / AW, 1 - (sy0 + sw - 8) / H
+            atlas.paste(Image.new("RGB", (48, 48), dark), (sx0 + sw - 48, sy0 + sw - 48))   # wide: survives downscale and JPEG
+            su, sv = (sx0 + sw - 24) / AW, 1 - (sy0 + sw - 24) / H
             n_in = 0
             for poly, fl in zip(o.data.polygons, inner.data):
                 if fl.value:
@@ -433,7 +454,8 @@ def main():
             kz = (top_z - bot_z) / (hi.z - lo.z); kx = span / tw; ky = min(kx, kz) * 0.6   # flatten the generated drape: it hangs from the back
             cx = (lo.x + hi.x) / 2
             for v in o.data.vertices:
-                v.co = Vector(((v.co.x - cx) * kx, (v.co.y - lo.y) * ky, bot_z + (v.co.z - lo.z) * kz))
+                fl = 1 + a.flare * (1 - (v.co.z - lo.z) / (hi.z - lo.z))   # A-line: wider toward the hem
+                v.co = Vector(((v.co.x - cx) * kx * fl, (v.co.y - lo.y) * ky, bot_z + (v.co.z - lo.z) * kz))
             P = [v.co.copy() for v in o.data.vertices]
             # the body's back surface (tail included): the cape drapes over it. Required outward offset per (x, z) cell,
             # carried down the cape below an obstacle (cloth hanging off it) and blurred, so it bulges instead of spiking
@@ -479,7 +501,10 @@ def main():
             P = [v.co.copy() for v in o.data.vertices]; lo, hi = bbox(P)
             xs = [lo.x + (hi.x - lo.x) * (0.1 + 0.8 * k / (K - 1)) for k in range(K)]
             z0, z1 = top_z - 0.06, lo.z
-            base = 1 + max([int(b.name.split("_")[1]) for b in arm.data.bones if b.name.startswith("sb_") and b.name.count("_") == 2] or [-1])
+            # chain numbers say the kind (Core/Rig/RigChains.cs): capes are 20..29, so the game gives them the cape kind's
+            # settings (ground + FloorBand, L043) and collider groups; 0..19 would make them skirts
+            base = max([20] + [int(b.name.split("_")[1]) + 1 for b in arm.data.bones if b.name.startswith("sb_") and b.name.count("_") == 2 and 20 <= int(b.name.split("_")[1]) < 30])
+            if base + K > 30: sys.exit(f"cape chains sb_{base}..{base + K - 1} leave the cape kind's range 20..29")
             bpy.context.view_layer.objects.active = arm
             bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)
             bpy.ops.object.mode_set(mode="EDIT")
