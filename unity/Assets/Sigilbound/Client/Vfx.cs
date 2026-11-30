@@ -133,6 +133,16 @@ namespace Sigilbound.Client
         readonly List<Num> _nums = new List<Num>();
         Material _numMat;
         const float NumPx = 34f;           // a normal number's height at Ui.Scale 1 (pixels)
+        // The units' name plates in screen pixels (y up, like NumberLayout), set by BattleController each repaint:
+        // numbers never start on one (PLAN step 137).
+        public readonly List<NumBox> Plates = new List<NumBox>();
+        // Numbers on screen now that sit on a plate (the smoke tour's SBPLATES line).
+        public int NumbersOnPlates()
+        {
+            var live = new List<NumBox>(_nums.Count);
+            foreach (var n in _nums) if (n.T != null) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
+            return Core.NumberLayout.OnPlates(live, Plates);
+        }
 
         public void Number(Vector3 anchor, string text, Color color, float size = 1f, string tag = null, Color? tagColor = null)
         {
@@ -152,7 +162,7 @@ namespace Sigilbound.Client
             foreach (var n in _nums) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H)); // where each is now (they all rise at one speed)
             double w = System.Math.Max(Core.NumberLayout.Width(text, h), string.IsNullOrEmpty(tag) ? 0 : Core.NumberLayout.Width(tag, th));
             float top = Screen.height * 0.12f; // the header, turn-order bar and round pill
-            var box = Core.NumberLayout.Place(sp.x, sp.y, w, boxH, live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f));
+            var box = Core.NumberLayout.Place(sp.x, sp.y, w, boxH, live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates);
 
             var go = new GameObject("num");
             var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = rise, Life = 0.95f, C = color, TagC = tagColor ?? color };

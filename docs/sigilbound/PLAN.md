@@ -709,6 +709,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - a rule test at RefH 480
 
   Re-measure L068 at phone scale. (R06, R14)
+  - Built 2026-11-30 (owner: "start step 137 next"): numbers treat the plates as obstacles (`NumberLayout.Place(..., avoid)`); plates sized from their name text at the new battle text floor of 12 (`BattleController.BattleText`) and laid out by `Core.PlateLayout` (up, then sideways, then down a row when a portrait row is too narrow); status words pop on their icon (`StatusIcons.Row` pops) instead of floating; the round pill is measured. The plate floor stays HUD-derived in units (banner + chip + tag): moving it would let the skill banner cover plates. Tests at RefH 480 in BattleVisualsTests; the tour logs `SBPLATES <shot> plates= overlaps= numbersOnPlates=`. Turn-bar names stay at 11 (their 6-character slot is full). Proof: one real build.
 - [ ] **138. Text fit sweep:** shrink-and-ellipsize by default, Achievements on `FrameInner`, a font-metric UxRules
   rule for the eight screens. (R15)
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate

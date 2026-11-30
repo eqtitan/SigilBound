@@ -761,11 +761,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: commit 6a7b51a; smoke run 46111046415 (192 KTX2 loads, ETC2_RGB / ETC_RGB4 / ASTC_4x4, 1.38 MB per hero); main build 278 (run 46492975130): APK 183.2 MB, KTX2 on every hero load
 
 ## L076 - The smoke tour shoots the Low tier while its budget line says "Ultra"
-- Status: open
+- Status: solved
 - Systems: ci, qa, hero-models
 - Symptom: owner verdicts and triangle budgets were read from smoke shots believed to be Ultra/full mesh; the battle shots looked pixelated and props looked dotted.
 - Cause: Quality auto-steps the slow headless runner down to game tier 0 (Low: render scale 0.6, no MSAA, two-bone skin, LOD1, no normal maps); Player.log loads heroes as "<id>|l1|lo" (396 loads in run 46481287559). ShotsMode.cs:1002 prints Unity's QualitySettings level name, not Quality.I.TierName, so SBBUDGET says tier=Ultra.
-- Fix: not yet (review step 130: log the game tier, pin the tier per tour step, one explicit Low pass).
+- Fix: step 130: ShotsMode pins the game tier (High for the main tour, -sbShotsTier= overrides, a Low battle at the end, Medium for the phone tour) and logs SBTIER lines; SBBUDGET tier= is the game tier, unity= the level name; the smoke check fails a tour without a pin. Proven in run 46507457102: 176 full-mesh hero loads, battle-mid tier=High 124k triangles, lowtier-battle-mid tier=Low 76k.
 - Prevention: every log line that reports a setting names its source (game tier vs Unity level); before judging a smoke frame, grep Player.log for "|lo" / "|l1" on that hero.
 - Related: L004, L073, L025
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R05; smoke run 46481287559 Player.log line 137 on
@@ -795,7 +795,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: ci
 - Symptom: main run 275 (PR #16) published no APK, but its Windows zip did, so unity-latest held APK 271 next to Windows 275.
 - Cause: android, linux-preview and windows each have their own concurrency group that keeps one pending job (L005); a branch dispatch bumped main's pending android job only.
-- Fix: not yet (review step 128).
+- Fix: step 128: one workflow-level concurrency group per ref (no job-level groups), Windows publish needs this run's APK, a release-check job fails a main run with no APK; CiWorkflowTests. A branch dispatch (run 46507457102) ran beside another branch's run without either cancelling; release-check and the main lane are proven only by the first main run after the merge.
 - Prevention: main never yields to a branch; Windows publish gated on publish-android; a main run with no published APK ends red, not green (L024).
 - Related: L005, L024, L030
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R03; runs 46480883144 (275) and 46481287559 (276)
@@ -835,7 +835,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: ui, qa, scenes
 - Symptom: layout B was measured at 0 plate collisions, but on a phone the plate floor sits at 40% of the screen, not 32%, and battle text is about 8 dp.
 - Cause: Ui.RefH is 480 only when Application.isMobilePlatform (600 in the editor and the CI player); plate floor and HUD constants are in units, so every off-device measurement understates phones.
-- Fix: not yet (review steps 130 and 137).
+- Fix: step 130 (evidence): Ui.ForceMobileScale and a phone tour (-sbShotsPhone -sbMobileScale) in portrait 720x1600 and landscape 1600x720. Run 46507457102 shows the problem at once: in phone-landscape combat-ui the two enemy plates touch, "Regen" and the skill name pile on them, and the Enrage pill is clipped. The layout fix is step 137.
 - Prevention: layout metrics and tours run with RefH forced to 480 as well as 600; no layout verdict is closed before a phone-scale frame.
 - Related: L025, L068, L028
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R06; unity/Assets/Sigilbound/Client/Ui.cs:21, BattleController.cs:1455
