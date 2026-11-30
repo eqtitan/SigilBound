@@ -63,7 +63,15 @@ def unpose(hero, glb, out, dx="auto", dzs="auto"):
     # the depths came from rays on the mesh in its generated pose, which is what we are rebuilding. The trunk and legs
     # barely move in the T-pose step, so their rays run once on the shipped mesh; the elbows come from the bone lengths
     # (below). Iterating the rays on the rebuilt mesh does not converge (a hoop back in front catches the pelvis ray).
-    spec = LP.PREV_JOINTS[hero]
+    # the joints the hero was rigged with: PREV_JOINTS once its entry has been replaced, else its current entry
+    allL = {}
+    for _m in ("i3d_landmarks", "i3d_landmarks_portrait"):
+        try: allL.update(__import__(_m).LANDMARKS)
+        except ModuleNotFoundError: pass
+    # digitigrade legs (i3d_legs.py) are rigged in the mesh's own leg pose (rest on the landmarks, aims onto the same
+    # points), so the T-pose step never moved them: their chain is left out below
+    digi = allL[hero].get("legs") == "digitigrade"
+    spec = LP.PREV_JOINTS.get(hero) or allL[hero]["joints"]
     two = [k for k, v in spec.items() if len(v) == 2]
     Vg = Vt.copy()
     for it in range(1):
@@ -90,10 +98,11 @@ def unpose(hero, glb, out, dx="auto", dzs="auto"):
         X = {}   # bone -> 4x4 (Blender coords) taking A1 world to A2 world
         for s, sg in (("l", 1), ("r", -1)):
             hand_end = head["hand_" + s] + np.array([sg * max(0.06, seg("wrist_" + s, "handend_" + s)), 0, 0])
-            for chain in ((("upperarm_" + s, head["lowerarm_" + s], "elbow_" + s), ("lowerarm_" + s, head["hand_" + s], "wrist_" + s),
-                           ("hand_" + s, hand_end, "handend_" + s)),
-                          (("thigh_" + s, head["calf_" + s], "knee_" + s), ("calf_" + s, head["foot_" + s], "ankle_" + s),
-                           ("foot_" + s, head["ball_" + s], "toe_" + s))):
+            chains = [(("upperarm_" + s, head["lowerarm_" + s], "elbow_" + s), ("lowerarm_" + s, head["hand_" + s], "wrist_" + s),
+                   ("hand_" + s, hand_end, "handend_" + s))]
+        if not digi: chains.append((("thigh_" + s, head["calf_" + s], "knee_" + s), ("calf_" + s, head["foot_" + s], "ankle_" + s),
+                                    ("foot_" + s, head["ball_" + s], "toe_" + s)))
+        for chain in chains:
                 R = np.eye(3); T = np.zeros(3)   # accumulated world transform of the chain so far: p -> R p + T
                 for bone, tail, tgt in chain:
                     h = R @ head[bone] + T; t_ = R @ tail + T
@@ -130,7 +139,9 @@ def unpose(hero, glb, out, dx="auto", dzs="auto"):
     tor = (Vg[:, 1] > 0.9) & (Vg[:, 1] < 1.3) & (np.abs(Vg[:, 0]) < 0.25)
     dz = -float(np.percentile(Vg[tor, 2], 5) + np.percentile(Vg[tor, 2], 95)) / 2 if dzs == "auto" else float(dzs)
     Vg[:, 2] += dz
-    np.savez(out, V=Vg, UV=H.UV, F=H.F, shift=shift, dz=dz)
+    # the old landmarks in the new frame (glTF coords), for the landmark sheet
+    jn_ = sorted(J); jp_ = np.array([b2g(J[k]) + np.array([shift, 0, dz]) for k in jn_])
+    np.savez(out, V=Vg, UV=H.UV, F=H.F, shift=shift, dz=dz, jnames=np.array(jn_), jpos=jp_)
     print(f"[unpose] {hero}: {int((moved > 0.005).sum())} of {len(Vt)} vertices back in the generated pose (max {moved.max():.2f} m), "
           f"x shift {shift:+.3f}, z shift {dz:+.3f}; landmark depths {dict(zip(two, [round(m, 3) for m in mids]))}")
 

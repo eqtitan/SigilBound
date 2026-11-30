@@ -3,6 +3,11 @@
 # Start a NEW "## date | title" entry for each batch of changes (the game remembers which entries were seen).
 # End a header with "| tester" for an entry only the tester build shows (the Play Store build leaves it out).
 
+## 2026-11-30 | Benedict, Saskia and Perpetua hold their weapons
+fix: Benedict's sundial shield rides on his left arm instead of his shoulder, and his mace stays in his hand.
+fix: Saskia's left arm is whole again and her glaive stays in her hand; no more torn pieces at her shoulder.
+fix: Perpetua holds her umbrella in her hand instead of at her hip, and she no longer sinks through the floor when she falls.
+
 ## 2026-11-30 | Lazlo and Aveline move their arms
 fix: Lazlo Swordbill's arms come out of his coat sleeves: he swings his rapier, the rapier stays in his hand, and no shards float around him.
 fix: Aveline Skyloom's arms move again and her hoop stays in her hand instead of floating beside her. She no longer sinks through the floor when she falls.

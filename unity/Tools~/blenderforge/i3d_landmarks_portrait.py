@@ -54,6 +54,8 @@ def _hum(spine, sh, arm_l, arm_r, hip, knees, ankles, toes):
 
 _STD = {"tear": 2.5, "fill_holes": True, "arm_reach": 0.14, "split_limbs": True}
 BATCH = {}
+# the joints a hero was rigged with before a re-rig replaced its entry (i3d_unpose.py undoes that rig with them)
+PREV_JOINTS = {}
 
 
 LANDMARKS = {
@@ -177,6 +179,23 @@ BATCH["saskia"] = {**_STD,
               ("hand_r", _near_line((-0.55, -0.95, 0.15), (-0.45, -0.55, 0.55), 0.10))],
     "blend": [("pelvis", 0.6, lambda p: 0.4 < p.z < 0.95 and abs(p.x) < 0.32)],
     "glow_hue": (8, 45)}
+PREV_JOINTS["saskia"] = BATCH["saskia"]["joints"]
+# Re-rig 2026-11-30: the old left elbow and wrist sat 10-15 cm inside her body (the left arm tore off at the T-pose) and
+# the body's mid-line is 5-6 cm to her left of x 0. Generated-pose mesh from i3d_unpose.py (dx +0.025, dz +0.109).
+BATCH["saskia"] = {**_STD, "min_island": 60,
+    "joints": {"pelvis": (0.06, 1.00), "spine_01": (0.06, 1.10), "spine_02": (0.06, 1.22), "spine_03": (0.07, 1.36),
+               "neck": (0.07, 1.55), "head": (0.07, 1.60), "head_top": (0.07, 1.80),
+               "shoulder_l": (0.21, 1.47), "elbow_l": (0.33, 1.16), "wrist_l": (0.40, 0.95), "handend_l": (0.44, 0.86),
+               "shoulder_r": (-0.11, 1.47), "elbow_r": (-0.21, -0.12, 1.17), "wrist_r": (-0.27, -0.28, 0.95), "handend_r": (-0.30, -0.33, 0.88),
+               "hip_l": (0.17, 0.95), "hip_r": (-0.04, 0.95), "knee_l": (0.30, 0.48), "knee_r": (-0.08, 0.50),   # wide stance: the left boot
+               "ankle_l": (0.35, 0.10), "ankle_r": (-0.10, 0.10), "toe_l": (0.40, -0.25, 0.02), "toe_r": (-0.12, -0.25, 0.02)},   # is 35 cm out
+    # the glaive (staff and blade are their own pieces crossing the body), rigid in the right hand
+    "rigid_comps": [("hand_r", lambda c: c.x < -0.1 and (0.7 < c.z < 1.2 or c.y < -0.4)),
+                    ],
+    "rigid": [("hand_r", _near_poly([(-0.525, -1.01, 0.15), (-0.295, -0.36, 0.92), (-0.055, 0.74, 1.85)], 0.05))],
+    # the leaf skirt shares most of its weight with the pelvis: the left leg stands wide, and its leaves flared with it
+    "blend": [("pelvis", 0.8, lambda p: 0.4 < p.z < 0.95 and abs(p.x - 0.06) < 0.45 and not (p.x > 0.24 and p.z < 0.55))],
+    "glow_hue": (8, 45)}
 BATCH["barley"] = {**_STD,
     "joints": _hum((0.85, 0.97, 1.12, 1.27, 1.55, 1.62, 1.85), (0.30, 1.40),
                    ((0.42, 1.08), (0.43, 0.85), (0.43, 0.76)), ((-0.42, 1.08), (-0.43, 0.85), (-0.43, 0.76)),
@@ -226,7 +245,7 @@ BATCH["lazlo"] = {**_STD,
     "blend": [("pelvis", 0.6, lambda p: 0.4 < p.z < 0.95 and (abs(p.x) > 0.21 or p.y > 0.12))],
     "glow_hue": (400, 400)}
 # The joints Lazlo was rigged with on 2026-11-28 (c1cf740): i3d_unpose.py needs them to undo that T-pose step.
-PREV_JOINTS = {"lazlo": BATCH["lazlo"]["joints"]}
+PREV_JOINTS["lazlo"] = BATCH["lazlo"]["joints"]
 # Re-rig 2026-11-30 (L065 follow-up): the shipped rig's landmarks missed his body (i3d_prep centred the box with the
 # rapier, so the body sat 15 cm to his left of x 0 and 8 cm back) and put the arm joints beside the sleeves, so the arms
 # never left the generated pose. i3d_unpose.py rebuilt the generated-pose mesh from the shipped GLB (recentred:
@@ -309,6 +328,22 @@ BATCH["benedict"] = {**_STD,
     "rigid": [("hand_r", _near_line((-0.47, -0.38, 0.0), (-0.47, -0.38, 1.55), 0.05)), ("hand_r", _near((-0.48, -0.38, 1.65), 0.24)),
               ("lowerarm_l", lambda p: p.x > 0.35 and 0.35 < p.z < 1.35)],   # the sundial shield
     "glow_hue": (400, 400)}
+PREV_JOINTS["benedict"] = BATCH["benedict"]["joints"]
+# Re-rig 2026-11-30: the left elbow's front ray hit the sundial shield (the arm is behind it) and the head sits 12 cm to
+# his right of the mid-line the old spine assumed (head went to clavicle_r); generated-pose mesh from i3d_unpose.py
+# (dx 0, dz +0.095), joints measured on it.
+BATCH["benedict"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 80,
+    "joints": {"pelvis": (-0.05, 0.0, 0.70), "spine_01": (-0.05, 0.0, 0.80), "spine_02": (-0.05, 0.0, 0.95), "spine_03": (-0.07, 0.0, 1.10),
+               "neck": (-0.12, 0.0, 1.25), "head": (-0.12, 0.0, 1.30), "head_top": (-0.12, 0.0, 1.45),
+               "shoulder_l": (0.30, 0.0, 1.18), "elbow_l": (0.46, 0.0, 1.00), "wrist_l": (0.50, -0.05, 0.82), "handend_l": (0.50, -0.08, 0.72),
+               "shoulder_r": (-0.35, 0.0, 1.18), "elbow_r": (-0.48, -0.15, 1.00), "wrist_r": (-0.46, -0.32, 0.93), "handend_r": (-0.48, -0.42, 0.92),
+               "hip_l": (0.12, 0.0, 0.62), "hip_r": (-0.22, 0.0, 0.62), "knee_l": (0.15, 0.0, 0.33), "knee_r": (-0.27, 0.0, 0.33),
+               "ankle_l": (0.20, 0.0, 0.08), "ankle_r": (-0.30, 0.0, 0.08), "toe_l": (0.25, -0.20, 0.02), "toe_r": (-0.32, -0.20, 0.02)},
+    # the sundial shield (with its arc) and the mace pieces are their own loose pieces: rigid by piece, so the left
+    # upper arm beside the shield keeps its own bone (a box x > 0.35 took it to the forearm)
+    "rigid_comps": [("lowerarm_l", lambda c: c.x > 0.3 and 0.7 < c.z < 1.2), ("hand_r", lambda c: c.x < -0.35 and c.y < -0.25)],
+    "rigid": [("hand_r", _near_line((-0.49, -0.47, 0.0), (-0.49, -0.47, 1.55), 0.06))],
+    "glow_hue": (400, 400)}
 BATCH["poppy"] = {**_STD,   # third mesh (2026-11-28): background-removed input, legs apart, the sunflower at arm's length
     "joints": _hum((0.82, 0.90, 1.00, 1.10, 1.25, 1.30, 1.62), (0.15, 1.20),
                    ((0.28, 1.18), (0.38, 1.27), (0.41, 1.30)), ((-0.30, 1.05), (-0.55, 0.92), (-0.62, 0.90)),
@@ -330,6 +365,21 @@ BATCH["perpetua"] = {**_STD,
                    (0.08, 0.93), ((0.09, 0.50), (-0.09, 0.50)), ((0.08, 0.08), (-0.08, 0.08)), ((0.10, -0.15, 0.02), (-0.10, -0.15, 0.02))),
     "rigid": [("hand_r", lambda p: p.x < -0.38 and p.z < 1.15 and p.y < -0.2),          # the umbrella
               ("pelvis", lambda p: p.y > 0.18 and 0.25 < p.z < 1.0 and abs(p.x) < 0.15)],   # the tail
+    "blend": [("pelvis", 0.75, lambda p: p.z < 0.98)],   # the floor-length gown
+    "glow_hue": (400, 400)}
+PREV_JOINTS["perpetua"] = BATCH["perpetua"]["joints"]
+# Re-rig 2026-11-30: her left hand rests on her hip with the elbow out (the old left arm hung straight down beside the
+# gown), and the umbrella hung from her hip; generated-pose mesh from i3d_unpose.py (dx +0.04, dz -0.165).
+BATCH["perpetua"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 40,
+    "joints": {"pelvis": (-0.04, 1.00), "spine_01": (-0.04, 1.10), "spine_02": (-0.04, 1.22), "spine_03": (-0.05, 1.35),
+               "neck": (-0.07, 1.55), "head": (-0.08, 1.62), "head_top": (-0.08, 1.85),
+               "shoulder_l": (0.12, 1.47), "elbow_l": (0.27, 1.20), "wrist_l": (0.14, 0.0, 1.04), "handend_l": (0.10, -0.03, 0.99),
+               "shoulder_r": (-0.20, 1.47), "elbow_r": (-0.28, 1.20), "wrist_r": (-0.36, 1.02), "handend_r": (-0.40, 0.98),
+               "hip_l": (0.05, 0.93), "hip_r": (-0.13, 0.93), "knee_l": (0.05, 0.50), "knee_r": (-0.13, 0.50),
+               "ankle_l": (0.04, 0.08), "ankle_r": (-0.12, 0.08), "toe_l": (0.06, 0.02, 0.02), "toe_r": (-0.14, 0.02, 0.02)},
+    # the umbrella (and the paw on its handle) are their own pieces: rigid in the right hand
+    "rigid_comps": [("hand_r", lambda c: -0.3 < c.x < 0.0 and 0.9 < c.z < 1.15)],
+    "rigid": [("pelvis", lambda p: p.y > 0.345 and 0.25 < p.z < 1.0 and abs(p.x - 0.04) < 0.15)],   # the tail
     "blend": [("pelvis", 0.75, lambda p: p.z < 0.98)],   # the floor-length gown
     "glow_hue": (400, 400)}
 BATCH["lune"] = {**_STD,
@@ -411,5 +461,10 @@ BATCH["tansy"] = _digitigrade(BATCH["tansy"],
 BATCH["corran"] = _digitigrade(BATCH["corran"],
     knee_l=(0.20, 0.20, 0.55), hock_l=(0.20, 0.335, 0.22), ball_l=(0.22, 0.20, 0.05), toe_l=(0.24, 0.11, 0.015),
     knee_r=(-0.12, 0.09, 0.52), hock_r=(-0.13, 0.13, 0.21), ball_r=(-0.15, -0.10, 0.05), toe_r=(-0.17, -0.24, 0.015))
+
+def _moved(joints, dx, dz):
+    """A joint table carried into an i3d_unpose.py frame (mesh shifted dx in x and dz in glTF z = -dz in Blender y)."""
+    return {k: ((v[0] + dx, v[1] - dz, v[2]) if len(v) == 3 else (v[0] + dx, v[1])) for k, v in joints.items()}
+
 
 LANDMARKS.update(BATCH)
