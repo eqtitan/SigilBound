@@ -51,6 +51,86 @@ const FITS = {
   },
 };
 
+FITS.obrecht = {
+  // The T-pose step tore both forearms and stone fists off at the elbow plates: they still hang at his hips in the
+  // generated pose (the fists skinned to the thighs, the left forearm to hand_l), and hand_l sat at x 1.86, past the
+  // end of the arm, so the pick floated beyond his reach. Forearms and fists go back on through the landmark arm pose
+  // (i3d_landmarks_portrait.py: elbow (0.48, 1.0), wrist (0.52, 0.70)); hand_l goes to the mirror of hand_r and the
+  // pick (rigid on hand_l, gripped at the old joint) moves with it.
+  restLike: ["pelvis"],   // lying clips sank: the pelvis rest was off the reference (L065)
+  mid: 0,
+  joints: { hand_l: { x: 1.09 } },
+  rigid: ["hand_l"],
+  pieces: [
+    { bone: "lowerarm_l", pivot: "elbow", rigid: false, sel: { verts: true, x: [0.46, 0.85], y: [0.3, 1.16] }, src: { elbow: [0.48, 1.0], wrist: [0.52, 0.70] } },
+    { bone: "lowerarm_r", pivot: "elbow", rigid: false, sel: { verts: true, x: [-0.85, -0.46], y: [0.3, 1.16] }, src: { elbow: [-0.48, 1.0], wrist: [-0.52, 0.70] } },
+  ],
+  moveRigid: [{ bone: "hand_l", by: [-0.77, 0, 0] }],
+  armStart: { l: 0.40, r: -0.40 }, armMinY: { l: 1.1, r: 1.1 },
+  minIsland: 150,
+};
+
+FITS.marrow = {
+  // Forearms and hands torn off at the T-pose: both still hang at his hips in the generated pose (landmarks: elbows
+  // (+-0.47, 1.15), wrists (+-0.48/0.45, 0.90/0.92)). The pillar (rigid on hand_r) is in place.
+  restLike: ["pelvis"],   // lying clips sank: the pelvis rest was off the reference (L065)
+  mid: 0,
+  joints: {},
+  rigid: ["hand_r"],
+  pieces: [
+    { bone: "lowerarm_l", pivot: "elbow", rigid: false, sel: { verts: true, x: [0.42, 0.85], y: [0.55, 1.24] }, src: { elbow: [0.47, 1.15], wrist: [0.48, 0.90] } },
+    { bone: "lowerarm_r", pivot: "elbow", rigid: false, sel: { verts: true, x: [-0.65, -0.40], y: [0.66, 1.14] }, src: { elbow: [-0.47, 1.15], wrist: [-0.45, 0.92] } },
+  ],
+  armStart: { l: 0.40, r: -0.40 }, armMinY: { l: 1.1, r: 1.1 },
+  minIsland: 20,
+};
+
+FITS.saskia = {
+  // Her spear (flame head on top, flaming blade at the foot) was skinned to her right foot (ball_r) and left where it
+  // stood in the generated pose, so it swung with her foot. It goes back into her right hand through the landmark arm
+  // pose (elbow (-0.22, 1.18), wrist (-0.30, 0.95, z 0.20)), rigid; her skirt keeps its pelvis blend (keepWeights).
+  restLike: ["pelvis"],   // lying clips sank: the pelvis rest was off the reference (L065)
+  mid: 0,
+  joints: {},
+  rigid: [],
+  keepWeights: true,
+  pieces: [
+    { bone: "hand_r", sel: { comps: [{ x: [-0.3, -0.08], y: [0.8, 1.2], z: [-0.2, 0.1] }] }, src: { elbow: [-0.22, 1.18, 0.0], wrist: [-0.30, 0.95, 0.20] } },
+  ],
+  minIsland: 40,
+};
+
+FITS.corran = {
+  // His left forearm and hand were torn off at the T-pose and hang at his left hip on thigh_l (landmarks: elbow
+  // (0.30, 1.08), wrist (0.38, 0.80)); bits of his staff in front of him were skinned to his head, right clavicle and
+  // right thigh, so they flew off it.
+  restLike: ["pelvis"],   // lying clips sank: the pelvis rest was off the reference (L065)
+  mid: 0,
+  joints: {},
+  rigid: ["hand_r"],
+  keepWeights: true,
+  pieces: [
+    { bone: "hand_l", sel: { comps: [{ x: [0.33, 0.85], y: [0.55, 1.16] }] }, src: { elbow: [0.30, 1.08], wrist: [0.38, 0.80] } },
+  ],
+  assign: [{ bone: "hand_r", comps: [{ x: [-0.5, -0.15], y: [0.7, 1.85], z: [0.18, 0.45] }] }],
+  minIsland: 3,
+};
+
+FITS.benedict = {
+  // The lower part of his mace (a block at his right hip and the rod to the floor) stayed where the mace stood in the
+  // generated pose, skinned to thigh_r, while the rest of the mace moved 0.55 m out with his T-pose hand (its head
+  // went from x -0.48 to -1.03): it follows the same move and is rigid on hand_r. His shield is rigid on lowerarm_l.
+  restLike: ["pelvis"],   // lying clips sank: the pelvis rest was off the reference (L065)
+  mid: 0,
+  joints: {},
+  rigid: ["hand_r", "lowerarm_l"],
+  keepWeights: true,
+  pieces: [
+    { bone: "hand_r", translate: [-0.55, 0, 0], sel: { comps: [{ x: [-0.6, -0.35], y: [0.3, 0.8], z: [0.1, 0.4] }] } },
+  ],
+  minIsland: 20,
+};
+
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
   "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"];
 const NEXT = { pelvis: "spine_01", spine_01: "spine_02", spine_02: "spine_03", spine_03: "neck_01", neck_01: "Head",
@@ -180,6 +260,89 @@ export async function refit(hero, inPath, outPath, log = console.log) {
   log(`[refit] joints moved ${moved}, max world error ${err.toExponential(1)}`);
   const jw = (n) => tpos(worldNew[jix[n]]);
 
+  // 2c. torn pieces: the T-pose step left a hand (or a held prop) where it was in the generated pose when the faces
+  // joining it to the forearm stretched past the tear limit; it is skinned to the hand but sits far from it, so it
+  // floats beside the arm in every clip. Each piece (whole welded components whose centre is in sel's box) is turned by
+  // the rotation that takes the landmark forearm (elbow -> wrist, generated pose) onto the rig's forearm (lowerarm ->
+  // hand, T-pose) and moved so the landmark wrist lands on the hand joint; it is then rigid on that bone.
+  const pieceBone = new Map();   // vertex -> bone forced rigid
+  const touched = new Set();     // vertices moved without a rigid bone: these get new weights even with keepWeights
+  if (F.pieces || F.moveRigid || F.repose || F.assign || F.reweightBox) {
+    const cid = comps().id; const members = new Map(); cid.forEach((c, i) => { if (!members.has(c)) members.set(c, []); members.get(c).push(i); });
+    const centre = (ids) => [0, 1, 2].map((k) => ids.reduce((a, i) => a + P[i][k], 0) / ids.length);
+    const rotTo = (a, b) => { const La = Math.hypot(...a), Lb = Math.hypot(...b); a = a.map((x) => x / La); b = b.map((x) => x / Lb);
+      const v = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const K = [[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]; const K2 = K.map((r) => [0, 1, 2].map((q) => r[0] * K[0][q] + r[1] * K[1][q] + r[2] * K[2][q]));
+      return [0, 1, 2].map((i) => [0, 1, 2].map((q) => (i === q ? 1 : 0) + K[i][q] + K2[i][q] / (1 + c))); };
+    const mv = (R, x) => [0, 1, 2].map((r) => R[r][0] * x[0] + R[r][1] * x[1] + R[r][2] * x[2]);
+    const inBox = (s, c) => c[0] >= s.x[0] && c[0] <= s.x[1] && c[1] >= s.y[0] && c[1] <= s.y[1] && (!s.z || (c[2] >= s.z[0] && c[2] <= s.z[1]));
+    for (const pc of F.pieces || []) {
+      // sel.verts: vertices in the box (a torn forearm still joined to the body); else whole components centred in it.
+      // Faces with some corners moved and some not are dropped (they bridged the tear).
+      // sel.near: vertices within r (in x/y) of the landmark forearm line (elbow -> wrist -> hand), inside the box;
+      // sel.comps: also whole components centred in these boxes (a held prop that is its own piece).
+      const s = pc.sel; const src = pc.src || { elbow: [0, 0], wrist: [0, 0] }; const line = [src.elbow, src.wrist, src.hand || src.wrist];
+      const nearLine = (p) => { let best = 9; for (let k = 0; k < 2; k++) { const a = line[k], b = line[k + 1]; const ab = [b[0] - a[0], b[1] - a[1]], ap = [p[0] - a[0], p[1] - a[1]]; const L = ab[0] ** 2 + ab[1] ** 2; const u = L ? Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1]) / L)) : 0; best = Math.min(best, Math.hypot(ap[0] - ab[0] * u, ap[1] - ab[1] * u)); } return best; };
+      let ids = s.verts ? P.map((p, i) => (inBox(s, p) && !rigidOf[i] && (!s.near || nearLine(p) < s.near) ? i : -1)).filter((i) => i >= 0)
+                        : s.x ? [...members.values()].filter((m) => inBox(s, centre(m))).flat() : [];
+      for (const cb of s.comps || []) ids = ids.concat([...members.values()].filter((m) => inBox(cb, centre(m))).flat());
+      ids = [...new Set(ids)];
+      if (!ids.length) { log(`[refit] piece for ${pc.bone}: nothing selected`); continue; }
+      if (pc.translate) {   // the rest of its prop moved by a plain translation: follow it
+        for (const i of ids) { P[i] = P[i].map((x, k) => x + pc.translate[k]); if (pc.rigid !== false) pieceBone.set(i, pc.bone); else touched.add(i); }
+        log(`[refit] moved ${ids.length} left-behind vertices by ${pc.translate} onto ${pc.bone}`); continue;
+      }
+      const side = pc.bone.slice(-1); const elbowPivot = pc.pivot === "elbow";
+      const tDir = jw("hand_" + side).map((x, k) => x - jw("lowerarm_" + side)[k]);
+      const z3 = (q) => (q.length > 2 ? q[2] : 0);
+      const sDir = [pc.src.wrist[0] - pc.src.elbow[0], pc.src.wrist[1] - pc.src.elbow[1], z3(pc.src.wrist) - z3(pc.src.elbow)];
+      const R = rotTo(sDir, tDir); const cz = centre(ids)[2];
+      const pv = elbowPivot ? pc.src.elbow : pc.src.wrist; const piv = [pv[0], pv[1], pv.length > 2 ? pv[2] : cz];
+      const to = jw(elbowPivot ? "lowerarm_" + side : "hand_" + side);
+      const moved = new Set(ids);
+      for (const i of ids) { const d = mv(R, [P[i][0] - piv[0], P[i][1] - piv[1], P[i][2] - piv[2]]); P[i] = [to[0] + d[0], to[1] + d[1], (pc.keepZ ? cz : to[2]) + d[2]]; N[i] = mv(R, N[i]); if (pc.rigid !== false) pieceBone.set(i, pc.bone); else touched.add(i); }
+      let cut = 0; if (s.verts) { const nI = []; for (let t = 0; t < I.length; t += 3) { const k = moved.has(I[t]) + moved.has(I[t + 1]) + moved.has(I[t + 2]); if (k === 0 || k === 3) nI.push(I[t], I[t + 1], I[t + 2]); else cut++; } I = nI; }
+      log(`[refit] re-attached ${ids.length} torn vertices to ${pc.bone}${elbowPivot ? " (elbow pivot)" : ""}${cut ? `, ${cut} bridging faces dropped` : ""}`);
+    }
+    // repose: an arm the T-pose step never raised (its vertices were not weighted to the arm). Vertices within r of
+    // the landmark arm (shoulder -> elbow -> wrist -> hand end, generated pose; sel box limits it) move segment by
+    // segment: the upper arm turns about the shoulder onto upperarm -> lowerarm, the forearm and hand onto lowerarm ->
+    // hand from the elbow joint. Faces split between moved and kept vertices are dropped.
+    for (const rp of F.repose || []) {
+      const sd = rp.side; const s3 = (q) => [q[0], q[1], q.length > 2 ? q[2] : rp.z];
+      const S = s3(rp.src.shoulder), E = s3(rp.src.elbow), Wr = s3(rp.src.wrist), Hd = s3(rp.src.hand || rp.src.wrist);
+      const tS = jw("upperarm_" + sd), tE = jw("lowerarm_" + sd), tH = jw("hand_" + sd);
+      const sub = (a, b) => a.map((x, k) => x - b[k]);
+      const R1 = rotTo(sub(E, S), sub(tE, tS)), R2 = rotTo(sub(Wr, E), sub(tH, tE));
+      const segd = (p, a, b) => { const ab = sub(b, a), ap = sub(p, a); const L = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2; const u = Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / L)); return [Math.hypot(...ap.map((x, k) => x - ab[k] * u)), u]; };
+      const moved = new Set(); const r = rp.r || 0.1;
+      for (let i = 0; i < P.length; i++) {
+        if (rigidOf[i] || pieceBone.has(i)) continue; const p = P[i];
+        if (rp.sel && !inBox(rp.sel, p)) continue;
+        const [d1] = segd(p, S, E), [d2] = segd(p, E, Wr), [d3] = segd(p, Wr, Hd);
+        const d = Math.min(d1, d2, d3); if (d > r) continue;
+        const up = d1 < Math.min(d2, d3);
+        const q = up ? tS.map((x, k) => x + mv(R1, sub(p, S))[k]) : tE.map((x, k) => x + mv(R2, sub(p, E))[k]);
+        P[i] = q; N[i] = mv(up ? R1 : R2, N[i]); moved.add(i); touched.add(i);
+      }
+      let cut = 0; const nI = []; for (let t = 0; t < I.length; t += 3) { const k = moved.has(I[t]) + moved.has(I[t + 1]) + moved.has(I[t + 2]); if (k === 0 || k === 3) nI.push(I[t], I[t + 1], I[t + 2]); else cut++; } I = nI;
+      log(`[refit] reposed the ${sd} arm: ${moved.size} vertices raised into the T-pose, ${cut} bridging faces dropped`);
+    }
+    // assign: whole components centred in the boxes become rigid on a bone where they are (bits of a held prop
+    // that were skinned to the head or a thigh)
+    for (const as of F.assign || []) {
+      let n = 0; for (const m of members.values()) if ((as.comps || []).some((b) => inBox(b, centre(m)))) for (const i of m) { pieceBone.set(i, as.bone); n++; }
+      log(`[refit] assigned ${n} vertices rigid to ${as.bone}`);
+    }
+    // reweightBox: vertices in these boxes get new weights even with keepWeights (a head skinned to a clavicle)
+    for (const b of F.reweightBox || []) { let n = 0; for (let i = 0; i < P.length; i++) if (!rigidOf[i] && !pieceBone.has(i) && inBox(b, P[i])) { touched.add(i); n++; } log(`[refit] re-weighting ${n} vertices in a box`); }
+    for (const mr of F.moveRigid || []) {
+      let n = 0; for (let i = 0; i < P.length; i++) if (rigidOf[i] === mr.bone && !pieceBone.has(i)) { P[i] = P[i].map((x, k) => x + mr.by[k]); n++; }
+      log(`[refit] moved ${n} rigid ${mr.bone} vertices by ${mr.by}`);
+    }
+    for (const [i, b] of pieceBone) rigidOf[i] = b;
+  }
+
   // 3. mirror a limb
   if (F.mirror) {
     const { box, dz } = F.mirror; const m = F.mid;
@@ -191,7 +354,7 @@ export async function refit(hero, inPath, outPath, log = console.log) {
       for (const v of [a, b, c]) if (!sel.has(v)) {
         sel.set(v, P.length);
         P.push([2 * m - P[v][0], P[v][1], P[v][2] + dz]); N.push([-N[v][0], N[v][1], N[v][2]]); UV.push(UV[v].slice());
-        J.push([0, 0, 0, 0]); W.push([1, 0, 0, 0]); rigidOf.push(null);
+        J.push([0, 0, 0, 0]); W.push([1, 0, 0, 0]); rigidOf.push(null); touched.add(P.length - 1);
       }
       nI.push(sel.get(a), sel.get(c), sel.get(b)); // flipped winding
     }
@@ -227,6 +390,10 @@ export async function refit(hero, inPath, outPath, log = console.log) {
     else e = a;
     return { b, j: jix[b], a, e };
   });
+  // defaults: the arms start at the shoulder joints and sit above shoulder height - 0.3
+  F.armStart = F.armStart || { l: jw("upperarm_l")[0], r: jw("upperarm_r")[0] };
+  F.armMinY = F.armMinY || { l: jw("upperarm_l")[1] - 0.3, r: jw("upperarm_r")[1] - 0.3 };
+  if (F.mid === undefined) F.mid = jw("pelvis")[0];
   const m = F.mid; const pelvisY = jw("pelvis")[1]; const shY = jw("upperarm_r")[1];
   const allowed = (p, b) => {
     const side = b.endsWith("_l") ? 1 : b.endsWith("_r") ? -1 : 0; const isLeg = /^(thigh|calf|foot|ball)_/.test(b); const isArm = /^(upperarm|lowerarm|hand)_/.test(b);
@@ -244,6 +411,7 @@ export async function refit(hero, inPath, outPath, log = console.log) {
   let Wf = new Float64Array(nv * K);
   for (let i = 0; i < nv; i++) {
     if (rigidOf[i]) { Wf[i * K + segs.findIndex((s) => s.b === rigidOf[i])] = 1; continue; }
+    if (F.keepWeights && !touched.has(i)) continue;   // its own weights stay (any bone: tails, digitigrade legs, chains)
     let sum = 0;
     for (let k = 0; k < K; k++) { if (!allowed(P[i], segs[k].b)) continue; const d = Math.max(0.015, segDist(P[i], segs[k].a, segs[k].e)); const w = 1 / d ** 6; Wf[i * K + k] = w; sum += w; }
     if (sum === 0) { let best = 0, bd = 1e9; for (let k = 0; k < K; k++) { const d = segDist(P[i], segs[k].a, segs[k].e); if (d < bd) { bd = d; best = k; } } Wf[i * K + best] = 1; sum = 1; }
@@ -256,7 +424,7 @@ export async function refit(hero, inPath, outPath, log = console.log) {
   for (let it = 0; it < iters; it++) {
     const nw = new Float64Array(Wf);
     for (let i = 0; i < nv; i++) {
-      if (rigidOf[i] || rep[i] !== i || adj[i].size === 0) continue;
+      if (rigidOf[i] || rep[i] !== i || adj[i].size === 0 || (F.keepWeights && !touched.has(i))) continue;
       for (let k = 0; k < K; k++) { let s = 0; for (const n of adj[i]) s += Wf[n * K + k]; nw[i * K + k] = 0.5 * Wf[i * K + k] + 0.5 * s / adj[i].size; }
       for (let k = 0; k < K; k++) if (Wf[i * K + k] === 0 && !allowed(P[i], segs[k].b)) nw[i * K + k] = 0;
     }
@@ -264,6 +432,7 @@ export async function refit(hero, inPath, outPath, log = console.log) {
     Wf = nw;
   }
   for (let i = 0; i < nv; i++) {
+    if (F.keepWeights && !touched.has(i) && !rigidOf[i]) continue;
     const r = rep[i]; const top = [];
     for (let k = 0; k < K; k++) { const w = Wf[r * K + k]; if (w > 0.01) top.push([w, segs[k].j]); }
     top.sort((a, b) => b[0] - a[0]); top.length = Math.min(4, top.length);

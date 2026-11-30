@@ -648,7 +648,8 @@ namespace Sigilbound.Client
         // frozen at six points of every clip its style can play (idle, ready, walk, run, strikes, cast, support, ult, hits,
         // big hits, deaths, defeat, victory, fidgets, block). JPEGs clip-<hero>-<side>-<clip>-<k>, one SBPOSE line each.
         // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
-        static readonly string[] ClipCheckHeroes = { "maelis" };   // 2026-11-30: rig landmarks missed the body (re-fitted)
+        static readonly string[] ClipCheckHeroes = { "maelis", "obrecht", "marrow", "saskia", "corran", "benedict" };   // 2026-11-30: re-fitted rigs (L065)
+        // only the first hero is shot from both sides; the others from the front (smoke tour time)
 
         IEnumerator ClipCheckTour()
         {
@@ -693,7 +694,7 @@ namespace Sigilbound.Client
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}");
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
-                foreach (var (side, azDeg) in new[] { ("front", 55f), ("back", -125f) })
+                foreach (var (side, azDeg) in id == ClipCheckHeroes[0] ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) })
                 {
                     float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
                     var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;

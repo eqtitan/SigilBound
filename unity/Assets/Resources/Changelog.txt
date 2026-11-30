@@ -5,6 +5,7 @@
 
 ## 2026-11-30 | Maelis in one piece
 fix: Maelis Deepcurrent is whole again: his left arm is back on the trident, his legs walk on their own, and his head turns with his neck instead of his shoulder. No more floating shards around his head and arms. He holds his trident upright at his side, and he no longer sinks through the floor when he falls.
+fix: Obrecht and Marrow have their forearms and fists back on their arms, Saskia holds her spear instead of dragging it with her foot, Corran's staff and left hand stay together, and Benedict's mace is in one piece. They (and Obrecht, Benedict and Marrow's backs) no longer sink through the floor when they fall.
 
 ## 2026-11-29 | The real sun
 new: The sun now shines in the sky above the arena, with a soft glow, right where the light and shadows come from. At night you see the moon. When the sun is above the view, its warm glow and soft beams come in from the top of the screen on its side.

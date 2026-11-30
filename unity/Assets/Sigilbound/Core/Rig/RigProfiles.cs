@@ -205,8 +205,9 @@ namespace Sigilbound.Core
         }
 
         // Legacy-rig heroes whose armour reaches far behind the spine, so lying clips sank it through the floor (L046):
-        // Maelis's shell pauldrons and back fins (2026-11-30, after his pelvis rest was matched to the reference, L065).
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis" };
+        // Maelis's shell pauldrons and back fins; the short-legged golems Obrecht and Benedict, bulky Marrow and Saskia's spiked skirt, whose hips the
+        // clips drop below the floor (2026-11-30, after their pelvis rests were matched to the reference, L065).
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =
