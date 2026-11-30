@@ -791,11 +791,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R04; unity/Assets/Resources/Changelog.txt:42
 
 ## L079 - Per-job concurrency groups cancel a main run piece by piece
-- Status: open
+- Status: solved
 - Systems: ci
 - Symptom: main run 275 (PR #16) published no APK, but its Windows zip did, so unity-latest held APK 271 next to Windows 275.
 - Cause: android, linux-preview and windows each have their own concurrency group that keeps one pending job (L005); a branch dispatch bumped main's pending android job only.
-- Fix: step 128: one workflow-level concurrency group per ref (no job-level groups), Windows publish needs this run's APK, a release-check job fails a main run with no APK; CiWorkflowTests. A branch dispatch (run 46507457102) ran beside another branch's run without either cancelling; release-check and the main lane are proven only by the first main run after the merge.
+- Fix: step 128: one workflow-level concurrency group per ref (no job-level groups), Windows publish needs this run's APK, a release-check job fails a main run with no APK; CiWorkflowTests. A branch dispatch (run 46507457102) ran beside another branch's run without either cancelling; main run 46515420845 (build 284) then published the APK and the Windows zip of the same build, and release-check printed "Published: APK and Windows zip of build 284."
 - Prevention: main never yields to a branch; Windows publish gated on publish-android; a main run with no published APK ends red, not green (L024).
 - Related: L005, L024, L030
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R03; runs 46480883144 (275) and 46481287559 (276)

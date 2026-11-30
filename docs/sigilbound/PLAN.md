@@ -651,12 +651,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Update APK_SIZE.md.
   - Owner decision on Play Asset Delivery. (R02)
   - Done 2026-11-30: the gate already counted the shipped KTX2; its 48 MB rest-of-APK constant is now the measured 50 MB (estimate 183.7 MB vs real 183.2), WARN above 180 MB in the test and the android job, the source-texture line relabelled, APK_SIZE.md measured (L080). **Open: Play Asset Delivery (owner).**
-- [ ] **128. Main always publishes.**
+- [x] **128. Main always publishes.**
   - A concurrency model where a branch can't bump main.
   - The Windows publish is gated on publish-android.
   - An `::error::` when a main run published no APK. (R03)
-  - Built 2026-11-30: one workflow-level group per ref (no job-level groups), Windows publish needs this run's APK, release-check job; `CiWorkflowTests`. Proof: the branch dispatch, then the first main run after the merge (release-check).
-- [ ] **129. CI hygiene.**
+  - Built 2026-11-30: one workflow-level group per ref (no job-level groups), Windows publish needs this run's APK, release-check job; `CiWorkflowTests`. Proven: branch dispatch 46507457102 green beside another branch's run; main run 46515420845 (the #19 merge, build 284) published the APK and the Windows zip of the same build, and release-check printed "Published: APK and Windows zip of build 284."
+- [x] **129. CI hygiene.**
   - Cache key and main-only save, with branch cache cleanup.
   - Timeouts on checks and secrets, and `-c Release`.
   - Artifact retention 7-14 days.
@@ -664,12 +664,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Upload the APK, then delete the old one.
   - Prepared models built once per run.
   - Fix the seat comments, and per-section tour time budgets. (R13, R26)
-  - Built 2026-11-30: Library cache keyed by packages + ISO week, saved on main only (restore everywhere); checks 30 min, secrets 5 min; `-c Release`; android/windows artifacts 14 days; soft-check summary table; upload before delete on both publishes; prepared models uploaded once by checks; comments fixed; the watcher stops a tour stalled 10 min (SBSTALL tour). Not done: per-section tour time budgets, Node 20 action pins, deleting old branch caches (they age out).
-- [ ] **130. Honest smoke evidence.**
+  - Built 2026-11-30: Library cache keyed by packages + ISO week, saved on main only (restore everywhere); checks 30 min, secrets 5 min; `-c Release`; android/windows artifacts 14 days; soft-check summary table; upload before delete on both publishes; prepared models uploaded once by checks; comments fixed; the watcher stops a tour stalled 10 min (SBSTALL tour). Proven in main run 46515420845: models downloaded from checks in all three builds, week-keyed Library caches saved from main (`unity-library-*-2026-49`), APK uploaded before the old copy was deleted. Cache use is still 9.9 GB until the old per-commit caches are evicted. Not done: per-section tour time budgets, Node 20 action pins, deleting the old caches by hand.
+- [x] **130. Honest smoke evidence.**
   - Log the game tier, and pin the tier per tour step: High for the art and battle shots, plus one Low pass.
   - Add a phone pass (portrait and 20:9 landscape, RefH 480).
   - Park the cursor off-screen. (R05)
-  - Built 2026-11-30: SBTIER lines, the main tour pinned to High (`-sbShotsTier=` overrides) with a Low battle at the end, SBBUDGET tier= is the game tier (unity= the level name), the smoke check fails a tour without a pin; phone tour (`-sbShotsPhone -sbMobileScale`, Medium, portrait 720x1600 and landscape 1600x720, warning-only); desktop hover off in the tour (`Ui.NoHover`) instead of moving the cursor.
+  - Built 2026-11-30: SBTIER lines, the main tour pinned to High (`-sbShotsTier=` overrides) with a Low battle at the end, SBBUDGET tier= is the game tier (unity= the level name), the smoke check fails a tour without a pin; phone tour (`-sbShotsPhone -sbMobileScale`, Medium, portrait 720x1600 and landscape 1600x720, warning-only); desktop hover off in the tour (`Ui.NoHover`) instead of moving the cursor. Proven in run 46507457102: SBTIER High pinned, 176 full-mesh hero loads, battle-mid tier=High 124k triangles, lowtier-battle-mid tier=Low 76k, both phone tours DONE 14, no hover box.
 
   Every later visual step is judged with this.
 
