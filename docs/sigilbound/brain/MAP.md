@@ -4,16 +4,16 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 |
-| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 |
+| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 |
-| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 |
-| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 |
+| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 |
+| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 |
 | build-pipeline | prepare-models, compress, credits | L001 L007 L010 |
-| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L065 |
+| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 |
-| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L066 |
+| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 |
 | scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 |
 | campaign | stages, waves, eases | L006 |
@@ -91,7 +91,9 @@ graph LR
   L031 --> L057[L057 Unity adds fine location]
   L043 --> L063[L063 cape chains numbered as skirts]
   L040 --> L064[L064 tears were open holes]
-  L015 --> L065[L065 editor fake null, no Animation]
-  L032 --> L065
-  L026 --> L066[L066 hidden checkout error, wrong branch reviewed]
+  L009 --> L065[L065 landmarks missed the body]
+  L064 --> L065
+  L015 --> L066[L066 editor fake null, no Animation]
+  L032 --> L066
+  L026 --> L067[L067 hidden checkout error, wrong branch reviewed]
 ```

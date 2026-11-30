@@ -169,7 +169,7 @@ Severity: S1 unusable, S2 broken, S3 visible defect, S4 polish. Seen in the edit
 - **S3 main:** enemy name plates and badges overlap (worse in portrait); floating numbers land on the top turn bar; Ulfgar's flat white back cloth; Aelira's flat blob on her back; the Titan cinematic camera clips into the Titan's body and a hero; the Titan's marker disc floats mid-air during Faultline Leap.
 - **S4 main:** Kaija, Clemence and Ottavia capes are flat white in the albedo itself; Aurelia's cape is gold (ART_DIRECTION says blue); the campaign map has empty dark bands on both sides; the hero page's last skill line ("Skill Tomes: …") is cut off at the right.
 - **Not reproduced in the editor:** "Team 1 · empt" and the Home "Daily Quests" header cut-off. The editor's dpi differs from a phone's (L025), so check those at real density.
-- **Passed:** feat/physics-standard capes (all 7 heroes, capes on the floor after death), the Hell's Puzzle flow, Gloam's credits, tabard and skills, and the fix/main-smoke-hang code review. Editor Play mode needs the fake-null fix (eqtitan/SigilBound#8, L065).
+- **Passed:** feat/physics-standard capes (all 7 heroes, capes on the floor after death), the Hell's Puzzle flow, Gloam's credits, tabard and skills, and the fix/main-smoke-hang code review. Editor Play mode needs the fake-null fix (eqtitan/SigilBound#8, L066).
 
 ## Release checklist (each tester build)
 - [ ] Version/changelog: a dated "## date | title" entry in `unity/Assets/Resources/Changelog.txt` with new:/fix:/change:/balance: lines (L013).
