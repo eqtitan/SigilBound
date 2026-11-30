@@ -70,7 +70,11 @@ source column names the specialist file holding the full detail.
   - Until then, soften the changelog line. Owner option: revert her to the pre-re-rig GLB.
 - Step 131. Source: character-td C1, content-qa H1.
 
-**R02. The APK is 183.2 MB, only 6.8 MB under the 190 MB gate, and the offline gate under-counts it by about 7 MB.**
+**R02. The APK is 183.2 MB, only 6.8 MB under the 190 MB gate, and the hand estimate in APK_SIZE.md was 7.4 MB low.**
+- *Correction (step 127, same day):* the offline gate (`ModelPackTests` "apk budget") already counts the prepared
+  KTX2 as shipped. It estimated 181.7 MB, 1.5 MB low, because its 48 MB "rest of the APK" constant dates from build 169.
+  The "39.6 MB" line is a separate budget for the texture source files. The finding still stands for the thin headroom and
+  the stale constant, which step 127 recalibrated to the measured 50 MB with a 180 MB warning.
 - Evidence:
   - Build 278 APK: 183,248,085 bytes. Build 271 was 172,753,287, so KTX2 + LOD1 added 10.5 MB.
   - APK_SIZE.md estimated 175.8 MB. It was about 7 MB low the time before too.
@@ -274,7 +278,7 @@ source column names the specialist file holding the full detail.
 | R27 | Real sun: noon reads as sunset (the stage's evening palette is kept at 25° and above), and night stages are near-black (hero fill 0.30) | `84-sky-ny-1200-up`, `90-sky-sydney-1200-up`, `74-story-crown-6`, `85`, `87`, `91`; `SolarClock.cs` SkyColors.Of; `SceneryPaint.cs:114` | Ease the day key toward daylight (owner call D-SKY); night fill 0.45 plus an element rim; closes L060 | 140 | art-ui M5, M6 |
 | R28 | Battle scene polish: the chapter landmark sits right behind the enemy row; the Hollow pink outline breaks into dots at low render scale; a hard-edged light-grey quad beside the front-right hero in every battle (probably the shadow-map edge); list screens float over the live 3D scene | `71`, `73`, `75`, `76`; `66-68`, `81-89` near x 835-880; `06`, `08`, `09`, `15` | Frame the landmark off-axis; a wider fresnel or hull outline; re-shoot at High and tune the cascade; dim the backdrop | 140 | art-ui M4, M7, M8, M11 |
 | R29 | PLAN and ROADMAP are about 10 merges behind. Nine merged PRs have no PLAN step; steps 94, 95 and 96 are done but unticked; ROADMAP was last updated 11-28 and lists merged branches as in progress; the PLAN header says "merge to main" and skips prepare-models (against L014 and L001); "step 121" appears in APK_SIZE.md and HeroTextureLodTests.cs:1 | `PLAN.md:8-14,442-446,598,611`; `ROADMAP.md:6,58-70,162-172` | Catch-up step 125; ROADMAP rewrite; header from the CLAUDE.md standing rules | 125 | pmo H1, M1-M5, M10 |
-| R30 | Balance: 15-6 finale mid 35% / strong 73%. 13-6 moved from 37/62 (PLAN.md:509) to 63/82 with no curve change. 14-2 dips to 72/92 inside a chapter. Act II Light/Shadow mid 86.3%, with one stage under 50% | `probe-campaign60.txt` | Re-run the outliers at 200 runs before any retune; decide whether 15-6's mid 35% is the intended finale wall (MECHANICS 9.7 still says 8/78); find out why 13-6 moves between runs | 146 | lead, mechanics L-13 |
+| R30 | Balance: 15-6 finale mid 35% / strong 73%. 13-6 is 63/82 (*correction:* step 116 eased it to 0.88 and measured the same 63/82; the 37/62 compared against was older). 14-2 dips to 72/92 inside a chapter. Act II Light/Shadow mid 86.3%, with one stage under 50% | `probe-campaign60.txt` | Re-run the outliers at 200 runs before any retune; decide whether 15-6's mid 35% is the intended finale wall (MECHANICS 9.7 still says 8/78) | 146 | lead, mechanics L-13 |
 | R31 | Version frozen at v0.21.1 since 11-23 | `public/game/version.js:4`; release "v0.21.1 (build 278)" | Bump to 0.22.0 (owner D1) | 126 | pmo H4 |
 | R32 | No save from a shipped Unity build in the fixtures (only a web save) | `Tests~/fixtures/save-web-roster.json` | Capture a tester save code from build 278; round-trip test | 148 | content-qa M7 |
 

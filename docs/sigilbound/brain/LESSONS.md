@@ -93,7 +93,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 
 ## L010 - In-place mesh fixes didn't reach the game
 - Status: solved
-- Systems: hero-models, build-pipeline, materials
+- Systems: hero-models, build-pipeline
 - Symptom: specks around Fennick, Brega, Holt and Nell still visible in build 190 after the "removed" fix shipped; a "stray prop" in front of Tansy.
 - Cause: the mesh fix DID ship (the shipped GLBs carry 117/299/204/175 degenerate triangles where the islands were), but the islands were not what the tester saw. (1) The specks were material: heroes with no _glow PNG and no _mat PNG got no mask texture, so the shader's default white _MaskMap made them metal 1 / smoothness 1 everywhere - dark, metallic, sparkling on noisy fur (30 image-to-3D heroes). (2) Nell's "loose piece" is her own scythe blade resting on the ground in the crouching idle. (3) The prop in front of Tansy is Obrecht's 1.7 m pick, held mid-haft and pointing forward from the next gallery slot.
 - Fix: HeroModels always builds a mask (neutral when there is no glow/metal map); Obrecht's pick turned in the hand (blenderforge/prop_turn.py); Nell idles with Idle_Loop. fix/ctd-roster-3.
@@ -224,7 +224,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 
 ## L023 - Missing texture inputs fall back to shader defaults
 - Status: solved
-- Systems: materials, hero-models
+- Systems: hero-models
 - Symptom: some heroes looked dark, metallic and speckled; others with the same shader looked fine.
 - Cause: optional per-hero maps (_glow, _mat) were only turned into a mask when present; with neither, the material kept the shader's default "white" _MaskMap = full metal and smoothness. Every new optional input needs a neutral fallback.
 - Fix: neutral mask always built (metal 0, AO 1, glow 0, smoothness 90/255).
@@ -345,7 +345,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 
 ## L035 - Single-sheet gear vanishes under back-face culling
 - Status: solved
-- Systems: hero-models, materials, character-td
+- Systems: hero-models, character-td
 - Symptom: hats read as a floating brim with hair inside; offline renders without culling looked fine.
 - Cause: the hero shader culls back faces (SigilCharacterPainted _Cull = Back, HeroPainted.mat from shader defaults); a lathe built as one sheet (hat crown) had its faces pointing into the head, so it disappeared from outside. 21 kit heroes (every lathe hat) were affected.
 - Fix: kit_head._crown_out faces the crown sheet outward; opensheets.py (scratchpad ctd2/tools) scans for open inward sheets.
@@ -738,7 +738,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: copy each kept vertex's raw bytes stream by stream with Mesh.AcquireReadOnlyMeshData / AllocateWritableMeshData in the full mesh's own layout; refuse a result without BlendIndices (commit 8e4b8b1).
 - Prevention: never rebuild a glTFast mesh attribute by attribute; copy vertex streams. Judge LOD/mesh changes from real smoke frames (L004); the SBBOUNDS guard (L016) covers gallery heroes at Ultra (full mesh), not LOD1 Hollow enemies, so look at a battle shot too.
 - Related: L004, L016, L074
-- Evidence: runs 46111046415 (broken, shot 61-battle-mid) and the rerun after 8e4b8b1; docs/sigilbound/APK_SIZE.md
+- Evidence: runs 46111046415 (broken, shot 61-battle-mid) and the rerun after 8e4b8b1; docs/sigilbound/APK_SIZE.md; real-build proof: main build 278 (run 46492975130) green, smoke DONE 1298, every hero load KTX2, no LOD1 refused (docs/sigilbound/qa/inhouse-2026-11-30-3e4a408.md)
 
 ## L074 - A full LOD1 GLB per hero does not fit the APK; triangle soups don't simplify
 - Status: decision
@@ -758,7 +758,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: prepare-models encodes with ktx2-encoder (MIT; Basis Apache-2.0) on worker threads, cached by input hash in Tools~/models/.ktx-cache (CI actions/cache, restore-keys so only changed maps re-encode); runtime KTX for Unity 3.7.1 (Apache-2.0) via SB_KTX; main-thread time measured with a SynchronizationContext wrapper (HeroModels.TimedContext). 768 px maps are fine (multiple of 4, not power of two). Hollow tint moved to the shader (_Hollow), since compressed maps have no CPU pixels. Heroes with no glow or metal map ship no mask file and get the neutral 4x4 mask at load (L023).
 - Prevention: HeroTextureLodTests (valid KTX2, full mips, no JPEG/PNG shipped); the smoke check fails on "KTX2 map not loaded" or a refused LOD1; SBPERF hd lines name the GPU formats and MB per hero.
 - Related: L001, L005, L007, L023
-- Evidence: commit 6a7b51a; smoke run 46111046415 (192 KTX2 loads, ETC2_RGB / ETC_RGB4 / ASTC_4x4, 1.38 MB per hero)
+- Evidence: commit 6a7b51a; smoke run 46111046415 (192 KTX2 loads, ETC2_RGB / ETC_RGB4 / ASTC_4x4, 1.38 MB per hero); main build 278 (run 46492975130): APK 183.2 MB, KTX2 on every hero load
 
 ## L076 - The smoke tour shoots the Low tier while its budget line says "Ultra"
 - Status: open
@@ -781,11 +781,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
 
 ## L078 - A backdated What's New entry from a long-lived branch is never shown
-- Status: open
+- Status: solved
 - Systems: docs, tests
 - Symptom: PR #17 merged "2026-11-28 | Lighter on your phone" below the 11-29 and 11-30 entries; players who saw any newer entry will never see it.
 - Cause: Changelog.Unseen shows only entries above the last one seen; the branch kept the date it was written; ChangelogTests compares dates with >= and the dates tie.
-- Fix: not yet (review step 126).
+- Fix: step 126: the entry moved to the top as 2026-11-30, a layout B entry added; ChangelogTests compares Changelog.txt with Tests~/fixtures/changelog-released.txt (the file shipped in the last release) and fails when a new entry sits below one players saw.
 - Prevention: at merge, a branch's entry goes on top with the merge date; test new entry keys against a fixture of the last shipped Changelog.txt.
 - Related: L013, L029
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R04; unity/Assets/Resources/Changelog.txt:42
@@ -800,13 +800,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L005, L024, L030
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R03; runs 46480883144 (275) and 46481287559 (276)
 
-## L080 - The APK gate counted texture sources, not what ships
-- Status: open
+## L080 - The APK estimates ran low: a stale overhead constant and a hand estimate
+- Status: solved
 - Systems: build-pipeline, tests
-- Symptom: the KTX2/LOD1 change was estimated at 175.8 MB; the real build 278 APK is 183.2 MB (190 MB gate); the previous estimate was about 7 MB low as well.
-- Cause: the ApkSize test still sums the JPEG/PNG sources (39.6 MB) after the switch to KTX2 (41.9 MB shipped), and its fixed overhead constant was never recalibrated from a real APK.
-- Fix: not yet (review step 127).
-- Prevention: after any format change, recalibrate the estimate from the next real APK; the test measures prepared StreamingAssets bytes as shipped and warns above 180 MB.
+- Symptom: the KTX2/LOD1 change was estimated at 175.8 MB (APK_SIZE.md); the real build 278 APK is 183.2 MB (190 MB gate). The review first blamed the test for counting texture sources, because one test line prints "textures 39.6 MB" (the JPEG/PNG sources).
+- Cause: the hand estimate used an older, smaller roster; the offline gate (ModelPackTests "apk budget") does count the shipped KTX2 but added a 48 MB "rest of the APK" constant measured in build 169, while the real rest is 49.5 MB (the KTX for Unity plugin and growth since). It estimated 181.7 MB, 1.5 MB low. The "39.6 MB" line is a source-texture budget, and its label did not say so.
+- Fix: step 127: constant recalibrated from build 278 (50 MB), a WARN line over 180 MB in the test and a ::warning:: in the android job, the estimate split into glbz/KTX2/LOD1, the source line relabelled "texture sources (JPEG/PNG, not shipped)", APK_SIZE.md gives the measured numbers.
+- Prevention: after any engine, plugin or format change, recalibrate ApkBaseline from the next real APK (APK size minus StreamingAssets/Models minus landmarks); read the test line that names what it measures before trusting a size claim.
 - Related: L075, L074, L010
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes
 
@@ -839,3 +839,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: layout metrics and tours run with RefH forced to 480 as well as 600; no layout verdict is closed before a phone-scale frame.
 - Related: L025, L068, L028
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R06; unity/Assets/Sigilbound/Client/Ui.cs:21, BattleController.cs:1455
+
+## L084 - A review compared live probe numbers with stale doc figures
+- Status: solved
+- Systems: docs, balance, process
+- Symptom: the 2026-11-30 whole-game review reported "13-6 moved from 37/62 to 63/82 with no curve change" and "the APK gate under-counts by about 7 MB"; both were wrong.
+- Cause: the baselines came from doc text, not from the code or test that owns the number: 13-6's 37/62 was an older PLAN note (step 116 had since eased it to 0.88 and measured 63/82), and the 7 MB was APK_SIZE.md's hand estimate, while the test's own estimate was 1.5 MB off. A specialist report was taken on its word for the second.
+- Fix: both corrected in the review (R02, R30) while implementing steps 127 and 146's notes; L080 rewritten.
+- Prevention: before calling a number "moved" or "wrong", find the PLAN step or test line that last set it (git log -S on the constant, the test's own PASS line) and compare with that; a reviewer quotes the measuring line, not a doc summary of it.
+- Related: L013, L020, L080
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02 and R30 corrections; PLAN step 116; unity/Tests~ "apk budget" line

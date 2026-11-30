@@ -22,6 +22,24 @@ static class ChangelogTests
         check(all.All(e => e.Date.Length == 10 && e.Title.Length > 0 && e.Items.Count > 0), "changelog: every entry has a date (YYYY-MM-DD), a title and items");
         check(all.Select(e => e.Key).Distinct().Count() == all.Count, "changelog: entry headers are unique");
         check(all.Zip(all.Skip(1), (a, b) => string.CompareOrdinal(a.Date, b.Date) >= 0).All(x => x), "changelog: newest entry first");
+        // A merged entry must sit above every entry players already saw (Changelog.Unseen shows only entries above
+        // the last seen one). PR #17's "Lighter on your phone" kept its 11-28 date and landed under four newer entries,
+        // and the date check above passed because the dates tied (L078). Compare with the last released file.
+        var relPath = Path.Combine(Path.GetDirectoryName(path), "..", "..", "Tests~", "fixtures", "changelog-released.txt");
+        check(File.Exists(relPath), "changelog: Tests~/fixtures/changelog-released.txt (the last released What's New) exists");
+        if (File.Exists(relPath))
+        {
+            var released = Changelog.Parse(File.ReadAllText(relPath)).Select(e => e.Key).ToHashSet();
+            int firstOld = all.FindIndex(e => released.Contains(e.Key));
+            var buried = all.Select((e, i) => (e, i)).Where(x => !released.Contains(x.e.Key) && firstOld >= 0 && x.i > firstOld).Select(x => x.e.Date + " | " + x.e.Title).ToList();
+            check(firstOld >= 0 && buried.Count == 0,
+                "changelog: every entry new since the last release sits above the entries players already saw" + (buried.Count > 0 ? " - buried: " + string.Join("; ", buried) : firstOld < 0 ? " - no released entry left in Changelog.txt" : ""));
+            var stale = Changelog.Parse("## 2026-01-02 | New\nnew: n\n## 2026-01-03 | Seen\nnew: s\n## 2026-01-01 | Late\nnew: l\n");
+            var seen = new System.Collections.Generic.HashSet<string> { "2026-01-03 | Seen | 1" };
+            int fo = stale.FindIndex(e => seen.Contains(e.Key));
+            check(stale.Where((e, i) => !seen.Contains(e.Key) && i > fo).Select(e => e.Title).SequenceEqual(new[] { "Late" }),
+                "changelog: the buried-entry check flags an entry merged below one players saw (self-test)");
+        }
         var raw = File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#")).ToList();
         check(raw.All(l => Changelog.Tags.Any(t => l.StartsWith(t + ":"))), "changelog: every item line starts with new:, fix:, change: or balance:");
 

@@ -181,6 +181,7 @@ static class Program
         BrainTests.Run(Check);
         BattleVisualsTests.Run(Check);
         StallWatchTests.Run(Check);
+        CiWorkflowTests.Run(Check);
         FakeNullTests.Run(Check);
 
         // Win-rate sweep like the web sim's fixed-team check (geared team at stage level).

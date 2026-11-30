@@ -2,7 +2,20 @@
 
 Google Play caps the base download at 200 MB. CI fails the Android build when the APK is over **190 MB**
 (`android` job, step "APK size budget"), and the `checks` job estimates it before any build
-(`Tests~/ModelPackTests.cs`: prepared `StreamingAssets/Models` + 48 MB for everything else).
+(`Tests~/ModelPackTests.cs`: prepared `StreamingAssets/Models` as shipped + landmarks + 50 MB for everything else,
+measured from build 278). Above **180 MB** the test prints a WARN line and the android job a `::warning::`.
+
+## Measured: build 278 (main 3e4a408, 2026-11-30)
+
+- Real APK: **183,248,085 bytes (183.2 MB)**, 6.8 MB under the gate. Build 271 (before KTX2 and LOD1) was 172.8 MB,
+  so step 124 added 10.5 MB, not the 9.8 MB estimated below.
+- Prepared `StreamingAssets/Models` 130.6 MB (glbz 76.2, KTX2 44.0, LOD1 about 7) + landmarks 3.1 MB. The rest of the APK
+  (engine, IL2CPP, Resources, the KTX for Unity plugin) is therefore 49.5 MB, up from 46.3 MB in build 169.
+- The offline estimate with the old 48 MB constant was 181.7 MB, 1.5 MB low; with the measured 50 MB it is 183.7 MB.
+  The hand estimate below (175.8 MB) was 7.4 MB low because it counted 117.9 -> 127.8 MB of models on an older roster.
+- Headroom: about 8 heroes at about 0.8 MB each (GLB 0.45 + KTX2 0.27 + LOD1 0.06). **Owner decision pending:** Play Asset
+  Delivery for the store build (ROADMAP), or a smaller texture/mesh budget per hero.
+- Recalibrate the 50 MB constant from the next real APK after any engine, plugin or format change (L080).
 
 ## Where the size is (build 169, 194.7 MB, measured from the released APK)
 
@@ -28,7 +41,7 @@ Unity stores StreamingAssets uncompressed in the APK, so whatever prepare-models
 - Result: generated GLBs 96 MB to 66 MB; `StreamingAssets/Models` 148 MB to 117 MB.
   **Estimated APK: about 164 MB** (from 195 MB).
 
-## Hero textures as KTX2 and LOD1 meshes (PLAN step 121)
+## Hero textures as KTX2 and LOD1 meshes (PLAN step 124)
 
 Prepared with the batch of 158 high-detail heroes on main (2026-11-28): `StreamingAssets/Models` 117.9 MB to
 127.8 MB, **estimated APK 165.9 MB to 175.8 MB** (+9.8 MB; budget 190).
@@ -83,5 +96,5 @@ Not reached with lossless or invisible changes alone. The options, roughly in or
 2. **Texture quality** (art decision): normal maps at 512 px instead of 768 px save about 7 MB; albedo
    re-encoded at JPEG quality 72 instead of 82 saves about 7 MB (a second JPEG generation, so it should be
    judged on a phone first).
-3. **LOD1 only on low-end phones**: LOD1 now ships next to the full mesh (step 121). Shipping only LOD1 in a
+3. **LOD1 only on low-end phones**: LOD1 now ships next to the full mesh (step 124). Shipping only LOD1 in a
    store build for low-memory devices would cut about 40 MB of mesh data, at a visible cost in the hero viewer.

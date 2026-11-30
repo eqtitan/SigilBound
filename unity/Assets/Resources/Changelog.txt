@@ -2,10 +2,20 @@
 # Keep lines short and friendly; this is shown in the game after each update.
 # Start a NEW "## date | title" entry for each batch of changes (the game remembers which entries were seen).
 # End a header with "| tester" for an entry only the tester build shows (the Play Store build leaves it out).
+# A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
+# entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
+
+## 2026-11-30 | A new battle view
+change: Battles have a new camera and spacing: each side stands along a straighter line and the default view is gentler, so name plates and health bars overlap far less.
+
+## 2026-11-30 | Lighter on your phone
+change: Heroes take far less memory, so long play sessions and browsing the hero list are much less likely to close the game.
+change: Heroes appear with fewer stutters while the team screen loads them.
+change: On Low and Medium graphics, heroes and Hollow enemies use lighter models, so battles run smoother on older phones.
 
 ## 2026-11-30 | Lazlo and Aveline move their arms
 fix: Lazlo Swordbill's arms come out of his coat sleeves: he swings his rapier, the rapier stays in his hand, and no shards float around him.
-fix: Aveline Skyloom's arms move again and her hoop stays in her hand instead of floating beside her. She no longer sinks through the floor when she falls.
+fix: Aveline Skyloom's hoop stays in her hand and she no longer sinks through the floor when she falls. Known issue: her body still comes apart when she casts and when she falls; a fix is on the way.
 
 ## 2026-11-30 | Maelis in one piece
 fix: Maelis Deepcurrent is whole again: his left arm is back on the trident, his legs walk on their own, and his head turns with his neck instead of his shoulder. No more floating shards around his head and arms. He holds his trident upright at his side, and he no longer sinks through the floor when he falls.
@@ -38,11 +48,6 @@ fix: Faces no longer warp in battle: 31 remodelled heroes' faces move as one pie
 
 ## 2026-11-28 | Battle freeze fix
 fix: A battle could stop for good (nobody acting, the timer still counting) if a hero's 3D model finished loading in the middle of its attack.
-
-## 2026-11-28 | Lighter on your phone
-change: Heroes take far less memory, so long play sessions and browsing the hero list are much less likely to close the game.
-change: Heroes appear with fewer stutters while the team screen loads them.
-change: On Low and Medium graphics, heroes and Hollow enemies use lighter models, so battles run smoother on older phones.
 
 ## 2026-11-28 | Screens that match
 fix: Team setup hero cards are readable again: the frame no longer covers the name, level and power.
