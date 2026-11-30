@@ -60,7 +60,7 @@ namespace Sigilbound.Core
         // footprints inside the rune circle (art review M1).
         public static readonly Dictionary<string, double> WideHeroes = new Dictionary<string, double>
         {
-            ["vorgrim"] = 1.35, ["talvo"] = 1.2, ["wystan"] = 1.15, ["crusk"] = 1.3, ["hartwin"] = 1.2, ["nyssa"] = 1.35,
+            ["vorgrim"] = 1.35, ["talvo"] = 1.2, ["wystan"] = 1.15, ["crusk"] = 1.3, ["hartwin"] = 1.2, ["nyssa"] = 1.35, ["gloam"] = 1.35,
         };
         public static double LineupWidth(string heroId) => Of(heroId)?.SlotWidth ?? (heroId != null && WideHeroes.TryGetValue(heroId, out var w) ? w : 1.0);
 

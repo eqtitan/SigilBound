@@ -422,7 +422,7 @@ namespace Sigilbound.Client
             if (h == null) { Go(ScreenId.Heroes); return; }
             var t = Hero(h.id); var st = G.HeroStats(h); int cap = MaxLevelFor(h.stars); bool atCap = h.level >= cap;
             float tap = Mathf.Max(44, Ui.Tap);
-            float content = 300 + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3;
+            float content = 300 + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             // The shared header (Back + title); Lock and Release on the row under it, both 48 dp.
@@ -435,6 +435,8 @@ namespace Sigilbound.Client
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             y += 230; // the hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack)
             Ui.Text(new Rect(Pad, y - 20, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
+            { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 
             var r = Row(ref y, (atCap ? 74 : 60) + tap);
             Ui.Card(r);
@@ -473,9 +475,24 @@ namespace Sigilbound.Client
                 if (Ui.Button(b, label, Ui.Kind.Secondary, 12)) { _slot = slot; Go(ScreenId.Equip); }
                 si++;
             }
+            if (G.PuzzleOwned) DrawRelicSlot(h, ref y, tap);
 
             y = DrawSkills(h, t, y);
             Scroller.End();
+        }
+
+        // Hell's Puzzle's relic slot (Core/Relics.cs): one per account, any hero may hold it; giving it to this hero takes it
+        // off the last holder. Not a gear slot: it is never in the bag, sold or auto-equipped.
+        void DrawRelicSlot(HeroSave h, ref float y, float tap)
+        {
+            var r = Row(ref y, 58 + tap);
+            Ui.Card(r);
+            var holder = G.PuzzleHolder; bool mine = G.HoldsPuzzle(h);
+            Ui.Text(new Rect(r.x + 14, r.y + 6, r.width - 28, 22), $"Relic  {Ui.ColorTag(Relics.PuzzleName, HellsPuzzle.Ember)}", 15, Palette.Text, FontStyle.Bold);
+            Ui.Text(new Rect(r.x + 14, r.y + 28, r.width - 28, 28), mine ? "Held by this hero. " + Relics.PuzzleBlurb : holder != null ? $"Held by {Hero(holder.id).ShortName}." : "In the relic slot: no hero holds it.", 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            var btn = new Rect(r.x + 14, r.y + 50, r.width - 28, tap);
+            if (mine) { if (Ui.Button(btn, "Take it off", Ui.Kind.Secondary, 13)) { G.UnequipPuzzle(); Save(); } }
+            else if (Ui.Button(btn, holder != null ? $"Give it to {Hero(h.id).ShortName}" : "Give it to this hero", Ui.Kind.Primary, 13)) { G.EquipPuzzle(h); Save(); Toast($"{Relics.PuzzleName} hangs at {Hero(h.id).ShortName}'s hip"); }
         }
 
         void AskRelease(HeroSave h)

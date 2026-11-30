@@ -39,6 +39,7 @@ namespace Sigilbound.Client
             ["lairBell"] = "sfx_lair_bell", ["lairWheel"] = "sfx_lair_wheel", ["lairPyre"] = "sfx_lair_pyre", ["lairBeam"] = "sfx_lair_beam",
             ["lairSnuff"] = "sfx_lair_snuff", ["lairThunder"] = "sfx_lair_thunder", ["lairChime"] = "sfx_lair_chime", ["lairDrip"] = "sfx_lair_drip", ["lairShard"] = "sfx_lair_shard",
             ["lairReveal"] = "sfx_lair_reveal",   // the boss-lair camera reveal: sub swell, choir/wind pad, a low boom at ~2.2 s
+            ["hellsPuzzle"] = "sfx_hells_puzzle",   // Hell's Puzzle: the whole 1.5 s unfold on one cue, with a code-made whisper placeholder (Tools~/audio/make_puzzle.py)
         };
         // Ambience beds (amb_*.ogg, loaded when a battle starts) and the bed each arena theme uses
         // (index = GameData.ThemeOf(chapter), the Scenery theme order); the Titan's caldera has its own.
@@ -155,6 +156,19 @@ namespace Sigilbound.Client
         {
             if (string.IsNullOrEmpty(name) || Clips(name).Length == 0) return;
             Play(name, volume, rate, jitter, PanOf(world));
+        }
+
+        // A long cue on a source of its own (Hell's Puzzle's 1.5 s timeline), so its cinematic can hold it with
+        // Pause/UnPause while the close-up eases back, without touching the shared effect sources.
+        AudioSource _cue;
+        public AudioSource PlayCue(string name, Vector3 world, float volume = 1)
+        {
+            if (SfxVol <= 0 || string.IsNullOrEmpty(name)) return null;
+            var set = Clips(name); if (set.Length == 0) return null;
+            if (_cue == null) { _cue = gameObject.AddComponent<AudioSource>(); _cue.playOnAwake = false; _cue.loop = false; }
+            _cue.Stop(); _cue.clip = set[0]; _cue.pitch = 1; _cue.panStereo = PanOf(world); _cue.volume = volume * SfxVol;
+            _cue.Play();
+            return _cue;
         }
 
         // ---- per weapon / armour / element / status (each hero sounds like its weapon) ----

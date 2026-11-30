@@ -30,6 +30,22 @@ static class ChangelogTests
         check(Changelog.Unseen(demo, "2026-01-01 | A | 1").Select(e => e.Title).SequenceEqual(new[] { "C", "B" }), "changelog: after an update, everything since the last seen entry");
         check(Changelog.Unseen(demo, "2026-01-03 | C | 1").Count == 0, "changelog: nothing new, no window");
         check(Changelog.Unseen(demo, "2026-01-03 | C | 0").Select(e => e.Title).SequenceEqual(new[] { "C" }), "changelog: an entry that gained lines shows again");
+
+        // Tester-only entries ("| tester"): the Play Store build (SB_STORE) leaves them out (owner decision 2026-11-29).
+        var mixed = "## 2026-01-04 | Gift | tester\nnew: g\n## 2026-01-03 | C\nnew: c\n";
+        var tester = Changelog.Parse(mixed); var store = Changelog.Parse(mixed, store: true);
+        check(tester.Count == 2 && tester[0].TesterOnly && tester[0].Title == "Gift" && tester[0].Key == "2026-01-04 | Gift | 1" && !tester[1].TesterOnly,
+            "changelog: a \"| tester\" header marks the entry tester-only and is not part of its title");
+        check(store.Select(e => e.Title).SequenceEqual(new[] { "C" }), "changelog: the store build drops tester-only entries");
+        var realStore = Changelog.Parse(File.ReadAllText(path), store: true);
+        bool Puzzle(ChangelogEntry e) => e.Title.Contains("Puzzle") || e.Items.Any(i => i.Text.Contains("Hell's Puzzle") || i.Text.Contains("puzzle"));
+        check(all.Any(Puzzle) && all.Where(Puzzle).All(e => e.TesterOnly) && !realStore.Any(Puzzle) && realStore.Count == all.Count(e => !e.TesterOnly),
+            "changelog: Hell's Puzzle's lines are tester-only; the store build's What's New has none of them");
+        var whatsNew = File.Exists(Path.Combine(Path.GetDirectoryName(path), "..", "Sigilbound", "Client", "WhatsNew.cs"))
+            ? File.ReadAllText(Path.Combine(Path.GetDirectoryName(path), "..", "Sigilbound", "Client", "WhatsNew.cs")) : "";
+        check(StoreBuildTests.Visible(whatsNew, true).Contains("const bool store = true;") && StoreBuildTests.Visible(whatsNew, false).Contains("const bool store = false;")
+            && whatsNew.Contains("Changelog.Parse(ta != null ? ta.text : \"\", store)"),
+            "changelog: What's New parses with store = true only in the SB_STORE build");
     }
 }
 

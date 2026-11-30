@@ -1,0 +1,141 @@
+// Hell's Puzzle's close-up (owner request after CI run 46238013232: at the battle camera the 21 cm box is a few pixels,
+// so its unfold barely read). Plain math, testable outside Unity; BattleController.Puzzle.cs drives the camera with it.
+// Timeline (1x seconds, on scaled time like the rest of the cinematic, so 2x/3x battle speed shortens it):
+//   pre-roll 0.25 s (added): the camera pushes in on the holder's hip and the still-dormant box;
+//   the unfold's 0.00-0.80 (dormant, awakening, first opening, full bloom) plays in the close-up;
+//   hold 0.40 s (added): the box stays open at bloom's end while the camera eases back to the battle view;
+//   then the chains launch (the unfold's 0.80) and the chains, the crush and the "-30%" flinch play in the normal view.
+// Added time: 0.65 s at 1x (0.33 s at 2x, 0.22 s at 3x).
+// Skipped: with Reduce motion; in auto-replay and Auto Climb once it has been seen this session (the lair reveal's rule
+// for replays); a tap during it eases back at once (0.12 s) and cuts what is left of the pre-roll or the hold.
+// Framing: the eye stands on the holder's front-outward side (the side the box hangs on), a little above the box, far
+// enough to hold the box and the torso (box about a fifth of the frame height); candidate angles round the holder are
+// tried in order and the first whose camera sphere and sight lines clear every hero's body capsules wins; none clear
+// means no close-up (never a camera inside a body).
+using System;
+using System.Collections.Generic;
+
+namespace Sigilbound.Core
+{
+    // A body collider in world space (BodyPhysics capsule, or a stand-in's rough body).
+    public struct CamCapsule
+    {
+        public V3 A, B; public double R;
+        public CamCapsule(V3 a, V3 b, double r) { A = a; B = b; R = r; }
+    }
+
+    public struct CloseupShot
+    {
+        public bool Found; public V3 Eye, Look; public double Fov, Distance; public int Yaw; public double DistanceScale;
+    }
+
+    public static class PuzzleCloseup
+    {
+        public const double PreRoll = 0.25;      // push in before the unfold starts (added)
+        public const double ChainsAt = 0.80;     // the unfold's clock: the chains whip out (HELLS_PUZZLE.md 3)
+        public const double Back = 0.40;         // held open at bloom's end while the camera eases back (added)
+        public const double SkipEase = 0.12;     // a tap: the quick ease back
+        public const double TapGuard = 0.15;     // real seconds before a tap counts (the tap that chose the skill)
+        public const double Fov = 34;            // degrees, vertical
+        public const double EyeRadius = 0.22;    // the camera's sphere (metres, a 1.8 m hero)
+        public const double BoxSize = 0.21;      // HELLS_PUZZLE.md 8.1 (a 1.8 m hero)
+        public static readonly int[] Yaws = { 0, 15, -15, 30, -30, 45, -45, 60, -60 };   // degrees round the holder from the preferred side
+        public static readonly double[] Distances = { 1.0, 0.8 };
+
+        // Seconds the close-up adds to the cinematic at this battle speed.
+        public static double Added(double speed) => (PreRoll + Back) / Math.Max(1, speed);
+
+        // Why the close-up is skipped, or null when it plays.
+        public static string SkipReason(bool reduceMotion, bool replaying, bool seenThisSession) =>
+            reduceMotion ? "reduceMotion" : replaying && seenThisSession ? "replay" : null;
+        public static bool Plays(bool reduceMotion, bool replaying, bool seenThisSession) => SkipReason(reduceMotion, replaying, seenThisSession) == null;
+
+        static double Ease(double u) { u = Math.Max(0, Math.Min(1, u)); return u * u * (3 - 2 * u); }
+        public static double PushIn(double u) => Ease(u);           // u: 0..1 of the pre-roll
+        public static double EaseBack(double u) => 1 - Ease(u);     // u: 0..1 of the hold (or of SkipEase after a tap)
+
+        // The show's clock c (1x seconds, 0 = the close-up starts): the camera's weight, and the unfold's own time.
+        public static double ChainLaunch => PreRoll + ChainsAt + Back;
+        public static double Weight(double c) => c < PreRoll ? PushIn(c / PreRoll) : c < PreRoll + ChainsAt ? 1 : EaseBack((c - PreRoll - ChainsAt) / Back);
+        public static double UnfoldTime(double c) => c < PreRoll ? 0 : c < PreRoll + ChainsAt ? c - PreRoll : c < ChainLaunch ? ChainsAt : c - PreRoll - Back;
+        // Show clock of an unfold time (a beat) before the chains.
+        public static double ShowTime(double unfold) => unfold < ChainsAt ? PreRoll + unfold : unfold + PreRoll + Back;
+
+        // feet: the holder's feet; height: its height (m); facing: toward its target; box: the box's centre.
+        public static CloseupShot Frame(V3 feet, double height, V3 facing, V3 box, IList<CamCapsule> bodies)
+        {
+            var up = new V3(0, 1, 0);
+            double s = Math.Max(0.5, height / 1.8);
+            var fwd = Flat(facing, new V3(0, 0, 1));
+            var outward = Flat(box - feet, fwd.Cross(up) * -1);   // the box's side (fwd x up points left in Unity's left-handed frame)
+            var chest = feet + up * (0.72 * height);
+            var look = box + (chest - box) * 0.4;
+            double half = Fov * 0.5 * Math.PI / 180;
+            double dist = 0.62 * height * 0.5 / Math.Tan(half) * 1.05;   // hip to shoulders in frame
+            var pref = Flat(fwd * 0.8 + outward * 0.6, fwd);
+            foreach (var k in Distances)
+                foreach (var yaw in Yaws)
+                {
+                    double a = yaw * Math.PI / 180;
+                    var dir = new V3(pref.X * Math.Cos(a) + pref.Z * Math.Sin(a), 0, -pref.X * Math.Sin(a) + pref.Z * Math.Cos(a));
+                    var eye = look + dir * (dist * k) + up * (0.12 * height);
+                    if (eye.Y < 0.4) eye.Y = 0.4;
+                    if (Clear(eye, box, look, bodies, s))
+                        return new CloseupShot { Found = true, Eye = eye, Look = look, Fov = Fov, Distance = (look - eye).Length, Yaw = yaw, DistanceScale = k };
+                }
+            return new CloseupShot { Found = false, Look = look, Fov = Fov };
+        }
+
+        // The camera's sphere is outside every capsule and its sight lines to the box and to the aim point pass no body
+        // (the last 0.3 m before each, where the box touches the hip, is not tested).
+        public static bool Clear(V3 eye, V3 box, V3 look, IList<CamCapsule> bodies, double s = 1)
+        {
+            if (bodies == null) return true;
+            foreach (var c in bodies)
+            {
+                if (PointSeg(eye, c.A, c.B) < c.R + EyeRadius * s) return false;
+                if (SegSeg(eye, Trim(eye, box, 0.3 * s), c.A, c.B) < c.R + 0.03 * s) return false;
+                if (SegSeg(eye, Trim(eye, look, 0.3 * s), c.A, c.B) < c.R + 0.03 * s) return false;
+            }
+            return true;
+        }
+
+        // How much of the frame's height the box fills from this shot.
+        public static double BoxFraction(CloseupShot shot, double height) =>
+            BoxSize * Math.Max(0.5, height / 1.8) / (2 * shot.Distance * Math.Tan(shot.Fov * 0.5 * Math.PI / 180));
+
+        static V3 Flat(V3 v, V3 fallback) { v.Y = 0; double l = v.Length; return l > 1e-4 ? v * (1 / l) : fallback; }
+        static V3 Trim(V3 from, V3 to, double cut) { var d = to - from; double l = d.Length; return l <= cut ? from : from + d * ((l - cut) / l); }
+
+        public static double PointSeg(V3 p, V3 a, V3 b)
+        {
+            var ab = b - a; double l2 = ab.Dot(ab);
+            double t = l2 > 1e-12 ? Math.Max(0, Math.Min(1, (p - a).Dot(ab) / l2)) : 0;
+            return (p - (a + ab * t)).Length;
+        }
+
+        // Closest distance between segments p1-q1 and p2-q2 (Ericson, Real-Time Collision Detection 5.1.9).
+        public static double SegSeg(V3 p1, V3 q1, V3 p2, V3 q2)
+        {
+            var d1 = q1 - p1; var d2 = q2 - p2; var r = p1 - p2;
+            double a = d1.Dot(d1), e = d2.Dot(d2), f = d2.Dot(r), s, t;
+            const double eps = 1e-12;
+            if (a <= eps && e <= eps) return r.Length;
+            if (a <= eps) { s = 0; t = Math.Max(0, Math.Min(1, f / e)); }
+            else
+            {
+                double c = d1.Dot(r);
+                if (e <= eps) { t = 0; s = Math.Max(0, Math.Min(1, -c / a)); }
+                else
+                {
+                    double b = d1.Dot(d2), den = a * e - b * b;
+                    s = den > eps ? Math.Max(0, Math.Min(1, (b * f - c * e) / den)) : 0;
+                    t = (b * s + f) / e;
+                    if (t < 0) { t = 0; s = Math.Max(0, Math.Min(1, -c / a)); }
+                    else if (t > 1) { t = 1; s = Math.Max(0, Math.Min(1, (b - c) / a)); }
+                }
+            }
+            return ((p1 + d1 * s) - (p2 + d2 * t)).Length;
+        }
+    }
+}

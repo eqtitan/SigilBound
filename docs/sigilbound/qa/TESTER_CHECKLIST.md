@@ -48,6 +48,9 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
       (Closing the app during an Arena fight counts as a loss.) Practice mode and the campaign are unchanged.
 
 ## 4. Campaign and story (Battle tab)
+- [ ] **Real sun:** does the sun or moon in the arena's sky (and the direction of the shadows) match your real sky right now?
+      Tell us your rough area and the time. After a few stages the game asks to use your approximate location: was its
+      explanation clear before the system prompt? (Settings > Sky turns it off or asks again.)
 - [ ] Does each stage have a place name, and does the scenery change from stage to stage as you travel?
 - [ ] Boss stages (stage 6) start with a short camera reveal of the boss's lair. Does a tap skip it?
 
@@ -66,3 +69,18 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 ## 7. Heroes
 - [ ] Any hero whose portrait or 3D model looks wrong (floating hair, odd blocks, stretched parts)? Tell us the name.
       (New 3D models for many heroes are on the way, so don't worry about animal heroes looking human for now.)
+
+## 8. NEW: Hell's Puzzle (a thank-you for testing)
+- [ ] After updating, a "Thank you for testing: Hell's Puzzle" pop-up shows once on Home. Did you get it, and only once?
+- [ ] Open any hero's screen: under Gear there is a Relic row. Give the puzzle to a hero, then to another: does it move
+      (only one hero can hold it)? Does the holder show the box hanging at the right hip on Home and the hero screen?
+- [ ] Fight a boss stage (stage 6) or the Titan with the holder in your team. On the holder's first hit on the boss the
+      box should unfold, four glowing chains bind the boss, a red flash and a big red number land, then the holder flinches
+      with a red "-30%". It happens once per battle, never on ordinary enemies, and never knocks the holder out.
+- [ ] Is the box readable at battle size? Does it swing clear of the leg when the hero runs? Any hero where it pokes
+      into the thigh or a coat?
+- [ ] When the box opens, the camera moves in close on the holder's hip, then pulls back before the chains fly. Is the
+      unfold easy to see? Does the camera ever pass through a hero? Does a tap send it straight back?
+- [ ] With Settings > Accessibility > Reduce motion on, the chains appear without whipping and the screen doesn't shake, and the camera
+      stays in the normal battle view (no close-up).
+

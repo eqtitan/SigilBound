@@ -18,6 +18,10 @@ namespace Sigilbound.Client
     public sealed partial class App
     {
         public static bool NoSave;   // set by the screenshot mode: Save() does nothing
+        // Started with -sbShots: true from the very first frame (App.Awake builds the arena before the tour starts),
+        // so the sky (SkySun) is on the tour's fixed clock in every shot, the intro included.
+        static bool? _inShots;
+        public static bool InShots => _inShots ??= !string.IsNullOrEmpty(ShotsArg());
         int _shotCount;
         string _shotDir;
 
@@ -257,6 +261,8 @@ namespace Sigilbound.Client
             }
             G.S.settings.auto = true;
 
+            yield return SkyTour();
+
             if (ScenesArg()) yield return SceneTour();
 
             // Creature heroes (Core/Kit/Creatures.cs): Vessa in the team, on the home lineup and in a battle
@@ -290,6 +296,8 @@ namespace Sigilbound.Client
 
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
+            if (!NoPuzzleArg()) yield return PuzzleTour();
+            yield return ClipCheckTour();
 
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
@@ -298,6 +306,74 @@ namespace Sigilbound.Client
 
         static bool NoPilotArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPilot");
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
+        static bool NoPuzzleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPuzzle");
+
+        // Hell's Puzzle (docs/sigilbound/art/HELLS_PUZZLE.md, BattleController.Puzzle.cs): a skeleton-library pilot hero holds
+        // it (throwaway save, nothing written), stands on Home with the pendant at its hip, then fights a campaign boss on
+        // auto. Each beat of the cinematic freezes the battle (time scale 0) for one cropped frame: dormant, awakening,
+        // opening, bloom (the 5 unfold phases with snap and spent), the chains, the impact and the holder's flinch. Log
+        // lines: "SBPUZZLE beat <name> glow=<hp_glow scale>" plus the battle's own SBPUZZLE open/crush/price lines with the
+        // damage and the cost. Waves before the boss run at 3x; the boss wave at 1x. High quality (Low halves the chains).
+        // The close-up (Core/PuzzleCloseup.cs): dormant, awakening, opening and bloom are shot from it, the chains and
+        // everything after from the battle view; each beat logs cam=closeup|easing|battle and its weight, and the
+        // close-up beats a "SBPUZZLE cam=closeup beat=<name>" line.
+        IEnumerator PuzzleTour()
+        {
+            ShotLog("puzzle tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
+            CloseModal();
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            RigProfiles.ForceLegacy = false;
+            var pilot = RigProfiles.Table.Keys.FirstOrDefault(k => k != "titan" && GameData.Hero(k) != null) ?? GameData.Starters[0];
+            var keepTeam = G.S.team.ToList(); bool keepOwned = G.S.puzzleOwned; int keepHolder = G.S.puzzleHolder;
+            var ph = G.AddHero(pilot); ph.stars = GameData.MaxStars; ph.level = GameData.MaxLevelFor(ph.stars);
+            G.S.team.Clear(); G.S.team.Add(ph.uid); G.S.team.AddRange(keepTeam.Where(x => x != ph.uid).Take(3));
+            G.S.puzzleOwned = true; G.EquipPuzzle(ph);
+            ShotLog($"SBPUZZLE tour holder={pilot}");
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(5f);
+            var hv = _lineup.FirstOrDefault(x => x != null && x.Unit != null && x.Unit.Template.Id == pilot);
+            var hp = HellsPuzzle.Of(hv);
+            ShotLog($"SBPUZZLE home hung={(hp != null && hp.Hung ? "true" : "false")} glow={(hp != null ? hp.GlowNow : -1):0.00}");
+            yield return Shot("puzzle-home");
+            var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
+            if (q != null) q.Set("High", q.FpsMode);
+            string pending = null; int n = 0; bool opened = false;
+            BattleController.PuzzleBeatHook = b => { pending = b; Time.timeScale = 0f; };
+            BattleController.ForgetPuzzleCloseup();   // the close-up plays (awakening, opening and bloom are shot from it)
+            ShotLog($"SBPUZZLE tour reduceMotion={(Access.ReduceMotion ? "true" : "false")}");
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            int stage = GameData.StagesPerChapter * 2 - 1;   // 2-6, a boss stage
+            Battle.Begin(BattleSpec.ForStage(stage));
+            float until = Time.realtimeSinceStartup + 240f, spentAt = -1;
+            while (Battle.InProgress && Time.realtimeSinceStartup < until)
+            {
+                var core = Battle.Engine;
+                if (pending == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
+                if (pending != null)
+                {
+                    var b = pending; pending = null; opened = true; n++;
+                    var view = Battle.Engine?.Allies.FirstOrDefault(u => u.Puzzle);
+                    yield return ShotCrop($"puzzle-{n}-{b}");
+                    var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
+                    float cw = Battle.PuzzleCamWeight;
+                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} holderHp={view?.Hp}/{view?.MaxHp}");
+                    if (cw >= 0.999f) ShotLog($"SBPUZZLE cam=closeup beat={b}");
+                    Time.timeScale = 1f;
+                    if (b == "spent") spentAt = Time.realtimeSinceStartup;
+                }
+                if (spentAt > 0 && Time.realtimeSinceStartup - spentAt > 2f) { yield return ShotCrop("puzzle-after"); break; }
+                yield return null;
+            }
+            if (!opened) ShotLog("SBPUZZLE did not open (the boss wave was not reached in time)");
+            BattleController.PuzzleBeatHook = null;
+            Time.timeScale = 1f;
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            if (q != null) q.Set(keepChoice, keepFps);
+            G.S.team.Clear(); G.S.team.AddRange(keepTeam); G.S.puzzleOwned = keepOwned; G.S.puzzleHolder = keepHolder; G.Release(ph, false);
+            _lineupKey = "";
+            ShotLog($"puzzle tour: {n} beats");
+        }
 
         // Spring capes in real game frames (docs/sigilbound/art/PHYSICS.md, batches 1 and 2): six caped heroes, each alone
         // on the arena, close up from the battle camera's 33 degrees, side on so the cape shows, playing live (not posed)
@@ -567,6 +643,79 @@ namespace Sigilbound.Client
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }
 
+        // Clip check (character-td review in the real build, L004/L008): heroes whose model was just re-rigged, each on its
+        // hero detail screen, then alone on the arena from the battle camera on both sides (33 degrees up, 55 degrees round),
+        // frozen at six points of every clip its style can play (idle, ready, walk, run, strikes, cast, support, ult, hits,
+        // big hits, deaths, defeat, victory, fidgets, block). JPEGs clip-<hero>-<side>-<clip>-<k>, one SBPOSE line each.
+        // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
+        static readonly string[] ClipCheckHeroes = { "maelis", "obrecht", "benedict", "marrow", "saskia" };   // 2026-11-30: re-fitted rigs and the new ground clamps (L065)
+        // only the first hero is shot from both sides; the others from the front (smoke tour time)
+
+        IEnumerator ClipCheckTour()
+        {
+            ShotLog("clip check tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
+            CloseModal();
+            RigProfiles.ForceLegacy = false;
+            foreach (var id in ClipCheckHeroes)
+            {
+                var def = GameData.Hero(id);
+                if (def == null) { ShotLog($"clipcheck {id}: no such hero"); continue; }
+                // the hero detail screen, as the owner sees it
+                var h = G.AddHero(id);
+                _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+                _heroUid = h.uid; Go(ScreenId.Hero);
+                float wait = Time.realtimeSinceStartup + 25f;
+                yield return new WaitForSecondsRealtime(2f);
+                while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(2f);   // the idle settles into its pose
+                yield return Shot($"clip-{id}-detail");
+                // alone on the arena, every clip
+                _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(0.5f);
+                var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                wait = Time.realtimeSinceStartup + 40f;
+                while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                yield return new WaitForSecondsRealtime(0.5f);
+                var m = v.Hero; var st = m.Style;
+                var clips = new System.Collections.Generic.List<string>();
+                void Add(string c) { if (c != null && m.Has(c) && !clips.Contains(c)) clips.Add(c); }
+                Add(st.Idle); Add(st.Ready); Add("Walk_Loop"); Add("Run");
+                foreach (var c in st.Strike ?? new string[0]) Add(c);
+                Add(st.Cast); Add(st.Support); Add(HeroUlts.ClipFor(id)); Add(st.Ult);
+                foreach (var c in st.Hit ?? new string[0]) Add(c);
+                foreach (var c in st.BigHit ?? new string[0]) Add(c);
+                foreach (var c in st.Death ?? new string[0]) Add(c);
+                Add(st.Defeat); Add(st.Win);
+                foreach (var c in st.Fidget ?? new string[0]) Add(c);
+                Add(st.Block);
+                ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}");
+                const float H = 2.3f;
+                var look = new Vector3(0, H * 0.45f, 0);
+                foreach (var (side, azDeg) in id == ClipCheckHeroes[0] ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) })
+                {
+                    float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
+                    var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
+                    foreach (var clip in clips)
+                        for (int k = 0; k < PilotFrames.Length; k++)
+                        {
+                            Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
+                            m.Pose(clip, PilotFrames[k]);
+                            yield return null; yield return null;
+                            m.Pose(clip, PilotFrames[k]);
+                            LogPose("check", id, clip, k, clip, v);
+                            yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}");
+                        }
+                }
+                Arena.ClearOverride();
+                Destroy(v.gameObject);
+                yield return null;
+            }
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
+
         // Per-move checks (SKELETON_LIBRARY.md 7.6): every migrated hero x every clip it can play, sampled at 13 points on
         // its real runtime rig, logged as "SBMOVE <hero> <clip> limits=<largest muscle |value|> slide=<cm a planted foot
         // drifts in a stance clip> intersect=<cm of the deepest limb-into-body overlap of the library's standard collider
@@ -755,6 +904,54 @@ namespace Sigilbound.Client
             }
             foreach (var (h, lv) in keepLv) h.level = lv;
             G.S.cleared = keepCleared; G.S.hardCleared = keepHard;
+            G.S.settings.auto = true;
+        }
+
+        // The real-sun sky (Client/SkySun, Core/SolarClock): one campaign stop at fixed real moments and places, so the
+        // owner can judge the sun and moon against the real sky. Each case: the battle view (shadow direction, band and
+        // colour) and "-up", the same eye turned toward the sun or moon (the battle camera looks 30 degrees down and
+        // its frame ends below the horizon, so the disc itself only shows in low views). A night-by-design lair at
+        // noon must stay night. Logged as "SBSKY <case> <sky> band .. light pitch/yaw .. disc el/yaw .. moon .." and
+        // "SBSKY <case> edge glow <0..1>": the battle-view frames show the edge glow (owner: NY 12:00 and 17:30 must).
+        // The rest of the tour runs under SkyClock's fixed moment (midsummer noon, New York): shots never change with the hour.
+        IEnumerator SkyTour()
+        {
+            var nyDay = new System.DateTime(2026, 11, 28, 0, 0, 0, System.DateTimeKind.Utc);   // EST = UTC-5; Sydney AEDT = UTC+11
+            var cases = new (string name, System.DateTime utc, double lat, double lon, int stage)[]
+            {
+                ("ny-0700", nyDay.AddHours(12), 40.7, -74.0, 1),
+                ("ny-1200", nyDay.AddHours(17), 40.7, -74.0, 1),
+                ("ny-1730", nyDay.AddHours(22.5), 40.7, -74.0, 1),
+                ("ny-2200", nyDay.AddHours(27), 40.7, -74.0, 1),
+                ("sydney-1200", nyDay.AddHours(1), -33.9, 151.2, 1),
+                ("lair-ny-1200", nyDay.AddHours(17), 40.7, -74.0, 6 * GameData.StagesPerChapter + GameData.StagesPerChapter - 1),
+            };
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
+            G.S.settings.auto = false;
+            foreach (var k in cases)
+            {
+                SkySun.FixedUtc = k.utc; SkySun.FixedLat = k.lat; SkySun.FixedLon = k.lon; SkySun.FixedName = k.name;
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+                bool boss = k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
+                Battle.Begin(BattleSpec.ForStage(k.stage));
+                yield return new WaitForSecondsRealtime(boss ? 3.2f : 2.5f);   // boss stages: after the lair reveal
+                var li = Arena.Light; var sky = SkyClock.Current;
+                ShotLog($"SBSKY {k.name} {sky} band {li?.Mood} light pitch {li?.SunPitch:0.0} yaw {li?.SunYaw:0.0} disc el {li?.DiscElevation:0.0} yaw {li?.DiscYaw:0.0} (compass {(sky != null && li != null ? SolarClock.AzimuthOf(li.DiscYaw, sky.Lat) : 0):0}) {(li != null && li.DiscMoon ? "moon" : "sun")}{(li != null && li.DesignNight ? " night-by-design" : "")}");
+                ShotLog($"SBSKY {k.name} edge glow {(Arena.Sky != null ? Arena.Sky.EdgeGlow : 0f):0.00} in the battle view");
+                ShotLog($"SBSKY {k.name} shader {SkyDisc.ShaderStatus}; sun {Arena.Sun?.intensity:0.00} {(Arena.Sun != null ? ColorUtility.ToHtmlStringRGB(Arena.Sun.color) : "-")} ambient {ColorUtility.ToHtmlStringRGB(RenderSettings.ambientLight)} hero fill {(li != null && li.HasLook ? li.Look.Fill : 0f):0.00}");
+                yield return Shot("sky-" + k.name);
+                if (Arena.Sky != null)
+                {
+                    var eye = Arena.PosePosition; var d = Arena.Sky.Direction;
+                    float yaw = Mathf.Atan2(d.x, d.z), el = Mathf.Asin(Mathf.Clamp(d.y, -1f, 1f)) * Mathf.Rad2Deg;
+                    float p = Mathf.Clamp(el - 14f, -8f, 40f) * Mathf.Deg2Rad;
+                    Arena.Override(eye, eye + new Vector3(Mathf.Sin(yaw) * Mathf.Cos(p), Mathf.Sin(p), Mathf.Cos(yaw) * Mathf.Cos(p)) * 10f, 62f, 1f);
+                    yield return Shot("sky-" + k.name + "-up");
+                    Arena.ClearOverride();
+                }
+                Battle.End(ScreenId.Home);
+            }
+            SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
         }
 

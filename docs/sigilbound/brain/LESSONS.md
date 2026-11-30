@@ -291,6 +291,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: merge checklist (L013) now includes lesson ids: after merging, run BrainTests ("lesson ids are unique/sequential") and grep the branch's docs for the old ids. PMO flags colliding branches in ROADMAP "In progress".
 - Related: L013, L014
 - Evidence: git diff origin/main...origin/perf/textures-lod and ...origin/fix/ctd-faces (LESSONS.md, PLAN.md); ROADMAP.md 2026-11-28
+- Update (feat/hells-puzzle, 2026-11-29): when the branch shares lessons with main under other ids (both carried feat/physics-standard, which main had renumbered), renumber first: one commit on the branch that applies the whole id map to every tracked text file at once (simultaneous map, so L043->L038 and L038->L039 do not chain; leave out the README format example and binaries), then merge main. The shared text then matches main and only the real conflicts remain. Check main's highest id right before merging: a parallel branch (feat/gloam) landed mid-task and moved this branch's lessons from L046 to L050.
 
 ## L030 - Status can only be as good as what is pushed
 - Status: solved
@@ -380,7 +381,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: Battle.ForTitan takes the Titan's element from GameData.TitanElement(g.Now()) (DayOfWeek % 5), and Game.Now defaults to the wall clock. The golden was measured on a Saturday (Gale); run 229 ran Saturday 23:29 UTC, run 230 Sunday 00:05 UTC (Flame). Fixed seeds do not make a fight deterministic while the clock is an input.
 - Fix: TitanMechanicsTests pins the clock (Game.Now) and checks one golden per Titan element, all measured on df9a8d9 (Flame 1,067,287, Gale 1,061,452, Tide 1,093,022, Light 1,092,769, Shadow 1,105,628). The old single number is the Gale one, unchanged.
 - Prevention: a golden or exact-value check of anything that goes through Game pins Game.Now (ParityTests already uses a fixture clock); a fixed seed is not enough. When CI and a local run disagree on a simulation result, check the time-dependent inputs (daily element, Trials week, login day) and the run timestamps before suspecting the build or the merge.
-- Related: L001
+- Related: L001, L041
 - Evidence: CI runs 46201726541 (229, pass) and 46204573169 (230, fail); unity/Tests~/TitanMechanicsTests.cs; unity/Assets/Sigilbound/Core/Battle.cs ForTitan, GameData.cs TitanElement
 
 ## L039 - Physics standard: one collider set, cape chains need their own tuning
@@ -454,3 +455,227 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a hang must leave a location: read SBSTALL and stacks.txt before guessing. Reproduce with the exact failing binary first (the unity-preview release keeps failed main builds, notes say "SMOKE TOUR FAILED"): if it passes there, the cause is not in the code diff. StallWatchTests replay build 229's timeline. If it happens again, compare stacks.txt (gfx thread in llvmpipe/swap = driver; main thread in managed code = ours).
 - Related: L004, L016, L027, L032, L037, L038
 - Evidence: run 46201726541 (player.log, shots.log, job log), unity-preview zip of fe790d6 run locally under xvfb, fix/main-smoke-hang
+
+## L046 - A brute's back sank through the floor in every lying clip
+- Status: solved
+- Systems: rig-runtime, character-td, hero-models
+- Symptom: Gloam Barrowgate (hunched brute, shoulder plates and back 0.3-0.4 m behind his spine) lay 0.18-0.65 m under the arena floor at the end of Death01, and his trunk dipped into it in Hit_Kneel and Defeat_Slump; the frame sweep without a floor would have shown nothing wrong.
+- Cause: the shared clips place the hips for a reference-girth body (and the Humanoid avatar only scales the hips height by the legs); nothing knows how far a hero's mass reaches behind the spine, so a deep back lies under y = 0.
+- Fix: RigProfile.GroundClamp (Gloam on): after the clip, BodyPhysics lifts the pelvis so the lowest trunk, head and arm collider (RigPhysics.ClampsGround, GroundLift) sits on the floor; legs are excluded so knees and feet still touch it; the clip rewrites the hips every frame, so nothing accumulates. Previews mirror it (scratchpad brute/3dwork/tools/review.py clamp).
+- Prevention: sweep every clip with the floor drawn (L043); turn GroundClamp on for any brute or bulky-backed hero; PhysicsTests check the lift rule. Still open: rigid claws reach under the floor in Hit_Kneel (hands on the ground), and the real build has not judged the clamp yet (L004).
+- Related: L043, L039, L022, L004
+- Evidence: feat/gloam; scratchpad brute/3dwork/lying.jpg (before), z1.jpg and 3d/gif_death.gif (after)
+
+## L047 - Chains on a fused image-to-3D tabard need the panel freed first
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline, rig-runtime
+- Symptom: Gloam's tabard panels on cape-kind chains (box-selected, the classifier called the back panel a "tail", L040) tore long grey spikes from the boots and glass-like sheets from the legs in Jog and Walk, and the panel's top stayed glued to the thighs.
+- Cause: the TRELLIS mesh is one surface: the panel boxes took boot heels and leg skin behind the panel; bone heat had given the panel's upper part to the thighs, so the chains' top band blended into a leg; and the panel's sides are skin-joined to the legs and side flaps, so a swinging panel stretches those faces.
+- Fix: physics_rig.py "boxes" (explicit parts in overrides.json) with "layer" (only the outermost layer along z per 2 cm cell), "rebind" (thigh/calf weights in the panel go to the anchor before the chains), "cut" (faces below the chain roots that join chained to unchained vertices, and the specks that leaves, become degenerate, so the panel's edge swings free), plus a hero SpringRigs entry (ThighR/CalfR for knee pads and boots, MaxAngle 35).
+- Prevention: on a fused mesh, check the dominant-bone colour view (scratchpad brute/3dwork/tools/domview.py) and a per-frame stretch scan (stretch.py) before judging the chains; never let a cloth box reach below the hem. Still a note: a knee pad shows over the panel's corner in Jog from the front.
+- Related: L018, L040, L039, L043
+- Evidence: feat/gloam; scratchpad brute/3dwork/dom1.jpg (before), dom3.jpg (after), z2.jpg / z4.jpg
+
+## L048 - Image-to-3D outputs don't share a facing, and the UBC root bone is turned
+- Status: solved
+- Systems: art-pipeline, hero-models, rig-runtime
+- Symptom: Gloam's TRELLIS body faced +X after import (i3d_prep's "front" render showed his side) while Wisp, from the same endpoint, faced -Y; turning Wisp like the body made it walk sideways. Wisp's bob and hip-follow moved it toward the camera, not up, until the offsets were taken in holder space. i3d_rig put Gloam's hips at the tabard (the first solid layer from the front at hip height), so the thighs pulled the cloth.
+- Cause: TRELLIS picks its own orientation per model; the rig's "root" bone carries a -90 degree turn about x (glTF), so its local y is not up; a landmark given as (x, z) takes y from the first front surface, which on a tabard-wearer is the cloth.
+- Fix: check each model's facing in a 4-view render before rigging (scratchpad brute/3dwork/tools/hunch.py turns the body, gloam_parts.py keeps Wisp as generated); Client/Companion.cs works in the holder's space (y up); Gloam's hip landmarks are pinned (x, y, z).
+- Prevention: art-pipeline skill: look at front/side/back before landmarks; pin y on any joint hidden behind cloth; code that moves a node under the rig root converts through the holder, never the root's local axes.
+- Related: L009, L034, L040
+- Evidence: feat/gloam; scratchpad brute/3dwork/prep/g0.png, 3d/wisp_and_heel.jpg
+
+## L049 - A shared strike swept the guard hand through a hunched hero's head
+- Status: solved
+- Systems: animation, rig-runtime, character-td, tests
+- Symptom: CI run 46224656475 (feat/gloam) failed only on SBMOVE: gloam Punch_Cross 8.5 cm (lowerarm_l/head) and Pistol_Aim_Up 8.0 cm (upperarm_r/head). Frame by frame the cross's guard hand (left) crossed his face at f8-16 with the forearm and the long claws through the hood and visor, and the claws in the shoulder/chest plates.
+- Cause: the shared clip keeps the guard fist beside a reference head; Gloam's head sits low and forward between the shoulders (hunched rest), so the same muscles put the forearm through it. Per-hero clip overrides (HdOverrides), the old remedy, are retired for library heroes (RigLibraryTests), and swapping to Sword_Attack meant a 1.5 s spinning sword swing.
+- Fix: RigProfile.MoveOffsets: a muscle offset on one clip, added in HumanoidRig's posture job, scaled by that clip's mix weight and eased in and out over its time (the stance frames shared with jab and guard stay as authored). Gloam: Punch_Cross + Left Forearm Stretch 0.45 (about 36 degrees of elbow extension): offline SBMOVE 9.4 -> 0.0 cm (the offline ruler read 0.9-2.3 cm above the game on the same clips), claw vertices inside the head mesh 506-573 -> 161-273 (visor rim grazes), inside the plates 243-281 -> 7-19. Pistol_Aim_Up accepted in move_baseline.txt: no clip table names it.
+- Prevention: before accepting or overriding an SBMOVE clip, check whether the hero plays it (AnimStyle.Hd, HeroUlts, aliases); for a body the clip doesn't fit, adjust the clip in muscle space per hero (MoveOffsets) and measure offline with the standard radii plus a claw-through-mesh test (scratchpad gloam_punch/tools: sbmove.py, meshpen.py, basheet.py). Prefer one-axis muscles (Forearm Stretch: a hinge, 80 degrees per unit) whose offline mirror is exact. RigLibraryTests checks offsets are known muscles on baked clips, under 0.5 and zero at the clip's ends. Not yet proven in a real build (L004).
+- Related: L044, L046, L022, L008, L004
+- Evidence: feat/gloam; scratchpad gloam_punch/before_after_Punch_Cross.jpg, closeups_before_after.jpg, summary_Punch_Cross.json; rungl/shots.log
+
+## L050 - Image-to-3D fuses a mechanical object's moving parts, and Gemini drifts to real symbols
+- Status: solved
+- Systems: art-pipeline, hero-models
+- Symptom: Hell's Puzzle (12 sliding plates, a lid) came back from fal TRELLIS as one shell with about 20 irregular cells instead of 12 pentagon plates, with invented glyph blobs on the hidden side; no plate could be cut out to slide. The Gemini input, prompted "invented glyphs, no religious or astrological symbols", still had eyes in triangles and crescents on its plates, and its "dodecahedron" was not regular.
+- Cause: image-to-3D reconstructs one surface from one view (the same fusion as L022/L018 for capes and props); an image model reproduces the motifs its training ties to "occult puzzle box" whatever the negative prompt says.
+- Fix: built the object procedurally (blenderforge/hells_puzzle/hp_build.py: regular dodecahedron, frame, pockets, 12 plate prisms, rods, lid; own bones and clip) and textured it from the input (bone and iron projected, our glyphs painted); painted our glyphs over the Gemini image before TRELLIS (repaint.py: per-plate inpaint + perspective-warped glyphs). TRELLIS kept as a reference only (2 c).
+- Prevention: art-pipeline skill 1b step 6: items whose parts must move are modelled procedurally from the start; check every generated glyph/symbol against the originality rules before it goes further; keep the glyph set in code (glyphs.py) with the rejected look-alikes listed.
+- Related: L009, L022, L018
+- Evidence: docs/sigilbound/art/HELLS_PUZZLE.md 1-2; scratchpad hells_puzzle/3d/hells_puzzle_trellis_vs_rebuild.jpg, 3d/gen/A_i3d_a_1.png (drift), 3d/work/raw_sheet.jpg
+
+## L051 - The glTF importer adds an "Icosphere" mesh to every rig
+- Status: solved
+- Systems: art-pipeline, hero-models, tooling
+- Symptom: accessory_attach.py hang mode "attached" the Hell's Puzzle but the hero kept its triangle count; the joined object was a 296-polygon icosphere and the puzzle was left out. Every hero GLB imported in Blender also shows an extra "Icosphere" mesh.
+- Cause: Blender's glTF importer creates a bone-display shape (an icosphere mesh object) whenever it imports an armature; a script that takes "the meshes of the import" or ms[0] picks it up.
+- Fix: hang_item keeps only meshes with an Armature modifier (skinned); the hero body was already chosen that way.
+- Prevention: any Blender tool that imports a rigged GLB selects meshes by Armature modifier or by name, never "all meshes"; print triangle counts before and after a join.
+- Related: L022
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (hang_item)
+
+## L052 - An item's own glow and the hero's other maps don't survive the hero atlas
+- Status: open
+- Systems: hero-models, art-pipeline, rig-runtime
+- Symptom: planning the Hell's Puzzle in game: its seams must glow ember red, ramp up and go dark on their own clip, but merged into a hero (accessory_attach.py) they would glow in the hero's element colour and dim with the hero's eyes; the merged test fits also re-lay only the albedo and glow atlases.
+- Cause: HeroModels builds one CharacterPainted material per hero: the glow is a single _GlowColor (element colour x 2.2) on one mask channel; accessory_attach.py squeezes the body UVs into the left two thirds and rebuilds albedo and glow only, so a hero's _normal.jpg and _mat.png no longer line up (kit heroes all have a normal map).
+- Fix: (open) the puzzle stays a separate GLB with its own material for the game (hp_glow bone scale drives its emissive); test fits are previews only. Before any merged accessory ships on a hero with _normal/_mat maps, accessory_attach must re-lay those too.
+- Prevention: HELLS_PUZZLE.md 8.4 and 6; check which texture inputs a hero has (L023) before merging an accessory into its atlas.
+- Related: L023, L022, L010
+- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (_GlowColor, MaskFromGlow); docs/sigilbound/art/HELLS_PUZZLE.md 4, 8
+- Update (2026-11-29): the Hell's Puzzle ships this way: its own GLB, renderer and material instance on the holder (Client/HellsPuzzle.cs), glow from the hp_glow bone every frame. Still open for any accessory merged into a hero's atlas (accessory_attach.py re-lays albedo and glow only).
+
+## L053 - A percent-of-max-HP rule meets the Titan's placeholder HP
+- Status: solved
+- Systems: balance, titan, tests
+- Symptom: planning Hell's Puzzle's "+5% of the Titan's max HP": the Titan unit's MaxHp is 99,999,999 (it can't be killed), so 5% would have been about 5,000,000 damage, 23x the top reward tier (220k), in one hit.
+- Cause: the Titan's HP is a placeholder; what the player sees as its health is the top TitanTiers threshold (TitanSpec.Health). Any rule written as a share of MaxHp is meaningless on it (DotCap already caps percent damage over time on bosses and the Titan for the same reason).
+- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000), so the puzzle adds 11,000 on the Titan; RelicTests checks the exact value with the clock pinned (L038), and the probes measured the tier reach with and without it (MECHANICS.md 14).
+- Prevention: a new effect that scales with max HP states what it does on the Titan and on bosses (Curve.BossHp) and is probed with `titandmg` and `campaign`; a percent of the Titan's MaxHp never reaches a damage number. Also seen: a +15% boss hit paid for with 30% of the holder's HP is about neutral in campaign auto battles, so judge such trades by probe, not by the headline number.
+- Related: L020, L038
+- Evidence: unity/Assets/Sigilbound/Core/Relics.cs (TitanMaxHp, PuzzleBonus); unity/Tests~/RelicTests.cs; docs/sigilbound/MECHANICS.md 14
+
+## L054 - Python edit scripts turned "\n" inside C# strings into real line breaks
+- Status: solved
+- Systems: tooling, tests
+- Symptom: CompileCheck failed with 29 errors (unterminated string literal, query body must end with select) in App.cs right after a scripted edit that added a pop-up's text.
+- Cause: the edit was a Python heredoc with ordinary '''...''' strings; Python unescaped the C# text's "\n" (and "“") before writing, so the C# string literal was split over three lines.
+- Fix: rewrote the lines with a raw string (r'''...'''); CompileCheck back to 0 errors.
+- Prevention: when a script writes C# (or any code) containing escapes, use raw strings or the Edit tool, and run CompileCheck straight after the edit rather than at the end.
+- Related: L001
+- Evidence: feat/hells-puzzle (App.ShowPuzzleThanks); CompileCheck Client run before the fix
+
+## L055 - Adding time inside a cinematic splits it from its one-file sound cue
+- Status: solved
+- Systems: scenes, arena
+- Symptom: planning Hell's Puzzle's close-up: the camera needs time to ease back after the bloom, before the chains (the unfold's 0.80), but the cue `sfx_hells_puzzle` is one 1.6 s file timed to the same grid (the chain whoosh at 0.80), so a hold there would play the whoosh before the chains fly.
+- Cause: effect cues go through Sound.Play on a shared pool of 16 sources with PlayOneShot, which cannot be paused or seeked for one cue; the cinematic's clock (scaled time) and the cue's (1x, real time) only agree while nothing is inserted.
+- Fix: Sound.PlayCue plays a long timeline cue on a source of its own; the puzzle's hold pauses it (after a 0.04 s fade) and the clip (HellsPuzzle.Hold) together and resumes both; the push-in is added before the cue starts. At 2x/3x the cue already runs behind the pictures, so it is not paused there.
+- Prevention: time added to a cinematic goes before its cue starts or where the cue can wait (PlayCue + Pause), never between a cue's events; PuzzleCloseupTests checks the hold, the paused cue and that the camera is back before the chains.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs, Client/BattleController.Puzzle.cs, Client/Sound.cs (PlayCue), unity/Tests~/PuzzleCloseupTests.cs
+
+## L056 - The battle cameras never see the sky
+- Status: solved
+- Systems: sky, scenes
+- Symptom: the owner asked for a sun disc "in view for most of the day"; placed at its true elevation it is off screen in the menu and every default battle view, at any hour.
+- Cause: by design (Scenery.cs ridge comment, art review M1) the menu camera looks 30 degrees down with a 42 degree lens and the Three-quarter battle view 30 degrees down with 50 degrees, so the top of the frame is 5-10 degrees below the horizon (the boss tilt adds 6, reaching about +1); painted ridges fill the top. Only low views (Cinematic, portrait's wider lens, the lair reveal, the Titan's views) show sky. Also: the sky arc and ridges are Sprites/Default (no depth write, no fog), so their order is purely the render queue, and the arena's linear fog would erase anything ~42 m out drawn with a fogged shader.
+- Fix: branch feat/real-sun keeps the disc exactly on the light's line (owner rule) and draws it at 42 m from the camera with its own unfogged additive shader (Shaders/SigilSkyGlow.shader, queue 2996 between the sky 2995 and the ridges 2997-2999); the shadows show the sun's direction in every view. ShotsMode's SkyTour adds a "-up" frame per case, the same eye turned toward the disc.
+- Fix (owner decision 2026-11-28): the disc stays exactly true; when it is outside the frame an edge glow (warm radial glow plus 3-5 slow beams from the top edge on its side; faint and cool by moonlight; storms dim it; no beams on Low) stands in, from Core/SkyEdge (out-of-frame angle and strength) drawn by SkyDisc at queue 3100, under the IMGUI HUD.
+- Prevention: before promising something "visible" in the arena, project it through BattleLayout.View for the default preset at 16:9 and portrait; SkyTests checks the edge glow shows in the default battle view at NY 12:00 and 17:30 and is off when the disc is truly in frame.
+- Related: L004, L058
+- Evidence: Core/BattleLayout.cs Cameras (angle: pitch 30, FovFor 50), Arena.FrameMenu (pitch ~30.5, fov 42), Client/Scenery.cs backdrop comment; branch feat/real-sun SkyTour
+
+## L057 - Unity adds precise location when a script uses Input.location
+- Status: open
+- Systems: sky, platform
+- Symptom: none yet (caught while wiring the real-sun location); the owner asked for coarse location only.
+- Cause: Unity's Android build adds ACCESS_FINE_LOCATION to the unityLibrary manifest on its own whenever any script references Input.location; the project has no Plugins/Android manifest to override it, and the permission would show on the Play listing as precise location.
+- Fix: Editor/AndroidLocationPermission.cs (IPostGenerateGradleAndroidProject, both tester and store builds) removes ACCESS_FINE_LOCATION from the generated manifest and adds ACCESS_COARSE_LOCATION; SkySun asks only for coarse and starts the service at 5 km accuracy.
+- Prevention: SkyTests checks the post-processor is not store-gated and removes the fine permission; after the first AAB/APK with it, run `bundletool dump manifest` / `aapt dump permissions` and confirm COARSE without FINE (READINESS item 11). Not yet verified that Input.location starts with only coarse granted on every Android version: check on a phone.
+- Related: L031
+- Evidence: Editor/AndroidLocationPermission.cs, Client/SkySun.cs, docs/sigilbound/store/READINESS.md items 8 and 11
+
+## L058 - The authored sun stood behind the camera
+- Status: open
+- Systems: sky, scenes
+- Symptom: drawing a disc "exactly along the light" with the old light (Euler 48, -30) would have put it behind the default camera, invisible; facing the camera toward the equator flips it in front and backlights the heroes.
+- Cause: every authored mood's light yaw (-20 to -62) travels away from the camera: the sun sat behind its right shoulder so faces were front-lit (art review M2 "hero exposure stays constant" relies on it). The owner's "face the equator" rule puts the real sun in front of the camera for most of the day.
+- Fix: under the real sky the Fill light moves behind the camera (camera heading + 12, pitch 26, 0.5; 0.42 by moonlight) instead of the old far-side rim fill; ambient keeps its floor; the light's pitch keeps a 12 degree floor. "Real sun" off keeps the authored light exactly as before.
+- Fix (after build 1, run 46193712399): that Fill light never reached a hero - the character shaders read only the main light and ambient (L060). The front fill is now a shader global (_SigilFillDir/_SigilFillColor) per band.
+- Prevention: judge hero exposure in the SkyTour frames of a real build (L004) before approval; if heroes read too dark, raise the fill or ambient under the real sun rather than turning the sun back behind the camera.
+- Related: L056, L004
+- Evidence: Core/SceneGen.cs LightOf (authored yaws), Client/Arena.cs Build (Fill), branch feat/real-sun
+
+## L059 - Mathf.SmoothStep is not smoothstep: the sun was a square
+- Status: solved
+- Systems: sky, tests
+- Symptom: real-sun build 1 (run 46193712399) drew the sun and the moon as the same hard-edged grey-white square in every "-up" frame; the halo was faint and the edge glow, logged "0.84 in the battle view" at NY noon, did not show.
+- Cause: SkyDisc built its alpha profiles with Unity's Mathf.SmoothStep(0.30f, 0.42f, r) as if it were GLSL smoothstep(edge0, edge1, x). Unity's version eases BETWEEN its first two arguments (t clamped), so 1 - SmoothStep(0.30, 0.42, r) stayed 0.58-0.70 out to the quad's corners (a square), and the halo's 1 - SmoothStep(0.7, 1, r) capped it at 30%. The shader was fine: it shipped (Always Included list) and drew the halo additively. The tests only checked strings and angles, and the log printed the intended strength, not what reached the screen. The edge glow also sat with its centre at viewport y 1.12, its brightest part under the HUD's top band.
+- Fix: the profiles live in Core/SkyProfile with a real smoothstep (SkyTests: 0 at the quad edge and corners, round); the edge glow is centred at y 1.02 with a wider body (SkyEdge.GlowY/GlowHalf/GlowAt); SkyDisc logs whether Shader.Find found SigilSkyGlow and the tour prints it (SBSKY ... shader).
+- Prevention: SkyTests fails on any Mathf.SmoothStep whose bounds are not 0 and 1; texture maths goes in Core where it can be tested; a "visible" log line must print what reaches the screen (GlowAt below the HUD), not the input strength. Reproduce a reported visual bug offline from the code's own formulas before guessing at the pipeline (the mock of the old profile matched the CI square exactly).
+- Related: L056, L023, L004
+- Evidence: runsun smoke 84-sky-ny-1200-up.png (square, 215-240 grey inside, hard edge); Client/SkyDisc.cs EnsureTextures; Core/SolarClock.cs SkyProfile
+
+## L060 - The real sun changed the light's direction, not the light
+- Status: open
+- Systems: sky, scenes, hero-models
+- Symptom: build 1's NY 07:00, 12:00, 17:30 and 22:00 battle views looked nearly identical and dark; noon did not read as day; heroes were near-black silhouettes next to build 214's.
+- Cause: (1) the bands only picked a mood: sun 1.15 x max(0.88, mood light) and ambient 0.55 at every hour ("hero exposure stays constant", art review M2), so dawn, noon and night differed by a few percent; (2) a November noon sun is 28 degrees up and ahead of the camera, so level ground got sin 28 = 0.47 of the light (authored: sin 50 = 0.77) and every surface the player sees faces away from it; (3) L058's fix moved the Fill light behind the camera, but Sigilbound/Character and CharacterPainted light only from GetMainLight and SampleSH, so the fill never reached a hero: faces got ambient alone, about 26% of build 214's.
+- Fix: Core/SkyLook per band (SceneGen.LightOf, Arena.Build): day makes up part of a low sun's loss (up to x1.3) with a brighter ambient, dawn and dusk warm and low, night cool and dim; both character shaders add a front fill from shader globals (_SigilFillDir, _SigilFillColor) that the arena sets under the real sky and to black otherwise (authored light unchanged). SkyTests models a face for the default camera: NY noon about 95% of build 214's, dawn and night about 70-75%, ground light at night about 37% of noon.
+- Prevention: before relying on a light for heroes, check the hero shaders read it (grep GetAdditionalLight / the global); SkyTests checks face and ground light per band. Open: judge the real build's SkyTour faces against build 214 (L004) and tune SkyLook if needed.
+- Related: L058, L004, L056
+- Evidence: runsun smoke 81/83/85/87 vs build 214 66-battle-start; Client/Shaders/SigilCharacter.shader Frag; Core/SolarClock.cs SkyLook
+
+## L061 - The painted sky arc ends behind the camera's shoulders
+- Status: solved
+- Systems: sky, scenes
+- Symptom: build 1's turned-up sky frames (and so the Cinematic camera, the lair reveal and any look toward a moon behind the camera) showed large flat navy patches and a hard vertical wall where the painted sky and ridges stopped.
+- Cause: the sky and ridge arcs (SceneryPaint.Backdrop) are open toward the back (they end at z -32 to -24, beside and behind the camera), and above about 60 degrees there is nothing either; everywhere else the camera's clear colour (the stage's top colour) shows. The default views never look there, so nobody saw it until the real sun put the disc behind the camera.
+- Fix: a cheap sky dome (SceneryPaint.Dome: ~300-vertex sphere, vertex colours with the painted sky's horizon-to-zenith gradient, radius 80 around (0, 8, 0), queue 2994, no depth write) behind the arcs; the sky arc fades out over the last 10% of its length and the ridges sink to nothing there (SceneryPaint.EndFade).
+- Prevention: when adding a camera direction (tours, reveals, sky shots), list what lies behind the backdrop in that direction; SkyTests keeps the dome inside the far plane for every battle view.
+- Related: L056
+- Evidence: runsun smoke 82, 86, 88 -up frames; Client/Scenery.cs backdrop; Client/SceneryPaint.cs Dome/EndFade
+
+## L062 - Vertex colours are not decoded in a Linear project: the sky dome drew grey
+- Status: solved
+- Systems: sky, scenes
+- Symptom: real-sun build 2 (run 46300118533): night skies were flat grey instead of dark blue, and a hard light band sat where the sky dome met the painted sky arc (clearest in sydney-1200-up: arc top (31, 43, 70), dome just above it (101, 116, 143)).
+- Cause: the project renders in Linear colour space (ProjectSetup). The painted sky is a texture, whose sRGB texels Unity decodes on the way in; the dome (SceneryPaint.Dome, L061) is a mesh with vertex colours on Sprites/Default, and Mesh.colors reach the shader as they are. The stage's zenith #1f2b46 was read as linear and shown as sRGB (98, 115, 143), exactly the measured dome. Both layers took the same Color values, so the code looked consistent. Second cause of the grey nights: the sky kept the stage's daytime palette (darkened) at every hour.
+- Fix: SceneryPaint.VertexColor converts every vertex colour with Color.linear when QualitySettings.activeColorSpace is Linear (dome and stars); the painted sky's top 18% feathers out with vertex alpha onto the dome's identical zenith colour; Core/SkyColors gives one horizon and zenith per moment (stage palette by day, warm horizons through golden hour, dusk and dawn, deep blue to indigo at night) for the painted sky, the ridges' haze, the dome and the clear colour, plus a few hundred faint stars (none by day or on Low).
+- Prevention: any colour handed to the GPU outside a texture or a material property (mesh colours, vertex streams, raw shader vectors) is converted to linear first; SkyTests checks the conversion, night blue and darker at the zenith, stars by band and tier, and the dome against the arc where it shows through (top exact; the ends from every battle view, the reveal and a look up). Reproduce a reported colour from the code's numbers before tuning palettes (the sky mock's "before" frame matched the CI band).
+- Related: L061, L059, L004
+- Evidence: runsun2 90-sky-sydney-1200-up.png, 88-sky-ny-2200-up.png; Client/SceneryPaint.cs VertexColor/Dome/Stars/Backdrop; Core/SolarClock.cs SkyColors; Tests~/SkyMock.cs (`-- skymock <dir>`)
+
+## L063 - A tool numbered cape chains as skirt chains, so the cape got the skirt's physics
+- Status: solved
+- Systems: rig-runtime, art-pipeline, hero-models, tests
+- Symptom: merging feat/augustin-parts with main's physics standard: Augustin's separate-parts cape (accessory_attach.py, 5 chains x 4) would have got none of the cape standard. In the offline sweep with the game's solver the lying cape stood straight up out of his back in Death01 (no ground, no FloorBand), with no torso collider or swing limit in any clip; SpringRigs["augustin:cape"] would never have been read.
+- Cause: the chain number is the chain kind (Core/Rig/RigChains.cs: 0-19 skirt, 20-29 cape, 64+ chain). accessory_attach.py numbered new cape chains from the next free number, 0, which was written before the kinds existed; the branch's hero-wide SpringRigs["augustin"] entry then set skirt-style settings and its own thigh/calf radii for every kind, so neither the cape kind's ground + FloorBand (L043) nor the measured colliders applied. Tests passed: every check saw "5 chains, settings found".
+- Fix: accessory_attach.py numbers cape chains from 20 and refuses to leave 20-29; Augustin rebuilt (sb_20..24); SpringRigs["augustin:cape"] = the cape kind's settings plus a hip sphere for the tail, no radius overrides; BodyColliderData re-measured on the parts body before the cape is added (hips 0.373 -> 0.168 m, the old line came from the fused shell); overrides.json lists him with "tool": "accessory_attach.py".
+- Prevention: any tool that adds sb_ chains picks the number range of the kind it means (RigChains.Kind) and the hero's SpringRigs entry is keyed "id:kind"; when a branch predates a standard, check the GLB's chain numbers, not only that a settings entry exists. Judge lying frames with the floor (L043).
+- Related: L039, L043, L022, L040
+- Evidence: feat/augustin-parts; scratchpad aug_parts/sheet/Death01.jpg (before: cape upright; after: on the floor); unity/Tools~/blenderforge/accessory_attach.py
+
+## L064 - "Tears" on an image-to-3D hero were holes the rig tool left open, not stretched faces
+- Status: solved
+- Systems: art-pipeline, hero-models, character-td
+- Symptom: owner review of the Augustin pilot: armpit and shoulder tears. A per-face stretch scan found shoulder faces stretched in Sword_Attack, and smoothing the shoulder weights (positions merged across UV seams) left the count where it was; smoothing per vertex "fixed" the scan and opened every UV seam as a dark crack.
+- Cause: i3d_rig.py drops faces that stretch when the mesh moves from its generated pose (arms against the sides) to the T-pose, then caps the new holes only when a loop is under fill_max (0.6 m), and holes_fill can't close a loop with a shared vertex. Augustin's armpit loops were 1.8 and 2.2 m: see-through holes under the arms (238 open boundary edges). The glTF import splits vertices along UV seams (63k vertices for 12.5k points), so per-vertex edits must work on merged positions.
+- Fix: landmarks fill_max 3.0 + fan_fill (i3d_rig.py): loops holes_fill leaves open get a fan from their centre with mean weights; forearm and hand edges stay open (a fan to the shoulder became a sheet across the chest in Sword_Attack); each cap gets one flat texel a little darker than its surroundings (per-corner UVs smeared texture strips). 238 -> 29 open edges.
+- Prevention: before fixing "tears" look at open boundaries (scratchpad aug_parts/tools/holes.py) as well as stretch; any big cap is checked in a cross-body swing (Sword_Attack) for sheets; per-vertex mesh edits on imported GLBs merge co-located vertices first.
+- Related: L009, L040, L047, L008
+- Evidence: feat/augustin-parts; scratchpad aug_parts/holes_rig0.jpg (before), arm_rig2.jpg, pose_rf.jpg; unity/Tools~/blenderforge/i3d_rig.py (fan_fill), i3d_landmarks_portrait.py (augustin_acc)
+
+## L065 - An image-to-3D hero's rig landmarks missed the body: legs on one thigh, the left arm torn off
+- Status: solved
+- Systems: hero-models, art-pipeline, rig-runtime, character-td
+- Symptom: owner screenshot (hero detail screen, phone/build, 2026-11-30): Maelis Deepcurrent torn into floating shards and spikes around the head, shoulders and left arm, gaps where faces should be; the trident looked fine. Not the editor fake null (PR #8: editor-only, and the build loads him) and not the LOD1 bind poses (PR #9: perf/textures-lod is not on main).
+- Cause: i3d_prep.py centres the TRELLIS mesh on its bounding box, and Maelis's box included the trident standing beside him, so the body sat 13.5 cm to his right of x 0, while his landmarks (i3d_landmarks_portrait.py) assumed the body was centred. Bone heat then gave both legs to thigh_r, the head and chest to clavicle_r, the left hip pieces to thigh_l, and the left arm almost nothing; moving the mesh into the T-pose stretched the left arm and the left knee past the tear limit, so i3d_rig.py dropped them (left arm gone between the pauldron and the fist, lower left leg a separate island), leaving six loose islands near the left shoulder. The shipped GLB had been like this since 842cc26 (2026-11-28); later patches (rigid props, face lock) kept the bad weights.
+- Fix: unity/Tools~/models/i3d_refit.mjs (node, no Blender or source mesh): moves the joints onto the measured body (mid-line -0.135, legs -0.27/0.00, head -0.17; rotations kept, so RigExtras' rest_fit re-expression still plays the shared clips), rewrites the inverse bind matrices, drops islands under 150 vertices, mirrors the right upper arm and forearm onto the left (11 cm back to meet the fist), and re-weights by inverse distance to the bone segments with side masks and smoothing; the trident and fist stay rigid on hand_l. BodyColliderData re-measured with a node port of physics_classify.measure (reproduces the old line within 1 mm).
+- Prevention: unity/Tools~/models/rig_audit.mjs after every i3d rig: thigh left/right vertex ratio near 1 and head/leg mid-line within 8 cm of the pelvis joint; flagged heroes are looked at in a bind-pose render coloured by bone. When a prop stands beside the body, centre the landmarks on the body, not on the box (or centre i3d_prep on the legs). The smoke tour's clip check (ShotsMode.ClipCheckTour) shoots a re-rigged hero's detail screen and every clip from both sides in the real build.
+- Related: L009, L022, L040, L047, L064, L004, L008
+- Evidence: claude/quizzical-shirley-2ff78c; owner screenshot 2026-11-30; rig_audit before (thigh L/R 0.22, head -0.17, legs -0.19) and after (1.42, 0.00, 0.00 vs pelvis); CI run 46429213093 smoke shots clip-maelis-*
+- Update (same branch, owner review): two more faults behind the same rig. (1) The trident stayed at its T-pose angle on the hand, which Sword_Idle tipped 42 degrees across the body; i3d_refit's "turn" rotates a rigid prop about its joint so it points along the hand_l bind-space direction that is world-up in the idle (measured in the editor), and it now stands upright beside him as in the portrait. (2) Death01 laid his whole body 0.15-0.3 m under the floor (the shipped GLB too, not the re-fit): RigExtras re-expresses a clip's position keys in the bone's own rest (T1 + D (p - T0)), and his pelvis rest was 27.6 degrees off the reference skeleton, so the hips' big drop was turned into the floor. "restLike: pelvis" gives the pelvis the reference rest rotation and counter-rotates its children (bind pose unchanged), and RigProfiles.LegacyGroundClamp puts him on the L046 ground clamp for his deep back armour. Prevention: compare an i3d hero's pelvis rest rotation with ubc_anims.glb (any tilt sinks or lifts every lying clip) and judge lying frames with the floor (L043); measure prop angles in the game's idle, not the T-pose. The roster audit's other heroes were then looked at in the game. Obrecht is fixed on this branch (both forearms and stone fists torn off at the elbows and hanging at his hips on the thigh bones; hand_l placed 0.77 m past the arm, so his pick broke in two; pelvis rest 8 degrees off; ground clamp). Re-fits of Marrow, Saskia, Corran and Benedict were tried with the same operations and reverted at the owner's review: a matched before/after (same pose and camera, editor) showed no visible gain (Marrow, Corran, Benedict) or a worse strike (Saskia's spear hidden). Their lying clips still sank through the floor with the shipped GLBs, so Benedict, Marrow and Saskia went on RigProfiles.LegacyGroundClamp on their own (the editor showed them lying on the floor with it). Lazlo and Aveline need a re-rig from a source mesh (arms never left the generated pose). Prevention: judge a re-fit by a matched before/after in the game (same clip time, same camera, the hero facing it), not by bind-pose renders or my own posing tool; after an i3d T-pose, check that no vertex sits far from the bone that moves it and that every held prop is within reach of its hand joint.
+
+## L066 - Every legacy-rig hero failed to load in the editor, while every build was fine
+- Status: open
+- Systems: hero-models, rig-runtime, tests
+- Symptom: laptop review in the Unity 6000.0.58f1 editor (2026-11-29): the cape tour logged "capes <id>: model did not load" for all six caped heroes, and the console had MissingComponentException "There is no 'Animation' attached to the "Model" game object" from HeroModels.BuildHd. Phones, the Windows build and CI never showed it.
+- Cause: `root.GetComponent<Animation>() ?? root.AddComponent<Animation>()`. In the editor a missing component comes back as Unity's "fake null" object (non-null to C#, == null to Unity), so `??` keeps it and no Animation is added; players return a real null, so builds work. Same pattern in HeroModels.cs (2x), CreatureRig.cs, BodyPhysics.cs (Rigidbody), and on feat/hells-puzzle HellsPuzzle.cs:168 and :177.
+- Fix: none on main yet. The review used a local, uncommitted `var x = go.GetComponent<T>(); if (!x) x = go.AddComponent<T>();` at each site, after which every hero loaded. Apply that on main.
+- Prevention: never use `??` or `?.` on UnityEngine.Object values; a CompileCheck/rule test that greps `GetComponent<...>() ??` would catch new ones. Editor Play mode is a real review path now (laptop has the editor and the Unity CLI), so editor-only failures matter.
+- Related: L015, L032
+- Evidence: laptop_review/SUMMARY.md (not committed), editor console seq 7557, cape tour shots.log "model did not load"
+
+## L067 - A branch switch that hid git's error reviewed the wrong branch twice
+- Status: solved
+- Systems: qa
+- Symptom: the laptop review's augustin-parts and perf/textures-lod results showed real-sun's sky and an "LOD1/KTX2 assets missing" finding that was false; HEAD was still feat/real-sun.
+- Cause: the switch script ran `git checkout -- A B C` to drop local patches (one path did not exist on that branch, so the whole command failed and restored nothing), then `git checkout --detach origin/<branch> | tail -1`, which hid "Your local changes would be overwritten" and kept going on the old branch. A later branch also changed Packages/manifest.json, which blocked the checkout the same way.
+- Fix: restore each patched file on its own, drop local manifest edits before the checkout and re-add the local package after, and stop unless `git rev-parse HEAD` equals `git rev-parse origin/<branch>`.
+- Prevention: every review step that switches code states the HEAD sha it ran on, and a script compares it with the target before testing; never pipe a checkout through tail/head without checking its result.
+- Related: L014, L026
+- Evidence: laptop_review/WRONG-was-real-sun-augustin, laptop_review/WRONG-was-real-sun-textures-lod (not committed)

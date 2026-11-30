@@ -89,6 +89,7 @@ less ankle roll on a digitigrade leg, neck and head turn for all).
 | `HockFold` | Digitigrade: metatarsal fold per degree of knee bend | Corran 0.6 |
 | `ClipSets` | Baked clip sets, searched in order | Titan: `titan` (its own moves), then `biped` |
 | `Bones` | Override of the automatic human-bone mapping | (none needed in the pilot) |
+| `MoveOffsets` | Per-clip muscle adjustments, added in the posture job while that clip plays, eased in and out over its time (replaces per-hero clip overrides) | Gloam: `Punch_Cross` + `Left Forearm Stretch` 0.45, the guard forearm in front of his low visor (L049) |
 
 `RigProfiles.Migrated(id)` is the per-hero flag. `RigProfiles.ForceLegacy` turns every hero back to the old path
 (used by the before/after tour).
@@ -270,6 +271,52 @@ two accessory textures in the right third, so the HD loader is unchanged).
   run with this model is the real check; needs a `SpringRigs` entry and the `RigProfiles` rigid/chain lines.
 Frames: scratchpad `acc_pilot/augustin_acc_compare.jpg`, `rev_sheet3.jpg`.
 
+**Augustin wired in (owner approved the parts approach, 2026-11-28; branch feat/augustin-parts).** The shipped
+`SB_Hero_augustin_HD.glb` is now the parts build: `i3d_rig` body (`augustin_acc` landmarks) + `accessory_attach.py
+... mace.glb:hand_r cape.glb:back:chain --hem 0.65`, then `compress-hd.mjs` and `compress-textures.py`; 24.4k tris,
+91 joints, 2.9 MB. The old `_mat.png` metal map no longer matches the atlas and is dropped (index_mat.txt too).
+`SpringRigs["augustin"]` drives the cape (stiffness 1.2, drag 0.4, thigh/calf capsules, a hip sphere for the tail).
+Fixes after the review:
+- Dark specks inside the cape: no face-culling rule removed every scrap of the invented wearer, so the cape is now
+  rebuilt as a sheet: a 44x76 grid of rays from behind samples the outer surface (depth + texture UV), a fresh grid
+  mesh is built from the hits (outline relaxed), and the inside is the same sheet flipped 4 mm in, painted plain in
+  the cape's own colour (the hero shader culls back faces, so the cloth needs both sides).
+- Tail through and under the cape: the cape drapes over everything behind the body (a smooth outward offset carried
+  down below obstacles, not a per-vertex push) and the hem is lowered to 65% of knee-to-ankle, so the tail stays
+  under the cloth seen from behind; it still shows beside the right leg from the side and front, as a tail should.
+Game frames come with the next build of this branch (cape swing is only visible in game).
+
+**Augustin after the merge with main (2026-11-30).** Brought onto main's physics standard and the three open
+review notes fixed with the branch's own tools (no paid generation):
+- Physics standard: the cape chains were `sb_0..4`, which `RigChains` reads as **skirt** chains (no torso collider,
+  no swing limit, no ground: lying down, the cape stood straight up). `accessory_attach.py` now numbers cape chains
+  from 20 (the cape kind), so the game uses `SpringRigs["augustin:cape"]` = the cape kind's settings (ground +
+  FloorBand, MaxAngle 12, Inflate) plus a 15 cm hip sphere for the tail; the old hero-wide entry with its own
+  thigh/calf radii is gone, so the colliders come from `BodyColliderData`, re-measured on the parts body before the
+  cape is added (hips 0.373 -> 0.168 m: the old line was measured on the fused shell with its robe).
+  `overrides.json` lists him with `"tool": "accessory_attach.py"` (never run physics_rig.py on this GLB).
+- Dark specks on the cape: two causes. Grid quads whose corners hit different texture islands interpolated across
+  the atlas gap (the dark zigzags along the top edge), now one texel per such quad (148 quads); and the inside sheet
+  sat 4 mm in, so at folds each side poked through the other, now the inside is the same positions flipped (the
+  shader culls back faces, so exactly one side draws). Steep relief between grid rows is softened (3 depth passes,
+  quads over a 6 cm step dropped), which also removed the jagged spikes along the cape's side edges.
+- Tail under the cape: hem lowered to 85% of knee-to-ankle and an A-line flare (`--flare 0.3`) so the curl stays
+  under the cloth seen from behind; it still shows beside the right leg from the side and front.
+- Armpit/shoulder tears: they were holes, not stretching. `i3d_rig.py` drops faces torn when the mesh leaves its
+  generated pose (arms against the sides) and capped only loops under 0.6 m; the two armpit loops were 1.8 and 2.2 m
+  and holes_fill can't close them. `augustin_acc` now has `fill_max` 3.0 and `fan_fill`: loops holes_fill leaves
+  open get a fan (forearm and hand edges stay open: fanned to the shoulder they became a sheet across the chest in
+  Sword_Attack), every cap one flat texel a little darker than its surroundings. Open boundary edges 238 -> 29.
+Build: `i3d_rig.py --hero augustin_acc` -> `accessory_attach.py ... mace.glb:hand_r cape.glb:back:chain --hem 0.85
+--flare 0.3` -> `compress-hd.mjs` -> `compress-textures.py`; 24.6k tris, 91 joints, 2.97 MB (+24 KB). Offline
+before/after sheets (every 2nd frame, battle camera both sides + menu, game-like culled render with the cape
+physics): scratchpad `aug_parts/sheet/`. The real check is still a game build of this branch.
+
+**Hang mode (Hell's Puzzle, 2026-11-29):** `ITEM.glb:hip_r:hang` hangs an accessory that has its own armature and clip
+from a socket on a 2-3 link Chain-kind spring chain (`sb_64_*`), its root bone on the chain tip, swung out until it
+clears the hip (docs/sigilbound/art/HELLS_PUZZLE.md 4). Items with moving parts (plates, lids) are built procedurally
+when image-to-3D fuses them (L050).
+
 ### 7.4 Twist bones and facial basics (phase 2)
 
 - Biped gains `upperarm_twist`, `lowerarm_twist` (Unity's twist distribution already spreads twist when they are
@@ -358,3 +405,20 @@ built from those real frames. Results are recorded below per build.
   forearm +5.9 cm, nyssa forearms +2.7 cm; every changed number equals that growth, all 306 clips' muscles identical,
   pilot frames of Titan_Slam/Titan_Sweep/Ult_TwinFlurry show the same poses). SBMOVE now gates on the library's standard
   sizes (`RigPhysics.StandardRadius`, L044) and logs the measured overlap as `colliders=`; the numbers are main's again.
+
+### Gloam Barrowgate (2026-11-29, feat/gloam): first new hero built on the library
+
+Brute skeleton, heavy gait, hunched rest (his spine and neck lean forward to the mesh's own head, so every clip keeps the
+hunch), claws rigid on both hands, Wisp's wing lobes as flutter + soft-wing chains, and the new **ground clamp**
+(`RigProfile.GroundClamp`, `BodyPhysics`): after the clip the hips are lifted so the lowest trunk, head or arm collider
+sits on the floor, since the shared clips lie a reference-girth body down and his back reaches 0.3-0.4 m behind the
+spine (L046). Separate parts per 7.3 (`blenderforge/gloam_parts.py`): TRELLIS body and Wisp (4 US cents), the key ring and
+bell built in code, the tabard embroidery and the R.I.P. heel baked from vector art (`gloam_decals.py`). Wisp rides a
+`wisp` bone under the root, moved by `Client/Companion.cs` (hover bob, follows the hips with a lag).
+
+His cross (CI run 46224656475, SBMOVE 8.5 cm lowerarm_l/head): the shared Punch_Cross holds the guard fist beside a
+reference head, and his sits low and forward, so the forearm and claws went through the hood and visor at f8-16. Fixed with
+a per-clip muscle offset (`RigProfile.MoveOffsets`, Left Forearm Stretch +0.45, eased in over f2-8 and out over f21-28):
+offline SBMOVE 9.4 -> 0.0 cm (standard radii), claws pass lower and in front of the visor and leave the chest plates
+(scratchpad `gloam_punch/before_after_Punch_Cross.jpg`). `Pistol_Aim_Up` (8.0 cm) is accepted: no clip table plays it.
+

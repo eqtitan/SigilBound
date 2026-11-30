@@ -156,6 +156,8 @@ static class PhysicsTests
         check(ChainKinds.BattleBudget >= 10 * ChainKinds.MaxJointsPerHero / 2 && ChainKinds.MaxJointsPerHero <= 64, $"physics: budgets {ChainKinds.MaxJointsPerHero} joints per hero, {ChainKinds.BattleBudget} per battle");
         check(RigPhysics.BodySet(SkeletonKind.Biped).All(c => RigPhysics.Group(c.Name) != BodyGroup.Extra) && BodyColliderData.Names.SequenceEqual(RigPhysics.BodySet(SkeletonKind.Biped).Select(c => c.Name)),
               "physics: every library body collider has a group and the measured data follows RigPhysics.BodySet's order");
+        check(RigProfiles.Legacy("maelis").GroundClamp && !RigProfiles.Legacy("ysolde").GroundClamp && RigProfiles.LegacyGroundClamp.All(id => GameData.Hero(id) != null),
+              "physics: legacy-rig heroes on the ground clamp list (Maelis's back armour, L046/L065) get it, other legacy heroes don't, and every listed id is a hero");
 
         // 2. a hero without measured data keeps the library's fraction x bone length (compatible extension)
         {
@@ -337,7 +339,7 @@ static class PhysicsTests
             if (sb.Count == 0) continue;
             rigged++;
             var chains = sb.GroupBy(n => int.Parse(n.Split('_')[1])).ToList();
-            int joints = chains.Sum(g => g.Count() - 1);
+            int joints = chains.Where(g => ChainKinds.CountsTowardHeroLimit(g.Key)).Sum(g => g.Count() - 1);
             check(joints <= ChainKinds.MaxJointsPerHero && chains.All(g => g.Count() >= 3), $"physics: {id} {chains.Count} chains, {joints} spring joints (budget {ChainKinds.MaxJointsPerHero})");
             float worst = 9; string where = "";
             foreach (var g in chains)
