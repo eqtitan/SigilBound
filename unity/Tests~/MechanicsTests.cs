@@ -81,6 +81,26 @@ static class MechanicsTests
             check(full && a.Tm == 100 && t.Tm == 0, "Pull: takes 30% turn meter for the attacker, never more than the target has");
         }
 
+        // The Titan's turn-meter immunity covers every effect that moves its meter or skips its turn (PLAN step 141, L082).
+        // Pull (Unity-only, Pike and Jory) was added after the web-era rule named only Stun and TmDrain, so it drained
+        // the Titan and gave the team extra turns in a fight that ends after 20 Titan turns.
+        {
+            foreach (var (name, fx) in new[] { ("Pull", new FxDef { Type = FxType.Pull, Val = 0.3 }), ("TmDrain", new FxDef { Type = FxType.TmDrain, Val = 0.3 }), ("Stun", new FxDef { Type = FxType.Stun, Turns = 1 }) })
+            {
+                var hooker = Def("hook-" + name, new SkillDef { Name = "Hook", Target = Target.Enemy, Mult = 0.1, Fx = new[] { fx } });
+                var a = U(true, hooker); var titan = Battle.TitanUnit(40000, Element.Gale);
+                var bt = Fight(a, titan); a.Tm = 0; titan.Tm = 500;   // the battle sets starting meters: set them after
+                var ev = bt.Act(a, 0, titan);
+                check(titan.Tm == 500 && a.Tm == 0 && !titan.Has(FxType.Stun) && ev.Any(e => e.Unit == titan && e.Text == "Immune"),
+                    $"Titan: immune to {name} (its turn meter stays, nothing moves to the attacker, \"Immune\" shows; meter {titan.Tm}, attacker {a.Tm})");
+            }
+            var pull = Def("hook-ordinary", new SkillDef { Name = "Hook", Target = Target.Enemy, Mult = 0.1, Fx = new[] { new FxDef { Type = FxType.Pull, Val = 0.3 } } });
+            var a2 = U(true, pull); var boss = U(false, dummy); boss.Boss = true;
+            var bb = Fight(a2, boss); a2.Tm = 0; boss.Tm = 500;
+            bb.Act(a2, 0, boss);
+            check(boss.Tm == 200 && a2.Tm == 300, $"Pull: an ordinary boss (not the Titan) is still pulled (boss {boss.Tm}, attacker {a2.Tm})");
+        }
+
         // Spread: when the target dies, its Poison and Burn move to the next enemy.
         {
             var spreader = Def("spreader", new SkillDef { Name = "Kindle", Target = Target.Enemy, Mult = 5.0, Spread = true });

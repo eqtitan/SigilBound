@@ -821,11 +821,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R10; 67-battle-mid.png and 29-gallery-9.png of run 46481287559
 
 ## L082 - A Unity-only mechanic got round an immunity written for its web twin
-- Status: open
+- Status: solved
 - Systems: titan, balance, tests
 - Symptom: Pull (Pike, Jory) takes turn meter from the Titan, which is immune to Stun and TmDrain, giving extra team turns in a 20-Titan-turn fight.
 - Cause: Battle.cs:657 names Stun and TmDrain only; Pull (TmDrain plus a gain) was added later and nobody listed the exclusions of its nearest kin; no test applies control effects to a Titan unit.
-- Fix: not yet (review step 141).
+- Fix: step 141: Battle.ApplyFx adds Pull to the Titan immunity ("Immune", no meter moved); MechanicsTests apply Pull, TmDrain and Stun to Battle.TitanUnit and check an ordinary boss is still pulled; Titan damage goldens re-measured (-0.2% on average). Slow on the Titan stays (owner decision). Break was already blocked (Battle.cs Break rule).
 - Prevention: a new FxType lists every exclusion that applies to its nearest kin (Titan immunity, boss Execute, DotCap, Break) and gets a test on Battle.TitanUnit.
 - Related: L053, L020
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R07; unity/Assets/Sigilbound/Core/Battle.cs:657-670

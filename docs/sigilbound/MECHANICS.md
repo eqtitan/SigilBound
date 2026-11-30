@@ -501,7 +501,7 @@ of battles reach round 10.
 | Poison / Burn | 4% / 5% of max HP × Pace a turn, once per stack, up to `MaxDotStacks` 3; ignore shields, DEF and enrage. The Titan never stacks (a re-apply only refreshes) | `BeginTurn` | one tick number per stack; "×2"/"×3" beside the icon |
 | DotCap | on bosses and the Titan a tick (per stack) is capped at 3 × the strongest opponent's ATK × Pace. It never binds in the campaign (raw ticks are a third of the cap or less); it only acts on the Titan | `DotCap` | |
 | Durations | effects lose a turn at the end of the holder's turn; an effect a unit puts on itself (or a Broken it takes on its own turn) is `Fresh` and skips its first countdown | `EndTurn` | turns left on the icon |
-| Stun | the next turn is lost; the Titan is immune to Stun and TmDrain | `BeginTurn` | Stunned state, "Stunned!" |
+| Stun | the next turn is lost; the Titan is immune to Stun, TmDrain and Pull (Pull since step 141: it moved meter like TmDrain); Slow still applies | `BeginTurn` | Stunned state, "Stunned!" |
 | Execute, Pierce, Spread, Counter, Revive, Rage, Last Light | Unity-only roster mechanics (ROSTER.md section 4; `Tests~/MechanicsTests.cs`). Counter: a half-power basic back at a single-target attacker, damage only (the basic's effects, such as Burn, Slow or Stun, are not applied); counter hits never counter | `Act`, `ApplyDamage` | see 3.1 |
 
 ### 9.2 Enrage

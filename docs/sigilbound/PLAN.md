@@ -725,8 +725,9 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (R27, R28, R37-R40)
 
 ### Phase 4: mechanics (character-mechanics; after each, run `-- campaign 60`, `-- roles` and `-- titandmg`, L020)
-- [ ] **141. Titan immunity:** Pull is blocked, with Stun, TmDrain, Pull and Break tests on a Titan unit, and the Slow
+- [x] **141. Titan immunity:** Pull is blocked, with Stun, TmDrain, Pull and Break tests on a Titan unit, and the Slow
   decision. (R07)
+  - Done 2026-11-30 (owner: "Phase 1 + Aveline + Titan"): Pull added to the immunity; tests for Pull, TmDrain and Stun on `Battle.TitanUnit` plus an ordinary boss still pulled (Break was already blocked by the Break rule, not separately tested). Probes: `titandmg` average 55,316 -> 55,220, maxed median 127,947 -> 126,092; goldens re-measured (-0.2%); `campaign 60` and `roles` unchanged. **Open: Slow on the Titan (owner decision).**
 - [ ] **142. Skill text tells the truth:** pace and shield multipliers, recipients, and a text-versus-engine test.
   (R08)
 - [ ] **143. Event presentation:** an Execute flag, Burn ticks, Titan thresholds on `TitanMaxHp`, frame-rate-safe
