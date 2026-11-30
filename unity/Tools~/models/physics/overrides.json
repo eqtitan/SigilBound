@@ -7,6 +7,12 @@
   "tool": "spring_rig.py",
   "verdict": "SHIP WITH NOTE (pilot)"
  },
+ "augustin": {
+  "chains": [],
+  "tool": "accessory_attach.py",
+  "verdict": "pending (feat/augustin-parts offline sweep; owner review and a game build)",
+  "note": "separate-parts build: the cape is its own mesh on 5 cape-kind chains (sb_20..24) made by blenderforge/accessory_attach.py (mace.glb:hand_r cape.glb:back:chain --hem 0.85 --flare 0.3); never run physics_rig.py on this GLB, rebuild it with accessory_attach.py"
+ },
  "wick": {
   "chains": [
    "cape"

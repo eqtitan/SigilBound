@@ -347,7 +347,67 @@ def main():
             uv0 = fs.loops[0][uv].uv.copy()
             for f in caps:
                 for lp in f.loops: lp[uv].uv = uv0
-        bmesh.ops.triangulate(bm, faces=res["faces"]); filled_n = len(res["faces"])
+        tri = bmesh.ops.triangulate(bm, faces=res["faces"]); filled_n = len(res["faces"])
+        if L.get("fan_fill"):
+            # loops holes_fill can't close (a boundary vertex shared by two loops, an open chain): a fan from their centre,
+            # the centre taking the mean weights and the UV of a neighbouring face (armpit holes, pilot review 2026-11-29)
+            dl = bm.verts.layers.deform.verify(); gname_ = {g.index: g.name for g in body.vertex_groups}
+            left = {e for e in keep if e.is_valid and e.is_boundary}; fans = 0; fan_faces = []
+            while left:
+                st = [left.pop()]; comp = []
+                while st:
+                    e = st.pop(); comp.append(e)
+                    for v in e.verts:
+                        for e2 in v.link_edges:
+                            if e2 in left: left.discard(e2); st.append(e2)
+                # forearm and hand edges stay open: fanned to a centre on the shoulder they stretch into a sheet across
+                # the chest when the arm swings (Sword_Attack); the hole there is small and under the elbow
+                def fore(v):
+                    w = v[dl]
+                    return bool(w) and gname_[max(w.items(), key=lambda kv: kv[1])[0]].startswith(("lowerarm_", "hand_"))
+                comp = [e for e in comp if not (fore(e.verts[0]) or fore(e.verts[1]))]
+                if not comp: continue
+                vs = {v for e in comp for v in e.verts}
+                c = sum((v.co for v in vs), Vector()) / len(vs)
+                cv = bm.verts.new(c); acc = {}
+                for v in vs:
+                    for g, w in v[dl].items(): acc[g] = acc.get(g, 0) + w / len(vs)
+                top = sorted(acc.items(), key=lambda kv: -kv[1])[:4]; t = sum(w for _, w in top) or 1
+                for g, w in top: cv[dl][g] = w / t
+                for e in comp:
+                    lp = e.link_loops[0]   # the face beside the hole: wind the fan opposite to it
+                    try: f = bm.faces.new((lp.link_loop_next.vert, lp.vert, cv))
+                    except ValueError: continue
+                    for l2 in f.loops:
+                        src = lp if l2.vert is lp.vert else lp.link_loop_next if l2.vert is lp.link_loop_next.vert else lp
+                        l2[uv].uv = src[uv].uv.copy()
+                    fans += 1; fan_faces.append(f)
+            filled_n += fans
+            # one flat texel per cap (the mean UV of a face beside it): UVs copied per corner smeared the whole texture
+            # strip between the corners across a large cap
+            timg = next((i for i in bpy.data.images if i.size[0] > 0 and i.name != "Render Result"), None)
+            tpx = list(timg.pixels) if timg else None; tw, th = (timg.size[0], timg.size[1]) if timg else (1, 1)
+            def texel_lum(q):
+                if tpx is None: return 0
+                x = min(tw - 1, max(0, int(q.x % 1 * tw))); y = min(th - 1, max(0, int(q.y % 1 * th))); k = (y * tw + x) * 4
+                return 0.3 * tpx[k] + 0.59 * tpx[k + 1] + 0.11 * tpx[k + 2]
+            caps = set(f for f in list(res["faces"]) + list(tri["faces"]) if f.is_valid) | set(fan_faces); seen = set()
+            for f0 in list(caps):
+                if f0 in seen: continue
+                grp, st = [], [f0]; seen.add(f0)
+                while st:
+                    f = st.pop(); grp.append(f)
+                    for e in f.edges:
+                        for g in e.link_faces:
+                            if g in caps and g not in seen: seen.add(g); st.append(g)
+                side = [g for f in grp for e in f.edges for g in e.link_faces if g not in caps]
+                if not side: continue
+                # a side face a little darker than the middle: reads as the armour's shade in the gap, never a gold
+                # trim line, and a cap stretched by a wide swing reads as shadow rather than a band
+                cands = [sum((l[uv].uv for l in g.loops), Vector((0, 0))) / len(g.loops) for g in side]
+                uv0 = sorted(cands, key=texel_lum)[len(cands) * 3 // 10]
+                for f in grp:
+                    for l in f.loops: l[uv].uv = uv0
     bm.verts.layers.int.remove(oid)
     bm.to_mesh(body.data); bm.free()
     print(f"[i3d] {a.hero}: tore {len(kill)} stretched faces, capped {filled_n} holes")
