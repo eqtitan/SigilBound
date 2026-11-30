@@ -695,7 +695,7 @@ namespace Sigilbound.Client
                 var look = new Vector3(0, H * 0.45f, 0);
                 foreach (var (side, azDeg) in new[] { ("front", 55f), ("back", -125f) })
                 {
-                    float dist = H * 2.6f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+                    float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
                     var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
                     foreach (var clip in clips)
                         for (int k = 0; k < PilotFrames.Length; k++)

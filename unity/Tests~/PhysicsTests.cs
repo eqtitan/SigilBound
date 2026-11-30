@@ -156,6 +156,8 @@ static class PhysicsTests
         check(ChainKinds.BattleBudget >= 10 * ChainKinds.MaxJointsPerHero / 2 && ChainKinds.MaxJointsPerHero <= 64, $"physics: budgets {ChainKinds.MaxJointsPerHero} joints per hero, {ChainKinds.BattleBudget} per battle");
         check(RigPhysics.BodySet(SkeletonKind.Biped).All(c => RigPhysics.Group(c.Name) != BodyGroup.Extra) && BodyColliderData.Names.SequenceEqual(RigPhysics.BodySet(SkeletonKind.Biped).Select(c => c.Name)),
               "physics: every library body collider has a group and the measured data follows RigPhysics.BodySet's order");
+        check(RigProfiles.Legacy("maelis").GroundClamp && !RigProfiles.Legacy("ysolde").GroundClamp && RigProfiles.LegacyGroundClamp.All(id => GameData.Hero(id) != null),
+              "physics: legacy-rig heroes on the ground clamp list (Maelis's back armour, L046/L065) get it, other legacy heroes don't, and every listed id is a hero");
 
         // 2. a hero without measured data keeps the library's fraction x bone length (compatible extension)
         {

@@ -9,6 +9,7 @@
 //      masks (no left-leg weight on the right leg, no arm weight on the trunk), then smoothing over the welded
 //      mesh, top four bones, normalised.
 // Usage: node i3d_refit.mjs HERO IN.glb OUT.glb       then  node compress-hd.mjs DIR  on the output's folder.
+import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 
@@ -41,6 +42,7 @@ const FITS = {
     // bind-space direction that is world-up in Sword_Idle (measured in the editor on the hero detail screen) - so it
     // stands upright beside him as in his portrait.
     turn: { bone: "hand_l", up: [-0.497, 0.744, 0.448] },
+    restLike: ["pelvis"],
     // where the arms start (world x): the torso is wider on his left than on his right (the right shoulder was
     // pulled in when the arm was posed), so the arm bones take nothing inside these lines
     armStart: { l: 0.165, r: -0.28 },
@@ -142,8 +144,38 @@ export async function refit(hero, inPath, outPath, log = console.log) {
     const p = parentOf.get(joints[i]); const pw = p ? nodeWorld(p) : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const loc = mmul(minv(pw), worldNew[i]); joints[i].setTranslation([loc[12], loc[13], loc[14]]); moved++;
   }
+  // 2b. bones whose rest rotation must match the clip library's reference (ubc_anims.glb). RigExtras re-expresses a
+  // clip's position keys in the bone's own rest (p' = T1 + D (p - T0), as Blender does), so a pelvis tilted away from
+  // the reference turns every big hip move: Maelis's pelvis sat 27.6 degrees off, and the lying clips (Death01,
+  // Defeat_Slump) put his body 0.2-0.3 m under the floor. The bone takes the reference local rotation; its direct
+  // children take the inverse, so every bind-pose world matrix (and the mesh) stays where it was.
+  if (F.restLike && F.restLike.length) {
+    const ref = await io.read(fileURLToPath(new URL("./ubc_anims.glb", import.meta.url)));
+    const refNode = (n) => ref.getRoot().listNodes().find((x) => x.getName() === n);
+    const quatOf = (m) => { // rotation matrix (column-major, unit scale) -> [x, y, z, w]
+      const [a, b, c, d, e, f, g, h, k] = [m[0], m[4], m[8], m[1], m[5], m[9], m[2], m[6], m[10]]; const tr = a + e + k; let q;
+      if (tr > 0) { const s = Math.sqrt(tr + 1) * 2; q = [(h - f) / s, (c - g) / s, (d - b) / s, s / 4]; }
+      else if (a > e && a > k) { const s = Math.sqrt(1 + a - e - k) * 2; q = [s / 4, (b + d) / s, (c + g) / s, (h - f) / s]; }
+      else if (e > k) { const s = Math.sqrt(1 + e - a - k) * 2; q = [(b + d) / s, s / 4, (f + h) / s, (c - g) / s]; }
+      else { const s = Math.sqrt(1 + k - a - e) * 2; q = [(c + g) / s, (f + h) / s, s / 4, (d - b) / s]; }
+      const L = Math.hypot(...q); return q.map((x) => x / L); };
+    for (const name of F.restLike) {
+      const i = jix[name]; const rn = refNode(name); if (i === undefined || !rn) continue;
+      const before = joints[i].getRotation().slice();
+      joints[i].setRotation(rn.getRotation());
+      const p = parentOf.get(joints[i]); const pw = p ? nodeWorld(p) : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+      worldNew[i] = mmul(pw, joints[i].getMatrix());
+      for (const c of joints[i].listChildren()) {
+        const ci = jix[c.getName()]; if (ci === undefined) continue;
+        const loc = mmul(minv(worldNew[i]), worldNew[ci]);
+        c.setTranslation([loc[12], loc[13], loc[14]]); c.setRotation(quatOf(loc));
+      }
+      const dq = before[0] * rn.getRotation()[0] + before[1] * rn.getRotation()[1] + before[2] * rn.getRotation()[2] + before[3] * rn.getRotation()[3];
+      log(`[refit] ${name}: rest rotation set to the reference (${(2 * Math.acos(Math.min(1, Math.abs(dq))) * 180 / Math.PI).toFixed(1)} degrees), children counter-rotated`);
+    }
+  }
   // check: rebuilt world == wanted
-  let err = 0; for (const i of order) { const m = mmul(minv(nodeWorld(joints[i])), worldNew[i]); err = Math.max(err, Math.abs(m[12]) + Math.abs(m[13]) + Math.abs(m[14])); }
+  let err = 0; for (const i of order) { const m = mmul(minv(nodeWorld(joints[i])), worldNew[i]); for (let k = 0; k < 16; k++) err = Math.max(err, Math.abs(m[k] - (k % 5 === 0 ? 1 : 0))); }
   for (let i = 0; i < jn.length; i++) ibmA.setElement(i, minv(worldNew[i]));
   log(`[refit] joints moved ${moved}, max world error ${err.toExponential(1)}`);
   const jw = (n) => tpos(worldNew[jix[n]]);

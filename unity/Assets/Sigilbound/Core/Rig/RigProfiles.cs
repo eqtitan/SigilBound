@@ -200,8 +200,13 @@ namespace Sigilbound.Core
             var t = Of(id);
             var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
             if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
+            if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
             return p;
         }
+
+        // Legacy-rig heroes whose armour reaches far behind the spine, so lying clips sank it through the floor (L046):
+        // Maelis's shell pauldrons and back fins (2026-11-30, after his pelvis rest was matched to the reference, L065).
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =
