@@ -70,67 +70,6 @@ FITS.obrecht = {
   minIsland: 150,
 };
 
-FITS.marrow = {
-  // Forearms and hands torn off at the T-pose: both still hang at his hips in the generated pose (landmarks: elbows
-  // (+-0.47, 1.15), wrists (+-0.48/0.45, 0.90/0.92)). The pillar (rigid on hand_r) is in place.
-  restLike: ["pelvis"],   // lying clips sank: the pelvis rest was off the reference (L065)
-  mid: 0,
-  joints: {},
-  rigid: ["hand_r"],
-  pieces: [
-    { bone: "lowerarm_l", pivot: "elbow", rigid: false, sel: { verts: true, x: [0.42, 0.85], y: [0.55, 1.24] }, src: { elbow: [0.47, 1.15], wrist: [0.48, 0.90] } },
-    { bone: "lowerarm_r", pivot: "elbow", rigid: false, sel: { verts: true, x: [-0.65, -0.40], y: [0.66, 1.14] }, src: { elbow: [-0.47, 1.15], wrist: [-0.45, 0.92] } },
-  ],
-  armStart: { l: 0.40, r: -0.40 }, armMinY: { l: 1.1, r: 1.1 },
-  minIsland: 20,
-};
-
-FITS.saskia = {
-  // Her spear (flame head on top, flaming blade at the foot) was skinned to her right foot (ball_r) and left where it
-  // stood in the generated pose, so it swung with her foot. It goes back into her right hand through the landmark arm
-  // pose (elbow (-0.22, 1.18), wrist (-0.30, 0.95, z 0.20)), rigid; her skirt keeps its pelvis blend (keepWeights).
-  restLike: ["pelvis"],   // lying clips sank: the pelvis rest was off the reference (L065)
-  mid: 0,
-  joints: {},
-  rigid: [],
-  keepWeights: true,
-  pieces: [
-    { bone: "hand_r", sel: { comps: [{ x: [-0.3, -0.08], y: [0.8, 1.2], z: [-0.2, 0.1] }] }, src: { elbow: [-0.22, 1.18, 0.0], wrist: [-0.30, 0.95, 0.20] } },
-  ],
-  minIsland: 40,
-};
-
-FITS.corran = {
-  // His left forearm and hand were torn off at the T-pose and hang at his left hip on thigh_l (landmarks: elbow
-  // (0.30, 1.08), wrist (0.38, 0.80)); bits of his staff in front of him were skinned to his head, right clavicle and
-  // right thigh, so they flew off it.
-  restLike: ["pelvis"],   // lying clips sank: the pelvis rest was off the reference (L065)
-  mid: 0,
-  joints: {},
-  rigid: ["hand_r"],
-  keepWeights: true,
-  pieces: [
-    { bone: "hand_l", sel: { comps: [{ x: [0.33, 0.85], y: [0.55, 1.16] }] }, src: { elbow: [0.30, 1.08], wrist: [0.38, 0.80] } },
-  ],
-  assign: [{ bone: "hand_r", comps: [{ x: [-0.5, -0.15], y: [0.7, 1.85], z: [0.18, 0.45] }] }],
-  minIsland: 3,
-};
-
-FITS.benedict = {
-  // The lower part of his mace (a block at his right hip and the rod to the floor) stayed where the mace stood in the
-  // generated pose, skinned to thigh_r, while the rest of the mace moved 0.55 m out with his T-pose hand (its head
-  // went from x -0.48 to -1.03): it follows the same move and is rigid on hand_r. His shield is rigid on lowerarm_l.
-  restLike: ["pelvis"],   // lying clips sank: the pelvis rest was off the reference (L065)
-  mid: 0,
-  joints: {},
-  rigid: ["hand_r", "lowerarm_l"],
-  keepWeights: true,
-  pieces: [
-    { bone: "hand_r", translate: [-0.55, 0, 0], sel: { comps: [{ x: [-0.6, -0.35], y: [0.3, 0.8], z: [0.1, 0.4] }] } },
-  ],
-  minIsland: 20,
-};
-
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
   "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"];
 const NEXT = { pelvis: "spine_01", spine_01: "spine_02", spine_02: "spine_03", spine_03: "neck_01", neck_01: "Head",
