@@ -138,7 +138,7 @@ namespace Sigilbound.Core
         public const int MaxUp = 8, MaxSide = 24, MaxDown = 4;   // down: only when a row is too narrow for them all
 
         // plates: in drawing order; each is moved in place. floor: the smallest Y a plate may have.
-        public static void Resolve(List<PlateBox> plates, float floor, float minX, float maxX)
+        public static void Resolve(List<PlateBox> plates, float floor, float minX, float maxX, float maxY = float.MaxValue)
         {
             var order = new List<int>(plates.Count);
             for (int i = 0; i < plates.Count; i++) order.Add(i);
@@ -149,12 +149,12 @@ namespace Sigilbound.Core
                 var p = plates[i];
                 p.Y = Math.Max(floor, p.Y);
                 p.X = Math.Max(minX, Math.Min(maxX - p.W, p.X));   // on screen first (the HUD clamps its tags the same way)
-                var best = Find(p, placed, floor, minX, maxX);
+                var best = Find(p, placed, floor, minX, maxX, maxY);
                 placed.Add(best); plates[i] = best;
             }
         }
 
-        static PlateBox Find(PlateBox p, List<PlateBox> placed, float floor, float minX, float maxX)
+        static PlateBox Find(PlateBox p, List<PlateBox> placed, float floor, float minX, float maxX, float maxY)
         {
             bool Free(PlateBox c) { foreach (var o in placed) if (c.Overlaps(o)) return false; return true; }
             var heights = new List<float> { p.Y };
@@ -177,6 +177,7 @@ namespace Sigilbound.Core
             for (int k = 1; k <= MaxDown; k++)
             {
                 var c = p; c.Y = p.Y + k * Step;
+                if (c.Y + c.H > maxY) break;   // not into the banner and skill bar at the bottom
                 if (Free(c)) return c;
                 var s = Sideways(c.Y); if (s.HasValue) return s.Value;
             }

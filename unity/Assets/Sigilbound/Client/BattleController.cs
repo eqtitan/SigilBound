@@ -1050,6 +1050,27 @@ namespace Sigilbound.Client
         // The last laid-out plates (the smoke tour's SBPLATES line).
         public int PlateCount { get; private set; }
         public int PlateOverlaps { get; private set; }
+        // On repaint: the plate count and overlaps for the smoke tour, the plates as obstacles for floating numbers (screen
+        // pixels, y up, from "above" units over the plate, the intent chip, to "below" units under it, the status row),
+        // and the HUD's bottom (the round pill) as the band numbers stay under. Expires old pops.
+        void PublishPlates(List<Rect> placed, List<PlateBox> boxes, float above, float below, float hudBottom)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            PlateCount = boxes.Count; PlateOverlaps = PlateLayout.Overlapping(boxes);
+            var vfx = Vfx.I;
+            if (vfx != null)
+            {
+                vfx.Plates.Clear();
+                float s = Ui.Scale;
+                foreach (var r in placed)
+                {
+                    float pt = r.y - above, pb = r.yMax + below;
+                    vfx.Plates.Add(new NumBox((r.center.x + Ui.Offset) * s, Screen.height - (pt + pb) / 2 * s, r.width * s, (pb - pt) * s));
+                }
+                vfx.TopPx = hudBottom * s;   // "Enrage x3" floated under the round pill at the phone scale (run 46517816015)
+            }
+            for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
+        }
         float NameWidth(string name)
         {
             if (_nameWLevel != Access.TextLevel) { _nameW.Clear(); _nameWLevel = Access.TextLevel; }
@@ -1238,6 +1259,11 @@ namespace Sigilbound.Client
             float barTop = safe.yMax - 92;
             bool manual = _awaiting && _actor != null && _actor.Ally && !Auto && !_paused;
             var targets = manual ? _b.AffectedBy(_actor, _sel) : NoUnits;
+            // Plates first, laid out together (Core PlateLayout, PLAN step 137), then drawn: portrait had no collision
+            // handling at all, fixed 76-unit plates and an 11-unit name.
+            var ptags = _tags; ptags.Clear();
+            var pboxes = _plateBoxes; pboxes.Clear();
+            float pFloor = barY + 104 - 30, pMax = barTop - 96;
             foreach (var kv in _views)
             {
                 var u = kv.Key; var v = kv.Value;
@@ -1249,17 +1275,30 @@ namespace Sigilbound.Client
                 if (sp.z < 0) continue;
                 // Tags stay on screen, below the turn bar and round pill, and above the turn banner (its WEAK/RESIST
                 // badge and status icons ran into "Ysolde's turn": UI/UX review #9).
-                float x = Mathf.Clamp(sp.x / Ui.Scale, 46, Ui.W - 46), y = Mathf.Min(Mathf.Max(barY + 104, (Screen.height - sp.y) / Ui.Scale), barTop - 96);
-                float w = u.Titan ? 140 : 76;
+                float x0 = Mathf.Clamp(sp.x / Ui.Scale, 46, Ui.W - 46), y0 = Mathf.Min(Mathf.Max(barY + 104, (Screen.height - sp.y) / Ui.Scale), barTop - 96);
+                float w0 = Mathf.Max(u.Titan ? 140 : 76, NameWidth(u.Ally ? u.Template.ShortName : u.Name) + 4);
+                ptags.Add((u, v, new Rect(x0, y0, w0, 0)));
+                pboxes.Add(new PlateBox(x0 - w0 / 2 - 12, y0 - 30, w0 + 12, 30));   // the element icon hangs 12 left of the bar
+            }
+            PlateLayout.Resolve(pboxes, pFloor, 4, Ui.W - 4, pMax);
+            _placed.Clear();
+            for (int i = 0; i < pboxes.Count; i++) _placed.Add(new Rect(pboxes[i].X, pboxes[i].Y, pboxes[i].W, pboxes[i].H));
+            PublishPlates(_placed, pboxes, 54, 22, barY + 48 + 22 + 6);
+            for (int i = 0; i < ptags.Count; i++)
+            {
+                var u = ptags[i].u; var v = ptags[i].v; float w = ptags[i].r.width;
+                float x = pboxes[i].X + 12 + w / 2, y = pboxes[i].Y + 30;
                 Icons.Draw(new Rect(x - w / 2 - 10, y - 29, 13, 13), Icons.ForElement(u.El), Palette.Element(u.El));
-                Ui.Text(new Rect(x - w / 2 + 4, y - 30, w + 6, 16), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+                Ui.Text(new Rect(x - w / 2 + 4, y - 31, w + 6, 17), u.Ally ? u.Template.ShortName : u.Name, BattleText, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
                 Ui.Bar(new Rect(x - w / 2, y - 15, w, 7), u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp, u.Ally ? Palette.Good : Palette.Bad);
                 var sh = u.Shield; if (sh != null) GUI.DrawTexture(new Rect(x - w / 2, y - 15, w * Mathf.Clamp01(sh.Val / (float)u.MaxHp), 3), Ui.Solid(new Color(0.7f, 0.85f, 1f)));
                 BreakBar(new Rect(x - w / 2, y - 7, w, 4), u.Break); // weakness break meter
                 Ui.Bar(new Rect(x - w / 2, y - 2, w, 3), (float)(u.Tm / Core.Battle.TmFull), Palette.Blue);
                 if (u.Effects.Count > 0)
                 {
-                    var ir = StatusIcons.Row(x, y + 4, u.Effects, 16, true);
+                    _popsOf.Clear();
+                    foreach (var p in _pops) if (p.u == u) _popsOf.Add((p.fx, Mathf.Clamp01((Time.time - p.t) / PopTime)));
+                    var ir = StatusIcons.Row(x, y + 4, u.Effects, 16, true, _popsOf);
                     var hitIr = new Rect(ir.x - 4, ir.center.y - Ui.Tap / 2, Mathf.Max(ir.width + 8, Ui.Tap), Ui.Tap); // 48 dp, as in landscape
                     if (!manual && !App.ModalOpen && Ui.Button(hitIr, "", Ui.Kind.Ghost)) StatusIcons.ShowLegend(App); // tap the icons: the legend
                 }
@@ -1507,24 +1546,7 @@ namespace Sigilbound.Client
                 var r = new Rect(boxes[i].X, boxes[i].Y, boxes[i].W, boxes[i].H);
                 placed.Add(r); tags[i] = (tags[i].u, tags[i].v, r);
             }
-            if (Event.current.type == EventType.Repaint)
-            {
-                PlateCount = boxes.Count; PlateOverlaps = PlateLayout.Overlapping(boxes);
-                // The plates as numbers must avoid them, in screen pixels with y up: from the intent chip above the plate
-                // (26 units) to its status row below (23 units).
-                var vfx = Vfx.I;
-                if (vfx != null)
-                {
-                    vfx.Plates.Clear();
-                    float s = Ui.Scale;
-                    foreach (var r in placed)
-                    {
-                        float pt = r.y - 26, pb = r.yMax + 23;
-                        vfx.Plates.Add(new NumBox((r.center.x + Ui.Offset) * s, Screen.height - (pt + pb) / 2 * s, r.width * s, (pb - pt) * s));
-                    }
-                }
-                for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
-            }
+            PublishPlates(placed, boxes, 26, 23, top + 82 + dy + 22 + 6);
             foreach (var (u, v, r) in tags)
             {
                 // Name (11) with the element icon, the level badge (10), HP 8 units, break and turn meter 4 each.

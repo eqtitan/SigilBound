@@ -136,6 +136,8 @@ namespace Sigilbound.Client
         // The units' name plates in screen pixels (y up, like NumberLayout), set by BattleController each repaint:
         // numbers never start on one (PLAN step 137).
         public readonly List<NumBox> Plates = new List<NumBox>();
+        // The battle HUD's bottom (round pill) in pixels from the top, set by BattleController; numbers stay below it.
+        public float TopPx;
         // Numbers on screen now that sit on a plate (the smoke tour's SBPLATES line).
         public int NumbersOnPlates()
         {
@@ -161,7 +163,7 @@ namespace Sigilbound.Client
             var live = new List<NumBox>(_nums.Count);
             foreach (var n in _nums) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H)); // where each is now (they all rise at one speed)
             double w = System.Math.Max(Core.NumberLayout.Width(text, h), string.IsNullOrEmpty(tag) ? 0 : Core.NumberLayout.Width(tag, th));
-            float top = Screen.height * 0.12f; // the header, turn-order bar and round pill
+            float top = Mathf.Max(Screen.height * 0.12f, TopPx); // the header, turn-order bar and round pill
             var box = Core.NumberLayout.Place(sp.x, sp.y, w, boxH, live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates);
 
             var go = new GameObject("num");
