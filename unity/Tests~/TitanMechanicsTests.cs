@@ -167,12 +167,14 @@ static class TitanMechanicsTests
             }
         }
         check(Elements.Select((el, i) => TitanElement(day0.AddDays(i)) == el).All(x => x) && dmg.SequenceEqual(GoldenDamage),
-            "titan damage: unchanged by the remodel (24 fixed-seed fights per Titan element, clock pinned: "
+            "titan damage: matches the goldens (24 fixed-seed fights per Titan element, clock pinned: "
             + string.Join(", ", Elements.Select((el, i) => $"{el} {dmg[i]:N0} (before {GoldenDamage[i]:N0})")) + ")");
     }
     // Per Titan element (Flame, Gale, Tide, Light, Shadow), measured on the code before the remodel (df9a8d9) with the
     // clock pinned; Gale (1,061,452) is the single number this check had before, measured on a Saturday.
-    static readonly long[] GoldenDamage = { 1067287, 1061452, 1093022, 1092769, 1105628 };
+    // Re-measured at PLAN step 141 (2026-11-30): the Titan became immune to Pull, so teams with Pike or Jory no longer
+    // drain its meter for extra turns. Before: 1,067,287 / 1,061,452 / 1,093,022 / 1,092,769 / 1,105,628 (-0.2% on average).
+    static readonly long[] GoldenDamage = { 1064619, 1063812, 1089912, 1091432, 1104291 };
     // Heroes added after that measurement stay out of the random teams, so the sample (and the goldens) hold (L006).
     static readonly string[] AddedAfterTitanGolden = { "gloam" };
 }

@@ -5,20 +5,21 @@ fit in **one session**. Every session does exactly this:
 
 1. Read this file and do the **first unchecked step**. Nothing else.
 2. Work on branch `step/<number>` from `main`, keeping each step small.
-3. Verify before finishing:
-   - `dotnet run --project unity/Tests~`
-   - `dotnet build unity/Tests~/CompileCheck/Client.csproj`
-   - `dotnet build unity/Tests~/CompileCheck/Editor.csproj`
-   - once step 3 exists, screenshots from the Linux preview build.
-4. Merge into `main` and push, so CI publishes Android and Windows builds and players see the update banner.
-5. Tick the step here (`[x]`, date, commit), write any notes for the next step under it, and push.
+3. Verify before finishing (L001):
+   - first `cd unity/Tools~/models && node prepare-models.mjs`;
+   - then `cd unity/Tests~ && dotnet run -c Release`. The LAST line must read "All checks passed.";
+   - CompileCheck (`unity/Tests~/CompileCheck/Client.csproj` and `Editor.csproj`) must show 0 errors.
+4. Push your own branch only. The lead merges it into `main` after the owner approves (L014).
+5. Visual changes are proven in a real build (workflow_dispatch and the smoke artifact), not only in offline previews (L004).
+   Dispatch once and wait (L005).
+6. Tick the step here (`[x]`, date, commit) once it is merged, and write any notes for the next step under it.
 
 If a session runs out partway, commit what compiles, push the branch, and write
 "RESUME:" notes under the step.
 
 Rules that always apply:
 - original content only (CC0 or code-built);
-- no paid services;
+- no paid services without an owner-approved budget; every output CC0, MIT or owned and credited;
 - game rules and saves unchanged unless the step says so;
 - no model names in commits;
 - commit trailers as in recent history.
@@ -439,11 +440,14 @@ The owner picked all four next-phase tracks after phases A-H; each ran as its ow
 - [x] **91. Owner UI art.** Grok/Google plates processed by `Tools~/skin/plate.py` and `sheet2.py`: blue buttons, chips, ornate panel/card frames (`Skin.DrawFrame`, at most half size and drawn around the content after the in-game check), bronze small cards, ribbon banners (`Ui.Banner`), painted icons in the currency bar, bottom nav and mode cards (`Icons.Painted`), the painted Act I world map with its own chapter points, the summon altar backdrop and the citadel title screen. All behind the Settings skin switch. Act II map art requested from the owner.
 - [x] **92. Painted portraits.** 150 hand-painted portraits from the owner's 17 Google AI batch sheets (3x3 grids from `portrait_batches.txt`), sliced and matched by batch order; the 3D bust renders remain the fallback for heroes without one.
 - [x] **93. Music and sound polish.** Boss, Act II and campaign-map themes (generated, `make_music.py`), the battle theme cut to a seamless loop, boss-lair cues (bell, wheel, pyre, beam, snuff, thunder, chime, drip, shard) and the lair-reveal swell.
-- [ ] **94. Six new heroes.** Vorgrim Ashscale, Talvo Brassfang, Wystan Quillmere, Crusk Brineclaw, Hartwin Sunhorn, Nyssa Duskwing from the owner's concept sheets: kits and balance approved (normal summon pool); models in a second pass (beast heads and bodies, white-gold plate, tattered moth wings) for owner approval. All six are now image-to-3D (TRELLIS) meshes rigged by `blenderforge/i3d_rig.py`; Crusk regenerated and Nyssa added from fal.ai `fal-ai/trellis` (Nyssa's moth wings rigid on `wing_l`/`wing_r` bones that RigExtras flutters). Branch `feat/new-heroes-6`.
-- [ ] **95. Phase H outfit rebuild.** The 50 phase H heroes named outfit parts with a slash, so their slots fell back to peasant parts; rebuild with the intended parts, before/after for owner approval.
+- [x] **94. Six new heroes.** (Ticked 2026-11-30 by the whole-game review: the heroes shipped via `release/models-1`, `8a4c36d` on main 2026-11-27. Only one `i3d_rig.py` tweak is left on `feat/new-heroes-6`; it moves to the branch clean-up.) Vorgrim Ashscale, Talvo Brassfang, Wystan Quillmere, Crusk Brineclaw, Hartwin Sunhorn, Nyssa Duskwing from the owner's concept sheets: kits and balance approved (normal summon pool); models in a second pass (beast heads and bodies, white-gold plate, tattered moth wings) for owner approval. All six are now image-to-3D (TRELLIS) meshes rigged by `blenderforge/i3d_rig.py`; Crusk regenerated and Nyssa added from fal.ai `fal-ai/trellis` (Nyssa's moth wings rigid on `wing_l`/`wing_r` bones that RigExtras flutters). Branch `feat/new-heroes-6`.
+- [x] **95. Phase H outfit rebuild.** The 50 phase H heroes named outfit parts with a slash, so their slots fell back to peasant parts; rebuild with the intended parts, before/after for owner approval.
+  - Done: `411b530` "Phase H rebuild: outfit parts named Pack/Part now load (46 heroes rebuilt)", on main 2026-11-27. Ticked 2026-11-30 by the whole-game review.
+  - [ ] Owner check: it is unclear whether the owner saw the before/after. Look at the rebuilt heroes in build 278.
 - [x] **97. Combat rules 1-3** (owner request after a combat review). Enrage from round 10 (+10% damage, -10% healing and shields per round; not in the Titan fight), shields x0.8, auto-battle skips utility skills that would do nothing and finishes killable enemies (healer-first focus and an area-attack preference were tried and dropped: they reshuffled hero balance), Poison/Burn on campaign bosses capped at 3x the strongest opponent's attack. 22 heroes retuned (`newheroes.py --tune`, new `retune.py`). `Tests~ -- combatstats` measures battles. Owner-approved and shipped 2026-11-27.
 - [x] **98. Combat rules 4-7** (owner request after the combat review). Stacking Poison/Burn (up to 3, each stack ticks), half-rate crits on element disadvantage, role speed spread (`RoleSpdShift`: Attack/Support +8, Defense/Hp -8, so Support really ran at +14 with its +6 from `Mods`; changed in step 99; Unity-only, web parity tests add it back) and a speed-based starting turn meter, Weakness Break (3 advantaged hits = Broken, a lost turn; bosses half, Titan immune; break bar and Broken icon), global `Battle.Pace` 1.6 on hits, heals, regen, shields and DoTs (not in the Titan fight). AI: the blanket "no heal if no one is hurt" rule removed (Useful() judges the whole skill). 39 heroes retuned; kit trims for Vex, Obrecht, Ondessa, Morvoren, Solenne. Owner-approved with three fixes: stage 14-4 eased (`Curve.StageEase`, 0.926), no Poison/Burn stacking and no disadvantage crits on the Titan (average Titan damage 48,654 vs 49,110 on main), a one-time Weakness Break tip (`Tips` "break"). `Tests~ -- stagerate <idx> [runs]` and `-- titandmg` probe a stage and Titan damage.
-- [ ] **96. Vessa Silkmourne (first creature hero).** Owner concept and prototype approved; built on the shared creature path (`docs/sigilbound/art/CREATURES.md`): UBC upper body on a spider rig, her own baked clips, runtime foot planting (`CreatureLegs`), wider lineup slot and melee reach, knock-down holds the hit pose. Legendary Shadow Attack, balanced 49% (vs Vaelith 49%, Morwenna 50%). Model replaced by the owner's image-to-3D mesh (TRELLIS via fal.ai) on the same spider rig and clips (`creature_i3d.py`). Waiting on owner review of the renders. Branch `feat/vessa`.
+- [x] **96. Vessa Silkmourne (first creature hero).** (Ticked 2026-11-30 by the whole-game review: Vessa shipped in `bcc9e89` and `14fe1cd`, What's New "New heroes and a new Titan". The owner review of the renders stays open below.) Owner concept and prototype approved; built on the shared creature path (`docs/sigilbound/art/CREATURES.md`): UBC upper body on a spider rig, her own baked clips, runtime foot planting (`CreatureLegs`), wider lineup slot and melee reach, knock-down holds the hit pose. Legendary Shadow Attack, balanced 49% (vs Vaelith 49%, Morwenna 50%). Model replaced by the owner's image-to-3D mesh (TRELLIS via fal.ai) on the same spider rig and clips (`creature_i3d.py`). Branch `feat/vessa`.
+  - [ ] Owner review of the renders.
 - [ ] **99. Balance patch and combat fixes** (owner-approved as one change after the mechanics and code reviews, 2026-11-27; branch `fix/balance-combat`). Rules and measurements: MECHANICS.md section 9.
   - [x] Light/Shadow chapters: enemies x0.92 (`Curve.LSEase`), applied by the Unity-only `Game.CampaignEase` on top of the web curve (campaign and Hard; dungeons unchanged). Act II Light/Shadow mid team 39.6% -> 82.6%, strong 80.0% -> 96.5%.
   - [x] Role speed shift Attack +8, Defense -2, HP -4, Support 0 (Support keeps +6 from `Mods`). Role-vs-role spread 18.3 -> 5.9 points (`Tests~ -- roles`).
@@ -454,6 +458,7 @@ The owner picked all four next-phase tracks after phases A-H; each ran as its ow
   - [x] Readability: round counter that turns red with "Enrage xN" from round 10 and a one-time Enrage tip; Broken gets its own icon (cracked sigil), reaction and BREAK! banner; Break tip/legend say heroes can be Broken; the dodge only plays on a fully absorbed hit.
   - [x] 38 heroes retuned for the speed shift (`retune.py`, `newheroes.py --tune`; Rowan and Aveline by hand), every hero back in 40-60%. New probes: `Tests~ -- campaign [runs]`, `-- roles [battles]`, role slot win rates in `combatstats`, Titan tier reach in `titandmg`.
   - [ ] Owner check in game: the round/enrage counter, the Broken look and icon (no Unity build of this branch was available for screenshots), and the 15-6 finale (mid team still 8%).
+  - Note (2026-11-30): every sub-item is done except the owner check. The parent stays unticked on purpose, because the convention here is that a step with an open owner check stays open. The 15-6 figure is now mid 35% / strong 73% (MECHANICS 9.7).
   - Not in this patch (from the review): the Light/Shadow counter hint on the prep screen, Hit_Big × Pace, defeat reasons, Slow/SpdUp ±20%, the original-24 outliers (P2-21).
 
 ## Phase J: review fixes (the P0 items and owner decisions from the six reviews of 2026-11-27)
@@ -595,7 +600,7 @@ The owner picked all four next-phase tracks after phases A-H; each ran as its ow
   - Sheets and per-hero verdicts: scratchpad `ctd_faces/` (summary.json, faces_contact_sheet.jpg, <hero>/).
   - [ ] Owner approval per hero (sheets), then a real-build check of the changed faces (L004).
 
-- [x] **122. UI regressions from the in-house test of run 207 (`docs/sigilbound/qa/inhouse-2026-11-28-8610b2b.md`, bugs 1-4; L028).** Branch `fix/ui-regressions`. (121 is taken by two unmerged branches.)
+- [x] **122. UI regressions from the in-house test of run 207 (`docs/sigilbound/qa/inhouse-2026-11-28-8610b2b.md`, bugs 1-4; L028).** Branch `fix/ui-regressions`. (Numbered 122 because 121 was taken by `fix/ctd-faces` at the time; 121 has since merged via PR #2.)
   - Team-setup cards (S3): hero cards in landscape and portrait team setup and the preset cards draw the small card frame (`Ui.CardFrame`, `UiLayout.CardFrameK`) with the one selected mark, and their face, element, name and "★ Lv · power" line sit inside the frame's content rect (`UiLayout.FrameInner` / `HeroCard`, from skin.txt's 9-slice borders). `Skin.DrawFrame` uses the same `UiLayout.FrameScale`. The picker grid (`UiLayout.Picker`) drops to one column under 160 units a card. Chip plates are for one-line labels only.
   - Button labels (S3): one-word labels and labels with a tail icon never wrap; they shrink to fit (to 11 points, then the sans face; `Ui.OneLinePx`). The stage row's Team button is 108 wide (`UiLayout.StageButtonW`).
   - Compact Home (S4): one full-height card column on the right edge (login, achievements, quests, help chips), title, team and Continue on the left; the menu camera slides sideways so the team stands clear (`HomeLayout.ShiftFor`, `Arena.MenuShift`, Home only). Quest rows 48 tall.
@@ -610,3 +615,141 @@ The owner picked all four next-phase tracks after phases A-H; each ran as its ow
   - [ ] Confirm on the first AAB: five-tab nav on a phone in both orientations, and `bundletool dump manifest` shows `package="com.sigilbound.game"`.
 - [x] **124. Hero textures GPU-compressed, LOD1 meshes (PMO P2-1, P2-2; performance review #1.4, #3, #4).** Branch `perf/textures-lod`. `prepare-models.mjs` encodes each high-detail hero's albedo and normal map to KTX2 (Basis Universal ETC1S) and builds the glow/metal mask ahead of time (UASTC), with a hash-keyed cache (`Tools~/models/.ktx-cache`, CI `actions/cache`); `HeroModels.LoadKtx` loads them through KTX for Unity (`com.unity.cloud.ktx` 3.7.1, Apache-2.0; `SB_KTX`), transcoded on a worker to ETC/ASTC (Android) or BC1/BC7 (Windows). `index_ktx.txt` lists each hero's maps; the JPEG path stays for heroes without KTX2. Hollow tint in the shader (`_Hollow`), no readable albedo. LOD1: meshoptimizer simplify to about 44% of the triangles with seams kept, shipped as kept vertices plus triangles over the full mesh (`Core/HdLod.cs`, `*_HD_LOD1.sbl`, `index_lod1.txt`: 119 of 158; triangle soups and the Titan keep the full mesh), built at load (`BuildLodMesh`, checked against the full mesh) and used on Low/Medium and for Hollow enemies on every tier; cache key `|l1`. Estimated GPU memory for a hero's maps 10.1 to 1.44 MB; APK estimate 165.9 to 175.8 MB (`docs/sigilbound/APK_SIZE.md`). `ModelPackTests` compares the shipped per-file form with plain gzip (no fixed 97% line); `Tests~/HeroTextureLodTests.cs`; the smoke check fails on KTX2 load warnings or a refused LOD1.
   - [ ] Owner check on a device: a battle on Low and on High (hero colours, normal maps, glow, Hollow tint), and the hero viewer on Medium.
+
+## Phase K: whole-game review fixes (review of main 3e4a408, 2026-11-30)
+
+From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-R46). The owner approved Phase 1 (steps 125-130) and step 131 (Aveline) on 2026-11-30. The lead ticks each step when it is done.
+
+### Phase 1: release trust and evidence (do first)
+- [x] **125. Gate build 278, and catch up the docs.** Done 2026-11-30: in-house gate GO WITH NOTES (docs/sigilbound/qa/inhouse-2026-11-30-3e4a408.md), TESTER_CHECKLIST section 1 is "New since build 207", PLAN/ROADMAP/MECHANICS caught up, brain rows fixed (materials folded into hero-models, a runtime row, L029 in tests, L030 in ci).
+  - Run the in-house tester on build 278 (GO / NO-GO) and rewrite TESTER_CHECKLIST section 1. (R12)
+  - Add the PLAN catch-up lines for PRs #3, #5 and #8-#16. Tick 94, 95 and 96.
+  - Fix the PLAN header (L001, L014), the stale "step 121" references and the MECHANICS drift. (R29, R34)
+  - Rewrite ROADMAP at 3e4a408, with dated decisions.
+  - Fix the brain rows. (R44)
+  - Agents: pmo, inhouse-tester.
+  - Catch-up of merged PRs that had no PLAN step. They are recorded inside this step (approved with Phase 1), so the review's step numbers stand:
+    - [x] PR #3, skeleton library: library rigs, per-move check, Titan_Sweep follow-through. Merge `fe790d6` (2026-11-28).
+    - [x] PR #5, physics standard: body colliders and classified spring chains, capes lie on the floor when a hero is down. Merge `f5c2b0e` (2026-11-28).
+    - [x] PR #8, editor fake-null fix: editor Play mode loads legacy-rig heroes again; Hell's Puzzle lookups fixed. Merge `0cd4b5f` (2026-11-30).
+    - [x] PR #9, LOD1 pose fix: LOD1 figures no longer lie flat. Merge `6f980f6` (2026-11-30).
+    - [x] PR #10, Gloam Barrowgate: new Shadow defender, dedicated to Sam Kieth. Merge `b8412df` (2026-11-29).
+    - [x] PR #11, Hell's Puzzle: tester gift relic, battle rule, pendant and cinematic. Merge `cf97141` (2026-11-29).
+    - [x] PR #12, battle layout B: 2.8 m rows, a gentler Three-quarter view, Titan shoulder view clear of the Titan. Merge `d5b7f89` (2026-11-30).
+    - [x] PR #13, real sun: sun and moon from the player's time and place, sky dome, night stars. Merge `b9a6928` (2026-11-29).
+    - [x] PR #14, Augustin from parts: body, mace and cape, on the physics standard. Merge `7a0e9f6` (2026-11-29).
+    - [x] PR #15, Maelis and Obrecht: ground clamp for lying clips; only Obrecht's re-fit kept (`bf46974`). Merge `c8fa135` (2026-11-30).
+    - [x] PR #16, Lazlo and Aveline re-rig: arms leave the generated pose. Merge `496c9c5` (2026-11-30). Aveline is torn in the real build (R01, step 131).
+- [x] **126. What's New repair.**
+  - Move "Lighter on your phone" to the top as 2026-11-30, and add a layout B entry.
+  - Soften the Aveline claim until step 131 lands.
+  - Test new keys against a fixture of the last shipped Changelog.txt.
+  - Version bump (owner D1). (R04, R31)
+  - Done 2026-11-30, except the version: entries moved and added, Aveline line softened ("Known issue"), ChangelogTests checks new entries against `Tests~/fixtures/changelog-released.txt` (L078). **Open: D1 version number (owner).**
+- [x] **127. Make the APK gate measure what ships.**
+  - ModelPackTests counts prepared KTX2 and LOD bytes, recalibrated from 183.2 MB, with a warning above 180 MB.
+  - Update APK_SIZE.md.
+  - Owner decision on Play Asset Delivery. (R02)
+  - Done 2026-11-30: the gate already counted the shipped KTX2; its 48 MB rest-of-APK constant is now the measured 50 MB (estimate 183.7 MB vs real 183.2), WARN above 180 MB in the test and the android job, the source-texture line relabelled, APK_SIZE.md measured (L080). **Open: Play Asset Delivery (owner).**
+- [ ] **128. Main always publishes.**
+  - A concurrency model where a branch can't bump main.
+  - The Windows publish is gated on publish-android.
+  - An `::error::` when a main run published no APK. (R03)
+  - Built 2026-11-30: one workflow-level group per ref (no job-level groups), Windows publish needs this run's APK, release-check job; `CiWorkflowTests`. Proof: the branch dispatch, then the first main run after the merge (release-check).
+- [ ] **129. CI hygiene.**
+  - Cache key and main-only save, with branch cache cleanup.
+  - Timeouts on checks and secrets, and `-c Release`.
+  - Artifact retention 7-14 days.
+  - A step summary for `continue-on-error` steps.
+  - Upload the APK, then delete the old one.
+  - Prepared models built once per run.
+  - Fix the seat comments, and per-section tour time budgets. (R13, R26)
+  - Built 2026-11-30: Library cache keyed by packages + ISO week, saved on main only (restore everywhere); checks 30 min, secrets 5 min; `-c Release`; android/windows artifacts 14 days; soft-check summary table; upload before delete on both publishes; prepared models uploaded once by checks; comments fixed; the watcher stops a tour stalled 10 min (SBSTALL tour). Not done: per-section tour time budgets, Node 20 action pins, deleting old branch caches (they age out).
+- [ ] **130. Honest smoke evidence.**
+  - Log the game tier, and pin the tier per tour step: High for the art and battle shots, plus one Low pass.
+  - Add a phone pass (portrait and 20:9 landscape, RefH 480).
+  - Park the cursor off-screen. (R05)
+  - Built 2026-11-30: SBTIER lines, the main tour pinned to High (`-sbShotsTier=` overrides) with a Low battle at the end, SBBUDGET tier= is the game tier (unity= the level name), the smoke check fails a tour without a pin; phone tour (`-sbShotsPhone -sbMobileScale`, Medium, portrait 720x1600 and landscape 1600x720, warning-only); desktop hover off in the tour (`Ui.NoHover`) instead of moving the cursor.
+
+  Every later visual step is judged with this.
+
+### Phase 2: hero models (character-td; every frame, both sides, in a real build, L004 and L008)
+- [ ] **131. Aveline:** bodice weights, rigid wings and hair, textured wing backs, a front-and-back sweep of all 13
+  clips. Owner option: revert. (R01)
+- [ ] **132. Corran:** re-rig from the generated pose, staff as one rigid part. (R09)
+- [ ] **133. Weld and smooth normals for the 39 image-to-3D heroes in prepare-models.** Then LOD1 for them, and re-run
+  the vertex-index tools afterwards. Prove it on Odo, Brega and the Titan, and re-measure the APK. After that, the owner
+  decides whether Odo still needs a rebuild. (R10)
+- [ ] **134. LOD1 keeps props; Low tier keeps i3d weights.** Lock prop vertices in `makeLod` with a retention test.
+  Four-bone skinning or offline two-bone weights for i3d heroes on Low. (R21)
+- [ ] **135. Rig-runtime fixes:**
+  - SoftWings FloorBand (Nyssa, Wisp)
+  - a spring chain for Ysolde's whip
+  - a Gloam Punch_Jab offset
+  - Lazlo's head face-down
+  - Augustin's cape rest pose
+  - check Vex, Wenna, Tansy, Marrow, Hartwin and Nettle in game, and add the rig_audit arm flag
+  - Vessa colliders
+
+  (R22, R41)
+- [ ] **136. Tear detector and changelog-driven clip tour.**
+  - Add a triangle-stretch metric to the smoke tour that fails on frames like R01's.
+  - The clip-check covers every hero the newest changelog names.
+  - `move_baseline` stores the accepted cm.
+
+  (R12, R23, R42)
+
+### Phase 3: battle and menu readability (art-director with unity-ui; judged with step 130's phone pass)
+- [ ] **137. Numbers off plates:**
+  - `NumberLayout` treats tags as obstacles
+  - buff words become icon pops
+  - the plate floor follows the HUD
+  - a measured Enrage pill
+  - a battle text floor of 12-13 units (owner approves)
+  - a rule test at RefH 480
+
+  Re-measure L068 at phone scale. (R06, R14)
+- [ ] **138. Text fit sweep:** shrink-and-ellipsize by default, Achievements on `FrameInner`, a font-metric UxRules
+  rule for the eight screens. (R15)
+- [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
+  backings. (R11)
+- [ ] **140. Scene and art polish:**
+  - noon palette and night fill (owner D-SKY), closing L060
+  - landmark off-axis, Hollow outline
+  - the shadow quad, dimmed list backdrops
+  - portraits on the chooser and the hero screen
+  - small UI items in R37-R38
+  - the roster sameness and Aurelia decision
+  - the Gloam text check
+
+  (R27, R28, R37-R40)
+
+### Phase 4: mechanics (character-mechanics; after each, run `-- campaign 60`, `-- roles` and `-- titandmg`, L020)
+- [x] **141. Titan immunity:** Pull is blocked, with Stun, TmDrain, Pull and Break tests on a Titan unit, and the Slow
+  decision. (R07)
+  - Done 2026-11-30 (owner: "Phase 1 + Aveline + Titan"): Pull added to the immunity; tests for Pull, TmDrain and Stun on `Battle.TitanUnit` plus an ordinary boss still pulled (Break was already blocked by the Break rule, not separately tested). Probes: `titandmg` average 55,316 -> 55,220, maxed median 127,947 -> 126,092; goldens re-measured (-0.2%); `campaign 60` and `roles` unchanged. **Open: Slow on the Titan (owner decision).**
+- [ ] **142. Skill text tells the truth:** pace and shield multipliers, recipients, and a text-versus-engine test.
+  (R08)
+- [ ] **143. Event presentation:** an Execute flag, Burn ticks, Titan thresholds on `TitanMaxHp`, frame-rate-safe
+  projectile heads, DoT tick pacing. (R16, R17, R20)
+- [ ] **144. Duration and edge rules:** Flare and self-shield Fresh, a dead attacker's self effects, the AI self-taunt
+  rule, damage credit. (R19, R33)
+- [ ] **145. Missing feedback:** Taunt ring, Pull lurch, Cleanse burst, Revive pillar, stun held to the lost turn,
+  enemies celebrate. Or mark them deferred in MECHANICS 4.5. (R18, R36)
+
+### Phase 5: balance, content, tests, performance
+- [ ] **146. Balance watch:** run 15-6, 13-6, 14-2 and 13-5 at 200 runs. Decide whether 15-6's 35/73 is the intended
+  wall. Find out why 13-6 moves without a curve change. Keep an eye on the 13 band-edge heroes. Owner note on the daily
+  element clocks. (R30, R35)
+  - Note (2026-11-30, pmo): 13-6's move is explained. Step 116 eased it (`StageEase[77]` 0.92 -> 0.88) and measured the same 63% / 82%; the review compared against the figure from before step 116.
+- [ ] **147. Credits complete,** an in-app licences view, and a credits coverage test. (R24)
+- [ ] **148. Test gaps:** a real-build save fixture, an all-hero clip coverage loop, Titan, wave-change and Retreat
+  branches. (R32, R43)
+- [ ] **149. Performance:**
+  - the 57 ms sound frame
+  - unload timing
+  - first-load warm-up
+  - instantiate timing in SBPERF
+  - the owner's S26+ phone check (unlocks steps 58 and 81)
+
+  (R25)

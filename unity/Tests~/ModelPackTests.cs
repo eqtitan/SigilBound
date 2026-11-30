@@ -13,9 +13,14 @@ static class ModelPackTests
 {
     // Play's limit for the base download is 200 MB; CI fails the APK above this.
     public const long ApkBudget = 190_000_000;
-    // Everything in the APK besides StreamingAssets/Models (IL2CPP, engine, Resources, dex), measured from
-    // build 169 (46.3 MB) plus headroom. The android job checks the real APK.
-    const long ApkBaseline = 48_000_000;
+    // Everything in the APK besides StreamingAssets/Models and the landmarks (IL2CPP, engine, Resources, dex, the
+    // KTX for Unity native plugin), measured from the real APK of build 278 (main 3e4a408): 183,248,085 bytes minus
+    // StreamingAssets/Models 130,624,833 minus landmarks 3,107,977 = 49.5 MB, plus 0.5 MB headroom. Build 169 measured
+    // 46.3 MB; the KTX plugin (step 124) added most of the difference. Recalibrate it from the next real APK after any
+    // engine, plugin or format change (L080). The android job checks the real APK and warns above ApkWarn.
+    const long ApkBaseline = 50_000_000;
+    // Warning line (ROADMAP: Play Asset Delivery is due when the APK nears 185 MB). Not a failure: the tests print WARN.
+    public const long ApkWarn = 180_000_000;
 
     static bool OnCi => Environment.GetEnvironmentVariable("CI") == "true";
 
@@ -116,7 +121,11 @@ static class ModelPackTests
         string lmDir = Path.Combine(root, "Assets", "Resources", "Scenery", "Landmarks");
         long landmarks = Directory.Exists(lmDir) ? Directory.GetFiles(lmDir, "*.bytes").Sum(f => new FileInfo(f).Length) : 0;
         long estimate = models + ApkBaseline + landmarks;
-        check(estimate <= ApkBudget, $"apk budget: estimated APK {estimate / 1e6:0.0} MB (StreamingAssets/Models {models / 1e6:0.0} MB + {ApkBaseline / 1e6:0} MB + landmarks {landmarks / 1e6:0.0} MB) within {ApkBudget / 1e6:0} MB");
+        long Sum(string ext) => Directory.GetFiles(sa, "*" + ext, SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
+        string parts = $"glbz {Sum(".glbz") / 1e6:0.0}, KTX2 {Sum(".ktx2") / 1e6:0.0}, LOD1 {Sum(".sbl") / 1e6:0.0} MB";
+        check(estimate <= ApkBudget, $"apk budget: estimated APK {estimate / 1e6:0.0} MB (StreamingAssets/Models {models / 1e6:0.0} MB as shipped: {parts}; + {ApkBaseline / 1e6:0.0} MB measured rest + landmarks {landmarks / 1e6:0.0} MB) within {ApkBudget / 1e6:0} MB");
+        if (estimate > ApkWarn)
+            Console.WriteLine($"WARN apk budget: estimated APK {estimate / 1e6:0.0} MB is over the {ApkWarn / 1e6:0} MB warning line ({(ApkBudget - estimate) / 1e6:0.0} MB left under the gate, about {(ApkBudget - estimate) / 800_000} more heroes at ~0.8 MB each). Owner decision pending: Play Asset Delivery (ROADMAP).");
     }
 
     static string FindUp(string child)

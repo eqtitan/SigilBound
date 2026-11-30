@@ -125,5 +125,12 @@ if [ -f "$PLAYER" ]; then
   else echo "ok: $lod high-detail loads used a LOD1 mesh, none refused"; fi
 fi
 
+# The tour pins the game tier (L076): without it, Auto dropped the CI runner to Low while SBBUDGET said "Ultra".
+if [ -f "$SHOTS" ]; then
+  pin=$(grep -m 1 -E "^SBTIER [A-Za-z]+ pinned \(main tour" "$SHOTS" || true)
+  if [ -z "$pin" ]; then bad "the main tour did not pin the game tier (no \"SBTIER <tier> pinned (main tour\" line)"
+  else echo "ok: $pin"; grep -m 1 -E "^SBBUDGET battle-mid " "$SHOTS" | sed -E "s/^(SBBUDGET battle-mid tier=[A-Za-z?]+ unity=[A-Za-z]+ ui=[a-z]+).*/ok: \1/" || true; fi
+fi
+
 if [ "$fail" -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
 exit "$fail"
