@@ -165,7 +165,7 @@ namespace Sigilbound.Client
             {
                 // glTFast adds the clips on the scene's top object; if not, put them on the object above the rig's root
                 var top = boxHolder.childCount == 1 && boxHolder.GetChild(0).Find("hp_root") == null && boxHolder.GetChild(0).childCount > 1 ? boxHolder.GetChild(0) : boxHolder;
-                _anim = top.GetComponent<Animation>() ?? top.gameObject.AddComponent<Animation>();
+                _anim = top.TryGetComponent<Animation>(out var a0) ? a0 : top.gameObject.AddComponent<Animation>();   // not ??: the editor fake null defeats it (FakeNullTests)
                 foreach (var c in s_gltf.GetAnimationClips() ?? new AnimationClip[0]) if (c != null && _anim.GetClip(c.name) == null) _anim.AddClip(c, c.name);
             }
             _anim.playAutomatically = false;
@@ -174,7 +174,7 @@ namespace Sigilbound.Client
             Pose(Spent ? ClipLength : 0f);   // dormant (glow 0.10), or spent (0.15) if it already opened in this battle
             // the chain joins the holder's spring simulation (a new SpringBones if the hero had no chains)
             var host = body.gameObject;
-            var sb = host.GetComponent<SpringBones>() ?? host.AddComponent<SpringBones>();
+            var sb = host.TryGetComponent<SpringBones>(out var sb0) ? sb0 : host.AddComponent<SpringBones>();
             sb.Init(holder, _view.Unit?.Template?.Id, body);
             Debug.Log($"SBPUZZLE hung {_view.Unit?.Template?.Id} at {Socket} side={(side > 0 ? "+x" : "-x")} anchor=({anchor.x:0.000},{anchor.y:0.000},{anchor.z:0.000}) thighR={thighR:0.000} joints={sb.Joints} heroLimitJoints={sb.HeroLimitJoints}");
 #else

@@ -1083,7 +1083,7 @@ namespace Sigilbound.Client
             var spec = titan ? TitanSpec.Current : null;
             if (hr == null)
             {
-                anim = root.GetComponent<Animation>() ?? root.AddComponent<Animation>();
+                anim = root.TryGetComponent<Animation>(out var hasAnim) ? hasAnim : root.AddComponent<Animation>();   // never ?? on a component: the editor's fake null defeats it
                 // glTFast already put the model's own clips on this Animation (it adds one for any file with clips),
                 // under their file names: a digitigrade hero's baked leg clips carry the shared clips' names. Left
                 // there, they took the shared clips' place (the GetClip check below skips names that exist), no clip
@@ -1291,7 +1291,7 @@ namespace Sigilbound.Client
             }
             // Clips: the base model's own, on the same root the base instance gets its Animation on.
             var root = holder.GetChild(0).gameObject;
-            var anim = root.GetComponent<Animation>() ?? root.AddComponent<Animation>();
+            var anim = root.TryGetComponent<Animation>(out var hasAnim) ? hasAnim : root.AddComponent<Animation>();   // never ?? on a component: the editor's fake null defeats it
             foreach (var c in lib.Gltf.GetAnimationClips() ?? new AnimationClip[0]) if (c != null) anim.AddClip(c, c.name);
             if (lib.Ual == null) lib.Ual = BuildUal(baseModel, anim.transform);
             foreach (var c in lib.Ual) anim.AddClip(c, c.name);

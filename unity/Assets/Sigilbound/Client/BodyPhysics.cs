@@ -58,7 +58,7 @@ namespace Sigilbound.Client
                 go.position = bone.position + space.TransformVector(new Vector3(so.X, so.Y, so.Z));   // the holder is unscaled here (model metres)
                 Sockets[so.Name] = go;
             }
-            var rb = gameObject.GetComponent<Rigidbody>() ?? gameObject.AddComponent<Rigidbody>();
+            var rb = gameObject.TryGetComponent<Rigidbody>(out var hasRb) ? hasRb : gameObject.AddComponent<Rigidbody>();   // never ?? on a component: the editor's fake null defeats it
             rb.isKinematic = true; rb.useGravity = false;
             _caps = new SCapsule[Bodies.Count];
 
