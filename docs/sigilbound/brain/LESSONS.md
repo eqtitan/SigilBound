@@ -681,14 +681,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: laptop_review/WRONG-was-real-sun-augustin, laptop_review/WRONG-was-real-sun-textures-lod (not committed)
 
 ## L068 - Plates collide because the camera frames the fight for a screen whose top third is HUD
-- Status: open
+- Status: solved
 - Systems: ui, scenes, titan
 - Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
 - Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
 - Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open: floating numbers reserve only the top 12% (`Vfx.Number`) and status icons overlap the next plate. Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
 - Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
 - Related: L004, L025, L028, L069, L070
-- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2
+- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2; re-measured at the phone UI scale after step 137: SBPLATES overlaps=0 in every battle shot of runs 46517816015 and 46525408804
 
 ## L069 - Driving the editor from scripts: a frozen battle keeps its cinematic camera, and the CLI eats loop input
 - Status: solved
@@ -761,11 +761,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: commit 6a7b51a; smoke run 46111046415 (192 KTX2 loads, ETC2_RGB / ETC_RGB4 / ASTC_4x4, 1.38 MB per hero); main build 278 (run 46492975130): APK 183.2 MB, KTX2 on every hero load
 
 ## L076 - The smoke tour shoots the Low tier while its budget line says "Ultra"
-- Status: open
+- Status: solved
 - Systems: ci, qa, hero-models
 - Symptom: owner verdicts and triangle budgets were read from smoke shots believed to be Ultra/full mesh; the battle shots looked pixelated and props looked dotted.
 - Cause: Quality auto-steps the slow headless runner down to game tier 0 (Low: render scale 0.6, no MSAA, two-bone skin, LOD1, no normal maps); Player.log loads heroes as "<id>|l1|lo" (396 loads in run 46481287559). ShotsMode.cs:1002 prints Unity's QualitySettings level name, not Quality.I.TierName, so SBBUDGET says tier=Ultra.
-- Fix: not yet (review step 130: log the game tier, pin the tier per tour step, one explicit Low pass).
+- Fix: step 130: ShotsMode pins the game tier (High for the main tour, -sbShotsTier= overrides, a Low battle at the end, Medium for the phone tour) and logs SBTIER lines; SBBUDGET tier= is the game tier, unity= the level name; the smoke check fails a tour without a pin. Proven in run 46507457102: 176 full-mesh hero loads, battle-mid tier=High 124k triangles, lowtier-battle-mid tier=Low 76k.
 - Prevention: every log line that reports a setting names its source (game tier vs Unity level); before judging a smoke frame, grep Player.log for "|lo" / "|l1" on that hero.
 - Related: L004, L073, L025
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R05; smoke run 46481287559 Player.log line 137 on
@@ -791,11 +791,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R04; unity/Assets/Resources/Changelog.txt:42
 
 ## L079 - Per-job concurrency groups cancel a main run piece by piece
-- Status: open
+- Status: solved
 - Systems: ci
 - Symptom: main run 275 (PR #16) published no APK, but its Windows zip did, so unity-latest held APK 271 next to Windows 275.
 - Cause: android, linux-preview and windows each have their own concurrency group that keeps one pending job (L005); a branch dispatch bumped main's pending android job only.
-- Fix: not yet (review step 128).
+- Fix: step 128: one workflow-level concurrency group per ref (no job-level groups), Windows publish needs this run's APK, a release-check job fails a main run with no APK; CiWorkflowTests. A branch dispatch (run 46507457102) ran beside another branch's run without either cancelling; main run 46515420845 (build 284) then published the APK and the Windows zip of the same build, and release-check printed "Published: APK and Windows zip of build 284."
 - Prevention: main never yields to a branch; Windows publish gated on publish-android; a main run with no published APK ends red, not green (L024).
 - Related: L005, L024, L030
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R03; runs 46480883144 (275) and 46481287559 (276)
@@ -831,11 +831,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R07; unity/Assets/Sigilbound/Core/Battle.cs:657-670
 
 ## L083 - The editor and CI lay out the UI at desktop scale; phones get a 25% bigger HUD
-- Status: open
+- Status: solved
 - Systems: ui, qa, scenes
 - Symptom: layout B was measured at 0 plate collisions, but on a phone the plate floor sits at 40% of the screen, not 32%, and battle text is about 8 dp.
 - Cause: Ui.RefH is 480 only when Application.isMobilePlatform (600 in the editor and the CI player); plate floor and HUD constants are in units, so every off-device measurement understates phones.
-- Fix: not yet (review steps 130 and 137).
+- Fix: step 130 (evidence): Ui.ForceMobileScale and a phone tour (-sbShotsPhone -sbMobileScale) in portrait 720x1600 and landscape 1600x720. Run 46507457102 shows the problem at once: in phone-landscape combat-ui the two enemy plates touch, "Regen" and the skill name pile on them, and the Enrage pill is clipped. The layout fix is step 137. Step 137: plates sized from their names at 12 units and laid out by Core.PlateLayout in both orientations, numbers avoid plates and stay under the round pill; runs 46517816015 and 46525408804 report overlaps=0 at the phone scale. The portrait HUD had its own plate code that no landscape fix had ever touched (it reported plates=0 until it was moved onto the shared layout).
 - Prevention: layout metrics and tours run with RefH forced to 480 as well as 600; no layout verdict is closed before a phone-scale frame.
 - Related: L025, L068, L028
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R06; unity/Assets/Sigilbound/Client/Ui.cs:21, BattleController.cs:1455

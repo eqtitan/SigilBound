@@ -381,7 +381,7 @@ namespace Sigilbound.Client
             yield return Shot("phone-battle-mid");
             LogBudget("phone-battle-mid");
             var core = Battle.Engine;
-            if (core != null) { core.SkipToRound(Sigilbound.Core.Battle.EnrageFrom + 2); yield return Shot("phone-combat-ui"); }
+            if (core != null) { core.SkipToRound(Sigilbound.Core.Battle.EnrageFrom + 2); yield return Shot("phone-combat-ui"); LogBudget("phone-combat-ui"); }
             Battle.End(ScreenId.Home);
             CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
             Battle.Begin(BattleSpec.TitanPractice());
@@ -1083,6 +1083,10 @@ namespace Sigilbound.Client
                 string key = (hero ? "hero:" : scen ? "" : "other:") + (scen || m == null ? r.gameObject.name : m.name);
                 by[key] = by.TryGetValue(key, out var e) ? (e.n + 1, e.t + t) : (1, t);
             }
+            // Plates (PLAN step 137, L068/L083): how many name plates the battle HUD laid out, how many still overlap,
+            // and how many floating numbers sit on one, at this shot's screen and UI scale.
+            if (Battle != null && Battle.InProgress)
+                ShotLog($"SBPLATES {name} plates={Battle.PlateCount} overlaps={Battle.PlateOverlaps} numbersOnPlates={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} ui={(Ui.MobileScale ? "phone" : "desktop")} {UnityEngine.Screen.width}x{UnityEngine.Screen.height}");
             ShotLog($"SBBUDGET-SPLIT {name} heroes={heroes} scenery={scenery} other={other}");
             ShotLog($"SBBUDGET-TOP {name} " + string.Join(", ", by.OrderByDescending(kv => kv.Value.t).Take(14).Select(kv => $"{kv.Key} x{kv.Value.n}={kv.Value.t}")));
             foreach (var ps in FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)) if (ps.particleCount > 0) { systems++; particles += ps.particleCount; }
