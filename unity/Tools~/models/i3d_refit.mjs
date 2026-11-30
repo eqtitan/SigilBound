@@ -70,9 +70,10 @@ FITS.obrecht = {
   minIsland: 150,
 };
 
-// Lazlo and Aveline were re-rigged from their generated-pose meshes (blenderforge/i3d_unpose.py + i3d_rig.py, 2026-11-30);
-// i3d_rig builds the pelvis from the landmark spine, 16 degrees off the clip library's pelvis, which sinks the lying clips
-// (L065). Only that is changed here: weights, islands and the mesh stay as i3d_rig wrote them.
+// Lazlo was re-rigged from his generated-pose mesh (blenderforge/i3d_unpose.py + i3d_rig.py, 2026-11-30) and Aveline remodelled
+// from a new TRELLIS mesh (i3d_aveline_fix.py + i3d_rig.py, 2026-11-30); i3d_rig builds the pelvis from the landmark spine,
+// 16 (Lazlo) and 9 (Aveline) degrees off the clip library's pelvis, which sinks the lying clips (L065). Only that is changed
+// here: weights, islands and the mesh stay as i3d_rig wrote them.
 for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
 
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",

@@ -779,6 +779,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before calling a re-rig SHIP, look at front AND back of every ClipCheckTour frame (L008); add a triangle-stretch metric (skinned edges longer than 3x their bind length) to the smoke tour.
 - Related: L016, L008, L071
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
+- Update (step 131, claude/beautiful-thompson-pzmc41): Aveline remodelled from a new concept (L085, L086); offline sweep of all 13 clips from front, back and both battle sides with the >3x edge-stretch share per frame (scratchpad tools, same RigExtras rule as glb_io): back to the shipped model's level (Idle 0.08%, Jog 0.37%, Death01 0.44%). Still open until the lead's editor check and a real CI build show her whole.
 
 ## L078 - A backdated What's New entry from a long-lived branch is never shown
 - Status: solved
@@ -849,3 +850,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before calling a number "moved" or "wrong", find the PLAN step or test line that last set it (git log -S on the constant, the test's own PASS line) and compare with that; a reviewer quotes the measuring line, not a doc summary of it.
 - Related: L013, L020, L080
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02 and R30 corrections; PLAN step 116; unity/Tests~ "apk budget" line
+
+## L085 - Pale wings and a hoop came back wrong from image-to-3D: the cut-out ate the wings, TRELLIS filled the hoop and left the wing backs dark
+- Status: solved
+- Systems: art-pipeline, hero-models, tooling
+- Symptom: Aveline remodel (step 131): the Gemini key answered HTTP 402 (prepaid credit depleted) for every concept; cutout.py's flood fill removed most of the translucent wings (pale mint on light grey) and kept the background inside the hoop; TRELLIS then made the hoop a solid disc, painted the wing backs dark grey, flared the braid's end into a fin and left a pale strip down the gown's back; i3d_prep's box centring (wings behind her) put her body 12 cm in front of the origin; Blender could not render headless (no libEGL) and dotnet was missing.
+- Cause: the generator only sees the front image, so anything a front view can't show (wing backs, a hoop's inside, the back of a braid) is guessed; a colour-distance flood fill can't separate a pale translucent part from a pale background; the box includes whatever stands beside or behind the body.
+- Fix: artgen/fal_image.py (fal-ai/nano-banana, the same Gemini image model, portrait as a reference) as the fallback when Gemini is out of credit; artgen/cutout_soft.py (difference from the flat background, close + fill holes so a membrane becomes a solid sheet, `--hole` re-opens the inside of a solid ring, `--shadow-below` drops the grey floor halo); blenderforge/i3d_aveline_fix.py: hoop disc deleted by a plane fit + per-angle rim radius, every wing texel (both sides) painted from the concept projected from the front (alpha bbox registered to the mesh bbox, nearest wing pixel), braid flare deleted, braid tip and gown back painted from the nearest gold / gown pixel, mesh moved back 0.12 m. Sources (concept, cut-out, prompt, raw GLB) committed in artgen/sources/aveline/ so the fix is reproducible (L071 had no source). EGL installed (EGL_PLATFORM=surfaceless) and saved to the environment's setup script.
+- Prevention: art-pipeline skill: check the cut-out over magenta before TRELLIS (wings, veils, rings), check the raw mesh from the BACK before rigging, and repaint what the front image can't show by projecting the concept; commit the sources of every remodel; centre on the body (torso cross-section), not the box.
+- Related: L009, L065, L071, L048, L081
+- Evidence: claude/beautiful-thompson-pzmc41; docs/sigilbound/art/remodels/aveline/aveline_fal_compare.jpg (raw TRELLIS back vs rigged)
+
+## L086 - Box tests on a fused gown hero: the pelvis blend took the hands, the braid box took the train, hard shares sheared the cloth
+- Status: solved
+- Systems: hero-models, character-td, rig-runtime
+- Symptom: first rigs of the new Aveline: the right hand stayed behind its forearm in the T-pose; a gown flap jutted out behind her knees in Idle and spiked in Sword_Attack; the >3x edge-stretch share was 7x the shipped model's (0.58% vs 0.08% in Idle, 2.5% in Jog), on the train, a seam down the gown's back and the faces between the braid's strands.
+- Cause: (1) the gown blend `z < 0.95` also matched her hands, which hang at 0.85-0.9 m; (2) a box for the braid behind her also took the gown's train, which curves out behind at the same depth, so the train rode rigid on the chest; (3) rigid on spine_03, the 0.7 m braid swung out when the chest leaned and tore the faces TRELLIS bridged to her back; (4) blends with a fixed share switched at a hard edge (the waist, y > 0.27 across the train), so neighbouring faces on different weights sheared in Jog.
+- Fix: i3d_rig.py `blend` takes a per-vertex share (callable); Aveline's gown share ramps in over 12 cm below the waist and her train's over 18 cm, the hand zone (|x| > 0.24 above 0.75 m) excluded; the braid is selected by its gold texels (i3d_aveline_fix.py writes the vertex set, a KD-tree test in i3d_landmarks_portrait.py) plus everything within 4 cm behind it, and graded spine_03 (top) to the pelvis (bottom). Stretch back to 0.08% in Idle, 0.37% in Jog (shipped 0.27%).
+- Prevention: after each rig, colour the bind pose by dominant bone and count each bone's vertices (a leg bone dominating 4,000 gown vertices was the train/hem slipping out of the blend); measure the >3x edge share per clip against the shipped model and tag the faces (L077); select hair/props by texel colour when cloth shares their depth; never leave a hard edge in a blend share.
+- Related: L018, L040, L065, L071, L077, L008
+- Evidence: claude/beautiful-thompson-pzmc41; docs/sigilbound/art/remodels/aveline/clips/*_front_back.jpg; i3d_landmarks_portrait.py BATCH["aveline"]

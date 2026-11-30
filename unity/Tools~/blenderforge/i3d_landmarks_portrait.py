@@ -398,8 +398,8 @@ def _av_wings(p):
     return (p.y > 0.15 and p.z > 1.02 and abs(p.x) > 0.15) or (p.y > 0.18 and p.z > 1.15 and abs(p.x) > 0.08)
 _AV_BRAID = []
 def _av_braid(p):
-    """The braid hanging down her back: the vertices i3d_aveline_fix.py found by their gold texels (a box would also
-    take the gown's train, which curves out behind her at the same depth)."""
+    """The braid hanging down her back: near the vertices i3d_aveline_fix.py found by their gold texels (a box would
+    also take the gown's train, which curves out behind her at the same depth)."""
     if not _AV_BRAID:
         import os, numpy as np
         from mathutils import kdtree
@@ -407,7 +407,9 @@ def _av_braid(p):
         kd = kdtree.KDTree(len(pts))
         for i, q in enumerate(pts): kd.insert(q.tolist(), i)
         kd.balance(); _AV_BRAID.append(kd)
-    return _AV_BRAID[0].find(p)[2] < 1e-4 and not _av_wings(p)
+    # within 4 cm: also the faces TRELLIS bridged between the strands and her back, and the back under the braid, so
+    # they share its grading instead of shearing against it
+    return _AV_BRAID[0].find(p)[2] < 0.04 and p.y > 0.08 and not _av_wings(p)
 BATCH["aveline"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60,
     "joints": {"pelvis": (-0.01, 0.01, 0.95), "spine_01": (-0.01, 0.00, 1.03), "spine_02": (-0.01, -0.01, 1.13),
                "spine_03": (0.0, 0.00, 1.24), "neck": (0.0, 0.02, 1.36), "head": (-0.01, 0.00, 1.42), "head_top": (-0.01, -0.01, 1.60),
@@ -420,7 +422,9 @@ BATCH["aveline"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60,
     # the gown (not the hands, which hang at 0.85-0.9 m beside it); its train trailing behind her almost all on the pelvis;
     # the braid lies on the gown's back: chest at the top, graded to the pelvis at the bottom (rigid on spine_03 it swung
     # out from her back when the chest leaned and tore the faces TRELLIS bridged between braid and gown)
-    "blend": [("pelvis", 0.75, lambda p: p.z < 0.95 and not (abs(p.x) > 0.24 and p.z > 0.75)), ("pelvis", 0.8, lambda p: p.z < 0.6 and p.y > 0.27),
+    # (shares ramp in: a hard edge at the waist or across the train opened a shear line in Jog)
+    "blend": [("pelvis", lambda p: 0.75 * min(1.0, (1.0 - p.z) / 0.12), lambda p: p.z < 1.0 and not (abs(p.x) > 0.24 and p.z > 0.75)),
+              ("pelvis", lambda p: 0.8 * min(1.0, (p.y - 0.12) / 0.18), lambda p: p.z < 0.6 and p.y > 0.12),
               ("pelvis", 1.0, _av_braid), ("spine_03", lambda p: min(1.0, max(0.0, (p.z - 0.8) / 0.35)), _av_braid)],
     "glow_hue": (400, 400)}
 BATCH["astrid"] = {**_STD,
