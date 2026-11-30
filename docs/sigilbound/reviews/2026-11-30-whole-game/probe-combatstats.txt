@@ -1,0 +1,8 @@
+STAT turns median 59 p90 109 avg 66.1 capped 0
+STAT time at 1.5s/turn: median 1.5 min (1x), 0.5 min (3x); p90 2.7 min (1x)
+STAT ally wins 997/2000
+STAT wasted: cleanse 2031, heal 513, shield 2030; re-applied status 13.8%
+STAT turns lost: stun 2.0%  break 4.3%   fastest acts first 68.6%
+STAT AI basic 51.3%  crit 14.4%  elem adv 25.4%  stun skips 6.2%
+STAT role slot win %: Attack 51.5  Defense 50.1  Hp 48.2  Support 52.3
+STAT effects: Shield 33239, DefUp 21287, AtkUp 19586, Regen 16605, SpdUp 14814, Taunt 10529, DefDown 9960, Slow 8355, AtkDown 7645, Broken 6540, Burn 6460, Poison 4547, Stun 3238, Counter 1572, Revive 617

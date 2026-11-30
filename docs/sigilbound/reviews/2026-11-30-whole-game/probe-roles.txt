@@ -1,0 +1,5 @@
+ROLES vs other roles: Attack 48.5  Defense 50.1  Hp 47.3  Support 54.1  spread 6.8 pts
+
+real	0m10.105s
+user	0m0.015s
+sys	0m0.031s

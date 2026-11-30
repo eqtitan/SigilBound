@@ -759,3 +759,83 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: HeroTextureLodTests (valid KTX2, full mips, no JPEG/PNG shipped); the smoke check fails on "KTX2 map not loaded" or a refused LOD1; SBPERF hd lines name the GPU formats and MB per hero.
 - Related: L001, L005, L007, L023
 - Evidence: commit 6a7b51a; smoke run 46111046415 (192 KTX2 loads, ETC2_RGB / ETC_RGB4 / ASTC_4x4, 1.38 MB per hero)
+
+## L076 - The smoke tour shoots the Low tier while its budget line says "Ultra"
+- Status: open
+- Systems: ci, qa, hero-models
+- Symptom: owner verdicts and triangle budgets were read from smoke shots believed to be Ultra/full mesh; the battle shots looked pixelated and props looked dotted.
+- Cause: Quality auto-steps the slow headless runner down to game tier 0 (Low: render scale 0.6, no MSAA, two-bone skin, LOD1, no normal maps); Player.log loads heroes as "<id>|l1|lo" (396 loads in run 46481287559). ShotsMode.cs:1002 prints Unity's QualitySettings level name, not Quality.I.TierName, so SBBUDGET says tier=Ultra.
+- Fix: not yet (review step 130: log the game tier, pin the tier per tour step, one explicit Low pass).
+- Prevention: every log line that reports a setting names its source (game tier vs Unity level); before judging a smoke frame, grep Player.log for "|lo" / "|l1" on that hero.
+- Related: L004, L073, L025
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R05; smoke run 46481287559 Player.log line 137 on
+
+## L077 - Pose and bounds checks passed a hero torn apart at the waist
+- Status: open
+- Systems: character-td, qa, hero-models
+- Symptom: Aveline shipped as fixed (re-rig, PR #16); in the real build her torso folds off an empty gown in every front frame of her cast and her death pose falls apart, while SBPOSE and SBBOUNDS were normal.
+- Cause: the checks measure head height and bounds, which a torn mesh keeps; the tear shows only from the front, and the matched before/after was judged without both sides of every ClipCheckTour frame.
+- Fix: not yet (review steps 131 and 136).
+- Prevention: before calling a re-rig SHIP, look at front AND back of every ClipCheckTour frame (L008); add a triangle-stretch metric (skinned edges longer than 3x their bind length) to the smoke tour.
+- Related: L016, L008, L071
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
+
+## L078 - A backdated What's New entry from a long-lived branch is never shown
+- Status: open
+- Systems: docs, tests
+- Symptom: PR #17 merged "2026-11-28 | Lighter on your phone" below the 11-29 and 11-30 entries; players who saw any newer entry will never see it.
+- Cause: Changelog.Unseen shows only entries above the last one seen; the branch kept the date it was written; ChangelogTests compares dates with >= and the dates tie.
+- Fix: not yet (review step 126).
+- Prevention: at merge, a branch's entry goes on top with the merge date; test new entry keys against a fixture of the last shipped Changelog.txt.
+- Related: L013, L029
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R04; unity/Assets/Resources/Changelog.txt:42
+
+## L079 - Per-job concurrency groups cancel a main run piece by piece
+- Status: open
+- Systems: ci
+- Symptom: main run 275 (PR #16) published no APK, but its Windows zip did, so unity-latest held APK 271 next to Windows 275.
+- Cause: android, linux-preview and windows each have their own concurrency group that keeps one pending job (L005); a branch dispatch bumped main's pending android job only.
+- Fix: not yet (review step 128).
+- Prevention: main never yields to a branch; Windows publish gated on publish-android; a main run with no published APK ends red, not green (L024).
+- Related: L005, L024, L030
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R03; runs 46480883144 (275) and 46481287559 (276)
+
+## L080 - The APK gate counted texture sources, not what ships
+- Status: open
+- Systems: build-pipeline, tests
+- Symptom: the KTX2/LOD1 change was estimated at 175.8 MB; the real build 278 APK is 183.2 MB (190 MB gate); the previous estimate was about 7 MB low as well.
+- Cause: the ApkSize test still sums the JPEG/PNG sources (39.6 MB) after the switch to KTX2 (41.9 MB shipped), and its fixed overhead constant was never recalibrated from a real APK.
+- Fix: not yet (review step 127).
+- Prevention: after any format change, recalibrate the estimate from the next real APK; the test measures prepared StreamingAssets bytes as shipped and warns above 180 MB.
+- Related: L075, L074, L010
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes
+
+## L081 - Image-to-3D heroes are flat-shaded triangle soups: blocky Odo
+- Status: open
+- Systems: hero-models, build-pipeline, art-pipeline
+- Symptom: Odo (and Brega, the Titan) look blocky with a speckled outline in battle; the first guesses were KTX2 compression or LOD1.
+- Cause: every image-to-3D GLB has a split vertex per triangle with face normals (Odo 47,453 vertices for 8,393 positions); the element rim lights single facets along the silhouette. The textures are fine (1024 px ETC2, full mips) and Odo has no LOD1 at all; the same soups are why L074 gave 39 heroes no LOD1.
+- Fix: not yet (review step 133: weld by position + UV, recompute smooth normals with a crease, then LOD1).
+- Prevention: rule out shading before blaming textures: check the vertex/position ratio and flat-normal share of a GLB first; vertex-index tools run after any weld.
+- Related: L074, L075, L009
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R10; 67-battle-mid.png and 29-gallery-9.png of run 46481287559
+
+## L082 - A Unity-only mechanic got round an immunity written for its web twin
+- Status: open
+- Systems: titan, balance, tests
+- Symptom: Pull (Pike, Jory) takes turn meter from the Titan, which is immune to Stun and TmDrain, giving extra team turns in a 20-Titan-turn fight.
+- Cause: Battle.cs:657 names Stun and TmDrain only; Pull (TmDrain plus a gain) was added later and nobody listed the exclusions of its nearest kin; no test applies control effects to a Titan unit.
+- Fix: not yet (review step 141).
+- Prevention: a new FxType lists every exclusion that applies to its nearest kin (Titan immunity, boss Execute, DotCap, Break) and gets a test on Battle.TitanUnit.
+- Related: L053, L020
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R07; unity/Assets/Sigilbound/Core/Battle.cs:657-670
+
+## L083 - The editor and CI lay out the UI at desktop scale; phones get a 25% bigger HUD
+- Status: open
+- Systems: ui, qa, scenes
+- Symptom: layout B was measured at 0 plate collisions, but on a phone the plate floor sits at 40% of the screen, not 32%, and battle text is about 8 dp.
+- Cause: Ui.RefH is 480 only when Application.isMobilePlatform (600 in the editor and the CI player); plate floor and HUD constants are in units, so every off-device measurement understates phones.
+- Fix: not yet (review steps 130 and 137).
+- Prevention: layout metrics and tours run with RefH forced to 480 as well as 600; no layout verdict is closed before a phone-scale frame.
+- Related: L025, L068, L028
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R06; unity/Assets/Sigilbound/Client/Ui.cs:21, BattleController.cs:1455
