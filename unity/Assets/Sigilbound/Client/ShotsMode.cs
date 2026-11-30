@@ -648,7 +648,7 @@ namespace Sigilbound.Client
         // frozen at six points of every clip its style can play (idle, ready, walk, run, strikes, cast, support, ult, hits,
         // big hits, deaths, defeat, victory, fidgets, block). JPEGs clip-<hero>-<side>-<clip>-<k>, one SBPOSE line each.
         // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
-        static readonly string[] ClipCheckHeroes = { "maelis", "obrecht" };   // 2026-11-30: re-fitted rigs (L065)
+        static readonly string[] ClipCheckHeroes = { "maelis", "obrecht", "benedict", "marrow", "saskia" };   // 2026-11-30: re-fitted rigs and the new ground clamps (L065)
         // only the first hero is shot from both sides; the others from the front (smoke tour time)
 
         IEnumerator ClipCheckTour()
