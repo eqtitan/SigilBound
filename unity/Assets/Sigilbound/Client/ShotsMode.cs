@@ -297,6 +297,7 @@ namespace Sigilbound.Client
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
+            yield return ClipCheckTour();
 
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
@@ -639,6 +640,78 @@ namespace Sigilbound.Client
             }
             RigProfiles.ForceLegacy = false;
             Time.timeScale = keepTs;
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
+
+        // Clip check (character-td review in the real build, L004/L008): heroes whose model was just re-rigged, each on its
+        // hero detail screen, then alone on the arena from the battle camera on both sides (33 degrees up, 55 degrees round),
+        // frozen at six points of every clip its style can play (idle, ready, walk, run, strikes, cast, support, ult, hits,
+        // big hits, deaths, defeat, victory, fidgets, block). JPEGs clip-<hero>-<side>-<clip>-<k>, one SBPOSE line each.
+        // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
+        static readonly string[] ClipCheckHeroes = { "maelis" };   // 2026-11-30: rig landmarks missed the body (re-fitted)
+
+        IEnumerator ClipCheckTour()
+        {
+            ShotLog("clip check tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
+            CloseModal();
+            RigProfiles.ForceLegacy = false;
+            foreach (var id in ClipCheckHeroes)
+            {
+                var def = GameData.Hero(id);
+                if (def == null) { ShotLog($"clipcheck {id}: no such hero"); continue; }
+                // the hero detail screen, as the owner sees it
+                var h = G.AddHero(id);
+                _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+                _heroUid = h.uid; Go(ScreenId.Hero);
+                float wait = Time.realtimeSinceStartup + 25f;
+                yield return new WaitForSecondsRealtime(2f);
+                while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(2f);   // the idle settles into its pose
+                yield return Shot($"clip-{id}-detail");
+                // alone on the arena, every clip
+                _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(0.5f);
+                var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                wait = Time.realtimeSinceStartup + 40f;
+                while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                yield return new WaitForSecondsRealtime(0.5f);
+                var m = v.Hero; var st = m.Style;
+                var clips = new System.Collections.Generic.List<string>();
+                void Add(string c) { if (c != null && m.Has(c) && !clips.Contains(c)) clips.Add(c); }
+                Add(st.Idle); Add(st.Ready); Add("Walk_Loop"); Add("Run");
+                foreach (var c in st.Strike ?? new string[0]) Add(c);
+                Add(st.Cast); Add(st.Support); Add(HeroUlts.ClipFor(id)); Add(st.Ult);
+                foreach (var c in st.Hit ?? new string[0]) Add(c);
+                foreach (var c in st.BigHit ?? new string[0]) Add(c);
+                foreach (var c in st.Death ?? new string[0]) Add(c);
+                Add(st.Defeat); Add(st.Win);
+                foreach (var c in st.Fidget ?? new string[0]) Add(c);
+                Add(st.Block);
+                ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}");
+                const float H = 2.3f;
+                var look = new Vector3(0, H * 0.45f, 0);
+                foreach (var (side, azDeg) in new[] { ("front", 55f), ("back", -125f) })
+                {
+                    float dist = H * 2.6f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+                    var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
+                    foreach (var clip in clips)
+                        for (int k = 0; k < PilotFrames.Length; k++)
+                        {
+                            Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
+                            m.Pose(clip, PilotFrames[k]);
+                            yield return null; yield return null;
+                            m.Pose(clip, PilotFrames[k]);
+                            LogPose("check", id, clip, k, clip, v);
+                            yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}");
+                        }
+                }
+                Arena.ClearOverride();
+                Destroy(v.gameObject);
+                yield return null;
+            }
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }
 
