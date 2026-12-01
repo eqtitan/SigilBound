@@ -5,6 +5,8 @@
 // in memory instead of the RGBA32 a JPEG decodes to.
 //   albedo: ETC1S (supercompressed, about JPEG size), sRGB
 //   normal: ETC1S in normal-map mode, linear
+//   ao:     ETC1S, linear, 256 px (bake-maps.mjs, PLAN step 154; its own map: inside the UASTC mask it cost ~150 KB a
+//           hero, as ETC1S ~18 KB)
 //   mask:   built here from the _glow and _mat PNGs (what HeroModels.MaskFromGlow did on the phone), UASTC + zstd, linear
 // Every image is stored bottom row first (Y flip), as Texture2D.LoadImage leaves a JPEG, so the UVs stay as they are.
 import { parentPort } from "node:worker_threads";
@@ -36,6 +38,7 @@ export function buildMask(glow, mat, ridges) {
 export const SETTINGS = {
   albedo: { isUASTC: false, qualityLevel: 160, compressionLevel: 1, isPerceptual: true, isSetKTX2SRGBTransferFunc: true },
   normal: { isUASTC: false, qualityLevel: 192, compressionLevel: 1, isNormalMap: true, isPerceptual: false, isSetKTX2SRGBTransferFunc: false },
+  ao: { isUASTC: false, qualityLevel: 192, compressionLevel: 1, isPerceptual: false, isSetKTX2SRGBTransferFunc: false },
   mask: { isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1, uastcLDRQualityLevel: 1, isPerceptual: false, isSetKTX2SRGBTransferFunc: false },
 };
 

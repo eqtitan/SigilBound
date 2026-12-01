@@ -64,6 +64,12 @@ terms as above.
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
 
+Remodel 2026-11-30: Aveline Skyloom from a new front image (owner's pick D of four) made with Google's Gemini image
+model through fal.ai's hosted **`fal-ai/nano-banana`** endpoint (owner-approved prompt, her own portrait as the
+reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same terms. Wing, braid and gown-back texels
+are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
+cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
+
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
 **Gloam Barrowgate is dedicated to the memory of Sam Kieth.**
@@ -116,3 +122,9 @@ with Google Gemini (owner-approved design A) and its glyphs repainted with our o
 with fal.ai's hosted **`fal-ai/trellis`** endpoint (the MIT-licensed TRELLIS model) and not used as geometry. Bone and
 iron textures are projected from that image; the glyphs are the project's own. The glyph inpainting uses **OpenCV**
 (Apache 2.0) and **Pillow** (MIT-CMU licence) as tools. The asset is the project's own art.
+
+## Baked maps (`*_HD_ao.jpg`, derived `*_HD_normal.jpg`)
+
+The ambient-occlusion maps and the normal maps of heroes without a Blender bake are made in this repository by
+`unity/Tools~/models/bake-maps.mjs` from each hero's own mesh and albedo (PLAN step 154): no outside asset is used, and
+they carry the licence of the hero they were made from.
