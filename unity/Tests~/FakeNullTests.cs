@@ -32,7 +32,7 @@ static class FakeNullTests
         check(hits.Count == 0, "fake null: no component lookup feeds ?? or ?. (the editor's fake null defeats them; use TryGetComponent)"
               + (hits.Count > 0 ? " - " + string.Join(", ", hits.Take(6)) : ""));
 
-        // Heartfire Torrent (L100): its two sweeps run detached (StartCoroutine) and outlive the turn loop, so leaving the
+        // Heartfire Torrent (L102): its two sweeps run detached (StartCoroutine) and outlive the turn loop, so leaving the
         // battle mid-torrent destroys the Titan's view while they still ask for its chest (perf tour, 3 NREs on main).
         // Every detached Breath must be told when its caster is gone, and the chest source must test the view with == null.
         var bc = Path.Combine(dir, "Client", "BattleController.cs");

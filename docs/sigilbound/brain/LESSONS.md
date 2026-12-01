@@ -659,6 +659,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L009, L022, L040, L047, L064, L004, L008
 - Evidence: claude/quizzical-shirley-2ff78c; owner screenshot 2026-11-30; rig_audit before (thigh L/R 0.22, head -0.17, legs -0.19) and after (1.42, 0.00, 0.00 vs pelvis); CI run 46429213093 smoke shots clip-maelis-*
 - Update (same branch, owner review): two more faults behind the same rig. (1) The trident stayed at its T-pose angle on the hand, which Sword_Idle tipped 42 degrees across the body; i3d_refit's "turn" rotates a rigid prop about its joint so it points along the hand_l bind-space direction that is world-up in the idle (measured in the editor), and it now stands upright beside him as in the portrait. (2) Death01 laid his whole body 0.15-0.3 m under the floor (the shipped GLB too, not the re-fit): RigExtras re-expresses a clip's position keys in the bone's own rest (T1 + D (p - T0)), and his pelvis rest was 27.6 degrees off the reference skeleton, so the hips' big drop was turned into the floor. "restLike: pelvis" gives the pelvis the reference rest rotation and counter-rotates its children (bind pose unchanged), and RigProfiles.LegacyGroundClamp puts him on the L046 ground clamp for his deep back armour. Prevention: compare an i3d hero's pelvis rest rotation with ubc_anims.glb (any tilt sinks or lifts every lying clip) and judge lying frames with the floor (L043); measure prop angles in the game's idle, not the T-pose. The roster audit's other heroes were then looked at in the game. Obrecht is fixed on this branch (both forearms and stone fists torn off at the elbows and hanging at his hips on the thigh bones; hand_l placed 0.77 m past the arm, so his pick broke in two; pelvis rest 8 degrees off; ground clamp). Re-fits of Marrow, Saskia, Corran and Benedict were tried with the same operations and reverted at the owner's review: a matched before/after (same pose and camera, editor) showed no visible gain (Marrow, Corran, Benedict) or a worse strike (Saskia's spear hidden). Their lying clips still sank through the floor with the shipped GLBs, so Benedict, Marrow and Saskia went on RigProfiles.LegacyGroundClamp on their own (the editor showed them lying on the floor with it). Lazlo and Aveline need a re-rig from a source mesh (arms never left the generated pose). Prevention: judge a re-fit by a matched before/after in the game (same clip time, same camera, the hero facing it), not by bind-pose renders or my own posing tool; after an i3d T-pose, check that no vertex sits far from the bone that moves it and that every held prop is within reach of its hand joint.
+- Update (fix/legendary-models-2, 2026-12-01): Aurex sank completely through the floor in Death01 (only his sword stayed visible) although his pelvis rest already matched the reference (0.0 degrees), and the SBPOSE head height stayed normal (0.08). RigProfiles.LegacyGroundClamp fixed it with no other clip changed. Prevention: look at every lying frame of every image-to-3D hero (front and back) during the rollout; neither the pelvis test nor the head height catches every sink.
 
 ## L066 - Every legacy-rig hero failed to load in the editor, while every build was fine
 - Status: solved
@@ -949,7 +950,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: AO ships as its own 256 px ETC1S map (SB_Hero_<id>_HD_ao.ktx2, index letter "o", about 18 KB a hero), multiplied with the mask's G in the shader, loaded above Low only. bake-maps.mjs leaves out triangles whose UV area per square metre is over 16x the hero's median, and measures normal-map slopes only inside one UV chart.
 - Prevention: before packing a new signal into an existing texture, encode one hero both ways and compare bytes; HeroTextureLodTests checks AO maps are 256 px ETC1S and that every AO and normal source ships.
 - Related: L075, L080, L085
-- Evidence: branch tool/hero-normal-mask (bake-maps.mjs, ktx-worker.mjs SETTINGS.ao); encode table odo/abel/maelis in the PR description
+- Evidence: branch tool/hero-normal-mask (bake-maps.mjs, ktx-worker.mjs SETTINGS.ao); encode table odo/abel/maelis in the PR description. 2026-12-01 fix/legendary-maps: Morvoren (22.7% of her atlas shared by two triangles) came out with a muddier face in the head close-up even with the sliver filter, so she was left out until the UV repack; heroes with heavy UV overlap need tool 2 first
 
 ## L095 - Phone spikes at transitions had no tags because the heavy steps logged nothing
 - Status: open
@@ -1001,7 +1002,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L018, L040, L065, L071, L077, L008
 - Evidence: claude/beautiful-thompson-pzmc41; docs/sigilbound/art/remodels/aveline/clips/*_front_back.jpg; i3d_landmarks_portrait.py BATCH["aveline"]
 
-## L100 - A detached effect coroutine outlived the battle and asked a destroyed Titan view for its chest
+## L100 - Thin white strips on Aveline's back were her wings seen edge-on, and "0 chains" did not count her wing chains
+- Status: solved
+- Systems: character-td, hero-models, rig-runtime, qa
+- Symptom: in PR #22's real-build clip tour (front and back frames) Aveline showed thin pale strips rising from her shoulders in Sword_Attack and Ult_Blessing, which read as torn or loose gown pieces; her SBPHYS line also said 0 chains though her wings sway. Both looked like a ship-blocking defect; the owner was asked to choose "fix strips, then merge".
+- Cause: (1) her three wing fans are flat, thin soft-wing meshes; turned side-on to the camera (she spins in Sword_Attack) a fan shrinks to a sliver, and front/back frames never show it from the side or above; (2) SBPHYS `chains` counts only RigProfile named chains; the `sb_<kind>_<i>` chains baked into the GLB run in SpringBones.cs and are not counted there.
+- Fix: no model change. Posed her in the editor at the suspect frames and orbited the camera (back, top, side): every strip was a whole wing fan, rooted at the shoulder, edge-on. Listed the GLB's sb_ nodes (scratch sbnodes.mjs) to confirm the 3 wing chains (ChainKinds 35-39 are SoftWings). Merged as 6356c796.
+- Prevention: before calling a thin strip, sliver or spike a torn piece, pose that frame in the editor and orbit the camera (side and top too), or colour it by dominant bone (L099); if it is a whole, rooted part seen edge-on it is not a defect. Do not read SBPHYS `chains` = 0 as "no springs" for a hero with sb_ GLB chains: list the sb_ nodes. Do both before asking the owner to decide on a fix.
+- Related: L008, L039, L077, L098, L099
+- Evidence: PR #22 (merge 6356c796); real build 46650498435 clip tour; unity/Tools~/models/physics/overrides.json aveline verdict
+
+## L101 - The kept menu arena came back magenta: a battle's repaint destroyed the materials it still used, and the smoke gate passed
+- Status: solved
+- Systems: scenes, runtime, ci, qa
+- Symptom: after PR #29 (step 149) merged, 1530 of 1544 smoke shots on main (run 46666532958) had a magenta ground and sky, every close-up clip and cape shot; the battle and arena shots looked fine; the smoke tour PASSED and the APK was published. Found by the Legendary session comparing runs, not by any gate.
+- Cause: step 149 keeps the menus' arena (hidden) through a battle and shows it again instead of rebuilding it. Scenery.Build caches its painted materials, textures and terrain meshes by key and destroys them when a new key is painted; a battle stage paints a new key, so the kept arena's renderers pointed at destroyed materials and Unity drew them magenta. The reuse check compared chapter, tier and sky only, not whether the paint it used still existed. No check looked at shot colours.
+- Fix: Scenery.PaintVersion counts every destroy of cached paint or terrain; Arena keeps the version with the menu arena and reuses it only while it is unchanged (fix/menu-scenery-magenta). tools/shot-magenta.mjs + unity-smoke-check.sh fail the smoke when any shot is over 25% magenta (main's bad run: 1532 of 1682; last good run 46628404832: 0 of 1376, worst 0%).
+- Prevention: anything kept across builds must also check that the shared caches it draws with were not destroyed since (a version counter on the cache); the smoke gate fails on magenta shots; when a change reuses scene objects, look at shots taken after a different scene was built, not only the first one.
+- Related: L004, L010, L095, L096, L100
+- Evidence: runs 46628404832 (good), 46660675136 and 46666532958 (bad); PR #29 (merge c9496456); Arena.cs Build, Scenery.cs _paintKey
+
+## L102 - A detached effect coroutine outlived the battle and asked a destroyed Titan view for its chest
 - Status: solved
 - Systems: runtime, ci, qa
 - Symptom: main's smoke perf tour (run 46650179440, perf/player.log) logged 3 NullReferenceExceptions at Component.get_transform in BattleController's HeartfireTorrent local function Chest; the perf standard wants 0 exceptions in tester builds.

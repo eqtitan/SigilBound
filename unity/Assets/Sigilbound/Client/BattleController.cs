@@ -546,7 +546,7 @@ namespace Sigilbound.Client
             Sound.I?.Play("titanRoar", 0.8f, 1, 0);
             // The sweeps below run detached (StartCoroutine), so they outlive this coroutine: leaving the battle mid-torrent
             // (End -> Clear) destroys the Titan's view while they still ask for the chest. Unity fake null: test with == null;
-            // a gone view keeps the last point and Alive() tells the sweep to stop (perf tour NullReferenceException, L100).
+            // a gone view keeps the last point and Alive() tells the sweep to stop (perf tour NullReferenceException, L102).
             var chestAt = T + Vector3.up * (float)(TS.Chest * H);
             bool Alive() => v != null;
             Vector3 Chest()

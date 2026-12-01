@@ -785,8 +785,11 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
   build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
   - [x] Legendary batch 1 (leofric pyrrhus stormbearer vaelith aldric, fix/legendary-models-1): Stormbearer stray pole removed; Leofric, Pyrrhus, Stormbearer capes on spring chains; the rest are audit exceptions (halos, bracers, kit arm holes, parts inside closed helms) or no visible gain (Vaelith wing and coat springs).
+  - [x] Legendary batch 2 (aurex azura gloam hartwin nyssa, fix/legendary-models-2): Aurex ground clamp (Death01 sank him out of sight); the rest are audit exceptions (halos, a hidden arm sliver, kit arm holes, faces masked or rigid, fused or gown cloth) with nothing to fix in the eye check.
   - [x] Legendary batch 3 (obrecht ondessa ulfgar vex zephyrine, fix/legendary-models-3): Ondessa stray pole and a torn floating claw on Vex removed, Ulfgar cape on chains; Obrecht rigid fists no visible gain (reverted); Zephyrine sash not visible at battle distance.
   - [x] Legendary batch 4 (aelira clemence ilsabet kharra morvoren, fix/legendary-models-4): torn fragments dropped on Morvoren and Kharra (a few body-attached bits remain on Kharra); Clemence helmet spike seat no visible gain; Aelira beads and Ilsabet pieces hidden.
+  - [x] Legendary batch 5 + eye check (nocturne seraphine solenne vessa; kaelith morwenna vorgrim wick pass the audit): no model change; exceptions explained. Open for the owner: Solenne's legs pass through her kit gown in Sword_Attack (her strike), and the kit feather/bat wings of Vaelith and Kaelith stay rigid (springs showed no gain in frozen frames).
+  - [x] Solenne (owner decision 2026-12-01): her strike (Sword_Attack) put both legs through her gown, so she now strikes with her cast clip (Spell_Simple_Shoot, `HeroAnim.HdOverrides`). Punch_Cross, Punch_Jab, Ult_Overhead and Ult_GroundPound were tried and still showed a knee or boot. Evidence: `docs/sigilbound/art/rollout/solenne-strike/`.
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
@@ -799,6 +802,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (image-to-3D) and Maelis (image-to-3D with a trident) in a real build at High and Low, each reported by `model_audit.mjs`:
   - [ ] Tool 1, maps: `bake-maps.mjs` bakes AO from the hero's mesh and derives a normal map from the albedo where Blender
     baked none; the shader builds its tangent frame from UV derivatives (L093); AO ships as its own 256 px ETC1S map (L094).
+    - 2026-12-01 fix/legendary-maps: the 7 Legendaries whose model PRs held them back (leofric pyrrhus stormbearer ondessa ulfgar vex kharra) baked after #39, #46, #51 merged; Morvoren left out (UV overlap muddies her face, L094), she waits for the UV repack.
   - [ ] Tool 2, face rig: blink, jaw open, smile/frown added to a GLB by a script, with the runtime hooks (idle blinks,
     hit, victory, death).
   - [ ] Tool 3, LOD2: 15-25% of LOD0 triangles over the shipped mesh like LOD1, with a tier rule and a test.

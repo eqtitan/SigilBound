@@ -425,6 +425,8 @@ jobs:
             sleep 20
           done
           command -v xvfb-run
+      - name: Image readers for the smoke gate's magenta check (tools/shot-magenta.mjs, L101)
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/imgjs" jpeg-js@0.4.4 pngjs@7.0.0
       - name: Smoke tour (screenshot mode, headless; same run as tools/unity-shots.sh)
         id: smoke
         # The per-commit tour took 10-13.5 minutes in November 2026 (pinned to the High tier since step 130; the run log
@@ -434,6 +436,7 @@ jobs:
         env:
           SCENES: ${{ github.event_name == 'workflow_dispatch' && inputs.scenes && 'yes' || '' }}
         run: |
+          export NODE_PATH="$RUNNER_TEMP/imgjs/node_modules"
           OUT="$PWD/unity-smoke"; rm -rf "$OUT" && mkdir -p "$OUT"
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           START=$(date +%s)

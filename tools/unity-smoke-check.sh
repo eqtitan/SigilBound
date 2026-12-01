@@ -135,5 +135,14 @@ fi
 # Name plates (PLAN step 137, L068/L083): printed, not a gate yet.
 if [ -f "$SHOTS" ] && grep -q "^SBPLATES " "$SHOTS"; then grep "^SBPLATES " "$SHOTS" | sed "s/^/info: /"; fi
 
+# Missing-material magenta (L101): run 46666532958 passed with 1530 of 1544 shots showing a magenta ground and sky.
+# A shot over 25% magenta fails; without jpeg-js/pngjs (NODE_PATH or unity/Tools~/models/node_modules) it is skipped.
+if command -v node > /dev/null; then
+  mag=$(node tools/shot-magenta.mjs "$DIR" 2>&1); rc=$?
+  echo "$mag" | grep "^bad: [^0-9]" | sed "s/^/  /" || true
+  if [ "$rc" -eq 1 ]; then bad "$(echo "$mag" | tail -n 1 | sed "s/^bad: //") - a missing or destroyed material (L101)"
+  else echo "$mag" | tail -n 1; fi
+fi
+
 if [ "$fail" -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
 exit "$fail"
