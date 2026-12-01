@@ -390,7 +390,7 @@ namespace Sigilbound.Client
                 _menuScenery = _scenery; _menuKey = menuKey; _menuBuilt = Time.unscaledTime; _menuLayout = Layout;
                 _menuSky = Sky; _menuRing = _ring; _menuShafts = _shafts; _menuShaftMats.Clear(); _menuShaftMats.AddRange(_shaftMats);
             }
-            Debug.Log($"SBPERF arena {(titan ? "titan" : menuKey != null ? "menu" : stage >= 0 ? "stage" : "mode")} ch{chapter}: {PerfLog.Ms(t0):0.0} ms (scenery {msScenery:0.0}, static batch {msBatch:0.0})");
+            Debug.Log($"SBPERF arena {(titan ? "titan" : menuKey != null ? "menu" : stage >= 0 ? "stage" : "mode")} ch{chapter}: {PerfLog.Ms(t0):0.0} ms (scenery {msScenery:0.0}: {Scenery.LastTiming}; static batch {msBatch:0.0})");
         }
 
         // A night lair's rim light: a cool moonlit point light in front of and above the landmark, so its

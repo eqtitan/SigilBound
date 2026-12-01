@@ -47,6 +47,7 @@ namespace Sigilbound.Client
         public static void Build(Transform root, int chapter, bool titan, float density, Color fog, Color top = default, bool interactive = false, Light sun = null,
                                  StageSet set = null, bool night = false, SceneLayout layout = null, Color skyHorizon = default, Color skyTop = default, float stars = 0f)
         {
+            long t0 = PerfLog.Now; double msPaint = 0, msItems = 0;
             var th = ThemeOf(chapter, titan);
             if (titan) layout = null;   // the Titan keeps its caldera build (Caldera, the scatter loop below)
             float tint = layout?.Light.WorldTint ?? 1f;
@@ -66,6 +67,7 @@ namespace Sigilbound.Client
             // Under the real sun (SceneLight.Real) the painted sky has no fixed sun-side glow: the disc's halo is the glow.
             bool realSun = layout != null && layout.Light.Real;
             string key = $"{th.Name}/{chapter}/{layout?.Stage ?? -1}/{titan}/{kit}/{realSun}/{ColorUtility.ToHtmlStringRGB(fog)}{ColorUtility.ToHtmlStringRGB(top)}/{ColorUtility.ToHtmlStringRGB(skyHorizon)}{ColorUtility.ToHtmlStringRGB(skyTop)}/{stars:0.00}"; // per stage: the road and the mood // the mood changes sky and ridges
+            bool painted = key != _paintKey;
             if (key != _paintKey)
             {
                 foreach (var o in _paint) if (o != null) Object.Destroy(o);
@@ -154,6 +156,7 @@ namespace Sigilbound.Client
                 _ember = Materials.Glow(Palette.Hex("#2a1206"), Palette.Hex("#ff7a2e"), 0.8f);
             }
 
+            msPaint = PerfLog.Ms(t0);
             // ---- sky and distant ridges ----
             Backdrop(root, "SkyDome", _dome, _domeMat);
             if (_stars != null) Backdrop(root, "SkyStars", _stars, _starMat);
@@ -198,6 +201,7 @@ namespace Sigilbound.Client
                 react.Tier = Quality.I != null ? Quality.I.Tier : 2;
             }
 
+            long tItems = PerfLog.Now; double msBefore = PerfLog.Ms(t0) - msPaint;
             if (!kit) ScatterSimple(root, th, titan, density, R);
             else if (layout != null)
             {
@@ -262,9 +266,14 @@ namespace Sigilbound.Client
                 }
             }
 
+            msItems = PerfLog.Ms(tItems);
             // ---- drifting motes ----
             Motes(root, th, density);
+            // Step 149: where an arena build spends its time (Arena logs it in its SBPERF arena line). The first real build
+            // (run 46560525079) put 440-560 ms of the CI runner's arena build in Scenery.Build itself, static batch ~1 ms.
+            LastTiming = $"paint {msPaint:0}{(painted ? "" : " (kept)")}, ground+backdrop {msBefore:0}, pieces {msItems:0}, motes {PerfLog.Ms(t0) - msPaint - msBefore - msItems:0}";
         }
+        public static string LastTiming = "";
 
         // ---------- the Titan's caldera (SCENERY.md section 4, art review H3) ----------
         // A crater ridge: a ring of basalt wall behind and beside the arena, open toward the camera side, with a

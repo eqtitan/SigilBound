@@ -859,3 +859,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a build step changes vertex count or order, list who reads vertices by index and where they run (source GLB, prepare-models, runtime) before planning re-runs; weld on all attributes and only smooth across what differs. Compare a mesh rewrite per triangle corner, not per vertex. A GLB can have unused vertices (Obrecht: 27,084 vertices, 26,724 indices), so "soup" is not "vertices == indices".
 - Related: L081, L074, L073, L001, L071
 - Evidence: commit e0a65f5; run 46545008011 (APK 176,738,397 bytes; main build 294 was 183,296,641); docs/sigilbound/qa/evidence/step133 (Odo, Brega, Titan at High, Odo on Low drawn with LOD1 6,646 tris, was 15,825)
+
+## L087 - Phone spikes at transitions had no tags because the heavy steps logged nothing
+- Status: open
+- Systems: runtime, scenes, qa
+- Symptom: the owner's S26+ phone check (build 299, 30 fps) had five spikes of 67-133 ms (battle start, the Titan's arrival, back to Home) and none carried a [perf] tag; the review guessed figure loads, KTX uploads, LOD1 builds, shader warm-up, audio decode or GC.
+- Cause: the transition steps logged no SBPERF line, so the check could not say what ran. Timed in a real build (run 46560525079): the arena's Scenery.Build is 440-560 ms per build on the CI runner (static batch ~1 ms) and runs once per transition (twice in the check's Titan step: menu then caldera); figure set-up is 4-6 ms (first humanoid 122 ms, at start-up); UnloadUnusedAssets marks for ~17 ms.
+- Fix: step 149: SBPERF arena (with paint / ground+backdrop / pieces / motes split), SBPERF fig (instantiate via TimedContext, set-up) and SBPERF unload lines; a phone check spike keeps every SBPERF step of its frame; the menus' arena is kept through a battle (back: 455 ms frame -> none); unload at quiet moments (PerfPolicy, 32 -> 10 per smoke tour); one figure set-up per HeavySlot frame. Battle-start and Titan scenery builds are still one frame each (open).
+- Prevention: every main-thread step that can take over a few ms logs an SBPERF line with its time, so a spike names its cause before anyone guesses; time a transition in a real build before choosing a fix (the guessed causes were small).
+- Related: L075, L032, L088
+- Evidence: run 46560525079 smoke artifact (perf/shots.log SBCHECK before/after, player.log SBPERF arena/fig/unload); PLAN step 149 note
+
+## L088 - On the CI runner every frame is a "spike": compare hitches against the median, before/after in one build
+- Status: solved
+- Systems: ci, qa, tests
+- Symptom: the phone check's fixed 50 ms spike line counted 573-609 "spikes" per minute in the CI perf tour (software GL, ~10 fps), useless for a before/after; and a brief allowed one dispatch, so a before build and an after build were not both available.
+- Cause: llvmpipe makes every frame 90-120 ms; the 50 ms line assumes a phone frame. Comparing two builds also mixes runner noise and cache state.
+- Fix: PerfPolicy.Hitches (frames over 2x their step's median and the time beyond that line) in a "hitches:" report line; PerfLog.Spread switches the step 149 behaviour off, and ShotsMode -sbShotsPerf runs the phone check warm-up / before / after in one build with cached models evicted between passes (CI step "Perf tour").
+- Prevention: a performance comparison on CI uses a relative measure and an in-build switch for the old behaviour; note pass-order effects (the "after" pass built the first kept menu arena at its Titan step, so only its back step shows the reuse).
+- Related: L041, L076, L087
+- Evidence: run 46560525079 perf/shots.log (before: back 1 hitch/268 ms; after: back 0/0); unity/Tests~/PerfPolicyTests.cs

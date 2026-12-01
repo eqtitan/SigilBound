@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Smoother menus
+fix: Going back to the menus after a battle no longer stutters, and the game pauses less often to tidy up memory.
+
 ## 2026-12-01 | Smoother heroes
 fix: Odo, Brega, the Titan and the other sculpted heroes look smooth instead of blocky, and they use lighter models on Low and Medium graphics.
 
