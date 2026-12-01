@@ -778,7 +778,7 @@ namespace Sigilbound.Client
                     foreach (var s in new[] { "neutral", "Blink", "JawOpen", "Smile", "Frown" })
                     {
                         foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < sm.blendShapeCount; k++) r.SetBlendShapeWeight(k, sm.GetBlendShapeName(k) == s ? FaceRig.FullWeight(sm, k) : 0f); }
-                        yield return FaceFrame(m, idle, 10f, 4f, H * 0.82f, H * 0.42f, $"face-{id}-{tier.ToLowerInvariant()}-head-{s}");
+                        yield return FaceFrame(m, idle, 10f, 4f, -1f, H * 0.32f, $"face-{id}-{tier.ToLowerInvariant()}-head-{s}");
                     }
                     foreach (var e in new[] { FaceExpression.Neutral, FaceExpression.Pain, FaceExpression.Cheer, FaceExpression.Dead })
                     {
@@ -797,7 +797,10 @@ namespace Sigilbound.Client
 
         IEnumerator FaceFrame(HeroModel m, string idle, float azDeg, float elDeg, float lookY, float dist, string name)
         {
-            var look = new Vector3(0, lookY, 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+            m.Pose(idle, 0.4f); yield return null;
+            var head = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Head");
+            // lookY < 0: aim at the Head bone in the idle pose (a fixed height missed the face on shorter heroes), a little above its pivot
+            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
             Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
             m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
             yield return ShotCrop(name);
