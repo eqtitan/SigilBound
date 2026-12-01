@@ -1,5 +1,8 @@
 # Sigilbound UI layout standard
 
+The bar this must meet is `docs/sigilbound/standards/UI_STANDARD.md` (AAA practice, owner 2026-12-01); this file holds the
+layout mechanics that meet it.
+
 One dynamic standard for every native display (owner, 2026-12-01: "We need a standard that is dynamic and works
 equally well on all native displays"). Written for PLAN step 138 after the owner's Galaxy S26+ screenshots of build 299
 (2000x923 landscape) showed labels on top of each other, text cut at both ends and a see-through HUD pill.
@@ -22,6 +25,7 @@ screen (L017).
 | phone 21:9, both ways | 2520x1080, 1080x2520 | phone |
 | tablet 4:3, both ways | 2048x1536, 1536x2048 | phone |
 | desktop 16:9 | 1920x1080 | desktop |
+| desktop 21:9 | 2560x1080 | desktop |
 
 The CI matrix step lists the same shapes (a test keeps the two in step). Add a shape to both when a new class of device
 matters.
@@ -85,10 +89,12 @@ matters.
   name row; Settings > Battle > Show names puts names on every frame. The target / ULT / Zz chip hangs on the box's
   top-right edge, WEAK / RESIST on its top-left; the frame with its chips is one obstacle (`UnitFrame.Footprint`).
 - Frames are placed highest first (the far row has the least room) and each takes the nearest free spot, sideways
-  cheaper than up or down, within a few rows of its unit (`PlateLayout.Resolve`); an ally frame stays over its own ally,
-  never among the enemy frames.
+  cheaper than up or down, within a few rows of its unit, at least 8 dp apart (`PlateLayout.Resolve` gap = `Ui.Dp(8)`); an ally
+  frame stays over its own ally, never among the enemy frames. Portrait and narrow landscape (under 900 units, 4:3) use the
+  compact 86-unit frame.
 - Floating numbers rise in a lane just above the hit unit's frame (the frame's top is their anchor), stack, and move at most `NumberLayout.MaxDrift` sideways; they never start on
-  a plate. Combat text says what changed and by how much ("Turn Meter -30%").
+  a plate. Combat text says what changed and by how much: every effect word carries its value ("Turn Meter -30%",
+  "Pulled: Turn Meter -20%", "2 debuffs cleansed").
 - Map labels take the first free spot round their medallion, clear of every medallion, label, the title ribbon and the
   counter, inside the map (`MapLayout.Labels`); medallions are sized from the painting's height (`MapLayout.MedalSize`).
 - Check layouts by measured boxes (`SBPLATES`, the rule tests) and by looking at the frames; metrics alone have missed a

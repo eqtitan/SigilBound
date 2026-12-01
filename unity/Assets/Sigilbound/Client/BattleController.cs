@@ -1109,7 +1109,7 @@ namespace Sigilbound.Client
                     : v.HeadTop ? v.HeadTop.position + Vector3.up * 0.25f : v.transform.position + Vector3.up * 2.2f);
                 if (sp.z < 0) continue;
                 bool boss = u.Titan || u.Boss, nm = names || boss || NameShown(u);
-                float w = UnitFrame.Width(portrait, boss), h = UnitFrame.Height(nm);
+                float w = UnitFrame.Width(portrait || Ui.Compact, boss), h = UnitFrame.Height(nm);   // the compact frame on portrait and narrow landscape (4:3)
                 float cx = Mathf.Clamp(sp.x / Ui.Scale - Ui.Offset, minX + w / 2, maxX - w / 2);
                 float bottom = (Screen.height - sp.y) / Ui.Scale - 2;
                 var r = UnitFrame.At(cx - w / 2, bottom - h, w, nm);
@@ -1122,7 +1122,7 @@ namespace Sigilbound.Client
                 _frameInfo.Add((chipW, badge, nm, w));
                 boxes.Add(fp);
             }
-            PlateLayout.Resolve(boxes, floor, minX, maxX, maxY);
+            PlateLayout.Resolve(boxes, floor, minX, maxX, maxY, Mathf.Min(10f, Ui.Dp(8)));   // 8 dp between frames (UI_STANDARD.md 3)
             var placed = _placed; placed.Clear();
             for (int i = 0; i < boxes.Count; i++) placed.Add(new Rect(boxes[i].X, boxes[i].Y, boxes[i].W, boxes[i].H));
             PublishPlates(placed, boxes, 0, 0, hudBottom);

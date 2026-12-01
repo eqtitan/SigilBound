@@ -26,7 +26,7 @@ namespace Sigilbound.Core
         public static float ScaleOf(int pxW, int pxH, bool mobile) => pxW > pxH ? pxH / RefH(mobile) : pxW / ColumnW;
 
         // Phones at 16:9, 19.5:9 (2340x1080, and the owner's Galaxy S26+ at 2000x923), 20:9 and 21:9, both ways round;
-        // a 4:3 tablet both ways round; a 16:9 desktop window.
+        // a 4:3 tablet both ways round; 16:9 and 21:9 desktop windows.
         public static readonly DisplayShape[] Matrix =
         {
             new DisplayShape("phone-16x9-land", 1920, 1080, true),
@@ -41,6 +41,7 @@ namespace Sigilbound.Core
             new DisplayShape("tablet-4x3-land", 2048, 1536, true),
             new DisplayShape("tablet-4x3-port", 1536, 2048, true),
             new DisplayShape("desktop-16x9", 1920, 1080, false),
+            new DisplayShape("desktop-21x9", 2560, 1080, false),       // UI_STANDARD.md 1: desktop 16:9 and 21:9
         };
 
         public static DisplayShape? Find(string name)

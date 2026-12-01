@@ -22,9 +22,10 @@ static class LayoutStandardTests
 
         // ---- rule 1: the matrix ----
         bool Has(int w, int h, bool mobile) => M.Any(s => s.PxW == w && s.PxH == h && s.Mobile == mobile);
+        bool desk21 = M.Any(s => !s.Mobile && s.Landscape && Math.Abs(s.Aspect - 21 / 9.0) < 0.05);
         var aspects = new[] { 16 / 9.0, 19.5 / 9, 20 / 9.0, 21 / 9.0 };
         bool phones = aspects.All(a => M.Any(s => s.Mobile && s.Landscape && Math.Abs(s.Aspect - a) < 0.03) && M.Any(s => s.Mobile && !s.Landscape && Math.Abs(s.Aspect - a) < 0.03));
-        check(phones && Has(2000, 923, true) && Has(2340, 1080, true) && Has(2048, 1536, true) && Has(1536, 2048, true) && Has(1920, 1080, false),
+        check(phones && Has(2000, 923, true) && Has(2340, 1080, true) && Has(2048, 1536, true) && Has(1536, 2048, true) && Has(1920, 1080, false) && desk21,
             $"layout rule 1: the display matrix has phones at 16:9, 19.5:9, 20:9 and 21:9 both ways round (incl. 2000x923 and 2340x1080), a 4:3 tablet both ways, a 16:9 desktop ({M.Length} shapes)");
 
         // ---- rule 2: scale from the short side ----
@@ -98,7 +99,7 @@ static class LayoutStandardTests
         int plateBad = 0, farBad = 0, allyBad = 0; string plateFirst = null;
         foreach (var s in M)
         {
-            bool portrait = !s.Landscape;
+            bool portrait = !s.Landscape, narrow = portrait || UiLayout.Compact(s.UnitsW);
             float sw = s.UnitsW, floor = portrait ? 200 : 18 + 136 + 8, maxY = portrait ? s.UnitsH - 130 : s.UnitsH - 40;
             float cx = sw / 2, spread = portrait ? sw / 4.6f : Math.Min(150, sw / 7);
             float headE = floor + 70, headA = Math.Min(portrait ? floor + 260 : floor + 150, maxY - 6);
@@ -107,7 +108,7 @@ static class LayoutStandardTests
             {
                 bool enemy = i < 4, boss = i == 3;
                 int k = i % 4;
-                float w = UnitFrame.Width(portrait, boss), h = UnitFrame.Height(boss);
+                float w = UnitFrame.Width(narrow, boss), h = UnitFrame.Height(boss);
                 float x = cx + (k - 1.5f) * spread * (enemy ? 0.9f : 1f) - w / 2;
                 float bottom = enemy ? headE + (k % 2) * 6 : headA + (k == 2 ? -40 : 0);
                 x = Math.Max(4, Math.Min(sw - 4 - w, x));
@@ -115,7 +116,11 @@ static class LayoutStandardTests
                 boxes.Add(UnitFrame.Footprint(r, enemy ? 26 + 6 + 8 * 6.2f : 0, false)); widths.Add(w);
             }
             anchors.AddRange(boxes);
-            PlateLayout.Resolve(boxes, floor, 4, sw - 4, maxY);
+            // 8 dp apart (UI_STANDARD.md 3), as the client works it out (Ui.Dp, capped at 10 units): ~10 on a phone, ~4 on a tablet.
+            float dpi = s.Name.StartsWith("tablet") ? 320 : s.Mobile ? 450 : 96;   // typical panels; Ui.Dp floors the density at 160
+            float gap = Math.Min(10f, 8f * Math.Max(1f, dpi / 160f) / s.Scale);
+            PlateLayout.Resolve(boxes, floor, 4, sw - 4, maxY, gap);
+            if (PlateLayout.MinGap(boxes) < gap - 0.5f) { plateBad++; plateFirst ??= $"{s}: frames only {PlateLayout.MinGap(boxes):0.0} apart (want {gap:0}): " + string.Join(" ", boxes.Select(b => $"[{b.X:0},{b.Y:0} {b.W:0}x{b.H:0}]")) + " anchors " + string.Join(" ", anchors.Select(b => $"[{b.X:0},{b.Y:0}]")); }
             if (PlateLayout.Overlapping(boxes) > 0) { plateBad++; plateFirst ??= $"{s}: " + string.Join(" ", boxes.Select(b => $"[{b.X:0},{b.Y:0} {b.W:0}x{b.H:0}]")); }
             for (int i = 0; i < boxes.Count; i++)
             {
@@ -125,7 +130,7 @@ static class LayoutStandardTests
             }
         }
         check(plateBad == 0 && farBad == 0 && allyBad == 0,
-            $"layout rule 6: unit frames (icons, level, health, turn meter, chips) never overlap at any shape in the matrix, each stays near its unit, and each ally frame stays over its own ally{(plateFirst != null ? "; first bad: " + plateFirst : "")}");
+            $"layout rule 6: unit frames (icons, level, health, turn meter, chips) never overlap at any shape in the matrix, keep 8 dp between them, each stays near its unit, and each ally frame stays over its own ally{(plateFirst != null ? "; first bad: " + plateFirst : "")}");
         // The frame: five icon slots landscape, four portrait; buffs left, debuffs right, "+N" after; chip on the top-right edge.
         var fr = UnitFrame.At(100, 200, UnitFrame.Width(false, false), false);
         var frp = UnitFrame.At(100, 200, UnitFrame.Width(true, false), false);
@@ -189,8 +194,18 @@ static class LayoutStandardTests
             }
         }
         check(drift == 0, $"floating numbers move at most MaxDrift sideways from their start (\"649 RESIST\" floated to the screen edge on 11-1): {drift} too far");
-        check(Battle.TmText(0.3, false) == "Turn Meter -30%" && Battle.TmText(0.15, true) == "Turn Meter +15%",
-            "combat text: Turn Meter gains and drains say how much (\"Turn Meter -\" had no number)");
+        check(Battle.TmText(0.3, false) == "Turn Meter -30%" && Battle.TmText(0.15, true) == "Turn Meter +15%" && Battle.PullText(0.2) == "Pulled: Turn Meter -20%"
+              && Battle.CountText(2, "debuff", "cleansed") == "2 debuffs cleansed" && Battle.CountText(1, "buff", "removed") == "1 buff removed",
+            "combat text: every effect word carries its value (Turn Meter gains, drains and Pulls say how much; Cleanse and Strip say how many) (UI_STANDARD.md 4)");
+        // Contrast on the busiest backdrop (UI_STANDARD.md 2): HUD text over its backing with pure white behind it (a sky disc,
+        // a skill flash): frame text, the Round pill and the gold labels stay at 4.5:1 or better.
+        (double r, double g, double b) Over((double r, double g, double b) fill, double a) => (fill.r * a + (1 - a), fill.g * a + (1 - a), fill.b * a + (1 - a));
+        double Lum((double r, double g, double b) c) => TextColour.Luminance((float)c.r, (float)c.g, (float)c.b);
+        (double, double, double) Hex(string h) => (Convert.ToInt32(h.Substring(1, 2), 16) / 255.0, Convert.ToInt32(h.Substring(3, 2), 16) / 255.0, Convert.ToInt32(h.Substring(5, 2), 16) / 255.0);
+        var frameBg = Over((0.05, 0.04, 0.08), 0.8); var hudBg = Over((0.06, 0.05, 0.08), 0.9);
+        var texts = new[] { Hex("#f1e9da"), Hex("#f2c45c"), Hex("#d0c4ae"), (1.0, 1.0, 1.0) };   // Palette.Text, Gold, the pill's text, white
+        double worst = texts.Min(t => Math.Min(TextColour.Contrast(Lum(t), Lum(frameBg)), TextColour.Contrast(Lum(t), Lum(hudBg))));
+        check(worst >= 4.5, $"contrast: battle frame and HUD text stays at 4.5:1 or better even with white behind the backing (worst {worst:0.0}:1)");
 
         // ---- rule 8 and the green wash: source checks ----
         string root = AppContext.BaseDirectory;

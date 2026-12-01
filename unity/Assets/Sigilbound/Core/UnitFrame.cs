@@ -19,9 +19,9 @@ namespace Sigilbound.Core
         public const float BadgeW = 20, BadgeH = 16, HpH = 7, TmH = 3, BreakH = 2;
         public const float ChipH = 22, BadgeChipW = 66;   // the target / ULT / Zz chip; the WEAK / RESIST badge
 
-        // Landscape boxes are 104 wide (five icon slots), portrait 86 (four: four boxes share a 390-unit row); bosses and
+        // Landscape boxes are 104 wide (five icon slots); portrait and narrow landscape (4:3, under 900 units) 86 (four); bosses and
         // the Titan get a wider box for their name.
-        public static float Width(bool portrait, bool boss) => boss ? (portrait ? 140 : 168) : portrait ? 86 : 104;
+        public static float Width(bool narrow, bool boss) => narrow ? 86 : boss ? 168 : 104;   // narrow: four frames and their gaps share 390 units, a boss too
         public static float Height(bool name) => H + (name ? NameH : 0);
         public static int Slots(float w) => Math.Max(1, (int)Math.Floor((w - 2 * Pad + IconGap) / (IconSize + IconGap)));
 

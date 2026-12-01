@@ -8,7 +8,7 @@
 ## 2026-12-01 | Fits every screen
 change: New unit frames in battle: one compact box over each unit with its buffs and debuffs, level, health, shield and turn meter, and no box ever covers another.
 change: Names no longer float over units: they are in the turn order, the Status panel and a tap away. Bosses keep theirs, and Settings > Battle > Show names brings them all back.
-fix: "Turn Meter" pop-ups say how much (for example "Turn Meter -30%"), and damage numbers stay next to the unit they hit.
+fix: Battle pop-ups say how much: "Turn Meter -30%", "Pulled: Turn Meter -20%", "2 debuffs cleansed". Damage numbers stay next to the unit they hit.
 fix: The Round counter is solid, so a bright moon or torch behind it no longer washes it out.
 fix: Critical hits no longer wash the whole battle out in their element's colour.
 fix: Long names and titles shrink to fit, then end with "…", instead of running into other text (Trials, Heroes, the chapter list).

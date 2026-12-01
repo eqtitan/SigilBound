@@ -188,7 +188,8 @@ namespace Sigilbound.Core
 
         // plates: in drawing order; each is moved in place. floor: the smallest Y a plate may have; maxY: the largest
         // bottom (the banner and skill bar).
-        public static void Resolve(List<PlateBox> plates, float floor, float minX, float maxX, float maxY = float.MaxValue)
+        // gap: the least space between two frames (UI_STANDARD.md 3: 8 dp between touch targets; the client passes Ui.Dp(8)).
+        public static void Resolve(List<PlateBox> plates, float floor, float minX, float maxX, float maxY = float.MaxValue, float gap = 0)
         {
             var order = new List<int>(plates.Count);
             for (int i = 0; i < plates.Count; i++) order.Add(i);
@@ -202,7 +203,7 @@ namespace Sigilbound.Core
                 var p = plates[i];
                 p.Y = Math.Max(floor, Math.Min(p.Y, maxY - p.H));
                 p.X = Math.Max(minX, Math.Min(maxX - p.W, p.X));   // on screen first
-                var best = Find(p, placed, floor, minX, maxX, maxY);
+                var best = Find(p, placed, floor, minX, maxX, maxY, gap);
                 placed.Add(best); plates[i] = best;
             }
         }
@@ -221,7 +222,7 @@ namespace Sigilbound.Core
             return r;
         }
 
-        static PlateBox Find(PlateBox p, List<PlateBox> placed, float floor, float minX, float maxX, float maxY)
+        static PlateBox Find(PlateBox p, List<PlateBox> placed, float floor, float minX, float maxX, float maxY, float gap)
         {
             PlateBox best = p; double bestOverlap = double.MaxValue;
             foreach (var (dx, dy) in Moves)
@@ -231,7 +232,8 @@ namespace Sigilbound.Core
                 if (c.X < minX && dx < 0 && p.X + (dx + 1) * Side > minX) c.X = minX;
                 if (c.X + c.W > maxX && dx > 0 && p.X + (dx - 1) * Side + c.W < maxX) c.X = maxX - c.W;
                 if (c.Y < floor - 0.01f || c.Y + c.H > maxY + 0.01f || c.X < minX - 0.01f || c.X + c.W > maxX + 0.01f) continue;
-                double ov = 0; foreach (var o in placed) ov += OverlapArea(c, o);
+                var cg = new PlateBox(c.X - gap, c.Y - gap, c.W + 2 * gap, c.H + 2 * gap);   // clear of every neighbour by gap
+                double ov = 0; foreach (var o in placed) ov += OverlapArea(cg, o);
                 if (ov <= 0) return c;
                 // Nowhere free: the spot with the least overlap (the nearest such spot, as moves come cheapest first).
                 if (ov < bestOverlap - 0.5) { bestOverlap = ov; best = c; }
@@ -245,6 +247,19 @@ namespace Sigilbound.Core
             return w > 0 && h > 0 ? w * h : 0;
         }
 
+        // The smallest gap between any two boxes (negative when two overlap): the spacing check.
+        public static float MinGap(IList<PlateBox> plates)
+        {
+            float g = float.MaxValue;
+            for (int i = 0; i < plates.Count; i++)
+                for (int j = i + 1; j < plates.Count; j++)
+                {
+                    var a = plates[i]; var b = plates[j];
+                    float dx = Math.Max(b.X - (a.X + a.W), a.X - (b.X + b.W)), dy = Math.Max(b.Y - (a.Y + a.H), a.Y - (b.Y + b.H));
+                    g = Math.Min(g, Math.Max(dx, dy));
+                }
+            return g;
+        }
         public static int Overlapping(IList<PlateBox> plates)
         {
             int n = 0;

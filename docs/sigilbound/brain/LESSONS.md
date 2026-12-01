@@ -8,7 +8,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: model-pack test failed locally ("snapping moves vertices 1780/16384") right after a merge; a script pushed anyway.
 - Cause: StreamingAssets/Models held models prepared before the merge; tests compare prepared files with sources. The push was chained on a grep's exit code, not on the test result.
 - Fix: run `cd unity/Tools~/models && node prepare-models.mjs` before tests; push only when the LAST test line is exactly "All checks passed." and every CompileCheck says 0 errors.; in a fresh checkout run `npm ci --no-audit --no-fund` in unity/Tools~/models first (prepare-models fails with ERR_MODULE_NOT_FOUND otherwise), and check the APK-budget test no longer says "not prepared here (skipped)"
-- Prevention: every agent brief and the in-house tester require prepare-models first and a last-line check.
+- Prevention: every agent brief and the in-house tester require prepare-models first and a last-line check. A scripted push must test the last line itself (`[ "$(dotnet run -c Release | tail -1)" = "All checks passed." ]`), never `| grep FAIL | head` in an && chain: head succeeds either way, and step 138 pushed one commit with a failing check that way (cancelled at once).
 - Related: L007
 - Evidence: commit b5a8401 (merge), re-run showed all checks passed
 

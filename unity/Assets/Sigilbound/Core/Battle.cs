@@ -661,6 +661,9 @@ namespace Sigilbound.Core
         }
 
         // The floating Turn Meter text says how much (step 138: build 299 showed a bare "Turn Meter -" on the owner's phone).
+        // Every effect word carries its value (UI_STANDARD.md 4): how much turn meter a Pull took, how many effects went.
+        public static string PullText(double share) => $"Pulled: Turn Meter -{Math.Round(share * 100):0}%";
+        public static string CountText(int n, string what, string verb) => $"{n} {what}{(n == 1 ? "" : "s")} {verb}";
         public static string TmText(double val, bool gain) => $"Turn Meter {(gain ? "+" : "-")}{Math.Round(val * 100):0}%";
 
         void ApplyFx(Unit u, Unit r, FxDef f, List<BattleEvent> ev)
@@ -679,14 +682,14 @@ namespace Sigilbound.Core
                     // Pull: take turn meter from the target and give it to the attacker.
                     double taken = Math.Min(r.Tm, TmFull * f.Val);
                     r.Tm -= taken; u.Tm += taken;
-                    ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Pulled" });
+                    ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = PullText(taken / TmFull) });
                     return;
                 }
                 case FxType.Cleanse:
-                    if (r.Effects.RemoveAll(e => !FxDef.IsBuff(e.Type)) > 0) ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Cleansed" });
+                    { int n = r.Effects.RemoveAll(e => !FxDef.IsBuff(e.Type)); if (n > 0) ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = CountText(n, "debuff", "cleansed") }); }
                     return;
                 case FxType.Strip:
-                    if (r.Effects.RemoveAll(e => FxDef.IsBuff(e.Type)) > 0) ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Buffs removed" });
+                    { int n = r.Effects.RemoveAll(e => FxDef.IsBuff(e.Type)); if (n > 0) ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = CountText(n, "buff", "removed") }); }
                     return;
             }
             bool self = r == u;

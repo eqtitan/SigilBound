@@ -474,12 +474,12 @@ jobs:
       - name: Display matrix (each fixed screen at every display shape; UI_LAYOUT.md, PLAN step 138)
         # One short run per shape in Core/DisplayShapes.Matrix (-sbShotsMatrix=<name>, about 1-2 minutes each): phones at
         # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 both ways round, a 4:3 tablet both ways round
-        # (phone UI scale), and a 16:9 desktop (desktop scale). Shots go to unity-smoke/matrix/<shape>. Not a gate yet: a
+        # (phone UI scale), and 16:9 and 21:9 desktops (desktop scale). Shots go to unity-smoke/matrix/<shape>. Not a gate yet: a
         # shape that does not reach DONE is a warning. Keep this list in step with DisplayShapes.Matrix (CiWorkflowTests).
         if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
-          for shape in phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m phone-16x9-port:1080x1920:m phone-19.5x9-port:1080x2340:m phone-20x9-port:1080x2400:m phone-21x9-port:1080x2520:m tablet-4x3-land:2048x1536:m tablet-4x3-port:1536x2048:m desktop-16x9:1920x1080:d; do
+          for shape in phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m phone-16x9-port:1080x1920:m phone-19.5x9-port:1080x2340:m phone-20x9-port:1080x2400:m phone-21x9-port:1080x2520:m tablet-4x3-land:2048x1536:m tablet-4x3-port:1536x2048:m desktop-16x9:1920x1080:d desktop-21x9:2560x1080:d; do
             name=${shape%%:*}; rest=${shape#*:}; size=${rest%%:*}; kind=${rest#*:}; w=${size%x*}; h=${size#*x}
             SCALE=(); [ "$kind" = m ] && SCALE=(-sbMobileScale)
             OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
