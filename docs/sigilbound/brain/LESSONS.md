@@ -869,3 +869,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: test player-facing numbers against what the engine applies, never against the data that feeds it; a new multiplier in Battle (pace, scale, enrage-free boosts) must show up in SkillText or SkillTextTests fails. Run `-- skilltext` before and after a text change and check the hero screen fit (Accessibility.ApproxWidth at 330 units, 12 px).
 - Related: L084, L053, L028
 - Evidence: PLAN step 142; review finding R08 (docs/sigilbound/reviews/2026-11-30-whole-game/mechanics.md H2); unity/Tests~/SkillTextTests.cs
+
+## L087 - A new screenshot tour on a fresh save shot the home screen; every check still passed
+- Status: solved
+- Systems: ci, qa, sky
+- Symptom: the step 151 night comparison tour (run 46565506587) reached DONE with 35 shots, but every shot was the home screen: no heroes (SBBUDGET skinned=0), "0 sources" in every SBNIGHT line, and each line described the previous case's arena.
+- Cause: a tour mode that starts on its own (-sbShotsNight, like -sbShotsPhone) begins on a fresh save with no heroes, and Battle.Begin quietly refuses a battle without a team. The main and phone tours call G.StartWith first; the new tour did not, and nothing failed loudly. The lagging summaries came from the home arena, rebuilt by Go(Home), not from the battle.
+- Fix: the night tour seeds a fresh Game with the owner's line-up (Ulfgar, Morwenna, Vex, Azura), waits 12 s for models, waits longer per battle, and logs "did not start a battle" when Battle.InProgress is false (commit 7144c5a).
+- Prevention: a new ShotsMode tour sets up its own save and team, and logs Battle.InProgress plus SBBUDGET skinned>0 for every battle shot; read one shot and the SBBUDGET lines before building a comparison sheet from a run.
+- Related: L037, L076, L083
+- Evidence: runs 46565506587 (home-screen shots) and 46571622234; unity/Assets/Sigilbound/Client/ShotsMode.cs NightTour

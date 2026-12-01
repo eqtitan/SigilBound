@@ -117,3 +117,28 @@ Low inside B anyway.
 Proof plan after the pick: a real build (one workflow_dispatch after checking no main run is pending, L005) with the
 smoke tour's night shots at High and Low (lighthouse lair, 22:00 real sky, a Hard night stop with lanterns, a boss
 stage with braziers), plus the budget lines (`SBBUDGET lights=`) and frame times.
+
+## 4. Prototype comparison (real build, 2026-12-01)
+
+Branch `claude/step-151-night-lights`, CI run 46571622234 (Linux build, software GL), night tour `-sbShotsNight` at
+2000x923 with the phone UI scale: 10-6 The Last Pyre, the lighthouse lair, 10-2 the torch avenue and I-2 at 22:00 under
+the real sky, each as before / A / B / C at High and before / A / B at Low (35 shots, `unity-smoke/night` in the run's
+`sigilbound-unity-smoke` artifact). The comparison page with every shot is a private Claude artifact the owner can open:
+https://claude.ai/artifact/JboL3jcWGbrS7sx5LpVhLg
+
+Prototype switch: `Client/NightLights.cs` (`NightLights.Option`, 0 for players), the character shaders' additional-light
+loop (`_SigilExtraLights`, 0 by default) and the tour in `ShotsMode.NightTour`.
+
+**What the shots show**
+
+- The allied heroes stay as dark as before in every option. The fires stand 6–8 m from the ring, so their light lands on
+  the ground and props around them, not on the heroes. The shared warm fill and moon turn were too weak to show.
+- B and C light the scenery clearly (C strongest: crystals, torches, the pyre and braziers throw warm light). The
+  lighthouse beam sweeps a bright patch across the sea. A's painted pools barely read from the battle camera.
+- Light counts (SBBUDGET, High): the Last Pyre already has 8 lights today (its flaring torches and braziers), so B
+  adds none there; the lighthouse goes 5 → 7 (B) / 9 (C); the torch avenue 2 → 5 (B) / 14 (C). Low stays at 2–3.
+
+**Conclusion for the pick:** prop lighting (A/B/C) and hero readability are separate decisions. Readable heroes need
+light aimed at the ring itself (a soft moonlight key on the ring or a stronger night fill in the hero shaders), which
+costs about the same on every tier and can sit on top of any option. Recommendation: B plus that ring light, proven in
+one more build.
