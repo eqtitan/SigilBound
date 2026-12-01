@@ -50,6 +50,7 @@ namespace Sigilbound.Core
         public static readonly Intent None = new Intent();
         public Unit Unit; public int Skill = -1; public Unit Target; public IntentKind Kind; public IntentKind Does;
         public bool Debuffs; // it also lays a debuff on foes (a small mark on the attack icon: no roster skill is a pure debuff)
+        public double Pace = Battle.Pace; // the battle's pace (1 in the Titan fight), so the details text shows real amounts
         public SkillDef SkillDef => Unit != null && Skill >= 0 ? Unit.Template.Skills[Skill] : null;
     }
 
@@ -108,6 +109,9 @@ namespace Sigilbound.Core
         // about 8-9 rounds, p90 about 16 (combatstats); scaling healing too keeps every role's share of the fight.
         public const double Pace = 1.6;
         double PaceHere => IsTitan ? 1 : Pace; // Poison and Burn ticks scale with it too
+        public double PaceNow => PaceHere; // for SkillText.Describe, which prints the amounts this battle applies
+        // Per-turn ticks as a share of the holder's max HP, before the pace (SkillText prints them, PLAN step 142).
+        public const double PoisonTick = 0.04, BurnTick = 0.05, RegenTick = 0.08;
         public const double BreakPerHit = 34, BreakBossShare = 0.5; public const int BreakGuardTurns = 2;
 
         // ---------- unit factories ----------
@@ -286,10 +290,10 @@ namespace Sigilbound.Core
                 if (e.Type == FxType.Poison || e.Type == FxType.Burn)
                 {
                     // Poison 4% / Burn 5% of max HP a turn, once per stack (up to MaxDotStacks; capped per stack on bosses).
-                    double d = DotCap(u, u.MaxHp * (e.Type == FxType.Poison ? 0.04 : 0.05) * PaceHere);
+                    double d = DotCap(u, u.MaxHp * (e.Type == FxType.Poison ? PoisonTick : BurnTick) * PaceHere);
                     for (int k = 0; k < Math.Max(1, e.Stacks) && u.Alive; k++) ApplyDamage(u, Js.RoundInt(d), null, ev, false, 1, true);
                 }
-                else if (e.Type == FxType.Regen) HealUnit(u, u.MaxHp * 0.08, ev, u);
+                else if (e.Type == FxType.Regen) HealUnit(u, u.MaxHp * RegenTick, ev, u);
             }
             return u.Alive && (u.Has(FxType.Stun) || u.Has(FxType.Broken));
         }
@@ -378,7 +382,7 @@ namespace Sigilbound.Core
                 var sk = u.Template.Skills[skill];
                 var does = Classify(sk);
                 bool ult = skill == 2 && u.Template.Skills.Length > 2;
-                return new Intent { Unit = u, Skill = skill, Target = sk.Target == Target.Enemy || sk.Target == Target.Ally ? target : null, Kind = ult ? IntentKind.Ultimate : does, Does = does, Debuffs = Debuffs(sk) };
+                return new Intent { Unit = u, Skill = skill, Target = sk.Target == Target.Enemy || sk.Target == Target.Ally ? target : null, Kind = ult ? IntentKind.Ultimate : does, Does = does, Debuffs = Debuffs(sk), Pace = PaceHere };
             }
             finally
             {
