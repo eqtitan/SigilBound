@@ -24,13 +24,13 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 |
 | process | who pushes, approvals | L014 L029 L030 L031 L084 |
 | runtime | client runtime: model loading during play, the battle loop | L032 |
-| tooling | keys, scripts | L012 L051 L054 L069 L072 L085 |
+| tooling | keys, scripts | L012 L051 L054 L069 L072 L087 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 |
 
 ```mermaid
 graph LR
-  L071 --> L085[L085 i3d input cut-out, wing backs, hoop]
-  L077 --> L086[L086 box tests on a fused gown]
+  L071 --> L087[L087 i3d input cut-out, wing backs, hoop]
+  L077 --> L088[L088 box tests on a fused gown]
   L018 --> L039[L039 physics standard]
   L036 --> L039
   L039 --> L040[L040 classifier limits]
