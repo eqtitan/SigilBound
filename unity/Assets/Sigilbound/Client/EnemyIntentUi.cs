@@ -94,7 +94,7 @@ namespace Sigilbound.Client
             var sk = it.SkillDef;
             string who = it.Unit.Ally ? it.Unit.Template.ShortName : it.Unit.Name;
             string head = it.Kind == IntentKind.Stunned ? $"{who} loses its next turn." : $"{WordOf(it.Kind)}{(it.Kind == IntentKind.Ultimate ? " · " + WordOf(it.Does) : "")}" + (it.Target != null ? $" → {(it.Target.Ally ? it.Target.Template.ShortName : it.Target.Name)}" : "");
-            string body = sk == null ? "" : SkillText.Describe(sk);
+            string body = sk == null ? "" : SkillText.Describe(sk, it.Pace);
             app.InfoModal(sk != null ? $"{who}: {sk.Name}" : who, 254, b =>
             {
                 Icons.Draw(new Rect(b.x, b.y + 2, 28, 28), IconOf(it.Kind), ColourOf(it.Kind));
