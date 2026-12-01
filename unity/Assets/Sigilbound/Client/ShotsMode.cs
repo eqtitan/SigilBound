@@ -747,8 +747,8 @@ namespace Sigilbound.Client
         // (derived normal map + AO; Maelis holds a trident). Each is shot alone in its idle at High and at Low, from the
         // menu 3/4 view, the battle camera front and back and a head close-up, every view twice: "before" (the shader's
         // _SigilPre154 A/B switch: the old constant tangent, no AO map; derived normal maps off) and "after".
-        static readonly string[] MapsHeroes = { "abel", "odo", "maelis" };
-        static readonly string[] MapsDerivedNormal = { "odo", "maelis" };
+        static readonly string[] MapsHeroes = { "abel", "odo", "maelis", "gloam", "aldric" };   // gloam, aldric: roster rollout check (strongest derived map; a Legendary kit hero)
+        static readonly string[] MapsDerivedNormal = { "odo", "maelis", "gloam" };
 
         IEnumerator MapsTour()
         {
