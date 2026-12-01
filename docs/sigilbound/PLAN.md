@@ -773,6 +773,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (`docs/sigilbound/art/MODEL_AUDIT.md`): 131 of 158 heroes flagged (101 floating pieces, 25 blended props, 83 holes, 7 face
   locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
   build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
+  - [x] Legendary batch 5 + eye check (nocturne seraphine solenne vessa; kaelith morwenna vorgrim wick pass the audit): no model change; exceptions explained. Open for the owner: Solenne's legs pass through her kit gown in Sword_Attack (her strike), and the kit feather/bat wings of Vaelith and Kaelith stay rigid (springs showed no gain in frozen frames).
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
