@@ -527,6 +527,9 @@ namespace Sigilbound.Client
             ("clemence", "Ult_DashStrike", new[] { 0.45f, 0.6f, 0.75f }, true),  // note: f18 back, wide stance, cape arches round the leg
             ("ottavia", "Spear_Thrust", new[] { 0.7f, 0.87f, 1.0f }, false),     // note: f26 soft crease at the hem (side)
             ("aurelia", null, null, false),
+            ("leofric", null, null, false),        // Legendary batch 1 (step 152): capes on chains, as Aldric
+            ("pyrrhus", null, null, false),
+            ("stormbearer", null, null, false),
         };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
@@ -785,7 +788,8 @@ namespace Sigilbound.Client
         // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
         // 2026-11-30: Lazlo and Aveline re-rigged from their generated-pose meshes (arms out of the coat / gown); the
         // re-fits and ground clamps of PR #15 (maelis, obrecht, benedict, marrow, saskia) had their owner review and left the list
-        static readonly string[] ClipCheckHeroes = { "lazlo", "aveline" };
+        // 2026-12-01: Legendary batch 4 of the model standard (step 152); Morvoren and Kharra changed (torn fragments dropped), the others for the eye check
+        static readonly string[] ClipCheckHeroes = { "morvoren", "kharra", "aelira", "clemence", "ilsabet" };
         const int ClipCheckBothSides = 2;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
 
         // PLAN step 154 proof heroes (bake-maps.mjs): a kit hero (Blender normal map, new AO), and two image-to-3D heroes

@@ -674,8 +674,9 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   Every later visual step is judged with this.
 
 ### Phase 2: hero models (character-td; every frame, both sides, in a real build, L004 and L008)
-- [ ] **131. Aveline:** bodice weights, rigid wings and hair, textured wing backs, a front-and-back sweep of all 13
-  clips. Owner option: revert. (R01)
+- [x] **131. Aveline:** bodice weights, rigid wings and hair, textured wing backs, a front-and-back sweep of all 13
+  clips. Owner option: revert. (R01) Done as a remodel (owner pick D, PR #22): new image-to-3D model, wings as 3 soft-wing
+  spring chains (L098, L099); real build 46650498435.
 - [ ] **132. Corran:** re-rig from the generated pose, staff as one rigid part. (R09)
 - [x] **133. Weld and smooth normals for the 39 image-to-3D heroes in prepare-models.** Then LOD1 for them, and re-run
   the vertex-index tools afterwards. Prove it on Odo, Brega and the Titan, and re-measure the APK. After that, the owner
@@ -783,6 +784,9 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (`docs/sigilbound/art/MODEL_AUDIT.md`): 131 of 158 heroes flagged (101 floating pieces, 25 blended props, 83 holes, 7 face
   locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
   build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
+  - [x] Legendary batch 1 (leofric pyrrhus stormbearer vaelith aldric, fix/legendary-models-1): Stormbearer stray pole removed; Leofric, Pyrrhus, Stormbearer capes on spring chains; the rest are audit exceptions (halos, bracers, kit arm holes, parts inside closed helms) or no visible gain (Vaelith wing and coat springs).
+  - [x] Legendary batch 3 (obrecht ondessa ulfgar vex zephyrine, fix/legendary-models-3): Ondessa stray pole and a torn floating claw on Vex removed, Ulfgar cape on chains; Obrecht rigid fists no visible gain (reverted); Zephyrine sash not visible at battle distance.
+  - [x] Legendary batch 4 (aelira clemence ilsabet kharra morvoren, fix/legendary-models-4): torn fragments dropped on Morvoren and Kharra (a few body-attached bits remain on Kharra); Clemence helmet spike seat no visible gain; Aelira beads and Ilsabet pieces hidden.
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
