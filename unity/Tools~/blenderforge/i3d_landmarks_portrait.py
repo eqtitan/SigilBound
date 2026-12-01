@@ -419,10 +419,10 @@ PREV_JOINTS["corran"] = BATCH["corran"]["joints"]
 # thigh_r, so the shaft and head floated apart from the hand. i3d_unpose.py rebuilt the generated pose (x -0.109,
 # z +0.128; legs left in their own shape); these joints are measured on that mesh's cross-sections. The staff (shaft
 # line, head box, fist) is one rigid part on hand_r.
-BATCH["corran"] = _digitigrade({**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60,
+BATCH["corran"] = _digitigrade({**_STD, "fan_fill": True, "fill_max": 0.6, "min_island": 60, "arm_reach": 0.09,
     "joints": {"pelvis": (0, 0.95), "spine_01": (0, 1.05), "spine_02": (0, 1.18), "spine_03": (0, 1.30),
                "neck": (0, 1.45), "head": (0, 1.55), "head_top": (0, 1.72),
-               "shoulder_l": (0.19, 1.39), "elbow_l": (0.28, 0.15, 1.02), "wrist_l": (0.35, 0.04, 0.79), "handend_l": (0.36, 0.02, 0.63),
+               "shoulder_l": (0.17, 0.10, 1.37), "elbow_l": (0.28, 0.15, 1.02), "wrist_l": (0.35, 0.04, 0.79), "handend_l": (0.36, 0.02, 0.63),
                "shoulder_r": (-0.20, 1.39), "elbow_r": (-0.24, -0.13, 1.15), "wrist_r": (-0.33, -0.31, 1.25), "handend_r": (-0.40, -0.41, 1.30),
                **_legs((0.10, 0.88), (0.12, 0.0, 0.52), (-0.16, -0.03, 0.52), (0.12, 0.08, 0.22), (-0.24, 0.02, 0.21),
                        (0.17, -0.15, 0.015), (-0.23, -0.30, 0.015))},
