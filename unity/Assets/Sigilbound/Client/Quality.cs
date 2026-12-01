@@ -26,8 +26,32 @@ namespace Sigilbound.Client
         // "high" mode's current frame target when it had to come down from the screen rate (0 = the screen rate).
         int _autoHz; float _retryHzAt; float _retryWait = 120f;
         public bool HzLowered => _autoHz > 0;
-        // The display's refresh rate (Unity 6), rounded; 60 when unknown.
-        public static int DisplayHz { get {
+        // The display's refresh rate: on Android the fastest mode the panel supports. Adaptive (VRR) panels report their
+        // CURRENT rate, which drops to match the app: the owner's S26+ said 30 Hz, so min(60, 30) locked the game at 30 fps
+        // (phone check, build 299). Elsewhere (and when the query fails) the current rate.
+        public static int DisplayHz { get { int max = MaxSupportedHz; return max > 0 ? Mathf.Max(max, CurrentHz) : CurrentHz; } }
+        static int _maxHz = -1;
+        static int MaxSupportedHz { get {
+            if (_maxHz >= 0) return _maxHz;
+            _maxHz = 0;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var act = up.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var wm = act.Call<AndroidJavaObject>("getWindowManager"))
+                using (var disp = wm.Call<AndroidJavaObject>("getDefaultDisplay"))
+                {
+                    float best = 0;
+                    foreach (var m in disp.Call<AndroidJavaObject[]>("getSupportedModes")) { best = Mathf.Max(best, m.Call<float>("getRefreshRate")); m.Dispose(); }
+                    if (best > 1) _maxHz = Mathf.Clamp(Mathf.RoundToInt(best), 30, 240);
+                }
+            }
+            catch (System.Exception) { _maxHz = 0; }
+#endif
+            return _maxHz; } }
+        // The display's current refresh rate (Unity 6), rounded; 60 when unknown.
+        public static int CurrentHz { get {
 #if UNITY_2022_2_OR_NEWER
             double r = Screen.currentResolution.refreshRateRatio.value;
 #else

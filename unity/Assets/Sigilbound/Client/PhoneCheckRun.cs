@@ -41,7 +41,7 @@ namespace Sigilbound.Client
                 _checkPerf = _checkPerfFrame == Time.frameCount && _checkPerf.Length < 200 ? _checkPerf + "; " + line : line;
                 _checkPerfFrame = Time.frameCount;
             }
-            if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) _checkErrors++;
+            if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) { _checkErrors++; _check?.AddError(msg); }
         }
 
         // tour: the perf tour's pass name (ShotsMode -sbShotsPerf, step 149): the report goes to _lastTourCheck, not to the
@@ -170,7 +170,7 @@ namespace Sigilbound.Client
             r.Gpu = SystemInfo.graphicsDeviceName; r.GraphicsApi = SystemInfo.graphicsDeviceType.ToString();
             r.RamMb = SystemInfo.systemMemorySize; r.Cores = SystemInfo.processorCount;
             r.Screen = $"{UnityEngine.Screen.width}x{UnityEngine.Screen.height} {Mathf.RoundToInt(UnityEngine.Screen.dpi)} dpi";
-            r.DisplayHz = Quality.DisplayHz;
+            r.DisplayHz = Quality.DisplayHz; r.CurrentHz = Quality.CurrentHz;
             r.Quality = q == null ? "?" : q.TierName + (q.Choice == "auto" ? " (auto)" : "") + " · fps " + q.FpsMode;
             r.TargetFps = q != null ? q.TargetFps : Application.targetFrameRate;
         }

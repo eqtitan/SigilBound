@@ -89,6 +89,21 @@ static class PhoneCheckTests
         try { Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE"); check(Sample().Report() == rep1, "phone check: report format is the same in any locale (de-DE)"); }
         finally { Thread.CurrentThread.CurrentCulture = keep; }
 
+        // Error messages (owner's S26+ check, build 299: "errors 279" with no detail): the first few distinct first lines,
+        // with counts; the screen line shows the current rate when an adaptive panel has dropped below its fastest mode.
+        {
+            var er = Sample(); er.CurrentHz = 30;
+            for (int k = 0; k < 3; k++) er.AddError("Shader error in 'X': bad pass\n  at Foo()");
+            er.AddError("NullReferenceException: boom");
+            for (int k = 0; k < 7; k++) er.AddError("other " + k);
+            var rep = er.Report();
+            var errLines = rep.Split('\n').Where(l => l.StartsWith("  error x", StringComparison.Ordinal)).ToList();
+            check(er.Errors == 11 && errLines.Count == PhoneCheckResult.MaxErrorKinds && errLines[0] == "  error x3: Shader error in 'X': bad pass"
+                  && errLines[1] == "  error x1: NullReferenceException: boom" && rep.Contains("120 Hz (now 30) · quality"),
+                $"phone check: the first {PhoneCheckResult.MaxErrorKinds} distinct errors are listed with counts, and the screen's current rate when lower ({string.Join(" | ", errLines)})");
+            check(!Sample().Report().Contains("error x") && !Sample().Report().Contains("(now "), "phone check: no error lines or current rate when there is nothing to say");
+        }
+
         var empty = new PhoneCheckResult().Report();
         check(empty.Contains("(stopped early)") && empty.Contains("battery: n/a -> n/a") && empty.Contains("rss peak n/a"), "phone check: an empty or stopped run still formats");
 

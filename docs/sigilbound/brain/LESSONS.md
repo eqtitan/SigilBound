@@ -870,22 +870,82 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L084, L053, L028
 - Evidence: PLAN step 142; review finding R08 (docs/sigilbound/reviews/2026-11-30-whole-game/mechanics.md H2); unity/Tests~/SkillTextTests.cs
 
-## L087 - Phone spikes at transitions had no tags because the heavy steps logged nothing
+## L087 - "Torn torso" was a mesh with missing surfaces: the review named a rig fault, and a re-weight changed nothing
+- Status: solved
+- Systems: hero-models, character-td, qa
+- Symptom: the whole-game review (R01) called Aveline "torn apart": torso folding off an empty gown, white slabs, in Spell_Simple_Shoot from the front. A bodice re-weight (i3d_refit reweightBox, spine-only bones) looked identical before and after in the editor, and offline stretch counts moved without meaning.
+- Cause: from the side and front she stood upright and whole; the image-to-3D generator never made the side of her bodice (her arm and blown hair covered it), so from the battle camera's angle raised arms showed the empty shell and its pale insides. The wing texture was plain pale on both sides. No weight change can add a missing surface.
+- Fix: remodel (PR #22, concept D): arms, hoop and hair clear of the body, wings painted on both sides; the editor sweep then showed her whole in all 13 clips, front and back.
+- Prevention: before changing weights, look at the failing frame in the game from three or four angles (editor at High, matched camera); a fault that vanishes from the side is geometry or texture, not skinning. Offline posing and stretch counts only find candidates (L008).
+- Related: L008, L065, L071, L077
+- Evidence: lead scratchpad ave/ba1.jpg (before/after identical), ave/sides.jpg, ave/views.jpg; PR #22 sweep ave/ba22.jpg
+
+## L088 - Adaptive (VRR) phone screens report their current rate, so the game locked itself to 30 fps
+- Status: open
+- Systems: runtime, platform
+- Symptom: the owner's first phone check (Galaxy S26+, build 299) said "30 Hz, target 30 fps" with the fps setting at 60: 29.9 fps average.
+- Cause: Quality.DisplayHz read Screen.currentResolution, which on an adaptive panel is the rate it dropped to for the app; the target is min(60, Hz), so the game and the panel held each other at 30.
+- Fix: Quality.DisplayHz takes the fastest supported mode on Android (Display.getSupportedModes, cached); the report shows "120 Hz (now 30)" when the current rate is lower (PR #26). Open until the owner's next phone check shows the 60 fps target on the S26+.
+- Prevention: never size a frame-rate target from the current refresh rate on phones; read the panel's supported modes. The phone check prints both rates.
+- Related: L041, L075
+- Evidence: owner phone check build 299; PR #26; Tests~/PhoneCheckTests.cs
+
+## L089 - Android closes an app while it updates itself, and nothing reopened ours
+- Status: open
+- Systems: platform, runtime
+- Symptom: owner (build 299): after the in-app update installed, the game stayed closed until reopened from its icon. Separately, the phone check counted "errors 279" with no text, so nobody could tell what failed.
+- Cause: PackageInstaller self-updates always kill the running app, and no component listened for the new version. Android 10+ also restricts an app opening itself from the background, so a relaunch alone is not reliable.
+- Fix: SigilboundRelaunchReceiver (MY_PACKAGE_REPLACED, tester builds only) posts a "Sigilbound updated: tap to open" notice and tries to open the game; the game clears the notice on start; POST_NOTIFICATIONS is asked once before the first install (PR #28). The phone check now lists the first 5 distinct error lines (PR #26). Open until the owner sees it work with two updates in a row.
+- Prevention: any self-update path needs an answer to "what brings the app back"; ask runtime permissions before an action that kills the process, not at the same time. Diagnostics report what failed, never only a count.
+- Related: L088, L024
+- Evidence: PR #26, PR #28; Tests~/UpdaterTests.cs
+
+## L090 - A 60-run probe called 15-6 a 35% wall; at 200 runs it was 45%
+- Status: solved
+- Systems: balance, campaign
+- Symptom: the review's campaign 60 probe put 15-6 at mid 35% / strong 73%, the only stage under 50% for a mid team, and the owner was asked whether that wall was intended.
+- Cause: 60 fights per stage give several points of noise at these win rates; at 200 runs the same code gave 45% / 75%.
+- Fix: decisions use campaign 200 (15-6 eased 0.85 -> 0.835: mid 52%, strong 77%, PR #24). Also measured: Hell's Puzzle bonus or price changes never moved campaign boss stages (losses there are team wipes), and a "gap to the next tier" Titan bonus did nothing because the puzzle opens on the first hit.
+- Prevention: quote 60-run probes as a screen only; re-run any stage you will change or ask the owner about at 200 runs before quoting a number.
+- Related: L006, L020, L080
+- Evidence: PR #24 description (probe tables); PLAN step 146 note
+
+## L091 - "Solid" models means attached pieces with their own bones, not one fused mesh; the weld cannot attach a floating piece
+- Status: decision
+- Systems: hero-models, character-td, art-pipeline, tooling
+- Symptom: Aveline's remodel was whole in every clip, but her three wing pieces floated 2-3 cm off her back, rigid on spine_03, so torso twists swung them across her face. The owner asked whether her model was solid, and whether step 133's weld would fix it.
+- Cause: the weld only merges corners already at the same position, UV and weights; pieces with a gap stay separate. Rigid pieces on the chest bone follow every twist with no limit or collision.
+- Fix: owner decision 2026-12-01: docs/sigilbound/art/MODEL_STANDARD.md (AAA practice: every piece clean, closed and attached to the skeleton; wings, capes, props and hair on their own bones with joins hidden by overlap; limited springs with a head collider; image-to-3D output as a blockout; every body closed; front-and-back clip sign-off) and Tools~/models/model_audit.mjs (131 of 158 heroes flagged on the first run). physics_rig.py gained a "wing" builder (a 3-bone soft-wing chain per wing piece) with "tuck" (roots sunk 6 mm into the back) and a SpringRigs swing limit; Aveline then passes the audit (PR #22).
+- Prevention: run model_audit.mjs before and after any model change; work the rollout rarest first, skipping heroes an open PR is changing.
+- Related: L039, L040, L034, L085, L087
+- Evidence: PR #30 (standard, audit); PR #22 commit b88842f (wings); docs/sigilbound/art/MODEL_AUDIT.md
+
+## L092 - Staging a whole Unity folder swept 170 editor .meta files into a commit
+- Status: solved
+- Systems: tooling, process
+- Symptom: the step 150 balance commit (PR #24) picked up 170 untracked .meta files created by the local Unity editor; a second commit had to remove them.
+- Cause: this repo does not track Unity .meta files, and an editor session leaves many untracked ones in the worktree; "git add -A" on a folder stages them all.
+- Fix: git rm --cached on the listed files in a follow-up commit (no force-push).
+- Prevention: stage files by name in an editor worktree and check "git show --stat HEAD" before pushing. Never commit the local com.unity.pipeline line in unity/Packages/manifest.json or editor edits to ProjectVersion.txt.
+- Related: L014, L066
+- Evidence: PR #24 (commits 1 and 2)
+
+## L095 - Phone spikes at transitions had no tags because the heavy steps logged nothing
 - Status: open
 - Systems: runtime, scenes, qa
 - Symptom: the owner's S26+ phone check (build 299, 30 fps) had five spikes of 67-133 ms (battle start, the Titan's arrival, back to Home) and none carried a [perf] tag; the review guessed figure loads, KTX uploads, LOD1 builds, shader warm-up, audio decode or GC.
 - Cause: the transition steps logged no SBPERF line, so the check could not say what ran. Timed in a real build (run 46560525079): the arena's Scenery.Build is 440-560 ms per build on the CI runner (static batch ~1 ms) and runs once per transition (twice in the check's Titan step: menu then caldera); figure set-up is 4-6 ms (first humanoid 122 ms, at start-up); UnloadUnusedAssets marks for ~17 ms.
 - Fix: step 149: SBPERF arena (with paint / ground+backdrop / pieces / motes split), SBPERF fig (instantiate via TimedContext, set-up) and SBPERF unload lines; a phone check spike keeps every SBPERF step of its frame; the menus' arena is kept through a battle (back: 455 ms frame -> none); unload at quiet moments (PerfPolicy, 32 -> 10 per smoke tour); one figure set-up per HeavySlot frame. Battle-start and Titan scenery builds are still one frame each (open).
 - Prevention: every main-thread step that can take over a few ms logs an SBPERF line with its time, so a spike names its cause before anyone guesses; time a transition in a real build before choosing a fix (the guessed causes were small).
-- Related: L075, L032, L088
+- Related: L075, L032, L096
 - Evidence: run 46560525079 smoke artifact (perf/shots.log SBCHECK before/after, player.log SBPERF arena/fig/unload); PLAN step 149 note
 
-## L088 - On the CI runner every frame is a "spike": compare hitches against the median, before/after in one build
+## L096 - On the CI runner every frame is a "spike": compare hitches against the median, before/after in one build
 - Status: solved
 - Systems: ci, qa, tests
 - Symptom: the phone check's fixed 50 ms spike line counted 573-609 "spikes" per minute in the CI perf tour (software GL, ~10 fps), useless for a before/after; and a brief allowed one dispatch, so a before build and an after build were not both available.
 - Cause: llvmpipe makes every frame 90-120 ms; the 50 ms line assumes a phone frame. Comparing two builds also mixes runner noise and cache state.
 - Fix: PerfPolicy.Hitches (frames over 2x their step's median and the time beyond that line) in a "hitches:" report line; PerfLog.Spread switches the step 149 behaviour off, and ShotsMode -sbShotsPerf runs the phone check warm-up / before / after in one build with cached models evicted between passes (CI step "Perf tour").
 - Prevention: a performance comparison on CI uses a relative measure and an in-build switch for the old behaviour; note pass-order effects (the "after" pass built the first kept menu arena at its Titan step, so only its back step shows the reuse).
-- Related: L041, L076, L087
+- Related: L041, L076, L095
 - Evidence: run 46560525079 perf/shots.log (before: back 1 hitch/268 ms; after: back 0/0); unity/Tests~/PerfPolicyTests.cs
