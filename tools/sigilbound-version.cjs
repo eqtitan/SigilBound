@@ -32,6 +32,7 @@ const logFile = path.join(root, "docs/sigilbound/CHANGELOG.md");
 const log = fs.readFileSync(logFile, "utf8");
 const date = new Date().toISOString().slice(0, 10);
 const entry = `## ${next} (${date})\n- ${message}\n\n`;
-const marker = "<!-- new versions go below this line -->\n";
-fs.writeFileSync(logFile, log.includes(marker) ? log.replace(marker, marker + "\n" + entry) : log + "\n" + entry);
+// The marker may end in CRLF on a Windows checkout; matching only "\n" appended the entry at the bottom (0.22.0).
+const markerRe = /<!-- new versions go below this line -->\r?\n/;
+fs.writeFileSync(logFile, markerRe.test(log) ? log.replace(markerRe, (mk) => mk + "\n" + entry) : log + "\n" + entry);
 console.log(`Sigilbound ${m[1]}.${m[2]}.${m[3]} -> ${next}. Commit and push to build the new APK.`);

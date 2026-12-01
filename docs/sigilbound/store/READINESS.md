@@ -45,6 +45,7 @@ Status key: **DONE** · **NEEDS OWNER** (with the exact steps) · **NEEDS ENGINE
 | 15 | **App access, ads, government and news declarations.** | **NEEDS OWNER** (tick boxes) | All features work without a login. Ads: **no**. Not a news or government app. Financial features: none. Health: none. |
 | 16 | **Sideloaded APK vs store.** | **DONE** | The tester APK keeps its own app id and updater (`unity-latest`). The store bundle is built only by hand and is never published to a public release. |
 | 17 | **Pre-launch report and real-device numbers.** | **NEEDS OWNER/testers** | No real-phone measurement exists yet (ROADMAP review findings). Run Settings > Run phone check on the S26+ at Auto and at Low and send both reports (`docs/sigilbound/qa/PHONE_CHECK.md`). Play's pre-launch report runs automatically on each closed-test upload. Read its crash and ANR list. |
+| 18 | **Titan reward tiers for players without Hell's Puzzle.** | **NEEDS ENGINEERING** before the closed test | Owner decision 2026-12-01 (PLAN step 150): the Titan ignores Slow, and the store build never grants the puzzle. On the 2026-12-01 probes that cost teams without the puzzle about 8% Titan damage (maxed-team 140k reach 41% -> 37%, 220k 12% -> 7%). Before the closed test, re-run `Tests~ -- titandmg` (no puzzle) after step 133 and any roster changes, and retune `GameData.TitanTiers` if the upper tiers are out of reach (lowering the top tiers about 8% would undo the loss; note `Relics.TitanMaxHp` follows the top tier). |
 
 ## Play Asset Delivery (PAD) plan
 
