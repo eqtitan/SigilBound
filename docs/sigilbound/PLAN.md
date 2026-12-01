@@ -774,5 +774,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
   build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
   - [x] Legendary batch 1 (leofric pyrrhus stormbearer vaelith aldric, fix/legendary-models-1): Stormbearer stray pole removed; the rest are audit exceptions (halos, bracers, kit arm holes, parts inside closed helms) or no visible gain (Vaelith wing springs).
+- [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
+  `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
+  normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
+  (beats, hit-stop, no pops, planted feet, no interpenetration, full clip coverage), UI, UX and accessibility (display matrix,
+  text floors, contrast, 48 dp touch targets, colour-blind safe, settings) and performance, QA and release (per-tier frame,
+  memory, load, heat and stability targets, merge and release gates). Applied by the four AAA rollout sessions (models), the
+  screen-fix session (UI) and an animation and a performance/QA session.
 
   (R25)
