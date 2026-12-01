@@ -191,6 +191,9 @@ namespace Sigilbound.Client
             foreach (Transform child in Model) if (child != holder && child != HeadTop) child.gameObject.SetActive(false);
             StartCoroutine(PopIn(holder));
             _model = built;
+            // Face rig (step 154): idle blinks, pained on hits, cheer on victory, eyes shut on death. Null without a rig.
+            _face = FaceRig.Attach(built.Root);
+            if (_face != null && _dead) _face.Set(FaceExpression.Dead);
             // Hollow enemies: a red outline and glowing eyes on the dark body (art review M2).
             if (Unit != null && !Unit.Ally && !Unit.Rival && !Unit.Titan) HollowLook.Apply(holder, transform, HeroModels.IsHd(holder));
             ArmL = ArmR = null;
@@ -584,9 +587,11 @@ namespace Sigilbound.Client
                 else _model.Hit(big);
             }
             if (!Unit.Titan) _hitCo = StartCoroutine(HitRoutine(big));
+            if (_face != null) _face.Set(FaceExpression.Pain, FaceExpressions.PainSeconds);
         }
         Coroutine _hitCo; float _auraAt;
-        public void Win() { if (!_dead && _model != null) { _busy = true; _model.Win(); } }
+        FaceRig _face;
+        public void Win() { if (!_dead && _model != null) { _busy = true; _model.Win(); if (_face != null) _face.Set(FaceExpression.Cheer); } }
         // "Revived!": the Revive effect saved this hero from falling. Buckle toward the ground (the death
         // clip to its middle), hold a beat, then rise back up (the same clip played backwards).
         public void Revived() { if (!_dead && _model != null && !Unit.Titan) StartCoroutine(ReviveRoutine()); }
@@ -602,6 +607,7 @@ namespace Sigilbound.Client
                 yield return new WaitForSeconds(0.55f);
             }
             _model.Idle(0.2f);
+            if (_face != null) _face.Set(FaceExpression.Neutral);
             _busy = false;
         }
         // Stunned: dazed loop, back to the stance after a moment (the skipped turn has no animation).
@@ -713,6 +719,7 @@ namespace Sigilbound.Client
         {
             if (_dead) return;
             _dead = true;
+            if (_face != null) _face.Set(FaceExpression.Dead);
             if (_animator != null) _animator.SetTrigger("Die");
             if (_model != null && _model.Die()) StartCoroutine(SinkAfterDeath());
             else StartCoroutine(DieRoutine());
