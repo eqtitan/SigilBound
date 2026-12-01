@@ -289,9 +289,10 @@ def main():
     # soft blends: long robes and coats share part of their weight with a calmer bone (pelvis), so they don't
     # split with the legs: (bone, share, test)
     soft = 0
-    for bn, share, test in L.get("blend", []):
+    for bn, share0, test in L.get("blend", []):
         for v in body.data.vertices:
             if not test(mw @ v.co) or any(t_(mw @ v.co) for _, t_ in over): continue
+            share = share0(mw @ v.co) if callable(share0) else share0   # a share may vary per vertex (a graded braid)
             ws = [(body.vertex_groups[g.group].name, g.weight) for g in v.groups]
             tot = sum(w for _, w in ws) or 1.0
             for n_, w in ws: body.vertex_groups[n_].add([v.index], w / tot * (1 - share), "REPLACE")
