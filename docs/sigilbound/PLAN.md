@@ -723,7 +723,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - the shadow quad, dimmed list backdrops
   - portraits on the chooser and the hero screen
   - small UI items in R37-R38
-  - the roster sameness and Aurelia decision
+  - the roster sameness (Aurelia decided 2026-12-01: keep the gold cape)
   - the Gloam text check
 
   (R27, R28, R37-R40)
