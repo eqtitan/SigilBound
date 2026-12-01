@@ -797,7 +797,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   screen-fix session (UI) and an animation and a performance/QA session.
 
   (R25)
-- [ ] **152. Layout standard, the rest (after step 138, UI_LAYOUT.md).**
+- [ ] **154. Layout and UI standard, the rest (after step 138; UI_LAYOUT.md, UI_STANDARD.md).**
   - Menu screens keep a 390-unit column on every landscape shape: on 20:9 and 21:9 most of the width is empty. Decide a
     wider column or two-column menus for wide shapes (owner call), then apply it through `Row`/`Ui.W`.
   - Make the Display matrix step a gate (fail on SBFIT cuts of named text, SBPLATES overlaps, a shape without DONE) once
@@ -806,3 +806,8 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     helpers.
   - The tablet 4:3 landscape battle is the tightest plate case (640 units for eight plates with icon rows): watch SBPLATES
     there; if it overlaps, wrap the icon row to two lines under the plate.
+  - UI_STANDARD.md items bigger than step 138: a 12-unit body-text floor everywhere (today 11 for labels, badges and turn-strip
+    names: an audit of every 11-point label first); colour-blind checks by deuteranopia, protanopia and tritanopia simulation of
+    the battle frames and buff/debuff rims (the palettes exist, the shot check does not); subtitles for spoken lines and a haptics
+    switch; 8 dp spacing for menu buttons as a rule test (step 138 enforces it for battle frames); SBPLATES numbersOnPlates=0 as
+    a gate.
