@@ -773,5 +773,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (`docs/sigilbound/art/MODEL_AUDIT.md`): 131 of 158 heroes flagged (101 floating pieces, 25 blended props, 83 holes, 7 face
   locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
   build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
+  Rare batch 1 (aaa/rare-1): agathe (reliquary seated on her back) fixed; silas, briar, dorian, gorrum checked front and back in
+  the editor at High, exceptions in the PR. Brega is torn in the game (shards, mace handle floating free): re-rig in a later batch.
 
   (R25)

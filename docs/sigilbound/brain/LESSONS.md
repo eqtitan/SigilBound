@@ -929,3 +929,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: stage files by name in an editor worktree and check "git show --stat HEAD" before pushing. Never commit the local com.unity.pipeline line in unity/Packages/manifest.json or editor edits to ProjectVersion.txt.
 - Related: L014, L066
 - Evidence: PR #24 (commits 1 and 2)
+
+## L093 - Editor review tours came out black at night and kept shooting the first heroes
+- Status: solved
+- Systems: character-td, tooling, sky
+- Symptom: Rare batch 1 (AAA rollout): the game's clip-check tour run inside the editor at 23:00 showed every hero as a dark blue silhouette (Brega read as torn shards in black), and the second tour shot the first tour's two heroes again although `ClipCheckHeroes` had been set to new ones by reflection (a read-back returned the new array).
+- Cause: (1) outside the shots mode (`-sbShots`) the arena is lit by the real sun and moon at the editor's clock and location (SkySun), so a review late at night is lit by the moon; the home arena was already built before the review script ran. (2) `ClipCheckHeroes` is `static readonly`: the JIT compiled `ClipCheckTour` with the array reference it saw on its first call, so later `FieldInfo.SetValue` calls changed the field but not the running code.
+- Fix: the review script sets `SkySun.FixedUtc/Lat/Lon` to `SkyClock.Fixed*` (the tour's midsummer noon) and calls `Arena.Build` again before shooting; every tour restarts Play mode (domain reload) and sets the hero list before the tour's first call.
+- Prevention: an editor review that is not started with `-sbShots` pins the tour sky and the High tier first; when changing a `static readonly` by reflection, do it before the method that reads it first runs, or restart Play mode. Judge a back-mounted piece from a true side view too: the tour's 55-degree camera hid most of Agathe's 3 cm gap.
+- Related: L004, L008, L056, L066
+- Evidence: aaa/rare-1; docs/sigilbound/art/aaa/rare-1/agathe_side_before_after.jpg
