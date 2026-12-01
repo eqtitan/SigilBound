@@ -7,6 +7,9 @@
 //   rig       rig_audit-style thigh L/R ratio for image-to-3D heroes (rule 2; flagged outside 0.33-3)
 //   face      face lock present for image-to-3D heroes (rule 2)
 //   lod1      LOD1 listed in the prepared index (rule 5; needs `node prepare-models.mjs` first)
+// AAA+ targets (section 9) are listed apart as "AAA+ todo" (they do not change the floor's FAIL order):
+//   lod2      LOD2 listed in the prepared index (index_lod2.txt, step 154); kit heroes can't have one until the kit builder
+//             makes larger UV islands (L096), so theirs reads "LOD2 (kit UVs)"
 // Output: one line per hero, Legendary first, then Epic, Rare, Common; within a rarity the most failures first.
 // Usage: node model_audit.mjs [--skip id,id,...] [--json OUT]   (skip = heroes an open PR is changing)
 import fs from "node:fs";
@@ -32,6 +35,9 @@ for (const m of gd.matchAll(/\bH\("([a-z]+)", "[^"]*", Rarity\.(\w+)/g)) rarity[
 const ORDER = { Legendary: 0, Epic: 1, Rare: 2, Common: 3 };
 const faceLock = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(HERE, "..", "blenderforge", "face_lock.json"), "utf8"))));
 const lodFile = path.join(HERE, "..", "..", "Assets", "StreamingAssets", "Models", "heroes_hd", "index_lod1.txt");
+const lod2File = lodFile.replace("index_lod1.txt", "index_lod2.txt");
+const readSet = (f) => fs.existsSync(f) ? new Set(fs.readFileSync(f, "utf8").split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) : null;
+const lod2 = readSet(lod2File);
 const lod1 = fs.existsSync(lodFile) ? new Set(fs.readFileSync(lodFile, "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean)) : null;
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -110,10 +116,12 @@ for (const f of fs.readdirSync(DIR).filter((n) => /^SB_Hero_[a-z]+_HD\.glb$/.tes
     if (ratio < 0.33 || ratio > 3) fails.push(`thigh L/R ${ratio.toFixed(2)}`);
   }
   if (lod1 && !lod1.has(id)) fails.push("no LOD1");
-  rows.push({ id, rarity: rarity[id], skipped: skip.has(id), fails, notes, pieces: pieces.length, holes: +(holes * 100).toFixed(1) });
+  const aaa = [];
+  if (lod2 && !lod2.has(id)) aaa.push(soup ? "LOD2" : "LOD2 (kit UVs)");
+  rows.push({ id, rarity: rarity[id], skipped: skip.has(id), fails, notes, aaa, pieces: pieces.length, holes: +(holes * 100).toFixed(1) });
 }
 rows.sort((a, b) => ORDER[a.rarity] - ORDER[b.rarity] || b.fails.length - a.fails.length || a.id.localeCompare(b.id));
-for (const r of rows) console.log(`${r.rarity.padEnd(9)} ${r.id.padEnd(11)} ${r.skipped ? "SKIP (open PR)" : r.fails.length ? "FAIL " + r.fails.join(", ") : "ok"}${r.notes.length ? "  [" + r.notes.join("; ") + "]" : ""}`);
+for (const r of rows) console.log(`${r.rarity.padEnd(9)} ${r.id.padEnd(11)} ${r.skipped ? "SKIP (open PR)" : r.fails.length ? "FAIL " + r.fails.join(", ") : "ok"}${r.notes.length ? "  [" + r.notes.join("; ") + "]" : ""}${r.aaa.length ? "  AAA+ todo: " + r.aaa.join(", ") : ""}`);
 const byR = {}; for (const r of rows) { const k = r.rarity; byR[k] = byR[k] || { heroes: 0, fail: 0 }; byR[k].heroes++; if (r.fails.length && !r.skipped) byR[k].fail++; }
-console.log("SUMMARY " + Object.entries(byR).map(([k, v]) => `${k} ${v.fail}/${v.heroes} failing`).join(" · ") + (lod1 ? "" : " · (LOD1 not checked: run prepare-models first)"));
+console.log("SUMMARY " + Object.entries(byR).map(([k, v]) => `${k} ${v.fail}/${v.heroes} failing`).join(" · ") + ` · AAA+ todo on ${rows.filter((r) => r.aaa.length).length}/${rows.length}` + (lod1 ? "" : " · (LOD1 not checked: run prepare-models first)"));
 if (opt("--json")) fs.writeFileSync(opt("--json"), JSON.stringify(rows, null, 1));

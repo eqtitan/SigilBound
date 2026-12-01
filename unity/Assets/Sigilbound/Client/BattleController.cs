@@ -116,6 +116,9 @@ namespace Sigilbound.Client
                 if (foes.Count > 0) widest = System.Math.Max(widest, foes.Max());
             }
             BattleLayout.Ring = ring; _maxWidth = widest;
+            // Figures on the field at once, for the LOD rule (Core.HdLodRule, step 154): crowded battles draw LOD2 on Low.
+            HeroModels.Crowd = _b.Allies.Count + _b.Waves.Select(wv => wv.Count(x => !x.Titan)).DefaultIfEmpty(0).Max();
+            Debug.Log($"SBLOD battle crowd={HeroModels.Crowd} (crowded at {HdLodRule.CrowdAt})");
             App.Arena.SetRing((float)ring);
         }
 
@@ -138,6 +141,7 @@ namespace Sigilbound.Client
 
         public void End(ScreenId to)
         {
+            HeroModels.Crowd = 0; // menus and the hero screen have no crowd (Core.HdLodRule)
             if (_loop != null) StopCoroutine(_loop);
             Time.timeScale = 1; _paused = false;
             _auto = null;
