@@ -8,6 +8,17 @@
 ## 2026-12-01 | Legendary models, part 2
 fix: Aurex no longer sinks out of sight through the floor when he is defeated.
 
+## 2026-12-01 | Legendary models, part 4
+fix: Morvoren and Kharra no longer shed loose chips that floated beside them as they moved.
+
+## 2026-12-01 | Legendary models, part 3
+fix: Ondessa no longer has a stray pole standing through her, and a loose claw no longer floats beside Vex.
+fix: Ulfgar's cape flows now, so his legs no longer poke through when he runs.
+
+## 2026-12-01 | Legendary models, part 1
+fix: Gale Stormbearer no longer has a stray pole standing through him, most visibly when he falls.
+fix: Leofric, Pyrrhus and Gale Stormbearer have flowing capes now, so their legs no longer poke through when they run.
+
 ## 2026-12-01 | Smoother menus
 fix: Going back to the menus after a battle no longer stutters, and the game pauses less often to tidy up memory.
 

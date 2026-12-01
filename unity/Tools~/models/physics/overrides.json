@@ -262,5 +262,37 @@
   ],
   "verdict": "pending (feat/gloam frame sweep)",
   "note": "fused TRELLIS body: the tabard's free lower panels (front and back) and the rebuilt key ring are chosen by box, not by the classifier (L040); cape kind = FloorBand on the floor (L043)"
+ },
+ "leofric": {
+  "chains": [
+   "cape"
+  ],
+  "batch": "legendary-1",
+  "verdict": "SHIP (fix/legendary-models-1 editor clip check front+back and cape tour; real build pending)",
+  "note": "free cape from the shoulders, as on aldric (same armour base)"
+ },
+ "pyrrhus": {
+  "chains": [
+   "cape"
+  ],
+  "batch": "legendary-1",
+  "verdict": "SHIP (fix/legendary-models-1 editor clip check front+back and cape tour; real build pending)",
+  "note": "free cape from the shoulders, as on aldric (same armour base)"
+ },
+ "stormbearer": {
+  "chains": [
+   "cape"
+  ],
+  "batch": "legendary-1",
+  "verdict": "SHIP (fix/legendary-models-1 editor clip check front+back and cape tour; real build pending)",
+  "note": "free cape from the shoulders, as on aldric (same armour base)"
+ },
+ "ulfgar": {
+  "chains": [
+   "cape"
+  ],
+  "batch": "legendary-3",
+  "verdict": "SHIP (fix/legendary-models-3 editor clip check front+back and cape tour; real build pending)",
+  "note": "free cape from the shoulders, as on aldric (same armour base)"
  }
 }

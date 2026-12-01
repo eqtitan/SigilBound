@@ -527,6 +527,9 @@ namespace Sigilbound.Client
             ("clemence", "Ult_DashStrike", new[] { 0.45f, 0.6f, 0.75f }, true),  // note: f18 back, wide stance, cape arches round the leg
             ("ottavia", "Spear_Thrust", new[] { 0.7f, 0.87f, 1.0f }, false),     // note: f26 soft crease at the hem (side)
             ("aurelia", null, null, false),
+            ("leofric", null, null, false),        // Legendary batch 1 (step 152): capes on chains, as Aldric
+            ("pyrrhus", null, null, false),
+            ("stormbearer", null, null, false),
         };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
