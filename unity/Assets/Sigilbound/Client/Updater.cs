@@ -60,8 +60,14 @@ namespace Sigilbound.Client
         // while two builds publish over each other (that gave the owner a 404).
         static string FileUrl => Download + (_latestFile ?? (Application.platform == RuntimePlatform.Android ? "Sigilbound-Unity.apk" : "Sigilbound-Windows.zip"));
 
+        const string RelaunchClass = "com.sigilbound.updater.SigilboundRelaunchReceiver";
+
         void Start()
         {
+            // Back after an update (SigilboundRelaunchReceiver reopened the game, or the player tapped its notice):
+            // the "Sigilbound updated: tap to open" notice is done.
+            if (Application.platform == RuntimePlatform.Android)
+                try { using (var cls = new AndroidJavaClass(RelaunchClass)) cls.CallStatic("clearNotice", CurrentActivity()); } catch (Exception) { }
             StartCoroutine(Loop());
         }
 
@@ -290,9 +296,29 @@ namespace Sigilbound.Client
                 return player.GetStatic<AndroidJavaObject>("currentActivity");
         }
 
+        // Android 13+: the "Sigilbound updated: tap to open" notice needs POST_NOTIFICATIONS. Asked once, before the
+        // first install (the install closes the game, so not at the same time); the update goes on whatever the answer.
+        const string NotifyPermission = "android.permission.POST_NOTIFICATIONS";
+        bool AskNotifyFirst()
+        {
+            try
+            {
+                if (PlayerPrefs.GetInt("sb.notifyAsked", 0) == 1 || UnityEngine.Android.Permission.HasUserAuthorizedPermission(NotifyPermission)) return false;
+                using (var ver = new AndroidJavaClass("android.os.Build$VERSION")) if (ver.GetStatic<int>("SDK_INT") < 33) return false;
+                PlayerPrefs.SetInt("sb.notifyAsked", 1); PlayerPrefs.Save();
+                var cb = new UnityEngine.Android.PermissionCallbacks();
+                cb.PermissionGranted += _ => StartInstall(); cb.PermissionDenied += _ => StartInstall();
+                _installing = "Allow notifications to hear when the update is in";
+                UnityEngine.Android.Permission.RequestUserPermission(NotifyPermission, cb);
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
         void StartInstall()
         {
             if (_apkPath == null) return;
+            if (AskNotifyFirst()) return;
             _installStarted = true;
             (_app != null ? _app : (_app = FindAnyObjectByType<App>()))?.Save(); // progress is safe before Android replaces the app
             try
@@ -351,7 +377,7 @@ namespace Sigilbound.Client
                 catch (Exception) { }
                 if (st == "intent") { _installStarted = false; _installing = null; _failText = Blocked("Finish in Android's installer (Install), then reopen"); }
                 else if (st == "user-action") _installing = "Confirm the update in Android's window";
-                else if (st == "success") _installing = "Updated: open Sigilbound again";
+                else if (st == "success") _installing = "Updated: Sigilbound reopens (or tap its notice)";
                 else if (st.StartsWith("failed", StringComparison.Ordinal))
                 {
                     // "failed:<code>:<message>": code 3 is a cancel (try again later); anything else is a real

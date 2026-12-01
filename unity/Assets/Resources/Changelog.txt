@@ -8,6 +8,9 @@
 ## 2026-12-01 | Legendary models, part 4
 fix: Morvoren and Kharra no longer shed loose chips that floated beside them as they moved.
 
+## 2026-12-01 | Updates reopen the game | tester
+fix: After an in-app update, Sigilbound opens again by itself, or shows a "tap to open" notice where your phone doesn't allow that.
+
 ## 2026-12-01 | Smoother on adaptive screens
 fix: On phones whose screen changes its refresh rate (like recent Galaxy phones), the 60 fps setting now really runs at 60 instead of 30.
 change: Settings > Run phone check now lists the first few error messages it saw, so we can tell what went wrong.
