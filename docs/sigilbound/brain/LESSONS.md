@@ -859,3 +859,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a build step changes vertex count or order, list who reads vertices by index and where they run (source GLB, prepare-models, runtime) before planning re-runs; weld on all attributes and only smooth across what differs. Compare a mesh rewrite per triangle corner, not per vertex. A GLB can have unused vertices (Obrecht: 27,084 vertices, 26,724 indices), so "soup" is not "vertices == indices".
 - Related: L081, L074, L073, L001, L071
 - Evidence: commit e0a65f5; run 46545008011 (APK 176,738,397 bytes; main build 294 was 183,296,641); docs/sigilbound/qa/evidence/step133 (Odo, Brega, Titan at High, Odo on Low drawn with LOD1 6,646 tris, was 15,825)
+
+## L086 - "Generated from data, so always accurate" skill text left out the engine's multipliers
+- Status: solved
+- Systems: ui, balance, tests
+- Symptom: outside the Titan fight Kindle's "heals 15% HP" healed 24%, a "Shield = 20%" gave 25.6%, Last Light's "15%" healed 24%, Regen, Poison and Burn showed no amount, buffs a damage skill gave its own team read as aimed at the enemy (Brann, Selene, Zephyrine), and five Strip effects hid their chance (found by the new test).
+- Cause: SkillText printed the skill data, while the engine multiplies it (Battle.Pace 1.6 except in the Titan fight, ShieldScale 0.8, per-turn tick shares in Battle.cs); `who` was only ever " on self", and the Tm, Cleanse and Strip cases ignored it. The only test (MechanicsTests) checked key words, not amounts or recipients.
+- Fix: SkillText.Describe/Fx/Passive take a pace (Battle.PaceNow in battle, Intent.Pace for enemy intents, 1 on the Titan screen) and use the engine's constants (Battle.PoisonTick/BurnTick/RegenTick, ShieldScale); Who() names self / all allies / all enemies on every effect type. Tests~/SkillTextTests.cs applies each effect of every hero skill in a real Battle on 1000-HP units and compares the text's numbers, chance, turns and recipients with what happened.
+- Prevention: test player-facing numbers against what the engine applies, never against the data that feeds it; a new multiplier in Battle (pace, scale, enrage-free boosts) must show up in SkillText or SkillTextTests fails. Run `-- skilltext` before and after a text change and check the hero screen fit (Accessibility.ApproxWidth at 330 units, 12 px).
+- Related: L084, L053, L028
+- Evidence: PLAN step 142; review finding R08 (docs/sigilbound/reviews/2026-11-30-whole-game/mechanics.md H2); unity/Tests~/SkillTextTests.cs

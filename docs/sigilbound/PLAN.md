@@ -732,8 +732,9 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
 - [x] **141. Titan immunity:** Pull is blocked, with Stun, TmDrain, Pull and Break tests on a Titan unit, and the Slow
   decision. (R07)
   - Done 2026-11-30 (owner: "Phase 1 + Aveline + Titan"): Pull added to the immunity; tests for Pull, TmDrain and Stun on `Battle.TitanUnit` plus an ordinary boss still pulled (Break was already blocked by the Break rule, not separately tested). Probes: `titandmg` average 55,316 -> 55,220, maxed median 127,947 -> 126,092; goldens re-measured (-0.2%); `campaign 60` and `roles` unchanged. **Open: Slow on the Titan (owner decision).**
-- [ ] **142. Skill text tells the truth:** pace and shield multipliers, recipients, and a text-versus-engine test.
+- [x] **142. Skill text tells the truth:** pace and shield multipliers, recipients, and a text-versus-engine test.
   (R08)
+  - Done 2026-12-01: `SkillText.Describe/Fx/Passive` take the battle's pace (`Battle.PaceNow`, 1 in the Titan fight; the hero screen uses 1.6) and print heals, shields (x ShieldScale), Regen/Poison/Burn ticks and Last Light as applied; recipients say "on self", "on all allies" or "on all enemies" whenever they aren't the skill's target; Strip/Cleanse show their chance. Tests~/SkillTextTests.cs applies every effect of every hero skill in a Battle (572 effects) and compares numbers, chance, turns and recipients. `-- skilltext` dumps all texts. Hero screen fit (font-free estimate, 330 units at 12 px): skills on 3 lines 1 -> 2 (Vex's King's Command as before, now Ilsabet's Starfall); left to step 138. Not done here: shields ignore the Skill Tome "+8% power" (engine, not text). (L086)
 - [ ] **143. Event presentation:** an Execute flag, Burn ticks, Titan thresholds on `TitanMaxHp`, frame-rate-safe
   projectile heads, DoT tick pacing. (R16, R17, R20)
 - [ ] **144. Duration and edge rules:** Flare and self-shield Fresh, a dead attacker's self effects, the AI self-taunt
