@@ -1021,3 +1021,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything kept across builds must also check that the shared caches it draws with were not destroyed since (a version counter on the cache); the smoke gate fails on magenta shots; when a change reuses scene objects, look at shots taken after a different scene was built, not only the first one.
 - Related: L004, L010, L095, L096, L100
 - Evidence: runs 46628404832 (good), 46660675136 and 46666532958 (bad); PR #29 (merge c9496456); Arena.cs Build, Scenery.cs _paintKey
+
+## L102 - A detached effect coroutine outlived the battle and asked a destroyed Titan view for its chest
+- Status: solved
+- Systems: runtime, ci, qa
+- Symptom: main's smoke perf tour (run 46650179440, perf/player.log) logged 3 NullReferenceExceptions at Component.get_transform in BattleController's HeartfireTorrent local function Chest; the perf standard wants 0 exceptions in tester builds.
+- Cause: HeartfireTorrent starts its two fire sweeps with StartCoroutine(fx.Breath(Chest, ...)), detached from the turn loop. The perf tour leaves the Titan fight after its arrival; End() stops only _loop and Clear() destroys the views, but the detached sweeps keep running and call Chest() every frame, which reads v.transform on the destroyed view.
+- Fix: Chest() tests the view with == null (Unity fake null) and returns its last point; SkillFx.Breath takes an optional alive callback and ends when it is false; both torrent sweeps pass Alive (claude/cranky-jepsen-829f1b).
+- Prevention: a coroutine started with StartCoroutine and not yielded on outlives the coroutine that started it, so End() does not stop it: give it a liveness check on whatever it reads each frame (views, bones), tested with == null after every yield (L032). FakeNullTests checks every detached fx.Breath passes Alive.
+- Related: L032, L095, L096
+- Evidence: claude/cranky-jepsen-829f1b; unity/Tests~/FakeNullTests.cs; main run 46650179440 artifact sigilbound-unity-smoke perf/player.log
