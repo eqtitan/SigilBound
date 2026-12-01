@@ -37,7 +37,7 @@ static class HeroTextureLodTests
         foreach (var kv in ktx)
             foreach (var c in kv.Value)
             {
-                string map = c == 'a' ? "albedo" : c == 'n' ? "normal" : c == 'm' ? "mask" : null;
+                string map = MapName(c);
                 string f = map == null ? null : Path.Combine(hdOut, $"SB_Hero_{kv.Key}_HD_{map}.ktx2");
                 files++;
                 if (f == null || !File.Exists(f)) { bad++; badNames.Add($"{kv.Key} {c}"); continue; }
@@ -45,7 +45,7 @@ static class HeroTextureLodTests
                 string why = CheckKtx2(b, map);
                 if (why != null) { bad++; badNames.Add($"{kv.Key} {map}: {why}"); }
             }
-        check(files > 0 && bad == 0, $"hero textures: {files} KTX2 maps are Basis Universal KTX2 files with a full mip chain (albedo/normal ETC1S, mask UASTC+zstd), {ktxBytes / 1048576.0:0.0} MB" + (bad > 0 ? " — not: " + string.Join("; ", badNames.Take(4)) : ""));
+        check(files > 0 && bad == 0, $"hero textures: {files} KTX2 maps are Basis Universal KTX2 files with a full mip chain (albedo/normal/AO ETC1S, mask UASTC+zstd), {ktxBytes / 1048576.0:0.0} MB" + (bad > 0 ? " — not: " + string.Join("; ", badNames.Take(4)) : ""));
         var plainMaps = Directory.GetFiles(hdOut).Select(Path.GetFileName).Where(n => n.EndsWith(".jpg") || n.EndsWith(".png")).ToList();
         check(plainMaps.Count == 0, "hero textures: no JPEG/PNG maps ship next to the KTX2 ones (one form per map)" + (plainMaps.Count > 0 ? " — " + string.Join(", ", plainMaps.Take(4)) : ""));
         // Memory on the device, from the formats KTX for Unity transcodes to: ETC1S -> ETC2 RGB / BC1 (0.5 byte per
@@ -56,13 +56,32 @@ static class HeroTextureLodTests
             heroes++;
             foreach (var c in kv.Value)
             {
-                var f = Path.Combine(hdOut, $"SB_Hero_{kv.Key}_HD_{(c == 'a' ? "albedo" : c == 'n' ? "normal" : "mask")}.ktx2");
+                if (MapName(c) == null) continue;
+                var f = Path.Combine(hdOut, $"SB_Hero_{kv.Key}_HD_{MapName(c)}.ktx2");
                 if (!File.Exists(f)) continue;
                 var b = File.ReadAllBytes(f); long px = (long)BitConverter.ToUInt32(b, 20) * BitConverter.ToUInt32(b, 24);
                 after += px * (c == 'm' ? 1.0 : 0.5) * 4 / 3; before += px * 4.0 * 4 / 3;
             }
         }
         check(heroes > 0 && after * 5 < before, $"hero textures: GPU memory per hero about {after / heroes / 1048576:0.00} MB (was {before / heroes / 1048576:0.00} MB as RGBA32)");
+
+        // ---- AAA+ maps (PLAN step 154, bake-maps.mjs) ----
+        // Every baked AO source ships as its own small KTX2 map (an AO inside the UASTC mask cost 8x the bytes), and every
+        // hero with a normal-map source ships it.
+        var srcDir = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(hdOut)))), "Tools~", "models", "heroes_hd");
+        if (Directory.Exists(srcDir))
+        {
+            var srcNames = Directory.GetFiles(srcDir).Select(Path.GetFileName).ToList();
+            List<string> HasSrc(string map) => srcNames.Select(n => System.Text.RegularExpressions.Regex.Match(n, $"^SB_Hero_([a-z]+)_HD_{map}\\.(jpg|png)$")).Where(m => m.Success).Select(m => m.Groups[1].Value).Where(ids.Contains).ToList();
+            var aoSrc = HasSrc("ao"); var nSrc = HasSrc("normal");
+            var aoLost = aoSrc.Where(id => !ktx.TryGetValue(id, out var m) || !m.Contains("o")).ToList();
+            var nLost = nSrc.Where(id => !ktx.TryGetValue(id, out var m) || !m.Contains("n")).ToList();
+            long aoBytes = aoSrc.Select(id => Path.Combine(hdOut, $"SB_Hero_{id}_HD_ao.ktx2")).Where(File.Exists).Sum(f => new FileInfo(f).Length);
+            check(aoLost.Count == 0 && nLost.Count == 0, $"hero AAA+ maps: {nSrc.Count} heroes ship a normal map and {aoSrc.Count} a baked AO map ({aoBytes / 1024.0 / Math.Max(1, aoSrc.Count):0} KB each)"
+                + (aoLost.Count + nLost.Count > 0 ? " — not shipped: " + string.Join(", ", aoLost.Concat(nLost).Take(5)) : ""));
+            var bigAo = aoSrc.Where(id => { var f = Path.Combine(hdOut, $"SB_Hero_{id}_HD_ao.ktx2"); return File.Exists(f) && BitConverter.ToUInt32(File.ReadAllBytes(f), 20) > 256; }).ToList();
+            check(bigAo.Count == 0, "hero AAA+ maps: AO maps ship at 256 px (soft; ~18 KB each, APK budget)" + (bigAo.Count > 0 ? " — " + string.Join(", ", bigAo.Take(4)) : ""));
+        }
 
         // ---- LOD1 ----
         var lod1 = Lines(Path.Combine(hdOut, "index_lod1.txt"));
@@ -146,6 +165,13 @@ static class HeroTextureLodTests
         check(hm.Contains("bk.Lod.bindposes = fullPoses") && hm.Contains("if (bk.Lod.bindposes.Length > 0) smr.sharedMesh = bk.Lod;")
               && (!File.Exists(smoke) || File.ReadAllText(smoke).Contains("no bind poses")),
               "hero LOD1: the swap copies the full mesh's instantiation-time bind poses and never draws a LOD1 without them (smoke check fails on it)");
+        // Normal maps need a tangent frame, and the hero meshes have none (no TANGENT in the GLBs, and glTFast only makes
+        // one for a glTF material with a normal texture): the shader must build it from the UV derivatives (step 154).
+        var sh = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Shaders", "SigilCharacterPainted.shader"));
+        check(sh.Contains("ddx(i.positionWS)") && sh.Contains("ddx(i.uv)") && sh.Contains("t = lerp(t, tOld, _SigilPre154)") && sh.Contains("_OcclusionMap"),
+            "hero AAA+ maps: the hero shader builds the normal-map frame from UV derivatives (meshes carry no tangents) and reads the baked AO map");
+        check(hm.Contains("if (!low && maps.Contains(\"o\"))") && hm.Contains("mat.SetTexture(\"_OcclusionMap\", aoTex)"),
+            "hero AAA+ maps: the AO map is loaded above Low only (like normal maps) and set on the hero material");
     }
 
     // KTX2 header (Khronos KTX 2.0 spec, section 3): identifier, vkFormat, typeSize, pixelWidth, pixelHeight, depth,
@@ -163,6 +189,9 @@ static class HeroTextureLodTests
         if (sc != scheme) return $"supercompression {sc}, expected {scheme}";
         return null;
     }
+
+    // index_ktx.txt letters (prepare-models.mjs LETTER): a albedo, n normal, m mask, o baked ambient occlusion (step 154).
+    static string MapName(char c) => c == 'a' ? "albedo" : c == 'n' ? "normal" : c == 'm' ? "mask" : c == 'o' ? "ao" : null;
 
     static List<string> Lines(string f) => File.Exists(f) ? File.ReadAllLines(f).Select(x => x.Trim()).Where(x => x.Length > 0).ToList() : new List<string>();
 
