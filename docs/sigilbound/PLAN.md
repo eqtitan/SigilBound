@@ -677,7 +677,13 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
 - [x] **131. Aveline:** bodice weights, rigid wings and hair, textured wing backs, a front-and-back sweep of all 13
   clips. Owner option: revert. (R01) Done as a remodel (owner pick D, PR #22): new image-to-3D model, wings as 3 soft-wing
   spring chains (L098, L099); real build 46650498435.
-- [ ] **132. Corran:** re-rig from the generated pose, staff as one rigid part. (R09)
+- [x] **132. Corran:** re-rig from the generated pose, staff as one rigid part. (R09)
+  Done: re-rigged from the rebuilt generated pose with body-centred landmarks; the staff, fist and splinters are one rigid
+  part on hand_r, turned about the grip so it stands upright in Sword_Idle; rig_audit thigh L/R 7.16 -> 2.15 (L105, L106).
+  Real build: run 46563266136 against main run 46549868956, matched pilot frames of every clip plus the clip check from
+  both sides, shots in `docs/sigilbound/qa/evidence/step132`. Notes for the owner: a flat skin facet over his left
+  shoulder blade from behind (his left arm is fused into his back, L107 open) and the lower shaft under the floor in
+  Hit_Kneel frames 1-3.
 - [x] **133. Weld and smooth normals for the 39 image-to-3D heroes in prepare-models.** Then LOD1 for them, and re-run
   the vertex-index tools afterwards. Prove it on Odo, Brega and the Titan, and re-measure the APK. After that, the owner
   decides whether Odo still needs a rebuild. (R10)

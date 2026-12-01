@@ -15,6 +15,9 @@ fix: Long names and titles shrink to fit, then end with "…", instead of runnin
 fix: The campaign map's chapter names no longer sit on top of each other on wide phones.
 fix: Daily Quests keep their banner in place, with the buttons inside the frame.
 
+## 2026-12-01 | Corran's staff
+fix: Corran holds his staff in one piece again, standing upright in his hand, instead of pieces floating around him.
+
 ## 2026-12-01 | Night battles
 fix: Your heroes no longer turn into dark shapes in night battles: a soft glow in their element colour now outlines them.
 change: Torches, braziers, lanterns and glowing crystals now light up the arena at night, and the old lighthouse sweeps its beam across the battle.

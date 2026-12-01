@@ -1052,6 +1052,36 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L060, L103
 - Evidence: runs 46571622234, 46579716974, 46588285725, 46734909185 (unity-smoke/night); docs/sigilbound/art/NIGHT_LIGHTING.md sections 4-7
 
+## L105 - A prop fused into the body shell: turn it about the grip, and read the idle grip from the clip library
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td, tooling
+- Symptom: Corran's staff shaft and head floated apart and away from his hand in every library-rig clip (review R09: the idle held the head by his knee, attacks threw pieces round him, heavy hits dragged the head through the floor); rig_audit thigh L/R 7.16. An earlier re-fit had shown no visible gain (L065).
+- Cause: the L065/L071 pattern again. i3d_prep centred the box with the staff beside him, so the body sat 11 cm off the landmark mid-line; the left hand tore off at the T-pose and stayed at his hip on thigh_l (1,323 vertices at the generated-pose wrist), and three staff pieces never left the generated pose (on Head, clavicle_r, thigh_r) while the rest of the staff rode hand_r at its T-pose angle, which Sword_Idle tips head-down. Two things blocked the known fix: the staff is fused into the body shell (one component with him, so i3d_refit's rigid/turn, which works by whole components, saw 219 of its 6,100 vertices), and an 80-degree turn about the wrist joint would have bent the fist off the forearm. The laptop's Unity editor stopped at "No valid Unity Editor license found", so the idle grip could not be measured there as on Maelis.
+- Fix: i3d_unpose.py (digitigrade legs left in their own shape, X = identity; a missed wrist ray takes elbow and wrist depths together from both stored bone lengths) -> landmarks from cross-sections -> i3d_rig.py with the staff, fist and splinters rigid on hand_r -> i3d_refit `rigidWeighted` (a prop is every vertex 100% on a rigid bone) and `turn.grip` (only the staff turns, about the point its shaft passes through the fist; the fist stays) -> compress-hd, BodyColliderData re-measured (girth.mjs reproduced the old line within 1 mm). The turn's "up" (the hand bind-space direction that is world-up in Sword_Idle) came from ubc_anims.glb: i3d heroes keep the UBC bone directions and rolls, so the hand's idle rotation relative to its T-pose carries over; the same computation gave Maelis's hand_l (-0.53, 0.66, 0.53) against his editor-measured (-0.50, 0.74, 0.45). rig_audit after: thigh 2.15, head -0.02, legs 0.00.
+- Prevention: before turning a held prop, check whether it is its own component (comps) or fused; turn fused props with `grip`, never about the wrist when the angle is large. When the editor is unavailable, compute grip directions from the clip library and check the method on a hero already verified in the game before trusting it; an approximate Blender retarget preview (world deltas from ubc_anims) is enough to catch a sign error, not to judge the look (L004). Launching the editor on a worktree writes hundreds of untracked .meta/ProjectSettings files and changes ProjectVersion.txt: restore and `git clean` them before committing.
+- Related: L065, L071, L072, L085, L004, L008, L091, L092, L106, L107
+- Evidence: claude/step-132-corran-staff; CI runs 46563266136 and 46568944354 (smoke shots clip-corran-*, pilot-library-corran-* against main run 46549868956)
+
+## L106 - Blender 4.2 renamed imported glTF actions and the digitigrade leg bake silently baked nothing
+- Status: solved
+- Systems: hero-models, tooling, art-pipeline
+- Symptom: re-rigging Corran with Blender 4.2 printed "digitigrade legs, 0 clips baked" and wrote a GLB with no animations, with no error; the shipped GLB had 59 baked leg clips (the legacy path's DigitigradeLegs needs them).
+- Cause: i3d_legs.bake looked clips up by `action.name.split("|")[-1]` (Blender 4.0 names imported actions "Armature|<clip>"); Blender 4.2 names them "<clip>_<object>", here "_Armature.001" because the hero's armature already holds "Armature", so no name matched and the loop skipped every clip.
+- Fix: strip a trailing `_Armature(.N)` as well (i3d_legs.py); 59 clips baked again, DigitigradeTests pass.
+- Prevention: Tests~ DigitigradeTests fail a digitigrade hero without a leg clip per shared clip, so run the suite after any re-rig; when a Blender version changes, check counts the tools print ("N clips baked") against the shipped file.
+- Related: L105, L071
+- Evidence: claude/step-132-corran-staff; Tests~ "digitigrade: corran has a baked leg clip for each of the 59 shared clips"
+
+## L107 - Corran's left arm is fused into his back: every T-pose tears it, and a copied cap limit made a sheet
+- Status: open
+- Systems: hero-models, character-td, qa
+- Symptom: Corran's re-rig (run 46563266136) fixed the staff in every front frame, but from behind every clip shows a large flat skin-coloured facet over his left shoulder blade where the generated mesh has the green tunic. The main build never shot him from behind, so only the new ClipCheckTour back views showed it; how the old rig looked from behind is not on record.
+- Cause: his left upper arm is fused into the back of the torso from 1.1 to 1.3 m (cross-sections: no separate arm tube above the elbow, which hangs 15 cm behind the body), so moving the arm to the T-pose tears back skin whatever the weights. With the shoulder landmark on the torso's front surface and the default 14 cm arm reach, back skin rode the arm, and "fill_max": 3.0 (copied from Lazlo's entry) capped the long tear with one sheet.
+- Fix: not yet. Tried and rejected (run 46568944354): shoulder_l inside the arm behind the torso, arm_reach 0.09 and the default fill_max 0.6 removed the facet but left the left upper arm a thin stretched strip and holes through the back of the tunic in Hit_Kneel, and moved the shoulder joint 10 cm back so Punch_Cross/Pistol_* (clips he never plays) failed the SBMOVE gate (19.5 cm). Shortening the reach alone (7.5 cm) cut the arm's own skin and hung a curtain from it. The shipped re-rig keeps the first version; the real fix is mesh-side (separate the arm from the back and fill the back, or a remodel).
+- Prevention: look at the bind pose from BEHIND and the side after every i3d rig, not only the front (L077); never copy fill_max, arm_reach or blend boxes from another hero without checking them on this mesh; slice an arm that hangs against the body before rigging; judge "better" across every side of every frame, since a fix for one view can open holes in another.
+- Related: L105, L087, L077, L071, L008
+- Evidence: claude/step-132-corran-staff; run 46563266136 clip-corran-back-* (1379 Sword_Idle-1, 1422 Hit_Kneel-2) vs run 46568944354 (same frames: thin arm, back holes; smoke FAIL on SBMOVE corran Punch_Cross 19.5 cm)
+
 - Evidence: branch tool/hero-normal-mask (bake-maps.mjs, ktx-worker.mjs SETTINGS.ao); encode table odo/abel/maelis in the PR description
 
 ## L108 - Plates "never overlapped" because the box left out the icons hanging under it
