@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-11-30 | Smoother heroes
+fix: Odo, Brega, the Titan and the other sculpted heroes look smooth instead of blocky, without a speckled outline, and they use lighter models on Low and Medium graphics.
+
 ## 2026-11-30 | Clearer battle labels
 change: Name plates in battle no longer sit on top of each other: a crowded row spreads sideways, and names are a little larger.
 change: Damage numbers float clear of the name plates, and a new buff or debuff pops on its icon under the name instead of floating its name over the fight.
