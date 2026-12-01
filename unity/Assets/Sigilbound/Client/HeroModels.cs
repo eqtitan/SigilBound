@@ -334,6 +334,7 @@ namespace Sigilbound.Client
         {
             while (_heavyFrame == Time.frameCount) yield return null;
             _heavyFrame = Time.frameCount;
+            PerfLog.Loading(); // a load is under way: no unload now (PerfPolicy.UnloadNow)
         }
 
         static IEnumerator ReadRaw(string file, Action<byte[]> done, bool trace)
@@ -360,7 +361,7 @@ namespace Sigilbound.Client
         // change: intro -> home -> battle), Unity silently stopped the coroutine, the model stayed
         // "loading" forever, and every later hero waited on it and kept its stand-in. That is why no
         // real model ever showed in the Unity builds, with nothing in the log.
-        sealed class Loader : MonoBehaviour { }
+        sealed class Loader : MonoBehaviour { void Update() => TickUnload(); }
         static Loader _loader;
         static readonly Dictionary<string, bool> _jobs = new Dictionary<string, bool>(); // key -> finished
 
@@ -643,7 +644,7 @@ namespace Sigilbound.Client
 
         // ---------- high-detail heroes (phase F) ----------
         static HashSet<string> _hd, _hdLod1, _hdMat;
-        static Dictionary<string, string> _hdKtx; // hero id -> its KTX2 maps ("a" albedo, "n" normal, "m" mask)
+        static Dictionary<string, string> _hdKtx; // hero id -> its KTX2 maps ("a" albedo, "n" normal, "m" mask, "o" AO)
 
         // The parsed high-detail models, by cache key (hero id, "|hollow" for enemy copies, "titan|<element>",
         // "|l1" for the LOD1 mesh (Low and Medium, and every Hollow enemy), and "|lo" on the Low tier, which loads no normal map).
@@ -700,12 +701,45 @@ namespace Sigilbound.Client
         public static void Trim(bool unloadAssets)
         {
             EvictIdle();
-            if (unloadAssets && Time.unscaledTime - _lastUnload > 3f) { _lastUnload = Time.unscaledTime; Resources.UnloadUnusedAssets(); }
+            // The old behaviour (perf tour "before" pass): at once, a request inside 3 s of the last unload dropped.
+            if (unloadAssets && _unloadAsked < 0 && (PerfLog.Spread || Time.unscaledTime - _lastUnload > 3f)) _unloadAsked = Time.unscaledTime;
+            TickUnload();
+        }
+        // Step 149: Resources.UnloadUnusedAssets runs a full GC and marks every loaded object (11-44 ms on the CI runner,
+        // 32 times in one smoke tour). It used to run in the frames right after every screen change and battle start, on
+        // top of the arena rebuild and the figures' set-up. Now a request waits for a quiet moment (PerfPolicy.UnloadNow:
+        // no battle being fought, no model loading, no screen change for 1.5 s; at most every 15 s). The Loader checks it
+        // every frame; the time it took goes to an SBPERF unload line.
+        static float _unloadAsked = -1f;
+        static AsyncOperation _unloadOp; static long _unloadT0; static float _unloadWorst; static int _unloadFrames;
+        internal static void TickUnload()
+        {
+            float now = Time.unscaledTime;
+            if (_unloadOp != null)
+            {
+                _unloadFrames++; _unloadWorst = Mathf.Max(_unloadWorst, Time.unscaledDeltaTime * 1000f);
+                if (!_unloadOp.isDone) return;
+                Debug.Log($"SBPERF unload {PerfLog.Ms(_unloadT0):0.0} ms to done over {_unloadFrames} frames (longest frame {_unloadWorst:0} ms; {(PerfLog.Spread ? "quiet moment" : "at once")})");
+                _unloadOp = null;
+            }
+            if (!PerfPolicy.UnloadNow(PerfLog.Spread, now, _unloadAsked, _lastUnload, PerfLog.LastScreenChange, PerfLog.LastLoad, PerfLog.BattleRunning())) return;
+            _unloadAsked = -1f; _lastUnload = now;
+            _unloadT0 = PerfLog.Now; _unloadWorst = 0; _unloadFrames = 0;
+            _unloadOp = Resources.UnloadUnusedAssets();
+            double callMs = PerfLog.Ms(_unloadT0);
+            if (callMs >= 2) Debug.Log($"SBPERF unload call {callMs:0.0} ms");
         }
         static void EvictIdle()
         {
             var entries = _hdLibs.Select(kv => new CachePolicy.Entry(kv.Key, kv.Value.Live, kv.Value.Used)).ToList();
             foreach (var key in CachePolicy.Evict(entries, Time.unscaledTime, HdIdleCap, HdIdleHardCap, HdRecentSeconds)) EvictHd(key);
+        }
+        // Every cached model no figure shows (the perf tour, between its passes, so each pass loads its heroes again).
+        public static int EvictAllIdle()
+        {
+            var idle = _hdLibs.Where(kv => kv.Value.Live == 0).Select(kv => kv.Key).ToList();
+            foreach (var key in idle) EvictHd(key);
+            return idle.Count;
         }
         static void EvictHd(string key)
         {
@@ -838,7 +872,7 @@ namespace Sigilbound.Client
             if (!_lowDetail && m.GetTexture("_BumpMap") != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
         }
 
-        static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false)
+        static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
             var sh = Shader.Find("Sigilbound/CharacterPainted");
             var tmpl = Resources.Load<Material>("SigilMaterials/HeroPainted");
@@ -847,6 +881,8 @@ namespace Sigilbound.Client
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }
+            // Baked AO (bake-maps.mjs, step 154): its own map, multiplied with the mask's G in the shader. Not loaded on Low.
+            if (aoTex != null && mat.HasProperty("_OcclusionMap")) mat.SetTexture("_OcclusionMap", aoTex);
             if (mat.HasProperty("_MaskMap") && maskTex != null)
             {
                 mat.SetTexture("_MaskMap", maskTex);
@@ -919,7 +955,7 @@ namespace Sigilbound.Client
         {
             if (_hdLibs.ContainsKey(cacheKey)) yield break;
             {
-                byte[] glb = null, alb = null, nrm = null, glow = null, maskb = null, lodb = null, matb = null;
+                byte[] glb = null, alb = null, nrm = null, glow = null, maskb = null, lodb = null, matb = null, aob = null;
                 bool low = cacheKey.EndsWith("|lo"), wantLod = cacheKey.Contains("|l1") && _hdLod1 != null && _hdLod1.Contains(id);
                 string maps = null;
                 bool ktx = KtxAvailable && _hdKtx != null && _hdKtx.TryGetValue(id, out maps);
@@ -932,6 +968,7 @@ namespace Sigilbound.Client
                     yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_albedo.ktx2"), b => alb = b, true);
                     if (!low && maps.Contains("n")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_normal.ktx2"), b => nrm = b, true);
                     if (maps.Contains("m")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_mask.ktx2"), b => maskb = b, true);
+                    if (!low && maps.Contains("o")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_ao.ktx2"), b => aob = b, true);
                 }
                 else
                 {
@@ -962,12 +999,13 @@ namespace Sigilbound.Client
                 // GPU copies only (no CPU copy of any map). Spread over frames (performance review #4): each upload
                 // or decode takes its own HeavySlot frame. SBPERF lines log each step's main-thread time.
                 var sw = System.Diagnostics.Stopwatch.StartNew(); double tAlb = 0, tNrm = 0, tGlow = 0, tMask = 0, tLod = 0;
-                Texture2D albTex = null, nrmTex = null, maskTex = null;
+                Texture2D albTex = null, nrmTex = null, maskTex = null, aoTex = null;
                 if (ktx)
                 {
                     yield return LoadKtx(alb, false, t => albTex = t, ms => tAlb = ms);
                     if (nrm != null) yield return LoadKtx(nrm, true, t => nrmTex = t, ms => tNrm = ms);
                     if (maskb != null) yield return LoadKtx(maskb, true, t => maskTex = t, ms => tMask = ms);
+                    if (aob != null) yield return LoadKtx(aob, true, t => aoTex = t, ms => tMask += ms);
                 }
                 else
                 {
@@ -1004,7 +1042,7 @@ namespace Sigilbound.Client
                     maskTex = new Texture2D(4, 4, TextureFormat.RGBA32, false, true);
                     maskTex.SetPixels32(MaskFromGlow(null, 4, 4)); maskTex.Apply(false, true);
                 }
-                if (albTex == null) { Debug.LogWarning($"Sigilbound: the high-detail {id} has no albedo"); gltf.Dispose(); foreach (var t in new[] { nrmTex, maskTex }) if (t != null) UnityEngine.Object.Destroy(t); yield break; }
+                if (albTex == null) { Debug.LogWarning($"Sigilbound: the high-detail {id} has no albedo"); gltf.Dispose(); foreach (var t in new[] { nrmTex, maskTex, aoTex }) if (t != null) UnityEngine.Object.Destroy(t); yield break; }
                 Mesh full = null, lodMesh = null;
                 if (lod != null)
                 {
@@ -1016,17 +1054,17 @@ namespace Sigilbound.Client
                 }
                 double longest = Math.Max(Math.Max(tAlb, tLod), Math.Max(tNrm, Math.Max(tGlow, tMask)));
                 Debug.Log($"SBPERF hd {cacheKey}: main thread albedo {tAlb:0.0} ms, normal {tNrm:0.0}, glow {tGlow:0.0}, mask {tMask:0.0}, lod {tLod:0.0}; longest frame step {longest:0.0} ms of {tAlb + tNrm + tGlow + tMask + tLod:0.0} ms; "
-                    + $"{(ktx ? "KTX2" : "JPEG")} maps {Describe(albTex)} / {Describe(nrmTex)} / {Describe(maskTex)} = {(TexBytes(albTex) + TexBytes(nrmTex) + TexBytes(maskTex)) / 1048576.0:0.00} MB"
+                    + $"{(ktx ? "KTX2" : "JPEG")} maps {Describe(albTex)} / {Describe(nrmTex)} / {Describe(maskTex)}{(aoTex != null ? " / ao " + Describe(aoTex) : "")} = {(TexBytes(albTex) + TexBytes(nrmTex) + TexBytes(maskTex) + TexBytes(aoTex)) / 1048576.0:0.00} MB"
                     + (lodMesh != null ? $"; LOD1 {lod.Triangles} of {lod.FullIndices / 3} triangles, {lod.Keep.Length} of {lod.FullVertices} vertices" : ""));
                 if (_hdLibs.ContainsKey(cacheKey)) // loaded meanwhile by another job: keep that one
                 {
-                    gltf.Dispose(); foreach (var t in new[] { albTex, nrmTex, maskTex }) if (t != null) UnityEngine.Object.Destroy(t);
+                    gltf.Dispose(); foreach (var t in new[] { albTex, nrmTex, maskTex, aoTex }) if (t != null) UnityEngine.Object.Destroy(t);
                     if (lodMesh != null) UnityEngine.Object.Destroy(lodMesh);
                     yield break;
                 }
                 var e = new HdEntry { Gltf = gltf, Used = Time.unscaledTime, Full = lodMesh != null ? full : null, Lod = lodMesh };
-                e.Mat = HdMaterial(id, albTex, nrmTex, maskTex, el, hollow, cacheKey.StartsWith("titan|"));
-                e.Tex.Add(albTex); e.Tex.Add(nrmTex); e.Tex.Add(maskTex);
+                e.Mat = HdMaterial(id, albTex, nrmTex, maskTex, el, hollow, cacheKey.StartsWith("titan|"), aoTex);
+                e.Tex.Add(albTex); e.Tex.Add(nrmTex); e.Tex.Add(maskTex); e.Tex.Add(aoTex);
                 _hdLibs[cacheKey] = e;
                 EvictIdle();
             }
@@ -1223,6 +1261,11 @@ namespace Sigilbound.Client
             if (lib == null || lib.Failed || parent == null) { done(null); yield break; }
             yield return Shared("hd:" + cacheKey, () => LoadHd(id, cacheKey, unit.El, hollow));
             if (!_hdLibs.TryGetValue(cacheKey, out var bk)) { ForgetHdJobs(cacheKey); done(null); yield break; }
+            // Step 149: one figure's instantiate per frame, and its set-up in a frame of its own (HeavySlot, shared with the
+            // texture uploads). A battle's figures used to arrive from the cache together and all build in the same frame
+            // (the owner's S26+ check, build 299: 100 ms at battle start, 133 ms at the Titan's arrival).
+            if (PerfLog.Spread) { yield return HeavySlot(); if (!_hdLibs.TryGetValue(cacheKey, out bk)) { ForgetHdJobs(cacheKey); done(null); yield break; } }
+            PerfLog.Loading();
             if (parent == null) { done(null); yield break; }
             var holder = new GameObject("Model").transform;
             holder.SetParent(parent, false);
@@ -1232,9 +1275,16 @@ namespace Sigilbound.Client
             // its clips are on and the idle is sampled (in-house report 2026-11-28: Home at 2400x1080 caught the
             // heroes with their arms straight out while EnsureHdBodies was still loading). See Reveal.
             holder.localPosition = BuildAway;
-            var inst = bk.Gltf.InstantiateMainSceneAsync(holder);
-            while (!inst.IsCompleted) yield return null;
-            if (inst.IsFaulted || !inst.Result || holder == null || holder.childCount == 0) { if (holder) UnityEngine.Object.Destroy(holder.gameObject); done(null); yield break; }
+            // Its main-thread time (the call and every continuation glTFast posts) goes to the SBPERF fig line.
+            var instCtx = new TimedContext(System.Threading.SynchronizationContext.Current);
+            System.Threading.Tasks.Task<bool> inst = null;
+            instCtx.Run(() => inst = bk.Gltf.InstantiateMainSceneAsync(holder));
+            while (inst != null && !inst.IsCompleted) yield return null;
+            if (inst == null || inst.IsFaulted || !inst.Result || holder == null || holder.childCount == 0) { if (holder) UnityEngine.Object.Destroy(holder.gameObject); done(null); yield break; }
+            if (PerfLog.Spread) yield return HeavySlot();
+            PerfLog.Loading();
+            if (holder == null) { done(null); yield break; }
+            long setupT0 = PerfLog.Now; double setupMs = 0;
             holder.localPosition = Vector3.zero;
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
             {
@@ -1265,7 +1315,12 @@ namespace Sigilbound.Client
             var root = holder.Find("Armature") != null ? holder.gameObject : holder.GetChild(0).gameObject;
             // Creature heroes (Core/Kit/Creatures.cs): their own clips, fixed scale, planted feet (CreatureRig).
             var creature = Creatures.Of(id);
-            if (creature != null) { done(Reveal(holder, CreatureRig.Setup(holder.gameObject, root, bk.Gltf.GetAnimationClips(), creature))); yield break; }
+            if (creature != null)
+            {
+                var c = Reveal(holder, CreatureRig.Setup(holder.gameObject, root, bk.Gltf.GetAnimationClips(), creature));
+                Debug.Log($"SBPERF fig {cacheKey}: instantiate {instCtx.Ms:0.0} ms, set-up {PerfLog.Ms(setupT0):0.0} ms (creature rig)");
+                done(c); yield break;
+            }
             // Skeleton library (Core.RigProfiles, docs/sigilbound/art/SKELETON_LIBRARY.md): a migrated hero plays the shared
             // Humanoid clips on its own avatar (HumanoidRig); no RigExtras, no DigitigradeLegs, no per-hero clip overrides.
             // If the avatar or the baked clips are missing, the hero falls back to the legacy path below.
@@ -1331,7 +1386,10 @@ namespace Sigilbound.Client
             var neck = rigExt && !titan ? BodyShaper.Find(holder, "neck_01") : null;
             if (neck != null) headY = Mathf.Max(0.5f, holder.InverseTransformPoint(neck.position).y + 0.08f);
             // Height and build from the approved design (heroes_hd/body.json): gnomes stand short, golems tall and broad.
+            setupMs += PerfLog.Ms(setupT0);
             yield return EnsureHdBodies();
+            if (holder == null) { done(null); yield break; }
+            setupT0 = PerfLog.Now;
             float hgt = (float)body.H, bulk = 1f;
             if (_hdBody != null && _hdBody.TryGetValue(id, out var hb)) { hgt = hb.h; bulk = hb.b; }
             // The high-detail Titan towers over the team: its head lands at TitanSpec.Head in the battle (6.24 m;
@@ -1357,7 +1415,10 @@ namespace Sigilbound.Client
             }
             else model = titan ? new HeroModel(holder.gameObject, anim, (float)(spec.HornWorld / spec.ViewScale), AnimStyle.TitanHd, TitanAliases())
                                : new HeroModel(holder.gameObject, anim, 2.3f * hgt, AnimStyle.Hd(id), AnimStyle.HdAliasesFor(id));
-            done(Reveal(holder, model));
+            var shown = Reveal(holder, model);
+            setupMs += PerfLog.Ms(setupT0);
+            Debug.Log($"SBPERF fig {cacheKey}: instantiate {instCtx.Ms:0.0} ms, set-up {setupMs:0.0} ms ({(hr != null ? "humanoid" : "legacy")} rig)");
+            done(shown);
         }
 
         // Where a model is instantiated (out of every camera) until its instance is complete.

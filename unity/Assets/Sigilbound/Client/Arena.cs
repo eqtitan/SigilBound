@@ -258,21 +258,38 @@ namespace Sigilbound.Client
 
         static readonly int FillDirId = Shader.PropertyToID("_SigilFillDir"), FillColorId = Shader.PropertyToID("_SigilFillColor");
 
+        // Step 149: the menus' arena is kept (hidden) while a battle is fought and shown again when it ends, instead of being
+        // generated and static-batched again: going back to Home cost a 100 ms frame on the owner's S26+ (build 299). Kept
+        // only while the chapter, tier and the sky's place (to 3 degrees of sun height, 5 of its bearing) are the same and for
+        // ten minutes at most, so the hour's colours never go stale. PerfLog.Spread off = the old rebuild every time.
+        GameObject _menuScenery; string _menuKey; float _menuBuilt; int _menuPaint; SceneLayout _menuLayout; SkyDisc _menuSky; Transform _menuRing;
+        GameObject _menuShafts; readonly List<Material> _menuShaftMats = new List<Material>();
+        const float MenuKeepSeconds = 600f;
+        static string MenuKey(int chapter, int tier, SceneLight li) =>
+            $"{chapter}|{tier}|{Mathf.RoundToInt(li.SkyElevation / 3f)}|{Mathf.RoundToInt(li.SunYaw / 5f)}|{Mathf.RoundToInt(li.SunPitch / 3f)}|{li.Night}|{li.DiscMoon}";
+
         public void Build(int chapter, bool titan, bool interactive = false, int stage = -1, bool hard = false)
         {
+            long t0 = PerfLog.Now;
             BossTilt = !titan && stage == GameData.StagesPerChapter - 1;
             var set = titan || stage < 0 ? null : StoryScenes.Of(chapter, stage);
             int tier = Mathf.Clamp(Quality.I == null ? 2 : Quality.I.Tier, 0, 3);
             // The procedural scene (CAMPAIGN_SCENES_PLAN.md): campaign stops, and the chapter's ground for other modes.
             // The real sky (Core/SolarClock): the device's clock and coarse place, or the tour's fixed moment (SkySun).
             SkySun.Refresh();
-            Layout = titan ? null : SceneGen.Generate(chapter, stage, hard, tier);
             var li = Light = SceneGen.LightOf(chapter, stage, hard, titan);
+            if (!PerfLog.Spread && _menuScenery) { if (_scenery == _menuScenery) _scenery = null; Destroy(_menuScenery); _menuScenery = null; }
+            string menuKey = PerfLog.Spread && !titan && stage < 0 && !interactive && !hard ? MenuKey(chapter, tier, li) : null;
+            bool reuse = menuKey != null && _menuScenery && _menuKey == menuKey && Time.unscaledTime - _menuBuilt < MenuKeepSeconds
+                         && _menuPaint == Scenery.PaintVersion; // a battle arena in between repainted: the kept one's materials are gone (magenta)
+            Layout = titan ? null : reuse ? _menuLayout : SceneGen.Generate(chapter, stage, hard, tier);
             var mood = li.Mood; float dusk = li.Dusk, fogK = li.FogK;
             bool night = li.Night;
             PostFx.SetArena(chapter, titan, true, night); // per-arena colour grade (postfx2 presets), cooler by night
-            if (_scenery) Destroy(_scenery);
-            _scenery = new GameObject("Scenery");
+            if (_scenery) { if (_scenery == _menuScenery) _scenery.SetActive(false); else Destroy(_scenery); }
+            if (_menuScenery && menuKey != null && !reuse) { Destroy(_menuScenery); _menuScenery = null; } // a new menu arena replaces the kept one
+            if (reuse) { _scenery = _menuScenery; _scenery.SetActive(true); }
+            else _scenery = new GameObject("Scenery");
             var (top, bottom, ground, prop) = titan ? (Palette.Hex("#1a0a0a"), Palette.Hex("#c0401a"), Palette.Hex("#24100c"), Palette.Hex("#100606")) : Palette.Scene(chapter);
             if (!titan && dusk > 0)
             {
@@ -332,13 +349,27 @@ namespace Sigilbound.Client
             Shader.SetGlobalVector(FillDirId, heroFill ? -Fill.transform.forward : Vector3.up);
             Shader.SetGlobalColor(FillColorId, heroFill ? new Color(lk.FillR, lk.FillG, lk.FillB) * lk.Fill : Color.black);
             // The sky (painted clouds) and the distant ridges are painted arcs built with the scenery.
+            if (reuse)
+            {
+                Sky = _menuSky; if (Sky != null) Sky.Follow(Cam);
+                _ring = _menuRing; _shafts = _menuShafts; _shaftMats.Clear(); _shaftMats.AddRange(_menuShaftMats);
+                SetRing((float)BattleLayout.Ring);
+                HideOccluders();
+                Debug.Log($"SBPERF arena menu ch{chapter}: kept scenery shown again, {PerfLog.Ms(t0):0.0} ms");
+                return;
+            }
 
             // Ground, water or lava, scatter, horizon silhouettes and motes (scenery.mjs themes).
             // Scatter density by tier; Ultra stays at High's count (budget pass after build 138: ~25k scenery triangles).
             float density = SceneGen.Density[tier];
+            long tScenery = PerfLog.Now;
             Scenery.Build(_scenery.transform, chapter, titan, density, bottom, top, interactive, Sun, set, hard, Layout, skyH, skyT, stars);
             if (lair && night) LairRim(set, Scenery.ShadowColor(chapter, false));
+            double msScenery = PerfLog.Ms(tScenery); long tBatch = PerfLog.Now;
+            // Night battle lighting (step 151): C (real fire lights by tier, painted pools) + the night edge glow on characters.
+            NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier);
             StaticBatch(_scenery);
+            double msBatch = PerfLog.Ms(tBatch);
             // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).
             Sky = titan ? null : SkyDisc.Build(_scenery.transform, li, skyH != default ? skyH : bottom, Scenery.Stormy(chapter, false));
             if (Sky != null) Sky.Follow(Cam);
@@ -357,6 +388,12 @@ namespace Sigilbound.Client
             SetRing((float)BattleLayout.Ring);
             HideOccluders(); // a re-built arena under an already framed camera
             Shafts(titan ? Palette.Hex("#ff9a5a") : Color.Lerp(bottom, new Color(1f, 0.95f, 0.8f), 0.7f));
+            if (menuKey != null)
+            {
+                _menuScenery = _scenery; _menuKey = menuKey; _menuBuilt = Time.unscaledTime; _menuPaint = Scenery.PaintVersion; _menuLayout = Layout;
+                _menuSky = Sky; _menuRing = _ring; _menuShafts = _shafts; _menuShaftMats.Clear(); _menuShaftMats.AddRange(_shaftMats);
+            }
+            Debug.Log($"SBPERF arena {(titan ? "titan" : menuKey != null ? "menu" : stage >= 0 ? "stage" : "mode")} ch{chapter}: {PerfLog.Ms(t0):0.0} ms (scenery {msScenery:0.0}: {Scenery.LastTiming}; static batch {msBatch:0.0})");
         }
 
         // A night lair's rim light: a cool moonlit point light in front of and above the landmark, so its
