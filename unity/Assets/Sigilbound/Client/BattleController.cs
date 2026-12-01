@@ -841,7 +841,7 @@ namespace Sigilbound.Client
                         else yield return new WaitForSeconds(0.12f);
                         break;
                     case EvType.Heal: Sound.I?.PlayAt("heal", c, 0.5f); if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f)); break;
-                    case EvType.Absorb: Vfx.I.Number(NumberAnchor(e.Unit, v), "Shield " + Ui.Fmt(e.Amount), new Color(0.6f, 0.85f, 1f), 0.7f); break;
+                    case EvType.Absorb: Vfx.I.Number(NumberAnchor(e.Unit, v), "Shield " + Ui.Fmt(e.Amount), new Color(0.6f, 0.85f, 1f), 0.6f); break;
                     case EvType.Status:
                         Sound.I?.Status(e.Fx, Sound.PanOf(c));
                         if (SkillFx.I == null) Vfx.I.Buff(v.transform.position, FxDef.IsBuff(e.Fx));
@@ -861,7 +861,7 @@ namespace Sigilbound.Client
                         _pops.Add((e.Unit, e.Fx, Time.time)); break;
                     case EvType.Text:
                         if (e.Text == "Break!" || e.Text == "Broken!") Vfx.I.Number(NumberAnchor(e.Unit, v), e.Text == "Break!" ? "BREAK!" : "Broken!", BreakColor, e.Text == "Break!" ? 1.35f : 0.9f); // the break banner, in the break bar's orange
-                        else Vfx.I.Number(NumberAnchor(e.Unit, v), e.Text, new Color(0.8f, 0.9f, 1f), 0.7f);
+                        else Vfx.I.Number(NumberAnchor(e.Unit, v), e.Text, new Color(0.8f, 0.9f, 1f), WordSize); // words ("Turn Meter +20%", "Cleansed") smaller than numbers (the approved mock)
                         if (e.Text.StartsWith("Enrage")) Tips.SawEnrage = true; // the one-time Enrage tip
                         if (e.Text == "Revived!") v.Revived();
                         if (e.Text == "Counter!")
@@ -877,6 +877,7 @@ namespace Sigilbound.Client
             yield return new WaitForSeconds(0.2f);
         }
 
+        const float WordSize = 0.5f;   // floating words against numbers at 1 (step 138)
         static readonly Color BreakColor = new Color(1f, 0.6f, 0.22f); // the weakness break meter (PLAN step 98)
         // The element that beats `el` (the one whose hits break it).
         static Element BreakerOf(Element el) { foreach (var x in Elements) if (ElementMultiplier(x, el) > 1) return x; return el; }
@@ -1569,7 +1570,7 @@ namespace Sigilbound.Client
                     else Ui.ElementBadge(new Rect(r.x + 4, r.y + 4, 20, 20), u.El);
                     Icons.Draw(new Rect(r.xMax - 14, r.y + 8, 11, 11), u.Ally ? Icon.Shield : Icon.Skull, u.Ally ? Palette.Hex("#bfe8c8") : Palette.Hex("#ffc0b0"));
                     string nm = u.Titan ? "Titan" : u.Template.ShortName;
-                    Ui.Text(new Rect(r.x + 29, r.y, r.width - 44, r.height), nm.Length > 6 ? nm.Substring(0, 6) : nm, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+                    Ui.Text(new Rect(r.x + 29, r.y, r.width - 42, r.height), nm, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft); // the fit rule shrinks, then cuts (no fixed 6 letters)
                 }
             }
 

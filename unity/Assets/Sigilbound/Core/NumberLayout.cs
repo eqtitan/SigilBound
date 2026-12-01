@@ -32,11 +32,16 @@ namespace Sigilbound.Core
 
         // Width of a number in pixels for its text at line height h (bold digits are ~0.62 of the height; the
         // second line, a WEAK!/RESIST tag, is narrower than most numbers so the first line decides).
+        // Per character, with a 15% margin: words are wider than digits (step 138's real build: "Turn Meter +35%" measured
+        // 0.70 of its height per character, not 0.62, so three of them overlapped and one ran off the screen).
         public static double Width(string text, double h)
         {
             if (string.IsNullOrEmpty(text)) return h;
             string first = text.Split('\n')[0];
-            return Math.Max(h, first.Length * h * 0.62);
+            double w = 0;
+            foreach (char c in first)
+                w += c == ' ' ? 0.3 : char.IsDigit(c) || c == '%' || c == '+' || c == '-' ? 0.62 : c == ',' || c == '.' || c == '!' || c == '\'' ? 0.32 : char.IsUpper(c) ? 0.74 : c == 'i' || c == 'l' ? 0.3 : c == 'm' || c == 'w' ? 0.9 : 0.6;
+            return Math.Max(h, w * h * 1.15);
         }
 
         // Places a number of size (w, h) for the tag point (ax, ay). live: the numbers on screen now (their current

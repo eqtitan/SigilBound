@@ -69,6 +69,7 @@ namespace Sigilbound.Core
         public static Box Chip(Rects r, float chipW, bool badge)
         {
             float x = r.Frame.XMax - chipW + 4, y = r.Frame.Y - ChipH / 2 - 2;
+            if (r.Name.W > 0) y = r.Frame.Y - ChipH - 1;   // a name row: the chip sits above the frame, not on the name
             if (badge && x < r.Frame.X - 4 + BadgeChipW + 4) y -= ChipH + 2;
             return new Box(x, y, chipW, ChipH);
         }
