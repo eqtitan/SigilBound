@@ -165,3 +165,14 @@ Page: https://claude.ai/artifact/DqX5soEALTAkKUQNdxHWGn
   near-black, and light times near-black stays near-black (lesson L104). Azura reads in every variant.
 - Suggested next: an element-colour edge glow on heroes at night (the shaders' existing `_Rim`, turned up at night),
   with C for the scenery. No light cost, not a combat change.
+
+## 7. Round 4: night edge glow on the heroes (2026-12-01)
+
+Owner: "edge glow + ring", two strengths. Run 46734909185: before / C + edge glow 0.6 / C + edge glow 1.4 / the same two
+with round 3's ring light, at High, Medium and Low (65 shots). Page: https://claude.ai/artifact/DdhqWim4q4zwC9q5eSAgMP
+
+- The edge glow (`NightLights.EdgeGlow` -> `_SigilNightRim` in both character shaders: an extra element-colour rim all
+  round the silhouette, `smoothstep(0.3, 0.9, 1 - n.v)`, no up-facing bias) makes Ulfgar, Morwenna and Vex read at every
+  tier, Low included. No light cost; 0 by day. Enemies get it too, in their pink Hollow rim colour (matches their outline).
+- The ring light adds little once the edge glow is on, and costs one light on every tier.
+- Suggested final version: C for the scenery + edge glow, no ring. Strength is the owner's pick (0.6 subtle, 1.4 strong).
