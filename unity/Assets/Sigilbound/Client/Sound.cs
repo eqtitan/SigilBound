@@ -107,18 +107,32 @@ namespace Sigilbound.Client
             return set;
         }
         static readonly string[] WarmFirst = { "tap", "confirm", "reward", "coin" };
+        // Step 149: each clip file loads with Resources.LoadAsync, one at a time, so no frame waits on a read. A cue used to
+        // load all its variants (up to 8 files) synchronously in one frame: run 276 logged a 57 ms frame doing that. The
+        // longest main-thread step and its cue go to the SBPERF line. A cue played before its turn still loads on the spot.
         IEnumerator Warm()
         {
             yield return null; // after the first frame
-            var sw = new System.Diagnostics.Stopwatch(); double worst = 0, total = 0; int frames = 0, clips = 0;
+            var sw = new System.Diagnostics.Stopwatch(); double worst = 0, total = 0; int frames = 0, clips = 0; string worstCue = "-";
             foreach (var name in WarmFirst.Concat(Files.Keys))
             {
-                if (_clips.ContainsKey(name)) continue;
-                sw.Restart(); clips += Clips(name).Length; double ms = sw.Elapsed.TotalMilliseconds;
-                total += ms; worst = Mathf.Max((float)worst, (float)ms); frames++;
-                yield return null;
+                if (_clips.ContainsKey(name) || !Files.TryGetValue(name, out var file)) continue;
+                var list = new List<AudioClip>();
+                for (int v = 1; v <= MaxVariants; v++)
+                {
+                    sw.Restart();
+                    var req = Resources.LoadAsync<AudioClip>("Audio/" + file + (v == 1 ? "" : "_" + v));
+                    double ms = sw.Elapsed.TotalMilliseconds;
+                    while (!req.isDone) { yield return null; frames++; }
+                    sw.Restart(); var c = req.asset as AudioClip; ms += sw.Elapsed.TotalMilliseconds;
+                    total += ms; if (ms > worst) { worst = ms; worstCue = name + (v == 1 ? "" : "_" + v); }
+                    if (c == null) break;
+                    list.Add(c);
+                }
+                if (!_clips.ContainsKey(name)) { _clips[name] = list.Count > 0 ? list.ToArray() : NoClips; clips += list.Count; }
+                yield return null; frames++;
             }
-            Debug.Log($"SBPERF sound: {clips} effect clips loaded over {frames} frames, {total:0} ms main thread in all (longest frame {worst:0.0} ms)");
+            Debug.Log($"SBPERF sound: {clips} effect clips loaded async over {frames} frames, {total:0} ms main thread in all (longest step {worst:0.0} ms, {worstCue})");
         }
 
         // play(name, { volume, rate, jitter }) from audio.js; pan -1 (left) .. 1 (right). A random variant,

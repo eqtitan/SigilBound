@@ -1,0 +1,57 @@
+// PLAN step 149 (Core/PerfPolicy.cs, Client/PerfLog.cs): the heavy unsplittable work at transitions waits for a quiet
+// moment, figures build one per frame, the menus' arena is kept through a battle, sound loads async, every heavy step logs
+// an SBPERF line, and the CI perf tour compares the old and new behaviour in one build.
+using System;
+using System.IO;
+using System.Linq;
+using Sigilbound.Core;
+
+static class PerfPolicyTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        // Unload gate. Asked at 10 s, last unload long ago, screen changed at 10 s, last load at 10 s.
+        bool U(bool spread, float now, float asked = 10, float last = -100, float screen = 10, float load = 10, bool battle = false)
+            => PerfPolicy.UnloadNow(spread, now, asked, last, screen, load, battle);
+        check(!U(true, 100, asked: -1) && !U(false, 100, asked: -1), "perf: no unload without a request");
+        check(!U(true, 10.5f) && !U(true, 11.4f) && U(true, 11.6f), "perf: an unload waits 1.5 s of quiet after its request");
+        check(!U(true, 30, screen: 29.5f) && !U(true, 30, load: 29.5f), "perf: a screen change or a model load in the last 1.5 s holds it back");
+        check(!U(true, 30, battle: true), "perf: never while a battle is being fought");
+        check(!U(true, 30, last: 20) && U(true, 30, last: 14), "perf: at most one unload every 15 s");
+        check(U(false, 10, last: 6.9f) && !U(false, 10, last: 7.5f) && U(false, 10, battle: true, screen: 10, load: 10),
+              "perf: the old behaviour (spread off) unloads at once, throttled to 3 s, battle or not");
+
+        // Hitches: frames over twice the median.
+        var steady = Enumerable.Repeat(33.3f, 100).ToArray();
+        check(PerfPolicy.Hitches(steady) == (0, 0f), "perf: a steady 30 fps has no hitches");
+        var withSpikes = steady.Concat(new[] { 100f, 133f }).ToArray();
+        var (n, ex) = PerfPolicy.Hitches(withSpikes);
+        check(n == 2 && Math.Abs(ex - (100f + 133f - 4 * 33.3f)) < 0.01f, $"perf: two spikes over twice the median, excess {ex:0.0} ms");
+        var slow = Enumerable.Repeat(120f, 50).Concat(new[] { 300f }).ToArray(); // the CI runner: every frame over 50 ms
+        check(PerfPolicy.Hitches(slow).count == 1, "perf: on a slow device only the real stall counts, not every frame over 50 ms");
+        check(PerfPolicy.Median(new float[] { 1, 3, 2, 4 }) == 2.5f && PerfPolicy.Median(new float[0]) == 0 && PerfPolicy.Hitches(new float[0]) == (0, 0f), "perf: median and empty input");
+
+        // Client wiring (source guards).
+        string root = AppContext.BaseDirectory;
+        for (int k = 0; k < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); k++) root = Path.GetDirectoryName(root);
+        if (root == null) { check(true, "perf: client sources not found here (skipped)"); return; }
+        string Src(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
+        string hm = Src("HeroModels.cs"), arena = Src("Arena.cs"), sound = Src("Sound.cs"), shots = Src("ShotsMode.cs"), app = Src("App.cs"), run = Src("PhoneCheckRun.cs");
+        int buildHd = hm.IndexOf("static IEnumerator BuildHd(", StringComparison.Ordinal);
+        string bh = buildHd < 0 ? "" : hm.Substring(buildHd, Math.Min(9000, hm.Length - buildHd));
+        int slot1 = bh.IndexOf("if (PerfLog.Spread) { yield return HeavySlot();", StringComparison.Ordinal), inst = bh.IndexOf("InstantiateMainSceneAsync(holder)", StringComparison.Ordinal),
+            slot2 = bh.IndexOf("if (PerfLog.Spread) yield return HeavySlot();", StringComparison.Ordinal);
+        check(slot1 > 0 && inst > slot1 && slot2 > inst, "perf: a figure's instantiate and its set-up each wait for a frame's heavy slot");
+        check(bh.Contains("SBPERF fig {cacheKey}: instantiate") && bh.Contains("new TimedContext("), "perf: each figure logs its instantiate (main-thread, async included) and set-up time");
+        check(hm.Contains("PerfPolicy.UnloadNow(") && hm.Contains("SBPERF unload") && hm.Contains("void Update() => TickUnload()") && !hm.Contains("_lastUnload = Time.unscaledTime; Resources.UnloadUnusedAssets(); }"),
+              "perf: Resources.UnloadUnusedAssets waits for the quiet-moment gate and logs its time");
+        check(app.Contains("PerfLog.BattleRunning = ") && app.Contains("PerfLog.ScreenChanged()"), "perf: App tells the gate when a battle runs and when the screen changes");
+        check(arena.Contains("_menuScenery") && arena.Contains("MenuKeepSeconds") && arena.Contains("SBPERF arena"), "perf: the menus' arena is kept through a battle, and every arena build logs its time");
+        check(sound.Contains("Resources.LoadAsync<AudioClip>") && sound.Contains("longest step"), "perf: effect clips warm up async, one file at a time");
+        check(run.Contains("_checkPerf + \"; \" + line"), "perf: a phone check spike keeps every SBPERF step of its frame");
+        check(shots.Contains("-sbShotsPerf") && shots.Contains("(\"before\", false), (\"after\", true)") && shots.Contains("EvictAllIdle()"),
+              "perf: the perf tour runs the phone check before and after in one build, models evicted between passes");
+        string wf = File.ReadAllText(Path.Combine(root, "..", ".github", "workflows", "sigilbound-unity.yml"));
+        check(wf.Contains("-sbShotsPerf") && wf.Contains("^SBCHECK"), "perf: CI runs the perf tour and prints its reports");
+    }
+}

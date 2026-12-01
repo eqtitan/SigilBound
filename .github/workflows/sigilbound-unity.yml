@@ -471,6 +471,22 @@ jobs:
             if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET' "$OUT/shots.log" || true
             else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
           done
+      - name: Perf tour (the phone check's 60-second sequence, before/after the step 149 transition fixes)
+        # -sbShotsPerf (ShotsMode.PerfShots, PLAN step 149, about 4 minutes): a warm-up pass, then "before" (old transition
+        # behaviour) and "after" at the High tier, each a full phone check report in shots.log. Software GL makes every frame
+        # slow, so compare the "hitches:" lines (frames over twice their step's median) and the spike tags, not the fps.
+        # Not a gate: a tour that does not reach DONE is a warning. Logs go to unity-smoke/perf.
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          OUT="$PWD/unity-smoke/perf"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
+          LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 600 "$OUT" -- xvfb-run -a -s "-screen 0 960x540x24" \
+            "$BIN" -screen-fullscreen 0 -screen-width 960 -screen-height 540 -force-glcore \
+            -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPerf || echo "player exited with $?"
+          echo "Perf tour took $(( $(date +%s) - START )) s."
+          grep -E '^SBCHECK|^SBGC|^SBTIER' "$OUT/shots.log" 2>/dev/null || true
+          grep -E '^SBPERF (arena|unload|fig)' "$OUT/player.log" 2>/dev/null | sort | uniq -c | sort -rn | head -n 40 || true
+          grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null || { echo "::warning::Perf tour did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; }
       - name: Upload the smoke shots and logs (every run, pass or fail)
         if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
