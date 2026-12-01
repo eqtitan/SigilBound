@@ -139,6 +139,9 @@ namespace Sigilbound.Client
             float storyH = story != null ? 40 : 0;
             float rowH = Mathf.Max(tap + 6, (view.height - storyH) / StagesPerChapter);
             float contentH = storyH + rowH * StagesPerChapter;
+            // A gold rule under the header: rows scroll under it, so the edge reads as the list's top, not a row cut in
+            // half by the title (step 138, the owner's chapter shot).
+            Ui.GoldRule(new Rect(view.x, view.y - 3, view.width, 1));
             _stageScroll = Scroller.Begin(view, _stageScroll, contentH);
             if (story != null) Ui.Text(new Rect(6, 0, view.width - 12, 38), story, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperLeft, true);
             for (int s = 0; s < StagesPerChapter; s++)
@@ -150,7 +153,7 @@ namespace Sigilbound.Client
                 bool next = hard ? idx == G.S.hardCleared : idx == G.S.cleared;
                 Ui.Round(row, next ? Palette.Hex("#3a2f22") : Palette.CardAlt, next ? Palette.Gold : Palette.Bronze, 8);
                 // Label (stage number, Boss tag, the route stop's name) and status.
-                float lw = Mathf.Clamp(row.width * 0.25f, 112, 170);
+                float lw = Mathf.Clamp(row.width * 0.22f, 104, 170);   // as Core UiLayout.StageRow's label column
                 Ui.Text(new Rect(row.x + 8, row.y + 2, lw - 26, row.height * 0.5f), $"{(Game.IsBossStage(idx) ? Ui.ColorTag("Boss ", Palette.Gold) : "")}{Game.StageLabel(idx)}", 13, open ? Palette.Text : Palette.Hex("#cfc5b2"), FontStyle.Bold, TextAnchor.LowerLeft);
                 // The stop's name in plain readable type (the serif face is all small caps, which crushed it).
                 Ui.Text(new Rect(row.x + 8, row.y + row.height * 0.5f, lw - 10, row.height * 0.5f - 2), StoryScenes.StopName(idx) ?? "", 12, open ? Palette.Hex("#d6c7a6") : Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft);

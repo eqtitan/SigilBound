@@ -14,7 +14,7 @@ namespace Sigilbound.Client
         string HeroLine(HeroSave h)
         {
             var t = Hero(h.id);
-            return $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {t.Name}  {Ui.ColorTag($"Lv {h.level}", Palette.Dim)}";
+            return $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {t.Name}";   // the level leads the second line (step 138: a long name cut it off)
         }
         string Tag(HeroDef t) => $"{Ui.ColorTag(t.Rarity.ToString(), Palette.Rarity(t.Rarity))} · {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))} · {RoleName(t.Role)}";
 
@@ -167,16 +167,15 @@ namespace Sigilbound.Client
             LoginCard(new Rect(right.x, ry, right.width, 64)); ry += 74;
             if (cta.y - ry >= 58 + 10) AchievementsCard(new Rect(right.x, ry, right.width, 58));
 
-            // Left: daily quests and the help chips, scrolling if the screen is short.
-            float lcontent = QuestsHeight + 10 + chipsH + 8;
-            if (cta.y - ry < 68) lcontent += 68; // achievements move here when the right column is full
-            _homeLeftScroll = Scroller.Begin(left, _homeLeftScroll, lcontent);
-            float y = 0;
-            QuestsCard(new Rect(0, y, left.width, QuestsHeight)); y += QuestsHeight + 10;
-            if (cta.y - ry < 68) { AchievementsCard(new Rect(0, y, left.width, 58)); y += 68; }
-            HomeChips(new Rect(0, y, left.width, chipsH));
-            Scroller.End();
-            if (lcontent > left.height + 1) ScrollFade(left, _homeLeftScroll.y, lcontent);
+            // Left: the daily quests card takes the column above the help chips (and the achievements, when they move
+            // here); its banner and frame stay put and only its rows scroll when it is short (step 138: on the 20:9 phone
+            // the whole column scrolled, so the banner slid off under the top bar and the frame was cut).
+            float achH = cta.y - ry < 68 ? 68 : 0; // achievements move here when the right column is full
+            float qh = Mathf.Max(120, Mathf.Min(QuestsHeight, left.height - chipsH - 10 - achH));
+            QuestsCard(new Rect(left.x, left.y, left.width, qh));
+            float y = left.y + qh + 10;
+            if (achH > 0) { AchievementsCard(new Rect(left.x, y, left.width, 58)); y += achH; }
+            HomeChips(new Rect(left.x, y, left.width, chipsH));
         }
 
         string HomeSubtitle() => $"Campaign {G.S.cleared}/{TotalStages} · {G.S.heroes.Count} heroes · {G.S.wins} wins";
@@ -201,24 +200,33 @@ namespace Sigilbound.Client
             { var rw = G.ClaimLogin(); Save(); Sound.I?.Play("coin"); Toast("Login reward: " + rw); }
         }
 
+        Vector2 _questScroll;
+        // The banner sits on the card and never scrolls; the rows go in the frame's content rect (the buttons stay off the
+        // painted band: step 138) and scroll there when the card is shorter than all of them.
         void QuestsCard(Rect r)
         {
             Ui.Card(r);
+            var inner = Ui.CardContent(r);
             Ui.Banner(new Rect(r.center.x - 110, r.y + 6, 220, 26), "Daily Quests", 15);
-            float qy = r.y + 40, bw = 78, bh = Mathf.Max(44, Ui.Tap) - 2;
+            var list = new Rect(inner.x, r.y + 40, inner.width, Mathf.Max(0, inner.yMax - r.y - 40));
+            float contentH = DailyQuests.Length * UiLayout.QuestRowH, bw = 78, bh = Mathf.Max(44, Ui.Tap) - 2;
+            bool scroll = contentH > list.height + 14;   // the full-height card (QuestsH) never scrolls
+            if (scroll) _questScroll = Scroller.Begin(list, _questScroll, contentH);
+            float ox = scroll ? 0 : list.x, qy = scroll ? 0 : list.y, lw = list.width;
             foreach (var q in DailyQuests)
             {
                 int p = Mathf.Min(q.Goal, G.QuestProgress(q.Id)); bool claimed = G.QuestClaimed(q.Id), done = p >= q.Goal;
-                float tw = r.width - bw - 34;
-                Ui.Text(new Rect(r.x + 14, qy, tw, 18), q.Name, 13, Palette.Text);
-                Ui.Bar(new Rect(r.x + 14, qy + 21, Mathf.Min(220, tw), 6), p / (float)q.Goal, Palette.Gold);
-                Ui.Text(new Rect(r.x + 14, qy + 28, tw, 18), $"{p}/{q.Goal} · {q.Reward}", 12, Palette.Dim);
+                float tw = lw - bw - 16;
+                Ui.Text(new Rect(ox + 4, qy, tw, 18), q.Name, 13, Palette.Text);
+                Ui.Bar(new Rect(ox + 4, qy + 21, Mathf.Min(220, tw), 6), p / (float)q.Goal, Palette.Gold);
+                Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), $"{p}/{q.Goal} · {q.Reward}", 12, Palette.Dim);
                 // A disabled button names its state ("2/5", "Done") on a readable grey plate.
                 string label = claimed ? "Done" : done ? "Claim" : $"{p}/{q.Goal}";
-                if (Ui.Button(new Rect(r.xMax - bw - 12, qy + 24 - bh / 2, bw, bh), label, Ui.Kind.Primary, 13, done && !claimed))
+                if (Ui.Button(new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh), label, Ui.Kind.Primary, 13, done && !claimed))
                 { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast("Quest complete: " + rw); } }
                 qy += UiLayout.QuestRowH;
             }
+            if (scroll) { Scroller.End(); ScrollFade(list, _questScroll.y, contentH); }
         }
 
         // Reset save moved to Settings > Danger zone (UX review #17: it sat beside How to play).
@@ -406,11 +414,16 @@ namespace Sigilbound.Client
                 float tx = Portraits.Thumb(new Rect(r.x + 20, r.y + 6, 42, 42), t.Id, Palette.Rarity(t.Rarity)) ? 70 : 22; // painted portrait, when there is one
                 Ui.RarityTab(new Rect(r.x + 20, r.y + 4, tx > 22 ? 48 : 16, 16), t.Rarity, 15); // rarity as a letter too, not only the frame colour (UX review #4)
                 int ti = G.S.team.IndexOf(h.uid);
-                // Team tag above the power on the right, so the name keeps room (the portrait took 48 px).
-                if (ti >= 0) Ui.Text(new Rect(r.xMax - 84, r.y + 6, 74, 20), $"In team #{ti + 1}", 12, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight); // "Team 1-3" are the presets (UX review #14)
-                Ui.Text(new Rect(r.xMax - 84, ti >= 0 ? r.y + 26 : r.y, 74, ti >= 0 ? 22 : 54), Ui.Fmt(G.Power(h)), 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
-                Ui.Text(new Rect(r.x + tx, r.y + 4, r.width - 90 - tx, 24), HeroLine(h), 14, Palette.Text, FontStyle.Bold);
-                Ui.Text(new Rect(r.x + tx, r.y + 28, r.width - 90 - tx, 20), Tag(t), 12, Palette.Dim);
+                // Team tag above the power on the right; the right column is as wide as its text needs and the name takes
+                // the rest, shrinking then "…" (step 138: "Morwenna Abyss-(" ran into "In team #2"; UI_LAYOUT.md rule 5).
+                string team = ti >= 0 ? $"In team #{ti + 1}" : null, pw = Ui.Fmt(G.Power(h)); // "Team 1-3" are the presets (UX review #14)
+                float rw = Mathf.Max(team != null ? Ui.Label(12, null, FontStyle.Bold).CalcSize(new GUIContent(team)).x : 0, Ui.Label(13, null, FontStyle.Bold).CalcSize(new GUIContent(pw)).x) + 2;
+                var tt = UiLayout.TitleAndTag(Ui.ToBox(new Rect(r.x + tx, r.y, r.width - tx - 10, r.height)), rw);
+                var right = Ui.ToRect(tt.Tag); var name = Ui.ToRect(tt.Title);
+                if (team != null) Ui.Text(new Rect(right.x, r.y + 6, right.width, 20), team, 12, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
+                Ui.Text(new Rect(right.x, ti >= 0 ? r.y + 26 : r.y, right.width, ti >= 0 ? 22 : 54), pw, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
+                Ui.Text(new Rect(name.x, r.y + 4, name.width, 24), HeroLine(h), 14, Palette.Text, FontStyle.Bold);
+                Ui.Text(new Rect(name.x, r.y + 28, name.width, 20), $"Lv {h.level} · {Tag(t)}", 12, Palette.Dim);
                 if (Ui.Button(r, "", Ui.Kind.Ghost)) { _heroUid = h.uid; Go(ScreenId.Hero); }
             }
             Scroller.End();

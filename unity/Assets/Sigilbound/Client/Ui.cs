@@ -22,11 +22,14 @@ namespace Sigilbound.Client
         // the smoke tour's phone pass (-sbMobileScale) shows what a phone shows (L083: the HUD is 25% bigger there).
         public static bool ForceMobileScale;
         public static bool MobileScale => Application.isMobilePlatform || ForceMobileScale;
-        static float RefH => MobileScale ? 480f : 600f;
+        static float RefH => DisplayShapes.RefH(MobileScale);   // Core/DisplayShapes: the one scale rule (UI_LAYOUT.md rule 2)
         // The screenshot tour turns mouse hover off: under xvfb the pointer sits at the screen centre, so every battle
         // shot had a hover box over the middle enemy (review 2026-11-30 art-ui L1).
         public static bool NoHover;
-        public static float Scale => Landscape ? Screen.height / RefH : Screen.width / ColumnW;
+        // The least opacity of a backing behind HUD text that sits over the 3D scene (UI_LAYOUT.md rule 8): a bright sky
+        // disc, torch or skill flash behind a 0.6 pill washed "Round 1" out on the owner's phone (step 138).
+        public const float HudBacking = 0.9f;
+        public static float Scale => DisplayShapes.ScaleOf(Screen.width, Screen.height, MobileScale);
         public static float FullW => Screen.width / Scale;        // the whole screen, logical units
         public static float W { get; private set; } = ColumnW;    // the width screens lay out in
         public static float Offset { get; private set; }          // logical x of the layout's left edge
@@ -167,8 +170,8 @@ namespace Sigilbound.Client
         {
             if (Event.current.type == EventType.Repaint)
             {
-                int px = TextPx(r, text, size, fs, align, false, false);
-                _gc.text = text; float w = Mathf.Min(r.width, RawLabel(px, color, fs, align).CalcSize(_gc).x + 24);
+                var (px, shown) = FitLine(r, text, size, fs, align, false);
+                _gc.text = shown; float w = Mathf.Min(r.width, RawLabel(px, color, fs, align).CalcSize(_gc).x + 24);
                 float x = align == TextAnchor.MiddleLeft || align == TextAnchor.UpperLeft || align == TextAnchor.LowerLeft ? r.x - 8
                     : align == TextAnchor.MiddleRight || align == TextAnchor.UpperRight || align == TextAnchor.LowerRight ? r.xMax - w + 8 : r.center.x - w / 2;
                 Round(new Rect(x, r.y + 1, w, r.height - 2), new Color(0.04f, 0.03f, 0.06f, 0.72f), null, Mathf.Clamp(Mathf.RoundToInt(r.height / 2 - 1), 4, 14));
@@ -398,6 +401,7 @@ namespace Sigilbound.Client
         {
             size = Mathf.Max(MinText, size);
             int level = Access.TextLevel, top = Accessibility.TextSize(size, level), floor = Accessibility.FitFloor(size, level);
+            if (wrap) floor = Mathf.Min(floor, TextFit.Floor(Accessibility.TextSize(size, Accessibility.DefaultTextSize))); // wrapped boxes shrink to TextFit's floor too (UI_LAYOUT.md rule 4)
             if (top <= floor || string.IsNullOrEmpty(text) || Event.current == null || Event.current.type != EventType.Repaint) return top;
             var key = new FitKey(text, r.width, r.height, size, (int)fs | (int)align << 4 | (wrap ? 1 << 12 : 0) | (serif ? 1 << 13 : 0) | level << 14);
             if (_fit.TryGetValue(key, out int px)) return px;
@@ -560,6 +564,12 @@ namespace Sigilbound.Client
         // never on the frame: build 207 drew the chip plate's crown ornaments over the name, level and power.
         public static UiLayout.Border9 CardBorder => Skin.Tex("card_small") != null ? Skin.Border9("card_small") : UiLayout.CardSmallFallback;
         public static Rect CardInner(Rect r) => ToRect(UiLayout.FrameInner(ToBox(r), CardBorder, UiLayout.CardFrameK));
+        // The content rect inside a big Card's painted frame (Core UiLayout.FrameContent); r itself without the art.
+        public static Rect CardContent(Rect r, bool highlight = false)
+        {
+            string name = highlight ? "card_highlight" : "card";
+            return Skin.Tex(name) != null ? ToRect(UiLayout.FrameContent(ToBox(r), Skin.Border9(name))) : new Rect(r.x + 8, r.y + 8, r.width - 16, r.height - 16);
+        }
         public static UiLayout.CardRects HeroCardRects(Rect r, bool face) => UiLayout.HeroCard(ToBox(r), CardBorder, face);
         public static Rect CardFrame(Rect r, bool selected, Color rim)
         {
@@ -775,11 +785,42 @@ namespace Sigilbound.Client
         static string SkinName(Kind k) => _skinNames[(int)k];
 
         // All screen text goes through here: the player's text size, shrunk to fit r if it has to (TextPx).
+        // One line: shrink, then cut with an ellipsis (Core/TextFit, UI_LAYOUT.md rule 4); wrapped: shrink to fit the height.
         public static void Text(Rect r, string text, int size = 15, Color? color = null, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleLeft, bool wrap = false, bool serif = false)
         {
             bool sf = serif && SerifCanDraw(text);
-            GUI.Label(r, text, RawLabel(TextPx(r, text, size, fs, align, wrap, sf), color.HasValue ? Readable(color.Value) : (Color?)null, fs, align, wrap, sf));
+            var c = color.HasValue ? Readable(color.Value) : (Color?)null;
+            if (wrap) { GUI.Label(r, text, RawLabel(TextPx(r, text, size, fs, align, true, sf), c, fs, align, true, sf)); return; }
+            var (px, shown) = FitLine(r, text, size, fs, align, sf);
+            GUI.Label(r, shown, RawLabel(px, c, fs, align, false, sf));
         }
+
+        // The size and text a one-line label is drawn with in r (Core/TextFit): the player's size, shrunk while it
+        // overflows (to its Default size as before, then on to TextFit.Floor, 3/4 of the Default size and never under
+        // 11), then cut with an ellipsis at that floor. Measured on Repaint only, cached per string and rect.
+        public static (int px, string shown) FitLine(Rect r, string text, int size, FontStyle fs, TextAnchor align, bool serif)
+        {
+            size = Mathf.Max(MinText, size);
+            int level = Access.TextLevel, top = Accessibility.TextSize(size, level);
+            if (string.IsNullOrEmpty(text) || Event.current == null || Event.current.type != EventType.Repaint) return (top, text);
+            var key = new FitKey(text, r.width, r.height, size, (int)fs | (int)align << 4 | (serif ? 1 << 13 : 0) | level << 14 | 1 << 23);
+            if (_fitLine.TryGetValue(key, out var hit)) { if (Cut.Count < 64 && !string.Equals(hit.Item2, text)) Cut.Add(text); return hit; }
+            int dfloor = Accessibility.FitFloor(size, level), floor = Mathf.Min(dfloor, TextFit.Floor(Accessibility.TextSize(size, Accessibility.DefaultTextSize)));
+            // Above the Default size the line height counts too (as TextPx); below it only the width does, so a
+            // short rect never makes text that already fits smaller.
+            var res = TextFit.Fit(text, r.width + 1, top, floor, (t, px) =>
+            {
+                _gc.text = t; var st = RawLabel(px, null, fs, align, false, serif);
+                float w = st.CalcSize(_gc).x;
+                return px > dfloor && st.lineHeight > r.height + 3 ? double.MaxValue : w;
+            });
+            if (_fitLine.Count > 3000) _fitLine.Clear();
+            if (Cut.Count < 64 && !string.Equals(res.shown, text)) Cut.Add(text);
+            return _fitLine[key] = res;
+        }
+        static readonly Dictionary<FitKey, (int, string)> _fitLine = new Dictionary<FitKey, (int, string)>();
+        // Lines drawn with an ellipsis since the last clear (the smoke tour's SBFIT line: which text the rule had to cut).
+        public static readonly HashSet<string> Cut = new HashSet<string>();
 
         // A text colour lifted to 4.5:1 on the dark panel when it falls short (Core TextColour: the colour-blind
         // palettes had element and rarity colours at 3.2:1 as text). Dark label colours for gold plates stay as they
@@ -818,7 +859,9 @@ namespace Sigilbound.Client
         public static void PlainText(Rect r, string text, int size, Color c, FontStyle fs = FontStyle.Normal, TextAnchor a = TextAnchor.MiddleLeft, bool wrap = false)
         {
             c = Readable(c);
-            int px = TextPx(r, text, size, fs, a, wrap, false);
+            int px;
+            if (wrap) px = TextPx(r, text, size, fs, a, true, false);
+            else (px, text) = FitLine(r, text, size, fs, a, false);
             var key = new UiKey(KPlain, Rgba(c), x: px, y: (int)fs | (int)a << 4 | UiKey.Bits(wrap, 12));
             if (!_kstyles.TryGetValue(key, out var st) || st == null) _kstyles[key] = st = new GUIStyle(RawLabel(px, c, fs, a, wrap)) { richText = false };
             GUI.Label(r, text, st);

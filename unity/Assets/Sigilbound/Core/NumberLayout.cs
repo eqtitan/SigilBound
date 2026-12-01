@@ -28,6 +28,7 @@ namespace Sigilbound.Core
         public const double Pad = 0.12;        // gap between stacked numbers (heights)
         public const double Rise = 1.1;        // how far it floats up over its life (heights); 0 with Reduce motion
         public const double Margin = 8;        // pixels kept clear of the screen's left, right and bottom edges
+        public const int MaxUpRows = 8, MaxDownRows = 6;   // how far a number stacks from its start: up (the usual way), down (top full)
 
         // Width of a number in pixels for its text at line height h (bold digits are ~0.62 of the height; the
         // second line, a WEAK!/RESIST tag, is narrower than most numbers so the first line decides).
@@ -57,23 +58,33 @@ namespace Sigilbound.Core
             // screen is in the way, then side by side; the first free spot wins.
             double step = h + Pad * h;
             foreach (int dir in new[] { 1, -1 })
-                for (int k = 1; k <= 48; k++)
+                for (int k = 1; k <= (dir > 0 ? MaxUpRows : MaxDownRows); k++)
                 {
                     var c = b; c.Y = b.Y + dir * k * step;
                     if (c.Y + h / 2 + rise > screenH - top || c.Y - h / 2 < Margin) break;   // off screen: this way is full
                     if (Free(c)) return c;
                 }
-            for (int k = 1; k <= 48; k++)
-                foreach (int dir in new[] { 1, -1 })
+            // Then the nearest free spot of a grid round the start: sideways steps (only as far as MaxDrift: a number far
+            // from every unit reads as nobody's, "649 RESIST" floated off to the right edge on the owner's 11-1 shot, step
+            // 138) combined with the rows above and below, cheapest first (up is cheaper than down).
+            double drift = MaxDrift(w, h), sx = w * 0.5 + Pad * h;
+            int ks = (int)Math.Floor(drift / sx);
+            NumBox? found = null; double bestCost = double.MaxValue;
+            for (int k = -ks; k <= ks; k++)
+                for (int r = -MaxDownRows; r <= MaxUpRows; r++)
                 {
-                    var c = b; c.X = b.X + dir * k * (w * 0.5 + Pad * h);
+                    if (k == 0) continue;   // straight up and down were tried above
+                    var c = b; c.X = b.X + k * sx; c.Y = b.Y + r * step;
                     Clamp(ref c, screenW, screenH, top, rise);
-                    if (Free(c)) return c;
+                    if (Math.Abs(c.X - b.X) > drift + 0.5 || Math.Abs(c.Y - (b.Y + r * step)) > 0.5) continue;   // clamped off its row: off screen
+                    double cost = Math.Abs(c.X - b.X) + (r >= 0 ? r : -1.3 * r) * step;
+                    if (cost < bestCost && Free(c)) { bestCost = cost; found = c; }
                 }
+            if (found.HasValue) return found.Value;
             // Nowhere free of both: at least keep off the plates (numbers may then touch each other).
             if (avoid != null && avoid.Count > 0)
                 foreach (int dir in new[] { 1, -1 })
-                    for (int k = 1; k <= 48; k++)
+                    for (int k = 1; k <= (dir > 0 ? MaxUpRows : MaxDownRows); k++)
                     {
                         var c = b; c.Y = b.Y + dir * k * (h + Pad * h);
                         if (c.Y + h / 2 + rise > screenH - top || c.Y - h / 2 < Margin) break;
@@ -81,6 +92,9 @@ namespace Sigilbound.Core
                     }
             return b;
         }
+        // The farthest a number moves sideways from its start: about its own width plus two of its heights.
+        public static double MaxDrift(double w, double h) => w + 2 * h;
+
         static bool FreeOf(NumBox b, IList<NumBox> boxes, double h)
         {
             if (boxes == null) return true;
@@ -132,57 +146,95 @@ namespace Sigilbound.Core
     // 40% of the screen), it moves SIDEWAYS at each of those heights, nearest first, inside [minX, maxX]. The old rule
     // only moved up, then pinned the plate at the floor on top of its neighbour: two enemy plates touching in every
     // phone-scale battle (run 46507457102, phone-landscape combat-ui).
+    // Step 138 (owner's S26+ shots of build 299, UI_LAYOUT.md rule 6): a plate's box is its whole FOOTPRINT, the intent
+    // chip above it, the name and bars, and the status-icon row under it (Footprint below), so one plate's icons can no
+    // longer land on the next plate's level badge or name ("M1wenna", Azura's "40"). And a plate takes the NEAREST free
+    // spot (sideways is cheaper than up, up cheaper than down), at most MaxUp rows from its unit: the old rule tried
+    // eight rows straight up before anything else, which carried Azura's plate up among the enemy plates.
     public static class PlateLayout
     {
-        public const float Step = 28, Side = 12;
-        public const int MaxUp = 8, MaxSide = 24, MaxDown = 4;   // down: only when a row is too narrow for them all
+        public const float Step = 14, Side = 8;
+        public const int MaxUp = 7, MaxSide = 30, MaxDown = 6;   // in Steps / Sides: 98 units up, 240 sideways, 84 down
+        public const float UpCost = 1.6f, DownCost = 1.8f;       // per unit moved, against 1 per unit sideways
 
-        // plates: in drawing order; each is moved in place. floor: the smallest Y a plate may have.
+        // The footprint of a plate whose name-and-bars block is (x, y, w, h): the intent chip (chipW x chipH, hung from
+        // the plate's left edge; 0 for allies) above, the status row (iconH, 0 without effects; iconW wide, centred when
+        // centreIcons) under it.
+        public static PlateBox Footprint(float x, float y, float w, float h, float chipW, float chipH, float iconW, float iconH, bool centreIcons, float iconGap = 5)
+        {
+            float x0 = x, x1 = Math.Max(x + w, x + chipW);
+            if (iconH > 0)
+            {
+                float ix = centreIcons ? x + w / 2 - iconW / 2 : x;
+                x0 = Math.Min(x0, ix); x1 = Math.Max(x1, ix + iconW);
+            }
+            float top = y - chipH, bottom = y + h + (iconH > 0 ? iconGap + iconH : 0);
+            return new PlateBox(x0, top, x1 - x0, bottom - top);
+        }
+
+        // Width of a status-icon row (Client/StatusIcons.Row): icons of `size` with a gap for the turns badge, plus
+        // room for "x3" on each stacked one.
+        public static float IconRowWidth(int icons, int stacked, float size)
+        {
+            if (icons <= 0) return 0;
+            float bsz = Math.Max(12, size * 0.62f), gap = 2 + bsz * 0.35f;
+            return icons * size + (icons - 1) * gap + stacked * size * 1.3f;
+        }
+
+        // plates: in drawing order; each is moved in place. floor: the smallest Y a plate may have; maxY: the largest
+        // bottom (the banner and skill bar).
         public static void Resolve(List<PlateBox> plates, float floor, float minX, float maxX, float maxY = float.MaxValue)
         {
             var order = new List<int>(plates.Count);
             for (int i = 0; i < plates.Count; i++) order.Add(i);
-            order.Sort((a, b) => plates[b].Y.CompareTo(plates[a].Y));   // lowest on screen first
+            // Highest on screen first: the far row, pinned under the HUD with the least room, keeps its spot; the near row has
+            // room below and moves down or sideways toward its own bodies. Lowest-first sent a blocked near-row plate UP into
+            // the far row (Azura among the enemy plates, step 138).
+            order.Sort((a, b) => plates[a].Y != plates[b].Y ? plates[a].Y.CompareTo(plates[b].Y) : a.CompareTo(b));
             var placed = new List<PlateBox>(plates.Count);
             foreach (int i in order)
             {
                 var p = plates[i];
-                p.Y = Math.Max(floor, p.Y);
-                p.X = Math.Max(minX, Math.Min(maxX - p.W, p.X));   // on screen first (the HUD clamps its tags the same way)
+                p.Y = Math.Max(floor, Math.Min(p.Y, maxY - p.H));
+                p.X = Math.Max(minX, Math.Min(maxX - p.W, p.X));   // on screen first
                 var best = Find(p, placed, floor, minX, maxX, maxY);
                 placed.Add(best); plates[i] = best;
             }
         }
 
+        // Every (dx, dy) move in Steps/Sides, cheapest first: the first free one wins (usually the first, no move).
+        static readonly (int dx, int dy)[] Moves = BuildMoves();
+        static (int, int)[] BuildMoves()
+        {
+            var m = new List<(int dx, int dy, double cost)>();
+            for (int dy = -MaxUp; dy <= MaxDown; dy++)
+                for (int dx = -MaxSide; dx <= MaxSide; dx++)
+                    m.Add((dx, dy, Math.Abs(dx) * Side + (dy < 0 ? -dy * Step * UpCost : dy * Step * DownCost)));
+            m.Sort((a, b) => a.cost != b.cost ? a.cost.CompareTo(b.cost) : a.dy != b.dy ? a.dy.CompareTo(b.dy) : a.dx.CompareTo(b.dx));
+            var r = new (int, int)[m.Count];
+            for (int i = 0; i < m.Count; i++) r[i] = (m[i].dx, m[i].dy);
+            return r;
+        }
+
         static PlateBox Find(PlateBox p, List<PlateBox> placed, float floor, float minX, float maxX, float maxY)
         {
-            bool Free(PlateBox c) { foreach (var o in placed) if (c.Overlaps(o)) return false; return true; }
-            var heights = new List<float> { p.Y };
-            for (int k = 1; k <= MaxUp && p.Y - k * Step >= floor; k++) heights.Add(p.Y - k * Step);
-            foreach (var y in heights) { var c = p; c.Y = y; if (Free(c)) return c; }
-            PlateBox? Sideways(float y)
+            PlateBox best = p; double bestOverlap = double.MaxValue;
+            foreach (var (dx, dy) in Moves)
             {
-                for (int k = 1; k <= MaxSide; k++)
-                    foreach (int dir in new[] { 1, -1 })
-                    {
-                        var c = p; c.Y = y; c.X = p.X + dir * k * Side;
-                        if (c.X < minX || c.X + c.W > maxX) continue;
-                        if (Free(c)) return c;
-                    }
-                return null;
+                var c = p; c.Y = p.Y + dy * Step; c.X = p.X + dx * Side;
+                if (c.Y < floor - 0.01f || c.Y + c.H > maxY + 0.01f || c.X < minX - 0.01f || c.X + c.W > maxX + 0.01f) continue;
+                double ov = 0; foreach (var o in placed) ov += OverlapArea(c, o);
+                if (ov <= 0) return c;
+                // Nowhere free: the spot with the least overlap (the nearest such spot, as moves come cheapest first).
+                if (ov < bestOverlap - 0.5) { bestOverlap = ov; best = c; }
             }
-            foreach (var y in heights) { var s = Sideways(y); if (s.HasValue) return s.Value; }
-            // A row too narrow for them all (portrait: 390 units for four plates): the last resort is DOWN, toward the
-            // unit's head, a row at a time, rather than on top of a neighbour.
-            for (int k = 1; k <= MaxDown; k++)
-            {
-                var c = p; c.Y = p.Y + k * Step;
-                if (c.Y + c.H > maxY) break;   // not into the banner and skill bar at the bottom
-                if (Free(c)) return c;
-                var s = Sideways(c.Y); if (s.HasValue) return s.Value;
-            }
-            var last = p; last.Y = heights[heights.Count - 1];
-            return last;   // a screen too full to separate them: as high as allowed
+            return best;
+        }
+
+        public static double OverlapArea(PlateBox a, PlateBox b)
+        {
+            double w = Math.Min(a.X + a.W, b.X + b.W) - Math.Max(a.X, b.X), h = Math.Min(a.Y + a.H, b.Y + b.H) - Math.Max(a.Y, b.Y);
+            return w > 0 && h > 0 ? w * h : 0;
         }
 
         public static int Overlapping(IList<PlateBox> plates)

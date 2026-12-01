@@ -61,7 +61,7 @@ static class CiWorkflowTests
         string smoke = File.ReadAllText(Path.Combine(repo, "tools", "unity-smoke-check.sh"));
         check(smoke.Contains("pinned \\(main tour"), "ci workflow: the smoke check fails a tour that did not pin its tier");
         string ui = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "Ui.cs"));
-        check(ui.Contains("static float RefH => MobileScale ? 480f : 600f;") && ui.Contains("!held && !NoHover"),
+        check(ui.Contains("static float RefH => DisplayShapes.RefH(MobileScale);") && ui.Contains("!held && !NoHover"),
             "ci workflow: the tour can force the phone UI scale and turns desktop hover off");
     }
 }

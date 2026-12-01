@@ -127,6 +127,7 @@ namespace Sigilbound.Client
             _shotDir = dir;
             Directory.CreateDirectory(dir);
             ShotLog($"start {UnityEngine.Screen.width}x{UnityEngine.Screen.height} -> {Path.GetFullPath(dir)}");
+            if (MatrixArg() != null) { yield return MatrixShots(MatrixArg()); yield break; }
             if (PhoneArg()) { yield return PhoneShots(); yield break; }
             PinTier(TierArg("High"), "main tour");
             // Fresh game, beginner tips held back so they don't cover every screen (one is shot on purpose).
@@ -392,6 +393,78 @@ namespace Sigilbound.Client
             _watchStop = true;
             Application.Quit(0);
         }
+
+        // -sbShotsMatrix=<shape>: the display-matrix pass (Core/DisplayShapes, UI_LAYOUT.md, PLAN step 138). One short run
+        // per shape, each at that shape's screen size and UI scale, of the screens the owner's S26+ screenshots of build 299
+        // showed broken: Home (Daily Quests), Battle modes, the Act I map and chapter 10's stage list, Heroes, Summon, Trials,
+        // battle 10-6 (plates, icon rows, numbers) and battle 11-1 (the green wash: a frame before any crit and one after).
+        // A save like the owner's: 73-hero roster with Morwenna Abyss-Crowned, Azura, Vex and Ulfgar in the team, campaign
+        // 89/90, two Titan tries left. Log lines: SBMATRIX (shape, units), SBFIT (text the fit rule had to cut), SBPLATES,
+        // SBFLASH (crit flashes shown / skipped, and whether one was on at the shot). Ends with its own DONE line.
+        static string MatrixArg()
+        {
+            foreach (var a in Environment.GetCommandLineArgs()) if (a.StartsWith("-sbShotsMatrix=", StringComparison.Ordinal)) return a.Substring(15);
+            return null;
+        }
+        IEnumerator MatrixShots(string shape)
+        {
+            PinTier(TierArg("Medium"), "matrix tour");
+            var ds = Sigilbound.Core.DisplayShapes.Find(shape);
+            ShotLog($"SBMATRIX shape={shape} screen={UnityEngine.Screen.width}x{UnityEngine.Screen.height} expected={(ds.HasValue ? ds.Value.PxW + "x" + ds.Value.PxH : "?")} ui={(Ui.MobileScale ? "phone 480" : "desktop 600")} units={Ui.FullW:0}x{Ui.H:0} scale={Ui.Scale:0.00}");
+            G = new Game(new SaveData());
+            G.EnsureDaily();
+            _tipAt = float.MaxValue;
+            CloseModal();
+            G.StartWith(GameData.Starters[0]);
+            var team = new System.Collections.Generic.List<int>();
+            foreach (var id in new[] { "ulfgar", "morwenna", "azura", "vex" })
+            {
+                var h = G.AddHero(id); h.stars = GameData.MaxStars; h.level = 40; team.Add(h.uid);
+            }
+            foreach (var t in GameData.Heroes.Where(x => x.Id != "titan").Take(69)) if (G.S.heroes.Count < 73) G.AddHero(t.Id);
+            G.S.team.Clear(); G.S.team.AddRange(team);
+            G.S.cleared = GameData.TotalStages - 1; G.S.wins = 336;
+            G.S.daily.titanTries = 2;
+            PlayerPrefs.SetInt("sb.act2Intro", 1);
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(8f);   // models, arena and fonts settle
+            System.Collections.IEnumerator Snap(string name)
+            {
+                Ui.Cut.Clear();
+                yield return Shot("matrix-" + name);
+                ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
+            }
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials })
+            {
+                Go(s); yield return new WaitForSecondsRealtime(0.4f);
+                yield return Snap(s.ToString().ToLowerInvariant());
+            }
+            _act = 1; Go(ScreenId.Campaign); _chapterOpen = -1; yield return new WaitForSecondsRealtime(0.4f);
+            yield return Snap("campaign-act1");
+            _chapterOpen = 9; yield return new WaitForSecondsRealtime(0.4f);
+            yield return Snap("campaign-ch10");
+            _chapterOpen = -1; _act = 0;
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            int keepFlashes = SkillFx.FlashesShown;
+            foreach (var (idx, label) in new[] { (GameData.StagesPerChapter * 10 - 1, "10-6"), (GameData.StagesPerChapter * 10, "11-1") })
+            {
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+                SkillFx.FlashesShown = SkillFx.FlashesSkipped = 0;
+                Battle.Begin(BattleSpec.ForStage(idx));
+                yield return new WaitForSecondsRealtime(2.5f);
+                yield return Snap($"battle-{label}-start"); LogBudget($"matrix-battle-{label}-start"); LogFlash($"battle-{label}-start");
+                yield return new WaitForSecondsRealtime(5f);
+                yield return Snap($"battle-{label}-mid"); LogBudget($"matrix-battle-{label}-mid"); LogFlash($"battle-{label}-mid");
+                yield return new WaitForSecondsRealtime(5f);
+                yield return Snap($"battle-{label}-late"); LogBudget($"matrix-battle-{label}-late"); LogFlash($"battle-{label}-late");
+                Battle.End(ScreenId.Home);
+            }
+            ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
+            Application.Quit(0);
+        }
+        void LogFlash(string name) =>
+            ShotLog($"SBFLASH matrix-{name} shown={SkillFx.FlashesShown} skipped={SkillFx.FlashesSkipped} on={(SkillFx.I != null && SkillFx.I.FlashOn ? "yes" : "no")} peak={SkillFx.FlashPeak} fog={RenderSettings.fogStartDistance:0}-{RenderSettings.fogEndDistance:0} fogColor=#{ColorUtility.ToHtmlStringRGB(RenderSettings.fogColor)}");
 
         static bool NoPilotArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPilot");
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");

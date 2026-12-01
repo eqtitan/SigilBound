@@ -656,6 +656,9 @@ namespace Sigilbound.Core
             if (amt > 0) ev.Add(new BattleEvent { Type = EvType.Heal, Unit = t, Source = src, Amount = amt });
         }
 
+        // The floating Turn Meter text says how much (step 138: build 299 showed a bare "Turn Meter -" on the owner's phone).
+        public static string TmText(double val, bool gain) => $"Turn Meter {(gain ? "+" : "-")}{Math.Round(val * 100):0}%";
+
         void ApplyFx(Unit u, Unit r, FxDef f, List<BattleEvent> ev)
         {
             if (f.Chance >= 0 && _rng.NextDouble() > f.Chance) return;
@@ -665,8 +668,8 @@ namespace Sigilbound.Core
             switch (f.Type)
             {
                 case FxType.Heal: HealUnit(r, r.MaxHp * f.Pct * _boost, ev, u); return;
-                case FxType.Tm: r.Tm += TmFull * f.Val; ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Turn Meter +" }); return;
-                case FxType.TmDrain: r.Tm = Math.Max(0, r.Tm - TmFull * f.Val); ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Turn Meter -" }); return;
+                case FxType.Tm: r.Tm += TmFull * f.Val; ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = TmText(f.Val, true) }); return;
+                case FxType.TmDrain: r.Tm = Math.Max(0, r.Tm - TmFull * f.Val); ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = TmText(f.Val, false) }); return;
                 case FxType.Pull:
                 {
                     // Pull: take turn meter from the target and give it to the attacker.

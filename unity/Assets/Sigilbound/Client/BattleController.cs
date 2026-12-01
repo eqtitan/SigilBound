@@ -887,8 +887,10 @@ namespace Sigilbound.Client
             _gc.text = txt;
             float w = Mathf.Min(Ui.W - 16, Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 18);
             var r = new Rect(centre ? x - w / 2 : x, y, w, 22);
-            Ui.Round(r, st > 0 ? new Color(EnrageRed.r, EnrageRed.g, EnrageRed.b, 0.88f) : new Color(0.06f, 0.05f, 0.08f, 0.6f), st > 0 ? (Color?)new Color(1f, 0.55f, 0.45f) : null, 8);
-            Ui.Text(r, txt, BattleText, st > 0 ? Color.white : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleCenter);
+            // Opaque enough that a bright sky disc or torch behind it can't wash the words out (step 138: at 0.6 the moon
+            // showed through "Round 1" on the owner's 10-6 night shot; UI_LAYOUT.md rule 8, HUD backings >= Ui.HudBacking).
+            Ui.Round(r, st > 0 ? new Color(EnrageRed.r, EnrageRed.g, EnrageRed.b, 0.94f) : new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), st > 0 ? (Color?)new Color(1f, 0.55f, 0.45f) : Palette.TrimLo, 8);
+            Ui.Text(r, txt, BattleText, st > 0 ? Color.white : Palette.Hex("#d0c4ae"), FontStyle.Bold, TextAnchor.MiddleCenter);
         }
         // The break meter: a dark track with an orange fill and a bright leading edge, so a part-filled meter
         // reads at battle size (the first 2 px line was invisible in the in-game check).
@@ -1070,6 +1072,17 @@ namespace Sigilbound.Client
                 vfx.TopPx = hudBottom * s;   // "Enrage x3" floated under the round pill at the phone scale (run 46517816015)
             }
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
+        }
+        // What hangs off a plate (step 138, Core PlateLayout.Footprint): the enemy's intent chip width above it, and its
+        // status-icon row (width and count) under it. Neither counted before, so icons landed on the next plate.
+        readonly List<Vector2> _plateOff = new List<Vector2>();   // the bar block's offset inside its footprint
+        (float chipW, float iconW, int icons) PlateExtras(Unit u, float iconSize)
+        {
+            float chipW = 0;
+            if (!u.Ally && u != _actor && !_b.Over && !_finished) chipW = EnemyIntentUi.ChipWidth(_intents.Of(_b, u));
+            int n = u.Effects.Count, stacked = 0;
+            for (int i = 0; i < n; i++) if (u.Effects[i].Stacks > 1) stacked++;
+            return (chipW, PlateLayout.IconRowWidth(n, stacked, iconSize), n);
         }
         float NameWidth(string name)
         {
@@ -1262,7 +1275,7 @@ namespace Sigilbound.Client
             // Plates first, laid out together (Core PlateLayout, PLAN step 137), then drawn: portrait had no collision
             // handling at all, fixed 76-unit plates and an 11-unit name.
             var ptags = _tags; ptags.Clear();
-            var pboxes = _plateBoxes; pboxes.Clear();
+            var pboxes = _plateBoxes; pboxes.Clear(); _plateOff.Clear();
             float pFloor = barY + 104 - 30, pMax = barTop - 96;
             foreach (var kv in _views)
             {
@@ -1278,16 +1291,23 @@ namespace Sigilbound.Client
                 float x0 = Mathf.Clamp(sp.x / Ui.Scale, 46, Ui.W - 46), y0 = Mathf.Min(Mathf.Max(barY + 104, (Screen.height - sp.y) / Ui.Scale), barTop - 96);
                 float w0 = Mathf.Max(u.Titan ? 140 : 76, NameWidth(u.Ally ? u.Template.ShortName : u.Name) + 4);
                 ptags.Add((u, v, new Rect(x0, y0, w0, 0)));
-                pboxes.Add(new PlateBox(x0 - w0 / 2 - 12, y0 - 30, w0 + 12, 30));   // the element icon hangs 12 left of the bar
+                // The whole footprint (step 138): the element icon 12 left of the bar, the intent chip (24 above) or the
+                // matchup badge, and the centred status row under it.
+                var (chipW, iconW, icons) = PlateExtras(u, 16);
+                bool tgt = manual && targets.Contains(u);
+                float chipH = chipW > 0 ? (tgt ? 44 : 24) : tgt ? 20 : 0;
+                var fp = PlateLayout.Footprint(x0 - w0 / 2 - 12, y0 - 30, w0 + 12, 30, chipW > 0 ? chipW + 12 : 0, chipH, iconW + 12, icons > 0 ? 16 : 0, true, 4);
+                _plateOff.Add(new Vector2(x0 - w0 / 2 - 12 - fp.X, chipH));   // where the bar block sits inside its footprint
+                pboxes.Add(fp);
             }
-            PlateLayout.Resolve(pboxes, pFloor, 4, Ui.W - 4, pMax);
+            PlateLayout.Resolve(pboxes, pFloor - 24, 4, Ui.W - 4, pMax + 22);
             _placed.Clear();
             for (int i = 0; i < pboxes.Count; i++) _placed.Add(new Rect(pboxes[i].X, pboxes[i].Y, pboxes[i].W, pboxes[i].H));
-            PublishPlates(_placed, pboxes, 54, 22, barY + 48 + 22 + 6);
+            PublishPlates(_placed, pboxes, 0, 0, barY + 48 + 22 + 6);
             for (int i = 0; i < ptags.Count; i++)
             {
                 var u = ptags[i].u; var v = ptags[i].v; float w = ptags[i].r.width;
-                float x = pboxes[i].X + 12 + w / 2, y = pboxes[i].Y + 30;
+                float x = pboxes[i].X + _plateOff[i].x + 12 + w / 2, y = pboxes[i].Y + _plateOff[i].y + 30;
                 Icons.Draw(new Rect(x - w / 2 - 10, y - 29, 13, 13), Icons.ForElement(u.El), Palette.Element(u.El));
                 Ui.Text(new Rect(x - w / 2 + 4, y - 31, w + 6, 17), u.Ally ? u.Template.ShortName : u.Name, BattleText, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
                 Ui.Bar(new Rect(x - w / 2, y - 15, w, 7), u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp, u.Ally ? Palette.Good : Palette.Bad);
@@ -1474,7 +1494,7 @@ namespace Sigilbound.Client
             int secs = Mathf.FloorToInt(Time.unscaledTime - _t0);
             float infoW = Ui.Compact ? 170 : 246; // narrower on 4:3 tablets, so the corner buttons keep one row
             var info = new Rect(left + bs + bg, top + (bs - 40) / 2, infoW + 54, 40);
-            Ui.Round(new Rect(info.x - 4, info.y, infoW, 40), new Color(0.06f, 0.05f, 0.08f, 0.72f), null, 10);
+            Ui.Round(new Rect(info.x - 4, info.y, infoW, 40), new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), null, 10);
             Ui.Text(new Rect(info.x + 6, info.y + 1, infoW - 10, 20), where, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
             Icons.Draw(new Rect(info.x + 6, info.y + 23, 12, 12), Icon.Clock, Palette.Dim);
             Ui.Text(new Rect(info.x + 22, info.y + 20, infoW - 30, 18), $"{secs / 60}:{secs % 60:00}{(round.Length > 0 ? "   " + round : "")}", 12, Palette.Hex("#d0c4ae"));
@@ -1492,7 +1512,7 @@ namespace Sigilbound.Client
                 // the frame, not only green against red (UX review #4), and each face carries its element icon.
                 float cg = 4, ch = 28, cw = Mathf.Min(88, (Ui.W - 40 - 56) / Mathf.Max(1, _turns.Count) - cg), tw = _turns.Count * (cw + cg) + 40; // fits a 640-unit tablet
                 float tx = Ui.W / 2 - tw / 2, ty = top + bs + 6;
-                Ui.Round(new Rect(tx - 4, ty - 2, tw + 8, ch + 4), new Color(0.04f, 0.03f, 0.06f, 0.66f), null, 8);
+                Ui.Round(new Rect(tx - 4, ty - 2, tw + 8, ch + 4), new Color(0.04f, 0.03f, 0.06f, Ui.HudBacking), null, 8);
                 Ui.Text(new Rect(tx, ty, 38, ch), "Next", 11, Palette.Hex("#d0c4ae"), FontStyle.Bold, TextAnchor.MiddleLeft);
                 HudTurns = new Rect(tx - 4, ty - 2, tw + 8, ch + 4);
                 for (int i = 0; i < _turns.Count; i++)
@@ -1535,18 +1555,29 @@ namespace Sigilbound.Client
                 float y = Mathf.Max(u.Titan ? minY + TitanTagGap : minY, (Screen.height - sp.y) / Ui.Scale);
                 tags.Add((u, v, new Rect(x - w / 2, y - 30, w, 30)));
             }
-            // Lowest on screen first; anything overlapping an earlier tag moves up until it clears, then sideways
-            // (Core PlateLayout, PLAN step 137: the far row pinned under the HUD used to stack plates on each other).
-            var boxes = _plateBoxes; boxes.Clear();
-            for (int i = 0; i < tags.Count; i++) { var tr = tags[i].r; boxes.Add(new PlateBox(tr.x, tr.y, tr.width, tr.height)); }
-            PlateLayout.Resolve(boxes, minY - 30, Mathf.Max(0, safe.x) + 4, Mathf.Min(Ui.W, safe.xMax) - 4);
+            // Each plate's whole footprint (intent chip or matchup badge above, status icons under it: step 138) is laid
+            // out together, the lowest first; the rest take the nearest free spot (Core PlateLayout).
+            var boxes = _plateBoxes; boxes.Clear(); _plateOff.Clear();
+            for (int i = 0; i < tags.Count; i++)
+            {
+                var tr = tags[i].r; var u = tags[i].u;
+                var (chipW, iconW, icons) = PlateExtras(u, 18);
+                bool tgt = manual && targets.Contains(u);
+                float chipH = chipW > 0 ? (tgt ? 46 : 26) : tgt ? 22 : 0;
+                var fp = PlateLayout.Footprint(tr.x, tr.y, tr.width, tr.height, chipW, chipH, iconW, icons > 0 ? 18 : 0, false);
+                _plateOff.Add(new Vector2(tr.x - fp.X, chipH));
+                boxes.Add(fp);
+            }
+            float plateBottom = safe.yMax - 8 - (manual ? 66 + 6 : 30);   // over the skill buttons / "Auto battle" line, not on them
+            PlateLayout.Resolve(boxes, minY - 56, Mathf.Max(0, safe.x) + 4, Mathf.Min(Ui.W, safe.xMax) - 4, plateBottom);
             var placed = _placed; placed.Clear();
             for (int i = 0; i < tags.Count; i++)
             {
-                var r = new Rect(boxes[i].X, boxes[i].Y, boxes[i].W, boxes[i].H);
-                placed.Add(r); tags[i] = (tags[i].u, tags[i].v, r);
+                var b = boxes[i];
+                placed.Add(new Rect(b.X, b.Y, b.W, b.H));
+                tags[i] = (tags[i].u, tags[i].v, new Rect(b.X + _plateOff[i].x, b.Y + _plateOff[i].y, tags[i].r.width, 30));
             }
-            PublishPlates(placed, boxes, 26, 23, top + 82 + dy + 22 + 6);
+            PublishPlates(placed, boxes, 0, 0, top + 82 + dy + 22 + 6);
             foreach (var (u, v, r) in tags)
             {
                 // Name (11) with the element icon, the level badge (10), HP 8 units, break and turn meter 4 each.
