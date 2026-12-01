@@ -21,6 +21,9 @@ const FIXES = {
   ondessa: [{ drop: { bone: "neutral_bone" } }],
   // a claw torn off the right hand by the rig's T-pose step, left hanging at hip height on the pelvis, 55 cm to his right
   vex: [{ dropNear: { at: [-0.551, 1.082, 0.101] } }],
+  // torn fragments that drift off the body as chips in Run, Hit_Kneel, Walk and the falls; held props stay
+  morvoren: [{ dropSmall: { max: 160 } }],
+  kharra: [{ dropSmall: { max: 360 } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -49,7 +52,7 @@ for (const op of FIXES[hero]) {
     I.setArray(new idx.constructor(keep));
     console.log(`${hero}: dropped ${dropped} triangles on ${op.drop.bone}`);
   }
-  if (op.rigid || op.dropNear) {
+  if (op.rigid || op.dropNear || op.dropSmall) {
     // welded components of the main primitive, largest = the body (never touched)
     const pos = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { P.getElement(i, el); pos.set(el, i * 3); }
     const idx = I.getArray(), key = new Map(), rep = new Int32Array(nv);
@@ -71,6 +74,23 @@ for (const op of FIXES[hero]) {
         n++; console.log(`${hero}: piece of ${p.length} vertices rigid on ${jn[b]}`);
       }
       if (!n) console.log(`${hero}: no piece made rigid`);
+    }
+    if (op.dropSmall) {
+      // every loose piece of at most `max` vertices that is not on a hand or forearm (held props stay): torn fragments the
+      // rig's tear step left on a bone that does not carry them, so they drift off the body in motion (L065)
+      const keepRe = /^(hand|lowerarm)_|^(index|middle|ring|pinky|thumb)_/;
+      const drop = new Set(); let np = 0;
+      for (const p of pieces) {
+        if (p.length > op.dropSmall.max) continue;
+        const cnt = new Map(); for (const i of p) cnt.set(dom[i], (cnt.get(dom[i]) || 0) + 1);
+        const b = [...cnt].sort((x, y) => y[1] - x[1])[0][0];
+        if (keepRe.test(jn[b])) continue;
+        for (const i of p) drop.add(i); np++;
+      }
+      const keep = []; let dropped = 0;
+      for (let t = 0; t < idx.length; t += 3) { if (drop.has(idx[t]) && drop.has(idx[t + 1]) && drop.has(idx[t + 2])) { dropped++; continue; } keep.push(idx[t], idx[t + 1], idx[t + 2]); }
+      I.setArray(new idx.constructor(keep));
+      console.log(`${hero}: dropped ${np} loose pieces of at most ${op.dropSmall.max} vertices (${dropped} triangles)`);
     }
     if (op.dropNear) {
       // the loose piece whose centre is nearest `at` (within 5 cm): a fragment the rig's tear step left behind (L065)

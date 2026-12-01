@@ -785,6 +785,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
   - [x] Legendary batch 1 (leofric pyrrhus stormbearer vaelith aldric, fix/legendary-models-1): Stormbearer stray pole removed; Leofric, Pyrrhus, Stormbearer capes on spring chains; the rest are audit exceptions (halos, bracers, kit arm holes, parts inside closed helms) or no visible gain (Vaelith wing and coat springs).
   - [x] Legendary batch 3 (obrecht ondessa ulfgar vex zephyrine, fix/legendary-models-3): Ondessa stray pole and a torn floating claw on Vex removed, Ulfgar cape on chains; Obrecht rigid fists no visible gain (reverted); Zephyrine sash not visible at battle distance.
+  - [x] Legendary batch 4 (aelira clemence ilsabet kharra morvoren, fix/legendary-models-4): torn fragments dropped on Morvoren and Kharra (a few body-attached bits remain on Kharra); Clemence helmet spike seat no visible gain; Aelira beads and Ilsabet pieces hidden.
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
