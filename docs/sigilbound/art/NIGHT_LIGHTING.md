@@ -142,3 +142,15 @@ loop (`_SigilExtraLights`, 0 by default) and the tour in `ShotsMode.NightTour`.
 light aimed at the ring itself (a soft moonlight key on the ring or a stronger night fill in the hero shaders), which
 costs about the same on every tier and can sit on top of any option. Recommendation: B plus that ring light, proven in
 one more build.
+
+## 5. Round 2: the owner's pick, C + ring moonlight (2026-12-01)
+
+Owner pick: C for the scenery, a soft moonlight on the ring for the heroes, one more comparison build. Run 46579716974,
+before / C / C+ring at High, before / C+ring at Medium and Low. Page: https://claude.ai/artifact/Adzaq8C5NPhAh7x6MdKSYD
+
+- C real lights per tier: Low 0 (painted pools only), Medium 6, High 12, Ultra 12. Light counts (SBBUDGET): High pyre
+  8 → 21, torches 2 → 15, lighthouse 5 → 10; Medium 2–3 → 9–10; Low 2–3 → 3–4 (the ring light only).
+- Ring moonlight (`NightLights.Ring`): one cool spot from above and behind the camera onto the ring, every tier.
+  Heroes take it but it is too weak: measured on the shots, Vex +15–20 %, Morwenna about +10 %; they still read dark.
+  Low's grey look is Low without post-processing, not the ring light.
+- Next suggested step: about 4x the ring intensity with a tighter cone (light on the heroes, not the scenery), one build.
