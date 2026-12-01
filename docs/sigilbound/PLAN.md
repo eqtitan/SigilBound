@@ -736,6 +736,8 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Proof: run 46580343069 (13 shapes, all DONE; every SBPLATES line overlaps=0; 11-1 shows no wash before or after its crits,
     SBFLASH shown 1-2, fog the harbour orange); before/after at the owner's 2000x923 in `docs/sigilbound/qa/evidence/step138/`.
     The CI player draws the sans face in italics (the runner's font fallback for Unity's built-in font; phones are upright).
+    Run 46587779547 (the last commit) proves the portrait number size: 13 shapes DONE, overlaps=0 everywhere, numbersOnPlates 0
+    on 20:9 and 21:9 portrait, up to 3 on 16:9 portrait in a team-wide buff (step 154).
     **Open: owner check on the S26+.**
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
   backings. (R11)
@@ -818,3 +820,6 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     the battle frames and buff/debuff rims (the palettes exist, the shot check does not); subtitles for spoken lines and a haptics
     switch; 8 dp spacing for menu buttons as a rule test (step 138 enforces it for battle frames); SBPLATES numbersOnPlates=0 as
     a gate.
+  - Busy team buffs in 16:9 portrait: four "Turn Meter +25%" at once still slide behind a frame or past the edge (run 46587779547,
+    numbersOnPlates up to 3). Merge identical team-wide words into one, and draw numbers over the HUD or keep them strictly off
+    frames.
