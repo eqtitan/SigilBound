@@ -930,3 +930,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: stage files by name in an editor worktree and check "git show --stat HEAD" before pushing. Never commit the local com.unity.pipeline line in unity/Packages/manifest.json or editor edits to ProjectVersion.txt.
 - Related: L014, L066
 - Evidence: PR #24 (commits 1 and 2)
+
+## L093 - Hero normal maps were drawn in a constant tangent frame: the meshes have no tangents
+- Status: solved
+- Systems: hero-models, build-pipeline
+- Symptom: while planning normal maps for every hero (step 154), the 119 kit heroes already shipped Blender-baked normal maps and nobody had seen them look wrong; Medium and High drew them, Low dropped them.
+- Cause: the hero GLBs carry no TANGENT and no glTF material, and glTFast only generates tangents for a primitive whose glTF material has a normal texture (MeshGenerator: material.RequiresTangents). The hero shader read input.tangentOS anyway, so every pixel got the same default tangent; each UV island's normal detail was turned by that island's angle in the atlas (bumps lit from the wrong side, but still "detail", so it passed by eye).
+- Fix: the shader builds the frame per pixel from the UV derivatives (cotangent frame: ddx/ddy of world position and UV), +X = +U, +Y = +V (OpenGL, as Blender bakes); no vertex data, no APK cost. bake-maps.mjs derives its normal maps in the same convention. A tour-only global (_SigilPre154) redraws the old frame so one build shoots matched before/after frames (ShotsMode MapsTour).
+- Prevention: HeroTextureLodTests checks the shader keeps the derivative frame. When a shader reads a vertex attribute, check the importer really writes it for our files (glTFast decides per material), not that the mesh "should" have it.
+- Related: L023, L075, L004
+- Evidence: branch tool/hero-normal-mask; glTFast 6.14.1 Runtime/Scripts/MeshGenerator.cs lines 100-135; run 46581889305 (maps-* shots)
+
+## L094 - AO inside the UASTC mask cost 8x its own ETC1S map; generator slivers smear UV bakes
+- Status: decision
+- Systems: build-pipeline, hero-models
+- Symptom: packing a baked AO into the mask's G channel (as the shader expects) grew each hero's mask from about 9 KB to 145-175 KB (UASTC + zstd; RDO and 16-level quantising still 100-140 KB), about 24 MB for the roster against 13 MB of APK headroom. A first AO bake of Odo also showed big fans of grey across the atlas.
+- Cause: the mask is UASTC (glow edges need it), whose zstd stage only shrinks flat data; a soft AO field is not flat. Separately, image-to-3D meshes hold thin hidden slivers whose UVs span the whole atlas (Odo: 47 triangles covering 1.45 atlases), which an unfiltered UV raster averages into every texel they cross.
+- Fix: AO ships as its own 256 px ETC1S map (SB_Hero_<id>_HD_ao.ktx2, index letter "o", about 18 KB a hero), multiplied with the mask's G in the shader, loaded above Low only. bake-maps.mjs leaves out triangles whose UV area per square metre is over 16x the hero's median, and measures normal-map slopes only inside one UV chart.
+- Prevention: before packing a new signal into an existing texture, encode one hero both ways and compare bytes; HeroTextureLodTests checks AO maps are 256 px ETC1S and that every AO and normal source ships.
+- Related: L075, L080, L085
+- Evidence: branch tool/hero-normal-mask (bake-maps.mjs, ktx-worker.mjs SETTINGS.ao); encode table odo/abel/maelis in the PR description
