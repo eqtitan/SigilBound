@@ -9,6 +9,8 @@ Role: `.claude/agents/character-td.md`. Brain: `docs/sigilbound/brain/` (L004, L
 **Rule:** read this file before touching a hero; before you report, add what you learned (new failure mode, a tool
 result, an owner preference) to the sections below with the date and branch. Keep entries one or two lines.
 
+**Standard (2026-12-01):** `docs/sigilbound/art/MODEL_STANDARD.md` (AAA practice) is the bar for every hero; run `node unity/Tools~/models/model_audit.mjs` before and after a change.
+
 ## 1. Review checklist (every hero, every change)
 1. Prepare: work on your own branch; `cd unity/Tools~/models && node prepare-models.mjs` before tests (L001).
 2. Sweep **every 2nd frame of every clip the hero plays** (idle/ready, strikes, walk/run as aliased, cast, support,

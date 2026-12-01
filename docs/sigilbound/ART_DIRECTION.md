@@ -277,7 +277,7 @@ Rarity frame colors: Common `#9aa3ad`, Rare `#4aa3ff`, Epic `#b46cff`, Legendary
 | Tamsin | hooded, no hood, adventurer body | — | straw hat, braid, bow and quiver |
 | Gorrum | monarch, bald with beard | huge | bone horns, spiked pauldrons, molten armour seams, upright maul |
 | Velka | hooded, no hood | tall and slim | white hair, circlet, ice pauldrons, long robe, short frost staff |
-| Aurelia | monarch, hooded head without hood | — | winged helm, white tabard, blue cape, tower shield |
+| Aurelia | monarch, hooded head without hood | — | winged helm, white tabard, gold cape (owner 2026-12-01: the brief follows the shipped model), tower shield |
 | Sable | hooded, no hood | — | veil and hat, midnight-blue robe, silver trim, circling mirror shards |
 | Kaito | adventurer shaved, hooded body | athletic | bandana tails, mint scarf, jade pauldrons, scabbard, katana |
 | Maelis | monarch, hooded head without hood, hooded legs | tall | coral crown, shell pauldrons, cape, trident |
