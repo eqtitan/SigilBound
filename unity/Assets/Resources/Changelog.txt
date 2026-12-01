@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Rare heroes, part 2
+fix: The thin pole that stood between Grimsby's and Kestrel's feet (and stayed upright when they fell) is gone.
+
 ## 2026-12-01 | Smoother on adaptive screens
 fix: On phones whose screen changes its refresh rate (like recent Galaxy phones), the 60 fps setting now really runs at 60 instead of 30.
 change: Settings > Run phone check now lists the first few error messages it saw, so we can tell what went wrong.
