@@ -13,6 +13,9 @@ Bump with `node tools/sigilbound-version.cjs <major|minor|patch> "What changed"`
 
 <!-- new versions go below this line -->
 
+## 0.22.0 (2026-12-01)
+- Unity tester line: layout B battles, re-rigged heroes, KTX2 textures and LOD1, honest smoke evidence, combat text off the name plates
+
 ## 0.21.1 (2026-11-23)
 - Sigilbound now lives in its own repository (eqtitan/SigilBound); updates come from there
 
