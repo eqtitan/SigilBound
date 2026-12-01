@@ -334,6 +334,7 @@ namespace Sigilbound.Client
         {
             while (_heavyFrame == Time.frameCount) yield return null;
             _heavyFrame = Time.frameCount;
+            PerfLog.Loading(); // a load is under way: no unload now (PerfPolicy.UnloadNow)
         }
 
         static IEnumerator ReadRaw(string file, Action<byte[]> done, bool trace)
@@ -360,7 +361,7 @@ namespace Sigilbound.Client
         // change: intro -> home -> battle), Unity silently stopped the coroutine, the model stayed
         // "loading" forever, and every later hero waited on it and kept its stand-in. That is why no
         // real model ever showed in the Unity builds, with nothing in the log.
-        sealed class Loader : MonoBehaviour { }
+        sealed class Loader : MonoBehaviour { void Update() => TickUnload(); }
         static Loader _loader;
         static readonly Dictionary<string, bool> _jobs = new Dictionary<string, bool>(); // key -> finished
 
@@ -700,12 +701,45 @@ namespace Sigilbound.Client
         public static void Trim(bool unloadAssets)
         {
             EvictIdle();
-            if (unloadAssets && Time.unscaledTime - _lastUnload > 3f) { _lastUnload = Time.unscaledTime; Resources.UnloadUnusedAssets(); }
+            // The old behaviour (perf tour "before" pass): at once, a request inside 3 s of the last unload dropped.
+            if (unloadAssets && _unloadAsked < 0 && (PerfLog.Spread || Time.unscaledTime - _lastUnload > 3f)) _unloadAsked = Time.unscaledTime;
+            TickUnload();
+        }
+        // Step 149: Resources.UnloadUnusedAssets runs a full GC and marks every loaded object (11-44 ms on the CI runner,
+        // 32 times in one smoke tour). It used to run in the frames right after every screen change and battle start, on
+        // top of the arena rebuild and the figures' set-up. Now a request waits for a quiet moment (PerfPolicy.UnloadNow:
+        // no battle being fought, no model loading, no screen change for 1.5 s; at most every 15 s). The Loader checks it
+        // every frame; the time it took goes to an SBPERF unload line.
+        static float _unloadAsked = -1f;
+        static AsyncOperation _unloadOp; static long _unloadT0; static float _unloadWorst; static int _unloadFrames;
+        internal static void TickUnload()
+        {
+            float now = Time.unscaledTime;
+            if (_unloadOp != null)
+            {
+                _unloadFrames++; _unloadWorst = Mathf.Max(_unloadWorst, Time.unscaledDeltaTime * 1000f);
+                if (!_unloadOp.isDone) return;
+                Debug.Log($"SBPERF unload {PerfLog.Ms(_unloadT0):0.0} ms to done over {_unloadFrames} frames (longest frame {_unloadWorst:0} ms; {(PerfLog.Spread ? "quiet moment" : "at once")})");
+                _unloadOp = null;
+            }
+            if (!PerfPolicy.UnloadNow(PerfLog.Spread, now, _unloadAsked, _lastUnload, PerfLog.LastScreenChange, PerfLog.LastLoad, PerfLog.BattleRunning())) return;
+            _unloadAsked = -1f; _lastUnload = now;
+            _unloadT0 = PerfLog.Now; _unloadWorst = 0; _unloadFrames = 0;
+            _unloadOp = Resources.UnloadUnusedAssets();
+            double callMs = PerfLog.Ms(_unloadT0);
+            if (callMs >= 2) Debug.Log($"SBPERF unload call {callMs:0.0} ms");
         }
         static void EvictIdle()
         {
             var entries = _hdLibs.Select(kv => new CachePolicy.Entry(kv.Key, kv.Value.Live, kv.Value.Used)).ToList();
             foreach (var key in CachePolicy.Evict(entries, Time.unscaledTime, HdIdleCap, HdIdleHardCap, HdRecentSeconds)) EvictHd(key);
+        }
+        // Every cached model no figure shows (the perf tour, between its passes, so each pass loads its heroes again).
+        public static int EvictAllIdle()
+        {
+            var idle = _hdLibs.Where(kv => kv.Value.Live == 0).Select(kv => kv.Key).ToList();
+            foreach (var key in idle) EvictHd(key);
+            return idle.Count;
         }
         static void EvictHd(string key)
         {
@@ -1223,6 +1257,11 @@ namespace Sigilbound.Client
             if (lib == null || lib.Failed || parent == null) { done(null); yield break; }
             yield return Shared("hd:" + cacheKey, () => LoadHd(id, cacheKey, unit.El, hollow));
             if (!_hdLibs.TryGetValue(cacheKey, out var bk)) { ForgetHdJobs(cacheKey); done(null); yield break; }
+            // Step 149: one figure's instantiate per frame, and its set-up in a frame of its own (HeavySlot, shared with the
+            // texture uploads). A battle's figures used to arrive from the cache together and all build in the same frame
+            // (the owner's S26+ check, build 299: 100 ms at battle start, 133 ms at the Titan's arrival).
+            if (PerfLog.Spread) { yield return HeavySlot(); if (!_hdLibs.TryGetValue(cacheKey, out bk)) { ForgetHdJobs(cacheKey); done(null); yield break; } }
+            PerfLog.Loading();
             if (parent == null) { done(null); yield break; }
             var holder = new GameObject("Model").transform;
             holder.SetParent(parent, false);
@@ -1232,9 +1271,16 @@ namespace Sigilbound.Client
             // its clips are on and the idle is sampled (in-house report 2026-11-28: Home at 2400x1080 caught the
             // heroes with their arms straight out while EnsureHdBodies was still loading). See Reveal.
             holder.localPosition = BuildAway;
-            var inst = bk.Gltf.InstantiateMainSceneAsync(holder);
-            while (!inst.IsCompleted) yield return null;
-            if (inst.IsFaulted || !inst.Result || holder == null || holder.childCount == 0) { if (holder) UnityEngine.Object.Destroy(holder.gameObject); done(null); yield break; }
+            // Its main-thread time (the call and every continuation glTFast posts) goes to the SBPERF fig line.
+            var instCtx = new TimedContext(System.Threading.SynchronizationContext.Current);
+            System.Threading.Tasks.Task<bool> inst = null;
+            instCtx.Run(() => inst = bk.Gltf.InstantiateMainSceneAsync(holder));
+            while (inst != null && !inst.IsCompleted) yield return null;
+            if (inst == null || inst.IsFaulted || !inst.Result || holder == null || holder.childCount == 0) { if (holder) UnityEngine.Object.Destroy(holder.gameObject); done(null); yield break; }
+            if (PerfLog.Spread) yield return HeavySlot();
+            PerfLog.Loading();
+            if (holder == null) { done(null); yield break; }
+            long setupT0 = PerfLog.Now; double setupMs = 0;
             holder.localPosition = Vector3.zero;
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
             {
@@ -1265,7 +1311,12 @@ namespace Sigilbound.Client
             var root = holder.Find("Armature") != null ? holder.gameObject : holder.GetChild(0).gameObject;
             // Creature heroes (Core/Kit/Creatures.cs): their own clips, fixed scale, planted feet (CreatureRig).
             var creature = Creatures.Of(id);
-            if (creature != null) { done(Reveal(holder, CreatureRig.Setup(holder.gameObject, root, bk.Gltf.GetAnimationClips(), creature))); yield break; }
+            if (creature != null)
+            {
+                var c = Reveal(holder, CreatureRig.Setup(holder.gameObject, root, bk.Gltf.GetAnimationClips(), creature));
+                Debug.Log($"SBPERF fig {cacheKey}: instantiate {instCtx.Ms:0.0} ms, set-up {PerfLog.Ms(setupT0):0.0} ms (creature rig)");
+                done(c); yield break;
+            }
             // Skeleton library (Core.RigProfiles, docs/sigilbound/art/SKELETON_LIBRARY.md): a migrated hero plays the shared
             // Humanoid clips on its own avatar (HumanoidRig); no RigExtras, no DigitigradeLegs, no per-hero clip overrides.
             // If the avatar or the baked clips are missing, the hero falls back to the legacy path below.
@@ -1331,7 +1382,10 @@ namespace Sigilbound.Client
             var neck = rigExt && !titan ? BodyShaper.Find(holder, "neck_01") : null;
             if (neck != null) headY = Mathf.Max(0.5f, holder.InverseTransformPoint(neck.position).y + 0.08f);
             // Height and build from the approved design (heroes_hd/body.json): gnomes stand short, golems tall and broad.
+            setupMs += PerfLog.Ms(setupT0);
             yield return EnsureHdBodies();
+            if (holder == null) { done(null); yield break; }
+            setupT0 = PerfLog.Now;
             float hgt = (float)body.H, bulk = 1f;
             if (_hdBody != null && _hdBody.TryGetValue(id, out var hb)) { hgt = hb.h; bulk = hb.b; }
             // The high-detail Titan towers over the team: its head lands at TitanSpec.Head in the battle (6.24 m;
@@ -1357,7 +1411,10 @@ namespace Sigilbound.Client
             }
             else model = titan ? new HeroModel(holder.gameObject, anim, (float)(spec.HornWorld / spec.ViewScale), AnimStyle.TitanHd, TitanAliases())
                                : new HeroModel(holder.gameObject, anim, 2.3f * hgt, AnimStyle.Hd(id), AnimStyle.HdAliasesFor(id));
-            done(Reveal(holder, model));
+            var shown = Reveal(holder, model);
+            setupMs += PerfLog.Ms(setupT0);
+            Debug.Log($"SBPERF fig {cacheKey}: instantiate {instCtx.Ms:0.0} ms, set-up {setupMs:0.0} ms ({(hr != null ? "humanoid" : "legacy")} rig)");
+            done(shown);
         }
 
         // Where a model is instantiated (out of every camera) until its instance is complete.
