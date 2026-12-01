@@ -182,3 +182,20 @@ with round 3's ring light, at High, Medium and Low (65 shots). Page: https://cla
 Owner pick: C for the scenery plus the subtle edge glow (0.6), no ring light. `NightLights.Option = 3` and
 `NightLights.EdgeGlow = EdgeSubtle` are the defaults; the night tour (`-sbShotsNight`) now shoots before vs final at High,
 Medium and Low and logs `SBNIGHTFRAME` (median and p90 frame ms, before vs final in the same build).
+
+Proof build: run 46748559948 (all jobs green; main tour DONE 1270, night tour 26 shots, every battle started). The
+main tour's own night shots (`87-sky-ny-2200`, `76-story-light-6`) now show the edge glow by default.
+
+Frame cost, before vs final, same build (`SBNIGHTFRAME` median ms; CI software GL, so read the ratio, not the ms):
+
+| Scene | High | Medium | Low |
+|---|---|---|---|
+| 10-6 The Last Pyre | 180 -> 205 (+14 %) | 107 -> 124 (+16 %) | 67 -> 68 (+2 %) |
+| Lighthouse | 166 -> 181 (+10 %) | 100 -> 117 (+16 %) | 62 -> 61 (0 %) |
+| 10-2 Torch avenue | 171 -> 192 (+12 %) | 103 -> 119 (+16 %) | 57 -> 59 (+3 %) |
+| I-2 at 22:00 (no fire props) | 169 -> 159 (0 %) | 103 -> 104 (+2 %) | 54 -> 55 (+1 %) |
+
+Light counts (SBBUDGET): High pyre 8 -> 20, torches 2 -> 14, lighthouse 5 -> 9; Medium 3 -> 9; Low unchanged (the edge
+glow costs nothing). Low and plain night stops are free; Medium and High pay about 10-16 % on stages with fire props, on
+the CPU renderer. **Not yet measured on the S26+:** the 60 fps check needs the phone (build with this branch, phone check
+at High on 10-6 at night). If it misses 60, the first lever is CBudget (High 12 -> 6 lights).
