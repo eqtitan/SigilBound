@@ -788,5 +788,14 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - [ ] Tool 2, face rig: blink, jaw open, smile/frown added to a GLB by a script, with the runtime hooks (idle blinks,
     hit, victory, death).
   - [ ] Tool 3, LOD2: 15-25% of LOD0 triangles over the shipped mesh like LOD1, with a tier rule and a test.
+- [ ] **155. Animation and combat feel to the AAA standard (owner decision 2026-12-01, step 153's animation area).**
+  `docs/sigilbound/standards/ANIMATION_STANDARD.md`, measured in `reviews/2026-12-01-animation-gap.md`; character-mechanics
+  role, small PRs, each with its [test] rules in `unity/Tests~` and matched before/after GIFs from the beat tour
+  (`ShotsMode.BeatTour`, `Tools~/models/beat_gif.mjs`). Hero meshes and weights stay with step 152; the face rig is step 154 tool 2.
+  - [ ] A, contact: impact per clip (measured), cues on the contact frame, hit-stop 0.04-0.14 s on every damaging contact
+    (Titan, counters), ultimate anticipation 0.30-0.80 s (owner ruling); AnimStandardTests and the SBBEAT smoke gate.
+  - [ ] B, blends 0.10-0.25 s and an SBPOSE joint-speed gate. C, caster gather and release frames.
+  - [ ] D, planted feet, floor sink/float and headhit in SBMOVE at the standard's 1-2 cm. E, camera beats (ultimate push-in,
+    kill punch, shake budget, numbers on unscaled time). F, coverage (fidgets, Rare/Common ultimates, victories, knock-back).
 
   (R25)

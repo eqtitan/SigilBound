@@ -14,6 +14,7 @@
 #     solver really ran between frames: High quality, not kinematic or over the battle budget),
 #     and no cape node more than 5 cm under the floor (low=; run 221 hid every lying cape 0.5 m under it, L043),
 #   - no skeleton-library move breaks a body (SBMOVE lines: joint range, stance foot sliding, limb through body),
+#   - with the beat tour (SBBEAT-START): every contact's first hit cue within one frame at 60 steps per game second,
 #   - player.log has no NullReferenceException / MissingReferenceException /
 #     IndexOutOfRangeException whose message or stack trace is in Sigilbound code,
 #   - the high-detail heroes' KTX2 maps loaded (SBPERF hd lines say "KTX2 maps", no
@@ -90,6 +91,19 @@ if [ -f "$SHOTS" ] && grep -q '^SBMOVE-TOTAL' "$SHOTS"; then
     echo "SBMOVE $hero $clip $rest"; done)
   if [ -n "$badm" ]; then bad "moves that break a body (SBMOVE BAD, not in move_baseline.txt):"; sed 's/^/    /' <<<"$badm"
   else echo "ok: $(grep '^SBMOVE-TOTAL' "$SHOTS" | tail -n 1)"; fi
+fi
+
+# Beat tour (ShotsMode.BeatTour, ANIMATION_STANDARD.md 1): the real game at a fixed 60 steps per game second. Every
+# contact's first hit cue (sound, sparks, number, reaction) fires within one frame of the contact (2026-12-01: they
+# waited out the hit-stop, 3-13 frames late), and the tour logged at least two contacts.
+if [ -f "$SHOTS" ] && grep -q '^SBBEAT-START' "$SHOTS"; then
+  late=$(awk '$1=="SBBEAT" && $3=="contact" { if (c != "") print "no cue after contact at frame " c " (" who ")"; c=$2; who=$4; next }
+              $1=="SBBEAT" && $3=="cue" && c != "" { d=$2-c; if (d > 1) print "cue " d " frames after the contact at frame " c " (" who ")"; c=""; next }
+              END { if (c != "") print "no cue after contact at frame " c " (" who ")" }' "$SHOTS")
+  nct=$(grep -cE '^SBBEAT [0-9]+ contact ' "$SHOTS" || true)
+  if [ "${nct:-0}" -lt 2 ]; then bad "beat tour logged $nct contacts (need 2 or more)"
+  elif [ -n "$late" ]; then bad "hit cues late against their contact (SBBEAT, 60 frames per game second):"; sed 's/^/    /' <<<"$late"
+  else echo "ok: $nct contacts, every hit cue within one frame (SBBEAT)"; fi
 fi
 
 if [ ! -f "$PLAYER" ]; then

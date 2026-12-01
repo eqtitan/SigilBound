@@ -37,6 +37,29 @@ namespace Sigilbound.Core
             _ => 0.33,
         };
 
+        // The contact frame of each shared strike clip (ANIMATION_STANDARD.md 1): normalized time at which the weapon hand
+        // reaches full extension after its fastest frame, measured on ubc_anims.glb by unity/Tools~/models/clip_contacts.mjs
+        // and re-measured by AnimStandardTests. A family rotates several clips (daggers: jab, cross, sword), so one family
+        // time put the blow 6-21 frames after the contact (review 2026-12-01-animation-gap.md 1.1). Signature ultimates keep
+        // theirs in HeroUlts.Impact.
+        public static readonly Dictionary<string, double> ClipImpact = new Dictionary<string, double>
+        {
+            ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426,
+        };
+        // Play speed per clip where the clip's own pace misses the anticipation window: Sword_Attack lands at 0.433 s
+        // (window 0.12-0.40 s), Ult_DashStrike at 0.284 s (ultimate band 0.30-0.80 s, owner ruling 2026-12-01).
+        public static readonly Dictionary<string, double> ClipSpeed = new Dictionary<string, double>
+        {
+            ["Sword_Attack"] = 1.1, ["Ult_DashStrike"] = 0.9,
+        };
+        public static double SpeedOf(string clip) => clip != null && ClipSpeed.TryGetValue(clip, out var v) ? v : 1.0;
+        // The impact time for the clip that actually plays: its measured contact, a signature ultimate's own, else the family's.
+        public static double ImpactFor(string clip, WeaponFamily f) =>
+            clip != null && ClipImpact.TryGetValue(clip, out var v) ? v : clip != null && HeroUlts.Impact.TryGetValue(clip, out var u) ? u : ImpactTime(f);
+        // Anticipation windows in seconds from the clip's start to its contact, at its play speed (ANIMATION_STANDARD.md 1;
+        // ultimates have their own band, owner ruling 2026-12-01).
+        public const double AnticipationMin = 0.12, AnticipationMax = 0.40, UltAnticipationMin = 0.30, UltAnticipationMax = 0.80;
+
         // Base hit-stop at 1x (seconds), before crit / kill / ultimate.
         public static double HitStopBase(WeaponFamily f) => f switch
         {
@@ -45,7 +68,9 @@ namespace Sigilbound.Core
             _ => 0.06,
         };
 
-        public const double MaxHitStop = 0.25;
+        public const double MaxHitStop = 0.25;   // total per action (MECHANICS.md 4.1)
+        // One contact holds 0.04-0.14 s at 1x, crits and ultimates at the top (ANIMATION_STANDARD.md 1).
+        public const double MinContactStop = 0.04, MaxContactStop = 0.14;
 
         // Projectile flight (MECHANICS.md 4.4): by speed, clamped, so far targets take longer and near ones
         // don't crawl. Returns seconds for `dist` metres.
@@ -61,6 +86,8 @@ namespace Sigilbound.Core
         // Multi-hit skills: time between hits on one target (the 0.22 / 0.48 / 0.74 spacing of a ~1 s
         // clip), and the short stop on every hit but the last.
         public const double MultiHitGap = 0.26, MultiHitStop = 0.04;
+        // Scaled seconds a multi-hit's earlier hits hold (the last takes the family's HitStop, MECHANICS.md 4.1).
+        public static double MultiStop(double speed) => MultiHitStop * Math.Pow(Math.Max(1, speed), 0.45);
 
         // Hit-stop in SCALED seconds (battle speed is Time.timeScale): base x speed^0.45, so the real-time
         // stop is base x speed^-0.55 and impacts still read at 3x. Heals and buffs: 0.
@@ -69,7 +96,7 @@ namespace Sigilbound.Core
             double b = ult ? 0.14 : HitStopBase(f);
             if (crit) b += 0.04;
             if (kill) b += 0.03;
-            b = Math.Min(b, MaxHitStop);
+            b = Math.Max(MinContactStop, Math.Min(b, MaxContactStop));
             return b * Math.Pow(Math.Max(1, speed), 0.45);
         }
 

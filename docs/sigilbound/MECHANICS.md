@@ -4,7 +4,7 @@ Owned by the **character-mechanics** agent (`.claude/agents/character-mechanics.
 spec for how heroes move and react in battle: beats, states, clips, timing, hit-stop, frame
 rate and the animation tests the owner approves. PLAN.md phase G implements it.
 
-_Last updated: 2026-11-30 (doc fixes from the whole-game review: sections 2, 3.1, 9.1, 9.3 and 9.7; section 14 Hell's Puzzle added 2026-11-29; section 9.8: Slow/SpdUp ±20% and the gear speed cap, PLAN step 109; combat rules section 9 added 2026-11-27; first version 2026-11-25, written from genre knowledge)._
+_Last updated: 2026-12-01 (animation standard PR A: impact per clip, cues on the contact frame, hit-stop 0.04-0.14 s per contact, Titan and counter hit-stop; sections 1, 3.2, 4.1, 8; doc fixes from the whole-game review: sections 2, 3.1, 9.1, 9.3 and 9.7; section 14 Hell's Puzzle added 2026-11-29; section 9.8: Slow/SpdUp ±20% and the gear speed cap, PLAN step 109; combat rules section 9 added 2026-11-27; first version 2026-11-25, written from genre knowledge)._
 
 **Ground rules (apply to everything below):**
 - **Time, not frames.** All times are in seconds at **1x battle speed**, and all event times are
@@ -40,9 +40,10 @@ _Last updated: 2026-11-30 (doc fixes from the whole-game review: sections 2, 3.1
   | Turn tail | 0.25 | 0.25 |
   | **Typical total** | **≈1.6 s** | **≈1.5 s** |
 
-- **What's missing:**
-  - No real hit-stop.
+- **What's missing** (first version; see section 8 for what has been built since):
+  - No real hit-stop. *Built (phase G), and since 2026-12-01 on every damaging contact, Titan and counters included.*
   - Impacts are not tied to the moment the weapon connects: damage numbers fire after a fixed 0.35 s wait, whatever the clip.
+    *Built: since 2026-12-01 each shared clip has its measured contact frame (section 3.2) and every cue fires on it.*
   - No block, stun, knock-down or revive states.
   - Idle also plays 3x faster at 3x speed.
   - Shake and some effects depend on frame rate (section 4.6).
@@ -172,6 +173,14 @@ Clips per family. The first choice is UAL (checked in step 66: ✓ = in the free
 | Shield | `Sword_Idle`, shield up / `Idle_Sword` | `Punch_Cross` (shield bash) / `Punch_Right` | `Sword_Attack` | `Kick_Right` | taunt: `Interact` + a chest beat / `Yes` | `Jump_Land` slam, shield first |
 | Unarmed | `Idle_Loop` + bounce / `Idle_Sword` | `Punch_Jab` / `Punch_Right` | `Punch_Cross` / `Punch_Left` | `Kick` *(not in the free tier: use the fallback)* / `Kick_Right` | `Punch_Cross` at 0.8x (haymaker) | `Jump_Land` ground pound |
 
+**Impact per clip (2026-12-01, ANIMATION_STANDARD.md 1).** The `impact` column above is now only the fallback for a clip with no
+measurement (a hero's own `Skill_<n>`). Families rotate clips, so the game waits for the contact frame of the clip that plays,
+measured from the clip itself (`Core/Kit/Impact.cs ClipImpact`, `unity/Tools~/models/clip_contacts.mjs`, re-measured by
+`Tests~/AnimStandardTests`): `Sword_Attack` 0.289 (played at 1.1x, contact 0.39 s), `Punch_Jab` 0.280, `Punch_Cross` 0.300,
+`Spear_Thrust` 0.426; melee ultimates `Ult_LeapSlam` 0.587, `Ult_Overhead` 0.514, `Ult_DashStrike` 0.304 (played at 0.9x),
+`Ult_Uppercut` 0.383, `Ult_GroundPound` 0.406, `Ult_Whirlwind` 0.36 (first pass). Anticipation windows: strikes 0.12-0.40 s,
+signature ultimates 0.30-0.80 s (owner ruling 2026-12-01); recovery after the contact at least 0.20 s.
+
 `Skill_<n>` clips from a hero's own model always win over this table (ArtSpec). The table is the
 default each hero starts from, so no two families feel alike even before Phase E's signature clips.
 
@@ -205,6 +214,11 @@ Hit-stop is a short freeze of the **attacker and the target only**. It never cha
   | Multi-hit, not the last | 0.03–0.05 | the last hit takes the family value |
   | DoT ticks, heals, buffs | 0 | |
 
+- **Per contact (2026-12-01, ANIMATION_STANDARD.md 1):** one contact holds 0.04-0.14 s at 1x after the extras above (heavy crits,
+  heavy kills and ultimates with a crit or kill sit at 0.14). Every damaging contact holds: the Titan's blows (targets only) and
+  a counter's blow (counterer and target, at its clip's contact frame). The hit cues (sound, sparks, number, flash, shake) and
+  the target's reaction clip fire on the contact frame; the target shows the first 0.05 s of its reaction, then holds; the
+  knock-back push starts when the stop ends (4.4). A multi-hit's earlier hits hold 0.04 s, its last the family value.
 - **Cap:** 0.25 s total hit-stop per action. At 30 fps the shortest stop (0.05 s) still shows on
   1–2 frames, and at 120 fps on 6.
 - **Ranged:** the projectile's arrival is the impact. Only the target freezes, plus the projectile
@@ -472,6 +486,9 @@ Status column: **pending** until the owner approves, rejects or asks for changes
   numbers changed. Section 2: the overlap rule is marked deferred. Section 3.1: Revive uses the "Revived!" Text event, not an
   `EvType.Revive`. Section 9.1: excess turn meter is lost; a Counter does damage only. Section 9.3: Cleanse removes Broken.
   Section 9.7: current 15-6 and 13-6 win rates, and 13-6's ease is 0.88 (step 116), not 0.92.
+- **2026-12-01:** Animation standard PR A (PLAN step 155, review `reviews/2026-12-01-animation-gap.md`): impact per clip
+  (3.2), ultimate anticipation band 0.30-0.80 s (owner ruling), hit-stop 0.04-0.14 s per contact on every damaging contact with
+  the cues on the contact frame (4.1). No rules or balance numbers changed.
 
 
 ## 9. Combat rules (2026-11-27)

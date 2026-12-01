@@ -491,8 +491,9 @@ namespace Sigilbound.Client
                     for (float k = 0; k < 1; k += Time.deltaTime / 0.15f) { transform.position = Vector3.Lerp(_home, to, Ease(k)); yield return null; }
                 }
                 SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r"), Unit.El, 1.0f);
-                m.Play(uc, false, 0.1f);
+                m.Play(uc, false, 0.1f, (float)Impact.SpeedOf(uc));
                 yield return m.WaitNormalized((float)HeroUlts.Impact[uc], 2.5f);
+                m.SnapNormalized((float)HeroUlts.Impact[uc]);
                 _busy = false; yield break;
             }
             if (melee)
@@ -502,9 +503,13 @@ namespace Sigilbound.Client
                 for (float k = 0; k < 1; k += Time.deltaTime / 0.26f) { transform.position = Vector3.Lerp(_home, to, EaseIO(k)); yield return null; }
                 transform.position = to;
                 SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r") ?? BodyShaper.Find(m.Root.transform, "Hand.R"), Unit.El);
-                if (!m.HasSkill(skill)) m.Strike(); else m.Skill(skill);
-                // Contact at the family's impact time in the clip (MECHANICS.md 3.2), not a fixed wait.
-                yield return m.WaitNormalized((float)Impact.ImpactTime(Impact.FamilyOf(Unit.Template.Id)), 0.6f);
+                string strike = null;
+                if (!m.HasSkill(skill)) { m.Strike(); strike = m.LastStrike; } else m.Skill(skill);
+                // Contact at the measured contact frame of the clip that plays (ANIMATION_STANDARD.md 1), the family's
+                // time only for a clip with no measurement (a hero's own Skill_<n>).
+                float imp = (float)Impact.ImpactFor(strike, Impact.FamilyOf(Unit.Template.Id));
+                yield return m.WaitNormalized(imp, 0.6f);
+                m.SnapNormalized(imp);
             }
             else
             {
@@ -533,14 +538,35 @@ namespace Sigilbound.Client
             _home = home;
         }
 
-        // Hit-stop (MECHANICS.md 4.1): freezes this hero's pose for `seconds` of scaled time.
+        // Hit-stop (MECHANICS.md 4.1): freezes this hero's pose for `seconds` of scaled time. Holds that overlap (a multi-hit's
+        // short stops, a counter during a hold) extend one hold instead of ending each other's.
+        float _holdUntil; bool _holding;
+        public bool Holding => _holding || Time.time < _holdUntil;
         public IEnumerator FreezeFor(float seconds)
         {
             if (_model == null || seconds <= 0) yield break;
             BattleController.Beat?.Invoke($"hold {Unit.Template.Id} {seconds:0.000}");
+            _holdUntil = Mathf.Max(_holdUntil, Time.time + seconds);
+            if (_holding) { while (_holding) yield return null; yield break; }
+            _holding = true;
             _model.SetFrozen(true);
-            yield return new WaitForSeconds(seconds);
+            while (Time.time < _holdUntil && this != null) yield return null;
+            if (this == null) yield break;
             _model.SetFrozen(false);
+            _holding = false;
+        }
+        // The target's side of a contact (ANIMATION_STANDARD.md 1): its reaction clip starts on the contact frame (Hit is called
+        // in the same frame), shows its first beat for ReactLead, then holds until the stop ends; the knock-back push waits for
+        // the end (MECHANICS.md 4.4). The whole stop is still `seconds`.
+        public const float ReactLead = 0.05f;
+        public IEnumerator HitStop(float seconds)
+        {
+            if (_model == null || seconds <= 0) yield break;
+            float end = Time.time + seconds, lead = Mathf.Min(ReactLead, seconds * 0.5f);
+            _holdUntil = Mathf.Max(_holdUntil, end);   // the knock-back waits from the contact frame on
+            yield return new WaitForSeconds(lead);
+            if (this == null) yield break;
+            yield return FreezeFor(end - Time.time);
         }
 
         public IEnumerator Recover()
@@ -662,7 +688,16 @@ namespace Sigilbound.Client
 
         // Counter (MECHANICS.md 3.1): the "Counter!" event. Turn toward the attacker in 0.10 s and strike
         // in place at 1.3x, then face home again. Busy heroes (mid-action) skip the clip, not the hit.
-        public void Counter(Vector3 attacker) { if (!_dead && _model != null && !Unit.Titan && !_busy) StartCoroutine(CounterRoutine(attacker)); }
+        // Returns the scaled seconds until the counter's blow lands (the turn, then the strike's contact frame), or -1 when
+        // no clip plays; the battle shows the counter's damage at that moment.
+        public float Counter(Vector3 attacker)
+        {
+            if (_dead || _model == null || Unit.Titan || _busy) return -1f;
+            var clip = _model.PeekStrike();
+            float len = _model.Length(clip), speed = 1.3f * (float)Impact.SpeedOf(clip);
+            StartCoroutine(CounterRoutine(attacker));
+            return 0.10f + (float)Impact.ImpactFor(clip, Impact.FamilyOf(Unit.Template.Id)) * len / speed;
+        }
         IEnumerator CounterRoutine(Vector3 attacker)
         {
             _busy = true;
@@ -703,6 +738,7 @@ namespace Sigilbound.Client
             // Knockback (MECHANICS.md 4.4): out in 0.08 s (ease-out), hold 0.05 s, back in 0.30 s (ease-in-out).
             // HP heroes shrug hits off (smaller push).
             Vector3 back = -transform.forward * (big ? 0.34f : 0.2f) * (Unit.Template.Role == Role.Hp ? 0.8f : 1f);
+            while (Holding) yield return null;   // the push starts when hit-stop ends (MECHANICS.md 4.4)
             for (float t = 0; t < 0.08f; t += Time.deltaTime) { float k = t / 0.08f; transform.position = _home + back * (1 - (1 - k) * (1 - k)); yield return null; }
             transform.position = _home + back;
             yield return new WaitForSeconds(0.05f);

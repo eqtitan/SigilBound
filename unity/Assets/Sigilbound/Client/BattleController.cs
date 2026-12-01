@@ -725,8 +725,12 @@ namespace Sigilbound.Client
                 fists = hdTitan && !finale && skillIdx == 0;
                 torrent = hdTitan && !finale && skillIdx == 2;
                 var showColor = color; bool multi = sk.Hits > 1;
-                System.Action impact = () => { if (!shown) { shown = true; shownCo = StartCoroutine(ShowEvents(events, showColor, multi)); } };
-                System.Action<Unit> reached = t => { if (reachedUnits.Add(t)) early.Add(StartCoroutine(ShowEvents(events.Where(e => e.Unit == t).ToList(), showColor, multi))); };
+                // Hit-stop for every damaging contact (ANIMATION_STANDARD.md 1): the Titan's blows too (targets hold; its own
+                // choreography keeps time), heroes' strikes hold the attacker as well (melee).
+                float stop = support || hit.Count == 0 ? 0f : (float)Impact.HitStop(u.Titan ? WeaponFamily.Heavy : Impact.FamilyOf(u.Template.Id),
+                    events.Any(e => e.Type == EvType.Damage && e.Crit), events.Any(e => e.Type == EvType.Death), ult || finale, G.S.settings.speed);
+                System.Action impact = () => { if (!shown) { shown = true; shownCo = StartCoroutine(ShowEvents(events, showColor, multi, stop, null, u)); } };
+                System.Action<Unit> reached = t => { if (reachedUnits.Add(t)) early.Add(StartCoroutine(ShowEvents(events.Where(e => e.Unit == t).ToList(), showColor, multi, stop, null, u))); };
                 if (u.Titan) { App.Arena.BreathFocus = view.HeadTop ? view.HeadTop.position : view.transform.position + Vector3.up * 5f; App.Arena.BreathTarget = 1; }
                 if (finale) yield return Earthsplitter(u, view, impact);
                 else if (leap) yield return FaultlineLeap(u, view, impact);
@@ -755,16 +759,11 @@ namespace Sigilbound.Client
                 }
                 Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee={(melee ? 1 : 0)} ult={(ult ? 1 : 0)} targets={hit.Count}");
                 if (melee) foreach (var h in hit) if (_views.ContainsKey(h)) { if (fx != null) fx.Slash(_views[h].Center, u.El, _views[h].transform.position - view.transform.position); else Vfx.I.Slash(_views[h].Center, color); }
-                // Hit-stop at the impact: attacker and targets (melee) or targets only (ranged) hold their
-                // poses briefly, so the hit has weight; time-based, the same at 30/60/120 fps.
-                if (!support && hit.Count > 0 && !u.Titan)
-                {
-                    bool crit = events.Any(e => e.Type == EvType.Damage && e.Crit), kill = events.Any(e => e.Type == EvType.Death);
-                    float stop = (float)Impact.HitStop(Impact.FamilyOf(u.Template.Id), crit, kill, ult, G.S.settings.speed);
-                    if (melee) StartCoroutine(view.FreezeFor(stop));
-                    foreach (var h in hit) if (_views.TryGetValue(h, out var hv) && hv != null) StartCoroutine(hv.FreezeFor(stop));
-                    yield return new WaitForSeconds(stop);
-                }
+                // The contact (ANIMATION_STANDARD.md 1): the hit cues (sound, sparks, number, flash, shake) and the target's
+                // reaction fire on this frame, and the hit-stop holds attacker (melee) and targets over them; ShowEvents waits
+                // the stop out before the next beat. Before 2026-12-01 every cue waited for the stop to end (3-13 frames late).
+                if (!support && hit.Count > 0 && !u.Titan && !shown)
+                { shown = true; shownCo = StartCoroutine(ShowEvents(events, color, multi, stop, melee ? view : null, u)); }
             }
             _ultBy = ult && !support ? u : null;
             // The scenery answers ultimates and boss blows (ArenaReactor on boss stages; presentation only).
@@ -785,8 +784,14 @@ namespace Sigilbound.Client
         }
 
         long _titanShown;   // damage on the Titan shown so far this fight (its health bar and crystal ridges follow it)
-        IEnumerator ShowEvents(List<BattleEvent> events, Color color, bool multiHit = false)
+        // stop: the contact's hit-stop (scaled seconds; 0 = no holds, e.g. turn-start ticks). attacker: the view that holds with
+        // the targets (melee), null for ranged and the Titan. by: the acting unit, whose damage events are the contact.
+        IEnumerator ShowEvents(List<BattleEvent> events, Color color, bool multiHit = false, float stop = 0f, CharacterView attacker = null, Unit by = null)
         {
+            float owed = 0f;                            // hit-stop still to wait out before the next beat
+            var struck = new HashSet<Unit>();           // units already hit in this contact
+            Unit counterBy = null; CharacterView counterView = null;
+            float spd = G.S.settings.speed;
             // Multi-hit skills: each hit on a target lands on its own beat with a short stop between.
             var hitsLeft = new Dictionary<Unit, int>();
             if (multiHit) foreach (var e in events) if (e.Type == EvType.Damage && !e.Dot && e.Unit != null && e.Amount > 0) hitsLeft[e.Unit] = (hitsLeft.TryGetValue(e.Unit, out var n) ? n : 0) + 1;
@@ -811,6 +816,19 @@ namespace Sigilbound.Client
                         if (e.Amount <= 0) { v.Hit(false, true); break; } // fully absorbed by a shield: the "Shield" number says it (no "CRIT 0"); only now may it dodge
                         // weapon x armour: the attacker's weapon landing and the defender's armour answering (plate clangs,
                         // mail jingles, leather slaps, cloth thuds), heard from where the blow lands; the Titan is plate.
+                        // Holds start with the cues, on the same frame: the contact's stop for the actor's blows (a multi-hit's
+                        // earlier hits the short stop, its last the family's), a counter's own stop for a counter's blow.
+                        bool contact = stop > 0f && by != null && e.Source == by;
+                        bool counterHit = counterBy != null && e.Source == counterBy;
+                        float holdNow = contact ? (multiHit && hitsLeft.TryGetValue(e.Unit, out var hl0) && hl0 > 1 ? (float)Impact.MultiStop(spd) : stop)
+                            : counterHit ? (float)Impact.HitStop(Impact.FamilyOf(e.Source.Template.Id), e.Crit, false, false, spd) : 0f;
+                        if (holdNow > 0f)
+                        {
+                            StartCoroutine(v.HitStop(holdNow));
+                            var holder = counterHit ? counterView : attacker;
+                            if (holder != null) StartCoroutine(holder.FreezeFor(holdNow));
+                            owed = Mathf.Max(owed, holdNow);
+                        }
                         Beat?.Invoke($"cue {e.Unit.Template.Id} from={e.Source?.Template.Id ?? "-"} crit={(e.Crit ? 1 : 0)}");
                         float hpan = Sound.PanOf(c);
                         if (e.Source != null && !e.Source.Titan) Sound.I?.Hit(Impact.FamilyOf(e.Source.Template.Id), e.Crit, Sound.ArmourOf(e.Unit), hpan, e.Unit.Titan ? 0.8f : 1f);
@@ -832,11 +850,23 @@ namespace Sigilbound.Client
                         if (multiHit && hitsLeft.TryGetValue(e.Unit, out var left) && left > 1)
                         {
                             hitsLeft[e.Unit] = left - 1;
-                            StartCoroutine(v.FreezeFor((float)Impact.MultiHitStop));
-                            if (e.Source != null && _views.TryGetValue(e.Source, out var sv) && sv != null) StartCoroutine(sv.FreezeFor((float)Impact.MultiHitStop));
-                            yield return new WaitForSeconds((float)Impact.MultiHitGap);
+                            if (holdNow <= 0f)   // no contact stop given (no attacker view): the old short holds
+                            {
+                                StartCoroutine(v.FreezeFor((float)Impact.MultiHitStop));
+                                if (e.Source != null && _views.TryGetValue(e.Source, out var sv) && sv != null) StartCoroutine(sv.FreezeFor((float)Impact.MultiHitStop));
+                            }
+                            yield return new WaitForSeconds(Mathf.Max((float)Impact.MultiHitGap, owed)); owed = 0f;
                         }
-                        else yield return new WaitForSeconds(0.12f);
+                        else
+                        {
+                            if (counterHit) { counterBy = null; counterView = null; }
+                            // An area blow lands on every target at once: the next target's first hit shows on the same frame.
+                            int at = events.IndexOf(e);
+                            var next = events.Skip(at + 1).FirstOrDefault(x => x.Type == EvType.Damage && !x.Dot);
+                            bool batch = contact && !multiHit && next != null && next.Source == by && next.Unit != null && next.Unit != e.Unit && !struck.Contains(next.Unit);
+                            if (!batch) { yield return new WaitForSeconds(owed + 0.12f); owed = 0f; }
+                        }
+                        struck.Add(e.Unit);
                         break;
                     case EvType.Heal: Sound.I?.PlayAt("heal", c, 0.5f); if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f)); break;
                     case EvType.Absorb: Vfx.I.Number(NumberAnchor(e.Unit, v), "Shield " + Ui.Fmt(e.Amount), new Color(0.6f, 0.85f, 1f), 0.7f); break;
@@ -866,12 +896,18 @@ namespace Sigilbound.Client
                         {
                             // The counter's own hit follows: face whoever it lands on.
                             var hitEv = events.Skip(events.IndexOf(e) + 1).FirstOrDefault(x => x.Type == EvType.Damage && x.Source == e.Unit);
-                            if (hitEv?.Unit != null && _views.TryGetValue(hitEv.Unit, out var av) && av != null) v.Counter(av.transform.position);
+                            // its blow lands at the counter clip's contact frame, with its own hit-stop
+                            if (hitEv?.Unit != null && _views.TryGetValue(hitEv.Unit, out var av) && av != null)
+                            {
+                                float until = v.Counter(av.transform.position);
+                                if (until > 0f) { counterBy = e.Unit; counterView = v; yield return new WaitForSeconds(until); }
+                            }
                         }
                         break;
                     case EvType.Death: Sound.I?.PlayAt(e.Unit.Ally ? "downed" : "kill", c, 0.9f); ArenaEvents.RaiseKill(v.transform.position); v.Die(); if (SkillFx.I != null) SkillFx.I.DeathFade(v.transform.position, e.Unit.El); else Vfx.I.Dissolve(v.transform.position + Vector3.up * 0.8f); break;
                 }
             }
+            if (owed > 0f) yield return new WaitForSeconds(owed);
             yield return new WaitForSeconds(0.2f);
         }
 
