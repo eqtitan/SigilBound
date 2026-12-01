@@ -756,6 +756,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - first-load warm-up
   - instantiate timing in SBPERF
   - the owner's S26+ phone check (unlocks steps 58 and 81)
+    - 2026-12-01, first check (build 299, 0.22.0, High): 29.9 fps avg, 1% low 19.6, 5 spikes over 50 ms (67-133 ms in battle, Titan, back), alloc peak 191 MB, PSS 825 MB, no thermal, 279 errors. It ran at 30 fps because the adaptive panel reported 30 Hz (`Quality.DisplayHz` now takes the fastest supported mode on Android) and the report gave no error text (it now lists the first 5 distinct messages). Owner will rerun at High and after 20 minutes of play.
 - [x] **150. Titan and finale tuning (owner decisions 2026-12-01).** Hell's Puzzle opens on the first two qualifying hits of a
   Titan fight, price paid once (`Relics.PuzzleTitanOpens`; maxed-team 140k reach 49% -> 61%); the Titan ignores Slow like every
   other control effect (the puzzle is the one exception); 15-6 `StageEase[89]` 0.85 -> 0.835 (campaign 200: mid 45% -> 52%,
