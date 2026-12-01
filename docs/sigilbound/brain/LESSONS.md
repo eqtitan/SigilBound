@@ -1000,3 +1000,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after each rig, colour the bind pose by dominant bone and count each bone's vertices (a leg bone dominating 4,000 gown vertices was the train/hem slipping out of the blend); measure the >3x edge share per clip against the shipped model and tag the faces (L077); select hair/props by texel colour when cloth shares their depth; never leave a hard edge in a blend share.
 - Related: L018, L040, L065, L071, L077, L008
 - Evidence: claude/beautiful-thompson-pzmc41; docs/sigilbound/art/remodels/aveline/clips/*_front_back.jpg; i3d_landmarks_portrait.py BATCH["aveline"]
+
+## L100 - Thin white strips on Aveline's back were her wings seen edge-on, and "0 chains" did not count her wing chains
+- Status: solved
+- Systems: character-td, hero-models, rig-runtime, qa
+- Symptom: in PR #22's real-build clip tour (front and back frames) Aveline showed thin pale strips rising from her shoulders in Sword_Attack and Ult_Blessing, which read as torn or loose gown pieces; her SBPHYS line also said 0 chains though her wings sway. Both looked like a ship-blocking defect; the owner was asked to choose "fix strips, then merge".
+- Cause: (1) her three wing fans are flat, thin soft-wing meshes; turned side-on to the camera (she spins in Sword_Attack) a fan shrinks to a sliver, and front/back frames never show it from the side or above; (2) SBPHYS `chains` counts only RigProfile named chains; the `sb_<kind>_<i>` chains baked into the GLB run in SpringBones.cs and are not counted there.
+- Fix: no model change. Posed her in the editor at the suspect frames and orbited the camera (back, top, side): every strip was a whole wing fan, rooted at the shoulder, edge-on. Listed the GLB's sb_ nodes (scratch sbnodes.mjs) to confirm the 3 wing chains (ChainKinds 35-39 are SoftWings). Merged as 6356c796.
+- Prevention: before calling a thin strip, sliver or spike a torn piece, pose that frame in the editor and orbit the camera (side and top too), or colour it by dominant bone (L099); if it is a whole, rooted part seen edge-on it is not a defect. Do not read SBPHYS `chains` = 0 as "no springs" for a hero with sb_ GLB chains: list the sb_ nodes. Do both before asking the owner to decide on a fix.
+- Related: L008, L039, L077, L098, L099
+- Evidence: PR #22 (merge 6356c796); real build 46650498435 clip tour; unity/Tools~/models/physics/overrides.json aveline verdict
