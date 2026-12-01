@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Corran's staff
+fix: Corran holds his staff in one piece again, standing upright in his hand, instead of pieces floating around him.
+
 ## 2026-12-01 | Smoother heroes
 fix: Odo, Brega, the Titan and the other sculpted heroes look smooth instead of blocky, and they use lighter models on Low and Medium graphics.
 
