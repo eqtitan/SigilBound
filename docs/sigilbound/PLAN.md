@@ -713,8 +713,19 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
 
   Re-measure L068 at phone scale. (R06, R14)
   - Built 2026-11-30 (owner: "start step 137 next"): numbers treat the plates as obstacles (`NumberLayout.Place(..., avoid)`); plates sized from their name text at the new battle text floor of 12 (`BattleController.BattleText`) and laid out by `Core.PlateLayout` (up, then sideways, then down a row when a portrait row is too narrow); status words pop on their icon (`StatusIcons.Row` pops) instead of floating; the round pill is measured. The plate floor stays HUD-derived in units (banner + chip + tag): moving it would let the skill banner cover plates. Tests at RefH 480 in BattleVisualsTests; the tour logs `SBPLATES <shot> plates= overlaps= numbersOnPlates=`. Turn-bar names stay at 11 (their 6-character slot is full). Portrait got the same layout after the first build showed it drew its own unchecked plates (plates=0). Proof: runs 46517816015 and 46525408804: every SBPLATES line has overlaps=0 (desktop 1280x720, phone 1600x720 and 720x1600), numbersOnPlates=0 except one portrait battle-mid number touching Odo's plate edge; the Enrage pill reads in full. Trade-off: when the band above is full, a number drops onto a unit's body instead of a plate. **Open: owner check of the 12-unit size.**
-- [ ] **138. Text fit sweep:** shrink-and-ellipsize by default, Achievements on `FrameInner`, a font-metric UxRules
+- [x] **138. Text fit sweep:** shrink-and-ellipsize by default, Achievements on `FrameInner`, a font-metric UxRules
   rule for the eight screens. (R15)
+  - Built 2026-12-01 from the owner's Galaxy S26+ screenshots of build 299 (2000x923), as one layout standard for every
+    native display: `docs/sigilbound/art/UI_LAYOUT.md` (8 rules), `Core/DisplayShapes` (12 shapes: phones 16:9, 19.5:9,
+    the owner's 2000x923, 20:9 and 21:9 both ways round, a 4:3 tablet both ways, a 16:9 desktop; the one UI scale rule),
+    `Tests~/LayoutStandardTests.cs` (every rule at every shape, text by `Accessibility.ApproxWidth`), and a CI "Display
+    matrix" step (`ShotsMode -sbShotsMatrix=<shape>`, logs SBMATRIX, SBFIT, SBPLATES, SBFLASH).
+  - Fixes: `Ui.Text` shrinks to 3/4 (never under 11) then ellipsizes (`Core/TextFit`); `UiLayout.TitleAndTag` for
+    Trials and Heroes; the Trials footer wraps; the stage list is wider and enemy names win over the gear chance; the
+    Daily Quests banner stays put with rows in the frame; Achievements inside `FrameInner`; plate footprints include the
+    intent chip and status-icon row, placed highest first at the nearest free spot (`PlateLayout`); numbers drift at most
+    `MaxDrift`; "Turn Meter -30%"; HUD backings 90% opaque; the crit flash fades and can't chain (the 11-1 green wash);
+    map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L087-L090.
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
   backings. (R11)
 - [ ] **140. Scene and art polish:**
@@ -767,3 +778,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   Light heroes by day: a reward bonus, never combat power. Art-director first (options to the owner).
 
   (R25)
+- [ ] **152. Layout standard, the rest (after step 138, UI_LAYOUT.md).**
+  - Menu screens keep a 390-unit column on every landscape shape: on 20:9 and 21:9 most of the width is empty. Decide a
+    wider column or two-column menus for wide shapes (owner call), then apply it through `Row`/`Ui.W`.
+  - Make the Display matrix step a gate (fail on SBFIT cuts of named text, SBPLATES overlaps, a shape without DONE) once
+    two builds have run it clean.
+  - Portrait campaign map labels and the portrait battle HUD at 21:9 portrait: check the matrix frames and fix in the shared
+    helpers.
+  - The tablet 4:3 landscape battle is the tightest plate case (640 units for eight plates with icon rows): watch SBPLATES
+    there; if it overlaps, wrap the icon row to two lines under the plate.
