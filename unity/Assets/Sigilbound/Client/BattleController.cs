@@ -100,6 +100,7 @@ namespace Sigilbound.Client
             Sound.I?.StartMusic(IsTitan ? "titan" : _bossMusic ? null : campaign && chapter >= ClassicChapters ? "act2" : "battle");
             Sound.I?.Ambience(GameData.ThemeOf(Mathf.Min(chapter, Chapters.Length - 1)), IsTitan);   // a quiet bed of the arena's weather
             Time.timeScale = Mathf.Clamp(G.S.settings.speed, 1, 3);
+            if (_loop != null) StopCoroutine(_loop);   // a battle begun over a running one: one loop only (two acted at once)
             _loop = StartCoroutine(Loop());
         }
 

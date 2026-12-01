@@ -25,13 +25,21 @@ function events(dir) {
   return ev;
 }
 const runEv = runs.map(events);
-const contacts = runEv.map(ev => ev.filter(e => e.kind === 'contact' && !/targets=0/.test(e.rest)));   // support casts have no hit
-const n = Math.min(+nArg, ...contacts.map(c => c.length));
+let contacts = runEv.map(ev => ev.filter(e => e.kind === 'contact' && !/targets=0/.test(e.rest)));   // support casts have no hit
+// nArg may instead list contact frames to pair, "beforeFrame:afterFrame,..." (when the two runs' battles differ in order)
+if (/:/.test(nArg)) {
+  const pairs = nArg.split(',').map(p => p.split(':').map(Number));
+  contacts = runs.map((_, r) => pairs.map(p => contacts[r].find(c => c.f === p[r])).filter(Boolean));
+}
+const n = /:/.test(nArg) ? Math.min(...contacts.map(c => c.length)) : Math.min(+nArg, ...contacts.map(c => c.length));
 fs.mkdirSync(out, { recursive: true });
 
 async function frame(dir, f, label, mark) {
   const file = path.join(dir, `beat-${String(Math.max(0, f)).padStart(4, '0')}.jpg`);
-  const img = fs.existsSync(file) ? await sharp(file).resize(W, H).raw().toBuffer() : Buffer.alloc(W * H * 3);
+  // CROP=x,y,w,h (in the 640x360 frame) zooms on the fight: the battle camera frames the whole arena
+  const crop = process.env.CROP ? process.env.CROP.split(',').map(Number) : null;
+  const src = fs.existsSync(file) ? (crop ? sharp(file).extract({ left: crop[0], top: crop[1], width: crop[2], height: crop[3] }) : sharp(file)) : null;
+  const img = src ? await src.resize(W, H).raw().toBuffer() : Buffer.alloc(W * H * 3);
   const colour = mark === 'contact' ? '#e53935' : mark === 'cue' ? '#fdd835' : mark === 'both' ? '#fb8c00' : '#222';
   const svg = `<svg width="${W}" height="${BAR}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${BAR}" fill="${colour}"/>`
     + `<text x="8" y="18" font-family="Arial" font-size="15" fill="${mark ? '#000' : '#fff'}">${label}</text></svg>`;
