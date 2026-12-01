@@ -25,7 +25,7 @@ function events(dir) {
   return ev;
 }
 const runEv = runs.map(events);
-const contacts = runEv.map(ev => ev.filter(e => e.kind === 'contact'));
+const contacts = runEv.map(ev => ev.filter(e => e.kind === 'contact' && !/targets=0/.test(e.rest)));   // support casts have no hit
 const n = Math.min(+nArg, ...contacts.map(c => c.length));
 fs.mkdirSync(out, { recursive: true });
 
@@ -70,7 +70,7 @@ for (let k = 0; k < n; k++) {
 for (let r = 0; r < runs.length; r++) {
   const ev = runEv[r], rows = [];
   for (const c of contacts[r]) {
-    const next = ev.find(e => e.kind === 'cue' && e.f >= c.f);
+    const who = c.rest.split(' ')[0], next = ev.find(e => e.kind === 'cue' && e.f >= c.f && e.rest.includes('from=' + who + ' '));
     rows.push(next ? next.f - c.f : -1);
   }
   console.log(`${labels[r]}: contact -> first cue (frames at 60/s): ${rows.join(' ')}`);

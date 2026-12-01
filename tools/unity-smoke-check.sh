@@ -95,15 +95,17 @@ fi
 
 # Beat tour (ShotsMode.BeatTour, ANIMATION_STANDARD.md 1): the real game at a fixed 60 steps per game second. Every
 # contact's first hit cue (sound, sparks, number, reaction) fires within one frame of the contact (2026-12-01: they
-# waited out the hit-stop, 3-13 frames late), and the tour logged at least two contacts.
+# waited out the hit-stop, 3-11 frames late in run 46596127243). A contact is paired with the first cue from the same
+# attacker before its next contact; a contact with no cue (a hit fully absorbed by a shield) is skipped, but at least two
+# contacts must pair.
 if [ -f "$SHOTS" ] && grep -q '^SBBEAT-START' "$SHOTS"; then
-  late=$(awk '$1=="SBBEAT" && $3=="contact" { if (c != "") print "no cue after contact at frame " c " (" who ")"; c=$2; who=$4; next }
-              $1=="SBBEAT" && $3=="cue" && c != "" { d=$2-c; if (d > 1) print "cue " d " frames after the contact at frame " c " (" who ")"; c=""; next }
-              END { if (c != "") print "no cue after contact at frame " c " (" who ")" }' "$SHOTS")
-  nct=$(grep -cE '^SBBEAT [0-9]+ contact ' "$SHOTS" || true)
-  if [ "${nct:-0}" -lt 2 ]; then bad "beat tour logged $nct contacts (need 2 or more)"
+  pairs=$(awk '$1=="SBBEAT" && $3=="contact" { who=$4; open[who]=$2; next }
+               $1=="SBBEAT" && $3=="cue" { split($5, f, "="); w=f[2]; if (w in open) { print w, open[w], $2 - open[w]; delete open[w] } }' "$SHOTS")
+  npair=$(grep -c . <<<"$pairs" || true)
+  late=$(awk '$3 > 1 { print "cue " $3 " frames after " $1 "'"'"'s contact at frame " $2 }' <<<"$pairs")
+  if [ -z "$pairs" ] || [ "${npair:-0}" -lt 2 ]; then bad "beat tour paired ${npair:-0} contacts with their cues (need 2 or more)"
   elif [ -n "$late" ]; then bad "hit cues late against their contact (SBBEAT, 60 frames per game second):"; sed 's/^/    /' <<<"$late"
-  else echo "ok: $nct contacts, every hit cue within one frame (SBBEAT)"; fi
+  else echo "ok: $npair contacts, every hit cue within one frame (SBBEAT)"; fi
 fi
 
 if [ ! -f "$PLAYER" ]; then

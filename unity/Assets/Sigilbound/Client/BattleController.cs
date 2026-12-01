@@ -757,7 +757,7 @@ namespace Sigilbound.Client
                         : ult && single && !support ? fx.Beam(from, _views[h].Center, u.El) : fx.Projectile(from, _views[h].Center, u.El, kind))).ToList();
                     foreach (var f in flights) yield return f;
                 }
-                Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee={(melee ? 1 : 0)} ult={(ult ? 1 : 0)} targets={hit.Count}");
+                if (!support && hit.Count > 0) Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee={(melee ? 1 : 0)} ult={(ult ? 1 : 0)} targets={hit.Count}");
                 if (melee) foreach (var h in hit) if (_views.ContainsKey(h)) { if (fx != null) fx.Slash(_views[h].Center, u.El, _views[h].transform.position - view.transform.position); else Vfx.I.Slash(_views[h].Center, color); }
                 // The contact (ANIMATION_STANDARD.md 1): the hit cues (sound, sparks, number, flash, shake) and the target's
                 // reaction fire on this frame, and the hit-stop holds attacker (melee) and targets over them; ShowEvents waits
