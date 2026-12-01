@@ -5,7 +5,7 @@ description: Sigilbound's art concept workflow - generate concept/portrait/icon/
 
 # Sigilbound art pipeline (Gemini image -> owner pick -> fal TRELLIS 3D -> rig -> owner approval)
 
-Scripts live in `unity/Tools~/artgen/`. Keys are **network secrets saved on the cloud environment** - the proxy
+Scripts live in `unity/Tools~/artgen/`. Every model must meet `docs/sigilbound/art/MODEL_STANDARD.md` (owner decision 2026-12-01): the image-to-3D mesh is a blockout to clean, wings/capes/props/hair get their own bones with hidden joins, and every clip is checked front and back before shipping. Keys are **network secrets saved on the cloud environment** - the proxy
 injects them; scripts send a placeholder. Never ask the owner to paste a key in chat, never print or commit one.
 - Gemini: host `generativelanguage.googleapis.com` (Authorization: Bearer). Prepaid AI Studio credit; ~4 US cents/image.
 - fal.ai: host `queue.fal.run` (Authorization: Key). ~2 US cents per TRELLIS model.

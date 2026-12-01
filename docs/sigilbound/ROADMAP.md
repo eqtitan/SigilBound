@@ -107,7 +107,7 @@ scratchpad `reviews/PMO_PLAN.md` (outside the repo). Status below is from PLAN.m
 - ✅ Heat: 60 fps default, 30 in auto-replay (step 104). **Not measured on a phone.**
 - ✅ Art identity: portrait is canon; 28+ heroes remodelled from portraits; Vex/Aurex redesigned and crosses replaced by sigil medallions (`release/models-1`, `feat/portrait-canon`).
 - ✅ Process: APK publishes only after the smoke tour (`ci/gate-publish`); combat rules have tests (step 99); pose guard SBBOUNDS (L016).
-- ⬜ Hartwin trim: approved 2026-11-27, **no commit found**; he tests at 42–57%. Confirm whether it's still wanted.
+- ✅ Hartwin trim: **dropped** (owner 2026-12-01): he already tests at 42–57%, inside the band.
 
 **P2 (done)** P2-1/P2-2 (124), P2-3/4/20/21 (110), P2-9/10 (120), P2-14/15 (116), P2-15/16/18/19/23/24 (109), P2-17 (115), P2-26 (117).
 **Left from the review:** Light/Shadow counter hint on the prep screen, Hit_Big × Pace, defeat reasons (step 99 "Not in this patch"); Play Asset Delivery (owner decision); every owner device check listed in steps 99–124.
@@ -147,8 +147,7 @@ Each item is something only you can do. Most urgent first.
    - **Play Asset Delivery.** The APK is 183.2 MB against a 190 MB gate. Start moving heroes into on-demand downloads now, or later?
    - **Battle text size:** a floor of 12-13 units (wider plates)?
    - **Real sun at noon:** decided 2026-12-01: night battle lighting first, then stage moods kept with a day/night reward bonus (step 151).
-   - **Odo:** rebuild through the art pipeline (uses credits), or wait for the step 133 fix first? **Aurelia:** keep the model or keep the brief?
-   - **Hartwin trim:** approved on 11-27 but never built. Still wanted?
+   - **Odo:** step 133's smooth shading is in (PR #25); whether he still needs an art-pipeline rebuild is open.
    - **Location in the store build:** the sky uses your rough location, kept on the phone. Is that fine with the store's
      "no data collected" answer, or should the real sun be off in the store build?
    - **Old web app id:** the retired web app still builds under the store's app id. OK to rename it so the two can never clash?
@@ -183,7 +182,7 @@ Severity: S1 unusable, S2 broken, S3 visible defect, S4 polish. Status as of 202
 - **S3 feat/real-sun:** a camera tilted 50°+ up shows a flat dark sky facet. **Open.** S4: noon reads as dusk. **Open** (R27, step 140). *Art-director.*
 - **S3 feat/hells-puzzle:** the big "Hell's Puzzle" number over the boss's name plate, and the repeated pop-up title. **Open** (step 137). The two `GetComponent ?? AddComponent` sites: **fixed** `1112f24` (PR #8). *Engineering.*
 - **S3 main:** enemy name plates and badges overlap. **To verify:** layout B (PR #12, L068); the review still sees numbers over plates (R06, step 137). Floating numbers on the top turn bar: **open** (step 137). The Titan cinematic camera clips into the Titan: **to verify** (PR #12 moved the shoulder view; the worm's-eye view still cuts heroes, R11, step 139). The Titan's marker disc floating in Faultline Leap: **open.** Ulfgar's and Aelira's back cloth: **open.** *Character TD and art-director.*
-- **S4 main:** Kaija, Clemence and Ottavia white capes: **open.** Aurelia's cape gold, not blue: **open** (owner decision, step 140). Campaign map side bands: **open** (step 140). The hero page's last skill line cut off: **open** (step 138). *Art-director.*
+- **S4 main:** Kaija, Clemence and Ottavia white capes: **open.** Aurelia's cape gold, not blue: **kept gold** (owner 2026-12-01; the brief follows the model). Campaign map side bands: **open** (step 140). The hero page's last skill line cut off: **open** (step 138). *Art-director.*
 - **"Not reproduced in the editor"** ("Team 1 · empt", Home "Daily Quests" header): the review **did** see these in the real build (R15). **Open** (step 138).
 - **Passed:** feat/physics-standard capes (all 7 heroes, capes on the floor after death), the Hell's Puzzle flow, Gloam's credits, tabard and skills, and the fix/main-smoke-hang code review. Editor Play mode needed the fake-null fix, now in (PR #8, L066).
 
@@ -203,6 +202,7 @@ install over the previous APK, phone check. So build 278 is **not** called ready
 
 ## Decisions log
 Newest first.
+- **2026-12-01:** **Aurelia** keeps her gold cape (the brief is updated to the model); the **Hartwin trim** is dropped (he tests at 42–57%).
 - **2026-12-01:** **Titan and finale:** Hell's Puzzle opens twice against the Titan (price once); the Titan ignores Slow, so every control effect misses it and the puzzle is the one exception; 15-6 eased to about 52% for a mid team (step 150). Night battle lighting comes before any real-sun change; the time-of-day bonus will be rewards, not combat power (step 151).
 - **2026-12-01:** **D1 version:** the tester line goes to **0.22.0** (`tools/sigilbound-version.cjs minor`); a 1.0-beta line is kept for the Play Store closed test.
 - **2026-11-30:** Owner approved review Phase 1 (steps 125-130) and Aveline (131).

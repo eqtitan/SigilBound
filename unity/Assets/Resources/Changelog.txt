@@ -15,6 +15,10 @@ fix: Long names and titles shrink to fit, then end with "…", instead of runnin
 fix: The campaign map's chapter names no longer sit on top of each other on wide phones.
 fix: Daily Quests keep their banner in place, with the buttons inside the frame.
 
+## 2026-12-01 | Smoother on adaptive screens
+fix: On phones whose screen changes its refresh rate (like recent Galaxy phones), the 60 fps setting now really runs at 60 instead of 30.
+change: Settings > Run phone check now lists the first few error messages it saw, so we can tell what went wrong.
+
 ## 2026-12-01 | Skill text tells the truth
 fix: Skill text now shows the real heal, shield, Regen, Poison and Burn amounts, and says when a buff goes to yourself or your whole team.
 

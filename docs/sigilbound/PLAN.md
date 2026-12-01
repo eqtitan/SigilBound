@@ -729,7 +729,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     Daily Quests banner stays put with rows in the frame; Achievements inside `FrameInner`; plate footprints include the
     intent chip and status-icon row, placed highest first at the nearest free spot (`PlateLayout`); numbers drift at most
     `MaxDrift`; "Turn Meter -30%"; HUD backings 90% opaque; the crit flash fades and can't chain (the 11-1 green wash);
-    map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L087-L090.
+    map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L093-L096.
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
   backings. (R11)
 - [ ] **140. Scene and art polish:**
@@ -738,7 +738,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - the shadow quad, dimmed list backdrops
   - portraits on the chooser and the hero screen
   - small UI items in R37-R38
-  - the roster sameness and Aurelia decision
+  - the roster sameness (Aurelia decided 2026-12-01: keep the gold cape)
   - the Gloam text check
 
   (R27, R28, R37-R40)
@@ -772,6 +772,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - first-load warm-up
   - instantiate timing in SBPERF
   - the owner's S26+ phone check (unlocks steps 58 and 81)
+    - 2026-12-01, first check (build 299, 0.22.0, High): 29.9 fps avg, 1% low 19.6, 5 spikes over 50 ms (67-133 ms in battle, Titan, back), alloc peak 191 MB, PSS 825 MB, no thermal, 279 errors. It ran at 30 fps because the adaptive panel reported 30 Hz (`Quality.DisplayHz` now takes the fastest supported mode on Android) and the report gave no error text (it now lists the first 5 distinct messages). Owner will rerun at High and after 20 minutes of play.
 - [x] **150. Titan and finale tuning (owner decisions 2026-12-01).** Hell's Puzzle opens on the first two qualifying hits of a
   Titan fight, price paid once (`Relics.PuzzleTitanOpens`; maxed-team 140k reach 49% -> 61%); the Titan ignores Slow like every
   other control effect (the puzzle is the one exception); 15-6 `StageEase[89]` 0.85 -> 0.835 (campaign 200: mid 45% -> 52%,
@@ -780,6 +781,13 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   would have in a game like this (moon, torches, braziers, glowing sigils on the arena, hero glows) so night scenes read well.
   Then the sky keeps each stage's mood (evening stays dusky at real noon) and Shadow heroes earn bonus gold/XP at real night,
   Light heroes by day: a reward bonus, never combat power. Art-director first (options to the owner).
+- [ ] **152. AAA model standard for every hero (owner decision 2026-12-01).** `docs/sigilbound/art/MODEL_STANDARD.md`: every
+  piece clean, closed and attached to the skeleton (wings, capes, props and hair as their own pieces with their own bones,
+  joins hidden by overlap, spring chains with limits and a head collider), image-to-3D output treated as a blockout, turnaround
+  QA of every clip front and back. `node unity/Tools~/models/model_audit.mjs` measures the checkable rules; first run
+  (`docs/sigilbound/art/MODEL_AUDIT.md`): 131 of 158 heroes flagged (101 floating pieces, 25 blended props, 83 holes, 7 face
+  locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
+  build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
 
   (R25)
 - [ ] **152. Layout standard, the rest (after step 138, UI_LAYOUT.md).**
