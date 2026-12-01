@@ -1,0 +1,114 @@
+# Night battle lighting: survey and options (PLAN step 151)
+
+Art director, 2026-12-01. **The owner picks an option below before anything beyond a prototype is built.**
+
+## 1. What lights a night battle today
+
+Evidence: smoke run 46549026344 (main, High tier pinned): `87-sky-ny-2200` (real sky, 22:00 New York, stage I-2)
+and `76-story-light-6` (the old lighthouse, Hard night lair).
+
+| Light | Where | Tiers | Reaches heroes? |
+|---|---|---|---|
+| Sun / moon (directional) | `Arena.cs`; by night the moon, cool, dimmed by `SkyLook` | all (shadows off on Low) | yes |
+| Fill (2nd directional) | `Arena.cs`, from behind the camera under the real sky | all | no (scenery only); heroes get it through the `_SigilFill` shader globals |
+| Lair rim (point, 18 m) | `Arena.LairRim`, night lairs only | all | no |
+| Brazier lights (point, 5 m) | `ArenaReact`, boss stages only, flicker and flare on kills | High, Ultra | no |
+
+**What the shots show**
+
+- At 22:00 the arena is close to black. The moon stands in front of the camera (faces the equator, L058), so the
+  heroes are back-lit and read as dark silhouettes. The night scene has no warm light anywhere.
+- At the lighthouse the tower is a dark shape. Its lamp, a glowing ball with a glowing cone mesh that turns at
+  40°/s, barely shows and lights nothing. The braziers are small orange dots with no pool of light on the ground.
+- **The two character shaders read only the main light, ambient and `_SigilFill`.** No torch, brazier or lamp can
+  light a hero today, however many real lights we add. Any option that wants heroes lit by fire needs shader work
+  (or the `_SigilFill` trick below).
+
+**Scenery that looks like it gives light (none of it lights anything)**
+
+| Prop | Where it appears | Today |
+|---|---|---|
+| Lighthouse lamp (beam cone, 7 m) | Act II harbour stops (far copy) and the lighthouse lair | glow material, turns; no light |
+| Lantern posts | harbour scatter (`Biomes.Lanterns`), Hard-mode night flank lanterns | `_fire` glow |
+| Torch posts | story pieces | `_fire` glow |
+| Braziers | boss stages | `_ember` glow + flame particles; real light High+ only |
+| Spirit lanterns | Act II story pieces | glow |
+| Lava (strips, caldera foot line, ember groves, burning ruins) | Titan, Act I/II fire biomes | emissive vein mask |
+| Glowing caps, crystals, glow leaves | glow marsh, amethyst badlands, ember groves | `_glow` (theme mote colour) |
+| Shard glows (drowned shrine, king's barrow, rose windows) | night lairs | landmark glow texels, pulse on crits |
+| The rune ring | every battle | unlit gold lines at 30–55 % alpha |
+
+Not lighting today but natural at night: the moon itself (only as a dim key), the heroes' element glows (glowing eyes,
+staffs, orbs), skill VFX (fireballs light nothing).
+
+**Budget facts.** URP Forward, created by `Editor/UrpSetup.cs` with Unity's defaults: up to 4 per-pixel additional
+lights per object. The Fill is a second directional, so it already uses one of those slots. Each per-pixel light
+adds a full light loop per fragment on every lit surface it touches, which is the costly part on phones; Low already
+runs at render scale 0.6 and 30 fps. Step 149 (performance) is running in parallel, so any option must hold or
+lower the light count on Low.
+
+## 2. Options
+
+All three share the cheap, everywhere layer: at night the glow materials (fire, ember, lantern, lava, caps) get
+brighter, the rune ring glows a little more, and the moon key moves off the camera axis so heroes are lit from the
+side, not from behind. They differ in what actually throws light.
+
+### A. Painted light (no new real-time lights)
+
+**Looks like:** every light-looking prop gets a soft additive pool of light on the ground under it (one shared
+radial texture, tinted per source) and a faint halo sprite. The lighthouse gets a translucent turning beam cone plus
+a bright ellipse that sweeps across the ground and the sea in step with it. Heroes standing near a fire pick up a
+warm tint through the existing `_SigilFill` globals (one warm front fill toward the nearest bright source, so no
+shader change). Scenery props do **not** shade toward the fire: a rock next to a brazier is lit only by its pool.
+
+| Tier | Cost |
+|---|---|
+| Low | about 6–14 extra transparent quads, 1 draw call (one material, batched), small overdraw. 0 lights. |
+| Medium–Ultra | same |
+
+Pros: free on phones, identical on every tier, no shader risk. Cons: flat; a hero's lit side never changes as the
+beam passes; looks like a decal from steep cameras.
+
+### B. Hybrid: painted pools everywhere, a few real lights by tier (recommended)
+
+**Looks like:** option A, plus the closest light sources to the ring become real point lights, so the ground, props,
+landmark and **heroes** take warm light with the right shape and falloff. The lighthouse lamp becomes a real spot
+light with a beam cookie that sweeps the arena; the cone mesh stays as the visible beam. The character shaders learn
+URP additional lights (per vertex on Medium to keep them cheap, per pixel on High and Ultra), so a hero next to a
+brazier glows warm on one side and the beam visibly passes over the line-up.
+
+| Tier | Real lights added at night (closest to the ring win) | Hero shader |
+|---|---|---|
+| Low | 0 (painted pools only; the lair rim stays) | unchanged |
+| Medium | 2 point (beam = painted sweep) | additional lights per vertex |
+| High | 3 point + lighthouse spot with cookie | per pixel |
+| Ultra | 5 point + spot | per pixel |
+
+Cost: on High a scene stays within URP's 4 per-object slots (Fill, 2–3 points, spot), so no rendering-path change.
+Expect roughly +1 to +2 ms GPU on an S26-class phone at High (to be measured on the real build; step 149 owns the
+frame budget). Shader variant count grows by the additional-light keywords (build time and size, small). The lights
+exist only at night and only where a source stands, so day battles cost nothing extra.
+
+### C. Every source is a real light
+
+**Looks like:** the richest version: every lantern, torch, brazier, lava strip and glowing cap is a real light;
+glowing crystals tint nearby rocks; skill fireballs light the arena as they fly. Needs URP Forward+ (no per-object
+light limit) or many lights culled per object.
+
+| Tier | Cost |
+|---|---|
+| Low | still needs a fallback (option A) |
+| Medium–Ultra | 8–20 lights per scene; Forward+ adds a clustering pass and higher bandwidth; large GPU cost on phones, risk to 60 fps on the S26+ and to 30 fps on the Note20 |
+
+Not recommended now: it fights step 149 and the 60 fps goal, and most of these sources sit far from the camera where
+a painted pool reads the same.
+
+## 3. Recommendation
+
+**B.** It is the only option where the owner's example works as asked: the lighthouse beam actually lights the scene
+and the heroes, at the tiers that can afford it, while Low stays as cheap as today. A is the fallback that ships on
+Low inside B anyway.
+
+Proof plan after the pick: a real build (one workflow_dispatch after checking no main run is pending, L005) with the
+smoke tour's night shots at High and Low (lighthouse lair, 22:00 real sky, a Hard night stop with lanterns, a boss
+stage with braziers), plus the budget lines (`SBBUDGET lights=`) and frame times.
