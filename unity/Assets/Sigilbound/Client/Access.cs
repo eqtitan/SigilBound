@@ -8,10 +8,10 @@ namespace Sigilbound.Client
 {
     public static class Access
     {
-        const string KText = "sb.textSize", KMotion = "sb.reduceMotion", KFlash = "sb.flash", KPalette = "sb.palette", KHold = "sb.hold", KTaps = "sb.bigTaps";
+        const string KText = "sb.textSize", KMotion = "sb.reduceMotion", KFlash = "sb.flash", KPalette = "sb.palette", KHold = "sb.hold", KTaps = "sb.bigTaps", KNames = "sb.battleNames";
         static bool _loaded;
         static int _text = Accessibility.DefaultTextSize, _flash, _palette, _hold = 1;
-        static bool _motion, _taps;
+        static bool _motion, _taps, _names;
 
         static void Load()
         {
@@ -24,6 +24,7 @@ namespace Sigilbound.Client
             _palette = Accessibility.PaletteMode(PlayerPrefs.GetString(KPalette, "default"));
             _hold = Mathf.Clamp(PlayerPrefs.GetInt(KHold, 1), 0, Accessibility.HoldSeconds.Length - 1);
             _taps = PlayerPrefs.GetInt(KTaps, 0) == 1;
+            _names = PlayerPrefs.GetInt(KNames, 0) == 1;
         }
         // Read the preferences on the main thread at start-up (PlayerPrefs is main-thread only; the getters are
         // also called from draw code and colour lookups).
@@ -71,6 +72,14 @@ namespace Sigilbound.Client
         {
             get { Load(); return _taps; }
             set { Load(); _taps = value; PlayerPrefs.SetInt(KTaps, value ? 1 : 0); Saved(); }
+        }
+
+        // Settings > Battle > Show names (step 138, owner-approved unit frames): names on top of every unit's frame. Off by
+        // default: names stay in the turn strip, the Status panel and on a tap; bosses and the Titan always show theirs.
+        public static bool ShowNames
+        {
+            get { Load(); return _names; }
+            set { Load(); _names = value; PlayerPrefs.SetInt(KNames, value ? 1 : 0); Saved(); }
         }
     }
 }

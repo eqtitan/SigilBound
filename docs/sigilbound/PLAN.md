@@ -720,6 +720,10 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     the owner's 2000x923, 20:9 and 21:9 both ways round, a 4:3 tablet both ways, a 16:9 desktop; the one UI scale rule),
     `Tests~/LayoutStandardTests.cs` (every rule at every shape, text by `Accessibility.ApproxWidth`), and a CI "Display
     matrix" step (`ShotsMode -sbShotsMatrix=<shape>`, logs SBMATRIX, SBFIT, SBPLATES, SBFLASH).
+  - Battle labels are the owner-approved unit frames (2026-12-01, "Build as shown"; `Core/UnitFrame`): one box per unit
+    with its icons inside (buffs left, debuffs right, "+N"), level, health with a shield band, break and turn meter; no names
+    by default (Settings > Battle > Show names; bosses keep theirs; a tap shows one); chips on the box's top edge; numbers in
+    a lane just above the box. Checked at every shape, both orientations (no overlaps, allies stay over their own ally).
   - Fixes: `Ui.Text` shrinks to 3/4 (never under 11) then ellipsizes (`Core/TextFit`); `UiLayout.TitleAndTag` for
     Trials and Heroes; the Trials footer wraps; the stage list is wider and enemy names win over the gear chance; the
     Daily Quests banner stays put with rows in the frame; Achievements inside `FrameInner`; plate footprints include the

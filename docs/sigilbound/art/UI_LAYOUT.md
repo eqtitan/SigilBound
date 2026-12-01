@@ -76,13 +76,18 @@ matters.
 
 ## 6. Labels that know their obstacles
 
-- A label's box is its whole footprint: a battle plate is the intent chip (or matchup badge) above it, the name and bars,
-  and the status-icon row under it (`PlateLayout.Footprint`, `PlateLayout.IconRowWidth`). Icons that hang outside the box
-  land on the next plate ("M1wenna", Azura's "40").
-- Battle plates are placed highest first (the far row has the least room) and each takes the nearest free spot, sideways
-  cheaper than up or down, within a few rows of its unit (`PlateLayout.Resolve`); a near-row plate never climbs into the
-  far row.
-- Floating numbers start above their unit, stack, and move at most `NumberLayout.MaxDrift` sideways; they never start on
+- A label's box is its whole footprint. Icons that hang outside the box land on the next label ("M1wenna", Azura's "40").
+- Battle units wear the owner-approved **unit frame** (`Core/UnitFrame`, 2026-12-01 "Build as shown"): one compact box
+  just above the head; status icons inside it on top (buffs from the left on a gold rim, debuffs from the right on a red
+  rim, turns as a small number, "+N" after 5, 4 in portrait); below them the element-coloured level badge, the health bar
+  (green ally, red enemy, a shield as a pale band on its end), the break meter when it fills and a thin turn-meter bar.
+  No names over units by default: they stay in the turn strip, the Status panel and on a tap; bosses and the Titan keep a
+  name row; Settings > Battle > Show names puts names on every frame. The target / ULT / Zz chip hangs on the box's
+  top-right edge, WEAK / RESIST on its top-left; the frame with its chips is one obstacle (`UnitFrame.Footprint`).
+- Frames are placed highest first (the far row has the least room) and each takes the nearest free spot, sideways
+  cheaper than up or down, within a few rows of its unit (`PlateLayout.Resolve`); an ally frame stays over its own ally,
+  never among the enemy frames.
+- Floating numbers rise in a lane just above the hit unit's frame (the frame's top is their anchor), stack, and move at most `NumberLayout.MaxDrift` sideways; they never start on
   a plate. Combat text says what changed and by how much ("Turn Meter -30%").
 - Map labels take the first free spot round their medallion, clear of every medallion, label, the title ribbon and the
   counter, inside the map (`MapLayout.Labels`); medallions are sized from the painting's height (`MapLayout.MedalSize`).

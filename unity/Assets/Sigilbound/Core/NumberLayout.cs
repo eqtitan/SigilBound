@@ -222,6 +222,9 @@ namespace Sigilbound.Core
             foreach (var (dx, dy) in Moves)
             {
                 var c = p; c.Y = p.Y + dy * Step; c.X = p.X + dx * Side;
+                // A step past the screen edge lands ON the edge (so a plate can sit flush against it), once per direction.
+                if (c.X < minX && dx < 0 && p.X + (dx + 1) * Side > minX) c.X = minX;
+                if (c.X + c.W > maxX && dx > 0 && p.X + (dx - 1) * Side + c.W < maxX) c.X = maxX - c.W;
                 if (c.Y < floor - 0.01f || c.Y + c.H > maxY + 0.01f || c.X < minX - 0.01f || c.X + c.W > maxX + 0.01f) continue;
                 double ov = 0; foreach (var o in placed) ov += OverlapArea(c, o);
                 if (ov <= 0) return c;

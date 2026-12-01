@@ -107,7 +107,7 @@ static class GameplayUiTests
             "home: a loading hero shows its portrait card (or a silhouette) with a light sweep until HeroModels reveals it or the stand-in shows");
 
         // Enemy intent in both HUDs, from Core's preview, cached, with details on tap.
-        check(Regex.Matches(bc, @"IntentChip\(u, ").Count == 2 && bc.Contains("_intents.Of(_b, u)") && bc.Contains("u == _actor") && intent.Contains("b.PreviewAction(u)")
+        check(Regex.Matches(bc, @"IntentChip\(u, ").Count >= 1 && bc.Contains("UnitFrames(false, cam") && bc.Contains("UnitFrames(true, cam") && bc.Contains("_intents.Of(_b, u)") && bc.Contains("u == _actor") && intent.Contains("b.PreviewAction(u)")
             && intent.Contains("if (s != _stamp)") && intent.Contains("SkillText.Describe(sk, it.Pace)") && intent.Contains("Ui.Tap"),
             "intent: both battle HUDs draw each foe's intent from Battle.PreviewAction (cached per battle change), tap for the skill text, 48 dp hit box");
         check(Enum.GetValues(typeof(IntentKind)).Cast<IntentKind>().Where(k => k != IntentKind.None).All(k => Regex.IsMatch(intent, $@"IntentKind\.{k} => Icon\.")),

@@ -90,36 +90,52 @@ static class LayoutStandardTests
         }
         check(rowBad == 0, $"layout rule 5: chapter stage rows keep room for three enemy names beside the drops at every landscape shape{(rowFirst != null ? "; bad: " + rowFirst : "")}");
 
-        // ---- rule 6: obstacle-aware labels: battle plates with their icon rows ----
-        // The owner's 10-6 frame rebuilt in layout units at each landscape shape: four enemies on the far row (pinned near
-        // the floor), four allies on the near row, every unit with a status row (3-4 icons, one stacked) and each enemy
-        // with an intent chip. Footprints must not overlap, and no plate moves further than MaxUp rows / MaxSide steps.
-        int plateBad = 0, farBad = 0; string plateFirst = null;
-        foreach (var s in M.Where(x => x.Landscape))
+        // ---- rule 6: the owner-approved unit frames (one box per unit, icons inside it) ----
+        // The owner's 10-6 frame rebuilt in layout units at every shape: four enemies on the far row (each with a target chip,
+        // one a boss with a name row), four allies on the near row (Azura a little further back), frames anchored just
+        // above each head. Footprints must not overlap, every frame stays near its unit, and each ally frame stays over its
+        // own ally (never more than its own width sideways, never more than two rows up toward the enemies).
+        int plateBad = 0, farBad = 0, allyBad = 0; string plateFirst = null;
+        foreach (var s in M)
         {
-            float sw = s.UnitsW, floor = 18 + 192 + 8 - 56, maxY = s.UnitsH - 40;
-            float cx = sw / 2, spread = Math.Min(150, sw / 7);
-            var boxes = new List<PlateBox>(); var anchors = new List<PlateBox>();
-            string[] enemies = { "Hollow Hask", "Hollow Kaito", "Hollow Maelis", "Warlord Thrain" }, allies = { "Ulfgar", "Morwenna", "Azura", "Vex" };
-            for (int i = 0; i < 4; i++)
+            bool portrait = !s.Landscape;
+            float sw = s.UnitsW, floor = portrait ? 200 : 18 + 136 + 8, maxY = portrait ? s.UnitsH - 130 : s.UnitsH - 40;
+            float cx = sw / 2, spread = portrait ? sw / 4.6f : Math.Min(150, sw / 7);
+            float headE = floor + 70, headA = Math.Min(portrait ? floor + 260 : floor + 150, maxY - 6);
+            var boxes = new List<PlateBox>(); var anchors = new List<PlateBox>(); var widths = new List<float>();
+            for (int i = 0; i < 8; i++)
             {
-                float w = Math.Max(96, (float)W(enemies[i], 12) + 17), x = cx + (i - 1.5f) * spread * 0.9f - w / 2, y = floor + 56 + (i % 2) * 6;
-                boxes.Add(PlateLayout.Footprint(x, y, w, 30, 26 + 6 + 8 * 6.2f, 26, PlateLayout.IconRowWidth(4, 1, 18), 18, false));
-            }
-            for (int i = 0; i < 4; i++)
-            {
-                float w = Math.Max(96, (float)W(allies[i], 12) + 17), x = cx + (i - 1.5f) * spread - w / 2, y = floor + 56 + 70 + (i == 2 ? -40 : 0);   // Azura stands a little back
-                boxes.Add(PlateLayout.Footprint(x, y, w, 30, 0, 0, PlateLayout.IconRowWidth(3, 0, 18), 18, false));
+                bool enemy = i < 4, boss = i == 3;
+                int k = i % 4;
+                float w = UnitFrame.Width(portrait, boss), h = UnitFrame.Height(boss);
+                float x = cx + (k - 1.5f) * spread * (enemy ? 0.9f : 1f) - w / 2;
+                float bottom = enemy ? headE + (k % 2) * 6 : headA + (k == 2 ? -40 : 0);
+                x = Math.Max(4, Math.Min(sw - 4 - w, x));
+                var r = UnitFrame.At(x, bottom - h, w, boss);
+                boxes.Add(UnitFrame.Footprint(r, enemy ? 26 + 6 + 8 * 6.2f : 0, false)); widths.Add(w);
             }
             anchors.AddRange(boxes);
             PlateLayout.Resolve(boxes, floor, 4, sw - 4, maxY);
             if (PlateLayout.Overlapping(boxes) > 0) { plateBad++; plateFirst ??= $"{s}: " + string.Join(" ", boxes.Select(b => $"[{b.X:0},{b.Y:0} {b.W:0}x{b.H:0}]")); }
             for (int i = 0; i < boxes.Count; i++)
+            {
                 if (anchors[i].Y - boxes[i].Y > PlateLayout.MaxUp * PlateLayout.Step + 0.5f || boxes[i].Y - anchors[i].Y > PlateLayout.MaxDown * PlateLayout.Step + 0.5f
                     || Math.Abs(boxes[i].X - anchors[i].X) > PlateLayout.MaxSide * PlateLayout.Side + 0.5f) farBad++;
+                if (i >= 4 && (Math.Abs(boxes[i].X - anchors[i].X) > widths[i] + 0.5f || anchors[i].Y - boxes[i].Y > 2 * PlateLayout.Step + 0.5f)) { allyBad++; plateFirst ??= $"{s}: ally {i - 4} moved {boxes[i].X - anchors[i].X:0},{boxes[i].Y - anchors[i].Y:0}"; }
+            }
         }
-        check(plateBad == 0 && farBad == 0,
-            $"layout rule 6: battle plate footprints (intent chip, name, bars and status-icon row) never overlap at any landscape shape, and each stays near its unit{(plateFirst != null ? "; first bad: " + plateFirst : "")}");
+        check(plateBad == 0 && farBad == 0 && allyBad == 0,
+            $"layout rule 6: unit frames (icons, level, health, turn meter, chips) never overlap at any shape in the matrix, each stays near its unit, and each ally frame stays over its own ally{(plateFirst != null ? "; first bad: " + plateFirst : "")}");
+        // The frame: five icon slots landscape, four portrait; buffs left, debuffs right, "+N" after; chip on the top-right edge.
+        var fr = UnitFrame.At(100, 200, UnitFrame.Width(false, false), false);
+        var frp = UnitFrame.At(100, 200, UnitFrame.Width(true, false), false);
+        var chip = UnitFrame.Chip(fr, 60, false);
+        var foot = UnitFrame.Footprint(fr, 60, true);
+        check(fr.Slots == 5 && frp.Slots == 4 && UnitFrame.Fit(2, 1, 5) == (2, 1, 0) && UnitFrame.Fit(4, 3, 5) == (2, 2, 3) && UnitFrame.Fit(0, 7, 5) == (0, 4, 3)
+              && fr.Icon(4).XMax <= fr.Frame.XMax - UnitFrame.Pad + 0.01f && fr.IconFromRight(0).XMax <= fr.Frame.XMax - UnitFrame.Pad + 0.01f && fr.Hp.Y > fr.Icons.YMax && fr.Tm.Y > fr.Hp.YMax
+              && Math.Abs(chip.XMax - fr.Frame.XMax - 4) < 0.01 && chip.Y < fr.Frame.Y && chip.YMax > fr.Frame.Y && foot.Y <= chip.Y && foot.X <= fr.Frame.X - 4
+              && UnitFrame.Height(true) > UnitFrame.Height(false),
+            "layout rule 6: a unit frame holds five icon slots (four in portrait) with buffs left, debuffs right and '+N' after, the bars under them, and its chip on the top-right edge inside its footprint");
         // The footprint counts the icon row: a row wider than the plate widens it, and it hangs under the bars.
         var fp = PlateLayout.Footprint(100, 200, 96, 30, 0, 0, PlateLayout.IconRowWidth(5, 1, 18), 18, false);
         var fpc = PlateLayout.Footprint(100, 200, 96, 30, 60, 24, PlateLayout.IconRowWidth(5, 0, 16), 16, true, 4);
@@ -190,7 +206,7 @@ static class LayoutStandardTests
             "layout rule 4/5: Ui.Text fits every line with Core TextFit, and the Trials and Heroes rows lay out title and tag with UiLayout.TitleAndTag");
         check(screens.Contains("var inner = Ui.CardContent(r);") && screens.Contains("_questScroll = Scroller.Begin(list, _questScroll, contentH);") && !screens.Contains("QuestsCard(new Rect(0, y, left.width, QuestsHeight))"),
             "layout rule 3: the Daily Quests banner and frame stay put (only the rows scroll) and the buttons sit inside the frame's content rect");
-        check(map2.Contains("MapLayout.Labels(centres, s, widths, keepOut") && map2.Contains("float s = MapLayout.MedalSize(img.height);") && bc.Contains("PlateLayout.Footprint(") && bc.Contains("PlateExtras(u, 18)") && bc.Contains("PlateExtras(u, 16)"),
+        check(map2.Contains("MapLayout.Labels(centres, s, widths, keepOut") && map2.Contains("float s = MapLayout.MedalSize(img.height);") && bc.Contains("UnitFrame.Footprint(r, chipW, badge)") && bc.Contains("UnitFrames(false, cam") && bc.Contains("UnitFrames(true, cam") && bc.Contains("StatusIcons.FrameRow(r, u.Effects"),
             "layout rule 6: the map and both battle HUDs (landscape, portrait) place labels with their obstacles (Core MapLayout, PlateLayout.Footprint)");
         check(shots.Contains("-sbShotsMatrix=") && shots.Contains("SBFIT matrix-") && shots.Contains("SBFLASH matrix-"),
             "layout rule 1: the smoke tour shoots the fixed screens at every display shape (-sbShotsMatrix) and logs SBFIT, SBPLATES and SBFLASH");
