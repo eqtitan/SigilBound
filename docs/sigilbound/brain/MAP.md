@@ -4,7 +4,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L093 L094 L097 L098 L099 L100 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L093 L094 L097 L098 L099 L100 L104 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 |
 | rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 |
@@ -12,9 +12,9 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L097 L099 L100 |
 | build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 |
 | tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L096 |
-| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L096 L101 L102 |
-| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L095 L096 L100 L101 L102 |
-| scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 |
+| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L096 L101 L102 L103 |
+| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L095 L096 L100 L101 L102 L103 |
+| scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 |
 | campaign | stages, waves, eases | L006 L090 |
 | ui | IMGUI, shared components, overlays | L011 L017 L025 L028 L068 L083 L086 |
@@ -25,7 +25,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | process | who pushes, approvals | L014 L029 L030 L031 L084 L092 |
 | runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 |
 | tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 |
-| sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 |
+| sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 |
 
 ```mermaid
 graph LR
@@ -132,4 +132,6 @@ graph LR
   L075 --> L095[L095 untagged transition spikes]
   L041 --> L096[L096 hitches vs median, before/after in one build]
   L095 --> L096
+  L037 --> L103[L103 tour on a fresh save shot the home screen]
+  L060 --> L104[L104 light cannot lift near-black outfits]
 ```

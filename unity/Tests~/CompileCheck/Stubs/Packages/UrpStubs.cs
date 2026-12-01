@@ -36,6 +36,7 @@ namespace UnityEngine.Rendering.Universal
         public float renderScale { get; set; }
         public bool supportsMainLightShadows => throw new NotImplementedException();   // internal set
         public int mainLightShadowmapResolution { get; set; }
+        public int maxAdditionalLightsCount { get; set; }
         public float shadowDistance { get; set; }
         public int shadowCascadeCount { get; set; }
         public bool supportsSoftShadows => throw new NotImplementedException();        // internal set

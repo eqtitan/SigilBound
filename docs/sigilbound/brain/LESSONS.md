@@ -1031,3 +1031,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a coroutine started with StartCoroutine and not yielded on outlives the coroutine that started it, so End() does not stop it: give it a liveness check on whatever it reads each frame (views, bones), tested with == null after every yield (L032). FakeNullTests checks every detached fx.Breath passes Alive.
 - Related: L032, L095, L096
 - Evidence: claude/cranky-jepsen-829f1b; unity/Tests~/FakeNullTests.cs; main run 46650179440 artifact sigilbound-unity-smoke perf/player.log
+
+## L103 - A new screenshot tour on a fresh save shot the home screen; every check still passed
+- Status: solved
+- Systems: ci, qa, sky
+- Symptom: the step 151 night comparison tour (run 46565506587) reached DONE with 35 shots, but every shot was the home screen: no heroes (SBBUDGET skinned=0), "0 sources" in every SBNIGHT line, and each line described the previous case's arena.
+- Cause: a tour mode that starts on its own (-sbShotsNight, like -sbShotsPhone) begins on a fresh save with no heroes, and Battle.Begin quietly refuses a battle without a team. The main and phone tours call G.StartWith first; the new tour did not, and nothing failed loudly. The lagging summaries came from the home arena, rebuilt by Go(Home), not from the battle.
+- Fix: the night tour seeds a fresh Game with the owner's line-up (Ulfgar, Morwenna, Vex, Azura), waits 12 s for models, waits longer per battle, and logs "did not start a battle" when Battle.InProgress is false (commit 7144c5a).
+- Prevention: a new ShotsMode tour sets up its own save and team, and logs Battle.InProgress plus SBBUDGET skinned>0 for every battle shot; read one shot and the SBBUDGET lines before building a comparison sheet from a run.
+- Related: L037, L076, L083
+- Evidence: runs 46565506587 (home-screen shots) and 46571622234; unity/Assets/Sigilbound/Client/ShotsMode.cs NightTour
+
+## L104 - More light cannot make a near-black outfit read at night
+- Status: solved
+- Systems: sky, scenes, hero-models
+- Symptom: at night Ulfgar, Morwenna and Vex stayed dark silhouettes in three rounds of night lighting (step 151): real fire lights (C, up to 12), a ring spotlight at 1.1 then 5.5 at the heroes, and a strong cool fill inside the hero shaders. The ring floor brightened; those heroes barely changed. Azura (bright blue gown) read in every round.
+- Cause: diffuse light multiplies albedo; those heroes' outfits are near-black by design, so any amount of light stays near-black. By day they read against bright ground; at night it is dark on dark. Enemies read only because of their pink Hollow outline. The fires also stand 6-8 m from the ring, so their light never reaches the heroes.
+- Fix: separation, not light: an element-colour edge glow all round the silhouette at night (_SigilNightRim in both character shaders, NightLights.EdgeGlow). Run 46734909185 shows all three reading at High, Medium and Low; the ring light added little on top.
+- Prevention: judge night readability on the darkest-outfit heroes, not the average; measure hero pixels before and after (shots at the same pose), and try separation (rim, outline) before adding lights.
+- Related: L060, L103
+- Evidence: runs 46571622234, 46579716974, 46588285725, 46734909185 (unity-smoke/night); docs/sigilbound/art/NIGHT_LIGHTING.md sections 4-7

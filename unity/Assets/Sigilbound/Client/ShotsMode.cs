@@ -95,6 +95,7 @@ namespace Sigilbound.Client
         static bool ScenesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsScenes");
         // -sbMobileScale: lay the UI out at the phone scale (Ui.RefH 480). -sbShotsPhone: the short phone tour (PhoneShots).
         static bool MobileScaleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbMobileScale");
+        static bool NightArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNight");
         static bool PhoneArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsPhone");
         // -sbShotsTier=<Low|Medium|High|Ultra>: the game tier the tour is pinned to (default High for the main tour, Medium
         // for the phone tour). Without a pin, Auto stepped the slow CI runner down to Low within the first shots, while the
@@ -128,6 +129,7 @@ namespace Sigilbound.Client
             Directory.CreateDirectory(dir);
             ShotLog($"start {UnityEngine.Screen.width}x{UnityEngine.Screen.height} -> {Path.GetFullPath(dir)}");
             if (PhoneArg()) { yield return PhoneShots(); yield break; }
+            if (NightArg()) { yield return NightTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
             if (PerfArg()) { yield return PerfShots(); yield break; }
             PinTier(TierArg("High"), "main tour");
             // Fresh game, beginner tips held back so they don't cover every screen (one is shot on purpose).
@@ -1113,6 +1115,69 @@ namespace Sigilbound.Client
         // noon must stay night. Logged as "SBSKY <case> <sky> band .. light pitch/yaw .. disc el/yaw .. moon .." and
         // "SBSKY <case> edge glow <0..1>": the battle-view frames show the edge glow (owner: NY 12:00 and 17:30 must).
         // The rest of the tour runs under SkyClock's fixed moment (midsummer noon, New York): shots never change with the hour.
+        // The night lighting comparison (PLAN step 151, -sbShotsNight; NIGHT_LIGHTING.md): the same night scenes under each
+        // option (NightLights.Option: off = before, A painted, B hybrid, C every source a real light; shipped: C + subtle edge
+        // glow), now before vs final at High, Medium and Low. Every case uses a fixed 22:00 New York sky so ordinary stops are at night too.
+        IEnumerator NightTour()
+        {
+            var nyNight = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc);   // 22:00 EST
+            var cases = new (string name, int stage)[]
+            {
+                ("pyre", 9 * GameData.StagesPerChapter + 5),         // 10-6 The Last Pyre (the owner's S26+ "before")
+                ("lighthouse", 10 * GameData.StagesPerChapter + 5),  // the old lighthouse (night lair, turning beam)
+                ("torches", 9 * GameData.StagesPerChapter + 1),      // 10-2 the torch avenue
+                ("ny2200", 1),                                       // I-2 under the real sky at 22:00 (the common case)
+            };
+            // A fresh game with the owner's S26+ line-up (Ulfgar, Morwenna, Vex, Azura; build 299 at 10-6): without heroes
+            // Battle.Begin refuses and the shots show the home screen (first dispatch, run 46565506587).
+            G = new Game(new SaveData());
+            G.EnsureDaily();
+            _tipAt = float.MaxValue;
+            CloseModal();
+            G.StartWith(GameData.Starters[0]);
+            G.S.team.Clear();
+            foreach (var id in new[] { "ulfgar", "morwenna", "vex", "azura" }) { var h = G.AddHero(id); h.stars = 5; h.level = GameData.MaxLevelFor(5); G.S.team.Add(h.uid); }
+            _lineupKey = "";
+            Go(ScreenId.Intro);
+            yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
+            G.S.settings.auto = false; G.S.settings.speed = 1;
+            SkySun.FixedUtc = nyNight; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-tour";
+            // Final proof (owner 2026-12-01 picked C + subtle edge glow, no ring): before vs the shipped version at every tier.
+            var round = new[] { (0, false, 0f, "off"), (3, false, NightLights.EdgeSubtle, "final") };
+            var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, float edge, string tag)[]>
+            {
+                ["High"] = round, ["Medium"] = round, ["Low"] = round,
+            };
+            foreach (var tier in new[] { "High", "Medium", "Low" })
+            {
+                PinTier(tier, "night lighting comparison");
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (var k in cases)
+                    foreach (var (opt, ring, edge, tag) in variants[tier])
+                    {
+                        NightLights.Option = opt; NightLights.Ring = ring; NightLights.HeroFill = false; NightLights.EdgeGlow = edge;
+                        CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+                        bool boss = k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
+                        Battle.Begin(BattleSpec.ForStage(k.stage));
+                        yield return new WaitForSecondsRealtime(boss ? 4.2f : 3.2f);
+                        if (!Battle.InProgress) ShotLog($"SBNIGHT stage {k.stage} did not start a battle");
+                        string name = $"night-{k.name}-{tier.ToLowerInvariant()}-{tag}";
+                        ShotLog($"SBNIGHT {name} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}; night {Arena.Light?.Night}");
+                        yield return Shot(name);
+                        LogBudget(name);
+                        // Frame cost, before vs final in the same build (software GL: compare the ratio, not the ms; L096-style).
+                        var ft = new System.Collections.Generic.List<float>();
+                        for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
+                        ft.Sort(); ShotLog($"SBNIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
+                        if (k.name == "lighthouse" && tier == "High") { yield return new WaitForSecondsRealtime(2.2f); yield return Shot(name + "-sweep"); }
+                        Battle.End(ScreenId.Home);
+                    }
+            }
+            NightLights.Option = 3; NightLights.Ring = false; NightLights.HeroFill = false; NightLights.EdgeGlow = NightLights.EdgeSubtle;   // the shipped defaults
+            SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
+            G.S.settings.auto = true;
+        }
+
         IEnumerator SkyTour()
         {
             var nyDay = new System.DateTime(2026, 11, 28, 0, 0, 0, System.DateTimeKind.Utc);   // EST = UTC-5; Sydney AEDT = UTC+11

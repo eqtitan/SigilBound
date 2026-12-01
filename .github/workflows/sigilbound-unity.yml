@@ -474,6 +474,19 @@ jobs:
             if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET' "$OUT/shots.log" || true
             else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
           done
+      - name: Night lighting comparison (step 151; workflow_dispatch only, the owner's S26+ landscape 2000x923)
+        # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
+        # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning.
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' }}
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          OUT="$PWD/unity-smoke/night"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
+          LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 1800 "$OUT" -- xvfb-run -a -s "-screen 0 2000x923x24" \
+            "$BIN" -screen-fullscreen 0 -screen-width 2000 -screen-height 923 -force-glcore \
+            -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsNight -sbMobileScale || echo "player exited with $?"
+          echo "Night tour took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
+          if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBNIGHT|^SBBUDGET ' "$OUT/shots.log" || true
+          else echo "::warning::Night tour did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
       - name: Perf tour (the phone check's 60-second sequence, before/after the step 149 transition fixes)
         # -sbShotsPerf (ShotsMode.PerfShots, PLAN step 149, about 4 minutes): a warm-up pass, then "before" (old transition
         # behaviour) and "after" at the High tier, each a full phone check report in shots.log. Software GL makes every frame

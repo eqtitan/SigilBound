@@ -366,6 +366,8 @@ namespace Sigilbound.Client
             Scenery.Build(_scenery.transform, chapter, titan, density, bottom, top, interactive, Sun, set, hard, Layout, skyH, skyT, stars);
             if (lair && night) LairRim(set, Scenery.ShadowColor(chapter, false));
             double msScenery = PerfLog.Ms(tScenery); long tBatch = PerfLog.Now;
+            // Night battle lighting (step 151): C (real fire lights by tier, painted pools) + the night edge glow on characters.
+            NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier);
             StaticBatch(_scenery);
             double msBatch = PerfLog.Ms(tBatch);
             // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).

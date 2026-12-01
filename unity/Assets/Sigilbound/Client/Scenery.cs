@@ -31,6 +31,9 @@ namespace Sigilbound.Client
 
         // The painted textures for the last arena (they are rebuilt only when the arena changes).
         static string _paintKey; static readonly List<Object> _paint = new List<Object>();
+        // The fire and ember glows (lanterns, torch posts, fire story pieces; braziers): NightLights finds its sources by them.
+        public static Material FireMaterial => _fire;
+        public static Material EmberMaterial => _ember;
         // Bumped whenever cached paint (materials, textures) or terrain meshes are destroyed: a scenery kept from an earlier
         // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
         public static int PaintVersion;
