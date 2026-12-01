@@ -96,6 +96,23 @@ sweep and real build. Heroes changed by an open PR are skipped until it lands (t
 
 ## 11. Applying the AAA+ tools (PLAN step 154)
 
+Each tool runs on one hero at a time, from `unity/Tools~/models`; `node model_audit.mjs` lists what a hero still lacks as
+"AAA+ todo". Commit what the tool writes, re-run prepare-models, then do the rule 8 sweep and the real build as usual.
+
+### Maps: normal map and AO (tool 1, `bake-maps.mjs`)
+
+```
+node bake-maps.mjs <id>            # AO from the mesh; a normal map from the albedo only if the hero has none
+node bake-maps.mjs <id> --force    # re-bake the AO after the mesh or UVs changed (it belongs to that mesh)
+```
+
+- Writes `SB_Hero_<id>_HD_ao.jpg` (256 px) and, for heroes without a Blender bake (image-to-3D), `SB_Hero_<id>_HD_normal.jpg`
+  (512 px). Kit heroes keep their baked normal map. prepare-models encodes both to KTX2; the AO is its own map, not the mask's
+  G channel, because inside the UASTC mask it cost 8x (L094). Low draws neither.
+- Run it LAST in a hero's batch, after every mesh, UV or re-rig change, and re-run with `--force` after any later one.
+- Look at the result in the real build at High (hero screen and battle camera): derived normal maps follow painted detail, so a
+  hero whose albedo has painted-on light and shade can read embossed; lower `--strength` (default 12) or `--normal keep`.
+- Cost per hero: AO about 19 KB; a derived normal map 36-55 KB. The whole roster adds about 4.7 MB to the APK.
 ### Face rig (tool 2, `face-rig.mjs`)
 
 ```

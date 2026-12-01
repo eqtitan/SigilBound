@@ -116,3 +116,9 @@ with Google Gemini (owner-approved design A) and its glyphs repainted with our o
 with fal.ai's hosted **`fal-ai/trellis`** endpoint (the MIT-licensed TRELLIS model) and not used as geometry. Bone and
 iron textures are projected from that image; the glyphs are the project's own. The glyph inpainting uses **OpenCV**
 (Apache 2.0) and **Pillow** (MIT-CMU licence) as tools. The asset is the project's own art.
+
+## Baked maps (`*_HD_ao.jpg`, derived `*_HD_normal.jpg`)
+
+The ambient-occlusion maps and the normal maps of heroes without a Blender bake are made in this repository by
+`unity/Tools~/models/bake-maps.mjs` from each hero's own mesh and albedo (PLAN step 154): no outside asset is used, and
+they carry the licence of the hero they were made from.

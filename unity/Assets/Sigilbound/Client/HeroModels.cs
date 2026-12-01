@@ -643,7 +643,7 @@ namespace Sigilbound.Client
 
         // ---------- high-detail heroes (phase F) ----------
         static HashSet<string> _hd, _hdLod1, _hdMat;
-        static Dictionary<string, string> _hdKtx; // hero id -> its KTX2 maps ("a" albedo, "n" normal, "m" mask)
+        static Dictionary<string, string> _hdKtx; // hero id -> its KTX2 maps ("a" albedo, "n" normal, "m" mask, "o" AO)
 
         // The parsed high-detail models, by cache key (hero id, "|hollow" for enemy copies, "titan|<element>",
         // "|l1" for the LOD1 mesh (Low and Medium, and every Hollow enemy), and "|lo" on the Low tier, which loads no normal map).
@@ -838,7 +838,7 @@ namespace Sigilbound.Client
             if (!_lowDetail && m.GetTexture("_BumpMap") != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
         }
 
-        static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false)
+        static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
             var sh = Shader.Find("Sigilbound/CharacterPainted");
             var tmpl = Resources.Load<Material>("SigilMaterials/HeroPainted");
@@ -847,6 +847,8 @@ namespace Sigilbound.Client
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }
+            // Baked AO (bake-maps.mjs, step 154): its own map, multiplied with the mask's G in the shader. Not loaded on Low.
+            if (aoTex != null && mat.HasProperty("_OcclusionMap")) mat.SetTexture("_OcclusionMap", aoTex);
             if (mat.HasProperty("_MaskMap") && maskTex != null)
             {
                 mat.SetTexture("_MaskMap", maskTex);
@@ -919,7 +921,7 @@ namespace Sigilbound.Client
         {
             if (_hdLibs.ContainsKey(cacheKey)) yield break;
             {
-                byte[] glb = null, alb = null, nrm = null, glow = null, maskb = null, lodb = null, matb = null;
+                byte[] glb = null, alb = null, nrm = null, glow = null, maskb = null, lodb = null, matb = null, aob = null;
                 bool low = cacheKey.EndsWith("|lo"), wantLod = cacheKey.Contains("|l1") && _hdLod1 != null && _hdLod1.Contains(id);
                 string maps = null;
                 bool ktx = KtxAvailable && _hdKtx != null && _hdKtx.TryGetValue(id, out maps);
@@ -932,6 +934,7 @@ namespace Sigilbound.Client
                     yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_albedo.ktx2"), b => alb = b, true);
                     if (!low && maps.Contains("n")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_normal.ktx2"), b => nrm = b, true);
                     if (maps.Contains("m")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_mask.ktx2"), b => maskb = b, true);
+                    if (!low && maps.Contains("o")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_ao.ktx2"), b => aob = b, true);
                 }
                 else
                 {
@@ -962,12 +965,13 @@ namespace Sigilbound.Client
                 // GPU copies only (no CPU copy of any map). Spread over frames (performance review #4): each upload
                 // or decode takes its own HeavySlot frame. SBPERF lines log each step's main-thread time.
                 var sw = System.Diagnostics.Stopwatch.StartNew(); double tAlb = 0, tNrm = 0, tGlow = 0, tMask = 0, tLod = 0;
-                Texture2D albTex = null, nrmTex = null, maskTex = null;
+                Texture2D albTex = null, nrmTex = null, maskTex = null, aoTex = null;
                 if (ktx)
                 {
                     yield return LoadKtx(alb, false, t => albTex = t, ms => tAlb = ms);
                     if (nrm != null) yield return LoadKtx(nrm, true, t => nrmTex = t, ms => tNrm = ms);
                     if (maskb != null) yield return LoadKtx(maskb, true, t => maskTex = t, ms => tMask = ms);
+                    if (aob != null) yield return LoadKtx(aob, true, t => aoTex = t, ms => tMask += ms);
                 }
                 else
                 {
@@ -1004,7 +1008,7 @@ namespace Sigilbound.Client
                     maskTex = new Texture2D(4, 4, TextureFormat.RGBA32, false, true);
                     maskTex.SetPixels32(MaskFromGlow(null, 4, 4)); maskTex.Apply(false, true);
                 }
-                if (albTex == null) { Debug.LogWarning($"Sigilbound: the high-detail {id} has no albedo"); gltf.Dispose(); foreach (var t in new[] { nrmTex, maskTex }) if (t != null) UnityEngine.Object.Destroy(t); yield break; }
+                if (albTex == null) { Debug.LogWarning($"Sigilbound: the high-detail {id} has no albedo"); gltf.Dispose(); foreach (var t in new[] { nrmTex, maskTex, aoTex }) if (t != null) UnityEngine.Object.Destroy(t); yield break; }
                 Mesh full = null, lodMesh = null;
                 if (lod != null)
                 {
@@ -1016,17 +1020,17 @@ namespace Sigilbound.Client
                 }
                 double longest = Math.Max(Math.Max(tAlb, tLod), Math.Max(tNrm, Math.Max(tGlow, tMask)));
                 Debug.Log($"SBPERF hd {cacheKey}: main thread albedo {tAlb:0.0} ms, normal {tNrm:0.0}, glow {tGlow:0.0}, mask {tMask:0.0}, lod {tLod:0.0}; longest frame step {longest:0.0} ms of {tAlb + tNrm + tGlow + tMask + tLod:0.0} ms; "
-                    + $"{(ktx ? "KTX2" : "JPEG")} maps {Describe(albTex)} / {Describe(nrmTex)} / {Describe(maskTex)} = {(TexBytes(albTex) + TexBytes(nrmTex) + TexBytes(maskTex)) / 1048576.0:0.00} MB"
+                    + $"{(ktx ? "KTX2" : "JPEG")} maps {Describe(albTex)} / {Describe(nrmTex)} / {Describe(maskTex)}{(aoTex != null ? " / ao " + Describe(aoTex) : "")} = {(TexBytes(albTex) + TexBytes(nrmTex) + TexBytes(maskTex) + TexBytes(aoTex)) / 1048576.0:0.00} MB"
                     + (lodMesh != null ? $"; LOD1 {lod.Triangles} of {lod.FullIndices / 3} triangles, {lod.Keep.Length} of {lod.FullVertices} vertices" : ""));
                 if (_hdLibs.ContainsKey(cacheKey)) // loaded meanwhile by another job: keep that one
                 {
-                    gltf.Dispose(); foreach (var t in new[] { albTex, nrmTex, maskTex }) if (t != null) UnityEngine.Object.Destroy(t);
+                    gltf.Dispose(); foreach (var t in new[] { albTex, nrmTex, maskTex, aoTex }) if (t != null) UnityEngine.Object.Destroy(t);
                     if (lodMesh != null) UnityEngine.Object.Destroy(lodMesh);
                     yield break;
                 }
                 var e = new HdEntry { Gltf = gltf, Used = Time.unscaledTime, Full = lodMesh != null ? full : null, Lod = lodMesh };
-                e.Mat = HdMaterial(id, albTex, nrmTex, maskTex, el, hollow, cacheKey.StartsWith("titan|"));
-                e.Tex.Add(albTex); e.Tex.Add(nrmTex); e.Tex.Add(maskTex);
+                e.Mat = HdMaterial(id, albTex, nrmTex, maskTex, el, hollow, cacheKey.StartsWith("titan|"), aoTex);
+                e.Tex.Add(albTex); e.Tex.Add(nrmTex); e.Tex.Add(maskTex); e.Tex.Add(aoTex);
                 _hdLibs[cacheKey] = e;
                 EvictIdle();
             }

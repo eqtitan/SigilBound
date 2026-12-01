@@ -8,6 +8,8 @@
 //   face      face lock present for image-to-3D heroes (rule 2)
 //   lod1      LOD1 listed in the prepared index (rule 5; needs `node prepare-models.mjs` first)
 // AAA+ targets (section 9) are listed apart as "AAA+ todo" (they do not change the floor's FAIL order):
+//   normal    a normal-map source (_HD_normal.jpg; kit heroes have Blender's bake, others: bake-maps.mjs derives one)
+//   ao        a baked AO source (_HD_ao.jpg, bake-maps.mjs)
 //   face      the face rig's four blend shapes in the GLB (face-rig.mjs), or a { "none": why } entry in face_rig.json
 // Output: one line per hero, Legendary first, then Epic, Rare, Common; within a rarity the most failures first.
 // Usage: node model_audit.mjs [--skip id,id,...] [--json OUT]   (skip = heroes an open PR is changing)
@@ -113,7 +115,10 @@ for (const f of fs.readdirSync(DIR).filter((n) => /^SB_Hero_[a-z]+_HD\.glb$/.tes
     if (ratio < 0.33 || ratio > 3) fails.push(`thigh L/R ${ratio.toFixed(2)}`);
   }
   if (lod1 && !lod1.has(id)) fails.push("no LOD1");
+  const has = (map) => ["jpg", "png"].some((e) => fs.existsSync(path.join(DIR, `SB_Hero_${id}_HD_${map}.${e}`)));
   const aaa = [];
+  if (!has("normal")) aaa.push("normal map");
+  if (!has("ao")) aaa.push("AO");
   const shapes = root.listMeshes().some((m) => ["Blink", "JawOpen", "Smile", "Frown"].every((t) => ((m.getExtras() || {}).targetNames || []).includes(t)));
   if (faceRig[id] && faceRig[id].none) notes.push("no face rig: " + faceRig[id].none);
   else if (!shapes) aaa.push("face rig");
