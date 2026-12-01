@@ -5,6 +5,28 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Smoother on adaptive screens
+fix: On phones whose screen changes its refresh rate (like recent Galaxy phones), the 60 fps setting now really runs at 60 instead of 30.
+change: Settings > Run phone check now lists the first few error messages it saw, so we can tell what went wrong.
+
+## 2026-12-01 | Skill text tells the truth
+fix: Skill text now shows the real heal, shield, Regen, Poison and Burn amounts, and says when a buff goes to yourself or your whole team.
+
+## 2026-12-01 | Smoother heroes
+fix: Odo, Brega, the Titan and the other sculpted heroes look smooth instead of blocky, and they use lighter models on Low and Medium graphics.
+
+## 2026-12-01 | Hell's Puzzle against the Titan | tester
+balance: Hell's Puzzle opens twice against the Titan, and you pay its price only once.
+
+## 2026-12-01 | Titan and finale tuning
+balance: The Titan now shrugs off Slow too, like every other control effect.
+balance: The last campaign stage, 15-6, is a little easier.
+
+## 2026-11-30 | Clearer battle labels
+change: Name plates in battle no longer sit on top of each other: a crowded row spreads sideways, and names are a little larger.
+change: Damage numbers float clear of the name plates, and a new buff or debuff pops on its icon under the name instead of floating its name over the fight.
+fix: The Enrage round counter fits its text instead of cutting off both ends.
+
 ## 2026-11-30 | Titan fix
 balance: The Titan is now immune to Pull, as it already was to Stun and turn-meter drain: Pike and Jory can no longer steal its turns for extra hits. Titan damage scores move by about 0.2%.
 

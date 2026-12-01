@@ -25,6 +25,7 @@ namespace Sigilbound.Core
         // Hell's Puzzle (Core/Relics.cs): this unit holds it, and whether it has opened in this battle (once per battle:
         // a new Unit is made for every battle, so replays and auto battles start closed).
         public bool Puzzle, PuzzleSpent;
+        public int PuzzleOpened;   // times it opened in this battle (Relics.PuzzleTitanOpens on the Titan, else 1)
         public Effect Shield { get { for (int i = 0; i < Effects.Count; i++) if (Effects[i].Type == FxType.Shield) return Effects[i]; return null; } }
     }
 
@@ -49,6 +50,7 @@ namespace Sigilbound.Core
         public static readonly Intent None = new Intent();
         public Unit Unit; public int Skill = -1; public Unit Target; public IntentKind Kind; public IntentKind Does;
         public bool Debuffs; // it also lays a debuff on foes (a small mark on the attack icon: no roster skill is a pure debuff)
+        public double Pace = Battle.Pace; // the battle's pace (1 in the Titan fight), so the details text shows real amounts
         public SkillDef SkillDef => Unit != null && Skill >= 0 ? Unit.Template.Skills[Skill] : null;
     }
 
@@ -107,6 +109,9 @@ namespace Sigilbound.Core
         // about 8-9 rounds, p90 about 16 (combatstats); scaling healing too keeps every role's share of the fight.
         public const double Pace = 1.6;
         double PaceHere => IsTitan ? 1 : Pace; // Poison and Burn ticks scale with it too
+        public double PaceNow => PaceHere; // for SkillText.Describe, which prints the amounts this battle applies
+        // Per-turn ticks as a share of the holder's max HP, before the pace (SkillText prints them, PLAN step 142).
+        public const double PoisonTick = 0.04, BurnTick = 0.05, RegenTick = 0.08;
         public const double BreakPerHit = 34, BreakBossShare = 0.5; public const int BreakGuardTurns = 2;
 
         // ---------- unit factories ----------
@@ -285,10 +290,10 @@ namespace Sigilbound.Core
                 if (e.Type == FxType.Poison || e.Type == FxType.Burn)
                 {
                     // Poison 4% / Burn 5% of max HP a turn, once per stack (up to MaxDotStacks; capped per stack on bosses).
-                    double d = DotCap(u, u.MaxHp * (e.Type == FxType.Poison ? 0.04 : 0.05) * PaceHere);
+                    double d = DotCap(u, u.MaxHp * (e.Type == FxType.Poison ? PoisonTick : BurnTick) * PaceHere);
                     for (int k = 0; k < Math.Max(1, e.Stacks) && u.Alive; k++) ApplyDamage(u, Js.RoundInt(d), null, ev, false, 1, true);
                 }
-                else if (e.Type == FxType.Regen) HealUnit(u, u.MaxHp * 0.08, ev, u);
+                else if (e.Type == FxType.Regen) HealUnit(u, u.MaxHp * RegenTick, ev, u);
             }
             return u.Alive && (u.Has(FxType.Stun) || u.Has(FxType.Broken));
         }
@@ -377,7 +382,7 @@ namespace Sigilbound.Core
                 var sk = u.Template.Skills[skill];
                 var does = Classify(sk);
                 bool ult = skill == 2 && u.Template.Skills.Length > 2;
-                return new Intent { Unit = u, Skill = skill, Target = sk.Target == Target.Enemy || sk.Target == Target.Ally ? target : null, Kind = ult ? IntentKind.Ultimate : does, Does = does, Debuffs = Debuffs(sk) };
+                return new Intent { Unit = u, Skill = skill, Target = sk.Target == Target.Enemy || sk.Target == Target.Ally ? target : null, Kind = ult ? IntentKind.Ultimate : does, Does = does, Debuffs = Debuffs(sk), Pace = PaceHere };
             }
             finally
             {
@@ -580,11 +585,15 @@ namespace Sigilbound.Core
         void PuzzleOpens(Unit u, Unit t, List<BattleEvent> ev)
         {
             if (!u.Puzzle || u.PuzzleSpent || u != _current || !u.Alive || !t.Alive || t.Ally == u.Ally || (!t.Boss && !t.Titan)) return;
-            u.PuzzleSpent = true;
+            // On the Titan it opens on the holder's first two qualifying hits (owner decision 2026-12-01), the price only on the first.
+            u.PuzzleOpened++;
+            bool firstOpen = u.PuzzleOpened == 1;
+            u.PuzzleSpent = !t.Titan || u.PuzzleOpened >= Relics.PuzzleTitanOpens;
             ev.Add(new BattleEvent { Type = EvType.Text, Unit = u, Source = t, Text = Relics.PuzzleName, Puzzle = PuzzleBeat.Open });
             int n = ev.Count;
             ApplyDamage(t, Relics.PuzzleBonus(t), u, ev, false, 1, false);
             for (int i = n; i < ev.Count; i++) if (ev[i].Type == EvType.Damage && ev[i].Unit == t) { ev[i].Puzzle = PuzzleBeat.Crush; break; }
+            if (!firstOpen) return;
             int price = Relics.PuzzlePrice(u.Hp);
             u.Hp -= price;
             ev.Add(new BattleEvent { Type = EvType.Damage, Unit = u, Amount = price, Puzzle = PuzzleBeat.Price });
@@ -654,8 +663,9 @@ namespace Sigilbound.Core
         void ApplyFx(Unit u, Unit r, FxDef f, List<BattleEvent> ev)
         {
             if (f.Chance >= 0 && _rng.NextDouble() > f.Chance) return;
-            // The Titan keeps its turns: immune to Stun, TmDrain and Pull (Pull takes meter like TmDrain; step 141, L082). Slow stays (owner decision open).
-            if (r.Titan && (f.Type == FxType.Stun || f.Type == FxType.TmDrain || f.Type == FxType.Pull)) { ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Immune" }); return; }
+            // The Titan ignores every control effect: Stun, TmDrain, Pull (step 141, L082) and Slow (owner decision 2026-12-01:
+            // Hell's Puzzle is the only exception that works on it).
+            if (r.Titan && (f.Type == FxType.Stun || f.Type == FxType.TmDrain || f.Type == FxType.Pull || f.Type == FxType.Slow)) { ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Immune" }); return; }
             switch (f.Type)
             {
                 case FxType.Heal: HealUnit(r, r.MaxHp * f.Pct * _boost, ev, u); return;

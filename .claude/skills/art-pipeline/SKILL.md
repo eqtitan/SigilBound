@@ -5,7 +5,7 @@ description: Sigilbound's art concept workflow - generate concept/portrait/icon/
 
 # Sigilbound art pipeline (Gemini image -> owner pick -> fal TRELLIS 3D -> rig -> owner approval)
 
-Scripts live in `unity/Tools~/artgen/`. Keys are **network secrets saved on the cloud environment** - the proxy
+Scripts live in `unity/Tools~/artgen/`. Every model must meet `docs/sigilbound/art/MODEL_STANDARD.md` (owner decision 2026-12-01): the image-to-3D mesh is a blockout to clean, wings/capes/props/hair get their own bones with hidden joins, and every clip is checked front and back before shipping. Keys are **network secrets saved on the cloud environment** - the proxy
 injects them; scripts send a placeholder. Never ask the owner to paste a key in chat, never print or commit one.
 - Gemini: host `generativelanguage.googleapis.com` (Authorization: Bearer). Prepaid AI Studio credit; ~4 US cents/image.
 - fal.ai: host `queue.fal.run` (Authorization: Key). ~2 US cents per TRELLIS model.
@@ -61,7 +61,7 @@ headgear floated. New heroes and remodels are generated as **separate parts** (d
 
 Fallback when Gemini answers 402 (credit depleted) - ask the owner first: `python3 unity/Tools~/artgen/fal_image.py
 prompt.txt out/<id>_a --ref Assets/Resources/Portraits/portrait_<id>.jpg` (fal-ai/nano-banana = the same Gemini image model,
-~4 c; `--ref` uses /edit and keeps the face, colours and outfit of the reference; L085).
+~4 c; `--ref` uses /edit and keeps the face, colours and outfit of the reference; L087).
 
 ## 2. Owner pick
 `python3 unity/Tools~/artgen/sheet.py out/<id>_options.jpg A=out/<id>_a_1.png B=out/<id>_b_1.png` and send it with a
@@ -70,7 +70,7 @@ one-line recommendation per option. Wait for the pick (AskUserQuestion).
 ## 3. Cut-out + 3D (fal TRELLIS)
 `python3 unity/Tools~/artgen/cutout.py pick.png pick_cut.png` (check the cut-out visually over magenta; for translucent wings,
 veils or a hoop/ring use `cutout_soft.py pick.png pick_cut.png --hole X,Y --shadow-below Y` instead - the flood fill eats pale
-parts and keeps a ring's inside, L085), then
+parts and keeps a ring's inside, L087), then
 `python3 unity/Tools~/artgen/fal_trellis.py pick_cut.png out/<id>.glb` (texture 2048 by default; it keeps the request id
 in `<out>.request` so an unclear submit is resumed, never billed twice). Batch with at most 5 in parallel.
 
@@ -85,7 +85,7 @@ in `<out>.request` so an unclear submit is resumed, never billed twice). Batch w
   Look at the raw mesh from the BACK before rigging: TRELLIS guesses what the front image can't show (dark wing backs, a
   filled hoop, a flared braid end) - delete/repaint by projecting the concept (example: `blenderforge/i3d_aveline_fix.py`),
   centre the body (not the box) on the origin, and commit the sources (concept, cut-out, prompt, raw GLB) in
-  `artgen/sources/<id>/` (L085). Box tests that share depth with cloth: select by texel colour; blend shares must ramp (L086).
+  `artgen/sources/<id>/` (L087). Box tests that share depth with cloth: select by texel colour; blend shares must ramp (L088).
   Render `<id>_fal_compare.jpg` (input | raw | rigged front/side/back) and an anim GIF (idle, strike, cast/ult, hit).
   Anything with motion problems goes to the **character-td** agent (.claude/agents/character-td.md).
 - Landmarks/props: `unity/Tools~/scenery/i3d_landmark.py` (see docs/sigilbound/art/CAMPAIGN_SCENES_PLAN.md).

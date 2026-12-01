@@ -132,5 +132,8 @@ if [ -f "$SHOTS" ]; then
   else echo "ok: $pin"; grep -m 1 -E "^SBBUDGET battle-mid " "$SHOTS" | sed -E "s/^(SBBUDGET battle-mid tier=[A-Za-z?]+ unity=[A-Za-z]+ ui=[a-z]+).*/ok: \1/" || true; fi
 fi
 
+# Name plates (PLAN step 137, L068/L083): printed, not a gate yet.
+if [ -f "$SHOTS" ] && grep -q "^SBPLATES " "$SHOTS"; then grep "^SBPLATES " "$SHOTS" | sed "s/^/info: /"; fi
+
 if [ "$fail" -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
 exit "$fail"

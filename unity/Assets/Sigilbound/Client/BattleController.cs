@@ -849,7 +849,9 @@ namespace Sigilbound.Client
                             Vfx.I.Shake(0.08f);
                         }
                         else v.StatusPulse(FxDef.IsBuff(e.Fx));
-                        Vfx.I.Number(NumberAnchor(e.Unit, v), SkillText.EffectName(e.Fx), FxDef.IsBuff(e.Fx) ? new Color(1f, 0.85f, 0.4f) : new Color(0.8f, 0.55f, 1f), 0.7f); break;
+                        // The effect pops on the unit's status row (StatusIcons pops) instead of floating its name over the
+                        // fight, where "Regen", "Taunt" and "Shield" covered the plates (PLAN step 137, review R06).
+                        _pops.Add((e.Unit, e.Fx, Time.time)); break;
                     case EvType.Text:
                         if (e.Text == "Break!" || e.Text == "Broken!") Vfx.I.Number(NumberAnchor(e.Unit, v), e.Text == "Break!" ? "BREAK!" : "Broken!", BreakColor, e.Text == "Break!" ? 1.35f : 0.9f); // the break banner, in the break bar's orange
                         else Vfx.I.Number(NumberAnchor(e.Unit, v), e.Text, new Color(0.8f, 0.9f, 1f), 0.7f);
@@ -880,10 +882,13 @@ namespace Sigilbound.Client
             if (_b == null || _b.IsTitan || _b.Over) return;
             int st = _b.EnrageStacks;
             string txt = st > 0 ? (detail ? $"Round {_b.Round} · Enrage x{st}  +{st * 10}% dmg  -{System.Math.Min(100, st * 10)}% heal" : $"Round {_b.Round} · Enrage x{st}") : $"Round {_b.Round}";
-            float w = st > 0 ? (detail ? 262 : 138) : 70;
-            var r = new Rect(centre ? x - w / 2 : x, y, w, 20);
+            // Sized from its text (it was a fixed 262 wide and clipped "ound 12 · Enrage x3 ... -30% hea" at both ends;
+            // PLAN step 137), at the battle text floor of 12, and never wider than the screen.
+            _gc.text = txt;
+            float w = Mathf.Min(Ui.W - 16, Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 18);
+            var r = new Rect(centre ? x - w / 2 : x, y, w, 22);
             Ui.Round(r, st > 0 ? new Color(EnrageRed.r, EnrageRed.g, EnrageRed.b, 0.88f) : new Color(0.06f, 0.05f, 0.08f, 0.6f), st > 0 ? (Color?)new Color(1f, 0.55f, 0.45f) : null, 8);
-            Ui.Text(r, txt, 11, st > 0 ? Color.white : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleCenter);
+            Ui.Text(r, txt, BattleText, st > 0 ? Color.white : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
         // The break meter: a dark track with an orange fill and a bright leading edge, so a part-filled meter
         // reads at battle size (the first 2 px line was invisible in the in-game check).
@@ -1031,6 +1036,47 @@ namespace Sigilbound.Client
         readonly List<(Unit u, CharacterView v, Rect r)> _tags = new List<(Unit u, CharacterView v, Rect r)>();
         readonly List<Rect> _placed = new List<Rect>();
         static bool OverlapsAny(List<Rect> rs, Rect r) { for (int i = 0; i < rs.Count; i++) if (rs[i].Overlaps(r)) return true; return false; }
+        // Battle text floor (PLAN step 137, review R06): plate names and the round pill draw at 12 units, not 11, which was
+        // about 8 dp on a 360-dp phone in landscape.
+        public const int BattleText = 12;
+        static readonly GUIContent _gc = new GUIContent();
+        readonly List<PlateBox> _plateBoxes = new List<PlateBox>();
+        readonly Dictionary<string, float> _nameW = new Dictionary<string, float>();
+        int _nameWLevel = -1;
+        // Effects just applied, popped on their unit's status row for PopTime seconds.
+        readonly List<(Unit u, FxType fx, float t)> _pops = new List<(Unit u, FxType fx, float t)>();
+        readonly List<(FxType fx, float k)> _popsOf = new List<(FxType fx, float k)>();
+        const float PopTime = 1.1f;
+        // The last laid-out plates (the smoke tour's SBPLATES line).
+        public int PlateCount { get; private set; }
+        public int PlateOverlaps { get; private set; }
+        // On repaint: the plate count and overlaps for the smoke tour, the plates as obstacles for floating numbers (screen
+        // pixels, y up, from "above" units over the plate, the intent chip, to "below" units under it, the status row),
+        // and the HUD's bottom (the round pill) as the band numbers stay under. Expires old pops.
+        void PublishPlates(List<Rect> placed, List<PlateBox> boxes, float above, float below, float hudBottom)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            PlateCount = boxes.Count; PlateOverlaps = PlateLayout.Overlapping(boxes);
+            var vfx = Vfx.I;
+            if (vfx != null)
+            {
+                vfx.Plates.Clear();
+                float s = Ui.Scale;
+                foreach (var r in placed)
+                {
+                    float pt = r.y - above, pb = r.yMax + below;
+                    vfx.Plates.Add(new NumBox((r.center.x + Ui.Offset) * s, Screen.height - (pt + pb) / 2 * s, r.width * s, (pb - pt) * s));
+                }
+                vfx.TopPx = hudBottom * s;   // "Enrage x3" floated under the round pill at the phone scale (run 46517816015)
+            }
+            for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
+        }
+        float NameWidth(string name)
+        {
+            if (_nameWLevel != Access.TextLevel) { _nameW.Clear(); _nameWLevel = Access.TextLevel; }
+            if (!_nameW.TryGetValue(name, out var w)) { _gc.text = name; _nameW[name] = w = Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x; }
+            return w;
+        }
 
         // Turn-order bar under the header: the next 7 actors (Battle.PredictTurns, extras.js predictTurns).
         List<Unit> _turns = new List<Unit>(); int _turnsFrame = -1;
@@ -1213,6 +1259,11 @@ namespace Sigilbound.Client
             float barTop = safe.yMax - 92;
             bool manual = _awaiting && _actor != null && _actor.Ally && !Auto && !_paused;
             var targets = manual ? _b.AffectedBy(_actor, _sel) : NoUnits;
+            // Plates first, laid out together (Core PlateLayout, PLAN step 137), then drawn: portrait had no collision
+            // handling at all, fixed 76-unit plates and an 11-unit name.
+            var ptags = _tags; ptags.Clear();
+            var pboxes = _plateBoxes; pboxes.Clear();
+            float pFloor = barY + 104 - 30, pMax = barTop - 96;
             foreach (var kv in _views)
             {
                 var u = kv.Key; var v = kv.Value;
@@ -1224,17 +1275,30 @@ namespace Sigilbound.Client
                 if (sp.z < 0) continue;
                 // Tags stay on screen, below the turn bar and round pill, and above the turn banner (its WEAK/RESIST
                 // badge and status icons ran into "Ysolde's turn": UI/UX review #9).
-                float x = Mathf.Clamp(sp.x / Ui.Scale, 46, Ui.W - 46), y = Mathf.Min(Mathf.Max(barY + 104, (Screen.height - sp.y) / Ui.Scale), barTop - 96);
-                float w = u.Titan ? 140 : 76;
+                float x0 = Mathf.Clamp(sp.x / Ui.Scale, 46, Ui.W - 46), y0 = Mathf.Min(Mathf.Max(barY + 104, (Screen.height - sp.y) / Ui.Scale), barTop - 96);
+                float w0 = Mathf.Max(u.Titan ? 140 : 76, NameWidth(u.Ally ? u.Template.ShortName : u.Name) + 4);
+                ptags.Add((u, v, new Rect(x0, y0, w0, 0)));
+                pboxes.Add(new PlateBox(x0 - w0 / 2 - 12, y0 - 30, w0 + 12, 30));   // the element icon hangs 12 left of the bar
+            }
+            PlateLayout.Resolve(pboxes, pFloor, 4, Ui.W - 4, pMax);
+            _placed.Clear();
+            for (int i = 0; i < pboxes.Count; i++) _placed.Add(new Rect(pboxes[i].X, pboxes[i].Y, pboxes[i].W, pboxes[i].H));
+            PublishPlates(_placed, pboxes, 54, 22, barY + 48 + 22 + 6);
+            for (int i = 0; i < ptags.Count; i++)
+            {
+                var u = ptags[i].u; var v = ptags[i].v; float w = ptags[i].r.width;
+                float x = pboxes[i].X + 12 + w / 2, y = pboxes[i].Y + 30;
                 Icons.Draw(new Rect(x - w / 2 - 10, y - 29, 13, 13), Icons.ForElement(u.El), Palette.Element(u.El));
-                Ui.Text(new Rect(x - w / 2 + 4, y - 30, w + 6, 16), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+                Ui.Text(new Rect(x - w / 2 + 4, y - 31, w + 6, 17), u.Ally ? u.Template.ShortName : u.Name, BattleText, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
                 Ui.Bar(new Rect(x - w / 2, y - 15, w, 7), u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp, u.Ally ? Palette.Good : Palette.Bad);
                 var sh = u.Shield; if (sh != null) GUI.DrawTexture(new Rect(x - w / 2, y - 15, w * Mathf.Clamp01(sh.Val / (float)u.MaxHp), 3), Ui.Solid(new Color(0.7f, 0.85f, 1f)));
                 BreakBar(new Rect(x - w / 2, y - 7, w, 4), u.Break); // weakness break meter
                 Ui.Bar(new Rect(x - w / 2, y - 2, w, 3), (float)(u.Tm / Core.Battle.TmFull), Palette.Blue);
                 if (u.Effects.Count > 0)
                 {
-                    var ir = StatusIcons.Row(x, y + 4, u.Effects, 16, true);
+                    _popsOf.Clear();
+                    foreach (var p in _pops) if (p.u == u) _popsOf.Add((p.fx, Mathf.Clamp01((Time.time - p.t) / PopTime)));
+                    var ir = StatusIcons.Row(x, y + 4, u.Effects, 16, true, _popsOf);
                     var hitIr = new Rect(ir.x - 4, ir.center.y - Ui.Tap / 2, Mathf.Max(ir.width + 8, Ui.Tap), Ui.Tap); // 48 dp, as in landscape
                     if (!manual && !App.ModalOpen && Ui.Button(hitIr, "", Ui.Kind.Ghost)) StatusIcons.ShowLegend(App); // tap the icons: the legend
                 }
@@ -1257,7 +1321,7 @@ namespace Sigilbound.Client
             // banner + skill bar
             string banner = _paused ? "Paused" : !string.IsNullOrEmpty(_banner) ? _banner : manual ? $"{_actor.Template.ShortName}'s turn" : "";
             Ui.Text(new Rect(0, barTop - 64, Ui.W, 30), banner, 19, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter, false, true);
-            if (manual) Ui.Text(new Rect(16, barTop - 36, Ui.W - bs - 30, 32), SkillText.Describe(_actor.Template.Skills[_sel]), 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+            if (manual) Ui.Text(new Rect(16, barTop - 36, Ui.W - bs - 30, 32), SkillText.Describe(_actor.Template.Skills[_sel], _b.PaceNow), 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
             GUI.DrawTexture(new Rect(0, barTop, Ui.W, Ui.H - barTop), Ui.Solid(new Color(0, 0, 0, 0.6f)));
             Ui.GoldRule(new Rect(0, barTop, Ui.W, 1));
             if (manual)
@@ -1462,28 +1526,32 @@ namespace Sigilbound.Client
                 Vector3 sp = cam.WorldToScreenPoint(u.Titan ? TitanTagPoint(v) // the Titan's tag sits above its horn tips
                     : v.HeadTop ? v.HeadTop.position + Vector3.up * 0.25f : v.transform.position + Vector3.up * 2.2f);
                 if (sp.z < 0) continue;
-                float w = (u.Titan ? 156 : 96) * Ui.TextGrow; // wider with bigger text, so names never run into the next tag
+                // Wide enough for the name as drawn (icon 15 + text): "Hollow Kettle" ran past the old fixed 96 into the
+                // next plate, so plates that did not overlap still collided on screen (PLAN step 137).
+                float w = Mathf.Max((u.Titan ? 156 : 96) * Ui.TextGrow, NameWidth(u.Ally ? u.Template.ShortName : u.Name) + 17);
                 float x = Mathf.Clamp(sp.x / Ui.Scale - Ui.Offset, Mathf.Max(0, safe.x) + w / 2 + 4, Mathf.Min(Ui.W, safe.xMax) - w / 2 - 4); // inside the safe area
                 // The Titan's tag keeps an extra 18-unit gap under the skill banner: in close shots its head is off the
                 // top and the tag is pinned here, where it read as part of the "QUAKE" banner (in-house report).
                 float y = Mathf.Max(u.Titan ? minY + TitanTagGap : minY, (Screen.height - sp.y) / Ui.Scale);
                 tags.Add((u, v, new Rect(x - w / 2, y - 30, w, 30)));
             }
-            // Lowest on screen first; anything overlapping an earlier tag moves up until it clears.
-            tags.Sort((a, b) => b.r.y.CompareTo(a.r.y));
+            // Lowest on screen first; anything overlapping an earlier tag moves up until it clears, then sideways
+            // (Core PlateLayout, PLAN step 137: the far row pinned under the HUD used to stack plates on each other).
+            var boxes = _plateBoxes; boxes.Clear();
+            for (int i = 0; i < tags.Count; i++) { var tr = tags[i].r; boxes.Add(new PlateBox(tr.x, tr.y, tr.width, tr.height)); }
+            PlateLayout.Resolve(boxes, minY - 30, Mathf.Max(0, safe.x) + 4, Mathf.Min(Ui.W, safe.xMax) - 4);
             var placed = _placed; placed.Clear();
             for (int i = 0; i < tags.Count; i++)
             {
-                var r = tags[i].r;
-                for (int guard = 0; guard < 8 && OverlapsAny(placed, r); guard++) r.y -= 28;
-                r.y = Mathf.Max(minY - 30, r.y);
+                var r = new Rect(boxes[i].X, boxes[i].Y, boxes[i].W, boxes[i].H);
                 placed.Add(r); tags[i] = (tags[i].u, tags[i].v, r);
             }
+            PublishPlates(placed, boxes, 26, 23, top + 82 + dy + 22 + 6);
             foreach (var (u, v, r) in tags)
             {
                 // Name (11) with the element icon, the level badge (10), HP 8 units, break and turn meter 4 each.
                 Icons.Draw(new Rect(r.x, r.y - 1, 13, 13), Icons.ForElement(u.El), Palette.Element(u.El));
-                Ui.Text(new Rect(r.x + 15, r.y - 3, r.width + 30, 16), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+                Ui.Text(new Rect(r.x + 15, r.y - 4, r.width + 30, 17), u.Ally ? u.Template.ShortName : u.Name, BattleText, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
                 var badge = new Rect(r.x, r.y + 13, 22, 16);
                 Ui.Round(badge, u.Ally ? Palette.Hex("#1f3326") : Palette.Hex("#3a1c1c"), Palette.Element(u.El), 4);
                 Ui.Text(badge, NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
@@ -1494,7 +1562,9 @@ namespace Sigilbound.Client
                 Ui.Bar(new Rect(bar.x, bar.yMax + (u.Break > 0 ? 6 : 2), bar.width, 4), (float)(u.Tm / Core.Battle.TmFull), Palette.Blue);
                 if (u.Effects.Count > 0)
                 {
-                    var ir = StatusIcons.Row(r.x, r.yMax + 5, u.Effects, 18, false);
+                    _popsOf.Clear();
+                    foreach (var p in _pops) if (p.u == u) _popsOf.Add((p.fx, Mathf.Clamp01((Time.time - p.t) / PopTime)));
+                    var ir = StatusIcons.Row(r.x, r.yMax + 5, u.Effects, 18, false, _popsOf);
                     // A 48 dp invisible hit box around the icons (UX review #9: the row was 14 dp tall).
                     var hitIr = new Rect(ir.x - 4, ir.center.y - Ui.Tap / 2, Mathf.Max(ir.width + 8, Ui.Tap), Ui.Tap);
                     if (!manual && !App.ModalOpen && Ui.Button(hitIr, "", Ui.Kind.Ghost)) StatusIcons.ShowLegend(App); // tap the icons: the legend
@@ -1528,11 +1598,11 @@ namespace Sigilbound.Client
                 // What the selected skill does, just left of the buttons.
                 HudSkills = new Rect(x0, bottom - d, right - x0, d);
                 // Description at 12 (was 10) in a box that grows upward to fit it.
-                float dw = Mathf.Min(360, x0 - left - 10), dh = Mathf.Max(d, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(new GUIContent(SkillText.Describe(sks[_sel])), dw - 20) + 30);
+                float dw = Mathf.Min(360, x0 - left - 10), dh = Mathf.Max(d, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(new GUIContent(SkillText.Describe(sks[_sel], _b.PaceNow)), dw - 20) + 30);
                 var desc = new Rect(Mathf.Max(left, x0 - dw - 10), bottom - dh, dw, dh);
                 Ui.Round(desc, new Color(0.06f, 0.05f, 0.08f, 0.8f), Palette.Bronze, 10);
                 Ui.Text(new Rect(desc.x + 10, desc.y + 4, desc.width - 20, 20), sks[_sel].Name, 13, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-                Ui.Text(new Rect(desc.x + 10, desc.y + 25, desc.width - 20, desc.height - 27), SkillText.Describe(sks[_sel]), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                Ui.Text(new Rect(desc.x + 10, desc.y + 25, desc.width - 20, desc.height - 27), SkillText.Describe(sks[_sel], _b.PaceNow), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 for (int i = 0; i < sks.Length; i++)
                 {
                     int cd = _actor.Cds[i];

@@ -456,7 +456,9 @@ namespace Sigilbound.Core
             // which cost the strong suite lineup (Oriel's Ascend) most on these two boss stages.
             // 13-6 again (0.92 -> 0.88) after the Act II pool freeze dropped the strong lineup there from 88% to 60%
             // (campaign 60: mid 37% -> 63%, strong 62% -> 82%).
-            public static readonly System.Collections.Generic.IReadOnlyDictionary<int, double> StageEase = new System.Collections.Generic.Dictionary<int, double> { [77] = 0.88, [81] = 0.926, [89] = 0.85 };
+            // 15-6 again (0.85 -> 0.835, owner decision 2026-12-01): campaign 200 had a mid team at 45% (strong 75%), the only
+            // stage under 50%; now mid 52%, strong 77%, still the hardest stage (13-6 is 64/80).
+            public static readonly System.Collections.Generic.IReadOnlyDictionary<int, double> StageEase = new System.Collections.Generic.Dictionary<int, double> { [77] = 0.88, [81] = 0.926, [89] = 0.835 };
             // Act 2 gold and XP per clear: the stage level caps at 60 at stage index 61, so past that rewards grow
             // by this share per stage instead (in step with the enemy ramp).
             public const double Act2RewardPerStage = 0.02; public const int RewardCapIdx = 61;

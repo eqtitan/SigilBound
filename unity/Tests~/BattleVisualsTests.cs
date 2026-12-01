@@ -119,6 +119,71 @@ static class BattleVisualsTests
         // A small random spread, so repeated hits don't print in one spot.
         var l = NumberLayout.Place(1000, 500, 120, 34, null, 2340, 1080, 130, 37, -1); var r = NumberLayout.Place(1000, 500, 120, 34, null, 2340, 1080, 130, 37, 1);
         check(r.X - l.X > 30 && r.X - l.X < 34 * NumberLayout.Spread * 2 + 1e-9, $"numbers spread a little sideways ({r.X - l.X:0} px across)");
+        Plates(check);
+    }
+
+    // ---------- PLAN step 137: numbers off the plates, plates off each other, at the PHONE's UI scale (L083) ----------
+    // Phones lay the HUD out 480 units tall (desktop 600), so the plate floor (HUD band + chip + tag, top + 192 units)
+    // sits at 40% of the screen: the far row is pinned there and its plates used to stack (phone-landscape combat-ui,
+    // run 46507457102). These cases rebuild that: phone screens, RefH 480, four plates whose heads project above the floor.
+    static void Plates(Action<bool, string> check)
+    {
+        int bad = 0, cases = 0; string first = null;
+        foreach (var (sw, sh) in new[] { (1600.0, 720.0), (2340.0, 1080.0), (720.0, 1600.0), (1920.0, 1080.0) })
+        {
+            bool landscape = sw > sh;
+            float scale = (float)(landscape ? sh / 480 : sw / 390), W = (float)(sw / scale), floor = 192 - 30;   // units
+            foreach (float nameW in new[] { 96f, 118f, 140f })   // "Hollow Kettle" at 12 units is ~105 + icon; Large text wider
+                foreach (int n in new[] { 2, 3, 4 })
+                    foreach (float spread in new[] { 40f, 70f, 100f })
+                    {
+                        cases++;
+                        var plates = new List<PlateBox>();
+                        float cx = W / 2 - spread * (n - 1) / 2;
+                        for (int i = 0; i < n; i++) plates.Add(new PlateBox(cx + i * spread - nameW / 2, floor - 10 + (i % 2) * 6, nameW, 30));
+                        PlateLayout.Resolve(plates, floor, 4, W - 4);
+                        bool inside = plates.All(p => p.X >= 4 - 1e-3 && p.X + p.W <= W - 4 + 1e-3 && p.Y >= floor - 1e-3);
+                        if (PlateLayout.Overlapping(plates) > 0 || !inside) { bad++; first ??= $"{sw}x{sh} {n} plates {nameW} wide {spread} apart: " + string.Join(" ", plates.Select(p => $"[{p.X:0},{p.Y:0} {p.W:0}]")); }
+                    }
+        }
+        check(bad == 0, $"plates: at the phone UI scale, crowded far-row plates never overlap and stay on screen ({cases} cases){(first != null ? " first bad: " + first : "")}");
+
+        // The old rule (move up 28 at most 8 times, then pin at the floor) left the pinned row overlapping.
+        {
+            var old = new List<PlateBox> { new PlateBox(500, 162, 118, 30), new PlateBox(560, 162, 118, 30) };
+            var keep = new List<PlateBox>(old);
+            for (int i = 1; i < old.Count; i++) { var p = old[i]; for (int g = 0; g < 8 && p.Overlaps(old[0]); g++) p.Y -= 28; p.Y = Math.Max(162, p.Y); old[i] = p; }
+            PlateLayout.Resolve(keep, 162, 4, 1060);
+            check(PlateLayout.Overlapping(old) == 1 && PlateLayout.Overlapping(keep) == 0 && keep[1].Y == 162,
+                "plates: two plates pinned at the floor overlap under the old rule and sit side by side under the new one");
+        }
+
+        // Numbers never start on a plate: plates as obstacles, bursts of numbers anchored at each plate's head point.
+        var rng = new Random(11); int nb = 0, nc = 0;
+        foreach (var (sw, sh) in new[] { (1600.0, 720.0), (720.0, 1600.0), (2340.0, 1080.0) })
+        {
+            double scale = sw > sh ? sh / 480 : sw / 390, numH = 34 * scale * 0.7, top = sh * 0.12;
+            var platesPx = new List<NumBox>();
+            for (int i = 0; i < 4; i++)
+            {
+                double cx = sw * (0.3 + 0.13 * i), cyDown = sh * (0.42 + (i % 2) * 0.05);   // plate centre, y down
+                platesPx.Add(new NumBox(cx, sh - cyDown, 120 * scale, 79 * scale));        // chip + tag + status row, y up
+            }
+            foreach (var pl in platesPx)
+                foreach (int burst in new[] { 1, 3, 5 })
+                {
+                    nc++;
+                    var live = new List<NumBox>();
+                    for (int k = 0; k < burst; k++)
+                        live.Add(NumberLayout.Place(pl.X, pl.Y + pl.H / 2 - 26 * scale, NumberLayout.Width("Regen", numH), numH, live, sw, sh, top, NumberLayout.Rise * numH, rng.NextDouble() * 2 - 1, platesPx));
+                    if (NumberLayout.OnPlates(live, platesPx) > 0) nb++;
+                }
+        }
+        check(nb == 0, $"numbers: never start on a name plate at phone scale ({nc} bursts, {nb} with a number on a plate)");
+        var plain = NumberLayout.Place(800, 400, 100, 30, null, 1600, 720, 86, 30, 0);
+        var onPlate = new List<NumBox> { new NumBox(plain.X, plain.Y, 160, 60) };
+        var moved = NumberLayout.Place(800, 400, 100, 30, null, 1600, 720, 86, 30, 0, onPlate);
+        check(plain.Overlaps(onPlate[0]) && !moved.Overlaps(onPlate[0]), "numbers: a number whose spot is on a plate moves off it (and without plates nothing changes)");
     }
 
     // ---------- M3: pillars and cast circles ----------

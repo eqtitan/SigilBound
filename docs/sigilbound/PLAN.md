@@ -651,12 +651,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Update APK_SIZE.md.
   - Owner decision on Play Asset Delivery. (R02)
   - Done 2026-11-30: the gate already counted the shipped KTX2; its 48 MB rest-of-APK constant is now the measured 50 MB (estimate 183.7 MB vs real 183.2), WARN above 180 MB in the test and the android job, the source-texture line relabelled, APK_SIZE.md measured (L080). **Open: Play Asset Delivery (owner).**
-- [ ] **128. Main always publishes.**
+- [x] **128. Main always publishes.**
   - A concurrency model where a branch can't bump main.
   - The Windows publish is gated on publish-android.
   - An `::error::` when a main run published no APK. (R03)
-  - Built 2026-11-30: one workflow-level group per ref (no job-level groups), Windows publish needs this run's APK, release-check job; `CiWorkflowTests`. Proof: the branch dispatch, then the first main run after the merge (release-check).
-- [ ] **129. CI hygiene.**
+  - Built 2026-11-30: one workflow-level group per ref (no job-level groups), Windows publish needs this run's APK, release-check job; `CiWorkflowTests`. Proven: branch dispatch 46507457102 green beside another branch's run; main run 46515420845 (the #19 merge, build 284) published the APK and the Windows zip of the same build, and release-check printed "Published: APK and Windows zip of build 284."
+- [x] **129. CI hygiene.**
   - Cache key and main-only save, with branch cache cleanup.
   - Timeouts on checks and secrets, and `-c Release`.
   - Artifact retention 7-14 days.
@@ -664,12 +664,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Upload the APK, then delete the old one.
   - Prepared models built once per run.
   - Fix the seat comments, and per-section tour time budgets. (R13, R26)
-  - Built 2026-11-30: Library cache keyed by packages + ISO week, saved on main only (restore everywhere); checks 30 min, secrets 5 min; `-c Release`; android/windows artifacts 14 days; soft-check summary table; upload before delete on both publishes; prepared models uploaded once by checks; comments fixed; the watcher stops a tour stalled 10 min (SBSTALL tour). Not done: per-section tour time budgets, Node 20 action pins, deleting old branch caches (they age out).
-- [ ] **130. Honest smoke evidence.**
+  - Built 2026-11-30: Library cache keyed by packages + ISO week, saved on main only (restore everywhere); checks 30 min, secrets 5 min; `-c Release`; android/windows artifacts 14 days; soft-check summary table; upload before delete on both publishes; prepared models uploaded once by checks; comments fixed; the watcher stops a tour stalled 10 min (SBSTALL tour). Proven in main run 46515420845: models downloaded from checks in all three builds, week-keyed Library caches saved from main (`unity-library-*-2026-49`), APK uploaded before the old copy was deleted. Cache use is still 9.9 GB until the old per-commit caches are evicted. Not done: per-section tour time budgets, Node 20 action pins, deleting the old caches by hand.
+- [x] **130. Honest smoke evidence.**
   - Log the game tier, and pin the tier per tour step: High for the art and battle shots, plus one Low pass.
   - Add a phone pass (portrait and 20:9 landscape, RefH 480).
   - Park the cursor off-screen. (R05)
-  - Built 2026-11-30: SBTIER lines, the main tour pinned to High (`-sbShotsTier=` overrides) with a Low battle at the end, SBBUDGET tier= is the game tier (unity= the level name), the smoke check fails a tour without a pin; phone tour (`-sbShotsPhone -sbMobileScale`, Medium, portrait 720x1600 and landscape 1600x720, warning-only); desktop hover off in the tour (`Ui.NoHover`) instead of moving the cursor.
+  - Built 2026-11-30: SBTIER lines, the main tour pinned to High (`-sbShotsTier=` overrides) with a Low battle at the end, SBBUDGET tier= is the game tier (unity= the level name), the smoke check fails a tour without a pin; phone tour (`-sbShotsPhone -sbMobileScale`, Medium, portrait 720x1600 and landscape 1600x720, warning-only); desktop hover off in the tour (`Ui.NoHover`) instead of moving the cursor. Proven in run 46507457102: SBTIER High pinned, 176 full-mesh hero loads, battle-mid tier=High 124k triangles, lowtier-battle-mid tier=Low 76k, both phone tours DONE 14, no hover box.
 
   Every later visual step is judged with this.
 
@@ -677,9 +677,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
 - [ ] **131. Aveline:** bodice weights, rigid wings and hair, textured wing backs, a front-and-back sweep of all 13
   clips. Owner option: revert. (R01)
 - [ ] **132. Corran:** re-rig from the generated pose, staff as one rigid part. (R09)
-- [ ] **133. Weld and smooth normals for the 39 image-to-3D heroes in prepare-models.** Then LOD1 for them, and re-run
+- [x] **133. Weld and smooth normals for the 39 image-to-3D heroes in prepare-models.** Then LOD1 for them, and re-run
   the vertex-index tools afterwards. Prove it on Odo, Brega and the Titan, and re-measure the APK. After that, the owner
   decides whether Odo still needs a rebuild. (R10)
+  Done: `Tools~/models/weld-hd.mjs` welds 40 soups (39 heroes and the Titan) on the shipped copy only, so the vertex-index
+  tools need no re-run (L085); 1,679,671 -> 467,050 vertices, LOD1 for all 158 non-Titan heroes, APK 183.3 -> 176.7 MB.
+  Real build: run 46545008011, shots in `docs/sigilbound/qa/evidence/step133`. Owner decision open: Odo's rebuild.
 - [ ] **134. LOD1 keeps props; Low tier keeps i3d weights.** Lock prop vertices in `makeLod` with a retention test.
   Four-bone skinning or offline two-bone weights for i3d heroes on Low. (R21)
 - [ ] **135. Rig-runtime fixes:**
@@ -700,7 +703,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (R12, R23, R42)
 
 ### Phase 3: battle and menu readability (art-director with unity-ui; judged with step 130's phone pass)
-- [ ] **137. Numbers off plates:**
+- [x] **137. Numbers off plates:**
   - `NumberLayout` treats tags as obstacles
   - buff words become icon pops
   - the plate floor follows the HUD
@@ -709,6 +712,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - a rule test at RefH 480
 
   Re-measure L068 at phone scale. (R06, R14)
+  - Built 2026-11-30 (owner: "start step 137 next"): numbers treat the plates as obstacles (`NumberLayout.Place(..., avoid)`); plates sized from their name text at the new battle text floor of 12 (`BattleController.BattleText`) and laid out by `Core.PlateLayout` (up, then sideways, then down a row when a portrait row is too narrow); status words pop on their icon (`StatusIcons.Row` pops) instead of floating; the round pill is measured. The plate floor stays HUD-derived in units (banner + chip + tag): moving it would let the skill banner cover plates. Tests at RefH 480 in BattleVisualsTests; the tour logs `SBPLATES <shot> plates= overlaps= numbersOnPlates=`. Turn-bar names stay at 11 (their 6-character slot is full). Portrait got the same layout after the first build showed it drew its own unchecked plates (plates=0). Proof: runs 46517816015 and 46525408804: every SBPLATES line has overlaps=0 (desktop 1280x720, phone 1600x720 and 720x1600), numbersOnPlates=0 except one portrait battle-mid number touching Odo's plate edge; the Enrage pill reads in full. Trade-off: when the band above is full, a number drops onto a unit's body instead of a plate. **Open: owner check of the 12-unit size.**
 - [ ] **138. Text fit sweep:** shrink-and-ellipsize by default, Achievements on `FrameInner`, a font-metric UxRules
   rule for the eight screens. (R15)
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
@@ -719,7 +723,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - the shadow quad, dimmed list backdrops
   - portraits on the chooser and the hero screen
   - small UI items in R37-R38
-  - the roster sameness and Aurelia decision
+  - the roster sameness (Aurelia decided 2026-12-01: keep the gold cape)
   - the Gloam text check
 
   (R27, R28, R37-R40)
@@ -728,8 +732,9 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
 - [x] **141. Titan immunity:** Pull is blocked, with Stun, TmDrain, Pull and Break tests on a Titan unit, and the Slow
   decision. (R07)
   - Done 2026-11-30 (owner: "Phase 1 + Aveline + Titan"): Pull added to the immunity; tests for Pull, TmDrain and Stun on `Battle.TitanUnit` plus an ordinary boss still pulled (Break was already blocked by the Break rule, not separately tested). Probes: `titandmg` average 55,316 -> 55,220, maxed median 127,947 -> 126,092; goldens re-measured (-0.2%); `campaign 60` and `roles` unchanged. **Open: Slow on the Titan (owner decision).**
-- [ ] **142. Skill text tells the truth:** pace and shield multipliers, recipients, and a text-versus-engine test.
+- [x] **142. Skill text tells the truth:** pace and shield multipliers, recipients, and a text-versus-engine test.
   (R08)
+  - Done 2026-12-01: `SkillText.Describe/Fx/Passive` take the battle's pace (`Battle.PaceNow`, 1 in the Titan fight; the hero screen uses 1.6) and print heals, shields (x ShieldScale), Regen/Poison/Burn ticks and Last Light as applied; recipients say "on self", "on all allies" or "on all enemies" whenever they aren't the skill's target; Strip/Cleanse show their chance. Tests~/SkillTextTests.cs applies every effect of every hero skill in a Battle (572 effects) and compares numbers, chance, turns and recipients. `-- skilltext` dumps all texts. Hero screen fit (font-free estimate, 330 units at 12 px): skills on 3 lines 1 -> 2 (Vex's King's Command as before, now Ilsabet's Starfall); left to step 138. Not done here: shields ignore the Skill Tome "+8% power" (engine, not text). (L086)
 - [ ] **143. Event presentation:** an Execute flag, Burn ticks, Titan thresholds on `TitanMaxHp`, frame-rate-safe
   projectile heads, DoT tick pacing. (R16, R17, R20)
 - [ ] **144. Duration and edge rules:** Flare and self-shield Fresh, a dead attacker's self effects, the AI self-taunt
@@ -742,6 +747,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   wall. Find out why 13-6 moves without a curve change. Keep an eye on the 13 band-edge heroes. Owner note on the daily
   element clocks. (R30, R35)
   - Note (2026-11-30, pmo): 13-6's move is explained. Step 116 eased it (`StageEase[77]` 0.92 -> 0.88) and measured the same 63% / 82%; the review compared against the figure from before step 116.
+  - 2026-12-01: at 200 runs 15-6 was mid 45% / strong 75% (the 60-run 35% was noise); 13-6 64/80, 14-2 75/88, 13-5 95/91. Owner chose to ease 15-6 to about 52% (step 150).
 - [ ] **147. Credits complete,** an in-app licences view, and a credits coverage test. (R24)
 - [ ] **148. Test gaps:** a real-build save fixture, an all-hero clip coverage loop, Titan, wave-change and Retreat
   branches. (R32, R43)
@@ -751,5 +757,21 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - first-load warm-up
   - instantiate timing in SBPERF
   - the owner's S26+ phone check (unlocks steps 58 and 81)
+    - 2026-12-01, first check (build 299, 0.22.0, High): 29.9 fps avg, 1% low 19.6, 5 spikes over 50 ms (67-133 ms in battle, Titan, back), alloc peak 191 MB, PSS 825 MB, no thermal, 279 errors. It ran at 30 fps because the adaptive panel reported 30 Hz (`Quality.DisplayHz` now takes the fastest supported mode on Android) and the report gave no error text (it now lists the first 5 distinct messages). Owner will rerun at High and after 20 minutes of play.
+- [x] **150. Titan and finale tuning (owner decisions 2026-12-01).** Hell's Puzzle opens on the first two qualifying hits of a
+  Titan fight, price paid once (`Relics.PuzzleTitanOpens`; maxed-team 140k reach 49% -> 61%); the Titan ignores Slow like every
+  other control effect (the puzzle is the one exception); 15-6 `StageEase[89]` 0.85 -> 0.835 (campaign 200: mid 45% -> 52%,
+  strong 75% -> 77%). Probes in the PR. Campaign puzzle variants (boss 20-25%, price 15-20%) were measured and left out: no change.
+- [ ] **151. Night battle lighting.** Owner (2026-12-01): before the real sun changes, find the light sources a night battle
+  would have in a game like this (moon, torches, braziers, glowing sigils on the arena, hero glows) so night scenes read well.
+  Then the sky keeps each stage's mood (evening stays dusky at real noon) and Shadow heroes earn bonus gold/XP at real night,
+  Light heroes by day: a reward bonus, never combat power. Art-director first (options to the owner).
+- [ ] **152. AAA model standard for every hero (owner decision 2026-12-01).** `docs/sigilbound/art/MODEL_STANDARD.md`: every
+  piece clean, closed and attached to the skeleton (wings, capes, props and hair as their own pieces with their own bones,
+  joins hidden by overlap, spring chains with limits and a head collider), image-to-3D output treated as a blockout, turnaround
+  QA of every clip front and back. `node unity/Tools~/models/model_audit.mjs` measures the checkable rules; first run
+  (`docs/sigilbound/art/MODEL_AUDIT.md`): 131 of 158 heroes flagged (101 floating pieces, 25 blended props, 83 holes, 7 face
+  locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
+  build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
 
   (R25)

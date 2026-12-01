@@ -681,14 +681,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: laptop_review/WRONG-was-real-sun-augustin, laptop_review/WRONG-was-real-sun-textures-lod (not committed)
 
 ## L068 - Plates collide because the camera frames the fight for a screen whose top third is HUD
-- Status: open
+- Status: solved
 - Systems: ui, scenes, titan
 - Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
 - Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
 - Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open: floating numbers reserve only the top 12% (`Vfx.Number`) and status icons overlap the next plate. Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
 - Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
 - Related: L004, L025, L028, L069, L070
-- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2
+- Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2; re-measured at the phone UI scale after step 137: SBPLATES overlaps=0 in every battle shot of runs 46517816015 and 46525408804
 
 ## L069 - Driving the editor from scripts: a frozen battle keeps its cinematic camera, and the CLI eats loop input
 - Status: solved
@@ -761,11 +761,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: commit 6a7b51a; smoke run 46111046415 (192 KTX2 loads, ETC2_RGB / ETC_RGB4 / ASTC_4x4, 1.38 MB per hero); main build 278 (run 46492975130): APK 183.2 MB, KTX2 on every hero load
 
 ## L076 - The smoke tour shoots the Low tier while its budget line says "Ultra"
-- Status: open
+- Status: solved
 - Systems: ci, qa, hero-models
 - Symptom: owner verdicts and triangle budgets were read from smoke shots believed to be Ultra/full mesh; the battle shots looked pixelated and props looked dotted.
 - Cause: Quality auto-steps the slow headless runner down to game tier 0 (Low: render scale 0.6, no MSAA, two-bone skin, LOD1, no normal maps); Player.log loads heroes as "<id>|l1|lo" (396 loads in run 46481287559). ShotsMode.cs:1002 prints Unity's QualitySettings level name, not Quality.I.TierName, so SBBUDGET says tier=Ultra.
-- Fix: not yet (review step 130: log the game tier, pin the tier per tour step, one explicit Low pass).
+- Fix: step 130: ShotsMode pins the game tier (High for the main tour, -sbShotsTier= overrides, a Low battle at the end, Medium for the phone tour) and logs SBTIER lines; SBBUDGET tier= is the game tier, unity= the level name; the smoke check fails a tour without a pin. Proven in run 46507457102: 176 full-mesh hero loads, battle-mid tier=High 124k triangles, lowtier-battle-mid tier=Low 76k.
 - Prevention: every log line that reports a setting names its source (game tier vs Unity level); before judging a smoke frame, grep Player.log for "|lo" / "|l1" on that hero.
 - Related: L004, L073, L025
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R05; smoke run 46481287559 Player.log line 137 on
@@ -792,11 +792,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R04; unity/Assets/Resources/Changelog.txt:42
 
 ## L079 - Per-job concurrency groups cancel a main run piece by piece
-- Status: open
+- Status: solved
 - Systems: ci
 - Symptom: main run 275 (PR #16) published no APK, but its Windows zip did, so unity-latest held APK 271 next to Windows 275.
 - Cause: android, linux-preview and windows each have their own concurrency group that keeps one pending job (L005); a branch dispatch bumped main's pending android job only.
-- Fix: not yet (review step 128).
+- Fix: step 128: one workflow-level concurrency group per ref (no job-level groups), Windows publish needs this run's APK, a release-check job fails a main run with no APK; CiWorkflowTests. A branch dispatch (run 46507457102) ran beside another branch's run without either cancelling; main run 46515420845 (build 284) then published the APK and the Windows zip of the same build, and release-check printed "Published: APK and Windows zip of build 284."
 - Prevention: main never yields to a branch; Windows publish gated on publish-android; a main run with no published APK ends red, not green (L024).
 - Related: L005, L024, L030
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R03; runs 46480883144 (275) and 46481287559 (276)
@@ -812,14 +812,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes
 
 ## L081 - Image-to-3D heroes are flat-shaded triangle soups: blocky Odo
-- Status: open
+- Status: solved
 - Systems: hero-models, build-pipeline, art-pipeline
 - Symptom: Odo (and Brega, the Titan) look blocky with a speckled outline in battle; the first guesses were KTX2 compression or LOD1.
 - Cause: every image-to-3D GLB has a split vertex per triangle with face normals (Odo 47,453 vertices for 8,393 positions); the element rim lights single facets along the silhouette. The textures are fine (1024 px ETC2, full mips) and Odo has no LOD1 at all; the same soups are why L074 gave 39 heroes no LOD1.
-- Fix: not yet (review step 133: weld by position + UV, recompute smooth normals with a crease, then LOD1).
+- Fix: step 133: prepare-models welds the soups on the shipped copy and gives them smooth normals with a 60 degree crease (Tools~/models/weld-hd.mjs, L085); 40 heroes 1,679,671 -> 467,050 vertices, LOD1 for all 158 non-Titan heroes, APK 183.3 -> 176.7 MB (run 46545008011).
 - Prevention: rule out shading before blaming textures: check the vertex/position ratio and flat-normal share of a GLB first; vertex-index tools run after any weld.
 - Related: L074, L075, L009
-- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R10; 67-battle-mid.png and 29-gallery-9.png of run 46481287559
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R10; 67-battle-mid.png and 29-gallery-9.png of run 46481287559; after: docs/sigilbound/qa/evidence/step133 (run 46545008011)
 
 ## L082 - A Unity-only mechanic got round an immunity written for its web twin
 - Status: solved
@@ -832,11 +832,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R07; unity/Assets/Sigilbound/Core/Battle.cs:657-670
 
 ## L083 - The editor and CI lay out the UI at desktop scale; phones get a 25% bigger HUD
-- Status: open
+- Status: solved
 - Systems: ui, qa, scenes
 - Symptom: layout B was measured at 0 plate collisions, but on a phone the plate floor sits at 40% of the screen, not 32%, and battle text is about 8 dp.
 - Cause: Ui.RefH is 480 only when Application.isMobilePlatform (600 in the editor and the CI player); plate floor and HUD constants are in units, so every off-device measurement understates phones.
-- Fix: not yet (review steps 130 and 137).
+- Fix: step 130 (evidence): Ui.ForceMobileScale and a phone tour (-sbShotsPhone -sbMobileScale) in portrait 720x1600 and landscape 1600x720. Run 46507457102 shows the problem at once: in phone-landscape combat-ui the two enemy plates touch, "Regen" and the skill name pile on them, and the Enrage pill is clipped. The layout fix is step 137. Step 137: plates sized from their names at 12 units and laid out by Core.PlateLayout in both orientations, numbers avoid plates and stay under the round pill; runs 46517816015 and 46525408804 report overlaps=0 at the phone scale. The portrait HUD had its own plate code that no landscape fix had ever touched (it reported plates=0 until it was moved onto the shared layout).
 - Prevention: layout metrics and tours run with RefH forced to 480 as well as 600; no layout verdict is closed before a phone-scale frame.
 - Related: L025, L068, L028
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R06; unity/Assets/Sigilbound/Client/Ui.cs:21, BattleController.cs:1455
@@ -851,7 +851,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L013, L020, L080
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02 and R30 corrections; PLAN step 116; unity/Tests~ "apk budget" line
 
-## L085 - Pale wings and a hoop came back wrong from image-to-3D: the cut-out ate the wings, TRELLIS filled the hoop and left the wing backs dark
+## L085 - Weld image-to-3D soups at build time, on every attribute but the normal
+- Status: solved
+- Systems: build-pipeline, hero-models, tests
+- Symptom: the step-133 plan was "weld by position + UV, then re-run face_lock, i3d_refit and BodyColliderData"; done that way it would have touched every i3d source GLB (Aveline was being remodelled in parallel) and averaged skin weights of copies that differ.
+- Cause: the vertex-index tools all run on the committed source GLB, and LOD1 is computed in prepare-models from the mesh it ships, so only the shipped copy needs to change. Soup copies of one point do not always carry the same weights (Odo: 11,210 vertices by position + UV, 11,586 when weights and the new normal must match too), and smoothing by welded vertex would leave a shading seam on every UV-chart edge of the TRELLIS atlas. Averaging a fan of faces round a cone can also land past the crease from one of its own faces (0.1-0.8% of corners, 1-19 flipped per hero).
+- Fix: Tools~/models/weld-hd.mjs, called by prepare-models after the position snap: detect a soup (90% or more of triangles flat; kit heroes are 8-24%), split the corners at each position into fans of edge-adjacent faces within 60 degrees, give each fan its angle-weighted normal (a corner whose fan normal is past the crease from its own face gets its own average), then weld corners that are byte-identical in every other attribute. Triangle order, positions, UVs and weights per corner are unchanged; the committed GLBs stay soups, so face_lock.json, i3d_refit selections and BodyColliderData (radii, not indices) need no re-run. The Titan ships unwelded if titan.json ever gets glowCut boxes (TitanSpec.GlowCut recolours whole triangles through their vertices). ModelPackTests compares welded heroes corner by corner (a vertex-for-vertex compare failed at once) and requires 30+ welded heroes under 40% of their vertices; HeroTextureLodTests now wants a LOD1 for every hero but the Titan.
+- Prevention: when a build step changes vertex count or order, list who reads vertices by index and where they run (source GLB, prepare-models, runtime) before planning re-runs; weld on all attributes and only smooth across what differs. Compare a mesh rewrite per triangle corner, not per vertex. A GLB can have unused vertices (Obrecht: 27,084 vertices, 26,724 indices), so "soup" is not "vertices == indices".
+- Related: L081, L074, L073, L001, L071
+- Evidence: commit e0a65f5; run 46545008011 (APK 176,738,397 bytes; main build 294 was 183,296,641); docs/sigilbound/qa/evidence/step133 (Odo, Brega, Titan at High, Odo on Low drawn with LOD1 6,646 tris, was 15,825)
+
+## L086 - "Generated from data, so always accurate" skill text left out the engine's multipliers
+- Status: solved
+- Systems: ui, balance, tests
+- Symptom: outside the Titan fight Kindle's "heals 15% HP" healed 24%, a "Shield = 20%" gave 25.6%, Last Light's "15%" healed 24%, Regen, Poison and Burn showed no amount, buffs a damage skill gave its own team read as aimed at the enemy (Brann, Selene, Zephyrine), and five Strip effects hid their chance (found by the new test).
+- Cause: SkillText printed the skill data, while the engine multiplies it (Battle.Pace 1.6 except in the Titan fight, ShieldScale 0.8, per-turn tick shares in Battle.cs); `who` was only ever " on self", and the Tm, Cleanse and Strip cases ignored it. The only test (MechanicsTests) checked key words, not amounts or recipients.
+- Fix: SkillText.Describe/Fx/Passive take a pace (Battle.PaceNow in battle, Intent.Pace for enemy intents, 1 on the Titan screen) and use the engine's constants (Battle.PoisonTick/BurnTick/RegenTick, ShieldScale); Who() names self / all allies / all enemies on every effect type. Tests~/SkillTextTests.cs applies each effect of every hero skill in a real Battle on 1000-HP units and compares the text's numbers, chance, turns and recipients with what happened.
+- Prevention: test player-facing numbers against what the engine applies, never against the data that feeds it; a new multiplier in Battle (pace, scale, enrage-free boosts) must show up in SkillText or SkillTextTests fails. Run `-- skilltext` before and after a text change and check the hero screen fit (Accessibility.ApproxWidth at 330 units, 12 px).
+- Related: L084, L053, L028
+- Evidence: PLAN step 142; review finding R08 (docs/sigilbound/reviews/2026-11-30-whole-game/mechanics.md H2); unity/Tests~/SkillTextTests.cs
+
+## L087 - Pale wings and a hoop came back wrong from image-to-3D: the cut-out ate the wings, TRELLIS filled the hoop and left the wing backs dark
 - Status: solved
 - Systems: art-pipeline, hero-models, tooling
 - Symptom: Aveline remodel (step 131): the Gemini key answered HTTP 402 (prepaid credit depleted) for every concept; cutout.py's flood fill removed most of the translucent wings (pale mint on light grey) and kept the background inside the hoop; TRELLIS then made the hoop a solid disc, painted the wing backs dark grey, flared the braid's end into a fin and left a pale strip down the gown's back; i3d_prep's box centring (wings behind her) put her body 12 cm in front of the origin; Blender could not render headless (no libEGL) and dotnet was missing.
@@ -861,7 +881,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L009, L065, L071, L048, L081
 - Evidence: claude/beautiful-thompson-pzmc41; docs/sigilbound/art/remodels/aveline/aveline_fal_compare.jpg (raw TRELLIS back vs rigged)
 
-## L086 - Box tests on a fused gown hero: the pelvis blend took the hands, the braid box took the train, hard shares sheared the cloth
+## L088 - Box tests on a fused gown hero: the pelvis blend took the hands, the braid box took the train, hard shares sheared the cloth
 - Status: solved
 - Systems: hero-models, character-td, rig-runtime
 - Symptom: first rigs of the new Aveline: the right hand stayed behind its forearm in the T-pose; a gown flap jutted out behind her knees in Idle and spiked in Sword_Attack; the >3x edge-stretch share was 7x the shipped model's (0.58% vs 0.08% in Idle, 2.5% in Jog), on the train, a seam down the gown's back and the faces between the braid's strands.

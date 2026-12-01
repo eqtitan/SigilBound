@@ -29,7 +29,7 @@ green), `gh release view unity-latest` (build 278 assets), the whole-game review
 |---|---|---|
 | Unity Android app (tester APK, `unity-latest`) | 🟡 Build 278 live; in-house gate not run | 183.2 MB, 6.8 MB under the 190 MB gate (release asset size). The offline size check under-counts by about 7 MB (R02, step 127). APK and Windows are from the same run this time; a main run can still publish no APK (R03, step 128). |
 | Gameplay (Unity) | ✅ Feature-complete for a first test | 159 heroes, campaign Acts I-II with Hard, Titan, Trials, arena, gear, Auto Climb, Hell's Puzzle (tester gift). Tests: "All checks passed." on `3e4a408` (review baseline). |
-| Balance | 🟡 Healthy, one exploit | Review probes: role spread 6.8 points, all 158 balanced heroes in 40-60%, Act II Light/Shadow mid team 86.3%. 15-6 finale mid 35% / strong 73% (owner to confirm it is the intended wall). Pull gets round the Titan's turn-meter immunity (R07, step 141). |
+| Balance | 🟡 Healthy, one exploit | Review probes: role spread 6.8 points, all 158 balanced heroes in 40-60%, Act II Light/Shadow mid team 86.3%. 15-6 eased to mid 52% / strong 77% at 200 runs (step 150). The Titan ignores every control effect; Hell's Puzzle opens twice on it (step 150). |
 | Hero models | 🟡 Usable; visible defects | Aveline torn (R01, step 131); Corran's staff in pieces (R09, step 132); the 39 image-to-3D heroes are flat-shaded, which is why Odo looks blocky (R10, step 133). Shipped since 11-28: faces pass, headgear fix, capes that move, Maelis and Obrecht, Lazlo, Augustin. |
 | Character system rebuild | ✅ Library and physics standard merged | Skeleton library (PR #3) and colliders on every hero (PR #5). Vessa still has no body colliders (R41, step 135). |
 | Campaign scenes and sky | ✅ Merged; 🟡 owner look pending | Real sun and moon (PR #13). Noon reads as sunset and night stages are near-black (R27, step 140). |
@@ -38,7 +38,7 @@ green), `gh release view unity-latest` (build 278 assets), the whole-game review
 | Google Play release | ⛔ Waiting on the owner | Code ready (store AAB task, updater left out). Needs the developer account, upload key, privacy contact (see "Waiting on the owner"). Package `com.sigilbound.game`, store build only (step 123). |
 | iOS | ⏸ Parked | Needs an Apple Developer account ($99/year). |
 | Friends & chat | ⛔ Built, not live | D1 database missing. Hidden in the store build for v1 (owner decision 2026-11-28); tester builds keep it. |
-| Web game (`public/game/`) | ⏸ Maintenance only | v0.21.1. New work goes into Unity. The Unity version line is also still v0.21.1 (owner decision D1). |
+| Web game (`public/game/`) | ⏸ Maintenance only | v0.22.0 (shared version.js). New work goes into Unity. The Unity tester line is v0.22.0 from 2026-12-01 (owner decision D1); 1.0-beta is kept for the Play Store closed test. |
 | Hero card art | ✅ Done | 150 painted portraits (step 92); 3D busts as fallback. |
 
 ### Shipped since the last update (merged to main, 2026-11-28 to 2026-11-30)
@@ -107,7 +107,7 @@ scratchpad `reviews/PMO_PLAN.md` (outside the repo). Status below is from PLAN.m
 - ✅ Heat: 60 fps default, 30 in auto-replay (step 104). **Not measured on a phone.**
 - ✅ Art identity: portrait is canon; 28+ heroes remodelled from portraits; Vex/Aurex redesigned and crosses replaced by sigil medallions (`release/models-1`, `feat/portrait-canon`).
 - ✅ Process: APK publishes only after the smoke tour (`ci/gate-publish`); combat rules have tests (step 99); pose guard SBBOUNDS (L016).
-- ⬜ Hartwin trim: approved 2026-11-27, **no commit found**; he tests at 42–57%. Confirm whether it's still wanted.
+- ✅ Hartwin trim: **dropped** (owner 2026-12-01): he already tests at 42–57%, inside the band.
 
 **P2 (done)** P2-1/P2-2 (124), P2-3/4/20/21 (110), P2-9/10 (120), P2-14/15 (116), P2-15/16/18/19/23/24 (109), P2-17 (115), P2-26 (117).
 **Left from the review:** Light/Shadow counter hint on the prep screen, Hit_Big × Pace, defeat reasons (step 99 "Not in this patch"); Play Asset Delivery (owner decision); every owner device check listed in steps 99–124.
@@ -144,13 +144,10 @@ Each item is something only you can do. Most urgent first.
    (Aveline is being fixed in step 131); the real sun and the sky at noon; Hell's Puzzle; Gloam; hero colours and detail on
    Low and High after the texture change (step 124); the Phase H outfit rebuild (step 95); Vessa's renders (step 96).
 8. **Open decisions (not yet made):**
-   - **D1 Version number.** The game still says v0.21.1. Bump to 0.22.0 now, or start a 1.0-beta line for the store test?
    - **Play Asset Delivery.** The APK is 183.2 MB against a 190 MB gate. Start moving heroes into on-demand downloads now, or later?
    - **Battle text size:** a floor of 12-13 units (wider plates)?
-   - **Real sun at noon:** may a stage drawn for evening turn to daylight at real noon?
-   - **Odo:** rebuild through the art pipeline (uses credits), or wait for the step 133 fix first? **Aurelia:** keep the model or keep the brief?
-   - **15-6 finale:** is a 35% win rate for a mid team the intended wall?
-   - **Hartwin trim:** approved on 11-27 but never built. Still wanted?
+   - **Real sun at noon:** decided 2026-12-01: night battle lighting first, then stage moods kept with a day/night reward bonus (step 151).
+   - **Odo:** step 133's smooth shading is in (PR #25); whether he still needs an art-pipeline rebuild is open.
    - **Location in the store build:** the sky uses your rough location, kept on the phone. Is that fine with the store's
      "no data collected" answer, or should the real sun be off in the store build?
    - **Old web app id:** the retired web app still builds under the store's app id. OK to rename it so the two can never clash?
@@ -185,7 +182,7 @@ Severity: S1 unusable, S2 broken, S3 visible defect, S4 polish. Status as of 202
 - **S3 feat/real-sun:** a camera tilted 50°+ up shows a flat dark sky facet. **Open.** S4: noon reads as dusk. **Open** (R27, step 140). *Art-director.*
 - **S3 feat/hells-puzzle:** the big "Hell's Puzzle" number over the boss's name plate, and the repeated pop-up title. **Open** (step 137). The two `GetComponent ?? AddComponent` sites: **fixed** `1112f24` (PR #8). *Engineering.*
 - **S3 main:** enemy name plates and badges overlap. **To verify:** layout B (PR #12, L068); the review still sees numbers over plates (R06, step 137). Floating numbers on the top turn bar: **open** (step 137). The Titan cinematic camera clips into the Titan: **to verify** (PR #12 moved the shoulder view; the worm's-eye view still cuts heroes, R11, step 139). The Titan's marker disc floating in Faultline Leap: **open.** Ulfgar's and Aelira's back cloth: **open.** *Character TD and art-director.*
-- **S4 main:** Kaija, Clemence and Ottavia white capes: **open.** Aurelia's cape gold, not blue: **open** (owner decision, step 140). Campaign map side bands: **open** (step 140). The hero page's last skill line cut off: **open** (step 138). *Art-director.*
+- **S4 main:** Kaija, Clemence and Ottavia white capes: **open.** Aurelia's cape gold, not blue: **kept gold** (owner 2026-12-01; the brief follows the model). Campaign map side bands: **open** (step 140). The hero page's last skill line cut off: **open** (step 138). *Art-director.*
 - **"Not reproduced in the editor"** ("Team 1 · empt", Home "Daily Quests" header): the review **did** see these in the real build (R15). **Open** (step 138).
 - **Passed:** feat/physics-standard capes (all 7 heroes, capes on the floor after death), the Hell's Puzzle flow, Gloam's credits, tabard and skills, and the fix/main-smoke-hang code review. Editor Play mode needed the fake-null fix, now in (PR #8, L066).
 
@@ -205,6 +202,9 @@ install over the previous APK, phone check. So build 278 is **not** called ready
 
 ## Decisions log
 Newest first.
+- **2026-12-01:** **Aurelia** keeps her gold cape (the brief is updated to the model); the **Hartwin trim** is dropped (he tests at 42–57%).
+- **2026-12-01:** **Titan and finale:** Hell's Puzzle opens twice against the Titan (price once); the Titan ignores Slow, so every control effect misses it and the puzzle is the one exception; 15-6 eased to about 52% for a mid team (step 150). Night battle lighting comes before any real-sun change; the time-of-day bonus will be rewards, not combat power (step 151).
+- **2026-12-01:** **D1 version:** the tester line goes to **0.22.0** (`tools/sigilbound-version.cjs minor`); a 1.0-beta line is kept for the Play Store closed test.
 - **2026-11-30:** Owner approved review Phase 1 (steps 125-130) and Aveline (131).
 - **2026-11-30:** Of the PR #15 re-fits, keep only Obrecht's; Marrow, Saskia, Corran and Benedict go back to their earlier models (`bf46974`).
 - **2026-11-30:** **Editor fake-null fix:** every `GetComponent ?? AddComponent` site uses `TryGetComponent`, and FakeNullTests forbids `??` and `?.` on Unity objects (PR #8, L066).
