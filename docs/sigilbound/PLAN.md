@@ -769,7 +769,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   piece clean, closed and attached to the skeleton (wings, capes, props and hair as their own pieces with their own bones,
   joins hidden by overlap, spring chains with limits and a head collider), image-to-3D output treated as a blockout, turnaround
   QA of every clip front and back. `node unity/Tools~/models/model_audit.mjs` measures the checkable rules; first run
-  (`docs/sigilbound/art/MODEL_AUDIT.md`): 117 of 158 heroes flagged (101 floating pieces, 25 blended props, 8 holes, 7 face
+  (`docs/sigilbound/art/MODEL_AUDIT.md`): 131 of 158 heroes flagged (101 floating pieces, 25 blended props, 83 holes, 7 face
   locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
   build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
 

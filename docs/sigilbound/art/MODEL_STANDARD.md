@@ -18,7 +18,7 @@ checked by eye in the clip sweep (rule 8), because a metric can pass while a fra
   holes on the visible body, and repaint any texels the generator left blank (backs of wings, the inside of sleeves).
 - **Shading:** smooth normals with hard edges only where the form has a real edge. Image-to-3D heroes are welded and
   smoothed at build time (step 133, `weld-hd.mjs`). **[audit: soup share after the weld]**
-- **Closed surfaces:** no visible holes. Open edges are allowed only where a piece tucks inside another. **[audit: open-edge share of the main body]**
+- **Closed surfaces on every body** (kit and image-to-3D alike, owner 2026-12-01): no visible holes. Open edges are allowed only where a piece tucks inside another; a cape or skirt sheet gets a thickness or a closed hem. **[audit: open-edge share of the main body]**
 - **No floating pieces:** a separate piece must touch or overlap the body (gap under 1 cm), or be a held prop or a socketed accessory (rule 3). **[audit: separate pieces and their gap to the body]**
 - **Concept rules** (`art-pipeline/SKILL.md`, L009): arms and props clear of the body, hair close to the head, wings
   behind, legs apart, every part solid and attached, no particles, mist or translucent parts. A part the generator would

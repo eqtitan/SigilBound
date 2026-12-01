@@ -3,7 +3,7 @@
 //   pieces    separate pieces (welded by position); a piece that is not a held prop must touch the body or another piece
 //             (gap under 1 cm), else it is FLOATING (rule 1, 3)
 //   props     a piece mostly on a hand/forearm bone must be rigid (>= 95% of its weight on one bone) (rule 3)
-//   holes     share of open edges on the body piece of an image-to-3D hero (rule 1; flagged above 3%)
+//   holes     share of open edges on the body piece, every hero (rule 1; flagged above 3%)
 //   rig       rig_audit-style thigh L/R ratio for image-to-3D heroes (rule 2; flagged outside 0.33-3)
 //   face      face lock present for image-to-3D heroes (rule 2)
 //   lod1      LOD1 listed in the prepared index (rule 5; needs `node prepare-models.mjs` first)
@@ -100,8 +100,8 @@ for (const f of fs.readdirSync(DIR).filter((n) => /^SB_Hero_[a-z]+_HD\.glb$/.tes
   if (floating) fails.push(`floating pieces ${floating}`);
   if (blendedProps) fails.push(`blended props ${blendedProps}`);
   const soup = flatShare(prim) >= SOUP_SHARE;
-  // holes: image-to-3D bodies should be closed; kit cloth pieces are open sheets by design (capes, skirts)
-  if (soup && holes > HOLES_MAX) fails.push(`holes ${(holes * 100).toFixed(1)}%`);
+  // holes: every body must be closed, kit and image-to-3D alike (owner 2026-12-01: "All bodies not just image to 3d")
+  if (holes > HOLES_MAX) fails.push(`holes ${(holes * 100).toFixed(1)}%`);
   if (soup) {
     notes.push("image-to-3D (welded at build)");
     if (!faceLock.has(id)) fails.push("no face lock");
