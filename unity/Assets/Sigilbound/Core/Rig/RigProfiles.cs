@@ -209,7 +209,8 @@ namespace Sigilbound.Core
         // Marrow and Saskia's spiked skirt. Maelis and Obrecht also had their pelvis rests matched to the reference.
         // lazlo, aveline: re-rigged from their generated-pose meshes (2026-11-30); a long coat and a gown with rigid wings lie below
         // the floor in Death01 / Defeat_Slump without it.
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline" };
+        // wystan, crusk (AAA rollout, Epic, 2026-12-01): Wystan sank to his feet through the floor in Death01; Crusk lay out of sight under it.
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "wystan", "crusk" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =

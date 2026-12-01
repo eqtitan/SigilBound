@@ -773,5 +773,8 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (`docs/sigilbound/art/MODEL_AUDIT.md`): 131 of 158 heroes flagged (101 floating pieces, 25 blended props, 83 holes, 7 face
   locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
   build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
+  - [ ] Epic: batch 2 swept every remaining kit Epic and the audit-passing ones front and back: wystan and crusk sank
+    through the floor in Death01 (ground clamp added); the kit flags are explained exceptions; lune, marrow, astrid,
+    caspian need rig repair and ysabeau soft-wing chains (next).
 
   (R25)

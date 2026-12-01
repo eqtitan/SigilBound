@@ -4,12 +4,12 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L093 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 |
-| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 |
+| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L093 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 |
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 |
-| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 |
+| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L093 |
 | build-pipeline | prepare-models, compress, credits, KTX2, LOD1 | L001 L007 L010 L073 L074 L075 L080 L081 L085 |
 | tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 |
@@ -46,6 +46,7 @@ graph LR
   L039 --> L043[L043 cape under the floor]
   L042 --> L043
   L043 --> L046[L046 brute sinks through the floor]
+  L046 --> L093[L093 audit-passing heroes sank when they died]
   L040 --> L047[L047 free a fused tabard before chains]
   L018 --> L047
   L009 --> L048[L048 i3d facing and the turned root]

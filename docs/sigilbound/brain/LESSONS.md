@@ -929,3 +929,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: stage files by name in an editor worktree and check "git show --stat HEAD" before pushing. Never commit the local com.unity.pipeline line in unity/Packages/manifest.json or editor edits to ProjectVersion.txt.
 - Related: L014, L066
 - Evidence: PR #24 (commits 1 and 2)
+
+## L093 - Two heroes that pass the model audit sank through the floor when they died: the audit does not look at lying clips
+- Status: solved
+- Systems: hero-models, character-td, rig-runtime
+- Symptom: Epic eye check (AAA rollout): Wystan and Crusk pass model_audit.mjs, but in the matched editor sweep Wystan sank to his feet through the floor in Death01 and Crusk lay out of sight under it (only the clip check's lying frames show it).
+- Cause: the shared clips lay a reference-girth body on the floor; these legacy-rig image-to-3D bodies (a round owl, a crab-shelled brute) put their trunk below it. The audit measures the bind pose only.
+- Fix: RigProfiles.LegacyGroundClamp gets wystan and crusk (BodyPhysics lifts the hips until the lowest trunk/head/arm collider sits on the floor); every other clip is unchanged frame for frame.
+- Prevention: the rule-8 sweep of an audit-passing hero still looks at Death01 and Defeat_Slump with the floor in shot; a hero whose lying frames show only feet, shards or an empty disc goes on the ground clamp (and gets its pelvis rest checked, L065).
+- Related: L046, L065, L043, L008
+- Evidence: feat/aaa-epic-2; scratchpad sw_p2 / sw_b7 (before) vs sw_gc (after) Death01 frames 2-5
