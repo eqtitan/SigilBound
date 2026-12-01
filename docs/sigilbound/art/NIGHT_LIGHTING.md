@@ -154,3 +154,14 @@ before / C / C+ring at High, before / C+ring at Medium and Low. Page: https://cl
   Heroes take it but it is too weak: measured on the shots, Vex +15–20 %, Morwenna about +10 %; they still read dark.
   Low's grey look is Low without post-processing, not the ring light.
 - Next suggested step: about 4x the ring intensity with a tighter cone (light on the heroes, not the scenery), one build.
+
+## 6. Round 3: stronger ring light vs hero shader fill (2026-12-01)
+
+Owner: "both, compared", heroes "clearly readable". Run 46588285725: before / C + ring (5.5 at the heroes, 46° cone)
+/ C + hero shader fill (`NightLights.HeroFill`, cool fill 0.42/0.48/0.62 from the camera side) at High, Medium and Low.
+Page: https://claude.ai/artifact/DqX5soEALTAkKUQNdxHWGn
+
+- Neither makes Ulfgar, Morwenna or Vex read. The ring brightens the floor; the fill barely shows. Their outfits are
+  near-black, and light times near-black stays near-black (lesson L096). Azura reads in every variant.
+- Suggested next: an element-colour edge glow on heroes at night (the shaders' existing `_Rim`, turned up at night),
+  with C for the scenery. No light cost, not a combat change.
