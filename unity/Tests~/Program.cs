@@ -189,6 +189,7 @@ static class Program
         IntentTests.Run(Check);
         GameplayUiTests.Run(Check);
         PhoneCheckTests.Run(Check);
+        PerfPolicyTests.Run(Check);
         BrainTests.Run(Check);
         BattleVisualsTests.Run(Check);
         StallWatchTests.Run(Check);

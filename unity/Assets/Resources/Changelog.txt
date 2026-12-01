@@ -9,6 +9,9 @@
 fix: Gale Stormbearer no longer has a stray pole standing through him, most visibly when he falls.
 fix: Leofric, Pyrrhus and Gale Stormbearer have flowing capes now, so their legs no longer poke through when they run.
 
+## 2026-12-01 | Smoother menus
+fix: Going back to the menus after a battle no longer stutters, and the game pauses less often to tidy up memory.
+
 ## 2026-12-01 | Updates reopen the game | tester
 fix: After an in-app update, Sigilbound opens again by itself, or shows a "tap to open" notice where your phone doesn't allow that.
 
