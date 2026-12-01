@@ -25,6 +25,12 @@ namespace Sigilbound.Client
         // The owner's pick (2026-12-01): C for the scenery plus a soft moonlight on the ring so the heroes read. Ring adds one
         // cool spot light from the camera side, aimed at the ring, on every tier (the heroes take it through the shader loop).
         public static bool Ring;
+        // Round 3 (owner, 2026-12-01: "both, compared", heroes "clearly readable"): the hero night fill inside the character
+        // shaders instead of a light: a strong cool _SigilFillColor from the camera side. No light cost on any tier.
+        public static bool HeroFill;
+        // Round 2's ring at 1.1 lifted the heroes only 10-20 % (run 46579716974): round 3 is 5x, in a tighter cone.
+        const float RingAtHeroes = 5.5f, RingCone = 46f, RingInner = 26f;
+        static readonly Color HeroFillNight = new Color(0.42f, 0.48f, 0.62f);
         public static readonly string[] Names = { "off", "A", "B", "C" };
         public static string Summary = "";   // what the last build did (the smoke tour logs it)
         static readonly int ExtraId = Shader.PropertyToID("_SigilExtraLights");
@@ -56,7 +62,7 @@ namespace Sigilbound.Client
             n.Gather(scenery);
             n.Shared(sun);
             n.BuildPools(scenery);
-            Summary = $"option {Names[Option]} tier {Quality.Tiers[tier]}: {n._src.Count} sources ({n.FireCount} fire), lamp {(n._lamp != null ? "yes" : "no")}";
+            Summary = $"option {Names[Option]} tier {Quality.Tiers[tier]}: {n._src.Count} sources ({n.FireCount} fire), lamp {(n._lamp != null ? "yes" : "no")}{(HeroFill ? ", hero fill" : "")}";
         }
 
         int FireCount { get { int k = 0; foreach (var s in _src) if (s.Fire) k++; return k; } }
@@ -128,6 +134,11 @@ namespace Sigilbound.Client
                 float k = Mathf.Clamp01(warm / 3f) * 0.38f;
                 col += Warm * k;
                 fd = Vector3.Slerp(fd.normalized, warmDir.normalized, Mathf.Clamp01(warm / 4f) * 0.5f);
+            }
+            if (HeroFill)
+            {
+                col += HeroFillNight;
+                if (_cam != null) { var toCam = -_cam.transform.forward; toCam.y = Mathf.Max(toCam.y, 0.35f); fd = toCam.normalized; }
             }
             col.a = 1;
             Shader.SetGlobalColor(FillColorId, col); Shader.SetGlobalVector(FillDirId, fd.normalized);
@@ -264,7 +275,7 @@ namespace Sigilbound.Client
         // heroes' camera-facing sides read at night (the fires stand 6-8 m away and never reach them; comparison run 46571622234).
         void RingLight()
         {
-            var centre = RingCentre + Vector3.up * 0.8f;
+            var centre = RingCentre + Vector3.up * 0.9f;   // hero chest height
             var back = _cam != null ? _cam.transform.position - centre : new Vector3(0, 0, -1);
             back.y = 0; back = back.sqrMagnitude > 1e-4f ? back.normalized : Vector3.back;
             var pos = centre + back * 6f + Vector3.up * 7f;
@@ -272,9 +283,9 @@ namespace Sigilbound.Client
             _ring.transform.SetParent(transform, false);
             _ring.transform.position = pos; _ring.transform.rotation = Quaternion.LookRotation(centre - pos);
             _ring.type = LightType.Spot; _ring.shadows = LightShadows.None; _ring.color = new Color(0.72f, 0.8f, 1f);
-            _ring.spotAngle = 75f; _ring.innerSpotAngle = 40f;
+            _ring.spotAngle = RingCone; _ring.innerSpotAngle = RingInner;
             float d = Vector3.Distance(pos, centre);
-            _ring.range = d * 2.2f; _ring.intensity = 1.1f * d * d;   // about 1.1 at the heroes (URP falloff is about 1/d^2)
+            _ring.range = d * 1.6f; _ring.intensity = RingAtHeroes * d * d;   // about RingAtHeroes at the heroes (URP falloff is about 1/d^2)
             Shader.SetGlobalFloat(ExtraId, 1f);
         }
 

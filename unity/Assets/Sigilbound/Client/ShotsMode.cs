@@ -1034,21 +1034,20 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
             G.S.settings.auto = false; G.S.settings.speed = 1;
             SkySun.FixedUtc = nyNight; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-tour";
-            // Round 2 (owner pick 2026-12-01: C + ring moonlight): before, C and C+ring at High; before and C+ring at Medium and Low.
-            var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, string tag)[]>
+            // Round 3 (owner 2026-12-01: both, compared): before, C + stronger ring light, C + hero shader fill, at every tier.
+            var round = new[] { (0, false, false, "off"), (3, true, false, "Cring"), (3, false, true, "Cfill") };
+            var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, bool fill, string tag)[]>
             {
-                ["High"] = new[] { (0, false, "off"), (3, false, "C"), (3, true, "Cring") },
-                ["Medium"] = new[] { (0, false, "off"), (3, true, "Cring") },
-                ["Low"] = new[] { (0, false, "off"), (3, true, "Cring") },
+                ["High"] = round, ["Medium"] = round, ["Low"] = round,
             };
             foreach (var tier in new[] { "High", "Medium", "Low" })
             {
                 PinTier(tier, "night lighting comparison");
                 yield return new WaitForSecondsRealtime(1f);
                 foreach (var k in cases)
-                    foreach (var (opt, ring, tag) in variants[tier])
+                    foreach (var (opt, ring, fill, tag) in variants[tier])
                     {
-                        NightLights.Option = opt; NightLights.Ring = ring;
+                        NightLights.Option = opt; NightLights.Ring = ring; NightLights.HeroFill = fill;
                         CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
                         bool boss = k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
                         Battle.Begin(BattleSpec.ForStage(k.stage));
@@ -1062,7 +1061,7 @@ namespace Sigilbound.Client
                         Battle.End(ScreenId.Home);
                     }
             }
-            NightLights.Option = 0; NightLights.Ring = false;
+            NightLights.Option = 0; NightLights.Ring = false; NightLights.HeroFill = false;
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
         }
