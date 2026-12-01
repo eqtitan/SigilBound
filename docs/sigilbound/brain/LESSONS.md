@@ -1011,3 +1011,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before calling a thin strip, sliver or spike a torn piece, pose that frame in the editor and orbit the camera (side and top too), or colour it by dominant bone (L099); if it is a whole, rooted part seen edge-on it is not a defect. Do not read SBPHYS `chains` = 0 as "no springs" for a hero with sb_ GLB chains: list the sb_ nodes. Do both before asking the owner to decide on a fix.
 - Related: L008, L039, L077, L098, L099
 - Evidence: PR #22 (merge 6356c796); real build 46650498435 clip tour; unity/Tools~/models/physics/overrides.json aveline verdict
+
+## L101 - The kept menu arena came back magenta: a battle's repaint destroyed the materials it still used, and the smoke gate passed
+- Status: solved
+- Systems: scenes, runtime, ci, qa
+- Symptom: after PR #29 (step 149) merged, 1530 of 1544 smoke shots on main (run 46666532958) had a magenta ground and sky, every close-up clip and cape shot; the battle and arena shots looked fine; the smoke tour PASSED and the APK was published. Found by the Legendary session comparing runs, not by any gate.
+- Cause: step 149 keeps the menus' arena (hidden) through a battle and shows it again instead of rebuilding it. Scenery.Build caches its painted materials, textures and terrain meshes by key and destroys them when a new key is painted; a battle stage paints a new key, so the kept arena's renderers pointed at destroyed materials and Unity drew them magenta. The reuse check compared chapter, tier and sky only, not whether the paint it used still existed. No check looked at shot colours.
+- Fix: Scenery.PaintVersion counts every destroy of cached paint or terrain; Arena keeps the version with the menu arena and reuses it only while it is unchanged (fix/menu-scenery-magenta). tools/shot-magenta.mjs + unity-smoke-check.sh fail the smoke when any shot is over 25% magenta (main's bad run: 1532 of 1682; last good run 46628404832: 0 of 1376, worst 0%).
+- Prevention: anything kept across builds must also check that the shared caches it draws with were not destroyed since (a version counter on the cache); the smoke gate fails on magenta shots; when a change reuses scene objects, look at shots taken after a different scene was built, not only the first one.
+- Related: L004, L010, L095, L096, L100
+- Evidence: runs 46628404832 (good), 46660675136 and 46666532958 (bad); PR #29 (merge c9496456); Arena.cs Build, Scenery.cs _paintKey

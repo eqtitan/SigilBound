@@ -47,6 +47,10 @@ static class PerfPolicyTests
               "perf: Resources.UnloadUnusedAssets waits for the quiet-moment gate and logs its time");
         check(app.Contains("PerfLog.BattleRunning = ") && app.Contains("PerfLog.ScreenChanged()"), "perf: App tells the gate when a battle runs and when the screen changes");
         check(arena.Contains("_menuScenery") && arena.Contains("MenuKeepSeconds") && arena.Contains("SBPERF arena"), "perf: the menus' arena is kept through a battle, and every arena build logs its time");
+        // L101: a battle arena that repaints destroys the kept menu arena's materials; showing it again drew a magenta ground and sky.
+        string scen = Src("Scenery.cs");
+        check(arena.Contains("_menuPaint == Scenery.PaintVersion") && arena.Contains("_menuPaint = Scenery.PaintVersion") && scen.Contains("PaintVersion++; foreach (var m in _terrain.Values)")
+              && scen.Contains("if (_paint.Count > 0) PaintVersion++;"), "perf: the kept menu arena is shown again only if no build in between destroyed its paint or terrain");
         check(sound.Contains("Resources.LoadAsync<AudioClip>") && sound.Contains("longest step"), "perf: effect clips warm up async, one file at a time");
         check(run.Contains("_checkPerf + \"; \" + line"), "perf: a phone check spike keeps every SBPERF step of its frame");
         check(shots.Contains("-sbShotsPerf") && shots.Contains("(\"before\", false), (\"after\", true)") && shots.Contains("EvictAllIdle()"),
