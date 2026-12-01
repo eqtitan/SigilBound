@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Credits and licences
+new: Settings > Credits > Licences lists everyone whose art, sound, fonts and code are in the game, with the full licence texts.
+
 ## 2026-12-01 | Corran's staff
 fix: Corran holds his staff in one piece again, standing upright in his hand, instead of pieces floating around him.
 
