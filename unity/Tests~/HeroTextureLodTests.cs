@@ -104,7 +104,8 @@ static class HeroTextureLodTests
             }
             catch (Exception e) { wrong.Add(id + " " + e.GetType().Name + " " + e.Message); }
         }
-        check(lod1.Count >= ids.Count * 2 / 3, $"hero LOD1: {lod1.Count} of {ids.Count} high-detail heroes have one (flat-shaded triangle soups and the Titan keep the full mesh)");
+        // Since PLAN step 133 the image-to-3D soups are welded first (weld-hd.mjs), so only the Titan keeps the full mesh.
+        check(lod1.Count >= ids.Count - 1, $"hero LOD1: {lod1.Count} of {ids.Count} high-detail heroes have one (only the Titan keeps the full mesh; image-to-3D heroes are welded first)" + (lod1.Count < ids.Count - 1 ? " — none: " + string.Join(", ", ids.Where(i => !lod1.Contains(i)).Take(6)) : ""));
         check(lod1.Count > 0 && ok == lod1.Count, $"hero LOD1: all {ok} parse, match their full mesh, keep its skin (weights sum to 1, joints within the skin) and have no degenerate triangles; {100 * ratioSum / Math.Max(1, ok):0}% of the triangles and {100 * vertSum / Math.Max(1, ok):0}% of the vertices on average, {lodBytes / 1048576.0:0.0} MB"
             + (wrong.Count > 0 ? " — not: " + string.Join("; ", wrong.Take(4)) : ""));
         var orphan = Directory.GetFiles(hdOut, "*_HD_LOD1.sbl").Select(Path.GetFileName).Where(n => !lod1.Contains(n.Substring(8, n.Length - 8 - "_HD_LOD1.sbl".Length))).ToList();

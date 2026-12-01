@@ -811,14 +811,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes
 
 ## L081 - Image-to-3D heroes are flat-shaded triangle soups: blocky Odo
-- Status: open
+- Status: solved
 - Systems: hero-models, build-pipeline, art-pipeline
 - Symptom: Odo (and Brega, the Titan) look blocky with a speckled outline in battle; the first guesses were KTX2 compression or LOD1.
 - Cause: every image-to-3D GLB has a split vertex per triangle with face normals (Odo 47,453 vertices for 8,393 positions); the element rim lights single facets along the silhouette. The textures are fine (1024 px ETC2, full mips) and Odo has no LOD1 at all; the same soups are why L074 gave 39 heroes no LOD1.
-- Fix: not yet (review step 133: weld by position + UV, recompute smooth normals with a crease, then LOD1).
+- Fix: step 133: prepare-models welds the soups on the shipped copy and gives them smooth normals with a 60 degree crease (Tools~/models/weld-hd.mjs, L085); 40 heroes 1,679,671 -> 467,050 vertices, LOD1 for all 158 non-Titan heroes, APK 183.3 -> 176.7 MB (run 46545008011).
 - Prevention: rule out shading before blaming textures: check the vertex/position ratio and flat-normal share of a GLB first; vertex-index tools run after any weld.
 - Related: L074, L075, L009
-- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R10; 67-battle-mid.png and 29-gallery-9.png of run 46481287559
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R10; 67-battle-mid.png and 29-gallery-9.png of run 46481287559; after: docs/sigilbound/qa/evidence/step133 (run 46545008011)
 
 ## L082 - A Unity-only mechanic got round an immunity written for its web twin
 - Status: solved
@@ -849,3 +849,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before calling a number "moved" or "wrong", find the PLAN step or test line that last set it (git log -S on the constant, the test's own PASS line) and compare with that; a reviewer quotes the measuring line, not a doc summary of it.
 - Related: L013, L020, L080
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02 and R30 corrections; PLAN step 116; unity/Tests~ "apk budget" line
+
+## L085 - Weld image-to-3D soups at build time, on every attribute but the normal
+- Status: solved
+- Systems: build-pipeline, hero-models, tests
+- Symptom: the step-133 plan was "weld by position + UV, then re-run face_lock, i3d_refit and BodyColliderData"; done that way it would have touched every i3d source GLB (Aveline was being remodelled in parallel) and averaged skin weights of copies that differ.
+- Cause: the vertex-index tools all run on the committed source GLB, and LOD1 is computed in prepare-models from the mesh it ships, so only the shipped copy needs to change. Soup copies of one point do not always carry the same weights (Odo: 11,210 vertices by position + UV, 11,586 when weights and the new normal must match too), and smoothing by welded vertex would leave a shading seam on every UV-chart edge of the TRELLIS atlas. Averaging a fan of faces round a cone can also land past the crease from one of its own faces (0.1-0.8% of corners, 1-19 flipped per hero).
+- Fix: Tools~/models/weld-hd.mjs, called by prepare-models after the position snap: detect a soup (90% or more of triangles flat; kit heroes are 8-24%), split the corners at each position into fans of edge-adjacent faces within 60 degrees, give each fan its angle-weighted normal (a corner whose fan normal is past the crease from its own face gets its own average), then weld corners that are byte-identical in every other attribute. Triangle order, positions, UVs and weights per corner are unchanged; the committed GLBs stay soups, so face_lock.json, i3d_refit selections and BodyColliderData (radii, not indices) need no re-run. The Titan ships unwelded if titan.json ever gets glowCut boxes (TitanSpec.GlowCut recolours whole triangles through their vertices). ModelPackTests compares welded heroes corner by corner (a vertex-for-vertex compare failed at once) and requires 30+ welded heroes under 40% of their vertices; HeroTextureLodTests now wants a LOD1 for every hero but the Titan.
+- Prevention: when a build step changes vertex count or order, list who reads vertices by index and where they run (source GLB, prepare-models, runtime) before planning re-runs; weld on all attributes and only smooth across what differs. Compare a mesh rewrite per triangle corner, not per vertex. A GLB can have unused vertices (Obrecht: 27,084 vertices, 26,724 indices), so "soup" is not "vertices == indices".
+- Related: L081, L074, L073, L001, L071
+- Evidence: commit e0a65f5; run 46545008011 (APK 176,738,397 bytes; main build 294 was 183,296,641); docs/sigilbound/qa/evidence/step133 (Odo, Brega, Titan at High, Odo on Low drawn with LOD1 6,646 tris, was 15,825)

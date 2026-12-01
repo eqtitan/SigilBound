@@ -677,9 +677,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
 - [ ] **131. Aveline:** bodice weights, rigid wings and hair, textured wing backs, a front-and-back sweep of all 13
   clips. Owner option: revert. (R01)
 - [ ] **132. Corran:** re-rig from the generated pose, staff as one rigid part. (R09)
-- [ ] **133. Weld and smooth normals for the 39 image-to-3D heroes in prepare-models.** Then LOD1 for them, and re-run
+- [x] **133. Weld and smooth normals for the 39 image-to-3D heroes in prepare-models.** Then LOD1 for them, and re-run
   the vertex-index tools afterwards. Prove it on Odo, Brega and the Titan, and re-measure the APK. After that, the owner
   decides whether Odo still needs a rebuild. (R10)
+  Done: `Tools~/models/weld-hd.mjs` welds 40 soups (39 heroes and the Titan) on the shipped copy only, so the vertex-index
+  tools need no re-run (L085); 1,679,671 -> 467,050 vertices, LOD1 for all 158 non-Titan heroes, APK 183.3 -> 176.7 MB.
+  Real build: run 46545008011, shots in `docs/sigilbound/qa/evidence/step133`. Owner decision open: Odo's rebuild.
 - [ ] **134. LOD1 keeps props; Low tier keeps i3d weights.** Lock prop vertices in `makeLod` with a retention test.
   Four-bone skinning or offline two-bone weights for i3d heroes on Low. (R21)
 - [ ] **135. Rig-runtime fixes:**
