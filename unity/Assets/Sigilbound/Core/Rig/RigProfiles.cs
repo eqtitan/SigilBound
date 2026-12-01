@@ -206,10 +206,10 @@ namespace Sigilbound.Core
 
         // Legacy-rig heroes whose lying clips sank them through the floor (L046, L065; 2026-11-30): Maelis's shell
         // pauldrons and back fins, the short-legged golems Obrecht and Benedict (the clips drop their hips too far), bulky
-        // Marrow and Saskia's spiked skirt. Maelis and Obrecht also had their pelvis rests matched to the reference.
+        // Marrow and Saskia's spiked skirt. Aurex (2026-12-01, step 152): his whole body went under the floor in Death01 although his pelvis rest matches the reference. Maelis and Obrecht also had their pelvis rests matched to the reference.
         // lazlo, aveline: re-rigged from their generated-pose meshes (2026-11-30); a long coat and a gown with rigid wings lie below
         // the floor in Death01 / Defeat_Slump without it.
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline" };
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =
