@@ -685,7 +685,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: ui, scenes, titan
 - Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
 - Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
-- Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open then: floating numbers reserve only the top 12% (`Vfx.Number`; fixed in step 137) and status icons overlap the next plate (fixed in step 138: unit frames, L093). Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
+- Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open then: floating numbers reserve only the top 12% (`Vfx.Number`; fixed in step 137) and status icons overlap the next plate (fixed in step 138: unit frames, L095). Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
 - Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
 - Related: L004, L025, L028, L069, L070
 - Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2; re-measured at the phone UI scale after step 137: SBPLATES overlaps=0 in every battle shot of runs 46517816015 and 46525408804
@@ -930,7 +930,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L014, L066
 - Evidence: PR #24 (commits 1 and 2)
 
-## L093 - Plates "never overlapped" because the box left out the icons hanging under it
+## L093 - Hero normal maps were drawn in a constant tangent frame: the meshes have no tangents
+- Status: solved
+- Systems: hero-models, build-pipeline
+- Symptom: while planning normal maps for every hero (step 154), the 119 kit heroes already shipped Blender-baked normal maps and nobody had seen them look wrong; Medium and High drew them, Low dropped them.
+- Cause: the hero GLBs carry no TANGENT and no glTF material, and glTFast only generates tangents for a primitive whose glTF material has a normal texture (MeshGenerator: material.RequiresTangents). The hero shader read input.tangentOS anyway, so every pixel got the same default tangent; each UV island's normal detail was turned by that island's angle in the atlas (bumps lit from the wrong side, but still "detail", so it passed by eye).
+- Fix: the shader builds the frame per pixel from the UV derivatives (cotangent frame: ddx/ddy of world position and UV), +X = +U, +Y = +V (OpenGL, as Blender bakes); no vertex data, no APK cost. bake-maps.mjs derives its normal maps in the same convention. A tour-only global (_SigilPre154) redraws the old frame so one build shoots matched before/after frames (ShotsMode MapsTour).
+- Prevention: HeroTextureLodTests checks the shader keeps the derivative frame. When a shader reads a vertex attribute, check the importer really writes it for our files (glTFast decides per material), not that the mesh "should" have it.
+- Related: L023, L075, L004
+- Evidence: branch tool/hero-normal-mask; glTFast 6.14.1 Runtime/Scripts/MeshGenerator.cs lines 100-135; run 46581889305 (maps-* shots)
+
+## L094 - AO inside the UASTC mask cost 8x its own ETC1S map; generator slivers smear UV bakes
+- Status: decision
+- Systems: build-pipeline, hero-models
+- Symptom: packing a baked AO into the mask's G channel (as the shader expects) grew each hero's mask from about 9 KB to 145-175 KB (UASTC + zstd; RDO and 16-level quantising still 100-140 KB), about 24 MB for the roster against 13 MB of APK headroom. A first AO bake of Odo also showed big fans of grey across the atlas.
+- Cause: the mask is UASTC (glow edges need it), whose zstd stage only shrinks flat data; a soft AO field is not flat. Separately, image-to-3D meshes hold thin hidden slivers whose UVs span the whole atlas (Odo: 47 triangles covering 1.45 atlases), which an unfiltered UV raster averages into every texel they cross.
+- Fix: AO ships as its own 256 px ETC1S map (SB_Hero_<id>_HD_ao.ktx2, index letter "o", about 18 KB a hero), multiplied with the mask's G in the shader, loaded above Low only. bake-maps.mjs leaves out triangles whose UV area per square metre is over 16x the hero's median, and measures normal-map slopes only inside one UV chart.
+- Prevention: before packing a new signal into an existing texture, encode one hero both ways and compare bytes; HeroTextureLodTests checks AO maps are 256 px ETC1S and that every AO and normal source ships.
+- Related: L075, L080, L085
+- Evidence: branch tool/hero-normal-mask (bake-maps.mjs, ktx-worker.mjs SETTINGS.ao); encode table odo/abel/maelis in the PR description
+
+## L095 - Plates "never overlapped" because the box left out the icons hanging under it
 - Status: solved
 - Systems: ui, qa
 - Symptom: owner's S26+ (build 299, 2000x923, 10-6 and 11-1): an enemy's status-icon row sat on Azura's level badge and on Morwenna's name ("M1wenna"), and Azura's plate sat up among the enemy plates, while every SBPLATES line said overlaps=0.
@@ -938,35 +958,35 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: step 138: `PlateLayout.Footprint` (chip above, icon row below, `IconRowWidth`) is what both HUDs resolve and what SBPLATES counts; `Resolve` places the highest plate first (the far row has least room) and each plate takes the cheapest free move (sideways 1, up 1.6, down 1.8 per unit), at most 98 up, 84 down, 240 sideways; numbers avoid the whole footprint.
 - Then the owner approved a unit-frame design (2026-12-01, "Build as shown"): `Core/UnitFrame` puts the icons INSIDE one compact box per unit (no names by default, Settings > Show names), chips on its top edge, so the obstacle and the drawing are the same box by construction.
 - Prevention: a layout box is everything drawn for that label, best by putting everything inside it; a "0 overlaps" metric is only as good as the box it measures (compare L068's "metric missed the plate on its own head"). LayoutStandardTests rebuilds the owner's 10-6 frame at every shape, both orientations, and checks allies stay over their own ally.
-- Related: L068, L083, L028, L094
+- Related: L068, L083, L028, L096
 - Evidence: owner screenshots (build 299) in the step 138 PR; unity/Tests~/LayoutStandardTests.cs; matrix shots of the step 138 build
 
-## L094 - Every tour shot 16:9-ish screens; the owner's phone is 19.5:9 and nobody had looked at it
+## L096 - Every tour shot 16:9-ish screens; the owner's phone is 19.5:9 and nobody had looked at it
 - Status: solved
 - Systems: ui, ci, qa, tests
 - Symptom: build 299 passed the smoke tour, the phone tours (720x1600, 1600x720) and every rule test, then the owner found a dozen layout faults on a Galaxy S26+ at 2000x923 in ten minutes.
 - Cause: layout was checked at a few fixed sizes (640/1067/1422 units, two phone tours), each fix tuned for the screen in front of it; nothing ran every screen at every aspect and UI scale, so wide-phone faults (map labels at a 256-unit-tall painting, a 66-unit enemy chip) were never drawn. Side note: 2000x923 is 19.5:9 (2.167), not 20:9; naming shapes by guess hid that the 20:9 portrait was missing.
 - Fix: step 138: `Core/DisplayShapes.Matrix` (12 shapes, the one scale rule), `docs/sigilbound/art/UI_LAYOUT.md`, LayoutStandardTests at every shape, and a CI "Display matrix" step shooting the fixed screens at each shape (`-sbShotsMatrix`), kept in step with the table by a test.
 - Prevention: a layout change is checked at the whole matrix (tests and frames), at the phone scale (L083); compute a device's aspect from its pixels before naming it; add a shape to the table and the CI list together when a new device class matters.
-- Related: L083, L025, L017, L093
+- Related: L083, L025, L017, L095
 - Evidence: unity/Assets/Sigilbound/Core/DisplayShapes.cs; .github/workflows/sigilbound-unity.yml "Display matrix"; the first LayoutStandardTests run failed on exactly these (tablet plates, 16:9 map labels, 4:3 stage rows)
 
-## L095 - A full-screen crit flash that never faded washed the battle out in its element's colour
+## L097 - A full-screen crit flash that never faded washed the battle out in its element's colour
 - Status: solved
 - Systems: arena, ui
 - Symptom: owner's S26+, stage 11-1: the whole battle looked washed out in pale green haze (Ulfgar's Gale "Avalanche" with crits), HUD panels tinted green through their translucent backings.
 - Cause: `SkillFx.CritFlash` draws a quad at the camera's near plane, far bigger than the view, so only the bright middle of its burst texture shows: a uniform full-screen additive tint. It held full strength (0.25 of the element's HDR core) for its whole life (only its scale animated) and every crit restarted it, so an AoE chain of crits kept the screen green. Not fog (the harbour fog is orange) and not the colour grade (warm).
 - Fix: step 138: the flash fades (colour x (1-t)^2), peaks at 0.1 (`FlashPeak`), lasts 0.18 s and cannot restart within 0.6 s (`FlashGap`); the matrix tour shoots 11-1 before and after crits and logs SBFLASH (shown, skipped, on, fog).
 - Prevention: anything full-screen fades out and has a rate cap; check a "haze" against the scene's own fog and grade values first (SBFLASH prints them) before touching lighting.
-- Related: L093, L094
+- Related: L095, L096
 - Evidence: owner screenshot c019c085 (build 299); unity/Assets/Sigilbound/Client/SkillFx.cs CritFlash; matrix shots battle-11-1 of the step 138 build
 
-## L096 - Shrink-to-fit stopped at the Default size, so text that overflowed at Default never shrank
+## L098 - Shrink-to-fit stopped at the Default size, so text that overflowed at Default never shrank
 - Status: solved
 - Systems: ui
 - Symptom: "Kharvok the Ashen Titan" ran under "2 left", "Morwenna Abyss-(" was clipped into "In team #2", and the Trials footer was cut at both ends on the owner's phone, at the Default text size.
 - Cause: `Ui.TextPx` shrinks only from the player's size down to the Default size (`Accessibility.FitFloor`), built so larger settings never draw smaller than Default; at Default top == floor, so nothing shrank and nothing was ellipsized. Rows also gave titles a fixed width (r.width - 130, r.width - 90) next to tags measured by nobody.
 - Fix: step 138: `Core/TextFit` (shrink to 3/4 of the Default size, never under 11, then cut with "…", tags kept) behind `Ui.Text`, `TextOnArt` and `PlainText` (`Ui.FitLine`); `UiLayout.TitleAndTag` gives the tag its measured width and the title the rest; secondary facts moved to the second line; SBFIT logs every cut.
 - Prevention: overflow at Default is a bug like overflow at Extra large; one-line text has a fit rule, never a fixed width beside an unmeasured neighbour (UI_LAYOUT.md rules 4-5).
-- Related: L028, L017, L094
+- Related: L028, L017, L096
 - Evidence: unity/Assets/Sigilbound/Core/TextFit.cs; LayoutStandardTests rules 4-5

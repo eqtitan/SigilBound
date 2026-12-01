@@ -729,7 +729,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     Daily Quests banner stays put with rows in the frame; Achievements inside `FrameInner`; plate footprints include the
     intent chip and status-icon row, placed highest first at the nearest free spot (`PlateLayout`); numbers drift at most
     `MaxDrift`; "Turn Meter -30%"; HUD backings 90% opaque; the crit flash fades and can't chain (the 11-1 green wash);
-    map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L093-L096.
+    map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L095-L098.
   - To the AAA UI bar (`docs/sigilbound/standards/UI_STANDARD.md`): 8 dp between frames, every effect word with its value
     ("Pulled: Turn Meter -20%", "2 debuffs cleansed"), desktop 21:9 in the matrix (13 shapes), contrast tested on a white
     backdrop (worst 6.4:1), floating numbers sized from the short side in both orientations.
@@ -737,7 +737,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     SBFLASH shown 1-2, fog the harbour orange); before/after at the owner's 2000x923 in `docs/sigilbound/qa/evidence/step138/`.
     The CI player draws the sans face in italics (the runner's font fallback for Unity's built-in font; phones are upright).
     Run 46587779547 (the last commit) proves the portrait number size: 13 shapes DONE, overlaps=0 everywhere, numbersOnPlates 0
-    on 20:9 and 21:9 portrait, up to 3 on 16:9 portrait in a team-wide buff (step 154).
+    on 20:9 and 21:9 portrait, up to 3 on 16:9 portrait in a team-wide buff (step 155).
     **Open: owner check on the S26+.**
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
   backings. (R11)
@@ -804,9 +804,17 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   text floors, contrast, 48 dp touch targets, colour-blind safe, settings) and performance, QA and release (per-tier frame,
   memory, load, heat and stability targets, merge and release gates). Applied by the four AAA rollout sessions (models), the
   screen-fix session (UI) and an animation and a performance/QA session.
+- [ ] **154. AAA+ model tooling (owner 2026-12-01: built now, in its own session).** Shared tools for MODEL_STANDARD section 9
+  that the four rollout sessions apply per hero (how: MODEL_STANDARD section 11), each proven on Abel (kit), Odo
+  (image-to-3D) and Maelis (image-to-3D with a trident) in a real build at High and Low, each reported by `model_audit.mjs`:
+  - [ ] Tool 1, maps: `bake-maps.mjs` bakes AO from the hero's mesh and derives a normal map from the albedo where Blender
+    baked none; the shader builds its tangent frame from UV derivatives (L093); AO ships as its own 256 px ETC1S map (L094).
+  - [ ] Tool 2, face rig: blink, jaw open, smile/frown added to a GLB by a script, with the runtime hooks (idle blinks,
+    hit, victory, death).
+  - [ ] Tool 3, LOD2: 15-25% of LOD0 triangles over the shipped mesh like LOD1, with a tier rule and a test.
 
   (R25)
-- [ ] **154. Layout and UI standard, the rest (after step 138; UI_LAYOUT.md, UI_STANDARD.md).**
+- [ ] **155. Layout and UI standard, the rest (after step 138; UI_LAYOUT.md, UI_STANDARD.md).**
   - Menu screens keep a 390-unit column on every landscape shape: on 20:9 and 21:9 most of the width is empty. Decide a
     wider column or two-column menus for wide shapes (owner call), then apply it through `Row`/`Ui.W`.
   - Make the Display matrix step a gate (fail on SBFIT cuts of named text, SBPLATES overlaps, a shape without DONE) once
