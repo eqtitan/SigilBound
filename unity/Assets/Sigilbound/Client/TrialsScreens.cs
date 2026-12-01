@@ -44,7 +44,7 @@ namespace Sigilbound.Client
             TrialCard(ref y, "Dungeons", $"Gold, hero XP and the gear set you want · today's foes: {ElName(today)}", G.DungeonsOpen, Words.Unlock("1-6"), $"{runs} runs left", () => Go(ScreenId.Dungeon), Mathf.Clamp01(G.S.cleared / 6f));
             TrialCard(ref y, "Arena", $"{tier.Name} · {A.points} points · {G.S.daily.arenaTries}/{Trials.ArenaTries} fights today", G.ArenaOpen, Words.Unlock("2-6"), G.S.daily.arenaTries > 0 ? $"{G.S.daily.arenaTries} left" : "", () => Go(ScreenId.ArenaPvp), Mathf.Clamp01(G.S.cleared / 12f));
             // Below the last card's painted frame band (it grows about 21 units around the card; the line showed through).
-            y += 8;
+            y += 12;
             // Two lines when one doesn't fit (it was cut at both ends on the 20:9 phone: step 138).
             var foot = Row(ref y, 44);
             Ui.Round(foot, new Color(0.04f, 0.03f, 0.06f, 0.72f), null, 12);
