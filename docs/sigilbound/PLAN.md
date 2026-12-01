@@ -758,6 +758,16 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - instantiate timing in SBPERF
   - the owner's S26+ phone check (unlocks steps 58 and 81)
     - 2026-12-01, first check (build 299, 0.22.0, High): 29.9 fps avg, 1% low 19.6, 5 spikes over 50 ms (67-133 ms in battle, Titan, back), alloc peak 191 MB, PSS 825 MB, no thermal, 279 errors. It ran at 30 fps because the adaptive panel reported 30 Hz (`Quality.DisplayHz` now takes the fastest supported mode on Android) and the report gave no error text (it now lists the first 5 distinct messages). Owner will rerun at High and after 20 minutes of play.
+  - 2026-12-01 (perf/step-149-spikes, real build run 46560525079): the S26+ spikes (battle start 100 ms, Titan 133 ms,
+    back 100 ms) are the arena's scenery generation, 440-560 ms per build on the CI runner (static batch ~1 ms); figure
+    set-up is 4-6 ms (first humanoid 122 ms, at start-up), unload 17 ms mark. Done: the menus' arena is kept through a
+    battle (back: 455 ms frame -> none; 15 rebuilds saved per smoke tour), unload at quiet moments (32 -> 10 per tour),
+    one figure set-up per frame, sound warm-up async (longest step 57 -> 2.9 ms), SBPERF arena/fig/unload lines with
+    every step of a spike's frame in the phone check, a "hitches:" line, and the CI perf tour (-sbShotsPerf,
+    before/after in one build). **Left:** battle start and the Titan arena still build their scenery in one frame
+    (~560 / 490 ms on CI); the next build's SBPERF arena line splits it (paint / ground+backdrop / pieces / motes) to
+    pick the fix (paint on a worker thread, or build during the team screen). Also seen: Heartfire Torrent's breath
+    throws a NullReferenceException when the battle ends mid-breath (BattleController Chest, phone check "back" step).
 - [x] **150. Titan and finale tuning (owner decisions 2026-12-01).** Hell's Puzzle opens on the first two qualifying hits of a
   Titan fight, price paid once (`Relics.PuzzleTitanOpens`; maxed-team 140k reach 49% -> 61%); the Titan ignores Slow like every
   other control effect (the puzzle is the one exception); 15-6 `StageEase[89]` 0.85 -> 0.835 (campaign 200: mid 45% -> 52%,
