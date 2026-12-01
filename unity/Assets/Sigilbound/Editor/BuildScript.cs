@@ -94,7 +94,7 @@ namespace Sigilbound.EditorTools
 
         // The in-app updater's Android plugins (Plugins/Android). Store builds leave them out of the AAB; the
         // test APK keeps them. Returns the plugins that were changed, so only those are switched back.
-        public static readonly string[] UpdaterPlugins = { "Assets/Plugins/Android/SigilboundUpdateInstaller.java", "Assets/Plugins/Android/SigilboundApkProvider.java" };
+        public static readonly string[] UpdaterPlugins = { "Assets/Plugins/Android/SigilboundUpdateInstaller.java", "Assets/Plugins/Android/SigilboundApkProvider.java", "Assets/Plugins/Android/SigilboundRelaunchReceiver.java" };
         static string[] SetUpdaterPlugins(bool on, string[] only = null)
         {
             var changed = new System.Collections.Generic.List<string>();

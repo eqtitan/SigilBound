@@ -9,6 +9,9 @@
 fix: Gale Stormbearer no longer has a stray pole standing through him, most visibly when he falls.
 fix: Leofric, Pyrrhus and Gale Stormbearer have flowing capes now, so their legs no longer poke through when they run.
 
+## 2026-12-01 | Updates reopen the game | tester
+fix: After an in-app update, Sigilbound opens again by itself, or shows a "tap to open" notice where your phone doesn't allow that.
+
 ## 2026-12-01 | Smoother on adaptive screens
 fix: On phones whose screen changes its refresh rate (like recent Galaxy phones), the 60 fps setting now really runs at 60 instead of 30.
 change: Settings > Run phone check now lists the first few error messages it saw, so we can tell what went wrong.
