@@ -162,6 +162,6 @@ Owner: "both, compared", heroes "clearly readable". Run 46588285725: before / C 
 Page: https://claude.ai/artifact/DqX5soEALTAkKUQNdxHWGn
 
 - Neither makes Ulfgar, Morwenna or Vex read. The ring brightens the floor; the fill barely shows. Their outfits are
-  near-black, and light times near-black stays near-black (lesson L096). Azura reads in every variant.
+  near-black, and light times near-black stays near-black (lesson L104). Azura reads in every variant.
 - Suggested next: an element-colour edge glow on heroes at night (the shaders' existing `_Rim`, turned up at night),
   with C for the scenery. No light cost, not a combat change.

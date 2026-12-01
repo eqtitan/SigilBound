@@ -34,6 +34,9 @@ namespace Sigilbound.Client
         // The fire and ember glows (lanterns, torch posts, fire story pieces; braziers): NightLights finds its sources by them.
         public static Material FireMaterial => _fire;
         public static Material EmberMaterial => _ember;
+        // Bumped whenever cached paint (materials, textures) or terrain meshes are destroyed: a scenery kept from an earlier
+        // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
+        public static int PaintVersion;
         static Material _groundMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
         static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
@@ -50,6 +53,7 @@ namespace Sigilbound.Client
         public static void Build(Transform root, int chapter, bool titan, float density, Color fog, Color top = default, bool interactive = false, Light sun = null,
                                  StageSet set = null, bool night = false, SceneLayout layout = null, Color skyHorizon = default, Color skyTop = default, float stars = 0f)
         {
+            long t0 = PerfLog.Now; double msPaint = 0, msItems = 0;
             var th = ThemeOf(chapter, titan);
             if (titan) layout = null;   // the Titan keeps its caldera build (Caldera, the scatter loop below)
             float tint = layout?.Light.WorldTint ?? 1f;
@@ -69,8 +73,10 @@ namespace Sigilbound.Client
             // Under the real sun (SceneLight.Real) the painted sky has no fixed sun-side glow: the disc's halo is the glow.
             bool realSun = layout != null && layout.Light.Real;
             string key = $"{th.Name}/{chapter}/{layout?.Stage ?? -1}/{titan}/{kit}/{realSun}/{ColorUtility.ToHtmlStringRGB(fog)}{ColorUtility.ToHtmlStringRGB(top)}/{ColorUtility.ToHtmlStringRGB(skyHorizon)}{ColorUtility.ToHtmlStringRGB(skyTop)}/{stars:0.00}"; // per stage: the road and the mood // the mood changes sky and ridges
+            bool painted = key != _paintKey;
             if (key != _paintKey)
             {
+                if (_paint.Count > 0) PaintVersion++;
                 foreach (var o in _paint) if (o != null) Object.Destroy(o);
                 _paint.Clear(); _paintKey = key; _landmarkMats.Clear();
                 uint seed = (uint)(titan ? 1337 : 101 + chapter * 7);
@@ -157,6 +163,7 @@ namespace Sigilbound.Client
                 _ember = Materials.Glow(Palette.Hex("#2a1206"), Palette.Hex("#ff7a2e"), 0.8f);
             }
 
+            msPaint = PerfLog.Ms(t0);
             // ---- sky and distant ridges ----
             Backdrop(root, "SkyDome", _dome, _domeMat);
             if (_stars != null) Backdrop(root, "SkyStars", _stars, _starMat);
@@ -201,6 +208,7 @@ namespace Sigilbound.Client
                 react.Tier = Quality.I != null ? Quality.I.Tier : 2;
             }
 
+            long tItems = PerfLog.Now; double msBefore = PerfLog.Ms(t0) - msPaint;
             if (!kit) ScatterSimple(root, th, titan, density, R);
             else if (layout != null)
             {
@@ -265,9 +273,14 @@ namespace Sigilbound.Client
                 }
             }
 
+            msItems = PerfLog.Ms(tItems);
             // ---- drifting motes ----
             Motes(root, th, density);
+            // Step 149: where an arena build spends its time (Arena logs it in its SBPERF arena line). The first real build
+            // (run 46560525079) put 440-560 ms of the CI runner's arena build in Scenery.Build itself, static batch ~1 ms.
+            LastTiming = $"paint {msPaint:0}{(painted ? "" : " (kept)")}, ground+backdrop {msBefore:0}, pieces {msItems:0}, motes {PerfLog.Ms(t0) - msPaint - msBefore - msItems:0}";
         }
+        public static string LastTiming = "";
 
         // ---------- the Titan's caldera (SCENERY.md section 4, art review H3) ----------
         // A crater ridge: a ring of basalt wall behind and beside the arena, open toward the camera side, with a
@@ -427,7 +440,7 @@ namespace Sigilbound.Client
             string key = $"{layout.Chapter}/{layout.Stage}/{layout.Tier}";
             if (!_terrain.TryGetValue(key, out var mesh) || mesh == null)
             {
-                if (_terrain.Count > 6) { foreach (var m in _terrain.Values) if (m != null) Object.Destroy(m); _terrain.Clear(); }
+                if (_terrain.Count > 6) { PaintVersion++; foreach (var m in _terrain.Values) if (m != null) Object.Destroy(m); _terrain.Clear(); }
                 // uv = a + b*x + c*z on the plane (it is affine), solved from three of its vertices
                 var pv = mf.sharedMesh.vertices; var pu = mf.sharedMesh.uv;
                 int i0 = 0, i1 = 0, i2 = 0;

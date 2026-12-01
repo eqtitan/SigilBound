@@ -130,6 +130,7 @@ namespace Sigilbound.Client
             ShotLog($"start {UnityEngine.Screen.width}x{UnityEngine.Screen.height} -> {Path.GetFullPath(dir)}");
             if (PhoneArg()) { yield return PhoneShots(); yield break; }
             if (NightArg()) { yield return NightTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
+            if (PerfArg()) { yield return PerfShots(); yield break; }
             PinTier(TierArg("High"), "main tour");
             // Fresh game, beginner tips held back so they don't cover every screen (one is shot on purpose).
             G = new Game(new SaveData());
@@ -353,6 +354,50 @@ namespace Sigilbound.Client
         // The phone tour (-sbShotsPhone, with -sbMobileScale and a phone-shaped screen): the screens and battle frames
         // where layout depends on the UI scale, at the tier a typical phone gets (Medium). Short on purpose (~3 min), so
         // CI can run it portrait and landscape after the main tour. Ends with its own DONE line.
+        // The perf tour (-sbShotsPerf, PLAN step 149): the phone check's fixed 60-second sequence (Home, the team screen, the
+        // storm coast lair at 1x, the Titan's arrival, back to Home) three times in one build at the High tier, with a team of
+        // five maxed high-detail heroes: a warm-up pass (discarded: first loads, shader compiles), then "before" with the old
+        // transition behaviour (PerfLog.Spread off: unload at once, figures built together, the menu arena rebuilt) and
+        // "after" with the step 149 behaviour. The cached models are evicted before each pass, so both load their heroes again.
+        // Each pass writes its report to shots.log ("SBCHECK <pass>" then the report lines); the CI step prints them. On the
+        // software-GL runner every frame is slow, so the report's "hitches" line (frames over twice their step's median) is
+        // the one to compare, with the SBPERF tags that name what each long frame did.
+        static bool PerfArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsPerf");
+        IEnumerator PerfShots()
+        {
+            PinTier(TierArg("High"), "perf tour");
+            ShotLog($"SBGC incremental={UnityEngine.Scripting.GarbageCollector.isIncremental} mode={UnityEngine.Scripting.GarbageCollector.GCMode}");
+            G = new Game(new SaveData());
+            G.EnsureDaily();
+            _tipAt = float.MaxValue;
+            CloseModal();
+            G.StartWith(GameData.Starters[0]);
+            G.S.team.Clear();
+            foreach (var id in new[] { "ysolde", "hask", "corvan", "pell", "tamsin" })
+            {
+                if (GameData.Hero(id) == null) continue;
+                var h = G.AddHero(id); h.stars = GameData.MaxStars; h.level = GameData.MaxLevelFor(h.stars);
+                G.S.team.Add(h.uid);
+            }
+            if (G.S.team.Count == 0 && G.S.heroes.Count > 0) G.S.team.Add(G.S.heroes[0].uid);
+            _lineupKey = "";
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(12f); // start-up loads (sound warm-up, fx textures, the menu lineup) settle
+            foreach (var (pass, spread) in new[] { ("warm-up", true), ("before", false), ("after", true) })
+            {
+                PerfLog.Spread = spread;
+                int evicted = HeroModels.EvictAllIdle();
+                ShotLog($"SBCHECK {pass} start (spread={spread}, {evicted} cached models evicted)");
+                yield return RunPhoneCheck(pass);
+                foreach (var line in (_lastTourCheck ?? "").Split('\n')) if (line.Length > 0) ShotLog($"SBCHECK {pass} | {line}");
+                yield return new WaitForSecondsRealtime(3f);
+            }
+            PerfLog.Spread = true;
+            ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
+            Application.Quit(0);
+        }
+
         IEnumerator PhoneShots()
         {
             PinTier(TierArg("Medium"), "phone tour");
@@ -484,6 +529,9 @@ namespace Sigilbound.Client
             ("clemence", "Ult_DashStrike", new[] { 0.45f, 0.6f, 0.75f }, true),  // note: f18 back, wide stance, cape arches round the leg
             ("ottavia", "Spear_Thrust", new[] { 0.7f, 0.87f, 1.0f }, false),     // note: f26 soft crease at the hem (side)
             ("aurelia", null, null, false),
+            ("leofric", null, null, false),        // Legendary batch 1 (step 152): capes on chains, as Aldric
+            ("pyrrhus", null, null, false),
+            ("stormbearer", null, null, false),
         };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
@@ -742,15 +790,18 @@ namespace Sigilbound.Client
         // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
         // 2026-11-30: Lazlo and Aveline re-rigged from their generated-pose meshes (arms out of the coat / gown); the
         // re-fits and ground clamps of PR #15 (maelis, obrecht, benedict, marrow, saskia) had their owner review and left the list
-        static readonly string[] ClipCheckHeroes = { "lazlo", "aveline" };
+        // 2026-12-01: Solenne's strike swapped to her cast clip (her gown, owner decision)
+        static readonly string[] ClipCheckHeroes = { "solenne" };
         const int ClipCheckBothSides = 2;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
 
         // PLAN step 154 proof heroes (bake-maps.mjs): a kit hero (Blender normal map, new AO), and two image-to-3D heroes
         // (derived normal map + AO; Maelis holds a trident). Each is shot alone in its idle at High and at Low, from the
         // menu 3/4 view, the battle camera front and back and a head close-up, every view twice: "before" (the shader's
         // _SigilPre154 A/B switch: the old constant tangent, no AO map; derived normal maps off) and "after".
-        static readonly string[] MapsHeroes = { "abel", "odo", "maelis" };
-        static readonly string[] MapsDerivedNormal = { "odo", "maelis" };
+        // 2026-12-01: 7 Legendaries baked after their model PRs (#39, #46, #51) merged (kit: AO; image-to-3D: normal + AO);
+        // Morvoren left out: her overlapping UVs (22.7%) muddy her face in the head close-up (L094), she waits for the UV repack
+        static readonly string[] MapsHeroes = { "leofric", "pyrrhus", "stormbearer", "ondessa", "ulfgar", "vex", "kharra" };
+        static readonly string[] MapsDerivedNormal = { "vex", "kharra" };
 
         IEnumerator MapsTour()
         {
@@ -1092,7 +1143,7 @@ namespace Sigilbound.Client
             G.S.settings.auto = false; G.S.settings.speed = 1;
             SkySun.FixedUtc = nyNight; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-tour";
             // Round 4 (owner 2026-12-01: "edge glow + ring", two strengths): before, C + night edge glow subtle / strong, and the
-            // same with round 3's ring light, at every tier. Round 3 showed light alone cannot lift near-black outfits (L096).
+            // same with round 3's ring light, at every tier. Round 3 showed light alone cannot lift near-black outfits (L104).
             float sub = NightLights.EdgeSubtle, str = NightLights.EdgeStrong;
             var round = new[] { (0, false, 0f, "off"), (3, false, sub, "Cedge1"), (3, false, str, "Cedge2"), (3, true, sub, "Cring-edge1"), (3, true, str, "Cring-edge2") };
             var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, float edge, string tag)[]>

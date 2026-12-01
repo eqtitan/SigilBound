@@ -59,12 +59,18 @@ headgear floated. New heroes and remodels are generated as **separate parts** (d
    `blenderforge/hells_puzzle/`, docs/sigilbound/art/HELLS_PUZZLE.md. Check Gemini's glyphs/symbols in the image: it
    drifts to real symbols despite the prompt (eye in a triangle, crescents); paint ours over them (`repaint.py`).
 
+Fallback when Gemini answers 402 (credit depleted) - ask the owner first: `python3 unity/Tools~/artgen/fal_image.py
+prompt.txt out/<id>_a --ref Assets/Resources/Portraits/portrait_<id>.jpg` (fal-ai/nano-banana = the same Gemini image model,
+~4 c; `--ref` uses /edit and keeps the face, colours and outfit of the reference; L098).
+
 ## 2. Owner pick
 `python3 unity/Tools~/artgen/sheet.py out/<id>_options.jpg A=out/<id>_a_1.png B=out/<id>_b_1.png` and send it with a
 one-line recommendation per option. Wait for the pick (AskUserQuestion).
 
 ## 3. Cut-out + 3D (fal TRELLIS)
-`python3 unity/Tools~/artgen/cutout.py pick.png pick_cut.png` (check the cut-out visually), then
+`python3 unity/Tools~/artgen/cutout.py pick.png pick_cut.png` (check the cut-out visually over magenta; for translucent wings,
+veils or a hoop/ring use `cutout_soft.py pick.png pick_cut.png --hole X,Y --shadow-below Y` instead - the flood fill eats pale
+parts and keeps a ring's inside, L098), then
 `python3 unity/Tools~/artgen/fal_trellis.py pick_cut.png out/<id>.glb` (texture 2048 by default; it keeps the request id
 in `<out>.request` so an unclear submit is resumed, never billed twice). Batch with at most 5 in parallel.
 
@@ -76,6 +82,10 @@ in `<out>.request` so an unclear submit is resumed, never billed twice). Batch w
   `blenderforge/physics_classify.py` on the GLB, regenerate `Core/Rig/BodyColliderData.cs` (`--all`), enable the
   swinging parts (capes, long hair, tails, skirts that hang free) in `Tools~/models/physics/overrides.json`, add chains
   with `physics_rig.py` (last step), and verify them in the character-td frame sweep (docs/sigilbound/art/PHYSICS.md).
+  Look at the raw mesh from the BACK before rigging: TRELLIS guesses what the front image can't show (dark wing backs, a
+  filled hoop, a flared braid end) - delete/repaint by projecting the concept (example: `blenderforge/i3d_aveline_fix.py`),
+  centre the body (not the box) on the origin, and commit the sources (concept, cut-out, prompt, raw GLB) in
+  `artgen/sources/<id>/` (L098). Box tests that share depth with cloth: select by texel colour; blend shares must ramp (L099).
   Render `<id>_fal_compare.jpg` (input | raw | rigged front/side/back) and an anim GIF (idle, strike, cast/ult, hit).
   Anything with motion problems goes to the **character-td** agent (.claude/agents/character-td.md).
 - Landmarks/props: `unity/Tools~/scenery/i3d_landmark.py` (see docs/sigilbound/art/CAMPAIGN_SCENES_PLAN.md).

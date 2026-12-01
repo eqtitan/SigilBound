@@ -31,7 +31,7 @@ namespace Sigilbound.Client
         // Round 2's ring at 1.1 lifted the heroes only 10-20 % (run 46579716974): round 3 is 5x, in a tighter cone.
         const float RingAtHeroes = 5.5f, RingCone = 46f, RingInner = 26f;
         static readonly Color HeroFillNight = new Color(0.42f, 0.48f, 0.62f);
-        // Round 4 (owner, 2026-12-01: "edge glow + ring", two strengths): near-black outfits cannot be lit into reading (L096),
+        // Round 4 (owner, 2026-12-01: "edge glow + ring", two strengths): near-black outfits cannot be lit into reading (L104),
         // so the character shaders add an element-colour edge glow all round the silhouette at night (_SigilNightRim).
         // No light cost on any tier. The tour shows EdgeSubtle and EdgeStrong.
         public static float EdgeGlow;
