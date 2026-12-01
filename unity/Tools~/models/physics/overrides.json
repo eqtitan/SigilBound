@@ -286,5 +286,13 @@
   "batch": "legendary-1",
   "verdict": "SHIP (fix/legendary-models-1 editor clip check front+back and cape tour; real build pending)",
   "note": "free cape from the shoulders, as on aldric (same armour base)"
+ },
+ "ulfgar": {
+  "chains": [
+   "cape"
+  ],
+  "batch": "legendary-3",
+  "verdict": "SHIP (fix/legendary-models-3 editor clip check front+back and cape tour; real build pending)",
+  "note": "free cape from the shoulders, as on aldric (same armour base)"
  }
 }

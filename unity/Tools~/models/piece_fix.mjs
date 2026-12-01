@@ -19,6 +19,8 @@ const FIXES = {
   // legs in every upright clip and straight up out of the floor through his body in Death01 and Defeat_Slump (editor, High)
   stormbearer: [{ drop: { bone: "neutral_bone" } }],
   ondessa: [{ drop: { bone: "neutral_bone" } }],
+  // a claw torn off the right hand by the rig's T-pose step, left hanging at hip height on the pelvis, 55 cm to his right
+  vex: [{ dropNear: { at: [-0.551, 1.082, 0.101] } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -46,6 +48,41 @@ for (const op of FIXES[hero]) {
     }
     I.setArray(new idx.constructor(keep));
     console.log(`${hero}: dropped ${dropped} triangles on ${op.drop.bone}`);
+  }
+  if (op.rigid || op.dropNear) {
+    // welded components of the main primitive, largest = the body (never touched)
+    const pos = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { P.getElement(i, el); pos.set(el, i * 3); }
+    const idx = I.getArray(), key = new Map(), rep = new Int32Array(nv);
+    for (let i = 0; i < nv; i++) { const k = `${Math.round(pos[i * 3] * 1e4)},${Math.round(pos[i * 3 + 1] * 1e4)},${Math.round(pos[i * 3 + 2] * 1e4)}`; if (!key.has(k)) key.set(k, i); rep[i] = key.get(k); }
+    const par = Int32Array.from({ length: nv }, (_, i) => i);
+    const find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+    for (let t = 0; t < idx.length; t += 3) { const a = find(rep[idx[t]]), c = find(rep[idx[t + 1]]), d = find(rep[idx[t + 2]]); par[c] = a; par[find(d)] = a; }
+    const comp = new Map(); for (let t = 0; t < idx.length; t++) { const v = idx[t], r = find(rep[v]); if (!comp.has(r)) comp.set(r, new Set()); comp.get(r).add(v); }
+    const pieces = [...comp.values()].map((s) => [...s]).sort((a, b) => b.length - a.length).slice(1);
+    if (op.rigid) {
+      // each loose piece mostly on one of `bones` goes 100% to that bone (stone fists, a rock club: blended weights stretch them)
+      const want = new Set(op.rigid.bones.map((b) => jn.indexOf(b)));
+      let n = 0;
+      for (const p of pieces) {
+        const cnt = new Map(); for (const i of p) cnt.set(dom[i], (cnt.get(dom[i]) || 0) + 1);
+        const [b, c] = [...cnt].sort((x, y) => y[1] - x[1])[0];
+        if (!want.has(b) || c < 0.6 * p.length) continue;
+        for (const i of p) { J.setElement(i, [b, 0, 0, 0]); W.setElement(i, [1, 0, 0, 0]); }
+        n++; console.log(`${hero}: piece of ${p.length} vertices rigid on ${jn[b]}`);
+      }
+      if (!n) console.log(`${hero}: no piece made rigid`);
+    }
+    if (op.dropNear) {
+      // the loose piece whose centre is nearest `at` (within 5 cm): a fragment the rig's tear step left behind (L065)
+      let best = 0.05, bp = null;
+      for (const p of pieces) { const c = [0, 0, 0]; for (const i of p) for (let a = 0; a < 3; a++) c[a] += pos[i * 3 + a] / p.length;
+        const d = Math.hypot(c[0] - op.dropNear.at[0], c[1] - op.dropNear.at[1], c[2] - op.dropNear.at[2]); if (d < best) { best = d; bp = p; } }
+      if (!bp) throw new Error(`${hero}: no piece near ${op.dropNear.at}`);
+      const s = new Set(bp), keep = []; let dropped = 0;
+      for (let t = 0; t < idx.length; t += 3) { if (s.has(idx[t]) && s.has(idx[t + 1]) && s.has(idx[t + 2])) { dropped++; continue; } keep.push(idx[t], idx[t + 1], idx[t + 2]); }
+      I.setArray(new idx.constructor(keep));
+      console.log(`${hero}: dropped the piece near [${op.dropNear.at}] (${bp.length} vertices, ${dropped} triangles)`);
+    }
   }
   if (op.seat) {
     // the piece: welded component whose centre is within 3 cm of `near`

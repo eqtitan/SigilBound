@@ -788,8 +788,8 @@ namespace Sigilbound.Client
         // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
         // 2026-11-30: Lazlo and Aveline re-rigged from their generated-pose meshes (arms out of the coat / gown); the
         // re-fits and ground clamps of PR #15 (maelis, obrecht, benedict, marrow, saskia) had their owner review and left the list
-        // 2026-12-01: Legendary batch 1 of the model standard (step 152); Stormbearer (stray pole removed), Leofric and Pyrrhus (capes on chains) changed, the others for the eye check
-        static readonly string[] ClipCheckHeroes = { "stormbearer", "leofric", "pyrrhus", "vaelith", "aldric" };
+        // 2026-12-01: Legendary batch 3 of the model standard (step 152); Ondessa (pole), Vex (torn claw), Ulfgar (cape on chains) changed, the others for the eye check
+        static readonly string[] ClipCheckHeroes = { "ondessa", "vex", "ulfgar", "obrecht", "zephyrine" };
         const int ClipCheckBothSides = 3;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
 
         // PLAN step 154 proof heroes (bake-maps.mjs): a kit hero (Blender normal map, new AO), and two image-to-3D heroes
