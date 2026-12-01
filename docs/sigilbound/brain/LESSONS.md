@@ -779,7 +779,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before calling a re-rig SHIP, look at front AND back of every ClipCheckTour frame (L008); add a triangle-stretch metric (skinned edges longer than 3x their bind length) to the smoke tour.
 - Related: L016, L008, L071
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
-- Update (step 131, claude/beautiful-thompson-pzmc41): Aveline remodelled from a new concept (L093, L094); offline sweep of all 13 clips from front, back and both battle sides with the >3x edge-stretch share per frame (scratchpad tools, same RigExtras rule as glb_io): back to the shipped model's level (Idle 0.08%, Jog 0.37%, Death01 0.44%). Still open until the lead's editor check and a real CI build show her whole.
+- Update (step 131, claude/beautiful-thompson-pzmc41): Aveline remodelled from a new concept (L097, L098); offline sweep of all 13 clips from front, back and both battle sides with the >3x edge-stretch share per frame (scratchpad tools, same RigExtras rule as glb_io): back to the shipped model's level (Idle 0.08%, Jog 0.37%, Death01 0.44%). Still open until the lead's editor check and a real CI build show her whole.
 
 ## L078 - A backdated What's New entry from a long-lived branch is never shown
 - Status: solved
