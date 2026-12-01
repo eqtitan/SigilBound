@@ -70,7 +70,7 @@ static class PhoneCheckTests
         string rep1 = Sample().Report(), rep2 = Sample().Report();
         check(rep1 == rep2, "phone check: the same samples give the same report");
         var lines = rep1.TrimEnd('\n').Split('\n');
-        string[] labels = { "Sigilbound phone check v1", "build ", "device ", "gpu ", "screen ", "all: ", "steps: ", "spikes: ", "memory: ", "battery: " };
+        string[] labels = { "Sigilbound phone check v1", "build ", "device ", "gpu ", "screen ", "all: ", "steps: ", "spikes: ", "hitches: ", "memory: ", "battery: " };
         check(labels.All(l => lines.Any(x => x.StartsWith(l, StringComparison.Ordinal))), "phone check: report has the fixed lines (header, build, device, gpu, screen, all, steps, spikes, memory, battery)");
         string all = lines.First(x => x.StartsWith("all: "));
         check(all.Contains("fps avg") && all.Contains("1% low") && all.Contains("p95") && all.Contains("p99") && all.Contains("frames in 60 s"), $"phone check: the all line ({all})");
@@ -113,7 +113,7 @@ static class PhoneCheckTests
         if (root == null) { check(true, "phone check: client sources not found here (skipped)"); return; }
         string Src(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
         string run = Src("PhoneCheckRun.cs"), set = Src("SettingsScreen.cs"), fb = Src("Feedback.cs"), app = Src("App.cs");
-        check(run.Contains("NoSave = true") && run.Contains("SaveCodec.FromCode(SaveCodec.ToCode(real.S))") && run.Contains("seed: 20261128") && run.Contains("G = real; NoSave = false"),
+        check(run.Contains("NoSave = true") && run.Contains("SaveCodec.FromCode(SaveCodec.ToCode(real.S))") && run.Contains("seed: 20261128") && run.Contains("G = real; NoSave = realNoSave"),
               "phone check: runs on a throwaway copy of the save with a fixed seed, saves nothing, restores the real game");
         check(run.Contains("BattleSpec.ForStage(PhoneCheck.HeavyStage)") && run.Contains("BattleSpec.TitanPractice()") && run.Contains("OpenPrep(PhoneCheck.HeavyStage"),
               "phone check: the heavy battle, Titan practice (no try used) and the team screen with enemies preloading");
