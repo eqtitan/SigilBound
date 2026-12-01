@@ -781,7 +781,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L016, L008, L071
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
 - Update (step 131, claude/beautiful-thompson-pzmc41): Aveline remodelled from a new concept (L098, L099); offline sweep of all 13 clips from front, back and both battle sides with the >3x edge-stretch share per frame (scratchpad tools, same RigExtras rule as glb_io): back to the shipped model's level (Idle 0.08%, Jog 0.37%, Death01 0.44%). Still open until the lead's editor check and a real CI build show her whole.
-
+- Update (step 136, claude/tear-detector-584d5a): the triangle-stretch metric is in the smoke tour (SBTEAR, Core/Rig/TearCheck.cs) with loose/still/float/holes/sunk beside it, judged per hero against tear_baseline.txt (L108). Aveline's re-rig (cbc8c5d3) and her older model (a37bf4f3) are over her remodel's line on stretch, float and holes; the remodel is the accepted line.
 ## L078 - A backdated What's New entry from a long-lived branch is never shown
 - Status: solved
 - Systems: docs, tests
@@ -1081,3 +1081,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: look at the bind pose from BEHIND and the side after every i3d rig, not only the front (L077); never copy fill_max, arm_reach or blend boxes from another hero without checking them on this mesh; slice an arm that hangs against the body before rigging; judge "better" across every side of every frame, since a fix for one view can open holes in another.
 - Related: L105, L087, L077, L071, L008
 - Evidence: claude/step-132-corran-staff; run 46563266136 clip-corran-back-* (1379 Sword_Idle-1, 1422 Hit_Kneel-2) vs run 46568944354 (same frames: thin arm, back holes; smoke FAIL on SBMOVE corran Punch_Cross 19.5 cm)
+
+## L108 - One stretch limit for every hero flagged most of the roster; the known faults were loose, still and missing pieces, judged against each hero's own numbers
+- Status: solved
+- Systems: qa, ci, hero-models, character-td, tests
+- Symptom: step 136's first offline sweep (R23's "share of triangles stretched past 3x") put 120 of 159 shipped heroes over a 150 cm2 / 2% limit, idles included, and scored the fixed Maelis (1902 cm2) worse than the torn one (729 cm2). The fused robe between Vex's legs and the armpits of most image-to-3D heroes stretch in every clip and were accepted by eye.
+- Cause: the faults people found in clip-check frames were mostly not stretched skin: torn fragments on the wrong bone flying off (Obrecht's fists and pick), a pole on neutral_bone that never moves (Stormbearer, Ondessa), islands or a claw left apart in the bind pose (Maelis, Vex, Morvoren, Kharra) and holes (Corran's rejected re-rig). Stretch only separated bad from good on the same hero (Aveline 8393 -> 1999 cm2).
+- Fix: Core/Rig/TearCheck.cs measures six things per frame or per mesh (stretched area, loose, still, sunk, float, holes) and judges each hero against its own accepted line in docs/sigilbound/art/tear_baseline.txt (area x1.25 + 50 cm2, vertices + 8, sunk + 10 %, holes x1.1 + 20 cm); the smoke tour logs SBTEAR / SBTEAR-HERO for every hero the newest What's New entries name (ClipTour), and unity/Tools~/models/tear_check.mjs runs the same rules offline. Proof: 11 of 11 known-bad GLBs from history are over their fixed version's line; 0 of 95 benign GLB changes (the 85-hero face lock, cape chains, Aveline's wings, the piece fixes) are. move_baseline.txt now stores the accepted cm too (R42).
+- Prevention: judge any model change with `node tear_check.mjs HERO` (or the smoke tour's SBTEAR-HERO) against its line, and LOOK at what it flags (`tear_view.mjs`: torn red, loose orange, still blue, float purple) before calling it torn or fixed (L008). Lower a line after a fix; never raise one without looking at the frames. Offline posing does not run springs or the ground clamp, and nothing here sees a surface the generator never made (L087) or a fused arm facet already in the bind pose (L107).
+- Related: L077, L087, L097, L065, L107, L016, L008
+- Evidence: claude/tear-detector-584d5a; scratchpad proof (glb/*@bad.glb from a37bf4f3, df2b9aa7, 411e7896, cbc8c5d3, fc1ad096, 92f51b15)
