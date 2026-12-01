@@ -110,7 +110,7 @@ static class HeroTextureLodTests
         // Since PLAN step 133 the image-to-3D soups are welded first (weld-hd.mjs), so only the Titan keeps the full mesh.
         if (lv == 1) check(lod1.Count >= ids.Count - 1, $"hero LOD1: {lod1.Count} of {ids.Count} high-detail heroes have one (only the Titan keeps the full mesh; image-to-3D heroes are welded first)" + (lod1.Count < ids.Count - 1 ? " — none: " + string.Join(", ", ids.Where(i => !lod1.Contains(i)).Take(6)) : ""));
         // LOD2 can't be built for kit heroes yet: their atlases are made of tiny UV islands (83% of vertices on a seam), so the
-        // simplifier stops at 31-44% unless it is allowed across seams, which smears texels (L074, L095). They draw LOD1.
+        // simplifier stops at 31-44% unless it is allowed across seams, which smears texels (L074, L093). They draw LOD1.
         if (lv == 2) check(lodIds.Count >= 30 && lodIds.All(ids.Contains) && !lodIds.Contains("titan"), $"hero LOD2: {lodIds.Count} of {ids.Count} heroes have one (image-to-3D; kit heroes fall back to LOD1 until the kit builder makes larger UV islands)");
         check(lodIds.Count > 0 && ok == lodIds.Count, $"hero LOD{lv}: all {ok} parse, match their full mesh, keep its skin (weights sum to 1, joints within the skin) and have no degenerate triangles; {100 * ratioSum / Math.Max(1, ok):0}% of the triangles and {100 * vertSum / Math.Max(1, ok):0}% of the vertices on average, {lodBytes / 1048576.0:0.0} MB"
             + (wrong.Count > 0 ? " — not: " + string.Join("; ", wrong.Take(4)) : ""));

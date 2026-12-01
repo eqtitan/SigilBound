@@ -929,3 +929,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: stage files by name in an editor worktree and check "git show --stat HEAD" before pushing. Never commit the local com.unity.pipeline line in unity/Packages/manifest.json or editor edits to ProjectVersion.txt.
 - Related: L014, L066
 - Evidence: PR #24 (commits 1 and 2)
+
+## L093 - Kit heroes can't reach LOD2: their atlases are tiny UV islands, and crossing seams smears texels
+- Status: open
+- Systems: hero-models, build-pipeline
+- Symptom: step 154's LOD2 (15-25% of the triangles, built like LOD1 from kept vertices of the shipped mesh) came out for 44 heroes (image-to-3D, welded) but for none of the 115 kit heroes: meshoptimizer stopped at 37-44% at any error bound.
+- Cause: the kit builder bakes an atlas of very small UV islands; 83% of a kit hero's vertices sit on a UV seam (Abel 19,728 of 23,668), and the simplifier keeps every seam. Allowing it across seams (meshopt "Permissive") reached 20% but put other islands' UVs on triangles: black and gold streaks over Abel's face, chest and arms in an offline render. Dropping never-visible triangles first (inner layers, 23-28% of a kit mesh) still left 31-40%.
+- Fix: none yet. LOD2 ships where the simplifier gets under 25% without crossing seams; Core.HdLodRule falls back to LOD1 for a hero without one. The real fix is in the kit builder: fewer, larger UV islands (MODEL_STANDARD section 9 "UVs"), then every kit hero gets a LOD2 from prepare-models with no other change. Lead decision (a kit rebuild of every hero, like the finger-seam note in the Legendary findings).
+- Prevention: HeroTextureLodTests checks every LOD2 against its mesh (15-25%, skin, no degenerate triangles) and that 30+ heroes have one; model_audit.mjs lists kit heroes as "LOD2 (kit UVs)". Never ship a LOD built with Permissive collapses on an atlas of small islands (L074).
+- Related: L074, L085, L073
+- Evidence: branch tool/lod2; prepare-models log "LOD2: 44 heroes, 21% of their triangles, 0.82 MB"; scratch render of Abel at 20% Permissive (PR description)

@@ -93,3 +93,17 @@ our tools allow. A hero is **AAA+ done** only when all of them hold, or the PR n
 The audit (`node unity/Tools~/models/model_audit.mjs`) lists every hero with its failures, Legendary first, then Epic,
 Rare and Common, and within a rarity the most failures first. Fixes go in batches of a few heroes per PR, each with its own
 sweep and real build. Heroes changed by an open PR are skipped until it lands (the audit takes a skip list).
+
+## 11. Applying the AAA+ tools (PLAN step 154)
+
+### LOD2 (tool 3, prepare-models)
+
+- Nothing to run per hero: prepare-models builds a LOD2 (about 21% of the triangles; kept vertices of the shipped mesh like
+  LOD1, `SB_Hero_<id>_HD_LOD2.sbl`, `index_lod2.txt`) for every hero it can, about 19 KB each. `Core.HdLodRule` uses it on
+  Low when 9 or more figures share the field, and for Hollow enemies on Low (and on Medium when crowded); never on High or
+  for the Titan. A hero without one draws its LOD1.
+- After a hero's mesh changes, re-run prepare-models and check `model_audit.mjs`: "LOD2" means the simplifier could not get
+  under 25% (look at the mesh: tiny UV islands or many loose pieces), "LOD2 (kit UVs)" is every kit hero until the kit
+  builder makes larger UV islands (L093, a lead decision).
+- Look at the hero in the real build at Low in a crowded battle (smoke `lod-*-low-crowded-*` shots): the silhouette and the
+  colours must hold at battle distance.

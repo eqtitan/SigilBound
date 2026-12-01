@@ -9,7 +9,7 @@
 //   lod1      LOD1 listed in the prepared index (rule 5; needs `node prepare-models.mjs` first)
 // AAA+ targets (section 9) are listed apart as "AAA+ todo" (they do not change the floor's FAIL order):
 //   lod2      LOD2 listed in the prepared index (index_lod2.txt, step 154); kit heroes can't have one until the kit builder
-//             makes larger UV islands (L096), so theirs reads "LOD2 (kit UVs)"
+//             makes larger UV islands (L093), so theirs reads "LOD2 (kit UVs)"
 // Output: one line per hero, Legendary first, then Epic, Rare, Common; within a rarity the most failures first.
 // Usage: node model_audit.mjs [--skip id,id,...] [--json OUT]   (skip = heroes an open PR is changing)
 import fs from "node:fs";
