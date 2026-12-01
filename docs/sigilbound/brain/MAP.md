@@ -11,14 +11,14 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 |
 | character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L097 L099 L100 |
 | build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 |
-| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L096 L106 |
-| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L096 L101 L102 L103 L106 |
-| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L095 L096 L100 L101 L102 L103 L105 L106 |
+| tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L096 L109 |
+| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L096 L101 L102 L103 L109 |
+| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L095 L096 L100 L101 L102 L103 L108 L109 |
 | scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 |
 | campaign | stages, waves, eases | L006 L090 |
-| ui | IMGUI, shared components, overlays | L011 L017 L025 L028 L068 L083 L086 L105 L106 L107 L108 |
-| arena | ArenaReactor, effects | L015 L055 L107 |
+| ui | IMGUI, shared components, overlays | L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 |
+| arena | ArenaReactor, effects | L015 L055 L110 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 |
 | licensing | credits, licences | L007 L075 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 |
@@ -128,10 +128,10 @@ graph LR
   L053 --> L082[L082 Pull got round Titan immunity]
   L068 --> L083[L083 desktop UI scale vs phones]
   L080 --> L084[L084 review used stale doc figures]
-  L068 --> L105[L105 plate box left out its icon row]
-  L083 --> L106[L106 no tour at the owner's display shape]
-  L105 --> L107[L107 full-screen crit flash never faded]
-  L028 --> L108[L108 shrink stopped at the Default size]
+  L068 --> L108[L108 plate box left out its icon row]
+  L083 --> L109[L109 no tour at the owner's display shape]
+  L108 --> L110[L110 full-screen crit flash never faded]
+  L028 --> L111[L111 shrink stopped at the Default size]
   L084 --> L086[L086 skill text left out the engine multipliers]
   L075 --> L095[L095 untagged transition spikes]
   L041 --> L096[L096 hitches vs median, before/after in one build]

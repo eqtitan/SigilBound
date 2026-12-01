@@ -730,7 +730,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     Daily Quests banner stays put with rows in the frame; Achievements inside `FrameInner`; plate footprints include the
     intent chip and status-icon row, placed highest first at the nearest free spot (`PlateLayout`); numbers drift at most
     `MaxDrift`; "Turn Meter -30%"; HUD backings 90% opaque; the crit flash fades and can't chain (the 11-1 green wash);
-    map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L105-L108.
+    map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L108-L111.
   - To the AAA UI bar (`docs/sigilbound/standards/UI_STANDARD.md`): 8 dp between frames, every effect word with its value
     ("Pulled: Turn Meter -20%", "2 debuffs cleansed"), desktop 21:9 in the matrix (13 shapes), contrast tested on a white
     backdrop (worst 6.4:1), floating numbers sized from the short side in both orientations.
