@@ -64,6 +64,12 @@ terms as above.
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
 
+Remodel 2026-11-30: Aveline Skyloom from a new front image (owner's pick D of four) made with Google's Gemini image
+model through fal.ai's hosted **`fal-ai/nano-banana`** endpoint (owner-approved prompt, her own portrait as the
+reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same terms. Wing, braid and gown-back texels
+are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
+cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
+
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
 **Gloam Barrowgate is dedicated to the memory of Sam Kieth.**

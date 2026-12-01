@@ -294,5 +294,12 @@
   "batch": "legendary-3",
   "verdict": "SHIP (fix/legendary-models-3 editor clip check front+back and cape tour; real build pending)",
   "note": "free cape from the shoulders, as on aldric (same armour base)"
+ },
+ "aveline": {
+  "chains": [
+   "wing"
+  ],
+  "verdict": "SHIP (PR #22 real build 46650498435 clip tour front+back; editor orbit of Sword_Attack and Ult_Blessing: the side-view strips are the wings edge-on)",
+  "note": "her 3 wing pieces (separate, behind the shoulders) become wing-kind spring chains on spine_03 with the body colliders (head included) and the wing angle limit, so twists cannot swing them across her face (MODEL_STANDARD rule 3)"
  }
 }

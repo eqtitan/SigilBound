@@ -8,6 +8,9 @@
 ## 2026-12-01 | Solenne keeps to her gown
 fix: Solenne no longer kicks her legs out through her gown when she strikes; she now calls down light with her hammer instead.
 
+## 2026-12-01 | Aveline remodelled
+fix: Aveline Skyloom has a new model: her gown, braid and hoop stay whole in every move, and her wings sway as she moves.
+
 ## 2026-12-01 | Legendary models, part 4
 fix: Morvoren and Kharra no longer shed loose chips that floated beside them as they moved.
 
