@@ -1321,7 +1321,7 @@ namespace Sigilbound.Client
             // banner + skill bar
             string banner = _paused ? "Paused" : !string.IsNullOrEmpty(_banner) ? _banner : manual ? $"{_actor.Template.ShortName}'s turn" : "";
             Ui.Text(new Rect(0, barTop - 64, Ui.W, 30), banner, 19, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter, false, true);
-            if (manual) Ui.Text(new Rect(16, barTop - 36, Ui.W - bs - 30, 32), SkillText.Describe(_actor.Template.Skills[_sel]), 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+            if (manual) Ui.Text(new Rect(16, barTop - 36, Ui.W - bs - 30, 32), SkillText.Describe(_actor.Template.Skills[_sel], _b.PaceNow), 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
             GUI.DrawTexture(new Rect(0, barTop, Ui.W, Ui.H - barTop), Ui.Solid(new Color(0, 0, 0, 0.6f)));
             Ui.GoldRule(new Rect(0, barTop, Ui.W, 1));
             if (manual)
@@ -1598,11 +1598,11 @@ namespace Sigilbound.Client
                 // What the selected skill does, just left of the buttons.
                 HudSkills = new Rect(x0, bottom - d, right - x0, d);
                 // Description at 12 (was 10) in a box that grows upward to fit it.
-                float dw = Mathf.Min(360, x0 - left - 10), dh = Mathf.Max(d, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(new GUIContent(SkillText.Describe(sks[_sel])), dw - 20) + 30);
+                float dw = Mathf.Min(360, x0 - left - 10), dh = Mathf.Max(d, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(new GUIContent(SkillText.Describe(sks[_sel], _b.PaceNow)), dw - 20) + 30);
                 var desc = new Rect(Mathf.Max(left, x0 - dw - 10), bottom - dh, dw, dh);
                 Ui.Round(desc, new Color(0.06f, 0.05f, 0.08f, 0.8f), Palette.Bronze, 10);
                 Ui.Text(new Rect(desc.x + 10, desc.y + 4, desc.width - 20, 20), sks[_sel].Name, 13, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-                Ui.Text(new Rect(desc.x + 10, desc.y + 25, desc.width - 20, desc.height - 27), SkillText.Describe(sks[_sel]), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                Ui.Text(new Rect(desc.x + 10, desc.y + 25, desc.width - 20, desc.height - 27), SkillText.Describe(sks[_sel], _b.PaceNow), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 for (int i = 0; i < sks.Length; i++)
                 {
                     int cd = _actor.Cds[i];
