@@ -338,6 +338,8 @@ namespace Sigilbound.Client
             float density = SceneGen.Density[tier];
             Scenery.Build(_scenery.transform, chapter, titan, density, bottom, top, interactive, Sun, set, hard, Layout, skyH, skyT, stars);
             if (lair && night) LairRim(set, Scenery.ShadowColor(chapter, false));
+            // Night battle lighting prototype (step 151): off for players until the owner picks an option.
+            NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier);
             StaticBatch(_scenery);
             // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).
             Sky = titan ? null : SkyDisc.Build(_scenery.transform, li, skyH != default ? skyH : bottom, Scenery.Stormy(chapter, false));

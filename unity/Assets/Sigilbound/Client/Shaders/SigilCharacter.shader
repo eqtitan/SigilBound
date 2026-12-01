@@ -72,12 +72,17 @@ Shader "Sigilbound/Character"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
+            // Step 151 night lights: per-pixel URP additional lights (torches, braziers, the lighthouse beam). One keyword;
+            // the loop only adds light when _SigilExtraLights > 0 (night lighting option B/C), so day battles look the same.
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_DetailTex); SAMPLER(sampler_DetailTex);
             // The real sky's front fill (Client/Arena: from behind the camera; black under authored light, so no change).
             float4 _SigilFillDir; float4 _SigilFillColor;
+            // Night lights (Client/NightLights, step 151): 0 = heroes ignore additional lights (as before), 1 = full.
+            float _SigilExtraLights;
 
             struct Attributes
             {
@@ -173,6 +178,16 @@ Shader "Sigilbound/Character"
                 float3 col = diffuseCol * light.color * diffuse * atten;
                 col += diffuseCol * SampleSH(n);
                 col += diffuseCol * _SigilFillColor.rgb * saturate((dot(n, _SigilFillDir.xyz) + _Wrap) / (1.0 + _Wrap));
+            #if defined(_ADDITIONAL_LIGHTS)
+                // Additional lights (step 151): wrap diffuse only, no shadows or specular, to stay cheap on phones.
+                uint extraCount = _SigilExtraLights > 0 ? GetAdditionalLightsCount() : 0u;
+                for (uint li = 0u; li < extraCount; ++li)
+                {
+                    Light al = GetAdditionalLight(li, i.positionWS);
+                    float aw = saturate((dot(n, al.direction) + _Wrap) / (1.0 + _Wrap));
+                    col += diffuseCol * al.color * (aw * al.distanceAttenuation * _SigilExtraLights);
+                }
+            #endif
 
                 // Specular (Blinn-Phong; metals tint it by their albedo).
                 float3 h = normalize(light.direction + v);
