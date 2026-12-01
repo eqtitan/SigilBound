@@ -174,7 +174,9 @@ static class TitanMechanicsTests
     // clock pinned; Gale (1,061,452) is the single number this check had before, measured on a Saturday.
     // Re-measured at PLAN step 141 (2026-11-30): the Titan became immune to Pull, so teams with Pike or Jory no longer
     // drain its meter for extra turns. Before: 1,067,287 / 1,061,452 / 1,093,022 / 1,092,769 / 1,105,628 (-0.2% on average).
-    static readonly long[] GoldenDamage = { 1064619, 1063812, 1089912, 1091432, 1104291 };
+    // Re-measured at PLAN step 150 (2026-12-01): the Titan ignores Slow too (owner decision), so its turns come at full
+    // speed. Before: 1,064,619 / 1,063,812 / 1,089,912 / 1,091,432 / 1,104,291 (-8.5% on average; no puzzle in this sample).
+    static readonly long[] GoldenDamage = { 998676, 973284, 970655, 1006628, 1029852 };
     // Heroes added after that measurement stay out of the random teams, so the sample (and the goldens) hold (L006).
     static readonly string[] AddedAfterTitanGolden = { "gloam" };
 }

@@ -5,6 +5,13 @@ Google Play caps the base download at 200 MB. CI fails the Android build when th
 (`Tests~/ModelPackTests.cs`: prepared `StreamingAssets/Models` as shipped + landmarks + 50 MB for everything else,
 measured from build 278). Above **180 MB** the test prints a WARN line and the android job a `::warning::`.
 
+## Measured: build 296 (step 133 branch, run 46545008011, 2026-12-01)
+
+- Real APK: **176,738,397 bytes (176.7 MB)**, 13.3 MB under the gate and back under the 180 MB warning line. Main build 294
+  (0802a97) was 183,296,641 bytes, so welding the 40 image-to-3D soups (PLAN step 133, L085) saved 6.6 MB: gzipped GLBs
+  72.7 -> 65.2 MB offline, minus 1.2 MB for the 39 new LOD1 files (LOD1 6.8 -> 8.0 MB, 158 heroes).
+- Offline estimate (ModelPackTests): 177.2 MB, 0.5 MB high.
+
 ## Measured: build 278 (main 3e4a408, 2026-11-30)
 
 - Real APK: **183,248,085 bytes (183.2 MB)**, 6.8 MB under the gate. Build 271 (before KTX2 and LOD1) was 172.8 MB,

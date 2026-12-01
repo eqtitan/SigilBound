@@ -73,7 +73,10 @@ static class ModelPackTests
             check(!OnCi, "apk budget: StreamingAssets/Models not prepared" + (OnCi ? " (run prepare-models.mjs before the tests on CI)" : " here (skipped)"));
             return;
         }
-        int ok = 0, n = 0; double worstPos = 0, worstW = 0; var bad = new List<string>();
+        // Image-to-3D heroes (flat-shaded triangle soups) are welded with smooth normals (weld-hd.mjs, PLAN step 133):
+        // fewer vertices, the same triangles. They are compared corner by corner (each triangle's three corners keep
+        // their position and weights), and must have shrunk to under 40% of the source's vertices.
+        int ok = 0, n = 0, welded = 0; double worstPos = 0, worstW = 0; long weldBefore = 0, weldAfter = 0; var bad = new List<string>();
         foreach (var z in Directory.GetFiles(hdOut, "*_HD.glbz").OrderBy(f => f))
         {
             n++;
@@ -83,17 +86,30 @@ static class ModelPackTests
             {
                 var plain = ModelPack.Unpack(Gunzip(File.ReadAllBytes(z)));
                 bool header = Encoding.ASCII.GetString(plain, 0, 4) == "glTF" && BitConverter.ToInt32(plain, 8) == plain.Length;
-                var (pos, w) = Attributes(plain);
+                var (pos, w, idx) = Attributes(plain);
                 bool same = true;
                 if (File.Exists(src))
                 {
-                    var (p0, w0) = Attributes(File.ReadAllBytes(src));
+                    var (p0, w0, i0) = Attributes(File.ReadAllBytes(src));
                     float ext = p0.Max(Math.Abs);
-                    same = p0.Length == pos.Length && w0.Length == w.Length;
-                    if (same)
+                    if (p0.Length == pos.Length)
                     {
-                        for (int i = 0; i < pos.Length; i++) worstPos = Math.Max(worstPos, Math.Abs(pos[i] - p0[i]) / ext);
-                        for (int i = 0; i < w.Length; i++) worstW = Math.Max(worstW, Math.Abs(w[i] - w0[i]));
+                        same = w0.Length == w.Length;
+                        if (same)
+                        {
+                            for (int i = 0; i < pos.Length; i++) worstPos = Math.Max(worstPos, Math.Abs(pos[i] - p0[i]) / ext);
+                            for (int i = 0; i < w.Length; i++) worstW = Math.Max(worstW, Math.Abs(w[i] - w0[i]));
+                        }
+                    }
+                    else
+                    {
+                        same = idx.Length == i0.Length && pos.Length * 10 < p0.Length * 4 && w.Length / 4 == pos.Length / 3;
+                        for (int c = 0; same && c < idx.Length; c++)
+                        {
+                            for (int k = 0; k < 3; k++) worstPos = Math.Max(worstPos, Math.Abs(pos[idx[c] * 3 + k] - p0[i0[c] * 3 + k]) / ext);
+                            for (int k = 0; k < 4; k++) worstW = Math.Max(worstW, Math.Abs(w[idx[c] * 4 + k] - w0[i0[c] * 4 + k]));
+                        }
+                        if (same) { welded++; weldBefore += p0.Length / 3; weldAfter += pos.Length / 3; }
                     }
                 }
                 bool sums = true;
@@ -103,6 +119,7 @@ static class ModelPackTests
             catch (Exception e) { bad.Add(name + " " + e.GetType().Name); }
         }
         check(n > 0 && ok == n, $"model pack: all {n} prepared heroes unpack to valid GLBs with the same vertices and weights summing to 1 (the largest weight takes the others' rounding)" + (bad.Count > 0 ? " — not: " + string.Join(", ", bad.Take(4)) : ""));
+        check(welded >= 30 && weldAfter * 10 < weldBefore * 4, $"model pack: {welded} image-to-3D heroes ship welded with smooth normals, {weldBefore} -> {weldAfter} vertices ({100.0 * weldAfter / Math.Max(1, weldBefore):0}%), every triangle corner keeping its position and weights");
         check(worstPos < 1.0 / 16384 && worstW <= 2.0 / 256 + 1e-6, $"model pack: snapping moves vertices at most {worstPos * 16384:0.00}/16384 of the model and weights at most {worstW * 256:0.00}/256");
 
         // What ships: each .glbz no larger than its content gzipped plain (prepare-models picked the smaller form).
@@ -148,8 +165,8 @@ static class ModelPackTests
         gz.CopyTo(dst); return dst.ToArray();
     }
 
-    // POSITION and WEIGHTS_0 of the first primitive as floats.
-    static (float[] pos, float[] w) Attributes(byte[] glb)
+    // POSITION and WEIGHTS_0 of the first primitive as floats, and its indices.
+    static (float[] pos, float[] w, int[] idx) Attributes(byte[] glb)
     {
         int jsonLen = BitConverter.ToInt32(glb, 12), bin = 20 + jsonLen + 8;
         using var doc = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(glb, 20, jsonLen));
@@ -166,7 +183,18 @@ static class ModelPackTests
             for (int i = 0; i < count; i++) for (int k = 0; k < comps; k++) outp[i * comps + k] = BitConverter.ToSingle(glb, off + i * stride + k * 4);
             return outp;
         }
-        return (Read("POSITION", 3), Read("WEIGHTS_0", 4));
+        int[] Indices()
+        {
+            var prim = r.GetProperty("meshes")[0].GetProperty("primitives")[0];
+            if (!prim.TryGetProperty("indices", out var ii)) return new int[0];
+            var a = accs[ii.GetInt32()]; var v = views[a.GetProperty("bufferView").GetInt32()];
+            int count = a.GetProperty("count").GetInt32(), t = a.GetProperty("componentType").GetInt32(), size = t == 5125 ? 4 : t == 5123 ? 2 : 1;
+            int off = bin + (v.TryGetProperty("byteOffset", out var vo) ? vo.GetInt32() : 0) + (a.TryGetProperty("byteOffset", out var ao) ? ao.GetInt32() : 0);
+            var o = new int[count];
+            for (int i = 0; i < count; i++) o[i] = size == 4 ? (int)BitConverter.ToUInt32(glb, off + i * 4) : size == 2 ? BitConverter.ToUInt16(glb, off + i * 2) : glb[off + i];
+            return o;
+        }
+        return (Read("POSITION", 3), Read("WEIGHTS_0", 4), Indices());
     }
 
     // A small valid GLB: 40 vertices interleaved (position + weights, stride 28), 60 uint16 indices.

@@ -1,11 +1,14 @@
-// Human-readable skill and stat descriptions (generated from data, so always accurate).
+// Human-readable skill and stat descriptions. Generated from the skill data and printed with the multipliers the
+// engine applies (Battle.Pace, Battle.ShieldScale, the Poison/Burn/Regen ticks), so the numbers are what a battle does;
+// Tests~/SkillTextTests.cs applies every hero skill in a battle and checks the text against the result (PLAN step 142).
 using System.Collections.Generic;
 
 namespace Sigilbound.Core
 {
     public static class SkillText
     {
-        public static string Describe(SkillDef sk)
+        // pace: the battle's pace (Battle.PaceNow; 1 in the Titan fight). The hero screen uses the normal fight's.
+        public static string Describe(SkillDef sk, double pace = Battle.Pace)
         {
             string tgt = sk.Target switch { Target.Enemy => "one enemy", Target.AllEnemies => "all enemies", Target.Ally => "one ally", Target.AllAllies => "all allies", _ => "self" };
             var parts = new List<string>();
@@ -16,27 +19,35 @@ namespace Sigilbound.Core
             }
             else parts.Add($"Targets {tgt}");
             if (sk.Pierce) parts.Add("pierces to the enemy behind (50%)");
-            foreach (var f in sk.Fx) parts.Add(Fx(f));
+            foreach (var f in sk.Fx) parts.Add(Fx(f, pace));
             if (sk.Execute > 0) parts.Add($"executes below {sk.Execute * 100:0}% HP (not bosses)");
             if (sk.Spread) parts.Add("on a kill, Poison and Burn spread to the next enemy");
             if (sk.Rage > 0) parts.Add($"up to +{sk.Rage * 100:0}% damage as the attacker loses HP");
             return string.Join(" · ", parts);
         }
 
-        static string Fx(FxDef f)
+        // Who gets an effect when it isn't the skill's own target: the caster, its whole team, or the whole other team.
+        public static string Who(FxTo to) => to switch { FxTo.Self => " on self", FxTo.Allies => " on all allies", FxTo.Enemies => " on all enemies", _ => "" };
+
+        // One effect's text, with the amount the engine applies at this pace (heals, shields and ticks scale with it;
+        // Turn Meter and Revive don't).
+        public static string Fx(FxDef f, double pace = Battle.Pace)
         {
             string ch = f.Chance >= 0 ? $"{f.Chance * 100:0}% " : "";
-            string who = f.To == FxTo.Self ? " on self" : "";
+            string who = Who(f.To);
             return f.Type switch
             {
-                FxType.Heal => $"heals {f.Pct * 100:0}% HP{who}",
-                FxType.Tm => $"fills Turn Meter by {f.Val * 100:0}%",
-                FxType.TmDrain => $"{ch}drains {f.Val * 100:0}% Turn Meter",
-                FxType.Pull => $"{ch}takes {f.Val * 100:0}% Turn Meter",
+                FxType.Heal => $"heals {f.Pct * pace * 100:0}% HP{who}",
+                FxType.Tm => $"fills Turn Meter by {f.Val * 100:0}%{who}",
+                FxType.TmDrain => $"{ch}drains {f.Val * 100:0}% Turn Meter{who}",
+                FxType.Pull => $"{ch}takes {f.Val * 100:0}% Turn Meter{who}",
                 FxType.Revive => $"{ch}Revive ({f.Turns}t): on falling, back at {f.Pct * 100:0}% HP{who}",
-                FxType.Cleanse => "removes debuffs",
-                FxType.Strip => "removes buffs",
-                FxType.Shield => $"Shield = {f.Pct * 100:0}% of caster HP{who}",
+                FxType.Cleanse => $"{ch}removes debuffs{who}",
+                FxType.Strip => $"{ch}removes buffs{who}",
+                FxType.Shield => $"Shield = {f.Pct * Battle.ShieldScale * pace * 100:0}% of caster HP{who}",
+                FxType.Regen => $"{ch}Regen ({f.Turns}t, {Battle.RegenTick * pace * 100:0}% HP/turn){who}",
+                FxType.Poison => $"{ch}Poison ({f.Turns}t, {Battle.PoisonTick * pace * 100:0}% HP/turn){who}",
+                FxType.Burn => $"{ch}Burn ({f.Turns}t, {Battle.BurnTick * pace * 100:0}% HP/turn){who}",
                 _ => $"{ch}{EffectName(f.Type)} ({f.Turns}t){who}",
             };
         }
@@ -105,8 +116,8 @@ namespace Sigilbound.Core
         }
 
         // A hero's passive, or null (Unity-only roster heroes).
-        public static string Passive(HeroDef h) =>
-            h != null && h.FallHeal > 0 ? $"Last Light: when an ally falls, heals all allies {h.FallHeal * 100:0}% HP"
+        public static string Passive(HeroDef h, double pace = Battle.Pace) =>
+            h != null && h.FallHeal > 0 ? $"Last Light: when an ally falls, heals all allies {h.FallHeal * pace * 100:0}% HP"
             : h != null && h.Flare > 0 ? $"Wisp's Flare: while taunting, {h.Flare * 100:0}% chance to give ATK Down (2 turns) to a single-target attacker that hits him"
             : null;
 

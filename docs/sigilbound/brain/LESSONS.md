@@ -659,6 +659,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L009, L022, L040, L047, L064, L004, L008
 - Evidence: claude/quizzical-shirley-2ff78c; owner screenshot 2026-11-30; rig_audit before (thigh L/R 0.22, head -0.17, legs -0.19) and after (1.42, 0.00, 0.00 vs pelvis); CI run 46429213093 smoke shots clip-maelis-*
 - Update (same branch, owner review): two more faults behind the same rig. (1) The trident stayed at its T-pose angle on the hand, which Sword_Idle tipped 42 degrees across the body; i3d_refit's "turn" rotates a rigid prop about its joint so it points along the hand_l bind-space direction that is world-up in the idle (measured in the editor), and it now stands upright beside him as in the portrait. (2) Death01 laid his whole body 0.15-0.3 m under the floor (the shipped GLB too, not the re-fit): RigExtras re-expresses a clip's position keys in the bone's own rest (T1 + D (p - T0)), and his pelvis rest was 27.6 degrees off the reference skeleton, so the hips' big drop was turned into the floor. "restLike: pelvis" gives the pelvis the reference rest rotation and counter-rotates its children (bind pose unchanged), and RigProfiles.LegacyGroundClamp puts him on the L046 ground clamp for his deep back armour. Prevention: compare an i3d hero's pelvis rest rotation with ubc_anims.glb (any tilt sinks or lifts every lying clip) and judge lying frames with the floor (L043); measure prop angles in the game's idle, not the T-pose. The roster audit's other heroes were then looked at in the game. Obrecht is fixed on this branch (both forearms and stone fists torn off at the elbows and hanging at his hips on the thigh bones; hand_l placed 0.77 m past the arm, so his pick broke in two; pelvis rest 8 degrees off; ground clamp). Re-fits of Marrow, Saskia, Corran and Benedict were tried with the same operations and reverted at the owner's review: a matched before/after (same pose and camera, editor) showed no visible gain (Marrow, Corran, Benedict) or a worse strike (Saskia's spear hidden). Their lying clips still sank through the floor with the shipped GLBs, so Benedict, Marrow and Saskia went on RigProfiles.LegacyGroundClamp on their own (the editor showed them lying on the floor with it). Lazlo and Aveline need a re-rig from a source mesh (arms never left the generated pose). Prevention: judge a re-fit by a matched before/after in the game (same clip time, same camera, the hero facing it), not by bind-pose renders or my own posing tool; after an i3d T-pose, check that no vertex sits far from the bone that moves it and that every held prop is within reach of its hand joint.
+- Update (fix/legendary-models-2, 2026-12-01): Aurex sank completely through the floor in Death01 (only his sword stayed visible) although his pelvis rest already matched the reference (0.0 degrees), and the SBPOSE head height stayed normal (0.08). RigProfiles.LegacyGroundClamp fixed it with no other clip changed. Prevention: look at every lying frame of every image-to-3D hero (front and back) during the rollout; neither the pelvis test nor the head height catches every sink.
 
 ## L066 - Every legacy-rig hero failed to load in the editor, while every build was fine
 - Status: solved
@@ -779,6 +780,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before calling a re-rig SHIP, look at front AND back of every ClipCheckTour frame (L008); add a triangle-stretch metric (skinned edges longer than 3x their bind length) to the smoke tour.
 - Related: L016, L008, L071
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
+- Update (step 131, claude/beautiful-thompson-pzmc41): Aveline remodelled from a new concept (L098, L099); offline sweep of all 13 clips from front, back and both battle sides with the >3x edge-stretch share per frame (scratchpad tools, same RigExtras rule as glb_io): back to the shipped model's level (Idle 0.08%, Jog 0.37%, Death01 0.44%). Still open until the lead's editor check and a real CI build show her whole.
 
 ## L078 - A backdated What's New entry from a long-lived branch is never shown
 - Status: solved
@@ -811,14 +813,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes
 
 ## L081 - Image-to-3D heroes are flat-shaded triangle soups: blocky Odo
-- Status: open
+- Status: solved
 - Systems: hero-models, build-pipeline, art-pipeline
 - Symptom: Odo (and Brega, the Titan) look blocky with a speckled outline in battle; the first guesses were KTX2 compression or LOD1.
 - Cause: every image-to-3D GLB has a split vertex per triangle with face normals (Odo 47,453 vertices for 8,393 positions); the element rim lights single facets along the silhouette. The textures are fine (1024 px ETC2, full mips) and Odo has no LOD1 at all; the same soups are why L074 gave 39 heroes no LOD1.
-- Fix: not yet (review step 133: weld by position + UV, recompute smooth normals with a crease, then LOD1).
+- Fix: step 133: prepare-models welds the soups on the shipped copy and gives them smooth normals with a 60 degree crease (Tools~/models/weld-hd.mjs, L085); 40 heroes 1,679,671 -> 467,050 vertices, LOD1 for all 158 non-Titan heroes, APK 183.3 -> 176.7 MB (run 46545008011).
 - Prevention: rule out shading before blaming textures: check the vertex/position ratio and flat-normal share of a GLB first; vertex-index tools run after any weld.
 - Related: L074, L075, L009
-- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R10; 67-battle-mid.png and 29-gallery-9.png of run 46481287559
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R10; 67-battle-mid.png and 29-gallery-9.png of run 46481287559; after: docs/sigilbound/qa/evidence/step133 (run 46545008011)
 
 ## L082 - A Unity-only mechanic got round an immunity written for its web twin
 - Status: solved
@@ -850,7 +852,207 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L013, L020, L080
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02 and R30 corrections; PLAN step 116; unity/Tests~ "apk budget" line
 
-## L085 - rig_audit flags are not re-rig orders: look at the shipped clips first, and patched weights break the unpose
+## L085 - Weld image-to-3D soups at build time, on every attribute but the normal
+- Status: solved
+- Systems: build-pipeline, hero-models, tests
+- Symptom: the step-133 plan was "weld by position + UV, then re-run face_lock, i3d_refit and BodyColliderData"; done that way it would have touched every i3d source GLB (Aveline was being remodelled in parallel) and averaged skin weights of copies that differ.
+- Cause: the vertex-index tools all run on the committed source GLB, and LOD1 is computed in prepare-models from the mesh it ships, so only the shipped copy needs to change. Soup copies of one point do not always carry the same weights (Odo: 11,210 vertices by position + UV, 11,586 when weights and the new normal must match too), and smoothing by welded vertex would leave a shading seam on every UV-chart edge of the TRELLIS atlas. Averaging a fan of faces round a cone can also land past the crease from one of its own faces (0.1-0.8% of corners, 1-19 flipped per hero).
+- Fix: Tools~/models/weld-hd.mjs, called by prepare-models after the position snap: detect a soup (90% or more of triangles flat; kit heroes are 8-24%), split the corners at each position into fans of edge-adjacent faces within 60 degrees, give each fan its angle-weighted normal (a corner whose fan normal is past the crease from its own face gets its own average), then weld corners that are byte-identical in every other attribute. Triangle order, positions, UVs and weights per corner are unchanged; the committed GLBs stay soups, so face_lock.json, i3d_refit selections and BodyColliderData (radii, not indices) need no re-run. The Titan ships unwelded if titan.json ever gets glowCut boxes (TitanSpec.GlowCut recolours whole triangles through their vertices). ModelPackTests compares welded heroes corner by corner (a vertex-for-vertex compare failed at once) and requires 30+ welded heroes under 40% of their vertices; HeroTextureLodTests now wants a LOD1 for every hero but the Titan.
+- Prevention: when a build step changes vertex count or order, list who reads vertices by index and where they run (source GLB, prepare-models, runtime) before planning re-runs; weld on all attributes and only smooth across what differs. Compare a mesh rewrite per triangle corner, not per vertex. A GLB can have unused vertices (Obrecht: 27,084 vertices, 26,724 indices), so "soup" is not "vertices == indices".
+- Related: L081, L074, L073, L001, L071
+- Evidence: commit e0a65f5; run 46545008011 (APK 176,738,397 bytes; main build 294 was 183,296,641); docs/sigilbound/qa/evidence/step133 (Odo, Brega, Titan at High, Odo on Low drawn with LOD1 6,646 tris, was 15,825)
+
+## L086 - "Generated from data, so always accurate" skill text left out the engine's multipliers
+- Status: solved
+- Systems: ui, balance, tests
+- Symptom: outside the Titan fight Kindle's "heals 15% HP" healed 24%, a "Shield = 20%" gave 25.6%, Last Light's "15%" healed 24%, Regen, Poison and Burn showed no amount, buffs a damage skill gave its own team read as aimed at the enemy (Brann, Selene, Zephyrine), and five Strip effects hid their chance (found by the new test).
+- Cause: SkillText printed the skill data, while the engine multiplies it (Battle.Pace 1.6 except in the Titan fight, ShieldScale 0.8, per-turn tick shares in Battle.cs); `who` was only ever " on self", and the Tm, Cleanse and Strip cases ignored it. The only test (MechanicsTests) checked key words, not amounts or recipients.
+- Fix: SkillText.Describe/Fx/Passive take a pace (Battle.PaceNow in battle, Intent.Pace for enemy intents, 1 on the Titan screen) and use the engine's constants (Battle.PoisonTick/BurnTick/RegenTick, ShieldScale); Who() names self / all allies / all enemies on every effect type. Tests~/SkillTextTests.cs applies each effect of every hero skill in a real Battle on 1000-HP units and compares the text's numbers, chance, turns and recipients with what happened.
+- Prevention: test player-facing numbers against what the engine applies, never against the data that feeds it; a new multiplier in Battle (pace, scale, enrage-free boosts) must show up in SkillText or SkillTextTests fails. Run `-- skilltext` before and after a text change and check the hero screen fit (Accessibility.ApproxWidth at 330 units, 12 px).
+- Related: L084, L053, L028
+- Evidence: PLAN step 142; review finding R08 (docs/sigilbound/reviews/2026-11-30-whole-game/mechanics.md H2); unity/Tests~/SkillTextTests.cs
+
+## L087 - "Torn torso" was a mesh with missing surfaces: the review named a rig fault, and a re-weight changed nothing
+- Status: solved
+- Systems: hero-models, character-td, qa
+- Symptom: the whole-game review (R01) called Aveline "torn apart": torso folding off an empty gown, white slabs, in Spell_Simple_Shoot from the front. A bodice re-weight (i3d_refit reweightBox, spine-only bones) looked identical before and after in the editor, and offline stretch counts moved without meaning.
+- Cause: from the side and front she stood upright and whole; the image-to-3D generator never made the side of her bodice (her arm and blown hair covered it), so from the battle camera's angle raised arms showed the empty shell and its pale insides. The wing texture was plain pale on both sides. No weight change can add a missing surface.
+- Fix: remodel (PR #22, concept D): arms, hoop and hair clear of the body, wings painted on both sides; the editor sweep then showed her whole in all 13 clips, front and back.
+- Prevention: before changing weights, look at the failing frame in the game from three or four angles (editor at High, matched camera); a fault that vanishes from the side is geometry or texture, not skinning. Offline posing and stretch counts only find candidates (L008).
+- Related: L008, L065, L071, L077
+- Evidence: lead scratchpad ave/ba1.jpg (before/after identical), ave/sides.jpg, ave/views.jpg; PR #22 sweep ave/ba22.jpg
+
+## L088 - Adaptive (VRR) phone screens report their current rate, so the game locked itself to 30 fps
+- Status: open
+- Systems: runtime, platform
+- Symptom: the owner's first phone check (Galaxy S26+, build 299) said "30 Hz, target 30 fps" with the fps setting at 60: 29.9 fps average.
+- Cause: Quality.DisplayHz read Screen.currentResolution, which on an adaptive panel is the rate it dropped to for the app; the target is min(60, Hz), so the game and the panel held each other at 30.
+- Fix: Quality.DisplayHz takes the fastest supported mode on Android (Display.getSupportedModes, cached); the report shows "120 Hz (now 30)" when the current rate is lower (PR #26). Open until the owner's next phone check shows the 60 fps target on the S26+.
+- Prevention: never size a frame-rate target from the current refresh rate on phones; read the panel's supported modes. The phone check prints both rates.
+- Related: L041, L075
+- Evidence: owner phone check build 299; PR #26; Tests~/PhoneCheckTests.cs
+
+## L089 - Android closes an app while it updates itself, and nothing reopened ours
+- Status: open
+- Systems: platform, runtime
+- Symptom: owner (build 299): after the in-app update installed, the game stayed closed until reopened from its icon. Separately, the phone check counted "errors 279" with no text, so nobody could tell what failed.
+- Cause: PackageInstaller self-updates always kill the running app, and no component listened for the new version. Android 10+ also restricts an app opening itself from the background, so a relaunch alone is not reliable.
+- Fix: SigilboundRelaunchReceiver (MY_PACKAGE_REPLACED, tester builds only) posts a "Sigilbound updated: tap to open" notice and tries to open the game; the game clears the notice on start; POST_NOTIFICATIONS is asked once before the first install (PR #28). The phone check now lists the first 5 distinct error lines (PR #26). Open until the owner sees it work with two updates in a row.
+- Prevention: any self-update path needs an answer to "what brings the app back"; ask runtime permissions before an action that kills the process, not at the same time. Diagnostics report what failed, never only a count.
+- Related: L088, L024
+- Evidence: PR #26, PR #28; Tests~/UpdaterTests.cs
+
+## L090 - A 60-run probe called 15-6 a 35% wall; at 200 runs it was 45%
+- Status: solved
+- Systems: balance, campaign
+- Symptom: the review's campaign 60 probe put 15-6 at mid 35% / strong 73%, the only stage under 50% for a mid team, and the owner was asked whether that wall was intended.
+- Cause: 60 fights per stage give several points of noise at these win rates; at 200 runs the same code gave 45% / 75%.
+- Fix: decisions use campaign 200 (15-6 eased 0.85 -> 0.835: mid 52%, strong 77%, PR #24). Also measured: Hell's Puzzle bonus or price changes never moved campaign boss stages (losses there are team wipes), and a "gap to the next tier" Titan bonus did nothing because the puzzle opens on the first hit.
+- Prevention: quote 60-run probes as a screen only; re-run any stage you will change or ask the owner about at 200 runs before quoting a number.
+- Related: L006, L020, L080
+- Evidence: PR #24 description (probe tables); PLAN step 146 note
+
+## L091 - "Solid" models means attached pieces with their own bones, not one fused mesh; the weld cannot attach a floating piece
+- Status: decision
+- Systems: hero-models, character-td, art-pipeline, tooling
+- Symptom: Aveline's remodel was whole in every clip, but her three wing pieces floated 2-3 cm off her back, rigid on spine_03, so torso twists swung them across her face. The owner asked whether her model was solid, and whether step 133's weld would fix it.
+- Cause: the weld only merges corners already at the same position, UV and weights; pieces with a gap stay separate. Rigid pieces on the chest bone follow every twist with no limit or collision.
+- Fix: owner decision 2026-12-01: docs/sigilbound/art/MODEL_STANDARD.md (AAA practice: every piece clean, closed and attached to the skeleton; wings, capes, props and hair on their own bones with joins hidden by overlap; limited springs with a head collider; image-to-3D output as a blockout; every body closed; front-and-back clip sign-off) and Tools~/models/model_audit.mjs (131 of 158 heroes flagged on the first run). physics_rig.py gained a "wing" builder (a 3-bone soft-wing chain per wing piece) with "tuck" (roots sunk 6 mm into the back) and a SpringRigs swing limit; Aveline then passes the audit (PR #22).
+- Prevention: run model_audit.mjs before and after any model change; work the rollout rarest first, skipping heroes an open PR is changing.
+- Related: L039, L040, L034, L085, L087
+- Evidence: PR #30 (standard, audit); PR #22 commit b88842f (wings); docs/sigilbound/art/MODEL_AUDIT.md
+
+## L092 - Staging a whole Unity folder swept 170 editor .meta files into a commit
+- Status: solved
+- Systems: tooling, process
+- Symptom: the step 150 balance commit (PR #24) picked up 170 untracked .meta files created by the local Unity editor; a second commit had to remove them.
+- Cause: this repo does not track Unity .meta files, and an editor session leaves many untracked ones in the worktree; "git add -A" on a folder stages them all.
+- Fix: git rm --cached on the listed files in a follow-up commit (no force-push).
+- Prevention: stage files by name in an editor worktree and check "git show --stat HEAD" before pushing. Never commit the local com.unity.pipeline line in unity/Packages/manifest.json or editor edits to ProjectVersion.txt.
+- Related: L014, L066
+- Evidence: PR #24 (commits 1 and 2)
+
+## L093 - Hero normal maps were drawn in a constant tangent frame: the meshes have no tangents
+- Status: solved
+- Systems: hero-models, build-pipeline
+- Symptom: while planning normal maps for every hero (step 154), the 119 kit heroes already shipped Blender-baked normal maps and nobody had seen them look wrong; Medium and High drew them, Low dropped them.
+- Cause: the hero GLBs carry no TANGENT and no glTF material, and glTFast only generates tangents for a primitive whose glTF material has a normal texture (MeshGenerator: material.RequiresTangents). The hero shader read input.tangentOS anyway, so every pixel got the same default tangent; each UV island's normal detail was turned by that island's angle in the atlas (bumps lit from the wrong side, but still "detail", so it passed by eye).
+- Fix: the shader builds the frame per pixel from the UV derivatives (cotangent frame: ddx/ddy of world position and UV), +X = +U, +Y = +V (OpenGL, as Blender bakes); no vertex data, no APK cost. bake-maps.mjs derives its normal maps in the same convention. A tour-only global (_SigilPre154) redraws the old frame so one build shoots matched before/after frames (ShotsMode MapsTour).
+- Prevention: HeroTextureLodTests checks the shader keeps the derivative frame. When a shader reads a vertex attribute, check the importer really writes it for our files (glTFast decides per material), not that the mesh "should" have it.
+- Related: L023, L075, L004
+- Evidence: branch tool/hero-normal-mask; glTFast 6.14.1 Runtime/Scripts/MeshGenerator.cs lines 100-135; run 46581889305 (maps-* shots)
+
+## L094 - AO inside the UASTC mask cost 8x its own ETC1S map; generator slivers smear UV bakes
+- Status: decision
+- Systems: build-pipeline, hero-models
+- Symptom: packing a baked AO into the mask's G channel (as the shader expects) grew each hero's mask from about 9 KB to 145-175 KB (UASTC + zstd; RDO and 16-level quantising still 100-140 KB), about 24 MB for the roster against 13 MB of APK headroom. A first AO bake of Odo also showed big fans of grey across the atlas.
+- Cause: the mask is UASTC (glow edges need it), whose zstd stage only shrinks flat data; a soft AO field is not flat. Separately, image-to-3D meshes hold thin hidden slivers whose UVs span the whole atlas (Odo: 47 triangles covering 1.45 atlases), which an unfiltered UV raster averages into every texel they cross.
+- Fix: AO ships as its own 256 px ETC1S map (SB_Hero_<id>_HD_ao.ktx2, index letter "o", about 18 KB a hero), multiplied with the mask's G in the shader, loaded above Low only. bake-maps.mjs leaves out triangles whose UV area per square metre is over 16x the hero's median, and measures normal-map slopes only inside one UV chart.
+- Prevention: before packing a new signal into an existing texture, encode one hero both ways and compare bytes; HeroTextureLodTests checks AO maps are 256 px ETC1S and that every AO and normal source ships.
+- Related: L075, L080, L085
+- Evidence: branch tool/hero-normal-mask (bake-maps.mjs, ktx-worker.mjs SETTINGS.ao); encode table odo/abel/maelis in the PR description. 2026-12-01 fix/legendary-maps: Morvoren (22.7% of her atlas shared by two triangles) came out with a muddier face in the head close-up even with the sliver filter, so she was left out until the UV repack; heroes with heavy UV overlap need tool 2 first
+
+## L095 - Phone spikes at transitions had no tags because the heavy steps logged nothing
+- Status: open
+- Systems: runtime, scenes, qa
+- Symptom: the owner's S26+ phone check (build 299, 30 fps) had five spikes of 67-133 ms (battle start, the Titan's arrival, back to Home) and none carried a [perf] tag; the review guessed figure loads, KTX uploads, LOD1 builds, shader warm-up, audio decode or GC.
+- Cause: the transition steps logged no SBPERF line, so the check could not say what ran. Timed in a real build (run 46560525079): the arena's Scenery.Build is 440-560 ms per build on the CI runner (static batch ~1 ms) and runs once per transition (twice in the check's Titan step: menu then caldera); figure set-up is 4-6 ms (first humanoid 122 ms, at start-up); UnloadUnusedAssets marks for ~17 ms.
+- Fix: step 149: SBPERF arena (with paint / ground+backdrop / pieces / motes split), SBPERF fig (instantiate via TimedContext, set-up) and SBPERF unload lines; a phone check spike keeps every SBPERF step of its frame; the menus' arena is kept through a battle (back: 455 ms frame -> none); unload at quiet moments (PerfPolicy, 32 -> 10 per smoke tour); one figure set-up per HeavySlot frame. Battle-start and Titan scenery builds are still one frame each (open).
+- Prevention: every main-thread step that can take over a few ms logs an SBPERF line with its time, so a spike names its cause before anyone guesses; time a transition in a real build before choosing a fix (the guessed causes were small).
+- Related: L075, L032, L096
+- Evidence: run 46560525079 smoke artifact (perf/shots.log SBCHECK before/after, player.log SBPERF arena/fig/unload); PLAN step 149 note
+
+## L096 - On the CI runner every frame is a "spike": compare hitches against the median, before/after in one build
+- Status: solved
+- Systems: ci, qa, tests
+- Symptom: the phone check's fixed 50 ms spike line counted 573-609 "spikes" per minute in the CI perf tour (software GL, ~10 fps), useless for a before/after; and a brief allowed one dispatch, so a before build and an after build were not both available.
+- Cause: llvmpipe makes every frame 90-120 ms; the 50 ms line assumes a phone frame. Comparing two builds also mixes runner noise and cache state.
+- Fix: PerfPolicy.Hitches (frames over 2x their step's median and the time beyond that line) in a "hitches:" report line; PerfLog.Spread switches the step 149 behaviour off, and ShotsMode -sbShotsPerf runs the phone check warm-up / before / after in one build with cached models evicted between passes (CI step "Perf tour").
+- Prevention: a performance comparison on CI uses a relative measure and an in-build switch for the old behaviour; note pass-order effects (the "after" pass built the first kept menu arena at its Titan step, so only its back step shows the reuse).
+- Related: L041, L076, L095
+- Evidence: run 46560525079 perf/shots.log (before: back 1 hitch/268 ms; after: back 0/0); unity/Tests~/PerfPolicyTests.cs
+
+## L097 - The model audit's kit-hero failures were mostly the generator and the metric, not the hero
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: model_audit.mjs failed every Legendary kit hero in batch 1 (leofric, pyrrhus, stormbearer, vaelith, aldric) on holes 17-22%, blended props 2 and floating pieces 1-3; the in-game sweep showed one real fault in five heroes.
+- Cause: (1) "holes" is the open-edge share of the LARGEST piece, which on most kit heroes is a bare arm: the base hand's open finger seams plus the shoulder and cuff openings tucked under the shirt and bracer (Aldric scores 0% only because his closed cape is larger). (2) "Blended props" are bracers: 85% forearm and 15% hand at the cuff, which is correct for armour on the wrist. (3) "Floating" Head pieces were halos (intended, L034) and small face parts inside closed helms; the gap is vertex to vertex, so a brooch lying on a low-poly coat (no coat vertex under it) measured 1.0 cm while a ray behind it met the coat within 3 mm (Vaelith). (4) The real fault, a 20-vertex 1.85 m pole on neutral_bone at the model origin, standing up through Stormbearer when he lies down, was flagged only as one more "floating piece". The same pole is in calder, ember, grimsby, isla, kestrel, ondessa, quill and tallow.
+- Fix: Tools~/models/piece_fix.mjs (per-hero ops: drop the triangles on a bone; seat a small piece onto the surface under it with that surface's weights); Stormbearer's pole dropped and checked in the editor's clip-check tour (every clip, six moments, front and back). Leofric, Pyrrhus and Stormbearer's free capes had never been put on chains (only Aldric of their armour base was in physics batch 2); the cape builder gave them 6 chains x 3 like Aldric, and the cape tour plus the clip check showed the legs no longer pushing through a rigid cape. Vaelith's kit feather wings were put on soft-wing springs (physics_rig "wing" with a per-side grouping, since every feather is its own island and the one-chain-per-island builder made five one-feather chains and moved them 19-26 cm). The frozen tour frames showed no visible gain, so that change was reverted (her coat on cape chains too: tight and hidden by the wings, no visible gain). The audit does not flag a loose part that is rigid, so check every hero's physics overrides against the classifier during the rollout.
+- Prevention: read audit flags as candidates. Render each flagged piece tinted (scratch renderer) and look at it in the game before deciding. Check "holes" on the piece that actually has them, and measure gaps with a ray to the surface, not to the nearest vertex. Search for pieces weighted to neutral_bone (they never move). Spring changes cannot be judged from frozen clip-check frames (the tour poses and renders two frames), so judge them in motion or leave them.
+- Related: L008, L034, L039, L065, L091
+- Evidence: fix/legendary-models-1; docs/sigilbound/art/rollout/legendary-1/ (stormbearer_ba_*.jpg matched before/after, exceptions_*.jpg); shared side-session note legendary-rollout-findings.md
+
+## L098 - Pale wings and a hoop came back wrong from image-to-3D: the cut-out ate the wings, TRELLIS filled the hoop and left the wing backs dark
+- Status: solved
+- Systems: art-pipeline, hero-models, tooling
+- Symptom: Aveline remodel (step 131): the Gemini key answered HTTP 402 (prepaid credit depleted) for every concept; cutout.py's flood fill removed most of the translucent wings (pale mint on light grey) and kept the background inside the hoop; TRELLIS then made the hoop a solid disc, painted the wing backs dark grey, flared the braid's end into a fin and left a pale strip down the gown's back; i3d_prep's box centring (wings behind her) put her body 12 cm in front of the origin; Blender could not render headless (no libEGL) and dotnet was missing.
+- Cause: the generator only sees the front image, so anything a front view can't show (wing backs, a hoop's inside, the back of a braid) is guessed; a colour-distance flood fill can't separate a pale translucent part from a pale background; the box includes whatever stands beside or behind the body.
+- Fix: artgen/fal_image.py (fal-ai/nano-banana, the same Gemini image model, portrait as a reference) as the fallback when Gemini is out of credit; artgen/cutout_soft.py (difference from the flat background, close + fill holes so a membrane becomes a solid sheet, `--hole` re-opens the inside of a solid ring, `--shadow-below` drops the grey floor halo); blenderforge/i3d_aveline_fix.py: hoop disc deleted by a plane fit + per-angle rim radius, every wing texel (both sides) painted from the concept projected from the front (alpha bbox registered to the mesh bbox, nearest wing pixel), braid flare deleted, braid tip and gown back painted from the nearest gold / gown pixel, mesh moved back 0.12 m. Sources (concept, cut-out, prompt, raw GLB) committed in artgen/sources/aveline/ so the fix is reproducible (L071 had no source). EGL installed (EGL_PLATFORM=surfaceless) and saved to the environment's setup script.
+- Prevention: art-pipeline skill: check the cut-out over magenta before TRELLIS (wings, veils, rings), check the raw mesh from the BACK before rigging, and repaint what the front image can't show by projecting the concept; commit the sources of every remodel; centre on the body (torso cross-section), not the box.
+- Related: L009, L065, L071, L048, L081
+- Evidence: claude/beautiful-thompson-pzmc41; docs/sigilbound/art/remodels/aveline/aveline_fal_compare.jpg (raw TRELLIS back vs rigged)
+
+## L099 - Box tests on a fused gown hero: the pelvis blend took the hands, the braid box took the train, hard shares sheared the cloth
+- Status: solved
+- Systems: hero-models, character-td, rig-runtime
+- Symptom: first rigs of the new Aveline: the right hand stayed behind its forearm in the T-pose; a gown flap jutted out behind her knees in Idle and spiked in Sword_Attack; the >3x edge-stretch share was 7x the shipped model's (0.58% vs 0.08% in Idle, 2.5% in Jog), on the train, a seam down the gown's back and the faces between the braid's strands.
+- Cause: (1) the gown blend `z < 0.95` also matched her hands, which hang at 0.85-0.9 m; (2) a box for the braid behind her also took the gown's train, which curves out behind at the same depth, so the train rode rigid on the chest; (3) rigid on spine_03, the 0.7 m braid swung out when the chest leaned and tore the faces TRELLIS bridged to her back; (4) blends with a fixed share switched at a hard edge (the waist, y > 0.27 across the train), so neighbouring faces on different weights sheared in Jog.
+- Fix: i3d_rig.py `blend` takes a per-vertex share (callable); Aveline's gown share ramps in over 12 cm below the waist and her train's over 18 cm, the hand zone (|x| > 0.24 above 0.75 m) excluded; the braid is selected by its gold texels (i3d_aveline_fix.py writes the vertex set, a KD-tree test in i3d_landmarks_portrait.py) plus everything within 4 cm behind it, and graded spine_03 (top) to the pelvis (bottom). Stretch back to 0.08% in Idle, 0.37% in Jog (shipped 0.27%).
+- Prevention: after each rig, colour the bind pose by dominant bone and count each bone's vertices (a leg bone dominating 4,000 gown vertices was the train/hem slipping out of the blend); measure the >3x edge share per clip against the shipped model and tag the faces (L077); select hair/props by texel colour when cloth shares their depth; never leave a hard edge in a blend share.
+- Related: L018, L040, L065, L071, L077, L008
+- Evidence: claude/beautiful-thompson-pzmc41; docs/sigilbound/art/remodels/aveline/clips/*_front_back.jpg; i3d_landmarks_portrait.py BATCH["aveline"]
+
+## L100 - Thin white strips on Aveline's back were her wings seen edge-on, and "0 chains" did not count her wing chains
+- Status: solved
+- Systems: character-td, hero-models, rig-runtime, qa
+- Symptom: in PR #22's real-build clip tour (front and back frames) Aveline showed thin pale strips rising from her shoulders in Sword_Attack and Ult_Blessing, which read as torn or loose gown pieces; her SBPHYS line also said 0 chains though her wings sway. Both looked like a ship-blocking defect; the owner was asked to choose "fix strips, then merge".
+- Cause: (1) her three wing fans are flat, thin soft-wing meshes; turned side-on to the camera (she spins in Sword_Attack) a fan shrinks to a sliver, and front/back frames never show it from the side or above; (2) SBPHYS `chains` counts only RigProfile named chains; the `sb_<kind>_<i>` chains baked into the GLB run in SpringBones.cs and are not counted there.
+- Fix: no model change. Posed her in the editor at the suspect frames and orbited the camera (back, top, side): every strip was a whole wing fan, rooted at the shoulder, edge-on. Listed the GLB's sb_ nodes (scratch sbnodes.mjs) to confirm the 3 wing chains (ChainKinds 35-39 are SoftWings). Merged as 6356c796.
+- Prevention: before calling a thin strip, sliver or spike a torn piece, pose that frame in the editor and orbit the camera (side and top too), or colour it by dominant bone (L099); if it is a whole, rooted part seen edge-on it is not a defect. Do not read SBPHYS `chains` = 0 as "no springs" for a hero with sb_ GLB chains: list the sb_ nodes. Do both before asking the owner to decide on a fix.
+- Related: L008, L039, L077, L098, L099
+- Evidence: PR #22 (merge 6356c796); real build 46650498435 clip tour; unity/Tools~/models/physics/overrides.json aveline verdict
+
+## L101 - The kept menu arena came back magenta: a battle's repaint destroyed the materials it still used, and the smoke gate passed
+- Status: solved
+- Systems: scenes, runtime, ci, qa
+- Symptom: after PR #29 (step 149) merged, 1530 of 1544 smoke shots on main (run 46666532958) had a magenta ground and sky, every close-up clip and cape shot; the battle and arena shots looked fine; the smoke tour PASSED and the APK was published. Found by the Legendary session comparing runs, not by any gate.
+- Cause: step 149 keeps the menus' arena (hidden) through a battle and shows it again instead of rebuilding it. Scenery.Build caches its painted materials, textures and terrain meshes by key and destroys them when a new key is painted; a battle stage paints a new key, so the kept arena's renderers pointed at destroyed materials and Unity drew them magenta. The reuse check compared chapter, tier and sky only, not whether the paint it used still existed. No check looked at shot colours.
+- Fix: Scenery.PaintVersion counts every destroy of cached paint or terrain; Arena keeps the version with the menu arena and reuses it only while it is unchanged (fix/menu-scenery-magenta). tools/shot-magenta.mjs + unity-smoke-check.sh fail the smoke when any shot is over 25% magenta (main's bad run: 1532 of 1682; last good run 46628404832: 0 of 1376, worst 0%).
+- Prevention: anything kept across builds must also check that the shared caches it draws with were not destroyed since (a version counter on the cache); the smoke gate fails on magenta shots; when a change reuses scene objects, look at shots taken after a different scene was built, not only the first one.
+- Related: L004, L010, L095, L096, L100
+- Evidence: runs 46628404832 (good), 46660675136 and 46666532958 (bad); PR #29 (merge c9496456); Arena.cs Build, Scenery.cs _paintKey
+
+## L102 - A detached effect coroutine outlived the battle and asked a destroyed Titan view for its chest
+- Status: solved
+- Systems: runtime, ci, qa
+- Symptom: main's smoke perf tour (run 46650179440, perf/player.log) logged 3 NullReferenceExceptions at Component.get_transform in BattleController's HeartfireTorrent local function Chest; the perf standard wants 0 exceptions in tester builds.
+- Cause: HeartfireTorrent starts its two fire sweeps with StartCoroutine(fx.Breath(Chest, ...)), detached from the turn loop. The perf tour leaves the Titan fight after its arrival; End() stops only _loop and Clear() destroys the views, but the detached sweeps keep running and call Chest() every frame, which reads v.transform on the destroyed view.
+- Fix: Chest() tests the view with == null (Unity fake null) and returns its last point; SkillFx.Breath takes an optional alive callback and ends when it is false; both torrent sweeps pass Alive (claude/cranky-jepsen-829f1b).
+- Prevention: a coroutine started with StartCoroutine and not yielded on outlives the coroutine that started it, so End() does not stop it: give it a liveness check on whatever it reads each frame (views, bones), tested with == null after every yield (L032). FakeNullTests checks every detached fx.Breath passes Alive.
+- Related: L032, L095, L096
+- Evidence: claude/cranky-jepsen-829f1b; unity/Tests~/FakeNullTests.cs; main run 46650179440 artifact sigilbound-unity-smoke perf/player.log
+
+## L103 - A new screenshot tour on a fresh save shot the home screen; every check still passed
+- Status: solved
+- Systems: ci, qa, sky
+- Symptom: the step 151 night comparison tour (run 46565506587) reached DONE with 35 shots, but every shot was the home screen: no heroes (SBBUDGET skinned=0), "0 sources" in every SBNIGHT line, and each line described the previous case's arena.
+- Cause: a tour mode that starts on its own (-sbShotsNight, like -sbShotsPhone) begins on a fresh save with no heroes, and Battle.Begin quietly refuses a battle without a team. The main and phone tours call G.StartWith first; the new tour did not, and nothing failed loudly. The lagging summaries came from the home arena, rebuilt by Go(Home), not from the battle.
+- Fix: the night tour seeds a fresh Game with the owner's line-up (Ulfgar, Morwenna, Vex, Azura), waits 12 s for models, waits longer per battle, and logs "did not start a battle" when Battle.InProgress is false (commit 7144c5a).
+- Prevention: a new ShotsMode tour sets up its own save and team, and logs Battle.InProgress plus SBBUDGET skinned>0 for every battle shot; read one shot and the SBBUDGET lines before building a comparison sheet from a run.
+- Related: L037, L076, L083
+- Evidence: runs 46565506587 (home-screen shots) and 46571622234; unity/Assets/Sigilbound/Client/ShotsMode.cs NightTour
+
+## L104 - More light cannot make a near-black outfit read at night
+- Status: solved
+- Systems: sky, scenes, hero-models
+- Symptom: at night Ulfgar, Morwenna and Vex stayed dark silhouettes in three rounds of night lighting (step 151): real fire lights (C, up to 12), a ring spotlight at 1.1 then 5.5 at the heroes, and a strong cool fill inside the hero shaders. The ring floor brightened; those heroes barely changed. Azura (bright blue gown) read in every round.
+- Cause: diffuse light multiplies albedo; those heroes' outfits are near-black by design, so any amount of light stays near-black. By day they read against bright ground; at night it is dark on dark. Enemies read only because of their pink Hollow outline. The fires also stand 6-8 m from the ring, so their light never reaches the heroes.
+- Fix: separation, not light: an element-colour edge glow all round the silhouette at night (_SigilNightRim in both character shaders, NightLights.EdgeGlow). Run 46734909185 shows all three reading at High, Medium and Low; the ring light added little on top.
+- Prevention: judge night readability on the darkest-outfit heroes, not the average; measure hero pixels before and after (shots at the same pose), and try separation (rim, outline) before adding lights.
+- Related: L060, L103
+- Evidence: runs 46571622234, 46579716974, 46588285725, 46734909185 (unity-smoke/night); docs/sigilbound/art/NIGHT_LIGHTING.md sections 4-7
+
+## L105 - rig_audit flags are not re-rig orders: look at the shipped clips first, and patched weights break the unpose
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td, tooling
 - Symptom: re-rigging the rest of the rig_audit list the L071 way (2026-11-30): of 11 flagged heroes, Poppy, Talvo, Rook, Brega and Vex already moved fine in the shipped clips (flags from props, gowns, tails, a hoop), and a Vex re-rig with his own landmarks split his orb apart; Marrow's re-rig looked no better than the shipped rig (PR #15 found the same for his re-fit); Corran's rebuilt generated pose put his left hand at hip height apart from an outstretched sleeve. Benedict, Saskia and Perpetua came out clearly better.

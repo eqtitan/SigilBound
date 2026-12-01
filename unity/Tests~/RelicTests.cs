@@ -146,7 +146,7 @@ static class RelicTests
             check(a.Hp == 3500 && a.Shield != null && a.Shield.Val == 999, "puzzle: the holder's own shield doesn't pay the price (it comes from HP)");
         }
 
-        // ---- the Titan: 5% of 220k, counted as reward damage; exact, clock pinned (L038) ----
+        // ---- the Titan: 5% of 220k twice (first two qualifying hits), counted as reward damage; one price; exact, clock pinned (L038) ----
         {
             var g = Team(31, "ysolde", 4, 40);
             var b = Battle.ForTitan(g);
@@ -154,10 +154,10 @@ static class RelicTests
             var ev = RunAll(b);
             var crushes = ev.Where(x => x.Puzzle == PuzzleBeat.Crush).ToList();
             long viaEvents = ev.Where(x => x.Type == EvType.Damage && x.Unit != null && x.Unit.Titan).Sum(x => (long)x.Amount);
-            check(crushes.Count == 1 && crushes[0].Unit.Titan && crushes[0].Amount == 11000 && b.TitanDamage == viaEvents,
-                $"puzzle: on the Titan it adds 5% of 220,000 = {crushes.FirstOrDefault()?.Amount:N0} once, and it counts toward the reward damage (total {b.TitanDamage:N0})");
+            check(Relics.PuzzleTitanOpens == 2 && crushes.Count == 2 && crushes.All(c => c.Unit.Titan && c.Amount == 11000) && b.TitanDamage == viaEvents && holder.PuzzleOpened == 2,
+                $"puzzle: on the Titan it opens twice, each adding 5% of 220,000 = {crushes.FirstOrDefault()?.Amount:N0} ({crushes.Count} crushes), and both count toward the reward damage (total {b.TitanDamage:N0})");
             check(ev.Count(x => x.Puzzle == PuzzleBeat.Price) == 1 && b.Allies.Count(u => u.Puzzle) == 1 && holder.PuzzleSpent,
-                "puzzle: only the holder carries it in battle; one price in the whole Titan fight");
+                "puzzle: only the holder carries it in battle; one price in the whole Titan fight, though it opens twice");
             var g2 = Team(31, "ysolde", 4, 40);
             var b2 = Battle.ForTitan(g2); var ev2 = RunAll(b2);
             check(b2.TitanDamage == b.TitanDamage && ev2.Count == ev.Count && ev2.Select(x => x.Amount).SequenceEqual(ev.Select(x => x.Amount)),

@@ -9,6 +9,7 @@
    Mention the lesson ids you added in your final report.
 
 ## Standing rules (each comes from a lesson)
+- Every change meets the AAA standard for its area: `docs/sigilbound/standards/README.md` (models, animation, UI, performance/QA; owner decision 2026-12-01).
 - Before tests: `cd unity/Tools~/models && node prepare-models.mjs`. Push only when the LAST line of
   `cd unity/Tests~ && dotnet run -c Release` is "All checks passed." and CompileCheck has 0 errors (L001).
 - Agents push their own branch only; the lead merges to main after owner approval (L014).

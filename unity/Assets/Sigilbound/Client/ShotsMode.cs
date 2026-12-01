@@ -95,6 +95,7 @@ namespace Sigilbound.Client
         static bool ScenesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsScenes");
         // -sbMobileScale: lay the UI out at the phone scale (Ui.RefH 480). -sbShotsPhone: the short phone tour (PhoneShots).
         static bool MobileScaleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbMobileScale");
+        static bool NightArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNight");
         static bool PhoneArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsPhone");
         // -sbShotsTier=<Low|Medium|High|Ultra>: the game tier the tour is pinned to (default High for the main tour, Medium
         // for the phone tour). Without a pin, Auto stepped the slow CI runner down to Low within the first shots, while the
@@ -128,6 +129,8 @@ namespace Sigilbound.Client
             Directory.CreateDirectory(dir);
             ShotLog($"start {UnityEngine.Screen.width}x{UnityEngine.Screen.height} -> {Path.GetFullPath(dir)}");
             if (PhoneArg()) { yield return PhoneShots(); yield break; }
+            if (NightArg()) { yield return NightTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
+            if (PerfArg()) { yield return PerfShots(); yield break; }
             PinTier(TierArg("High"), "main tour");
             // Fresh game, beginner tips held back so they don't cover every screen (one is shot on purpose).
             G = new Game(new SaveData());
@@ -321,6 +324,7 @@ namespace Sigilbound.Client
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
             yield return ClipCheckTour();
+            yield return MapsTour();
             yield return LowTierPass();
 
             ShotLog($"DONE {_shotCount}");
@@ -350,6 +354,50 @@ namespace Sigilbound.Client
         // The phone tour (-sbShotsPhone, with -sbMobileScale and a phone-shaped screen): the screens and battle frames
         // where layout depends on the UI scale, at the tier a typical phone gets (Medium). Short on purpose (~3 min), so
         // CI can run it portrait and landscape after the main tour. Ends with its own DONE line.
+        // The perf tour (-sbShotsPerf, PLAN step 149): the phone check's fixed 60-second sequence (Home, the team screen, the
+        // storm coast lair at 1x, the Titan's arrival, back to Home) three times in one build at the High tier, with a team of
+        // five maxed high-detail heroes: a warm-up pass (discarded: first loads, shader compiles), then "before" with the old
+        // transition behaviour (PerfLog.Spread off: unload at once, figures built together, the menu arena rebuilt) and
+        // "after" with the step 149 behaviour. The cached models are evicted before each pass, so both load their heroes again.
+        // Each pass writes its report to shots.log ("SBCHECK <pass>" then the report lines); the CI step prints them. On the
+        // software-GL runner every frame is slow, so the report's "hitches" line (frames over twice their step's median) is
+        // the one to compare, with the SBPERF tags that name what each long frame did.
+        static bool PerfArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsPerf");
+        IEnumerator PerfShots()
+        {
+            PinTier(TierArg("High"), "perf tour");
+            ShotLog($"SBGC incremental={UnityEngine.Scripting.GarbageCollector.isIncremental} mode={UnityEngine.Scripting.GarbageCollector.GCMode}");
+            G = new Game(new SaveData());
+            G.EnsureDaily();
+            _tipAt = float.MaxValue;
+            CloseModal();
+            G.StartWith(GameData.Starters[0]);
+            G.S.team.Clear();
+            foreach (var id in new[] { "ysolde", "hask", "corvan", "pell", "tamsin" })
+            {
+                if (GameData.Hero(id) == null) continue;
+                var h = G.AddHero(id); h.stars = GameData.MaxStars; h.level = GameData.MaxLevelFor(h.stars);
+                G.S.team.Add(h.uid);
+            }
+            if (G.S.team.Count == 0 && G.S.heroes.Count > 0) G.S.team.Add(G.S.heroes[0].uid);
+            _lineupKey = "";
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(12f); // start-up loads (sound warm-up, fx textures, the menu lineup) settle
+            foreach (var (pass, spread) in new[] { ("warm-up", true), ("before", false), ("after", true) })
+            {
+                PerfLog.Spread = spread;
+                int evicted = HeroModels.EvictAllIdle();
+                ShotLog($"SBCHECK {pass} start (spread={spread}, {evicted} cached models evicted)");
+                yield return RunPhoneCheck(pass);
+                foreach (var line in (_lastTourCheck ?? "").Split('\n')) if (line.Length > 0) ShotLog($"SBCHECK {pass} | {line}");
+                yield return new WaitForSecondsRealtime(3f);
+            }
+            PerfLog.Spread = true;
+            ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
+            Application.Quit(0);
+        }
+
         IEnumerator PhoneShots()
         {
             PinTier(TierArg("Medium"), "phone tour");
@@ -481,6 +529,9 @@ namespace Sigilbound.Client
             ("clemence", "Ult_DashStrike", new[] { 0.45f, 0.6f, 0.75f }, true),  // note: f18 back, wide stance, cape arches round the leg
             ("ottavia", "Spear_Thrust", new[] { 0.7f, 0.87f, 1.0f }, false),     // note: f26 soft crease at the hem (side)
             ("aurelia", null, null, false),
+            ("leofric", null, null, false),        // Legendary batch 1 (step 152): capes on chains, as Aldric
+            ("pyrrhus", null, null, false),
+            ("stormbearer", null, null, false),
         };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
@@ -739,9 +790,67 @@ namespace Sigilbound.Client
         // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
         // 2026-11-30: Lazlo and Aveline re-rigged from their generated-pose meshes (arms out of the coat / gown); the
         // re-fits and ground clamps of PR #15 (maelis, obrecht, benedict, marrow, saskia) had their owner review and left the list
-        // then Benedict, Saskia and Perpetua re-rigged the same way (Lazlo and Aveline had their review and left the list)
-        static readonly string[] ClipCheckHeroes = { "benedict", "saskia", "perpetua", "corran" };   // corran: hand re-attached, staff upright
-        const int ClipCheckBothSides = 4;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
+        // 2026-12-01: Solenne's strike swapped to her cast clip (her gown, owner decision)
+        static readonly string[] ClipCheckHeroes = { "solenne", "benedict", "saskia", "perpetua", "corran" };   // then the four re-rigged/fixed heroes (2026-11-30, PR #18)
+        const int ClipCheckBothSides = 5;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
+
+        // PLAN step 154 proof heroes (bake-maps.mjs): a kit hero (Blender normal map, new AO), and two image-to-3D heroes
+        // (derived normal map + AO; Maelis holds a trident). Each is shot alone in its idle at High and at Low, from the
+        // menu 3/4 view, the battle camera front and back and a head close-up, every view twice: "before" (the shader's
+        // _SigilPre154 A/B switch: the old constant tangent, no AO map; derived normal maps off) and "after".
+        // 2026-12-01: 7 Legendaries baked after their model PRs (#39, #46, #51) merged (kit: AO; image-to-3D: normal + AO);
+        // Morvoren left out: her overlapping UVs (22.7%) muddy her face in the head close-up (L094), she waits for the UV repack
+        static readonly string[] MapsHeroes = { "leofric", "pyrrhus", "stormbearer", "ondessa", "ulfgar", "vex", "kharra" };
+        static readonly string[] MapsDerivedNormal = { "vex", "kharra" };
+
+        IEnumerator MapsTour()
+        {
+            ShotLog("maps tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+            foreach (var tier in new[] { "High", "Low" })
+            {
+                PinTier(tier, "maps tour");
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (var id in MapsHeroes)
+                {
+                    var def = GameData.Hero(id);
+                    if (def == null) { ShotLog($"maps {id}: no such hero"); continue; }
+                    var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                    float wait = Time.realtimeSinceStartup + 40f;
+                    while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                    if (v == null || v.Hero == null) { ShotLog($"maps {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var m = v.Hero; var idle = m.Style.Idle ?? m.Style.Ready;
+                    var mats = v.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.sharedMaterial).Where(x => x != null && x.HasProperty("_BumpScale")).Distinct().ToList();
+                    ShotLog($"maps {id} {tier}: {string.Join(", ", mats.Select(x => $"{x.name} normal={(x.GetTexture("_BumpMap") != null ? "yes" : "no")} ao={(x.HasProperty("_OcclusionMap") && x.GetTexture("_OcclusionMap") != null ? "yes" : "no")}"))}");
+                    const float H = 2.3f;
+                    var views = new[] { ("menu", 20f, 8f, H * 0.5f, H * 1.25f), ("front", 55f, 33f, H * 0.45f, H * 1.7f), ("back", -125f, 33f, H * 0.45f, H * 1.7f), ("head", 20f, 8f, H * 0.82f, H * 0.55f) };
+                    foreach (var (view, azDeg, elDeg, lookY, dist) in views)
+                        foreach (var pre in new[] { true, false })
+                        {
+                            Shader.SetGlobalFloat("_SigilPre154", pre ? 1f : 0f);
+                            if (System.Array.IndexOf(MapsDerivedNormal, id) >= 0) foreach (var x in mats) x.SetFloat("_BumpScale", pre ? 0f : 1f);
+                            var look = new Vector3(0, lookY, 0);
+                            float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+                            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+                            m.Pose(idle, 0.4f);
+                            yield return null; yield return null;
+                            m.Pose(idle, 0.4f);
+                            yield return ShotCrop($"maps-{id}-{tier.ToLowerInvariant()}-{view}-{(pre ? "before" : "after")}");
+                        }
+                    Shader.SetGlobalFloat("_SigilPre154", 0f);
+                    foreach (var x in mats) x.SetFloat("_BumpScale", 1f);
+                    Arena.ClearOverride();
+                    Destroy(v.gameObject);
+                    yield return null;
+                }
+            }
+            PinTier(TierArg("High"), "back after the maps tour");
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
 
         IEnumerator ClipCheckTour()
         {
@@ -1006,6 +1115,69 @@ namespace Sigilbound.Client
         // noon must stay night. Logged as "SBSKY <case> <sky> band .. light pitch/yaw .. disc el/yaw .. moon .." and
         // "SBSKY <case> edge glow <0..1>": the battle-view frames show the edge glow (owner: NY 12:00 and 17:30 must).
         // The rest of the tour runs under SkyClock's fixed moment (midsummer noon, New York): shots never change with the hour.
+        // The night lighting comparison (PLAN step 151, -sbShotsNight; NIGHT_LIGHTING.md): the same night scenes under each
+        // option (NightLights.Option: off = before, A painted, B hybrid, C every source a real light; shipped: C + subtle edge
+        // glow), now before vs final at High, Medium and Low. Every case uses a fixed 22:00 New York sky so ordinary stops are at night too.
+        IEnumerator NightTour()
+        {
+            var nyNight = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc);   // 22:00 EST
+            var cases = new (string name, int stage)[]
+            {
+                ("pyre", 9 * GameData.StagesPerChapter + 5),         // 10-6 The Last Pyre (the owner's S26+ "before")
+                ("lighthouse", 10 * GameData.StagesPerChapter + 5),  // the old lighthouse (night lair, turning beam)
+                ("torches", 9 * GameData.StagesPerChapter + 1),      // 10-2 the torch avenue
+                ("ny2200", 1),                                       // I-2 under the real sky at 22:00 (the common case)
+            };
+            // A fresh game with the owner's S26+ line-up (Ulfgar, Morwenna, Vex, Azura; build 299 at 10-6): without heroes
+            // Battle.Begin refuses and the shots show the home screen (first dispatch, run 46565506587).
+            G = new Game(new SaveData());
+            G.EnsureDaily();
+            _tipAt = float.MaxValue;
+            CloseModal();
+            G.StartWith(GameData.Starters[0]);
+            G.S.team.Clear();
+            foreach (var id in new[] { "ulfgar", "morwenna", "vex", "azura" }) { var h = G.AddHero(id); h.stars = 5; h.level = GameData.MaxLevelFor(5); G.S.team.Add(h.uid); }
+            _lineupKey = "";
+            Go(ScreenId.Intro);
+            yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
+            G.S.settings.auto = false; G.S.settings.speed = 1;
+            SkySun.FixedUtc = nyNight; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-tour";
+            // Final proof (owner 2026-12-01 picked C + subtle edge glow, no ring): before vs the shipped version at every tier.
+            var round = new[] { (0, false, 0f, "off"), (3, false, NightLights.EdgeSubtle, "final") };
+            var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, float edge, string tag)[]>
+            {
+                ["High"] = round, ["Medium"] = round, ["Low"] = round,
+            };
+            foreach (var tier in new[] { "High", "Medium", "Low" })
+            {
+                PinTier(tier, "night lighting comparison");
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (var k in cases)
+                    foreach (var (opt, ring, edge, tag) in variants[tier])
+                    {
+                        NightLights.Option = opt; NightLights.Ring = ring; NightLights.HeroFill = false; NightLights.EdgeGlow = edge;
+                        CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+                        bool boss = k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
+                        Battle.Begin(BattleSpec.ForStage(k.stage));
+                        yield return new WaitForSecondsRealtime(boss ? 4.2f : 3.2f);
+                        if (!Battle.InProgress) ShotLog($"SBNIGHT stage {k.stage} did not start a battle");
+                        string name = $"night-{k.name}-{tier.ToLowerInvariant()}-{tag}";
+                        ShotLog($"SBNIGHT {name} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}; night {Arena.Light?.Night}");
+                        yield return Shot(name);
+                        LogBudget(name);
+                        // Frame cost, before vs final in the same build (software GL: compare the ratio, not the ms; L096-style).
+                        var ft = new System.Collections.Generic.List<float>();
+                        for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
+                        ft.Sort(); ShotLog($"SBNIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
+                        if (k.name == "lighthouse" && tier == "High") { yield return new WaitForSecondsRealtime(2.2f); yield return Shot(name + "-sweep"); }
+                        Battle.End(ScreenId.Home);
+                    }
+            }
+            NightLights.Option = 3; NightLights.Ring = false; NightLights.HeroFill = false; NightLights.EdgeGlow = NightLights.EdgeSubtle;   // the shipped defaults
+            SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
+            G.S.settings.auto = true;
+        }
+
         IEnumerator SkyTour()
         {
             var nyDay = new System.DateTime(2026, 11, 28, 0, 0, 0, System.DateTimeKind.Utc);   // EST = UTC-5; Sydney AEDT = UTC+11

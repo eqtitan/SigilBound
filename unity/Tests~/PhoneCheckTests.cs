@@ -70,7 +70,7 @@ static class PhoneCheckTests
         string rep1 = Sample().Report(), rep2 = Sample().Report();
         check(rep1 == rep2, "phone check: the same samples give the same report");
         var lines = rep1.TrimEnd('\n').Split('\n');
-        string[] labels = { "Sigilbound phone check v1", "build ", "device ", "gpu ", "screen ", "all: ", "steps: ", "spikes: ", "memory: ", "battery: " };
+        string[] labels = { "Sigilbound phone check v1", "build ", "device ", "gpu ", "screen ", "all: ", "steps: ", "spikes: ", "hitches: ", "memory: ", "battery: " };
         check(labels.All(l => lines.Any(x => x.StartsWith(l, StringComparison.Ordinal))), "phone check: report has the fixed lines (header, build, device, gpu, screen, all, steps, spikes, memory, battery)");
         string all = lines.First(x => x.StartsWith("all: "));
         check(all.Contains("fps avg") && all.Contains("1% low") && all.Contains("p95") && all.Contains("p99") && all.Contains("frames in 60 s"), $"phone check: the all line ({all})");
@@ -89,6 +89,21 @@ static class PhoneCheckTests
         try { Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE"); check(Sample().Report() == rep1, "phone check: report format is the same in any locale (de-DE)"); }
         finally { Thread.CurrentThread.CurrentCulture = keep; }
 
+        // Error messages (owner's S26+ check, build 299: "errors 279" with no detail): the first few distinct first lines,
+        // with counts; the screen line shows the current rate when an adaptive panel has dropped below its fastest mode.
+        {
+            var er = Sample(); er.CurrentHz = 30;
+            for (int k = 0; k < 3; k++) er.AddError("Shader error in 'X': bad pass\n  at Foo()");
+            er.AddError("NullReferenceException: boom");
+            for (int k = 0; k < 7; k++) er.AddError("other " + k);
+            var rep = er.Report();
+            var errLines = rep.Split('\n').Where(l => l.StartsWith("  error x", StringComparison.Ordinal)).ToList();
+            check(er.Errors == 11 && errLines.Count == PhoneCheckResult.MaxErrorKinds && errLines[0] == "  error x3: Shader error in 'X': bad pass"
+                  && errLines[1] == "  error x1: NullReferenceException: boom" && rep.Contains("120 Hz (now 30) · quality"),
+                $"phone check: the first {PhoneCheckResult.MaxErrorKinds} distinct errors are listed with counts, and the screen's current rate when lower ({string.Join(" | ", errLines)})");
+            check(!Sample().Report().Contains("error x") && !Sample().Report().Contains("(now "), "phone check: no error lines or current rate when there is nothing to say");
+        }
+
         var empty = new PhoneCheckResult().Report();
         check(empty.Contains("(stopped early)") && empty.Contains("battery: n/a -> n/a") && empty.Contains("rss peak n/a"), "phone check: an empty or stopped run still formats");
 
@@ -98,7 +113,7 @@ static class PhoneCheckTests
         if (root == null) { check(true, "phone check: client sources not found here (skipped)"); return; }
         string Src(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
         string run = Src("PhoneCheckRun.cs"), set = Src("SettingsScreen.cs"), fb = Src("Feedback.cs"), app = Src("App.cs");
-        check(run.Contains("NoSave = true") && run.Contains("SaveCodec.FromCode(SaveCodec.ToCode(real.S))") && run.Contains("seed: 20261128") && run.Contains("G = real; NoSave = false"),
+        check(run.Contains("NoSave = true") && run.Contains("SaveCodec.FromCode(SaveCodec.ToCode(real.S))") && run.Contains("seed: 20261128") && run.Contains("G = real; NoSave = realNoSave"),
               "phone check: runs on a throwaway copy of the save with a fixed seed, saves nothing, restores the real game");
         check(run.Contains("BattleSpec.ForStage(PhoneCheck.HeavyStage)") && run.Contains("BattleSpec.TitanPractice()") && run.Contains("OpenPrep(PhoneCheck.HeavyStage"),
               "phone check: the heavy battle, Titan practice (no try used) and the team screen with enemies preloading");

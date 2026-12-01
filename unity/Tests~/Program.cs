@@ -39,6 +39,16 @@ static class Program
         if (args.Length > 0 && args[0] == "speed") { SpeedProbe.Run(args.Length > 1 ? int.Parse(args[1]) : 3000); return 0; }
         // `dotnet run --project Tests~ -- stageenemies > fixtures/stage-enemies.json`: the golden enemy ids of every
         // campaign stage (MechanicsTests checks the game against it). Regenerate only for a deliberate pool change.
+        // `dotnet run --project Tests~ -- skilltext`: every hero's passive and skill text as the hero screen shows it (PLAN step 142).
+        if (args.Length > 0 && args[0] == "skilltext")
+        {
+            foreach (var hs in Heroes)
+            {
+                var pv = SkillText.Passive(hs); if (pv != null) Console.WriteLine($"{hs.Id}\tpassive\t{pv}");
+                foreach (var s in hs.Skills) Console.WriteLine($"{hs.Id}\t{s.Name}\t{SkillText.Describe(s)}");
+            }
+            return 0;
+        }
         if (args.Length > 0 && args[0] == "stageenemies") { Console.WriteLine(MechanicsTests.StageEnemiesJson()); return 0; }
         if (args.Length > 0 && args[0] == "combatstats") { CombatStats.Run(); return 0; }
         // `dotnet run --project Tests~ -- scenes OUT.json [tier]`: every campaign stage's generated layout (Tools~/scenery/scene_preview.py).
@@ -137,6 +147,7 @@ static class Program
         ArtTests.Run(Check);
         RosterTests.Run(Check);
         MechanicsTests.Run(Check);
+        SkillTextTests.Run(Check);
         ChangelogTests.Run(Check);
         HdClipTests.Run(Check);
         ImpactTests.Run(Check);
@@ -178,6 +189,7 @@ static class Program
         IntentTests.Run(Check);
         GameplayUiTests.Run(Check);
         PhoneCheckTests.Run(Check);
+        PerfPolicyTests.Run(Check);
         BrainTests.Run(Check);
         BattleVisualsTests.Run(Check);
         StallWatchTests.Run(Check);

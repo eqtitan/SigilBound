@@ -14,14 +14,7 @@
   "ry": 0.065,
   "mode": "avg"
  },
- "aveline": {
-  "cx": -0.036,
-  "cy": 0.005,
-  "rx": 0.035,
-  "ry": 0.045,
-  "auto_cx": false,
-  "mode": "avg"
- },
+ "aveline": {"cx": -0.014, "cy": 0.045, "rx": 0.045, "ry": 0.055, "auto_cx": false, "mode": "avg"},
  "barley": {
   "cx": 0.0,
   "cy": 0.05,

@@ -1,0 +1,45 @@
+# UI, UX and accessibility standard (AAA studio practice, matched or exceeded)
+
+Owner decision 2026-12-01: one dynamic layout standard that works equally well on every native display, raised to AAA level.
+The screen-fix session's layout doc (`docs/sigilbound/art/UI_LAYOUT.md`, step 138) holds the layout mechanics; this file sets
+the bar it must meet. Rules marked **[test]** are enforced by UxRules / `unity/Tests~` at every shape of the display matrix,
+and shot by the smoke tour's phone pass.
+
+## 1. Every display
+
+- **Display matrix:** phone portrait and landscape at 16:9, 19.5:9, 20:9 and 21:9 (including 2000x923 and 2340x1080), tablet 4:3,
+  and desktop 16:9 and 21:9. No screen is "done" until it passes on every shape. **[test]**
+- **Safe areas:** nothing interactive or readable under a notch, punch-hole, rounded corner or gesture bar.
+- **Scale from the short side**; layouts reflow (they don't just shrink) between portrait and landscape.
+
+## 2. Readable text
+
+- **Minimum sizes:** body text 12 units (about 12 sp on a phone), battle numbers and labels 12, headings 16 or more. **[test]**
+- **Fit:** text shrinks to its floor, then ellipsizes; it never clips, overlaps or runs outside its frame. **[test]**
+- **Contrast:** text at least 4.5:1 against its background (3:1 for large text), checked on the busiest backdrop it sits on. **[test]**
+- **Localisation-ready:** every label leaves room for 30% longer text; no text baked into images.
+
+## 3. Touch and input
+
+- **Touch targets** at least 48 dp (about 9 mm) with 8 dp between them; the primary action sits in thumb reach in portrait. **[test]**
+- Every button gives feedback on press (state change within 100 ms); no hover-only information on touch devices.
+- Back always works and never loses progress; destructive actions (release, sell, reset) confirm.
+
+## 4. Battle readability
+
+- One compact unit frame per unit (owner-approved design 2026-12-01): status icons on top, level badge, health, turn meter; no
+  frame overlaps another or sits over another unit's head. **[test: SBPLATES overlaps=0, numbersOnPlates=0 at every shape]**
+- Damage numbers and words rise from the hit unit and never cover a frame; every effect word has its value.
+- Whose turn it is, what the enemy intends, and what a skill will do are all readable in under a second.
+
+## 5. Accessibility
+
+- **Colour-blind safe:** element, rarity and buff/debuff never rely on colour alone (shape, icon or text too); checked with
+  deuteranopia, protanopia and tritanopia simulation.
+- **Settings:** text size (100-130%), Reduce Motion (no shake, no flashes faster than 3 per second), screen-shake level, battle
+  speed, colour-blind mode, subtitles for spoken lines, haptics on/off.
+- **No information by sound alone**; every sound cue has a visual one.
+
+## 6. Sign-off
+
+- Each screen change ships with before/after shots at the owner's phone shape and the matrix, and the [test] lines green.

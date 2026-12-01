@@ -93,6 +93,21 @@ namespace Sigilbound.Core
         public int BatteryStart = -1, BatteryEnd = -1; public string BatteryState = "";
         public string ThermalStart = "n/a", ThermalEnd = "n/a", TierStart = "", TierEnd = "";
         public bool Completed; public float Seconds; public int Errors;
+        // The first few distinct error messages (first line, clipped) with how often each came: the count alone could not
+        // tell harmless graphics warnings from real faults (owner's S26+ check, build 299: "errors 279").
+        public const int MaxErrorKinds = 5;
+        public readonly List<KeyValuePair<string, int>> ErrorKinds = new List<KeyValuePair<string, int>>();
+        public void AddError(string msg)
+        {
+            Errors++;
+            string line = (msg ?? "").Split('\n')[0].Trim(); if (line.Length == 0) line = "(empty)";
+            line = Clip(line, 110);
+            int i = ErrorKinds.FindIndex(k => k.Key == line);
+            if (i >= 0) ErrorKinds[i] = new KeyValuePair<string, int>(line, ErrorKinds[i].Value + 1);
+            else if (ErrorKinds.Count < MaxErrorKinds) ErrorKinds.Add(new KeyValuePair<string, int>(line, 1));
+        }
+        // The screen's current refresh rate, shown when it differs from DisplayHz (adaptive panels drop to match the app).
+        public int CurrentHz;
 
         // device and build (free text, filled by the client)
         public string Build = "dev", When = "", Device = "", Os = "", Gpu = "", GraphicsApi = "", Screen = "", Quality = "";
@@ -131,7 +146,9 @@ namespace Sigilbound.Core
             sb.Append("build ").Append(Build).Append(" · ").Append(When).Append('\n');
             sb.Append("device ").Append(Device).Append(" · ").Append(Os).Append('\n');
             sb.Append("gpu ").Append(Gpu).Append(" · ").Append(GraphicsApi).Append(" · RAM ").Append(RamMb).Append(" MB · ").Append(Cores).Append(" cores\n");
-            sb.Append("screen ").Append(Screen).Append(" · ").Append(DisplayHz).Append(" Hz · quality ").Append(Quality).Append(" · target ").Append(TargetFps).Append(" fps\n");
+            sb.Append("screen ").Append(Screen).Append(" · ").Append(DisplayHz).Append(" Hz");
+            if (CurrentHz > 0 && CurrentHz != DisplayHz) sb.Append(" (now ").Append(CurrentHz).Append(')');
+            sb.Append(" · quality ").Append(Quality).Append(" · target ").Append(TargetFps).Append(" fps\n");
             sb.Append("all: ").Append(F(PhoneCheck.AvgFps(all))).Append(" fps avg · 1% low ").Append(F(PhoneCheck.OnePercentLowFps(all)))
               .Append(" · p95 ").Append(F(PhoneCheck.Percentile(all, 95))).Append(" ms · p99 ").Append(F(PhoneCheck.Percentile(all, 99)))
               .Append(" ms · ").Append(all.Count).Append(" frames in ").Append(F(Seconds, 0)).Append(" s\n");
@@ -147,7 +164,16 @@ namespace Sigilbound.Core
             foreach (var sp in Spikes.OrderBy(s => s.T))
             {
                 sb.Append("\n  ").Append(sp.Step).Append(" @").Append(F(sp.T)).Append(" s ").Append(F(sp.Ms, 0)).Append(" ms");
-                if (!string.IsNullOrEmpty(sp.Perf)) sb.Append(" [").Append(Clip(sp.Perf, 90)).Append(']');
+                if (!string.IsNullOrEmpty(sp.Perf)) sb.Append(" [").Append(Clip(sp.Perf, 160)).Append(']');
+            }
+            sb.Append('\n');
+            // Step 149: frames over twice their step's median (PerfPolicy.Hitches), per step: count and the time beyond that line.
+            // Comparable across devices and frame-rate caps (the CI perf tour's software GL runs every frame slow).
+            sb.Append("hitches:");
+            for (int i = 0; i < StepMs.Length; i++)
+            {
+                var (n, excess) = PerfPolicy.Hitches(StepMs[i]);
+                sb.Append(i == 0 ? " " : " · ").Append(PhoneCheck.Steps[i].Name).Append(' ').Append(n).Append('/').Append(F(excess, 0)).Append(" ms");
             }
             sb.Append('\n');
             sb.Append("memory: alloc avg ").Append(F(AllocAvgMb, 0)).Append(" / peak ").Append(F(AllocPeakMb, 0)).Append(" MB · reserved peak ").Append(F(ReservedPeakMb, 0))
@@ -156,6 +182,7 @@ namespace Sigilbound.Core
             if (!string.IsNullOrEmpty(BatteryState)) sb.Append(" (").Append(BatteryState).Append(')');
             sb.Append(" · thermal ").Append(ThermalStart).Append(" -> ").Append(ThermalEnd).Append(" · tier ").Append(TierStart).Append(" -> ").Append(TierEnd)
               .Append(" · errors ").Append(Errors).Append('\n');
+            foreach (var k in ErrorKinds) sb.Append("  error x").Append(k.Value).Append(": ").Append(k.Key).Append('\n');
             return sb.ToString();
         }
 

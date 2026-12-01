@@ -15,6 +15,8 @@
 // High-detail hero textures ship as KTX2 (Basis Universal; ktx-worker.mjs), which the phone transcodes to a
 // GPU-compressed format, and each hero gets a LOD1 ("SBL1", Core/HdLod.cs: the kept vertices and simplified
 // triangles of the shipped mesh) for the Low and Medium tiers and Hollow enemies (PLAN step 121).
+// Image-to-3D heroes (flat-shaded triangle soups) are welded and get smooth normals with a crease first
+// (weld-hd.mjs, PLAN step 133), so they shade smoothly and can have a LOD1 too; the committed GLBs stay soups.
 import fs from "node:fs";
 import os from "node:os";
 import zlib from "node:zlib";
@@ -26,6 +28,7 @@ import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
 import { SETTINGS as KTX_SETTINGS } from "./ktx-worker.mjs";
+import { weldDoc, CREASE_DEG } from "./weld-hd.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, "../../../public/game/models");
@@ -39,11 +42,13 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 // High-detail hero: positions snapped to a power-of-two step of about 1/16384 of the model's extent,
 // skin weights to multiples of 1/256 with the largest taking the remainder (sum exactly 1; vertices
 // with no weights are left alone). Types stay float32; gltf-transform rewrites the accessor min/max.
-async function snapHd(file) {
-  const doc = await io.read(file);
-  return snapDoc(doc);
+async function snapDoc(doc, weld = false) {
+  snapInPlace(doc);
+  // After the snap, so positions that differ by less than the grid weld too. Only soups are changed (weld-hd.mjs).
+  const welded = weld ? weldDoc(doc) : [];
+  return { bytes: Buffer.from(await io.writeBinary(doc)), welded };
 }
-async function snapDoc(doc) {
+function snapInPlace(doc) {
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
     const pos = prim.getAttribute("POSITION");
     if (pos && pos.getComponentType() === 5126) {
@@ -69,7 +74,6 @@ async function snapDoc(doc) {
       w.setArray(a);
     }
   }
-  return Buffer.from(await io.writeBinary(doc));
 }
 
 // LOD1 (performance review #3, PLAN P2-2): meshoptimizer's simplifier on the shipped (snapped) mesh, aiming at
@@ -105,6 +109,7 @@ function makeLod(doc) {
 // KTX2 textures (ktx-worker.mjs). Encoding all of them takes minutes, so results are cached by a hash of the
 // inputs and settings in .ktx-cache (CI keeps it with actions/cache); only new or changed textures are encoded.
 const ktxCache = path.resolve(here, ".ktx-cache");
+const LETTER = { albedo: "a", normal: "n", mask: "m", ao: "o" }; // index_ktx.txt letters (HeroModels, HeroTextureLodTests)
 function ktxKey(kind, parts) {
   const h = crypto.createHash("sha1").update(`sb-ktx-1|${kind}|${JSON.stringify(KTX_SETTINGS[kind])}`);
   for (const x of parts) h.update(x == null ? "-" : x);
@@ -209,8 +214,12 @@ if (fs.existsSync(hdSrc)) {
   fs.mkdirSync(hdOut, { recursive: true });
   let titanId = "titan";
   try { titanId = JSON.parse(fs.readFileSync(path.join(hdSrc, "titan.json"), "utf8")).model || titanId; } catch { /* default */ }
-  const ids = [], lod1 = [], texOf = new Map(), lodStat = { tris: 0, hdTris: 0, bytes: 0, none: [] };
-  const TEX = /^SB_Hero_(.+)_HD_(albedo|normal|glow|mat)\.(jpg|png)$/;
+  const ids = [], lod1 = [], texOf = new Map(), lodStat = { tris: 0, hdTris: 0, bytes: 0, none: [] }, weldStat = { heroes: [], before: 0, after: 0 };
+  // TitanSpec.GlowCut recolours whole triangles by their own vertices at load; welded vertices are shared with the
+  // neighbours, so a Titan with glow-cut boxes is shipped unwelded (titan.json "glowCut" is empty today).
+  let titanGlowCut = false;
+  try { titanGlowCut = (JSON.parse(fs.readFileSync(path.join(hdSrc, "titan.json"), "utf8")).glowCut || []).length > 0; } catch { /* none */ }
+  const TEX = /^SB_Hero_(.+)_HD_(albedo|normal|glow|mat|ao)\.(jpg|png)$/;
   for (const f of fs.readdirSync(hdSrc).sort()) {
     const t = TEX.exec(f);
     if (t) { // textures: encoded to KTX2 below, not copied
@@ -220,7 +229,9 @@ if (fs.existsSync(hdSrc)) {
     const m = /^SB_Hero_(.+)_HD\.glb$/.exec(f);
     if (m) {
       const doc = await io.read(path.join(hdSrc, f));
-      fs.writeFileSync(path.join(hdOut, f), await snapDoc(doc));
+      const snapped = await snapDoc(doc, !(m[1] === titanId && titanGlowCut));
+      fs.writeFileSync(path.join(hdOut, f), snapped.bytes);
+      for (const r of snapped.welded) { weldStat.heroes.push(m[1]); weldStat.before += r.before; weldStat.after += r.after; }
       ids.push(m[1]);
       if (m[1] !== titanId) { // the Titan is one big boss on screen: always the full mesh
         const lod = makeLod(doc);
@@ -235,8 +246,9 @@ if (fs.existsSync(hdSrc)) {
   // Heroes with a LOD1 (SB_Hero_<id>_HD_LOD1.sbl): the game only asks for the files listed here (HeroModels.LoadHdIndex).
   fs.writeFileSync(path.join(hdOut, "index_lod1.txt"), lod1.join("\n") + (lod1.length ? "\n" : ""));
   console.log(`High-detail heroes: ${ids.join(", ") || "none"}`);
+  console.log(`Welded (smooth normals, crease ${CREASE_DEG} deg): ${weldStat.heroes.length} image-to-3D heroes, ${weldStat.before} -> ${weldStat.after} vertices: ${weldStat.heroes.join(", ") || "none"}`);
   console.log(`LOD1: ${lod1.length} heroes, ${(100 * lodStat.tris / Math.max(1, lodStat.hdTris)).toFixed(0)}% of their triangles, ${(lodStat.bytes / 1048576).toFixed(1)} MB; full mesh only: ${lodStat.none.join(", ") || "none"}`);
-  // Textures: one KTX2 per map. index_ktx.txt lists "<id> <maps>" (a albedo, n normal, m mask) so the game asks for no missing file.
+  // Textures: one KTX2 per map. index_ktx.txt lists "<id> <maps>" (a albedo, n normal, m mask, o ambient occlusion) so the game asks for no missing file.
   const jobs = [], lines = [];
   const read = (p) => (p ? fs.readFileSync(p) : null);
   for (const id of ids) {
@@ -246,6 +258,7 @@ if (fs.existsSync(hdSrc)) {
     const alb = read(e.albedo); add("albedo", "albedo", [alb], { src: alb });
     if (e.normal) { const n = read(e.normal); add("normal", "normal", [n], { src: n }); }
     if (e.glow || e.mat) { const g = read(e.glow), mt = read(e.mat), ridges = id === titanId; add("mask", "mask", [g, mt, ridges ? "ridges" : ""], { glow: g, mat: mt, ridges }); }
+    if (e.ao) { const o = read(e.ao); add("ao", "ao", [o], { src: o }); }
     lines.push({ id, mine });
   }
   await encodeAll(jobs);
@@ -253,7 +266,7 @@ if (fs.existsSync(hdSrc)) {
   for (const { id, mine } of lines) {
     for (const { key, map } of mine) { const dst = path.join(hdOut, `SB_Hero_${id}_HD_${map}.ktx2`); fs.copyFileSync(path.join(ktxCache, key + ".ktx2"), dst); ktxBytes += fs.statSync(dst).size; }
   }
-  fs.writeFileSync(path.join(hdOut, "index_ktx.txt"), lines.map(({ id, mine }) => `${id} ${mine.map((x) => x.map[0]).join("")}`).join("\n") + "\n");
+  fs.writeFileSync(path.join(hdOut, "index_ktx.txt"), lines.map(({ id, mine }) => `${id} ${mine.map((x) => LETTER[x.map]).join("")}`).join("\n") + "\n");
   let srcBytes = 0; for (const e of texOf.values()) for (const p of Object.values(e)) srcBytes += fs.statSync(p).size;
   console.log(`KTX2 hero textures: ${jobs.length} files, ${(ktxBytes / 1048576).toFixed(1)} MB (the JPEG/PNG sources: ${(srcBytes / 1048576).toFixed(1)} MB)`);
 }

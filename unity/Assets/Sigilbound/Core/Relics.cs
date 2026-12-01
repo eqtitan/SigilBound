@@ -24,8 +24,9 @@ namespace Sigilbound.Core
         public const double PuzzleBossPct = 0.15;   // of a boss's max HP
         public const double PuzzleTitanPct = 0.05;  // of the Titan's max HP (TitanMaxHp)
         public const double PuzzleCost = 0.30;      // of the holder's current HP, never lethal
+        public const int PuzzleTitanOpens = 2;      // opens on the first two qualifying hits of a Titan fight; the price is paid once
         public const string PuzzleLine = "Open me… and owe me.";
-        public const string PuzzleBlurb = "Once per battle, your next hit on a boss deals +15% of its max HP (+5% on the Titan), then costs you 30% of your current HP (never fatal).";
+        public const string PuzzleBlurb = "Once per battle, your next boss hit deals +15% of its max HP, then costs 30% of your current HP (never fatal). On the Titan: twice, +5% each, paid once.";
         public const string ThanksTitle = "Thank you for testing";
 
         // The Titan can't be killed: its unit carries a placeholder HP (99,999,999). Its real "max HP" is the one its
