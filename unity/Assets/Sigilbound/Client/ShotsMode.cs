@@ -1034,20 +1034,27 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
             G.S.settings.auto = false; G.S.settings.speed = 1;
             SkySun.FixedUtc = nyNight; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-tour";
-            foreach (var tier in new[] { "High", "Low" })
+            // Round 2 (owner pick 2026-12-01: C + ring moonlight): before, C and C+ring at High; before and C+ring at Medium and Low.
+            var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, string tag)[]>
+            {
+                ["High"] = new[] { (0, false, "off"), (3, false, "C"), (3, true, "Cring") },
+                ["Medium"] = new[] { (0, false, "off"), (3, true, "Cring") },
+                ["Low"] = new[] { (0, false, "off"), (3, true, "Cring") },
+            };
+            foreach (var tier in new[] { "High", "Medium", "Low" })
             {
                 PinTier(tier, "night lighting comparison");
                 yield return new WaitForSecondsRealtime(1f);
                 foreach (var k in cases)
-                    for (int opt = 0; opt < (tier == "Low" ? 3 : 4); opt++)
+                    foreach (var (opt, ring, tag) in variants[tier])
                     {
-                        NightLights.Option = opt;
+                        NightLights.Option = opt; NightLights.Ring = ring;
                         CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
                         bool boss = k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
                         Battle.Begin(BattleSpec.ForStage(k.stage));
                         yield return new WaitForSecondsRealtime(boss ? 4.2f : 3.2f);
                         if (!Battle.InProgress) ShotLog($"SBNIGHT stage {k.stage} did not start a battle");
-                        string name = $"night-{k.name}-{tier.ToLowerInvariant()}-{NightLights.Names[opt]}";
+                        string name = $"night-{k.name}-{tier.ToLowerInvariant()}-{tag}";
                         ShotLog($"SBNIGHT {name} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}; night {Arena.Light?.Night}");
                         yield return Shot(name);
                         LogBudget(name);
@@ -1055,7 +1062,7 @@ namespace Sigilbound.Client
                         Battle.End(ScreenId.Home);
                     }
             }
-            NightLights.Option = 0;
+            NightLights.Option = 0; NightLights.Ring = false;
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
         }

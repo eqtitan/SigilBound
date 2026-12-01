@@ -22,12 +22,15 @@ namespace Sigilbound.Client
     public sealed class NightLights : MonoBehaviour
     {
         public static int Option;
+        // The owner's pick (2026-12-01): C for the scenery plus a soft moonlight on the ring so the heroes read. Ring adds one
+        // cool spot light from the camera side, aimed at the ring, on every tier (the heroes take it through the shader loop).
+        public static bool Ring;
         public static readonly string[] Names = { "off", "A", "B", "C" };
         public static string Summary = "";   // what the last build did (the smoke tour logs it)
         static readonly int ExtraId = Shader.PropertyToID("_SigilExtraLights");
         static readonly int FillDirId = Shader.PropertyToID("_SigilFillDir"), FillColorId = Shader.PropertyToID("_SigilFillColor");
         static readonly int[] PointBudget = { 0, 2, 3, 5 };
-        const int CBudget = 12;
+        static readonly int[] CBudget = { 0, 6, 12, 12 };   // C's real lights per tier (Low: none, the ring light only)
         static readonly Vector3 RingCentre = new Vector3(0, 0, 0.6f);
         static readonly Color Warm = new Color(1f, 0.6f, 0.3f), WarmPool = new Color(1f, 0.55f, 0.22f);
         static Texture2D _radial;
@@ -38,7 +41,7 @@ namespace Sigilbound.Client
         int _option, _tier; bool _started;
         Camera _cam;
         // Lighthouse beam (the lair's turning lamp): its local beam axis, the ground sweep and the spot light.
-        Transform _lamp; Vector3 _lampAxis, _lampFoot; float _sweepDist; Light _spot;
+        Transform _lamp; Vector3 _lampAxis, _lampFoot; float _sweepDist; Light _spot, _ring; bool _ringOn;
         Mesh _pools, _halos; Material _poolMat, _haloMat;
         Vector3[] _pv, _hv; Color[] _pc, _hc;
         int _maxAddRestore = -1;
@@ -49,7 +52,7 @@ namespace Sigilbound.Client
             Summary = "";
             if (li == null || !li.Night || Option <= 0) return;
             var n = scenery.gameObject.AddComponent<NightLights>();
-            n._option = Option; n._tier = tier; n._cam = cam;
+            n._option = Option; n._tier = tier; n._cam = cam; n._ringOn = Ring;
             n.Gather(scenery);
             n.Shared(sun);
             n.BuildPools(scenery);
@@ -223,10 +226,11 @@ namespace Sigilbound.Client
         void StartLights()
         {
             _started = true;
-            if (_option < 2) return;
+            if (_ringOn) RingLight();
+            if (_option < 2) { if (_ring != null) Summary += "; ring moonlight"; return; }
             int existing = 0;
             foreach (var s in _src) if (s.T.GetComponentInChildren<Light>() != null) existing++;
-            int budget = _option == 3 ? (_tier == 0 ? 0 : CBudget) : Mathf.Max(0, PointBudget[_tier] - existing);
+            int budget = _option == 3 ? CBudget[_tier] : Mathf.Max(0, PointBudget[_tier] - existing);
             foreach (var s in _src)
             {
                 if (_lights.Count >= budget) break;
@@ -248,12 +252,30 @@ namespace Sigilbound.Client
                 float d = Vector3.Distance(_lamp.position, SweepPoint(out _));
                 _spot.range = d * 1.8f; _spot.intensity = 1.6f * d * d;   // URP point/spot falloff is about 1/d^2
             }
-            if (_lights.Count > 0 || _spot != null) Shader.SetGlobalFloat(ExtraId, 1f);
+            if (_lights.Count > 0 || _spot != null || _ring != null) Shader.SetGlobalFloat(ExtraId, 1f);
 #if SB_URP
             if (_option == 3 && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             { _maxAddRestore = urp.maxAdditionalLightsCount; urp.maxAdditionalLightsCount = 8; }
 #endif
-            Summary += $"; real lights {_lights.Count} point (+{existing} brazier){(_spot != null ? " + beam spot" : "")}";
+            Summary += $"; real lights {_lights.Count} point (+{existing} brazier){(_spot != null ? " + beam spot" : "")}{(_ring != null ? " + ring moonlight" : "")}";
+        }
+
+        // The ring moonlight: a wide, soft, cool spot from above and behind the battle camera onto the ring centre, so the
+        // heroes' camera-facing sides read at night (the fires stand 6-8 m away and never reach them; comparison run 46571622234).
+        void RingLight()
+        {
+            var centre = RingCentre + Vector3.up * 0.8f;
+            var back = _cam != null ? _cam.transform.position - centre : new Vector3(0, 0, -1);
+            back.y = 0; back = back.sqrMagnitude > 1e-4f ? back.normalized : Vector3.back;
+            var pos = centre + back * 6f + Vector3.up * 7f;
+            _ring = new GameObject("NightRingMoon").AddComponent<Light>();
+            _ring.transform.SetParent(transform, false);
+            _ring.transform.position = pos; _ring.transform.rotation = Quaternion.LookRotation(centre - pos);
+            _ring.type = LightType.Spot; _ring.shadows = LightShadows.None; _ring.color = new Color(0.72f, 0.8f, 1f);
+            _ring.spotAngle = 75f; _ring.innerSpotAngle = 40f;
+            float d = Vector3.Distance(pos, centre);
+            _ring.range = d * 2.2f; _ring.intensity = 1.1f * d * d;   // about 1.1 at the heroes (URP falloff is about 1/d^2)
+            Shader.SetGlobalFloat(ExtraId, 1f);
         }
 
         void Update()
