@@ -1,4 +1,4 @@
-# Hero model standard (AAA practice, adapted to Sigilbound)
+# Hero model standard (AAA studio practice, matched or exceeded)
 
 Owner decision 2026-12-01: every hero model is built and checked to this standard, and existing heroes are brought up to it
 from the rarest to the most common (Legendary, Epic, Rare, Common), except heroes that an open PR is already changing
@@ -69,7 +69,26 @@ A join is **hidden by overlap** (the piece tucks under hair, a collar or a plate
   change; no visible gain means no change (L065). One worse frame means not done (L008).
 - Verdict per hero: SHIP / SHIP WITH NOTE (name the frame) / REVERT, recorded in the character-td playbook log.
 
-## 9. Order of work
+## 9. AAA+ targets (owner 2026-12-01: "match or exceed AAA studio standards")
+
+The rules above are the floor. These targets bring every hero to what a AAA mobile hero-collector ships, and past it where
+our tools allow. A hero is **AAA+ done** only when all of them hold, or the PR names the exception and the owner accepts it.
+
+| Area | Target |
+|---|---|
+| **Topology** | Retopologised or welded to a clean, mostly-quad flow on the body; edge loops at the elbows, knees, shoulders, hips and jaw so joints bend without collapsing; no long thin triangles on the silhouette; no internal faces except tucked joins. |
+| **Triangle budget** | LOD0 12,000-25,000 triangles (bosses and the Titan up to 40,000); LOD1 40-55% of LOD0; LOD2 15-25% for crowded battles (step 134 adds LOD2). **[audit]** |
+| **UVs and texel density** | No stretched or overlapping islands on visible surfaces (mirrored halves allowed); 4-8 px edge padding; consistent texel density across a hero (face and hands may be 1.5x). |
+| **Maps** | Albedo with no baked lighting, a tangent-space **normal map** baked from a high-detail source (or derived), and a packed mask (metal, smoothness, AO, emissive). Every hero, both build routes. |
+| **Materials** | Painted-character shader with the mask driving metal and gloss (L023); emissive only on glowing parts; no white or blank texels anywhere visible (rule 4). |
+| **Skin** | At most 4 influences, normalised, no weight below 1% left; no cross-side or cross-limb weights; deformation checked at 90 degrees on elbows, knees and the spine. |
+| **Face** | A face rig on every hero: blink, jaw open, and a smile/frown pair (blend shapes or face bones), driven by idle, hit, victory and death; eyes look at the target in battle. |
+| **Secondary motion** | Every loose part (hair longer than the chin, capes, skirts that hang free, tails, ears, wings, sashes, pouches, chains) on limited spring chains with colliders; nothing loose stays rigid. |
+| **Silhouette** | Reads at battle distance on a phone: a distinct shape per hero at 64 px tall, props and headgear part of the silhouette (art direction). |
+| **Naming and data** | Bones, meshes and maps follow the UBC skeleton names and `SB_Hero_<id>_HD` files; credits in CREDITS.md (L007); every model change logged in the character-td playbook. |
+| **Automation** | `model_audit.mjs` runs in CI as a gate once the rollout lands (a test that fails on any new failing hero, with a written allowlist that only shrinks). |
+
+## 10. Order of work
 
 The audit (`node unity/Tools~/models/model_audit.mjs`) lists every hero with its failures, Legendary first, then Epic,
 Rare and Common, and within a rarity the most failures first. Fixes go in batches of a few heroes per PR, each with its own
