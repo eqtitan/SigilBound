@@ -929,3 +929,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: stage files by name in an editor worktree and check "git show --stat HEAD" before pushing. Never commit the local com.unity.pipeline line in unity/Packages/manifest.json or editor edits to ProjectVersion.txt.
 - Related: L014, L066
 - Evidence: PR #24 (commits 1 and 2)
+
+## L093 - A face rig as morph targets: the weld skipped them, dense deltas tripled the GLB, and old accessors stayed
+- Status: solved
+- Systems: hero-models, build-pipeline, rig-runtime
+- Symptom: step 154's face rig (Blink, JawOpen, Smile, Frown) first tripled a hero's committed GLB (Abel 1.2 -> 3.5 MB, Odo 2.2 -> 6.8 MB), and an image-to-3D hero with targets would have shipped unwelded (blocky again, L081): weld-hd.mjs returned early for any primitive with morph targets.
+- Cause: glTF morph targets are full-length accessors (every vertex, mostly zero) unless written sparse; re-running the tool removed the targets but gltf-transform kept their accessors in the document, so each run added another full set. The weld had been written for target-free meshes.
+- Fix: face-rig.mjs writes sparse accessors (glTFast reads sparse targets) and disposes the old targets' accessors (Abel +20 KB, Odo +7 KB raw, and a re-run is byte-stable); weld-hd.mjs welds a corner only when its target deltas match too and remaps the targets with the rest; HeroModels.BuildLodMesh copies the blend shapes onto the kept vertices, so LOD heroes keep their faces. Morphs, not face bones: they apply before skinning, so face locks (L033) and every weight stay as they are.
+- Prevention: FaceRigTests (timing, wiring, every face_rig.json hero ships the four shapes after prepare-models); after any GLB tool run compare the file size with git's copy. A tool that replaces a glTF property must dispose what it replaced.
+- Related: L033, L081, L085, L073
+- Evidence: branch tool/face-rig (face-rig.mjs, weld-hd.mjs, Client/FaceRig.cs, Core/FaceExpressions.cs); run 46584265464 (face-* shots, SBFACE lines)
