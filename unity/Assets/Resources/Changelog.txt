@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Titan fire fix | tester
+fix: Leaving a Titan fight while it breathes fire no longer throws an error in the background.
+
 ## 2026-12-01 | Aveline remodelled
 fix: Aveline Skyloom has a new model: her gown, braid and hoop stay whole in every move, and her wings sway as she moves.
 

@@ -544,7 +544,16 @@ namespace Sigilbound.Client
             float L = Mathf.Max(0.1f, m.Length(clip)), spd = own ? 1f : 0.55f;
             m.PlayFrom(clip, 0f, spd); body?.Charge(1, 0.9f);
             Sound.I?.Play("titanRoar", 0.8f, 1, 0);
-            Vector3 Chest() => body != null ? body.ChestPoint(v) : v.transform.position + Vector3.up * (float)(TS.Chest * H);
+            // The sweeps below run detached (StartCoroutine), so they outlive this coroutine: leaving the battle mid-torrent
+            // (End -> Clear) destroys the Titan's view while they still ask for the chest. Unity fake null: test with == null;
+            // a gone view keeps the last point and Alive() tells the sweep to stop (perf tour NullReferenceException, L100).
+            var chestAt = T + Vector3.up * (float)(TS.Chest * H);
+            bool Alive() => v != null;
+            Vector3 Chest()
+            {
+                if (v == null) return chestAt;
+                return chestAt = body != null ? body.ChestPoint(v) : v.transform.position + Vector3.up * (float)(TS.Chest * H);
+            }
             // 1. Gather: from behind the heroes, low, looking up at the core swelling in its chest (its front faces the camera).
             var front = team - back * 3.2f + Vector3.up * 1.2f;
             float gather = own ? rel * L / spd : 1.8f;
@@ -562,7 +571,7 @@ namespace Sigilbound.Client
             var ots2 = ots - back * 0.6f;
             float d1 = own ? (sw2 - rel) * L / spd : 1.8f, d2 = own ? (end - sw2) * L / spd : 1.6f;
             // 2. The torrent sweeps across the team, the Titan still in frame; each hero is reached as the aim passes it.
-            if (fx != null) StartCoroutine(fx.Breath(Chest, a + Vector3.up * 0.6f, b + Vector3.up * 0.6f, u.El, d1));
+            if (fx != null) StartCoroutine(fx.Breath(Chest, a + Vector3.up * 0.6f, b + Vector3.up * 0.6f, u.El, d1, Alive));
             ArenaEvents.RaiseShock(team, 0.9f, false); body?.Pulse(0.8f);
             Sound.I?.Play("titanBreath", 1f, 1, 0);
             var hitOnce = new HashSet<Unit>();
@@ -577,7 +586,7 @@ namespace Sigilbound.Client
             }
             foreach (var kv in allies) if (hitOnce.Add(kv.Key)) reached?.Invoke(kv.Key);
             // 3. Side-on wide shot: the Titan, the stream and the team in one frame; the second sweep back.
-            if (fx != null) StartCoroutine(fx.Breath(Chest, b + Vector3.up * 0.6f, a + Vector3.up * 0.6f, u.El, d2));
+            if (fx != null) StartCoroutine(fx.Breath(Chest, b + Vector3.up * 0.6f, a + Vector3.up * 0.6f, u.El, d2, Alive));
             var mid = Vector3.Lerp(T, team, 0.5f); float wideLen = d2 + 0.8f;
             for (float t = 0; t < wideLen; t += Time.deltaTime)
             {

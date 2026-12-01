@@ -1000,3 +1000,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after each rig, colour the bind pose by dominant bone and count each bone's vertices (a leg bone dominating 4,000 gown vertices was the train/hem slipping out of the blend); measure the >3x edge share per clip against the shipped model and tag the faces (L077); select hair/props by texel colour when cloth shares their depth; never leave a hard edge in a blend share.
 - Related: L018, L040, L065, L071, L077, L008
 - Evidence: claude/beautiful-thompson-pzmc41; docs/sigilbound/art/remodels/aveline/clips/*_front_back.jpg; i3d_landmarks_portrait.py BATCH["aveline"]
+
+## L100 - A detached effect coroutine outlived the battle and asked a destroyed Titan view for its chest
+- Status: solved
+- Systems: runtime, ci, qa
+- Symptom: main's smoke perf tour (run 46650179440, perf/player.log) logged 3 NullReferenceExceptions at Component.get_transform in BattleController's HeartfireTorrent local function Chest; the perf standard wants 0 exceptions in tester builds.
+- Cause: HeartfireTorrent starts its two fire sweeps with StartCoroutine(fx.Breath(Chest, ...)), detached from the turn loop. The perf tour leaves the Titan fight after its arrival; End() stops only _loop and Clear() destroys the views, but the detached sweeps keep running and call Chest() every frame, which reads v.transform on the destroyed view.
+- Fix: Chest() tests the view with == null (Unity fake null) and returns its last point; SkillFx.Breath takes an optional alive callback and ends when it is false; both torrent sweeps pass Alive (claude/cranky-jepsen-829f1b).
+- Prevention: a coroutine started with StartCoroutine and not yielded on outlives the coroutine that started it, so End() does not stop it: give it a liveness check on whatever it reads each frame (views, bones), tested with == null after every yield (L032). FakeNullTests checks every detached fx.Breath passes Alive.
+- Related: L032, L095, L096
+- Evidence: claude/cranky-jepsen-829f1b; unity/Tests~/FakeNullTests.cs; main run 46650179440 artifact sigilbound-unity-smoke perf/player.log
