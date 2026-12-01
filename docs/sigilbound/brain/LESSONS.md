@@ -948,7 +948,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: AO ships as its own 256 px ETC1S map (SB_Hero_<id>_HD_ao.ktx2, index letter "o", about 18 KB a hero), multiplied with the mask's G in the shader, loaded above Low only. bake-maps.mjs leaves out triangles whose UV area per square metre is over 16x the hero's median, and measures normal-map slopes only inside one UV chart.
 - Prevention: before packing a new signal into an existing texture, encode one hero both ways and compare bytes; HeroTextureLodTests checks AO maps are 256 px ETC1S and that every AO and normal source ships.
 - Related: L075, L080, L085
-- Evidence: branch tool/hero-normal-mask (bake-maps.mjs, ktx-worker.mjs SETTINGS.ao); encode table odo/abel/maelis in the PR description
+- Evidence: branch tool/hero-normal-mask (bake-maps.mjs, ktx-worker.mjs SETTINGS.ao); encode table odo/abel/maelis in the PR description. 2026-12-01 fix/legendary-maps: Morvoren (22.7% of her atlas shared by two triangles) came out with a muddier face in the head close-up even with the sliver filter, so she was left out until the UV repack; heroes with heavy UV overlap need tool 2 first
 
 ## L095 - Phone spikes at transitions had no tags because the heavy steps logged nothing
 - Status: open
