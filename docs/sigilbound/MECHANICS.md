@@ -501,7 +501,7 @@ of battles reach round 10.
 | Poison / Burn | 4% / 5% of max HP × Pace a turn, once per stack, up to `MaxDotStacks` 3; ignore shields, DEF and enrage. The Titan never stacks (a re-apply only refreshes) | `BeginTurn` | one tick number per stack; "×2"/"×3" beside the icon |
 | DotCap | on bosses and the Titan a tick (per stack) is capped at 3 × the strongest opponent's ATK × Pace. It never binds in the campaign (raw ticks are a third of the cap or less); it only acts on the Titan | `DotCap` | |
 | Durations | effects lose a turn at the end of the holder's turn; an effect a unit puts on itself (or a Broken it takes on its own turn) is `Fresh` and skips its first countdown | `EndTurn` | turns left on the icon |
-| Stun | the next turn is lost; the Titan is immune to Stun, TmDrain and Pull (Pull since step 141: it moved meter like TmDrain); Slow still applies | `BeginTurn` | Stunned state, "Stunned!" |
+| Stun | the next turn is lost; the Titan is immune to every control effect: Stun, TmDrain, Pull (since step 141: it moved meter like TmDrain) and Slow (owner decision 2026-12-01); Hell's Puzzle is the one thing that still works on it | `BeginTurn` | Stunned state, "Stunned!" |
 | Execute, Pierce, Spread, Counter, Revive, Rage, Last Light | Unity-only roster mechanics (ROSTER.md section 4; `Tests~/MechanicsTests.cs`). Counter: a half-power basic back at a single-target attacker, damage only (the basic's effects, such as Burn, Slow or Stun, are not applied); counter hits never counter | `Act`, `ApplyDamage` | see 3.1 |
 
 ### 9.2 Enrage
@@ -746,10 +746,10 @@ A unique relic given once to every save in the tester build (GitHub APK and Wind
 
 | Rule | Value |
 |---|---|
-| Trigger | once per battle: the holder's first full hit of its own turn that leaves a boss or the Titan standing (a hit that kills keeps it closed; counters, Pierce's half hit and damage over time never open it) |
+| Trigger | once per battle: the holder's first full hit of its own turn that leaves a boss or the Titan standing (a hit that kills keeps it closed; counters, Pierce's half hit and damage over time never open it). **On the Titan it opens on the first two such hits** (`Relics.PuzzleTitanOpens`, owner decision 2026-12-01) |
 | Bonus | +15% of the boss's max HP, +5% of the Titan's "max HP" = its health bar's top tier (220,000), so 11,000 |
 | Bonus as a hit | its own Damage event after the hit: shields absorb it like any hit; no crit, element, enrage or pace scaling; counts as the holder's damage dealt and toward Titan reward damage |
-| Price | then the holder loses floor(30% of its CURRENT HP) straight from HP (its shield doesn't pay it), never the last point (1-3 HP: nothing) |
+| Price | then the holder loses floor(30% of its CURRENT HP) straight from HP (its shield doesn't pay it), never the last point (1-3 HP: nothing). Paid once per battle: the Titan's second opening has no price |
 | Determinism | no RNG; a new Unit per battle, so auto battle, auto replay and Auto Climb open it once per battle |
 | Store build | a tester save moved into the Play Store build (SB_STORE) keeps it: load, save, battle rule and relic slot all compile there; only the grant and the changelog entry (`\| tester`) are tester-only |
 | Spring joints | its 3 hang joints don't count toward the 48-joint per-hero limit (`ChainKinds.CountsTowardHeroLimit`), but do count toward the battle budget |
@@ -773,4 +773,8 @@ probe team holds it):
 On the Titan it is a flat +11,000 (about one reward tier step for teams near 140k). In campaign auto battles it is
 about neutral (within the probe's noise, slightly negative on bosses): the 30% price on a front-line hero offsets 15% of
 a boss's HP.
+
+2026-12-01 (owner decision, probes in PR description): opening **twice on the Titan** (price once) raises a maxed team's 140k reach
+from 49% to 61% (average Titan damage 66k -> 77k; without the puzzle 41% / 55k). Larger boss bonuses or a cheaper price did not
+move campaign boss stages (losses there are team wipes, not boss HP), so the campaign rule is unchanged.
 

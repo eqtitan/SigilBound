@@ -197,7 +197,7 @@ namespace Sigilbound.Client
         {
             Spent = true;
             if (_anim == null || _anim[ClipName] == null) return false;
-            var st = _anim[ClipName]; st.wrapMode = WrapMode.ClampForever; st.speed = 1f;
+            var st = _anim[ClipName]; st.wrapMode = WrapMode.ClampForever; st.speed = 1f; st.time = 0f;   // from the start (it opens twice on the Titan)
             _anim.Play(ClipName);
             return true;
         }

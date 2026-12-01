@@ -29,7 +29,7 @@ green), `gh release view unity-latest` (build 278 assets), the whole-game review
 |---|---|---|
 | Unity Android app (tester APK, `unity-latest`) | 🟡 Build 278 live; in-house gate not run | 183.2 MB, 6.8 MB under the 190 MB gate (release asset size). The offline size check under-counts by about 7 MB (R02, step 127). APK and Windows are from the same run this time; a main run can still publish no APK (R03, step 128). |
 | Gameplay (Unity) | ✅ Feature-complete for a first test | 159 heroes, campaign Acts I-II with Hard, Titan, Trials, arena, gear, Auto Climb, Hell's Puzzle (tester gift). Tests: "All checks passed." on `3e4a408` (review baseline). |
-| Balance | 🟡 Healthy, one exploit | Review probes: role spread 6.8 points, all 158 balanced heroes in 40-60%, Act II Light/Shadow mid team 86.3%. 15-6 finale mid 35% / strong 73% (owner to confirm it is the intended wall). Pull gets round the Titan's turn-meter immunity (R07, step 141). |
+| Balance | 🟡 Healthy, one exploit | Review probes: role spread 6.8 points, all 158 balanced heroes in 40-60%, Act II Light/Shadow mid team 86.3%. 15-6 eased to mid 52% / strong 77% at 200 runs (step 150). The Titan ignores every control effect; Hell's Puzzle opens twice on it (step 150). |
 | Hero models | 🟡 Usable; visible defects | Aveline torn (R01, step 131); Corran's staff in pieces (R09, step 132); the 39 image-to-3D heroes are flat-shaded, which is why Odo looks blocky (R10, step 133). Shipped since 11-28: faces pass, headgear fix, capes that move, Maelis and Obrecht, Lazlo, Augustin. |
 | Character system rebuild | ✅ Library and physics standard merged | Skeleton library (PR #3) and colliders on every hero (PR #5). Vessa still has no body colliders (R41, step 135). |
 | Campaign scenes and sky | ✅ Merged; 🟡 owner look pending | Real sun and moon (PR #13). Noon reads as sunset and night stages are near-black (R27, step 140). |
@@ -147,9 +147,8 @@ Each item is something only you can do. Most urgent first.
    - **D1 Version number.** The game still says v0.21.1. Bump to 0.22.0 now, or start a 1.0-beta line for the store test?
    - **Play Asset Delivery.** The APK is 183.2 MB against a 190 MB gate. Start moving heroes into on-demand downloads now, or later?
    - **Battle text size:** a floor of 12-13 units (wider plates)?
-   - **Real sun at noon:** may a stage drawn for evening turn to daylight at real noon?
+   - **Real sun at noon:** decided 2026-12-01: night battle lighting first, then stage moods kept with a day/night reward bonus (step 151).
    - **Odo:** rebuild through the art pipeline (uses credits), or wait for the step 133 fix first? **Aurelia:** keep the model or keep the brief?
-   - **15-6 finale:** is a 35% win rate for a mid team the intended wall?
    - **Hartwin trim:** approved on 11-27 but never built. Still wanted?
    - **Location in the store build:** the sky uses your rough location, kept on the phone. Is that fine with the store's
      "no data collected" answer, or should the real sun be off in the store build?
@@ -205,6 +204,7 @@ install over the previous APK, phone check. So build 278 is **not** called ready
 
 ## Decisions log
 Newest first.
+- **2026-12-01:** **Titan and finale:** Hell's Puzzle opens twice against the Titan (price once); the Titan ignores Slow, so every control effect misses it and the puzzle is the one exception; 15-6 eased to about 52% for a mid team (step 150). Night battle lighting comes before any real-sun change; the time-of-day bonus will be rewards, not combat power (step 151).
 - **2026-11-30:** Owner approved review Phase 1 (steps 125-130) and Aveline (131).
 - **2026-11-30:** Of the PR #15 re-fits, keep only Obrecht's; Marrow, Saskia, Corran and Benedict go back to their earlier models (`bf46974`).
 - **2026-11-30:** **Editor fake-null fix:** every `GetComponent ?? AddComponent` site uses `TryGetComponent`, and FakeNullTests forbids `??` and `?.` on Unity objects (PR #8, L066).

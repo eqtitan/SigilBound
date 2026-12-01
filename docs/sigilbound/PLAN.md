@@ -743,6 +743,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   wall. Find out why 13-6 moves without a curve change. Keep an eye on the 13 band-edge heroes. Owner note on the daily
   element clocks. (R30, R35)
   - Note (2026-11-30, pmo): 13-6's move is explained. Step 116 eased it (`StageEase[77]` 0.92 -> 0.88) and measured the same 63% / 82%; the review compared against the figure from before step 116.
+  - 2026-12-01: at 200 runs 15-6 was mid 45% / strong 75% (the 60-run 35% was noise); 13-6 64/80, 14-2 75/88, 13-5 95/91. Owner chose to ease 15-6 to about 52% (step 150).
 - [ ] **147. Credits complete,** an in-app licences view, and a credits coverage test. (R24)
 - [ ] **148. Test gaps:** a real-build save fixture, an all-hero clip coverage loop, Titan, wave-change and Retreat
   branches. (R32, R43)
@@ -752,5 +753,13 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - first-load warm-up
   - instantiate timing in SBPERF
   - the owner's S26+ phone check (unlocks steps 58 and 81)
+- [x] **150. Titan and finale tuning (owner decisions 2026-12-01).** Hell's Puzzle opens on the first two qualifying hits of a
+  Titan fight, price paid once (`Relics.PuzzleTitanOpens`; maxed-team 140k reach 49% -> 61%); the Titan ignores Slow like every
+  other control effect (the puzzle is the one exception); 15-6 `StageEase[89]` 0.85 -> 0.835 (campaign 200: mid 45% -> 52%,
+  strong 75% -> 77%). Probes in the PR. Campaign puzzle variants (boss 20-25%, price 15-20%) were measured and left out: no change.
+- [ ] **151. Night battle lighting.** Owner (2026-12-01): before the real sun changes, find the light sources a night battle
+  would have in a game like this (moon, torches, braziers, glowing sigils on the arena, hero glows) so night scenes read well.
+  Then the sky keeps each stage's mood (evening stays dusky at real noon) and Shadow heroes earn bonus gold/XP at real night,
+  Light heroes by day: a reward bonus, never combat power. Art-director first (options to the owner).
 
   (R25)

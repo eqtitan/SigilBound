@@ -85,13 +85,14 @@ static class MechanicsTests
         // Pull (Unity-only, Pike and Jory) was added after the web-era rule named only Stun and TmDrain, so it drained
         // the Titan and gave the team extra turns in a fight that ends after 20 Titan turns.
         {
-            foreach (var (name, fx) in new[] { ("Pull", new FxDef { Type = FxType.Pull, Val = 0.3 }), ("TmDrain", new FxDef { Type = FxType.TmDrain, Val = 0.3 }), ("Stun", new FxDef { Type = FxType.Stun, Turns = 1 }) })
+            // Slow too since 2026-12-01 (owner: every control effect misses the Titan; Hell's Puzzle is the one exception).
+            foreach (var (name, fx) in new[] { ("Pull", new FxDef { Type = FxType.Pull, Val = 0.3 }), ("TmDrain", new FxDef { Type = FxType.TmDrain, Val = 0.3 }), ("Stun", new FxDef { Type = FxType.Stun, Turns = 1 }), ("Slow", new FxDef { Type = FxType.Slow, Turns = 2 }) })
             {
                 var hooker = Def("hook-" + name, new SkillDef { Name = "Hook", Target = Target.Enemy, Mult = 0.1, Fx = new[] { fx } });
                 var a = U(true, hooker); var titan = Battle.TitanUnit(40000, Element.Gale);
                 var bt = Fight(a, titan); a.Tm = 0; titan.Tm = 500;   // the battle sets starting meters: set them after
                 var ev = bt.Act(a, 0, titan);
-                check(titan.Tm == 500 && a.Tm == 0 && !titan.Has(FxType.Stun) && ev.Any(e => e.Unit == titan && e.Text == "Immune"),
+                check(titan.Tm == 500 && a.Tm == 0 && !titan.Has(FxType.Stun) && !titan.Has(FxType.Slow) && ev.Any(e => e.Unit == titan && e.Text == "Immune"),
                     $"Titan: immune to {name} (its turn meter stays, nothing moves to the attacker, \"Immune\" shows; meter {titan.Tm}, attacker {a.Tm})");
             }
             var pull = Def("hook-ordinary", new SkillDef { Name = "Hook", Target = Target.Enemy, Mult = 0.1, Fx = new[] { new FxDef { Type = FxType.Pull, Val = 0.3 } } });

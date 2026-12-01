@@ -25,6 +25,7 @@ namespace Sigilbound.Core
         // Hell's Puzzle (Core/Relics.cs): this unit holds it, and whether it has opened in this battle (once per battle:
         // a new Unit is made for every battle, so replays and auto battles start closed).
         public bool Puzzle, PuzzleSpent;
+        public int PuzzleOpened;   // times it opened in this battle (Relics.PuzzleTitanOpens on the Titan, else 1)
         public Effect Shield { get { for (int i = 0; i < Effects.Count; i++) if (Effects[i].Type == FxType.Shield) return Effects[i]; return null; } }
     }
 
@@ -580,11 +581,15 @@ namespace Sigilbound.Core
         void PuzzleOpens(Unit u, Unit t, List<BattleEvent> ev)
         {
             if (!u.Puzzle || u.PuzzleSpent || u != _current || !u.Alive || !t.Alive || t.Ally == u.Ally || (!t.Boss && !t.Titan)) return;
-            u.PuzzleSpent = true;
+            // On the Titan it opens on the holder's first two qualifying hits (owner decision 2026-12-01), the price only on the first.
+            u.PuzzleOpened++;
+            bool firstOpen = u.PuzzleOpened == 1;
+            u.PuzzleSpent = !t.Titan || u.PuzzleOpened >= Relics.PuzzleTitanOpens;
             ev.Add(new BattleEvent { Type = EvType.Text, Unit = u, Source = t, Text = Relics.PuzzleName, Puzzle = PuzzleBeat.Open });
             int n = ev.Count;
             ApplyDamage(t, Relics.PuzzleBonus(t), u, ev, false, 1, false);
             for (int i = n; i < ev.Count; i++) if (ev[i].Type == EvType.Damage && ev[i].Unit == t) { ev[i].Puzzle = PuzzleBeat.Crush; break; }
+            if (!firstOpen) return;
             int price = Relics.PuzzlePrice(u.Hp);
             u.Hp -= price;
             ev.Add(new BattleEvent { Type = EvType.Damage, Unit = u, Amount = price, Puzzle = PuzzleBeat.Price });
@@ -654,8 +659,9 @@ namespace Sigilbound.Core
         void ApplyFx(Unit u, Unit r, FxDef f, List<BattleEvent> ev)
         {
             if (f.Chance >= 0 && _rng.NextDouble() > f.Chance) return;
-            // The Titan keeps its turns: immune to Stun, TmDrain and Pull (Pull takes meter like TmDrain; step 141, L082). Slow stays (owner decision open).
-            if (r.Titan && (f.Type == FxType.Stun || f.Type == FxType.TmDrain || f.Type == FxType.Pull)) { ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Immune" }); return; }
+            // The Titan ignores every control effect: Stun, TmDrain, Pull (step 141, L082) and Slow (owner decision 2026-12-01:
+            // Hell's Puzzle is the only exception that works on it).
+            if (r.Titan && (f.Type == FxType.Stun || f.Type == FxType.TmDrain || f.Type == FxType.Pull || f.Type == FxType.Slow)) { ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = "Immune" }); return; }
             switch (f.Type)
             {
                 case FxType.Heal: HealUnit(r, r.MaxHp * f.Pct * _boost, ev, u); return;
