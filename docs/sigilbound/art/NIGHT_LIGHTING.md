@@ -7,6 +7,11 @@ Art director, 2026-12-01. **The owner picks an option below before anything beyo
 Evidence: smoke run 46549026344 (main, High tier pinned): `87-sky-ny-2200` (real sky, 22:00 New York, stage I-2)
 and `76-story-light-6` (the old lighthouse, Hard night lair).
 
+**Owner's "before" (build 299, Galaxy S26+, 2000x923 landscape, stage 10-6 "The Last Pyre" at night):** the allied
+heroes are near-black silhouettes. Ulfgar, Morwenna and Vex read only by their element-coloured ground discs; Azura is
+the only one clearly lit (her blue gown). The torches and braziers give the heroes no light. **The goal: heroes stay
+readable at night on a phone.** Every option below is judged against this.
+
 | Light | Where | Tiers | Reaches heroes? |
 |---|---|---|---|
 | Sun / moon (directional) | `Arena.cs`; by night the moon, cool, dimmed by `SkyLook` | all (shadows off on Low) | yes |
