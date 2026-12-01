@@ -410,24 +410,39 @@ namespace Sigilbound.Client
         {
             var real = G; var keepSpeed = real.S.settings.speed; var keepAuto = real.S.settings.auto;
             string dir = Path.Combine(_shotDir, "beats"); Directory.CreateDirectory(dir);
-            var g = new Game(new SaveData(), seed: BeatSeed);
-            g.StartWith(GameData.Starters[0]);
-            g.S.team.Clear();
-            foreach (var id in BeatTeam) { var h = g.AddHero(id); h.level = 20; h.stars = 3; g.S.team.Add(h.uid); }
-            g.S.settings.auto = true; g.S.settings.speed = 1; g.S.settings.autoReplay = false;
-            G = g; NoSave = true; _lineupKey = "";
+            // The Titan practice fight before this tour is still running (its loop would act in this battle too: run
+            // 46603108578 showed two actors at once), so it ends first.
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            int stage = 4 * GameData.StagesPerChapter + 1;   // a fight long enough for basic strikes after the ultimates
+            Game Fresh()
+            {
+                var g = new Game(new SaveData(), seed: BeatSeed);
+                g.StartWith(GameData.Starters[0]);
+                g.S.team.Clear();
+                foreach (var id in BeatTeam) { var h = g.AddHero(id); h.level = 20; h.stars = 3; g.S.team.Add(h.uid); }
+                g.S.settings.auto = true; g.S.settings.speed = 1; g.S.settings.autoReplay = false;
+                return g;
+            }
+            G = Fresh(); NoSave = true; _lineupKey = "";
             CloseModal(); Go(ScreenId.Home);
-            float wait = Time.realtimeSinceStartup + 40f;   // the team's models load on the home lineup first (cached for the battle)
-            while (Time.realtimeSinceStartup < wait && !_lineup.All(v => v != null && v.Hero != null)) yield return null;
+            // A warm-up battle loads every model of the fight (the team and both enemy waves are preloaded too), then ends;
+            // the recorded battle starts from the same seed with every model cached, at fixed game time from its first frame,
+            // so two builds play the same fight frame for frame.
+            HeroModels.Preload(Game.StageWaves(stage).SelectMany(w => w).Select(e => (e.Template.Id, e.El, false, true)).ToList());
+            Battle.Begin(BattleSpec.ForStage(stage));
+            float wait = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(v => v == null || v.Hero != null))) yield return null;
+            yield return new WaitForSecondsRealtime(3f);
+            Battle.End(ScreenId.Home);
+            yield return null;
+            G = Fresh(); _lineupKey = "";
             int frame0 = 0; var beat = new System.Collections.Generic.List<string>();
             System.Action<string> log = s => { string line = $"SBBEAT {Time.frameCount - frame0} {s}"; beat.Add(line); ShotLog(line); };
-            Battle.Begin(BattleSpec.ForStage(4 * GameData.StagesPerChapter + 1));   // a fight long enough for basic strikes after the ultimates
-            wait = Time.realtimeSinceStartup + 40f;
-            while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(v => v == null || v.Hero != null))) yield return null;
             UnityEngine.Random.InitState(BeatSeed);
             Time.captureFramerate = BeatFps;
             BattleController.Beat = log;
             frame0 = Time.frameCount;
+            Battle.Begin(BattleSpec.ForStage(stage));
             ShotLog($"SBBEAT-START fps={BeatFps} seconds={BeatSeconds} team={string.Join(",", BeatTeam)} seed={BeatSeed}");
             var small = new Texture2D(640, 360, TextureFormat.RGB24, false);
             try
