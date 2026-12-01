@@ -14,6 +14,9 @@
 #     solver really ran between frames: High quality, not kinematic or over the battle budget),
 #     and no cape node more than 5 cm under the floor (low=; run 221 hid every lying cape 0.5 m under it, L043),
 #   - no skeleton-library move breaks a body (SBMOVE lines: joint range, stance foot sliding, limb through body),
+#     beyond the accepted cm in move_baseline.txt,
+#   - with the clip check (shots.log says "clip check tour on"): no clip-check hero tears past its accepted line
+#     (SBTEAR-HERO vs docs/sigilbound/art/tear_baseline.txt, PLAN step 136),
 #   - player.log has no NullReferenceException / MissingReferenceException /
 #     IndexOutOfRangeException whose message or stack trace is in Sigilbound code,
 #   - the high-detail heroes' KTX2 maps loaded (SBPERF hd lines say "KTX2 maps", no
@@ -82,14 +85,53 @@ if [ -f "$SHOTS" ] && grep -q '^capes tour on' "$SHOTS"; then
 fi
 
 # Per-move checks of the skeleton-library heroes (ShotsMode.MoveChecks, SKELETON_LIBRARY.md 7.6): any SBMOVE ... BAD
-# line fails, unless "<hero> <clip>" is accepted in docs/sigilbound/art/move_baseline.txt (one per line, # comments).
+# line fails, unless "<hero> <clip> <accepted cm>" is in docs/sigilbound/art/move_baseline.txt (# comments) and the
+# failing measure (intersect= for "limb through body", slide= for "foot sliding") is within 0.3 cm of the accepted cm
+# (R42: accepting a clip by name let a growing overlap pass).
 if [ -f "$SHOTS" ] && grep -q '^SBMOVE-TOTAL' "$SHOTS"; then
   BASE="$(dirname "$0")/../docs/sigilbound/art/move_baseline.txt"
   badm=$(grep -E '^SBMOVE .* BAD' "$SHOTS" | while read -r _ hero clip rest; do
-    if [ -f "$BASE" ] && grep -qxF "$hero $clip" <(sed 's/#.*//; s/[[:space:]]*$//' "$BASE"); then continue; fi
+    acc=$( [ -f "$BASE" ] && sed 's/#.*//' "$BASE" | awk -v h="$hero" -v c="$clip" '$1==h && $2==c {print $3; exit}' )
+    if [ -n "$acc" ]; then
+      got=$(awk -v r="$rest" 'BEGIN{ m=0; n=split(r, f, " ");
+        for (i=1;i<=n;i++) { if (f[i] ~ /^intersect=/ && r ~ /limb through body/) { v=substr(f[i],11)+0; if (v>m) m=v }
+                             if (f[i] ~ /^slide=/ && r ~ /foot sliding/) { v=substr(f[i],7)+0; if (v>m) m=v } }
+        print m }')
+      if awk -v g="$got" -v a="$acc" 'BEGIN{ exit !(g <= a + 0.3) }'; then continue; fi
+      echo "SBMOVE $hero $clip $rest (accepted ${acc} cm)"; continue
+    fi
     echo "SBMOVE $hero $clip $rest"; done)
-  if [ -n "$badm" ]; then bad "moves that break a body (SBMOVE BAD, not in move_baseline.txt):"; sed 's/^/    /' <<<"$badm"
+  if [ -n "$badm" ]; then bad "moves that break a body (SBMOVE BAD, not in move_baseline.txt or past its accepted cm):"; sed 's/^/    /' <<<"$badm"
   else echo "ok: $(grep '^SBMOVE-TOTAL' "$SHOTS" | tail -n 1)"; fi
+fi
+
+# Tear detector (PLAN step 136, Core/Rig/TearCheck.cs): each clip-check hero's SBTEAR-HERO line (the worst frame of each
+# measure) against its accepted line in docs/sigilbound/art/tear_baseline.txt (no line = zeros), with TearCheck.Over's
+# margins: area x1.25 + 50 cm2, loose/still/float + 8 vertices, sunk + 10 %, holes x1.1 + 20 cm. A hero whose model did
+# not load or had no readable mesh logs "- BAD" and fails too.
+if [ -f "$SHOTS" ] && grep -q '^clip check tour on' "$SHOTS"; then
+  TB="$(dirname "$0")/../docs/sigilbound/art/tear_baseline.txt"
+  nt=$(grep -c '^SBTEAR-HERO ' "$SHOTS" || true)
+  if [ "${nt:-0}" -eq 0 ]; then
+    if grep -qE '^clipcheck [a-z_]+: [0-9]+ clips' "$SHOTS"; then bad "the clip check measured heroes but logged no SBTEAR-HERO lines"
+    else echo "ok: clip check had no heroes to measure ($(grep '^SBCLIPTOUR' "$SHOTS" | tail -n 1))"; fi
+  else
+    overs=$(grep '^SBTEAR-HERO ' "$SHOTS" | awk -v tb="$TB" '
+      BEGIN { while ((getline line < tb) > 0) { sub(/#.*/, "", line); n = split(line, f, " "); if (n < 2) continue;
+                for (i = 2; i <= n; i++) { split(f[i], kv, "="); B[f[1], kv[1]] = kv[2] + 0 } } }
+      $3 == "-" { print; next }
+      { id = $2; delete M; for (i = 3; i <= NF; i++) { split($i, kv, "="); M[kv[1]] = kv[2] + 0 }
+        why = ""
+        if (M["area"]  > B[id, "area"] * 1.25 + 50)  why = why sprintf(" area %d>%d", M["area"], B[id, "area"])
+        if (M["loose"] > B[id, "loose"] + 8)         why = why sprintf(" loose %d>%d", M["loose"], B[id, "loose"])
+        if (M["still"] > B[id, "still"] + 8)         why = why sprintf(" still %d>%d", M["still"], B[id, "still"])
+        if (M["sunk"]  > B[id, "sunk"] + 10)         why = why sprintf(" sunk %d>%d", M["sunk"], B[id, "sunk"])
+        if (M["float"] > B[id, "float"] + 8)         why = why sprintf(" float %d>%d", M["float"], B[id, "float"])
+        if (M["holes"] > B[id, "holes"] * 1.1 + 20)  why = why sprintf(" holes %d>%d", M["holes"], B[id, "holes"])
+        if (why != "") print $0 " OVER" why }')
+    if [ -n "$overs" ]; then bad "heroes past their accepted tear line (SBTEAR-HERO vs tear_baseline.txt; look at the frames, fix or accept):"; sed 's/^/    /' <<<"$overs"
+    else echo "ok: $nt clip-check heroes within their accepted tear lines (SBTEAR-HERO)"; fi
+  fi
 fi
 
 if [ ! -f "$PLAYER" ]; then

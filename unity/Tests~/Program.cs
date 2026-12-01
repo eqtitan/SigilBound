@@ -19,6 +19,18 @@ static class Program
             Console.WriteLine("titan " + Sigilbound.Core.AnimStyle.TitanHd.Idle);
             return 0;
         }
+        // `dotnet run --project Tests~ -- clipcheck`: each hero's clip-check clips (ClipTour.Clips, aliases resolved) for
+        // Tools~/models/tear_check.mjs, so the offline tear check measures the clips the smoke tour measures.
+        if (args.Length > 0 && args[0] == "clipcheck")
+        {
+            foreach (var hc in Heroes)
+            {
+                var al = Sigilbound.Core.AnimStyle.HdAliasesFor(hc.Id);
+                var cs = ClipTour.Clips(Sigilbound.Core.AnimStyle.Hd(hc.Id), Sigilbound.Core.HeroUlts.ClipFor(hc.Id)).Select(c => al.TryGetValue(c, out var a) ? a : c).Distinct();
+                Console.WriteLine(hc.Id + " " + string.Join(" ", cs));
+            }
+            return 0;
+        }
         // `dotnet run --project Tests~ -- ults`: each hero's family, rarity, role and ultimate (docs/sigilbound/ultfx.py).
         if (args.Length > 0 && args[0] == "ults")
         {
@@ -149,6 +161,7 @@ static class Program
         MechanicsTests.Run(Check);
         SkillTextTests.Run(Check);
         ChangelogTests.Run(Check);
+        TearCheckTests.Run(Check);
         HdClipTests.Run(Check);
         ImpactTests.Run(Check);
         CreatureTests.Run(Check);
