@@ -69,5 +69,15 @@ static class UpdaterTests
         var plugins = Path.Combine(root, "Assets", "Plugins");
         var staticPerm = Directory.Exists(plugins) ? Directory.GetFiles(plugins, "*.xml", SearchOption.AllDirectories).Where(f => File.ReadAllText(f).Contains("REQUEST_INSTALL_PACKAGES")).ToList() : new System.Collections.Generic.List<string>();
         check(staticPerm.Count == 0, "updater: no plugin manifest declares the install permission on its own (only the test-build post-processor adds it)");
+        // After an update Android closes the app (owner report, build 299): the relaunch receiver brings it back. Tester
+        // builds only, like the rest of the updater: listed in UpdaterPlugins (left out of the store AAB) and added to the
+        // manifest after the store-build early return, with the notice's POST_NOTIFICATIONS permission.
+        var relaunch = Path.Combine(root, "Assets", "Plugins", "Android", "SigilboundRelaunchReceiver.java");
+        var rj = File.Exists(relaunch) ? File.ReadAllText(relaunch) : "";
+        int rAt = perm.LastIndexOf("MY_PACKAGE_REPLACED", StringComparison.Ordinal);   // the header comment names it too
+        check(rj.Contains("ACTION_MY_PACKAGE_REPLACED") && rj.Contains("getLaunchIntentForPackage") && rj.Contains("clearNotice")
+              && build.Contains("\"Assets/Plugins/Android/SigilboundRelaunchReceiver.java\"") && rAt > skip && perm.Contains("POST_NOTIFICATIONS")
+              && upd.Contains("clearNotice"),
+            "updater: the relaunch receiver reopens the game after an update (or posts a tap-to-open notice), tester builds only");
     }
 }
