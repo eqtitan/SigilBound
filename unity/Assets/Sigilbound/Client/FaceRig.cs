@@ -14,6 +14,7 @@ namespace Sigilbound.Client
         SkinnedMeshRenderer[] _renderers;
         Mesh[] _meshes;
         int[][] _index;
+        float[][] _full;
         FaceExpressions _face;
         readonly float[] _w = new float[4];
 
@@ -32,9 +33,15 @@ namespace Sigilbound.Client
             f._renderers = rs;
             f._meshes = new Mesh[rs.Length];
             f._index = new int[rs.Length][];
+            f._full = new float[rs.Length][];
             f._face = new FaceExpressions(root.GetInstanceID());
             return f;
         }
+
+        // The weight at which a shape is fully on: its last frame's weight. glTFast adds each morph target as one frame at
+        // weight 1 (not Unity's usual 100); a weight past it extrapolates, so 100 threw the face 100x too far (real build
+        // 46584265464: metre-long spikes from the head).
+        public static float FullWeight(Mesh mesh, int shape) => mesh.GetBlendShapeFrameWeight(shape, mesh.GetBlendShapeFrameCount(shape) - 1);
 
         public void Set(FaceExpression e, float seconds = 0f) { if (_face != null) _face.Set(e, seconds); }
 
@@ -51,9 +58,10 @@ namespace Sigilbound.Client
                 {
                     _meshes[r] = mesh;
                     _index[r] = new int[4];
-                    for (int i = 0; i < 4; i++) _index[r][i] = mesh != null ? mesh.GetBlendShapeIndex(FaceExpressions.Shapes[i]) : -1;
+                    _full[r] = new float[4];
+                    for (int i = 0; i < 4; i++) { _index[r][i] = mesh != null ? mesh.GetBlendShapeIndex(FaceExpressions.Shapes[i]) : -1; _full[r][i] = _index[r][i] >= 0 ? FullWeight(mesh, _index[r][i]) : 0f; }
                 }
-                for (int i = 0; i < 4; i++) if (_index[r][i] >= 0) smr.SetBlendShapeWeight(_index[r][i], _w[i] * 100f);
+                for (int i = 0; i < 4; i++) if (_index[r][i] >= 0) smr.SetBlendShapeWeight(_index[r][i], _w[i] * _full[r][i]);
             }
         }
     }

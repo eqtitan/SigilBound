@@ -44,6 +44,8 @@ static class FaceRigTests
         var cv = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "CharacterView.cs"));
         var hm = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "HeroModels.cs"));
         var weld = File.ReadAllText(Path.Combine(root, "Tools~", "models", "weld-hd.mjs"));
+        var fr = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "FaceRig.cs"));
+        check(fr.Contains("_w[i] * _full[r][i]") && !fr.Contains("* 100f"), "face rig: weights scale to each shape's own full weight (glTFast frames are at 1, not 100: 100 threw the face a metre out)");
         check(cv.Contains("_face = FaceRig.Attach(built.Root)") && cv.Contains("_face.Set(FaceExpression.Pain") && cv.Contains("_face.Set(FaceExpression.Cheer)") && cv.Contains("_face.Set(FaceExpression.Dead)"),
             "face rig: the battle view attaches the face rig and sets Pain on a hit, Cheer on victory, Dead on death");
         check(hm.Contains("CopyBlendShapes(full, m, lod.Keep)") && weld.Contains("prim.listTargets().flatMap"),

@@ -119,7 +119,7 @@ graph LR
   L081 --> L085[L085 weld the shipped copy on all attributes]
   L023 --> L093[L093 normal maps in a constant tangent frame]
   L075 --> L094[L094 AO as its own ETC1S map]
-  L085 --> L095[L095 face rig morphs: sparse, welded, LOD-kept]
+  L085 --> L095[L095 face rig morphs: sparse, welded, frame weight 1]
   L053 --> L082[L082 Pull got round Titan immunity]
   L068 --> L083[L083 desktop UI scale vs phones]
   L080 --> L084[L084 review used stale doc figures]

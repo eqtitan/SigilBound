@@ -777,13 +777,13 @@ namespace Sigilbound.Client
                     const float H = 2.3f;
                     foreach (var s in new[] { "neutral", "Blink", "JawOpen", "Smile", "Frown" })
                     {
-                        foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < sm.blendShapeCount; k++) r.SetBlendShapeWeight(k, sm.GetBlendShapeName(k) == s ? 100f : 0f); }
+                        foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < sm.blendShapeCount; k++) r.SetBlendShapeWeight(k, sm.GetBlendShapeName(k) == s ? FaceRig.FullWeight(sm, k) : 0f); }
                         yield return FaceFrame(m, idle, 10f, 4f, H * 0.82f, H * 0.42f, $"face-{id}-{tier.ToLowerInvariant()}-head-{s}");
                     }
                     foreach (var e in new[] { FaceExpression.Neutral, FaceExpression.Pain, FaceExpression.Cheer, FaceExpression.Dead })
                     {
                         var w = FaceExpressions.Target(e);
-                        foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < 4; k++) { int bi = sm.GetBlendShapeIndex(FaceExpressions.Shapes[k]); if (bi >= 0) r.SetBlendShapeWeight(bi, w[k] * 100f); } }
+                        foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < 4; k++) { int bi = sm.GetBlendShapeIndex(FaceExpressions.Shapes[k]); if (bi >= 0) r.SetBlendShapeWeight(bi, w[k] * FaceRig.FullWeight(sm, bi)); } }
                         yield return FaceFrame(m, idle, 20f, 8f, H * 0.5f, H * 1.25f, $"face-{id}-{tier.ToLowerInvariant()}-menu-{e}");
                     }
                     Arena.ClearOverride();
