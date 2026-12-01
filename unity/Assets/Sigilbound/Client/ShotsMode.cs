@@ -1091,9 +1091,11 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
             G.S.settings.auto = false; G.S.settings.speed = 1;
             SkySun.FixedUtc = nyNight; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-tour";
-            // Round 3 (owner 2026-12-01: both, compared): before, C + stronger ring light, C + hero shader fill, at every tier.
-            var round = new[] { (0, false, false, "off"), (3, true, false, "Cring"), (3, false, true, "Cfill") };
-            var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, bool fill, string tag)[]>
+            // Round 4 (owner 2026-12-01: "edge glow + ring", two strengths): before, C + night edge glow subtle / strong, and the
+            // same with round 3's ring light, at every tier. Round 3 showed light alone cannot lift near-black outfits (L096).
+            float sub = NightLights.EdgeSubtle, str = NightLights.EdgeStrong;
+            var round = new[] { (0, false, 0f, "off"), (3, false, sub, "Cedge1"), (3, false, str, "Cedge2"), (3, true, sub, "Cring-edge1"), (3, true, str, "Cring-edge2") };
+            var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, float edge, string tag)[]>
             {
                 ["High"] = round, ["Medium"] = round, ["Low"] = round,
             };
@@ -1102,9 +1104,9 @@ namespace Sigilbound.Client
                 PinTier(tier, "night lighting comparison");
                 yield return new WaitForSecondsRealtime(1f);
                 foreach (var k in cases)
-                    foreach (var (opt, ring, fill, tag) in variants[tier])
+                    foreach (var (opt, ring, edge, tag) in variants[tier])
                     {
-                        NightLights.Option = opt; NightLights.Ring = ring; NightLights.HeroFill = fill;
+                        NightLights.Option = opt; NightLights.Ring = ring; NightLights.HeroFill = false; NightLights.EdgeGlow = edge;
                         CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
                         bool boss = k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
                         Battle.Begin(BattleSpec.ForStage(k.stage));
@@ -1114,11 +1116,11 @@ namespace Sigilbound.Client
                         ShotLog($"SBNIGHT {name} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}; night {Arena.Light?.Night}");
                         yield return Shot(name);
                         LogBudget(name);
-                        if (k.name == "lighthouse") { yield return new WaitForSecondsRealtime(2.2f); yield return Shot(name + "-sweep"); }
+                        if (k.name == "lighthouse" && tier == "High") { yield return new WaitForSecondsRealtime(2.2f); yield return Shot(name + "-sweep"); }
                         Battle.End(ScreenId.Home);
                     }
             }
-            NightLights.Option = 0; NightLights.Ring = false; NightLights.HeroFill = false;
+            NightLights.Option = 0; NightLights.Ring = false; NightLights.HeroFill = false; NightLights.EdgeGlow = 0f;
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
         }

@@ -31,6 +31,12 @@ namespace Sigilbound.Client
         // Round 2's ring at 1.1 lifted the heroes only 10-20 % (run 46579716974): round 3 is 5x, in a tighter cone.
         const float RingAtHeroes = 5.5f, RingCone = 46f, RingInner = 26f;
         static readonly Color HeroFillNight = new Color(0.42f, 0.48f, 0.62f);
+        // Round 4 (owner, 2026-12-01: "edge glow + ring", two strengths): near-black outfits cannot be lit into reading (L096),
+        // so the character shaders add an element-colour edge glow all round the silhouette at night (_SigilNightRim).
+        // No light cost on any tier. The tour shows EdgeSubtle and EdgeStrong.
+        public static float EdgeGlow;
+        public const float EdgeSubtle = 0.6f, EdgeStrong = 1.4f;
+        static readonly int NightRimId = Shader.PropertyToID("_SigilNightRim");
         public static readonly string[] Names = { "off", "A", "B", "C" };
         public static string Summary = "";   // what the last build did (the smoke tour logs it)
         static readonly int ExtraId = Shader.PropertyToID("_SigilExtraLights");
@@ -55,14 +61,16 @@ namespace Sigilbound.Client
         public static void Build(Transform scenery, SceneLight li, Light sun, Camera cam, int tier)
         {
             Shader.SetGlobalFloat(ExtraId, 0f);
+            Shader.SetGlobalFloat(NightRimId, 0f);
             Summary = "";
             if (li == null || !li.Night || Option <= 0) return;
             var n = scenery.gameObject.AddComponent<NightLights>();
+            Shader.SetGlobalFloat(NightRimId, EdgeGlow);
             n._option = Option; n._tier = tier; n._cam = cam; n._ringOn = Ring;
             n.Gather(scenery);
             n.Shared(sun);
             n.BuildPools(scenery);
-            Summary = $"option {Names[Option]} tier {Quality.Tiers[tier]}: {n._src.Count} sources ({n.FireCount} fire), lamp {(n._lamp != null ? "yes" : "no")}{(HeroFill ? ", hero fill" : "")}";
+            Summary = $"option {Names[Option]} tier {Quality.Tiers[tier]}: {n._src.Count} sources ({n.FireCount} fire), lamp {(n._lamp != null ? "yes" : "no")}{(HeroFill ? ", hero fill" : "")}{(EdgeGlow > 0 ? $", edge glow {EdgeGlow:0.0}" : "")}";
         }
 
         int FireCount { get { int k = 0; foreach (var s in _src) if (s.Fire) k++; return k; } }
@@ -307,6 +315,7 @@ namespace Sigilbound.Client
         void OnDestroy()
         {
             Shader.SetGlobalFloat(ExtraId, 0f);
+            Shader.SetGlobalFloat(NightRimId, 0f);
 #if SB_URP
             if (_maxAddRestore >= 0 && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.maxAdditionalLightsCount = _maxAddRestore;
 #endif

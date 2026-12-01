@@ -83,6 +83,9 @@ Shader "Sigilbound/Character"
             float4 _SigilFillDir; float4 _SigilFillColor;
             // Night lights (Client/NightLights, step 151): 0 = heroes ignore additional lights (as before), 1 = full.
             float _SigilExtraLights;
+            // Night edge glow (Client/NightLights, step 151): extra element-colour rim all round the silhouette at night.
+            // 0 by day, so day battles look the same.
+            float _SigilNightRim;
 
             struct Attributes
             {
@@ -204,6 +207,7 @@ Shader "Sigilbound/Character"
                 // Fresnel rim in the element colour, favouring up-facing surfaces (shading.mjs).
                 float rim = smoothstep(0.5, 0.95, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
                 col += _RimColor.rgb * _Rim * rim;
+                col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
 
                 col += emission;
                 col = MixFog(col, i.fogFactor);

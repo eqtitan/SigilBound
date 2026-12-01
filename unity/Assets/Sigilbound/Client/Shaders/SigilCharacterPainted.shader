@@ -102,6 +102,9 @@ Shader "Sigilbound/CharacterPainted"
             float4 _SigilFillDir; float4 _SigilFillColor;
             // Night lights (Client/NightLights, step 151): 0 = heroes ignore additional lights (as before), 1 = full.
             float _SigilExtraLights;
+            // Night edge glow (Client/NightLights, step 151): extra element-colour rim all round the silhouette at night.
+            // 0 by day, so day battles look the same.
+            float _SigilNightRim;
             // Smoke-tour A/B only (ShotsMode MapsTour): 1 draws the pre-step-154 look (the mesh's constant tangent, no AO map)
             // so one build shoots matched before/after frames. 0 in play: Shader.SetGlobalFloat is never called outside the tour.
             float _SigilPre154;
@@ -217,6 +220,7 @@ Shader "Sigilbound/CharacterPainted"
                 col += albedo * _Sheen * (1.0 - metal) * pow(1.0 - nv, 3.0) * 0.6 * light.color;
                 float rim = smoothstep(0.5, 0.95, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
                 col += _RimColor.rgb * _Rim * rim;
+                col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
 
                 col += _GlowColor.rgb * mask.b;
                 col += _RidgeColor.rgb * mask.r;   // the Titan's crystal ridges (black on every other hero: their mask R is 0)
