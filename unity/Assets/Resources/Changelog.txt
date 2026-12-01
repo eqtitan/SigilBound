@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Night battles
+fix: Your heroes no longer turn into dark shapes in night battles: a soft glow in their element colour now outlines them.
+change: Torches, braziers, lanterns and glowing crystals now light up the arena at night, and the old lighthouse sweeps its beam across the battle.
+
 ## 2026-12-01 | Titan fire fix | tester
 fix: Leaving a Titan fight while it breathes fire no longer throws an error in the background.
 

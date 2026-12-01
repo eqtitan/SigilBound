@@ -777,6 +777,10 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   would have in a game like this (moon, torches, braziers, glowing sigils on the arena, hero glows) so night scenes read well.
   Then the sky keeps each stage's mood (evening stays dusky at real noon) and Shadow heroes earn bonus gold/XP at real night,
   Light heroes by day: a reward bonus, never combat power. Art-director first (options to the owner).
+  Part 1 (night lighting) built 2026-12-01 after four comparison rounds (`docs/sigilbound/art/NIGHT_LIGHTING.md`): the owner
+  picked option C (every fire and glow prop a real light by tier: Low 0, Medium 6, High/Ultra 12, plus painted light pools)
+  and a subtle night edge glow in each character's element colour (`_SigilNightRim`, no light cost), no ring light.
+  `Client/NightLights.cs`; lessons L103, L104. Part 2 (stage mood, Shadow/Light reward bonus) still to do.
 - [ ] **152. AAA model standard for every hero (owner decision 2026-12-01).** `docs/sigilbound/art/MODEL_STANDARD.md`: every
   piece clean, closed and attached to the skeleton (wings, capes, props and hair as their own pieces with their own bones,
   joins hidden by overlap, spring chains with limits and a head collider), image-to-3D output treated as a blockout, turnaround

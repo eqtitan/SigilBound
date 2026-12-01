@@ -1116,8 +1116,8 @@ namespace Sigilbound.Client
         // "SBSKY <case> edge glow <0..1>": the battle-view frames show the edge glow (owner: NY 12:00 and 17:30 must).
         // The rest of the tour runs under SkyClock's fixed moment (midsummer noon, New York): shots never change with the hour.
         // The night lighting comparison (PLAN step 151, -sbShotsNight; NIGHT_LIGHTING.md): the same night scenes under each
-        // prototype option (NightLights.Option: off = before, A painted, B hybrid, C every source a real light), at High
-        // (all four) and Low (off, A, B). Every case uses a fixed 22:00 New York sky so ordinary stops are at night too.
+        // option (NightLights.Option: off = before, A painted, B hybrid, C every source a real light; shipped: C + subtle edge
+        // glow), now before vs final at High, Medium and Low. Every case uses a fixed 22:00 New York sky so ordinary stops are at night too.
         IEnumerator NightTour()
         {
             var nyNight = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc);   // 22:00 EST
@@ -1142,10 +1142,8 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
             G.S.settings.auto = false; G.S.settings.speed = 1;
             SkySun.FixedUtc = nyNight; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-tour";
-            // Round 4 (owner 2026-12-01: "edge glow + ring", two strengths): before, C + night edge glow subtle / strong, and the
-            // same with round 3's ring light, at every tier. Round 3 showed light alone cannot lift near-black outfits (L104).
-            float sub = NightLights.EdgeSubtle, str = NightLights.EdgeStrong;
-            var round = new[] { (0, false, 0f, "off"), (3, false, sub, "Cedge1"), (3, false, str, "Cedge2"), (3, true, sub, "Cring-edge1"), (3, true, str, "Cring-edge2") };
+            // Final proof (owner 2026-12-01 picked C + subtle edge glow, no ring): before vs the shipped version at every tier.
+            var round = new[] { (0, false, 0f, "off"), (3, false, NightLights.EdgeSubtle, "final") };
             var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, float edge, string tag)[]>
             {
                 ["High"] = round, ["Medium"] = round, ["Low"] = round,
@@ -1167,11 +1165,15 @@ namespace Sigilbound.Client
                         ShotLog($"SBNIGHT {name} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}; night {Arena.Light?.Night}");
                         yield return Shot(name);
                         LogBudget(name);
+                        // Frame cost, before vs final in the same build (software GL: compare the ratio, not the ms; L096-style).
+                        var ft = new System.Collections.Generic.List<float>();
+                        for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
+                        ft.Sort(); ShotLog($"SBNIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
                         if (k.name == "lighthouse" && tier == "High") { yield return new WaitForSecondsRealtime(2.2f); yield return Shot(name + "-sweep"); }
                         Battle.End(ScreenId.Home);
                     }
             }
-            NightLights.Option = 0; NightLights.Ring = false; NightLights.HeroFill = false; NightLights.EdgeGlow = 0f;
+            NightLights.Option = 3; NightLights.Ring = false; NightLights.HeroFill = false; NightLights.EdgeGlow = NightLights.EdgeSubtle;   // the shipped defaults
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
         }

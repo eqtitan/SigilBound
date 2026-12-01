@@ -1,6 +1,6 @@
 # Night battle lighting: survey and options (PLAN step 151)
 
-Art director, 2026-12-01. **The owner picks an option below before anything beyond a prototype is built.**
+Art director, 2026-12-01. **Shipped (owner's pick, 2026-12-01): option C + the subtle night edge glow, no ring light (section 8).**
 
 ## 1. What lights a night battle today
 
@@ -176,3 +176,9 @@ with round 3's ring light, at High, Medium and Low (65 shots). Page: https://cla
   tier, Low included. No light cost; 0 by day. Enemies get it too, in their pink Hollow rim colour (matches their outline).
 - The ring light adds little once the edge glow is on, and costs one light on every tier.
 - Suggested final version: C for the scenery + edge glow, no ring. Strength is the owner's pick (0.6 subtle, 1.4 strong).
+
+## 8. Shipped version (2026-12-01)
+
+Owner pick: C for the scenery plus the subtle edge glow (0.6), no ring light. `NightLights.Option = 3` and
+`NightLights.EdgeGlow = EdgeSubtle` are the defaults; the night tour (`-sbShotsNight`) now shoots before vs final at High,
+Medium and Low and logs `SBNIGHTFRAME` (median and p90 frame ms, before vs final in the same build).

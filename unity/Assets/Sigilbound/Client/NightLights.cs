@@ -1,5 +1,6 @@
-// Night battle lighting prototype (PLAN step 151, docs/sigilbound/art/NIGHT_LIGHTING.md). Built with the arena on
-// night stops only. Option (static, set by the smoke tour's night comparison; players keep 0 until the owner picks):
+// Night battle lighting (PLAN step 151, docs/sigilbound/art/NIGHT_LIGHTING.md). Built with the arena on night stops only.
+// Shipped (owner's pick after four comparison rounds, 2026-12-01): option C for the scenery plus the subtle night edge
+// glow on the characters, no ring light. Option and EdgeGlow are statics so the smoke tour can still show "before" (0).
 //   0 off: as before.
 //   1 A painted light: soft light pools on the ground and halos at every fire-like prop, a sweeping ground ellipse
 //     under the lighthouse beam, a warm hero fill toward the nearest fires and the moon key turned off the camera axis.
@@ -21,8 +22,8 @@ namespace Sigilbound.Client
 {
     public sealed class NightLights : MonoBehaviour
     {
-        public static int Option;
-        // The owner's pick (2026-12-01): C for the scenery plus a soft moonlight on the ring so the heroes read. Ring adds one
+        public static int Option = 3;
+        // Round 2 (owner, 2026-12-01): a soft moonlight on the ring so the heroes read; off in the shipped version. Ring adds one
         // cool spot light from the camera side, aimed at the ring, on every tier (the heroes take it through the shader loop).
         public static bool Ring;
         // Round 3 (owner, 2026-12-01: "both, compared", heroes "clearly readable"): the hero night fill inside the character
@@ -33,8 +34,8 @@ namespace Sigilbound.Client
         static readonly Color HeroFillNight = new Color(0.42f, 0.48f, 0.62f);
         // Round 4 (owner, 2026-12-01: "edge glow + ring", two strengths): near-black outfits cannot be lit into reading (L104),
         // so the character shaders add an element-colour edge glow all round the silhouette at night (_SigilNightRim).
-        // No light cost on any tier. The tour shows EdgeSubtle and EdgeStrong.
-        public static float EdgeGlow;
+        // No light cost on any tier. The owner picked subtle (round 4, run 46734909185).
+        public static float EdgeGlow = EdgeSubtle;
         public const float EdgeSubtle = 0.6f, EdgeStrong = 1.4f;
         static readonly int NightRimId = Shader.PropertyToID("_SigilNightRim");
         public static readonly string[] Names = { "off", "A", "B", "C" };
