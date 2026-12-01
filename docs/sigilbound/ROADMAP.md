@@ -38,7 +38,7 @@ green), `gh release view unity-latest` (build 278 assets), the whole-game review
 | Google Play release | ⛔ Waiting on the owner | Code ready (store AAB task, updater left out). Needs the developer account, upload key, privacy contact (see "Waiting on the owner"). Package `com.sigilbound.game`, store build only (step 123). |
 | iOS | ⏸ Parked | Needs an Apple Developer account ($99/year). |
 | Friends & chat | ⛔ Built, not live | D1 database missing. Hidden in the store build for v1 (owner decision 2026-11-28); tester builds keep it. |
-| Web game (`public/game/`) | ⏸ Maintenance only | v0.21.1. New work goes into Unity. The Unity version line is also still v0.21.1 (owner decision D1). |
+| Web game (`public/game/`) | ⏸ Maintenance only | v0.22.0 (shared version.js). New work goes into Unity. The Unity tester line is v0.22.0 from 2026-12-01 (owner decision D1); 1.0-beta is kept for the Play Store closed test. |
 | Hero card art | ✅ Done | 150 painted portraits (step 92); 3D busts as fallback. |
 
 ### Shipped since the last update (merged to main, 2026-11-28 to 2026-11-30)
@@ -144,7 +144,6 @@ Each item is something only you can do. Most urgent first.
    (Aveline is being fixed in step 131); the real sun and the sky at noon; Hell's Puzzle; Gloam; hero colours and detail on
    Low and High after the texture change (step 124); the Phase H outfit rebuild (step 95); Vessa's renders (step 96).
 8. **Open decisions (not yet made):**
-   - **D1 Version number.** The game still says v0.21.1. Bump to 0.22.0 now, or start a 1.0-beta line for the store test?
    - **Play Asset Delivery.** The APK is 183.2 MB against a 190 MB gate. Start moving heroes into on-demand downloads now, or later?
    - **Battle text size:** a floor of 12-13 units (wider plates)?
    - **Real sun at noon:** may a stage drawn for evening turn to daylight at real noon?
@@ -205,6 +204,7 @@ install over the previous APK, phone check. So build 278 is **not** called ready
 
 ## Decisions log
 Newest first.
+- **2026-12-01:** **D1 version:** the tester line goes to **0.22.0** (`tools/sigilbound-version.cjs minor`); a 1.0-beta line is kept for the Play Store closed test.
 - **2026-11-30:** Owner approved review Phase 1 (steps 125-130) and Aveline (131).
 - **2026-11-30:** Of the PR #15 re-fits, keep only Obrecht's; Marrow, Saskia, Corran and Benedict go back to their earlier models (`bf46974`).
 - **2026-11-30:** **Editor fake-null fix:** every `GetComponent ?? AddComponent` site uses `TryGetComponent`, and FakeNullTests forbids `??` and `?.` on Unity objects (PR #8, L066).
