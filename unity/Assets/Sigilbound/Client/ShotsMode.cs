@@ -1020,7 +1020,18 @@ namespace Sigilbound.Client
                 ("torches", 9 * GameData.StagesPerChapter + 1),      // 10-2 the torch avenue
                 ("ny2200", 1),                                       // I-2 under the real sky at 22:00 (the common case)
             };
-            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            // A fresh game with the owner's S26+ line-up (Ulfgar, Morwenna, Vex, Azura; build 299 at 10-6): without heroes
+            // Battle.Begin refuses and the shots show the home screen (first dispatch, run 46565506587).
+            G = new Game(new SaveData());
+            G.EnsureDaily();
+            _tipAt = float.MaxValue;
+            CloseModal();
+            G.StartWith(GameData.Starters[0]);
+            G.S.team.Clear();
+            foreach (var id in new[] { "ulfgar", "morwenna", "vex", "azura" }) { var h = G.AddHero(id); h.stars = 5; h.level = GameData.MaxLevelFor(5); G.S.team.Add(h.uid); }
+            _lineupKey = "";
+            Go(ScreenId.Intro);
+            yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
             G.S.settings.auto = false; G.S.settings.speed = 1;
             SkySun.FixedUtc = nyNight; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-tour";
             foreach (var tier in new[] { "High", "Low" })
@@ -1034,7 +1045,8 @@ namespace Sigilbound.Client
                         CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
                         bool boss = k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
                         Battle.Begin(BattleSpec.ForStage(k.stage));
-                        yield return new WaitForSecondsRealtime(boss ? 3.4f : 2.5f);
+                        yield return new WaitForSecondsRealtime(boss ? 4.2f : 3.2f);
+                        if (!Battle.InProgress) ShotLog($"SBNIGHT stage {k.stage} did not start a battle");
                         string name = $"night-{k.name}-{tier.ToLowerInvariant()}-{NightLights.Names[opt]}";
                         ShotLog($"SBNIGHT {name} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}; night {Arena.Light?.Night}");
                         yield return Shot(name);
