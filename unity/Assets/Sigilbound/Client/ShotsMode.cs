@@ -404,7 +404,7 @@ namespace Sigilbound.Client
         // two builds give frame-matched before/after GIFs (unity/Tools~/models/beat_gif.mjs: 1x and 0.5x). The battle logs
         // "SBBEAT <frame> contact|cue|hold ..." through BattleController.Beat, so the contact-to-cue delay is measured in
         // frames of the real game. Frames: beats/beat-<frame>.jpg (640x360).
-        public const int BeatFps = 60, BeatSeconds = 12, BeatSeed = 20261201;
+        public const int BeatFps = 60, BeatSeconds = 20, BeatSeed = 20261201;
         public static readonly string[] BeatTeam = { "bastian", "aurelia", "nyssa", "aldric" };   // heavy, shield, daggers, blade
         IEnumerator BeatTour()
         {
@@ -413,7 +413,7 @@ namespace Sigilbound.Client
             var g = new Game(new SaveData(), seed: BeatSeed);
             g.StartWith(GameData.Starters[0]);
             g.S.team.Clear();
-            foreach (var id in BeatTeam) { var h = g.AddHero(id); h.level = 30; h.stars = 5; g.S.team.Add(h.uid); }
+            foreach (var id in BeatTeam) { var h = g.AddHero(id); h.level = 20; h.stars = 3; g.S.team.Add(h.uid); }
             g.S.settings.auto = true; g.S.settings.speed = 1; g.S.settings.autoReplay = false;
             G = g; NoSave = true; _lineupKey = "";
             CloseModal(); Go(ScreenId.Home);
@@ -421,7 +421,7 @@ namespace Sigilbound.Client
             while (Time.realtimeSinceStartup < wait && !_lineup.All(v => v != null && v.Hero != null)) yield return null;
             int frame0 = 0; var beat = new System.Collections.Generic.List<string>();
             System.Action<string> log = s => { string line = $"SBBEAT {Time.frameCount - frame0} {s}"; beat.Add(line); ShotLog(line); };
-            Battle.Begin(BattleSpec.ForStage(1));
+            Battle.Begin(BattleSpec.ForStage(4 * GameData.StagesPerChapter + 1));   // a fight long enough for basic strikes after the ultimates
             wait = Time.realtimeSinceStartup + 40f;
             while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(v => v == null || v.Hero != null))) yield return null;
             UnityEngine.Random.InitState(BeatSeed);
