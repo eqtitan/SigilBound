@@ -201,6 +201,12 @@ model-standard rollout (MODEL_STANDARD 9). Flagged here; the AAA model sessions 
 There are no face rigs (expected: the model rollout adds them) and no runtime hooks: nothing in `Client/` drives blend
 shapes or face bones.
 
+**Owner of the fix (lead, 2026-12-01):** the AAA model tooling session builds the face rig and its hooks: `Client/FaceRig.cs`
+(does nothing without face blend shapes), blend shapes Blink/JawOpen/Smile/Frown from `Tools~/models/face-rig.mjs`,
+`FaceRig.Expression` Neutral/Pain/Cheer/Dead, and `CharacterView` calls for hit (Pain 0.45 s), victory (Cheer, held) and death
+(Dead, held), with automatic idle blinks every 3-6 s. This plan does not build a second copy. Once it merges, this work tunes
+those timings against the standard (Pain on the contact frame, section 1.3).
+
 ---
 
 ## 3. Coverage
@@ -257,7 +263,7 @@ weapon family, a crit, a kill, an ultimate, a multi-hit), plus a node GIF writer
 | **C. Casters** | Gather (`Spell_Simple_Enter`) → release, with the projectile launched on the release frame. Bow release on the shot frame. | Release-time table checked against the clips. | yes |
 | **D. Feet and contact** | A planted-foot definition, a floor sink/float measure and headhit in SBMOVE, with the gates at the standard's 1 cm / 2 cm. `MoveOffsets` fixes for the clips heroes really play. | SBMOVE gates and RigLibraryTests. | yes |
 | **E. Camera** | Ultimate push-in, kill punch, shake max-not-sum with a per-second budget, damage numbers on unscaled time. | Shake budget and Reduce Motion in Core tests. | yes |
-| **F. Coverage and faces** | Fidgets in battle, distinct Rare/Common ultimate and Skill 2 choices, per-family victories, ultimate knock-back. Face hooks (blink, hit, victory, death) as a runtime interface that no-ops without a face rig. | An all-hero × all-state coverage test. A face hook test (calls per state, blink interval 3-6 s). | yes |
+| **F. Coverage** | Fidgets in battle, distinct Rare/Common ultimate and Skill 2 choices, per-family victories, ultimate knock-back. | An all-hero × all-state coverage test. | yes |
 
 **Ruling needed from the lead or owner:** whether the 0.12-0.40 s anticipation window applies to ultimates. This report assumes
 it does not, and suggests a band of 0.30-0.80 s for charged ultimates.
