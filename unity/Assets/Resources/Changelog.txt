@@ -7,6 +7,7 @@
 
 ## 2026-12-01 | Legendary models, part 1
 fix: Gale Stormbearer no longer has a stray pole standing through him, most visibly when he falls.
+fix: Leofric, Pyrrhus and Gale Stormbearer have flowing capes now, so their legs no longer poke through when they run.
 
 ## 2026-12-01 | Smoother on adaptive screens
 fix: On phones whose screen changes its refresh rate (like recent Galaxy phones), the 60 fps setting now really runs at 60 instead of 30.
