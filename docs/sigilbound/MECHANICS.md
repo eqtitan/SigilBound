@@ -543,7 +543,7 @@ of battles reach round 10.
 - Enemy multiplier: Act I follows the web curve (`Curve.Start`..`End`, `Shape`, chapter factors `Curve.Chapter`); Act II is `End × (1 + Act2Ramp × (stage − 59))` with `Act2Ramp` 0.015 (was 0.02).
 - **Unity-only `Game.CampaignEase`** on top (campaign and Hard stages, not dungeons): Light/Shadow chapters × `LSEase` 0.92 (a Flame/Gale/Tide team has no advantage there), chapter 10's factor 0.98 in place of 1.04 (`ChapterFix`), and `StageEase` per stage in both acts: 13-6 × 0.88 (step 116; was 0.92) and 15-6 × 0.85 (step 109; was 0.90), 14-4 × 0.926.
 - Gold and XP per clear grow 2% per stage past the level cap (stage index 61): 15-6 pays 5,928 gold and 18,065 XP (was 3,800 and 11,580, flat for the last 29 stages).
-- Titan reward tiers (**Unity-only** thresholds): 0 / 15k / 40k / 80k / 140k / 220k (was up to 400k and 1M, never reached). A maxed team (6 stars, level 60, Mythic +10) has median 112k and p90 186k damage: 29% reach 140k, 3% reach 220k.
+- Titan reward tiers (**Unity-only** thresholds): 0 / 15k / 40k / 80k / 125k / 180k (was up to 400k and 1M, never reached; 140k / 220k until 2026-12-01). Owner decision 2026-12-01 (READINESS item 18): store players never get Hell's Puzzle and the Titan ignores Slow, so the top two tiers came down until a maxed team without the puzzle reaches them about as often as before Slow immunity. `-- titandmg` that day, maxed team (6 stars, level 60, Mythic +10), 150 fights: median 116k, p90 188k; reach 125k 43%, 180k 13% (at the old 140k / 220k: 31% / 3%); with the puzzle 58% / 20%.
 
 | Measure (60 runs a stage) | Before step 99 | After |
 |---|---|---|
@@ -724,7 +724,7 @@ fist contact windows (fist bottom within 4.5 cm of the floor in model metres, ab
 - **Ridges:** the glow PNG's alpha carries the ridge mask (255 - ridge); the game puts it in the mask's red channel,
   read as `_RidgeColor` (black on every other hero, whose red is 0).
 - **Crystals break with health.** The Titan can't die, so its health is the top damage tier still to deal
-  (`TitanSpec.Health`: 1 - damage / 220k); the bar over it now shows it. At 66% (74,800 damage) the 9 `ridge_*_s1`
+  (`TitanSpec.Health`: 1 - damage / the top tier, 180k since 2026-12-01; 220k when written); the bar over it now shows it. At 66% (74,800 damage) the 9 `ridge_*_s1`
   crystals shatter, at 33% (147,400) the 8 `_s2` ones; 5 stay. A broken crystal shrinks to a stub, flashes and throws
   shards (none on Low; 3/5/6 on Medium/High/Ultra), with a small shake.
 - **Tint:** all of it, the breath included, in the day's element (`titan.json` seams, the element palette).
@@ -747,7 +747,7 @@ A unique relic given once to every save in the tester build (GitHub APK and Wind
 | Rule | Value |
 |---|---|
 | Trigger | once per battle: the holder's first full hit of its own turn that leaves a boss or the Titan standing (a hit that kills keeps it closed; counters, Pierce's half hit and damage over time never open it). **On the Titan it opens on the first two such hits** (`Relics.PuzzleTitanOpens`, owner decision 2026-12-01) |
-| Bonus | +15% of the boss's max HP, +5% of the Titan's "max HP" = its health bar's top tier (220,000), so 11,000 |
+| Bonus | +15% of the boss's max HP, +5% of the Titan's "max HP" = its health bar's top tier (180,000 since 2026-12-01), so 9,000 (11,000 at 220,000) |
 | Bonus as a hit | its own Damage event after the hit: shields absorb it like any hit; no crit, element, enrage or pace scaling; counts as the holder's damage dealt and toward Titan reward damage |
 | Price | then the holder loses floor(30% of its CURRENT HP) straight from HP (its shield doesn't pay it), never the last point (1-3 HP: nothing). Paid once per battle: the Titan's second opening has no price |
 | Determinism | no RNG; a new Unit per battle, so auto battle, auto replay and Auto Climb open it once per battle |

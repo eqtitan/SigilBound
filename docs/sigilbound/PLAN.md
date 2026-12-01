@@ -755,9 +755,11 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   element clocks. (R30, R35)
   - Note (2026-11-30, pmo): 13-6's move is explained. Step 116 eased it (`StageEase[77]` 0.92 -> 0.88) and measured the same 63% / 82%; the review compared against the figure from before step 116.
   - 2026-12-01: at 200 runs 15-6 was mid 45% / strong 75% (the 60-run 35% was noise); 13-6 64/80, 14-2 75/88, 13-5 95/91. Owner chose to ease 15-6 to about 52% (step 150).
-- [ ] **147. Credits complete,** an in-app licences view, and a credits coverage test. (R24)
-- [ ] **148. Test gaps:** a real-build save fixture, an all-hero clip coverage loop, Titan, wave-change and Retreat
+- [x] **147. Credits complete,** an in-app licences view, and a credits coverage test. (R24)
+  - Done 2026-12-01 (claude/store-gates-credits-saves): the model credits name UBC + Modular Character Outfits, the 13 project clips (59, not 46), the Titan and creature clips and the generated hero data; new `Resources/CREDITS.md` for portraits, UI art, status icons, scenery, Cinzel (OFL 1.1) and glTFast. Each CREDITS.md ends in a coverage table; `Tests~/CreditsTests.cs` fails on a shipped file without a row (1,224 files), a row matching nothing, a credit missing from the page or a named licence without its full text. Settings > Credits > Licences shows `Resources/Licences.txt` (credits plus the full CC0, MIT, Apache 2.0 and OFL texts; `LicencesScreen.cs`). (L108)
+- [x] **148. Test gaps:** a real-build save fixture, an all-hero clip coverage loop, Titan, wave-change and Retreat
   branches. (R32, R43)
+  - Done 2026-12-01 (claude/store-gates-credits-saves): the smoke tour writes the real build's save (`save-realbuild.json`); `Tests~/fixtures/save-realbuild-*.json` + `SaveFixtureTests.cs` (loads, nothing dropped, every key kept, stable re-save, SaveStore + playable team, save code round trip; keep old fixtures and add one per format change). `BattleBranchTests.cs`: wave change (60% meter cap, enrage reset, effects and Break carried, last wave = Victory), Retreat per mode (campaign Defeat, Titan Timeout paid by tier), Titan Break immunity (with an element-advantage control) and turn limit. `ClipCoverageTests.cs`: every clip all 158 heroes can be asked for is in `HdClips`, and `HdClips` is the shipped `ubc_anims` list. (L109, L110)
 - [ ] **149. Performance:**
   - the 57 ms sound frame
   - unload timing
