@@ -537,6 +537,7 @@ namespace Sigilbound.Client
         public IEnumerator FreezeFor(float seconds)
         {
             if (_model == null || seconds <= 0) yield break;
+            BattleController.Beat?.Invoke($"hold {Unit.Template.Id} {seconds:0.000}");
             _model.SetFrozen(true);
             yield return new WaitForSeconds(seconds);
             _model.SetFrozen(false);

@@ -104,6 +104,7 @@ namespace Sigilbound.Client
             }
             return true;
         }
+        public string Current => _current;   // the clip last started with Play (the beat tour logs it)
         string _current; bool _frozen; readonly Dictionary<AnimationState, float> _frozenSpeeds = new Dictionary<AnimationState, float>();
 
         // Normalized time of the clip last started with Play (time-based: identical at any frame rate).

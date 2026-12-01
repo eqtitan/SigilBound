@@ -28,6 +28,9 @@ namespace Sigilbound.Client
         public App App;
         Battle _b; BattleSpec _spec;
         public Battle Engine => _b; // the screenshot tour stages UI states with it
+        public IEnumerable<CharacterView> Views => _views.Values;   // the beat tour waits for their models
+        // The beat tour's log (ShotsMode.BeatTour): contacts, cues and holds as they happen, null outside the tour.
+        public static System.Action<string> Beat;
         readonly Dictionary<Unit, CharacterView> _views = new Dictionary<Unit, CharacterView>();
         Unit _actor; int _sel; bool _awaiting; string _banner = ""; bool _finished;
         Coroutine _loop;
@@ -750,6 +753,7 @@ namespace Sigilbound.Client
                         : ult && single && !support ? fx.Beam(from, _views[h].Center, u.El) : fx.Projectile(from, _views[h].Center, u.El, kind))).ToList();
                     foreach (var f in flights) yield return f;
                 }
+                Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee={(melee ? 1 : 0)} ult={(ult ? 1 : 0)} targets={hit.Count}");
                 if (melee) foreach (var h in hit) if (_views.ContainsKey(h)) { if (fx != null) fx.Slash(_views[h].Center, u.El, _views[h].transform.position - view.transform.position); else Vfx.I.Slash(_views[h].Center, color); }
                 // Hit-stop at the impact: attacker and targets (melee) or targets only (ranged) hold their
                 // poses briefly, so the hit has weight; time-based, the same at 30/60/120 fps.
@@ -807,6 +811,7 @@ namespace Sigilbound.Client
                         if (e.Amount <= 0) { v.Hit(false, true); break; } // fully absorbed by a shield: the "Shield" number says it (no "CRIT 0"); only now may it dodge
                         // weapon x armour: the attacker's weapon landing and the defender's armour answering (plate clangs,
                         // mail jingles, leather slaps, cloth thuds), heard from where the blow lands; the Titan is plate.
+                        Beat?.Invoke($"cue {e.Unit.Template.Id} from={e.Source?.Template.Id ?? "-"} crit={(e.Crit ? 1 : 0)}");
                         float hpan = Sound.PanOf(c);
                         if (e.Source != null && !e.Source.Titan) Sound.I?.Hit(Impact.FamilyOf(e.Source.Template.Id), e.Crit, Sound.ArmourOf(e.Unit), hpan, e.Unit.Titan ? 0.8f : 1f);
                         else if (e.Source != null) Sound.I?.Hit(WeaponFamily.Heavy, e.Crit, Sound.ArmourOf(e.Unit), hpan, 0.75f);

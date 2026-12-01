@@ -317,6 +317,7 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(4f);
             for (int i = 1; i <= 6 && Battle.InProgress; i++) { yield return Shot($"titan-{i}"); LogBudget($"titan-{i}"); LogTitanBounds($"titan-{i}"); yield return new WaitForSecondsRealtime(3.2f); }
 
+            if (!NoBeatsArg()) yield return BeatTour();
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
@@ -395,6 +396,64 @@ namespace Sigilbound.Client
         }
 
         static bool NoPilotArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPilot");
+        static bool NoBeatsArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoBeats");
+
+        // Beat tour (ANIMATION_STANDARD.md 5, review 2026-12-01-animation-gap.md): one real auto battle with a fixed team, a fixed
+        // game seed and a fixed presentation seed, recorded from the battle camera at a fixed 60 steps per game second
+        // (Time.captureFramerate), so every frame is exactly 1/60 s of game time however slow the headless renderer is, and
+        // two builds give frame-matched before/after GIFs (unity/Tools~/models/beat_gif.mjs: 1x and 0.5x). The battle logs
+        // "SBBEAT <frame> contact|cue|hold ..." through BattleController.Beat, so the contact-to-cue delay is measured in
+        // frames of the real game. Frames: beats/beat-<frame>.jpg (640x360).
+        public const int BeatFps = 60, BeatSeconds = 12, BeatSeed = 20261201;
+        public static readonly string[] BeatTeam = { "bastian", "aurelia", "nyssa", "aldric" };   // heavy, shield, daggers, blade
+        IEnumerator BeatTour()
+        {
+            var real = G; var keepSpeed = real.S.settings.speed; var keepAuto = real.S.settings.auto;
+            string dir = Path.Combine(_shotDir, "beats"); Directory.CreateDirectory(dir);
+            var g = new Game(new SaveData(), seed: BeatSeed);
+            g.StartWith(GameData.Starters[0]);
+            g.S.team.Clear();
+            foreach (var id in BeatTeam) { var h = g.AddHero(id); h.level = 30; h.stars = 5; g.S.team.Add(h.uid); }
+            g.S.settings.auto = true; g.S.settings.speed = 1; g.S.settings.autoReplay = false;
+            G = g; NoSave = true; _lineupKey = "";
+            CloseModal(); Go(ScreenId.Home);
+            float wait = Time.realtimeSinceStartup + 40f;   // the team's models load on the home lineup first (cached for the battle)
+            while (Time.realtimeSinceStartup < wait && !_lineup.All(v => v != null && v.Hero != null)) yield return null;
+            int frame0 = 0; var beat = new System.Collections.Generic.List<string>();
+            System.Action<string> log = s => { string line = $"SBBEAT {Time.frameCount - frame0} {s}"; beat.Add(line); ShotLog(line); };
+            Battle.Begin(BattleSpec.ForStage(1));
+            wait = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(v => v == null || v.Hero != null))) yield return null;
+            UnityEngine.Random.InitState(BeatSeed);
+            Time.captureFramerate = BeatFps;
+            BattleController.Beat = log;
+            frame0 = Time.frameCount;
+            ShotLog($"SBBEAT-START fps={BeatFps} seconds={BeatSeconds} team={string.Join(",", BeatTeam)} seed={BeatSeed}");
+            var small = new Texture2D(640, 360, TextureFormat.RGB24, false);
+            try
+            {
+                for (int f = 0; f < BeatFps * BeatSeconds && Battle.InProgress; f++)
+                {
+                    yield return new WaitForEndOfFrame();
+                    var rt = RenderTexture.GetTemporary(640, 360, 0);
+                    var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                    Graphics.Blit(tex, rt); Destroy(tex);
+                    var prev = RenderTexture.active; RenderTexture.active = rt;
+                    small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
+                    RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+                    File.WriteAllBytes(Path.Combine(dir, $"beat-{f:0000}.jpg"), small.EncodeToJPG(85));
+                }
+            }
+            finally
+            {
+                BattleController.Beat = null; Time.captureFramerate = 0; Destroy(small);
+                if (Battle.InProgress) Battle.End(ScreenId.Home);
+                G = real; real.S.settings.speed = keepSpeed; real.S.settings.auto = keepAuto; NoSave = false; _lineupKey = "";
+                CloseModal(); Go(ScreenId.Home);
+            }
+            try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }
+            ShotLog($"SBBEAT-DONE events={beat.Count}");
+        }
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
         static bool NoPuzzleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPuzzle");
 
