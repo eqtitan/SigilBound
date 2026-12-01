@@ -30,6 +30,9 @@ namespace Sigilbound.Client
         // disc, torch or skill flash behind a 0.6 pill washed "Round 1" out on the owner's phone (step 138).
         public const float HudBacking = 0.9f;
         public static float Scale => DisplayShapes.ScaleOf(Screen.width, Screen.height, MobileScale);
+        // Pixels per unit measured from the short side in BOTH orientations (= Scale in landscape): for things that should be
+        // the same physical size whichever way the phone is held, such as floating battle numbers (step 138).
+        public static float ShortScale => Mathf.Min(Screen.width, Screen.height) / RefH;
         public static float FullW => Screen.width / Scale;        // the whole screen, logical units
         public static float W { get; private set; } = ColumnW;    // the width screens lay out in
         public static float Offset { get; private set; }          // logical x of the layout's left edge

@@ -730,6 +730,13 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     intent chip and status-icon row, placed highest first at the nearest free spot (`PlateLayout`); numbers drift at most
     `MaxDrift`; "Turn Meter -30%"; HUD backings 90% opaque; the crit flash fades and can't chain (the 11-1 green wash);
     map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L093-L096.
+  - To the AAA UI bar (`docs/sigilbound/standards/UI_STANDARD.md`): 8 dp between frames, every effect word with its value
+    ("Pulled: Turn Meter -20%", "2 debuffs cleansed"), desktop 21:9 in the matrix (13 shapes), contrast tested on a white
+    backdrop (worst 6.4:1), floating numbers sized from the short side in both orientations.
+  - Proof: run 46580343069 (13 shapes, all DONE; every SBPLATES line overlaps=0; 11-1 shows no wash before or after its crits,
+    SBFLASH shown 1-2, fog the harbour orange); before/after at the owner's 2000x923 in `docs/sigilbound/qa/evidence/step138/`.
+    The CI player draws the sans face in italics (the runner's font fallback for Unity's built-in font; phones are upright).
+    **Open: owner check on the S26+.**
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
   backings. (R11)
 - [ ] **140. Scene and art polish:**

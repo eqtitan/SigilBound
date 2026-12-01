@@ -212,7 +212,9 @@ static class LayoutStandardTests
         for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
         if (root == null) { check(true, "layout standard: client sources not found here (skipped)"); return; }
         string Src(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
-        string ui = Src("Ui.cs"), bc = Src("BattleController.cs"), fx = Src("SkillFx.cs"), shots = Src("ShotsMode.cs"), screens = Src("Screens.cs"), map2 = Src("WorldMap.cs");
+        string ui = Src("Ui.cs"), bc = Src("BattleController.cs"), fx = Src("SkillFx.cs"), shots = Src("ShotsMode.cs"), screens = Src("Screens.cs"), map2 = Src("WorldMap.cs"), vfx2 = Src("Vfx.cs");
+        check(vfx2.Contains("float h = NumPx * Ui.ShortScale * size;") && ui.Contains("public static float ShortScale => Mathf.Min(Screen.width, Screen.height) / RefH;"),
+            "layout rule 2: floating numbers are sized from the short side in both orientations (portrait drew them 25% bigger)");
         check(ui.Contains("public const float HudBacking = 0.9f;") && bc.Contains("new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking)") && !bc.Contains("new Color(0.06f, 0.05f, 0.08f, 0.6f), st > 0"),
             "layout rule 8: the Round pill (and the HUD's other backings) are at least 90% opaque, so a bright sky disc can't show through");
         check(fx.Contains("var c = _flashC * (a * a);") && fx.Contains("FlashGap") && fx.Contains("FlashPeak = 0.1f"),
