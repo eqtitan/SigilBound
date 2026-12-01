@@ -929,3 +929,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: stage files by name in an editor worktree and check "git show --stat HEAD" before pushing. Never commit the local com.unity.pipeline line in unity/Packages/manifest.json or editor edits to ProjectVersion.txt.
 - Related: L014, L066
 - Evidence: PR #24 (commits 1 and 2)
+
+## L093 - Wing chains on the membrane alone left the spars behind: thin separate sticks stood out as loose lines
+- Status: solved
+- Systems: hero-models, character-td, rig-runtime, tooling
+- Symptom: Ysabeau's 2 m fan wings put on soft-wing chains (physics_rig "wing"): in the live editor sweep the gold spars stayed where they were while the membrane swung, so lines stuck out of the wings in Run and Hit_Kneel. The classifier never proposed the wings at all.
+- Cause: the wing is one low-poly island (109 welded vertices, under the classifier's 150 floor) and its eight spars are separate 20-vertex islands rigid on spine_03; the builder chained only the largest island in the part. Both wings are one island, so one chain from the root to the farthest tip would also have swung both sides as one.
+- Fix: physics_rig.py wing options in overrides.json: "box" (pick the wing when the classifier misses it), "min_span" (the wing island, not a tunic the box brushes), "split_x" (a chain per side of the anchor; the shared middle stays on the anchor), "spars" (thin islands inside the box ride the wing). ClipCheck's frozen poses cannot show springs, so ShotsMode -sbShotsLive plays each clip in game time with the solver live for the before/after.
+- Prevention: before chaining a part, list every island inside its box (count, span, dominant bone): sticks, rims and trims that belong to it must ride the same chain. Judge spring chains from live frames, never from posed frames.
+- Related: L091, L040, L039, L008
+- Evidence: feat/aaa-epic-3; scratchpad sw_ysb (before) / sw_ysa (spars left behind) / sw_ysa2 (after)

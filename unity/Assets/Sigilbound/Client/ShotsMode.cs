@@ -96,6 +96,14 @@ namespace Sigilbound.Client
         // -sbMobileScale: lay the UI out at the phone scale (Ui.RefH 480). -sbShotsPhone: the short phone tour (PhoneShots).
         static bool MobileScaleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbMobileScale");
         static bool PhoneArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsPhone");
+        // -sbShotsClipOnly=a,b,c: only the clip check, for these heroes, from both sides, then quit (model reviews: run it
+        // once on the old GLBs and once on the new ones for a matched before/after at the tour's tier, MODEL_STANDARD rule 8)
+        static bool LiveArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsLive");   // with -sbShotsClipOnly: clips in game time, springs live
+        static string[] ClipOnlyArg()
+        {
+            var a = Environment.GetCommandLineArgs().FirstOrDefault(x => x.StartsWith("-sbShotsClipOnly=", StringComparison.Ordinal));
+            return a == null ? null : a.Substring(17).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+        }
         // -sbShotsTier=<Low|Medium|High|Ultra>: the game tier the tour is pinned to (default High for the main tour, Medium
         // for the phone tour). Without a pin, Auto stepped the slow CI runner down to Low within the first shots, while the
         // budget lines said "Ultra" (Unity's quality level name): every battle verdict judged the Low look (L076).
@@ -129,6 +137,18 @@ namespace Sigilbound.Client
             ShotLog($"start {UnityEngine.Screen.width}x{UnityEngine.Screen.height} -> {Path.GetFullPath(dir)}");
             if (PhoneArg()) { yield return PhoneShots(); yield break; }
             PinTier(TierArg("High"), "main tour");
+            var clipOnly = ClipOnlyArg();
+            if (clipOnly != null)
+            {
+                G = new Game(new SaveData()); G.EnsureDaily(); _tipAt = float.MaxValue; CloseModal();
+                G.StartWith(GameData.Starters[0]); Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(8f);
+                yield return ClipCheckTour(clipOnly, clipOnly.Length, wide: true);
+                ShotLog($"DONE {_shotCount}");
+                _watchStop = true;
+                Application.Quit(0);
+                yield break;
+            }
             // Fresh game, beginner tips held back so they don't cover every screen (one is shot on purpose).
             G = new Game(new SaveData());
             G.EnsureDaily();
@@ -320,7 +340,7 @@ namespace Sigilbound.Client
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
-            yield return ClipCheckTour();
+            yield return ClipCheckTour(ClipCheckHeroes, ClipCheckBothSides);
             yield return LowTierPass();
 
             ShotLog($"DONE {_shotCount}");
@@ -739,16 +759,17 @@ namespace Sigilbound.Client
         // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
         // 2026-11-30: Lazlo and Aveline re-rigged from their generated-pose meshes (arms out of the coat / gown); the
         // re-fits and ground clamps of PR #15 (maelis, obrecht, benedict, marrow, saskia) had their owner review and left the list
-        static readonly string[] ClipCheckHeroes = { "lazlo", "aveline" };
+        // 2026-12-01 AAA rollout, Epic batch 3: ysabeau (fan wings on soft-wing chains), both sides
+        static readonly string[] ClipCheckHeroes = { "ysabeau", "lazlo", "aveline" };
         const int ClipCheckBothSides = 2;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
 
-        IEnumerator ClipCheckTour()
+        IEnumerator ClipCheckTour(string[] heroes, int bothSides, bool wide = false)   // wide: whole body and head in frame (model reviews)
         {
             ShotLog("clip check tour on");
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
             CloseModal();
             RigProfiles.ForceLegacy = false;
-            foreach (var id in ClipCheckHeroes)
+            foreach (var id in heroes)
             {
                 var def = GameData.Hero(id);
                 if (def == null) { ShotLog($"clipcheck {id}: no such hero"); continue; }
@@ -784,10 +805,36 @@ namespace Sigilbound.Client
                 Add(st.Block);
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}");
                 const float H = 2.3f;
-                var look = new Vector3(0, H * 0.45f, 0);
-                foreach (var (side, azDeg) in System.Array.IndexOf(ClipCheckHeroes, id) < ClipCheckBothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) })
+                var look = new Vector3(0, H * (wide ? 0.4f : 0.45f), 0);
+                if (wide && LiveArg())
                 {
-                    float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
+                    // -sbShotsLive (model reviews of spring chains): each clip plays in game time with the solver live (as the
+                    // capes tour), shot at the same six moments from the front and, one frame later, from the back
+                    float keepTs = Time.timeScale, keepMaxDt = Time.maximumDeltaTime;
+                    Time.timeScale = 1f; Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps;
+                    Vector3 CamAt(float azDeg) { float dist = H * 2.3f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad; return look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist; }
+                    foreach (var clip in clips)
+                    {
+                        m.Play(clip, false, 0f, 1f, true);
+                        float len = Mathf.Max(0.1f, m.Length(clip)), start = Time.time;
+                        for (int k = 0; k < PilotFrames.Length; k++)
+                        {
+                            while (Time.time < start + PilotFrames[k] * len) { Arena.Override(CamAt(55f), look, 34f, 1f); yield return null; }
+                            Arena.Override(CamAt(55f), look, 34f, 1f);
+                            LogPose("live", id, clip, k, clip, v);
+                            yield return ShotCrop($"clip-{id}-front-{clip}-{k}");
+                            Arena.Override(CamAt(-125f), look, 34f, 1f); yield return null; Arena.Override(CamAt(-125f), look, 34f, 1f);
+                            yield return ShotCrop($"clip-{id}-back-{clip}-{k}");
+                        }
+                        float idleUntil = Time.time + 0.6f;   // settle between clips, as a battle returns to the idle
+                        if (m.Style.Idle != null) m.Play(m.Style.Idle, true, 0.12f);
+                        while (Time.time < idleUntil) yield return null;
+                    }
+                    Time.timeScale = keepTs; Time.maximumDeltaTime = keepMaxDt;
+                }
+                else foreach (var (side, azDeg) in System.Array.IndexOf(heroes, id) < bothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) })
+                {
+                    float dist = H * (wide ? 2.3f : 1.7f), el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
                     var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
                     foreach (var clip in clips)
                         for (int k = 0; k < PilotFrames.Length; k++)

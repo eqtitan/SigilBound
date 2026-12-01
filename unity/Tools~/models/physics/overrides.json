@@ -262,5 +262,29 @@
   ],
   "verdict": "pending (feat/gloam frame sweep)",
   "note": "fused TRELLIS body: the tabard's free lower panels (front and back) and the rebuilt key ring are chosen by box, not by the classifier (L040); cape kind = FloorBand on the floor (L043)"
+ },
+ "ysabeau": {
+  "chains": [
+   "wing"
+  ],
+  "wing": {
+   "box": [
+    -1.05,
+    1.05,
+    0.6,
+    1.8,
+    -0.45,
+    -0.12
+   ],
+   "anchor": "spine_03",
+   "split_x": true,
+   "islands": 1,
+   "min_span": 1.0,
+   "spars": 0.15,
+   "J": 3,
+   "tuck": false
+  },
+  "verdict": "pending (AAA rollout, Epic batch 3: live editor sweep and a real build)",
+  "note": "her 2 m fan wings are one low-poly piece (109 welded vertices, under the classifier's 150 floor), rigid on spine_03: they swung over her head and sank under the floor in Death01. Picked by box, one soft-wing chain per side (split_x), not tucked (the halves share the middle seam, which stays on spine_03)"
  }
 }
