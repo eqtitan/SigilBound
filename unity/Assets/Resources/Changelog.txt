@@ -5,6 +5,15 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Fits every screen
+fix: Battle name plates keep their status icons clear of the next plate, and your heroes' plates stay near them instead of drifting up among the enemies.
+fix: "Turn Meter" pop-ups say how much (for example "Turn Meter -30%"), and damage numbers stay next to the unit they hit.
+fix: The Round counter is solid, so a bright moon or torch behind it no longer washes it out.
+fix: Critical hits no longer wash the whole battle out in their element's colour.
+fix: Long names and titles shrink to fit, then end with "…", instead of running into other text (Trials, Heroes, the chapter list).
+fix: The campaign map's chapter names no longer sit on top of each other on wide phones.
+fix: Daily Quests keep their banner in place, with the buttons inside the frame.
+
 ## 2026-12-01 | Skill text tells the truth
 fix: Skill text now shows the real heal, shield, Regen, Poison and Burn amounts, and says when a buff goes to yourself or your whole team.
 

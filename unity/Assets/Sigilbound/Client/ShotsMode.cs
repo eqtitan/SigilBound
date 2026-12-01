@@ -434,9 +434,14 @@ namespace Sigilbound.Client
                 yield return Shot("matrix-" + name);
                 ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
             }
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials })
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
             {
                 Go(s); yield return new WaitForSecondsRealtime(0.4f);
+                yield return Snap(s.ToString().ToLowerInvariant());
+            }
+            foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
+            {
+                Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
             }
             _act = 1; Go(ScreenId.Campaign); _chapterOpen = -1; yield return new WaitForSecondsRealtime(0.4f);
