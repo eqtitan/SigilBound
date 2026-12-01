@@ -454,5 +454,29 @@ BATCH["tansy"] = _digitigrade(BATCH["tansy"],
 BATCH["corran"] = _digitigrade(BATCH["corran"],
     knee_l=(0.20, 0.20, 0.55), hock_l=(0.20, 0.335, 0.22), ball_l=(0.22, 0.20, 0.05), toe_l=(0.24, 0.11, 0.015),
     knee_r=(-0.12, 0.09, 0.52), hock_r=(-0.13, 0.13, 0.21), ball_r=(-0.15, -0.10, 0.05), toe_r=(-0.17, -0.24, 0.015))
+# The joints Corran was rigged with (2026-11-28): i3d_unpose.py needs them to undo that T-pose step (step 132).
+PREV_JOINTS["corran"] = BATCH["corran"]["joints"]
+# Re-rig 2026-12-01 (step 132, R09): i3d_prep centred the box with the staff beside him, so the body sat 11 cm to his
+# left of the landmark mid-line (rig_audit thigh L/R 7.16), the left hand tore off at the T-pose and stayed at his hip
+# on thigh_l, and three staff pieces stayed where the staff stood in the generated pose, on Head, clavicle_r and
+# thigh_r, so the shaft and head floated apart from the hand. i3d_unpose.py rebuilt the generated pose (x -0.109,
+# z +0.128; legs left in their own shape); these joints are measured on that mesh's cross-sections. The staff (shaft
+# line, head box, fist) is one rigid part on hand_r.
+BATCH["corran"] = _digitigrade({**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60,
+    "joints": {"pelvis": (0, 0.95), "spine_01": (0, 1.05), "spine_02": (0, 1.18), "spine_03": (0, 1.30),
+               "neck": (0, 1.45), "head": (0, 1.55), "head_top": (0, 1.72),
+               "shoulder_l": (0.19, 1.39), "elbow_l": (0.28, 0.15, 1.02), "wrist_l": (0.35, 0.04, 0.79), "handend_l": (0.36, 0.02, 0.63),
+               "shoulder_r": (-0.20, 1.39), "elbow_r": (-0.24, -0.13, 1.15), "wrist_r": (-0.33, -0.31, 1.25), "handend_r": (-0.40, -0.41, 1.30),
+               **_legs((0.10, 0.88), (0.12, 0.0, 0.52), (-0.16, -0.03, 0.52), (0.12, 0.08, 0.22), (-0.24, 0.02, 0.21),
+                       (0.17, -0.15, 0.015), (-0.23, -0.30, 0.015))},
+    "rigid": [("hand_r", _near_poly([(-0.37, -0.24, 0.0), (-0.39, -0.29, 0.3), (-0.39, -0.32, 0.6), (-0.40, -0.41, 0.85),
+                                     (-0.40, -0.40, 1.45)], 0.055)),
+              ("hand_r", lambda p: p.x < -0.31 and p.y < -0.22 and p.z > 1.40),          # the staff head and its streamers
+              ("hand_r", lambda p: p.x < -0.45 and p.z > 1.36),
+              ("hand_r", lambda p: p.x < -0.33 and p.y < -0.18 and p.z < 0.6)],                # shaft splinters by the right hoof
+    "blend": [("pelvis", 0.6, lambda p: 0.55 < p.z < 0.95 and abs(p.x) < 0.25)],
+    "glow_hue": (400, 400)},
+    knee_l=(0.12, 0.0, 0.52), hock_l=(0.12, 0.08, 0.22), ball_l=(0.14, 0.02, 0.05), toe_l=(0.17, -0.15, 0.015),
+    knee_r=(-0.16, -0.03, 0.52), hock_r=(-0.24, 0.02, 0.21), ball_r=(-0.24, -0.08, 0.05), toe_r=(-0.23, -0.30, 0.015))
 
 LANDMARKS.update(BATCH)
