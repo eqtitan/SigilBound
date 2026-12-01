@@ -860,32 +860,102 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L081, L074, L073, L001, L071
 - Evidence: commit e0a65f5; run 46545008011 (APK 176,738,397 bytes; main build 294 was 183,296,641); docs/sigilbound/qa/evidence/step133 (Odo, Brega, Titan at High, Odo on Low drawn with LOD1 6,646 tris, was 15,825)
 
-## L086 - A prop fused into the body shell: turn it about the grip, and read the idle grip from the clip library
+## L086 - "Generated from data, so always accurate" skill text left out the engine's multipliers
+- Status: solved
+- Systems: ui, balance, tests
+- Symptom: outside the Titan fight Kindle's "heals 15% HP" healed 24%, a "Shield = 20%" gave 25.6%, Last Light's "15%" healed 24%, Regen, Poison and Burn showed no amount, buffs a damage skill gave its own team read as aimed at the enemy (Brann, Selene, Zephyrine), and five Strip effects hid their chance (found by the new test).
+- Cause: SkillText printed the skill data, while the engine multiplies it (Battle.Pace 1.6 except in the Titan fight, ShieldScale 0.8, per-turn tick shares in Battle.cs); `who` was only ever " on self", and the Tm, Cleanse and Strip cases ignored it. The only test (MechanicsTests) checked key words, not amounts or recipients.
+- Fix: SkillText.Describe/Fx/Passive take a pace (Battle.PaceNow in battle, Intent.Pace for enemy intents, 1 on the Titan screen) and use the engine's constants (Battle.PoisonTick/BurnTick/RegenTick, ShieldScale); Who() names self / all allies / all enemies on every effect type. Tests~/SkillTextTests.cs applies each effect of every hero skill in a real Battle on 1000-HP units and compares the text's numbers, chance, turns and recipients with what happened.
+- Prevention: test player-facing numbers against what the engine applies, never against the data that feeds it; a new multiplier in Battle (pace, scale, enrage-free boosts) must show up in SkillText or SkillTextTests fails. Run `-- skilltext` before and after a text change and check the hero screen fit (Accessibility.ApproxWidth at 330 units, 12 px).
+- Related: L084, L053, L028
+- Evidence: PLAN step 142; review finding R08 (docs/sigilbound/reviews/2026-11-30-whole-game/mechanics.md H2); unity/Tests~/SkillTextTests.cs
+
+## L087 - "Torn torso" was a mesh with missing surfaces: the review named a rig fault, and a re-weight changed nothing
+- Status: solved
+- Systems: hero-models, character-td, qa
+- Symptom: the whole-game review (R01) called Aveline "torn apart": torso folding off an empty gown, white slabs, in Spell_Simple_Shoot from the front. A bodice re-weight (i3d_refit reweightBox, spine-only bones) looked identical before and after in the editor, and offline stretch counts moved without meaning.
+- Cause: from the side and front she stood upright and whole; the image-to-3D generator never made the side of her bodice (her arm and blown hair covered it), so from the battle camera's angle raised arms showed the empty shell and its pale insides. The wing texture was plain pale on both sides. No weight change can add a missing surface.
+- Fix: remodel (PR #22, concept D): arms, hoop and hair clear of the body, wings painted on both sides; the editor sweep then showed her whole in all 13 clips, front and back.
+- Prevention: before changing weights, look at the failing frame in the game from three or four angles (editor at High, matched camera); a fault that vanishes from the side is geometry or texture, not skinning. Offline posing and stretch counts only find candidates (L008).
+- Related: L008, L065, L071, L077
+- Evidence: lead scratchpad ave/ba1.jpg (before/after identical), ave/sides.jpg, ave/views.jpg; PR #22 sweep ave/ba22.jpg
+
+## L088 - Adaptive (VRR) phone screens report their current rate, so the game locked itself to 30 fps
+- Status: open
+- Systems: runtime, platform
+- Symptom: the owner's first phone check (Galaxy S26+, build 299) said "30 Hz, target 30 fps" with the fps setting at 60: 29.9 fps average.
+- Cause: Quality.DisplayHz read Screen.currentResolution, which on an adaptive panel is the rate it dropped to for the app; the target is min(60, Hz), so the game and the panel held each other at 30.
+- Fix: Quality.DisplayHz takes the fastest supported mode on Android (Display.getSupportedModes, cached); the report shows "120 Hz (now 30)" when the current rate is lower (PR #26). Open until the owner's next phone check shows the 60 fps target on the S26+.
+- Prevention: never size a frame-rate target from the current refresh rate on phones; read the panel's supported modes. The phone check prints both rates.
+- Related: L041, L075
+- Evidence: owner phone check build 299; PR #26; Tests~/PhoneCheckTests.cs
+
+## L089 - Android closes an app while it updates itself, and nothing reopened ours
+- Status: open
+- Systems: platform, runtime
+- Symptom: owner (build 299): after the in-app update installed, the game stayed closed until reopened from its icon. Separately, the phone check counted "errors 279" with no text, so nobody could tell what failed.
+- Cause: PackageInstaller self-updates always kill the running app, and no component listened for the new version. Android 10+ also restricts an app opening itself from the background, so a relaunch alone is not reliable.
+- Fix: SigilboundRelaunchReceiver (MY_PACKAGE_REPLACED, tester builds only) posts a "Sigilbound updated: tap to open" notice and tries to open the game; the game clears the notice on start; POST_NOTIFICATIONS is asked once before the first install (PR #28). The phone check now lists the first 5 distinct error lines (PR #26). Open until the owner sees it work with two updates in a row.
+- Prevention: any self-update path needs an answer to "what brings the app back"; ask runtime permissions before an action that kills the process, not at the same time. Diagnostics report what failed, never only a count.
+- Related: L088, L024
+- Evidence: PR #26, PR #28; Tests~/UpdaterTests.cs
+
+## L090 - A 60-run probe called 15-6 a 35% wall; at 200 runs it was 45%
+- Status: solved
+- Systems: balance, campaign
+- Symptom: the review's campaign 60 probe put 15-6 at mid 35% / strong 73%, the only stage under 50% for a mid team, and the owner was asked whether that wall was intended.
+- Cause: 60 fights per stage give several points of noise at these win rates; at 200 runs the same code gave 45% / 75%.
+- Fix: decisions use campaign 200 (15-6 eased 0.85 -> 0.835: mid 52%, strong 77%, PR #24). Also measured: Hell's Puzzle bonus or price changes never moved campaign boss stages (losses there are team wipes), and a "gap to the next tier" Titan bonus did nothing because the puzzle opens on the first hit.
+- Prevention: quote 60-run probes as a screen only; re-run any stage you will change or ask the owner about at 200 runs before quoting a number.
+- Related: L006, L020, L080
+- Evidence: PR #24 description (probe tables); PLAN step 146 note
+
+## L091 - "Solid" models means attached pieces with their own bones, not one fused mesh; the weld cannot attach a floating piece
+- Status: decision
+- Systems: hero-models, character-td, art-pipeline, tooling
+- Symptom: Aveline's remodel was whole in every clip, but her three wing pieces floated 2-3 cm off her back, rigid on spine_03, so torso twists swung them across her face. The owner asked whether her model was solid, and whether step 133's weld would fix it.
+- Cause: the weld only merges corners already at the same position, UV and weights; pieces with a gap stay separate. Rigid pieces on the chest bone follow every twist with no limit or collision.
+- Fix: owner decision 2026-12-01: docs/sigilbound/art/MODEL_STANDARD.md (AAA practice: every piece clean, closed and attached to the skeleton; wings, capes, props and hair on their own bones with joins hidden by overlap; limited springs with a head collider; image-to-3D output as a blockout; every body closed; front-and-back clip sign-off) and Tools~/models/model_audit.mjs (131 of 158 heroes flagged on the first run). physics_rig.py gained a "wing" builder (a 3-bone soft-wing chain per wing piece) with "tuck" (roots sunk 6 mm into the back) and a SpringRigs swing limit; Aveline then passes the audit (PR #22).
+- Prevention: run model_audit.mjs before and after any model change; work the rollout rarest first, skipping heroes an open PR is changing.
+- Related: L039, L040, L034, L085, L087
+- Evidence: PR #30 (standard, audit); PR #22 commit b88842f (wings); docs/sigilbound/art/MODEL_AUDIT.md
+
+## L092 - Staging a whole Unity folder swept 170 editor .meta files into a commit
+- Status: solved
+- Systems: tooling, process
+- Symptom: the step 150 balance commit (PR #24) picked up 170 untracked .meta files created by the local Unity editor; a second commit had to remove them.
+- Cause: this repo does not track Unity .meta files, and an editor session leaves many untracked ones in the worktree; "git add -A" on a folder stages them all.
+- Fix: git rm --cached on the listed files in a follow-up commit (no force-push).
+- Prevention: stage files by name in an editor worktree and check "git show --stat HEAD" before pushing. Never commit the local com.unity.pipeline line in unity/Packages/manifest.json or editor edits to ProjectVersion.txt.
+- Related: L014, L066
+- Evidence: PR #24 (commits 1 and 2)
+
+## L093 - A prop fused into the body shell: turn it about the grip, and read the idle grip from the clip library
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td, tooling
 - Symptom: Corran's staff shaft and head floated apart and away from his hand in every library-rig clip (review R09: the idle held the head by his knee, attacks threw pieces round him, heavy hits dragged the head through the floor); rig_audit thigh L/R 7.16. An earlier re-fit had shown no visible gain (L065).
 - Cause: the L065/L071 pattern again. i3d_prep centred the box with the staff beside him, so the body sat 11 cm off the landmark mid-line; the left hand tore off at the T-pose and stayed at his hip on thigh_l (1,323 vertices at the generated-pose wrist), and three staff pieces never left the generated pose (on Head, clavicle_r, thigh_r) while the rest of the staff rode hand_r at its T-pose angle, which Sword_Idle tips head-down. Two things blocked the known fix: the staff is fused into the body shell (one component with him, so i3d_refit's rigid/turn, which works by whole components, saw 219 of its 6,100 vertices), and an 80-degree turn about the wrist joint would have bent the fist off the forearm. The laptop's Unity editor stopped at "No valid Unity Editor license found", so the idle grip could not be measured there as on Maelis.
 - Fix: i3d_unpose.py (digitigrade legs left in their own shape, X = identity; a missed wrist ray takes elbow and wrist depths together from both stored bone lengths) -> landmarks from cross-sections -> i3d_rig.py with the staff, fist and splinters rigid on hand_r -> i3d_refit `rigidWeighted` (a prop is every vertex 100% on a rigid bone) and `turn.grip` (only the staff turns, about the point its shaft passes through the fist; the fist stays) -> compress-hd, BodyColliderData re-measured (girth.mjs reproduced the old line within 1 mm). The turn's "up" (the hand bind-space direction that is world-up in Sword_Idle) came from ubc_anims.glb: i3d heroes keep the UBC bone directions and rolls, so the hand's idle rotation relative to its T-pose carries over; the same computation gave Maelis's hand_l (-0.53, 0.66, 0.53) against his editor-measured (-0.50, 0.74, 0.45). rig_audit after: thigh 2.15, head -0.02, legs 0.00.
 - Prevention: before turning a held prop, check whether it is its own component (comps) or fused; turn fused props with `grip`, never about the wrist when the angle is large. When the editor is unavailable, compute grip directions from the clip library and check the method on a hero already verified in the game before trusting it; an approximate Blender retarget preview (world deltas from ubc_anims) is enough to catch a sign error, not to judge the look (L004). Launching the editor on a worktree writes hundreds of untracked .meta/ProjectSettings files and changes ProjectVersion.txt: restore and `git clean` them before committing.
-- Related: L065, L071, L072, L085, L004, L008, L087, L088
+- Related: L065, L071, L072, L085, L004, L008, L091, L092, L094, L095
 - Evidence: claude/step-132-corran-staff; CI runs 46563266136 and 46568944354 (smoke shots clip-corran-*, pilot-library-corran-* against main run 46549868956)
 
-## L087 - Blender 4.2 renamed imported glTF actions and the digitigrade leg bake silently baked nothing
+## L094 - Blender 4.2 renamed imported glTF actions and the digitigrade leg bake silently baked nothing
 - Status: solved
 - Systems: hero-models, tooling, art-pipeline
 - Symptom: re-rigging Corran with Blender 4.2 printed "digitigrade legs, 0 clips baked" and wrote a GLB with no animations, with no error; the shipped GLB had 59 baked leg clips (the legacy path's DigitigradeLegs needs them).
 - Cause: i3d_legs.bake looked clips up by `action.name.split("|")[-1]` (Blender 4.0 names imported actions "Armature|<clip>"); Blender 4.2 names them "<clip>_<object>", here "_Armature.001" because the hero's armature already holds "Armature", so no name matched and the loop skipped every clip.
 - Fix: strip a trailing `_Armature(.N)` as well (i3d_legs.py); 59 clips baked again, DigitigradeTests pass.
 - Prevention: Tests~ DigitigradeTests fail a digitigrade hero without a leg clip per shared clip, so run the suite after any re-rig; when a Blender version changes, check counts the tools print ("N clips baked") against the shipped file.
-- Related: L086, L071
+- Related: L093, L071
 - Evidence: claude/step-132-corran-staff; Tests~ "digitigrade: corran has a baked leg clip for each of the 59 shared clips"
 
-## L088 - Corran's left arm is fused into his back: every T-pose tears it, and a copied cap limit made a sheet
+## L095 - Corran's left arm is fused into his back: every T-pose tears it, and a copied cap limit made a sheet
 - Status: open
 - Systems: hero-models, character-td, qa
 - Symptom: Corran's re-rig (run 46563266136) fixed the staff in every front frame, but from behind every clip shows a large flat skin-coloured facet over his left shoulder blade where the generated mesh has the green tunic. The main build never shot him from behind, so only the new ClipCheckTour back views showed it; how the old rig looked from behind is not on record.
 - Cause: his left upper arm is fused into the back of the torso from 1.1 to 1.3 m (cross-sections: no separate arm tube above the elbow, which hangs 15 cm behind the body), so moving the arm to the T-pose tears back skin whatever the weights. With the shoulder landmark on the torso's front surface and the default 14 cm arm reach, back skin rode the arm, and "fill_max": 3.0 (copied from Lazlo's entry) capped the long tear with one sheet.
 - Fix: not yet. Tried and rejected (run 46568944354): shoulder_l inside the arm behind the torso, arm_reach 0.09 and the default fill_max 0.6 removed the facet but left the left upper arm a thin stretched strip and holes through the back of the tunic in Hit_Kneel, and moved the shoulder joint 10 cm back so Punch_Cross/Pistol_* (clips he never plays) failed the SBMOVE gate (19.5 cm). Shortening the reach alone (7.5 cm) cut the arm's own skin and hung a curtain from it. The shipped re-rig keeps the first version; the real fix is mesh-side (separate the arm from the back and fill the back, or a remodel).
 - Prevention: look at the bind pose from BEHIND and the side after every i3d rig, not only the front (L077); never copy fill_max, arm_reach or blend boxes from another hero without checking them on this mesh; slice an arm that hangs against the body before rigging; judge "better" across every side of every frame, since a fix for one view can open holes in another.
-- Related: L086, L077, L071, L008
+- Related: L093, L087, L077, L071, L008
 - Evidence: claude/step-132-corran-staff; run 46563266136 clip-corran-back-* (1379 Sword_Idle-1, 1422 Hit_Kneel-2) vs run 46568944354 (same frames: thin arm, back holes; smoke FAIL on SBMOVE corran Punch_Cross 19.5 cm)

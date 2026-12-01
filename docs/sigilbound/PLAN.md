@@ -678,10 +678,10 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   clips. Owner option: revert. (R01)
 - [x] **132. Corran:** re-rig from the generated pose, staff as one rigid part. (R09)
   Done: re-rigged from the rebuilt generated pose with body-centred landmarks; the staff, fist and splinters are one rigid
-  part on hand_r, turned about the grip so it stands upright in Sword_Idle; rig_audit thigh L/R 7.16 -> 2.15 (L086, L087).
+  part on hand_r, turned about the grip so it stands upright in Sword_Idle; rig_audit thigh L/R 7.16 -> 2.15 (L093, L094).
   Real build: run 46563266136 against main run 46549868956, matched pilot frames of every clip plus the clip check from
   both sides, shots in `docs/sigilbound/qa/evidence/step132`. Notes for the owner: a flat skin facet over his left
-  shoulder blade from behind (his left arm is fused into his back, L088 open) and the lower shaft under the floor in
+  shoulder blade from behind (his left arm is fused into his back, L095 open) and the lower shaft under the floor in
   Hit_Kneel frames 1-3.
 - [x] **133. Weld and smooth normals for the 39 image-to-3D heroes in prepare-models.** Then LOD1 for them, and re-run
   the vertex-index tools afterwards. Prove it on Odo, Brega and the Titan, and re-measure the APK. After that, the owner
@@ -729,7 +729,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - the shadow quad, dimmed list backdrops
   - portraits on the chooser and the hero screen
   - small UI items in R37-R38
-  - the roster sameness and Aurelia decision
+  - the roster sameness (Aurelia decided 2026-12-01: keep the gold cape)
   - the Gloam text check
 
   (R27, R28, R37-R40)
@@ -738,8 +738,9 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
 - [x] **141. Titan immunity:** Pull is blocked, with Stun, TmDrain, Pull and Break tests on a Titan unit, and the Slow
   decision. (R07)
   - Done 2026-11-30 (owner: "Phase 1 + Aveline + Titan"): Pull added to the immunity; tests for Pull, TmDrain and Stun on `Battle.TitanUnit` plus an ordinary boss still pulled (Break was already blocked by the Break rule, not separately tested). Probes: `titandmg` average 55,316 -> 55,220, maxed median 127,947 -> 126,092; goldens re-measured (-0.2%); `campaign 60` and `roles` unchanged. **Open: Slow on the Titan (owner decision).**
-- [ ] **142. Skill text tells the truth:** pace and shield multipliers, recipients, and a text-versus-engine test.
+- [x] **142. Skill text tells the truth:** pace and shield multipliers, recipients, and a text-versus-engine test.
   (R08)
+  - Done 2026-12-01: `SkillText.Describe/Fx/Passive` take the battle's pace (`Battle.PaceNow`, 1 in the Titan fight; the hero screen uses 1.6) and print heals, shields (x ShieldScale), Regen/Poison/Burn ticks and Last Light as applied; recipients say "on self", "on all allies" or "on all enemies" whenever they aren't the skill's target; Strip/Cleanse show their chance. Tests~/SkillTextTests.cs applies every effect of every hero skill in a Battle (572 effects) and compares numbers, chance, turns and recipients. `-- skilltext` dumps all texts. Hero screen fit (font-free estimate, 330 units at 12 px): skills on 3 lines 1 -> 2 (Vex's King's Command as before, now Ilsabet's Starfall); left to step 138. Not done here: shields ignore the Skill Tome "+8% power" (engine, not text). (L086)
 - [ ] **143. Event presentation:** an Execute flag, Burn ticks, Titan thresholds on `TitanMaxHp`, frame-rate-safe
   projectile heads, DoT tick pacing. (R16, R17, R20)
 - [ ] **144. Duration and edge rules:** Flare and self-shield Fresh, a dead attacker's self effects, the AI self-taunt
@@ -762,6 +763,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - first-load warm-up
   - instantiate timing in SBPERF
   - the owner's S26+ phone check (unlocks steps 58 and 81)
+    - 2026-12-01, first check (build 299, 0.22.0, High): 29.9 fps avg, 1% low 19.6, 5 spikes over 50 ms (67-133 ms in battle, Titan, back), alloc peak 191 MB, PSS 825 MB, no thermal, 279 errors. It ran at 30 fps because the adaptive panel reported 30 Hz (`Quality.DisplayHz` now takes the fastest supported mode on Android) and the report gave no error text (it now lists the first 5 distinct messages). Owner will rerun at High and after 20 minutes of play.
 - [x] **150. Titan and finale tuning (owner decisions 2026-12-01).** Hell's Puzzle opens on the first two qualifying hits of a
   Titan fight, price paid once (`Relics.PuzzleTitanOpens`; maxed-team 140k reach 49% -> 61%); the Titan ignores Slow like every
   other control effect (the puzzle is the one exception); 15-6 `StageEase[89]` 0.85 -> 0.835 (campaign 200: mid 45% -> 52%,
@@ -770,5 +772,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   would have in a game like this (moon, torches, braziers, glowing sigils on the arena, hero glows) so night scenes read well.
   Then the sky keeps each stage's mood (evening stays dusky at real noon) and Shadow heroes earn bonus gold/XP at real night,
   Light heroes by day: a reward bonus, never combat power. Art-director first (options to the owner).
+- [ ] **152. AAA model standard for every hero (owner decision 2026-12-01).** `docs/sigilbound/art/MODEL_STANDARD.md`: every
+  piece clean, closed and attached to the skeleton (wings, capes, props and hair as their own pieces with their own bones,
+  joins hidden by overlap, spring chains with limits and a head collider), image-to-3D output treated as a blockout, turnaround
+  QA of every clip front and back. `node unity/Tools~/models/model_audit.mjs` measures the checkable rules; first run
+  (`docs/sigilbound/art/MODEL_AUDIT.md`): 131 of 158 heroes flagged (101 floating pieces, 25 blended props, 83 holes, 7 face
+  locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
+  build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
 
   (R25)
