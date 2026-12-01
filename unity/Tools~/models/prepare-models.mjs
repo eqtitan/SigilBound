@@ -109,6 +109,7 @@ function makeLod(doc) {
 // KTX2 textures (ktx-worker.mjs). Encoding all of them takes minutes, so results are cached by a hash of the
 // inputs and settings in .ktx-cache (CI keeps it with actions/cache); only new or changed textures are encoded.
 const ktxCache = path.resolve(here, ".ktx-cache");
+const LETTER = { albedo: "a", normal: "n", mask: "m", ao: "o" }; // index_ktx.txt letters (HeroModels, HeroTextureLodTests)
 function ktxKey(kind, parts) {
   const h = crypto.createHash("sha1").update(`sb-ktx-1|${kind}|${JSON.stringify(KTX_SETTINGS[kind])}`);
   for (const x of parts) h.update(x == null ? "-" : x);
@@ -218,7 +219,7 @@ if (fs.existsSync(hdSrc)) {
   // neighbours, so a Titan with glow-cut boxes is shipped unwelded (titan.json "glowCut" is empty today).
   let titanGlowCut = false;
   try { titanGlowCut = (JSON.parse(fs.readFileSync(path.join(hdSrc, "titan.json"), "utf8")).glowCut || []).length > 0; } catch { /* none */ }
-  const TEX = /^SB_Hero_(.+)_HD_(albedo|normal|glow|mat)\.(jpg|png)$/;
+  const TEX = /^SB_Hero_(.+)_HD_(albedo|normal|glow|mat|ao)\.(jpg|png)$/;
   for (const f of fs.readdirSync(hdSrc).sort()) {
     const t = TEX.exec(f);
     if (t) { // textures: encoded to KTX2 below, not copied
@@ -247,7 +248,7 @@ if (fs.existsSync(hdSrc)) {
   console.log(`High-detail heroes: ${ids.join(", ") || "none"}`);
   console.log(`Welded (smooth normals, crease ${CREASE_DEG} deg): ${weldStat.heroes.length} image-to-3D heroes, ${weldStat.before} -> ${weldStat.after} vertices: ${weldStat.heroes.join(", ") || "none"}`);
   console.log(`LOD1: ${lod1.length} heroes, ${(100 * lodStat.tris / Math.max(1, lodStat.hdTris)).toFixed(0)}% of their triangles, ${(lodStat.bytes / 1048576).toFixed(1)} MB; full mesh only: ${lodStat.none.join(", ") || "none"}`);
-  // Textures: one KTX2 per map. index_ktx.txt lists "<id> <maps>" (a albedo, n normal, m mask) so the game asks for no missing file.
+  // Textures: one KTX2 per map. index_ktx.txt lists "<id> <maps>" (a albedo, n normal, m mask, o ambient occlusion) so the game asks for no missing file.
   const jobs = [], lines = [];
   const read = (p) => (p ? fs.readFileSync(p) : null);
   for (const id of ids) {
@@ -257,6 +258,7 @@ if (fs.existsSync(hdSrc)) {
     const alb = read(e.albedo); add("albedo", "albedo", [alb], { src: alb });
     if (e.normal) { const n = read(e.normal); add("normal", "normal", [n], { src: n }); }
     if (e.glow || e.mat) { const g = read(e.glow), mt = read(e.mat), ridges = id === titanId; add("mask", "mask", [g, mt, ridges ? "ridges" : ""], { glow: g, mat: mt, ridges }); }
+    if (e.ao) { const o = read(e.ao); add("ao", "ao", [o], { src: o }); }
     lines.push({ id, mine });
   }
   await encodeAll(jobs);
@@ -264,7 +266,7 @@ if (fs.existsSync(hdSrc)) {
   for (const { id, mine } of lines) {
     for (const { key, map } of mine) { const dst = path.join(hdOut, `SB_Hero_${id}_HD_${map}.ktx2`); fs.copyFileSync(path.join(ktxCache, key + ".ktx2"), dst); ktxBytes += fs.statSync(dst).size; }
   }
-  fs.writeFileSync(path.join(hdOut, "index_ktx.txt"), lines.map(({ id, mine }) => `${id} ${mine.map((x) => x.map[0]).join("")}`).join("\n") + "\n");
+  fs.writeFileSync(path.join(hdOut, "index_ktx.txt"), lines.map(({ id, mine }) => `${id} ${mine.map((x) => LETTER[x.map]).join("")}`).join("\n") + "\n");
   let srcBytes = 0; for (const e of texOf.values()) for (const p of Object.values(e)) srcBytes += fs.statSync(p).size;
   console.log(`KTX2 hero textures: ${jobs.length} files, ${(ktxBytes / 1048576).toFixed(1)} MB (the JPEG/PNG sources: ${(srcBytes / 1048576).toFixed(1)} MB)`);
 }

@@ -4,13 +4,13 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L093 L094 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L093 L094 L097 L098 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 |
-| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L094 |
+| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L098 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 |
-| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L093 |
-| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L094 |
-| build-pipeline | prepare-models, compress, credits, KTX2, LOD1 | L001 L007 L010 L073 L074 L075 L080 L081 L085 |
+| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L097 |
+| character-td | per-frame visual review method | L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L098 |
+| build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 |
 | tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 |
 | qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 |
@@ -24,7 +24,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 |
 | process | who pushes, approvals | L014 L029 L030 L031 L084 L092 |
 | runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 |
-| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L093 |
+| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 |
 
 ```mermaid
@@ -34,8 +34,8 @@ graph LR
   L039 --> L091
   L088[L088 VRR panel locked 30 fps] --> L089[L089 update closes the app]
   L020 --> L090[L090 60-run probe noise]
-  L071 --> L093[L093 i3d input cut-out, wing backs, hoop]
-  L077 --> L094[L094 box tests on a fused gown]
+  L071 --> L097[L097 i3d input cut-out, wing backs, hoop]
+  L077 --> L098[L098 box tests on a fused gown]
   L018 --> L039[L039 physics standard]
   L036 --> L039
   L039 --> L040[L040 classifier limits]
@@ -119,6 +119,8 @@ graph LR
   L075 --> L080[L080 APK gate counted sources]
   L074 --> L081[L081 flat-shaded i3d soups]
   L081 --> L085[L085 weld the shipped copy on all attributes]
+  L023 --> L093[L093 normal maps in a constant tangent frame]
+  L075 --> L094[L094 AO as its own ETC1S map]
   L053 --> L082[L082 Pull got round Titan immunity]
   L068 --> L083[L083 desktop UI scale vs phones]
   L080 --> L084[L084 review used stale doc figures]
