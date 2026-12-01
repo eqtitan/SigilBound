@@ -35,13 +35,21 @@ namespace Sigilbound.Client
 
         void OnCheckLog(string msg, string stack, LogType type)
         {
-            if (msg != null && msg.StartsWith("SBPERF", StringComparison.Ordinal)) { _checkPerf = msg.Substring(7); _checkPerfFrame = Time.frameCount; }
+            if (msg != null && msg.StartsWith("SBPERF", StringComparison.Ordinal)) // every timed step of this frame, longest list first kept (step 149)
+            {
+                string line = msg.Substring(7);
+                _checkPerf = _checkPerfFrame == Time.frameCount && _checkPerf.Length < 200 ? _checkPerf + "; " + line : line;
+                _checkPerfFrame = Time.frameCount;
+            }
             if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) { _checkErrors++; _check?.AddError(msg); }
         }
 
-        IEnumerator RunPhoneCheck()
+        // tour: the perf tour's pass name (ShotsMode -sbShotsPerf, step 149): the report goes to _lastTourCheck, not to the
+        // screen, the clipboard or the kept last check.
+        string _lastTourCheck;
+        IEnumerator RunPhoneCheck(string tour = null)
         {
-            var real = G; float realTip = _tipAt;
+            var real = G; float realTip = _tipAt; bool realNoSave = NoSave;
             var r = new PhoneCheckResult();
             _check = r; _checkT = 0; _checkStop = false; _checkErrors = 0; _checkPerf = ""; _checkPerfFrame = -10;
             FillDevice(r);
@@ -78,7 +86,7 @@ namespace Sigilbound.Client
             {
                 Application.logMessageReceived -= OnCheckLog;
                 if (Battle.InProgress || Screen == ScreenId.Battle) Battle.End(ScreenId.Home);
-                G = real; NoSave = false; _tipAt = realTip; _lineupKey = "";
+                G = real; NoSave = realNoSave; _tipAt = realTip; _lineupKey = "";
                 CloseModal();
                 Go(ScreenId.Home);
                 Arena.Build(Mathf.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false);
@@ -90,6 +98,7 @@ namespace Sigilbound.Client
             r.BatteryEnd = Battery(); r.BatteryState = BatteryState(); r.ThermalEnd = Thermal(); r.TierEnd = Quality.I != null ? Quality.I.TierName : "";
             r.Errors = _checkErrors;
             var report = r.Report();
+            if (tour != null) { _lastTourCheck = report; Debug.Log($"SBCHECK done ({tour})\n" + report); yield break; }
             LastPhoneCheck = report;
             GUIUtility.systemCopyBuffer = report;
             try { File.WriteAllText(Path.Combine(Application.persistentDataPath, "phone-check.txt"), report); } catch (Exception) { }

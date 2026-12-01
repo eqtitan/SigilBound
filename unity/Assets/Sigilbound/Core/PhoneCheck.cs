@@ -164,7 +164,16 @@ namespace Sigilbound.Core
             foreach (var sp in Spikes.OrderBy(s => s.T))
             {
                 sb.Append("\n  ").Append(sp.Step).Append(" @").Append(F(sp.T)).Append(" s ").Append(F(sp.Ms, 0)).Append(" ms");
-                if (!string.IsNullOrEmpty(sp.Perf)) sb.Append(" [").Append(Clip(sp.Perf, 90)).Append(']');
+                if (!string.IsNullOrEmpty(sp.Perf)) sb.Append(" [").Append(Clip(sp.Perf, 160)).Append(']');
+            }
+            sb.Append('\n');
+            // Step 149: frames over twice their step's median (PerfPolicy.Hitches), per step: count and the time beyond that line.
+            // Comparable across devices and frame-rate caps (the CI perf tour's software GL runs every frame slow).
+            sb.Append("hitches:");
+            for (int i = 0; i < StepMs.Length; i++)
+            {
+                var (n, excess) = PerfPolicy.Hitches(StepMs[i]);
+                sb.Append(i == 0 ? " " : " · ").Append(PhoneCheck.Steps[i].Name).Append(' ').Append(n).Append('/').Append(F(excess, 0)).Append(" ms");
             }
             sb.Append('\n');
             sb.Append("memory: alloc avg ").Append(F(AllocAvgMb, 0)).Append(" / peak ").Append(F(AllocPeakMb, 0)).Append(" MB · reserved peak ").Append(F(ReservedPeakMb, 0))

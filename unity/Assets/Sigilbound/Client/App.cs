@@ -75,6 +75,7 @@ namespace Sigilbound.Client
             PostFx.Init(Arena.Cam); PostFx.SetTier(Quality.I.Tier);
             Sound.Create(this);
             Battle = gameObject.AddComponent<BattleController>();
+            PerfLog.BattleRunning = () => Battle != null && Screen == ScreenId.Battle && Battle.InProgress; // no unload mid-fight (step 149)
             Battle.App = this;
 #if !SB_STORE
             Online = gameObject.AddComponent<Online>(); // Friends and chat (not in Play Store builds for v1)
@@ -199,7 +200,7 @@ namespace Sigilbound.Client
             if (FriendsScreen(s)) s = ScreenId.Home; // no Friends screens in Play Store builds (v1)
 #endif
             if (s != Screen && ManyWaysIn(s) && TabRoot(Screen)) _cameFrom[s] = Screen;
-            if (s != Screen) HeroModels.TrimSoon(); // let go of hero models the new screen doesn't show
+            if (s != Screen) { PerfLog.ScreenChanged(); HeroModels.TrimSoon(); } // let go of hero models the new screen doesn't show
             Screen = s; _scroll = Vector2.zero; CloseModal();
             _rp = RosterPanel.None; // a roster panel closes when you go anywhere (RosterUi.cs)
         }

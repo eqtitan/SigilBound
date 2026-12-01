@@ -163,6 +163,49 @@ class Builder:
         anchor = o.get("anchor", part["anchor"]); ytop = float(P[m, 1].max()) - 0.01
         return self.sheet("flap", m, anchor, k, 1, o.get("J", 2), ytop, top_band=(0.02, 0.05), min_band=8)
 
+    def wing(self, part, o):
+        """Wings (MODEL_STANDARD rule 3, owner 2026-12-01): one chain per wing piece (its own island), J bones from the root
+        (the piece's point nearest the anchor joint) out to its tip (the farthest point), soft-wing kind sb_35..39. Wings
+        reach up and out, so a hanging sheet (cape/hair) does not fit them. The root band keeps the anchor's weight, so the
+        join stays hidden; the runtime collides the chain with the head, torso and arms (ChainKinds.SoftWings)."""
+        P = self.P; anchor = o.get("anchor", part["anchor"]); J = o.get("J", 3); a = self.pos(anchor)
+        isl = self.body.isl_v; m = part["mask"]
+        n_all = len(isl)   # the wing pieces are their own islands; the body island (which the mask brushes) is never a wing
+        ids = [il for il, c in zip(*np.unique(isl[m], return_counts=True)) if c >= 40 and int((isl == il).sum()) < 0.3 * n_all]
+        ids = sorted(ids, key=lambda il: -int((isl == il).sum()))[:5]
+        total = 0
+        for n_, il in enumerate(ids):
+            vs = np.nonzero(isl == il)[0]
+            d = np.linalg.norm(P[vs] - a, axis=1); root = P[vs[np.argmin(d)]]
+            if o.get("tuck", True):
+                # hide the join (MODEL_STANDARD rule 3): move the whole wing so its root sinks 6 mm into the body surface
+                # behind it (the nearest vertex of the body island); a wing left floating off the back reads as a separate
+                # card from the side and the audit flags it
+                body = np.nonzero(isl == np.bincount(isl[isl >= 0]).argmax())[0]
+                near = body[np.linalg.norm(P[body] - root, axis=1) < 0.3]
+                if len(near):
+                    nb = P[near[np.argmin(np.linalg.norm(P[near] - root, axis=1))]]
+                    gap = nb - root; gl = float(np.linalg.norm(gap))
+                    if gl > 1e-4:
+                        shift = gap + gap / gl * 0.006
+                        P[vs] = P[vs] + shift; root = root + shift; self.moved = True
+                        self.report.append(dict(kind="wing-tuck", moved_cm=round((gl + 0.006) * 100, 1)))
+            far = np.linalg.norm(P[vs] - root, axis=1); tip = P[vs[np.argmax(far)]]
+            pts = [root + (tip - root) * s for s in np.linspace(0, 1, J + 1)]
+            jl = self.add_chain(35 + n_, anchor, pts)
+            ax = tip - root; L = max(float(np.linalg.norm(ax)), 1e-3); ax /= L
+            for i in vs:
+                spv = np.clip(float(np.dot(P[i] - root, ax)) / L, 0, 1) * J
+                ws = {}
+                for bb in range(J):
+                    tent = 1.0 if (bb == 0 and spv <= 0.5) or (bb == J - 1 and spv >= J - 0.5) else max(0.0, 1 - abs(spv - (bb + 0.5)))
+                    if tent > 0: ws[jl[bb]] = tent
+                f = float(np.clip(spv / 0.35, 0, 1))   # the first 12% of the wing stays on the anchor: hidden root
+                if ws and f > 0: self.setw(i, ws, f)
+            self.report.append(dict(kind="wing", chains=1, bones=J, joints=J, verts=int(len(vs)), length=round(L, 3)))
+            total += J
+        return total
+
     def tail_bones(self):
         """The rig's own tail_01.. chain (i3d_rig "tail") becomes spring chain 30 (+ a tip node); RigExtras then no
         longer sways it (it looks for tail_01)."""
@@ -238,6 +281,7 @@ class Builder:
             elif p["kind"] == "flap" and flap_k < 70:
                 n = self.flap(p, o, flap_k); flap_k += 1 if n else 0; total += n
             elif p["kind"] == "tail" and p.get("bones"): total += self.tail_bones()
+            elif p["kind"] == "wing" and not p.get("bones"): total += self.wing(p, o)
         if total == 0: raise SystemExit("no chains built")
         if total > MAX_JOINTS: raise SystemExit(f"{total} spring joints > budget {MAX_JOINTS}")
         if len(self.sk["joints"]) > 255: raise SystemExit("too many joints for uint8")
@@ -247,16 +291,25 @@ class Builder:
         j, b = self.j, self.bin
         at = j["meshes"][0]["primitives"][0]["attributes"]
         write_acc(b, j, at["JOINTS_0"], self.J); write_acc(b, j, at["WEIGHTS_0"], self.W)
+        if getattr(self, "moved", False): write_acc(b, j, at["POSITION"], self.P)   # wings tucked into the body (wing "tuck")
         if len(getattr(self, "cut_faces", [])):
             F = self.h.F.copy(); F[self.cut_faces] = F[self.cut_faces, :1]
             write_acc(b, j, j["meshes"][0]["primitives"][0]["indices"], F.ravel())
         if self.ibm_new:
             ai = self.sk["inverseBindMatrices"]; acc = j["accessors"][ai]; bv = j["bufferViews"][acc["bufferView"]]
             end = bv.get("byteOffset", 0) + bv["byteLength"]
-            assert end == len(b) or end == j["buffers"][0]["byteLength"], "IBM view is not last"
             extra = b"".join(np.asarray(M.T, np.float32).tobytes() for M in self.ibm_new)
-            b = b[:end] + bytearray(extra)
-            bv["byteLength"] += len(extra); acc["count"] += len(self.ibm_new); j["buffers"][0]["byteLength"] = len(b)
+            if end == len(b) or end == j["buffers"][0]["byteLength"]:
+                b = b[:end] + bytearray(extra)
+                bv["byteLength"] += len(extra)
+            else:
+                # the IBM view is not last (a gltf-transform layout, e.g. Aveline's PR #22 GLB): copy it to the end,
+                # 4-byte aligned, with the new matrices after it; the old bytes stay unused
+                old = bytes(b[bv.get("byteOffset", 0) + acc.get("byteOffset", 0): bv.get("byteOffset", 0) + acc.get("byteOffset", 0) + acc["count"] * 64])
+                b = bytearray(b) + bytearray((-len(b)) % 4)
+                bv["byteOffset"] = len(b); acc["byteOffset"] = 0; bv.pop("byteStride", None)
+                b += bytearray(old + extra); bv["byteLength"] = len(old) + len(extra)
+            acc["count"] += len(self.ibm_new); j["buffers"][0]["byteLength"] = len(b)
         save(dst, j, b)
 
 

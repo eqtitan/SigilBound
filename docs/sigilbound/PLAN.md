@@ -674,8 +674,9 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   Every later visual step is judged with this.
 
 ### Phase 2: hero models (character-td; every frame, both sides, in a real build, L004 and L008)
-- [ ] **131. Aveline:** bodice weights, rigid wings and hair, textured wing backs, a front-and-back sweep of all 13
-  clips. Owner option: revert. (R01)
+- [x] **131. Aveline:** bodice weights, rigid wings and hair, textured wing backs, a front-and-back sweep of all 13
+  clips. Owner option: revert. (R01) Done as a remodel (owner pick D, PR #22): new image-to-3D model, wings as 3 soft-wing
+  spring chains (L098, L099); real build 46650498435.
 - [ ] **132. Corran:** re-rig from the generated pose, staff as one rigid part. (R09)
 - [x] **133. Weld and smooth normals for the 39 image-to-3D heroes in prepare-models.** Then LOD1 for them, and re-run
   the vertex-index tools afterwards. Prove it on Odo, Brega and the Titan, and re-measure the APK. After that, the owner
@@ -729,7 +730,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     Daily Quests banner stays put with rows in the frame; Achievements inside `FrameInner`; plate footprints include the
     intent chip and status-icon row, placed highest first at the nearest free spot (`PlateLayout`); numbers drift at most
     `MaxDrift`; "Turn Meter -30%"; HUD backings 90% opaque; the crit flash fades and can't chain (the 11-1 green wash);
-    map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L095-L098.
+    map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L105-L108.
   - To the AAA UI bar (`docs/sigilbound/standards/UI_STANDARD.md`): 8 dp between frames, every effect word with its value
     ("Pulled: Turn Meter -20%", "2 debuffs cleansed"), desktop 21:9 in the matrix (13 shapes), contrast tested on a white
     backdrop (worst 6.4:1), floating numbers sized from the short side in both orientations.
@@ -782,6 +783,16 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - instantiate timing in SBPERF
   - the owner's S26+ phone check (unlocks steps 58 and 81)
     - 2026-12-01, first check (build 299, 0.22.0, High): 29.9 fps avg, 1% low 19.6, 5 spikes over 50 ms (67-133 ms in battle, Titan, back), alloc peak 191 MB, PSS 825 MB, no thermal, 279 errors. It ran at 30 fps because the adaptive panel reported 30 Hz (`Quality.DisplayHz` now takes the fastest supported mode on Android) and the report gave no error text (it now lists the first 5 distinct messages). Owner will rerun at High and after 20 minutes of play.
+  - 2026-12-01 (perf/step-149-spikes, real build run 46560525079): the S26+ spikes (battle start 100 ms, Titan 133 ms,
+    back 100 ms) are the arena's scenery generation, 440-560 ms per build on the CI runner (static batch ~1 ms); figure
+    set-up is 4-6 ms (first humanoid 122 ms, at start-up), unload 17 ms mark. Done: the menus' arena is kept through a
+    battle (back: 455 ms frame -> none; 15 rebuilds saved per smoke tour), unload at quiet moments (32 -> 10 per tour),
+    one figure set-up per frame, sound warm-up async (longest step 57 -> 2.9 ms), SBPERF arena/fig/unload lines with
+    every step of a spike's frame in the phone check, a "hitches:" line, and the CI perf tour (-sbShotsPerf,
+    before/after in one build). **Left:** battle start and the Titan arena still build their scenery in one frame
+    (~560 / 490 ms on CI); the next build's SBPERF arena line splits it (paint / ground+backdrop / pieces / motes) to
+    pick the fix (paint on a worker thread, or build during the team screen). Also seen: Heartfire Torrent's breath
+    throws a NullReferenceException when the battle ends mid-breath (BattleController Chest, phone check "back" step).
 - [x] **150. Titan and finale tuning (owner decisions 2026-12-01).** Hell's Puzzle opens on the first two qualifying hits of a
   Titan fight, price paid once (`Relics.PuzzleTitanOpens`; maxed-team 140k reach 49% -> 61%); the Titan ignores Slow like every
   other control effect (the puzzle is the one exception); 15-6 `StageEase[89]` 0.85 -> 0.835 (campaign 200: mid 45% -> 52%,
@@ -790,6 +801,10 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   would have in a game like this (moon, torches, braziers, glowing sigils on the arena, hero glows) so night scenes read well.
   Then the sky keeps each stage's mood (evening stays dusky at real noon) and Shadow heroes earn bonus gold/XP at real night,
   Light heroes by day: a reward bonus, never combat power. Art-director first (options to the owner).
+  Part 1 (night lighting) built 2026-12-01 after four comparison rounds (`docs/sigilbound/art/NIGHT_LIGHTING.md`): the owner
+  picked option C (every fire and glow prop a real light by tier: Low 0, Medium 6, High/Ultra 12, plus painted light pools)
+  and a subtle night edge glow in each character's element colour (`_SigilNightRim`, no light cost), no ring light.
+  `Client/NightLights.cs`; lessons L103, L104. Part 2 (stage mood, Shadow/Light reward bonus) still to do.
 - [ ] **152. AAA model standard for every hero (owner decision 2026-12-01).** `docs/sigilbound/art/MODEL_STANDARD.md`: every
   piece clean, closed and attached to the skeleton (wings, capes, props and hair as their own pieces with their own bones,
   joins hidden by overlap, spring chains with limits and a head collider), image-to-3D output treated as a blockout, turnaround
@@ -797,6 +812,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (`docs/sigilbound/art/MODEL_AUDIT.md`): 131 of 158 heroes flagged (101 floating pieces, 25 blended props, 83 holes, 7 face
   locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
   build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
+  - [x] Legendary batch 1 (leofric pyrrhus stormbearer vaelith aldric, fix/legendary-models-1): Stormbearer stray pole removed; Leofric, Pyrrhus, Stormbearer capes on spring chains; the rest are audit exceptions (halos, bracers, kit arm holes, parts inside closed helms) or no visible gain (Vaelith wing and coat springs).
+  - [x] Legendary batch 2 (aurex azura gloam hartwin nyssa, fix/legendary-models-2): Aurex ground clamp (Death01 sank him out of sight); the rest are audit exceptions (halos, a hidden arm sliver, kit arm holes, faces masked or rigid, fused or gown cloth) with nothing to fix in the eye check.
+  - [x] Legendary batch 3 (obrecht ondessa ulfgar vex zephyrine, fix/legendary-models-3): Ondessa stray pole and a torn floating claw on Vex removed, Ulfgar cape on chains; Obrecht rigid fists no visible gain (reverted); Zephyrine sash not visible at battle distance.
+  - [x] Legendary batch 4 (aelira clemence ilsabet kharra morvoren, fix/legendary-models-4): torn fragments dropped on Morvoren and Kharra (a few body-attached bits remain on Kharra); Clemence helmet spike seat no visible gain; Aelira beads and Ilsabet pieces hidden.
+  - [x] Legendary batch 5 + eye check (nocturne seraphine solenne vessa; kaelith morwenna vorgrim wick pass the audit): no model change; exceptions explained. Open for the owner: Solenne's legs pass through her kit gown in Sword_Attack (her strike), and the kit feather/bat wings of Vaelith and Kaelith stay rigid (springs showed no gain in frozen frames).
+  - [x] Solenne (owner decision 2026-12-01): her strike (Sword_Attack) put both legs through her gown, so she now strikes with her cast clip (Spell_Simple_Shoot, `HeroAnim.HdOverrides`). Punch_Cross, Punch_Jab, Ult_Overhead and Ult_GroundPound were tried and still showed a knee or boot. Evidence: `docs/sigilbound/art/rollout/solenne-strike/`.
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
@@ -809,6 +830,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (image-to-3D) and Maelis (image-to-3D with a trident) in a real build at High and Low, each reported by `model_audit.mjs`:
   - [ ] Tool 1, maps: `bake-maps.mjs` bakes AO from the hero's mesh and derives a normal map from the albedo where Blender
     baked none; the shader builds its tangent frame from UV derivatives (L093); AO ships as its own 256 px ETC1S map (L094).
+    - 2026-12-01 fix/legendary-maps: the 7 Legendaries whose model PRs held them back (leofric pyrrhus stormbearer ondessa ulfgar vex kharra) baked after #39, #46, #51 merged; Morvoren left out (UV overlap muddies her face, L094), she waits for the UV repack.
   - [ ] Tool 2, face rig: blink, jaw open, smile/frown added to a GLB by a script, with the runtime hooks (idle blinks,
     hit, victory, death).
   - [ ] Tool 3, LOD2: 15-25% of LOD0 triangles over the shipped mesh like LOD1, with a tier rule and a test.

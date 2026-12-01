@@ -880,12 +880,14 @@ namespace Sigilbound.Client
         // the day's element. Layers: big licking flame tongues along the stream, ember streaks, a pale heat-haze
         // shimmer above it, dark smoke and molten splashes where it lands, and pools left behind. On Low only the
         // embers, the glowing core, the splashes and the pools (TitanSpec.HeavyBreath). All rates are per second.
-        public IEnumerator Breath(System.Func<Vector3> source, Vector3 a, Vector3 b, Element el, float dur)
+        // alive: the caster is still there (its view is destroyed when the battle is left mid-breath); the stream ends when not.
+        public IEnumerator Breath(System.Func<Vector3> source, Vector3 a, Vector3 b, Element el, float dur, System.Func<bool> alive = null)
         {
             var P = Of(el); var F = P; bool heavy = Sigilbound.Core.TitanSpec.HeavyBreath(Tier);
             float aEmber = 0, aFlame = 0, aHaze = 0, aSmoke = 0, aSplash = 0, nextPool = 0;
             for (float t = 0; t < dur; t += Time.deltaTime)
             {
+                if (alive != null && !alive()) yield break;
                 var mouth = source(); var tgt = Vector3.Lerp(a, b, t / dur);
                 float ramp = Mathf.Clamp01(t / 0.2f) * Mathf.Clamp01((dur - t) / 0.25f + 0.3f);
                 Spark(_over, mouth, Vector3.zero, Hdr(F.Core, 1.2f), 0.9f * ramp, Hold); // the glowing maw
