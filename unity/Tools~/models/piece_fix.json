@@ -1,0 +1,6 @@
+{
+ "_doc": "piece_fix.mjs specs (MODEL_STANDARD rules 1 and 3, AAA rollout). Each op picks one separate piece by vertex count and centre (glTF model space) and makes it rigid on a bone, tucks it into the piece it sits on, moves it or drops it. Only ops whose matched before/after in the game showed a visible gain are kept here (rule 8). Re-run after any tool that rebuilds the hero's GLB.",
+ "calder": [
+  { "sel": { "n": 20, "c": [0, 0.275, 0] }, "drop": true, "why": "a 1.85 m pole on neutral_bone standing through the floor in front of him in every clip (kit builder leftover; also on Stormbearer and Ondessa)" }
+ ]
+}

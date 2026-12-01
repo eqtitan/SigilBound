@@ -773,5 +773,8 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   (`docs/sigilbound/art/MODEL_AUDIT.md`): 131 of 158 heroes flagged (101 floating pieces, 25 blended props, 83 holes, 7 face
   locks, 5 thigh ratios). Work rarest first (Legendary, Epic, Rare, Common) in small batches, each with its own sweep and real
   build; heroes changed by an open PR wait for it (Aveline #22; Corran, Benedict, Saskia, Perpetua #18 and step 132).
+  - [ ] Epic: batch 1 (oswin augustin brann calder cinder) judged in a matched editor sweep, front and back: calder's floor
+    pole removed (`Tools~/models/piece_fix.mjs`), augustin face lock; the rest are explained exceptions (kit holes, halo,
+    bracers, sub-cm studs and buckle, augustin's cape hidden by mane and pauldrons).
 
   (R25)

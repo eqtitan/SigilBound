@@ -929,3 +929,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: stage files by name in an editor worktree and check "git show --stat HEAD" before pushing. Never commit the local com.unity.pipeline line in unity/Packages/manifest.json or editor edits to ProjectVersion.txt.
 - Related: L014, L066
 - Evidence: PR #24 (commits 1 and 2)
+
+## L093 - The audit's 1 cm gap flags designed stand-offs: tucking them hid part of the piece, and pixel diffs of matched sweeps were all noise
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Epic batch 1 (AAA rollout): model_audit flagged Brann's belt buckle (1.1 cm), Cinder's scarf end (4.6 cm in front of the chest) and kit pauldron studs (1.0 cm) as floating. Tucking each into the piece under it (piece_fix.mjs) passed the audit, but the matched editor sweep showed the buckle partly behind the belt strap and the scarf end cut in half by the tunic; the studs showed no change. A per-frame pixel diff of the before/after runs marked every frame as changed (whole-body edge outlines and the animated sun shafts), so it could not pick out the real changes.
+- Cause: kit pieces stand off their surface on purpose (a buckle proud of the belt, a scarf hanging in front of the chest); the gap test measures the nearest vertex, not whether the piece reads as attached. Two editor runs at the same clip time still differ slightly (time-driven sky effects, sub-pixel pose differences).
+- Fix: kept only changes with a visible gain (Calder's 1.85 m neutral_bone pole through the floor removed); the rest are listed as exceptions in the PR. Review by eye on matched crops (same clip, moment and camera; ShotsMode -sbShotsClipOnly=<heroes>, wide framing so the head stays in shot), not by pixel diff.
+- Prevention: before tucking a flagged kit piece, look at it in the game; a piece that reads as attached at battle distance is an exception, not a fix. Look for neutral_bone pieces on every kit hero (a builder leftover pole is on about ten).
+- Related: L008, L091, L087, L065
+- Evidence: feat/aaa-epic-1; unity/Tools~/models/piece_fix.json; scratchpad b1_before / b1_after sweeps (845 shots each)
