@@ -8,6 +8,15 @@
 ## 2026-12-01 | Arena colours
 fix: The arena behind the menus no longer turns bright pink after a battle.
 
+## 2026-12-01 | Solenne keeps to her gown
+fix: Solenne no longer kicks her legs out through her gown when she strikes; she now calls down light with her hammer instead.
+
+## 2026-12-01 | Legendary depth
+change: Leofric, Pyrrhus, Gale Stormbearer, Ondessa, Ulfgar, Vex and Kharra get soft shadows in their folds and creases, and Vex and Kharra finer surface detail, on Medium and High.
+
+## 2026-12-01 | Legendary models, part 2
+fix: Aurex no longer sinks out of sight through the floor when he is defeated.
+
 ## 2026-12-01 | Aveline remodelled
 fix: Aveline Skyloom has a new model: her gown, braid and hoop stay whole in every move, and her wings sway as she moves.
 

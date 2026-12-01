@@ -788,16 +788,18 @@ namespace Sigilbound.Client
         // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
         // 2026-11-30: Lazlo and Aveline re-rigged from their generated-pose meshes (arms out of the coat / gown); the
         // re-fits and ground clamps of PR #15 (maelis, obrecht, benedict, marrow, saskia) had their owner review and left the list
-        // 2026-12-01: Legendary batch 4 of the model standard (step 152); Morvoren and Kharra changed (torn fragments dropped), the others for the eye check
-        static readonly string[] ClipCheckHeroes = { "morvoren", "kharra", "aelira", "clemence", "ilsabet" };
+        // 2026-12-01: Solenne's strike swapped to her cast clip (her gown, owner decision)
+        static readonly string[] ClipCheckHeroes = { "solenne" };
         const int ClipCheckBothSides = 2;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
 
         // PLAN step 154 proof heroes (bake-maps.mjs): a kit hero (Blender normal map, new AO), and two image-to-3D heroes
         // (derived normal map + AO; Maelis holds a trident). Each is shot alone in its idle at High and at Low, from the
         // menu 3/4 view, the battle camera front and back and a head close-up, every view twice: "before" (the shader's
         // _SigilPre154 A/B switch: the old constant tangent, no AO map; derived normal maps off) and "after".
-        static readonly string[] MapsHeroes = { "abel", "odo", "maelis" };
-        static readonly string[] MapsDerivedNormal = { "odo", "maelis" };
+        // 2026-12-01: 7 Legendaries baked after their model PRs (#39, #46, #51) merged (kit: AO; image-to-3D: normal + AO);
+        // Morvoren left out: her overlapping UVs (22.7%) muddy her face in the head close-up (L094), she waits for the UV repack
+        static readonly string[] MapsHeroes = { "leofric", "pyrrhus", "stormbearer", "ondessa", "ulfgar", "vex", "kharra" };
+        static readonly string[] MapsDerivedNormal = { "vex", "kharra" };
 
         IEnumerator MapsTour()
         {
