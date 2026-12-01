@@ -13,6 +13,7 @@
 - Before tests: `cd unity/Tools~/models && node prepare-models.mjs`. Push only when the LAST line of
   `cd unity/Tests~ && dotnet run -c Release` is "All checks passed." and CompileCheck has 0 errors (L001).
 - Agents push their own branch only; the lead merges to main after owner approval (L014).
+- Merges go in stages (`.claude/skills/release-train/SKILL.md`): a few PRs per stage, one APK per stage, and `docs/sigilbound/STAGES.md` says which build has what. Name work by what it fixes, never by an old build number.
 - Visual changes are proven in a real build (workflow_dispatch + smoke artifact), not only offline previews (L004).
   Dispatch once and wait - the CI queue keeps one pending run (L005).
 - Credit generated assets in `public/game/models/CREDITS.md` (prepare-models copies it) (L007).
