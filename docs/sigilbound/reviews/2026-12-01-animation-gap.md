@@ -265,8 +265,8 @@ weapon family, a crit, a kill, an ultimate, a multi-hit), plus a node GIF writer
 | **E. Camera** | Ultimate push-in, kill punch, shake max-not-sum with a per-second budget, damage numbers on unscaled time. | Shake budget and Reduce Motion in Core tests. | yes |
 | **F. Coverage** | Fidgets in battle, distinct Rare/Common ultimate and Skill 2 choices, per-family victories, ultimate knock-back. | An all-hero × all-state coverage test. | yes |
 
-**Ruling needed from the lead or owner:** whether the 0.12-0.40 s anticipation window applies to ultimates. This report assumes
-it does not, and suggests a band of 0.30-0.80 s for charged ultimates.
+**Ruling (owner, 2026-12-01):** signature ultimates have their own anticipation band of 0.30-0.80 s (charged, as MECHANICS.md
+describes); strikes, casts and supports keep 0.12-0.40 s.
 
 Not in scope here: hero meshes and weights (the AAA model sessions), the turn strip (UI session), and the review's rules
 findings H1/H2/M5/M6 (balance, not feel).
