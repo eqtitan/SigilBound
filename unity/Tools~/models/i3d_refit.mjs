@@ -74,6 +74,8 @@ FITS.obrecht = {
 // i3d_rig builds the pelvis from the landmark spine, 16 degrees off the clip library's pelvis, which sinks the lying clips
 // (L065). Only that is changed here: weights, islands and the mesh stay as i3d_rig wrote them.
 for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
+// Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
+FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };
 
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
   "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"];
@@ -141,6 +143,9 @@ export async function refit(hero, inPath, outPath, log = console.log) {
     P.forEach((_, i) => { const c = id[i]; if (!cnt.has(c)) cnt.set(c, {}); const d = dom(i); cnt.get(c)[d] = (cnt.get(c)[d] || 0) + 1; });
     for (const [c, m] of cnt) { const tot = Object.values(m).reduce((a, b) => a + b, 0); const best = Object.entries(m).sort((a, b) => b[1] - a[1])[0]; if ((F.rigid || []).includes(best[0]) && best[1] > 0.9 * tot) rigidComp.add(c + ":" + best[0]); }
     var rigidOf = P.map((_, i) => { for (const r of rigidComp) { const [c, b] = r.split(":"); if (+c === id[i]) return b; } return null; });
+    // rigidWeighted: a prop i3d_rig fused into the body shell (Corran's staff and the fist round it) is every vertex
+    // weighted 100% to a rigid bone, not a component of its own
+    if (F.rigidWeighted) P.forEach((_, i) => { if (rigidOf[i]) return; const k = W[i].findIndex((w) => w >= 0.999); if (k >= 0 && (F.rigid || []).includes(jn[J[i][k]])) rigidOf[i] = jn[J[i][k]]; });
     log(`[refit] rigid components: ${rigidComp.size}, vertices ${rigidOf.filter(Boolean).length}`);
   }
 
@@ -320,8 +325,29 @@ export async function refit(hero, inPath, outPath, log = console.log) {
     const K = [[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]];
     const K2 = K.map((r, i) => [0, 1, 2].map((q) => r[0] * K[0][q] + r[1] * K[1][q] + r[2] * K[2][q]));
     const R = [0, 1, 2].map((i) => [0, 1, 2].map((q) => (i === q ? 1 : 0) + K[i][q] + K2[i][q] / (1 + cs)));
-    const piv = jw(F.turn.bone); const rot = (x) => [0, 1, 2].map((r) => R[r][0] * x[0] + R[r][1] * x[1] + R[r][2] * x[2]);
-    for (const i of idx) { const d = rot([P[i][0] - piv[0], P[i][1] - piv[1], P[i][2] - piv[2]]); P[i] = [d[0] + piv[0], d[1] + piv[1], d[2] + piv[2]]; N[i] = rot(N[i]); }
+    let piv = jw(F.turn.bone); const rot = (x) => [0, 1, 2].map((r) => R[r][0] * x[0] + R[r][1] * x[1] + R[r][2] * x[2]);
+    let moved = idx;
+    if (F.turn.grip) {
+      // grip: only the prop turns, about the point where its shaft passes through the fist; the fist (rigid on the
+      // same bone, i3d_rig's near-the-shaft test) stays as rigged. A large turn about the wrist would bend the fist off
+      // the forearm (Corran: 80 degrees). Shaft near the hand = rigid vertices 0.06-0.3 m from the hand joint; its
+      // line (PCA) through the fist centre (rigid vertices within g.fist of the joint) gives the pivot; the fist is what
+      // lies within g.fist of the joint and farther than g.r from that line.
+      const g = { fist: 0.13, r: 0.035, ...(F.turn.grip === true ? {} : F.turn.grip) };
+      const h = jw(F.turn.bone), dist = (i) => Math.hypot(P[i][0] - h[0], P[i][1] - h[1], P[i][2] - h[2]);
+      const pca = (ids) => { const m = [0, 1, 2].map((k) => ids.reduce((a, i) => a + P[i][k], 0) / ids.length); const Cm = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+        for (const i of ids) for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) Cm[r][q] += (P[i][r] - m[r]) * (P[i][q] - m[q]);
+        let a = [0, 1, 0]; for (let it = 0; it < 60; it++) { const n = [0, 1, 2].map((r) => Cm[r][0] * a[0] + Cm[r][1] * a[1] + Cm[r][2] * a[2]); const L = Math.hypot(...n); a = n.map((x) => x / L); } return [m, a]; };
+      const [sm, sa] = pca(idx.filter((i) => dist(i) > 0.06 && dist(i) < 0.3));
+      const fistIds = idx.filter((i) => dist(i) < g.fist);
+      const fc = [0, 1, 2].map((k) => fistIds.reduce((a, i) => a + P[i][k], 0) / fistIds.length);
+      const u = (fc[0] - sm[0]) * sa[0] + (fc[1] - sm[1]) * sa[1] + (fc[2] - sm[2]) * sa[2];
+      piv = [0, 1, 2].map((k) => sm[k] + sa[k] * u);
+      const lineD = (i) => { const d = [0, 1, 2].map((k) => P[i][k] - piv[k]); const t = d[0] * sa[0] + d[1] * sa[1] + d[2] * sa[2]; return Math.hypot(d[0] - sa[0] * t, d[1] - sa[1] * t, d[2] - sa[2] * t); };
+      moved = idx.filter((i) => !(dist(i) < g.fist && lineD(i) > g.r));
+      log(`[refit] grip at ${piv.map((x) => x.toFixed(3))} (fist centre ${fc.map((x) => x.toFixed(3))}), fist kept: ${idx.length - moved.length} vertices`);
+    }
+    for (const i of moved) { const d = rot([P[i][0] - piv[0], P[i][1] - piv[1], P[i][2] - piv[2]]); P[i] = [d[0] + piv[0], d[1] + piv[1], d[2] + piv[2]]; N[i] = rot(N[i]); }
     log(`[refit] turned ${idx.length} ${F.turn.bone} vertices by ${(Math.acos(Math.min(1, cs)) * 180 / Math.PI).toFixed(1)} degrees (axis ${ax.map((x) => x.toFixed(2))})`);
   }
 

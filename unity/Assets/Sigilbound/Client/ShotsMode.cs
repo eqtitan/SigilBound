@@ -739,8 +739,9 @@ namespace Sigilbound.Client
         // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
         // 2026-11-30: Lazlo and Aveline re-rigged from their generated-pose meshes (arms out of the coat / gown); the
         // re-fits and ground clamps of PR #15 (maelis, obrecht, benedict, marrow, saskia) had their owner review and left the list
-        static readonly string[] ClipCheckHeroes = { "lazlo", "aveline" };
-        const int ClipCheckBothSides = 2;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
+        // 2026-12-01: Corran re-rigged the same way, the staff one rigid part in his right hand (step 132)
+        static readonly string[] ClipCheckHeroes = { "lazlo", "aveline", "corran" };
+        const int ClipCheckBothSides = 3;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
 
         IEnumerator ClipCheckTour()
         {

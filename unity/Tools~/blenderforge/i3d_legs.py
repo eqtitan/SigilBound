@@ -186,7 +186,10 @@ def bake(A1, C, orig, glb_path, anims_path, clip_filter=None):
     before_o, before_a = set(bpy.data.objects), set(bpy.data.actions)
     bpy.ops.import_scene.gltf(filepath=anims_path)
     for o in [o for o in bpy.data.objects if o not in before_o]: bpy.data.objects.remove(o, do_unlink=True)
-    acts = {a.name.split("|")[-1]: a for a in bpy.data.actions if a not in before_a}
+    # Blender 4.0 names the imported actions "Armature|<clip>", 4.2 "<clip>_<object>" (here "_Armature.001": the
+    # hero's armature already holds the name)
+    import re
+    acts = {re.sub(r"_Armature(\.\d+)?$", "", a.name.split("|")[-1]): a for a in bpy.data.actions if a not in before_a}
     aj, _ = _glb(anims_path)
     lengths = {}
     for an in aj.get("animations", []):

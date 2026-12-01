@@ -82,18 +82,37 @@ def unpose(hero, glb, out, dx="auto", dzs="auto"):
                 a_, m_, b_ = [p_ + s for p_ in pts]
                 if len(spec[m_]) == 3: continue
                 L1 = float(np.linalg.norm(head[bones[1] + s] - head[bones[0] + s])); L2 = float(np.linalg.norm(head[bones[2] + s] - head[bones[1] + s]))
+                if len(spec[b_]) == 2 and abs(J[b_][1]) < 1e-9:
+                    # the wrist's ray missed too (an arm the T-pose lifted away; the rig's own ray hit it): elbow and
+                    # wrist depths together, both bone lengths kept, the pair nearest the shoulder's depth (Corran)
+                    ys = np.linspace(-0.6, 0.6, 241)
+                    E = np.stack([np.full_like(ys, J[m_][0]), ys, np.full_like(ys, J[m_][2])], 1)
+                    e1 = (np.linalg.norm(E - J[a_], axis=1) - L1) ** 2
+                    Wp = np.stack([np.full_like(ys, J[b_][0]), ys, np.full_like(ys, J[b_][2])], 1)
+                    e2 = (np.linalg.norm(E[:, None, :] - Wp[None, :, :], axis=2) - L2) ** 2
+                    cost = e1[:, None] + e2 + 1e-4 * ((ys[:, None] - J[a_][1]) ** 2 + (ys[None, :] - J[a_][1]) ** 2)
+                    ie, iw = np.unravel_index(np.argmin(cost), cost.shape)
+                    J[m_][1], J[b_][1] = float(ys[ie]), float(ys[iw])
+                    if len(spec["handend_" + s]) == 2: J["handend_" + s][1] = J[b_][1]
+                    print(f"[unpose] {s} arm: elbow depth {J[m_][1]:.3f}, wrist {J[b_][1]:.3f} (lengths {L1:.3f} {L2:.3f}, residual {cost[ie, iw]:.2e})")
+                    continue
                 ys = np.linspace(-0.8, 0.8, 1601)
                 P = np.stack([np.full_like(ys, J[m_][0]), ys, np.full_like(ys, J[m_][2])], 1)
                 err = (np.linalg.norm(P - J[a_], axis=1) - L1) ** 2 + (np.linalg.norm(P - J[b_], axis=1) - L2) ** 2
                 J[m_][1] = float(ys[np.argmin(err)])
         seg = lambda a, b: float(np.linalg.norm(J[b] - J[a]))
         X = {}   # bone -> 4x4 (Blender coords) taking A1 world to A2 world
+        # digitigrade legs (i3d_legs.py, Corran, Tansy) were laid on the mesh's own leg shape, swung about the hip only
+        # far enough to put the ball under the humanoid ball: their vertices stay as shipped (X = identity), and a
+        # re-rig measures its leg landmarks on that shape (canon then swings them by about nothing)
+        digi = "meta_l" in H.jnames
         for s, sg in (("l", 1), ("r", -1)):
             hand_end = head["hand_" + s] + np.array([sg * max(0.06, seg("wrist_" + s, "handend_" + s)), 0, 0])
-            for chain in ((("upperarm_" + s, head["lowerarm_" + s], "elbow_" + s), ("lowerarm_" + s, head["hand_" + s], "wrist_" + s),
-                           ("hand_" + s, hand_end, "handend_" + s)),
-                          (("thigh_" + s, head["calf_" + s], "knee_" + s), ("calf_" + s, head["foot_" + s], "ankle_" + s),
-                           ("foot_" + s, head["ball_" + s], "toe_" + s))):
+            arm = (("upperarm_" + s, head["lowerarm_" + s], "elbow_" + s), ("lowerarm_" + s, head["hand_" + s], "wrist_" + s),
+                   ("hand_" + s, hand_end, "handend_" + s))
+            leg = (("thigh_" + s, head["calf_" + s], "knee_" + s), ("calf_" + s, head["foot_" + s], "ankle_" + s),
+                   ("foot_" + s, head["ball_" + s], "toe_" + s))
+            for chain in ((arm,) if digi else (arm, leg)):
                 R = np.eye(3); T = np.zeros(3)   # accumulated world transform of the chain so far: p -> R p + T
                 for bone, tail, tgt in chain:
                     h = R @ head[bone] + T; t_ = R @ tail + T
