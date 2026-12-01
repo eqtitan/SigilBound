@@ -31,6 +31,9 @@ namespace Sigilbound.Client
 
         // The painted textures for the last arena (they are rebuilt only when the arena changes).
         static string _paintKey; static readonly List<Object> _paint = new List<Object>();
+        // Bumped whenever cached paint (materials, textures) or terrain meshes are destroyed: a scenery kept from an earlier
+        // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
+        public static int PaintVersion;
         static Material _groundMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
         static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
@@ -70,6 +73,7 @@ namespace Sigilbound.Client
             bool painted = key != _paintKey;
             if (key != _paintKey)
             {
+                if (_paint.Count > 0) PaintVersion++;
                 foreach (var o in _paint) if (o != null) Object.Destroy(o);
                 _paint.Clear(); _paintKey = key; _landmarkMats.Clear();
                 uint seed = (uint)(titan ? 1337 : 101 + chapter * 7);
@@ -433,7 +437,7 @@ namespace Sigilbound.Client
             string key = $"{layout.Chapter}/{layout.Stage}/{layout.Tier}";
             if (!_terrain.TryGetValue(key, out var mesh) || mesh == null)
             {
-                if (_terrain.Count > 6) { foreach (var m in _terrain.Values) if (m != null) Object.Destroy(m); _terrain.Clear(); }
+                if (_terrain.Count > 6) { PaintVersion++; foreach (var m in _terrain.Values) if (m != null) Object.Destroy(m); _terrain.Clear(); }
                 // uv = a + b*x + c*z on the plane (it is affine), solved from three of its vertices
                 var pv = mf.sharedMesh.vertices; var pu = mf.sharedMesh.uv;
                 int i0 = 0, i1 = 0, i2 = 0;

@@ -262,7 +262,7 @@ namespace Sigilbound.Client
         // generated and static-batched again: going back to Home cost a 100 ms frame on the owner's S26+ (build 299). Kept
         // only while the chapter, tier and the sky's place (to 3 degrees of sun height, 5 of its bearing) are the same and for
         // ten minutes at most, so the hour's colours never go stale. PerfLog.Spread off = the old rebuild every time.
-        GameObject _menuScenery; string _menuKey; float _menuBuilt; SceneLayout _menuLayout; SkyDisc _menuSky; Transform _menuRing;
+        GameObject _menuScenery; string _menuKey; float _menuBuilt; int _menuPaint; SceneLayout _menuLayout; SkyDisc _menuSky; Transform _menuRing;
         GameObject _menuShafts; readonly List<Material> _menuShaftMats = new List<Material>();
         const float MenuKeepSeconds = 600f;
         static string MenuKey(int chapter, int tier, SceneLight li) =>
@@ -280,7 +280,8 @@ namespace Sigilbound.Client
             var li = Light = SceneGen.LightOf(chapter, stage, hard, titan);
             if (!PerfLog.Spread && _menuScenery) { if (_scenery == _menuScenery) _scenery = null; Destroy(_menuScenery); _menuScenery = null; }
             string menuKey = PerfLog.Spread && !titan && stage < 0 && !interactive && !hard ? MenuKey(chapter, tier, li) : null;
-            bool reuse = menuKey != null && _menuScenery && _menuKey == menuKey && Time.unscaledTime - _menuBuilt < MenuKeepSeconds;
+            bool reuse = menuKey != null && _menuScenery && _menuKey == menuKey && Time.unscaledTime - _menuBuilt < MenuKeepSeconds
+                         && _menuPaint == Scenery.PaintVersion; // a battle arena in between repainted: the kept one's materials are gone (magenta)
             Layout = titan ? null : reuse ? _menuLayout : SceneGen.Generate(chapter, stage, hard, tier);
             var mood = li.Mood; float dusk = li.Dusk, fogK = li.FogK;
             bool night = li.Night;
@@ -387,7 +388,7 @@ namespace Sigilbound.Client
             Shafts(titan ? Palette.Hex("#ff9a5a") : Color.Lerp(bottom, new Color(1f, 0.95f, 0.8f), 0.7f));
             if (menuKey != null)
             {
-                _menuScenery = _scenery; _menuKey = menuKey; _menuBuilt = Time.unscaledTime; _menuLayout = Layout;
+                _menuScenery = _scenery; _menuKey = menuKey; _menuBuilt = Time.unscaledTime; _menuPaint = Scenery.PaintVersion; _menuLayout = Layout;
                 _menuSky = Sky; _menuRing = _ring; _menuShafts = _shafts; _menuShaftMats.Clear(); _menuShaftMats.AddRange(_shaftMats);
             }
             Debug.Log($"SBPERF arena {(titan ? "titan" : menuKey != null ? "menu" : stage >= 0 ? "stage" : "mode")} ch{chapter}: {PerfLog.Ms(t0):0.0} ms (scenery {msScenery:0.0}: {Scenery.LastTiming}; static batch {msBatch:0.0})");
