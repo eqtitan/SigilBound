@@ -8,8 +8,10 @@
 //   face      face lock present for image-to-3D heroes (rule 2)
 //   lod1      LOD1 listed in the prepared index (rule 5; needs `node prepare-models.mjs` first)
 // AAA+ targets (section 9) are listed apart as "AAA+ todo" (they do not change the floor's FAIL order):
+//   normal    a normal-map source (_HD_normal.jpg; kit heroes have Blender's bake, others: bake-maps.mjs derives one)
+//   ao        a baked AO source (_HD_ao.jpg, bake-maps.mjs)
 //   lod2      LOD2 listed in the prepared index (index_lod2.txt, step 154); kit heroes can't have one until the kit builder
-//             makes larger UV islands (L093), so theirs reads "LOD2 (kit UVs)"
+//             makes larger UV islands (L095), so theirs reads "LOD2 (kit UVs)"
 // Output: one line per hero, Legendary first, then Epic, Rare, Common; within a rarity the most failures first.
 // Usage: node model_audit.mjs [--skip id,id,...] [--json OUT]   (skip = heroes an open PR is changing)
 import fs from "node:fs";
@@ -116,7 +118,10 @@ for (const f of fs.readdirSync(DIR).filter((n) => /^SB_Hero_[a-z]+_HD\.glb$/.tes
     if (ratio < 0.33 || ratio > 3) fails.push(`thigh L/R ${ratio.toFixed(2)}`);
   }
   if (lod1 && !lod1.has(id)) fails.push("no LOD1");
+  const has = (map) => ["jpg", "png"].some((e) => fs.existsSync(path.join(DIR, `SB_Hero_${id}_HD_${map}.${e}`)));
   const aaa = [];
+  if (!has("normal")) aaa.push("normal map");
+  if (!has("ao")) aaa.push("AO");
   if (lod2 && !lod2.has(id)) aaa.push(soup ? "LOD2" : "LOD2 (kit UVs)");
   rows.push({ id, rarity: rarity[id], skipped: skip.has(id), fails, notes, aaa, pieces: pieces.length, holes: +(holes * 100).toFixed(1) });
 }
