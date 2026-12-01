@@ -3,6 +3,7 @@
 // element-coloured rim) but reading a hand-painted albedo from UV0 instead of a flat colour, with
 //   _MaskMap  R metallic, G ambient occlusion, B glow mask (eyes, runes, gems, trim), A smoothness
 //   _BumpMap  tangent-space normal map (optional; the default "bump" texture is flat)
+//   _OcclusionMap  baked ambient occlusion in R (optional, bake-maps.mjs; multiplies the mask's G; default white)
 //   _GlowColor the glow-mask colour: the hero's glow colour, or red on Hollow enemies (HeroRig)
 //   _RidgeColor the glow on mask R: the Titan's crystal ridges when it attacks (TitanBody); black elsewhere
 //   _Tint     multiplies the albedo (Hollow enemies are tinted dark violet)
@@ -20,6 +21,7 @@ Shader "Sigilbound/CharacterPainted"
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _MaskMap ("Mask (R metal, G AO, B glow, A smooth)", 2D) = "white" {}
         [Normal] _BumpMap ("Normal map", 2D) = "bump" {}
+        _OcclusionMap ("AO map (R)", 2D) = "white" {}
         _BumpScale ("Normal strength", Range(0, 2)) = 1
         _Metallic ("Metallic scale", Range(0, 1)) = 1
         _Smoothness ("Smoothness scale", Range(0, 1)) = 0.5
@@ -92,8 +94,12 @@ Shader "Sigilbound/CharacterPainted"
 
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
+            TEXTURE2D(_OcclusionMap); SAMPLER(sampler_OcclusionMap);
             // The real sky's front fill (Client/Arena: from behind the camera; black under authored light, so no change).
             float4 _SigilFillDir; float4 _SigilFillColor;
+            // Smoke-tour A/B only (ShotsMode MapsTour): 1 draws the pre-step-154 look (the mesh's constant tangent, no AO map)
+            // so one build shoots matched before/after frames. 0 in play: Shader.SetGlobalFloat is never called outside the tour.
+            float _SigilPre154;
 
             struct Attributes
             {
@@ -137,8 +143,19 @@ Shader "Sigilbound/CharacterPainted"
                 float4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
                 float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv), _BumpScale);
                 float3 n0 = normalize(i.normalWS);
-                float3 t = normalize(i.tangentWS.xyz - n0 * dot(i.tangentWS.xyz, n0));
-                float3 b = cross(n0, t) * i.tangentWS.w;
+                // Tangent frame from the UV derivatives ("cotangent frame", PLAN step 154). The hero GLBs carry no
+                // TANGENT and glTFast makes none without a glTF material, so the mesh tangent was a constant: every
+                // normal map was applied turned by its UV island's angle. +X = +U, +Y = +V (the OpenGL convention
+                // Blender bakes in and bake-maps.mjs derives in); mirrored islands come out right by themselves.
+                float3 dp1 = ddx(i.positionWS), dp2 = ddy(i.positionWS);
+                float2 duv1 = ddx(i.uv), duv2 = ddy(i.uv);
+                float3 dp2perp = cross(dp2, n0), dp1perp = cross(n0, dp1);
+                float3 t = dp2perp * duv1.x + dp1perp * duv2.x;
+                float3 b = dp2perp * duv1.y + dp1perp * duv2.y;
+                float invmax = rsqrt(max(max(dot(t, t), dot(b, b)), 1e-30));
+                t *= invmax; b *= invmax;
+                float3 tOld = normalize(i.tangentWS.xyz - n0 * dot(i.tangentWS.xyz, n0));
+                t = lerp(t, tOld, _SigilPre154); b = lerp(b, cross(n0, tOld) * i.tangentWS.w, _SigilPre154);
                 float3 n = normalize(nTS.x * t + nTS.y * b + nTS.z * n0);
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
 
@@ -151,7 +168,7 @@ Shader "Sigilbound/CharacterPainted"
                 float3 albedo = base.rgb * _Tint.rgb;
                 float metal = mask.r * _Metallic;
                 float smooth = mask.a * _Smoothness;
-                float ao = lerp(1.0, mask.g, _OcclusionStrength);
+                float ao = lerp(1.0, mask.g * lerp(SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, i.uv).r, 1.0, _SigilPre154), _OcclusionStrength);
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float ndl = dot(n, light.direction);

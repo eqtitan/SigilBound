@@ -321,6 +321,7 @@ namespace Sigilbound.Client
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
             yield return ClipCheckTour();
+            yield return MapsTour();
             yield return LowTierPass();
 
             ShotLog($"DONE {_shotCount}");
@@ -742,6 +743,62 @@ namespace Sigilbound.Client
         // 2026-12-01: Legendary batch 4 of the model standard (step 152); Morvoren and Kharra changed (torn fragments dropped), the others for the eye check
         static readonly string[] ClipCheckHeroes = { "morvoren", "kharra", "aelira", "clemence", "ilsabet" };
         const int ClipCheckBothSides = 2;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
+
+        // PLAN step 154 proof heroes (bake-maps.mjs): a kit hero (Blender normal map, new AO), and two image-to-3D heroes
+        // (derived normal map + AO; Maelis holds a trident). Each is shot alone in its idle at High and at Low, from the
+        // menu 3/4 view, the battle camera front and back and a head close-up, every view twice: "before" (the shader's
+        // _SigilPre154 A/B switch: the old constant tangent, no AO map; derived normal maps off) and "after".
+        static readonly string[] MapsHeroes = { "abel", "odo", "maelis" };
+        static readonly string[] MapsDerivedNormal = { "odo", "maelis" };
+
+        IEnumerator MapsTour()
+        {
+            ShotLog("maps tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+            foreach (var tier in new[] { "High", "Low" })
+            {
+                PinTier(tier, "maps tour");
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (var id in MapsHeroes)
+                {
+                    var def = GameData.Hero(id);
+                    if (def == null) { ShotLog($"maps {id}: no such hero"); continue; }
+                    var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                    float wait = Time.realtimeSinceStartup + 40f;
+                    while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                    if (v == null || v.Hero == null) { ShotLog($"maps {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var m = v.Hero; var idle = m.Style.Idle ?? m.Style.Ready;
+                    var mats = v.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.sharedMaterial).Where(x => x != null && x.HasProperty("_BumpScale")).Distinct().ToList();
+                    ShotLog($"maps {id} {tier}: {string.Join(", ", mats.Select(x => $"{x.name} normal={(x.GetTexture("_BumpMap") != null ? "yes" : "no")} ao={(x.HasProperty("_OcclusionMap") && x.GetTexture("_OcclusionMap") != null ? "yes" : "no")}"))}");
+                    const float H = 2.3f;
+                    var views = new[] { ("menu", 20f, 8f, H * 0.5f, H * 1.25f), ("front", 55f, 33f, H * 0.45f, H * 1.7f), ("back", -125f, 33f, H * 0.45f, H * 1.7f), ("head", 20f, 8f, H * 0.82f, H * 0.55f) };
+                    foreach (var (view, azDeg, elDeg, lookY, dist) in views)
+                        foreach (var pre in new[] { true, false })
+                        {
+                            Shader.SetGlobalFloat("_SigilPre154", pre ? 1f : 0f);
+                            if (System.Array.IndexOf(MapsDerivedNormal, id) >= 0) foreach (var x in mats) x.SetFloat("_BumpScale", pre ? 0f : 1f);
+                            var look = new Vector3(0, lookY, 0);
+                            float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+                            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+                            m.Pose(idle, 0.4f);
+                            yield return null; yield return null;
+                            m.Pose(idle, 0.4f);
+                            yield return ShotCrop($"maps-{id}-{tier.ToLowerInvariant()}-{view}-{(pre ? "before" : "after")}");
+                        }
+                    Shader.SetGlobalFloat("_SigilPre154", 0f);
+                    foreach (var x in mats) x.SetFloat("_BumpScale", 1f);
+                    Arena.ClearOverride();
+                    Destroy(v.gameObject);
+                    yield return null;
+                }
+            }
+            PinTier(TierArg("High"), "back after the maps tour");
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
 
         IEnumerator ClipCheckTour()
         {
