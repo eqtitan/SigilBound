@@ -262,5 +262,12 @@
   ],
   "verdict": "pending (feat/gloam frame sweep)",
   "note": "fused TRELLIS body: the tabard's free lower panels (front and back) and the rebuilt key ring are chosen by box, not by the classifier (L040); cape kind = FloorBand on the floor (L043)"
+ },
+ "aveline": {
+  "chains": [
+   "wing"
+  ],
+  "verdict": "pending (PR #22, AAA wings: owner 2026-12-01)",
+  "note": "her 3 wing pieces (separate, behind the shoulders) become wing-kind spring chains on spine_03 with the body colliders (head included) and the wing angle limit, so twists cannot swing them across her face (MODEL_STANDARD rule 3)"
  }
 }
