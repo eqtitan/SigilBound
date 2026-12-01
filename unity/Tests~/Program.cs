@@ -182,6 +182,7 @@ static class Program
         QuitRuleTests.Run(Check);
         UxTests.Run(Check);
         UxRulesTests.Run(Check);
+        LayoutStandardTests.Run(Check);
         AccessibilityTests.Run(Check);
         PolishTests.Run(Check);
         HotPathTests.Run(Check);

@@ -156,9 +156,9 @@ namespace Sigilbound.Client
                 _numMat = new Material(_font.material) { name = "NumberOnTop" };
                 _numMat.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always); // never hidden behind a body
             }
-            float h = NumPx * Ui.Scale * size;
+            float h = NumPx * Ui.ShortScale * size;   // the short side in both orientations (UI_LAYOUT.md rule 2): portrait drew them 25% bigger
             float rise = Access.ReduceMotion ? 0f : (float)Core.NumberLayout.Rise * h;
-            float th = string.IsNullOrEmpty(tag) ? 0 : Mathf.Max(h * 0.62f, 20f * Ui.Scale); // the tag line
+            float th = string.IsNullOrEmpty(tag) ? 0 : Mathf.Max(h * 0.62f, 20f * Ui.ShortScale); // the tag line
             float boxH = h + th;
             var live = new List<NumBox>(_nums.Count);
             foreach (var n in _nums) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H)); // where each is now (they all rise at one speed)

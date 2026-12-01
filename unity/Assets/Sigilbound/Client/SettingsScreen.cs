@@ -207,6 +207,8 @@ namespace Sigilbound.Client
             SettingGroup(ref y, b, "Battle");
             SettingRow(ref y, b, "Battle view", "Also switchable during battle with the View button.");
             Chips(ref y, b, System.Array.ConvertAll(cams, c => c.Name), System.Array.FindIndex(cams, c => c.Key == BattleLayout.Camera(st.cam).Key), i => { st.cam = cams[i].Key; Save(); Toast("View: " + cams[i].Name); });
+            SettingRow(ref y, b, "Show names", Access.ShowNames ? "Every unit's name sits on top of its health box." : "Names show in the turn order, the Status panel and when you tap a unit. Bosses always show theirs.");
+            Chips(ref y, b, new[] { "Off", "On" }, Access.ShowNames ? 1 : 0, i => { Access.ShowNames = i == 1; Toast(i == 1 ? "Names in battle: on" : "Names in battle: off"); });
 
             // The real sun and moon over the arena (Client/SkySun, Core/SolarClock). Saved on this device.
             SettingGroup(ref y, b, "Sky");

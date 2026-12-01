@@ -26,20 +26,14 @@ namespace Sigilbound.Client
         // Act I on the owner's painted world map (skin "bg_campaign"): each chapter on painted land, from the
         // western forests over the northern passes and the heartland to the corrupted east, the Last Pyre
         // deep in it. Fractions of the painting (its ornate border takes ~8% at the sides, ~7% top and bottom).
-        static readonly Vector2[] PaintedPoints =
-        {
-            new Vector2(0.245f, 0.585f), new Vector2(0.36f, 0.47f), new Vector2(0.32f, 0.27f), new Vector2(0.44f, 0.32f), new Vector2(0.56f, 0.27f),
-            new Vector2(0.53f, 0.60f), new Vector2(0.62f, 0.78f), new Vector2(0.68f, 0.45f), new Vector2(0.71f, 0.64f), new Vector2(0.80f, 0.48f),
-        };
+        static readonly Vector2[] PaintedPoints = ToV(MapLayout.Act1Painted);   // Core/MapLayout (the label tests use them too)
+        static Vector2[] ToV((float x, float y)[] p) { var v = new Vector2[p.Length]; for (int i = 0; i < p.Length; i++) v[i] = new Vector2(p[i].x, p[i].y); return v; }
         static bool PaintedMap => Skin.Tex("bg_campaign") != null;
         static Vector2[] Act1Points => PaintedMap ? PaintedPoints : MapPoints;
         // Act II on the owner's painted storm-coast map (skin "bg_campaign2"), each chapter on its landmark:
         // the Saltreach harbour below the lighthouse, the drowned shrine in the fens, the barrow stones,
         // the burning great tree, and the Hollow King's spire on the far cliff.
-        static readonly Vector2[] PaintedPoints2 =
-        {
-            new Vector2(0.11f, 0.47f), new Vector2(0.37f, 0.50f), new Vector2(0.53f, 0.52f), new Vector2(0.67f, 0.36f), new Vector2(0.87f, 0.26f),
-        };
+        static readonly Vector2[] PaintedPoints2 = ToV(MapLayout.Act2Painted);
         static bool PaintedMap2 => Skin.Tex("bg_campaign2") != null;
         static Vector2[] Act2Points => PaintedMap2 ? PaintedPoints2 : MapPoints2;
         static readonly Texture2D[] _mapTex = new Texture2D[2];
@@ -118,34 +112,51 @@ namespace Sigilbound.Client
             // Medallions.
             int progress = progressAll;
             int current = Mathf.Min(Chapters.Length - 1, progress / StagesPerChapter);
+            // Medallions sized from the painting's height, labels placed clear of every medallion, label, the title
+            // ribbon and the counter (Core/MapLayout, step 138: they piled on each other on the 20:9 phone).
+            float s = MapLayout.MedalSize(img.height);
+            var banner = new Rect(map.center.x - 170, map.y + 8, 340, 30);
+            var counter = new Rect(map.xMax - 190, map.y + 12, 176, 26);
+            var centres = new (float x, float y)[cn]; var widths = new float[cn];
+            var lst = Ui.Label(11, null, FontStyle.Bold);
+            for (int k = 0; k < cn; k++)
+            {
+                var p0 = MapPos(img, pts[k]); centres[k] = (p0.x, p0.y);
+                widths[k] = Mathf.Min(200, lst.CalcSize(new GUIContent(Chapters[c0 + k])).x + 24);
+            }
+            var keepOut = new[] { new Box(banner.x, banner.y - 5, banner.width, banner.height + 10), Ui.ToBox(counter) };
+            var labels = MapLayout.Labels(centres, s, widths, keepOut, Ui.ToBox(map));
             for (int k = 0; k < cn; k++)
             {
                 int c = c0 + k;
                 int first = c * StagesPerChapter;
                 bool locked = hard ? first > G.S.hardCleared || first >= G.S.cleared : first > G.S.cleared;
                 int done = Mathf.Clamp(progress - first, 0, StagesPerChapter);
-                var p = MapPos(img, pts[k]); float s = 50;
+                var p = MapPos(img, pts[k]);
                 var m = new Rect(p.x - s / 2, p.y - s / 2, s, s);
-                if (c == current && !locked) Ui.Round(new Rect(m.x - 10, m.y - 10, s + 20, s + 20), new Color(1f, 0.85f, 0.4f, 0.28f), null, 35);
+                int rad = Mathf.RoundToInt(s / 2);
+                if (c == current && !locked) Ui.Round(new Rect(m.x - s * 0.2f, m.y - s * 0.2f, s * 1.4f, s * 1.4f), new Color(1f, 0.85f, 0.4f, 0.28f), null, Mathf.RoundToInt(s * 0.7f));
                 var el = Game.ChapterElement(c);
-                Ui.Round(m, locked ? Palette.Panel2 : Palette.Card, _chapterOpen == c ? Palette.TrimHi : locked ? Palette.Bronze : Palette.Trim, 25);
+                Ui.Round(m, locked ? Palette.Panel2 : Palette.Card, _chapterOpen == c ? Palette.TrimHi : locked ? Palette.Bronze : Palette.Trim, rad);
                 // Open chapters show the painted element medallion inside a ring of the element's colour.
                 bool medal = false;
                 if (!locked)
                 {
-                    Ui.Round(new Rect(m.x + 2, m.y + 2, s - 4, s - 4), Palette.Card, Palette.Element(el), 23);
-                    medal = Icons.PaintedElement(new Rect(m.x + 5, m.y + 4, s - 10, s - 10), el);
+                    Ui.Round(new Rect(m.x + 2, m.y + 2, s - 4, s - 4), Palette.Card, Palette.Element(el), rad - 2);
+                    medal = Icons.PaintedElement(new Rect(m.x + s * 0.1f, m.y + s * 0.08f, s * 0.8f, s * 0.8f), el);
                 }
-                if (!medal) Icons.Draw(new Rect(m.x + 9, m.y + 7, s - 18, s - 18), locked ? Icon.Lock : Icons.ForElement(el), locked ? Palette.Dim : Palette.Element(el));
+                if (!medal) Icons.Draw(new Rect(m.x + s * 0.18f, m.y + s * 0.14f, s * 0.64f, s * 0.64f), locked ? Icon.Lock : Icons.ForElement(el), locked ? Palette.Dim : Palette.Element(el));
                 Ui.Text(new Rect(m.x, m.yMax - 18, s, 14), (c + 1).ToString(), 11, locked ? Palette.Dim : Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
                 // Six pips: stages cleared in this chapter.
                 for (int q = 0; q < StagesPerChapter; q++)
                     Ui.Round(new Rect(p.x - 21 + q * 7.5f, m.yMax + 3, 6, 6), q < done ? Palette.Gold : new Color(0, 0, 0, 0.55f), Palette.TrimLo, 3);
-                // The chapter name on a dark pill, readable when locked too (the lock icon tells the state: art review H5).
-                var label = new Rect(p.x - 75, m.yMax + 10, 150, 17);
+                // The chapter name on a dark pill where Core/MapLayout found room, readable when locked too (the lock
+                // icon tells the state: art review H5).
+                var label = Ui.ToRect(labels[k].Label);
                 Ui.TextOnArt(label, Chapters[c], 11, locked ? Palette.Hex("#cfc5b2") : Palette.Text, FontStyle.Bold);
-                var hitM = new Rect(m.x - 6, m.y - 6, s + 12, s + 34);
-                if (Ui.Button(hitM, "", Ui.Kind.Ghost))
+                var hitM = new Rect(m.x - 6, m.y - 6, s + 12, s + 20);   // the medallion and its pips; the label is its own target
+                bool tapM = Ui.Button(hitM, "", Ui.Kind.Ghost); tapM |= Ui.Button(label, "", Ui.Kind.Ghost);
+                if (tapM)
                 {
                     if (locked) Toast(hard && first < G.S.cleared ? $"Clear Hard {Game.StageLabel(first - 1)} to open {Chapters[c]}" : $"Clear stage {Game.StageLabel(first - 1)} to open {Chapters[c]}");
                     else _chapterOpen = _chapterOpen == c ? -1 : c;
@@ -153,8 +164,8 @@ namespace Sigilbound.Client
             }
 
             // Title; the Normal/Hard and Act switches are in the top bar (DrawCampaignSwitches), outside the painting.
-            Ui.Banner(new Rect(map.center.x - 170, map.y + 8, 340, 30), (hard ? "Hard · " : "") + (act == 1 ? Act1Title : Act2Title), 18);
-            Ui.TextOnArt(new Rect(map.xMax - 190, map.y + 12, 176, 26), hard ? $"Hard {G.S.hardCleared}/{G.S.cleared}" : $"{G.S.cleared}/{TotalStages} stages", 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
+            Ui.Banner(banner, (hard ? "Hard · " : "") + (act == 1 ? Act1Title : Act2Title), 18);
+            Ui.TextOnArt(counter, hard ? $"Hard {G.S.hardCleared}/{G.S.cleared}" : $"{G.S.cleared}/{TotalStages} stages", 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
 
             if (listOpen)
             {

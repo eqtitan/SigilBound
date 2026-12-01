@@ -1033,12 +1033,23 @@ namespace Sigilbound.Client
 
         // Short full-screen flash on crits.
         // Settings > Accessibility > Flash effects: weaker when Reduced, none when Off.
+        // The quad sits at the near plane and is far bigger than the view, so only the bright middle of the burst shows:
+        // it tints the WHOLE screen. Step 138: it held its full strength for its life and every crit restarted it, so an
+        // AoE ultimate's chain of Gale crits ("Avalanche", the owner's 11-1 shot) washed the battle out in green. Now it
+        // fades out, peaks at FlashPeak, and a crit within FlashGap of the last one doesn't flash again.
+        public const float FlashPeak = 0.1f, FlashDur = 0.18f, FlashGap = 0.6f;
+        Color _flashC; float _lastFlash = -10f;
+        public static int FlashesShown, FlashesSkipped;   // the smoke tour's SBFLASH line
+        public bool FlashOn => _flashT >= 0;
         public void CritFlash(Element el)
         {
             float fs = Access.FlashScale; if (fs <= 0) return;
-            _flashT = 0; _flashDur = 0.22f;
+            if (Time.unscaledTime - _lastFlash < FlashGap) { FlashesSkipped++; return; }
+            _lastFlash = Time.unscaledTime; FlashesShown++;
+            _flashT = 0; _flashDur = FlashDur;
+            _flashC = Hdr(Of(el).Core, FlashPeak * fs);
             _flash.gameObject.SetActive(true);
-            _flash.sharedMaterial.SetColor("_TintColor", Hdr(Of(el).Core, 0.25f * fs));
+            _flash.sharedMaterial.SetColor("_TintColor", _flashC);
             _flash.transform.localRotation = Quaternion.Euler(0, 0, Random.Range(0, 360f));
         }
 
@@ -1048,6 +1059,8 @@ namespace Sigilbound.Client
             _flashT += Time.unscaledDeltaTime;
             float a = 1 - _flashT / _flashDur;
             if (a <= 0) { _flashT = -1; _flash.gameObject.SetActive(false); return; }
+            var c = _flashC * (a * a); c.a = 1;   // additive: fading the colour fades the flash
+            _flash.sharedMaterial.SetColor("_TintColor", c);
             _flash.transform.localScale = new Vector3(3, 3, 1) * (1 + _flashT * 3);
         }
 
