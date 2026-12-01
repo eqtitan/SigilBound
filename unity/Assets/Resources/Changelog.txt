@@ -7,6 +7,7 @@
 
 ## 2026-12-01 | Pouches that stay put
 fix: Clover's spool, Dulcie's pouch and Hollis's lanterns now sit on their hips instead of floating in the air beside them.
+fix: The stray wooden stake that stood in the ground in front of Dace is gone.
 
 ## 2026-12-01 | Smoother on adaptive screens
 fix: On phones whose screen changes its refresh rate (like recent Galaxy phones), the 60 fps setting now really runs at 60 instead of 30.
