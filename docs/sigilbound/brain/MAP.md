@@ -29,13 +29,13 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 ```mermaid
 graph LR
-  L071 --> L093[L093 i3d input cut-out, wing backs, hoop]
-  L077 --> L094[L094 box tests on a fused gown]
   L008 --> L087[L087 missing surfaces, not a rig tear]
   L087 --> L091[L091 solid = attached pieces with bones]
   L039 --> L091
   L088[L088 VRR panel locked 30 fps] --> L089[L089 update closes the app]
   L020 --> L090[L090 60-run probe noise]
+  L071 --> L093[L093 i3d input cut-out, wing backs, hoop]
+  L077 --> L094[L094 box tests on a fused gown]
   L018 --> L039[L039 physics standard]
   L036 --> L039
   L039 --> L040[L040 classifier limits]
