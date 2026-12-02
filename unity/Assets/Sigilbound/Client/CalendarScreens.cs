@@ -272,7 +272,7 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(r.x + 4, r.y + 2, r.width - 8, 14), "Renown", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             Ui.Text(new Rect(r.x + 4, r.y + 15, r.width - 8, 18), $"Lv {lv}", 14, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleCenter);
             Ui.Bar(new Rect(r.x + 8, r.yMax - 6, r.width - 16, 3), need > 0 ? have / (float)need : 0, Palette.Gold);
-            Ui.Badge(new Vector2(r.xMax - 4, r.y + 2), G.RenownReadyCount);
+            Ui.Badge(new Vector2(r.xMax + 2, r.y - 6), G.RenownReadyCount); // on the corner, clear of "Renown" (it hid the n: run 46819276003)
             var hit = new Rect(r.x, r.center.y - Mathf.Max(r.height, Ui.Tap) / 2, r.width, Mathf.Max(r.height, Ui.Tap)); // 48 dp target
             if (Ui.Button(hit, "", Ui.Kind.Ghost)) OpenRenown();
         }
