@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-02 | Tidier Rook, Ronan, Tallow and Tilly
+fix: The loose feathers floating around Rook and the stray pole under Tallow are gone, Ronan's barrel sits on his back, and Tilly's lantern hangs at her hip.
+
 ## 2026-12-02 | Cleaner Odo, Nettle and Poppy
 fix: The loose shards floating around Odo and Nettle and the stray petals beside Poppy's head are gone, and the big bead of Perrin's necklace sits on his chest.
 
