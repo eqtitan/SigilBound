@@ -49,8 +49,10 @@ function Find-Python {
     (Join-Path $env:LOCALAPPDATA "Programs\Python\Python313\python.exe"),
     "C:\Program Files\Python313\python.exe"
   )
-  if (Get-Command py -ErrorAction SilentlyContinue) {
-    try { $p = (& py -3.13 -c "import sys; print(sys.executable)" 2>$null); if ($LASTEXITCODE -eq 0 -and $p) { $cands = @($p.Trim()) + $cands } } catch {}
+  # A fresh install isn't on this shell's PATH yet: look for the launcher where python.org puts it, too.
+  $launchers = @((Get-Command py -ErrorAction SilentlyContinue).Source, (Join-Path $env:LOCALAPPDATA "Programs\Python\Launcher\py.exe"), "C:\Windows\py.exe") | Where-Object { $_ -and (Test-Path $_) }
+  foreach ($l in $launchers) {
+    try { $p = (& $l -3.13 -c "import sys; print(sys.executable)" 2>$null); if ($LASTEXITCODE -eq 0 -and $p) { $cands = @($p.Trim()) + $cands; break } } catch {}
   }
   foreach ($c in $cands) { if ($c -and (Test-Path $c) -and ($c -notmatch 'WindowsApps')) { return $c } }
   return $null
@@ -61,13 +63,35 @@ Write-Host "Sigilbound art setup  (repo: $Repo)$(if ($Check) { '  [check only]' 
 # --- 1. Python ---------------------------------------------------------------------------------------------------
 Write-Step "1. Python 3.13"
 $py = Find-Python
+$PyUrl = "https://www.python.org/ftp/python/3.13.5/python-3.13.5-amd64.exe"
 if (-not $py -and -not $Check) {
-  if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Fail "winget is missing; install Python 3.13 from python.org, then run this again" }
-  else {
+  if (Get-Command winget -ErrorAction SilentlyContinue) {
     Info "Installing Python 3.13 with winget (for your account only)..."
     winget install -e --id Python.Python.3.13 --scope user --silent --accept-package-agreements --accept-source-agreements | Out-Host
     $py = Find-Python
+    if (-not $py) {
+      # Seen 2026-12-02: the msstore source update failed with 0x80190193 Forbidden (403). Use only the winget source.
+      Info "winget failed; retrying with the winget source only..."
+      winget install -e --id Python.Python.3.13 --source winget --scope user --silent --accept-package-agreements --accept-source-agreements | Out-Host
+      $py = Find-Python
+      if (-not $py) { Info "Still failing. If winget keeps failing elsewhere too, an admin PowerShell can run: winget source reset --force" }
+    }
   }
+  if (-not $py) {
+    # Fallback: the official installer straight from python.org, per-user, with the py launcher and PATH.
+    Info "Downloading the official installer from python.org..."
+    $exe = Join-Path $env:TEMP "python-3.13-amd64.exe"
+    try {
+      Invoke-WebRequest $PyUrl -OutFile $exe -UseBasicParsing
+      $sig = Get-AuthenticodeSignature $exe
+      if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch "Python Software Foundation") { throw "installer signature isn't the Python Software Foundation's ($($sig.Status))" }
+      Info "Installing (quiet, for your account only)..."
+      Start-Process $exe -ArgumentList "/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1 Include_test=0" -Wait
+      $py = Find-Python
+    } catch { Info "python.org install failed: $($_.Exception.Message)" }
+    finally { Remove-Item $exe -ErrorAction SilentlyContinue }
+  }
+  if (-not $py) { Info "Install Python 3.13 by hand from https://www.python.org/downloads/windows/ (tick 'Add python.exe to PATH'), then run this again." }
 }
 if ($py) { Pass "Python: $py ($(& $py --version 2>&1))" } elseif ($fails -eq 0) { Fail "Python 3.13 not found$(if ($Check) { ' (run without -Check to install)' })" }
 
