@@ -440,7 +440,8 @@ jobs:
           OUT="$PWD/unity-smoke"; rm -rf "$OUT" && mkdir -p "$OUT"
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           START=$(date +%s)
-          EXTRA=(); LIMIT=1500
+          # 35 min: the clip tour measures a whole stage of heroes (up to 24, L128); 25 min cut stage 7 off mid-tour
+          EXTRA=(); LIMIT=2100
           if [ -n "$SCENES" ]; then EXTRA=(-sbShotsScenes); LIMIT=3000; echo "Scene tour on"; fi
           # Software GL (llvmpipe) is slow but enough for the tour. -force-glcore avoids Vulkan.
           # unity-run-watched.sh = timeout LIMIT, plus: a player whose main thread stopped (ShotsMode's SBSTALL lines) is
