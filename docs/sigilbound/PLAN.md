@@ -859,3 +859,11 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Busy team buffs in 16:9 portrait: four "Turn Meter +25%" at once still slide behind a frame or past the edge (run 46587779547,
     numbersOnPlates up to 3). Merge identical team-wide words into one, and draw numbers over the HUD or keep them strictly off
     frames.
+- [ ] **156. Image-to-3D heroes on the shared base body (owner approved 2026-12-02; `docs/sigilbound/art/BASE_BODY_PLAN.md`).**
+  The ~39 image-to-3D heroes are one fused TRELLIS shell skinned whole, so props and cloth tear in motion (Corran, PR #18
+  closed). Studio route: fit the CC0 UBC male or female base body (already skinned on our skeleton) to the hero's blockout,
+  split the blockout into head, skin, garment, hair and prop pieces, garments copy their weights from the base body, the body
+  under clothes is deleted, props go rigid on hand sockets, joins hidden by overlap. No paid generation.
+  - [ ] Pilot 1: Benedict (plain humanoid, shield and mace). Owner signs off matched before/after sheets before any push.
+  - [ ] Pilot 2: Corran (human body, digitigrade goat legs, staff), after pilot 1 is signed off.
+  - [ ] Rollout (only if both pilots pass): MODEL_STANDARD rule for image-to-3D heroes, then the step 152 order of work.

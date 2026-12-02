@@ -1124,3 +1124,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: overflow at Default is a bug like overflow at Extra large; one-line text has a fit rule, never a fixed width beside an unmeasured neighbour (UI_LAYOUT.md rules 4-5).
 - Related: L028, L017, L109
 - Evidence: unity/Assets/Sigilbound/Core/TextFit.cs; LayoutStandardTests rules 4-5
+
+## L112 - Re-rigging a fused image-to-3D shell trades one tear for another: rebuild on the base body
+- Status: decision
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: two independent Corran fixes (PR #32 on main: full re-rig from the generated pose; closed PR #18: a targeted hand and staff patch) both still showed loose boards, slivers and torn cloth in matched clip sheets, and the owner called both "horrible" (2026-12-01). PR #18's re-rigs of Benedict, Saskia and Perpetua had the same kind of leftovers (torn bits by a fist, skirt splinters, bodice webs). Earlier, re-rigging 11 rig_audit-flagged heroes found 5 moved fine already and one (Vex) got worse.
+- Cause: a TRELLIS mesh is one shell with body, garments, hands and props fused, posed like its portrait; every rig of it has to guess which triangles follow which bone, and each wrong guess tears. The skeleton was never the problem (all heroes share the UBC 65-joint skeleton and clips). Also: i3d_unpose.py inverts the T-pose step with the weights the GLB carries now, so a hero whose weights were patched after rigging (Corran) cannot be rebuilt that way.
+- Fix: owner decision 2026-12-02, PLAN step 156 (`docs/sigilbound/art/BASE_BODY_PLAN.md`): image-to-3D heroes are rebuilt the studio way: the CC0 UBC male or female base body (already skinned on our skeleton, `godot/models/ubc`) fitted to the blockout, garments split off and given weights copied from the base body, the body under clothes deleted, props rigid on hand sockets. Piloted on Benedict, then Corran. PR #18 closed.
+- Prevention: before another re-rig or patch of an image-to-3D hero, compare it with the base-body route; look at the shipped clips first (rig_audit flags are not re-rig orders); if a rebuilt generated pose has a limb apart from its sleeve, the weights were patched after rigging: do not use the unpose.
+- Related: L065, L071, L072, L008, L039
+- Evidence: closed PR #18 (eqtitan/SigilBound), PR #32; matched sheets (main's vs PR #18's Corran) sent to the owner 2026-12-01; real build 46532156283

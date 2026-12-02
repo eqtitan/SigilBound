@@ -14,7 +14,7 @@ checked by eye in the clip sweep (rule 8), because a metric can pass while a fra
 
 ## 1. Source mesh
 
-- **Image-to-3D output is a blockout, not the final mesh.** Before rigging: delete loose specks and filled discs, close
+- **Image-to-3D output is a blockout, not the final mesh.** (Planned, PLAN step 156: rebuild image-to-3D heroes on the shared UBC base body, `BASE_BODY_PLAN.md`; piloted on Benedict and Corran first.) Before rigging: delete loose specks and filled discs, close
   holes on the visible body, and repaint any texels the generator left blank (backs of wings, the inside of sleeves).
 - **Shading:** smooth normals with hard edges only where the form has a real edge. Image-to-3D heroes are welded and
   smoothed at build time (step 133, `weld-hd.mjs`). **[audit: soup share after the weld]**
