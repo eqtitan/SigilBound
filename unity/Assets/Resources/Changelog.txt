@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Pouches that stay put
+fix: Clover's spool, Dulcie's pouch and Hollis's lanterns now sit on their hips instead of floating in the air beside them.
+fix: The stray wooden stake that stood in the ground in front of Dace is gone.
+
 ## 2026-12-02 | Clearer damage numbers
 fix: Damage numbers on enemies standing side by side, like the targets of Bastian's Ground Pound, no longer run together into one long number.
 
