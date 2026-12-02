@@ -119,6 +119,11 @@ static class BattleVisualsTests
         // A small random spread, so repeated hits don't print in one spot.
         var l = NumberLayout.Place(1000, 500, 120, 34, null, 2340, 1080, 130, 37, -1); var r = NumberLayout.Place(1000, 500, 120, 34, null, 2340, 1080, 130, 37, 1);
         check(r.X - l.X > 30 && r.X - l.X < 34 * NumberLayout.Spread * 2 + 1e-9, $"numbers spread a little sideways ({r.X - l.X:0} px across)");
+        // Two numbers on one row keep a word gap sideways (stage 5 gates, build 500: Ground Pound printed "385" and "336" as "385336").
+        var a1 = NumberLayout.Place(1000, 500, 120, 34, null, 2340, 1080, 130, 37, 0);
+        var a2 = NumberLayout.Place(1130, 500, 120, 34, new List<NumBox> { a1 }, 2340, 1080, 130, 37, 0);
+        double gx = Math.Abs(a2.X - a1.X) - (a1.W + a2.W) / 2, gy = Math.Abs(a2.Y - a1.Y) - (a1.H + a2.H) / 2;
+        check(gx >= NumberLayout.GapX * 34 - 1e-9 || gy >= 0, $"numbers side by side keep a sideways gap of half their height or move to another row (gap {gx:0} px, rows {gy:0} px)");
         Plates(check);
     }
 

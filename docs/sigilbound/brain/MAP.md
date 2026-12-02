@@ -13,7 +13,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 L116 L117 |
 | tests | Tests~, CompileCheck, gates | L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 |
-| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 |
+| qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 |
 | scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 |
 | campaign | stages, waves, eases | L006 L090 |
@@ -153,6 +153,7 @@ graph LR
   L049 --> L118[L118 one impact time per family missed the blow]
   L118 --> L119[L119 hit-stop delayed the cues it sells]
   L118 --> L120[L120 a cast clip on a melee hero lands on its release]
+  L118 --> L127[L127 one-frame cues fused area numbers]
   L037 --> L121[L121 a tour switched NoSave off for later tours]
   L042 --> L119
   L056 --> L124[L124 editor review lit by the night sky]
