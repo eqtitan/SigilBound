@@ -37,6 +37,10 @@ static class Program
         if (args.Length > 0 && args[0] == "campaign") { CombatProbes.Campaign(args.Length > 1 && int.TryParse(args[1], out var cr) ? cr : 60); return 0; }
         if (args.Length > 0 && args[0] == "roles") { CombatProbes.Roles(args.Length > 1 ? int.Parse(args[1]) : 1500); return 0; }
         if (args.Length > 0 && args[0] == "titandmg") { CombatProbes.TitanDamage(); return 0; }
+        // `-- simgate HEAD_DIR [BASE_DIR] [--summary FILE]`: the CI sims job's bands over saved campaign/roles/titandmg output (SimGate.cs).
+        // `-- citests`: only the workflow and sim gate checks (CiWorkflowTests, SimGateTests).
+        if (args.Length > 0 && args[0] == "citests") { CiWorkflowTests.Run(Check); SimGateTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 1 && args[0] == "simgate") { var rest = args.Skip(1).ToList(); int si = rest.IndexOf("--summary"); string sum = null; if (si >= 0) { sum = rest[si + 1]; rest.RemoveRange(si, 2); } return SimGate.Run(rest[0], rest.Count > 1 ? rest[1] : null, sum); }
         if (args.Length > 0 && args[0] == "speed") { SpeedProbe.Run(args.Length > 1 ? int.Parse(args[1]) : 3000); return 0; }
         // `dotnet run --project Tests~ -- stageenemies > fixtures/stage-enemies.json`: the golden enemy ids of every
         // campaign stage (MechanicsTests checks the game against it). Regenerate only for a deliberate pool change.
@@ -201,6 +205,7 @@ static class Program
         BattleVisualsTests.Run(Check);
         StallWatchTests.Run(Check);
         CiWorkflowTests.Run(Check);
+        SimGateTests.Run(Check);
         FakeNullTests.Run(Check);
 
         // Win-rate sweep like the web sim's fixed-team check (geared team at stage level).

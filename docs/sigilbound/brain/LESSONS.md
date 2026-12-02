@@ -57,7 +57,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: after adding seven heroes, Act II mid-team wins fell (12-6 70% -> 3%).
 - Cause: Game.StageWaves drew Act II enemies from the whole hero list.
 - Fix: frozen GameData.Act2EnemyIds; golden fixture unity/Tests~/fixtures/stage-enemies.json.
-- Prevention: test that adding a hero changes no stage; re-run `-- campaign 60` after any roster/pool/speed change.
+- Prevention: test that adding a hero changes no stage; re-run `-- campaign 60` after any roster/pool/speed change (since L118 the CI `sims` job runs campaign 200 on such changes).
 - Related: L020
 - Evidence: commit fe80ca1
 
@@ -198,7 +198,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: stage 13-6 swung (strong 88% -> 60%) after an unrelated pool change.
 - Cause: stage eases are tuned against a specific enemy pool and roster.
 - Fix: StageEase[77] 0.88 (commit in fix/gameplay-ui-gaps).
-- Prevention: run `-- campaign 60` and `-- roles` after any roster, pool, speed or curve change.
+- Prevention: run `-- campaign 60` and `-- roles` after any roster, pool, speed or curve change (automated: CI job `sims`, L118).
 - Related: L006
 - Evidence: campaign_before.txt / campaign_after.txt
 
@@ -1184,3 +1184,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: FaceRigTests (timing, wiring, weights scaled to the frame weight, every face_rig.json hero ships the four shapes after prepare-models); after any GLB tool run compare the file size with git's copy. A tool that replaces a glTF property must dispose what it replaced.
 - Related: L033, L081, L085, L073
 - Evidence: branch tool/face-rig (face-rig.mjs, weld-hd.mjs, Client/FaceRig.cs, Core/FaceExpressions.cs); run 46584265464 (face-* shots, SBFACE lines)
+
+## L118 - The balance-sim rule lived only in CLAUDE.md: nothing ran it, and campaign 200 takes 17 seconds
+- Status: solved
+- Systems: balance, ci, tests
+- Symptom: the principal review of 2026-12-02 found that the "run campaign and roles after roster, pool, speed or curve changes" rule (L006, L020) was run by no CI job and no gate script; whether a balance change was probed depended on the agent remembering, and PRs quoted 60-run numbers L090 had shown to be noise.
+- Cause: the rule was written as a manual step when the probes were thought slow. Measured on the laptop: `-- campaign 200` (90 stages x 2 lineups x 200 fights) takes about 17 s, `-- roles` 10 s, `-- titandmg` 2 s, so "run only the stages a change touches" saves nothing and would miss ripples like L020's.
+- Fix: CI jobs `sims-scope` and `sims` in sigilbound-unity.yml. sims-scope diffs the change against its base and matches `unity/Tests~/fixtures/balance-paths.txt` (+ paths run the sims); sims builds Tests~ for the change and its base (sparse checkout, 6 MB), runs the three probes on both in parallel and `-- simgate` (Tests~/SimGate.cs) fails outside the bands: strong lineup 50%+ every stage, mid 25%+ every stage but the finale, every role 44-56%, Titan 125k / 180k reach 30-60% / 5-25%. Stages that moved 15+ points are warnings with a before/after table in the job summary.
+- Prevention: CiWorkflowTests fails when a Core file or folder is not classified in balance-paths.txt, when a listed path is gone, or when the job stops running the probes, SimGate or the 30-minute limit; SimGateTests proves each band fails on a bad number and ties the Titan bands to GameData.TitanTiers. A deliberate retune that leaves a band changes the band in SimGate.cs in the same PR, with the owner's decision quoted.
+- Related: L006, L020, L090, L115
+- Evidence: unity/Tests~/SimGate.cs, unity/Tests~/fixtures/balance-paths.txt, .github/workflows/sigilbound-unity.yml (sims-scope, sims); branch claude/sims-ci-9c9fa6 PR description (pass and deliberate-fail runs)

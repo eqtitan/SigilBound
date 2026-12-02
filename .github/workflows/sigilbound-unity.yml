@@ -179,6 +179,126 @@ jobs:
           [ "$PARITY" = failure ] && echo "::warning::Web rules parity drifted (see the step above)." || true
           [ "$HEROART" = failure ] && echo "::warning::Web hero art drifted (see the step above)." || true
 
+  # Balance sims (L006, L020, L090; PERF_QA_STANDARD section 5): when a change touches a "+" path of
+  # unity/Tests~/fixtures/balance-paths.txt (combat, roster, enemy pools, speed, curves, economy, the sims themselves),
+  # sims runs `-- campaign 200` (every stage: the whole campaign takes under a minute, so picking stages saves nothing
+  # and would miss ripples like L020's), `-- roles` and `-- titandmg` on the change and on its base commit, and SimGate
+  # fails the job when the change leaves a band (strong lineup 50%+ on every stage, mid lineup 25%+ on every stage but
+  # the finale, every role 44-56%, Titan 125k / 180k tier reach 30-60% / 5-25%). The job summary has the before/after
+  # table. Docs-only and art-only changes skip it (sims-scope says why in its log).
+  sims-scope:
+    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+      base: ${{ steps.scope.outputs.base }}
+      reason: ${{ steps.scope.outputs.reason }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            unity/Tests~/fixtures
+      - name: Does this change touch combat, roster, enemy-pool, speed, curve or economy code?
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          LIST="unity/Tests~/fixtures/balance-paths.txt"
+          base=""
+          if [ "$EVENT" = pull_request ]; then
+            base=$(git rev-parse -q --verify 'HEAD^1' || true)   # the PR merge commit's first parent: the base branch tip
+          elif [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            git fetch -q --no-tags --depth=1 origin "$BEFORE" && base="$BEFORE" || base=""
+          fi
+          if [ -z "$base" ]; then
+            reason="no base commit to compare with ($EVENT), so the sims run"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            hits=$(git diff --name-only "$base" HEAD | awk -v list="$LIST" '
+              BEGIN { while ((getline l < list) > 0) { sub(/\r$/, "", l); if (substr(l, 1, 2) == "+ ") p[++n] = substr(l, 3) } }
+              { for (i = 1; i <= n; i++) if ($0 == p[i] || (substr(p[i], length(p[i])) == "/" && index($0, p[i]) == 1)) { print; break } }')
+            if [ -n "$hits" ]; then
+              reason="balance paths changed: $(echo "$hits" | head -5 | tr '\n' ' ')"
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              reason="no balance path changed (see $LIST), so the sims are skipped"
+              echo "run=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          echo "$reason"
+
+  sims:
+    needs: sims-scope
+    if: needs.sims-scope.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE: ${{ needs.sims-scope.outputs.base }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+          # Only what the Tests~ project compiles and copies (Core, Tests~, the CC0 models and anims_ual.json): 6 MB, not 585.
+          sparse-checkout: |
+            unity/Tests~
+            unity/Assets/Sigilbound/Core
+            unity/Assets/StreamingAssets/Models
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build the sims for this change and for its base commit
+        run: |
+          set -uo pipefail
+          dotnet build -c Release -v q -nologo unity/Tests~ || exit 1
+          if [ -n "$BASE" ]; then
+            if git fetch -q --no-tags --depth=1 origin "$BASE" \
+              && git worktree add -q --no-checkout --detach "$RUNNER_TEMP/base" "$BASE" \
+              && git -C "$RUNNER_TEMP/base" sparse-checkout set --cone 'unity/Tests~' unity/Assets/Sigilbound/Core unity/Assets/StreamingAssets/Models \
+              && git -C "$RUNNER_TEMP/base" reset -q --hard \
+              && dotnet build -c Release -v q -nologo "$RUNNER_TEMP/base/unity/Tests~"; then
+              echo "Base $BASE built."
+            else
+              echo "::warning title=Balance sims::The base commit $BASE could not be built; the bands are checked on this change only."
+              rm -rf "$RUNNER_TEMP/base"
+            fi
+          fi
+      - name: Run campaign 200, roles and titandmg (this change and its base side by side)
+        run: |
+          sims() {  # $1 repo dir, $2 output dir; the three probes in parallel (the runner has 4 cores)
+            mkdir -p "$2"; cd "$1/unity/Tests~" || return
+            dotnet run -c Release --no-build -- campaign 200 > "$2/campaign.txt" 2>&1 &
+            dotnet run -c Release --no-build -- roles > "$2/roles.txt" 2>&1 &
+            dotnet run -c Release --no-build -- titandmg > "$2/titan.txt" 2>&1 &
+            wait
+          }
+          SIMS="$RUNNER_TEMP/sims"; start=$SECONDS
+          sims "$GITHUB_WORKSPACE" "$SIMS/head" &
+          [ -d "$RUNNER_TEMP/base" ] && sims "$RUNNER_TEMP/base" "$SIMS/base" &
+          wait
+          echo "Sims took $((SECONDS - start)) s."
+          tail -n 3 "$SIMS"/*/*.txt
+      - name: Check the bands (SimGate) and write the before/after table
+        env:
+          REASON: ${{ needs.sims-scope.outputs.reason }}
+        run: |
+          SIMS="$RUNNER_TEMP/sims"
+          echo "Why the sims ran: $REASON" >> "$GITHUB_STEP_SUMMARY"
+          dotnet run -c Release --no-build --project unity/Tests~ -- simgate "$SIMS/head" "$SIMS/base" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep the raw sim output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-sims
+          path: ${{ runner.temp }}/sims/
+          if-no-files-found: warn
+          retention-days: 14
+
   secrets:
     if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk'
     runs-on: ubuntu-latest
