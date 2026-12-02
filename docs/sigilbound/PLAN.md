@@ -848,6 +848,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   Rare batch 5 (aaa/rare-5): tobias, vesper, ysolde, amber, ansel checked front and back, no change (exceptions in the PR).
   Rare batch 6 (aaa/rare-6): ember (neutral_bone floor pole dropped) fixed; dunstan, edric, emeric, hale checked front and back.
   Rare batch 7 (aaa/rare-7): quill (neutral_bone floor pole dropped) fixed; mabon, mungo, nerys, orla checked front and back.
+  Common batch 6 (aaa/common-6): brannoc boot shard removed; drift, greta, hettie, loam checked (kit head seams tucked).
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
