@@ -1213,3 +1213,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: RetentionCalendarTests moves the clock back after a claim and expects no claim; any new once-a-day or once-a-period reward compares dates by order and keeps the last date seen.
 - Related: L038
 - Evidence: unity/Assets/Sigilbound/Core/Game.cs LoginAvailable; unity/Tests~/RetentionCalendarTests.cs
+## L121 - Painted frames reach past their boxes: the box test passed while frames covered text and cells
+- Status: solved
+- Systems: ui, qa
+- Symptom: stage R2's calendar and Renown screens passed the layout test at all 13 shapes (no box overlaps, text fits), yet the real-build shots (run 46810313185) showed the hero panel's frame over the last row of cells in portrait, the small-card corner art over the day numbers and "Claimed", and the Renown strip cutting its first and last cards.
+- Cause: Ui.Card / Ui.SmallCard paint a 9-slice frame whose ornaments sit inside the box's corners and partly outside its edges; the test measured only the boxes. The strip also scrolled to centre a card, so cards at both ends were half shown.
+- Fix: small calendar cells use a plain rounded panel (Ui.Round) with the thick "today" frame drawn on top; a 16-unit PanelGap between the grid and the framed hero panel; the Renown strip shows exactly three whole cards, pages by three and clips with room for the frames; the Claim button is pinned when a screen is too short (4:3 tablet portrait).
+- Prevention: small cells (under about 80 units) never use the painted card frames; framed panels keep PanelGap from neighbours; a strip shows whole cards only (RetentionCalendarTests checks the three-card fit and the page starts). Look at the real-build shots of every new screen at the matrix before calling it done (L004, L109).
+- Related: L028, L108, L109, L004
+- Evidence: run 46810313185 matrix shots (07-matrix-calendar, 08-matrix-renown); unity/Assets/Sigilbound/Core/CalendarLayout.cs; unity/Assets/Sigilbound/Client/CalendarScreens.cs

@@ -70,14 +70,21 @@ namespace Sigilbound.Client
         void DrawCalendar(Rect area)
         {
             var L = CalendarLayout.Calendar(Ui.ToBox(new Rect(0, 0, area.width, area.height)), Ui.Landscape, Ui.Tap);
-            _calendarScroll = Scroller.Begin(area, _calendarScroll, L.ContentH);
+            // Too short for the whole page (the 4:3 tablet in portrait): Claim stays pinned at the bottom and only the cells
+            // and the hero panel scroll (run 46810313185: Claim was below the fold).
+            bool pin = L.ContentH > area.height + 0.5f;
+            float claimH = L.Claim.H;
+            var view = pin ? new Rect(area.x, area.y, area.width, area.height - claimH - 14) : area;
+            _calendarScroll = Scroller.Begin(view, _calendarScroll, pin ? L.Claim.Y - 6 : L.ContentH);
             int shown = G.CalendarShownDay, page = Calendar.PageOf(shown), first = Calendar.FirstDayOfPage(page);
             if (Ui.ScreenHeader(Ui.ToRect(L.Header), $"Login Calendar · Days {first}–{first + Calendar.PageDays - 1}")) GoBack();
             for (int i = 0; i < Calendar.PageDays; i++) CalendarCell(Ui.ToRect(L.Cells[i]), first + i);
             CalendarPanel(Ui.ToRect(L.Panel));
             bool can = G.LoginAvailable;
-            if (Ui.Button(Ui.ToRect(L.Claim), can ? $"Claim day {G.CalendarNextDay}" : "Claimed · come back tomorrow", Ui.Kind.Primary, 15, can)) ClaimCalendarNow();
+            string label = can ? $"Claim day {G.CalendarNextDay}" : "Claimed · come back tomorrow";
+            if (!pin && Ui.Button(Ui.ToRect(L.Claim), label, Ui.Kind.Primary, 15, can)) ClaimCalendarNow();
             Scroller.End();
+            if (pin && Ui.Button(new Rect(area.x + L.Claim.X, area.yMax - claimH - 6, L.Claim.W, claimH), label, Ui.Kind.Primary, 15, can)) ClaimCalendarNow();
         }
 
         void CalendarCell(Rect r, int day)
@@ -86,7 +93,8 @@ namespace Sigilbound.Client
             var ms = Calendar.MilestoneOn(day);
             var hero = ms != null ? Hero(ms.Hero) : null;
             Color edge = today ? Palette.TrimHi : hero != null ? Palette.Rarity(hero.Rarity) : Palette.Line;
-            Ui.SmallCard(r, claimed ? Palette.CardAlt : Palette.Card, edge, 8);
+            // A plain rounded cell: the painted small-card frame put its corner art on the day number and "Claimed" (run 46810313185).
+            Ui.Round(r, claimed ? Palette.CardAlt : Palette.Card, edge, 8);
             if (today) { Ui.Round(new Rect(r.x - 2, r.y - 2, r.width + 4, 3), Palette.TrimHi, null, 1); Ui.Round(new Rect(r.x - 2, r.yMax - 1, r.width + 4, 3), Palette.TrimHi, null, 1); Ui.Round(new Rect(r.x - 2, r.y, 3, r.height), Palette.TrimHi, null, 1); Ui.Round(new Rect(r.xMax - 1, r.y, 3, r.height), Palette.TrimHi, null, 1); } // the thick "today" frame
             float line = Mathf.Min(16, r.height / 3.3f);
             Ui.Text(new Rect(r.x + 5, r.y + 2, r.width - 10, line), day.ToString(), 11, claimed ? Palette.Dim : Palette.Text, FontStyle.Bold);
@@ -165,6 +173,7 @@ namespace Sigilbound.Client
             if (Ui.ScreenHeader(Ui.ToRect(L.Header), "Renown")) GoBack();
             int lv = G.RenownLevel; var (have, need) = G.RenownProgress;
             var badge = Ui.ToRect(L.Badge);
+            Ui.Panel(new Rect(badge.x - 6, badge.y - 4, badge.width + 12, L.Bar.YMax - badge.y + 12)); // readable over the 3D team
             Ui.Text(new Rect(badge.x, badge.y, badge.width * 0.5f, badge.height), $"Level {lv}", 20, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
             Ui.Text(new Rect(badge.x + badge.width * 0.5f, badge.y, badge.width * 0.5f, badge.height), $"{have:N0} / {need:N0} to level {lv + 1}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleRight);
             Ui.Bar(Ui.ToRect(L.Bar), need > 0 ? have / (float)need : 0, Palette.Gold);
@@ -173,13 +182,13 @@ namespace Sigilbound.Client
             int top = G.RenownStripTop, count = top / Renown.RewardEvery;
             int next = 0; for (int i = 0; i < count; i++) { int l = (i + 1) * Renown.RewardEvery; if (!G.RenownClaimed(l)) { next = i; break; } }
             float maxX = Mathf.Max(0, count * (L.CardW + L.Gap) - L.Gap - L.Strip.W);
-            if (_renownX < 0) _renownX = Mathf.Min(maxX, L.ScrollFor(next));
+            if (_renownX < 0) _renownX = Mathf.Min(maxX, L.ScrollFor(next, count));
             var strip = Ui.ToRect(L.Strip);
-            GUI.BeginGroup(strip);
+            GUI.BeginGroup(new Rect(strip.x - 6, strip.y - 4, strip.width + 12, strip.height + 8)); // room for the cards' painted frames
             for (int i = 0; i < count; i++)
             {
-                var c = L.Card(i, _renownX); var cr = new Rect(c.X - L.Strip.X, 0, c.W, c.H);
-                if (cr.xMax < 0 || cr.x > strip.width) continue;
+                var c = L.Card(i, _renownX); var cr = new Rect(c.X - L.Strip.X + 6, 4, c.W, c.H);
+                if (cr.xMax < 6.5f || cr.x > strip.width + 5.5f) continue; // whole cards only
                 RenownCard(cr, (i + 1) * Renown.RewardEvery);
             }
             GUI.EndGroup();
@@ -192,7 +201,8 @@ namespace Sigilbound.Client
 
             // Where Renown comes from (once a day or once ever, so replaying a stage all night earns nothing more).
             float y = row.yMax + 12;
-            Ui.Text(new Rect(strip.x, y, strip.width, 20), "How to earn Renown", 14, Palette.Text, FontStyle.Bold); y += 24;
+            Ui.Panel(new Rect(strip.x - 6, y - 4, strip.width + 12, 24 + 8 * 20 + 12)); // readable over the 3D team
+            Ui.Text(new Rect(strip.x + 4, y, strip.width - 8, 20), "How to earn Renown", 14, Palette.Text, FontStyle.Bold); y += 24;
             var src = new (string what, string amount)[]
             {
                 ("Daily quest · finish all", $"{Renown.DailyQuest} · {Renown.DailyAll}"), ("Daily login", $"{Renown.Login}"),
@@ -202,8 +212,8 @@ namespace Sigilbound.Client
             };
             foreach (var (what, amount) in src)
             {
-                Ui.Text(new Rect(strip.x + 4, y, strip.width - 90, 20), what, 12, Palette.Dim);
-                Ui.Text(new Rect(strip.xMax - 86, y, 82, 20), amount, 12, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
+                Ui.Text(new Rect(strip.x + 6, y, strip.width - 96, 20), what, 12, Palette.Text);
+                Ui.Text(new Rect(strip.xMax - 88, y, 80, 20), amount, 12, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleRight);
                 y += 20;
             }
             Scroller.End();
@@ -223,8 +233,9 @@ namespace Sigilbound.Client
             {
                 string word = cur switch
                 {
-                    Icons.Cur.Gold => $"{rw.Gold:N0} gold", Icons.Cur.WornShard => $"{rw.Common} {ShardName(Shard.Common, rw.Common)}",
-                    Icons.Cur.MysticShard => $"{rw.Mystic} {ShardName(Shard.Mystic, rw.Mystic)}", Icons.Cur.RadiantShard => $"{rw.Radiant} {ShardName(Shard.Radiant, rw.Radiant)}",
+                    // Short words beside the item's icon ("2 Mystic"): three cards fit the column without cutting text.
+                    Icons.Cur.Gold => $"{rw.Gold:N0} gold", Icons.Cur.WornShard => $"{rw.Common} Worn",
+                    Icons.Cur.MysticShard => $"{rw.Mystic} Mystic", Icons.Cur.RadiantShard => $"{rw.Radiant} Radiant",
                     Icons.Cur.Tome => $"{rw.Tome} {TomeName(rw.Tome)}", _ => $"{rw.Essence} essence",
                 };
                 Icons.Currency(new Rect(inner.x, ly + 2, 14, 14), cur);

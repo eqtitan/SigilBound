@@ -17,12 +17,14 @@ namespace Sigilbound.Core
     {
         public Box Header, Badge, Bar, Strip; public float CardW, CardH, Gap; public float ContentH;
         public Box Card(int i, float scroll) => new Box(Strip.X + i * (CardW + Gap) - scroll, Strip.Y, CardW, CardH);
-        public float ScrollFor(int i) => Math.Max(0, i * (CardW + Gap) - (Strip.W - CardW) / 2); // card i centred
+        // The page that shows card i in the middle (or as near as the ends allow), always starting on a whole card.
+        public float ScrollFor(int i, int count) => Math.Max(0, Math.Min(count - (int)CalendarLayout.Visible, i - 1)) * (CardW + Gap);
     }
 
     public static class CalendarLayout
     {
-        public const float MinCellW = 56, MinCellH = 52, Gap = 6, PanelMinW = 170, PanelH = 120, PanelHPortrait = 92;
+        // PanelGap: the painted card frame of the hero panel reaches past its box (run 46810313185 shots: it covered the last row).
+        public const float MinCellW = 56, MinCellH = 52, Gap = 6, PanelGap = 16, PanelMinW = 150, PanelH = 120, PanelHPortrait = 92;
 
         // area: the screen's content rect (below the top bar, above the nav), in layout units; tap: Ui.Tap (48 dp).
         public static CalendarBoxes Calendar(Box area, bool landscape, float tap, float pad = 12)
@@ -34,15 +36,15 @@ namespace Sigilbound.Core
             if (landscape)
             {
                 b.Side = true; b.Cols = 6; b.Rows = 5;
-                float panelW = Math.Max(PanelMinW, Math.Min(260, w * 0.3f));
-                float gridW = w - panelW - Gap * 2;
+                float panelW = Math.Max(PanelMinW, Math.Min(260, w * 0.26f));
+                float gridW = w - panelW - PanelGap;
                 float cw = (gridW - Gap * (b.Cols - 1)) / b.Cols;
                 float ch = Math.Max(MinCellH, Math.Min(cw * 0.95f, (availH - Gap * (b.Rows - 1)) / b.Rows));
                 cw = Math.Max(MinCellW, Math.Min(cw, ch * 1.6f));
                 float gw = cw * b.Cols + Gap * (b.Cols - 1), gh = ch * b.Rows + Gap * (b.Rows - 1);
-                float gx = x0 + (w - panelW - Gap * 2 - gw) / 2;
+                float gx = x0 + (w - panelW - PanelGap - gw) / 2;
                 b.Grid = new Box(gx, top, gw, gh);
-                float px = gx + gw + Gap * 2, ph = Math.Max(PanelH + t + 12, gh);
+                float px = gx + gw + PanelGap, ph = Math.Max(PanelH + t + 12, gh);
                 b.Panel = new Box(px, top, Math.Min(panelW, x0 + w - px), ph - t - 8);
                 b.Claim = new Box(px, top + ph - t, b.Panel.W, t);
                 b.ContentH = Math.Max(gh, ph) + (top - area.Y) + 8;
@@ -51,11 +53,11 @@ namespace Sigilbound.Core
             {
                 b.Cols = 5; b.Rows = 6;
                 float cw = (w - Gap * (b.Cols - 1)) / b.Cols;
-                float fixedH = PanelHPortrait + 8 + t + 8;
+                float fixedH = PanelGap + PanelHPortrait + 8 + t + 8;
                 float ch = Math.Max(MinCellH, Math.Min(cw * 0.95f, (availH - fixedH - Gap * (b.Rows - 1)) / b.Rows));
                 float gh = ch * b.Rows + Gap * (b.Rows - 1);
                 b.Grid = new Box(x0, top, w, gh);
-                b.Panel = new Box(x0, top + gh + 8, w, PanelHPortrait);
+                b.Panel = new Box(x0, top + gh + PanelGap, w, PanelHPortrait);
                 b.Claim = new Box(x0, b.Panel.YMax + 8, w, t);
                 b.ContentH = b.Claim.YMax + 8 - area.Y;
             }
@@ -68,7 +70,7 @@ namespace Sigilbound.Core
             return b;
         }
 
-        public const float CardMinW = 120, CardH = 132;
+        public const float CardMinW = 100, CardH = 132, Visible = 3;
         public static RenownBoxes Renown(Box area, float tap, float pad = 12)
         {
             var b = new RenownBoxes();
@@ -78,7 +80,8 @@ namespace Sigilbound.Core
             b.Bar = new Box(x0, y, w, 10); y += 10 + 16;
             b.Gap = 8;
             b.CardH = Math.Max(CardH, t + 84);
-            b.CardW = Math.Max(CardMinW, Math.Min(150, (w - b.Gap * 2) / 2.6f)); // about 2.7 cards in the 390 column: "2 Mystic Shards" fits a line
+            // Exactly three whole cards across (no card cut at the strip's edges: run 46810313185 shots); paging moves by three.
+            b.CardW = Math.Max(CardMinW, (w - b.Gap * (Visible - 1)) / Visible);
             b.Strip = new Box(x0, y, w, b.CardH);
             b.ContentH = b.Strip.YMax + 12 - area.Y;
             return b;

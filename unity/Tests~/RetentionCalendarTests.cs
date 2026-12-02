@@ -235,11 +235,13 @@ static partial class RetentionTests
             bool fits = L.ContentH <= area.H + 0.5f;
             if (s.Mobile && s.Name.StartsWith("phone") && !fits) scrollPhones++;
             var RL = CalendarLayout.Renown(new Box(0, 0, DisplayShapes.ColumnW, area.H), 48);
-            bool strip = RL.CardW >= CalendarLayout.CardMinW && RL.Strip.XMax <= DisplayShapes.ColumnW && (RL.Strip.W + RL.Gap) / (RL.CardW + RL.Gap) >= 2.5f
-                         && 17 + W("10,000 gold", 11) <= RL.CardW - 16 && 17 + W("2 Mystic Shards", 11) <= RL.CardW - 16 && 24 + 2 * 19 + 48 <= RL.CardH - 12;
+            // Exactly three whole cards across (none cut at the strip's edges), every reward word on one line beside its icon.
+            bool strip = RL.CardW >= CalendarLayout.CardMinW && RL.Strip.XMax <= DisplayShapes.ColumnW && Math.Abs(3 * RL.CardW + 2 * RL.Gap - RL.Strip.W) < 0.5f
+                         && RL.ScrollFor(0, 20) == 0 && RL.ScrollFor(19, 20) == 17 * (RL.CardW + RL.Gap)
+                         && new[] { "10,000 gold", "60,000 gold", "2 Mystic", "3 Radiant", "5 Worn", "3 Skill Tomes" }.All(x => 17 + W(x, 11) <= RL.CardW - 16) && 24 + 2 * 19 + 48 <= RL.CardH - 12;
             if (overlap || !sizes || !inside || !text || !strip) { bad1++; first ??= $"{s.Name}: overlap={overlap} sizes={sizes} inside={inside} text={text} strip={strip} cell={cw:0}x{L.Cells[0].H:0}"; }
         }
-        check(bad1 == 0, $"calendar/renown layout: at all {DisplayShapes.Matrix.Length} shapes the 30 cells, milestone panel and Claim button don't overlap, cells keep {CalendarLayout.MinCellW}x{CalendarLayout.MinCellH}, text fits and the Renown strip shows 2.5+ cards{(first != null ? "; first bad: " + first : "")}");
+        check(bad1 == 0, $"calendar/renown layout: at all {DisplayShapes.Matrix.Length} shapes the 30 cells, milestone panel and Claim button don't overlap, cells keep {CalendarLayout.MinCellW}x{CalendarLayout.MinCellH}, text fits and the Renown strip shows three whole cards{(first != null ? "; first bad: " + first : "")}");
         check(scrollPhones == 0, $"calendar layout: on every phone shape the page, the hero panel and Claim fit without scrolling ({scrollPhones} need to scroll)");
     }
 }
