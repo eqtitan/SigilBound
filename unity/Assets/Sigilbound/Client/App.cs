@@ -211,6 +211,7 @@ namespace Sigilbound.Client
             if (Input.GetKeyDown(KeyCode.Escape)) Back(); // Android back button
             if (Screen != ScreenId.Battle) UpdateLineup();
             if (Arena != null) Arena.MenuShift = Screen == ScreenId.Home && Ui.Landscape && !_shotNoUi && _shotLineup == null ? _homeShiftX : 0f;
+            if (Mockup.On) { UpdateMockMenu(); if (Arena != null && Arena.MockMenu.HasValue) Arena.MenuShift = 0f; }   // MOCKUP (App.Mockup.cs)
             if (Screen == ScreenId.Hero && !ModalOpen) UpdateHeroViewer();
             CheckPopups();
             UpdatePower();
@@ -382,6 +383,8 @@ namespace Sigilbound.Client
             GearLook GearAt(int i) => gear != null && i < gear.Count ? gear[i] : null;
             bool PuzzleAt(int i) => puzzle != null && i < puzzle.Count && puzzle[i];
             string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : ""))) + (single ? "!" : "");
+            bool mock = MockTeamScreen && !single;   // MOCKUP: Home / Friends formation (App.Mockup.cs)
+            if (mock) key += "#mock" + Screen;
             if (key == _lineupKey) return;
             ClearLineup();       // resets _lineupKey, so set the key after it (the other way round rebuilt
             _lineupKey = key;    // the menu heroes every frame, and their models never finished loading)
@@ -391,6 +394,11 @@ namespace Sigilbound.Client
                 var pos = single ? new Vector3(0, 0, 0.4f) : new Vector3(LineupX(want.Select(x => x.def.Id).ToList(), i), 0, 0.6f + (i % 2) * 0.5f);
                 if (want.Count == 1 && !single) pos = new Vector3(0, 0, 0.6f);
                 var toCam = Arena.Cam.transform.position - pos; toCam.y = 0;
+                if (mock)
+                {
+                    pos = MockLineupPos(want.Select(x => x.def.Id).ToList(), i);
+                    toCam = Screen == ScreenId.Friends ? WallPos - pos : new Vector3(0, 0, -9f) - pos; toCam.y = 0;
+                }
                 var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, scale, GearAt(i));
                 if (PuzzleAt(i)) HellsPuzzle.Attach(v);
                 _lineup.Add(v);
@@ -447,6 +455,7 @@ namespace Sigilbound.Client
         {
             // Battle, the modes hub and (in landscape) Home, the map and team setup use the whole width; menus a column.
             bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home) && Ui.Landscape);
+            if (Mockup.On && Screen == ScreenId.Friends && Ui.Landscape) wide = true;   // MOCKUP: the coming-soon page beside the team
             Ui.Begin(wide);
             GUI.enabled = !ModalOpen; // a modal blocks taps on the screen behind it
             if (Screen == ScreenId.Battle) { Battle.DrawHud(); Tutorial.DrawBattle(this); DrawModalAndToasts(); return; }

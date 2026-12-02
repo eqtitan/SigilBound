@@ -129,7 +129,13 @@ namespace Sigilbound.Client
         // rise. Drawn on top of everything (no depth test) with a dark drop shadow; a WEAK!/RESIST tag is its own
         // smaller line under the number, in its own colour, so it stays readable over any background.
         // anchor: the head-tag point in the world (BattleController.NumberAnchor). Reduce motion: no rise, a fade only.
-        sealed class Num { public Transform T; public TextMesh Main, Shadow, Tag, TagShadow; public NumBox Box; public float Depth, Rise, Age, Life, Up; public Color C, TagC; }
+        sealed class Num
+        {
+            public Transform T; public TextMesh Main, Shadow, Tag, TagShadow; public NumBox Box; public float Depth, Rise, Age, Life, Up; public Color C, TagC;
+            // MOCKUP (-sbMockup): a dark outline all round (four offset copies) and the WEAK / RESIST tag beside the number.
+            public TextMesh[] OutMain, OutTag; public bool Side; public float MainW, TagW;
+        }
+        const float MockTagK = 0.5f, MockTagGap = 0.25f;   // tag height and gap, in number heights
         readonly List<Num> _nums = new List<Num>();
         Material _numMat;
         const float NumPx = 34f;           // a normal number's height at Ui.Scale 1 (pixels)
@@ -139,6 +145,7 @@ namespace Sigilbound.Client
         // The battle HUD's bottom (round pill) in pixels from the top, set by BattleController; numbers stay below it.
         public float TopPx;
         // Numbers on screen now that sit on a plate (the smoke tour's SBPLATES line).
+        public int LiveNumbers => _nums.Count;   // MOCKUP tour: numbers on screen now
         public int NumbersOnPlates()
         {
             var live = new List<NumBox>(_nums.Count);
@@ -156,6 +163,7 @@ namespace Sigilbound.Client
                 _numMat = new Material(_font.material) { name = "NumberOnTop" };
                 _numMat.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always); // never hidden behind a body
             }
+            if (Mockup.On && tag != null) tag = tag.TrimEnd('!');
             float h = NumPx * Ui.ShortScale * size;   // the short side in both orientations (UI_LAYOUT.md rule 2): portrait drew them 25% bigger
             float rise = Access.ReduceMotion ? 0f : (float)Core.NumberLayout.Rise * h;
             float th = string.IsNullOrEmpty(tag) ? 0 : Mathf.Max(h * 0.62f, 20f * Ui.ShortScale); // the tag line
@@ -163,6 +171,14 @@ namespace Sigilbound.Client
             var live = new List<NumBox>(_nums.Count);
             foreach (var n in _nums) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H)); // where each is now (they all rise at one speed)
             double w = System.Math.Max(Core.NumberLayout.Width(text, h), string.IsNullOrEmpty(tag) ? 0 : Core.NumberLayout.Width(tag, th));
+            bool side = Mockup.On;   // MOCKUP: the tag sits beside the number, one row
+            float mainW = (float)Core.NumberLayout.Width(text, h), tagW = 0;
+            if (side)
+            {
+                th = string.IsNullOrEmpty(tag) ? 0 : Mathf.Max(h * MockTagK, 15f * Ui.ShortScale);
+                tagW = th > 0 ? (float)Core.NumberLayout.Width(tag, th) : 0;
+                boxH = h; w = mainW + (th > 0 ? h * MockTagGap + tagW : 0);
+            }
             float top = Mathf.Max(Screen.height * 0.12f, TopPx); // the header, turn-order bar and round pill
             var box = Core.NumberLayout.Place(sp.x, sp.y, w, boxH, live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates);
 
@@ -170,9 +186,28 @@ namespace Sigilbound.Client
             var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = rise, Life = 0.95f, C = color, TagC = tagColor ?? color };
             num.Shadow = Line(go.transform, text, 100); num.Main = Line(go.transform, text, 101);
             if (th > 0) { num.TagShadow = Line(go.transform, tag, 100); num.Tag = Line(go.transform, tag, 101); }
+            if (side)
+            {
+                num.Side = true; num.MainW = mainW; num.TagW = tagW;
+                num.OutMain = new TextMesh[4]; for (int i = 0; i < 4; i++) num.OutMain[i] = Line(go.transform, text, 100);
+                if (th > 0) { num.OutTag = new TextMesh[4]; for (int i = 0; i < 4; i++) num.OutTag[i] = Line(go.transform, tag, 100); }
+            }
             _nums.Add(num);
             Place(num, h, th);
             StartCoroutine(Float(num, h, th));
+        }
+
+        // MOCKUP: a depth-tested text line in the world (the Friends works board), lineH metres tall.
+        public static TextMesh WorldText(Transform parent, string text, Vector3 localPos, float lineH, Color c, FontStyle fs, TextAnchor anchor)
+        {
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var go = new GameObject("line"); go.transform.SetParent(parent, false); go.transform.localPosition = localPos;
+            var tm = go.AddComponent<TextMesh>();
+            tm.font = font; tm.text = text; tm.fontSize = 64; tm.fontStyle = fs; tm.color = c;
+            tm.anchor = anchor; tm.alignment = TextAlignment.Left;
+            tm.characterSize = lineH * 10f / 64f;
+            go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            return tm;
         }
 
         TextMesh Line(Transform parent, string text, int order)
@@ -201,6 +236,25 @@ namespace Sigilbound.Client
                 tm.transform.rotation = rot;
                 tm.characterSize = px * worldPerPx * 10f / tm.fontSize / 0.92f; // TextMesh line height ~ fontSize x characterSize / 10
             }
+            if (n.Side)
+            {
+                // MOCKUP: number on the left of the box, the tag beside it on the right (baseline-ish aligned), each with a
+                // four-way dark outline plus the drop shadow.
+                float total = (float)n.Box.W, mx = cx - total / 2 + n.MainW / 2, my = top - h / 2;
+                float tx = cx + total / 2 - n.TagW / 2, ty = my - (h - th) * 0.3f;
+                void Outline(TextMesh[] o, float px, float x, float y)
+                {
+                    if (o == null) return;
+                    float d = Mathf.Max(1.5f, px * 0.06f);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Set(o[i], px, x + (i % 2 == 0 ? -d : d), y + (i < 2 ? -d : d), false);
+                    }
+                }
+                Outline(n.OutMain, h, mx, my); Set(n.Shadow, h, mx, my, true); Set(n.Main, h, mx, my, false);
+                Outline(n.OutTag, th, tx, ty); Set(n.TagShadow, th, tx, ty, true); Set(n.Tag, th, tx, ty, false);
+                return;
+            }
             Set(n.Shadow, h, cx, top - h / 2, true); Set(n.Main, h, cx, top - h / 2, false);
             Set(n.TagShadow, th, cx, top - h - th / 2, true); Set(n.Tag, th, cx, top - h - th / 2, false);
         }
@@ -214,6 +268,8 @@ namespace Sigilbound.Client
                 Color C(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
                 n.Main.color = C(n.C, a); n.Shadow.color = new Color(0.04f, 0.02f, 0.06f, a * 0.85f);
                 if (n.Tag != null) { n.Tag.color = C(n.TagC, a); n.TagShadow.color = new Color(0.04f, 0.02f, 0.06f, a * 0.9f); }
+                if (n.OutMain != null) foreach (var o in n.OutMain) o.color = new Color(0.03f, 0.02f, 0.05f, a * 0.95f);
+                if (n.OutTag != null) foreach (var o in n.OutTag) o.color = new Color(0.03f, 0.02f, 0.05f, a * 0.95f);
                 yield return null;
             }
             _nums.Remove(n);

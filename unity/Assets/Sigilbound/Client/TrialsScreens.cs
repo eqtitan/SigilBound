@@ -54,6 +54,7 @@ namespace Sigilbound.Client
 
         void DrawDungeon(Rect area)
         {
+            if (Mockup.On) { DrawDungeonMock(area); return; }   // MOCKUP (App.Mockup.cs): pinned header, opens at the highest floor
             var key = _dungeonKey; var D = Trials.Dungeon(key);
             int best = G.DungeonFloorsCleared(key), runs = G.DungeonRunsLeft(key);
             float tap = Mathf.Max(44, Ui.Tap);

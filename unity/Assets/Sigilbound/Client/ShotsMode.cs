@@ -132,6 +132,7 @@ namespace Sigilbound.Client
             if (PhoneArg()) { yield return PhoneShots(); yield break; }
             if (NightArg()) { yield return NightTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
             if (PerfArg()) { yield return PerfShots(); yield break; }
+            if (MockupArg()) { yield return MockupTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
             PinTier(TierArg("High"), "main tour");
             // Fresh game, beginner tips held back so they don't cover every screen (one is shot on purpose).
             G = new Game(new SaveData());
@@ -1479,6 +1480,157 @@ namespace Sigilbound.Client
             NightLights.Option = 3; NightLights.Ring = false; NightLights.HeroFill = false; NightLights.EdgeGlow = NightLights.EdgeSubtle;   // the shipped defaults
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
+        }
+
+        // MOCKUP (branch mockup/battle-layout-b, -sbShotsMockup with -sbMobileScale at 2000x923; Client/Mockup.cs): the proposed
+        // layout on the owner's S26+ shape. Home (night and day), Friends coming soon, the dungeon floor list, a Hall of Echoes
+        // battle mid-round, frames with numbers and effect words (one real, one staged with real anchors), the Sigil Forge boss
+        // (Warlord Hask when a boss floor rolls him) and a Titan practice fight. SBMOCK lines carry the measured bar and body
+        // boxes; a fresh save with the owner's line-up (L103: a tour sets up its own team).
+        static bool MockupArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsMockup");
+        IEnumerator ShotNow(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            try { _shotCount++; var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png"); File.WriteAllBytes(path, tex.EncodeToPNG()); ShotLog("saved " + path); }
+            finally { Destroy(tex); }
+        }
+        void LogMock(string name)
+        {
+            var b = Battle;
+            ShotLog($"SBMOCK {name} inProgress={b.InProgress} bars={b.MockBars} barOnBody={b.MockBarOnBody} barOnBar={b.MockBarOnBar} bodyAtEdge={b.MockBodyAtEdge} minHeroHeight={b.MockMinHeroFrac * 100:0}% minHeadGap={b.MockMinHeadGapPx:0}px numbersOnBars={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)}");
+            LogBudget(name);
+        }
+        void LogMockMenu(string name)
+        {
+            var cam = Arena.Cam; float l = 1, r = 0, t = 1, btm = 0;
+            foreach (var v in _lineup)
+            {
+                if (!v) continue;
+                foreach (var dx in new[] { -0.5f, 0.5f }) foreach (var dy in new[] { 0f, 2.3f })
+                {
+                    var q = cam.WorldToViewportPoint(v.Home + Vector3.right * dx + Vector3.up * dy);
+                    l = Mathf.Min(l, q.x); r = Mathf.Max(r, q.x); t = Mathf.Min(t, 1 - q.y); btm = Mathf.Max(btm, 1 - q.y);
+                }
+            }
+            var box = _mockBox ?? Vector4.zero;
+            ShotLog($"SBMOCK {name} team x={l:0.000}..{r:0.000} y={t:0.000}..{btm:0.000} (screen fractions) box x={(box.x + 1) / 2:0.000}..{(box.y + 1) / 2:0.000} heroes={_lineup.Count(v => v != null && v.Hero != null)}/{_lineup.Count} cam={(Arena.MockMenu.HasValue ? "mock" : "default")} edgeGlow={NightLights.EdgeGlow:0.0} night={Arena.Light?.Night} {NightLights.Summary}");
+        }
+
+        IEnumerator MockupTour()
+        {
+            Mockup.On = true;
+            PinTier(TierArg("High"), "mockup tour");
+            ShotLog($"SBMOCK start screen={UnityEngine.Screen.width}x{UnityEngine.Screen.height} ui={(Ui.MobileScale ? "phone 480" : "desktop 600")} units={Ui.FullW:0}x{Ui.H:0} scale={Ui.Scale:0.00}");
+            G = new Game(new SaveData());
+            G.EnsureDaily();
+            _tipAt = float.MaxValue;
+            CloseModal();
+            G.StartWith(GameData.Starters[0]);
+            G.S.team.Clear();
+            foreach (var id in new[] { "ulfgar", "morwenna", "vex", "azura" }) { var h = G.AddHero(id); h.stars = GameData.MaxStars; h.level = 40; G.S.team.Add(h.uid); }
+            G.S.cleared = GameData.TotalStages - 1; G.S.wins = 336;
+            G.S.daily.titanTries = 2;
+            var M = G.EnsureModes(); M.floorsTrial = 6; M.floorsForge = Trials.DungeonFloors; M.floorsVault = 3;
+            G.S.daily.runsTrial = 3; G.S.daily.runsForge = 3; G.S.daily.runsVault = 3;
+            PlayerPrefs.SetInt("sb.act2Intro", 1);
+            _lineupKey = "";
+            Go(ScreenId.Intro);
+            yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
+
+            // Home at night (the stronger edge glow on Ulfgar, Morwenna and Vex), then by day.
+            foreach (var (tag, utc) in new[] { ("home", new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc)), ("home-day", new System.DateTime(2026, 11, 29, 17, 0, 0, System.DateTimeKind.Utc)) })
+            {
+                SkySun.FixedUtc = utc; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "mockup-tour";
+                NightLights.EdgeGlow = MockEdgeGlow;
+                CloseModal(); Go(ScreenId.Home); Arena.Build(0, false); _lineupKey = "";
+                yield return new WaitForSecondsRealtime(8f);
+                LogMockMenu(tag);
+                yield return Shot(tag);
+            }
+
+            // Friends (tester build, offline): the coming-soon page, the team at the works board.
+#if !SB_STORE
+            Go(ScreenId.Friends); yield return new WaitForSecondsRealtime(8f);
+            LogMockMenu("friends");
+            yield return Shot("friends");
+#endif
+
+            // The Hall of Echoes floor list: 6 floors cleared, so it opens at floor 7.
+            _dungeonKey = DungeonKey.Trial; Go(ScreenId.Trials); Go(ScreenId.Dungeon);
+            yield return new WaitForSecondsRealtime(1f);
+            ShotLog($"SBMOCK dungeon scroll={_scroll.y:0} open floor {G.DungeonFloorsCleared(DungeonKey.Trial) + 1}");
+            yield return Shot("dungeon");
+            SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 17, 0, 0, System.DateTimeKind.Utc);
+
+            // A Hall of Echoes battle mid-round, and a real frame with a number on screen.
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+            Battle.Begin(BattleSpec.ForDungeon(DungeonKey.Trial, 5));
+            yield return new WaitForSecondsRealtime(3f);
+            if (!Battle.InProgress) ShotLog("SBMOCK the Hall of Echoes battle did not start");
+            yield return Shot("battle-hall-start"); LogMock("battle-hall-start");
+            yield return new WaitForSecondsRealtime(4f);
+            yield return Shot("battle-hall"); LogMock("battle-hall");
+            float until = Time.realtimeSinceStartup + 30f; int real = 0;
+            while (Battle.InProgress && Time.realtimeSinceStartup < until && real < 2)
+            {
+                if (Vfx.I != null && Vfx.I.LiveNumbers > 0)
+                {
+                    yield return new WaitForSecondsRealtime(0.15f);
+                    real++;
+                    yield return ShotNow($"battle-numbers-{real}"); LogMock($"battle-numbers-{real}");
+                    yield return new WaitForSecondsRealtime(2.5f);
+                }
+                else yield return null;
+            }
+            // Staged on top of the running fight (same Vfx.Number path, real unit anchors): a WEAK number, an effect word and
+            // a RESIST number at once.
+            if (Battle.InProgress)
+            {
+                Battle.MockStageNumbers();
+                yield return new WaitForSecondsRealtime(0.25f);
+                yield return ShotNow("battle-numbers-staged"); LogMock("battle-numbers-staged");
+            }
+            Battle.End(ScreenId.Home);
+
+            // The Sigil Forge boss floor: Warlord Hask when a boss floor rolls him (the last wave's middle foe).
+            int bossFloor = 9;
+            foreach (int f in new[] { 4, 9 })
+            {
+                var w = Trials.DungeonWaves(DungeonKey.Forge, f, G.TodayElement);
+                if (w[w.Count - 1][1].Template.Id == "hask") { bossFloor = f; break; }
+            }
+            var lastWave = Trials.DungeonWaves(DungeonKey.Forge, bossFloor, G.TodayElement);
+            ShotLog($"SBMOCK forge boss floor {bossFloor + 1}: {lastWave[lastWave.Count - 1][1].Template.Name}");
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+            G.S.settings.speed = 3;
+            Battle.Begin(BattleSpec.ForDungeon(DungeonKey.Forge, bossFloor));
+            yield return new WaitForSecondsRealtime(2f);
+            var core = Battle.Engine;
+            until = Time.realtimeSinceStartup + 120f;
+            while (core != null && Battle.InProgress && core.Wave < core.Waves.Count - 1 && Time.realtimeSinceStartup < until)
+            {
+                foreach (var e in core.Enemies) if (e.Alive && e.Hp > 1) e.Hp = 1;   // hurry to the boss wave (nothing is saved)
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+            G.S.settings.speed = 1; Time.timeScale = 1;
+            yield return new WaitForSecondsRealtime(3.5f);
+            ShotLog($"SBMOCK boss wave {(core != null ? core.Wave + 1 : 0)}/{(core != null ? core.Waves.Count : 0)}: {string.Join(", ", core != null ? core.Enemies.Select(e => e.Name + (e.Boss ? " (boss)" : "")) : new string[0])}");
+            yield return Shot("boss-hask"); LogMock("boss-hask");
+            yield return new WaitForSecondsRealtime(3f);
+            yield return Shot("boss-hask-2"); LogMock("boss-hask-2");
+            Battle.End(ScreenId.Home);
+
+            // A Titan practice fight: after the arrival, the battle view.
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+            Battle.Begin(BattleSpec.TitanPractice());
+            yield return new WaitForSecondsRealtime(6f);
+            yield return Shot("titan"); LogMock("titan"); LogTitanBounds("titan");
+            yield return new WaitForSecondsRealtime(4f);
+            yield return Shot("titan-2"); LogMock("titan-2");
+            Battle.End(ScreenId.Home);
+            SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
         }
 
         IEnumerator SkyTour()

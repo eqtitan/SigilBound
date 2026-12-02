@@ -35,6 +35,8 @@ namespace Sigilbound.Client
         {
             var on = Online;
             float y0 = area.y + 8;
+            // MOCKUP (tester builds, -sbMockup): the gold-framed coming-soon page instead of the dead "not available" card.
+            if (Mockup.On && Ui.Landscape && !on.SignedIn) { DrawFriendsSoon(area); return; }
             if (!on.Probed || on.Busy && on.Data == null)
             {
                 Ui.Text(new Rect(Pad, y0, 300, 32), "Friends", 22, Palette.Text, FontStyle.Bold);

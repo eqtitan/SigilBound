@@ -145,6 +145,10 @@ namespace Sigilbound.Client
             float chipsH = Mathf.Max(44, Ui.Tap);
             // Compact: the menu camera slides so the team stands in the space left of the column (Core/HomeLayout).
             _homeShiftX = L.Compact ? (float)HomeLayout.ShiftFor((L.Team.CenterX - Ui.Left) / Ui.FullW, Ui.FullW / Ui.H) : 0f;
+            // MOCKUP (-sbMockup): the team is fitted into the gap between the side panels, under the title (App.Mockup.cs).
+            if (Mockup.On)
+                _mockBox = L.Compact ? NdcBox(L.Team.X + 10, mid.yMax + 28, L.Right.X - 10, area.yMax - 4)
+                                     : NdcBox(L.Left.XMax + 10, mid.yMax + 28, L.Right.X - 10, area.yMax - 4);
             if (L.Compact)
             {
                 // One full-height column on the right edge: login, achievements, quests, the help chips (it scrolls

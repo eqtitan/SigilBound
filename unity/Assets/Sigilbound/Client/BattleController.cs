@@ -86,6 +86,7 @@ namespace Sigilbound.Client
             bool campaign = spec.Mode == BattleMode.Stage || spec.Mode == BattleMode.Hard;
             App.Arena.Build(Mathf.Min(chapter, Chapters.Length - 1), IsTitan, bossArena, campaign ? spec.Stage % StagesPerChapter : -1, spec.Mode == BattleMode.Hard);
             SetRing(); // before framing: the camera fits the ring at its line-up's size
+            if (Mockup.On) MockPrepare(); else Mockup.BattleEye = Mockup.BattleTarget = null;   // MOCKUP: diagonal line-up and its camera
             App.Arena.FrameBattle(CamKey, IsTitan);
             Clear();
             Spawn(_b.Allies, true); Spawn(_b.Enemies, false);
@@ -128,6 +129,7 @@ namespace Sigilbound.Client
 
         void Spawn(List<Unit> units, bool ally)
         {
+            if (Mockup.On) { MockSpawn(units, ally); return; }
             var widths = units.Select(UnitWidth).ToList(); // creatures, wide heroes and bosses take more room
             for (int i = 0; i < units.Count; i++)
             {
@@ -196,6 +198,7 @@ namespace Sigilbound.Client
         // Numbers rise in a lane just above the hit unit's frame (step 138): the frame's top-centre, at the unit's depth.
         Vector3 NumberAnchor(Unit u, CharacterView v)
         {
+            if (Mockup.On && v != null) return MockNumberAnchor(u, v);
             Vector3 head = u != null && u.Titan ? TitanTagPoint(v) : v.HeadTop ? v.HeadTop.position + Vector3.up * 0.25f : v.transform.position + Vector3.up * 2.2f;
             var cam = App.Arena != null ? App.Arena.Cam : null;
             if (u == null || cam == null || !_frameTop.TryGetValue(u, out var top)) return head;
@@ -1401,6 +1404,7 @@ namespace Sigilbound.Client
                 if (_skippable) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
                 return;
             }
+            if (Mockup.On && Ui.Landscape) { DrawHudMock(); return; }   // MOCKUP: slim HUD, one bar per unit, no turn strip
             if (Ui.Landscape) { DrawHudWide(); return; }
             HudSkills = Rect.zero;
             var safe = Ui.Safe; var cam = App.Arena.Cam;

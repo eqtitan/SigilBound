@@ -4,6 +4,7 @@
 # Usage: tools/unity-shots.sh [out-dir] [width] [height]
 #   out-dir defaults to ./unity-shots; size defaults to 1280x720 (landscape).
 #   SB_SHOTS_SCENES=1 adds the campaign scene tour (-sbShotsScenes; several minutes more).
+#   SB_SHOTS_MOCKUP=1 runs only the mockup tour instead (branch mockup/battle-layout-b; use 2000 923 for the S26+).
 # Needs: curl, unzip, xvfb-run (and Mesa's software GL, which xvfb uses).
 # Prints the PNG paths at the end. See docs/sigilbound/PLAN.md (step 3) and Client/ShotsMode.cs.
 set -euo pipefail
@@ -27,7 +28,7 @@ echo "== running the screenshot mode (${W}x${H})"
 # unity-run-watched.sh: timeout LIMIT, but a hung player (SBSTALL) stops early with native stacks in $OUT/stacks.txt.
 LIBGL_ALWAYS_SOFTWARE=1 bash "$(dirname "$0")/unity-run-watched.sh" "$LIMIT" "$OUT" -- xvfb-run -a -s "-screen 0 ${W}x${H}x24" \
   "$BIN" -screen-fullscreen 0 -screen-width "$W" -screen-height "$H" -force-glcore \
-  -logFile "$OUT/player.log" -sbShots="$OUT" ${SB_SHOTS_SCENES:+-sbShotsScenes} || true
+  -logFile "$OUT/player.log" -sbShots="$OUT" ${SB_SHOTS_SCENES:+-sbShotsScenes} ${SB_SHOTS_MOCKUP:+-sbShotsMockup -sbMockup -sbMobileScale} || true
 
 if grep -q "^DONE" "$OUT/shots.log" 2>/dev/null; then
   echo "== done: $(grep '^DONE' "$OUT/shots.log")"

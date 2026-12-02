@@ -157,6 +157,15 @@ namespace Sigilbound.Client
             blob.name = "ContactShadow";
             view.Aura = Part(PrimitiveType.Cylinder, root, new Vector3(0, 0.01f, 0), new Vector3(1.1f, 0.005f, 1.1f) * scale, Unlit(Palette.Element(unit.El) * new Color(1, 1, 1, 0.35f)));
             view.Ring = Part(PrimitiveType.Cylinder, root, new Vector3(0, 0.02f, 0), new Vector3(1.35f, 0.004f, 1.35f) * scale, Unlit(new Color(1, 1, 1, 0.0f)));
+            if (Mockup.On)
+            {
+                // MOCKUP: no coloured element disc; the turn cue is a soft ring on the ground (Mockup.SoftRing).
+                Destroy(view.Aura.gameObject); view.Aura = null;
+                Destroy(view.Ring.gameObject);
+                var rm = Unlit(new Color(1, 1, 1, 0f)); rm.mainTexture = Mockup.SoftRing;
+                view.Ring = Part(PrimitiveType.Quad, root, new Vector3(0, 0.025f, 0), new Vector3(1.7f, 1.7f, 1f) * scale * (unit.Titan ? 2.2f : 1f), rm, new Vector3(90, 0, 0));
+                view.Ring.name = "TurnRing";
+            }
             view._home = root.position; view._homeRot = root.rotation;
             view._phase = Random.value * 10f;
             return view;

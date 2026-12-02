@@ -77,6 +77,7 @@ namespace Sigilbound.Client
         public Quaternion PoseRotation => _poseRot;
 
         public float MenuShift; float _menuShift; // metres, x right
+        public (Vector3 eye, Vector3 target, float fov)? MockMenu;   // MOCKUP: Home/Friends camera (null = the usual menu view)
         void ComposeCamera()
         {
             // Breathing tilt: eases toward the target in ~0.35 s (time-based, frame-rate independent).
@@ -92,6 +93,9 @@ namespace Sigilbound.Client
             pos += Vector3.right * _menuShift;
             var rot = b > 0 && BreathFocus != Vector3.zero ? Quaternion.Slerp(_poseRot, Quaternion.LookRotation(BreathFocus - pos), 0.3f * b) : _poseRot;
             float fov = _poseFov;
+            // MOCKUP (-sbMockup): Home and Friends use a closer, lower camera fitted between the side panels (App sets it).
+            if (!_framedBattle && !_framedTitan && MockMenu.HasValue)
+            { pos = MockMenu.Value.eye; rot = Quaternion.LookRotation(MockMenu.Value.target - pos); fov = MockMenu.Value.fov; }
             if (Access.ReduceMotion) ReducedOverride(ref pos, ref rot, ref fov);
             else if (_ovW > 0) { pos = Vector3.Lerp(pos, _ovPos, _ovW); rot = Quaternion.Slerp(rot, _ovRot, _ovW); fov = Mathf.Lerp(fov, _ovFov, _ovW); }
             // Titan cinematics keep the ground in frame (Faultline Leap, the final blow, Bedrock Hammer's low shot):
@@ -151,6 +155,13 @@ namespace Sigilbound.Client
             var v = BattleLayout.View(camKey, aspect, titan, BossTilt && !titan);
             SetPose(ToUnity(v.Eye), ToUnity(v.Target), (float)v.Fov);
             _viewTarget = ToUnity(v.Target);
+            // MOCKUP (-sbMockup): the closer three-quarter view fitted to the diagonal line-up (BattleController.MockPrepare).
+            if (Mockup.On && Mockup.BattleEye.HasValue && Mockup.BattleTarget.HasValue)
+            {
+                SetPose(Mockup.BattleEye.Value, Mockup.BattleTarget.Value, Mockup.CamFov);
+                _viewTarget = Mockup.BattleTarget.Value;
+            }
+            if (_ring != null) _ring.gameObject.SetActive(!Mockup.On);   // MOCKUP: no rune ring
             HideOccluders();
         }
 
@@ -171,7 +182,7 @@ namespace Sigilbound.Client
             // name tags above them): centre, two rings of points, at foot, chest and tag height.
             var targets = new List<Vector3> { c };
             var ctr = ToUnity(BattleLayout.Centre);
-            foreach (float k in new[] { 0.55f, 1.12f })
+            foreach (float k in Mockup.On ? new[] { 0.55f, 1.12f, 1.5f } : new[] { 0.55f, 1.12f })
                 for (int a = 0; a < 16; a++)
                 {
                     float ang = a * Mathf.PI / 8f;
@@ -386,6 +397,7 @@ namespace Sigilbound.Client
             RuneRing(1.0f, 0.06f, new Color(1f, 0.81f, 0.42f, 0.55f));
             RuneRing(0.82f, 0.03f, new Color(1f, 0.85f, 0.5f, 0.3f));
             SetRing((float)BattleLayout.Ring);
+            if (Mockup.On) _ring.gameObject.SetActive(false);   // MOCKUP: no rune ring
             HideOccluders(); // a re-built arena under an already framed camera
             Shafts(titan ? Palette.Hex("#ff9a5a") : Color.Lerp(bottom, new Color(1f, 0.95f, 0.8f), 0.7f));
             if (menuKey != null)
