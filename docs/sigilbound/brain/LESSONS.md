@@ -1155,3 +1155,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L082, L053
 - Evidence: unity/Tests~/BattleBranchTests.cs (Titan section); unity/Assets/Sigilbound/Core/Battle.cs AddBreak
 
+## L115 - The campaign probe can't see economy pace: it plays fixed teams at the stars the stage expects
+- Status: solved
+- Systems: balance, economy
+- Symptom: the retention design (step 156) was asked to "show the campaign pace stays sane" with `-- campaign 60` and `-- roles`; both gave identical results before and after a design that raises shard income by a third to a half, which looked like proof of no effect.
+- Cause: `CombatProbes.Campaign` builds each stage's lineup at the stars and level that stage expects (`CombatStats.cs` Wins: stars from the stage level, level = stage level); `Roles` uses fixed Epic 4-star L40 units. Neither reads income, so any reward change leaves them unchanged by construction. They measure stage difficulty, not how fast a player reaches the expected team.
+- Fix: `docs/sigilbound/design/retention-econ.mjs` models income per currency, fodder per day and days to a target team or a fully upgraded hero; RETENTION.md section 5.4 quotes both (probe = difficulty unchanged, model = days to the expected lineup).
+- Prevention: for reward or economy changes, run the probes (difficulty) and the economy model (pace) and quote both; never cite an unchanged campaign probe as evidence that an income change is safe.
+- Related: L006, L020, L090
+- Evidence: docs/sigilbound/design/RETENTION.md section 5.4; unity/Tests~/CombatStats.cs Lineups and Wins
