@@ -70,7 +70,7 @@ Titan_Roar, Titan_Hit, Titan_HitBig, Titan_Collapse; `heroes_hd/titan_clips.json
 
 ## Generated hero data (project-made)
 
-`heroes_hd/index*.txt`, `body.json`, `titan.json` and the low-detail meshes `*_LOD1.sbl` are written by
+`heroes_hd/index*.txt`, `body.json`, `titan.json` and the low-detail meshes `*_LOD1.sbl` and `*_LOD2.sbl` are written by
 `unity/Tools~/models/prepare-models.mjs` (meshoptimizer simplification, MIT, as a build tool) from the heroes' own
 meshes. They carry the licence of the hero they were made from.
 
@@ -181,6 +181,7 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/heroes_hd/SB_Hero_*.glb*` | Image-to-3D hero meshes (new heroes, 2026-11-27) | Hero and Titan meshes made with TRELLIS by Microsoft (MIT licence) from the project's own art |
 | `StreamingAssets/Models/heroes_hd/SB_Hero_*.ktx2` | Hero texture compression (code, 2026-11-28) | KTX for Unity, libktx and Basis Universal (Apache License 2.0) |
 | `StreamingAssets/Models/heroes_hd/*_LOD1.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
+| `StreamingAssets/Models/heroes_hd/*_LOD2.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/index*.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/body.json` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/titan.json` | Generated hero data (project-made) | Sigilbound (project art) |

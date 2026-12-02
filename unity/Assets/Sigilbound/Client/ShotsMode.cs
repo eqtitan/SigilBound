@@ -329,6 +329,7 @@ namespace Sigilbound.Client
             if (!NoPuzzleArg()) yield return PuzzleTour();
             yield return ClipCheckTour();
             yield return MapsTour();
+            yield return LodTour();
             yield return LowTierPass();
 
             // PLAN step 148 (R32): the save this real build writes after the tour, for Tests~/fixtures/save-realbuild-*.json.
@@ -878,6 +879,53 @@ namespace Sigilbound.Client
         // 2026-12-01: Corran re-rigged, the staff one rigid part in his right hand (step 132); Solenne's strike swapped to her cast clip
         static readonly string[] ClipCheckHeroes = { "corran", "solenne" };
         const int ClipCheckBothSides = 2;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
+
+        // PLAN step 154 tool 3 (LOD2, Core.HdLodRule): each proof hero alone in its idle, from the battle camera close up and
+        // at battle distance, as High draws it (full mesh), as Low draws it in a small battle (LOD1) and in a crowded one
+        // (HeroModels.Crowd at CrowdAt: LOD2; Abel is a kit hero without one and must fall back to LOD1). SBLOD lines give the
+        // triangles each figure really draws.
+        static readonly string[] LodHeroes = { "odo", "maelis", "abel" };
+
+        IEnumerator LodTour()
+        {
+            ShotLog("lod tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+            foreach (var (tier, crowd, tag) in new[] { ("High", 0, "high"), ("Low", 0, "low-small"), ("Low", HdLodRule.CrowdAt, "low-crowded") })
+            {
+                PinTier(tier, "lod tour");
+                HeroModels.Crowd = crowd;
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (var id in LodHeroes)
+                {
+                    var def = GameData.Hero(id);
+                    if (def == null) { ShotLog($"lod {id}: no such hero"); continue; }
+                    var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                    float wait = Time.realtimeSinceStartup + 40f;
+                    while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                    if (v == null || v.Hero == null) { ShotLog($"lod {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var m = v.Hero; var idle = m.Style.Idle ?? m.Style.Ready;
+                    Debug.Log($"SBLOD {id} {tag} crowd={crowd} " + string.Join(" ", m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.sharedMesh == null ? "-" : $"{r.sharedMesh.name}:{r.sharedMesh.GetIndexCount(0) / 3}tris")));
+                    const float H = 2.3f;
+                    foreach (var (view, dist) in new[] { ("close", H * 1.7f), ("battle", H * 4.2f) })
+                    {
+                        var look = new Vector3(0, H * 0.45f, 0); float el = 33f * Mathf.Deg2Rad, az = 55f * Mathf.Deg2Rad;
+                        Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+                        m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
+                        yield return ShotCrop($"lod-{id}-{tag}-{view}");
+                    }
+                    Arena.ClearOverride();
+                    Destroy(v.gameObject);
+                    yield return null;
+                }
+            }
+            HeroModels.Crowd = 0;
+            PinTier(TierArg("High"), "back after the lod tour");
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
 
         // PLAN step 154 proof heroes (bake-maps.mjs): a kit hero (Blender normal map, new AO), and two image-to-3D heroes
         // (derived normal map + AO; Maelis holds a trident). Each is shot alone in its idle at High and at Low, from the

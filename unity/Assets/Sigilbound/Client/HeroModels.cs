@@ -643,7 +643,9 @@ namespace Sigilbound.Client
         }
 
         // ---------- high-detail heroes (phase F) ----------
-        static HashSet<string> _hd, _hdLod1, _hdMat;
+        static HashSet<string> _hd, _hdLod1, _hdLod2, _hdMat;
+        // Figures on the battlefield at once (allies + the largest wave), set by the battle; 0 in menus (Core.HdLodRule).
+        public static int Crowd;
         static Dictionary<string, string> _hdKtx; // hero id -> its KTX2 maps ("a" albedo, "n" normal, "m" mask, "o" AO)
 
         // The parsed high-detail models, by cache key (hero id, "|hollow" for enemy copies, "titan|<element>",
@@ -685,7 +687,10 @@ namespace Sigilbound.Client
         static string HdKey(string id, Element el, bool titan, bool hollow)
         {
             string k = titan ? $"titan|{el}" : hollow ? id + "|hollow" : id; // the Titan's runes take its current element
-            if (!titan && (hollow || Tier <= 1)) k += "|l1";
+            // LOD level by tier, enemy and crowd (Core.HdLodRule, step 154): a hero without that LOD file takes the next finer one.
+            int level = HdLodRule.Level(Tier, hollow, titan, Crowd);
+            if (_hdLod1 != null && _hdLod2 != null) level = HdLodRule.Available(level, _hdLod1.Contains(id), _hdLod2.Contains(id));
+            if (level == 2) k += "|l2"; else if (level == 1 || (!titan && (hollow || Tier <= 1))) k += "|l1";
             return Tier == 0 ? k + "|lo" : k;
         }
 
@@ -805,6 +810,13 @@ namespace Sigilbound.Client
                 foreach (var line in System.Text.Encoding.UTF8.GetString(bytes).Split('\n'))
                     if (line.Trim().Length > 0) lod.Add(line.Trim());
             _hdLod1 = lod;
+            // Heroes that ship a LOD2 (SB_Hero_<id>_HD_LOD2.sbl, step 154): the rest draw their LOD1 where LOD2 is asked.
+            var lod2 = new HashSet<string>(); bytes = null;
+            yield return ReadRaw(Path.Combine("heroes_hd", "index_lod2.txt"), b => bytes = b, false);
+            if (bytes != null)
+                foreach (var line in System.Text.Encoding.UTF8.GetString(bytes).Split('\n'))
+                    if (line.Trim().Length > 0) lod2.Add(line.Trim());
+            _hdLod2 = lod2;
             // Heroes with a metal/smoothness map (SB_Hero_<id>_HD_mat.png): only these are asked for one.
             var mats = new HashSet<string>(); bytes = null;
             yield return ReadRaw(Path.Combine("heroes_hd", "index_mat.txt"), b => bytes = b, false);
@@ -956,11 +968,13 @@ namespace Sigilbound.Client
             if (_hdLibs.ContainsKey(cacheKey)) yield break;
             {
                 byte[] glb = null, alb = null, nrm = null, glow = null, maskb = null, lodb = null, matb = null, aob = null;
-                bool low = cacheKey.EndsWith("|lo"), wantLod = cacheKey.Contains("|l1") && _hdLod1 != null && _hdLod1.Contains(id);
+                bool low = cacheKey.EndsWith("|lo");
+                int lodLevel = cacheKey.Contains("|l2") && _hdLod2 != null && _hdLod2.Contains(id) ? 2 : (cacheKey.Contains("|l1") || cacheKey.Contains("|l2")) && _hdLod1 != null && _hdLod1.Contains(id) ? 1 : 0;
+                bool wantLod = lodLevel > 0;
                 string maps = null;
                 bool ktx = KtxAvailable && _hdKtx != null && _hdKtx.TryGetValue(id, out maps);
                 yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD.glb"), b => glb = b);
-                if (wantLod) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_LOD1.sbl"), b => lodb = b, true);
+                if (wantLod) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_LOD{lodLevel}.sbl"), b => lodb = b, true);
                 if (ktx)
                 {
                     // KTX2 (prepare-models.mjs): transcoded to a GPU format on a worker, no decode on the main thread,
@@ -1048,14 +1062,14 @@ namespace Sigilbound.Client
                 {
                     yield return HeavySlot(); sw.Restart();
                     full = gltf.Meshes != null && gltf.Meshes.Count == 1 ? gltf.Meshes.First() : null;
-                    lodMesh = BuildLodMesh(full, lod, id);
+                    lodMesh = BuildLodMesh(full, lod, id, lodLevel);
                     if (lodMesh != null) full.UploadMeshData(true); // never drawn in a LOD1 entry: drop its CPU copy
                     tLod = sw.Elapsed.TotalMilliseconds;
                 }
                 double longest = Math.Max(Math.Max(tAlb, tLod), Math.Max(tNrm, Math.Max(tGlow, tMask)));
                 Debug.Log($"SBPERF hd {cacheKey}: main thread albedo {tAlb:0.0} ms, normal {tNrm:0.0}, glow {tGlow:0.0}, mask {tMask:0.0}, lod {tLod:0.0}; longest frame step {longest:0.0} ms of {tAlb + tNrm + tGlow + tMask + tLod:0.0} ms; "
                     + $"{(ktx ? "KTX2" : "JPEG")} maps {Describe(albTex)} / {Describe(nrmTex)} / {Describe(maskTex)}{(aoTex != null ? " / ao " + Describe(aoTex) : "")} = {(TexBytes(albTex) + TexBytes(nrmTex) + TexBytes(maskTex) + TexBytes(aoTex)) / 1048576.0:0.00} MB"
-                    + (lodMesh != null ? $"; LOD1 {lod.Triangles} of {lod.FullIndices / 3} triangles, {lod.Keep.Length} of {lod.FullVertices} vertices" : ""));
+                    + (lodMesh != null ? $"; LOD{lodLevel} {lod.Triangles} of {lod.FullIndices / 3} triangles, {lod.Keep.Length} of {lod.FullVertices} vertices" : ""));
                 if (_hdLibs.ContainsKey(cacheKey)) // loaded meanwhile by another job: keep that one
                 {
                     gltf.Dispose(); foreach (var t in new[] { albTex, nrmTex, maskTex, aoTex }) if (t != null) UnityEngine.Object.Destroy(t);
@@ -1159,7 +1173,7 @@ namespace Sigilbound.Client
         // The LOD1 mesh: the full mesh's kept vertices (positions, normals, UVs, skin weights unchanged) and the
         // LOD's triangles, with the full mesh's bind poses and bounds. Checked against the full mesh first (vertex
         // and index counts, the first triangle and its positions); on any mismatch the hero keeps the full mesh.
-        static Mesh BuildLodMesh(Mesh full, HdLod lod, string id)
+        static Mesh BuildLodMesh(Mesh full, HdLod lod, string id, int level = 1)
         {
             try
             {
@@ -1199,7 +1213,7 @@ namespace Sigilbound.Client
                 else { var ix = o.GetIndexData<ushort>(); for (int i = 0; i < tris.Length; i++) ix[i] = (ushort)tris[i]; }
                 o.subMeshCount = 1;
                 o.SetSubMesh(0, new UnityEngine.Rendering.SubMeshDescriptor(0, tris.Length), UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds | UnityEngine.Rendering.MeshUpdateFlags.DontValidateIndices);
-                var m = new Mesh { name = full.name + "_LOD1" };
+                var m = new Mesh { name = full.name + "_LOD" + level };
                 Mesh.ApplyAndDisposeWritableMeshData(outData, m, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
                 m.bindposes = full.bindposes; // usually empty here: glTFast adds them at instantiation, where the LOD1 gets them (BuildHd)
                 m.bounds = full.bounds;

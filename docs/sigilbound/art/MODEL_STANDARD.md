@@ -113,3 +113,14 @@ node bake-maps.mjs <id> --force    # re-bake the AO after the mesh or UVs change
 - Look at the result in the real build at High (hero screen and battle camera): derived normal maps follow painted detail, so a
   hero whose albedo has painted-on light and shade can read embossed; lower `--strength` (default 12) or `--normal keep`.
 - Cost per hero: AO about 19 KB; a derived normal map 36-55 KB. The whole roster adds about 4.7 MB to the APK.
+### LOD2 (tool 3, prepare-models)
+
+- Nothing to run per hero: prepare-models builds a LOD2 (about 21% of the triangles; kept vertices of the shipped mesh like
+  LOD1, `SB_Hero_<id>_HD_LOD2.sbl`, `index_lod2.txt`) for every hero it can, about 19 KB each. `Core.HdLodRule` uses it on
+  Low when 9 or more figures share the field, and for Hollow enemies on Low (and on Medium when crowded); never on High or
+  for the Titan. A hero without one draws its LOD1.
+- After a hero's mesh changes, re-run prepare-models and check `model_audit.mjs`: "LOD2" means the simplifier could not get
+  under 25% (look at the mesh: tiny UV islands or many loose pieces), "LOD2 (kit UVs)" is every kit hero until the kit
+  builder makes larger UV islands (L116; owner 2026-12-01: kit heroes keep LOD1 as their lowest level until PLAN step 155).
+- Look at the hero in the real build at Low in a crowded battle (smoke `lod-*-low-crowded-*` shots): the silhouette and the
+  colours must hold at battle distance.
