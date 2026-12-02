@@ -1294,3 +1294,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: TearCheckTests tours a hero from the day before the top entry. When a gate passes, read what it measured (SBCLIPTOUR line), not only its verdict.
 - Related: L004, L122, L127
 - Evidence: run 46825860006 shots.log "SBCLIPTOUR changelog 2026-12-02 entries=1 heroes=1: bastian"; technical gate ITERATE
+
+## L129 - Common heroes' "floating" accessories came from kit rings that no longer fit the body; a pelvis-weighted hip item is swallowed by the thigh
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Common rollout (step 152, PRs #35-#54): hip lanterns, a spool, a pouch and a hook hung 1-4 cm in the air in front of the hips (hollis, clover, dulcie, mira, tilly), a jaw lantern floated beside hobb's cheek, back items stood off the back (morag's basket, ronan's barrel), and perrin's necklace ring ran half inside his chest. Tucking a hip item onto the hip alone made the thigh swallow it in the jog and Hit_Kneel; tucking tilly's four layered wing lobes 3.2 cm pushed a dark shape behind them through the middle of the wings.
+- Cause: kit_acc.hip_item and the necklace and head-gear builders place pieces on fixed rings round the waist or neck; the tunics and bodies grew since, so the pieces sit off (or inside) the surface. Hip items are 100% pelvis, while the cloth they touch moves with the thigh. Wings and other layered sheets hide whatever is behind them, so moving the whole sheet changes what they cover.
+- Fix: per piece, in the committed GLB (vertex order kept): slide it along a chosen direction until it touches the surface by point-to-triangle distance (3-4 mm overlap), lower hip items below the tunic hem and bind them 100% to the thigh they rest on, move a basket together with what sits in it, and drop the neutral_bone builder poles (L093). Wings wait for the physics_rig wing builder (PR #22), which sinks only the root 6 mm.
+- Prevention: before tucking, find out what the flagged piece is in a wide render (poppy's "petal" was a stray; hollis's in-game "floating lantern" hung from his halberd). Judge offline changes with a deterministic Blender render of before and after (same clip, moment and camera) and a per-pixel diff that lists only the changed frames, then confirm in the real build's clip check. The long-term fix is in the builders: seat kit accessories on the body surface (a ray to the surface), not on a fixed ring.
+- Related: L093, L091, L008, L034, L039
+- Evidence: PRs #35 #38 #41 #44 #48 #53 #54 (before/after sheets in docs/sigilbound/art/aaa/common-N); runs 46577640509 and 46580938723 (in-game clip check)
