@@ -344,7 +344,9 @@ namespace Sigilbound.Client
                 SettingGroup(ref y, b, "Credits");
                 foreach (var line in GameData.CreditLines)
                 { Ui.Text(new Rect(b.x, y, b.width, 36), line, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperLeft, true); y += 38; }
-                y += 6;
+                // PLAN step 147: every asset credit and the full licence texts (LicencesScreen.cs).
+                if (Ui.Button(new Rect(b.x, y, Mathf.Min(b.width, 200), Tap), "Licences", Ui.Kind.Secondary, 13)) OpenLicences();
+                y += Tap + 10;
 
                 // Danger zone (UX review #17: "Reset save" sat on Home beside "How to play").
                 y += 6;

@@ -344,8 +344,8 @@ namespace Sigilbound.Core
             new TitanTier { Dmg = 15000, Reward = new Reward { Gold = 1500, Common = 2, Mystic = 1 } },
             new TitanTier { Dmg = 40000, Reward = new Reward { Gold = 3000, Common = 3, Mystic = 1 } },
             new TitanTier { Dmg = 80000, Reward = new Reward { Gold = 6000, Common = 3, Mystic = 2 } },
-            new TitanTier { Dmg = 140000, Reward = new Reward { Gold = 10000, Common = 4, Mystic = 3, Radiant = 1 } },
-            new TitanTier { Dmg = 220000, Reward = new Reward { Gold = 20000, Common = 5, Mystic = 4, Radiant = 1 } },
+            new TitanTier { Dmg = 125000, Reward = new Reward { Gold = 10000, Common = 4, Mystic = 3, Radiant = 1 } },
+            new TitanTier { Dmg = 180000, Reward = new Reward { Gold = 20000, Common = 5, Mystic = 4, Radiant = 1 } },
         };
         public static Element TitanElement(DateTime date) => Elements[(int)date.DayOfWeek % Elements.Length];
 

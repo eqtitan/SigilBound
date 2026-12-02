@@ -1,6 +1,6 @@
 # Plan: image-to-3D heroes on a shared base body (2026-12-01)
 
-Status: **approved by the owner 2026-12-02 (PLAN step 156): pilots on Benedict, then Corran; no paid generation. Nothing built yet.** Owner question (2026-12-01, after the Corran comparison): "How would a AAA
+Status: **paused by the owner 2026-12-02 to rethink, after pilot 1 (Benedict; section 8). PLAN step 157, lesson L118.** Owner question (2026-12-01, after the Corran comparison): "How would a AAA
 studio or indie do this? 1 skeleton. 1 base model from which male and female models are made."
 
 ## 1. How studios build characters
@@ -89,4 +89,30 @@ The generated mesh keeps supplying the **look** (silhouette, clothes, colours, f
 
 1. Both pilots approved (Benedict, then Corran), no paid generation.
 2. PR #18 closed; the pilots replace its re-rigs.
-3. This plan committed as PLAN step 156.
+3. This plan committed as PLAN step 157.
+4. After pilot 1 (section 8): paused to rethink before any more pilots.
+
+## 8. Pilot 1 result: Benedict (2026-12-02)
+
+Branch `pilot/benedict-base-body` (tools only; the shipped model is unchanged). Measured as the share of triangles whose
+longest edge grows past 2x (and 3x) its bind length, 12 time points of each clip, against his shipped rig:
+
+| Version | Effect on stretch |
+|---|---|
+| Base-body weights (fit + transfer + smoothing) | about **2x worse** in every clip |
+| Same, weights sharpened (blocks follow one bone) | worse still |
+| His own weights, base-body only where a bone was clearly wrong | worse |
+| **Joints moved to the body centre + stray pieces dropped, his own weights** | **30-55% better** in most clips (Sword_Idle 1.53 -> 1.01 %, Jog 1.46 -> 1.01 %, Death01 1.01 -> 0.64 %); Hit_Kneel slightly worse (0.24 -> 0.42 %) |
+
+Why: Benedict is a sandstone golem; smooth human weights bend each rock block across a joint, where his shipped rig moved
+whole blocks with one bone. His real fault was where the skeleton sat: the spine 13-19 cm in front of his trunk's centre,
+on its front surface, and the head joint 7.6 cm off his head block. What no rig fixes: holes in the generated shell at his
+shoulders, the mace shaft fused into his fist, his left arm hidden inside the shield.
+
+Groups to decide between (owner):
+1. **Hard-surface heroes** (golems, plate armour): rigid blocks per bone, like a mech, not base-body weights.
+2. **Soft heroes** (cloth, robes): base-body weights, still untested (Corran would be the test).
+3. **Source-mesh problems** (fused props, hidden limbs, holes): regenerate in an A-pose with empty hands and separate
+   props; paid, approved per hero with its price.
+
+Joint centring and cleanup help every group.

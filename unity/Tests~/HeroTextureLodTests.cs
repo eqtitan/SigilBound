@@ -83,12 +83,15 @@ static class HeroTextureLodTests
             check(bigAo.Count == 0, "hero AAA+ maps: AO maps ship at 256 px (soft; ~18 KB each, APK budget)" + (bigAo.Count > 0 ? " — " + string.Join(", ", bigAo.Take(4)) : ""));
         }
 
-        // ---- LOD1 ----
+        // ---- LOD1 and LOD2 (step 154: 15-25% for crowded battles, Core.HdLodRule) ----
         var lod1 = Lines(Path.Combine(hdOut, "index_lod1.txt"));
-        int ok = 0; var wrong = new List<string>(); double ratioSum = 0, vertSum = 0; long lodBytes = 0;
-        foreach (var id in lod1)
+        foreach (var (lv, lo, hi) in new[] { (1, 0.3f, 0.6f), (2, 0.15f, 0.25f) })
         {
-            string lf = Path.Combine(hdOut, $"SB_Hero_{id}_HD_LOD1.sbl"), gf = Path.Combine(hdOut, $"SB_Hero_{id}_HD.glbz");
+        var lodIds = Lines(Path.Combine(hdOut, $"index_lod{lv}.txt"));
+        int ok = 0; var wrong = new List<string>(); double ratioSum = 0, vertSum = 0; long lodBytes = 0;
+        foreach (var id in lodIds)
+        {
+            string lf = Path.Combine(hdOut, $"SB_Hero_{id}_HD_LOD{lv}.sbl"), gf = Path.Combine(hdOut, $"SB_Hero_{id}_HD.glbz");
             try
             {
                 if (!File.Exists(lf) || !File.Exists(gf)) { wrong.Add(id + " missing file"); continue; }
@@ -101,7 +104,7 @@ static class HeroTextureLodTests
                 if (lod.FullVertices != nv || lod.FullIndices != idx.Length) why = $"counts {lod.FullVertices}/{lod.FullIndices} vs mesh {nv}/{idx.Length}";
                 else if (lod.FirstTriangle[0] != idx[0] || lod.FirstTriangle[1] != idx[1] || lod.FirstTriangle[2] != idx[2]) why = "first triangle differs";
                 else if (Enumerable.Range(0, 9).Any(k => Math.Abs(lod.FirstPositions[k] - pos[lod.FirstTriangle[k / 3] * 3 + k % 3]) > 1e-6)) why = "first positions differ";
-                else if (lod.TriangleRatio < 0.3f || lod.TriangleRatio > 0.6f) why = $"keeps {lod.TriangleRatio:P0} of the triangles";
+                else if (lod.TriangleRatio < lo || lod.TriangleRatio > hi) why = $"keeps {lod.TriangleRatio:P0} of the triangles";
                 else if (lod.Indices.Distinct().Count() != lod.Keep.Length) why = "unused kept vertices";
                 else
                 {
@@ -124,11 +127,24 @@ static class HeroTextureLodTests
             catch (Exception e) { wrong.Add(id + " " + e.GetType().Name + " " + e.Message); }
         }
         // Since PLAN step 133 the image-to-3D soups are welded first (weld-hd.mjs), so only the Titan keeps the full mesh.
-        check(lod1.Count >= ids.Count - 1, $"hero LOD1: {lod1.Count} of {ids.Count} high-detail heroes have one (only the Titan keeps the full mesh; image-to-3D heroes are welded first)" + (lod1.Count < ids.Count - 1 ? " — none: " + string.Join(", ", ids.Where(i => !lod1.Contains(i)).Take(6)) : ""));
-        check(lod1.Count > 0 && ok == lod1.Count, $"hero LOD1: all {ok} parse, match their full mesh, keep its skin (weights sum to 1, joints within the skin) and have no degenerate triangles; {100 * ratioSum / Math.Max(1, ok):0}% of the triangles and {100 * vertSum / Math.Max(1, ok):0}% of the vertices on average, {lodBytes / 1048576.0:0.0} MB"
+        if (lv == 1) check(lod1.Count >= ids.Count - 1, $"hero LOD1: {lod1.Count} of {ids.Count} high-detail heroes have one (only the Titan keeps the full mesh; image-to-3D heroes are welded first)" + (lod1.Count < ids.Count - 1 ? " — none: " + string.Join(", ", ids.Where(i => !lod1.Contains(i)).Take(6)) : ""));
+        // LOD2 can't be built for kit heroes yet: their atlases are made of tiny UV islands (83% of vertices on a seam), so the
+        // simplifier stops at 31-44% unless it is allowed across seams, which smears texels (L074, L116). They draw LOD1 (owner 2026-12-01; PLAN step 155 fixes the kit UVs later).
+        if (lv == 2) check(lodIds.Count >= 30 && lodIds.All(ids.Contains) && !lodIds.Contains("titan"), $"hero LOD2: {lodIds.Count} of {ids.Count} heroes have one (image-to-3D; kit heroes fall back to LOD1 until the kit builder makes larger UV islands)");
+        check(lodIds.Count > 0 && ok == lodIds.Count, $"hero LOD{lv}: all {ok} parse, match their full mesh, keep its skin (weights sum to 1, joints within the skin) and have no degenerate triangles; {100 * ratioSum / Math.Max(1, ok):0}% of the triangles and {100 * vertSum / Math.Max(1, ok):0}% of the vertices on average, {lodBytes / 1048576.0:0.0} MB"
             + (wrong.Count > 0 ? " — not: " + string.Join("; ", wrong.Take(4)) : ""));
-        var orphan = Directory.GetFiles(hdOut, "*_HD_LOD1.sbl").Select(Path.GetFileName).Where(n => !lod1.Contains(n.Substring(8, n.Length - 8 - "_HD_LOD1.sbl".Length))).ToList();
-        check(orphan.Count == 0, "hero LOD1: every shipped LOD1 file is listed in index_lod1.txt" + (orphan.Count > 0 ? " — " + string.Join(", ", orphan.Take(4)) : ""));
+        var orphan = Directory.GetFiles(hdOut, $"*_HD_LOD{lv}.sbl").Select(Path.GetFileName).Where(n => !lodIds.Contains(n.Substring(8, n.Length - 8 - $"_HD_LOD{lv}.sbl".Length))).ToList();
+        check(orphan.Count == 0, $"hero LOD{lv}: every shipped LOD{lv} file is listed in index_lod{lv}.txt" + (orphan.Count > 0 ? " — " + string.Join(", ", orphan.Take(4)) : ""));
+        }
+
+        // The LOD rule (Core.HdLodRule): allies full on High, LOD1 on Medium, LOD2 on Low only when crowded; Hollow enemies
+        // LOD1 on High, LOD2 on Medium when crowded and always on Low; the Titan always full; a missing level falls back finer.
+        int C = HdLodRule.CrowdAt;
+        check(HdLodRule.Level(2, false, false, 99) == 0 && HdLodRule.Level(2, true, false, 99) == 1 && HdLodRule.Level(1, false, false, 99) == 1
+              && HdLodRule.Level(1, true, false, C - 1) == 1 && HdLodRule.Level(1, true, false, C) == 2 && HdLodRule.Level(0, false, false, C - 1) == 1
+              && HdLodRule.Level(0, false, false, C) == 2 && HdLodRule.Level(0, true, false, 0) == 2 && HdLodRule.Level(0, true, true, 99) == 0
+              && HdLodRule.Available(2, true, false) == 1 && HdLodRule.Available(2, false, false) == 0 && HdLodRule.Available(1, true, true) == 1,
+            $"hero LOD rule: LOD2 on Low when {C}+ figures share the field (and for Low/Medium-crowded enemies), never on High, never the Titan; a hero without LOD2 draws its LOD1");
     }
 
     // Format checks on a hand-made file, independent of the prepared models.

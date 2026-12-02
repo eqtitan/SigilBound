@@ -779,9 +779,11 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   element clocks. (R30, R35)
   - Note (2026-11-30, pmo): 13-6's move is explained. Step 116 eased it (`StageEase[77]` 0.92 -> 0.88) and measured the same 63% / 82%; the review compared against the figure from before step 116.
   - 2026-12-01: at 200 runs 15-6 was mid 45% / strong 75% (the 60-run 35% was noise); 13-6 64/80, 14-2 75/88, 13-5 95/91. Owner chose to ease 15-6 to about 52% (step 150).
-- [ ] **147. Credits complete,** an in-app licences view, and a credits coverage test. (R24)
-- [ ] **148. Test gaps:** a real-build save fixture, an all-hero clip coverage loop, Titan, wave-change and Retreat
+- [x] **147. Credits complete,** an in-app licences view, and a credits coverage test. (R24)
+  - Done 2026-12-01 (claude/store-gates-credits-saves): the model credits name UBC + Modular Character Outfits, the 13 project clips (59, not 46), the Titan and creature clips and the generated hero data; new `Resources/CREDITS.md` for portraits, UI art, status icons, scenery, Cinzel (OFL 1.1) and glTFast. Each CREDITS.md ends in a coverage table; `Tests~/CreditsTests.cs` fails on a shipped file without a row (1,224 files), a row matching nothing, a credit missing from the page or a named licence without its full text. Settings > Credits > Licences shows `Resources/Licences.txt` (credits plus the full CC0, MIT, Apache 2.0 and OFL texts; `LicencesScreen.cs`). (L112)
+- [x] **148. Test gaps:** a real-build save fixture, an all-hero clip coverage loop, Titan, wave-change and Retreat
   branches. (R32, R43)
+  - Done 2026-12-01 (claude/store-gates-credits-saves): the smoke tour writes the real build's save (`save-realbuild.json`); `Tests~/fixtures/save-realbuild-*.json` + `SaveFixtureTests.cs` (loads, nothing dropped, every key kept, stable re-save, SaveStore + playable team, save code round trip; keep old fixtures and add one per format change). `BattleBranchTests.cs`: wave change (60% meter cap, enrage reset, effects and Break carried, last wave = Victory), Retreat per mode (campaign Defeat, Titan Timeout paid by tier), Titan Break immunity (with an element-advantage control) and turn limit. `ClipCoverageTests.cs`: every clip all 158 heroes can be asked for is in `HdClips`, and `HdClips` is the shipped `ubc_anims` list. (L113, L114)
 - [ ] **149. Performance:**
   - the 57 ms sound frame
   - unload timing
@@ -834,12 +836,19 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
 - [ ] **154. AAA+ model tooling (owner 2026-12-01: built now, in its own session).** Shared tools for MODEL_STANDARD section 9
   that the four rollout sessions apply per hero (how: MODEL_STANDARD section 11), each proven on Abel (kit), Odo
   (image-to-3D) and Maelis (image-to-3D with a trident) in a real build at High and Low, each reported by `model_audit.mjs`:
-  - [ ] Tool 1, maps: `bake-maps.mjs` bakes AO from the hero's mesh and derives a normal map from the albedo where Blender
+  - [x] Tool 1, maps: `bake-maps.mjs` bakes AO from the hero's mesh and derives a normal map from the albedo where Blender
     baked none; the shader builds its tangent frame from UV derivatives (L093); AO ships as its own 256 px ETC1S map (L094).
     - 2026-12-01 fix/legendary-maps: the 7 Legendaries whose model PRs held them back (leofric pyrrhus stormbearer ondessa ulfgar vex kharra) baked after #39, #46, #51 merged; Morvoren left out (UV overlap muddies her face, L094), she waits for the UV repack.
-  - [ ] Tool 2, face rig: blink, jaw open, smile/frown added to a GLB by a script, with the runtime hooks (idle blinks,
+  - [x] Tool 2, face rig: blink, jaw open, smile/frown added to a GLB by a script, with the runtime hooks (idle blinks,
     hit, victory, death).
-  - [ ] Tool 3, LOD2: 15-25% of LOD0 triangles over the shipped mesh like LOD1, with a tier rule and a test.
+  - [x] Tool 3, LOD2: 15-25% of LOD0 triangles over the shipped mesh like LOD1, with a tier rule (Core.HdLodRule) and a test.
+    Ships for the 44 image-to-3D heroes; kit heroes keep LOD1 as their lowest level (owner 2026-12-01, L116).
+- [ ] **155. Kit builder: larger UV islands (follow-up to 154, owner 2026-12-01: later, not now).** Kit atlases are cut
+  into tiny UV islands (83% of a kit hero's vertices sit on a seam), so the simplifier cannot reach a 15-25% LOD2 without
+  smearing texels (L116). Make `blenderforge/ubc.py` unwrap pieces into few large islands (MODEL_STANDARD section 9 "UVs"),
+  rebuild the kit heroes in one go with their in-place patches re-run, and prepare-models then gives every kit hero a LOD2
+  with no other change. A lead decision on timing (it touches every kit hero, like the finger-seam note of the Legendary
+  rollout).
 
   (R25)
 - [ ] **155. Layout and UI standard, the rest (after step 138; UI_LAYOUT.md, UI_STANDARD.md).**
@@ -859,11 +868,30 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Busy team buffs in 16:9 portrait: four "Turn Meter +25%" at once still slide behind a frame or past the edge (run 46587779547,
     numbersOnPlates up to 3). Merge identical team-wide words into one, and draw numbers over the HUD or keep them strictly off
     frames.
-- [ ] **156. Image-to-3D heroes on the shared base body (owner approved 2026-12-02; `docs/sigilbound/art/BASE_BODY_PLAN.md`).**
-  The ~39 image-to-3D heroes are one fused TRELLIS shell skinned whole, so props and cloth tear in motion (Corran, PR #18
-  closed). Studio route: fit the CC0 UBC male or female base body (already skinned on our skeleton) to the hero's blockout,
-  split the blockout into head, skin, garment, hair and prop pieces, garments copy their weights from the base body, the body
-  under clothes is deleted, props go rigid on hand sockets, joins hidden by overlap. No paid generation.
-  - [ ] Pilot 1: Benedict (plain humanoid, shield and mace). Owner signs off matched before/after sheets before any push.
-  - [ ] Pilot 2: Corran (human body, digitigrade goat legs, staff), after pilot 1 is signed off.
-  - [ ] Rollout (only if both pilots pass): MODEL_STANDARD rule for image-to-3D heroes, then the step 152 order of work.
+- [ ] **156. Retention and economy layer (owner chose "design doc first", 2026-12-01).** Weekly and monthly quests on top of
+  the dailies, a visible login calendar with milestone heroes (days 7, 30, 60, 90, 120, then a repeating page), limited
+  Hunts (phase 1: 7 login days in 21 earn the featured hero; phase 2: a points track of Hunt Sigils and Hunt Tomes for that
+  hero; start by day 14, an understudy Epic for late players), Renown account levels with a reward every 5 levels, and the
+  Lantern Market (6 offers, refreshed every 8 hours, gold and essence only). Free to play; paid elements are owner decisions,
+  none designed. Design: `docs/sigilbound/design/RETENTION.md`; numbers: `retention-econ.mjs` -> `RETENTION_NUMBERS.md`
+  (shards +35-50%, Radiant about 2x, Skill Tomes 5-6x, which ends today's 180-day Tome bottleneck; Hunt hero fully
+  upgraded in about 21 days). Campaign 60 and roles unchanged (difficulty), pace checked by the model (L115).
+  - [x] Design and owner decisions (PR #73). Owner 2026-12-01: all 11 decisions as recommended (milestone heroes as proposed, passed
+    milestones granted once to testers, Hunt track to 6 stars, understudy Epic for late players, Hunts baked into the APK and
+    featured heroes stay in the pools, nothing paid, generosity as designed, no streak, build order R1-R4, names kept).
+  - [ ] Stage R1 Quests: `"retention"` save key and migration, weekly and monthly quests, Quests screen with tabs.
+  - [ ] Stage R2 Calendar and Renown.
+  - [ ] Stage R3 Lantern Market.
+  - [ ] Stage R4 Hunts (framework and the first Hunt).
+  - Depends on step 148's real-build save fixture for the migration test (synthetic save until then).
+- [ ] **157. Rebuilding the image-to-3D heroes (owner 2026-12-01/02; `docs/sigilbound/art/BASE_BODY_PLAN.md`).**
+  The ~39 image-to-3D heroes are one fused TRELLIS shell skinned whole, so props and cloth tear in motion (both Corran fixes
+  and PR #18's re-rigs still tore; PR #18 closed). Planned studio route: fit the CC0 UBC base body (skinned on our skeleton)
+  and copy its weights onto the hero, props rigid on hand sockets.
+  - [x] Pilot 1, Benedict (2026-12-02, branch `pilot/benedict-base-body`, not shipped): base-body weights made the sandstone
+    golem stretch about twice as much as his shipped rig (sharpening or mixing them with his own weights was worse still).
+    What helped: his joints moved to the centre of his body (the spine sat 13-19 cm in front of it, on the surface) and
+    a stray leg pole and a floating chip dropped: stretched triangles down 30-55% in most clips (L118).
+  - [ ] Paused by the owner to rethink. Next decision: sort the heroes into hard-surface (rigid blocks per bone, like a
+    mech), soft (base-body weights, untested: Corran), and source-mesh problems (regenerate in an A-pose with empty hands
+    and separate props: paid, owner approves each). Joint recentring and cleanup help every group.
