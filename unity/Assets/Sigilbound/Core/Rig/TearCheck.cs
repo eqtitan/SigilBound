@@ -243,7 +243,7 @@ namespace Sigilbound.Core
     {
         // the newest entries: every entry dated within WindowDays of the top one. A stage merges several PRs whose entries
         // keep their own dates; "the top date only" toured just the last merge (stage 6 candidate, build 551: only Bastian,
-        // named in passing, while eight changed heroes went unmeasured; L129). The tour caps the hero count (ClipTourMax).
+        // named in passing, while eight changed heroes went unmeasured; L128). The tour caps the hero count (ClipTourMax).
         public const int WindowDays = 1;
         public static List<ChangelogEntry> Newest(List<ChangelogEntry> all)
         {

@@ -96,7 +96,7 @@ static class TearCheckTests
         var newest = ClipTour.Newest(log);
         check(newest.Count == 2, "cliptour: the newest entries are those within a day of the top date (an entry 3 days older is left out)");
         var stage = Changelog.Parse("## 2026-12-02 | Numbers\nfix: numbers.\n## 2026-12-01 | Wings\nfix: Gale Stormbearer's wings.\n## 2026-11-30 | Old\nfix: Corran.\n");
-        check(ClipTour.HeroesNamed(ClipTour.Newest(stage), heroes).SequenceEqual(new[] { "stormbearer" }), "cliptour: a stage's merges from the day before are toured too, not only the top date (L129)");
+        check(ClipTour.HeroesNamed(ClipTour.Newest(stage), heroes).SequenceEqual(new[] { "stormbearer" }), "cliptour: a stage's merges from the day before are toured too, not only the top date (L128)");
         var named = ClipTour.HeroesNamed(newest, heroes);
         check(named.SequenceEqual(new[] { "stormbearer", "corran", "wren" }), "cliptour: heroes named in order of mention, by full name or an own capitalized word (got " + string.Join(",", named) + ")");
         check(!ClipTour.HeroesNamed(Changelog.Parse("## d | x\nfix: Hollow and Sister and the wren.\n"), heroes).Any(), "cliptour: shared or title words and lower-case words name no hero");

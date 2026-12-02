@@ -1285,7 +1285,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L118, L119
 - Evidence: stage/5 run 46803556165 beats/beat-0834.jpg; QA report B1, art gate nice-to-have 1
 
-## L129 - The What's New clip tour toured only the last merge of a stage
+## L128 - The What's New clip tour toured only the last merge of a stage
 - Status: solved
 - Systems: qa, ci, hero-models
 - Symptom: the stage 6 candidate (build 551) passed its tear check while measuring only Bastian, named in passing in #81's damage-number line; the eight heroes the stage changed (Ysabeau, Wystan, Crusk, Agathe, Calder, Hobb, Barley, Augustin) were never measured. The technical gate caught it.
