@@ -1274,3 +1274,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before chaining a part, list every island inside its box (count, span, dominant bone): sticks, rims and trims that belong to it must ride the same chain. Judge spring chains from live frames, never from posed frames.
 - Related: L091, L040, L039, L008
 - Evidence: feat/aaa-epic-3; scratchpad sw_ysb (before) / sw_ysa (spars left behind) / sw_ysa2 (after)
+
+## L127 - Cues on one contact frame made area hits print their numbers edge to edge
+- Status: solved
+- Systems: ui, qa
+- Symptom: in the stage 5 candidate (build 500) Bastian's Ground Pound printed "385" and "336" as "385336" through the whole rise (beats frames 834-850); both the art and QA gates saw it.
+- Cause: #64 moved every hit cue onto the contact frame, so an area hit places all its numbers at once; NumberLayout kept only 0.12 of a number's height between boxes, which stops overlaps but not digits reading as one number.
+- Fix: NumberLayout.GapX: numbers on one row keep half their height apart sideways (FreeOf pads x and y separately).
+- Prevention: BattleVisualsTests places two numbers 130 px apart on one frame and fails unless they keep the gap or take another row. After any change that makes things appear on the same frame, look at the area-attack shots.
+- Related: L118, L119
+- Evidence: stage/5 run 46803556165 beats/beat-0834.jpg; QA report B1, art gate nice-to-have 1

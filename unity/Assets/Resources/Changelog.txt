@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-02 | Clearer damage numbers
+fix: Damage numbers on enemies standing side by side, like the targets of Bastian's Ground Pound, no longer run together into one long number.
+
 ## 2026-12-01 | Epic heroes checked, part 3
 change: Ysabeau's wings now sway and fold with her movement instead of staying stiff.
 
