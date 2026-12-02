@@ -63,3 +63,47 @@ to regenerate them.
 `unity/Tools~/audio/make_puzzle.py` (numpy, ffmpeg/libvorbis): modal metal, filtered noise, a formant-filtered breath
 standing in for the whispered line (a placeholder, no voice recording, no text-to-speech); no samples, no third-party
 material.
+
+## Coverage (checked by `Tests~/CreditsTests.cs`)
+
+Every shipped sound falls under a row (the rules are in `public/game/models/CREDITS.md`, "Coverage"): Files are paths
+under `unity/Assets/`, Section a heading of this file, Credit the line on the in-game Licences page.
+
+| Files | Section | Credit |
+|---|---|---|
+| `Resources/Audio/coin.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
+| `Resources/Audio/hit.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
+| `Resources/Audio/hurt.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
+| `Resources/Audio/big_kill.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
+| `Resources/Audio/level_up.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
+| `Resources/Audio/music_battle.ogg` | Audio credits | "Battle Theme A" by cynicmusic (CC0 1.0) |
+| `Resources/Audio/amb_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_swing_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_hit_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_armour_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_cast_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_crit*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_kill*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_downed*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_arrow*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_buff*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_debuff*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_heal*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_poison*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_shield*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_stun*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_titan_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_earthsplit*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_meteor*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/sfx_lair_*.ogg` | Boss-lair set-pieces (`sfx_lair_*`, `unity/Tools~/audio/make_lairs.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/music_act2.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/music_boss.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/music_map.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/music_menu.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/music_titan.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/music_victory.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_tap*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_confirm*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_reward*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_summon_*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |

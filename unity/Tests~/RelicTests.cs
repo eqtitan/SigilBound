@@ -55,8 +55,8 @@ static class RelicTests
 
     public static void Run(Action<bool, string> check)
     {
-        check(Relics.PuzzleBossPct == 0.15 && Relics.PuzzleTitanPct == 0.05 && Relics.PuzzleCost == 0.30 && Relics.TitanMaxHp == 220000,
-            "puzzle: +15% of a boss's max HP, +5% of the Titan's (its top reward tier, 220k), costs 30% of current HP");
+        check(Relics.PuzzleBossPct == 0.15 && Relics.PuzzleTitanPct == 0.05 && Relics.PuzzleCost == 0.30 && Relics.TitanMaxHp == 180000,
+            "puzzle: +15% of a boss's max HP, +5% of the Titan's (its top reward tier, 180k since READINESS item 18), costs 30% of current HP");
 
         // ---- the price never kills, and is 30% of current HP rounded down ----
         bool priceOk = true;
@@ -154,8 +154,8 @@ static class RelicTests
             var ev = RunAll(b);
             var crushes = ev.Where(x => x.Puzzle == PuzzleBeat.Crush).ToList();
             long viaEvents = ev.Where(x => x.Type == EvType.Damage && x.Unit != null && x.Unit.Titan).Sum(x => (long)x.Amount);
-            check(Relics.PuzzleTitanOpens == 2 && crushes.Count == 2 && crushes.All(c => c.Unit.Titan && c.Amount == 11000) && b.TitanDamage == viaEvents && holder.PuzzleOpened == 2,
-                $"puzzle: on the Titan it opens twice, each adding 5% of 220,000 = {crushes.FirstOrDefault()?.Amount:N0} ({crushes.Count} crushes), and both count toward the reward damage (total {b.TitanDamage:N0})");
+            check(Relics.PuzzleTitanOpens == 2 && crushes.Count == 2 && crushes.All(c => c.Unit.Titan && c.Amount == 9000) && b.TitanDamage == viaEvents && holder.PuzzleOpened == 2,
+                $"puzzle: on the Titan it opens twice, each adding 5% of 180,000 = {crushes.FirstOrDefault()?.Amount:N0} ({crushes.Count} crushes), and both count toward the reward damage (total {b.TitanDamage:N0})");
             check(ev.Count(x => x.Puzzle == PuzzleBeat.Price) == 1 && b.Allies.Count(u => u.Puzzle) == 1 && holder.PuzzleSpent,
                 "puzzle: only the holder carries it in battle; one price in the whole Titan fight, though it opens twice");
             var g2 = Team(31, "ysolde", 4, 40);

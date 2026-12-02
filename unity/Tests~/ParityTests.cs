@@ -184,8 +184,8 @@ static class ParityTests
             Same(t.Reward.Gold == N(o, "gold") && t.Reward.Common == N(o, "common") && t.Reward.Mystic == N(o, "mystic") && t.Reward.Radiant == N(o, "radiant"), "titan tier " + i);
         }
         // Tier thresholds are Unity-only since PLAN step 99 (the web game's 400k and 1M tiers were out of reach).
-        Check(TitanTiers.Select(t => t.Dmg).SequenceEqual(new long[] { 0, 15000, 40000, 80000, 140000, 220000 }) && tiers.Count == TitanTiers.Length,
-            "Titan tiers: Unity thresholds 0/15k/40k/80k/140k/220k, the web game's rewards");
+        Check(TitanTiers.Select(t => t.Dmg).SequenceEqual(new long[] { 0, 15000, 40000, 80000, 125000, 180000 }) && tiers.Count == TitanTiers.Length,
+            "Titan tiers: Unity thresholds 0/15k/40k/80k/125k/180k (top two lowered for players without Hell's Puzzle, READINESS item 18), the web game's rewards");
         var login = Json.Arr(data, "login");
         for (int i = 0; i < login.Count; i++)
         {
