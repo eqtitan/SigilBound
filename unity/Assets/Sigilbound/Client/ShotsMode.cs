@@ -931,10 +931,9 @@ namespace Sigilbound.Client
         // (derived normal map + AO; Maelis holds a trident). Each is shot alone in its idle at High and at Low, from the
         // menu 3/4 view, the battle camera front and back and a head close-up, every view twice: "before" (the shader's
         // _SigilPre154 A/B switch: the old constant tangent, no AO map; derived normal maps off) and "after".
-        // 2026-12-01: 7 Legendaries baked after their model PRs (#39, #46, #51) merged (kit: AO; image-to-3D: normal + AO);
-        // Morvoren left out: her overlapping UVs (22.7%) muddy her face in the head close-up (L094), she waits for the UV repack
-        static readonly string[] MapsHeroes = { "leofric", "pyrrhus", "stormbearer", "ondessa", "ulfgar", "vex", "kharra" };
-        static readonly string[] MapsDerivedNormal = { "vex", "kharra" };
+        // 2026-12-01: roster rollout (#63) maps tour; the 7 Legendaries (#66) were checked in their own build
+        static readonly string[] MapsHeroes = { "abel", "odo", "maelis", "gloam", "aldric" };   // gloam, aldric: roster rollout check (strongest derived map; a Legendary kit hero)
+        static readonly string[] MapsDerivedNormal = { "odo", "maelis", "gloam" };
 
         IEnumerator MapsTour()
         {
