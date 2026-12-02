@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Rare heroes, part 2
+fix: The thin pole that stood between Grimsby's and Kestrel's feet (and stayed upright when they fell) is gone.
+
 ## 2026-12-01 | No more stray poles
 fix: The stray pole that stood in the ground under Isla is gone and she holds her bell pole like a staff instead of through her hips, Morag's basket sits on her back, and Mira's hook hangs at her hip.
 
