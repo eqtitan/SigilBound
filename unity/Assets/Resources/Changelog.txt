@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Epic heroes checked, part 1
+fix: Calder no longer has a stray pole standing through the floor in front of him.
+
 ## 2026-12-01 | Tidier common heroes
 fix: Hobb's jaw lantern sits on his helm strap instead of floating beside his face, and the loose shards around Barley are gone.
 
