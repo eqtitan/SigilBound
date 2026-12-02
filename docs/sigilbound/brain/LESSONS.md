@@ -1304,3 +1304,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before tucking, find out what the flagged piece is in a wide render (poppy's "petal" was a stray; hollis's in-game "floating lantern" hung from his halberd). Judge offline changes with a deterministic Blender render of before and after (same clip, moment and camera) and a per-pixel diff that lists only the changed frames, then confirm in the real build's clip check. The long-term fix is in the builders: seat kit accessories on the body surface (a ray to the surface), not on a fixed ring.
 - Related: L093, L091, L008, L034, L039
 - Evidence: PRs #35 #38 #41 #44 #48 #53 #54 (before/after sheets in docs/sigilbound/art/aaa/common-N); runs 46577640509 and 46580938723 (in-game clip check)
+
+## L130 - The art pipeline only ran in the cloud: on the owner's laptop there is no proxy to add the keys, and no Python
+- Status: solved
+- Systems: art-pipeline, tooling
+- Symptom: the new-hero job (Ashmira, 2 Dec 2026) stopped before the first concept image. On the laptop, `python3` was only the Microsoft Store alias, there was no bpy venv, and `gemini_image.py` sent the literal placeholder "Bearer proxy-injected". Child sessions can't move to or start cloud sessions, so the job couldn't be handed over to the cloud either.
+- Cause: the art pipeline was built for the cloud environment, whose network proxy injects the Gemini and fal.ai secrets and which has Python and bpy installed. Nothing set up the laptop, and `gemini_image.py` had no local key path (`fal_trellis.py` had FAL_KEY or a `.env`).
+- Fix: `tools/art-setup.ps1`, a wizard the owner runs. It installs Python 3.13 (winget, per user), checks Node and Blender, builds `unity/Tools~/blenderforge/bpyenv` with bpy, numpy and Pillow, and takes both keys as hidden input. The keys go to `%USERPROFILE%\.sigilbound\art-keys.env` (only that account can read it) and the user environment, never into the repo. It finishes with a free key check (`artgen/keycheck.py`). Both scripts read keys through `artgen/localkeys.py`: the environment variable, then the key file, then the proxy placeholder.
+- Prevention: before starting art work on a machine, run `pwsh -File tools\art-setup.ps1 -Check`. Never ask for keys in chat: the owner types them into the wizard. On Windows the venv's Python is `bpyenv\Scripts\python.exe`, not `bpyenv/bin/python`.
+- Related: L009, L001
+- Evidence: branch aaa/new-hero-ashmira (art-setup.ps1, localkeys.py, keycheck.py); `-Check` run on the laptop: Python, venv and keys FAIL as expected before setup

@@ -14,7 +14,9 @@ ENDPOINT = "fal-ai/trellis"
 QUEUE = "https://queue.fal.run"
 
 def key():
-    k = os.environ.get("FAL_KEY")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import localkeys  # env var, then ~/.sigilbound/art-keys.env (tools/art-setup.ps1)
+    k = localkeys.get("FAL_KEY", None)
     if not k:
         env = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
         if os.path.exists(env):
