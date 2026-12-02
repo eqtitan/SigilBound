@@ -1277,7 +1277,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 
 ## L127 - Cues on one contact frame made area hits print their numbers edge to edge
 - Status: solved
-- Systems: battle-ui, qa
+- Systems: ui, qa
 - Symptom: in the stage 5 candidate (build 500) Bastian's Ground Pound printed "385" and "336" as "385336" through the whole rise (beats frames 834-850); both the art and QA gates saw it.
 - Cause: #64 moved every hit cue onto the contact frame, so an area hit places all its numbers at once; NumberLayout kept only 0.12 of a number's height between boxes, which stops overlaps but not digits reading as one number.
 - Fix: NumberLayout.GapX: numbers on one row keep half their height apart sideways (FreeOf pads x and y separately).

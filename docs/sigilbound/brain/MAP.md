@@ -18,7 +18,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 |
 | campaign | stages, waves, eases | L006 L090 |
 | economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs) | L115 |
-| ui | IMGUI, shared components, overlays | L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 |
+| ui | IMGUI, shared components, overlays | L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 |
 | arena | ArenaReactor, effects | L015 L055 L110 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 |
 | licensing | credits, licences | L007 L075 L112 |
