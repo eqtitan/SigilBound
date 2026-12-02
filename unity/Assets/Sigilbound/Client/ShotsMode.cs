@@ -542,7 +542,7 @@ namespace Sigilbound.Client
         public static readonly string[] BeatTeam = { "bastian", "aurelia", "nyssa", "aldric" };   // heavy, shield, daggers, blade
         IEnumerator BeatTour()
         {
-            var real = G; var keepSpeed = real.S.settings.speed; var keepAuto = real.S.settings.auto;
+            var real = G; var keepSpeed = real.S.settings.speed; var keepAuto = real.S.settings.auto; bool keepNoSave = NoSave;   // restore what we found (screenshot mode keeps it on for the whole run)
             string dir = Path.Combine(_shotDir, "beats"); Directory.CreateDirectory(dir);
             // The Titan practice fight before this tour is still running (its loop would act in this battle too: run
             // 46603108578 showed two actors at once), so it ends first.
@@ -597,7 +597,7 @@ namespace Sigilbound.Client
             {
                 BattleController.Beat = null; Time.captureFramerate = 0; Destroy(small);
                 if (Battle.InProgress) Battle.End(ScreenId.Home);
-                G = real; real.S.settings.speed = keepSpeed; real.S.settings.auto = keepAuto; NoSave = false; _lineupKey = "";
+                G = real; real.S.settings.speed = keepSpeed; real.S.settings.auto = keepAuto; NoSave = keepNoSave; _lineupKey = "";
                 CloseModal(); Go(ScreenId.Home);
             }
             try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }

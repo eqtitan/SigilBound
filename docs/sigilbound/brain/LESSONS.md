@@ -1214,3 +1214,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: AnimStandardTests accepts a strike with a measured contact or a cast release, and fails a ClipRelease clip whose hand moves faster than 2 m/s (a real swing must be measured, not given a release). When a clip override changes what a hero plays, check the clip against every timing table (ClipImpact, ClipRelease, HeroUlts.Impact) before merge.
 - Related: L118, L099, L049
 - Evidence: feat/anim-contact after merge 0d8bfeff; `node clip_contacts.mjs ubc_anims.glb Spell_Simple_Shoot`
+
+## L121 - A tour that switched NoSave off ran every later smoke tour with saving on
+- Status: solved
+- Systems: ci, qa
+- Symptom: the stage 5 technical gate (build 500) found ShotsMode.BeatTour ending with `NoSave = false`, while screenshot mode sets NoSave = true for the whole run; Pilot, MoveChecks, Cape and Puzzle then ran with saving and its side effects (tester gift, What's New check) switched on. Every check still passed.
+- Cause: the tour restored the value it assumed (false, a normal game) instead of the value it found.
+- Fix: BeatTour keeps `keepNoSave = NoSave` and puts it back, the way PhoneCheckRun keeps realNoSave.
+- Prevention: a tour or harness that changes a shared global flag restores the value it found, never a constant; CiWorkflowTests fails if ShotsMode contains `NoSave = false`.
+- Related: L037, L113, L118
+- Evidence: stage/5 candidate run 46803556165 (technical gate ITERATE), ShotsMode.cs BeatTour finally block
