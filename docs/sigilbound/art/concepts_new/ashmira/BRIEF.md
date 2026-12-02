@@ -30,7 +30,20 @@ go in any prompt (ART_DIRECTION 1.1).
 - Materials (from the turnaround's notes): matte crimson skin with SSS tint, anisotropic rough horn, iridescent
   silk-leather, obsidian satin cape, rough bone for the claws and horn tips.
 
-## Proposal (owner decides)
+## Owner decisions (2 Dec 2026)
+- Name: **Ashmira Emberseed**.
+- Rarity: **Mythical**, the game's first. This is a NEW rarity tier above Legendary. It needs a design step for the
+  frame colour, summon rates, stats and promotion, and an economy-designer check before it ships.
+- **Two forms**: form 1 is Support, form 2 is Attack. This is a new mechanic (a form switch in battle), so it needs
+  a mechanics and design step (trigger, what changes, the model and VFX for each form) before any code. Art impact:
+  each form needs its own readable look (for example, form 2 with ignited horns, a burning tail tip and the
+  pomegranate turning into a flaming seed-blade), planned as one rig with swappable parts, not two models.
+- Element: not stated yet; Flame proposed.
+- Store safety: the owner wants to see options first. The concept round includes one slightly bolder, still fully
+  covered variant beside the store-safe ones.
+- The art runs in the cloud environment (it has the pipeline keys and Python).
+
+## Original proposal (superseded where the decisions above differ)
 - Name: **Ashmira Emberseed** (unused in the roster and code). Alternatives: Sareth Cinderhorn, Calyx Emberseed.
 - Element: **Flame** (red skin, embers, pomegranate fire). Alternative: Shadow (the violet suit).
 - Rarity: **Epic** (Epics get capes and ornament, ART_DIRECTION 1.4). Alternative: Legendary, with a glowing
