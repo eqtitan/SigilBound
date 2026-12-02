@@ -1,11 +1,106 @@
 {
-  "_doc": "Per-hero piece fixes for piece_seat.mjs (MODEL_STANDARD rules 1 and 3). Boxes are on piece centres, glTF metres (+x hero's left, +y up, +z front).",
-  "agathe": [
-    { "op": "move", "note": "reliquary (box and roof) 2 cm lower so the roof clears the back of her hood once it sits on her back",
-      "sel": { "box": { "x": [-0.15, 0.15], "y": [1.0, 1.5], "z": [-0.4, -0.15] } }, "as": "reliquary", "by": [0, -0.02, 0] },
-    { "op": "turn", "note": "lower edge in towards the small of her back (her back curves in 6 cm from the shoulder blades to the waist)",
-      "sel": { "group": "reliquary" }, "axis": [1, 0, 0], "deg": -10, "pivot": "top-front" },
-    { "op": "seat", "note": "then onto her back: it hung 3 cm off her shoulder blades in every side view (walk, run, hits)",
-      "sel": { "group": "reliquary" }, "dir": [0, 0, 1], "overlap": 0.004, "ignoreBones": ["Head", "neck_01"] }
-  ]
+ "_doc": "Per-hero piece fixes for piece_seat.mjs (MODEL_STANDARD rules 1 and 3). Boxes are on piece centres, glTF metres (+x hero's left, +y up, +z front).",
+ "agathe": [
+  {
+   "op": "move",
+   "note": "reliquary (box and roof) 2 cm lower so the roof clears the back of her hood once it sits on her back",
+   "sel": {
+    "box": {
+     "x": [
+      -0.15,
+      0.15
+     ],
+     "y": [
+      1,
+      1.5
+     ],
+     "z": [
+      -0.4,
+      -0.15
+     ]
+    }
+   },
+   "as": "reliquary",
+   "by": [
+    0,
+    -0.02,
+    0
+   ]
+  },
+  {
+   "op": "turn",
+   "note": "lower edge in towards the small of her back (her back curves in 6 cm from the shoulder blades to the waist)",
+   "sel": {
+    "group": "reliquary"
+   },
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "deg": -10,
+   "pivot": "top-front"
+  },
+  {
+   "op": "seat",
+   "note": "then onto her back: it hung 3 cm off her shoulder blades in every side view (walk, run, hits)",
+   "sel": {
+    "group": "reliquary"
+   },
+   "dir": [
+    0,
+    0,
+    1
+   ],
+   "overlap": 0.004,
+   "ignoreBones": [
+    "Head",
+    "neck_01"
+   ]
+  }
+ ],
+ "grimsby": [
+  {
+   "op": "drop",
+   "note": "a 1.85 m pole on neutral_bone standing between his legs in every clip, upright when he lies dead (kit builder leftover, as on Calder)",
+   "sel": {
+    "box": {
+     "x": [
+      -0.05,
+      0.05
+     ],
+     "y": [
+      0.1,
+      0.5
+     ],
+     "z": [
+      -0.05,
+      0.05
+     ]
+    }
+   }
+  }
+ ],
+ "kestrel": [
+  {
+   "op": "drop",
+   "note": "a 2.0 m pole on neutral_bone standing between her legs in every clip, upright when she lies dead (kit builder leftover)",
+   "sel": {
+    "box": {
+     "x": [
+      -0.05,
+      0.05
+     ],
+     "y": [
+      0.2,
+      0.6
+     ],
+     "z": [
+      -0.05,
+      0.05
+     ]
+    }
+   }
+  }
+ ]
 }
