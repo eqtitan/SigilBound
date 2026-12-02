@@ -1240,7 +1240,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: hero-models, character-td, tooling
 - Symptom: Epic batch 1 (AAA rollout): model_audit flagged Brann's belt buckle (1.1 cm), Cinder's scarf end (4.6 cm in front of the chest) and kit pauldron studs (1.0 cm) as floating. Tucking each into the piece under it (piece_fix.mjs) passed the audit, but the matched editor sweep showed the buckle partly behind the belt strap and the scarf end cut in half by the tunic; the studs showed no change. A per-frame pixel diff of the before/after runs marked every frame as changed (whole-body edge outlines and the animated sun shafts), so it could not pick out the real changes.
 - Cause: kit pieces stand off their surface on purpose (a buckle proud of the belt, a scarf hanging in front of the chest); the gap test measures the nearest vertex, not whether the piece reads as attached. Two editor runs at the same clip time still differ slightly (time-driven sky effects, sub-pixel pose differences).
-- Fix: kept only changes with a visible gain (Calder's 1.85 m neutral_bone pole through the floor removed); the rest are listed as exceptions in the PR. Review by eye on matched crops (same clip, moment and camera; ShotsMode -sbShotsClipOnly=<heroes>, wide framing so the head stays in shot), not by pixel diff.
+- Fix: kept only changes with a visible gain (Calder's 1.85 m neutral_bone pole through the floor removed); the rest are listed as exceptions in the PR. Review by eye on matched crops (same clip, moment and camera; ShotsMode -sbClipHeroes= (formerly -sbClipHeroes (formerly -sbShotsClipOnly)=, folded into the What's New clip tour at stage 6) <heroes>, wide framing so the head stays in shot), not by pixel diff.
 - Prevention: before tucking a flagged kit piece, look at it in the game; a piece that reads as attached at battle distance is an exception, not a fix. Look for neutral_bone pieces on every kit hero (a builder leftover pole is on about ten).
 - Related: L008, L091, L087, L065
 - Evidence: feat/aaa-epic-1; unity/Tools~/models/piece_fix.mjs (calder entry; the branch's JSON spec folded into main's table at stage 6); scratchpad b1_before / b1_after sweeps (845 shots each)
@@ -1284,3 +1284,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleVisualsTests places two numbers 130 px apart on one frame and fails unless they keep the gap or take another row. After any change that makes things appear on the same frame, look at the area-attack shots.
 - Related: L118, L119
 - Evidence: stage/5 run 46803556165 beats/beat-0834.jpg; QA report B1, art gate nice-to-have 1
+
+## L128 - The What's New clip tour toured only the last merge of a stage
+- Status: solved
+- Systems: qa, ci, hero-models
+- Symptom: the stage 6 candidate (build 551) passed its tear check while measuring only Bastian, named in passing in #81's damage-number line; the eight heroes the stage changed (Ysabeau, Wystan, Crusk, Agathe, Calder, Hobb, Barley, Augustin) were never measured. The technical gate caught it.
+- Cause: ClipTour.Newest kept only entries dated like the top one; on a release train every merge keeps its own date, so the top date is the last merge.
+- Fix: ClipTour.Newest takes every entry within WindowDays (1) of the top date; ClipTourMax (24) still caps the heroes, newest mentions first.
+- Prevention: TearCheckTests tours a hero from the day before the top entry. When a gate passes, read what it measured (SBCLIPTOUR line), not only its verdict.
+- Related: L004, L122, L127
+- Evidence: run 46825860006 shots.log "SBCLIPTOUR changelog 2026-12-02 entries=1 heroes=1: bastian"; technical gate ITERATE
