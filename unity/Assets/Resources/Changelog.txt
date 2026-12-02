@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-02 | Wenna and Fennick hold together
+fix: Wenna keeps her coral club in her hand, and her shell stays in one piece when she moves.
+fix: Fennick's lantern staff stays whole in his hand instead of floating beside him.
+fix: Wenna, Fennick and Holt no longer sink through the floor when they fall.
+
 ## 2026-12-01 | Credits, licences and Titan rewards
 new: Settings > Credits > Licences lists everyone whose art, sound, fonts and code are in the game, with the full licence texts.
 balance: The Titan's top two reward tiers now start at 125,000 and 180,000 damage (were 140,000 and 220,000).

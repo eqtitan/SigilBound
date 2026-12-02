@@ -479,4 +479,53 @@ BATCH["corran"] = _digitigrade({**_STD, "fan_fill": True, "fill_max": 3.0, "min_
     knee_l=(0.12, 0.0, 0.52), hock_l=(0.12, 0.08, 0.22), ball_l=(0.14, 0.02, 0.05), toe_l=(0.17, -0.15, 0.015),
     knee_r=(-0.16, -0.03, 0.52), hock_r=(-0.24, 0.02, 0.21), ball_r=(-0.24, -0.08, 0.05), toe_r=(-0.23, -0.30, 0.015))
 
+# The joints brega, holt, wenna and fennick were rigged with on 2026-11-28 (c1cf740): i3d_unpose.py needs them to undo
+# that T-pose step (Rare re-rig, 2026-12-02; the re-rig entries below replace BATCH).
+PREV_JOINTS.update({h: BATCH[h]["joints"] for h in ("brega", "holt", "wenna", "fennick")})
+
+# ---- Rare re-rig (2026-12-02): brega, holt, wenna, fennick tore in the game (shards in Run / Sword_Attack, props and
+# limbs floating free, bodies under the floor in Death01). Same cause on all four (L065/L071): the landmarks above were
+# authored for a body centred on x 0, but i3d_prep centred the box with the prop beside the body, and the ray depths hit
+# props (Brega's left hip ray found his shield, Wenna's right elbow ray her club 0.62 m in front, so her upper arm was
+# 0.9 m long). i3d_unpose.py --bind-joints rebuilt each generated pose from the shipped GLB (every unknown from the
+# bind: shoulder/hip heads and bone lengths), recentred on the shins; these joints are read on that mesh (gridded front
+# and side views + depth slabs), all 3D so no ray can hit a prop again. Brega and Holt were re-rigged too but kept their
+# shipped models (no visible gain in the matched tour: plate armour joined by thin skin, an apron that tears with the legs,
+# a ladle with no shaft; L120); their tried entries are in the PR notes, not here.
+# the shell (outer dome and its inner layer, which faces her back) is one rigid part; her arms and the backs of her thighs
+# beside it are not (the inner layer on other bones pushed through the dome in bands)
+_WENNA_ARMS = lambda p: (_near_poly([(0.32, 0.0, 1.38), (0.44, 0.07, 1.03), (0.45, -0.15, 0.72)], 0.11)(p)
+                         or _near_poly([(-0.32, 0.0, 1.38), (-0.46, 0.02, 1.05), (-0.52, -0.10, 0.88)], 0.11)(p))
+BATCH["wenna"] = {**_STD, "min_island": 60, "arm_reach": 0.20,   # i3d_unpose --dx -0.094 --dz 0.17 (shins centred; the shell moved the depth centre)
+    "joints": {"pelvis": (0, -0.05, 0.85), "spine_01": (0, -0.07, 0.95), "spine_02": (0, -0.07, 1.10), "spine_03": (0, -0.06, 1.25),
+               "neck": (0, -0.10, 1.45), "head": (0, -0.22, 1.58), "head_top": (0, -0.20, 1.82),
+               "shoulder_l": (0.32, 0.0, 1.38), "elbow_l": (0.44, 0.07, 1.03), "wrist_l": (0.45, -0.15, 0.72), "handend_l": (0.45, -0.05, 0.62),
+               "shoulder_r": (-0.32, 0.0, 1.38), "elbow_r": (-0.46, 0.02, 1.05), "wrist_r": (-0.52, -0.10, 0.88), "handend_r": (-0.55, -0.20, 0.82),
+               **_legs((0.15, -0.03, 0.75), (0.25, 0.05, 0.40), (-0.25, 0.0, 0.40), (0.32, 0.10, 0.10), (-0.30, 0.02, 0.10),
+                       (0.40, -0.18, 0.02), (-0.36, -0.18, 0.02)),
+               "hip_l": (0.15, -0.03, 0.75), "hip_r": (-0.15, -0.03, 0.75)},
+    # the shell on the chest; the coral club (head, the right hand round it, the handle end behind) is three loose pieces
+    # on the right hand; the small left-hand piece on the left hand
+    "rigid": [("spine_02", lambda p: p.y > 0.02 and p.z > 0.45 and not (p.x < -0.45 and p.z < 0.8) and not _WENNA_ARMS(p)
+                                     and not (abs(p.x) < 0.32 and p.z < 0.75 and p.y < 0.24)),
+              ("pelvis", lambda p: 0.25 < p.x < 0.41 and 0.45 < p.z < 0.92)],   # the skirt and belt by her left hand (strands rode the arm out)
+    "rigid_comps": [("hand_r", lambda c: c.x < -0.35 and 0.4 < c.z < 1.3), ("hand_l", lambda c: c.x > 0.38 and 0.5 < c.z < 0.9)],
+    "glow_hue": (400, 400)}
+
+BATCH["fennick"] = {**_STD, "min_island": 60,   # i3d_unpose --dx 0.073 --dz -0.08 (shins centred; the rocket pack moved the depth centre)
+    "joints": {"pelvis": (0, -0.02, 0.62), "spine_01": (0, -0.04, 0.72), "spine_02": (0, -0.05, 0.85), "spine_03": (0, -0.05, 0.98),
+               "neck": (0, -0.05, 1.15), "head": (0, -0.05, 1.24), "head_top": (0, 0.0, 1.78),
+               "shoulder_l": (0.22, 0.0, 1.05), "elbow_l": (0.36, 0.0, 0.83), "wrist_l": (0.42, -0.28, 0.90), "handend_l": (0.46, -0.38, 0.92),
+               "shoulder_r": (-0.22, 0.0, 1.05), "elbow_r": (-0.36, 0.0, 0.80), "wrist_r": (-0.43, -0.05, 0.60), "handend_r": (-0.45, -0.08, 0.48),
+               **_legs((0.10, -0.02, 0.55), (0.18, -0.05, 0.30), (-0.18, -0.05, 0.30), (0.20, 0.03, 0.08), (-0.20, 0.03, 0.08),
+                       (0.24, -0.14, 0.02), (-0.24, -0.14, 0.02)),
+               "hip_l": (0.10, -0.02, 0.55), "hip_r": (-0.10, -0.02, 0.55)},
+    # the lantern staff leaning forward through his left fist (shaft line; head and foot are loose pieces); the rocket
+    # pack on his back
+    "rigid": [("hand_l", _near_poly([(0.42, 0.04, -0.02), (0.42, -0.10, 0.35), (0.44, -0.30, 0.90), (0.50, -0.50, 1.30)], 0.06)),
+              ("hand_l", lambda p: p.x > 0.36 and p.z > 1.10 and p.y < -0.35),   # the lantern cage
+              ("spine_03", lambda p: p.y > 0.16 and p.z > 0.55)],
+    "rigid_comps": [("hand_l", lambda c: c.x > 0.3 and (c.z > 1.0 or c.z < 0.5))],
+    "glow_hue": (400, 400)}
+
 LANDMARKS.update(BATCH)

@@ -1184,3 +1184,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: FaceRigTests (timing, wiring, weights scaled to the frame weight, every face_rig.json hero ships the four shapes after prepare-models); after any GLB tool run compare the file size with git's copy. A tool that replaces a glTF property must dispose what it replaced.
 - Related: L033, L081, L085, L073
 - Evidence: branch tool/face-rig (face-rig.mjs, weld-hd.mjs, Client/FaceRig.cs, Core/FaceExpressions.cs); run 46584265464 (face-* shots, SBFACE lines)
+
+## L118 - Undoing an image-to-3D rig: take the old landmarks from the bind, not from rays on the T-posed mesh
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: i3d_unpose.py rebuilt Brega's generated pose with a sheet of faces blown 3.8 m across the floor and Wenna's club flung out with her right arm; Holt, Wenna and Brega also came back 10-15 cm off centre although `--dx auto` reported a shift.
+- Cause: the unpose re-casts i3d_rig's depth rays on the shipped (T-posed) mesh, but there the props have moved: Brega's left hip ray (and the original rig's) hit his shield 37 cm in front of him, Wenna's shoulder ray her shell; the elbow length-solve then started from those wrong shoulders. Leg depths came from rays alone, so a foot could be aimed backwards (ankle in front of the toe), which flips the foot bone and makes blended calf/foot vertices singular. `--dx auto` takes the median of all leg vertices, which lands inside the denser leg (or the mace / cauldron beside it), not between the legs.
+- Fix: `i3d_unpose.py --bind-joints`: i3d_rig put A1's shoulder and hip heads exactly on their landmarks (ray depth included) and made every limb bone as long as its landmark distance, so shoulders/hips come from the bind and each 2D elbow/knee + wrist/ankle pair is solved from both bone lengths (nearest the ray where it hit, else the shoulder / pelvis depth; the ankle stays behind the toe). Residuals 1e-5..1e-9. `--depth k=v` overrides one joint where the solutions are ambiguous (Brega's right elbow: the portrait has the mace in front). Recentre with `--dx` on the shin midpoint (feet.py: two shin clusters at z 0.15-0.25); new landmarks all 3D so no ray can hit a prop again. The npz now carries the undone landmarks.
+- Prevention: after any unpose, render front/side/back and check the bbox (feet at z 0, nothing below the floor, nothing metres away) before measuring; never trust `--dx auto` on a hero holding a low prop.
+- Related: L071, L072, L065, L105
+- Evidence: claude/rare-rerigs-71b28a; i3d_unpose.py; scratchpad rr/*_g*.png (gen vs gen3), chk_len.py (landmark vs bind lengths per limb)
+
+## L119 - A prop rigid on the hand leaves the T-pose at an angle no clip asked for
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: after the re-rig, Wenna's club and Holt's cauldron vanished in Sword_Idle and Fennick's staff was gone from his battle idle (inside the body or out of frame); the old long-axis turn (Corran) would also have flipped a mace or a cauldron that hangs head-down.
+- Cause: i3d_rig aims each arm bone from the T-pose at its landmark with minimal rotations, so the hand's twist and the prop with it are arbitrary; the clips then rotate the hand from that T-pose. i3d_refit's turn only aligns a prop's long axis with an "up" and assumes the head end is up in bind space.
+- Fix: i3d_refit turn `rot` (+ `pivot`, `fist`; a list for two hands): rot = D^T X, D = the hand's idle rotation from ubc_anims.glb (models/hand_idle_rot.mjs, bind "rest"), X = i3d_rig's own aim of that bone recomputed from the landmarks (blenderforge/i3d_proprot.py). In that idle the prop shows exactly its generated-pose world orientation, whatever its shape. Wenna 83.6 deg, Fennick 34.7 deg.
+- Prevention: look at every held prop in the battle idle AND the menu idle after a rig; a fixed prop angle can't suit every clip (Fennick's best all-clip staff axis is still 64 deg off vertical on average), so pick the battle idle and name the clips where it swings out.
+- Related: L105, L065, L071, L008
+- Evidence: claude/rare-rerigs-71b28a; editor clip tours ct/wb1-wb2 (main) vs ct/f1 (final), sheets wenna-*, fennick-*
+
+## L120 - Brega and Holt: a re-rig can't fix a shredded fused mesh, and the arm reach and inner shells need checking per hero
+- Status: open
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: re-rigged from their rebuilt generated poses, Brega still shed shards in every walk/run/strike frame (front and back) and Holt's apron still split with the legs in Run and Sword_Attack, his ladle bowl floating 30 cm above the fist; matched editor tours showed no visible gain, so both kept their shipped models. On the way: the default 14 cm arm reach cut most of Holt's and Wenna's thick arms (and Brega's pauldrons) off the arm bones, and Wenna's shell striped once only the dome was rigid.
+- Cause: Brega's shipped GLB (the only source) is plate armour joined by thin skin, with faces the original tear step dropped; any motion shears the bridges, whatever the weights (segment-rigid plates, smooth inverse-distance weights: both tried). Holt's ladle shaft between fist and bowl was never in the mesh, and his apron is fused to the legs. arm_reach measures from the arm line, so bulky arms lose their outer half; Wenna's shell is a dome plus an inner layer facing her back, and the inner layer on other bones pushed through the dome in bands.
+- Fix: not fixed for Brega and Holt (remodel from the portrait = the owner's pick); Holt got the ground clamp (Death01). For thick arms arm_reach 0.20-0.24; for a shell, make the inner layer rigid with the dome (Wenna, y > 0.02 minus the arms and the backs of the thighs).
+- Prevention: before a re-rig, look at the shipped bind pose for missing faces and joined plates (bindview.py); a fused mesh that is already shredded needs a remodel. Check the T-pose bind render for arm flesh left at the hips (raise arm_reach) and for layered shells/armour (rigid as one).
+- Related: L071, L107, L018, L040, L065
+- Evidence: claude/rare-rerigs-71b28a; scratchpad rig/brega2-5, holt1-3, wenna1-4 check.jpg; sheets brega-*, holt-* (wb vs wa3/wa4); tried entries in the shared notes rare-rerigs/

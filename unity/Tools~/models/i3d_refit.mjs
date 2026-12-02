@@ -77,6 +77,14 @@ FITS.obrecht = {
 for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
 FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };
+// Rare re-rig (2026-12-02, i3d_landmarks_portrait.py): rigged from the rebuilt generated pose; the pelvis rest matched to
+// the reference (lying clips), the rig's own weights kept, and each held prop turned about its grip so it keeps its
+// generated-pose world orientation in the battle idle (rot = D^T X, blenderforge/i3d_proprot.py; Wenna Sword_Idle, Fennick
+// Spell_Simple_Idle_Loop). Without the turn the club sat inside her body in the idle. Brega and Holt were re-rigged the same way
+// but kept their shipped models (no visible gain: L120).
+const RARE = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigidWeighted: true };
+FITS.wenna = { ...RARE, rigid: ["hand_r"], turn: { bone: "hand_r", rot: [[0.25397, -0.306, 0.91753], [0.81986, 0.57142, -0.03637], [-0.51316, 0.76148, 0.39599]], pivot: [-0.9456, 1.38, 0.0] } };
+FITS.fennick = { ...RARE, rigid: ["hand_l"], turn: { bone: "hand_l", rot: [[0.84393, 0.03926, 0.53502], [-0.1542, 0.97298, 0.17184], [-0.51382, -0.22752, 0.82718]], pivot: [0.8256, 1.05, 0.0], fist: 0.06 } };
 
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
   "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"];
@@ -313,29 +321,33 @@ export async function refit(hero, inPath, outPath, log = console.log) {
   }
 
   // 3b. turn a held prop (rigid vertices on one bone) about that bone's joint so its long axis points along F.turn.up
-  if (F.turn) {
-    const sel = P.map((_, i) => rigidOf[i] === F.turn.bone);
+  for (const TT of [].concat(F.turn || [])) {   // one turn or a list (a prop in each hand)
+    const sel = P.map((_, i) => rigidOf[i] === TT.bone);
     const idx = sel.map((b, i) => (b ? i : -1)).filter((i) => i >= 0);
     const c = [0, 1, 2].map((k) => idx.reduce((a, i) => a + P[i][k], 0) / idx.length);
     const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     for (const i of idx) for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) C[r][q] += (P[i][r] - c[r]) * (P[i][q] - c[q]);
     let ax = [0, 1, 0]; for (let it = 0; it < 60; it++) { const n = [0, 1, 2].map((r) => C[r][0] * ax[0] + C[r][1] * ax[1] + C[r][2] * ax[2]); const L = Math.hypot(...n); ax = n.map((x) => x / L); }
     if (ax[1] < 0) ax = ax.map((x) => -x);   // the head end is up in bind space
-    const up = F.turn.up.map((x) => x / Math.hypot(...F.turn.up));
+    const up = (TT.up || [0, 1, 0]).map((x, _, u) => x / Math.hypot(...u));
     const v = [ax[1] * up[2] - ax[2] * up[1], ax[2] * up[0] - ax[0] * up[2], ax[0] * up[1] - ax[1] * up[0]], cs = ax[0] * up[0] + ax[1] * up[1] + ax[2] * up[2];
     const K = [[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]];
     const K2 = K.map((r, i) => [0, 1, 2].map((q) => r[0] * K[0][q] + r[1] * K[1][q] + r[2] * K[2][q]));
-    const R = [0, 1, 2].map((i) => [0, 1, 2].map((q) => (i === q ? 1 : 0) + K[i][q] + K2[i][q] / (1 + cs)));
-    let piv = jw(F.turn.bone); const rot = (x) => [0, 1, 2].map((r) => R[r][0] * x[0] + R[r][1] * x[1] + R[r][2] * x[2]);
-    let moved = idx;
-    if (F.turn.grip) {
+    // rot (Rare re-rig, 2026-12-02): a full bind-space rotation instead of the long-axis-to-up one, about TT.pivot (the
+    // grip in bind space). blenderforge's proprot recipe: rot = D^T X, D = the hand's idle rotation from ubc_anims.glb, X =
+    // i3d_rig's aim of that bone, so the prop keeps its generated-pose world orientation in the idle (hanging mace,
+    // cauldron, club held forward), whatever its shape (the long-axis turn assumed a head end up)
+    const R = TT.rot || [0, 1, 2].map((i) => [0, 1, 2].map((q) => (i === q ? 1 : 0) + K[i][q] + K2[i][q] / (1 + cs)));
+    let piv = TT.pivot || jw(TT.bone); const rot = (x) => [0, 1, 2].map((r) => R[r][0] * x[0] + R[r][1] * x[1] + R[r][2] * x[2]);
+    let moved = TT.rot && TT.fist ? idx.filter((i) => Math.hypot(P[i][0] - piv[0], P[i][1] - piv[1], P[i][2] - piv[2]) > TT.fist) : idx;   // rot: the fist round the pivot stays
+    if (TT.grip && !TT.rot) {
       // grip: only the prop turns, about the point where its shaft passes through the fist; the fist (rigid on the
       // same bone, i3d_rig's near-the-shaft test) stays as rigged. A large turn about the wrist would bend the fist off
       // the forearm (Corran: 80 degrees). Shaft near the hand = rigid vertices 0.06-0.3 m from the hand joint; its
       // line (PCA) through the fist centre (rigid vertices within g.fist of the joint) gives the pivot; the fist is what
       // lies within g.fist of the joint and farther than g.r from that line.
-      const g = { fist: 0.13, r: 0.035, ...(F.turn.grip === true ? {} : F.turn.grip) };
-      const h = jw(F.turn.bone), dist = (i) => Math.hypot(P[i][0] - h[0], P[i][1] - h[1], P[i][2] - h[2]);
+      const g = { fist: 0.13, r: 0.035, ...(TT.grip === true ? {} : TT.grip) };
+      const h = jw(TT.bone), dist = (i) => Math.hypot(P[i][0] - h[0], P[i][1] - h[1], P[i][2] - h[2]);
       const pca = (ids) => { const m = [0, 1, 2].map((k) => ids.reduce((a, i) => a + P[i][k], 0) / ids.length); const Cm = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
         for (const i of ids) for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) Cm[r][q] += (P[i][r] - m[r]) * (P[i][q] - m[q]);
         let a = [0, 1, 0]; for (let it = 0; it < 60; it++) { const n = [0, 1, 2].map((r) => Cm[r][0] * a[0] + Cm[r][1] * a[1] + Cm[r][2] * a[2]); const L = Math.hypot(...n); a = n.map((x) => x / L); } return [m, a]; };
@@ -349,7 +361,7 @@ export async function refit(hero, inPath, outPath, log = console.log) {
       log(`[refit] grip at ${piv.map((x) => x.toFixed(3))} (fist centre ${fc.map((x) => x.toFixed(3))}), fist kept: ${idx.length - moved.length} vertices`);
     }
     for (const i of moved) { const d = rot([P[i][0] - piv[0], P[i][1] - piv[1], P[i][2] - piv[2]]); P[i] = [d[0] + piv[0], d[1] + piv[1], d[2] + piv[2]]; N[i] = rot(N[i]); }
-    log(`[refit] turned ${idx.length} ${F.turn.bone} vertices by ${(Math.acos(Math.min(1, cs)) * 180 / Math.PI).toFixed(1)} degrees (axis ${ax.map((x) => x.toFixed(2))})`);
+    log(`[refit] turned ${idx.length} ${TT.bone} vertices by ${(Math.acos(Math.max(-1, Math.min(1, TT.rot ? (R[0][0] + R[1][1] + R[2][2] - 1) / 2 : cs))) * 180 / Math.PI).toFixed(1)} degrees${TT.rot ? " (rot)" : ` (axis ${ax.map((x) => x.toFixed(2))})`}`);
   }
 
   // 4. weights

@@ -210,7 +210,8 @@ namespace Sigilbound.Core
         // Aurex (2026-12-01, step 152): his whole body went under the floor in Death01 although his pelvis rest matches the reference.
         // lazlo: re-rigged from his generated-pose mesh (2026-11-30); aveline: remodelled from concept D (2026-11-30, gown on the
         // pelvis, rigid wings, braid down her back). A long coat and a gown lie below the floor in Death01 / Defeat_Slump without it.
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex" };
+        // Rare re-rig (2026-12-02): holt (shipped model) and fennick lay under the floor in Death01; wenna as a safety net (shell).
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "holt", "wenna", "fennick" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =

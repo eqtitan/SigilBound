@@ -878,7 +878,8 @@ namespace Sigilbound.Client
         // 2026-11-30: Lazlo and Aveline re-rigged from their generated-pose meshes (arms out of the coat / gown); the
         // re-fits and ground clamps of PR #15 (maelis, obrecht, benedict, marrow, saskia) had their owner review and left the list
         // 2026-12-01: Corran re-rigged, the staff one rigid part in his right hand (step 132); Solenne's strike swapped to her cast clip
-        static readonly string[] ClipCheckHeroes = { "corran", "solenne" };
+        // 2026-12-02 Rare re-rig: wenna and fennick re-rigged (both sides); holt on the ground clamp (Death01), front only
+        static readonly string[] ClipCheckHeroes = { "wenna", "fennick", "corran", "solenne", "holt" };
         const int ClipCheckBothSides = 2;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
 
         // PLAN step 154 tool 2 (face-rig.mjs): each face-rigged proof hero alone in its idle, at High and at Low (LOD1: the
