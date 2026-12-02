@@ -25,7 +25,7 @@ namespace Sigilbound.Core
         public int Verts, Welded, Main, Tris;
         public int[] Weld, Rep, Piece, Size, Tri;
         public float[] Bind, BindEdge;   // world bind positions (per welded vertex), bind edge lengths (3 per triangle)
-        public bool[] Attached;
+        public bool[] Attached, Skip;   // Skip: triangles on spring-driven cloth, left out of the stretch measure
         public float Unit, Holes; public int Float;
     }
 
@@ -47,9 +47,13 @@ namespace Sigilbound.Core
         public const float AreaGrow = 1.25f, AreaPlus = 50f, SunkPlus = 10f, HolesGrow = 1.1f, HolesPlus = 20f; public const int VertsPlus = 8;
 
         // meshBind: the mesh's own bind positions (welded at 0.1 mm); worldBind: the same vertices in the space frames are
-        // measured in (may equal meshBind); tris: triangle indices; unit: metres per 1.6 m of head height.
-        public static TearMesh Prepare(float[] meshBind, float[] worldBind, int[] tris, float unit)
+        // measured in (may equal meshBind); tris: triangle indices; unit: metres per 1.6 m of head height in the world space,
+        // meshUnit the same in mesh space (the static measures, float and holes, use the mesh's own shape: a hero's build
+        // scale is wider than tall). spring: vertices whose dominant bone is an sb_ chain bone (the cape tour judges that
+        // cloth, SBCAPE; springs move it in frozen frames), left out of the stretch measure.
+        public static TearMesh Prepare(float[] meshBind, float[] worldBind, int[] tris, float unit, float meshUnit = 0f, bool[] spring = null)
         {
+            if (meshUnit <= 0f) meshUnit = unit;
             int nv = meshBind.Length / 3;
             var m = new TearMesh { Verts = nv, Weld = new int[nv], Unit = unit, Tri = tris, Tris = tris.Length / 3 };
             var map = new Dictionary<(long, long, long), int>();
@@ -82,7 +86,11 @@ namespace Sigilbound.Core
             for (int w = 0; w < nw; w++) for (int c = 0; c < 3; c++) m.Bind[w * 3 + c] = worldBind[m.Rep[w] * 3 + c];
             m.BindEdge = new float[tris.Length];
             for (int t = 0; t < tris.Length; t += 3) for (int e = 0; e < 3; e++) m.BindEdge[t + e] = Dist(worldBind, tris[t + e], tris[t + (e + 1) % 3]);
-            m.Attached = Touching(m, m.Bind, Attach * unit);
+            m.Skip = new bool[tris.Length / 3];
+            if (spring != null) for (int t = 0; t < tris.Length; t += 3) m.Skip[t / 3] = spring[tris[t]] || spring[tris[t + 1]] || spring[tris[t + 2]];
+            var mb = new float[nw * 3];
+            for (int w = 0; w < nw; w++) for (int c = 0; c < 3; c++) mb[w * 3 + c] = meshBind[m.Rep[w] * 3 + c];
+            m.Attached = Touching(m, mb, Attach * meshUnit);
             for (int p = 0; p < m.Size.Length; p++) if (!m.Attached[p]) m.Float += m.Size[p];
             var edges = new Dictionary<long, int>();
             for (int t = 0; t < tris.Length; t += 3)
@@ -94,8 +102,8 @@ namespace Sigilbound.Core
                 }
             double holes = 0;
             foreach (var kv in edges)
-                if (kv.Value == 1) { int a = (int)(kv.Key / 4194304L), b = (int)(kv.Key % 4194304L); holes += Dist(m.Bind, a, b); }
-            m.Holes = (float)(holes / unit * 100.0);
+                if (kv.Value == 1) { int a = (int)(kv.Key / 4194304L), b = (int)(kv.Key % 4194304L); holes += Dist(mb, a, b); }
+            m.Holes = (float)(holes / meshUnit * 100.0);
             return m;
         }
 
@@ -145,6 +153,7 @@ namespace Sigilbound.Core
             int torn = 0; double area = 0;
             for (int t = 0; t < tris.Length; t += 3)
             {
+                if (m.Skip[t / 3]) continue;
                 bool hit = false;
                 for (int e = 0; e < 3 && !hit; e++)
                 {

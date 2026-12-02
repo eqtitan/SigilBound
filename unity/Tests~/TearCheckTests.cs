@@ -50,6 +50,15 @@ static class TearCheckTests
         var f2 = TearCheck.Measure(m, Moved(bind, 16, 17, -0.2f, 0, 0), 0f);
         check(f2.Area > 50 && f2.Share > 0, $"tear: a corner pulled 20 cm tears the triangles around it (area {f2.Area:0} cm2)");
 
+        // the same pull on spring-chain cloth is left to the cape tour (SBCAPE)
+        var spring = new bool[bind.Length / 3]; for (int v = 16; v < 24; v++) spring[v] = true;
+        var msp = TearCheck.Prepare(bind, bind, tris, 1f, 0f, spring);
+        check(TearCheck.Measure(msp, Moved(bind, 16, 17, -0.2f, 0, 0), 0f).Area == 0, "tear: stretched spring-chain cloth is not counted (the cape tour judges it)");
+        // static measures use the mesh's own shape: a world copy built wider (x2) keeps the same holes and float
+        var wide = bind.Select((x, i) => i % 3 == 1 ? x : x * 2f).ToArray();
+        var mw = TearCheck.Prepare(bind, wide, tris, 1f, 1f);
+        check(mw.Float == m.Float && mw.Holes == m.Holes, "tear: float and holes come from the mesh space, not the scaled world copy");
+
         // everything moves 1 m but the floating piece: still
         var f3 = TearCheck.Measure(m, Moved(bind, 0, 24, 0, 0, 1f), 0f);
         check(f3.Still == 8 && f3.Loose == 0, $"tear: a piece that stays put while the body moves is still (got {f3.Still}, loose {f3.Loose})");

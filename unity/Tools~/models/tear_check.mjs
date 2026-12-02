@@ -18,6 +18,7 @@
 //                   when clipcheck.txt exists next to this script, else the 13 common battle clips)
 //     --frames N    frames per clip (default 6, the tour's 0.08 .. 0.9)
 import fs from "node:fs";
+import zlib from "node:zlib";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,8 +33,19 @@ const PILOT = [0.08, 0.24, 0.4, 0.56, 0.72, 0.9];
 const COMMON = "Idle_Loop Sword_Idle Walk_Loop Jog_Fwd_Loop Sword_Attack Spell_Simple_Shoot Spell_Simple_Enter Hit_Chest Hit_Kneel Hit_Head Death01 Defeat_Slump Idle_Talking_Loop".split(" ");
 
 // ---------- GLB reading (plain glTF 2.0 binary, float or normalized integer accessors) ----------
+// a shipped NAME.glbz (prepare-models: gzip of "SBZ1" + region table + GLB with byte-transposed buffers, Core/ModelPack.cs)
+function unpack(d) {
+  if (d.toString("ascii", 0, 4) !== "SBZ1") return d;
+  const n = d.readInt32LE(8), head = 12 + n * 12, glb = Buffer.from(d.subarray(head));
+  for (let r = 0; r < n; r++) {
+    const off = d.readInt32LE(12 + r * 12), len = d.readInt32LE(16 + r * 12), stride = d.readInt32LE(20 + r * 12), count = len / stride;
+    for (let k = 0; k < stride; k++) for (let i = 0, src = head + off + k * count, dst = off + k; i < count; i++, dst += stride) glb[dst] = d[src + i];
+  }
+  return glb;
+}
 export function readGlb(file) {
-  const b = fs.readFileSync(file);
+  let b = fs.readFileSync(file);
+  if (file.endsWith(".glbz")) b = unpack(zlib.gunzipSync(b));
   const jl = b.readUInt32LE(12);
   const j = JSON.parse(b.subarray(20, 20 + jl).toString());
   const bin = b.subarray(20 + jl + 8);
@@ -148,7 +160,11 @@ export function loadHero(file) {
   const rel = p.map((parts) => parts.join("/"));
   const own = clipsOf(j, (i) => rel[i]);   // a digitigrade hero's baked leg clips (same names as the shared ones)
   const headIdx = names.indexOf("Head");
-  return { j, file, names, parent, rest, fix, rel, own, digi, joints, ibm, P, J, W, I, headIdx, nv: P.length / 3, legBone };
+  // spring-driven vertices (dominant joint an sb_ chain bone): the cape tour judges that cloth (SBCAPE); the game's
+  // springs move it in frozen frames and offline it stays at rest, so it is left out of the stretch measure
+  const spring = new Uint8Array(P.length / 3);
+  for (let v = 0; v < spring.length; v++) { let bw = -1, bj = 0; for (let k = 0; k < 4; k++) if (W[v * 4 + k] > bw) { bw = W[v * 4 + k]; bj = J[v * 4 + k]; } spring[v] = names[joints[bj]]?.startsWith("sb_") ? 1 : 0; }
+  return { j, file, names, parent, rest, fix, rel, own, digi, joints, ibm, P, J, W, I, headIdx, nv: P.length / 3, legBone, spring };
 }
 
 // world matrices of every node for clip `name` at normalized time u (null clip = rest)
@@ -198,7 +214,7 @@ export function skin(h, name, u) {
 }
 
 // ---------- the measure (mirror of Core/Rig/TearCheck.cs; keep the two equal) ----------
-export function prepare(bind, tris, unit) {
+export function prepare(bind, tris, unit, spring) {
   const nv = bind.length / 3, weld = new Int32Array(nv), map = new Map(); let nw = 0;
   const q = (x) => Math.round(x / 1e-4);
   for (let v = 0; v < nv; v++) {
@@ -217,7 +233,9 @@ export function prepare(bind, tris, unit) {
   let main = 0; for (let i = 1; i < size.length; i++) if (size[i] > size[main]) main = i;
   const bl = new Float64Array(tris.length);
   for (let t = 0; t < tris.length; t += 3) for (let e = 0; e < 3; e++) bl[t + e] = dist(bind, tris[t + e], tris[t + (e + 1) % 3]);
-  const m = { nv, nw, weld, rep, pid, size, main, tris, bind, bl, unit };
+  const skip = new Uint8Array(tris.length / 3);
+  if (spring) for (let t = 0; t < tris.length; t += 3) if (spring[tris[t]] || spring[tris[t + 1]] || spring[tris[t + 2]]) skip[t / 3] = 1;
+  const m = { nv, nw, weld, rep, pid, size, main, tris, bind, bl, unit, skip };
   const wb = new Float64Array(nw * 3); for (let w = 0; w < nw; w++) for (let c = 0; c < 3; c++) wb[w * 3 + c] = bind[rep[w] * 3 + c];
   m.wbind = wb;
   m.attached = touching(m, wb, T.attach * unit);
@@ -272,6 +290,7 @@ export function measureDetail(m, posed, floorY) {
   rs.sort((a, b) => a - b); const scale = rs.length ? rs[rs.length >> 1] : 1;
   let torn = 0, area = 0;
   for (let t = 0; t < tris.length; t += 3) {
+    if (m.skip[t / 3]) continue;
     let hit = false;
     for (let e = 0; e < 3 && !hit; e++) {
       const b = m.bl[t + e]; if (b < 1e-4) continue;
@@ -354,7 +373,7 @@ export function checkHero(file, id, opts = {}) {
   const restW = poseWorld(h, null, 0);
   const headY = h.headIdx >= 0 ? restW[h.headIdx][13] : 1.6;
   const unit = Math.max(0.3, headY) / 1.6;
-  const m = prepare(h.P, h.I, unit);
+  const m = prepare(h.P, h.I, unit, h.spring);
   const frames = opts.frames && opts.frames !== 6 ? Array.from({ length: opts.frames }, (_, k) => (k + 0.5) / opts.frames) : PILOT;
   const rows = [];
   for (const clip of clipList(id, opts.all)) frames.forEach((fu, k) => {
@@ -370,7 +389,7 @@ function main() {
   const args = process.argv.slice(2);
   const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
   const opts = { all: args.includes("--all"), quiet: args.includes("--quiet"), frames: opt("--frames") ? +opt("--frames") : 0 };
-  const jsonOut = opt("--json"), write = args.includes("--write-baseline");
+  const jsonOut = opt("--json"), write = args.includes("--write-baseline"), prepared = args.includes("--prepared");
   const baseFile = opt("--baseline") || path.join(HERE, "..", "..", "..", "docs", "sigilbound", "art", "tear_baseline.txt");
   const valued = new Set(["--frames", "--json", "--baseline"].map((n) => args.indexOf(n)).filter((i) => i >= 0).map((i) => i + 1));
   let heroes = args.filter((a, i) => !a.startsWith("--") && !valued.has(i));
@@ -380,8 +399,8 @@ function main() {
   const clamp = fs.existsSync(clampSrc) ? new Set(((fs.readFileSync(clampSrc, "utf8").match(/LegacyGroundClamp = new HashSet<string> \{([^}]*)\}/) || [])[1] || "").match(/[a-z_]+/g) || []) : new Set();
   const all = []; let nOver = 0;
   for (const a of heroes) {
-    const file = a.endsWith(".glb") ? a : path.join(HERE, "heroes_hd", `SB_Hero_${a}_HD.glb`);
-    const name = path.basename(file, ".glb"), id = (name.match(/^SB_Hero_(.+)_HD$/) || [])[1] || name.split("@")[0];
+    const file = /.glbz?$/.test(a) ? a : prepared ? path.join(HERE, "..", "..", "Assets", "StreamingAssets", "Models", "heroes_hd", `SB_Hero_${a}_HD.glbz`) : path.join(HERE, "heroes_hd", `SB_Hero_${a}_HD.glb`);
+    const name = path.basename(file).replace(/.glbz?$/, ""), id = (name.match(/^SB_Hero_(.+)_HD$/) || [])[1] || name.split("@")[0];
     const r = checkHero(file, id, opts);
     const why = over(r.sum, base[id]);
     // floor: the game's ground clamp lifts these heroes; offline they report the unclamped sink (information only)
@@ -403,7 +422,7 @@ function main() {
     const keep = fs.existsSync(baseFile) ? fs.readFileSync(baseFile, "utf8").split(/\r?\n/).filter((l) => l.startsWith("#")) : [];
     const head = keep.length ? keep : [
       "# Accepted tear measures per hero (PLAN step 136): the worst clip-check frame of each measure, written by",
-      "# `node unity/Tools~/models/tear_check.mjs --write-baseline HERO ...` after the frames were LOOKED at and accepted.",
+      "# `node unity/Tools~/models/tear_check.mjs --prepared --write-baseline HERO ...` after the frames were LOOKED at and accepted.",
       "# The smoke tour's SBTEAR-HERO lines and tear_check.mjs fail a hero that grows past its line (Core/Rig/TearCheck.cs Over):",
       "# area (torn/stretched cm2 at a 1.6 m head height) x1.25 + 50, loose/still/float (welded vertices) + 8, sunk (% under the floor) + 10,",
       "# holes (open boundary cm) x1.1 + 20. Lower a line after a fix; never raise one without looking at the frames.",

@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using Sigilbound.Core;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Sigilbound.Client
 {
@@ -16,11 +17,12 @@ namespace Sigilbound.Client
         float[] _posed;
         public TearMesh Mesh { get; private set; }
         public int Verts => Mesh?.Verts ?? 0;
+        public int SpringVerts { get; private set; }
 
         public static TearProbe Of(Transform root, float heroHeight)
         {
             var p = new TearProbe();
-            var bindMesh = new List<float>(); var bindWorld = new List<float>(); var tris = new List<int>();
+            var bindMesh = new List<float>(); var bindWorld = new List<float>(); var tris = new List<int>(); var spring = new List<bool>();
             float headY = 0f, scaleY = 1f;
             foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
@@ -34,6 +36,7 @@ namespace Sigilbound.Client
                     var w = l2w.MultiplyPoint3x4(v); bindWorld.Add(w.x); bindWorld.Add(w.y); bindWorld.Add(w.z);
                 }
                 for (int s = 0; s < m.subMeshCount; s++) foreach (var i in m.GetTriangles(s)) tris.Add(b + i);
+                spring.AddRange(SpringVertices(m, r.bones));
                 // the unit: the Head bone's bind height in mesh space (the game sizes heroes by it), in world metres
                 if (headY <= 0f)
                 {
@@ -43,10 +46,60 @@ namespace Sigilbound.Client
                 }
             }
             if (p._smr.Count == 0) return null;
-            float unit = headY > 0.3f ? headY * scaleY / 1.6f : Mathf.Max(0.1f, heroHeight / 2.3f * 1.85f / 1.6f);
-            p.Mesh = TearCheck.Prepare(bindMesh.ToArray(), bindWorld.ToArray(), tris.ToArray(), unit);
+            bool head = headY > 0.3f;
+            float meshUnit = head ? headY / 1.6f : 1.6f / 1.6f;
+            float unit = head ? meshUnit * scaleY : Mathf.Max(0.1f, heroHeight / 2.3f * 1.85f / 1.6f);
+            foreach (var s in spring) if (s) p.SpringVerts++;
+            p.Mesh = TearCheck.Prepare(bindMesh.ToArray(), bindWorld.ToArray(), tris.ToArray(), unit, meshUnit, spring.ToArray());
             p._posed = new float[bindMesh.Count];
             return p;
+        }
+
+        // Vertices whose strongest bone is a spring chain bone (sb_*). glTFast keeps skin weights as vertex data, not
+        // BoneWeight1 (L073), so the BlendIndices/BlendWeight streams are read directly.
+        static bool[] SpringVertices(Mesh m, Transform[] bones)
+        {
+            var res = new bool[m.vertexCount];
+            var isSpring = new bool[bones.Length]; bool any = false;
+            for (int i = 0; i < bones.Length; i++) if (bones[i] != null && bones[i].name.StartsWith("sb_", System.StringComparison.Ordinal)) { isSpring[i] = true; any = true; }
+            if (!any || !m.HasVertexAttribute(VertexAttribute.BlendIndices) || !m.HasVertexAttribute(VertexAttribute.BlendWeight)) return res;
+            using (var data = UnityEngine.Mesh.AcquireReadOnlyMeshData(m))
+            {
+                var d = data[0];
+                int si = m.GetVertexAttributeStream(VertexAttribute.BlendIndices), oi = m.GetVertexAttributeOffset(VertexAttribute.BlendIndices), ni = m.GetVertexAttributeDimension(VertexAttribute.BlendIndices);
+                int sw = m.GetVertexAttributeStream(VertexAttribute.BlendWeight), ow = m.GetVertexAttributeOffset(VertexAttribute.BlendWeight), nw = m.GetVertexAttributeDimension(VertexAttribute.BlendWeight);
+                var fi = m.GetVertexAttributeFormat(VertexAttribute.BlendIndices); var fw = m.GetVertexAttributeFormat(VertexAttribute.BlendWeight);
+                var bi = d.GetVertexData<byte>(si); var bw = d.GetVertexData<byte>(sw);
+                int stI = m.GetVertexBufferStride(si), stW = m.GetVertexBufferStride(sw);
+                int n = Mathf.Min(ni, nw);
+                for (int v = 0; v < res.Length; v++)
+                {
+                    float best = -1f; int bone = -1;
+                    for (int k = 0; k < n; k++)
+                    {
+                        float w = Read(bw, v * stW + ow, k, fw); if (w <= best) continue;
+                        best = w; bone = (int)Read(bi, v * stI + oi, k, fi);
+                    }
+                    res[v] = bone >= 0 && bone < isSpring.Length && isSpring[bone];
+                }
+            }
+            return res;
+        }
+
+        static float Read(Unity.Collections.NativeArray<byte> a, int at, int k, VertexAttributeFormat f)
+        {
+            switch (f)
+            {
+                case VertexAttributeFormat.UInt8: case VertexAttributeFormat.SInt8: return a[at + k];
+                case VertexAttributeFormat.UNorm8: return a[at + k] / 255f;
+                case VertexAttributeFormat.UInt16: case VertexAttributeFormat.SInt16: return a[at + k * 2] | (a[at + k * 2 + 1] << 8);
+                case VertexAttributeFormat.UNorm16: return (a[at + k * 2] | (a[at + k * 2 + 1] << 8)) / 65535f;
+                case VertexAttributeFormat.Float16: return Mathf.HalfToFloat((ushort)(a[at + k * 2] | (a[at + k * 2 + 1] << 8)));
+                case VertexAttributeFormat.UInt32: case VertexAttributeFormat.SInt32:
+                    return a[at + k * 4] | (a[at + k * 4 + 1] << 8) | (a[at + k * 4 + 2] << 16) | (a[at + k * 4 + 3] << 24);
+                default:
+                    return System.BitConverter.ToSingle(new[] { a[at + k * 4], a[at + k * 4 + 1], a[at + k * 4 + 2], a[at + k * 4 + 3] }, 0);
+            }
         }
 
         // the frame as drawn: call at the end of the frame (after LateUpdate: RigExtras, springs, ground clamp)

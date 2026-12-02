@@ -939,7 +939,7 @@ namespace Sigilbound.Client
                 if (probe != null)
                 {
                     var tm = probe.Mesh;
-                    ShotLog($"SBTEAR-HERO {id} area={wArea:0} loose={wLoose} still={wStill} sunk={wSunk:0} float={tm.Float} holes={tm.Holes:0} frames={frames} verts={tm.Verts} unit={tm.Unit:0.000} tier={Quality.I?.TierName}");
+                    ShotLog($"SBTEAR-HERO {id} area={wArea:0} loose={wLoose} still={wStill} sunk={wSunk:0} float={tm.Float} holes={tm.Holes:0} frames={frames} verts={tm.Verts} spring={probe.SpringVerts} unit={tm.Unit:0.000} tier={Quality.I?.TierName}");
                     probe.Dispose();
                 }
                 else ShotLog($"SBTEAR-HERO {id} - BAD no readable skinned mesh");

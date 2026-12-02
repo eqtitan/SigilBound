@@ -30,7 +30,7 @@ if (!list.length) {
 const h = loadHero(file);
 const restHead = skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6;
 const unit = Math.max(0.3, restHead) / 1.6;
-const m = prepare(h.P, h.I, unit);
+const m = prepare(h.P, h.I, unit, h.spring);
 const cols = Math.min(6, list.length), rows = Math.ceil(list.length / cols);
 const img = new PNG({ width: cols * S, height: rows * S });
 img.data.fill(255);
