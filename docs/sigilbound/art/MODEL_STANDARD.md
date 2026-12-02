@@ -124,3 +124,7 @@ node bake-maps.mjs <id> --force    # re-bake the AO after the mesh or UVs change
   builder makes larger UV islands (L116; owner 2026-12-01: kit heroes keep LOD1 as their lowest level until PLAN step 155).
 - Look at the hero in the real build at Low in a crowded battle (smoke `lod-*-low-crowded-*` shots): the silhouette and the
   colours must hold at battle distance.
+
+Rolled out 2026-12-01 (owner accepted the +4.7 MB): every hero has its maps except the Titan and the heroes open PRs were
+changing then, who get them from their own session after their mesh lands (`node bake-maps.mjs <id> --force`):
+agathe augustin aveline barley benedict brannoc calder clover corran dace dulcie grimsby hobb hollis isla kestrel kharra leofric mira morag morvoren nettle odo ondessa perpetua perrin poppy pyrrhus ronan rook saskia stormbearer tallow tansy tilly ulfgar vex 
