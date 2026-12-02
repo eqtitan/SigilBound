@@ -301,5 +301,29 @@
   ],
   "verdict": "SHIP (PR #22 real build 46650498435 clip tour front+back; editor orbit of Sword_Attack and Ult_Blessing: the side-view strips are the wings edge-on)",
   "note": "her 3 wing pieces (separate, behind the shoulders) become wing-kind spring chains on spine_03 with the body colliders (head included) and the wing angle limit, so twists cannot swing them across her face (MODEL_STANDARD rule 3)"
+ },
+ "ysabeau": {
+  "chains": [
+   "wing"
+  ],
+  "wing": {
+   "box": [
+    -1.05,
+    1.05,
+    0.6,
+    1.8,
+    -0.45,
+    -0.12
+   ],
+   "anchor": "spine_03",
+   "split_x": true,
+   "islands": 1,
+   "min_span": 1,
+   "spars": 0.15,
+   "J": 3,
+   "tuck": false
+  },
+  "verdict": "pending (AAA rollout, Epic batch 3: live editor sweep and a real build)",
+  "note": "her 2 m fan wings are one low-poly piece (109 welded vertices, under the classifier's 150 floor), rigid on spine_03: they swung over her head and sank under the floor in Death01. Picked by box, one soft-wing chain per side (split_x), not tucked (the halves share the middle seam, which stays on spine_03)"
  }
 }

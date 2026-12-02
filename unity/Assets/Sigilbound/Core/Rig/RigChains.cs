@@ -41,7 +41,9 @@ namespace Sigilbound.Core
             // on the floor lie flat on it and skip the body colliders (SpringSolver).
             ChainKind.Cape => BodyGroup.Torso | BodyGroup.Hips | BodyGroup.Thighs | BodyGroup.Calves | BodyGroup.Extra | BodyGroup.Ground,
             ChainKind.Tail => BodyGroup.Hips | BodyGroup.Thighs | BodyGroup.Calves | BodyGroup.Ground,
-            ChainKind.SoftWings => BodyGroup.Torso | BodyGroup.Arms | BodyGroup.Head,
+            // soft wings collide with the floor too (owner 2026-12-01): rigid or unbounded wings sank under it when a winged hero
+            // lay down (Ysabeau in Death01); with SpringRig.FloorBand the joints on the floor lie flat on it, as capes do (L043)
+            ChainKind.SoftWings => BodyGroup.Torso | BodyGroup.Arms | BodyGroup.Head | BodyGroup.Ground,
             ChainKind.Hair => BodyGroup.Head | BodyGroup.Neck | BodyGroup.Torso | BodyGroup.Arms | BodyGroup.Ground,
             ChainKind.Ears => BodyGroup.Head,
             ChainKind.Banner => BodyGroup.Torso | BodyGroup.Hips,
