@@ -867,7 +867,9 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   none designed. Design: `docs/sigilbound/design/RETENTION.md`; numbers: `retention-econ.mjs` -> `RETENTION_NUMBERS.md`
   (shards +35-50%, Radiant about 2x, Skill Tomes 5-6x, which ends today's 180-day Tome bottleneck; Hunt hero fully
   upgraded in about 21 days). Campaign 60 and roles unchanged (difficulty), pace checked by the model (L112).
-  - [x] Design and owner decisions (this step's design PR).
+  - [x] Design and owner decisions (PR #73). Owner 2026-12-01: all 11 decisions as recommended (milestone heroes as proposed, passed
+    milestones granted once to testers, Hunt track to 6 stars, understudy Epic for late players, Hunts baked into the APK and
+    featured heroes stay in the pools, nothing paid, generosity as designed, no streak, build order R1-R4, names kept).
   - [ ] Stage R1 Quests: `"retention"` save key and migration, weekly and monthly quests, Quests screen with tabs.
   - [ ] Stage R2 Calendar and Renown.
   - [ ] Stage R3 Lantern Market.

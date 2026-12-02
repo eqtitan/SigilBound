@@ -1,6 +1,6 @@
 # Retention and economy layer: design (PLAN step 156)
 
-Status: **design for owner approval, nothing built.** Owner chose "design doc first" on 2026-12-01 for four systems:
+Status: **design; owner answered all 11 decisions on 2026-12-01 (all as recommended, section 9). Nothing built yet.** Owner chose "design doc first" on 2026-12-01 for four systems:
 weekly and monthly quests, a visible login calendar with milestone heroes, limited events (a hero chase), and account
 level rewards with a rotating market. This doc designs all four as one economy, in Sigilbound's own style, free to play.
 
@@ -413,9 +413,9 @@ model), changelog lines (`new:`), What's New, STAGES.md.
 
 ## 9. Owner decisions
 
-Asked with the question tool (the answers go into this section).
+Asked with the question tool on 2026-12-01. **Owner answers: every decision as recommended** (the right-hand column is now the decision).
 
-| # | Decision | Recommended |
+| # | Decision | Owner answer (2026-12-01) |
 |---|---|---|
 | D1 | Calendar milestone heroes and days: Selene (7), Lucan (30), Seraphine (60), Ulfgar (90), Azura (120) | As proposed |
 | D2 | Testers already past day 7 / 30: grant the passed milestone heroes once | Yes |
