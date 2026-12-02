@@ -83,15 +83,24 @@ function snapInPlace(doc) {
 // ("SBL1", read by Core/HdLod.cs), not a second GLB: a full LOD1 GLB per hero would add about 45 MB to the APK,
 // this adds about 8. Meshes it can't cut by a fifth (flat-shaded triangle soups, where every edge is a seam) get none.
 const LOD_RATIO = 0.42, LOD_ERROR = 0.01, LOD_MAX = 0.8;
-function makeLod(doc) {
+// LOD2 (PLAN step 154 tool 3, MODEL_STANDARD section 9: 15-25% of LOD0 for crowded battles): the same file format and
+// simplifier on the same shipped mesh, aiming at 20% of the triangles; the allowed error steps up until it gets under
+// 25% (meshopt stops at the error bound before the target on detailed meshes). A hero it can't bring under 25% gets none
+// and falls back to its LOD1 (Core.HdLodRule).
+const LOD2_RATIO = 0.2, LOD2_MAX = 0.25, LOD2_ERRORS = [0.02, 0.04, 0.08];
+function makeLod2(doc) {
+  for (const err of LOD2_ERRORS) { const l = makeLod(doc, LOD2_RATIO, err, LOD2_MAX); if (l) return l; }
+  return null;
+}
+function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX) {
   const meshes = doc.getRoot().listMeshes();
   if (meshes.length !== 1 || meshes[0].listPrimitives().length !== 1) return null;
   const prim = meshes[0].listPrimitives()[0], pos = prim.getAttribute("POSITION"), ind = prim.getIndices();
   if (prim.getMode() !== 4 || !pos || !ind || !prim.getAttribute("JOINTS_0") || pos.getComponentType() !== 5126) return null;
   const p = pos.getArray(), idx = new Uint32Array(ind.getArray()), nv = pos.getCount();
-  const target = Math.floor(idx.length / 3 * LOD_RATIO) * 3;
-  const [out] = MeshoptSimplifier.simplify(idx, p, 3, target, LOD_ERROR, []);
-  if (out.length > idx.length * LOD_MAX || out.length < 3) return null;
+  const target = Math.floor(idx.length / 3 * ratio) * 3;
+  const [out] = MeshoptSimplifier.simplify(idx, p, 3, target, error, []);
+  if (out.length > idx.length * max || out.length < 3) return null;
   const used = new Uint8Array(nv); for (const i of out) used[i] = 1;
   const keep = []; for (let i = 0; i < nv; i++) if (used[i]) keep.push(i);
   const remap = new Int32Array(nv).fill(-1); keep.forEach((v, k) => { remap[v] = k; });
@@ -214,6 +223,7 @@ if (fs.existsSync(hdSrc)) {
   fs.mkdirSync(hdOut, { recursive: true });
   let titanId = "titan";
   try { titanId = JSON.parse(fs.readFileSync(path.join(hdSrc, "titan.json"), "utf8")).model || titanId; } catch { /* default */ }
+  const lod2 = [], lod2Stat = { tris: 0, hdTris: 0, bytes: 0, none: [] };
   const ids = [], lod1 = [], texOf = new Map(), lodStat = { tris: 0, hdTris: 0, bytes: 0, none: [] }, weldStat = { heroes: [], before: 0, after: 0 };
   // TitanSpec.GlowCut recolours whole triangles by their own vertices at load; welded vertices are shared with the
   // neighbours, so a Titan with glow-cut boxes is shipped unwelded (titan.json "glowCut" is empty today).
@@ -239,15 +249,22 @@ if (fs.existsSync(hdSrc)) {
           fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD1.sbl`), lod.bytes); lod1.push(m[1]);
           lodStat.tris += lod.tris; lodStat.hdTris += lod.hdTris; lodStat.bytes += lod.bytes.length;
         } else lodStat.none.push(m[1]);
+        const l2 = makeLod2(doc);
+        if (l2) {
+          fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD2.sbl`), l2.bytes); lod2.push(m[1]);
+          lod2Stat.tris += l2.tris; lod2Stat.hdTris += l2.hdTris; lod2Stat.bytes += l2.bytes.length;
+        } else lod2Stat.none.push(m[1]);
       }
     } else fs.copyFileSync(path.join(hdSrc, f), path.join(hdOut, f));
   }
   fs.writeFileSync(path.join(hdOut, "index.txt"), ids.join("\n") + "\n");
   // Heroes with a LOD1 (SB_Hero_<id>_HD_LOD1.sbl): the game only asks for the files listed here (HeroModels.LoadHdIndex).
   fs.writeFileSync(path.join(hdOut, "index_lod1.txt"), lod1.join("\n") + (lod1.length ? "\n" : ""));
+  fs.writeFileSync(path.join(hdOut, "index_lod2.txt"), lod2.join("\n") + (lod2.length ? "\n" : "")); // HeroModels asks only these for a LOD2
   console.log(`High-detail heroes: ${ids.join(", ") || "none"}`);
   console.log(`Welded (smooth normals, crease ${CREASE_DEG} deg): ${weldStat.heroes.length} image-to-3D heroes, ${weldStat.before} -> ${weldStat.after} vertices: ${weldStat.heroes.join(", ") || "none"}`);
   console.log(`LOD1: ${lod1.length} heroes, ${(100 * lodStat.tris / Math.max(1, lodStat.hdTris)).toFixed(0)}% of their triangles, ${(lodStat.bytes / 1048576).toFixed(1)} MB; full mesh only: ${lodStat.none.join(", ") || "none"}`);
+  console.log(`LOD2: ${lod2.length} heroes, ${(100 * lod2Stat.tris / Math.max(1, lod2Stat.hdTris)).toFixed(0)}% of their triangles, ${(lod2Stat.bytes / 1048576).toFixed(2)} MB (${(lod2Stat.bytes / 1024 / Math.max(1, lod2.length)).toFixed(0)} KB each); none: ${lod2Stat.none.join(", ") || "none"}`);
   // Textures: one KTX2 per map. index_ktx.txt lists "<id> <maps>" (a albedo, n normal, m mask, o ambient occlusion) so the game asks for no missing file.
   const jobs = [], lines = [];
   const read = (p) => (p ? fs.readFileSync(p) : null);

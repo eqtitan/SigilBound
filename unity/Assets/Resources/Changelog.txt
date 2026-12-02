@@ -5,6 +5,20 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-01 | Credits, licences and Titan rewards
+new: Settings > Credits > Licences lists everyone whose art, sound, fonts and code are in the game, with the full licence texts.
+balance: The Titan's top two reward tiers now start at 125,000 and 180,000 damage (were 140,000 and 220,000).
+
+## 2026-12-01 | Fits every screen
+change: New unit frames in battle: one compact box over each unit with its buffs and debuffs, level, health, shield and turn meter, and no box ever covers another.
+change: Names no longer float over units: they are in the turn order, the Status panel and a tap away. Bosses keep theirs, and Settings > Battle > Show names brings them all back.
+fix: Battle pop-ups say how much: "Turn Meter -30%", "Pulled: Turn Meter -20%", "2 debuffs cleansed". Damage numbers stay next to the unit they hit.
+fix: The Round counter is solid, so a bright moon or torch behind it no longer washes it out.
+fix: Critical hits no longer wash the whole battle out in their element's colour.
+fix: Long names and titles shrink to fit, then end with "…", instead of running into other text (Trials, Heroes, the chapter list).
+fix: The campaign map's chapter names no longer sit on top of each other on wide phones.
+fix: Daily Quests keep their banner in place, with the buttons inside the frame.
+
 ## 2026-12-01 | Corran's staff
 fix: Corran holds his staff in one piece again, standing upright in his hand, instead of pieces floating around him.
 

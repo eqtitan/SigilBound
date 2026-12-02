@@ -128,6 +128,7 @@ namespace Sigilbound.Client
             _shotDir = dir;
             Directory.CreateDirectory(dir);
             ShotLog($"start {UnityEngine.Screen.width}x{UnityEngine.Screen.height} -> {Path.GetFullPath(dir)}");
+            if (MatrixArg() != null) { yield return MatrixShots(MatrixArg()); yield break; }
             if (PhoneArg()) { yield return PhoneShots(); yield break; }
             if (NightArg()) { yield return NightTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
             if (PerfArg()) { yield return PerfShots(); yield break; }
@@ -189,6 +190,9 @@ namespace Sigilbound.Client
             CloseModal();
             OpenSettings();
             yield return Shot("settings");
+            // PLAN step 147: Settings > Credits > Licences, the top and the licence texts further down.
+            OpenLicences(); yield return Shot("licences");
+            _licScroll.y = _licTotal * 0.55f; yield return Shot("licences-text");
             CloseModal();
 
             // A beginner tip, to check modal text.
@@ -325,8 +329,13 @@ namespace Sigilbound.Client
             if (!NoPuzzleArg()) yield return PuzzleTour();
             yield return ClipCheckTour();
             yield return MapsTour();
+            yield return LodTour();
+            yield return FaceTour();
             yield return LowTierPass();
 
+            // PLAN step 148 (R32): the save this real build writes after the tour, for Tests~/fixtures/save-realbuild-*.json.
+            G.S.gameVersion = Application.version;
+            try { File.WriteAllText(Path.Combine(_shotDir, "save-realbuild.json"), SaveCodec.ToJson(G.S)); ShotLog("SBSAVE written"); } catch (Exception e) { ShotLog("SBSAVE failed " + e.Message); }
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);
@@ -440,6 +449,84 @@ namespace Sigilbound.Client
             _watchStop = true;
             Application.Quit(0);
         }
+
+        // -sbShotsMatrix=<shape>: the display-matrix pass (Core/DisplayShapes, UI_LAYOUT.md, PLAN step 138). One short run
+        // per shape, each at that shape's screen size and UI scale, of the screens the owner's S26+ screenshots of build 299
+        // showed broken: Home (Daily Quests), Battle modes, the Act I map and chapter 10's stage list, Heroes, Summon, Trials,
+        // battle 10-6 (plates, icon rows, numbers) and battle 11-1 (the green wash: a frame before any crit and one after).
+        // A save like the owner's: 73-hero roster with Morwenna Abyss-Crowned, Azura, Vex and Ulfgar in the team, campaign
+        // 89/90, two Titan tries left. Log lines: SBMATRIX (shape, units), SBFIT (text the fit rule had to cut), SBPLATES,
+        // SBFLASH (crit flashes shown / skipped, and whether one was on at the shot). Ends with its own DONE line.
+        static string MatrixArg()
+        {
+            foreach (var a in Environment.GetCommandLineArgs()) if (a.StartsWith("-sbShotsMatrix=", StringComparison.Ordinal)) return a.Substring(15);
+            return null;
+        }
+        IEnumerator MatrixShots(string shape)
+        {
+            PinTier(TierArg("Medium"), "matrix tour");
+            var ds = Sigilbound.Core.DisplayShapes.Find(shape);
+            ShotLog($"SBMATRIX shape={shape} screen={UnityEngine.Screen.width}x{UnityEngine.Screen.height} expected={(ds.HasValue ? ds.Value.PxW + "x" + ds.Value.PxH : "?")} ui={(Ui.MobileScale ? "phone 480" : "desktop 600")} units={Ui.FullW:0}x{Ui.H:0} scale={Ui.Scale:0.00}");
+            G = new Game(new SaveData());
+            G.EnsureDaily();
+            _tipAt = float.MaxValue;
+            CloseModal();
+            G.StartWith(GameData.Starters[0]);
+            var team = new System.Collections.Generic.List<int>();
+            foreach (var id in new[] { "ulfgar", "morwenna", "azura", "vex" })
+            {
+                var h = G.AddHero(id); h.stars = GameData.MaxStars; h.level = 40; team.Add(h.uid);
+            }
+            foreach (var t in GameData.Heroes.Where(x => x.Id != "titan").Take(69)) if (G.S.heroes.Count < 73) G.AddHero(t.Id);
+            G.S.team.Clear(); G.S.team.AddRange(team);
+            G.S.cleared = GameData.TotalStages - 1; G.S.wins = 336;
+            G.S.daily.titanTries = 2;
+            PlayerPrefs.SetInt("sb.act2Intro", 1);
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(8f);   // models, arena and fonts settle
+            System.Collections.IEnumerator Snap(string name)
+            {
+                Ui.Cut.Clear();
+                yield return Shot("matrix-" + name);
+                ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
+            }
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
+            {
+                Go(s); yield return new WaitForSecondsRealtime(0.4f);
+                yield return Snap(s.ToString().ToLowerInvariant());
+            }
+            foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
+            {
+                Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
+                yield return Snap(s.ToString().ToLowerInvariant());
+            }
+            _act = 1; Go(ScreenId.Campaign); _chapterOpen = -1; yield return new WaitForSecondsRealtime(0.4f);
+            yield return Snap("campaign-act1");
+            _chapterOpen = 9; yield return new WaitForSecondsRealtime(0.4f);
+            yield return Snap("campaign-ch10");
+            _chapterOpen = -1; _act = 0;
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            int keepFlashes = SkillFx.FlashesShown;
+            foreach (var (idx, label) in new[] { (GameData.StagesPerChapter * 10 - 1, "10-6"), (GameData.StagesPerChapter * 10, "11-1") })
+            {
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+                SkillFx.FlashesShown = SkillFx.FlashesSkipped = 0;
+                Battle.Begin(BattleSpec.ForStage(idx));
+                yield return new WaitForSecondsRealtime(2.5f);
+                yield return Snap($"battle-{label}-start"); LogBudget($"matrix-battle-{label}-start"); LogFlash($"battle-{label}-start");
+                yield return new WaitForSecondsRealtime(5f);
+                yield return Snap($"battle-{label}-mid"); LogBudget($"matrix-battle-{label}-mid"); LogFlash($"battle-{label}-mid");
+                yield return new WaitForSecondsRealtime(5f);
+                yield return Snap($"battle-{label}-late"); LogBudget($"matrix-battle-{label}-late"); LogFlash($"battle-{label}-late");
+                if (label == "10-6") { bool keepNames = Access.ShowNames; Access.ShowNames = true; yield return new WaitForSecondsRealtime(0.3f); yield return Snap("battle-10-6-names"); Access.ShowNames = keepNames; }   // Settings > Show names
+                Battle.End(ScreenId.Home);
+            }
+            ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
+            Application.Quit(0);
+        }
+        void LogFlash(string name) =>
+            ShotLog($"SBFLASH matrix-{name} shown={SkillFx.FlashesShown} skipped={SkillFx.FlashesSkipped} on={(SkillFx.I != null && SkillFx.I.FlashOn ? "yes" : "no")} peak={SkillFx.FlashPeak} fog={RenderSettings.fogStartDistance:0}-{RenderSettings.fogEndDistance:0} fogColor=#{ColorUtility.ToHtmlStringRGB(RenderSettings.fogColor)}");
 
         static bool NoPilotArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPilot");
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
@@ -807,14 +894,122 @@ namespace Sigilbound.Client
             return ids.Take(ClipTourMax).ToList();
         }
 
+        // PLAN step 154 tool 2 (face-rig.mjs): each face-rigged proof hero alone in its idle, at High and at Low (LOD1: the
+        // shapes must survive the LOD swap), a head close-up per shape (neutral, Blink, JawOpen, Smile, Frown) and the menu
+        // 3/4 view of the battle expressions (Neutral, Pain, Cheer, Dead). SBFACE lines name the shapes each mesh carries.
+        static readonly string[] FaceHeroes = { "abel", "odo", "ivo" };
+
+        IEnumerator FaceTour()
+        {
+            ShotLog("face tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+            foreach (var tier in new[] { "High", "Low" })
+            {
+                PinTier(tier, "face tour");
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (var id in FaceHeroes)
+                {
+                    var def = GameData.Hero(id);
+                    if (def == null) { ShotLog($"face {id}: no such hero"); continue; }
+                    var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                    float wait = Time.realtimeSinceStartup + 40f;
+                    while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                    if (v == null || v.Hero == null) { ShotLog($"face {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var m = v.Hero; var idle = m.Style.Idle ?? m.Style.Ready;
+                    var rig = m.Root.GetComponent<FaceRig>();
+                    var smrs = m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                    Debug.Log($"SBFACE {id} tier={tier} rig={(rig != null ? "yes" : "no")} " + string.Join(" ", smrs.Select(r => r.sharedMesh == null ? "-" : $"{r.sharedMesh.name}:{r.sharedMesh.blendShapeCount}shapes")));
+                    if (rig != null) rig.enabled = false;   // the tour sets the weights itself
+                    const float H = 2.3f;
+                    foreach (var s in new[] { "neutral", "Blink", "JawOpen", "Smile", "Frown" })
+                    {
+                        foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < sm.blendShapeCount; k++) r.SetBlendShapeWeight(k, sm.GetBlendShapeName(k) == s ? FaceRig.FullWeight(sm, k) : 0f); }
+                        yield return FaceFrame(m, idle, 10f, 4f, -1f, H * 0.32f, $"face-{id}-{tier.ToLowerInvariant()}-head-{s}");
+                    }
+                    foreach (var e in new[] { FaceExpression.Neutral, FaceExpression.Pain, FaceExpression.Cheer, FaceExpression.Dead })
+                    {
+                        var w = FaceExpressions.Target(e);
+                        foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < 4; k++) { int bi = sm.GetBlendShapeIndex(FaceExpressions.Shapes[k]); if (bi >= 0) r.SetBlendShapeWeight(bi, w[k] * FaceRig.FullWeight(sm, bi)); } }
+                        yield return FaceFrame(m, idle, 20f, 8f, H * 0.5f, H * 1.25f, $"face-{id}-{tier.ToLowerInvariant()}-menu-{e}");
+                    }
+                    Arena.ClearOverride();
+                    Destroy(v.gameObject);
+                    yield return null;
+                }
+            }
+            PinTier(TierArg("High"), "back after the face tour");
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
+
+        IEnumerator FaceFrame(HeroModel m, string idle, float azDeg, float elDeg, float lookY, float dist, string name)
+        {
+            m.Pose(idle, 0.4f); yield return null;
+            var head = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Head");
+            // lookY < 0: aim at the Head bone in the idle pose (a fixed height missed the face on shorter heroes), a little above its pivot
+            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+            m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
+            yield return ShotCrop(name);
+        }
+
+        // PLAN step 154 tool 3 (LOD2, Core.HdLodRule): each proof hero alone in its idle, from the battle camera close up and
+        // at battle distance, as High draws it (full mesh), as Low draws it in a small battle (LOD1) and in a crowded one
+        // (HeroModels.Crowd at CrowdAt: LOD2; Abel is a kit hero without one and must fall back to LOD1). SBLOD lines give the
+        // triangles each figure really draws.
+        static readonly string[] LodHeroes = { "odo", "maelis", "abel" };
+
+        IEnumerator LodTour()
+        {
+            ShotLog("lod tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+            foreach (var (tier, crowd, tag) in new[] { ("High", 0, "high"), ("Low", 0, "low-small"), ("Low", HdLodRule.CrowdAt, "low-crowded") })
+            {
+                PinTier(tier, "lod tour");
+                HeroModels.Crowd = crowd;
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (var id in LodHeroes)
+                {
+                    var def = GameData.Hero(id);
+                    if (def == null) { ShotLog($"lod {id}: no such hero"); continue; }
+                    var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                    float wait = Time.realtimeSinceStartup + 40f;
+                    while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                    if (v == null || v.Hero == null) { ShotLog($"lod {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var m = v.Hero; var idle = m.Style.Idle ?? m.Style.Ready;
+                    Debug.Log($"SBLOD {id} {tag} crowd={crowd} " + string.Join(" ", m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.sharedMesh == null ? "-" : $"{r.sharedMesh.name}:{r.sharedMesh.GetIndexCount(0) / 3}tris")));
+                    const float H = 2.3f;
+                    foreach (var (view, dist) in new[] { ("close", H * 1.7f), ("battle", H * 4.2f) })
+                    {
+                        var look = new Vector3(0, H * 0.45f, 0); float el = 33f * Mathf.Deg2Rad, az = 55f * Mathf.Deg2Rad;
+                        Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+                        m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
+                        yield return ShotCrop($"lod-{id}-{tag}-{view}");
+                    }
+                    Arena.ClearOverride();
+                    Destroy(v.gameObject);
+                    yield return null;
+                }
+            }
+            HeroModels.Crowd = 0;
+            PinTier(TierArg("High"), "back after the lod tour");
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
+
         // PLAN step 154 proof heroes (bake-maps.mjs): a kit hero (Blender normal map, new AO), and two image-to-3D heroes
         // (derived normal map + AO; Maelis holds a trident). Each is shot alone in its idle at High and at Low, from the
         // menu 3/4 view, the battle camera front and back and a head close-up, every view twice: "before" (the shader's
         // _SigilPre154 A/B switch: the old constant tangent, no AO map; derived normal maps off) and "after".
-        // 2026-12-01: 7 Legendaries baked after their model PRs (#39, #46, #51) merged (kit: AO; image-to-3D: normal + AO);
-        // Morvoren left out: her overlapping UVs (22.7%) muddy her face in the head close-up (L094), she waits for the UV repack
-        static readonly string[] MapsHeroes = { "leofric", "pyrrhus", "stormbearer", "ondessa", "ulfgar", "vex", "kharra" };
-        static readonly string[] MapsDerivedNormal = { "vex", "kharra" };
+        // 2026-12-01: roster rollout (#63) maps tour; the 7 Legendaries (#66) were checked in their own build
+        static readonly string[] MapsHeroes = { "abel", "odo", "maelis", "gloam", "aldric" };   // gloam, aldric: roster rollout check (strongest derived map; a Legendary kit hero)
+        static readonly string[] MapsDerivedNormal = { "odo", "maelis", "gloam" };
 
         IEnumerator MapsTour()
         {

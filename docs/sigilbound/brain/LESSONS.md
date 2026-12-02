@@ -8,7 +8,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: model-pack test failed locally ("snapping moves vertices 1780/16384") right after a merge; a script pushed anyway.
 - Cause: StreamingAssets/Models held models prepared before the merge; tests compare prepared files with sources. The push was chained on a grep's exit code, not on the test result.
 - Fix: run `cd unity/Tools~/models && node prepare-models.mjs` before tests; push only when the LAST test line is exactly "All checks passed." and every CompileCheck says 0 errors.; in a fresh checkout run `npm ci --no-audit --no-fund` in unity/Tools~/models first (prepare-models fails with ERR_MODULE_NOT_FOUND otherwise), and check the APK-budget test no longer says "not prepared here (skipped)"
-- Prevention: every agent brief and the in-house tester require prepare-models first and a last-line check.
+- Prevention: every agent brief and the in-house tester require prepare-models first and a last-line check. A scripted push must test the last line itself (`[ "$(dotnet run -c Release | tail -1)" = "All checks passed." ]`), never `| grep FAIL | head` in an && chain: head succeeds either way, and step 138 pushed one commit with a failing check that way (cancelled at once).
 - Related: L007
 - Evidence: commit b5a8401 (merge), re-run showed all checks passed
 
@@ -532,7 +532,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: balance, titan, tests
 - Symptom: planning Hell's Puzzle's "+5% of the Titan's max HP": the Titan unit's MaxHp is 99,999,999 (it can't be killed), so 5% would have been about 5,000,000 damage, 23x the top reward tier (220k), in one hit.
 - Cause: the Titan's HP is a placeholder; what the player sees as its health is the top TitanTiers threshold (TitanSpec.Health). Any rule written as a share of MaxHp is meaningless on it (DotCap already caps percent damage over time on bosses and the Titan for the same reason).
-- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000), so the puzzle adds 11,000 on the Titan; RelicTests checks the exact value with the clock pinned (L038), and the probes measured the tier reach with and without it (MECHANICS.md 14).
+- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000 then; 180,000 since the 2026-12-01 tier change, READINESS item 18), so the puzzle adds 11,000 (now 9,000) on the Titan; RelicTests checks the exact value with the clock pinned (L038), and the probes measured the tier reach with and without it (MECHANICS.md 14).
 - Prevention: a new effect that scales with max HP states what it does on the Titan and on bosses (Curve.BossHp) and is probed with `titandmg` and `campaign`; a percent of the Titan's MaxHp never reaches a damage number. Also seen: a +15% boss hit paid for with 30% of the holder's HP is about neutral in campaign auto battles, so judge such trades by probe, not by the headline number.
 - Related: L020, L038
 - Evidence: unity/Assets/Sigilbound/Core/Relics.cs (TitanMaxHp, PuzzleBonus); unity/Tests~/RelicTests.cs; docs/sigilbound/MECHANICS.md 14
@@ -686,7 +686,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: ui, scenes, titan
 - Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
 - Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
-- Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open: floating numbers reserve only the top 12% (`Vfx.Number`) and status icons overlap the next plate. Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
+- Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open then: floating numbers reserve only the top 12% (`Vfx.Number`; fixed in step 137) and status icons overlap the next plate (fixed in step 138: unit frames, L108). Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
 - Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
 - Related: L004, L025, L028, L069, L070
 - Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2; re-measured at the phone UI scale after step 137: SBPLATES overlaps=0 in every battle shot of runs 46517816015 and 46525408804
@@ -781,7 +781,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L016, L008, L071
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
 - Update (step 131, claude/beautiful-thompson-pzmc41): Aveline remodelled from a new concept (L098, L099); offline sweep of all 13 clips from front, back and both battle sides with the >3x edge-stretch share per frame (scratchpad tools, same RigExtras rule as glb_io): back to the shipped model's level (Idle 0.08%, Jog 0.37%, Death01 0.44%). Still open until the lead's editor check and a real CI build show her whole.
-- Update (step 136, claude/tear-detector-584d5a): the triangle-stretch metric is in the smoke tour (SBTEAR, Core/Rig/TearCheck.cs) with loose/still/float/holes/sunk beside it, judged per hero against tear_baseline.txt (L108). Aveline's re-rig (cbc8c5d3) and her older model (a37bf4f3) are over her remodel's line on stretch, float and holes; the remodel is the accepted line.
+- Update (step 136, claude/tear-detector-584d5a): the triangle-stretch metric is in the smoke tour (SBTEAR, Core/Rig/TearCheck.cs) with loose/still/float/holes/sunk beside it, judged per hero against tear_baseline.txt (L118). Aveline's re-rig (cbc8c5d3) and her older model (a37bf4f3) are over her remodel's line on stretch, float and holes; the remodel is the accepted line.
 ## L078 - A backdated What's New entry from a long-lived branch is never shown
 - Status: solved
 - Systems: docs, tests
@@ -1082,7 +1082,110 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L105, L087, L077, L071, L008
 - Evidence: claude/step-132-corran-staff; run 46563266136 clip-corran-back-* (1379 Sword_Idle-1, 1422 Hit_Kneel-2) vs run 46568944354 (same frames: thin arm, back holes; smoke FAIL on SBMOVE corran Punch_Cross 19.5 cm)
 
-## L108 - One stretch limit for every hero flagged most of the roster; the known faults were loose, still and missing pieces, judged against each hero's own numbers
+- Evidence: branch tool/hero-normal-mask (bake-maps.mjs, ktx-worker.mjs SETTINGS.ao); encode table odo/abel/maelis in the PR description
+
+## L108 - Plates "never overlapped" because the box left out the icons hanging under it
+- Status: solved
+- Systems: ui, qa
+- Symptom: owner's S26+ (build 299, 2000x923, 10-6 and 11-1): an enemy's status-icon row sat on Azura's level badge and on Morwenna's name ("M1wenna"), and Azura's plate sat up among the enemy plates, while every SBPLATES line said overlaps=0.
+- Cause: (1) `PlateLayout` resolved a 30-unit box (name and bars) per plate; the status row (18 units, up to ~115 wide) and the intent chip (22 tall, up to ~106 wide) were drawn outside it, so they could land on any neighbour and the metric could not see it. (2) Plates were placed lowest first and a blocked plate tried eight rows straight UP before anything else, so a near-row plate climbed into the far row.
+- Fix: step 138: `PlateLayout.Footprint` (chip above, icon row below, `IconRowWidth`) is what both HUDs resolve and what SBPLATES counts; `Resolve` places the highest plate first (the far row has least room) and each plate takes the cheapest free move (sideways 1, up 1.6, down 1.8 per unit), at most 98 up, 84 down, 240 sideways; numbers avoid the whole footprint.
+- Then the owner approved a unit-frame design (2026-12-01, "Build as shown"): `Core/UnitFrame` puts the icons INSIDE one compact box per unit (no names by default, Settings > Show names), chips on its top edge, so the obstacle and the drawing are the same box by construction.
+- Prevention: a layout box is everything drawn for that label, best by putting everything inside it; a "0 overlaps" metric is only as good as the box it measures (compare L068's "metric missed the plate on its own head"). LayoutStandardTests rebuilds the owner's 10-6 frame at every shape, both orientations, and checks allies stay over their own ally.
+- Related: L068, L083, L028, L109
+- Evidence: owner screenshots (build 299) in the step 138 PR; unity/Tests~/LayoutStandardTests.cs; matrix shots of the step 138 build
+
+## L109 - Every tour shot 16:9-ish screens; the owner's phone is 19.5:9 and nobody had looked at it
+- Status: solved
+- Systems: ui, ci, qa, tests
+- Symptom: build 299 passed the smoke tour, the phone tours (720x1600, 1600x720) and every rule test, then the owner found a dozen layout faults on a Galaxy S26+ at 2000x923 in ten minutes.
+- Cause: layout was checked at a few fixed sizes (640/1067/1422 units, two phone tours), each fix tuned for the screen in front of it; nothing ran every screen at every aspect and UI scale, so wide-phone faults (map labels at a 256-unit-tall painting, a 66-unit enemy chip) were never drawn. Side note: 2000x923 is 19.5:9 (2.167), not 20:9; naming shapes by guess hid that the 20:9 portrait was missing.
+- Fix: step 138: `Core/DisplayShapes.Matrix` (12 shapes, the one scale rule), `docs/sigilbound/art/UI_LAYOUT.md`, LayoutStandardTests at every shape, and a CI "Display matrix" step shooting the fixed screens at each shape (`-sbShotsMatrix`), kept in step with the table by a test.
+- Prevention: a layout change is checked at the whole matrix (tests and frames), at the phone scale (L083); compute a device's aspect from its pixels before naming it; add a shape to the table and the CI list together when a new device class matters.
+- Related: L083, L025, L017, L108
+- Evidence: unity/Assets/Sigilbound/Core/DisplayShapes.cs; .github/workflows/sigilbound-unity.yml "Display matrix"; the first LayoutStandardTests run failed on exactly these (tablet plates, 16:9 map labels, 4:3 stage rows)
+
+## L110 - A full-screen crit flash that never faded washed the battle out in its element's colour
+- Status: solved
+- Systems: arena, ui
+- Symptom: owner's S26+, stage 11-1: the whole battle looked washed out in pale green haze (Ulfgar's Gale "Avalanche" with crits), HUD panels tinted green through their translucent backings.
+- Cause: `SkillFx.CritFlash` draws a quad at the camera's near plane, far bigger than the view, so only the bright middle of its burst texture shows: a uniform full-screen additive tint. It held full strength (0.25 of the element's HDR core) for its whole life (only its scale animated) and every crit restarted it, so an AoE chain of crits kept the screen green. Not fog (the harbour fog is orange) and not the colour grade (warm).
+- Fix: step 138: the flash fades (colour x (1-t)^2), peaks at 0.1 (`FlashPeak`), lasts 0.18 s and cannot restart within 0.6 s (`FlashGap`); the matrix tour shoots 11-1 before and after crits and logs SBFLASH (shown, skipped, on, fog).
+- Prevention: anything full-screen fades out and has a rate cap; check a "haze" against the scene's own fog and grade values first (SBFLASH prints them) before touching lighting.
+- Related: L108, L109
+- Evidence: owner screenshot c019c085 (build 299); unity/Assets/Sigilbound/Client/SkillFx.cs CritFlash; matrix shots battle-11-1 of the step 138 build
+
+## L111 - Shrink-to-fit stopped at the Default size, so text that overflowed at Default never shrank
+- Status: solved
+- Systems: ui
+- Symptom: "Kharvok the Ashen Titan" ran under "2 left", "Morwenna Abyss-(" was clipped into "In team #2", and the Trials footer was cut at both ends on the owner's phone, at the Default text size.
+- Cause: `Ui.TextPx` shrinks only from the player's size down to the Default size (`Accessibility.FitFloor`), built so larger settings never draw smaller than Default; at Default top == floor, so nothing shrank and nothing was ellipsized. Rows also gave titles a fixed width (r.width - 130, r.width - 90) next to tags measured by nobody.
+- Fix: step 138: `Core/TextFit` (shrink to 3/4 of the Default size, never under 11, then cut with "…", tags kept) behind `Ui.Text`, `TextOnArt` and `PlainText` (`Ui.FitLine`); `UiLayout.TitleAndTag` gives the tag its measured width and the title the rest; secondary facts moved to the second line; SBFIT logs every cut.
+- Prevention: overflow at Default is a bug like overflow at Extra large; one-line text has a fit rule, never a fixed width beside an unmeasured neighbour (UI_LAYOUT.md rules 4-5).
+- Related: L028, L017, L109
+- Evidence: unity/Assets/Sigilbound/Core/TextFit.cs; LayoutStandardTests rules 4-5
+
+## L112 - Nothing tied shipped files to credits, so the credits drifted
+- Status: solved
+- Systems: licensing, tests, build-pipeline
+- Symptom: the whole-game review (R24) found ~120 kit heroes built on Quaternius UBC and Modular Outfits with no credit line, "All 46 clips" for a file holding 59, no entry for the Titan's and Vessa's clips, portraits, UI art or the Cinzel font, and no way for players to see any licence; L007 had already lost credits once.
+- Cause: credits were prose written when an asset arrived; no check knew which files ship, so every new asset family (kit heroes, project clips, portraits) could ship silently, and code libraries (glTFast) never had a file to remind anyone.
+- Fix: PLAN step 147: each CREDITS.md ends in a coverage table (file pattern, section, player-facing credit); Tests~/CreditsTests.cs lists every file under StreamingAssets and both Resources folders and fails on a file without a row, a row matching nothing, a missing section, a credit missing from Resources/Licences.txt (the in-app Settings > Credits > Licences page) or a named licence (CC0, MIT, Apache, OFL) without its full text; it also checks the StreamingAssets copy (L007) and names every project clip and Titan clip.
+- Prevention: a new kind of shipped file fails the suite until it gets a coverage row and a credit on the Licences page; code libraries get a "(code)" row. Keep '<' out of Licences.txt (Ui.Text draws rich text; the test checks).
+- Related: L007, L075, L001
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R24; unity/Tests~/CreditsTests.cs; real build run 46769317808, docs/sigilbound/qa/evidence/step147/20-licences.png, 21-licences-text.png
+
+## L113 - The screenshot tour never saves, so no real-build save existed for a fixture
+- Status: solved
+- Systems: tests, qa, ci
+- Symptom: PERF_QA_STANDARD 4 makes a migration test from a real-build save a gate, but Tests~/fixtures held only a web save (R32) and none of the CI artifacts contained a save to take one from.
+- Cause: ShotsMode sets App.NoSave ("nothing is saved in this mode") so tours never touch PlayerPrefs; the only real-build saves lived on testers' phones.
+- Fix: PLAN step 148: the main tour writes save-realbuild.json into the smoke artifact (the build's own SaveCodec, gameVersion set as App.Save does); it is copied to Tests~/fixtures/save-realbuild-<version>-<run>.json and SaveFixtureTests loads every such fixture (nothing dropped, keys kept, stable re-save, SaveStore, playable team, save code).
+- Prevention: when the save format changes, keep the old fixtures and add the new build's save from its smoke artifact; a tester's save code (player name blanked) can be added the same way.
+- Related: L026, L103, L004
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (SBSAVE); unity/Tests~/SaveFixtureTests.cs; unity/Tests~/fixtures/save-realbuild-0.22.0-run46769317808.json (smoke artifact of run 46769317808)
+
+## L114 - Break builds only on element-advantage hits: a neutral-element immunity test passes vacuously
+- Status: solved
+- Systems: tests, titan, balance
+- Symptom: writing the Titan Break-immunity test (step 148), the control (an ordinary boss under the same 40 hits) never broke, so the Titan check would have passed with the immunity removed.
+- Cause: Battle.AddBreak runs only when the hit's element multiplier is above 1 (Battle.cs "if (em > 1 ...) AddBreak"); both test units were Flame.
+- Fix: the attacker is Flame and both targets Gale (Flame beats Gale); the boss control breaks; removing "t.Titan ||" from AddBreak makes the Titan check fail (tried).
+- Prevention: every immunity test has a control that shows the effect lands on an ordinary target under the same inputs, and is tried once with the immunity removed.
+- Related: L082, L053
+- Evidence: unity/Tests~/BattleBranchTests.cs (Titan section); unity/Assets/Sigilbound/Core/Battle.cs AddBreak
+
+## L115 - The campaign probe can't see economy pace: it plays fixed teams at the stars the stage expects
+- Status: solved
+- Systems: balance, economy
+- Symptom: the retention design (step 156) was asked to "show the campaign pace stays sane" with `-- campaign 60` and `-- roles`; both gave identical results before and after a design that raises shard income by a third to a half, which looked like proof of no effect.
+- Cause: `CombatProbes.Campaign` builds each stage's lineup at the stars and level that stage expects (`CombatStats.cs` Wins: stars from the stage level, level = stage level); `Roles` uses fixed Epic 4-star L40 units. Neither reads income, so any reward change leaves them unchanged by construction. They measure stage difficulty, not how fast a player reaches the expected team.
+- Fix: `docs/sigilbound/design/retention-econ.mjs` models income per currency, fodder per day and days to a target team or a fully upgraded hero; RETENTION.md section 5.4 quotes both (probe = difficulty unchanged, model = days to the expected lineup).
+- Prevention: for reward or economy changes, run the probes (difficulty) and the economy model (pace) and quote both; never cite an unchanged campaign probe as evidence that an income change is safe.
+- Related: L006, L020, L090
+- Evidence: docs/sigilbound/design/RETENTION.md section 5.4; unity/Tests~/CombatStats.cs Lineups and Wins
+
+## L116 - Kit heroes can't reach LOD2: their atlases are tiny UV islands, and crossing seams smears texels
+- Status: open
+- Systems: hero-models, build-pipeline
+- Symptom: step 154's LOD2 (15-25% of the triangles, built like LOD1 from kept vertices of the shipped mesh) came out for 44 heroes (image-to-3D, welded) but for none of the 115 kit heroes: meshoptimizer stopped at 37-44% at any error bound.
+- Cause: the kit builder bakes an atlas of very small UV islands; 83% of a kit hero's vertices sit on a UV seam (Abel 19,728 of 23,668), and the simplifier keeps every seam. Allowing it across seams (meshopt "Permissive") reached 20% but put other islands' UVs on triangles: black and gold streaks over Abel's face, chest and arms in an offline render. Dropping never-visible triangles first (inner layers, 23-28% of a kit mesh) still left 31-40%.
+- Fix: none yet. LOD2 ships where the simplifier gets under 25% without crossing seams; Core.HdLodRule falls back to LOD1 for a hero without one. The real fix is in the kit builder: fewer, larger UV islands (MODEL_STANDARD section 9 "UVs"), then every kit hero gets a LOD2 from prepare-models with no other change. Lead decision (a kit rebuild of every hero, like the finger-seam note in the Legendary findings).
+- Prevention: HeroTextureLodTests checks every LOD2 against its mesh (15-25%, skin, no degenerate triangles) and that 30+ heroes have one; model_audit.mjs lists kit heroes as "LOD2 (kit UVs)". Never ship a LOD built with Permissive collapses on an atlas of small islands (L074).
+- Related: L074, L085, L073
+- Evidence: branch tool/lod2; prepare-models log "LOD2: 44 heroes, 21% of their triangles, 0.82 MB"; scratch render of Abel at 20% Permissive (PR description)
+
+## L117 - A face rig as morph targets: the weld skipped them, dense deltas tripled the GLB, and glTFast frames sit at weight 1
+- Status: solved
+- Systems: hero-models, build-pipeline, rig-runtime
+- Symptom: step 154's face rig (Blink, JawOpen, Smile, Frown) first tripled a hero's committed GLB (Abel 1.2 -> 3.5 MB, Odo 2.2 -> 6.8 MB), and an image-to-3D hero with targets would have shipped unwelded (blocky again, L081): weld-hd.mjs returned early for any primitive with morph targets. In the first real build (run 46584265464) every shape threw metre-long spikes out of the head, while the offline check sheet was clean.
+- Cause: glTF morph targets are full-length accessors (every vertex, mostly zero) unless written sparse; re-running the tool removed the targets but gltf-transform kept their accessors in the document, so each run added another full set. The weld had been written for target-free meshes. glTFast adds each morph target as one blend-shape frame at weight 1 (MorphTargetsGenerator: AddBlendShapeFrame(name, 1f, ...)), not Unity's usual 100, and Unity extrapolates past the last frame: weight 100 moved a 1 cm delta 1 m.
+- Fix: face-rig.mjs writes sparse accessors (glTFast reads sparse targets) and disposes the old targets' accessors (Abel +20 KB, Odo +7 KB raw, and a re-run is byte-stable); weld-hd.mjs welds a corner only when its target deltas match too and remaps the targets with the rest; HeroModels.BuildLodMesh copies the blend shapes onto the kept vertices, so LOD heroes keep their faces. FaceRig (and the smoke tour) scale weights by each shape's own last-frame weight (FaceRig.FullWeight). Morphs, not face bones: they apply before skinning, so face locks (L033) and every weight stay as they are.
+- Prevention: FaceRigTests (timing, wiring, weights scaled to the frame weight, every face_rig.json hero ships the four shapes after prepare-models); after any GLB tool run compare the file size with git's copy. A tool that replaces a glTF property must dispose what it replaced.
+- Related: L033, L081, L085, L073
+- Evidence: branch tool/face-rig (face-rig.mjs, weld-hd.mjs, Client/FaceRig.cs, Core/FaceExpressions.cs); run 46584265464 (face-* shots, SBFACE lines)
+
+## L118 - One stretch limit for every hero flagged most of the roster; the known faults were loose, still and missing pieces, judged against each hero's own numbers
 - Status: solved
 - Systems: qa, ci, hero-models, character-td, tests
 - Symptom: step 136's first offline sweep (R23's "share of triangles stretched past 3x") put 120 of 159 shipped heroes over a 150 cm2 / 2% limit, idles included, and scored the fixed Maelis (1902 cm2) worse than the torn one (729 cm2). The fused robe between Vex's legs and the armpits of most image-to-3D heroes stretch in every clip and were accepted by eye.

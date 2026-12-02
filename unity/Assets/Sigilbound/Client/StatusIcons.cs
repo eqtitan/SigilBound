@@ -32,6 +32,48 @@ namespace Sigilbound.Client
         // turns in the corner. Effects without art fall back to their text tag. Returns the area covered.
         public static Rect Row(float x, float y, IList<Effect> effects, float size, bool centre) => Row(x, y, effects, size, centre, null);
 
+        // The status row inside a battle unit frame (owner-approved design, step 138; Core UnitFrame): buffs from the left on
+        // a gold rim, debuffs from the right on a red rim, turns left as a small number on each, a stack count in the corner,
+        // and "+N" in the last slot when they don't all fit. A new effect pops on its icon.
+        public static void FrameRow(UnitFrame.Rects r, IList<Effect> effects, IList<(FxType fx, float k)> pops)
+        {
+            int nb = 0, nd = 0;
+            for (int i = 0; i < effects.Count; i++) if (FxDef.IsBuff(effects[i].Type)) nb++; else nd++;
+            var (sb, sd, more) = UnitFrame.Fit(nb, nd, r.Slots);
+            int ib = 0, id = 0;
+            for (int i = 0; i < effects.Count; i++)
+            {
+                var e = effects[i]; bool buff = FxDef.IsBuff(e.Type);
+                if (buff && ib < sb) FrameIcon(Ui.ToRect(r.Icon(ib++)), e, true, pops);
+                else if (!buff && id < sd) FrameIcon(Ui.ToRect(r.IconFromRight(id++)), e, false, pops);
+            }
+            if (more > 0)
+            {
+                var m = Ui.ToRect(r.Icon(sb));
+                Ui.Round(m, new Color(0.07f, 0.05f, 0.09f, 0.95f), Palette.Dim, 8);
+                Ui.Text(new Rect(m.x - 4, m.y, m.width + 8, m.height), "+" + more, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
+        }
+        static void FrameIcon(Rect r, Effect e, bool buff, IList<(FxType fx, float k)> pops)
+        {
+            float pk = -1;
+            if (pops != null) for (int p = 0; p < pops.Count; p++) if (pops[p].fx == e.Type) pk = pops[p].k;
+            float s = pk >= 0 ? 1f + 0.5f * (1f - pk) * (1f - pk) : 1f;
+            var c = new Rect(r.center.x - r.width * s / 2, r.center.y - r.height * s / 2, r.width * s, r.height * s);
+            Ui.Round(c, buff ? new Color(0.17f, 0.23f, 0.33f) : new Color(0.23f, 0.14f, 0.25f), buff ? Palette.Gold : Palette.Hex("#e0524f"), Mathf.RoundToInt(c.width / 2));
+            var t = Get(e.Type);
+            var inner = new Rect(c.x + 2, c.y + 2, c.width - 4, c.height - 4);
+            if (t != null) GUI.DrawTexture(inner, t);
+            else Ui.Text(inner, SkillText.EffectShort(e.Type), 11, buff ? Palette.Gold : Palette.Hex("#c07aff"), FontStyle.Bold, TextAnchor.MiddleCenter);
+            if (e.Stacks > 1) Ui.Text(new Rect(c.x - 5, c.y - 6, 12, 12), e.Stacks.ToString(), 11, new Color(1f, 0.85f, 0.45f), FontStyle.Bold, TextAnchor.MiddleCenter);
+            if (e.Turns > 0 && e.Type != FxType.Shield)
+            {
+                var n = new Rect(c.xMax - 7, c.yMax - 8, 11, 11);
+                Ui.Round(n, new Color(0.07f, 0.05f, 0.09f, 0.95f), buff ? Palette.Gold : Palette.Hex("#e0524f"), 5);
+                Ui.Text(new Rect(n.x - 3, n.y - 1, n.width + 6, n.height + 2), NumText.Of(e.Turns), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
+        }
+
         // pops: effects just applied, with their age 0..1. Each pops on its icon (drawn 1.7x, easing back, on a soft glow
         // in the buff or debuff colour) instead of floating its name over the battle (PLAN step 137: "Regen" and
         // "Taunt" landed on the plates).

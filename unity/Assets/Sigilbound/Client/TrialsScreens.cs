@@ -17,20 +17,25 @@ namespace Sigilbound.Client
         // badges); locked, the shared Ui.LockedCard (opaque and readable, not faded to 50%), which says why on a tap.
         void TrialCard(ref float y, string title, string sub, bool open, string lockText, string left, Action go, float progress = -1)
         {
-            var r = Row(ref y, 78, 14);
+            var r = Row(ref y, 78, 10);   // 10, not 14: the footer fits above the nav at the phone scale (step 138)
             if (!open) { if (Ui.LockedCard(r, title, lockText, progress)) Toast(lockText); return; }
             Ui.Card(r, !string.IsNullOrEmpty(left));
-            Ui.Text(new Rect(r.x + 16, r.y + 10, r.width - 130, 26), title, 17, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
+            // The count takes the room it needs and the title the rest (shrinking, then "…"): "Kharvok the Ashen Titan"
+            // ran under "2 left" on the owner's 20:9 phone (step 138; UI_LAYOUT.md rule 5).
+            float lw = string.IsNullOrEmpty(left) ? 0 : Mathf.Ceil(Ui.Label(13, null, FontStyle.Bold).CalcSize(new GUIContent(left)).x) + 2;
+            var row = UiLayout.TitleAndTag(Ui.ToBox(new Rect(r.x + 16, r.y + 10, r.width - 16 - 30, 26)), lw);
+            Ui.Text(Ui.ToRect(row.Title), title, 17, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
             Ui.Text(new Rect(r.x + 16, r.y + 36, r.width - 40, 36), sub, 12, Palette.Hex("#c9bda6"), FontStyle.Normal, TextAnchor.UpperLeft, true);
-            if (!string.IsNullOrEmpty(left)) Ui.Text(new Rect(r.xMax - 120, r.y + 10, 90, 26), left, 13, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
+            if (!string.IsNullOrEmpty(left)) Ui.Text(Ui.ToRect(row.Tag), left, 13, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
             Icons.Draw(new Rect(r.xMax - 26, r.y + 14, 16, 16), Icon.Next, Palette.Dim);
             if (Ui.Button(r, "", Ui.Kind.Ghost)) go();
         }
 
+        public const string TrialsFooter = "Everything resets daily. Every reward is earned by playing: there is nothing to buy.";
         void DrawTrials(Rect area)
         {
             var M = G.EnsureModes(); var A = M.arena; var tier = Trials.TierFor(A.points);
-            _scroll = Scroller.Begin(area, _scroll, 460);
+            _scroll = Scroller.Begin(area, _scroll, 470);
             float y = 8;
             Ui.Banner(new Rect(Ui.W / 2 - 130, y + 2, 260, 30), "Trials", 19); y += 44;
             var tel = TitanElement(DateTime.Now); var today = G.TodayElement;
@@ -40,7 +45,10 @@ namespace Sigilbound.Client
             TrialCard(ref y, "Arena", $"{tier.Name} · {A.points} points · {G.S.daily.arenaTries}/{Trials.ArenaTries} fights today", G.ArenaOpen, Words.Unlock("2-6"), G.S.daily.arenaTries > 0 ? $"{G.S.daily.arenaTries} left" : "", () => Go(ScreenId.ArenaPvp), Mathf.Clamp01(G.S.cleared / 12f));
             // Below the last card's painted frame band (it grows about 21 units around the card; the line showed through).
             y += 12;
-            Ui.TextOnArt(Row(ref y, 36), "Everything resets daily. Every reward is earned by playing: there is nothing to buy.", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
+            // Two lines when one doesn't fit (it was cut at both ends on the 20:9 phone: step 138).
+            var foot = Row(ref y, 44);
+            Ui.Round(foot, new Color(0.04f, 0.03f, 0.06f, 0.72f), null, 12);
+            Ui.Text(new Rect(foot.x + 10, foot.y + 2, foot.width - 20, foot.height - 4), TrialsFooter, 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter, true);
             Scroller.End();
         }
 

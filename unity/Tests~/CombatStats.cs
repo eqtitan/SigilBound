@@ -211,5 +211,7 @@ static class CombatProbes
         }
         dm.Sort();
         Console.WriteLine($"TITAN maxed team median {dm[dm.Count / 2]:N0} p90 {dm[dm.Count * 9 / 10]:N0}; tier reach: " + string.Join("  ", TitanTiers.Skip(1).Select(t => $">={t.Dmg / 1000}k {100.0 * dm.Count(d => d >= t.Dmg) / dm.Count:0}%")));
+        // The damage a given share of maxed teams reaches (READINESS item 18: what a tier must be for that share).
+        Console.WriteLine("TITAN maxed team damage reached by: " + string.Join("  ", new[] { 60, 50, 42, 31, 20, 13, 7, 3 }.Select(p => $"{p}% {dm[Math.Min(dm.Count - 1, dm.Count * (100 - p) / 100)]:N0}")));
     }
 }
