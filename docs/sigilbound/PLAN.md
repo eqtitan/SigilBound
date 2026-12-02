@@ -843,6 +843,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   Rare batch 2 (aaa/rare-2): grimsby, kestrel (neutral_bone floor poles dropped) fixed; hask, ivo, linnet checked front and back.
   Rare batch 3 (aaa/rare-3): lumen, marisol, nyx, pike, rhea checked front and back, no change (exceptions in the PR).
   Rare batch 4 (aaa/rare-4): rhosyn, saoirse, sienna, sorrel, tamsin checked front and back, no change (exceptions in the PR).
+  Common batch 4 (aaa/common-4): odo, nettle, poppy shards removed, poppy face lock, perrin bead; nell checked.
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
