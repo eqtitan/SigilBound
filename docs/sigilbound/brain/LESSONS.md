@@ -1090,7 +1090,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: PLAN step 147: each CREDITS.md ends in a coverage table (file pattern, section, player-facing credit); Tests~/CreditsTests.cs lists every file under StreamingAssets and both Resources folders and fails on a file without a row, a row matching nothing, a missing section, a credit missing from Resources/Licences.txt (the in-app Settings > Credits > Licences page) or a named licence (CC0, MIT, Apache, OFL) without its full text; it also checks the StreamingAssets copy (L007) and names every project clip and Titan clip.
 - Prevention: a new kind of shipped file fails the suite until it gets a coverage row and a credit on the Licences page; code libraries get a "(code)" row. Keep '<' out of Licences.txt (Ui.Text draws rich text; the test checks).
 - Related: L007, L075, L001
-- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R24; unity/Tests~/CreditsTests.cs; branch claude/store-gates-credits-saves
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R24; unity/Tests~/CreditsTests.cs; real build run 46769317808, docs/sigilbound/qa/evidence/step147/20-licences.png, 21-licences-text.png
 
 ## L109 - The screenshot tour never saves, so no real-build save existed for a fixture
 - Status: solved
@@ -1100,7 +1100,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: PLAN step 148: the main tour writes save-realbuild.json into the smoke artifact (the build's own SaveCodec, gameVersion set as App.Save does); it is copied to Tests~/fixtures/save-realbuild-<version>-<run>.json and SaveFixtureTests loads every such fixture (nothing dropped, keys kept, stable re-save, SaveStore, playable team, save code).
 - Prevention: when the save format changes, keep the old fixtures and add the new build's save from its smoke artifact; a tester's save code (player name blanked) can be added the same way.
 - Related: L026, L103, L004
-- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (SBSAVE); unity/Tests~/SaveFixtureTests.cs; branch claude/store-gates-credits-saves
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (SBSAVE); unity/Tests~/SaveFixtureTests.cs; unity/Tests~/fixtures/save-realbuild-0.22.0-run46769317808.json (smoke artifact of run 46769317808)
 
 ## L110 - Break builds only on element-advantage hits: a neutral-element immunity test passes vacuously
 - Status: solved
