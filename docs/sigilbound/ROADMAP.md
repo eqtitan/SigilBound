@@ -1,6 +1,6 @@
 # Sigilbound roadmap
 
-Owned by the **pmo** agent (`.claude/agents/pmo.md`). Status of the project, what's next,
+Owned by the **Studio Director** (`.claude/agents/studio-director.md`; the pmo role retired 2026-12-02). Status of the project, what's next,
 what's blocked, and decisions made. Update it whenever work lands or plans change.
 
 _Last updated: 2026-11-30 (main `3e4a408`, plus branch `claude/vigilant-panini-d6809e`: the whole-game review `d3cbcbf` and Phase 1 work in progress)._

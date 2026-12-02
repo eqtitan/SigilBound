@@ -4,7 +4,7 @@ Owner request (2026-11-28): "PMO to have the art director build out all of the c
 locations in mind when producing; use procedural. The art director gets access to the image-to-3D process we have
 set up."
 
-Owned by the pmo agent (plan, tracking, spend) with the art-director agent (the build). Rules for the build live in
+Owned by the Studio Director (formerly the pmo agent) (plan, tracking, spend) with the art-director agent (the build). Rules for the build live in
 [SCENERY.md](SCENERY.md) section 8; the story of each stop is [STORY_SCENES.md](STORY_SCENES.md). Branch
 `feat/campaign-scenes`.
 
