@@ -178,6 +178,7 @@ static class Program
         ClipCoverageTests.Run(Check);
         SaveFixtureTests.Run(Check);
         HeroTextureLodTests.Run(Check);
+        FaceRigTests.Run(Check);
         DigitigradeTests.Run(Check);
         RigLibraryTests.Run(Check);
         GloamTests.Run(Check);

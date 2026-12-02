@@ -836,10 +836,10 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
 - [ ] **154. AAA+ model tooling (owner 2026-12-01: built now, in its own session).** Shared tools for MODEL_STANDARD section 9
   that the four rollout sessions apply per hero (how: MODEL_STANDARD section 11), each proven on Abel (kit), Odo
   (image-to-3D) and Maelis (image-to-3D with a trident) in a real build at High and Low, each reported by `model_audit.mjs`:
-  - [ ] Tool 1, maps: `bake-maps.mjs` bakes AO from the hero's mesh and derives a normal map from the albedo where Blender
+  - [x] Tool 1, maps: `bake-maps.mjs` bakes AO from the hero's mesh and derives a normal map from the albedo where Blender
     baked none; the shader builds its tangent frame from UV derivatives (L093); AO ships as its own 256 px ETC1S map (L094).
     - 2026-12-01 fix/legendary-maps: the 7 Legendaries whose model PRs held them back (leofric pyrrhus stormbearer ondessa ulfgar vex kharra) baked after #39, #46, #51 merged; Morvoren left out (UV overlap muddies her face, L094), she waits for the UV repack.
-  - [ ] Tool 2, face rig: blink, jaw open, smile/frown added to a GLB by a script, with the runtime hooks (idle blinks,
+  - [x] Tool 2, face rig: blink, jaw open, smile/frown added to a GLB by a script, with the runtime hooks (idle blinks,
     hit, victory, death).
   - [x] Tool 3, LOD2: 15-25% of LOD0 triangles over the shipped mesh like LOD1, with a tier rule (Core.HdLodRule) and a test.
     Ships for the 44 image-to-3D heroes; kit heroes keep LOD1 as their lowest level (owner 2026-12-01, L116).

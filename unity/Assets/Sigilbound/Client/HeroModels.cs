@@ -1217,12 +1217,29 @@ namespace Sigilbound.Client
                 Mesh.ApplyAndDisposeWritableMeshData(outData, m, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
                 m.bindposes = full.bindposes; // usually empty here: glTFast adds them at instantiation, where the LOD1 gets them (BuildHd)
                 m.bounds = full.bounds;
+                CopyBlendShapes(full, m, lod.Keep); // the face rig (face-rig.mjs, step 154) on the kept vertices
                 if (full.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.BlendIndices) != m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.BlendIndices))
                 { UnityEngine.Object.Destroy(m); Debug.LogWarning($"Sigilbound: LOD1 of {id} lost its skin, using the full mesh"); return null; }
                 m.UploadMeshData(true); // GPU copy only: nothing reads a hero mesh's vertices back
                 return m;
             }
             catch (Exception ex) { Debug.LogWarning($"Sigilbound: LOD1 of {id} not built, using the full mesh: {ex.Message}"); return null; }
+        }
+
+        // Blend shapes of the full mesh onto a LOD mesh made of its kept vertices (same order as keep).
+        internal static void CopyBlendShapes(Mesh full, Mesh lod, int[] keep)
+        {
+            int n = full.vertexCount;
+            if (full.blendShapeCount == 0) return;
+            Vector3[] dv = new Vector3[n], dn = new Vector3[n], dt = new Vector3[n];
+            Vector3[] kv = new Vector3[keep.Length], kn = new Vector3[keep.Length], kt = new Vector3[keep.Length];
+            for (int s = 0; s < full.blendShapeCount; s++)
+                for (int f = 0; f < full.GetBlendShapeFrameCount(s); f++)
+                {
+                    full.GetBlendShapeFrameVertices(s, f, dv, dn, dt);
+                    for (int i = 0; i < keep.Length; i++) { kv[i] = dv[keep[i]]; kn[i] = dn[keep[i]]; kt[i] = dt[keep[i]]; }
+                    lod.AddBlendShapeFrame(full.GetBlendShapeName(s), full.GetBlendShapeFrameWeight(s, f), kv, kn, kt);
+                }
         }
 
         // Starts loading these heroes' high-detail models in the background (menu lineup, the player's
