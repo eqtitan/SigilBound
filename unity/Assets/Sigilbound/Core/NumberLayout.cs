@@ -107,7 +107,7 @@ namespace Sigilbound.Core
         static bool FreeOf(NumBox b, IList<NumBox> boxes, double h)
         {
             if (boxes == null) return true;
-            foreach (var o in boxes) if (b.Overlaps(o, GapX * h * 0.5, Pad * h * 0.5)) return false;
+            foreach (var o in boxes) if (b.Overlaps(o, GapX * h, Pad * h * 0.5)) return false;   // a full GapX of clear space sideways
             return true;
         }
         // How many of these boxes start on one of the plates (the smoke tour's SBPLATES line).
