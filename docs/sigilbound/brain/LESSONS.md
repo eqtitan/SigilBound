@@ -1134,3 +1134,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: for reward or economy changes, run the probes (difficulty) and the economy model (pace) and quote both; never cite an unchanged campaign probe as evidence that an income change is safe.
 - Related: L006, L020, L090
 - Evidence: docs/sigilbound/design/RETENTION.md section 5.4; unity/Tests~/CombatStats.cs Lineups and Wins
+
+## L113 - PowerShell's [IO.File] calls ignore Set-Location: an edit script wrote an empty file at the repo root
+- Status: solved
+- Systems: tooling
+- Symptom: an edit script did Set-Location into Client/ and then [IO.File]::ReadAllText("ExtrasScreens.cs"); the read failed, every replace failed, and WriteAllText created an empty ExtrasScreens.cs in the worktree root (the real file was untouched). Same session: local `dotnet` died silently (exit 127 in Bash, -1 in PowerShell, no event log entry) for about an hour, then worked again with no change.
+- Cause: .NET's current directory is the process start folder, not PowerShell's location; relative paths in [IO.File] resolve there. The dotnet failure had no cause found (not disk, memory, build servers or a crash).
+- Fix: use absolute paths (or the Edit tool) for file edits; deleted the stray file after checking it was empty and untracked. For dotnet: `dotnet build-server shutdown`, then retry later; never disable the sandbox to get round it.
+- Prevention: never pass relative paths to [IO.File] in PowerShell; after any scripted edit run `git status` and expect only the files you meant; if dotnet dies silently, re-run prepare-models and the gates before pushing (L001).
+- Related: L001, L054
+- Evidence: PR #75 (retention R1) session, 2026-12-01

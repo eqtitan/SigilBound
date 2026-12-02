@@ -137,18 +137,20 @@ namespace Sigilbound.Client
             Ui.SmallCard(r, Palette.Panel, claimed ? Palette.Gold : Palette.Line, 10);
             // Text and the button inside the frame's content columns (step 138, UI_LAYOUT.md rule 3).
             var inner = Skin.Tex("card_small") != null ? Ui.ToRect(UiLayout.FrameInner(Ui.ToBox(r), Skin.Border9("card_small"), 0.3f)) : new Rect(r.x + 8, r.y, r.width - 16, r.height);
-            float bw = 84, bx = inner.xMax - bw, tw = bx - 8 - (r.x + 12), ty = r.center.y - 25;
+            // Text starts clear of the frame's corner ornament (the real-build shots of run 46780181726 had the first letters on it).
+            float bw = 84, bx = inner.xMax - bw, tx = Mathf.Max(inner.x + 6, r.x + 22), tw = bx - 8 - tx, ty = r.center.y - 24;
             string title = string.IsNullOrEmpty(detail) ? $"<b>{name}</b>" : $"<b>{name}</b> · {Ui.ColorTag(detail, Palette.Dim)}";
-            Ui.Text(new Rect(r.x + 12, ty, tw, 18), title, 12, locked ? Palette.Dim : Palette.Text);
-            Ui.Bar(new Rect(r.x + 12, ty + 21, tw, 5), goal > 0 ? Mathf.Min(1f, v / (float)goal) : 0, Palette.Gold);
+            Ui.Text(new Rect(tx, ty, tw, 18), title, 12, locked ? Palette.Dim : Palette.Text);
+            Ui.Bar(new Rect(tx, ty + 21, tw, 5), goal > 0 ? Mathf.Min(1f, v / (float)goal) : 0, Palette.Gold);
             long shown = System.Math.Min(v, goal);
             string prog = goal >= 10000 ? $"{Ui.Fmt(shown)}/{Ui.Fmt(goal)}" : $"{shown}/{goal}";
             if (locked)
             {
-                Icons.Draw(new Rect(r.x + 12, ty + 30, 14, 14), Icon.Lock, Palette.Dim);
-                Ui.Text(new Rect(r.x + 30, ty + 29, tw - 18, 18), $"{lockText} · {reward}", 12, Palette.Dim);
+                Icons.Draw(new Rect(tx, ty + 30, 14, 14), Icon.Lock, Palette.Dim);
+                Ui.Text(new Rect(tx + 18, ty + 29, tw - 18, 18), $"{lockText} · {reward}", 12, Palette.Dim);
             }
-            else Ui.Text(new Rect(r.x + 12, ty + 29, tw, 18), $"{prog} · {reward}", 12, Palette.Dim);
+            // The button already shows "3/5"; the line repeats the count only where the button shows a percentage.
+            else Ui.Text(new Rect(tx, ty + 29, tw, 18), goal >= 1000 ? $"{prog} · {reward}" : reward, 12, Palette.Dim);
             // A disabled button names its state (rule 5).
             string shortProg = goal >= 1000 ? $"{Mathf.FloorToInt(100f * Mathf.Min(1f, v / (float)goal))}%" : $"{shown}/{goal}";
             string label = locked ? "Locked" : claimed ? "Done" : ready ? "Claim" : shortProg;
@@ -159,7 +161,7 @@ namespace Sigilbound.Client
         void DrawAchievements(Rect area)
         {
             float tap = Mathf.Max(44, Ui.Tap);
-            float rh = Mathf.Max(58, tap + 8);   // the button (48 dp) fits inside its row
+            float rh = Mathf.Max(64, tap + 12);  // the button (48 dp) fits inside its row; the three text lines sit between the frame's bands
             int rows = _questsTab == 0 ? DailyQuests.Length : _questsTab == 1 ? Retention.Weekly.Length : _questsTab == 2 ? Retention.Monthly.Length : Game.Achievements.Length;
             float content = 60 + tap + Mathf.Max(48, tap) + 40 + rows * (rh + 6) + 20;
             _scroll = Scroller.Begin(area, _scroll, content);
