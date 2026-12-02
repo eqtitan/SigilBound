@@ -188,6 +188,14 @@
   "ry": 0.07,
   "mode": "avg"
  },
+ "tansy": {
+  "cx": 0.035,
+  "cy": -0.045,
+  "rx": 0.08,
+  "ry": 0.07,
+  "auto_cx": false,
+  "mode": "avg"
+ },
  "talvo": {
   "cx": -0.03,
   "cy": 0.08,
