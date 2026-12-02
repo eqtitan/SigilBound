@@ -75,3 +75,8 @@ looks with no nudity or implied nudity, which suits a general rating. D stays co
 the store-legal role's review of the age-rating questionnaire first.
 Every image shows the pomegranate raised with flames, against the 3D-input rules. Under the separate-parts route, the
 pomegranate is its own mesh and the flames are VFX, so this doesn't block the body generation.
+
+## Owner pick (2 Dec 2026)
+- Concept **D, exactly as drawn**: the owner accepts the likely rating change. `store/READINESS.md` item 10 is flagged.
+- Element **Flame**.
+- **Design docs first, then 3D**: `design/MYTHICAL.md` and `design/ASHMIRA_FORMS.md` wait for the owner's approval.
