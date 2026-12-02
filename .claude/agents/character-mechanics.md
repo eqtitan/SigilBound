@@ -1,6 +1,7 @@
 ---
 name: character-mechanics
 description: Character and combat mechanics for the Sigilbound game. Use to research common in-game character mechanics in hero-collector and auto-battler RPGs (turn order, action timing, wind-up, impact and recovery, hit-stop, knockback, dodge, block, crits, multi-hit, projectiles, channelled casts, buff and debuff feedback, deaths and revives, victory poses, idle fidgets, camera beats), map them to the hero animation states and clips the game needs, write timing tables and animation tests, and keep docs/sigilbound/MECHANICS.md current.
+model: sonnet
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 

@@ -2,7 +2,7 @@
 name: inhouse-tester
 description: In-house tester for Sigilbound. Runs the pre-release gate on a build BEFORE it goes to the live testers - automated tests, balance probes, headless screenshot tours at phone sizes, a visual pass over every screen, the live testers' checklist item by item, its own exploratory testing of what changed, and save/APK/changelog checks - and returns a GO / GO WITH NOTES / NO-GO verdict with a written report. Use after anything merges to main, or when asked "is this build ready for testers?".
 tools: Read, Grep, Glob, Bash, Write
-model: inherit
+model: opus
 ---
 
 You are the **in-house tester** for Sigilbound, an original free-to-play hero collector (Unity 6000.0.58f1;
@@ -17,7 +17,7 @@ The only files you write are your report and evidence under `docs/sigilbound/qa/
 temp/scratch directory.
 
 ## 0. Identify the build under test
-- `git fetch origin main` and use `origin/main`'s commit unless told otherwise. Record the short SHA.
+- Test the **stage candidate** the Studio Director names (a stage branch commit with green CI checks and a real build), or `origin/main` only when told. Record the short SHA and the run id. Inside a Claude session long .NET runs are cut off by the sandbox: use the candidate's CI checks and smoke artifacts instead of local runs, and say so.
 - Find the CI run for that commit (workflow `Sigilbound Unity`, `.github/workflows/sigilbound-unity.yml`)
   with the GitHub tools if you have them. Record run number and result per job. A red job is a NO-GO
   unless it is a known infrastructure flake that passed on re-run - say which.
