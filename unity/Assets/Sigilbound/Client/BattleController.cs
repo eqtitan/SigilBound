@@ -185,8 +185,15 @@ namespace Sigilbound.Client
         // height over the head (TitanSpec.HornTop) and room for the tag; else a fixed height over its feet.
         // Where a unit's floating numbers start (Vfx.Number): its head-tag point, the same as the HUD tag's, so
         // numbers float above the name and bars instead of on the body (art review M3). The Titan's is above its horns.
-        Vector3 NumberAnchor(Unit u, CharacterView v) => u != null && u.Titan ? TitanTagPoint(v)
-            : v.HeadTop ? v.HeadTop.position + Vector3.up * 0.25f : v.transform.position + Vector3.up * 2.2f;
+        // Numbers rise in a lane just above the hit unit's frame (step 138): the frame's top-centre, at the unit's depth.
+        Vector3 NumberAnchor(Unit u, CharacterView v)
+        {
+            Vector3 head = u != null && u.Titan ? TitanTagPoint(v) : v.HeadTop ? v.HeadTop.position + Vector3.up * 0.25f : v.transform.position + Vector3.up * 2.2f;
+            var cam = App.Arena != null ? App.Arena.Cam : null;
+            if (u == null || cam == null || !_frameTop.TryGetValue(u, out var top)) return head;
+            float depth = cam.WorldToScreenPoint(head).z;
+            return depth > 0.1f ? cam.ScreenToWorldPoint(new Vector3(top.x, top.y, depth)) : head;
+        }
         Transform _titanHead; CharacterView _titanHeadOf;
         Vector3 TitanTagPoint(CharacterView v)
         {
@@ -843,7 +850,7 @@ namespace Sigilbound.Client
                         else yield return new WaitForSeconds(0.12f);
                         break;
                     case EvType.Heal: Sound.I?.PlayAt("heal", c, 0.5f); if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f)); break;
-                    case EvType.Absorb: Vfx.I.Number(NumberAnchor(e.Unit, v), "Shield " + Ui.Fmt(e.Amount), new Color(0.6f, 0.85f, 1f), 0.7f); break;
+                    case EvType.Absorb: Vfx.I.Number(NumberAnchor(e.Unit, v), "Shield " + Ui.Fmt(e.Amount), new Color(0.6f, 0.85f, 1f), 0.6f); break;
                     case EvType.Status:
                         Sound.I?.Status(e.Fx, Sound.PanOf(c));
                         if (SkillFx.I == null) Vfx.I.Buff(v.transform.position, FxDef.IsBuff(e.Fx));
@@ -863,7 +870,7 @@ namespace Sigilbound.Client
                         _pops.Add((e.Unit, e.Fx, Time.time)); break;
                     case EvType.Text:
                         if (e.Text == "Break!" || e.Text == "Broken!") Vfx.I.Number(NumberAnchor(e.Unit, v), e.Text == "Break!" ? "BREAK!" : "Broken!", BreakColor, e.Text == "Break!" ? 1.35f : 0.9f); // the break banner, in the break bar's orange
-                        else Vfx.I.Number(NumberAnchor(e.Unit, v), e.Text, new Color(0.8f, 0.9f, 1f), 0.7f);
+                        else Vfx.I.Number(NumberAnchor(e.Unit, v), e.Text, new Color(0.8f, 0.9f, 1f), WordSize); // words ("Turn Meter +20%", "Cleansed") smaller than numbers (the approved mock)
                         if (e.Text.StartsWith("Enrage")) Tips.SawEnrage = true; // the one-time Enrage tip
                         if (e.Text == "Revived!") v.Revived();
                         if (e.Text == "Counter!")
@@ -879,6 +886,7 @@ namespace Sigilbound.Client
             yield return new WaitForSeconds(0.2f);
         }
 
+        const float WordSize = 0.5f;   // floating words against numbers at 1 (step 138)
         static readonly Color BreakColor = new Color(1f, 0.6f, 0.22f); // the weakness break meter (PLAN step 98)
         // The element that beats `el` (the one whose hits break it).
         static Element BreakerOf(Element el) { foreach (var x in Elements) if (ElementMultiplier(x, el) > 1) return x; return el; }
@@ -896,8 +904,10 @@ namespace Sigilbound.Client
             _gc.text = txt;
             float w = Mathf.Min(Ui.W - 16, Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 18);
             var r = new Rect(centre ? x - w / 2 : x, y, w, 22);
-            Ui.Round(r, st > 0 ? new Color(EnrageRed.r, EnrageRed.g, EnrageRed.b, 0.88f) : new Color(0.06f, 0.05f, 0.08f, 0.6f), st > 0 ? (Color?)new Color(1f, 0.55f, 0.45f) : null, 8);
-            Ui.Text(r, txt, BattleText, st > 0 ? Color.white : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleCenter);
+            // Opaque enough that a bright sky disc or torch behind it can't wash the words out (step 138: at 0.6 the moon
+            // showed through "Round 1" on the owner's 10-6 night shot; UI_LAYOUT.md rule 8, HUD backings >= Ui.HudBacking).
+            Ui.Round(r, st > 0 ? new Color(EnrageRed.r, EnrageRed.g, EnrageRed.b, 0.94f) : new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), st > 0 ? (Color?)new Color(1f, 0.55f, 0.45f) : Palette.TrimLo, 8);
+            Ui.Text(r, txt, BattleText, st > 0 ? Color.white : Palette.Hex("#d0c4ae"), FontStyle.Bold, TextAnchor.MiddleCenter);
         }
         // The break meter: a dark track with an orange fill and a bright leading edge, so a part-filled meter
         // reads at battle size (the first 2 px line was invisible in the in-game check).
@@ -1080,6 +1090,116 @@ namespace Sigilbound.Client
             }
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
         }
+        readonly List<Vector2> _plateOff = new List<Vector2>();   // each unit frame's offset inside its footprint (frame + chips)
+        // ---------- unit frames (owner-approved design 2026-12-01, PLAN step 138; Core UnitFrame) ----------
+        // One box per unit just above its head: status icons on top (buffs left, debuffs right, "+N"), the level badge,
+        // health bar (shield as a pale band at its end), break and turn meter below. No name unless the unit is a boss or
+        // the Titan, "Show names" is on, or the player tapped the box. The target / ULT / Zz chip hangs on the top-right
+        // edge, WEAK / RESIST on the top-left. Every frame with its chips is one obstacle for PlateLayout, laid out together
+        // (highest first, nearest free spot); numbers rise in a lane just above the frame (NumberAnchor).
+        readonly List<(float chipW, bool badge, bool name, float w)> _frameInfo = new List<(float, bool, bool, float)>();
+        readonly Dictionary<Unit, Vector2> _frameTop = new Dictionary<Unit, Vector2>();   // frame top-centre, screen pixels (y up)
+        readonly Dictionary<Unit, float> _nameTap = new Dictionary<Unit, float>();
+        const float NameTapTime = 2.5f;
+        bool NameShown(Unit u) => _nameTap.TryGetValue(u, out var t) && Time.unscaledTime - t < NameTapTime;
+
+        void UnitFrames(bool portrait, Camera cam, bool manual, List<Unit> targets, float floor, float minX, float maxX, float maxY, float hudBottom)
+        {
+            var tags = _tags; tags.Clear(); // reused lists, no LINQ: this runs every GUI event (performance review #5)
+            var boxes = _plateBoxes; boxes.Clear(); _plateOff.Clear(); _frameInfo.Clear();
+            bool names = Access.ShowNames;
+            foreach (var kv in _views)
+            {
+                var u = kv.Key; var v = kv.Value;
+                if (v == null) continue;
+                v.SetHighlight(manual && targets.Contains(u) ? (u.Ally ? new Color(0.36f, 0.82f, 0.48f, 0.8f) : new Color(1f, 0.35f, 0.35f, 0.85f)) : (u == _actor ? new Color(1f, 0.81f, 0.35f, 0.7f) : (Color?)null));
+                if (!u.Alive) continue;
+                Vector3 sp = cam.WorldToScreenPoint(u.Titan ? TitanTagPoint(v) // the Titan's frame sits above its horn tips
+                    : v.HeadTop ? v.HeadTop.position + Vector3.up * 0.25f : v.transform.position + Vector3.up * 2.2f);
+                if (sp.z < 0) continue;
+                bool boss = u.Titan || u.Boss, nm = names || boss || NameShown(u);
+                float w = UnitFrame.Width(portrait || Ui.Compact, boss), h = UnitFrame.Height(nm);   // the compact frame on portrait and narrow landscape (4:3)
+                float cx = Mathf.Clamp(sp.x / Ui.Scale - Ui.Offset, minX + w / 2, maxX - w / 2);
+                float bottom = (Screen.height - sp.y) / Ui.Scale - 2;
+                var r = UnitFrame.At(cx - w / 2, bottom - h, w, nm);
+                float chipW = 0;
+                if (!u.Ally && u != _actor && !_b.Over && !_finished) chipW = EnemyIntentUi.ChipWidth(_intents.Of(_b, u));
+                bool badge = manual && targets.Contains(u) && Core.Battle.Matchup(_actor, _actor.Template.Skills[_sel], u) != 0;
+                var fp = UnitFrame.Footprint(r, chipW, badge);
+                tags.Add((u, v, Ui.ToRect(r.Frame)));
+                _plateOff.Add(new Vector2(r.Frame.X - fp.X, r.Frame.Y - fp.Y));
+                _frameInfo.Add((chipW, badge, nm, w));
+                boxes.Add(fp);
+            }
+            PlateLayout.Resolve(boxes, floor, minX, maxX, maxY, Mathf.Min(10f, Ui.Dp(8)));   // 8 dp between frames (UI_STANDARD.md 3)
+            var placed = _placed; placed.Clear();
+            for (int i = 0; i < boxes.Count; i++) placed.Add(new Rect(boxes[i].X, boxes[i].Y, boxes[i].W, boxes[i].H));
+            PublishPlates(placed, boxes, 0, 0, hudBottom);
+            bool repaint = Event.current.type == EventType.Repaint;
+            if (repaint) _frameTop.Clear();
+            for (int i = 0; i < tags.Count; i++)
+            {
+                var u = tags[i].u; var v = tags[i].v; var info = _frameInfo[i];
+                var r = UnitFrame.At(boxes[i].X + _plateOff[i].x, boxes[i].Y + _plateOff[i].y, info.w, info.name);
+                tags[i] = (u, v, Ui.ToRect(r.Frame));
+                if (repaint) _frameTop[u] = new Vector2((r.Frame.CenterX + Ui.Offset) * Ui.Scale, Screen.height - r.Frame.Y * Ui.Scale);
+                DrawUnitFrame(u, v, r, info.chipW, info.badge, manual, manual && targets.Contains(u), cam);
+            }
+        }
+
+        static readonly Color FrameFill = new Color(0.05f, 0.04f, 0.08f, 0.8f), TmGold = new Color(0.94f, 0.77f, 0.23f);
+        void DrawUnitFrame(Unit u, CharacterView v, UnitFrame.Rects r, float chipW, bool badge, bool manual, bool target, Camera cam)
+        {
+            var f = Ui.ToRect(r.Frame);
+            var rim = u.Ally ? Palette.Good : Palette.Bad;
+            Ui.Round(f, FrameFill, new Color(rim.r, rim.g, rim.b, u == _actor ? 1f : 0.55f), 6);
+            if (r.Name.W > 0) Ui.Text(Ui.ToRect(r.Name), u.Ally ? u.Template.ShortName : u.Name, BattleText, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+            if (u.Effects.Count > 0)
+            {
+                _popsOf.Clear();
+                foreach (var p in _pops) if (p.u == u) _popsOf.Add((p.fx, Mathf.Clamp01((Time.time - p.t) / PopTime)));
+                StatusIcons.FrameRow(r, u.Effects, _popsOf);
+            }
+            var bd = Ui.ToRect(r.Badge);
+            Ui.Round(bd, u.Ally ? Palette.Hex("#1f3326") : Palette.Hex("#3a1c1c"), Palette.Element(u.El), 4);
+            Ui.Text(bd, NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            var hp = Ui.ToRect(r.Hp);
+            float frac = u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp;
+            Ui.Bar(hp, frac, rim);
+            var sh = u.Shield;
+            if (sh != null)
+            {
+                // The shield: a pale band at the end of the health fill (over its end when health is full).
+                float bw = hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp), bx = Mathf.Min(hp.x + hp.width * Mathf.Clamp01(frac), hp.xMax - bw);
+                GUI.DrawTexture(new Rect(bx, hp.y, bw, hp.height), Ui.Solid(new Color(0.87f, 0.91f, 1f, 0.9f)));
+            }
+            BreakBar(Ui.ToRect(r.Break), u.Break);
+            Ui.Bar(Ui.ToRect(r.Tm), (float)(u.Tm / Core.Battle.TmFull), TmGold);
+            if (badge) MatchupBadge(Ui.ToRect(UnitFrame.MatchBadge(r)), Core.Battle.Matchup(_actor, _actor.Template.Skills[_sel], u));
+            if (chipW > 0) { var c = UnitFrame.Chip(r, chipW, badge); IntentChip(u, c.X, c.Y); }
+            if (App.ModalOpen) return;
+            if (target)
+            {
+                // The whole unit, from its frame down to its feet, is the tap target for the chosen skill.
+                Vector3 feet = cam.WorldToScreenPoint(v.transform.position);
+                float fy = (Screen.height - feet.y) / Ui.Scale;
+                var tap = new Rect(f.center.x - Mathf.Max(48, f.width / 2), f.y, Mathf.Max(96, f.width), Mathf.Max(70, fy - f.y + 30));
+                if (Ui.Button(tap, "", Ui.Kind.Ghost))
+                {
+                    var sk = _actor.Template.Skills[_sel];
+                    _chosen = sk.Target == Target.Enemy || sk.Target == Target.Ally ? u : null;
+                    _awaiting = false;
+                }
+                return;
+            }
+            if (manual) return;
+            // Off a manual turn: the icon row opens the status legend, the rest of the frame shows the unit's name for a
+            // moment (names stay off the battle by default). Both 48 dp tall at least.
+            var icons = Ui.ToRect(r.Icons); var lower = new Rect(f.x, icons.yMax, f.width, f.yMax - icons.yMax);
+            if (u.Effects.Count > 0 && Ui.Button(new Rect(icons.x - 4, icons.center.y - Ui.Tap / 2, Mathf.Max(icons.width + 8, Ui.Tap), Ui.Tap), "", Ui.Kind.Ghost)) StatusIcons.ShowLegend(App);
+            else if (Ui.Button(new Rect(lower.x, lower.center.y - Mathf.Max(lower.height, Ui.Tap) / 2, lower.width, Mathf.Max(lower.height, Ui.Tap)), "", Ui.Kind.Ghost)) _nameTap[u] = Time.unscaledTime;
+        }
+
         float NameWidth(string name)
         {
             if (_nameWLevel != Access.TextLevel) { _nameW.Clear(); _nameWLevel = Access.TextLevel; }
@@ -1268,64 +1388,8 @@ namespace Sigilbound.Client
             float barTop = safe.yMax - 92;
             bool manual = _awaiting && _actor != null && _actor.Ally && !Auto && !_paused;
             var targets = manual ? _b.AffectedBy(_actor, _sel) : NoUnits;
-            // Plates first, laid out together (Core PlateLayout, PLAN step 137), then drawn: portrait had no collision
-            // handling at all, fixed 76-unit plates and an 11-unit name.
-            var ptags = _tags; ptags.Clear();
-            var pboxes = _plateBoxes; pboxes.Clear();
-            float pFloor = barY + 104 - 30, pMax = barTop - 96;
-            foreach (var kv in _views)
-            {
-                var u = kv.Key; var v = kv.Value;
-                if (v == null) continue;
-                v.SetHighlight(manual && targets.Contains(u) ? (u.Ally ? new Color(0.36f, 0.82f, 0.48f, 0.8f) : new Color(1f, 0.35f, 0.35f, 0.85f)) : (u == _actor ? new Color(1f, 0.81f, 0.35f, 0.7f) : (Color?)null));
-                if (!u.Alive) continue;
-                Vector3 sp = cam.WorldToScreenPoint(u.Titan ? TitanTagPoint(v) // the Titan's tag sits above its horn tips
-                    : v.HeadTop ? v.HeadTop.position + Vector3.up * 0.25f : v.transform.position + Vector3.up * 2.2f);
-                if (sp.z < 0) continue;
-                // Tags stay on screen, below the turn bar and round pill, and above the turn banner (its WEAK/RESIST
-                // badge and status icons ran into "Ysolde's turn": UI/UX review #9).
-                float x0 = Mathf.Clamp(sp.x / Ui.Scale, 46, Ui.W - 46), y0 = Mathf.Min(Mathf.Max(barY + 104, (Screen.height - sp.y) / Ui.Scale), barTop - 96);
-                float w0 = Mathf.Max(u.Titan ? 140 : 76, NameWidth(u.Ally ? u.Template.ShortName : u.Name) + 4);
-                ptags.Add((u, v, new Rect(x0, y0, w0, 0)));
-                pboxes.Add(new PlateBox(x0 - w0 / 2 - 12, y0 - 30, w0 + 12, 30));   // the element icon hangs 12 left of the bar
-            }
-            PlateLayout.Resolve(pboxes, pFloor, 4, Ui.W - 4, pMax);
-            _placed.Clear();
-            for (int i = 0; i < pboxes.Count; i++) _placed.Add(new Rect(pboxes[i].X, pboxes[i].Y, pboxes[i].W, pboxes[i].H));
-            PublishPlates(_placed, pboxes, 54, 22, barY + 48 + 22 + 6);
-            for (int i = 0; i < ptags.Count; i++)
-            {
-                var u = ptags[i].u; var v = ptags[i].v; float w = ptags[i].r.width;
-                float x = pboxes[i].X + 12 + w / 2, y = pboxes[i].Y + 30;
-                Icons.Draw(new Rect(x - w / 2 - 10, y - 29, 13, 13), Icons.ForElement(u.El), Palette.Element(u.El));
-                Ui.Text(new Rect(x - w / 2 + 4, y - 31, w + 6, 17), u.Ally ? u.Template.ShortName : u.Name, BattleText, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
-                Ui.Bar(new Rect(x - w / 2, y - 15, w, 7), u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp, u.Ally ? Palette.Good : Palette.Bad);
-                var sh = u.Shield; if (sh != null) GUI.DrawTexture(new Rect(x - w / 2, y - 15, w * Mathf.Clamp01(sh.Val / (float)u.MaxHp), 3), Ui.Solid(new Color(0.7f, 0.85f, 1f)));
-                BreakBar(new Rect(x - w / 2, y - 7, w, 4), u.Break); // weakness break meter
-                Ui.Bar(new Rect(x - w / 2, y - 2, w, 3), (float)(u.Tm / Core.Battle.TmFull), Palette.Blue);
-                if (u.Effects.Count > 0)
-                {
-                    _popsOf.Clear();
-                    foreach (var p in _pops) if (p.u == u) _popsOf.Add((p.fx, Mathf.Clamp01((Time.time - p.t) / PopTime)));
-                    var ir = StatusIcons.Row(x, y + 4, u.Effects, 16, true, _popsOf);
-                    var hitIr = new Rect(ir.x - 4, ir.center.y - Ui.Tap / 2, Mathf.Max(ir.width + 8, Ui.Tap), Ui.Tap); // 48 dp, as in landscape
-                    if (!manual && !App.ModalOpen && Ui.Button(hitIr, "", Ui.Kind.Ghost)) StatusIcons.ShowLegend(App); // tap the icons: the legend
-                }
-                if (manual && targets.Contains(u))
-                {
-                    MatchupBadge(new Rect(x - 34, y - 50, 68, 18), Core.Battle.Matchup(_actor, _actor.Template.Skills[_sel], u));
-                    Vector3 feet = cam.WorldToScreenPoint(v.transform.position);
-                    float fy = (Screen.height - feet.y) / Ui.Scale;
-                    var tap = new Rect(x - 45, y - 30, 90, Mathf.Max(60, fy - y + 40));
-                    if (!App.ModalOpen && Ui.Button(tap, "", Ui.Kind.Ghost))
-                    {
-                        var sk = _actor.Template.Skills[_sel];
-                        _chosen = sk.Target == Target.Enemy || sk.Target == Target.Ally ? u : null;
-                        _awaiting = false;
-                    }
-                }
-                IntentChip(u, x - w / 2, y - (manual && targets.Contains(u) ? 74 : 54)); // enemy intent, above the tag (and the matchup badge)
-            }
+            // Unit frames, as landscape (one shared path: Core UnitFrame, PlateLayout), between the turn bar and the banner.
+            UnitFrames(true, cam, manual, targets, barY + 104 - 30 - 24, 4, Ui.W - 4, barTop - 96 + 22, barY + 48 + 22 + 6);
 
             // banner + skill bar
             string banner = _paused ? "Paused" : !string.IsNullOrEmpty(_banner) ? _banner : manual ? $"{_actor.Template.ShortName}'s turn" : "";
@@ -1483,7 +1547,7 @@ namespace Sigilbound.Client
             int secs = Mathf.FloorToInt(Time.unscaledTime - _t0);
             float infoW = Ui.Compact ? 170 : 246; // narrower on 4:3 tablets, so the corner buttons keep one row
             var info = new Rect(left + bs + bg, top + (bs - 40) / 2, infoW + 54, 40);
-            Ui.Round(new Rect(info.x - 4, info.y, infoW, 40), new Color(0.06f, 0.05f, 0.08f, 0.72f), null, 10);
+            Ui.Round(new Rect(info.x - 4, info.y, infoW, 40), new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), null, 10);
             Ui.Text(new Rect(info.x + 6, info.y + 1, infoW - 10, 20), where, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
             Icons.Draw(new Rect(info.x + 6, info.y + 23, 12, 12), Icon.Clock, Palette.Dim);
             Ui.Text(new Rect(info.x + 22, info.y + 20, infoW - 30, 18), $"{secs / 60}:{secs % 60:00}{(round.Length > 0 ? "   " + round : "")}", 12, Palette.Hex("#d0c4ae"));
@@ -1501,7 +1565,7 @@ namespace Sigilbound.Client
                 // the frame, not only green against red (UX review #4), and each face carries its element icon.
                 float cg = 4, ch = 28, cw = Mathf.Min(88, (Ui.W - 40 - 56) / Mathf.Max(1, _turns.Count) - cg), tw = _turns.Count * (cw + cg) + 40; // fits a 640-unit tablet
                 float tx = Ui.W / 2 - tw / 2, ty = top + bs + 6;
-                Ui.Round(new Rect(tx - 4, ty - 2, tw + 8, ch + 4), new Color(0.04f, 0.03f, 0.06f, 0.66f), null, 8);
+                Ui.Round(new Rect(tx - 4, ty - 2, tw + 8, ch + 4), new Color(0.04f, 0.03f, 0.06f, Ui.HudBacking), null, 8);
                 Ui.Text(new Rect(tx, ty, 38, ch), "Next", 11, Palette.Hex("#d0c4ae"), FontStyle.Bold, TextAnchor.MiddleLeft);
                 HudTurns = new Rect(tx - 4, ty - 2, tw + 8, ch + 4);
                 for (int i = 0; i < _turns.Count; i++)
@@ -1515,85 +1579,16 @@ namespace Sigilbound.Client
                     else Ui.ElementBadge(new Rect(r.x + 4, r.y + 4, 20, 20), u.El);
                     Icons.Draw(new Rect(r.xMax - 14, r.y + 8, 11, 11), u.Ally ? Icon.Shield : Icon.Skull, u.Ally ? Palette.Hex("#bfe8c8") : Palette.Hex("#ffc0b0"));
                     string nm = u.Titan ? "Titan" : u.Template.ShortName;
-                    Ui.Text(new Rect(r.x + 29, r.y, r.width - 44, r.height), nm.Length > 6 ? nm.Substring(0, 6) : nm, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+                    Ui.Text(new Rect(r.x + 29, r.y, r.width - 42, r.height), nm, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft); // the fit rule shrinks, then cuts (no fixed 6 letters)
                 }
             }
 
             // ---- unit tags: slim bars with a level badge, nudged apart so none overlap ----
             bool manual = _awaiting && _actor != null && _actor.Ally && !Auto && !_paused;
             var targets = manual ? _b.AffectedBy(_actor, _sel) : NoUnits;
-            var tags = _tags; tags.Clear(); // reused lists, no LINQ: this runs every GUI event (performance review #5)
-            // Name tags (30 tall, above minY) and their WEAK/RESIST badge (22 above the tag) stay below the round pill and
-            // the turn banner (top + 104..132 + dy): the badges crossed "Ysolde's turn" (UI/UX review #9).
-            float minY = top + 192 + dy;
-            foreach (var kv in _views)
-            {
-                var u = kv.Key; var v = kv.Value;
-                if (v == null) continue;
-                v.SetHighlight(manual && targets.Contains(u) ? (u.Ally ? new Color(0.36f, 0.82f, 0.48f, 0.8f) : new Color(1f, 0.35f, 0.35f, 0.85f)) : (u == _actor ? new Color(1f, 0.81f, 0.35f, 0.7f) : (Color?)null));
-                if (!u.Alive) continue;
-                Vector3 sp = cam.WorldToScreenPoint(u.Titan ? TitanTagPoint(v) // the Titan's tag sits above its horn tips
-                    : v.HeadTop ? v.HeadTop.position + Vector3.up * 0.25f : v.transform.position + Vector3.up * 2.2f);
-                if (sp.z < 0) continue;
-                // Wide enough for the name as drawn (icon 15 + text): "Hollow Kettle" ran past the old fixed 96 into the
-                // next plate, so plates that did not overlap still collided on screen (PLAN step 137).
-                float w = Mathf.Max((u.Titan ? 156 : 96) * Ui.TextGrow, NameWidth(u.Ally ? u.Template.ShortName : u.Name) + 17);
-                float x = Mathf.Clamp(sp.x / Ui.Scale - Ui.Offset, Mathf.Max(0, safe.x) + w / 2 + 4, Mathf.Min(Ui.W, safe.xMax) - w / 2 - 4); // inside the safe area
-                // The Titan's tag keeps an extra 18-unit gap under the skill banner: in close shots its head is off the
-                // top and the tag is pinned here, where it read as part of the "QUAKE" banner (in-house report).
-                float y = Mathf.Max(u.Titan ? minY + TitanTagGap : minY, (Screen.height - sp.y) / Ui.Scale);
-                tags.Add((u, v, new Rect(x - w / 2, y - 30, w, 30)));
-            }
-            // Lowest on screen first; anything overlapping an earlier tag moves up until it clears, then sideways
-            // (Core PlateLayout, PLAN step 137: the far row pinned under the HUD used to stack plates on each other).
-            var boxes = _plateBoxes; boxes.Clear();
-            for (int i = 0; i < tags.Count; i++) { var tr = tags[i].r; boxes.Add(new PlateBox(tr.x, tr.y, tr.width, tr.height)); }
-            PlateLayout.Resolve(boxes, minY - 30, Mathf.Max(0, safe.x) + 4, Mathf.Min(Ui.W, safe.xMax) - 4);
-            var placed = _placed; placed.Clear();
-            for (int i = 0; i < tags.Count; i++)
-            {
-                var r = new Rect(boxes[i].X, boxes[i].Y, boxes[i].W, boxes[i].H);
-                placed.Add(r); tags[i] = (tags[i].u, tags[i].v, r);
-            }
-            PublishPlates(placed, boxes, 26, 23, top + 82 + dy + 22 + 6);
-            foreach (var (u, v, r) in tags)
-            {
-                // Name (11) with the element icon, the level badge (10), HP 8 units, break and turn meter 4 each.
-                Icons.Draw(new Rect(r.x, r.y - 1, 13, 13), Icons.ForElement(u.El), Palette.Element(u.El));
-                Ui.Text(new Rect(r.x + 15, r.y - 4, r.width + 30, 17), u.Ally ? u.Template.ShortName : u.Name, BattleText, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
-                var badge = new Rect(r.x, r.y + 13, 22, 16);
-                Ui.Round(badge, u.Ally ? Palette.Hex("#1f3326") : Palette.Hex("#3a1c1c"), Palette.Element(u.El), 4);
-                Ui.Text(badge, NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
-                var bar = new Rect(r.x + 24, r.y + 14, r.width - 24, 8);
-                Ui.Bar(bar, u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp, u.Ally ? Palette.Good : Palette.Bad);
-                var sh = u.Shield; if (sh != null) GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp), 3), Ui.Solid(new Color(0.7f, 0.85f, 1f)));
-                BreakBar(new Rect(bar.x, bar.yMax + 1, bar.width, 4), u.Break);
-                Ui.Bar(new Rect(bar.x, bar.yMax + (u.Break > 0 ? 6 : 2), bar.width, 4), (float)(u.Tm / Core.Battle.TmFull), Palette.Blue);
-                if (u.Effects.Count > 0)
-                {
-                    _popsOf.Clear();
-                    foreach (var p in _pops) if (p.u == u) _popsOf.Add((p.fx, Mathf.Clamp01((Time.time - p.t) / PopTime)));
-                    var ir = StatusIcons.Row(r.x, r.yMax + 5, u.Effects, 18, false, _popsOf);
-                    // A 48 dp invisible hit box around the icons (UX review #9: the row was 14 dp tall).
-                    var hitIr = new Rect(ir.x - 4, ir.center.y - Ui.Tap / 2, Mathf.Max(ir.width + 8, Ui.Tap), Ui.Tap);
-                    if (!manual && !App.ModalOpen && Ui.Button(hitIr, "", Ui.Kind.Ghost)) StatusIcons.ShowLegend(App); // tap the icons: the legend
-                }
-                if (manual && targets.Contains(u))
-                {
-                    // Weak / Resist for the chosen skill on this target: an arrow and a word, not only a colour.
-                    MatchupBadge(new Rect(r.center.x - 36, r.y - 22, 72, 18), Core.Battle.Matchup(_actor, _actor.Template.Skills[_sel], u));
-                    Vector3 feet = cam.WorldToScreenPoint(v.transform.position);
-                    float fy = (Screen.height - feet.y) / Ui.Scale;
-                    var tap = new Rect(r.center.x - 48, r.y, 96, Mathf.Max(70, fy - r.y + 30));
-                    if (!App.ModalOpen && Ui.Button(tap, "", Ui.Kind.Ghost))
-                    {
-                        var sk = _actor.Template.Skills[_sel];
-                        _chosen = sk.Target == Target.Enemy || sk.Target == Target.Ally ? u : null;
-                        _awaiting = false;
-                    }
-                }
-                IntentChip(u, r.x, r.y - (manual && targets.Contains(u) ? 46 : 26));
-            }
+            // Unit frames (owner-approved design, step 138; Core UnitFrame): one box per unit over its head, laid out with
+            // its chip as one obstacle (Core PlateLayout), under the round pill and banner, over the skill bar.
+            UnitFrames(false, cam, manual, targets, top + 136 + dy, Mathf.Max(0, safe.x) + 4, Mathf.Min(Ui.W, safe.xMax) - 4, safe.yMax - 8 - (manual ? 72 : 30), top + 82 + dy + 22 + 6);
 
             // ---- banner, and the skill buttons bottom-right (only on a manual turn) ----
             string banner = _paused ? "Paused" : !string.IsNullOrEmpty(_banner) ? _banner : manual ? $"{_actor.Template.ShortName}'s turn" : "";

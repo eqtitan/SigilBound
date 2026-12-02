@@ -61,14 +61,24 @@ namespace Sigilbound.Client
         };
 
         // The chip, left-aligned at (x, y), 22 tall. Returns true when tapped (the caller opens the details).
+        // The chip's hint text and width (the battle HUD reserves it in the plate's footprint: Core PlateLayout.Footprint).
+        static string HintOf(Intent it) => it.Kind == IntentKind.Stunned ? "Zz" : it.Kind == IntentKind.AoE || (it.Kind == IntentKind.Ultimate && it.SkillDef?.Target == Target.AllEnemies) ? "ALL"
+                : it.Target != null ? "› " + (it.Target.Ally ? it.Target.Template.ShortName : it.Target.Name) : it.Kind == IntentKind.Ultimate ? "ULT" : "";
+        public static float ChipWidth(Intent it)
+        {
+            if (it == null || it.Kind == IntentKind.None) return 0;
+            string hint = HintOf(it); if (hint.Length > 12) hint = hint.Substring(0, 12);
+            return 26 + (hint.Length > 0 ? 6 + hint.Length * 6.2f : 0);
+        }
+        public const float ChipH = 22;
+
         public static bool Chip(float x, float y, Intent it, bool tappable)
         {
             if (it == null || it.Kind == IntentKind.None) return false;
             var col = ColourOf(it.Kind);
-            string hint = it.Kind == IntentKind.Stunned ? "Zz" : it.Kind == IntentKind.AoE || (it.Kind == IntentKind.Ultimate && it.SkillDef?.Target == Target.AllEnemies) ? "ALL"
-                : it.Target != null ? "› " + (it.Target.Ally ? it.Target.Template.ShortName : it.Target.Name) : it.Kind == IntentKind.Ultimate ? "ULT" : "";
+            string hint = HintOf(it);
             if (hint.Length > 12) hint = hint.Substring(0, 12);
-            float w = 26 + (hint.Length > 0 ? 6 + hint.Length * 6.2f : 0);
+            float w = ChipWidth(it);
             var r = new Rect(x, y, w, 22);
             bool ult = it.Kind == IntentKind.Ultimate;
             float pulse = ult ? 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 5f) : 1f;

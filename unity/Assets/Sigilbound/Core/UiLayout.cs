@@ -167,6 +167,15 @@ namespace Sigilbound.Core
             float l = b.L * k, t = b.T * k, rr = b.R * k, bt = b.B * k;
             return new Box(r.X + l, r.Y + t, Math.Max(0, r.W - l - rr), Math.Max(0, r.H - t - bt));
         }
+        // The content rect of a big panel frame drawn by Skin.DrawFrame(r, name) (maxK 0.5, around = true): the frame grows
+        // r by 55% of its band, so the gold's inner edge sits 45% of the band inside r. Buttons and text stay in here
+        // (step 138: the Daily Quests "Done" buttons sat on the frame's right edge).
+        public static Box FrameContent(Box r, Border9 b, float maxK = 0.5f)
+        {
+            float k = FrameScale(r.W, r.H, b, maxK), pad = Math.Min(b.L, b.T) * k * 0.55f;
+            float l = b.L * k - pad, t = b.T * k - pad, rr = b.R * k - pad, bt = b.B * k - pad;
+            return new Box(r.X + l, r.Y + t, Math.Max(0, r.W - l - rr), Math.Max(0, r.H - t - bt));
+        }
         // Hero and preset cards use the small card frame (skin "card_small") at this scale: about a 9-unit border.
         // The chip plates (button_chip, button_chipon) are for one-line labels only: their crown ornaments sit in the
         // stretched middle column, so two lines of text always land on them.
@@ -264,30 +273,47 @@ namespace Sigilbound.Core
             return h;
         }
         // Home's cards: login 64 tall, achievements 58, quests 40 plus a 48-unit row each, 8 apart.
-        public const float LoginH = 64, AchievementsH = 58, QuestRowH = 48, HomeGap = 8;
-        public static float QuestsH(int quests) => 40 + quests * QuestRowH;
+        public const float LoginH = 64, AchievementsH = 58, QuestRowH = 47, HomeGap = 8;
+        public static float QuestsH(int quests) => 40 + quests * QuestRowH + 6;   // + part of the frame's bottom band (step 138: rows stay off it)
         // The compact column's content: login, achievements, quests, then the help chips.
         public static float HomeColumnH(int quests, float chipsH) => LoginH + HomeGap + AchievementsH + HomeGap + QuestsH(quests) + HomeGap + chipsH;
+
+        // ---------- a title with a tag on the same line (UI_LAYOUT.md rule 5) ----------
+        // The tag ("2 left", "In team #2", a count) is right-aligned and keeps the width it measures, up to 45% of the
+        // row; the title gets the rest minus a gap, and shrinks then ellipsizes in it (Core/TextFit). They never share
+        // pixels (step 138: "Kharvok the Ashen Titan" under "2 left", "Morwenna Abyss-(" into "In team #2").
+        public const float TagGap = 10;
+        public struct TitleTag { public Box Title, Tag; }
+        public static TitleTag TitleAndTag(Box row, float tagW)
+        {
+            float tw = tagW <= 0 ? 0 : Math.Min(tagW, row.W * 0.45f);
+            var t = new TitleTag();
+            t.Tag = new Box(row.XMax - tw, row.Y, tw, row.H);
+            t.Title = new Box(row.X, row.Y, Math.Max(0, row.W - tw - (tw > 0 ? TagGap : 0)), row.H);
+            return t;
+        }
 
         // ---------- stage list row ----------
         // The Team button fits "TEAM" and its arrow on one line (build 207 wrapped it to "TEA / M" at 88).
         public const float StageButtonW = 108;
+        // An enemy chip that shows "Brannoc" over "Lv56" at 12 points: the 24-unit disc, a gap, and the name.
+        public const float EnemyMinW = 92;
         public struct StageRowRects { public Box Label, Enemies, Gold, Shard, Gear, Button; public float EnemyW; }
         // Right to left: the Team button, the drops (gold, shards, then the gear chance if it fits), and the
         // enemies in what is left after the label, so the drops never run under the button.
         public static StageRowRects StageRow(Box row, int enemies, bool shards)
         {
             var s = new StageRowRects();
-            float lw = Math.Max(112, Math.Min(170, row.W * 0.25f));
+            float lw = Math.Max(104, Math.Min(170, row.W * 0.22f));   // the stop name shrinks then ellipsizes (TextFit)
             s.Label = new Box(row.X + 8, row.Y, lw - 8, row.H);
             s.Button = new Box(row.XMax - StageButtonW - 4, row.Y + 3, StageButtonW, row.H - 6);
             float right = s.Button.X - 6;
-            if (shards) { s.Shard = new Box(right - 40, row.Y, 40, row.H); right = s.Shard.X - 4; }
-            s.Gold = new Box(right - 60, row.Y, 60, row.H); right = s.Gold.X - 4;
+            if (shards) { s.Shard = new Box(right - 36, row.Y, 36, row.H); right = s.Shard.X - 4; }   // a coin and "+2"
+            s.Gold = new Box(right - 54, row.Y, 54, row.H); right = s.Gold.X - 4;                    // a coin and "3,560"
             float ex = row.X + lw + 4;
             float roomForEnemies = right - ex;
-            // The gear chance only when the enemies keep at least 60 units each.
-            if (roomForEnemies - 58 >= 60 * Math.Max(1, enemies)) { s.Gear = new Box(right - 54, row.Y, 54, row.H); right = s.Gear.X - 4; }
+            // The gear chance only when the enemies keep EnemyMinW each (their names matter more: step 138).
+            if (roomForEnemies - 58 >= EnemyMinW * Math.Max(1, enemies)) { s.Gear = new Box(right - 54, row.Y, 54, row.H); right = s.Gear.X - 4; }
             float ew = Math.Min(120, Math.Max(0, right - ex) / Math.Max(1, enemies));
             s.EnemyW = ew;
             s.Enemies = new Box(ex, row.Y, ew * Math.Max(1, enemies), row.H);
@@ -297,7 +323,9 @@ namespace Sigilbound.Core
         // when compact.
         public static Box StageList(Box area, bool rightSide, float fullW)
         {
-            float w = Compact(fullW) ? area.W - 16 : Math.Min(area.W * 0.62f, 660), h = area.H - 16;
+            // Wide enough that three enemy names fit beside the drops at the phone scale (step 138: "Bran…", "Mor…" on
+            // the owner's 20:9 phone, where 62% left 66 units per enemy).
+            float w = Compact(fullW) ? area.W - 16 : Math.Min(area.W * 0.72f, 760), h = area.H - 16;
             return new Box(rightSide ? area.XMax - w - 8 : area.X + 8, area.Y + 8, w, h);
         }
 

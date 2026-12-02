@@ -120,7 +120,8 @@ namespace Sigilbound.Client
         {
             var list = Game.Achievements;
             float tap = Mathf.Max(44, Ui.Tap);
-            float content = 60 + tap + list.Length * 64 + 20;
+            float rh = Mathf.Max(58, tap + 8);   // the button (48 dp) fits inside its row
+            float content = 60 + tap + list.Length * (rh + 6) + 20;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             // The shared sub-screen header; the claimed count on a dark pill under it (it sat on the 3D scene).
@@ -130,16 +131,20 @@ namespace Sigilbound.Client
             y += 28;
             foreach (var a in list)
             {
-                var r = Row(ref y, 58, 6);
+                var r = Row(ref y, rh, 6);
                 Ui.SmallCard(r, Palette.Panel, G.AchClaimed(a) ? Palette.Gold : Palette.Line, 10);
+                // Text and the button inside the frame's content columns (step 138, review R15: the button sat on the
+                // frame's edge; UI_LAYOUT.md rule 3).
+                var inner = Skin.Tex("card_small") != null ? Ui.ToRect(UiLayout.FrameInner(Ui.ToBox(r), Skin.Border9("card_small"), 0.3f)) : new Rect(r.x + 8, r.y, r.width - 16, r.height);
+                float bx = inner.xMax - 80, tw = bx - 8 - (r.x + 12), ty = r.center.y - 25;
                 long v = G.AchProgress(a); bool claimed = G.AchClaimed(a), ready = G.AchReady(a);
-                Ui.Text(new Rect(r.x + 12, r.y + 4, r.width - 110, 18), $"<b>{a.Name}</b> · {Ui.ColorTag(a.Desc, Palette.Dim)}", 12, Palette.Text);
-                Ui.Bar(new Rect(r.x + 12, r.y + 25, r.width - 112, 5), v / (float)a.Goal, Palette.Gold);
+                Ui.Text(new Rect(r.x + 12, ty, tw, 18), $"<b>{a.Name}</b> · {Ui.ColorTag(a.Desc, Palette.Dim)}", 12, Palette.Text);
+                Ui.Bar(new Rect(r.x + 12, ty + 21, tw, 5), v / (float)a.Goal, Palette.Gold);
                 string prog = a.Goal >= 10000 ? $"{Ui.Fmt(v)}/{Ui.Fmt(a.Goal)}" : $"{v}/{a.Goal}";
-                Ui.Text(new Rect(r.x + 12, r.y + 33, r.width - 110, 18), $"{prog} · {a.Reward}", 11, Palette.Dim);
+                Ui.Text(new Rect(r.x + 12, ty + 29, tw, 18), $"{prog} · {a.Reward}", 11, Palette.Dim);
                 // A disabled button names its state (rule 5): the progress, as on the Home quests.
                 string shortProg = a.Goal >= 1000 ? $"{Mathf.FloorToInt(100f * Mathf.Min(1f, v / (float)a.Goal))}%" : $"{Mathf.Min(v, a.Goal)}/{a.Goal}";
-                if (Ui.Button(new Rect(r.xMax - 90, r.center.y - tap / 2, 80, tap), claimed ? "Done" : ready ? "Claim" : shortProg, Ui.Kind.Primary, 13, ready))
+                if (Ui.Button(new Rect(bx, r.center.y - Mathf.Min(tap, r.height - 8) / 2, 80, Mathf.Min(tap, r.height - 8)), claimed ? "Done" : ready ? "Claim" : shortProg, Ui.Kind.Primary, 13, ready))
                 {
                     var rw = G.ClaimAch(a.Id);
                     if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{a.Name}: {rw}"); }

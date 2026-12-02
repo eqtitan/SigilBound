@@ -98,7 +98,7 @@ static class AccessibilityTests
         {
             ("Label", Between(ui, "public static GUIStyle Label(", ";"), "RawLabel(Sized(size)"),
             ("Text", Between(ui, "public static void Text(", "\n        }"), "RawLabel(TextPx(r, text, size"),
-            ("TextOnArt", Between(ui, "public static void TextOnArt(", "\n        }"), "TextPx(r, text, size"),
+            ("TextOnArt", Between(ui, "public static void TextOnArt(", "\n        }"), "FitLine(r, text, size"),   // step 138: shrink, then ellipsize (Core/TextFit)
             ("PlainText", Between(ui, "public static void PlainText(", "\n        }"), "TextPx(r, text, size"),
             ("Button", Between(ui, "public static bool Button(", "\n        }"), "int px = ButtonPx(lr, text, size, serif && k != Kind.Ghost, k)"),
             ("Field", Between(ui, "public static string Field(", "\n        }"), "fontSize = Sized(13)"),
@@ -193,7 +193,7 @@ static class AccessibilityTests
               && Accessibility.BoltFlicks(0) == 3 && Accessibility.BoltFlicks(1) == 1 && Accessibility.BoltFlicks(2) == 1,
             "a11y: flash levels: On as designed, Reduced dimmer with no flicker, Off no flashes; bright bursts capped");
         var crit = Between(fx, "public void CritFlash(", "\n        }");
-        check(crit.Contains("if (fs <= 0) return;") && crit.Contains("0.25f * fs") && fx.Contains("Mathf.Min(k, Access.BurstCap)") && fx.Contains("Accessibility.BoltFlicks(Access.Flash)") && fx.Contains("0.8f * fl"),
+        check(crit.Contains("if (fs <= 0) return;") && crit.Contains("FlashPeak * fs") && fx.Contains("Mathf.Min(k, Access.BurstCap)") && fx.Contains("Accessibility.BoltFlicks(Access.Flash)") && fx.Contains("0.8f * fl"),
             "a11y: crit/ult/break full-screen flash, additive bursts, crit flare and skill lightning follow Flash effects");
         check(react.Contains("_flash * Access.FlashScale") && react.Contains("Access.Flash < 2") && !react.Contains("_flash * Arena.MotionScale"),
             "a11y: sky lightning flashes follow Flash effects (no strobe when Reduced, none when Off)");

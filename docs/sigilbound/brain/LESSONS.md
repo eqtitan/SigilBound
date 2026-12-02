@@ -8,7 +8,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: model-pack test failed locally ("snapping moves vertices 1780/16384") right after a merge; a script pushed anyway.
 - Cause: StreamingAssets/Models held models prepared before the merge; tests compare prepared files with sources. The push was chained on a grep's exit code, not on the test result.
 - Fix: run `cd unity/Tools~/models && node prepare-models.mjs` before tests; push only when the LAST test line is exactly "All checks passed." and every CompileCheck says 0 errors.; in a fresh checkout run `npm ci --no-audit --no-fund` in unity/Tools~/models first (prepare-models fails with ERR_MODULE_NOT_FOUND otherwise), and check the APK-budget test no longer says "not prepared here (skipped)"
-- Prevention: every agent brief and the in-house tester require prepare-models first and a last-line check.
+- Prevention: every agent brief and the in-house tester require prepare-models first and a last-line check. A scripted push must test the last line itself (`[ "$(dotnet run -c Release | tail -1)" = "All checks passed." ]`), never `| grep FAIL | head` in an && chain: head succeeds either way, and step 138 pushed one commit with a failing check that way (cancelled at once).
 - Related: L007
 - Evidence: commit b5a8401 (merge), re-run showed all checks passed
 
@@ -686,7 +686,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: ui, scenes, titan
 - Symptom: owner's phone: enemy name plates overlapping (worse in portrait), heroes hiding each other in the default Three-quarter view, the Titan camera inside the Titan. Measured in the editor (2400x1080, four fights): 8 plate collisions, 2 heroes cut by the screen edge with the default ring + Three-quarter view.
 - Cause: (1) `BattleLayout.FitDistance` fits the ring to |y| <= 0.84 of the whole screen, but `DrawHudWide` only lets plates start at `minY` = top + 192 units (about 34% of 600), so far-row heads project above that line and every enemy plate is clamped onto it and sits side by side. (2) The ring bends each row's ends toward the middle; from 38 degrees to the side the end hero stands behind its neighbour (Ysolde behind Sir). (3) "Titan's shoulder" eye is 0.1 m from the Titan's bounds; Hero view (yaw 180) stands behind the Titan in a Titan fight.
-- Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open: floating numbers reserve only the top 12% (`Vfx.Number`) and status icons overlap the next plate. Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
+- Fix: owner picked B (2026-11-29), commit 2965a16: `BattleLayout.Slot` puts each row on a nearly straight line (Spacing 2.8 m, RowGap 6.6 m, ends bent RowBend 0.6 m), `RingScale` grows the ring to hold it (4 heroes 1.37x); the Three-quarter view is yaw 15 / pitch 38 aimed 1 m further toward the enemies (`CameraPreset.Tz`); the shoulder view keeps its eye `TitanClear` 2 m outside a box round the Titan (`TitanGap`); Hero view left the Titan cycle. Measured in the review (4 fights): 0 plate collisions (was 8), heroes 195 px of 600 (was 254). Keep open until a real build and a phone confirm it. Still open then: floating numbers reserve only the top 12% (`Vfx.Number`; fixed in step 137) and status icons overlap the next plate (fixed in step 138: unit frames, L108). Review page https://claude.ai/artifact/4tVZoxJrVXK3mAmbT4M29i (A/C were Classic at 40 degrees with or without the rows).
 - Prevention: judge layouts by measured plate rects (`BattleController._tags` after a GUI frame) and body screen rects, not by eye alone. Pulling the camera back to fit under the HUD makes it worse: figures shrink, plates keep their size, collisions rose to 4-8. A metric missed the plate sitting on its own unit's head; always look at the frames too (L008). Floating numbers reserve only the top 12% (`Vfx.Number`), less than the turn bar and round pill, which is why they hit the turn bar.
 - Related: L004, L025, L028, L069, L070
 - Evidence: laptop_review/layouts/ (not committed), branch claude/battle-layout-review-4b86c2; re-measured at the phone UI scale after step 137: SBPLATES overlaps=0 in every battle shot of runs 46517816015 and 46525408804
@@ -1082,7 +1082,50 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L105, L087, L077, L071, L008
 - Evidence: claude/step-132-corran-staff; run 46563266136 clip-corran-back-* (1379 Sword_Idle-1, 1422 Hit_Kneel-2) vs run 46568944354 (same frames: thin arm, back holes; smoke FAIL on SBMOVE corran Punch_Cross 19.5 cm)
 
-## L108 - Nothing tied shipped files to credits, so the credits drifted
+- Evidence: branch tool/hero-normal-mask (bake-maps.mjs, ktx-worker.mjs SETTINGS.ao); encode table odo/abel/maelis in the PR description
+
+## L108 - Plates "never overlapped" because the box left out the icons hanging under it
+- Status: solved
+- Systems: ui, qa
+- Symptom: owner's S26+ (build 299, 2000x923, 10-6 and 11-1): an enemy's status-icon row sat on Azura's level badge and on Morwenna's name ("M1wenna"), and Azura's plate sat up among the enemy plates, while every SBPLATES line said overlaps=0.
+- Cause: (1) `PlateLayout` resolved a 30-unit box (name and bars) per plate; the status row (18 units, up to ~115 wide) and the intent chip (22 tall, up to ~106 wide) were drawn outside it, so they could land on any neighbour and the metric could not see it. (2) Plates were placed lowest first and a blocked plate tried eight rows straight UP before anything else, so a near-row plate climbed into the far row.
+- Fix: step 138: `PlateLayout.Footprint` (chip above, icon row below, `IconRowWidth`) is what both HUDs resolve and what SBPLATES counts; `Resolve` places the highest plate first (the far row has least room) and each plate takes the cheapest free move (sideways 1, up 1.6, down 1.8 per unit), at most 98 up, 84 down, 240 sideways; numbers avoid the whole footprint.
+- Then the owner approved a unit-frame design (2026-12-01, "Build as shown"): `Core/UnitFrame` puts the icons INSIDE one compact box per unit (no names by default, Settings > Show names), chips on its top edge, so the obstacle and the drawing are the same box by construction.
+- Prevention: a layout box is everything drawn for that label, best by putting everything inside it; a "0 overlaps" metric is only as good as the box it measures (compare L068's "metric missed the plate on its own head"). LayoutStandardTests rebuilds the owner's 10-6 frame at every shape, both orientations, and checks allies stay over their own ally.
+- Related: L068, L083, L028, L109
+- Evidence: owner screenshots (build 299) in the step 138 PR; unity/Tests~/LayoutStandardTests.cs; matrix shots of the step 138 build
+
+## L109 - Every tour shot 16:9-ish screens; the owner's phone is 19.5:9 and nobody had looked at it
+- Status: solved
+- Systems: ui, ci, qa, tests
+- Symptom: build 299 passed the smoke tour, the phone tours (720x1600, 1600x720) and every rule test, then the owner found a dozen layout faults on a Galaxy S26+ at 2000x923 in ten minutes.
+- Cause: layout was checked at a few fixed sizes (640/1067/1422 units, two phone tours), each fix tuned for the screen in front of it; nothing ran every screen at every aspect and UI scale, so wide-phone faults (map labels at a 256-unit-tall painting, a 66-unit enemy chip) were never drawn. Side note: 2000x923 is 19.5:9 (2.167), not 20:9; naming shapes by guess hid that the 20:9 portrait was missing.
+- Fix: step 138: `Core/DisplayShapes.Matrix` (12 shapes, the one scale rule), `docs/sigilbound/art/UI_LAYOUT.md`, LayoutStandardTests at every shape, and a CI "Display matrix" step shooting the fixed screens at each shape (`-sbShotsMatrix`), kept in step with the table by a test.
+- Prevention: a layout change is checked at the whole matrix (tests and frames), at the phone scale (L083); compute a device's aspect from its pixels before naming it; add a shape to the table and the CI list together when a new device class matters.
+- Related: L083, L025, L017, L108
+- Evidence: unity/Assets/Sigilbound/Core/DisplayShapes.cs; .github/workflows/sigilbound-unity.yml "Display matrix"; the first LayoutStandardTests run failed on exactly these (tablet plates, 16:9 map labels, 4:3 stage rows)
+
+## L110 - A full-screen crit flash that never faded washed the battle out in its element's colour
+- Status: solved
+- Systems: arena, ui
+- Symptom: owner's S26+, stage 11-1: the whole battle looked washed out in pale green haze (Ulfgar's Gale "Avalanche" with crits), HUD panels tinted green through their translucent backings.
+- Cause: `SkillFx.CritFlash` draws a quad at the camera's near plane, far bigger than the view, so only the bright middle of its burst texture shows: a uniform full-screen additive tint. It held full strength (0.25 of the element's HDR core) for its whole life (only its scale animated) and every crit restarted it, so an AoE chain of crits kept the screen green. Not fog (the harbour fog is orange) and not the colour grade (warm).
+- Fix: step 138: the flash fades (colour x (1-t)^2), peaks at 0.1 (`FlashPeak`), lasts 0.18 s and cannot restart within 0.6 s (`FlashGap`); the matrix tour shoots 11-1 before and after crits and logs SBFLASH (shown, skipped, on, fog).
+- Prevention: anything full-screen fades out and has a rate cap; check a "haze" against the scene's own fog and grade values first (SBFLASH prints them) before touching lighting.
+- Related: L108, L109
+- Evidence: owner screenshot c019c085 (build 299); unity/Assets/Sigilbound/Client/SkillFx.cs CritFlash; matrix shots battle-11-1 of the step 138 build
+
+## L111 - Shrink-to-fit stopped at the Default size, so text that overflowed at Default never shrank
+- Status: solved
+- Systems: ui
+- Symptom: "Kharvok the Ashen Titan" ran under "2 left", "Morwenna Abyss-(" was clipped into "In team #2", and the Trials footer was cut at both ends on the owner's phone, at the Default text size.
+- Cause: `Ui.TextPx` shrinks only from the player's size down to the Default size (`Accessibility.FitFloor`), built so larger settings never draw smaller than Default; at Default top == floor, so nothing shrank and nothing was ellipsized. Rows also gave titles a fixed width (r.width - 130, r.width - 90) next to tags measured by nobody.
+- Fix: step 138: `Core/TextFit` (shrink to 3/4 of the Default size, never under 11, then cut with "…", tags kept) behind `Ui.Text`, `TextOnArt` and `PlainText` (`Ui.FitLine`); `UiLayout.TitleAndTag` gives the tag its measured width and the title the rest; secondary facts moved to the second line; SBFIT logs every cut.
+- Prevention: overflow at Default is a bug like overflow at Extra large; one-line text has a fit rule, never a fixed width beside an unmeasured neighbour (UI_LAYOUT.md rules 4-5).
+- Related: L028, L017, L109
+- Evidence: unity/Assets/Sigilbound/Core/TextFit.cs; LayoutStandardTests rules 4-5
+
+## L112 - Nothing tied shipped files to credits, so the credits drifted
 - Status: solved
 - Systems: licensing, tests, build-pipeline
 - Symptom: the whole-game review (R24) found ~120 kit heroes built on Quaternius UBC and Modular Outfits with no credit line, "All 46 clips" for a file holding 59, no entry for the Titan's and Vessa's clips, portraits, UI art or the Cinzel font, and no way for players to see any licence; L007 had already lost credits once.
@@ -1092,7 +1135,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L007, L075, L001
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R24; unity/Tests~/CreditsTests.cs; real build run 46769317808, docs/sigilbound/qa/evidence/step147/20-licences.png, 21-licences-text.png
 
-## L109 - The screenshot tour never saves, so no real-build save existed for a fixture
+## L113 - The screenshot tour never saves, so no real-build save existed for a fixture
 - Status: solved
 - Systems: tests, qa, ci
 - Symptom: PERF_QA_STANDARD 4 makes a migration test from a real-build save a gate, but Tests~/fixtures held only a web save (R32) and none of the CI artifacts contained a save to take one from.
@@ -1102,7 +1145,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L026, L103, L004
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (SBSAVE); unity/Tests~/SaveFixtureTests.cs; unity/Tests~/fixtures/save-realbuild-0.22.0-run46769317808.json (smoke artifact of run 46769317808)
 
-## L110 - Break builds only on element-advantage hits: a neutral-element immunity test passes vacuously
+## L114 - Break builds only on element-advantage hits: a neutral-element immunity test passes vacuously
 - Status: solved
 - Systems: tests, titan, balance
 - Symptom: writing the Titan Break-immunity test (step 148), the control (an ordinary boss under the same 40 hits) never broke, so the Titan check would have passed with the immunity removed.

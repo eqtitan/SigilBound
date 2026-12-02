@@ -720,8 +720,32 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
 
   Re-measure L068 at phone scale. (R06, R14)
   - Built 2026-11-30 (owner: "start step 137 next"): numbers treat the plates as obstacles (`NumberLayout.Place(..., avoid)`); plates sized from their name text at the new battle text floor of 12 (`BattleController.BattleText`) and laid out by `Core.PlateLayout` (up, then sideways, then down a row when a portrait row is too narrow); status words pop on their icon (`StatusIcons.Row` pops) instead of floating; the round pill is measured. The plate floor stays HUD-derived in units (banner + chip + tag): moving it would let the skill banner cover plates. Tests at RefH 480 in BattleVisualsTests; the tour logs `SBPLATES <shot> plates= overlaps= numbersOnPlates=`. Turn-bar names stay at 11 (their 6-character slot is full). Portrait got the same layout after the first build showed it drew its own unchecked plates (plates=0). Proof: runs 46517816015 and 46525408804: every SBPLATES line has overlaps=0 (desktop 1280x720, phone 1600x720 and 720x1600), numbersOnPlates=0 except one portrait battle-mid number touching Odo's plate edge; the Enrage pill reads in full. Trade-off: when the band above is full, a number drops onto a unit's body instead of a plate. **Open: owner check of the 12-unit size.**
-- [ ] **138. Text fit sweep:** shrink-and-ellipsize by default, Achievements on `FrameInner`, a font-metric UxRules
+- [x] **138. Text fit sweep:** shrink-and-ellipsize by default, Achievements on `FrameInner`, a font-metric UxRules
   rule for the eight screens. (R15)
+  - Built 2026-12-01 from the owner's Galaxy S26+ screenshots of build 299 (2000x923), as one layout standard for every
+    native display: `docs/sigilbound/art/UI_LAYOUT.md` (8 rules), `Core/DisplayShapes` (12 shapes: phones 16:9, 19.5:9,
+    the owner's 2000x923, 20:9 and 21:9 both ways round, a 4:3 tablet both ways, a 16:9 desktop; the one UI scale rule),
+    `Tests~/LayoutStandardTests.cs` (every rule at every shape, text by `Accessibility.ApproxWidth`), and a CI "Display
+    matrix" step (`ShotsMode -sbShotsMatrix=<shape>`, logs SBMATRIX, SBFIT, SBPLATES, SBFLASH).
+  - Battle labels are the owner-approved unit frames (2026-12-01, "Build as shown"; `Core/UnitFrame`): one box per unit
+    with its icons inside (buffs left, debuffs right, "+N"), level, health with a shield band, break and turn meter; no names
+    by default (Settings > Battle > Show names; bosses keep theirs; a tap shows one); chips on the box's top edge; numbers in
+    a lane just above the box. Checked at every shape, both orientations (no overlaps, allies stay over their own ally).
+  - Fixes: `Ui.Text` shrinks to 3/4 (never under 11) then ellipsizes (`Core/TextFit`); `UiLayout.TitleAndTag` for
+    Trials and Heroes; the Trials footer wraps; the stage list is wider and enemy names win over the gear chance; the
+    Daily Quests banner stays put with rows in the frame; Achievements inside `FrameInner`; plate footprints include the
+    intent chip and status-icon row, placed highest first at the nearest free spot (`PlateLayout`); numbers drift at most
+    `MaxDrift`; "Turn Meter -30%"; HUD backings 90% opaque; the crit flash fades and can't chain (the 11-1 green wash);
+    map medallions sized from the painting with obstacle-aware labels (`Core/MapLayout`). Lessons L108-L111.
+  - To the AAA UI bar (`docs/sigilbound/standards/UI_STANDARD.md`): 8 dp between frames, every effect word with its value
+    ("Pulled: Turn Meter -20%", "2 debuffs cleansed"), desktop 21:9 in the matrix (13 shapes), contrast tested on a white
+    backdrop (worst 6.4:1), floating numbers sized from the short side in both orientations.
+  - Proof: run 46580343069 (13 shapes, all DONE; every SBPLATES line overlaps=0; 11-1 shows no wash before or after its crits,
+    SBFLASH shown 1-2, fog the harbour orange); before/after at the owner's 2000x923 in `docs/sigilbound/qa/evidence/step138/`.
+    The CI player draws the sans face in italics (the runner's font fallback for Unity's built-in font; phones are upright).
+    Run 46587779547 (the last commit) proves the portrait number size: 13 shapes DONE, overlaps=0 everywhere, numbersOnPlates 0
+    on 20:9 and 21:9 portrait, up to 3 on 16:9 portrait in a team-wide buff (step 155).
+    **Open: owner check on the S26+.**
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
   backings. (R11)
 - [ ] **140. Scene and art polish:**
@@ -756,10 +780,10 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Note (2026-11-30, pmo): 13-6's move is explained. Step 116 eased it (`StageEase[77]` 0.92 -> 0.88) and measured the same 63% / 82%; the review compared against the figure from before step 116.
   - 2026-12-01: at 200 runs 15-6 was mid 45% / strong 75% (the 60-run 35% was noise); 13-6 64/80, 14-2 75/88, 13-5 95/91. Owner chose to ease 15-6 to about 52% (step 150).
 - [x] **147. Credits complete,** an in-app licences view, and a credits coverage test. (R24)
-  - Done 2026-12-01 (claude/store-gates-credits-saves): the model credits name UBC + Modular Character Outfits, the 13 project clips (59, not 46), the Titan and creature clips and the generated hero data; new `Resources/CREDITS.md` for portraits, UI art, status icons, scenery, Cinzel (OFL 1.1) and glTFast. Each CREDITS.md ends in a coverage table; `Tests~/CreditsTests.cs` fails on a shipped file without a row (1,224 files), a row matching nothing, a credit missing from the page or a named licence without its full text. Settings > Credits > Licences shows `Resources/Licences.txt` (credits plus the full CC0, MIT, Apache 2.0 and OFL texts; `LicencesScreen.cs`). (L108)
+  - Done 2026-12-01 (claude/store-gates-credits-saves): the model credits name UBC + Modular Character Outfits, the 13 project clips (59, not 46), the Titan and creature clips and the generated hero data; new `Resources/CREDITS.md` for portraits, UI art, status icons, scenery, Cinzel (OFL 1.1) and glTFast. Each CREDITS.md ends in a coverage table; `Tests~/CreditsTests.cs` fails on a shipped file without a row (1,224 files), a row matching nothing, a credit missing from the page or a named licence without its full text. Settings > Credits > Licences shows `Resources/Licences.txt` (credits plus the full CC0, MIT, Apache 2.0 and OFL texts; `LicencesScreen.cs`). (L112)
 - [x] **148. Test gaps:** a real-build save fixture, an all-hero clip coverage loop, Titan, wave-change and Retreat
   branches. (R32, R43)
-  - Done 2026-12-01 (claude/store-gates-credits-saves): the smoke tour writes the real build's save (`save-realbuild.json`); `Tests~/fixtures/save-realbuild-*.json` + `SaveFixtureTests.cs` (loads, nothing dropped, every key kept, stable re-save, SaveStore + playable team, save code round trip; keep old fixtures and add one per format change). `BattleBranchTests.cs`: wave change (60% meter cap, enrage reset, effects and Break carried, last wave = Victory), Retreat per mode (campaign Defeat, Titan Timeout paid by tier), Titan Break immunity (with an element-advantage control) and turn limit. `ClipCoverageTests.cs`: every clip all 158 heroes can be asked for is in `HdClips`, and `HdClips` is the shipped `ubc_anims` list. (L109, L110)
+  - Done 2026-12-01 (claude/store-gates-credits-saves): the smoke tour writes the real build's save (`save-realbuild.json`); `Tests~/fixtures/save-realbuild-*.json` + `SaveFixtureTests.cs` (loads, nothing dropped, every key kept, stable re-save, SaveStore + playable team, save code round trip; keep old fixtures and add one per format change). `BattleBranchTests.cs`: wave change (60% meter cap, enrage reset, effects and Break carried, last wave = Victory), Retreat per mode (campaign Defeat, Titan Timeout paid by tier), Titan Break immunity (with an element-advantage control) and turn limit. `ClipCoverageTests.cs`: every clip all 158 heroes can be asked for is in `HdClips`, and `HdClips` is the shipped `ubc_anims` list. (L113, L114)
 - [ ] **149. Performance:**
   - the 57 ms sound frame
   - unload timing
@@ -820,3 +844,20 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - [ ] Tool 3, LOD2: 15-25% of LOD0 triangles over the shipped mesh like LOD1, with a tier rule and a test.
 
   (R25)
+- [ ] **155. Layout and UI standard, the rest (after step 138; UI_LAYOUT.md, UI_STANDARD.md).**
+  - Menu screens keep a 390-unit column on every landscape shape: on 20:9 and 21:9 most of the width is empty. Decide a
+    wider column or two-column menus for wide shapes (owner call), then apply it through `Row`/`Ui.W`.
+  - Make the Display matrix step a gate (fail on SBFIT cuts of named text, SBPLATES overlaps, a shape without DONE) once
+    two builds have run it clean.
+  - Portrait campaign map labels and the portrait battle HUD at 21:9 portrait: check the matrix frames and fix in the shared
+    helpers.
+  - The tablet 4:3 landscape battle is the tightest plate case (640 units for eight plates with icon rows): watch SBPLATES
+    there; if it overlaps, wrap the icon row to two lines under the plate.
+  - UI_STANDARD.md items bigger than step 138: a 12-unit body-text floor everywhere (today 11 for labels, badges and turn-strip
+    names: an audit of every 11-point label first); colour-blind checks by deuteranopia, protanopia and tritanopia simulation of
+    the battle frames and buff/debuff rims (the palettes exist, the shot check does not); subtitles for spoken lines and a haptics
+    switch; 8 dp spacing for menu buttons as a rule test (step 138 enforces it for battle frames); SBPLATES numbersOnPlates=0 as
+    a gate.
+  - Busy team buffs in 16:9 portrait: four "Turn Meter +25%" at once still slide behind a frame or past the edge (run 46587779547,
+    numbersOnPlates up to 3). Merge identical team-wide words into one, and draw numbers over the HUD or keep them strictly off
+    frames.
