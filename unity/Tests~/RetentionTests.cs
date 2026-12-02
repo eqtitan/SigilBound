@@ -105,6 +105,26 @@ static class RetentionTests
         string migJson = SaveCodec.ToJson(mig.S);
         check(migJson.Contains("\"retention\"") && migJson.Contains("\"week\":\"2026-11-30\"") && migJson.Contains("\"month\":\"2026-12\""), "retention: the first counted action writes the key with the period keys");
 
+        // Every save fixture (the web save today; the real-build save of step 148, PR #74, once merged): it loads with
+        // empty quests and no free rewards, keeps its bytes' meaning when re-saved untouched, and a counted win adds the key.
+        var fixtures = System.IO.Directory.GetFiles(System.IO.Path.Combine(AppContext.BaseDirectory, "fixtures"), "save-*.json");
+        foreach (var fx in fixtures)
+        {
+            string name = System.IO.Path.GetFileName(fx), txt = System.IO.File.ReadAllText(fx);
+            var fs0 = SaveCodec.FromJson(txt);
+            var fg = new Game(fs0, 1) { Now = () => now };
+            int gold = fg.S.gold, mys = fg.S.shardMystic;
+            bool hadKey = txt.Contains("\"retention\"");
+            check(fg.PeriodReadyCount(Period.Weekly) == 0 && fg.PeriodReadyCount(Period.Monthly) == 0 && fg.S.gold == gold && fg.S.shardMystic == mys
+                  && (hadKey || !SaveCodec.ToJson(fs0).Contains("\"retention\"")),
+                $"retention: fixture {name} migrates with nothing ready, no reward granted and no key until used");
+            fg.BumpQuest("win");
+            var fr = new Game(SaveCodec.FromJson(SaveCodec.ToJson(fg.S)), 1) { Now = () => now };
+            check(fr.PeriodProgress(Retention.Find("w_win50")) == 1 && fr.S.heroes.Count == fg.S.heroes.Count && fr.S.gold == gold,
+                $"retention: fixture {name} round-trips with the new key and nothing else changed");
+        }
+        check(fixtures.Length >= 1, $"retention: migration ran on {fixtures.Length} save fixture(s)");
+
         // A newer build's sub-keys (calendar, renown, market, hunts) and unknown fields inside a period survive this build.
         var root = Json.Parse(migJson) as System.Collections.Generic.Dictionary<string, object>;
         var ret = (System.Collections.Generic.Dictionary<string, object>)root["retention"];
