@@ -1,0 +1,11 @@
+{
+  "_doc": "Per-hero piece fixes for piece_seat.mjs (MODEL_STANDARD rules 1 and 3). Boxes are on piece centres, glTF metres (+x hero's left, +y up, +z front).",
+  "agathe": [
+    { "op": "move", "note": "reliquary (box and roof) 2 cm lower so the roof clears the back of her hood once it sits on her back",
+      "sel": { "box": { "x": [-0.15, 0.15], "y": [1.0, 1.5], "z": [-0.4, -0.15] } }, "as": "reliquary", "by": [0, -0.02, 0] },
+    { "op": "turn", "note": "lower edge in towards the small of her back (her back curves in 6 cm from the shoulder blades to the waist)",
+      "sel": { "group": "reliquary" }, "axis": [1, 0, 0], "deg": -10, "pivot": "top-front" },
+    { "op": "seat", "note": "then onto her back: it hung 3 cm off her shoulder blades in every side view (walk, run, hits)",
+      "sel": { "group": "reliquary" }, "dir": [0, 0, 1], "overlap": 0.004, "ignoreBones": ["Head", "neck_01"] }
+  ]
+}
