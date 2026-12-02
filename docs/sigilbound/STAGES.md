@@ -43,3 +43,4 @@ Stage board for the phone (owner's private page, republish on every change): htt
 - **Model tooling (step 154):** #58 LOD2 for crowded battles, #62 face rig, #63 normal and AO maps for 119 more heroes
 - **Animation:** #64 hits land on the contact frame
 - **UI:** #52 (stage 3)
+- **Design (docs only, waits for owner approval):** #73 retention and economy layer (step 156)
