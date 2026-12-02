@@ -44,3 +44,4 @@ Stage board for the phone (owner's private page, republish on every change): htt
 - **Animation:** #64 hits land on the contact frame
 - **UI:** #52 (stage 3)
 - **Design (docs only, waits for owner approval):** #73 retention and economy layer (step 156)
+- **Retention (step 156):** #75 weekly and monthly quests, Quests screen with tabs (stage R1; on top of #73)
