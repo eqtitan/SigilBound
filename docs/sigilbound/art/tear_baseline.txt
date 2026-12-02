@@ -7,7 +7,9 @@
 # .glbz copies, welded; clip sets from Tools~/models/clipcheck.txt; spring-chain cloth left out of area): the lines record
 # the roster as it ships, so a model change is judged against that state; they are not an approval of every frame.
 # Area and sunk of the heroes the first real build measured (run 46771771620) are the larger of that build's numbers and
-# the offline ones (the game's ground handling lifts some lying frames; frames looked at, e.g. Solenne Death01-2).
+# the offline ones (the game's ground handling lifts some lying frames; frames looked at, e.g. Solenne Death01-2). Leofric, Pyrrhus,
+# Stormbearer and Ulfgar take run 46780637867's area: rows blended between a spring cape and the body stretch as the cape
+# swings (frames looked at: Pyrrhus Sword_Attack-2, Death01-2 read whole).
 # Non-zero loose/still lines are candidates to look at (stage 9 tool sweep, model-standard rollout).
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
@@ -83,7 +85,7 @@ kestrel area=122 loose=0 still=20 sunk=23 float=83 holes=10316
 kettle area=626 loose=0 still=41 sunk=14 float=0 holes=6411
 kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
-leofric area=447 loose=0 still=0 sunk=16 float=0 holes=9912
+leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
 linnet area=89 loose=0 still=244 sunk=16 float=0 holes=10290
 liora area=3066 loose=0 still=0 sunk=17 float=0 holes=5709
 loam area=614 loose=0 still=44 sunk=16 float=22 holes=2521
@@ -122,7 +124,7 @@ perpetua area=1792 loose=511 still=0 sunk=71 float=296 holes=997
 perrin area=383 loose=0 still=51 sunk=12 float=0 holes=8904
 pike area=365 loose=0 still=44 sunk=13 float=94 holes=7365
 poppy area=1580 loose=0 still=0 sunk=73 float=49 holes=334
-pyrrhus area=449 loose=0 still=0 sunk=10 float=0 holes=9540
+pyrrhus area=661 loose=0 still=0 sunk=10 float=0 holes=9540
 quill area=314 loose=160 still=216 sunk=18 float=0 holes=2049
 rhea area=97 loose=0 still=0 sunk=18 float=24 holes=6988
 rhosyn area=106 loose=0 still=238 sunk=15 float=0 holes=8894
@@ -139,7 +141,7 @@ silas area=398 loose=0 still=95 sunk=12 float=84 holes=6331
 solenne area=520 loose=0 still=0 sunk=22 float=0 holes=10321
 sorrel area=626 loose=0 still=44 sunk=13 float=0 holes=7773
 sprig area=96 loose=0 still=0 sunk=20 float=0 holes=4542
-stormbearer area=450 loose=0 still=0 sunk=11 float=0 holes=10350
+stormbearer area=599 loose=0 still=0 sunk=11 float=0 holes=10350
 tallow area=460 loose=90 still=241 sunk=13 float=0 holes=5150
 talvo area=118 loose=0 still=0 sunk=62 float=0 holes=210
 tamsin area=72 loose=0 still=226 sunk=20 float=48 holes=13431
@@ -150,7 +152,7 @@ tilly area=96 loose=0 still=0 sunk=16 float=46 holes=3325
 tindra area=335 loose=0 still=0 sunk=21 float=183 holes=8107
 titan area=12277 loose=0 still=0 sunk=92 float=52 holes=1002
 tobias area=364 loose=0 still=41 sunk=11 float=28 holes=6924
-ulfgar area=450 loose=0 still=0 sunk=15 float=46 holes=11021
+ulfgar area=612 loose=0 still=0 sunk=15 float=46 holes=11021
 umbra area=602 loose=0 still=0 sunk=19 float=20 holes=6208
 vaelith area=294 loose=0 still=0 sunk=18 float=0 holes=8332
 velka area=1695 loose=0 still=0 sunk=16 float=0 holes=6003
