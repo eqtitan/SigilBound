@@ -166,6 +166,20 @@ namespace Sigilbound.Core
             // reads as empty; Game.EnsurePeriods starts the current week and month.
             var ret = Json.Obj(root, "retention");
             s.retention = new RetentionSave { weekly = PeriodFrom(Json.Obj(ret, "weekly"), "week"), monthly = PeriodFrom(Json.Obj(ret, "monthly"), "month") };
+            // Stage R2 (Core/CalendarRenown.cs): "calendar": { "milestones": ["selene"] }, "renown": { "xp": 5120,
+            // "claimed": [5, 10], "winsDay": "2026-12-01", "winsToday": 12 }. A missing block stays null so
+            // Game.MigrateRetention fills it once from what the save proves; malformed values read as safe ones.
+            var cal = Json.Obj(ret, "calendar");
+            if (cal != null)
+                s.retention.calendar = new CalendarSave { milestones = (Json.Arr(cal, "milestones") ?? new List<object>()).OfType<string>().Distinct().ToList() }; // ids a newer build knows are kept
+            var ren = Json.Obj(ret, "renown");
+            if (ren != null)
+                s.retention.renown = new RenownSave
+                {
+                    xp = Math.Max(0, Json.Int(ren, "xp")),
+                    claimed = (Json.Arr(ren, "claimed") ?? new List<object>()).OfType<double>().Where(v => v >= Renown.RewardEvery && v <= 100000 && v % Renown.RewardEvery == 0).Select(v => (int)v).Distinct().OrderBy(v => v).ToList(),
+                    winsDay = Json.Str(ren, "winsDay"), winsToday = Clamp(Json.Int(ren, "winsToday"), 0, Renown.WinCapPerDay),
+                };
 
             var m = Json.Obj(root, "modes");
             if (m != null)
@@ -353,6 +367,22 @@ namespace Sigilbound.Core
                 var ret = Json.Obj(root, "retention") ?? new Dictionary<string, object>();
                 ret["weekly"] = PeriodJson(s.retention.weekly ?? new PeriodSave(), "week", Json.Obj(ret, "weekly"));
                 ret["monthly"] = PeriodJson(s.retention.monthly ?? new PeriodSave(), "month", Json.Obj(ret, "monthly"));
+                // Calendar and Renown (stage R2), written once migrated; unknown fields inside them are kept.
+                if (s.retention.calendar != null)
+                {
+                    var c = Json.Obj(ret, "calendar") ?? new Dictionary<string, object>();
+                    c["milestones"] = s.retention.calendar.milestones.Select(x => (object)x).ToList();
+                    ret["calendar"] = c;
+                }
+                if (s.retention.renown != null)
+                {
+                    var rn = Json.Obj(ret, "renown") ?? new Dictionary<string, object>();
+                    rn["xp"] = s.retention.renown.xp;
+                    rn["claimed"] = s.retention.renown.claimed.Select(x => (object)x).ToList();
+                    rn["winsDay"] = s.retention.renown.winsDay ?? "";
+                    rn["winsToday"] = s.retention.renown.winsToday;
+                    ret["renown"] = rn;
+                }
                 root["retention"] = ret;
             }
 

@@ -1194,3 +1194,22 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: never pass relative paths to [IO.File] in PowerShell; after any scripted edit run `git status` and expect only the files you meant; if dotnet dies silently, re-run prepare-models and the gates before pushing (L001).
 - Related: L001, L054
 - Evidence: PR #75 (retention R1) session, 2026-12-01
+## L119 - A value rebuilt from save fields is counted twice if the first action moves those fields before the rebuild
+- Status: solved
+- Systems: economy, tests
+- Symptom: building stage R2 (Renown), the migration seeds Renown from what an old save proves (cleared stages, Hard stages, claimed achievements, login days); a lazy migration triggered by the first Renown gain would have run after CompleteStage / ClaimAch / ClaimCalendar had already moved S.cleared, S.ach or S.loginDay, so that first stage, achievement or login was paid twice (once by the rebuild, once by the hook), and a day-60 login could grant Seraphine from both the migration and the claim.
+- Cause: the migration reads the same fields the hooks change, and "migrate on first use" runs at an unplanned point inside the hook.
+- Fix: Game.MigrateRetention runs at app load (App.Start, save import) and is also called first thing in every hook that moves a field it reads (CompleteStage, CompleteHard, ClaimAch, ClaimCalendar); milestone heroes are recorded in retention.calendar.milestones so no path grants one twice.
+- Prevention: RetentionCalendarTests claims an achievement and today's login on an unmigrated save and expects the proven Renown plus exactly one gain; any migration that derives a value from save fields gets the same "first action before migration" test.
+- Related: L113, L115
+- Evidence: unity/Assets/Sigilbound/Core/CalendarRenown.cs MigrateRetention; unity/Tests~/RetentionCalendarTests.cs (migration checks)
+
+## L120 - "Claimed today" checked with != let a clock toggled between two dates claim every time
+- Status: solved
+- Systems: economy
+- Symptom: LoginAvailable was `S.loginLast != Today`; setting the device clock to tomorrow, claiming, then back to today made today claimable again, so two dates could be alternated for unlimited claims. Harmless for 2,000 gold; not for a calendar that pays milestone Legendaries.
+- Cause: the daily check compared for inequality, not order; an offline game trusts the device clock (RETENTION.md section 3), so the save is the only memory of time.
+- Fix: stage R2: a claim needs a later UTC date than the last claim (ordinal compare of yyyy-MM-dd; a malformed date reads as never claimed). Moving the clock forward still works, as for every offline daily.
+- Prevention: RetentionCalendarTests moves the clock back after a claim and expects no claim; any new once-a-day or once-a-period reward compares dates by order and keeps the last date seen.
+- Related: L038
+- Evidence: unity/Assets/Sigilbound/Core/Game.cs LoginAvailable; unity/Tests~/RetentionCalendarTests.cs

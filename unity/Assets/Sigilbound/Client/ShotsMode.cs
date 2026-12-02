@@ -152,7 +152,10 @@ namespace Sigilbound.Client
             yield return Shot("modal");
             CloseModal();
 
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Campaign, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
+            // Login calendar and Renown (stage R2): day 7 (Selene) is today and the level 5 reward is ready.
+            G.S.loginDay = 6; G.S.loginLast = ""; G.MigrateRetention(); G.AddRenown(900);
+            ShotLog($"SBCALENDAR day={G.CalendarShownDay} next={G.CalendarNextMilestone?.Hero} renown={G.RenownLevel} ready={G.RenownReadyCount}");
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Campaign, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements, ScreenId.Calendar, ScreenId.Renown })
             {
                 Go(s);
                 yield return Shot(s.ToString().ToLowerInvariant());
@@ -418,7 +421,8 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(12f);
             yield return Shot("phone-intro");
             G.StartWith(GameData.Starters[0]);
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Heroes, ScreenId.Trials, ScreenId.Achievements })
+            G.S.loginDay = 6; G.S.loginLast = ""; G.MigrateRetention(); G.AddRenown(900);
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Heroes, ScreenId.Trials, ScreenId.Achievements, ScreenId.Calendar, ScreenId.Renown })
             {
                 Go(s);
                 yield return Shot("phone-" + s.ToString().ToLowerInvariant());
@@ -490,7 +494,9 @@ namespace Sigilbound.Client
                 yield return Shot("matrix-" + name);
                 ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
             }
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
+            // Calendar day 19 of page 1 (Lucan on day 30 next) and Renown from the save, level 5 claimed (stage R2).
+            G.S.loginDay = 18; G.S.loginLast = ""; G.MigrateRetention(); G.ClaimRenown(5);
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements, ScreenId.Calendar, ScreenId.Renown })
             {
                 Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());

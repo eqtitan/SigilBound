@@ -22,7 +22,7 @@ namespace Sigilbound.Client
         }
     }
 
-    public enum ScreenId { Intro, Home, Campaign, Prep, Heroes, Hero, Equip, Summon, Titan, Battle, Friends, FriendProfile, Chat, Blocked, Trials, Dungeon, ArenaPvp, Achievements, Modes }
+    public enum ScreenId { Intro, Home, Campaign, Prep, Heroes, Hero, Equip, Summon, Titan, Battle, Friends, FriendProfile, Chat, Blocked, Trials, Dungeon, ArenaPvp, Achievements, Modes, Calendar, Renown }
 
     public sealed partial class App : MonoBehaviour
     {
@@ -59,6 +59,7 @@ namespace Sigilbound.Client
             UnityEngine.Screen.sleepTimeout = SleepTimeout.SystemSetting; // kept awake only in battle (UpdatePower)
             G = new Game(Load());
             G.EnsureDaily();
+            MigrateRetentionNow();
             Arena = Arena.Create();
             // Frame-rate cap (60, or 30 to run cooler) and graphics tier mapped to URP settings.
             Quality.Create(gameObject, G.S.settings.quality, Quality.SavedFpsMode(G.S.settings.fpsCap)).Sun = Arena.Sun;
@@ -164,6 +165,7 @@ namespace Sigilbound.Client
             Store?.AcceptFresh(); // the player chose this save over the unreadable one
             G = new Game(s);
             G.EnsureDaily();
+            MigrateRetentionNow();
             _undo = null; _rp = RosterPanel.None; // a pending release undo belongs to the old save
             Save();
             _lineupKey = "";
@@ -279,6 +281,7 @@ namespace Sigilbound.Client
                 TipPending = (!battleScreen || inBattle) && Tips.Peek(G, Screen == ScreenId.Home, inBattle) != null,
                 UpdateAvailable = Updater.LatestBuild > 0,
                 SkyAskPending = SkySun.AskPending(G.S.cleared),
+                CalendarPending = !NoSave && G.S.started && G.LoginAvailable && _calendarAutoDay != G.Today,
                 SinceClose = Time.unscaledTime - _modalClosedAt,
             };
             var next = PopupQueue.Next(ctx);
@@ -287,6 +290,7 @@ namespace Sigilbound.Client
             {
                 case Popup.Gift: ShowPuzzleThanks(); break;
                 case Popup.WhatsNew: ShowWhatsNewOnce(); break;
+                case Popup.Calendar: _calendarAutoDay = G.Today; OpenCalendar(); break; // first launch of the day (RETENTION.md 6.2)
                 case Popup.Act2Intro: ShowAct2Intro(); break;
                 case Popup.SkyAsk: ShowSkyAsk(); break;
                 case Popup.Tip:
@@ -446,7 +450,7 @@ namespace Sigilbound.Client
         void DrawGui()
         {
             // Battle, the modes hub and (in landscape) Home, the map and team setup use the whole width; menus a column.
-            bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home) && Ui.Landscape);
+            bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home || Screen == ScreenId.Calendar) && Ui.Landscape);
             Ui.Begin(wide);
             GUI.enabled = !ModalOpen; // a modal blocks taps on the screen behind it
             if (Screen == ScreenId.Battle) { Battle.DrawHud(); Tutorial.DrawBattle(this); DrawModalAndToasts(); return; }
@@ -468,6 +472,8 @@ namespace Sigilbound.Client
                 case ScreenId.Prep: if (Ui.Landscape) DrawPrepWide(content); else DrawPrep(content); break;
                 case ScreenId.Heroes: if (_codex) DrawCodex(content); else DrawHeroes(content); break;
                 case ScreenId.Achievements: DrawAchievements(content); break;
+                case ScreenId.Calendar: DrawCalendar(content); break;
+                case ScreenId.Renown: DrawRenown(content); break;
                 case ScreenId.Hero: DrawHero(content); break;
                 case ScreenId.Equip: DrawEquip(content); break;
                 case ScreenId.Summon: DrawSummon(content); break;
@@ -580,7 +586,7 @@ namespace Sigilbound.Client
             {
                 var cell = NavCell(i, r.y); float w = cell.width;
                 var it = items[i];
-                bool on = Screen == it.id || (it.id == ScreenId.Home && Screen == ScreenId.Achievements) || (it.id == ScreenId.Modes && (Screen == ScreenId.Campaign || Screen == ScreenId.Prep)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
+                bool on = Screen == it.id || (it.id == ScreenId.Home && (Screen == ScreenId.Achievements || Screen == ScreenId.Calendar || Screen == ScreenId.Renown)) || (it.id == ScreenId.Modes && (Screen == ScreenId.Campaign || Screen == ScreenId.Prep)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
                     || ((Screen == ScreenId.Titan || Screen == ScreenId.Dungeon || Screen == ScreenId.ArenaPvp) && it.id == CameFrom(Screen, ScreenId.Trials)) // the tab it was opened from
                     || (it.id == ScreenId.Friends && FriendsScreen(Screen));
                 if (Ui.Button(cell, "", Ui.Kind.Ghost)) NavGo(it.id);
@@ -598,7 +604,7 @@ namespace Sigilbound.Client
         {
             int n = G.LoginAvailable ? 1 : 0;
             foreach (var q in GameData.DailyQuests) if (!G.QuestClaimed(q.Id) && G.QuestProgress(q.Id) >= q.Goal) n++;
-            return n + MoreQuestsReady; // + weekly, monthly and achievements ready to claim (extras.js homeBadge)
+            return n + MoreQuestsReady + G.RenownReadyCount; // + weekly, monthly, achievements and Renown rewards ready to claim (extras.js homeBadge)
         }
 
         void DrawModalAndToasts()

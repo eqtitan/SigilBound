@@ -77,6 +77,7 @@ namespace Sigilbound.Client
             LoadingPlaceholder.DrawLineup(Arena != null ? Arena.Cam : null, _lineup); // soft cards where heroes are still loading
             Ui.Heading(new Rect(0, title.y, Ui.W, 36), "SIGILBOUND", 28, TextAnchor.MiddleCenter);
             Ui.TextOnArt(new Rect(0, title.y + 36, Ui.W, 20), HomeSubtitle(), 12, Palette.Text);
+            RenownBadge(new Rect(Ui.W - 12 - RenownBadgeW, title.y + 1, RenownBadgeW, 38)); // the header level badge (RETENTION.md 6.4)
             HomeTabs(strip);
             if (_homeTab >= 0 && sheet.height >= 60)
             {
@@ -124,7 +125,7 @@ namespace Sigilbound.Client
         }
 
         // A card in a modal, for screens too short to open it under the team.
-        void ShowHomeCard(int tab) => InfoModal(tab == 0 ? "Daily Login" : "Daily Quests", (tab == 0 ? 64 : QuestsHeight) + 80 + Mathf.Max(44, Ui.Tap), b =>
+        void ShowHomeCard(int tab) => InfoModal(tab == 0 ? "Login Calendar" : "Daily Quests", (tab == 0 ? 64 : QuestsHeight) + 80 + Mathf.Max(44, Ui.Tap), b =>
         {
             var r = new Rect(b.x, b.y, b.width, tab == 0 ? 64 : QuestsHeight);
             if (tab == 0) LoginCard(r); else QuestsCard(r);
@@ -150,9 +151,10 @@ namespace Sigilbound.Client
                 // One full-height column on the right edge: login, achievements, quests, the help chips (it scrolls
                 // only on screens shorter than a 1024x768 window).
                 var col = Ui.ToRect(L.Left);
-                float content = UiLayout.HomeColumnH(DailyQuests.Length, chipsH);
+                float content = UiLayout.HomeColumnH(DailyQuests.Length, chipsH) + RenownRowH + UiLayout.HomeGap;
                 _homeLeftScroll = Scroller.Begin(col, _homeLeftScroll, content);
                 float cy = 0, g = UiLayout.HomeGap;
+                RenownRow(new Rect(0, cy, col.width, RenownRowH)); cy += RenownRowH + g;
                 LoginCard(new Rect(0, cy, col.width, UiLayout.LoginH)); cy += UiLayout.LoginH + g;
                 AchievementsCard(new Rect(0, cy, col.width, UiLayout.AchievementsH)); cy += UiLayout.AchievementsH + g;
                 QuestsCard(new Rect(0, cy, col.width, QuestsHeight)); cy += QuestsHeight + g;
@@ -164,6 +166,7 @@ namespace Sigilbound.Client
             var left = Ui.ToRect(L.Left); var right = Ui.ToRect(L.Right);
             // Right: the main call to action at the bottom (pinned), the login reward and achievements above it.
             float ry = right.y;
+            RenownRow(new Rect(right.x, ry, right.width, RenownRowH)); ry += RenownRowH + 10;
             LoginCard(new Rect(right.x, ry, right.width, 64)); ry += 74;
             if (cta.y - ry >= 58 + 10) AchievementsCard(new Rect(right.x, ry, right.width, 58));
 
@@ -194,10 +197,16 @@ namespace Sigilbound.Client
             Ui.Card(r);
             bool login = G.LoginAvailable;
             float bw = 92, bh = Mathf.Min(r.height - 8, Mathf.Max(44, Ui.Tap));
-            Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - bw - 24, 24), $"Daily Login · Day {(G.S.loginDay - (login ? 0 : 1)) % 7 + 1}", 16, Palette.Text, FontStyle.Bold);
-            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - bw - 24, 22), login ? LoginRewards[G.S.loginDay % LoginRewards.Length].ToString() : "Come back tomorrow", 13, Palette.Dim);
-            if (Ui.Button(new Rect(r.xMax - bw - 10, r.center.y - bh / 2, bw, bh), login ? "Claim" : "Claimed", Ui.Kind.Primary, 14, login))
-            { var rw = G.ClaimLogin(); Save(); Sound.I?.Play("coin"); Toast("Login reward: " + rw); }
+            // The login calendar (stage R2): day N of the days logged in, today's cell, and the next milestone hero.
+            // The card opens the calendar; its button claims today.
+            int day = G.CalendarShownDay; var ms = Calendar.MilestoneOn(day); var next = G.CalendarNextMilestone;
+            string today = !login ? "Claimed" : ms != null && Hero(ms.Hero) != null ? Hero(ms.Hero).Name : Calendar.CellReward(day).ToString();
+            string soon = next != null && next != ms && Hero(next.Hero) != null ? $" · {Hero(next.Hero).ShortName} in {G.DaysUntil(next)} day{(G.DaysUntil(next) == 1 ? "" : "s")}" : "";
+            Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - bw - 24, 24), $"Login Calendar · Day {day}", 16, Palette.Text, FontStyle.Bold);
+            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - bw - 24, 22), today + soon, 13, Palette.Dim);
+            var btn = new Rect(r.xMax - bw - 10, r.center.y - bh / 2, bw, bh);
+            if (Ui.Button(btn, login ? "Claim" : "Claimed", Ui.Kind.Primary, 14, login)) ClaimCalendarNow();
+            if (Ui.Button(new Rect(r.x, r.y, btn.x - 4 - r.x, r.height), "", Ui.Kind.Ghost)) OpenCalendar();
         }
 
         Vector2 _questScroll;

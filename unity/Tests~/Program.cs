@@ -90,6 +90,8 @@ static class Program
         if (args.Length > 1 && args[0] == "skymock") { SkyMock.Run(args[1]); return 0; }
         if (args.Length > 0 && args[0] == "sky") { SkyTests.Probe(args.Length > 1 && args[1] == "csv"); return 0; }
         // `-- scenetests`: only the scene generator checks (Core/SceneGen.cs).
+        // The retention layer and the save checks it touches, quick (PLAN step 156): dotnet run -c Release -- retention
+        if (args.Length > 0 && args[0] == "retention") { RetentionTests.Run(Check); SaveFixtureTests.Run(Check); SaveSafetyTests.Run(Check); PolishTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "scenetests") { SceneGenTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // `dotnet run --project Tests~ -- balance id...`: just the roster balance sims (docs/sigilbound/newheroes.py tunes with it).
         if (args.Length > 0 && args[0] == "balance")

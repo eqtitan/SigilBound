@@ -8,6 +8,8 @@
 //   2. The tutorial's coach panel: while it is up, nothing else opens.
 //   3. A gift's thank-you (Hell's Puzzle for testers, Core/Relics.cs), on Home, outside battle.
 //   3b. What's New, on Home only, and never on the very first launch (a new player has nothing to compare).
+//   3c. The login calendar (Core/CalendarRenown.cs, RETENTION.md section 6.2), on Home, once a day while today's claim
+//       waits, never on the very first launch (the tutorial owns it).
 //   4. The Act II intro, on the campaign map.
 //   5. First-time tips (one at a time, in Tips.All order).
 //   6. The one-time sky question (Android, after a few cleared stages, on Home, never on a first launch): an in-game
@@ -16,7 +18,7 @@
 // Between two pop-ups there is a short gap so a tap meant for the closing one never lands on the next.
 namespace Sigilbound.Core
 {
-    public enum Popup { None, LoadProblem, Gift, WhatsNew, Act2Intro, Tip, SkyAsk, UpdateBanner }
+    public enum Popup { None, LoadProblem, Gift, WhatsNew, Calendar, Act2Intro, Tip, SkyAsk, UpdateBanner }
 
     public struct PopupContext
     {
@@ -25,6 +27,7 @@ namespace Sigilbound.Core
         public bool FirstLaunch;      // this run started with no save (or after "Reset save")
         public bool InBattle, OnHome, OnMap;
         public bool LoadProblem, GiftPending, WhatsNewPending, Act2Pending, TipPending, UpdateAvailable;
+        public bool CalendarPending;  // today's login claim waits and the calendar hasn't opened by itself today
         public bool SkyAskPending;    // the coarse-location question is owed (Client/SkySun.AskPending)
         public double SinceClose;     // seconds since the last modal closed
     }
@@ -32,7 +35,7 @@ namespace Sigilbound.Core
     public static class PopupQueue
     {
         public const double Gap = 0.8;
-        public static readonly Popup[] Order = { Popup.LoadProblem, Popup.Gift, Popup.WhatsNew, Popup.Act2Intro, Popup.Tip, Popup.SkyAsk, Popup.UpdateBanner };
+        public static readonly Popup[] Order = { Popup.LoadProblem, Popup.Gift, Popup.WhatsNew, Popup.Calendar, Popup.Act2Intro, Popup.Tip, Popup.SkyAsk, Popup.UpdateBanner };
 
         public static Popup Next(PopupContext c)
         {
@@ -41,6 +44,7 @@ namespace Sigilbound.Core
             if (c.SinceClose < Gap || c.TutorialBlocking) return Popup.None;
             if (c.GiftPending && c.OnHome && !c.InBattle) return Popup.Gift;
             if (c.WhatsNewPending && !c.FirstLaunch && c.OnHome && !c.InBattle) return Popup.WhatsNew;
+            if (c.CalendarPending && !c.FirstLaunch && c.OnHome && !c.InBattle) return Popup.Calendar;
             if (c.Act2Pending && c.OnMap && !c.InBattle) return Popup.Act2Intro;
             if (c.TipPending) return Popup.Tip;
             if (c.SkyAskPending && c.OnHome && !c.InBattle && !c.FirstLaunch) return Popup.SkyAsk;

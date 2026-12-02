@@ -79,6 +79,7 @@ namespace Sigilbound.Core
             EnsureDaily();
             switch (id) { case "win": S.daily.win += n; break; case "summon": S.daily.summon += n; break; case "upgrade": S.daily.upgrade += n; break; case "titan": S.daily.titan += n; break; }
             var pc = CounterForDaily(id); if (pc.HasValue) BumpPeriod(pc.Value, n);
+            if (id == "win") for (int i = 0; i < n; i++) RenownWin();
         }
         public Reward ClaimQuest(string id)
         {
@@ -86,16 +87,16 @@ namespace Sigilbound.Core
             if (q == null || QuestClaimed(id) || QuestProgress(id) < q.Goal) return null;
             switch (id) { case "win": S.daily.cWin = true; break; case "summon": S.daily.cSummon = true; break; case "upgrade": S.daily.cUpgrade = true; break; case "titan": S.daily.cTitan = true; break; default: S.daily.cAll = true; BumpPeriod(PeriodCounter.DailyAll); break; }
             Grant(q.Reward);
+            AddRenown(id == "all" ? Renown.DailyAll : Renown.DailyQuest);
             return q.Reward;
         }
-        public bool LoginAvailable => S.loginLast != Today;
-        public Reward ClaimLogin()
-        {
-            if (!LoginAvailable) return null;
-            var r = LoginRewards[S.loginDay % LoginRewards.Length];
-            S.loginDay++; S.loginLast = Today; Grant(r);
-            return r;
-        }
+        // One claim per UTC day, and only on a later day than the last claim (stage R2: the calendar pays heroes, so a
+        // clock moved back and forth between two dates must not claim twice). A malformed date reads as "never claimed".
+        public bool LoginAvailable => !IsUtcDate(S.loginLast) || string.CompareOrdinal(Today, S.loginLast) > 0;
+        static bool IsUtcDate(string d) => d != null && d.Length == 10 && d[4] == '-' && d[7] == '-' && char.IsDigit(d[0]) && char.IsDigit(d[9]);
+        // The login calendar (Core/CalendarRenown.cs, RETENTION.md section 2) replaced the 7-day cycle in stage R2;
+        // GameData.LoginRewards stays as the web game's table (ParityTests). A milestone day returns an empty reward.
+        public Reward ClaimLogin() => ClaimCalendar()?.Reward;
 
         // ---------- heroes ----------
         public HeroSave AddHero(string id)
@@ -428,13 +429,14 @@ namespace Sigilbound.Core
         public sealed class VictoryResult { public Reward Reward; public bool FirstClear; public List<(HeroSave hero, int levels)> LevelUps = new List<(HeroSave, int)>(); public GearSave Gear; }
         public VictoryResult CompleteStage(int idx)
         {
+            MigrateRetention(); // before S.cleared moves (Renown counts cleared stages once)
             bool first = idx == S.cleared;
             var r = StageRewards(idx, first);
             Grant(r);
             var res = new VictoryResult { Reward = r, FirstClear = first };
             foreach (var h in Team) { int n = GiveXp(h, r.Xp); if (n > 0) res.LevelUps.Add((h, n)); }
             res.Gear = RollStageGear(idx);
-            if (first) S.cleared++;
+            if (first) { S.cleared++; AddRenown(IsBossStage(idx) ? Renown.FirstClearBoss : Renown.FirstClear); }
             S.wins++; BumpQuest("win");
             return res;
         }
