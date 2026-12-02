@@ -190,6 +190,9 @@ namespace Sigilbound.Client
             CloseModal();
             OpenSettings();
             yield return Shot("settings");
+            // PLAN step 147: Settings > Credits > Licences, the top and the licence texts further down.
+            OpenLicences(); yield return Shot("licences");
+            _licScroll.y = _licTotal * 0.55f; yield return Shot("licences-text");
             CloseModal();
 
             // A beginner tip, to check modal text.
@@ -328,6 +331,9 @@ namespace Sigilbound.Client
             yield return MapsTour();
             yield return LowTierPass();
 
+            // PLAN step 148 (R32): the save this real build writes after the tour, for Tests~/fixtures/save-realbuild-*.json.
+            G.S.gameVersion = Application.version;
+            try { File.WriteAllText(Path.Combine(_shotDir, "save-realbuild.json"), SaveCodec.ToJson(G.S)); ShotLog("SBSAVE written"); } catch (Exception e) { ShotLog("SBSAVE failed " + e.Message); }
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);

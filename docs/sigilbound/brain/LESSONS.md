@@ -532,7 +532,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: balance, titan, tests
 - Symptom: planning Hell's Puzzle's "+5% of the Titan's max HP": the Titan unit's MaxHp is 99,999,999 (it can't be killed), so 5% would have been about 5,000,000 damage, 23x the top reward tier (220k), in one hit.
 - Cause: the Titan's HP is a placeholder; what the player sees as its health is the top TitanTiers threshold (TitanSpec.Health). Any rule written as a share of MaxHp is meaningless on it (DotCap already caps percent damage over time on bosses and the Titan for the same reason).
-- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000), so the puzzle adds 11,000 on the Titan; RelicTests checks the exact value with the clock pinned (L038), and the probes measured the tier reach with and without it (MECHANICS.md 14).
+- Fix: Relics.TitanMaxHp = the last TitanTiers threshold (220,000 then; 180,000 since the 2026-12-01 tier change, READINESS item 18), so the puzzle adds 11,000 (now 9,000) on the Titan; RelicTests checks the exact value with the clock pinned (L038), and the probes measured the tier reach with and without it (MECHANICS.md 14).
 - Prevention: a new effect that scales with max HP states what it does on the Titan and on bosses (Curve.BossHp) and is probed with `titandmg` and `campaign`; a percent of the Titan's MaxHp never reaches a damage number. Also seen: a +15% boss hit paid for with 30% of the holder's HP is about neutral in campaign auto battles, so judge such trades by probe, not by the headline number.
 - Related: L020, L038
 - Evidence: unity/Assets/Sigilbound/Core/Relics.cs (TitanMaxHp, PuzzleBonus); unity/Tests~/RelicTests.cs; docs/sigilbound/MECHANICS.md 14
@@ -1124,3 +1124,34 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: overflow at Default is a bug like overflow at Extra large; one-line text has a fit rule, never a fixed width beside an unmeasured neighbour (UI_LAYOUT.md rules 4-5).
 - Related: L028, L017, L109
 - Evidence: unity/Assets/Sigilbound/Core/TextFit.cs; LayoutStandardTests rules 4-5
+
+## L112 - Nothing tied shipped files to credits, so the credits drifted
+- Status: solved
+- Systems: licensing, tests, build-pipeline
+- Symptom: the whole-game review (R24) found ~120 kit heroes built on Quaternius UBC and Modular Outfits with no credit line, "All 46 clips" for a file holding 59, no entry for the Titan's and Vessa's clips, portraits, UI art or the Cinzel font, and no way for players to see any licence; L007 had already lost credits once.
+- Cause: credits were prose written when an asset arrived; no check knew which files ship, so every new asset family (kit heroes, project clips, portraits) could ship silently, and code libraries (glTFast) never had a file to remind anyone.
+- Fix: PLAN step 147: each CREDITS.md ends in a coverage table (file pattern, section, player-facing credit); Tests~/CreditsTests.cs lists every file under StreamingAssets and both Resources folders and fails on a file without a row, a row matching nothing, a missing section, a credit missing from Resources/Licences.txt (the in-app Settings > Credits > Licences page) or a named licence (CC0, MIT, Apache, OFL) without its full text; it also checks the StreamingAssets copy (L007) and names every project clip and Titan clip.
+- Prevention: a new kind of shipped file fails the suite until it gets a coverage row and a credit on the Licences page; code libraries get a "(code)" row. Keep '<' out of Licences.txt (Ui.Text draws rich text; the test checks).
+- Related: L007, L075, L001
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R24; unity/Tests~/CreditsTests.cs; real build run 46769317808, docs/sigilbound/qa/evidence/step147/20-licences.png, 21-licences-text.png
+
+## L113 - The screenshot tour never saves, so no real-build save existed for a fixture
+- Status: solved
+- Systems: tests, qa, ci
+- Symptom: PERF_QA_STANDARD 4 makes a migration test from a real-build save a gate, but Tests~/fixtures held only a web save (R32) and none of the CI artifacts contained a save to take one from.
+- Cause: ShotsMode sets App.NoSave ("nothing is saved in this mode") so tours never touch PlayerPrefs; the only real-build saves lived on testers' phones.
+- Fix: PLAN step 148: the main tour writes save-realbuild.json into the smoke artifact (the build's own SaveCodec, gameVersion set as App.Save does); it is copied to Tests~/fixtures/save-realbuild-<version>-<run>.json and SaveFixtureTests loads every such fixture (nothing dropped, keys kept, stable re-save, SaveStore, playable team, save code).
+- Prevention: when the save format changes, keep the old fixtures and add the new build's save from its smoke artifact; a tester's save code (player name blanked) can be added the same way.
+- Related: L026, L103, L004
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (SBSAVE); unity/Tests~/SaveFixtureTests.cs; unity/Tests~/fixtures/save-realbuild-0.22.0-run46769317808.json (smoke artifact of run 46769317808)
+
+## L114 - Break builds only on element-advantage hits: a neutral-element immunity test passes vacuously
+- Status: solved
+- Systems: tests, titan, balance
+- Symptom: writing the Titan Break-immunity test (step 148), the control (an ordinary boss under the same 40 hits) never broke, so the Titan check would have passed with the immunity removed.
+- Cause: Battle.AddBreak runs only when the hit's element multiplier is above 1 (Battle.cs "if (em > 1 ...) AddBreak"); both test units were Flame.
+- Fix: the attacker is Flame and both targets Gale (Flame beats Gale); the boss control breaks; removing "t.Titan ||" from AddBreak makes the Titan check fail (tried).
+- Prevention: every immunity test has a control that shows the effect lands on an ordinary target under the same inputs, and is tried once with the immunity removed.
+- Related: L082, L053
+- Evidence: unity/Tests~/BattleBranchTests.cs (Titan section); unity/Assets/Sigilbound/Core/Battle.cs AddBreak
+
