@@ -1498,7 +1498,7 @@ namespace Sigilbound.Client
         void LogMock(string name)
         {
             var b = Battle;
-            ShotLog($"SBMOCK {name} inProgress={b.InProgress} bars={b.MockBars} barOnBody={b.MockBarOnBody} barOnBar={b.MockBarOnBar} bodyAtEdge={b.MockBodyAtEdge} minHeroHeight={b.MockMinHeroFrac * 100:0}% minHeadGap={b.MockMinHeadGapPx:0}px numbersOnBars={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)}");
+            ShotLog($"SBMOCK {name} inProgress={b.InProgress} bars={b.MockBars} barOnBody={b.MockBarOnBody} barOnBar={b.MockBarOnBar} bodyAtEdge={b.MockBodyAtEdge} minHeroHeight={b.MockMinHeroFrac * 100:0}% minAlly={b.MockMinAllyFrac * 100:0}% minFoe={b.MockMinFoeFrac * 100:0}% (boss height divided by its 1.35 scale) minHeadGap={b.MockMinHeadGapPx:0}px numbersOnBars={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)}");
             LogBudget(name);
         }
         void LogMockMenu(string name)

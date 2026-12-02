@@ -731,7 +731,8 @@ namespace Sigilbound.Client
                     // Casters: a spell circle and gathering energy; ultimates on foes also flood the area and shock out.
                     // The circle matches the caster's floor disc, which hides while it shows (art review M3).
                     float foot = (float)BattleFx.Footprint(view.Model ? view.Model.localScale.x : 1f, Creatures.LineupWidth(u.Template.Id));
-                    fx.CastCircle(view.transform.position, u.El, foot); view.HideAura((float)BattleFx.CircleTime); fx.Charge(view.transform, u.El, 0.5f);
+                    if (!Mockup.On) fx.CastCircle(view.transform.position, u.El, foot);   // MOCKUP: no rune disc under the caster, only the turn ring
+                    view.HideAura((float)BattleFx.CircleTime); fx.Charge(view.transform, u.El, 0.5f);
                     if (ult && tgtView != null && !support && !single)
                     {
                         var c = tgtView.transform.position; c.x *= 0.3f;

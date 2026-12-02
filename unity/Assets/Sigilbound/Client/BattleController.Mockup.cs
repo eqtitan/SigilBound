@@ -18,53 +18,85 @@ namespace Sigilbound.Client
         public int MockBarOnBar { get; private set; }
         public int MockBodyAtEdge { get; private set; }
         public float MockMinHeroFrac { get; private set; }
+        public float MockMinAllyFrac { get; private set; }
+        public float MockMinFoeFrac { get; private set; }
         public float MockMinHeadGapPx { get; private set; }
 
         float MockHeight(Unit u, CharacterView v)
         {
             if (u.Titan) return TitanHeight(v) * 1.12f;
             float s = u.Boss ? (float)BattleLayout.BossWidth : 1f;
-            return v != null && v.HeadTop ? Mathf.Max(1f, (v.HeadTop.position.y - v.transform.position.y) / 0.87f) : 2.0f * s;
+            // HeadTop sits at the top of the head (round 1 divided it by 0.87 and the bars floated ~60 px too high).
+            return v != null && v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
+        }
+
+        // Titan fights keep the shipped close camera (owner, round 2); the team stands a little closer together (TitanSqueeze
+        // toward its middle) and the camera backs off along its own line of sight only as far as needed for no hero to touch
+        // the screen edge.
+        const float TitanSqueeze = 0.8f;
+        Vector3 TitanAllyPos(int i, List<double> widths, double maxW)
+        {
+            var p = Arena.Slot(true, i, widths, maxW);
+            var mid = Arena.ToUnity(BattleLayout.TeamCentre);
+            return new Vector3(mid.x + (p.x - mid.x) * TitanSqueeze, p.y, p.z);
         }
 
         // Before framing: where both sides stand, and the camera fitted to them (Arena.FrameBattle reads Mockup.BattleEye).
         void MockPrepare()
         {
-            var t = Arena.ToUnity(BattleLayout.TitanSlot());
-            _mockCentre = IsTitan ? t - Mockup.Axis * 5.0f : Mockup.BattleCentre;
+            float aspect = Mathf.Max(0.2f, App.Arena.Cam.aspect);
             var pts = new List<Vector3>();
             var aw = _b.Allies.Select(UnitWidth).ToList();
-            foreach (var s in Mockup.Slots(_b.Allies, true, _mockCentre, aw)) Mockup.FramePoints(pts, s.pos, 2.0f, 0.5f);
             if (IsTitan)
             {
-                var side = new Vector3(Mathf.Cos(Mockup.CamYaw * Mathf.Deg2Rad), 0, Mathf.Sin(Mockup.CamYaw * Mathf.Deg2Rad));
-                float head = (float)BattleLayout.TitanHead * 1.12f;
-                foreach (float k in new[] { -1f, 1f }) { pts.Add(t + side * 2.6f * k); pts.Add(t + side * 2.2f * k + Vector3.up * (head + 1.1f)); }
-            }
-            else
-                foreach (var wave in _b.Waves)
+                var v = BattleLayout.View(CamKey, aspect, true);
+                Vector3 eye0 = Arena.ToUnity(v.Eye), tgt = Arena.ToUnity(v.Target);
+                var cam = App.Arena.Cam;
+                var side = Vector3.Cross(Vector3.up, (tgt - eye0).normalized).normalized;
+                for (int i = 0; i < _b.Allies.Count; i++)
                 {
-                    var foes = wave.Where(x => !x.Titan).ToList();
-                    var ws = foes.Select(UnitWidth).ToList();
-                    var slots = Mockup.Slots(foes, false, _mockCentre, ws);
-                    for (int i = 0; i < foes.Count; i++) Mockup.FramePoints(pts, slots[i].pos, 2.0f * (foes[i].Boss ? (float)BattleLayout.BossWidth : 1f), 0.5f * (float)ws[i]);
+                    var p = TitanAllyPos(i, aw, _maxWidth);
+                    foreach (float k in new[] { -0.55f, 0.55f }) { pts.Add(p + side * k); pts.Add(p + side * k + Vector3.up * 2.3f); }
                 }
-            float aspect = Mathf.Max(0.2f, App.Arena.Cam.aspect);
-            var (eye, target) = Mockup.Fit(pts, Mockup.CamYaw, Mockup.CamPitch, Mockup.CamFov, aspect, -0.9f, 0.9f, -0.9f, 0.7f);
-            Mockup.BattleEye = eye; Mockup.BattleTarget = target;
-            Debug.Log($"SBMOCK battle view eye={eye} target={target} aspect={aspect:0.00} titan={IsTitan}");
+                var back = (eye0 - tgt).normalized; Vector3 eye = eye0; int steps = 0;
+                for (; steps <= 16; steps++)
+                {
+                    eye = eye0 + back * (0.35f * steps);
+                    if (Mockup.InFrame(pts, eye, tgt, (float)v.Fov, aspect, 0.94f, 99f)) break;   // sides only: the worm view crops the legs by design
+                }
+                Mockup.BattleEye = eye; Mockup.BattleTarget = tgt; Mockup.BattleFov = (float)v.Fov;
+                Debug.Log($"SBMOCK titan view: shipped {CamKey}, pulled back {0.35f * steps:0.00} m (squeeze {TitanSqueeze})");
+                return;
+            }
+            _mockCentre = Mockup.BattleCentre;
+            foreach (var s in Mockup.Slots(_b.Allies, true, _mockCentre, aw)) Mockup.FramePoints(pts, s.pos, 2.0f, 0.5f);
+            foreach (var wave in _b.Waves)
+            {
+                var foes = wave.Where(x => !x.Titan).ToList();
+                var ws = foes.Select(UnitWidth).ToList();
+                var slots = Mockup.Slots(foes, false, _mockCentre, ws);
+                for (int i = 0; i < foes.Count; i++) Mockup.FramePoints(pts, slots[i].pos, 2.0f * (foes[i].Boss ? (float)BattleLayout.BossWidth : 1f), 0.5f * (float)ws[i]);
+            }
+            var (e, t) = Mockup.Fit(pts, Mockup.CamYaw, Mockup.CamPitch, Mockup.CamFov, aspect, -0.92f, 0.92f, -0.92f, 0.72f);
+            Mockup.BattleEye = e; Mockup.BattleTarget = t; Mockup.BattleFov = Mockup.CamFov;
+            Debug.Log($"SBMOCK battle view eye={e} target={t} aspect={aspect:0.00}");
         }
 
         void MockSpawn(List<Unit> units, bool ally)
         {
             var widths = units.Select(UnitWidth).ToList();
-            var slots = Mockup.Slots(units, ally, _mockCentre, widths);
+            var slots = IsTitan ? null : Mockup.Slots(units, ally, _mockCentre, widths);
             for (int i = 0; i < units.Count; i++)
             {
                 var u = units[i];
                 float scale = u.Titan ? (float)TitanSpec.Current.ViewScale : u.Boss ? (float)BattleLayout.BossWidth : 1f;
-                var pos = u.Titan ? Arena.ToUnity(BattleLayout.TitanSlot()) : slots[i].pos;
-                float yaw = u.Titan ? Mathf.Atan2(_mockCentre.x - pos.x, _mockCentre.z - pos.z) * Mathf.Rad2Deg : slots[i].yaw;   // the Titan faces the team
+                Vector3 pos; float yaw;
+                if (IsTitan)
+                {
+                    pos = u.Titan ? Arena.ToUnity(BattleLayout.TitanSlot()) : TitanAllyPos(i, widths, _maxWidth);
+                    yaw = Arena.FacingYaw(pos);   // shipped facing
+                }
+                else { pos = slots[i].pos; yaw = slots[i].yaw; }
                 _views[u] = CharacterView.Create(u, pos, yaw, scale, G.GearLookOf(u));
             }
         }
@@ -184,7 +216,7 @@ namespace Sigilbound.Client
                 var head = cam.WorldToScreenPoint(topW);
                 float hx = head.x / s - Ui.Offset, hy = (Screen.height - head.y) / s;
                 var body = new Rect(minx, miny, maxx - minx, maxy - miny);
-                float w = u.Titan ? Mockup.BarW * 1.4f : Mockup.BarW;
+                float w = u.Titan ? Mockup.BarW * 1.6f : u.Boss ? Mockup.BarW * 1.35f : Mockup.BarW;   // boss and Titan: wider bars
                 var bar = new Rect(hx - w / 2 + Mockup.BadgeS / 2, hy - marginPx / s - Mockup.FrameH, w, Mockup.FrameH);
                 _mock.Add((u, v, body, bar, hy));
             }
@@ -223,11 +255,13 @@ namespace Sigilbound.Client
             // Measurements for the tour, and the bars as obstacles for the numbers (pixels, y up).
             if (Event.current.type == EventType.Repaint)
             {
-                MockBars = _mock.Count; MockBodyAtEdge = 0; MockMinHeroFrac = 1; MockMinHeadGapPx = float.MaxValue;
+                MockBars = _mock.Count; MockBodyAtEdge = 0; MockMinHeroFrac = MockMinAllyFrac = MockMinFoeFrac = 1; MockMinHeadGapPx = float.MaxValue;
                 foreach (var m in _mock)
                 {
                     if (m.body.x < Ui.Safe.x + 2 || m.body.xMax > Ui.Safe.xMax - 2 || m.body.yMax > Ui.H - 1) MockBodyAtEdge++;
                     if (!m.u.Titan) MockMinHeroFrac = Mathf.Min(MockMinHeroFrac, m.body.height / Ui.H);
+                    if (m.u.Ally) MockMinAllyFrac = Mathf.Min(MockMinAllyFrac, m.body.height / Ui.H);
+                    else if (!m.u.Titan) MockMinFoeFrac = Mathf.Min(MockMinFoeFrac, m.body.height / Ui.H / (m.u.Boss ? (float)BattleLayout.BossWidth : 1f));
                     MockMinHeadGapPx = Mathf.Min(MockMinHeadGapPx, (m.headY - m.bar.yMax) * s);
                 }
                 var vfx = Vfx.I;

@@ -158,7 +158,7 @@ namespace Sigilbound.Client
             // MOCKUP (-sbMockup): the closer three-quarter view fitted to the diagonal line-up (BattleController.MockPrepare).
             if (Mockup.On && Mockup.BattleEye.HasValue && Mockup.BattleTarget.HasValue)
             {
-                SetPose(Mockup.BattleEye.Value, Mockup.BattleTarget.Value, Mockup.CamFov);
+                SetPose(Mockup.BattleEye.Value, Mockup.BattleTarget.Value, Mockup.BattleFov);
                 _viewTarget = Mockup.BattleTarget.Value;
             }
             if (_ring != null) _ring.gameObject.SetActive(!Mockup.On);   // MOCKUP: no rune ring

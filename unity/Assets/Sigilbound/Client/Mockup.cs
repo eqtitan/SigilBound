@@ -68,16 +68,33 @@ namespace Sigilbound.Client
             return (best.eye, best.target);
         }
 
+        // True when every point projects inside |x| <= xLim and |y| <= 1 for a camera at eye looking at target.
+        public static bool InFrame(IList<Vector3> pts, Vector3 eye, Vector3 target, float vfov, float aspect, float xLim, float yLim = 1f)
+        {
+            var f = (target - eye).normalized; var r = Vector3.Cross(Vector3.up, f).normalized; var u = Vector3.Cross(f, r);
+            float th = Mathf.Tan(vfov * 0.5f * Mathf.Deg2Rad);
+            foreach (var p in pts)
+            {
+                var v = p - eye; float z = Vector3.Dot(v, f);
+                if (z < 0.3f) return false;
+                if (Mathf.Abs(Vector3.Dot(v, r) / (z * th * aspect)) > xLim || Mathf.Abs(Vector3.Dot(v, u) / (z * th)) > yLim) return false;
+            }
+            return true;
+        }
+
         // ---------- battle line-up ----------
-        public const float CamYaw = 8f, CamPitch = 20f, CamFov = 34f;
-        public static readonly Vector3 Axis = new Vector3(1f, 0f, 0.62f).normalized;     // allies -> enemies
-        // Rows run almost across the screen (receding a little to the right), so neighbours in a row never stand behind each
-        // other; the back row sits in the front row's gaps (offline check at 2000x923: allies 41-44% of the screen height,
-        // enemies 33-35%, every pair at least ~130 px apart side to side).
-        public static readonly Vector3 Perp = new Vector3(-1f, 0f, -0.15f).normalized;   // along a row (index 0 on the right for allies)
-        public const float FrontGap = 4.4f, RowGap = 1.5f, Spacing = 2.4f, FaceTurn = 20f;
+        // Round 2 (owner 2026-12-02: "the teams must face each other, the camera angle must change"): a higher camera (38 degrees
+        // down) from the allies' side and a little behind (eye 6 degrees to the left), a long lens (22 degrees) so the far side
+        // is not much smaller than the near one. The teams face each other along Axis; each side's two rows run diagonally
+        // across the floor (along Perp, receding to the back-left), the back row in the front row's gaps. Offline search at
+        // 2000x923 (sim of this maths): about 31-33% of the screen height for both sides with 3 foes, 27-29% with 4-5 foes.
+        public const float CamYaw = -6f, CamPitch = 38f, CamFov = 22f;
+        public static readonly Vector3 Axis = new Vector3(1f, 0f, 0.3f).normalized;      // allies -> enemies
+        public static readonly Vector3 Perp = new Vector3(-1f, 0f, 1.5f).normalized;     // along a row (toward the back-left)
+        public const float FrontGap = 3.4f, RowGap = 1.7f, Spacing = 2.0f, BossForward = 0.6f;
         public static Vector3 BattleCentre = new Vector3(0, 0, 1.0f);
         public static Vector3? BattleEye, BattleTarget;   // set by the battle before framing; Arena.FrameBattle uses them
+        public static float BattleFov = CamFov;
 
         // Tanks and melee in front; casters, archers and supports behind (Looks.IsCaster, bows, Role.Support).
         public static bool Ranged(Unit u) =>
@@ -87,12 +104,18 @@ namespace Sigilbound.Client
         public static List<(Vector3 pos, float yaw)> Slots(IList<Unit> units, bool ally, Vector3 centre, IList<double> widths)
         {
             var front = new List<int>(); var back = new List<int>();
-            for (int i = 0; i < units.Count; i++) (Ranged(units[i]) ? back : front).Add(i);
-            while (front.Count - back.Count > 1) { back.Insert(0, front[front.Count - 1]); front.RemoveAt(front.Count - 1); }
+            // A boss always stands in the front row, a step ahead of its line.
+            for (int i = 0; i < units.Count; i++) (Ranged(units[i]) && !units[i].Boss ? back : front).Add(i);
+            while (front.Count - back.Count > 1)
+            {
+                int k = front.FindLastIndex(i => !units[i].Boss); if (k < 0) break;
+                back.Insert(0, front[k]); front.RemoveAt(k);
+            }
             while (back.Count - front.Count > 1) { front.Add(back[back.Count - 1]); back.RemoveAt(back.Count - 1); }
             var res = new (Vector3, float)[units.Count];
             float sign = ally ? -1 : 1;
-            float faceYaw = Mathf.Atan2(Axis.x, Axis.z) * Mathf.Rad2Deg + (ally ? FaceTurn : 180f - FaceTurn);
+            // Each side faces the other across the middle (along the axis).
+            float faceYaw = Mathf.Atan2(Axis.x, Axis.z) * Mathf.Rad2Deg + (ally ? 0f : 180f);
             void Row(List<int> idx, float along, float shift)
             {
                 if (idx.Count == 0) return;
@@ -102,17 +125,15 @@ namespace Sigilbound.Client
                 float mid = x / 2;
                 for (int k = 0; k < idx.Count; k++)
                 {
-                    // allies: row index 0 at the back-left end; enemies mirror it (point reflection about the centre)
-                    float s = (xs[k] - mid + shift) * -sign;
-                    res[idx[k]] = (centre + Axis * (sign * along) + Perp * s, faceYaw);
+                    // Index 0 at the front-right end of its row, for both sides (both rows run the same diagonal).
+                    float s = xs[k] - mid + shift;
+                    float fwd = units[idx[k]].Boss ? BossForward : 0f;
+                    res[idx[k]] = (centre + Axis * (sign * (along - fwd)) + Perp * s, faceYaw);
                 }
             }
             bool stagger = front.Count == back.Count && front.Count > 0;
-            // The back row is offset along the axis, which also moves it along the row: undo that (dp), then stagger it by
-            // half a spacing when both rows hold the same number (otherwise centring already puts it in the gaps).
-            float dp = Vector3.Dot(Axis, Perp) * RowGap;
             Row(front, FrontGap / 2, 0);
-            Row(back, FrontGap / 2 + RowGap, (stagger ? Spacing / 2 : 0) + dp);
+            Row(back, FrontGap / 2 + RowGap, stagger ? Spacing / 2 : 0);
             return res.ToList();
         }
 

@@ -14,9 +14,9 @@ namespace Sigilbound.Client
         // The NDC box the team (and the wall) must fit in, set by the screen while drawing (x0, x1, y0, y1; y up).
         Vector4? _mockBox; string _mockFitKey = "";
         GameObject _worksWall;
-        static readonly Vector3 WallPos = new Vector3(2.7f, 0, 1.9f);
-        const float WallYaw = 37f;
-        public const float MockEdgeGlow = 1.8f;   // shipped: NightLights.EdgeSubtle 0.6 (owner's "strong" option was 1.4)   // the board's face (local -Z) turned between the camera and the team
+        static readonly Vector3 WallPos = new Vector3(2.9f, 0, 2.9f);   // round 2: further back-right, so the team turns its backs to the camera to read it
+        const float WallYaw = 30f;   // the board's face (local -Z) turned between the camera and the team
+        public const float MockEdgeGlow = 1.25f;   // round 2 (owner): 1.8 read as neon; shipped NightLights.EdgeSubtle is 0.6
 
         bool MockTeamScreen => Mockup.On && Ui.Landscape && !_shotNoUi && _shotLineup == null && (Screen == ScreenId.Home || Screen == ScreenId.Friends);
 
@@ -26,7 +26,7 @@ namespace Sigilbound.Client
         {
             float x = ids.Count <= 1 ? 0 : (float)Creatures.LineupXs(ids)[i] * 0.6f;
             var p = new Vector3(x, 0, 0.25f + (i % 2) * 0.85f);
-            if (Screen == ScreenId.Friends) p += new Vector3(-1.2f, 0, 0.4f);
+            if (Screen == ScreenId.Friends) p += new Vector3(-1.5f, 0, 0.1f);
             return p;
         }
 
@@ -47,6 +47,8 @@ namespace Sigilbound.Client
             bool friends = Mockup.On && Screen == ScreenId.Friends && Ui.Landscape;
             if (friends && _worksWall == null) _worksWall = BuildWorksWall();
             if (!friends && _worksWall != null) { Destroy(_worksWall); _worksWall = null; }
+            // The team reads the board (round 2: they still looked at the camera): turned to the board's middle every frame.
+            if (friends && MockTeamScreen) foreach (var v in _lineup) if (v) v.Face(WallPos + Vector3.up * 1.6f);
             if (Screen != ScreenId.Dungeon) _mockDunKey = "";   // the floor list opens at the highest unlocked floor again next time
             if (!MockTeamScreen || _mockBox == null || _lineup.Count == 0) { Arena.MockMenu = null; _mockFitKey = ""; return; }
             var b = _mockBox.Value;
@@ -84,12 +86,13 @@ namespace Sigilbound.Client
                 go.AddComponent<MeshFilter>().sharedMesh = LowPoly.Blob(i % 4, 0.25f);
                 go.AddComponent<MeshRenderer>().sharedMaterial = i % 2 == 0 ? rock : rock2;
                 go.transform.SetParent(root.transform, false);
-                float x = -1.8f + (i % 5) * 0.9f + (float)rnd.NextDouble() * 0.2f, ry = i < 5 ? 0.7f : 2.0f;
-                go.transform.localPosition = new Vector3(x, ry, 0.45f + (float)rnd.NextDouble() * 0.2f);
-                go.transform.localScale = new Vector3(1.25f, i < 5 ? 1.5f : 1.2f, 0.9f);
+                // Behind the board (round 1 had the rocks' fronts in front of it, so only the text showed).
+                float x = -2.0f + (i % 5) * 1.0f + (float)rnd.NextDouble() * 0.2f, ry = i < 5 ? 0.8f : 2.3f;
+                go.transform.localPosition = new Vector3(x, ry, 1.2f + (float)rnd.NextDouble() * 0.2f);
+                go.transform.localScale = new Vector3(1.35f, i < 5 ? 1.6f : 1.3f, 0.75f);
                 go.transform.localRotation = Quaternion.Euler(0, rnd.Next(0, 360), 0);
             }
-            // Board: dark wood frame, parchment face, gold title.
+            // Board: wood frame, a dark slate face, bright cream text and gold headings (round 2: "bigger, brighter").
             void Slab(string n, Vector3 pos, Vector3 size, Material m)
             {
                 var s = GameObject.CreatePrimitive(PrimitiveType.Cube); s.name = n;
@@ -97,18 +100,18 @@ namespace Sigilbound.Client
                 s.transform.SetParent(root.transform, false); s.transform.localPosition = pos; s.transform.localScale = size;
                 s.GetComponent<Renderer>().sharedMaterial = m;
             }
-            Slab("frame", new Vector3(0, 1.55f, -0.05f), new Vector3(2.75f, 1.9f, 0.08f), Materials.Lit(new Color(0.24f, 0.15f, 0.08f)));
-            Slab("face", new Vector3(0, 1.55f, -0.1f), new Vector3(2.55f, 1.7f, 0.02f), Materials.Unlit(new Color(0.86f, 0.79f, 0.62f)));
+            Slab("frame", new Vector3(0, 1.75f, 0f), new Vector3(3.5f, 2.5f, 0.1f), Materials.Lit(new Color(0.42f, 0.27f, 0.12f)));
+            Slab("face", new Vector3(0, 1.75f, -0.07f), new Vector3(3.3f, 2.3f, 0.02f), Materials.Unlit(new Color(0.09f, 0.07f, 0.06f)));
             void Line(string text, float y, float lineH, Color c, FontStyle fs, bool centre) =>
-                Vfx.WorldText(root.transform, text, new Vector3(centre ? 0 : -1.17f, y, -0.13f), lineH, c, fs, centre ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+                Vfx.WorldText(root.transform, text, new Vector3(centre ? 0 : -1.55f, y, -0.1f), lineH, c, fs, centre ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
             // TextMesh faces -Z by default; the board's front faces the camera (local -Z), so the text reads correctly.
-            Line("WHAT'S IN THE WORKS", 2.27f, 0.17f, new Color(0.45f, 0.24f, 0.05f), FontStyle.Bold, true);
-            float y = 2.02f;
-            foreach (var l in Wrap(Mockup.WorksLines, 40).Take(9))
+            Line("WHAT'S IN THE WORKS", 2.7f, 0.24f, new Color(1f, 0.82f, 0.36f), FontStyle.Bold, true);
+            float y = 2.38f;
+            foreach (var l in Wrap(Mockup.WorksLines, 30).Take(9))
             {
                 bool head = l.StartsWith("*");
-                Line(head ? l.TrimStart('*').Trim() : l, y, 0.105f, head ? new Color(0.35f, 0.16f, 0.04f) : new Color(0.16f, 0.11f, 0.07f), head ? FontStyle.Bold : FontStyle.Normal, false);
-                y -= 0.15f;
+                Line(head ? l.TrimStart('*').Trim() : l, y, 0.17f, head ? new Color(1f, 0.78f, 0.3f) : new Color(1f, 0.96f, 0.86f), FontStyle.Bold, false);
+                y -= 0.22f;
             }
             return root;
         }
@@ -149,8 +152,8 @@ namespace Sigilbound.Client
             y += segH + 6;
             var rb = new Rect(Pad, y, Ui.W - Pad * 2, 46);
             Ui.SmallCard(rb, new Color(0.1f, 0.08f, 0.14f, 0.95f), Palette.Bronze);
-            Ui.Text(new Rect(rb.x + 14, rb.y + 4, rb.width - 28, 20), runs == 1 ? "1 run left today" : $"{runs} runs left today", 14, runs > 0 ? Palette.Gold : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleLeft);
-            Ui.Text(new Rect(rb.x + 14, rb.y + 24, rb.width - 28, 18), "A loss doesn't use a run", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft);
+            Ui.Text(new Rect(rb.x + 34, rb.y + 4, rb.width - 68, 20), runs == 1 ? "1 run left today" : $"{runs} runs left today", 14, runs > 0 ? Palette.Gold : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleLeft);
+            Ui.Text(new Rect(rb.x + 34, rb.y + 24, rb.width - 68, 18), "A loss doesn't use a run", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft);
             y += rb.height + 6;
             Ui.GoldRule(new Rect(Pad, y - 3, Ui.W - Pad * 2, 1));
 

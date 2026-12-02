@@ -8,6 +8,13 @@ Stage board for the phone (owner's private page, republish on every change): htt
 - **On the release page:** build 459 (main 67d9e03).
 - **Next APK:** build 467 (stage 1, night lighting) is building; build 473 (stage 2) follows it.
 
+## Open stages (newest first)
+<!-- mockup/battle-layout-b only: the owner's current work on 2026-12-02 (the release train keeps this section on main).
+     tools/works-board.mjs turns it into the Friends "What's in the works" board. -->
+- **Battle layout:** teams face each other, slim bars, a new camera.
+- **Final stage:** Epic batch 4 re-rigs (#80), Rare re-rigs (#82), tool sweep.
+- **Stage 10:** retention: weekly quests (#75), login calendar (#79).
+
 ## Next stage
 - **Stage 3:** #52 S26+ screen fixes: one layout standard for every display, unit frames, clipped text, map labels,
   the 11-1 green wash. Being brought up to main by its session; lesson ids from L108.

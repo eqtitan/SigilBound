@@ -177,7 +177,9 @@ namespace Sigilbound.Client
             {
                 th = string.IsNullOrEmpty(tag) ? 0 : Mathf.Max(h * MockTagK, 15f * Ui.ShortScale);
                 tagW = th > 0 ? (float)Core.NumberLayout.Width(tag, th) : 0;
-                boxH = h; w = mainW + (th > 0 ? h * MockTagGap + tagW : 0);
+                // Round 2: "Turn Meter -15%" and "1,284 WEAK" piled up. The outlined glyphs run past the estimated box, so
+                // the box that stacking uses is padded (30% taller, 15% wider) and words get their own full row.
+                boxH = h * 1.3f; w = (mainW + (th > 0 ? h * MockTagGap + tagW : 0)) * 1.15f;
             }
             float top = Mathf.Max(Screen.height * 0.12f, TopPx); // the header, turn-order bar and round pill
             var box = Core.NumberLayout.Place(sp.x, sp.y, w, boxH, live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates);
@@ -240,7 +242,7 @@ namespace Sigilbound.Client
             {
                 // MOCKUP: number on the left of the box, the tag beside it on the right (baseline-ish aligned), each with a
                 // four-way dark outline plus the drop shadow.
-                float total = (float)n.Box.W, mx = cx - total / 2 + n.MainW / 2, my = top - h / 2;
+                float total = n.MainW + (n.TagW > 0 ? h * MockTagGap + n.TagW : 0), mx = cx - total / 2 + n.MainW / 2, my = top - h / 2;
                 float tx = cx + total / 2 - n.TagW / 2, ty = my - (h - th) * 0.3f;
                 void Outline(TextMesh[] o, float px, float x, float y)
                 {
