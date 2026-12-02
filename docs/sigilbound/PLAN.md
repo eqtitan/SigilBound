@@ -859,3 +859,17 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Busy team buffs in 16:9 portrait: four "Turn Meter +25%" at once still slide behind a frame or past the edge (run 46587779547,
     numbersOnPlates up to 3). Merge identical team-wide words into one, and draw numbers over the HUD or keep them strictly off
     frames.
+- [ ] **156. Retention and economy layer (owner chose "design doc first", 2026-12-01).** Weekly and monthly quests on top of
+  the dailies, a visible login calendar with milestone heroes (days 7, 30, 60, 90, 120, then a repeating page), limited
+  Hunts (phase 1: 7 login days in 21 earn the featured hero; phase 2: a points track of Hunt Sigils and Hunt Tomes for that
+  hero; start by day 14, an understudy Epic for late players), Renown account levels with a reward every 5 levels, and the
+  Lantern Market (6 offers, refreshed every 8 hours, gold and essence only). Free to play; paid elements are owner decisions,
+  none designed. Design: `docs/sigilbound/design/RETENTION.md`; numbers: `retention-econ.mjs` -> `RETENTION_NUMBERS.md`
+  (shards +35-50%, Radiant about 2x, Skill Tomes 5-6x, which ends today's 180-day Tome bottleneck; Hunt hero fully
+  upgraded in about 21 days). Campaign 60 and roles unchanged (difficulty), pace checked by the model (L112).
+  - [x] Design and owner decisions (this step's design PR).
+  - [ ] Stage R1 Quests: `"retention"` save key and migration, weekly and monthly quests, Quests screen with tabs.
+  - [ ] Stage R2 Calendar and Renown.
+  - [ ] Stage R3 Lantern Market.
+  - [ ] Stage R4 Hunts (framework and the first Hunt).
+  - Depends on step 148's real-build save fixture for the migration test (synthetic save until then).
