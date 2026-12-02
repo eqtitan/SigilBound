@@ -73,6 +73,8 @@ static class CiWorkflowTests
             && sims.Contains("needs: sims-scope") && sims.Contains("needs.sims-scope.outputs.run == 'true'") && tm.Success && int.Parse(tm.Groups[1].Value) <= 30
             && sims.Contains("-- campaign 200") && sims.Contains("-- roles") && sims.Contains("-- titandmg") && sims.Contains("-- simgate") && sims.Contains("GITHUB_STEP_SUMMARY"),
             "ci workflow: sims-scope reads balance-paths.txt; sims runs campaign 200, roles, titandmg and SimGate in 30 minutes or less");
+        string probes = File.ReadAllText(Path.Combine(repo, "unity", "Tests~", "CombatStats.cs"));
+        check(Regex.Matches(probes, @"PinTitanDay\(g, k\);").Count == 2, "ci workflow: the titandmg probe pins each fight's clock (the Titan's element is the weekday's; L038, L118)");
         string claude = Path.Combine(repo, "CLAUDE.md");
         check(!File.Exists(claude) || File.ReadAllText(claude).Contains("balance-paths.txt"), "ci workflow: CLAUDE.md's sim rule points at the CI sims job");
 
