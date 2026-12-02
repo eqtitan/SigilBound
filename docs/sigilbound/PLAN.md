@@ -702,12 +702,13 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Vessa colliders
 
   (R22, R41)
-- [ ] **136. Tear detector and changelog-driven clip tour.**
+- [x] **136. Tear detector and changelog-driven clip tour.**
   - Add a triangle-stretch metric to the smoke tour that fails on frames like R01's.
   - The clip-check covers every hero the newest changelog names.
   - `move_baseline` stores the accepted cm.
 
   (R12, R23, R42)
+  - Built 2026-12-01 (PR #71, L118): Core/Rig/TearCheck.cs measures stretched area, loose, still, sunk, float and holes; each hero against its own line in docs/sigilbound/art/tear_baseline.txt (one limit for all flagged 120 of 159 heroes). ClipCheckTour takes its heroes from the newest What's New entries (ClipTour; first six shot, the rest measured) and logs SBTEAR / SBTEAR-HERO; the smoke check judges them; move_baseline.txt stores the accepted cm. Offline: Tools~/models/tear_check.mjs (same numbers as the game for image-to-3D heroes) and tear_view.mjs. Proof: 11 of 11 known-bad GLBs from history caught against their fixes, 0 of 95 benign GLB changes flagged; real build 46796856631 green (14 heroes, 1200 measured frames, every SBTEAR-HERO within its line). Not seen by it: surfaces the generator never made (L087), Corran's fused-arm facet (L107).
 
 ### Phase 3: battle and menu readability (art-director with unity-ui; judged with step 130's phone pass)
 - [x] **137. Numbers off plates:**
