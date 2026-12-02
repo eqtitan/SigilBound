@@ -1,6 +1,7 @@
 ---
 name: pmo
 description: Project management (PMO) for the Sigilbound game. Use to get project status, plan and prioritize next work, track blockers and owner decisions, run the release checklist, write status updates, and keep docs/sigilbound/ROADMAP.md current.
+model: sonnet
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
