@@ -839,6 +839,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - [ ] Epic: batch 3: ysabeau's fan wings on soft-wing chains (physics_rig "wing" box, split_x, spars); soft wings collide
     with the floor (owner 2026-12-01).
   Common batch 2 (aaa/common-2): clover, dulcie, hollis hip items tucked onto the thigh, dace's floor stake (neutral_bone) removed; cole checked, exceptions in the PR.
+  Common batch 3 (aaa/common-3): isla floor pole removed, mira hook on the thigh, morag basket on her back; jory, kettle checked.
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
