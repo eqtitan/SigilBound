@@ -32,3 +32,6 @@ GameData (enum, RarityMult, rates if option 2), Game (pity counters if option 2)
 Screens summon modal, CharacterView aura, the portrait frame and the rarity frame colour, roster.py targets,
 balance sims (`-- campaign 60`, `-- roles`), tests for the enum order and save load. The economy designer signs off the
 seed income and the stat multiplier.
+
+## Owner approval (2 Dec 2026)
+Approved: earned quest line, crimson #ff3b5c frame with a gold rim, ember-orbit aura, "MYTHICAL!" fanfare, multiplier 1.7 (the economy designer checks it in the sims), the switch by ultimate ("Ripen", 3 of her turns), the form 2 look and skills as drafted. The 3D build starts now; engineering follows after the model.

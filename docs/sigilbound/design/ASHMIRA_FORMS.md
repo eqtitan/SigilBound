@@ -43,3 +43,6 @@ While in form 2: ATK +30% and DEF -15%; her turn meter fills 10% when she switch
 Concept D as drawn was approved by the owner on 2 Dec 2026, accepting a likely rating change (the visible cleavage).
 `docs/sigilbound/store/READINESS.md` item 10 needs a "suggestive themes: mild" answer before launch, so the rating may
 become PEGI 12 or ESRB Teen.
+
+## Owner approval (2 Dec 2026)
+Approved: earned quest line, crimson #ff3b5c frame with a gold rim, ember-orbit aura, "MYTHICAL!" fanfare, multiplier 1.7 (the economy designer checks it in the sims), the switch by ultimate ("Ripen", 3 of her turns), the form 2 look and skills as drafted. The 3D build starts now; engineering follows after the model.
