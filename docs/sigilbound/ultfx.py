@@ -10,8 +10,9 @@ keyword appears in the ultimate's name or fx text wins; else a stable pick by he
 """
 import json, os, re, subprocess, collections, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-IMPACT = {"Ult_LeapSlam": 0.62, "Ult_Whirlwind": 0.50, "Ult_Overhead": 0.55, "Ult_DashStrike": 0.36, "Ult_Uppercut": 0.45,
-          "Ult_GroundPound": 0.47, "Ult_Channel": 0.56, "Ult_Volley": 0.50, "Ult_Twirl": 0.70, "Ult_Blessing": 0.62, "Ult_TwinFlurry": 0.60}
+# Melee ultimates: the contact frame measured from the clip (unity/Tools~/models/clip_contacts.mjs; checked by AnimStandardTests).
+IMPACT = {"Ult_LeapSlam": 0.587, "Ult_Whirlwind": 0.36, "Ult_Overhead": 0.514, "Ult_DashStrike": 0.304, "Ult_Uppercut": 0.383,
+          "Ult_GroundPound": 0.406, "Ult_Channel": 0.56, "Ult_Volley": 0.50, "Ult_Twirl": 0.70, "Ult_Blessing": 0.62, "Ult_TwinFlurry": 0.60}
 TRAVELS = {"Ult_Whirlwind", "Ult_Overhead", "Ult_DashStrike", "Ult_Uppercut", "Ult_TwinFlurry", "Ult_LeapSlam"}   # run in on single-target melee
 FAMILY = {
     "Blade": ["Ult_Overhead", "Ult_DashStrike", "Ult_Whirlwind", "Ult_Uppercut"],

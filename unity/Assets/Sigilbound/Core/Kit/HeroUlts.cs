@@ -86,12 +86,12 @@ namespace Sigilbound.Core
         // Normalized impact (or release) time in each clip: damage, numbers and effects land there.
         public static readonly Dictionary<string, double> Impact = new Dictionary<string, double>
         {
-            ["Ult_LeapSlam"] = 0.62,
-            ["Ult_Whirlwind"] = 0.5,
-            ["Ult_Overhead"] = 0.55,
-            ["Ult_DashStrike"] = 0.36,
-            ["Ult_Uppercut"] = 0.45,
-            ["Ult_GroundPound"] = 0.47,
+            ["Ult_LeapSlam"] = 0.587,
+            ["Ult_Whirlwind"] = 0.36,
+            ["Ult_Overhead"] = 0.514,
+            ["Ult_DashStrike"] = 0.304,
+            ["Ult_Uppercut"] = 0.383,
+            ["Ult_GroundPound"] = 0.406,
             ["Ult_Channel"] = 0.56,
             ["Ult_Volley"] = 0.5,
             ["Ult_Twirl"] = 0.7,

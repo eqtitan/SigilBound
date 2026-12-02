@@ -744,7 +744,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     SBFLASH shown 1-2, fog the harbour orange); before/after at the owner's 2000x923 in `docs/sigilbound/qa/evidence/step138/`.
     The CI player draws the sans face in italics (the runner's font fallback for Unity's built-in font; phones are upright).
     Run 46587779547 (the last commit) proves the portrait number size: 13 shapes DONE, overlaps=0 everywhere, numbersOnPlates 0
-    on 20:9 and 21:9 portrait, up to 3 on 16:9 portrait in a team-wide buff (step 155).
+    on 20:9 and 21:9 portrait, up to 3 on 16:9 portrait in a team-wide buff (step 158).
     **Open: owner check on the S26+.**
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
   backings. (R11)
@@ -849,9 +849,18 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   rebuild the kit heroes in one go with their in-place patches re-run, and prepare-models then gives every kit hero a LOD2
   with no other change. A lead decision on timing (it touches every kit hero, like the finger-seam note of the Legendary
   rollout).
+- [ ] **157. Animation and combat feel to the AAA standard (owner decision 2026-12-01, step 153's animation area).**
+  `docs/sigilbound/standards/ANIMATION_STANDARD.md`, measured in `reviews/2026-12-01-animation-gap.md`; character-mechanics
+  role, small PRs, each with its [test] rules in `unity/Tests~` and matched before/after GIFs from the beat tour
+  (`ShotsMode.BeatTour`, `Tools~/models/beat_gif.mjs`). Hero meshes and weights stay with step 152; the face rig is step 154 tool 2.
+  - [ ] A, contact: impact per clip (measured), cues on the contact frame, hit-stop 0.04-0.14 s on every damaging contact
+    (Titan, counters), ultimate anticipation 0.30-0.80 s (owner ruling); AnimStandardTests and the SBBEAT smoke gate.
+  - [ ] B, blends 0.10-0.25 s and an SBPOSE joint-speed gate. C, caster gather and release frames.
+  - [ ] D, planted feet, floor sink/float and headhit in SBMOVE at the standard's 1-2 cm. E, camera beats (ultimate push-in,
+    kill punch, shake budget, numbers on unscaled time). F, coverage (fidgets, Rare/Common ultimates, victories, knock-back).
 
   (R25)
-- [ ] **155. Layout and UI standard, the rest (after step 138; UI_LAYOUT.md, UI_STANDARD.md).**
+- [ ] **158. Layout and UI standard, the rest (after step 138; UI_LAYOUT.md, UI_STANDARD.md).**
   - Menu screens keep a 390-unit column on every landscape shape: on 20:9 and 21:9 most of the width is empty. Decide a
     wider column or two-column menus for wide shapes (owner call), then apply it through `Row`/`Ui.W`.
   - Make the Display matrix step a gate (fail on SBFIT cuts of named text, SBPLATES overlaps, a shape without DONE) once
