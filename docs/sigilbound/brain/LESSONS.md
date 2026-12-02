@@ -1184,3 +1184,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: FaceRigTests (timing, wiring, weights scaled to the frame weight, every face_rig.json hero ships the four shapes after prepare-models); after any GLB tool run compare the file size with git's copy. A tool that replaces a glTF property must dispose what it replaced.
 - Related: L033, L081, L085, L073
 - Evidence: branch tool/face-rig (face-rig.mjs, weld-hd.mjs, Client/FaceRig.cs, Core/FaceExpressions.cs); run 46584265464 (face-* shots, SBFACE lines)
+
+## L118 - One impact time per weapon family missed the blow by up to 21 frames
+- Status: solved
+- Systems: animation, tests
+- Symptom: animation-standard gap report (2026-12-01): heavy strikes showed their damage 0.35 s after the sword swing connected, blades 8 frames late, shield swings 10; ImpactTests (every family lands within one frame at 30/60/120 fps) passed.
+- Cause: `Impact.ImpactTime(family)` was a design number per family, never measured, while families rotate clips (daggers: jab, cross, sword; shield: cross, sword), so one number served clips that connect at different times; the heavy 0.52 of a 1.5 s Sword_Attack (0.78 s) was also cut by WaitNormalized's 0.6 s timeout. The test checked that the number was hit on time, not that the number was right.
+- Fix: `Impact.ClipImpact` holds each shared clip's measured contact (forward kinematics: the weapon hand's full extension after its fastest frame, `Tools~/models/clip_contacts.mjs`); `HeroModel.LastStrike` names the clip that plays and `ModelAttack` waits for its contact (`Impact.ImpactFor`), then snaps to it; melee ultimates' `HeroUlts.Impact` re-measured (ultfx.py too); Sword_Attack plays at 1.1x and Ult_DashStrike at 0.9x to land inside their windows.
+- Prevention: `Tests~/AnimStandardTests` re-measures every table entry from ubc_anims.glb (within one 60 fps frame), requires a measured contact for every clip a melee hero strikes with, and checks the windows (strikes 0.12-0.40 s, ultimates 0.30-0.80 s, recovery 0.20 s). A timing test must check the timing's source, not only that code hits it.
+- Related: L008, L049, L119
+- Evidence: docs/sigilbound/reviews/2026-12-01-animation-gap.md section 1.1; feat/anim-contact
+
+## L119 - Hit-stop delayed every hit cue it was meant to sell
+- Status: solved
+- Systems: animation, ci, tests
+- Symptom: gap report (2026-12-01): sound, sparks, the damage number and the target's reaction came 3-13 frames after the contact on every hit; only the slash trail was on time.
+- Cause: DoAct froze attacker and targets, then waited `stop`, and only then started ShowEvents, so the stop sat between the contact and its cues; the frozen target also could not start its reaction (HumanoidRig freezes clip weights). Nothing measured cue time against contact time in a real build.
+- Fix: the contact starts ShowEvents on its frame with the stop passed in; each damaging contact starts the holds and fires its cues in one frame (CharacterView.HitStop: the reaction clip runs 0.05 s, then holds; the knock-back waits for the stop), area hits land together, counters and the Titan's blows hold too; per-contact stop clamped to 0.04-0.14 s.
+- Prevention: ShotsMode.BeatTour records a seeded battle at a fixed 60 steps per game second (Time.captureFramerate, so the slow headless renderer cannot stretch it) and logs SBBEAT contact/cue/hold; tools/unity-smoke-check.sh fails a cue more than one frame after its contact. AnimStandardTests checks the source order. Any presentation timing claim gets a frame-exact measurement in the real build (L004).
+- Related: L004, L042, L118
+- Evidence: runs 46611912017 (before twin, cues 9-11 frames late, area targets 8 frames apart) and 46619467395 (after, 0 frames); docs/sigilbound/qa/evidence/anim-contact/. The first tour pair also caught a battle begun over a running one acting with two loops (Begin now stops the old loop).
+
+## L120 - A gown-safe cast clip given to a melee hero had no contact to measure
+- Status: solved
+- Systems: animation, tests
+- Symptom: after main merged into feat/anim-contact, CI checks failed "all 5 strike clips melee heroes play have a measured contact (Impact.ClipImpact) - missing Spell_Simple_Shoot". Solenne (hammer, melee family) had been given Spell_Simple_Shoot as her strike (#65) so her legs stay inside her gown.
+- Cause: the two branches each held a true rule: "every melee strike has a measured contact" (L118) and "a full-gown hero strikes with a clip that keeps the legs in" (owner 2026-12-01). The cast clip is a held pose (hands peak 0.7 m/s, Sword_Attack 22 m/s), so the hand measure returns noise (contact 0.05 s, outside the 0.12-0.40 s window). A measured number plus a play speed would have dressed noise up as a contact.
+- Fix: `Impact.ClipRelease` (Spell_Simple_Shoot 0.45, the caster release of MECHANICS.md 3.2): a melee hero striking with a cast-style clip lands on the cast's release, 0.225 s in, the same beat a caster gets; `ImpactFor` checks it after ClipImpact. Her gown clip choice is untouched.
+- Prevention: AnimStandardTests accepts a strike with a measured contact or a cast release, and fails a ClipRelease clip whose hand moves faster than 2 m/s (a real swing must be measured, not given a release). When a clip override changes what a hero plays, check the clip against every timing table (ClipImpact, ClipRelease, HeroUlts.Impact) before merge.
+- Related: L118, L099, L049
+- Evidence: feat/anim-contact after merge 0d8bfeff; `node clip_contacts.mjs ubc_anims.glb Spell_Simple_Shoot`
+
+## L121 - A tour that switched NoSave off ran every later smoke tour with saving on
+- Status: solved
+- Systems: ci, qa
+- Symptom: the stage 5 technical gate (build 500) found ShotsMode.BeatTour ending with `NoSave = false`, while screenshot mode sets NoSave = true for the whole run; Pilot, MoveChecks, Cape and Puzzle then ran with saving and its side effects (tester gift, What's New check) switched on. Every check still passed.
+- Cause: the tour restored the value it assumed (false, a normal game) instead of the value it found.
+- Fix: BeatTour keeps `keepNoSave = NoSave` and puts it back, the way PhoneCheckRun keeps realNoSave.
+- Prevention: a tour or harness that changes a shared global flag restores the value it found, never a constant; CiWorkflowTests fails if ShotsMode contains `NoSave = false`.
+- Related: L037, L113, L118
+- Evidence: stage/5 candidate run 46803556165 (technical gate ITERATE), ShotsMode.cs BeatTour finally block
