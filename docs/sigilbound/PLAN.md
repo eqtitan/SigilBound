@@ -841,7 +841,14 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     - 2026-12-01 fix/legendary-maps: the 7 Legendaries whose model PRs held them back (leofric pyrrhus stormbearer ondessa ulfgar vex kharra) baked after #39, #46, #51 merged; Morvoren left out (UV overlap muddies her face, L094), she waits for the UV repack.
   - [ ] Tool 2, face rig: blink, jaw open, smile/frown added to a GLB by a script, with the runtime hooks (idle blinks,
     hit, victory, death).
-  - [ ] Tool 3, LOD2: 15-25% of LOD0 triangles over the shipped mesh like LOD1, with a tier rule and a test.
+  - [x] Tool 3, LOD2: 15-25% of LOD0 triangles over the shipped mesh like LOD1, with a tier rule (Core.HdLodRule) and a test.
+    Ships for the 44 image-to-3D heroes; kit heroes keep LOD1 as their lowest level (owner 2026-12-01, L116).
+- [ ] **155. Kit builder: larger UV islands (follow-up to 154, owner 2026-12-01: later, not now).** Kit atlases are cut
+  into tiny UV islands (83% of a kit hero's vertices sit on a seam), so the simplifier cannot reach a 15-25% LOD2 without
+  smearing texels (L116). Make `blenderforge/ubc.py` unwrap pieces into few large islands (MODEL_STANDARD section 9 "UVs"),
+  rebuild the kit heroes in one go with their in-place patches re-run, and prepare-models then gives every kit hero a LOD2
+  with no other change. A lead decision on timing (it touches every kit hero, like the finger-seam note of the Legendary
+  rollout).
 
   (R25)
 - [ ] **155. Layout and UI standard, the rest (after step 138; UI_LAYOUT.md, UI_STANDARD.md).**

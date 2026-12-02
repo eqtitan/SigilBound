@@ -10,6 +10,8 @@
 // AAA+ targets (section 9) are listed apart as "AAA+ todo" (they do not change the floor's FAIL order):
 //   normal    a normal-map source (_HD_normal.jpg; kit heroes have Blender's bake, others: bake-maps.mjs derives one)
 //   ao        a baked AO source (_HD_ao.jpg, bake-maps.mjs)
+//   lod2      LOD2 listed in the prepared index (index_lod2.txt, step 154); kit heroes can't have one until the kit builder
+//             makes larger UV islands (L116), so theirs reads "LOD2 (kit UVs)"
 // Output: one line per hero, Legendary first, then Epic, Rare, Common; within a rarity the most failures first.
 // Usage: node model_audit.mjs [--skip id,id,...] [--json OUT]   (skip = heroes an open PR is changing)
 import fs from "node:fs";
@@ -35,6 +37,9 @@ for (const m of gd.matchAll(/\bH\("([a-z]+)", "[^"]*", Rarity\.(\w+)/g)) rarity[
 const ORDER = { Legendary: 0, Epic: 1, Rare: 2, Common: 3 };
 const faceLock = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(HERE, "..", "blenderforge", "face_lock.json"), "utf8"))));
 const lodFile = path.join(HERE, "..", "..", "Assets", "StreamingAssets", "Models", "heroes_hd", "index_lod1.txt");
+const lod2File = lodFile.replace("index_lod1.txt", "index_lod2.txt");
+const readSet = (f) => fs.existsSync(f) ? new Set(fs.readFileSync(f, "utf8").split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) : null;
+const lod2 = readSet(lod2File);
 const lod1 = fs.existsSync(lodFile) ? new Set(fs.readFileSync(lodFile, "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean)) : null;
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -117,6 +122,7 @@ for (const f of fs.readdirSync(DIR).filter((n) => /^SB_Hero_[a-z]+_HD\.glb$/.tes
   const aaa = [];
   if (!has("normal")) aaa.push("normal map");
   if (!has("ao")) aaa.push("AO");
+  if (lod2 && !lod2.has(id)) aaa.push(soup ? "LOD2" : "LOD2 (kit UVs)");
   rows.push({ id, rarity: rarity[id], skipped: skip.has(id), fails, notes, aaa, pieces: pieces.length, holes: +(holes * 100).toFixed(1) });
 }
 rows.sort((a, b) => ORDER[a.rarity] - ORDER[b.rarity] || b.fails.length - a.fails.length || a.id.localeCompare(b.id));
