@@ -827,6 +827,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - [x] Legendary batch 4 (aelira clemence ilsabet kharra morvoren, fix/legendary-models-4): torn fragments dropped on Morvoren and Kharra (a few body-attached bits remain on Kharra); Clemence helmet spike seat no visible gain; Aelira beads and Ilsabet pieces hidden.
   - [x] Legendary batch 5 + eye check (nocturne seraphine solenne vessa; kaelith morwenna vorgrim wick pass the audit): no model change; exceptions explained. Open for the owner: Solenne's legs pass through her kit gown in Sword_Attack (her strike), and the kit feather/bat wings of Vaelith and Kaelith stay rigid (springs showed no gain in frozen frames).
   - [x] Solenne (owner decision 2026-12-01): her strike (Sword_Attack) put both legs through her gown, so she now strikes with her cast clip (Spell_Simple_Shoot, `HeroAnim.HdOverrides`). Punch_Cross, Punch_Jab, Ult_Overhead and Ult_GroundPound were tried and still showed a knee or boot. Evidence: `docs/sigilbound/art/rollout/solenne-strike/`.
+  Common batch 1 (aaa/common-1): hobb (lantern tucked), barley (shards removed) fixed; merrit, abel, bram checked, exceptions in the PR.
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
