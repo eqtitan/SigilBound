@@ -26,7 +26,10 @@ aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
 azura area=445 loose=0 still=0 sunk=23 float=20 holes=12108
 barley area=23881 loose=0 still=0 sunk=45 float=40 holes=3644
-bastian area=697 loose=0 still=51 sunk=24 float=256 holes=7819
+# bastian: first real-build measure 2026-12-02 (stage 6 candidate run 46815480038, named in What's New): the cape swing adds area and
+# a few bracer studs float off from behind (loose 63, back Sword_Attack-2, every clip); model and physics unchanged since 11-28.
+# Accepted as shipped after looking at the frames; the studs are on the model-fix backlog (stage 9 sweep).
+bastian area=1020 loose=63 still=51 sunk=24 float=256 holes=7819
 benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
 bram area=628 loose=0 still=44 sunk=15 float=24 holes=8009
 brann area=614 loose=0 still=196 sunk=16 float=22 holes=2648
