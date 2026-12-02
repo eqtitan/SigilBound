@@ -123,7 +123,7 @@ static class UxRulesTests
         var unlock = code.SelectMany(kv => Literals(kv.Value)).Where(l => Regex.IsMatch(l, "unlock", RegexOptions.IgnoreCase) && Regex.IsMatch(l, "^(Unlocks|Clear)")).ToList();
         check(Words.Unlock("1-6") == "Clear stage 1-6 to unlock" && unlock.All(l => Regex.IsMatch(l, "^Clear (stage|floor|Hard) .* to unlock")) && Regex.Matches(all, @"Words\.Unlock\(").Count >= 5,
             $"ux rule 5: one unlock phrasing, \"Clear stage X to unlock\" ({unlock.Count} literal(s) checked)");
-        var ach = Method(extras, "void DrawAchievements(Rect area)");
+        var ach = Method(extras, "bool QuestRow(ref float y,"); // the shared row of the Quests screen (daily, weekly, monthly, achievements)
         check(ach.Contains("ready ? \"Claim\" : shortProg") && trials.Contains("y += 12;") && !trials.Contains("GUI.color = col"),
             "ux rule 5: a disabled Claim names its progress; the Trials footer sits below the cards' frames");
 

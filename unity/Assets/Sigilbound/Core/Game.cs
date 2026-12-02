@@ -78,12 +78,13 @@ namespace Sigilbound.Core
         {
             EnsureDaily();
             switch (id) { case "win": S.daily.win += n; break; case "summon": S.daily.summon += n; break; case "upgrade": S.daily.upgrade += n; break; case "titan": S.daily.titan += n; break; }
+            var pc = CounterForDaily(id); if (pc.HasValue) BumpPeriod(pc.Value, n);
         }
         public Reward ClaimQuest(string id)
         {
             var q = DailyQuests.FirstOrDefault(x => x.Id == id);
             if (q == null || QuestClaimed(id) || QuestProgress(id) < q.Goal) return null;
-            switch (id) { case "win": S.daily.cWin = true; break; case "summon": S.daily.cSummon = true; break; case "upgrade": S.daily.cUpgrade = true; break; case "titan": S.daily.cTitan = true; break; default: S.daily.cAll = true; break; }
+            switch (id) { case "win": S.daily.cWin = true; break; case "summon": S.daily.cSummon = true; break; case "upgrade": S.daily.cUpgrade = true; break; case "titan": S.daily.cTitan = true; break; default: S.daily.cAll = true; BumpPeriod(PeriodCounter.DailyAll); break; }
             Grant(q.Reward);
             return q.Reward;
         }
@@ -217,6 +218,7 @@ namespace Sigilbound.Core
             foreach (var f in fodder) Release(f, false);
             S.gold -= RankUpGold(h.stars);
             h.stars++;
+            BumpPeriod(PeriodCounter.RankUp);
             return true;
         }
         public int Release(HeroSave h, bool giveEssence = true)

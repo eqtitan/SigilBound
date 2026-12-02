@@ -871,6 +871,10 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     milestones granted once to testers, Hunt track to 6 stars, understudy Epic for late players, Hunts baked into the APK and
     featured heroes stay in the pools, nothing paid, generosity as designed, no streak, build order R1-R4, names kept).
   - [ ] Stage R1 Quests: `"retention"` save key and migration, weekly and monthly quests, Quests screen with tabs.
+    Built on claude/retention-r1-quests (2026-12-01): `Core/Retention.cs`, counters on `BumpQuest`, dungeon wins, arena starts
+    (quit rule), rank-ups and "finish all" claims; the achievements screen is now Quests (Daily · Weekly · Monthly ·
+    Achievements) and the Home card and Goals tab count weekly, monthly and achievement rewards; `Tests~/RetentionTests.cs`
+    (27 checks). Waits for the real-build proof and the owner's stage.
   - [ ] Stage R2 Calendar and Renown.
   - [ ] Stage R3 Lantern Market.
   - [ ] Stage R4 Hunts (framework and the first Hunt).

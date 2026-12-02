@@ -91,6 +91,8 @@ namespace Sigilbound.Core
         // Hell's Puzzle (Core/Relics.cs, optional "relics" key): owned at all, the hero uid holding it (0 = nobody: it
         // waits in the relic slot), and whether the testers' thank-you pop-up has been shown.
         public bool puzzleOwned; public int puzzleHolder; public bool puzzleThanked;
+        // Weekly and monthly quests (Core/Retention.cs, optional "retention" key; PLAN step 156 stage R1).
+        public RetentionSave retention = new RetentionSave();
         // The JSON this save was read from. Fields the Unity app doesn't use (sound volumes,
         // the web's 2D toggle, online profile...) are kept from it when the save is written back.
         public string sourceJson = "";

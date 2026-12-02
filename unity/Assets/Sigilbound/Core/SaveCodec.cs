@@ -161,6 +161,11 @@ namespace Sigilbound.Core
             var pz = Json.Obj(Json.Obj(root, "relics"), Relics.PuzzleId);
             if (pz != null) { s.puzzleOwned = true; s.puzzleHolder = Json.Int(pz, "holder"); s.puzzleThanked = Json.Bool(pz, "thanked"); }
             Game.FixPuzzle(s);
+            // Weekly and monthly quests (Unity only, Core/Retention.cs): "retention": { "weekly": { "week": "2026-11-30",
+            // "n": { "win": 31 }, "claimed": ["w_gear15"] }, "monthly": { "month": "2026-12", ... } }. Missing or malformed
+            // reads as empty; Game.EnsurePeriods starts the current week and month.
+            var ret = Json.Obj(root, "retention");
+            s.retention = new RetentionSave { weekly = PeriodFrom(Json.Obj(ret, "weekly"), "week"), monthly = PeriodFrom(Json.Obj(ret, "monthly"), "month") };
 
             var m = Json.Obj(root, "modes");
             if (m != null)
@@ -187,6 +192,27 @@ namespace Sigilbound.Core
             return s;
         }
         static int Clamp(int v, int lo, int hi) => Math.Max(lo, Math.Min(hi, v));
+
+        static PeriodSave PeriodFrom(Dictionary<string, object> o, string keyName)
+        {
+            var p = new PeriodSave();
+            if (o == null) return p;
+            p.key = Json.Str(o, keyName);
+            var n = Json.Obj(o, "n");
+            if (n != null) foreach (var kv in n) { int v = Json.Int(n, kv.Key); if (v > 0) p.n.Add(new CounterSave { id = kv.Key, n = v }); }
+            p.claimed = (Json.Arr(o, "claimed") ?? new List<object>()).OfType<string>().Distinct().ToList();
+            return p;
+        }
+        // Keys a newer build added inside a period object are kept (it starts from the source object).
+        static Dictionary<string, object> PeriodJson(PeriodSave p, string keyName, Dictionary<string, object> src)
+        {
+            var o = src ?? new Dictionary<string, object>();
+            o[keyName] = p.key;
+            var n = new Dictionary<string, object>(); foreach (var c in p.n) if (c.n > 0) n[c.id] = c.n;
+            o["n"] = n;
+            o["claimed"] = p.claimed.Select(x => (object)x).ToList();
+            return o;
+        }
 
         // "roster": { presets: [{name, rarity, stars, element, role, minLv, maxLv, dupes, keep, protect}], active,
         // sort, rankTarget, rankTeamOnly }. Missing or bad values fall back to the safe defaults; every preset loads
@@ -320,6 +346,15 @@ namespace Sigilbound.Core
                 root["relics"] = rel;
             }
             if (!string.IsNullOrEmpty(s.gameVersion)) root["gameVersion"] = s.gameVersion;
+            // Weekly and monthly quests: written once used, or when the source save had the key (saves without it stay
+            // as they were); sub-keys a newer build added (calendar, renown, market, hunts) are kept.
+            if (s.retention != null && (!s.retention.IsDefault || root.ContainsKey("retention")))
+            {
+                var ret = Json.Obj(root, "retention") ?? new Dictionary<string, object>();
+                ret["weekly"] = PeriodJson(s.retention.weekly ?? new PeriodSave(), "week", Json.Obj(ret, "weekly"));
+                ret["monthly"] = PeriodJson(s.retention.monthly ?? new PeriodSave(), "month", Json.Obj(ret, "monthly"));
+                root["retention"] = ret;
+            }
 
             if (s.modes != null && s.modes.initialized)
             {

@@ -367,8 +367,8 @@ nothing. `"v"` stays 1 (all fields optional, defaults on load).
 
 ```json
 "retention": {
-  "weekly":  { "week": "2026-11-30", "n": { "w_win50": 31, "w_daily5": 3 }, "claimed": ["w_gear15"] },
-  "monthly": { "month": "2026-12", "n": { "m_win200": 88 }, "claimed": [] },
+  "weekly":  { "week": "2026-11-30", "n": { "win": 31, "dailyall": 3 }, "claimed": ["w_gear15"] },
+  "monthly": { "month": "2026-12", "n": { "win": 88, "weeklyall": 1 }, "claimed": [] },
   "calendar": { "milestones": ["selene"] },
   "renown": { "xp": 5120, "claimed": [5, 10, 15], "winsDay": "2026-12-01", "winsToday": 12 },
   "market": { "board": "2026-12-01T08", "bought": [2, 5], "freeDay": "2026-12-01", "paidRefreshes": 1, "lastSeen": "2026-12-01" },
@@ -377,6 +377,8 @@ nothing. `"v"` stays 1 (all fields optional, defaults on load).
 }
 ```
 
+- Counts are kept per action (`win`, `summon`, `upgrade`, `titan`, `dungeon`, `arena`, `rankup`, `dailyall`, `weeklyall`),
+  so one win counts for the weekly and the monthly quest (built in stage R1, `Core/Retention.cs`).
 - The calendar day stays `S.loginDay` / `S.loginLast` (no new field); `calendar.milestones` records heroes granted, so a
   milestone is never given twice.
 - Renown level is computed from `xp`; `claimed` lists levels whose rewards were taken.
