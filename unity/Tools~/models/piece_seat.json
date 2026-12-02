@@ -102,5 +102,27 @@
     }
    }
   }
+ ],
+ "ember": [
+  {
+   "op": "drop",
+   "note": "a 1.85 m pole on neutral_bone standing in her gown in every clip, upright through it when she lies dead (kit builder leftover)",
+   "sel": {
+    "box": {
+     "x": [
+      -0.05,
+      0.05
+     ],
+     "y": [
+      0.1,
+      0.5
+     ],
+     "z": [
+      -0.05,
+      0.05
+     ]
+    }
+   }
+  }
  ]
 }
