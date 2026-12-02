@@ -948,12 +948,25 @@ namespace Sigilbound.Client
         // hero detail screen, then alone on the arena from the battle camera on both sides (33 degrees up, 55 degrees round),
         // frozen at six points of every clip its style can play (idle, ready, walk, run, strikes, cast, support, ult, hits,
         // big hits, deaths, defeat, victory, fidgets, block). JPEGs clip-<hero>-<side>-<clip>-<k>, one SBPOSE line each.
-        // Keep the list short (each hero adds about 200 frames); take a hero out once its owner verdict is in.
-        // 2026-11-30: Lazlo and Aveline re-rigged from their generated-pose meshes (arms out of the coat / gown); the
-        // re-fits and ground clamps of PR #15 (maelis, obrecht, benedict, marrow, saskia) had their owner review and left the list
-        // 2026-12-01: Corran re-rigged, the staff one rigid part in his right hand (step 132); Solenne's strike swapped to her cast clip
-        static readonly string[] ClipCheckHeroes = { "corran", "solenne" };
-        const int ClipCheckBothSides = 2;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
+        // The heroes come from the What's New list (PLAN step 136, Core ClipTour): every hero the newest entries (the top
+        // entry's date) name, in order of mention, so every model change is checked without a hand-kept list.
+        // -sbClipHeroes=a,b (or ClipCheckOverride, for editor reviews) replaces them. Each frame is measured by the tear
+        // detector (TearProbe, SBTEAR lines; SBTEAR-HERO per hero, judged against docs/sigilbound/art/tear_baseline.txt).
+        // Smoke time: the first ClipShotHeroes are shot (the first ClipCheckBothSides from both sides, about 200 frames each),
+        // the rest are measured without screenshots (a few seconds each).
+        static string[] ClipCheckOverride;
+        const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipTourMax = 24;
+
+        System.Collections.Generic.List<string> ClipCheckHeroes()
+        {
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) return a.Substring(14).Split(',').Where(s => s.Length > 0).ToList();
+            if (ClipCheckOverride != null) return ClipCheckOverride.ToList();
+            var newest = ClipTour.Newest(ChangelogAll());
+            var ids = ClipTour.HeroesNamed(newest, GameData.Heroes);
+            ShotLog($"SBCLIPTOUR changelog {(newest.Count > 0 ? newest[0].Date : "-")} entries={newest.Count} heroes={ids.Count}: {string.Join(" ", ids)}" + (ids.Count > ClipTourMax ? $" (first {ClipTourMax})" : ""));
+            return ids.Take(ClipTourMax).ToList();
+        }
 
         // PLAN step 154 tool 2 (face-rig.mjs): each face-rigged proof hero alone in its idle, at High and at Low (LOD1: the
         // shapes must survive the LOD swap), a head close-up per shape (neutral, Blink, JawOpen, Smile, Frown) and the menu
@@ -1127,19 +1140,25 @@ namespace Sigilbound.Client
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
             CloseModal();
             RigProfiles.ForceLegacy = false;
-            foreach (var id in ClipCheckHeroes)
+            var heroes = ClipCheckHeroes();
+            for (int hi = 0; hi < heroes.Count; hi++)
             {
+                var id = heroes[hi]; bool shoot = hi < ClipShotHeroes;
                 var def = GameData.Hero(id);
                 if (def == null) { ShotLog($"clipcheck {id}: no such hero"); continue; }
-                // the hero detail screen, as the owner sees it
-                var h = G.AddHero(id);
-                _shotLineup = null; _shotNoUi = false; _lineupKey = "";
-                _heroUid = h.uid; Go(ScreenId.Hero);
-                float wait = Time.realtimeSinceStartup + 25f;
-                yield return new WaitForSecondsRealtime(2f);
-                while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
-                yield return new WaitForSecondsRealtime(2f);   // the idle settles into its pose
-                yield return Shot($"clip-{id}-detail");
+                float wait;
+                if (shoot)
+                {
+                    // the hero detail screen, as the owner sees it
+                    var h = G.AddHero(id);
+                    _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+                    _heroUid = h.uid; Go(ScreenId.Hero);
+                    wait = Time.realtimeSinceStartup + 25f;
+                    yield return new WaitForSecondsRealtime(2f);
+                    while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
+                    yield return new WaitForSecondsRealtime(2f);   // the idle settles into its pose
+                    yield return Shot($"clip-{id}-detail");
+                }
                 // alone on the arena, every clip
                 _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
                 Go(ScreenId.Home);
@@ -1147,27 +1166,29 @@ namespace Sigilbound.Client
                 var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
                 wait = Time.realtimeSinceStartup + 40f;
                 while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
-                if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); ShotLog($"SBTEAR-HERO {id} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
                 yield return new WaitForSecondsRealtime(0.5f);
-                var m = v.Hero; var st = m.Style;
-                var clips = new System.Collections.Generic.List<string>();
-                void Add(string c) { if (c != null && m.Has(c) && !clips.Contains(c)) clips.Add(c); }
-                Add(st.Idle); Add(st.Ready); Add("Walk_Loop"); Add("Run");
-                foreach (var c in st.Strike ?? new string[0]) Add(c);
-                Add(st.Cast); Add(st.Support); Add(HeroUlts.ClipFor(id)); Add(st.Ult);
-                foreach (var c in st.Hit ?? new string[0]) Add(c);
-                foreach (var c in st.BigHit ?? new string[0]) Add(c);
-                foreach (var c in st.Death ?? new string[0]) Add(c);
-                Add(st.Defeat); Add(st.Win);
-                foreach (var c in st.Fidget ?? new string[0]) Add(c);
-                Add(st.Block);
-                ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}");
+                var m = v.Hero;
+                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
+                ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
+                // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
+                var probe = TearProbe.Of(m.Root.transform, m.Height);
+                float floorY = v.transform.position.y, wArea = 0, wSunk = 0; int wLoose = 0, wStill = 0, frames = 0;
+                void Tear(string clip, int k)
+                {
+                    if (probe == null) return;
+                    var f = probe.Measure(floorY); frames++;
+                    wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
+                    ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
+                }
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
-                foreach (var (side, azDeg) in System.Array.IndexOf(ClipCheckHeroes, id) < ClipCheckBothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) })
+                var sides = !shoot ? new[] { ("measure", 55f) } : hi < ClipCheckBothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
+                foreach (var (side, azDeg) in sides)
                 {
                     float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
                     var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
+                    bool measure = side != "back";   // the pose is the same from behind: measured once
                     foreach (var clip in clips)
                         for (int k = 0; k < PilotFrames.Length; k++)
                         {
@@ -1175,10 +1196,22 @@ namespace Sigilbound.Client
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
                             m.Pose(clip, PilotFrames[k]);
-                            LogPose("check", id, clip, k, clip, v);
-                            yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}");
+                            if (shoot)
+                            {
+                                LogPose("check", id, clip, k, clip, v);
+                                string c = clip; int kk = k;
+                                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
+                            }
+                            else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
                         }
                 }
+                if (probe != null)
+                {
+                    var tm = probe.Mesh;
+                    ShotLog($"SBTEAR-HERO {id} area={wArea:0} loose={wLoose} still={wStill} sunk={wSunk:0} float={tm.Float} holes={tm.Holes:0} frames={frames} verts={tm.Verts} spring={probe.SpringVerts} unit={tm.Unit:0.000} tier={Quality.I?.TierName}");
+                    probe.Dispose();
+                }
+                else ShotLog($"SBTEAR-HERO {id} - BAD no readable skinned mesh");
                 Arena.ClearOverride();
                 Destroy(v.gameObject);
                 yield return null;
@@ -1317,9 +1350,10 @@ namespace Sigilbound.Client
         }
 
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).
-        IEnumerator ShotCrop(string name)
+        IEnumerator ShotCrop(string name, System.Action atEnd = null)
         {
             yield return new WaitForEndOfFrame();
+            atEnd?.Invoke();   // measured on the frame as drawn (the tear detector)
             int w = UnityEngine.Screen.width, h = UnityEngine.Screen.height, side = Mathf.Min(w, h);
             var tex = new Texture2D(side, side, TextureFormat.RGB24, false);
             try
