@@ -1184,3 +1184,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: FaceRigTests (timing, wiring, weights scaled to the frame weight, every face_rig.json hero ships the four shapes after prepare-models); after any GLB tool run compare the file size with git's copy. A tool that replaces a glTF property must dispose what it replaced.
 - Related: L033, L081, L085, L073
 - Evidence: branch tool/face-rig (face-rig.mjs, weld-hd.mjs, Client/FaceRig.cs, Core/FaceExpressions.cs); run 46584265464 (face-* shots, SBFACE lines)
+
+## L118 - Sound was never measured: the first loudness pass found clipping files, hammers quieter than daggers and Titan music 10 LU under battles
+- Status: open
+- Systems: audio, tooling
+- Symptom: the audio standard (2026-12-02) asked for a baseline loudness audit with ffmpeg ebur128; ffmpeg and Python are not installed on the studio laptop, and no earlier session had measured the shipped sounds, only listened to some.
+- Cause: the sounds were designed and loudness-matched one script at a time (make_real.py, make_lairs.py, make_music*.py, make_sfx.py), each against its own reference, with no shared per-bus target or measurement. SoundTests checks that names and files exist, not how loud they are.
+- Fix: docs/sigilbound/standards/audits/loudness.py measures BS.1770-4 integrated loudness, loudest 400 ms and 4x true peak inside Blender's own Python (audaspace decodes Ogg, numpy does the K-weighting via FFT); checked on a 997 Hz full-scale sine (-2.9 vs -3.0 LUFS). The 207 shipped files: 63 above -1 dBTP (29 above 0, sfx_lair_thunder +4.2), heavy hits average 5.5 LU under dagger hits, Titan music heard 10 LU under battle music (AUDIO_AUDIT.md). Re-balancing is a follow-up.
+- Prevention: AUDIO_STANDARD section 2 sets per-bus targets; measure every new or edited sound with loudness.py (or ffmpeg ebur128 where installed) and compare per family, not only per file; proposed Tests~ check over a committed measurement CSV. When a CLI tool is missing, look for a library already installed (Blender bundles audaspace and numpy) before installing anything.
+- Related: L007, L055
+- Evidence: docs/sigilbound/standards/audits/AUDIO_AUDIT.md, audio-loudness-2026-12-01.csv, loudness.py
+
+## L119 - A readiness review dated to one build kept describing merged work as "on a branch"
+- Status: open
+- Systems: store, docs
+- Symptom: the store audit (2026-12-02) found READINESS.md items 8 and 11 still describing approximate location as branch feat/real-sun, while Client/SkySun.cs and Editor/AndroidLocationPermission.cs are on main; the header still says "reviewed against build 188".
+- Cause: READINESS.md was written as a one-time review and patched item by item; merges update code and PRIVACY.md but nothing ties the checklist to the build it will ship with.
+- Fix: STORE_STANDARD section 4 makes a stale "reviewed against build N" a blocker and requires re-running every item against the release candidate; the audit lists the items to update.
+- Prevention: re-date READINESS.md per release candidate; a PR that merges a store-relevant branch (permissions, data, listing claims) updates the READINESS item in the same PR.
+- Related: L010, L031
+- Evidence: docs/sigilbound/standards/audits/STORE_AUDIT.md; docs/sigilbound/store/READINESS.md items 8, 11
