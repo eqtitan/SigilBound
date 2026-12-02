@@ -15,8 +15,9 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L096 L101 L102 L103 L109 L113 |
 | qa | in-house tester, checklists | L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 |
 | scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 |
-| balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 |
+| balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 |
 | campaign | stages, waves, eases | L006 L090 |
+| economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs) | L115 |
 | ui | IMGUI, shared components, overlays | L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 |
 | arena | ArenaReactor, effects | L015 L055 L110 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 |
@@ -40,6 +41,7 @@ graph LR
   L032 --> L102[L102 detached fx outlived the battle]
   L088[L088 VRR panel locked 30 fps] --> L089[L089 update closes the app]
   L020 --> L090[L090 60-run probe noise]
+  L020 --> L115[L115 campaign probe blind to economy pace]
   L018 --> L039[L039 physics standard]
   L036 --> L039
   L039 --> L040[L040 classifier limits]
