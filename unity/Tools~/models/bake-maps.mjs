@@ -275,8 +275,8 @@ export function bakeAo(hero, { size = AO_SIZE, rays = AO_RAYS, reach = AO_REACH 
 
 // ---------- normal from albedo ----------
 export function deriveNormal(hero, albedo, { size = NORMAL_SIZE, strength = NORMAL_STRENGTH } = {}) {
+  if (albedo.width !== albedo.height) albedo = squared(albedo); // Gloam's 2048x1024 atlas: UVs are normalised, so a square resample lines up
   const W = albedo.width, H = albedo.height;
-  if (W !== H) throw new Error(`albedo ${W}x${H} is not square`);
   const cov = new Uint8Array(W * H), chart = new Int32Array(W * H).fill(-1), { chartOf } = charts(hero);
   rasterUv(hero, W, (texel, w0, w1, w2, t) => { cov[texel] = 1; chart[texel] = chartOf[t]; });
   dilateMask(cov, W, 1, chart); // texels the island edge only grazes
@@ -314,6 +314,15 @@ export function deriveNormal(hero, albedo, { size = NORMAL_SIZE, strength = NORM
     if (oc[i]) { tilt += Math.acos(Math.min(1, v[2] / l)); nt++; }
   }
   return { img, meanTiltDeg: nt ? tilt / nt * 180 / Math.PI : 0, coverage: nt / (size * size) };
+}
+// Nearest-texel resample of a non-square image to a square of its larger side.
+function squared(im) {
+  const S = Math.max(im.width, im.height), out = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const sx = Math.floor(x * im.width / S), sy = Math.floor(y * im.height / S);
+    out.set(im.data.subarray((sy * im.width + sx) * 4, (sy * im.width + sx) * 4 + 4), (y * S + x) * 4);
+  }
+  return { width: S, height: S, data: out };
 }
 function dilateMask(m, W, rings, chart) {
   for (let r = 0; r < rings; r++) {

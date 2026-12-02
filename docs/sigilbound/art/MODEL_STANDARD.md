@@ -113,3 +113,35 @@ node bake-maps.mjs <id> --force    # re-bake the AO after the mesh or UVs change
 - Look at the result in the real build at High (hero screen and battle camera): derived normal maps follow painted detail, so a
   hero whose albedo has painted-on light and shade can read embossed; lower `--strength` (default 12) or `--normal keep`.
 - Cost per hero: AO about 19 KB; a derived normal map 36-55 KB. The whole roster adds about 4.7 MB to the APK.
+### LOD2 (tool 3, prepare-models)
+
+- Nothing to run per hero: prepare-models builds a LOD2 (about 21% of the triangles; kept vertices of the shipped mesh like
+  LOD1, `SB_Hero_<id>_HD_LOD2.sbl`, `index_lod2.txt`) for every hero it can, about 19 KB each. `Core.HdLodRule` uses it on
+  Low when 9 or more figures share the field, and for Hollow enemies on Low (and on Medium when crowded); never on High or
+  for the Titan. A hero without one draws its LOD1.
+- After a hero's mesh changes, re-run prepare-models and check `model_audit.mjs`: "LOD2" means the simplifier could not get
+  under 25% (look at the mesh: tiny UV islands or many loose pieces), "LOD2 (kit UVs)" is every kit hero until the kit
+  builder makes larger UV islands (L116; owner 2026-12-01: kit heroes keep LOD1 as their lowest level until PLAN step 155).
+- Look at the hero in the real build at Low in a crowded battle (smoke `lod-*-low-crowded-*` shots): the silhouette and the
+  colours must hold at battle distance.
+
+Rolled out 2026-12-01 (owner accepted the +4.7 MB): every hero has its maps except the Titan and the heroes open PRs were
+changing then, who get them from their own session after their mesh lands (`node bake-maps.mjs <id> --force`):
+agathe augustin aveline barley benedict brannoc calder clover corran dace dulcie grimsby hobb hollis isla kestrel kharra leofric mira morag morvoren nettle odo ondessa perpetua perrin poppy pyrrhus ronan rook saskia stormbearer tallow tansy tilly ulfgar vex 
+### Face rig (tool 2, `face-rig.mjs`)
+
+```
+node face-rig.mjs <id> --sheet head.png      # front head close-up with a 1 cm grid: read the landmarks off it
+node face-rig.mjs <id> --check check.png     # adds Blink, JawOpen, Smile, Frown to the GLB and renders each one
+```
+
+- Add the hero to `face_rig.json`: both eye centres, one eye's radii, the centre of the lips' line, mouth width and the chin
+  (model metres, read off the sheet; kit heroes on the standard kit head share Abel's and Ivo's values: check them). An
+  image-to-3D hero that does not face +Z gets `yaw` (try `--sheet --yaw 90/180/270`). A closed helmet or a non-human head
+  gets `{ "none": "why" }`: the audit then reports it as an exception, not a gap.
+- Look at the check sheet: the eyes must close to a line, the jaw drop without folding the neck, the corners move. Then the
+  real build: the smoke `face-*` shots (head per shape, menu view of Pain, Cheer, Dead) at High and Low.
+- Run it LAST, after every other mesh change (a re-rig or re-export drops the targets). Face locks are untouched: the morphs
+  apply before skinning. The game drives them by itself (`Client/FaceRig.cs`: blinks every 3-6 s, pain on hits, cheer on
+  victory, eyes shut on death); a hero without the shapes is skipped.
+- Limit: painted mouths have no inside, so JawOpen stretches the lips (it reads as a jaw drop at battle distance).

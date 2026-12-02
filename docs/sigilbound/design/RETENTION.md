@@ -321,7 +321,7 @@ which gives the gold sink a purpose.
 
 These probes play **fixed lineups at the stars and levels the stage expects**, so they measure stage difficulty, which this
 design doesn't touch (no enemy, curve, roster or speed change). They can't measure how fast a player reaches those
-lineups. That is the economy model's job (lesson L112):
+lineups. That is the economy model's job (lesson L115):
 - The campaign sim's mid team at stage 41-50 is four heroes at 5 stars. Raising four Epics from 3 to 5 stars takes 228
   two-star fodder heroes: about 14.5 days of a Month 1 player's fodder today, about 11 days after. Both are well inside
   the time a player spends on chapters 7-9, so the campaign stays paced by its stages, not by income.
