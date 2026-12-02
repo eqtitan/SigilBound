@@ -833,6 +833,9 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     bracers, sub-cm studs and buckle, augustin's cape hidden by mane and pauldrons).
   Rare batch 1 (aaa/rare-1): agathe (reliquary seated on her back) fixed; silas, briar, dorian, gorrum checked front and back in
   the editor at High, exceptions in the PR. Brega is torn in the game (shards, mace handle floating free): re-rig in a later batch.
+  - [ ] Epic: batch 2 swept every remaining kit Epic and the audit-passing ones front and back: wystan and crusk sank
+    through the floor in Death01 (ground clamp added); the kit flags are explained exceptions; lune, marrow, astrid,
+    caspian need rig repair and ysabeau soft-wing chains (next).
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel

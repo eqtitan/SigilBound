@@ -1254,3 +1254,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: an editor review that is not started with `-sbShots` pins the tour sky and the High tier first; when changing a `static readonly` by reflection, do it before the method that reads it first runs, or restart Play mode. Judge a back-mounted piece from a true side view too: the tour's 55-degree camera hid most of Agathe's 3 cm gap.
 - Related: L004, L008, L056, L066
 - Evidence: aaa/rare-1; docs/sigilbound/art/aaa/rare-1/agathe_side_before_after.jpg
+
+## L125 - Two heroes that pass the model audit sank through the floor when they died: the audit does not look at lying clips
+- Status: solved
+- Systems: hero-models, character-td, rig-runtime
+- Symptom: Epic eye check (AAA rollout): Wystan and Crusk pass model_audit.mjs, but in the matched editor sweep Wystan sank to his feet through the floor in Death01 and Crusk lay out of sight under it (only the clip check's lying frames show it).
+- Cause: the shared clips lay a reference-girth body on the floor; these legacy-rig image-to-3D bodies (a round owl, a crab-shelled brute) put their trunk below it. The audit measures the bind pose only.
+- Fix: RigProfiles.LegacyGroundClamp gets wystan and crusk (BodyPhysics lifts the hips until the lowest trunk/head/arm collider sits on the floor); every other clip is unchanged frame for frame.
+- Prevention: the rule-8 sweep of an audit-passing hero still looks at Death01 and Defeat_Slump with the floor in shot; a hero whose lying frames show only feet, shards or an empty disc goes on the ground clamp (and gets its pelvis rest checked, L065).
+- Related: L046, L065, L043, L008
+- Evidence: feat/aaa-epic-2; scratchpad sw_p2 / sw_b7 (before) vs sw_gc (after) Death01 frames 2-5
