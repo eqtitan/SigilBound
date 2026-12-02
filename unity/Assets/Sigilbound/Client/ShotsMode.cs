@@ -330,6 +330,7 @@ namespace Sigilbound.Client
             yield return ClipCheckTour();
             yield return MapsTour();
             yield return LodTour();
+            yield return FaceTour();
             yield return LowTierPass();
 
             // PLAN step 148 (R32): the save this real build writes after the tour, for Tests~/fixtures/save-realbuild-*.json.
@@ -879,6 +880,68 @@ namespace Sigilbound.Client
         // 2026-12-01: Corran re-rigged, the staff one rigid part in his right hand (step 132); Solenne's strike swapped to her cast clip
         static readonly string[] ClipCheckHeroes = { "corran", "solenne" };
         const int ClipCheckBothSides = 2;   // the first heroes shot from both sides; any later ones from the front (smoke tour time)
+
+        // PLAN step 154 tool 2 (face-rig.mjs): each face-rigged proof hero alone in its idle, at High and at Low (LOD1: the
+        // shapes must survive the LOD swap), a head close-up per shape (neutral, Blink, JawOpen, Smile, Frown) and the menu
+        // 3/4 view of the battle expressions (Neutral, Pain, Cheer, Dead). SBFACE lines name the shapes each mesh carries.
+        static readonly string[] FaceHeroes = { "abel", "odo", "ivo" };
+
+        IEnumerator FaceTour()
+        {
+            ShotLog("face tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+            foreach (var tier in new[] { "High", "Low" })
+            {
+                PinTier(tier, "face tour");
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(1f);
+                foreach (var id in FaceHeroes)
+                {
+                    var def = GameData.Hero(id);
+                    if (def == null) { ShotLog($"face {id}: no such hero"); continue; }
+                    var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                    float wait = Time.realtimeSinceStartup + 40f;
+                    while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                    if (v == null || v.Hero == null) { ShotLog($"face {id}: model did not load"); if (v) Destroy(v.gameObject); continue; }
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var m = v.Hero; var idle = m.Style.Idle ?? m.Style.Ready;
+                    var rig = m.Root.GetComponent<FaceRig>();
+                    var smrs = m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                    Debug.Log($"SBFACE {id} tier={tier} rig={(rig != null ? "yes" : "no")} " + string.Join(" ", smrs.Select(r => r.sharedMesh == null ? "-" : $"{r.sharedMesh.name}:{r.sharedMesh.blendShapeCount}shapes")));
+                    if (rig != null) rig.enabled = false;   // the tour sets the weights itself
+                    const float H = 2.3f;
+                    foreach (var s in new[] { "neutral", "Blink", "JawOpen", "Smile", "Frown" })
+                    {
+                        foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < sm.blendShapeCount; k++) r.SetBlendShapeWeight(k, sm.GetBlendShapeName(k) == s ? FaceRig.FullWeight(sm, k) : 0f); }
+                        yield return FaceFrame(m, idle, 10f, 4f, -1f, H * 0.32f, $"face-{id}-{tier.ToLowerInvariant()}-head-{s}");
+                    }
+                    foreach (var e in new[] { FaceExpression.Neutral, FaceExpression.Pain, FaceExpression.Cheer, FaceExpression.Dead })
+                    {
+                        var w = FaceExpressions.Target(e);
+                        foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < 4; k++) { int bi = sm.GetBlendShapeIndex(FaceExpressions.Shapes[k]); if (bi >= 0) r.SetBlendShapeWeight(bi, w[k] * FaceRig.FullWeight(sm, bi)); } }
+                        yield return FaceFrame(m, idle, 20f, 8f, H * 0.5f, H * 1.25f, $"face-{id}-{tier.ToLowerInvariant()}-menu-{e}");
+                    }
+                    Arena.ClearOverride();
+                    Destroy(v.gameObject);
+                    yield return null;
+                }
+            }
+            PinTier(TierArg("High"), "back after the face tour");
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
+
+        IEnumerator FaceFrame(HeroModel m, string idle, float azDeg, float elDeg, float lookY, float dist, string name)
+        {
+            m.Pose(idle, 0.4f); yield return null;
+            var head = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Head");
+            // lookY < 0: aim at the Head bone in the idle pose (a fixed height missed the face on shorter heroes), a little above its pivot
+            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+            m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
+            yield return ShotCrop(name);
+        }
 
         // PLAN step 154 tool 3 (LOD2, Core.HdLodRule): each proof hero alone in its idle, from the battle camera close up and
         // at battle distance, as High draws it (full mesh), as Low draws it in a small battle (LOD1) and in a crowded one

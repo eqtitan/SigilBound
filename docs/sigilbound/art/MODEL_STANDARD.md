@@ -128,3 +128,20 @@ node bake-maps.mjs <id> --force    # re-bake the AO after the mesh or UVs change
 Rolled out 2026-12-01 (owner accepted the +4.7 MB): every hero has its maps except the Titan and the heroes open PRs were
 changing then, who get them from their own session after their mesh lands (`node bake-maps.mjs <id> --force`):
 agathe augustin aveline barley benedict brannoc calder clover corran dace dulcie grimsby hobb hollis isla kestrel kharra leofric mira morag morvoren nettle odo ondessa perpetua perrin poppy pyrrhus ronan rook saskia stormbearer tallow tansy tilly ulfgar vex 
+### Face rig (tool 2, `face-rig.mjs`)
+
+```
+node face-rig.mjs <id> --sheet head.png      # front head close-up with a 1 cm grid: read the landmarks off it
+node face-rig.mjs <id> --check check.png     # adds Blink, JawOpen, Smile, Frown to the GLB and renders each one
+```
+
+- Add the hero to `face_rig.json`: both eye centres, one eye's radii, the centre of the lips' line, mouth width and the chin
+  (model metres, read off the sheet; kit heroes on the standard kit head share Abel's and Ivo's values: check them). An
+  image-to-3D hero that does not face +Z gets `yaw` (try `--sheet --yaw 90/180/270`). A closed helmet or a non-human head
+  gets `{ "none": "why" }`: the audit then reports it as an exception, not a gap.
+- Look at the check sheet: the eyes must close to a line, the jaw drop without folding the neck, the corners move. Then the
+  real build: the smoke `face-*` shots (head per shape, menu view of Pain, Cheer, Dead) at High and Low.
+- Run it LAST, after every other mesh change (a re-rig or re-export drops the targets). Face locks are untouched: the morphs
+  apply before skinning. The game drives them by itself (`Client/FaceRig.cs`: blinks every 3-6 s, pain on hits, cheer on
+  victory, eyes shut on death); a hero without the shapes is skipped.
+- Limit: painted mouths have no inside, so JawOpen stretches the lips (it reads as a jaw drop at battle distance).

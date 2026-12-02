@@ -64,7 +64,7 @@ function cornerAngle(p, a, b, c) { // angle at a in triangle a b c
 
 // Welds one primitive in place when it is a soup. Returns a report, or null when it was left alone.
 export function weldSmooth(prim, { crease = CREASE_DEG, soupShare = SOUP_SHARE } = {}) {
-  if (prim.getMode() !== 4 || prim.listTargets().length > 0 || prim.getAttribute("TANGENT")) return null;
+  if (prim.getMode() !== 4 || prim.getAttribute("TANGENT")) return null;
   const pos = prim.getAttribute("POSITION"), nrm = prim.getAttribute("NORMAL"), ind = prim.getIndices();
   if (!pos || !nrm || !ind || pos.getComponentType() !== 5126) return null;
   const share = flatShare(prim);
@@ -141,7 +141,9 @@ export function weldSmooth(prim, { crease = CREASE_DEG, soupShare = SOUP_SHARE }
   const nScale = !nNorm || NArr === Float32Array ? 1 : NArr === Int8Array ? 127 : 32767;
   const qN = new NArr(idx.length * 3);
   for (let i = 0; i < qN.length; i++) qN[i] = nScale === 1 ? newN[i] : Math.round(newN[i] * nScale);
-  const others = prim.listSemantics().filter((s) => s !== "NORMAL").map((s) => ({ s, acc: prim.getAttribute(s) }));
+  // Morph targets (face-rig.mjs, step 154) weld with the corner: two corners merge only if their deltas match too.
+  const others = [...prim.listSemantics().filter((s) => s !== "NORMAL").map((s) => ({ s, acc: prim.getAttribute(s) })),
+    ...prim.listTargets().flatMap((t) => t.listSemantics().map((s) => ({ s: `${t.getName()}:${s}`, acc: t.getAttribute(s) })))];
   const raw = others.map(({ acc }) => { const a = acc.getArray(); return { a, n: acc.getElementSize(), b: Buffer.from(a.buffer, a.byteOffset, a.byteLength), bpe: a.BYTES_PER_ELEMENT }; });
   const qNb = Buffer.from(qN.buffer, qN.byteOffset, qN.byteLength), nB = 3 * qN.BYTES_PER_ELEMENT;
   const newIndex = new Uint32Array(idx.length), srcOf = [], keyMap = new Map();

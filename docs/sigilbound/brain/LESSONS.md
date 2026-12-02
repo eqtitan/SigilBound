@@ -1174,3 +1174,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: HeroTextureLodTests checks every LOD2 against its mesh (15-25%, skin, no degenerate triangles) and that 30+ heroes have one; model_audit.mjs lists kit heroes as "LOD2 (kit UVs)". Never ship a LOD built with Permissive collapses on an atlas of small islands (L074).
 - Related: L074, L085, L073
 - Evidence: branch tool/lod2; prepare-models log "LOD2: 44 heroes, 21% of their triangles, 0.82 MB"; scratch render of Abel at 20% Permissive (PR description)
+
+## L117 - A face rig as morph targets: the weld skipped them, dense deltas tripled the GLB, and glTFast frames sit at weight 1
+- Status: solved
+- Systems: hero-models, build-pipeline, rig-runtime
+- Symptom: step 154's face rig (Blink, JawOpen, Smile, Frown) first tripled a hero's committed GLB (Abel 1.2 -> 3.5 MB, Odo 2.2 -> 6.8 MB), and an image-to-3D hero with targets would have shipped unwelded (blocky again, L081): weld-hd.mjs returned early for any primitive with morph targets. In the first real build (run 46584265464) every shape threw metre-long spikes out of the head, while the offline check sheet was clean.
+- Cause: glTF morph targets are full-length accessors (every vertex, mostly zero) unless written sparse; re-running the tool removed the targets but gltf-transform kept their accessors in the document, so each run added another full set. The weld had been written for target-free meshes. glTFast adds each morph target as one blend-shape frame at weight 1 (MorphTargetsGenerator: AddBlendShapeFrame(name, 1f, ...)), not Unity's usual 100, and Unity extrapolates past the last frame: weight 100 moved a 1 cm delta 1 m.
+- Fix: face-rig.mjs writes sparse accessors (glTFast reads sparse targets) and disposes the old targets' accessors (Abel +20 KB, Odo +7 KB raw, and a re-run is byte-stable); weld-hd.mjs welds a corner only when its target deltas match too and remaps the targets with the rest; HeroModels.BuildLodMesh copies the blend shapes onto the kept vertices, so LOD heroes keep their faces. FaceRig (and the smoke tour) scale weights by each shape's own last-frame weight (FaceRig.FullWeight). Morphs, not face bones: they apply before skinning, so face locks (L033) and every weight stay as they are.
+- Prevention: FaceRigTests (timing, wiring, weights scaled to the frame weight, every face_rig.json hero ships the four shapes after prepare-models); after any GLB tool run compare the file size with git's copy. A tool that replaces a glTF property must dispose what it replaced.
+- Related: L033, L081, L085, L073
+- Evidence: branch tool/face-rig (face-rig.mjs, weld-hd.mjs, Client/FaceRig.cs, Core/FaceExpressions.cs); run 46584265464 (face-* shots, SBFACE lines)
