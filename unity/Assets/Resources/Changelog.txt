@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-02 | Rare heroes, part 3
+fix: The thin pole that stood inside Ember's gown (and stayed upright when she fell) is gone.
+
 ## 2026-12-02 | Tidier Rook, Ronan, Tallow and Tilly
 fix: The loose feathers floating around Rook and the stray pole under Tallow are gone, Ronan's barrel sits on his back, and Tilly's lantern hangs at her hip.
 
