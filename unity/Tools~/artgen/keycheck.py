@@ -35,6 +35,9 @@ else:
     s = status("https://queue.fal.run/fal-ai/trellis/requests/00000000-0000-0000-0000-000000000000/status",
                {"Authorization": "Key " + f})
     good = isinstance(s, int) and s not in (401, 403) and s < 500
-    print(("PASS" if good else "FAIL") + f"  fal.ai key: HTTP {s}" + ("" if good else " (401/403 = key rejected)")); ok &= good
+    hint = ""
+    if not good and ":" not in f:  # fal keys are "<key id>:<key secret>"; a paste of only one half is rejected
+        hint = " - the saved key has no ':' so it looks incomplete; paste the whole key (id:secret) from fal.ai"
+    print(("PASS" if good else "FAIL") + f"  fal.ai key: HTTP {s}" + ("" if good else " (401/403 = key rejected)") + hint); ok &= good
 
 sys.exit(0 if ok else 1)
