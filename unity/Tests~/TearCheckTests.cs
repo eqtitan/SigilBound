@@ -92,9 +92,11 @@ static class TearCheckTests
 
         // the clip tour's heroes come from the newest What's New entries
         var heroes = new[] { new HeroDef { Id = "corran", Name = "Corran Hollowhorn" }, new HeroDef { Id = "stormbearer", Name = "Gale Stormbearer" }, new HeroDef { Id = "wren", Name = "Sister Wren" }, new HeroDef { Id = "vex", Name = "Vex Hollowking" } };
-        var log = Changelog.Parse("## 2026-12-02 | Stormbearer's cape\nfix: Gale Stormbearer's cape and Corran's staff.\n## 2026-12-02 | Night\nchange: Sister Wren glows; hollow logs.\n## 2026-12-01 | Older\nfix: Vex Hollowking.\n");
+        var log = Changelog.Parse("## 2026-12-02 | Stormbearer's cape\nfix: Gale Stormbearer's cape and Corran's staff.\n## 2026-12-02 | Night\nchange: Sister Wren glows; hollow logs.\n## 2026-11-29 | Older\nfix: Vex Hollowking.\n");
         var newest = ClipTour.Newest(log);
-        check(newest.Count == 2, "cliptour: the newest entries are every entry with the top date");
+        check(newest.Count == 2, "cliptour: the newest entries are those within a day of the top date (an entry 3 days older is left out)");
+        var stage = Changelog.Parse("## 2026-12-02 | Numbers\nfix: numbers.\n## 2026-12-01 | Wings\nfix: Gale Stormbearer's wings.\n## 2026-11-30 | Old\nfix: Corran.\n");
+        check(ClipTour.HeroesNamed(ClipTour.Newest(stage), heroes).SequenceEqual(new[] { "stormbearer" }), "cliptour: a stage's merges from the day before are toured too, not only the top date (L129)");
         var named = ClipTour.HeroesNamed(newest, heroes);
         check(named.SequenceEqual(new[] { "stormbearer", "corran", "wren" }), "cliptour: heroes named in order of mention, by full name or an own capitalized word (got " + string.Join(",", named) + ")");
         check(!ClipTour.HeroesNamed(Changelog.Parse("## d | x\nfix: Hollow and Sister and the wren.\n"), heroes).Any(), "cliptour: shared or title words and lower-case words name no hero");

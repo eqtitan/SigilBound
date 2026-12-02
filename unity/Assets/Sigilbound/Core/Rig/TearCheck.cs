@@ -241,12 +241,21 @@ namespace Sigilbound.Core
     // model change is checked in the real build without editing a hand-kept list.
     public static class ClipTour
     {
-        // the newest entries: every entry dated like the top one (a stage's merges carry their merge date, L078)
+        // the newest entries: every entry dated within WindowDays of the top one. A stage merges several PRs whose entries
+        // keep their own dates; "the top date only" toured just the last merge (stage 6 candidate, build 551: only Bastian,
+        // named in passing, while eight changed heroes went unmeasured; L129). The tour caps the hero count (ClipTourMax).
+        public const int WindowDays = 1;
         public static List<ChangelogEntry> Newest(List<ChangelogEntry> all)
         {
             var list = new List<ChangelogEntry>();
             if (all == null || all.Count == 0) return list;
-            foreach (var e in all) if (e.Date == all[0].Date) list.Add(e);
+            bool top = System.DateTime.TryParseExact(all[0].Date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t0);
+            foreach (var e in all)
+            {
+                if (e.Date == all[0].Date) { list.Add(e); continue; }
+                if (top && System.DateTime.TryParseExact(e.Date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t)
+                    && (t0 - t).TotalDays <= WindowDays) list.Add(e);
+            }
             return list;
         }
 
