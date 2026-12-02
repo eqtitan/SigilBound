@@ -479,4 +479,81 @@ BATCH["corran"] = _digitigrade({**_STD, "fan_fill": True, "fill_max": 3.0, "min_
     knee_l=(0.12, 0.0, 0.52), hock_l=(0.12, 0.08, 0.22), ball_l=(0.14, 0.02, 0.05), toe_l=(0.17, -0.15, 0.015),
     knee_r=(-0.16, -0.03, 0.52), hock_r=(-0.24, 0.02, 0.21), ball_r=(-0.24, -0.08, 0.05), toe_r=(-0.23, -0.30, 0.015))
 
+# The joints Lune, Marrow, Astrid and Caspian were rigged with (2026-11-28): i3d_unpose.py needs them to undo that
+# T-pose step (AAA rollout, Epic batch 4).
+for _h in ("lune", "marrow", "astrid", "caspian"):
+    PREV_JOINTS[_h] = BATCH[_h]["joints"]
+
+# Re-rig 2026-12-01 (AAA rollout, Epic batch 4): i3d_prep centred the box with the pillar beside him, so the body sat
+# 13 cm to his left of the landmark mid-line: the left arm bone took his chest, the left thigh half his belly and his left
+# hand, and shards tore off both arms at the T-pose. i3d_unpose.py rebuilt the generated pose (x -0.156, z +0.105); these
+# joints are measured on that mesh's cross-sections. The pillar is rigid on hand_r.
+BATCH["marrow"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60, "arm_reach": 0.24,   # his forearms are 25 cm thick
+    "joints": {"pelvis": (0, 0.95), "spine_01": (0, 1.05), "spine_02": (0, 1.20), "spine_03": (0, 1.35),
+               "neck": (-0.01, 1.60), "head": (-0.02, 1.66), "head_top": (-0.03, 1.85),
+               "shoulder_l": (0.34, 1.46), "elbow_l": (0.45, 1.13), "wrist_l": (0.48, 0.90), "handend_l": (0.46, 0.74),
+               "shoulder_r": (-0.36, 1.46), "elbow_r": (-0.50, 1.13), "wrist_r": (-0.53, 0.90), "handend_r": (-0.54, 0.76),
+               **_legs((0.12, 0.88), (0.23, 0.47), (-0.22, 0.47), (0.30, 0.10), (-0.26, 0.10), (0.33, -0.19, 0.02), (-0.30, -0.19, 0.02))},
+    "rigid": [("hand_r", lambda p: p.x < -0.40 and p.z < 0.88),                   # the pillar and the fist on it
+              ("hand_l", lambda p: p.x > 0.37 and 0.55 < p.z < 0.88)],             # the left fist (against the thigh: heat bled into it)
+    "glow_hue": (8, 45)}
+
+# Re-rig 2026-12-01 (AAA rollout, Epic batch 4): her left hand rests at her back-left hip in the generated pose, where the
+# cloak rule (behind the body -> spine_02) took it, so it stayed at the hip in every clip; the right forearm ended short
+# of the staff, so the fist floated beside it. i3d_unpose.py rebuilt the generated pose (x -0.030, z +0.047); these
+# joints are measured on that mesh's cross-sections. The staff and the fist on it are rigid on hand_r; the cloak rule
+# leaves the left hand out.
+BATCH["lune"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60,
+    # depths given: a ray from the front stops on the open robe 20 cm before the body, and bone heat fails on bones outside it
+    "joints": {"pelvis": (-0.04, 0.0, 0.92), "spine_01": (-0.04, 0.0, 1.02), "spine_02": (-0.04, 0.0, 1.14), "spine_03": (-0.04, 0.0, 1.26),
+               "neck": (-0.03, 0.0, 1.42), "head": (-0.03, 0.0, 1.48), "head_top": (-0.03, 0.0, 1.75),
+               "shoulder_l": (0.17, 0.0, 1.36), "elbow_l": (0.27, -0.07, 1.10), "wrist_l": (0.24, 0.15, 0.95), "handend_l": (0.23, 0.17, 0.86),
+               "shoulder_r": (-0.24, 0.0, 1.36), "elbow_r": (-0.30, -0.02, 1.10), "wrist_r": (-0.38, -0.26, 1.22), "handend_r": (-0.40, -0.30, 1.25),
+               "hip_l": (0.06, 0.02, 0.88), "hip_r": (-0.06, 0.02, 0.88), "knee_l": (0.12, 0.02, 0.48), "knee_r": (-0.16, 0.02, 0.48),
+               "ankle_l": (0.13, -0.02, 0.08), "ankle_r": (-0.17, 0.07, 0.08), "toe_l": (0.19, -0.15, 0.02), "toe_r": (-0.18, -0.15, 0.02)},
+    "rigid": [("hand_r", _near_poly([(-0.32, -0.18, 0.0), (-0.37, -0.25, 1.0), (-0.40, -0.29, 1.60)], 0.05)), ("hand_r", _near((-0.40, -0.28, 1.72), 0.15)),
+              ("hand_r", lambda p: p.x < -0.32 and p.y < -0.20 and 1.15 < p.z < 1.32),   # the fist round the staff
+              # the feathered cloak-wings hang from the shoulders: chest and hips (not the left hand behind the hip)
+              ("spine_02", lambda p: (abs(p.x + 0.04) > 0.36 or p.y > 0.15) and 0.7 < p.z < 1.35 and not (0.15 < p.x < 0.34 and 0.78 < p.z < 1.10 and p.y < 0.22)),
+              ("pelvis", lambda p: (abs(p.x + 0.04) > 0.36 or p.y > 0.15) and p.z <= 0.7)],
+    "blend": [("pelvis", 0.6, lambda p: p.z < 0.88)],
+    "glow_hue": (400, 400)}
+
+# Re-rig 2026-12-01 (AAA rollout, Epic batch 4): both elbows sat 24 cm behind her (rays missed the arms), so the left
+# forearm got almost no weight, and the straight-line spear test missed the bent shaft by 9 cm, so the spear tore at the
+# hand and its lower half stayed on the left leg; the right arm bone took the side of her torso. The body was centred
+# already: i3d_unpose.py rebuilt the generated pose with --dx 0 (the automatic shift followed the spear and wing tips).
+# Arms and spear measured on that mesh; a tight arm reach keeps her slim arms off the torso.
+BATCH["astrid"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60, "arm_reach": 0.10,
+    "joints": _hum((0.92, 1.02, 1.15, 1.28, 1.47, 1.53, 1.75), (0.19, 1.40),
+                   ((0.28, -0.03, 1.08), (0.39, -0.17, 1.12), (0.43, -0.22, 1.12)), ((-0.26, 0.0, 1.10), (-0.30, -0.02, 0.92), (-0.31, -0.02, 0.83)),
+                   (0.11, 0.88), ((0.17, 0.48), (-0.15, 0.48)), ((0.24, 0.10), (-0.22, 0.10)), ((0.27, -0.18, 0.02), (-0.25, -0.20, 0.02))),
+    "rigid": [("hand_l", _near_poly([(0.34, 0.07, 0.0), (0.35, 0.05, 0.2), (0.37, -0.035, 0.5), (0.38, -0.155, 0.85), (0.41, -0.22, 1.0),
+                                     (0.43, -0.20, 1.3), (0.50, -0.20, 1.5), (0.53, -0.235, 1.85)], 0.045)), ("hand_l", _near((0.51, -0.20, 1.65), 0.11)),
+              # the right hand and forearm hang against her hip, where bone heat gave them to the thigh and pelvis
+              ("hand_r", lambda p: p.x < -0.235 and 0.78 < p.z < 0.97 and -0.22 < p.y < 0.12),
+              ("lowerarm_r", lambda p: p.x < -0.205 and 0.97 <= p.z < 1.12 and -0.22 < p.y < 0.12),
+              ("pelvis", lambda p: -0.40 < p.x < -0.22 and 0.70 < p.z < 1.02 and p.y > 0.12),   # the strap behind her right hip
+              # the glider wings (not the backs of her boots and calves, which the old rule took)
+              ("spine_03", lambda p: (p.y > 0.12 and p.z > 0.15 and abs(p.x) > 0.15 and not (abs(p.x) < 0.36 and p.z < 0.60)) or abs(p.x) > 0.45)],
+    "glow_hue": (400, 400)}
+
+# Re-rig 2026-12-01 (AAA rollout, Epic batch 4): the harpoon gun at his right hip runs from its butt behind him to the
+# trident tip by his front boot, but the old rigid line looked for it in front, and the air-tank rule (anything behind the
+# hips -> pelvis) took the butt and the hose, so the gun tore into pieces on hand_r, pelvis, thigh_r and ball_r.
+# i3d_unpose.py rebuilt the generated pose (--dx 0 --dz 0: the body was centred; it stands 15 cm behind the root, as
+# shipped). Joints from the shipped bone positions on that mesh (depths given: the tank and hose catch the rays).
+BATCH["caspian"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60,
+    "joints": {"pelvis": (0, 0.15, 0.88), "spine_01": (0, 0.15, 0.98), "spine_02": (0, 0.15, 1.10), "spine_03": (0, 0.15, 1.22),
+               "neck": (0, 0.15, 1.38), "head": (0, 0.15, 1.45), "head_top": (0, 0.15, 1.75),
+               "shoulder_l": (0.30, 0.20, 1.27), "elbow_l": (0.41, 0.24, 1.00), "wrist_l": (0.39, 0.26, 0.80), "handend_l": (0.37, 0.24, 0.64),
+               "shoulder_r": (-0.30, 0.20, 1.27), "elbow_r": (-0.42, 0.19, 1.00), "wrist_r": (-0.37, 0.13, 0.78), "handend_r": (-0.33, 0.10, 0.62),
+               "hip_l": (0.12, 0.15, 0.82), "hip_r": (-0.12, 0.15, 0.82), "knee_l": (0.17, 0.18, 0.45), "knee_r": (-0.18, 0.18, 0.45),
+               "ankle_l": (0.24, 0.12, 0.10), "ankle_r": (-0.20, 0.16, 0.10), "toe_l": (0.28, -0.07, 0.02), "toe_r": (-0.22, -0.02, 0.02)},
+    # the harpoon gun, its butt and the hose loop on his right side are one rigid part in the right hand (not the right boot);
+    # no back rule: he has no tank, and "behind the hips -> pelvis" froze the backs of his thighs and his left glove
+    "rigid": [("hand_r", lambda p: p.x < -0.28 and (p.z < 0.74 or (p.z < 0.86 and p.y > 0.30)) and not (p.z < 0.20 and -0.03 < p.y < 0.36 and p.x > -0.37)),
+              ("hand_r", lambda p: p.y > 0.42 and p.x < -0.12 and 0.3 < p.z < 0.95)],   # the hose loop behind the right thigh
+    "glow_hue": (400, 400)}
+
 LANDMARKS.update(BATCH)

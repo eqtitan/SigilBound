@@ -41,6 +41,9 @@ namespace Sigilbound.Core
             // spine_03 (physics_rig.py "wing"). The soft-wing kind collides with the head, torso and arms; a 20-degree swing
             // limit keeps a torso twist (Run, Sword_Attack) from carrying a wing across her face.
             ["aveline:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f },
+            // Astrid's glider wings (AAA Epic batch 4): fused to her back, so box parts (overrides.json "boxes"), two soft-wing
+            // chains per wing (sb_35..38) hanging from the wing arm; same swing limit as Aveline's
+            ["astrid:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f },
             ["gloam:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, ThighR = 0.19f, CalfR = 0.16f },
         };
 

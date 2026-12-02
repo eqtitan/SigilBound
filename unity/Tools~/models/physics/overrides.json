@@ -301,5 +301,58 @@
   ],
   "verdict": "SHIP (PR #22 real build 46650498435 clip tour front+back; editor orbit of Sword_Attack and Ult_Blessing: the side-view strips are the wings edge-on)",
   "note": "her 3 wing pieces (separate, behind the shoulders) become wing-kind spring chains on spine_03 with the body colliders (head included) and the wing angle limit, so twists cannot swing them across her face (MODEL_STANDARD rule 3)"
+ },
+ "astrid": {
+  "chains": [],
+  "boxes": [
+   {
+    "kind": "wing",
+    "box": [
+     0.25,
+     1.2,
+     0,
+     1.95,
+     -0.6,
+     -0.05
+    ],
+    "dom": [
+     "spine_03"
+    ],
+    "anchor": "spine_03",
+    "k0": 35,
+    "K": 2,
+    "J": 3,
+    "top": 1.45,
+    "top_band": [
+     0.05,
+     0.15
+    ]
+   },
+   {
+    "kind": "wing",
+    "box": [
+     -1.2,
+     -0.25,
+     0,
+     1.95,
+     -0.6,
+     -0.05
+    ],
+    "dom": [
+     "spine_03"
+    ],
+    "anchor": "spine_03",
+    "k0": 37,
+    "K": 2,
+    "J": 3,
+    "top": 1.45,
+    "top_band": [
+     0.05,
+     0.15
+    ]
+   }
+  ],
+  "verdict": "SHIP WITH NOTE (feat/aaa-epic-4 editor clip check front+back, live tour: a small lag at the wing tips in Run and Walk, no worse frame)",
+  "note": "glider wings fused to her back (one island): box parts per wing, two soft-wing chains each hanging from the wing arm (AAA Epic batch 4)"
  }
 }
