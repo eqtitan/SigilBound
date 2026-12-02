@@ -62,3 +62,16 @@ go in any prompt (ART_DIRECTION 1.1).
 
 ## Concept prompt (pipeline rules applied)
 See `prompt_concept.txt`. It takes 4 variants (about 16 US cents); the owner picks one before any 3D work.
+
+## Concept round 1 (2 Dec 2026, 4 Gemini images, about 16 US cents)
+Sheet: `options.jpg`. A, B and C use `prompt_concept.txt`; D uses `prompt_concept_bold.txt`.
+- **A**: high neck, the classic look; the flame cut-outs on the thighs read well.
+- **B**: high neck, a clean shoulder yoke and the clearest silhouette; the cape and tail read best. Art director's pick.
+- **C**: like B, with a wider collar; slightly busier.
+- **D (bolder)**: a sweetheart bust with visible cleavage and higher hip cuts; still covered.
+Store check (store-legal criteria, the art director's read; not legal advice): A, B and C are fully covered superhero-suit
+looks with no nudity or implied nudity, which suits a general rating. D stays covered, but its cleavage and higher cuts lean
+"suggestive" for an Everyone or PEGI 3 audience and could push the IARC answers toward Teen or PEGI 12. If D is picked, it needs
+the store-legal role's review of the age-rating questionnaire first.
+Every image shows the pomegranate raised with flames, against the 3D-input rules. Under the separate-parts route, the
+pomegranate is its own mesh and the flames are VFX, so this doesn't block the body generation.
