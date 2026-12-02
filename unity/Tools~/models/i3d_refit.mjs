@@ -76,6 +76,22 @@ FITS.obrecht = {
 // here: weights, islands and the mesh stay as i3d_rig wrote them.
 for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
+FITS.benedict = {
+  // Base-body pilot (PLAN step 156, 2026-12-02): the joints go to the centre of his body, measured on loop cross-sections
+  // of the shipped bind mesh (scratchpad bb/sections.py). The spine sat 13-19 cm in front of his trunk's centre, on its
+  // front surface, so every bend pivoted about his skin; the head joint was 7.6 cm off his head block. Weights come next
+  // from the fitted UBC base body (blenderforge/base_body_weights.py); here they are kept.
+  mid: -0.03, keepWeights: true, restLike: ["pelvis"], minIsland: 150,
+  joints: {
+    pelvis: { x: -0.03, z: -0.105 }, spine_01: { x: -0.035, z: -0.11 }, spine_02: { x: -0.02, z: -0.10 },
+    spine_03: { x: -0.02, z: -0.11 }, neck_01: { x: -0.05, z: -0.09 }, Head: { x: -0.075, z: -0.087 },
+    thigh_l: { x: 0.145, z: -0.12 }, calf_l: { x: 0.149, z: -0.155 }, foot_l: { x: 0.14, z: -0.17 },
+    thigh_r: { x: -0.19, z: -0.09 }, calf_r: { x: -0.25, z: -0.10 }, foot_r: { x: -0.25, z: -0.05 },
+    clavicle_l: { y: 1.2, z: -0.12 }, upperarm_l: { y: 1.225, z: -0.125 }, lowerarm_l: { y: 1.244, z: -0.15 }, hand_l: { y: 1.225, z: -0.148 },
+    clavicle_r: { y: 1.12, z: -0.13 }, upperarm_r: { y: 1.09, z: -0.135 }, lowerarm_r: { y: 1.134, z: -0.134 }, hand_r: { y: 1.2, z: -0.135 },
+  },
+};
+
 FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };
 
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",

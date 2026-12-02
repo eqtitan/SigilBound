@@ -24,6 +24,9 @@ const FIXES = {
   // torn fragments that drift off the body as chips in Run, Hit_Kneel, Walk and the falls; held props stay
   morvoren: [{ dropSmall: { max: 160 } }],
   kharra: [{ dropSmall: { max: 360 } }],
+  // base-body pilot (PLAN step 156): a pole the generator left standing from his right hip to the floor (not in his
+  // portrait; 981 vertices, 1.8 cm off the body) and a 28 cm floating chip in front of his right shoulder
+  benedict: [{ dropNear: { at: [-0.48, 0.582, 0.235] } }, { dropNear: { at: [-0.419, 1.292, 0.385] } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
