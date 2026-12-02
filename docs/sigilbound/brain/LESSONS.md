@@ -1204,3 +1204,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: ShotsMode.BeatTour records a seeded battle at a fixed 60 steps per game second (Time.captureFramerate, so the slow headless renderer cannot stretch it) and logs SBBEAT contact/cue/hold; tools/unity-smoke-check.sh fails a cue more than one frame after its contact. AnimStandardTests checks the source order. Any presentation timing claim gets a frame-exact measurement in the real build (L004).
 - Related: L004, L042, L118
 - Evidence: runs 46611912017 (before twin, cues 9-11 frames late, area targets 8 frames apart) and 46619467395 (after, 0 frames); docs/sigilbound/qa/evidence/anim-contact/. The first tour pair also caught a battle begun over a running one acting with two loops (Begin now stops the old loop).
+
+## L120 - A gown-safe cast clip given to a melee hero had no contact to measure
+- Status: solved
+- Systems: animation, tests
+- Symptom: after main merged into feat/anim-contact, CI checks failed "all 5 strike clips melee heroes play have a measured contact (Impact.ClipImpact) - missing Spell_Simple_Shoot". Solenne (hammer, melee family) had been given Spell_Simple_Shoot as her strike (#65) so her legs stay inside her gown.
+- Cause: the two branches each held a true rule: "every melee strike has a measured contact" (L118) and "a full-gown hero strikes with a clip that keeps the legs in" (owner 2026-12-01). The cast clip is a held pose (hands peak 0.7 m/s, Sword_Attack 22 m/s), so the hand measure returns noise (contact 0.05 s, outside the 0.12-0.40 s window). A measured number plus a play speed would have dressed noise up as a contact.
+- Fix: `Impact.ClipRelease` (Spell_Simple_Shoot 0.45, the caster release of MECHANICS.md 3.2): a melee hero striking with a cast-style clip lands on the cast's release, 0.225 s in, the same beat a caster gets; `ImpactFor` checks it after ClipImpact. Her gown clip choice is untouched.
+- Prevention: AnimStandardTests accepts a strike with a measured contact or a cast release, and fails a ClipRelease clip whose hand moves faster than 2 m/s (a real swing must be measured, not given a release). When a clip override changes what a hero plays, check the clip against every timing table (ClipImpact, ClipRelease, HeroUlts.Impact) before merge.
+- Related: L118, L099, L049
+- Evidence: feat/anim-contact after merge 0d8bfeff; `node clip_contacts.mjs ubc_anims.glb Spell_Simple_Shoot`

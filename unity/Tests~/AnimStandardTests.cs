@@ -55,8 +55,9 @@ static class AnimStandardTests
         // melee strikes (ranged families release a projectile: their release frames are the caster beat, a later PR)
         var ranged = new[] { WeaponFamily.Bow, WeaponFamily.Caster, WeaponFamily.Support };
         var strikes = GameData.Heroes.Where(h => !ranged.Contains(Impact.FamilyOf(h.Id))).SelectMany(h => AnimStyle.Hd(h.Id).Strike).Distinct().ToList();
-        var unmeasured = strikes.Where(c => !Impact.ClipImpact.ContainsKey(c)).ToList();
-        check(unmeasured.Count == 0, $"impact: all {strikes.Count} strike clips melee heroes play have a measured contact (Impact.ClipImpact)" + (unmeasured.Count > 0 ? " - missing " + string.Join(", ", unmeasured) : ""));
+        // a cast-style strike (no swing) lands on its release instead (Impact.ClipRelease); Contacts proves it has no swing
+        var unmeasured = strikes.Where(c => !Impact.ClipImpact.ContainsKey(c) && !Impact.ClipRelease.ContainsKey(c)).ToList();
+        check(unmeasured.Count == 0, $"impact: all {strikes.Count} strike clips melee heroes play have a measured contact (Impact.ClipImpact) or a cast release (Impact.ClipRelease)" + (unmeasured.Count > 0 ? " - missing " + string.Join(", ", unmeasured) : ""));
         var bad = new List<string>();
         foreach (var c in strikes.Where(lengths.ContainsKey))
         {
@@ -90,13 +91,24 @@ static class AnimStandardTests
         foreach (var clip in Measured)
         {
             if (!glb.Has(clip)) { bad.Add(clip + " not in the clip file"); continue; }
-            var (len, contact) = glb.Contact(clip);
+            var (len, contact, _) = glb.Contact(clip);
             double table = Impact.ClipImpact.TryGetValue(clip, out var v) ? v : HeroUlts.Impact.TryGetValue(clip, out var u) ? u : double.NaN;
             double off = (table - contact) * len;   // seconds, at play speed 1
             seen.Add($"{clip} {contact:0.000}");
             if (double.IsNaN(table) || Math.Abs(off) > Frame + 1e-6) bad.Add($"{clip} table {table:0.000} measured {contact:0.000} ({off * 60:+0.0;-0.0} frames)");
         }
         check(bad.Count == 0, $"impact: every measured strike and melee ultimate lands within one frame (60 fps) of the clip's real contact ({Measured.Length} clips)"
+            + (bad.Count > 0 ? " - " + string.Join("; ", bad) : ""));
+        // A cast release only stands in for a contact on a clip with no swing: a hand faster than 2 m/s is a blow to measure
+        // (Sword_Attack peaks at 22 m/s, Spell_Simple_Shoot at 0.7 m/s).
+        bad.Clear();
+        foreach (var kv in Impact.ClipRelease)
+        {
+            if (Impact.ClipImpact.ContainsKey(kv.Key) || !glb.Has(kv.Key)) { bad.Add(kv.Key + " measured or missing"); continue; }
+            var (_, _, peak) = glb.Contact(kv.Key);
+            if (peak > 2.0) bad.Add($"{kv.Key} hand peak {peak:0.0} m/s");
+        }
+        check(bad.Count == 0, $"impact: cast-style strikes ({string.Join(", ", Impact.ClipRelease.Keys)}) have no swing, so they land on the cast release"
             + (bad.Count > 0 ? " - " + string.Join("; ", bad) : ""));
     }
 
@@ -219,8 +231,8 @@ static class AnimStandardTests
         }
 
         // The weapon hand's contact: of the two hands, the one with the fastest frame; contact = the extension (horizontal
-        // distance from the pelvis) that follows that fastest frame. Returns (length s, normalized contact).
-        public (double len, double contact) Contact(string clip)
+        // distance from the pelvis) that follows that fastest frame. Returns (length s, normalized contact, peak hand m/s).
+        public (double len, double contact, double peak) Contact(string clip)
         {
             var a = _j.GetProperty("animations")[_anim[clip]];
             var chans = new Dictionary<int, Dictionary<string, Ch>>(); double len = 0;
@@ -264,7 +276,7 @@ static class AnimStandardTests
             }
             var rch = bestReach[0]; int ck = bestPeak;
             while (ck < N && rch[ck + 1] >= rch[ck]) ck++;
-            return (len, ck / 60.0 / len);
+            return (len, ck / 60.0 / len, bestV);
         }
     }
 }

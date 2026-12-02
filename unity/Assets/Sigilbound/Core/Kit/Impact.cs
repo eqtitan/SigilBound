@@ -46,6 +46,13 @@ namespace Sigilbound.Core
         {
             ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426,
         };
+        // Cast-style strikes on melee heroes (Solenne strikes with Spell_Simple_Shoot so her legs stay inside her gown,
+        // owner decision 2026-12-01): the clip has no swing to measure (hands peak under 1 m/s, a held cast pose), so the
+        // hit lands on the cast's release, the caster beat of MECHANICS.md 3.2 (release 0.45 of the Shoot = 0.225 s).
+        public static readonly Dictionary<string, double> ClipRelease = new Dictionary<string, double>
+        {
+            ["Spell_Simple_Shoot"] = 0.45,
+        };
         // Play speed per clip where the clip's own pace misses the anticipation window: Sword_Attack lands at 0.433 s
         // (window 0.12-0.40 s), Ult_DashStrike at 0.284 s (ultimate band 0.30-0.80 s, owner ruling 2026-12-01).
         public static readonly Dictionary<string, double> ClipSpeed = new Dictionary<string, double>
@@ -53,9 +60,13 @@ namespace Sigilbound.Core
             ["Sword_Attack"] = 1.1, ["Ult_DashStrike"] = 0.9,
         };
         public static double SpeedOf(string clip) => clip != null && ClipSpeed.TryGetValue(clip, out var v) ? v : 1.0;
-        // The impact time for the clip that actually plays: its measured contact, a signature ultimate's own, else the family's.
+        // The impact time for the clip that actually plays: its measured contact, a cast-strike's release, a signature
+        // ultimate's own, else the family's.
         public static double ImpactFor(string clip, WeaponFamily f) =>
-            clip != null && ClipImpact.TryGetValue(clip, out var v) ? v : clip != null && HeroUlts.Impact.TryGetValue(clip, out var u) ? u : ImpactTime(f);
+            clip == null ? ImpactTime(f)
+            : ClipImpact.TryGetValue(clip, out var v) ? v
+            : ClipRelease.TryGetValue(clip, out var r) ? r
+            : HeroUlts.Impact.TryGetValue(clip, out var u) ? u : ImpactTime(f);
         // Anticipation windows in seconds from the clip's start to its contact, at its play speed (ANIMATION_STANDARD.md 1;
         // ultimates have their own band, owner ruling 2026-12-01).
         public const double AnticipationMin = 0.12, AnticipationMax = 0.40, UltAnticipationMin = 0.30, UltAnticipationMax = 0.80;

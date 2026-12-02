@@ -179,7 +179,9 @@ measured from the clip itself (`Core/Kit/Impact.cs ClipImpact`, `unity/Tools~/mo
 `Tests~/AnimStandardTests`): `Sword_Attack` 0.289 (played at 1.1x, contact 0.39 s), `Punch_Jab` 0.280, `Punch_Cross` 0.300,
 `Spear_Thrust` 0.426; melee ultimates `Ult_LeapSlam` 0.587, `Ult_Overhead` 0.514, `Ult_DashStrike` 0.304 (played at 0.9x),
 `Ult_Uppercut` 0.383, `Ult_GroundPound` 0.406, `Ult_Whirlwind` 0.36 (first pass). Anticipation windows: strikes 0.12-0.40 s,
-signature ultimates 0.30-0.80 s (owner ruling 2026-12-01); recovery after the contact at least 0.20 s.
+signature ultimates 0.30-0.80 s (owner ruling 2026-12-01); recovery after the contact at least 0.20 s. A melee hero who strikes
+with a cast clip (Solenne's `Spell_Simple_Shoot`, so her legs stay inside her gown) has no swing to measure: the hit lands on the
+cast's release, 0.45 (0.225 s), the caster beat (`Impact.ClipRelease`, L120).
 
 `Skill_<n>` clips from a hero's own model always win over this table (ArtSpec). The table is the
 default each hero starts from, so no two families feel alike even before Phase E's signature clips.
