@@ -23,3 +23,4 @@ cp "$W/acc/SB_Hero_ashmira_HD.glb" "$W/acc/SB_Hero_ashmira_HD_albedo.jpg" heroes
 rm -f heroes_hd/SB_Hero_ashmira_HD_normal.jpg heroes_hd/SB_Hero_ashmira_HD_ao.jpg
 node bake-maps.mjs ashmira | tail -1
 node face-rig.mjs ashmira | tail -1
+"$PY" "$HERE/paint_glow_mask.py" -- "$HERE/../models/heroes_hd/SB_Hero_ashmira_HD.glb" "$HERE/../models/heroes_hd/SB_Hero_ashmira_HD_glow.png" | grep "^\[glow\]"   # form 2 horn + hem glow mask
