@@ -663,11 +663,12 @@ namespace Sigilbound.Client
             int nf = 0, nh = 0;
             if (_glowHead != null)
             {
-                // The horns sweep up and back from the brow: their tips sit above and behind the head, one each side.
+                // On each horn's crest, the top of its curl (measured on the shipped GLB from the Head bone: up 0.28-0.29, side
+                // 0.12); the tips curl forward beside her cheeks, where a flame would cover her face.
                 float s = Model != null ? Model.localScale.x : 1f;
-                var up = _glowHead.up * 0.24f * s; var back = -transform.forward * 0.06f * s; var side = transform.right * 0.11f * s;
-                _glowFlames[nf++] = _glowHead.position + up + back + side;
-                _glowFlames[nf++] = _glowHead.position + up + back - side;
+                var up = _glowHead.up * 0.28f * s; var side = transform.right * 0.12f * s;
+                _glowFlames[nf++] = _glowHead.position + up + side;
+                _glowFlames[nf++] = _glowHead.position + up - side;
             }
             if (_glowTail != null) _glowFlames[nf++] = _glowTail.position;
             foreach (var b in _glowBones) if (b != null) _glowHem[nh++] = b.position;
