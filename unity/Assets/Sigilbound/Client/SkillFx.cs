@@ -659,8 +659,8 @@ namespace Sigilbound.Client
         public void Aoe(Vector3 centre, float radius, Element el)
         {
             var P = Of(el); var g = Ground(centre);
-            GroundFx(_rune, centre, radius * 1.4f, radius * 2.2f, P.Main, 0.7f, 1.4f, 0.8f);
-            GroundFx(_rune, centre, radius * 0.8f, radius * 1.3f, P.Core, 0.35f, 1.2f, -1.6f);
+            // No big rune circle stamped over the targets (owner-approved battle layout: it hid Boss Hask); the element's
+            // own ground layer below stays.
             // element ground layer
             switch (el)
             {
