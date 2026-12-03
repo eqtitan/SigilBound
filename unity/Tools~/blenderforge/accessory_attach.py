@@ -57,6 +57,8 @@ def args():
     ap.add_argument("--flare", type=float, default=0.0, help="cape hem width added, as a fraction of the shoulder width")
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
+    ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
+    ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw = kv(a.size), kv(a.grip), kv(a.yaw)
@@ -266,6 +268,90 @@ def bbox(pts):
     return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
 
 
+def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
+    """A procedural tail (tapered tube with a flat spade tip) on one Tail-kind spring chain sb_30_0..N under the pelvis.
+    Image-to-3D tails come fused to a leg or as an unreadable S-curve (CTD playbook: 'Tail glued to a leg'); a built
+    tail on its own chain swings free and never carries leg weights (Ashmira, 2026-12-02)."""
+    from PIL import Image, ImageDraw
+    rgb = tuple(int(x) for x in a.tail.split(",")); N = a.tail_bones; L = a.tail_len
+    pz = head("pelvis").z
+    band = [p for p in BP if abs(p.x) < 0.06 and pz - 0.12 < p.z < pz + 0.02 and p.y > 0]
+    anc = Vector((0.0, (max(p.y for p in band) if band else 0.12) - 0.01, pz - 0.06))
+    ctrl = [Vector(c) for c in ((0, 0, 0), (0, 0.10, -0.06), (0.02, 0.20, -0.22), (0.06, 0.27, -0.42),
+                                (0.13, 0.30, -0.60), (0.22, 0.29, -0.72))]
+    # resample the control polyline by arc length to L
+    seg = [(ctrl[i + 1] - ctrl[i]).length for i in range(len(ctrl) - 1)]; tot = sum(seg); k = L / tot
+    def at(s):   # s in 0..1 of the length
+        d = s * tot
+        for i, ln in enumerate(seg):
+            if d <= ln or i == len(seg) - 1:
+                return anc + (ctrl[i] + (ctrl[i + 1] - ctrl[i]) * min(1.0, d / ln)) * k
+            d -= ln
+    RINGS, SIDES = N * 6, 8
+    pts = [at(i / RINGS) for i in range(RINGS + 1)]
+    # texture cell: skin colour, lighter along the top of the tube, a little darker toward the tip
+    sx0, sy0, sw = rect; img = Image.new("RGB", (sw, sw)); dr = ImageDraw.Draw(img)
+    for y in range(sw):
+        f = 1.0 - 0.18 * y / sw
+        for x in range(sw):
+            sh = 0.78 + 0.32 * math.cos((x / sw) * 2 * math.pi)
+            img.putpixel((x, y), tuple(min(255, int(c * f * sh)) for c in rgb))
+    atlas.paste(img, (sx0, sy0))
+    def uv(u, v): return ((sx0 + (0.02 + 0.96 * u) * sw) / AW, 1 - (sy0 + (0.02 + 0.96 * v) * sw) / H)
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new(uv_name); ring_v = []; tpar = []
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, RINGS)] - pts[max(i - 1, 0)]).normalized()
+        n1 = t.cross(Vector((1, 0, 0))).normalized(); n2 = t.cross(n1).normalized()
+        r = 0.028 + (0.009 - 0.028) * (i / RINGS) ** 0.8
+        ring_v.append([bm.verts.new(p + (n1 * math.cos(2 * math.pi * s / SIDES) + n2 * math.sin(2 * math.pi * s / SIDES)) * r) for s in range(SIDES)])
+        tpar.append(i / RINGS)
+    for i in range(RINGS):
+        for s in range(SIDES):
+            q = [ring_v[i][s], ring_v[i][(s + 1) % SIDES], ring_v[i + 1][(s + 1) % SIDES], ring_v[i + 1][s]]
+            f = bm.faces.new(q)
+            for li, (uu, vv) in zip(f.loops, ((s / SIDES, i / RINGS), ((s + 1) / SIDES, i / RINGS), ((s + 1) / SIDES, (i + 1) / RINGS), (s / SIDES, (i + 1) / RINGS))):
+                li[uvl].uv = uv(uu, vv)
+    bm.faces.new(ring_v[0][::-1])   # cap at the root (hidden in the body)
+    # spade: a flat diamond along the tip direction, plane facing sideways, both faces (the shader culls back faces)
+    tip, td = pts[-1], (pts[-1] - pts[-3]).normalized(); side = td.cross(Vector((0, 0, 1))).normalized()
+    if side.length < 0.5: side = Vector((1, 0, 0))
+    wv = td.cross(side).normalized()
+    sp = [tip - td * 0.01, tip + td * 0.035 + wv * 0.042, tip + td * 0.10, tip + td * 0.035 - wv * 0.042]
+    for off in (side * 0.006, -side * 0.006):
+        vs = [bm.verts.new(p + off) for p in sp]; f = bm.faces.new(vs if off.dot(side) > 0 else vs[::-1])
+        for li in f.loops: li[uvl].uv = uv(0.0, 0.97)
+        ring_v.append(vs); tpar += [1.0] * 4
+    bm.normal_update()
+    me = bpy.data.meshes.new("tail"); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("tail", me); bpy.context.scene.collection.objects.link(o)
+    # chain bones along the curve
+    mw = arm.matrix_world; inv = mw.inverted()
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT"); eb = arm.data.edit_bones; names = []
+    for j in range(N + 1):
+        nm = f"sb_30_{j}"; b = eb.new(nm); h = at(j / N); t_ = at((j + 1) / N) if j < N else h + td * 0.1
+        b.head, b.tail = inv @ h, inv @ t_; b.parent = eb["pelvis"] if j == 0 else eb[names[-1]]
+        b.use_connect = j > 0; b.use_deform = j < N; names.append(nm)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    # weights: tent along the chain, the first 5 cm blended into the pelvis
+    groups = {}
+    flat = [v for ring in ring_v for v in ring]
+    for vi, v in enumerate(o.data.vertices):
+        s = tpar[vi // SIDES] if vi < (RINGS + 1) * SIDES else 1.0
+        g = min(max(s * N - 0.5, 0), N - 1); j0 = min(int(g), N - 2); f = g - j0
+        w = {names[j0]: 1 - f, names[j0 + 1]: f}
+        pel = max(0.0, 1 - s * L / 0.05)
+        if pel > 0: w = {n: x * (1 - pel) for n, x in w.items()}; w["pelvis"] = pel
+        for n, x in w.items():
+            if x > 0: groups.setdefault(n, []).append((v.index, x))
+    for n, lst in groups.items():
+        vg = o.vertex_groups.new(name=n)
+        for i, x in lst: vg.add([i], x, "REPLACE")
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); body.select_set(True)
+    bpy.context.view_layer.objects.active = body; bpy.ops.object.join()
+    print(f"[acc] tail: procedural, {L:.2f} m on chain sb_30_0..{N} under the pelvis, anchor {tuple(round(x, 3) for x in anc)}, colour {rgb}")
+
+
 def main():
     a = args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -283,7 +369,15 @@ def main():
         gatlas = Image.new("RGB", (AW // 2, H // 2)); gatlas.paste(glow, (0, 0))
     uv_name = body.data.uv_layers.active.name
     for l in body.data.uv_layers.active.data: l.uv = (l.uv[0] * W / AW, l.uv[1])
-    if len(a.items) > 2: sys.exit("at most two accessories per atlas")
+    if len(a.items) > 4: sys.exit("at most four accessories per atlas")
+    four = len(a.items) > 2 or a.tail
+    def slot_rect(slot):
+        """(x, y, size) of an item's texture square in the right third: two items stack (top, bottom); with three or
+        four (or a procedural tail) slot 0 keeps the top square and slots 1-3 share the bottom one as 2x2 cells."""
+        if not four: return W, slot * (H // 2), W // 2
+        if slot == 0: return W, 0, W // 2
+        c = W // 4; i = slot - 1
+        return W + (i % 2) * c, H // 2 + (i // 2) * c, c
 
     mw = arm.matrix_world
     def bone(n): return arm.data.bones[n]
@@ -296,14 +390,17 @@ def main():
         _pre, _, _post = spec.partition(".glb:"); path = _pre + ".glb"
         parts = [path] + _post.split(":"); sock = parts[1]; chain = len(parts) > 2 and parts[2] == "chain"
         hang = len(parts) > 2 and parts[2] == "hang"
+        # :form1 / :form2 - a hand item of a two-form hero: bound to its own swap bone (acc_form1/2 under the hand),
+        # which the game scales to 0 to hide the item of the inactive form (docs/sigilbound/design/ASHMIRA_FORMS.md)
+        form = parts[2] if len(parts) > 2 and parts[2] in ("form1", "form2") else None
         key = os.path.splitext(os.path.basename(path))[0]
         gimg = None; tmp_img = None
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
             o, img = item_mesh(path, MAX_TRIS["chain" if chain else "rigid"])
             if chain: cloth_shell(o)   # strip the invented wearer first: the inner side is flagged for the texture step
-        # texture into the slot (right third, slot 0 top, slot 1 bottom), UVs remapped
-        sx0, sy0, sw = W, slot * (H // 2), W // 2
+        # texture into the slot (right third; slot_rect), UVs remapped
+        sx0, sy0, sw = slot_rect(slot)
         if img is not None:
             tmp = os.path.join(a.out, f"_tex_{slot}.png"); os.makedirs(a.out, exist_ok=True)
             img.filepath_raw = tmp; img.file_format = "PNG"; img.save()
@@ -547,6 +644,20 @@ def main():
             print(f"[acc] {key}: cape on {K}x{J} chains sb_{base}..{base + K - 1}, scale {kx:.2f}/{kz:.2f}, pushed {pushed} verts off the body")
         else:
             if sock in ("hand_r", "hand_l"):
+                # TRELLIS sometimes lays a tall thin item along X or Y (Ashmira's seed-blade came out along Y, so it
+                # was scaled 3x by its thickness): stand the long axis up first, the widest slice (guard, head of
+                # a mace) in the lower half so the business end points up out of the fist
+                ext = hi - lo; ax = max(range(3), key=lambda i: ext[i])
+                if ax != 2 and ext[ax] > 1.5 * ext[2]:
+                    Rz = Matrix.Rotation(math.radians(90), 4, "X" if ax == 1 else "Y")
+                    o.data.transform(Rz @ Matrix.Translation(-(lo + hi) / 2)); o.matrix_world = Matrix()
+                    P = verts_w(o); lo, hi = bbox(P)
+                    sl = lambda z0, z1: [p for p in P if z0 <= p.z <= z1]
+                    def width(ps): return (max(p.x for p in ps) - min(p.x for p in ps)) if ps else 0
+                    Lz = hi.z - lo.z; best = max(range(10), key=lambda i: width(sl(lo.z + Lz * i / 10, lo.z + Lz * (i + 1) / 10)))
+                    if best >= 5:
+                        o.data.transform(Matrix.Rotation(math.radians(180), 4, "X")); P = verts_w(o); lo, hi = bbox(P)
+                    print(f"[acc] {key}: long axis {'xyz'[ax]} stood up (widest slice now in the lower half)")
                 L = hi.z - lo.z; k = size / L
                 grip_f = a.grip.get(key, 0.2)
                 gc = [p for p in P if abs((p.z - lo.z) / L - grip_f) < 0.03]
@@ -571,8 +682,22 @@ def main():
             o.matrix_world = M @ o.matrix_world
             bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-            groups[bname] = [(v.index, 1.0) for v in o.data.vertices]
-            print(f"[acc] {key}: rigid on {bname} ({sock}), {len(o.data.vertices)} verts, scale {k:.3f}")
+            if form:
+                swap = "acc_" + form
+                bpy.context.view_layer.objects.active = arm
+                bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)
+                bpy.ops.object.mode_set(mode="EDIT")
+                eb = arm.data.edit_bones; inv = mw.inverted()
+                if swap not in eb:
+                    sb_ = eb.new(swap); hb_ = eb[bname]
+                    sb_.head, sb_.tail, sb_.roll = hb_.head.copy(), hb_.tail.copy(), hb_.roll
+                    sb_.parent = hb_; sb_.use_deform = True
+                bpy.ops.object.mode_set(mode="OBJECT")
+                groups[swap] = [(v.index, 1.0) for v in o.data.vertices]
+                print(f"[acc] {key}: rigid on swap bone {swap} under {bname} ({sock}), {len(o.data.vertices)} verts, scale {k:.3f}")
+            else:
+                groups[bname] = [(v.index, 1.0) for v in o.data.vertices]
+                print(f"[acc] {key}: rigid on {bname} ({sock}), {len(o.data.vertices)} verts, scale {k:.3f}")
         if not hang: o.vertex_groups.clear()
         for n, lst in groups.items():
             vg = o.vertex_groups.new(name=n)
@@ -582,6 +707,9 @@ def main():
         bpy.ops.object.select_all(action="DESELECT")
         o.select_set(True); body.select_set(True); bpy.context.view_layer.objects.active = body
         bpy.ops.object.join()
+
+    if a.tail:
+        add_tail(a, arm, body, atlas, slot_rect(len(a.items)), AW, H, uv_name, head, BP)
 
     os.makedirs(a.out, exist_ok=True)
     out = os.path.join(a.out, f"SB_Hero_{a.hero_id}_HD")
