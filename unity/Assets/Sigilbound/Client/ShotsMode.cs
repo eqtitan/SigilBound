@@ -443,6 +443,7 @@ namespace Sigilbound.Client
             Go(ScreenId.Trials); Go(ScreenId.Dungeon); yield return Shot("phone-dungeon");
             G.S.cleared = keepTrials;
             Go(ScreenId.Campaign); _chapterOpen = 0; yield return Shot("phone-campaign-stages"); _chapterOpen = -1;
+            yield return OrchardScreens(n => Shot("phone-" + n));
             OpenPrep(0, false, ScreenId.Campaign); yield return Shot("phone-prep"); CloseModal();
             G.S.settings.auto = true; G.S.settings.speed = 1;
             Battle.Begin(0);
@@ -519,6 +520,7 @@ namespace Sigilbound.Client
             _chapterOpen = 9; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-ch10");
             _chapterOpen = -1; _act = 0;
+            yield return OrchardScreens(n => Snap(n));
             G.S.settings.auto = true; G.S.settings.speed = 1;
             int keepFlashes = SkillFx.FlashesShown;
             foreach (var (idx, label) in new[] { (GameData.StagesPerChapter * 10 - 1, "10-6"), (GameData.StagesPerChapter * 10, "11-1") })
@@ -538,6 +540,25 @@ namespace Sigilbound.Client
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);
+        }
+        // The Ember Orchard's screens at this tour's screen shape (in-house report on build 628: they were shot at desktop scale
+        // only, L139): the Orchard part way through (87/100: the opening scroll must reach Grove 9), the "MYTHICAL!" awakening
+        // pop-up and the Mythical hero's page. Throwaway progress; the hero and the old state are put back.
+        IEnumerator OrchardScreens(Func<string, IEnumerator> snap)
+        {
+            var keepOrchard = G.S.orchard; int keepCleared = G.S.cleared;
+            G.S.cleared = Math.Max(G.S.cleared, Game.OrchardKeyStage + 1);
+            if (G.S.modes != null && !G.S.modes.tips.Contains(OrchardTip)) G.S.modes.tips.Add(OrchardTip);
+            G.S.orchard = new OrchardSave { cleared = 87, seeds = 87 };
+            CloseModal(); _groveOpen = -1; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("orchard");
+            G.S.orchard = new OrchardSave { cleared = 100, seeds = 100 }; AwakenMythical(); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("orchard-mythical");
+            CloseModal();
+            var ash = G.S.heroes.FirstOrDefault(h => h.id == Game.MythicalId);
+            if (ash != null) { _heroUid = ash.uid; Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(2.5f); yield return snap("ashmira-hero"); G.S.heroes.Remove(ash); }
+            G.S.orchard = keepOrchard; G.S.cleared = keepCleared;
+            Go(ScreenId.Home);
         }
         void LogFlash(string name) =>
             ShotLog($"SBFLASH matrix-{name} shown={SkillFx.FlashesShown} skipped={SkillFx.FlashesSkipped} on={(SkillFx.I != null && SkillFx.I.FlashOn ? "yes" : "no")} peak={SkillFx.FlashPeak} fog={RenderSettings.fogStartDistance:0}-{RenderSettings.fogEndDistance:0} fogColor=#{ColorUtility.ToHtmlStringRGB(RenderSettings.fogColor)}");

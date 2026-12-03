@@ -30,8 +30,10 @@ ambrose area=538 loose=0 still=49 sunk=16 float=128 holes=3106
 ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
 # ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
 # sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
-# with --prepared on her first real build.
-ashmira area=267 loose=0 still=0 sunk=27 float=0 holes=63
+# with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
+# docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
+# and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
+ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
 astrid area=3246 loose=27 still=0 sunk=78 float=174 holes=1806
 augustin area=2910 loose=0 still=0 sunk=74 float=44 holes=86
 aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278

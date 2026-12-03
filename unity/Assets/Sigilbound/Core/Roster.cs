@@ -214,6 +214,12 @@ namespace Sigilbound.Core
         }
 
         // A plan for one hero (the hero screen's Release button): only the always-on rules apply.
+        // Why the hero page can't release this hero, by the same rules PlanReleaseOne applies (Mythical, locked, in your team, your
+        // last hero), or null when it can. The page shows this instead of a Release that would quietly do nothing (QA B1, build 628).
+        public string ReleaseBlock(HeroSave h) =>
+            h == null || !S.heroes.Contains(h) ? "Not in your roster"
+            : IsProtected(h, Protect.Always, out var why) ? why
+            : S.heroes.Count <= 1 ? "Your last hero" : null;
         public ReleasePlan PlanReleaseOne(HeroSave h)
         {
             var plan = new ReleasePlan { Protect = Protect.Always };

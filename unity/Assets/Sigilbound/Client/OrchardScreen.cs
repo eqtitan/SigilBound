@@ -9,7 +9,7 @@ namespace Sigilbound.Client
 {
     public sealed partial class App
     {
-        int _groveOpen = -1;
+        int _groveOpen = -1; int _orchardDrawnAt = -10;
         public const string OrchardTip = "orchard";   // the "a secret path opens" pop-up, shown once (modes.tips)
         static readonly Color OrchardEmber = new Color(1f, 0.231f, 0.361f);   // #ff3b5c, the Mythical frame colour
 
@@ -56,12 +56,22 @@ namespace Sigilbound.Client
             float tap = Mathf.Max(48, Ui.Tap);
             int open = _groveOpen >= 0 ? _groveOpen : Mathf.Clamp(o.cleared / Game.OrchardBossEvery, 0, groves - 1);
             float content = 8 + tap + 10 + 70 + 150 + groves * 70 + 2 * (tap + 6) + 80;
+            // QA B5: on opening, scroll to the current grove (in phone landscape only Grove 1 fitted below the Seeds card). A
+            // screen just opened is one not drawn in the last frames; the player's own scrolling is left alone after that.
+            if (Time.frameCount - _orchardDrawnAt > 2 && _groveOpen < 0)
+            {
+                float groveTop = 8 + tap + 10 + 70 + (92 + tap + 10) + open * 70;
+                _scroll.y = Mathf.Max(0, Mathf.Min(groveTop - 12, content - area.height));
+            }
+            _orchardDrawnAt = Time.frameCount;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "The Ember Orchard")) GoBack();
             y += tap + 10;
-            Ui.Text(new Rect(Pad, y, Ui.W - Pad * 2, 60), "A secret grove past the Ember Groves. Each stage's first win gives a Mythical Seed; 100 Seeds awaken Ashmira Emberseed, a Mythical hero no shard can summon.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            y += 66;
+            // QA B4: on a dark plate, not straight over the 3D scene.
+            Ui.Round(new Rect(Pad, y - 4, Ui.W - Pad * 2, 64), new Color(0.07f, 0.05f, 0.09f, 0.9f), null, 10);
+            Ui.Text(new Rect(Pad + 10, y, Ui.W - Pad * 2 - 20, 56), "A secret grove past the Ember Groves. Each stage's first win gives a Mythical Seed; 100 Seeds awaken Ashmira Emberseed, a Mythical hero no shard can summon.", 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            y += 70;
 
             // Seeds and the awakening.
             var card = Row(ref y, 92 + tap);
@@ -72,7 +82,7 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(tx, card.y + 8, tw, 22), $"{Ui.ColorTag("MYTHICAL", OrchardEmber)} · {me.Name}", 14, Palette.Text, FontStyle.Bold);
             Ui.Text(new Rect(tx, card.y + 30, tw, 18), $"{Game.SeedName(2)}: {Ui.ColorTag($"{o.seeds}/{Game.SeedsToBuild}", Palette.Gold)} · stages {o.cleared}/{Game.OrchardStages}", 12, Palette.Text);
             Ui.Bar(new Rect(tx, card.y + 52, tw, 8), Mathf.Clamp01(o.seeds / (float)Game.SeedsToBuild), OrchardEmber);
-            var btn = new Rect(card.x + 10, card.yMax - tap - 8, card.width - 20, tap);
+            var btn = new Rect(tx, card.yMax - tap - 8, tw, tap);   // QA B2: beside the portrait, never over it
             if (o.built || G.OwnsMythical) Ui.Text(btn, $"{me.ShortName} has joined you. The Orchard stays open for gold and XP.", 12, Palette.Good, FontStyle.Bold, TextAnchor.MiddleCenter, true);
             else if (Ui.Button(btn, G.CanBuildMythical ? "Awaken Ashmira" : $"{Game.SeedsToBuild - o.seeds} more Seeds to awaken her", Ui.Kind.Primary, 14, G.CanBuildMythical)) AwakenMythical();
 

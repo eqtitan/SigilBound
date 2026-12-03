@@ -66,14 +66,17 @@ namespace Sigilbound.Core
             return waves;
         }
 
-        // Gold and XP as the Ember Groves' boss pays on a replay (a boss stage pays triple gold); the first clear adds the Seed.
+        // Owner decision 2026-12-03 (QA advisory on build 628: the Orchard was the best gold and 5-star gear farm): a FIRST clear pays
+        // triple gold, the Mythical Seed and guaranteed gear (5 stars on bosses, 4 otherwise); a replay pays what replaying the
+        // Ember Groves pays (14-6's gold and XP, and the campaign's gear chance: CompleteOrchard).
         public static Reward OrchardRewards(int k, bool first)
         {
             var b = StageRewards(OrchardKeyStage, false);
-            var r = new Reward { Gold = b.Gold * (IsOrchardBoss(k) ? 3 : 1), Xp = b.Xp };
+            var r = new Reward { Gold = b.Gold * (first ? 3 : 1), Xp = b.Xp };
             if (first) r.Seed = 1;
             return r;
         }
+        public static int OrchardFirstGear(int k) => IsOrchardBoss(k) ? 5 : 4;
 
         public VictoryResult CompleteOrchard(int k)
         {
@@ -84,7 +87,8 @@ namespace Sigilbound.Core
             Grant(r);
             var res = new VictoryResult { Reward = r, FirstClear = first };
             foreach (var h in Team) { int n = GiveXp(h, r.Xp); if (n > 0) res.LevelUps.Add((h, n)); }
-            res.Gear = MakeGear(Math.Min(5, IsOrchardBoss(k) ? 5 : 4));
+            // First clear: guaranteed gear. Replay: the campaign's roll (90% on a boss stage, 45% otherwise, mixed rarity), as 14-6 / 14-5.
+            res.Gear = first ? MakeGear(OrchardFirstGear(k)) : RollStageGear(IsOrchardBoss(k) ? OrchardKeyStage : OrchardKeyStage - 1);
             S.wins++; BumpQuest("win");
             return res;
         }

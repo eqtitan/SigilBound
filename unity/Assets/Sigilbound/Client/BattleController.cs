@@ -165,7 +165,9 @@ namespace Sigilbound.Client
         // Where "Back"/"Continue" leaves a battle for (resultBack in the web game).
         ScreenId BackScreen => _spec.Mode switch
         {
-            BattleMode.Titan => ScreenId.Titan, BattleMode.Dungeon => ScreenId.Dungeon, BattleMode.Arena => ScreenId.ArenaPvp, _ => ScreenId.Campaign,
+            BattleMode.Titan => ScreenId.Titan, BattleMode.Dungeon => ScreenId.Dungeon, BattleMode.Arena => ScreenId.ArenaPvp,
+            BattleMode.Orchard => ScreenId.Orchard,   // QA B3: retreat and Android Back from an Orchard fight
+            _ => ScreenId.Campaign,
         };
 
         // Android Back: asks to retreat mid-battle; on a result popup it leaves the battle (0.19.2).
