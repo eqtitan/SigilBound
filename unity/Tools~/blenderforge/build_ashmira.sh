@@ -5,9 +5,10 @@
 # Steps: i3d_prep -> i3d_rig (BATCH["ashmira"]) -> accessory_attach (cape chain, pomegranate form1 + seed-blade form2 on
 # swap bones, procedural tail chain) -> compress-hd -> compress-textures -> heroes_hd -> bake-maps -> face-rig.
 set -euo pipefail
-P="$1"; HERE="$(cd "$(dirname "$0")" && pwd)"
+wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }   # Windows Python needs C:/ paths, not /c/
+P="$(wp "$(cd "$1" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"
 PY="$HERE/bpyenv/bin/python"; [ -x "$PY" ] || PY="$HERE/bpyenv/Scripts/python.exe"
-W="$P/build"; rm -rf "$W"; mkdir -p "$W/prep" "$W/rig" "$W/acc"
+W="$(wp "${2:-$(mktemp -d)}")"; rm -rf "$W"; mkdir -p "$W/prep" "$W/rig" "$W/acc"   # work dir outside the repo
 "$PY" "$HERE/i3d_prep.py" -- "$P/ashmira_body_hq.glb" ashmira "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero ashmira --clean "$W/prep/ashmira_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_ashmira_HD.glb" "$W/acc" ashmira \
@@ -16,6 +17,7 @@ W="$P/build"; rm -rf "$W"; mkdir -p "$W/prep" "$W/rig" "$W/acc"
   --tris ashmira_pomegranate=1000 --tris ashmira_blade=1800 --hem 0.25 --tail 170,38,44 | grep '^\[acc\]'
 cd "$HERE/../models"
 node compress-hd.mjs "$W/acc" | tail -1
+"$PY" "$HERE/lift_dark.py" "$W/acc/SB_Hero_ashmira_HD_albedo.jpg"   # L104: no near-black suit texels
 "$PY" compress-textures.py "$W/acc" | tail -1
 cp "$W/acc/SB_Hero_ashmira_HD.glb" "$W/acc/SB_Hero_ashmira_HD_albedo.jpg" heroes_hd/
 rm -f heroes_hd/SB_Hero_ashmira_HD_normal.jpg heroes_hd/SB_Hero_ashmira_HD_ao.jpg
