@@ -78,7 +78,7 @@ namespace Sigilbound.Client
                 var slots = Mockup.Slots(foes, false, _mockCentre, ws);
                 for (int i = 0; i < foes.Count; i++) Mockup.FramePoints(pts, slots[i].pos, 2.0f * (foes[i].Boss ? (float)BattleLayout.BossWidth : 1f), 0.5f * (float)ws[i]);
             }
-            var (e, t) = Mockup.Fit(pts, Mockup.CamYaw, Mockup.CamPitch, Mockup.CamFov, aspect, -0.8f, 0.8f, -1.08f, 0.78f);   // round 5: the formation fills ~80% of the width; the nearest feet may crop, heads and bars never
+            var (e, t) = Mockup.Fit(pts, Mockup.CamYaw, Mockup.CamPitch, Mockup.CamFov, aspect, -0.92f, 0.92f, -1.1f, 0.8f);   // round 5: the formation fills ~90% of the width; the nearest feet may crop, heads and bars never
             Mockup.BattleEye = e; Mockup.BattleTarget = t; Mockup.BattleFov = Mockup.CamFov;
             Debug.Log($"SBMOCK battle view eye={e} target={t} aspect={aspect:0.00}");
         }
@@ -106,6 +106,13 @@ namespace Sigilbound.Client
         Vector3 MockNumberAnchor(Unit u, CharacterView v)
         {
             float h = MockHeight(u, v);
+            if (u != null && u.Titan)
+            {
+                // Round 5: the Titan's numbers start on its upper body, from its head bone (it moves in its cinematics), not
+                // from its root ("CRIT 2,501" floated over nobody).
+                TitanTagPoint(v);
+                if (_titanHead != null) return _titanHead.position + Vector3.down * (TitanHeight(v) * 0.3f);
+            }
             // Low enough that the number's start (1.15 heights above this point) plus its rise stays under the bar.
             return v.transform.position + Vector3.up * (u != null && u.Titan ? h * 0.5f : h * 0.42f);
         }
@@ -120,6 +127,19 @@ namespace Sigilbound.Client
             if (foes.Count > 0) Vfx.I.Number(NumberAnchor(foes[0].Key, foes[0].Value), "1,284", new Color(1f, 0.55f, 0.3f), 1f, "WEAK!", new Color(1f, 0.62f, 0.25f));
             if (foes.Count > 1) Vfx.I.Number(NumberAnchor(foes[1].Key, foes[1].Value), "Turn Meter -15%", new Color(0.8f, 0.9f, 1f), WordSize);
             if (allies.Count > 1) Vfx.I.Number(NumberAnchor(allies[1].Key, allies[1].Value), "642", new Color(0.7f, 0.7f, 0.8f), 1f, "RESIST", new Color(0.78f, 0.82f, 0.95f));
+        }
+
+        // Round 5: a staged team heal (the tour uses it when no real one comes): a heal number at 65% and "Turn Meter +25%" on
+        // every living ally, through the same calls a real heal makes (the word merges into one line).
+        public void MockStageHeals()
+        {
+            if (Vfx.I == null) return;
+            int i = 0;
+            foreach (var kv in _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).ToList())
+            {
+                Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), "+" + Ui.Fmt(1200 + 137 * i++), new Color(0.45f, 1f, 0.5f), 0.65f);
+                Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), "Turn Meter +25%", new Color(0.8f, 0.9f, 1f), WordSize);
+            }
         }
 
         // ---------- the slim HUD ----------
@@ -356,6 +376,17 @@ namespace Sigilbound.Client
                     if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
                 }
                 if (fx.Count > 3) Ui.Text(new Rect(r.x + bS + 2 + 3 * (Mockup.IconS + 2), iy - 1, 22, Mockup.IconS + 2), $"+{fx.Count - 3}", 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+            }
+            // Round 5: a shield shows as a shield icon and its value at the right end of the icon row (no floating text).
+            var shv = u.Shield;
+            if (shv != null && shv.Val > 0)
+            {
+                string sv = Ui.Fmt(shv.Val);
+                _gc.text = sv; float tw = Ui.Label(11, null, FontStyle.Bold).CalcSize(_gc).x;
+                var sr = new Rect(r.xMax - tw - Mockup.IconS - 8, iy - 1, tw + Mockup.IconS + 8, Mockup.IconS + 2);
+                Ui.Round(sr, new Color(0.05f, 0.08f, 0.14f, 0.88f), new Color(0.6f, 0.85f, 1f), 3);
+                Icons.Draw(new Rect(sr.x + 2, sr.y + 1, Mockup.IconS, Mockup.IconS), Icon.Shield, new Color(0.75f, 0.9f, 1f));
+                Ui.Text(new Rect(sr.x + Mockup.IconS + 3, sr.y, tw + 4, sr.height), sv, 11, new Color(0.85f, 0.94f, 1f), FontStyle.Bold, TextAnchor.MiddleLeft);
             }
             // Badge, then HP over a thin turn-meter strip, on one dark backing.
             var back = new Rect(r.x, by, r.width, bS);

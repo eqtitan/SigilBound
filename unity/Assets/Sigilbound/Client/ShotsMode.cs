@@ -1498,7 +1498,7 @@ namespace Sigilbound.Client
         void LogMock(string name)
         {
             var b = Battle;
-            ShotLog($"SBMOCK {name} inProgress={b.InProgress} bars={b.MockBars} barOnBody={b.MockBarOnBody} barOnBar={b.MockBarOnBar} bodyAtEdge(sides)={b.MockBodyAtEdge} bodyAtTop={b.MockBodyAtTopBottom} feetCroppedAtBottom={b.MockCropBottom} cameraPulledBack={b.MockPulled:0.00}m minHeroHeight={b.MockMinHeroFrac * 100:0}% minAlly={b.MockMinAllyFrac * 100:0}% minFoe={b.MockMinFoeFrac * 100:0}% (boss height divided by its 1.35 scale) minHeadGap={b.MockMinHeadGapPx:0}px numbersOnBars={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)}");
+            ShotLog($"SBMOCK {name} inProgress={b.InProgress} bars={b.MockBars} barOnBody={b.MockBarOnBody} barOnBar={b.MockBarOnBar} bodyAtEdge(sides)={b.MockBodyAtEdge} bodyAtTop={b.MockBodyAtTopBottom} feetCroppedAtBottom={b.MockCropBottom} cameraPulledBack={b.MockPulled:0.00}m minHeroHeight={b.MockMinHeroFrac * 100:0}% minAlly={b.MockMinAllyFrac * 100:0}% minFoe={b.MockMinFoeFrac * 100:0}% (boss height divided by its 1.35 scale) minHeadGap={b.MockMinHeadGapPx:0}px numbersOnBars={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} orphanNumbers={(Vfx.I != null ? Vfx.I.Orphans() : -1)} liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)}");
             LogBudget(name);
         }
         void LogMockMenu(string name)
@@ -1638,8 +1638,14 @@ namespace Sigilbound.Client
                 yield return null;
             }
             if (healSeen) yield return new WaitForSecondsRealtime(0.2f);
-            ShotLog($"SBMOCK boss-heal {(healSeen ? "a team heal is on screen" : "no team heal within 45 s: an ordinary frame")}");
-            yield return ShotNow("boss-heal"); LogMock("boss-heal");
+            else if (Battle.InProgress)
+            {
+                // Round 5: no real team heal came, so one is staged through the same number path and anchors (labelled staged).
+                Battle.MockStageHeals();
+                yield return new WaitForSecondsRealtime(0.2f);
+            }
+            ShotLog($"SBMOCK boss-heal {(healSeen ? "a real team heal is on screen" : "STAGED team heal (no real one within 45 s)")}");
+            yield return ShotNow(healSeen ? "boss-heal" : "boss-heal-staged"); LogMock(healSeen ? "boss-heal" : "boss-heal-staged");
             Battle.End(ScreenId.Home);
 
             // A Titan practice fight: after the arrival, the battle view.

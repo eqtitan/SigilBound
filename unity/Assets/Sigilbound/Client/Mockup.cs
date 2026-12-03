@@ -97,11 +97,16 @@ namespace Sigilbound.Client
         // forward. The camera looks along +Z, 32 degrees down with a 30-degree lens, 60 degrees off the row direction. The
         // nearest unit may crop at the bottom, never its head or bar. Offline check of this maths (2.0 m figures, ~10% under
         // the game's): allies 30-34%, enemies 27-30% of the screen height.
-        public const float CamYaw = 0f, CamPitch = 32f, CamFov = 30f;
-        const float LineOff = 60f;
+        // Round 5 (owner: "the camera sat behind our team"): the rows turned to 48 degrees off the view line, so the camera looks 42
+        // degrees off the facing direction from the allies' left flank (round 4: 30). The offline check of this maths lands on the
+        // reference's head positions (allies (576,315)->(1213,680), enemies (1020,185)->(1421,340); reference (480,300)->(1030,560)
+        // and (915,190)->(1480,350)) with 92+ px between the teams. 60-70 degrees, as first asked, ran the rows into the screen:
+        // heroes 20-27% of the screen height and neighbours overlapping.
+        public const float CamYaw = 0f, CamPitch = 31f, CamFov = 30f;
+        const float LineOff = 48f;
         public static readonly Vector3 Axis = new Vector3(Mathf.Cos(LineOff * Mathf.Deg2Rad), 0f, Mathf.Sin(LineOff * Mathf.Deg2Rad));    // allies -> enemies (across the lane)
         public static readonly Vector3 Perp = new Vector3(Mathf.Sin(LineOff * Mathf.Deg2Rad), 0f, -Mathf.Cos(LineOff * Mathf.Deg2Rad));   // along a row (toward the near right)
-        public const float Lane = 3.8f, Spacing = 1.75f, MeleeForward = 0.4f, BossForward = 0.8f, BossTurn = 35f;
+        public const float Lane = 4.6f, Spacing = 1.9f, MeleeForward = 0.4f, BossForward = 0.8f, BossTurn = 35f;
         public static Vector3 BattleCentre = new Vector3(0, 0, 1.0f);
         public static Vector3? BattleEye, BattleTarget;   // set by the battle before framing; Arena.FrameBattle uses them
         public static float BattleFov = CamFov;

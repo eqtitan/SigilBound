@@ -896,7 +896,8 @@ namespace Sigilbound.Client
                         struck.Add(e.Unit);
                         break;
                     case EvType.Heal: Sound.I?.PlayAt("heal", c, 0.5f); if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f), Mockup.On ? 0.65f : 1f); break;   // MOCKUP round 4: heals at 65% of a damage number
-                    case EvType.Absorb: Vfx.I.Number(NumberAnchor(e.Unit, v), "Shield " + Ui.Fmt(e.Amount), new Color(0.6f, 0.85f, 1f), 0.6f); break;
+                    case EvType.Absorb: if (Mockup.On) break;   // MOCKUP round 5: shields show as an icon and value on the unit's bar
+                        Vfx.I.Number(NumberAnchor(e.Unit, v), "Shield " + Ui.Fmt(e.Amount), new Color(0.6f, 0.85f, 1f), 0.6f); break;
                     case EvType.Status:
                         Sound.I?.Status(e.Fx, Sound.PanOf(c));
                         if (SkillFx.I == null) Vfx.I.Buff(v.transform.position, FxDef.IsBuff(e.Fx));

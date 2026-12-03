@@ -133,7 +133,7 @@ namespace Sigilbound.Client
         {
             public Transform T; public TextMesh Main, Shadow, Tag, TagShadow; public NumBox Box; public float Depth, Rise, Age, Life, Up; public Color C, TagC;
             // MOCKUP (-sbMockup): a dark outline all round (four offset copies) and the WEAK / RESIST tag beside the number.
-            public TextMesh[] OutMain, OutTag; public bool Side; public float MainW, TagW;
+            public TextMesh[] OutMain, OutTag; public bool Side; public float MainW, TagW, AX, AY, H;   // AX, AY: the anchor in pixels (round 5 orphan check)
         }
         const float MockTagK = 0.5f, MockTagGap = 0.25f;   // tag height and gap, in number heights
         readonly List<Num> _nums = new List<Num>();
@@ -146,6 +146,20 @@ namespace Sigilbound.Client
         public float TopPx;
         // Numbers on screen now that sit on a plate (the smoke tour's SBPLATES line).
         public int LiveNumbers => _nums.Count;   // MOCKUP tour: numbers on screen now
+        // MOCKUP round 5: numbers that sit far from the unit they belong to: more than 150 px sideways beyond their own half
+        // width, or more than 150 px outside the band from their start (AboveTag) to the end of their rise.
+        public int Orphans()
+        {
+            int k = 0;
+            foreach (var n in _nums)
+            {
+                if (n.T == null) continue;
+                float dx = Mathf.Abs((float)n.Box.X - n.AX) - (float)n.Box.W / 2, dy = (float)n.Box.Y + n.Up - n.AY;
+                float hi = (float)(Core.NumberLayout.AboveTag + Core.NumberLayout.Rise + 1) * n.H;
+                if (dx > 150 || dy > hi + 150 || dy < -150) k++;
+            }
+            return k;
+        }
         public int NumbersOnPlates()
         {
             var live = new List<NumBox>(_nums.Count);
@@ -202,6 +216,7 @@ namespace Sigilbound.Client
                     var others = new List<NumBox>(_nums.Count);
                     foreach (var n in _nums) if (n != g.num) others.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
                     g.num.Box = Core.NumberLayout.Place(gx, gy, w, boxH, others, Screen.width, Screen.height, top, rise, 0, avoid);
+                    g.num.AX = gx; g.num.AY = gy;
                     Place(g.num, h, th);
                     return;
                 }
@@ -210,7 +225,7 @@ namespace Sigilbound.Client
             var box = Core.NumberLayout.Place(sp.x, sp.y, w, boxH, live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), avoid);
 
             var go = new GameObject("num");
-            var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = rise, Life = 0.95f, C = color, TagC = tagColor ?? color };
+            var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = rise, Life = 0.95f, C = color, TagC = tagColor ?? color, AX = sp.x, AY = sp.y, H = h };
             num.Shadow = Line(go.transform, text, 100); num.Main = Line(go.transform, text, 101);
             if (th > 0) { num.TagShadow = Line(go.transform, tag, 100); num.Tag = Line(go.transform, tag, 101); }
             if (side)
