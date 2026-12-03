@@ -1498,7 +1498,7 @@ namespace Sigilbound.Client
         void LogMock(string name)
         {
             var b = Battle;
-            ShotLog($"SBMOCK {name} inProgress={b.InProgress} bars={b.MockBars} barOnBody={b.MockBarOnBody} barOnBar={b.MockBarOnBar} bodyAtEdge={b.MockBodyAtEdge} minHeroHeight={b.MockMinHeroFrac * 100:0}% minAlly={b.MockMinAllyFrac * 100:0}% minFoe={b.MockMinFoeFrac * 100:0}% (boss height divided by its 1.35 scale) minHeadGap={b.MockMinHeadGapPx:0}px numbersOnBars={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)}");
+            ShotLog($"SBMOCK {name} inProgress={b.InProgress} bars={b.MockBars} barOnBody={b.MockBarOnBody} barOnBar={b.MockBarOnBar} bodyAtEdge(sides)={b.MockBodyAtEdge} bodyAtTopBottom={b.MockBodyAtTopBottom} cameraPulledBack={b.MockPulled:0.00}m minHeroHeight={b.MockMinHeroFrac * 100:0}% minAlly={b.MockMinAllyFrac * 100:0}% minFoe={b.MockMinFoeFrac * 100:0}% (boss height divided by its 1.35 scale) minHeadGap={b.MockMinHeadGapPx:0}px numbersOnBars={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)}");
             LogBudget(name);
         }
         void LogMockMenu(string name)
@@ -1514,6 +1514,16 @@ namespace Sigilbound.Client
                 }
             }
             var box = _mockBox ?? Vector4.zero;
+            // Facing (round 3): degrees between each hero's forward and the direction to the camera (0 = faces the camera,
+            // 180 = back to it) for the view root and for the loaded model's own root, and to the works board.
+            static float Ang(Vector3 a, Vector3 b) { a.y = 0; b.y = 0; return Vector3.Angle(a, b); }
+            var face = string.Join(" ", _lineup.Where(v => v != null).Select(v =>
+            {
+                var toCam = cam.transform.position - v.transform.position; var toBoard = WallPos - v.transform.position;
+                var model = v.Hero != null && v.Hero.Root != null ? v.Hero.Root.transform.forward : v.transform.forward;
+                return $"{v.Unit.Template.Id}:cam {Ang(v.transform.forward, toCam):0}/{Ang(model, toCam):0} board {Ang(v.transform.forward, toBoard):0}/{Ang(model, toBoard):0}";
+            }));
+            ShotLog($"SBMOCK {name} facing (view/model) {face}");
             ShotLog($"SBMOCK {name} team x={l:0.000}..{r:0.000} y={t:0.000}..{btm:0.000} (screen fractions) box x={(box.x + 1) / 2:0.000}..{(box.y + 1) / 2:0.000} heroes={_lineup.Count(v => v != null && v.Hero != null)}/{_lineup.Count} cam={(Arena.MockMenu.HasValue ? "mock" : "default")} edgeGlow={NightLights.EdgeGlow:0.0} night={Arena.Light?.Night} {NightLights.Summary}");
         }
 

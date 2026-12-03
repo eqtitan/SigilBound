@@ -14,8 +14,8 @@ namespace Sigilbound.Client
         // The NDC box the team (and the wall) must fit in, set by the screen while drawing (x0, x1, y0, y1; y up).
         Vector4? _mockBox; string _mockFitKey = "";
         GameObject _worksWall;
-        static readonly Vector3 WallPos = new Vector3(2.9f, 0, 2.9f);   // round 2: further back-right, so the team turns its backs to the camera to read it
-        const float WallYaw = 30f;   // the board's face (local -Z) turned between the camera and the team
+        static readonly Vector3 WallPos = new Vector3(1.7f, 0, 4.6f);   // round 3: behind and right of the team, so they turn their backs to the camera to read it
+        const float WallYaw = 14f;   // the board's face (local -Z) turned toward the camera and the team
         public const float MockEdgeGlow = 1.25f;   // round 2 (owner): 1.8 read as neon; shipped NightLights.EdgeSubtle is 0.6
 
         bool MockTeamScreen => Mockup.On && Ui.Landscape && !_shotNoUi && _shotLineup == null && (Screen == ScreenId.Home || Screen == ScreenId.Friends);
@@ -101,36 +101,55 @@ namespace Sigilbound.Client
                 s.GetComponent<Renderer>().sharedMaterial = m;
             }
             Slab("frame", new Vector3(0, 1.75f, 0f), new Vector3(3.5f, 2.5f, 0.1f), Materials.Lit(new Color(0.42f, 0.27f, 0.12f)));
-            Slab("face", new Vector3(0, 1.75f, -0.07f), new Vector3(3.3f, 2.3f, 0.02f), Materials.Unlit(new Color(0.09f, 0.07f, 0.06f)));
-            void Line(string text, float y, float lineH, Color c, FontStyle fs, bool centre) =>
-                Vfx.WorldText(root.transform, text, new Vector3(centre ? 0 : -1.55f, y, -0.1f), lineH, c, fs, centre ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+            // Round 3: an opaque face (round 2's see-through face was sorted over half the lines, which cut "ayout" and "ne").
+            Slab("face", new Vector3(0, 1.75f, -0.07f), new Vector3(3.3f, 2.3f, 0.02f), Materials.Lit(new Color(0.07f, 0.055f, 0.045f)));
+            void Line(string text, float x, float y, float lineH, Color c, bool centre) =>
+                Vfx.WorldText(root.transform, text, new Vector3(x, y, -0.12f), lineH, c, FontStyle.Bold, centre ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
             // TextMesh faces -Z by default; the board's front faces the camera (local -Z), so the text reads correctly.
-            Line("WHAT'S IN THE WORKS", 2.7f, 0.24f, new Color(1f, 0.82f, 0.36f), FontStyle.Bold, true);
-            float y = 2.38f;
-            foreach (var l in Wrap(Mockup.WorksLines, 30).Take(9))
+            const float faceW = 3.3f, margin = 0.17f, textTop = 2.42f, textBottom = 0.72f, titleH = 0.24f;
+            float maxW = faceW - 2 * margin;
+            Line("WHAT'S IN THE WORKS", 0, 2.68f, Mathf.Min(titleH, maxW / Mathf.Max(0.1f, Vfx.TextWidth("WHAT'S IN THE WORKS", 1f))), new Color(1f, 0.82f, 0.36f), true);
+            // The largest line height at which every line, wrapped by its measured width, fits inside the face.
+            List<(string text, bool head, bool cont)> lines = null; float lh = 0.2f;
+            for (; lh >= 0.07f; lh -= 0.005f)
             {
-                bool head = l.StartsWith("*");
-                Line(head ? l.TrimStart('*').Trim() : l, y, 0.17f, head ? new Color(1f, 0.78f, 0.3f) : new Color(1f, 0.96f, 0.86f), FontStyle.Bold, false);
-                y -= 0.22f;
+                lines = WrapMeasured(Mockup.WorksLines, maxW, lh);
+                if (lines.Count * lh * 1.3f <= textTop - textBottom) break;
             }
+            float y = textTop - lh * 0.5f, left = -faceW / 2 + margin;
+            foreach (var l in lines)
+            {
+                Line(l.text, left + (l.cont ? Vfx.TextWidth("•  ", lh) : 0), y, lh, l.head ? new Color(1f, 0.78f, 0.3f) : new Color(1f, 0.96f, 0.86f), false);
+                y -= lh * 1.3f;
+            }
+            Debug.Log($"SBMOCK works board: {lines.Count} lines at {lh:0.000} m (fits {textTop - textBottom:0.00} m)");
             return root;
         }
 
-        static IEnumerable<string> Wrap(IEnumerable<string> lines, int width)
+        // Wraps each board line by its measured width (Vfx.TextWidth) at line height lh; item lines get a bullet and hang.
+        static List<(string text, bool head, bool cont)> WrapMeasured(IEnumerable<string> src, float maxW, float lh)
         {
-            foreach (var raw in lines)
+            var res = new List<(string, bool, bool)>();
+            foreach (var raw in src)
             {
                 bool head = raw.StartsWith("*");
-                string l = head ? raw : "• " + raw.TrimStart('-', ' ');
-                while (l.Length > width)
+                string body = head ? raw.TrimStart('*').Trim() : raw.TrimStart('-', ' ');
+                string prefix = head ? "" : "•  ";
+                float indent = head ? 0 : Vfx.TextWidth(prefix, lh);
+                var words = body.Split(' '); string cur = ""; bool first = true;
+                foreach (var w in words)
                 {
-                    int cut = l.LastIndexOf(' ', width);
-                    if (cut < 10) cut = width;
-                    yield return l.Substring(0, cut);
-                    l = "   " + l.Substring(cut).TrimStart();
+                    string next = cur.Length == 0 ? w : cur + " " + w;
+                    float avail = maxW - (first ? 0 : indent);
+                    if (cur.Length > 0 && Vfx.TextWidth((first ? prefix : "") + next, lh) > avail)
+                    {
+                        res.Add(((first ? prefix : "") + cur, head, !first)); first = false; cur = w;
+                    }
+                    else cur = next;
                 }
-                yield return l;
+                if (cur.Length > 0) res.Add(((first ? prefix : "") + cur, head, !first));
             }
+            return res;
         }
 
         // ---------- Dungeons: pinned header, list opened at the highest unlocked floor, two-line runs box ----------

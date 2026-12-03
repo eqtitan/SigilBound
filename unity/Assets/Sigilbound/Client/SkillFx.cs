@@ -659,8 +659,11 @@ namespace Sigilbound.Client
         public void Aoe(Vector3 centre, float radius, Element el)
         {
             var P = Of(el); var g = Ground(centre);
-            GroundFx(_rune, centre, radius * 1.4f, radius * 2.2f, P.Main, 0.7f, 1.4f, 0.8f);
-            GroundFx(_rune, centre, radius * 0.8f, radius * 1.3f, P.Core, 0.35f, 1.2f, -1.6f);
+            if (!Mockup.On)   // MOCKUP round 3: no big rune circle stamped over the targets (it hid Boss Hask)
+            {
+                GroundFx(_rune, centre, radius * 1.4f, radius * 2.2f, P.Main, 0.7f, 1.4f, 0.8f);
+                GroundFx(_rune, centre, radius * 0.8f, radius * 1.3f, P.Core, 0.35f, 1.2f, -1.6f);
+            }
             // element ground layer
             switch (el)
             {

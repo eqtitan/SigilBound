@@ -199,6 +199,16 @@ namespace Sigilbound.Client
             StartCoroutine(Float(num, h, th));
         }
 
+        // MOCKUP: the width in metres of a bold text line WorldText draws lineH metres tall (the font's real advances).
+        public static float TextWidth(string text, float lineH)
+        {
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font.RequestCharactersInTexture(text, 64, FontStyle.Bold);
+            float adv = 0;
+            foreach (char ch in text) if (font.GetCharacterInfo(ch, out var ci, 64, FontStyle.Bold)) adv += ci.advance; else adv += 32;
+            return adv * lineH / 64f * 1.04f;
+        }
+
         // MOCKUP: a depth-tested text line in the world (the Friends works board), lineH metres tall.
         public static TextMesh WorldText(Transform parent, string text, Vector3 localPos, float lineH, Color c, FontStyle fs, TextAnchor anchor)
         {

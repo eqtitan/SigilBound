@@ -45,6 +45,7 @@ namespace Sigilbound.Client
         void MockPrepare()
         {
             float aspect = Mathf.Max(0.2f, App.Arena.Cam.aspect);
+            _mockPull = 0f;
             var pts = new List<Vector3>();
             var aw = _b.Allies.Select(UnitWidth).ToList();
             if (IsTitan)
@@ -56,7 +57,7 @@ namespace Sigilbound.Client
                 for (int i = 0; i < _b.Allies.Count; i++)
                 {
                     var p = TitanAllyPos(i, aw, _maxWidth);
-                    foreach (float k in new[] { -0.55f, 0.55f }) { pts.Add(p + side * k); pts.Add(p + side * k + Vector3.up * 2.3f); }
+                    foreach (float k in new[] { -0.65f, 0.65f }) { pts.Add(p + side * k); pts.Add(p + side * k + Vector3.up * 2.3f); }
                 }
                 var back = (eye0 - tgt).normalized; Vector3 eye = eye0; int steps = 0;
                 for (; steps <= 16; steps++)
@@ -77,7 +78,7 @@ namespace Sigilbound.Client
                 var slots = Mockup.Slots(foes, false, _mockCentre, ws);
                 for (int i = 0; i < foes.Count; i++) Mockup.FramePoints(pts, slots[i].pos, 2.0f * (foes[i].Boss ? (float)BattleLayout.BossWidth : 1f), 0.5f * (float)ws[i]);
             }
-            var (e, t) = Mockup.Fit(pts, Mockup.CamYaw, Mockup.CamPitch, Mockup.CamFov, aspect, -0.92f, 0.92f, -0.92f, 0.72f);
+            var (e, t) = Mockup.Fit(pts, Mockup.CamYaw, Mockup.CamPitch, Mockup.CamFov, aspect, -0.92f, 0.92f, -0.86f, 0.78f);   // round 3: room under the feet, bars up to the HUD row
             Mockup.BattleEye = e; Mockup.BattleTarget = t; Mockup.BattleFov = Mockup.CamFov;
             Debug.Log($"SBMOCK battle view eye={e} target={t} aspect={aspect:0.00}");
         }
@@ -189,6 +190,28 @@ namespace Sigilbound.Client
             }
         }
 
+        public int MockBodyAtTopBottom { get; private set; }
+        public float MockPulled { get; private set; }
+        float _mockPull;
+        // A unit's on-screen extent in layout units: sideways from its nominal width (heroes in the Titan view a little wider,
+        // for staffs and shields), up to the model's renderer top, down to its feet.
+        Rect MockExtent(Unit u, CharacterView v, Camera cam, Vector3 side)
+        {
+            float s = Ui.Scale, hw = (IsTitan ? 0.65f : 0.45f) * (float)Creatures.LineupWidth(u.Template.Id) * (u.Boss ? (float)BattleLayout.BossWidth : 1f);
+            var feet = v.transform.position; float top = feet.y + MockHeight(u, v);
+            if (v.Model != null)
+                foreach (var r in v.Model.GetComponentsInChildren<Renderer>())
+                    if (r.enabled && (r is SkinnedMeshRenderer || r is MeshRenderer)) top = Mathf.Max(top, Mathf.Min(r.bounds.max.y, feet.y + 3.2f * (u.Boss ? 1.35f : 1f)));
+            float minx = float.MaxValue, maxx = float.MinValue, miny = float.MaxValue, maxy = float.MinValue;
+            foreach (var p in new[] { feet - side * hw, feet + side * hw, new Vector3(feet.x, top, feet.z) - side * hw, new Vector3(feet.x, top, feet.z) + side * hw })
+            {
+                var q = cam.WorldToScreenPoint(p); if (q.z < 0.1f) continue;
+                float gx = q.x / s - Ui.Offset, gy = (Screen.height - q.y) / s;
+                minx = Mathf.Min(minx, gx); maxx = Mathf.Max(maxx, gx); miny = Mathf.Min(miny, gy); maxy = Mathf.Max(maxy, gy);
+            }
+            return new Rect(minx, miny, maxx - minx, maxy - miny);
+        }
+
         // ---------- one slim bar above each head ----------
         readonly List<(Unit u, CharacterView v, Rect body, Rect bar, float headY)> _mock = new List<(Unit, CharacterView, Rect, Rect, float)>();
         void MockFrames(Camera cam, bool manual, List<Unit> targets, float hudBottom)
@@ -236,8 +259,8 @@ namespace Sigilbound.Client
                 var m = _mock[i]; var b0 = m.bar;
                 b0.x = Mathf.Clamp(b0.x, minX, maxX - b0.width);
                 Rect best = b0; float bestCost = float.MaxValue;
-                for (int up = 0; up <= 6; up++)
-                    for (int k = -8; k <= 8; k++)
+                for (int up = 0; up <= 10; up++)
+                    for (int k = -14; k <= 14; k++)
                     {
                         var c = new Rect(b0.x + k * 10f, b0.y - up * 8f, b0.width, b0.height);
                         if (c.x < minX || c.xMax > maxX || c.y < hudBottom) continue;
@@ -255,10 +278,33 @@ namespace Sigilbound.Client
             // Measurements for the tour, and the bars as obstacles for the numbers (pixels, y up).
             if (Event.current.type == EventType.Repaint)
             {
-                MockBars = _mock.Count; MockBodyAtEdge = 0; MockMinHeroFrac = MockMinAllyFrac = MockMinFoeFrac = 1; MockMinHeadGapPx = float.MaxValue;
+                MockBars = _mock.Count; MockBodyAtEdge = MockBodyAtTopBottom = 0; MockMinHeroFrac = MockMinAllyFrac = MockMinFoeFrac = 1; MockMinHeadGapPx = float.MaxValue;
+                bool settled = true; int pullFor = 0;
                 foreach (var m in _mock)
                 {
-                    if (m.body.x < Ui.Safe.x + 2 || m.body.xMax > Ui.Safe.xMax - 2 || m.body.yMax > Ui.H - 1) MockBodyAtEdge++;
+                    // Round 3: the edge check covers all four edges, from the model's real top (renderer bounds, which catch a
+                    // raised weapon) and the feet plus a margin; the Titan's own legs are cropped by the shipped worm view.
+                    if (m.u.Titan) continue;
+                    var ext = MockExtent(m.u, m.v, cam, side);
+                    bool sides = ext.x < Ui.Safe.x + 2 || ext.xMax > Ui.Safe.xMax - 2;
+                    bool tb = ext.y < 2 || ext.yMax + 8 > Ui.H;
+                    if (sides) MockBodyAtEdge++;
+                    if (tb) MockBodyAtTopBottom++;
+                    bool home = (m.v.transform.position - m.v.Home).sqrMagnitude < 0.01f;
+                    if (m.v.Hero == null) settled = false;
+                    if (home && (sides || (tb && !IsTitan))) pullFor++;
+                }
+                // Back the camera off along its line of sight, a little per frame, until every unit standing at its spot is
+                // fully on screen (after the models have loaded; at most 6 m).
+                if (settled && pullFor > 0 && _mockPull < 6f && Mockup.BattleEye.HasValue && Mockup.BattleTarget.HasValue)
+                {
+                    _mockPull += 0.12f;
+                    var e0 = Mockup.BattleEye.Value; var t0 = Mockup.BattleTarget.Value;
+                    App.Arena.MockPose(e0 - (t0 - e0).normalized * _mockPull, t0, Mockup.BattleFov);
+                }
+                MockPulled = _mockPull;
+                foreach (var m in _mock)
+                {
                     if (!m.u.Titan) MockMinHeroFrac = Mathf.Min(MockMinHeroFrac, m.body.height / Ui.H);
                     if (m.u.Ally) MockMinAllyFrac = Mathf.Min(MockMinAllyFrac, m.body.height / Ui.H);
                     else if (!m.u.Titan) MockMinFoeFrac = Mathf.Min(MockMinFoeFrac, m.body.height / Ui.H / (m.u.Boss ? (float)BattleLayout.BossWidth : 1f));

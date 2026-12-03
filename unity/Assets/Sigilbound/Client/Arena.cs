@@ -60,6 +60,7 @@ namespace Sigilbound.Client
         // Screen shake (and Reduce motion, which turns it off) also scale the Titan's breathing tilt.
         public static float MotionScale => (Vfx.ShakeSetting?.Invoke() ?? "full") switch { "off" => 0f, "reduced" => 0.4f, _ => 1f };
 
+        public void MockPose(Vector3 pos, Vector3 target, float fov) => SetPose(pos, target, fov);   // MOCKUP: the battle's edge pull-back
         void SetPose(Vector3 pos, Vector3 target, float fov)
         {
             _posePos = pos; _poseRot = Quaternion.LookRotation(target - pos); _poseFov = fov;

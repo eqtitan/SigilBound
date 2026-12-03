@@ -88,10 +88,13 @@ namespace Sigilbound.Client
         // is not much smaller than the near one. The teams face each other along Axis; each side's two rows run diagonally
         // across the floor (along Perp, receding to the back-left), the back row in the front row's gaps. Offline search at
         // 2000x923 (sim of this maths): about 31-33% of the screen height for both sides with 3 foes, 27-29% with 4-5 foes.
-        public const float CamYaw = -6f, CamPitch = 38f, CamFov = 22f;
+        // Round 3 (owner: "spread out", feet were cut at the bottom): wider rows, a wider gap between the teams, a 31-degree camera
+        // with an 18-degree lens, and room below the feet. Offline check (2.0 m figures; round 2 measured ~10% taller in game):
+        // 43+ px clear between neighbours on a side, 220+ px between the teams, allies ~30% and foes ~29% before that 10%.
+        public const float CamYaw = -3f, CamPitch = 31f, CamFov = 18f;
         public static readonly Vector3 Axis = new Vector3(1f, 0f, 0.3f).normalized;      // allies -> enemies
-        public static readonly Vector3 Perp = new Vector3(-1f, 0f, 1.5f).normalized;     // along a row (toward the back-left)
-        public const float FrontGap = 3.4f, RowGap = 1.7f, Spacing = 2.0f, BossForward = 0.6f;
+        public static readonly Vector3 Perp = new Vector3(-1f, 0f, 1.2f).normalized;     // along a row (toward the back-left)
+        public const float FrontGap = 4.8f, RowGap = 2.2f, Spacing = 2.0f, BossForward = 0.8f, BossTurn = 50f;
         public static Vector3 BattleCentre = new Vector3(0, 0, 1.0f);
         public static Vector3? BattleEye, BattleTarget;   // set by the battle before framing; Arena.FrameBattle uses them
         public static float BattleFov = CamFov;
@@ -128,7 +131,8 @@ namespace Sigilbound.Client
                     // Index 0 at the front-right end of its row, for both sides (both rows run the same diagonal).
                     float s = xs[k] - mid + shift;
                     float fwd = units[idx[k]].Boss ? BossForward : 0f;
-                    res[idx[k]] = (centre + Axis * (sign * (along - fwd)) + Perp * s, faceYaw);
+                    // A boss turns toward the camera (round 3: Hask's shield hid his body).
+                    res[idx[k]] = (centre + Axis * (sign * (along - fwd)) + Perp * s, units[idx[k]].Boss && !ally ? faceYaw - BossTurn : faceYaw);
                 }
             }
             bool stagger = front.Count == back.Count && front.Count > 0;
