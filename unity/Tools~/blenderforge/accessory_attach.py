@@ -57,11 +57,12 @@ def args():
     ap.add_argument("--flare", type=float, default=0.0, help="cape hem width added, as a fraction of the shoulder width")
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
+    ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
-    a.size, a.grip, a.yaw = kv(a.size), kv(a.grip), kv(a.yaw)
+    a.size, a.grip, a.yaw, a.tris = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris)
     return a
 
 
@@ -397,7 +398,7 @@ def main():
         gimg = None; tmp_img = None
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
-            o, img = item_mesh(path, MAX_TRIS["chain" if chain else "rigid"])
+            o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
             if chain: cloth_shell(o)   # strip the invented wearer first: the inner side is flagged for the texture step
         # texture into the slot (right third; slot_rect), UVs remapped
         sx0, sy0, sw = slot_rect(slot)

@@ -100,6 +100,17 @@ reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same te
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
 
+## Ashmira Emberseed (original hero, 2026-12-02)
+
+Ashmira was designed from owner-supplied mood references, used as plain-word design notes only: no reference image went
+into any generator. Her concept (owner pick D of four) was generated with Google Gemini from an owner-approved prompt.
+Her body, cape, pomegranate and seed-blade images were generated with Google's Gemini image model through fal.ai's hosted
+**`fal-ai/nano-banana`** endpoint, with her own concept as the reference, and turned into meshes with fal.ai
+**`fal-ai/trellis`** (TRELLIS, Microsoft, **MIT licence**), same terms as above. Rigged and assembled in Blender
+(`unity/Tools~/blenderforge/build_ashmira.sh`). The tail is built in code. Prompts are in
+`docs/sigilbound/art/concepts_new/ashmira/`; cut-outs and raw meshes are in `unity/Tools~/artgen/sources/ashmira/`.
+The model is the project's own art.
+
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
 **Gloam Barrowgate is dedicated to the memory of Sam Kieth.**
