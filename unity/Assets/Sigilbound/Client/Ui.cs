@@ -183,10 +183,7 @@ namespace Sigilbound.Client
         }
 
         // Colour-blind safety (UX review #4): rarity also reads as a letter, never by frame colour alone.
-        public static string RarityLetter(Sigilbound.Core.Rarity r) => r switch
-        {
-            Sigilbound.Core.Rarity.Common => "C", Sigilbound.Core.Rarity.Rare => "R", Sigilbound.Core.Rarity.Epic => "E", _ => "L",
-        };
+        public static string RarityLetter(Sigilbound.Core.Rarity r) => Sigilbound.Core.GameData.RarityLetter(r);   // C/R/E/L/M
         // A small rarity tab (letter on the rarity colour) in the top-right corner of a rarity-coloured frame.
         public static void RarityTab(Rect frame, Sigilbound.Core.Rarity r, float size = 15)
         {

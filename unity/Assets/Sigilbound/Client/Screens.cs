@@ -253,9 +253,11 @@ namespace Sigilbound.Client
         {
             var (c0, c1) = ActChapters(false);
             int open = _chapterOpen >= 0 ? _chapterOpen : Mathf.Clamp(G.S.cleared / StagesPerChapter, c0, c1 - 1);
-            float content = 108 + (c1 - c0) * 70 + 70;
+            MaybeOrchardReveal();
+            float content = 108 + (c1 - c0) * 70 + 70 + (G.OrchardOpen ? Mathf.Max(48, Ui.Tap) + 32 : 0);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = CampaignTabs(8);
+            y = OrchardEntry(y);   // the secret path, once 14-6 is won
             Ui.Banner(new Rect(Ui.W / 2 - 130, y + 2, 260, 30), "Campaign", 19); y += 42;
             for (int c = c0; c < c1; c++)
             {
@@ -443,7 +445,9 @@ namespace Sigilbound.Client
             y += tap + 6;
             float hw = (Ui.W - Pad * 2 - 8) / 2;
             if (Ui.Button(new Rect(Pad, y, hw, tap), h.locked ? "Locked" : "Lock", h.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, 13)) { h.locked = !h.locked; Save(); }
-            if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), "Release", Ui.Kind.Secondary, 13)) AskRelease(h);
+            // A hero the rules keep (Mythical, locked, in your team, your last) shows why instead of a Release that does nothing.
+            string keep = G.ReleaseBlock(h);
+            if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, 13, keep == null)) AskRelease(h);
             y += tap + 8;
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             y += 230; // the hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack)
@@ -510,8 +514,8 @@ namespace Sigilbound.Client
 
         void AskRelease(HeroSave h)
         {
-            if (h.locked) { Toast("Unlock this hero first."); return; }
-            if (G.S.heroes.Count <= 1) { Toast("You can't release your last hero."); return; }
+            var keep = G.ReleaseBlock(h);
+            if (keep != null) { Toast(h.locked ? "Unlock this hero first." : $"Can't release: {keep}."); return; }
             int ess = EssenceValue(Hero(h.id).Rarity) * h.stars;
             Modal($"Release {Hero(h.id).ShortName}?", 210, b =>
             {
@@ -520,8 +524,9 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(b.x + b.width / 2 + 5, b.yMax - 46, b.width / 2 - 5, 44), "Release", Ui.Kind.Danger))
                 {
                     var u = G.ReleaseMany(G.PlanReleaseOne(h)); // gear back to the bag, out of saved presets
-                    if (u != null) SetUndo(u);
-                    Save(); CloseModal(); Toast($"+{ess} essence · Undo on the Heroes list for 2 minutes"); Go(ScreenId.Heroes);
+                    if (u == null) { CloseModal(); Toast($"Can't release: {G.ReleaseBlock(h) ?? "kept by the release rules"}."); return; }   // never claim a release that didn't happen
+                    SetUndo(u);
+                    Save(); CloseModal(); Toast($"+{u.Essence} essence · Undo on the Heroes list for 2 minutes"); Go(ScreenId.Heroes);
                 }
             });
         }

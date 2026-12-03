@@ -286,3 +286,4 @@ Heroes on their own creature rigs (`Core/Kit/Creatures.cs`, built by `unity/Tool
 | Id | Name | Rarity | Element | Role | Species | Lore |
 |---|---|---|---|---|---|---|
 | `vessa` | Vessa Silkmourne | Legendary | Shadow | Attack | spider-folk (elf upper body, eight legs) | The barrows of Wraithmoor hold more than dead kings. Vessa weaves the silk that binds the Hollow in their graves, and lately she has had to weave faster. |
+| `ashmira` | Ashmira Emberseed | Mythical | Flame | Support / Attack | horned orchard-keeper with a tail and cape; holds a pomegranate (form 1) or a flaming seed-blade (form 2) | The first Mythical hero, earned in the Ember Orchard (100 secret stages past 14-6, one Mythical Seed each), never summoned. Two forms: the Orchard Warden heals and cleanses; her ultimate Ripen heals, lays Revive and makes her the Ember Queen (attack skills, ATK +30%, DEF -15%) for 3 of her turns (docs/sigilbound/design/MYTHICAL.md, ASHMIRA_FORMS.md). |

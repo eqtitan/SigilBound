@@ -148,6 +148,7 @@ namespace Sigilbound.Core
             ["ottavia"] = Motif.Motes,
             ["fabian"] = Motif.Motes,
             ["augustin"] = Motif.Motes,
+            ["ashmira"] = Motif.Embers,   // burning pomegranate seeds
             ["clemence"] = Motif.Motes,
             ["rook"] = Motif.Embers,
             ["pernille"] = Motif.Motes,

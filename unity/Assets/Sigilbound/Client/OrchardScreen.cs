@@ -1,0 +1,142 @@
+// The Ember Orchard screen (owner decision 2026-12-02, docs/sigilbound/design/MYTHICAL.md): the secret part of the map that
+// opens after 14-6. 100 stages in ten groves of ten; each first win gives a Mythical Seed, and 100 Seeds awaken Ashmira
+// Emberseed, the first Mythical hero ("MYTHICAL!" fanfare in ember crimson). Rules in Core/Orchard.cs.
+using UnityEngine;
+using Sigilbound.Core;
+using static Sigilbound.Core.GameData;
+
+namespace Sigilbound.Client
+{
+    public sealed partial class App
+    {
+        int _groveOpen = -1; int _orchardDrawnAt = -10;
+        public const string OrchardTip = "orchard";   // the "a secret path opens" pop-up, shown once (modes.tips)
+        static readonly Color OrchardEmber = new Color(1f, 0.231f, 0.361f);   // #ff3b5c, the Mythical frame colour
+
+        // The campaign's way in: a card under the switches (portrait) or on the map (landscape). Shown only once 14-6 is won,
+        // so the Orchard stays a secret until then. Returns the y below it.
+        float OrchardEntry(float y)
+        {
+            if (!G.OrchardOpen) return y;
+            float tap = Mathf.Max(48, Ui.Tap);
+            var r = Row(ref y, tap + 22);
+            OrchardEntryCard(r);
+            return y;
+        }
+        void OrchardEntryCard(Rect r)
+        {
+            Ui.Panel(r, new Color(0.16f, 0.05f, 0.07f, 0.96f), OrchardEmber);
+            var o = G.Orchard;
+            string sub = o.built ? $"{Hero(Game.MythicalId).ShortName} has joined you · {o.cleared}/{Game.OrchardStages} stages"
+                : G.CanBuildMythical ? "100 Mythical Seeds: awaken her!" : $"Secret path · {o.seeds}/{Game.SeedsToBuild} Mythical Seeds";
+            Ui.Text(new Rect(r.x + 14, r.y + 6, r.width - 28, 24), "✦ The Ember Orchard", 16, OrchardEmber, FontStyle.Bold);
+            Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 28, r.height - 34), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);
+        }
+
+        // Once, the first time the campaign shows after 14-6 is won.
+        void MaybeOrchardReveal()
+        {
+            if (!G.OrchardOpen || G.S.modes == null || G.S.modes.tips.Contains(OrchardTip) || App.NoSave) return;
+            G.S.modes.tips.Add(OrchardTip); Save();
+            Sound.I?.Play("epic", 1, 1, 0);
+            Modal("A secret path opens", 250, b =>
+            {
+                Ui.Text(new Rect(b.x, b.y, b.width, 130), "Past the Ember Groves the fire has made an orchard of its own. Win its 100 stages: each first win gives a Mythical Seed, and 100 Seeds awaken a hero no shard can summon.", 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                float tp = Mathf.Max(44, Ui.Tap);
+                int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), new[] { ("Later", UiRole.Secondary, true), ("Enter ▶", UiRole.Primary, true) });
+                if (hit == 0) CloseModal(); else if (hit == 1) { CloseModal(); Go(ScreenId.Orchard); }
+            });
+        }
+
+        void DrawOrchard(Rect area)
+        {
+            const int groves = Game.OrchardStages / Game.OrchardBossEvery;
+            var o = G.Orchard;
+            float tap = Mathf.Max(48, Ui.Tap);
+            int cur = OrchardLayout.CurrentGrove(o.cleared);   // the grove with the next stage
+            int open = _groveOpen >= 0 ? _groveOpen : cur;
+            float content = OrchardLayout.Content(tap, groves);
+            // On opening (a screen not drawn in the last frames), scroll only as far as needed to show the current grove below the
+            // Seeds card, never past the card: the title, its Back button and the card stay in view (QA B5 build 628; B7 build 631,
+            // where scrolling to the grove's top hid all three). With 100 Seeds ready it doesn't scroll at all: Awaken stays in view.
+            if (Time.frameCount - _orchardDrawnAt > 2 && _groveOpen < 0)
+                _scroll.y = OrchardLayout.OpenScroll(tap, area.height, content, G.CanBuildMythical);
+            _orchardDrawnAt = Time.frameCount;
+            _scroll = Scroller.Begin(area, _scroll, content);
+            float y = 8;
+            if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "The Ember Orchard")) GoBack();
+            y += tap + 10;
+            // QA B4: on a dark plate, not straight over the 3D scene.
+            Ui.Round(new Rect(Pad, y - 4, Ui.W - Pad * 2, 64), new Color(0.07f, 0.05f, 0.09f, 0.9f), null, 10);
+            Ui.Text(new Rect(Pad + 10, y, Ui.W - Pad * 2 - 20, 56), "A secret grove past the Ember Groves. Each stage's first win gives a Mythical Seed; 100 Seeds awaken Ashmira Emberseed, a Mythical hero no shard can summon.", 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            y += 70;
+
+            // Seeds and the awakening.
+            var card = Row(ref y, 92 + tap);
+            Ui.Panel(card, new Color(0.14f, 0.05f, 0.07f, 0.96f), OrchardEmber);
+            var me = Hero(Game.MythicalId);
+            if (Portraits.Get(me.Id) != null) Portraits.Card(new Rect(card.x + 10, card.y + 10, 66, 88), me.Id, OrchardEmber);
+            float tx = card.x + 86, tw = card.width - 96;
+            Ui.Text(new Rect(tx, card.y + 8, tw, 22), $"{Ui.ColorTag("MYTHICAL", OrchardEmber)} · {me.Name}", 14, Palette.Text, FontStyle.Bold);
+            Ui.Text(new Rect(tx, card.y + 30, tw, 18), $"{Game.SeedName(2)}: {Ui.ColorTag($"{o.seeds}/{Game.SeedsToBuild}", Palette.Gold)} · stages {o.cleared}/{Game.OrchardStages}", 12, Palette.Text);
+            Ui.Bar(new Rect(tx, card.y + 52, tw, 8), Mathf.Clamp01(o.seeds / (float)Game.SeedsToBuild), OrchardEmber);
+            var btn = new Rect(tx, card.yMax - tap - 8, tw, tap);   // QA B2: beside the portrait, never over it
+            if (o.built || G.OwnsMythical) Ui.Text(btn, $"{me.ShortName} has joined you. The Orchard stays open for gold and XP.", 12, Palette.Good, FontStyle.Bold, TextAnchor.MiddleCenter, true);
+            else if (Ui.Button(btn, G.CanBuildMythical ? "Awaken Ashmira" : $"{Game.SeedsToBuild - o.seeds} more Seeds to awaken her", Ui.Kind.Primary, 14, G.CanBuildMythical)) AwakenMythical();
+
+            // Ten groves of ten stages; every tenth is a boss. The current grove is drawn first, straight under the Seeds card
+            // (QA B5/B7: no scrolling past the card to reach it), then the others in order.
+            foreach (int gi in OrchardLayout.GroveOrder(cur, groves))
+            {
+                int first = gi * Game.OrchardBossEvery;
+                bool locked = first > o.cleared;
+                bool isOpen = open == gi && !locked;
+                float rowsH = 2 * (tap + 6);
+                var r = Row(ref y, isOpen ? 64 + rowsH : 60);
+                Ui.Panel(r, ChapterCard(Color.Lerp(Palette.Hex("#3a0f14"), Palette.Panel, 0.4f), locked), Palette.Hex("#8a2a34"));
+                int done = Mathf.Clamp(o.cleared - first, 0, Game.OrchardBossEvery);
+                Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 70, 24), gi == cur && o.cleared < Game.OrchardStages ? $"Grove {gi + 1} · next stage" : $"Grove {gi + 1}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
+                Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 70, 20), $"Flame · Lv {Game.OrchardLevel(first)}–{Game.OrchardLevel(first + 9) + 2} · {done}/{Game.OrchardBossEvery}", 12, Palette.Dim);
+                Ui.Text(new Rect(r.xMax - 64, r.y + 8, 54, 40), locked ? "Locked" : isOpen ? "–" : "+", 13, Palette.Dim);
+                if (!locked && Ui.Button(new Rect(r.x, r.y, r.width, 60), "", Ui.Kind.Ghost)) _groveOpen = isOpen ? 99 : gi;
+                if (!isOpen) continue;
+                float sw = (r.width - 28 - 4 * 6) / 5f;
+                for (int s = 0; s < Game.OrchardBossEvery; s++)
+                {
+                    int k = first + s;
+                    var b = new Rect(r.x + 14 + (s % 5) * (sw + 6), r.y + 62 + (s / 5) * (tap + 6), sw, tap);
+                    bool can = G.OrchardStageOpen(k);
+                    var kind = k < o.cleared ? Ui.Kind.Secondary : can ? Ui.Kind.Primary : Ui.Kind.Chip;
+                    if (Ui.Button(b, Game.IsOrchardBoss(k) ? "Boss" : (k + 1).ToString(), kind, 13, can)) Battle.Begin(BattleSpec.ForOrchard(k));
+                }
+            }
+            Scroller.End();
+        }
+
+        // 100 Seeds: she joins at 5 stars, with the Mythical fanfare (MYTHICAL.md: "MYTHICAL!" in crimson).
+        void AwakenMythical()
+        {
+            var h = G.BuildMythical();
+            if (h == null) return;
+            Save();
+            Sound.I?.Play("cast", 0.5f, 0.6f, 0);
+            Sound.I?.Play("legendary", 1, 0.85f, 0);
+            Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), OrchardEmber, true);
+            Vfx.I.Shake(0.25f);
+            bool card = Portraits.Get(h.id) != null;
+            Modal(Ui.ColorTag(MythicalTitle, OrchardEmber), 120 + 26 + 60 + (card ? 250 : 0), b =>
+            {
+                float top = 0;
+                if (card) { float cw = 180, ch = 240; Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), h.id, Palette.Rarity(Rarity.Mythical)); top = ch + 10; }
+                var t = Hero(h.id);
+                Ui.Text(new Rect(b.x, b.y + top, b.width, 24), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.Rarity(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
+                Ui.Text(new Rect(b.x, b.y + top + 26, b.width, 40), SkillText.Forms(t), 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                float tp = Mathf.Max(44, Ui.Tap);
+                int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), new[] { ("OK", UiRole.Secondary, true), ("See her ▶", UiRole.Primary, true) });
+                if (hit == 0) CloseModal(); else if (hit == 1) { CloseModal(); _heroUid = h.uid; Go(ScreenId.Hero); }
+            });
+        }
+        public const string MythicalTitle = "MYTHICAL!";
+    }
+}

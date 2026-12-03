@@ -234,6 +234,7 @@ static class ParityTests
         var rar = Json.Obj(data, "rarity");
         foreach (Rarity r in Enum.GetValues(typeof(Rarity)))
         {
+            if (r == Rarity.Mythical) continue; // Unity only (MYTHICAL.md): the web game has no Mythical tier
             var o = Json.Obj(rar, Camel(r.ToString()));
             Same(RarityMult(r) == N(o, "mult") && EssenceValue(r) == N(o, "essence") && NaturalStars(r) == N(o, "stars"), "rarity " + r);
         }
