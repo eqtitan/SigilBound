@@ -646,8 +646,52 @@ namespace Sigilbound.Client
         // cape hem (SkillFx.FormGlow), from the model's own bones.
         Transform _glowHead, _glowTail; Transform[] _glowBones; float _glowAt;
         readonly Vector3[] _glowFlames = new Vector3[3], _glowHem = new Vector3[5];
+        // The Ember Queen's body glow (owner-approved fix after build 47038660394, where the flames alone didn't read at battle
+        // distance): a strong Flame-coloured rim and a faint ember emission on every renderer of her model (a property block,
+        // so the shared materials never change), and a warm point light at her chest (not at Low quality). It fades in over
+        // half a second with form 2 and out with form 1 or her fall.
+        static readonly Color QueenRim = new Color(1f, 0.38f, 0.1f) * 2.6f, QueenEmit = new Color(0.32f, 0.08f, 0.02f);
+        const float QueenRimStrength = 1.7f;
+        float _queenK; Light _queenLight; MaterialPropertyBlock _queenMpb; Renderer[] _queenRends; GameObject _queenRendsOf;
+        void QueenGlowTick()
+        {
+            if (Unit == null || Unit.Hero == null || !Unit.Hero.HasForms) return;
+            float want = Unit.Form == 2 && Unit.Alive && !_dead ? 1f : 0f;
+            if (Mathf.Approximately(_queenK, want) && (_queenK == 0 || _queenRendsOf == _model?.Root)) return;
+            _queenK = Mathf.MoveTowards(_queenK, want, Time.deltaTime / 0.5f);
+            var root = _model?.Root;
+            if (root != null && _queenRendsOf != root) { _queenRends = root.GetComponentsInChildren<Renderer>(true); _queenRendsOf = root; }
+            if (_queenRends != null)
+            {
+                _queenMpb ??= new MaterialPropertyBlock();
+                foreach (var r in _queenRends)
+                {
+                    if (r == null || r is ParticleSystemRenderer) continue;
+                    if (_queenK <= 0) { r.SetPropertyBlock(null); continue; }
+                    var m = r.sharedMaterial; if (m == null) continue;
+                    r.GetPropertyBlock(_queenMpb);
+                    var baseRim = m.HasProperty("_RimColor") ? m.GetColor("_RimColor") : Color.white;
+                    float baseStrength = m.HasProperty("_Rim") ? m.GetFloat("_Rim") : 0.7f;
+                    _queenMpb.SetColor("_RimColor", Color.Lerp(baseRim, QueenRim, _queenK));
+                    _queenMpb.SetFloat("_Rim", Mathf.Lerp(baseStrength, QueenRimStrength, _queenK));
+                    if (m.HasProperty("_EmissionColor")) _queenMpb.SetColor("_EmissionColor", Color.Lerp(m.GetColor("_EmissionColor"), QueenEmit, _queenK));
+                    if (m.HasProperty("_GlowColor")) _queenMpb.SetColor("_GlowColor", Color.Lerp(m.GetColor("_GlowColor"), QueenEmit * 3f, _queenK));
+                    r.SetPropertyBlock(_queenMpb);
+                }
+            }
+            bool lightOk = Quality.I == null || Quality.I.Tier > 0;
+            if (_queenK > 0 && lightOk && _queenLight == null)
+            {
+                var go = new GameObject("EmberQueenLight"); go.transform.SetParent(transform, false); go.transform.localPosition = new Vector3(0, 1.1f, 0.35f);
+                _queenLight = go.AddComponent<Light>(); _queenLight.type = LightType.Point; _queenLight.color = new Color(1f, 0.45f, 0.15f); _queenLight.range = 3.2f;
+                _queenLight.shadows = LightShadows.None;
+            }
+            if (_queenLight != null) { _queenLight.intensity = 2.4f * _queenK * (1f + 0.12f * Mathf.Sin(Time.time * 9f)); _queenLight.enabled = _queenK > 0 && lightOk; }
+        }
+
         void FormGlowTick()
         {
+            QueenGlowTick();
             if (Unit == null || Unit.Form != 2 || _dead || !Unit.Alive || SkillFx.I == null || _model?.Root == null) return;
             if (Quality.I != null && Quality.I.Tier == 0) return;
             if (Time.time < _glowAt) return;

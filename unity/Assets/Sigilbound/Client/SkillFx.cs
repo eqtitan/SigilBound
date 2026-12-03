@@ -884,10 +884,10 @@ namespace Sigilbound.Client
         {
             var hot = new Color(1f, 0.55f, 0.15f); var crimson = new Color(1f, 0.231f, 0.361f);
             for (int i = 0; i < nFlames; i++)
-                for (int k = 0; k < 2; k++)
-                    Spark(_over, flames[i] + Random.insideUnitSphere * 0.03f, new Vector3(Random.Range(-0.05f, 0.05f), Random.Range(0.35f, 0.7f), Random.Range(-0.05f, 0.05f)), Hdr(k == 0 ? hot : crimson, 2.2f), Random.Range(0.05f, 0.09f), 0.35f);
+                for (int k = 0; k < 3; k++)   // build 47038660394: the first size (0.05-0.09) didn't show at battle distance
+                    Spark(_over, flames[i] + Random.insideUnitSphere * 0.04f, new Vector3(Random.Range(-0.06f, 0.06f), Random.Range(0.45f, 0.9f), Random.Range(-0.06f, 0.06f)), Hdr(k == 0 ? hot : crimson, 3.2f), Random.Range(0.12f, 0.2f), 0.45f);
             for (int i = 0; i < nHem; i++)
-                Spark(_over, hem[i] + Random.insideUnitSphere * 0.05f, new Vector3(0, Random.Range(0.15f, 0.35f), 0), Hdr(i % 2 == 0 ? hot : crimson, 1.6f), Random.Range(0.04f, 0.07f), 0.5f);
+                Spark(_over, hem[i] + Random.insideUnitSphere * 0.06f, new Vector3(0, Random.Range(0.2f, 0.45f), 0), Hdr(i % 2 == 0 ? hot : crimson, 2.4f), Random.Range(0.08f, 0.13f), 0.6f);
         }
         // The one-second transformation beat (ASHMIRA_FORMS.md): a flame ring at her feet, a column of embers and a shock ring.
         public void FormBurst(Vector3 pos, Element el)
