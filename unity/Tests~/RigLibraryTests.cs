@@ -61,7 +61,7 @@ static class RigLibraryTests
         check(RigProfiles.Migrated("ysolde") && !RigProfiles.Migrated("hask"), "rig library: per-hero flag (pilots migrated, the rest legacy)");
         // owner decision 2026-11-28: the five pilots only; the roster migration waits until the owner has seen more.
         // Gloam joined as a new hero built on the library (owner-approved merge of feat/gloam, PR #10)
-        var approved = new[] { "titan", "ysolde", "augustin", "corran", "nyssa", "gloam" };
+        var approved = new[] { "titan", "ysolde", "augustin", "corran", "nyssa", "gloam", "ashmira" };   // Ashmira: new hero built on the library (2026-12-02)
         check(RigProfiles.Table.Keys.OrderBy(k => k).SequenceEqual(approved.OrderBy(k => k)),
               $"rig library: only the approved pilots and library-built heroes are on the library path ({string.Join(",", RigProfiles.Table.Keys)})");
 

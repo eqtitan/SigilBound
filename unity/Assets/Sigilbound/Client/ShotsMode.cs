@@ -186,6 +186,18 @@ namespace Sigilbound.Client
             PlayerPrefs.SetInt("sb.act2Intro", 1); _act = 2;
             yield return Shot("campaign-act2");
             G.S.cleared = keepCleared; _act = 0;
+            // The Ember Orchard (Core/Orchard.cs, MYTHICAL.md): its card on the campaign once 14-6 is won, the Orchard screen part
+            // way through, and the "MYTHICAL!" awakening at 100 Seeds (nothing is saved in this mode; the hero is taken back).
+            {
+                var keepOrchard = G.S.orchard; keepCleared = G.S.cleared;
+                G.S.cleared = Game.OrchardKeyStage + 1; G.S.orchard = new OrchardSave { cleared = 37, seeds = 37 };
+                if (!G.S.modes.tips.Contains(OrchardTip)) G.S.modes.tips.Add(OrchardTip);
+                _act = 2; Go(ScreenId.Campaign); yield return Shot("campaign-orchard");
+                Go(ScreenId.Orchard); yield return Shot("orchard");
+                G.S.orchard = new OrchardSave { cleared = 100, seeds = 100 }; AwakenMythical(); yield return Shot("orchard-mythical");
+                CloseModal(); G.S.heroes.RemoveAll(h => h.id == Game.MythicalId);
+                G.S.cleared = keepCleared; G.S.orchard = keepOrchard; _act = 0;
+            }
             OpenPrep(0, false, ScreenId.Campaign);
             yield return Shot("prep");
             CloseModal();
@@ -329,6 +341,7 @@ namespace Sigilbound.Client
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
+            yield return FormTour();
             yield return ClipCheckTour();
             yield return MapsTour();
             yield return LodTour();
@@ -431,6 +444,7 @@ namespace Sigilbound.Client
             Go(ScreenId.Trials); Go(ScreenId.Dungeon); yield return Shot("phone-dungeon");
             G.S.cleared = keepTrials;
             Go(ScreenId.Campaign); _chapterOpen = 0; yield return Shot("phone-campaign-stages"); _chapterOpen = -1;
+            yield return OrchardScreens(n => Shot("phone-" + n));
             OpenPrep(0, false, ScreenId.Campaign); yield return Shot("phone-prep"); CloseModal();
             G.S.settings.auto = true; G.S.settings.speed = 1;
             Battle.Begin(0);
@@ -507,6 +521,7 @@ namespace Sigilbound.Client
             _chapterOpen = 9; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-ch10");
             _chapterOpen = -1; _act = 0;
+            yield return OrchardScreens(n => Snap(n));
             G.S.settings.auto = true; G.S.settings.speed = 1;
             int keepFlashes = SkillFx.FlashesShown;
             foreach (var (idx, label) in new[] { (GameData.StagesPerChapter * 10 - 1, "10-6"), (GameData.StagesPerChapter * 10, "11-1") })
@@ -526,6 +541,29 @@ namespace Sigilbound.Client
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);
+        }
+        // The Ember Orchard's screens at this tour's screen shape (in-house report on build 628: they were shot at desktop scale
+        // only, L139): the Orchard part way through (87/100: the opening scroll must reach Grove 9), the "MYTHICAL!" awakening
+        // pop-up and the Mythical hero's page. Throwaway progress; the hero and the old state are put back.
+        IEnumerator OrchardScreens(Func<string, IEnumerator> snap)
+        {
+            var keepOrchard = G.S.orchard; int keepCleared = G.S.cleared;
+            G.S.cleared = Math.Max(G.S.cleared, Game.OrchardKeyStage + 1);
+            if (G.S.modes != null && !G.S.modes.tips.Contains(OrchardTip)) G.S.modes.tips.Add(OrchardTip);
+            G.S.orchard = new OrchardSave { cleared = 87, seeds = 87 };
+            CloseModal(); _groveOpen = -1; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("orchard");
+            // The top of the screen at scroll 0 (QA build 631, L141): the title, the intro plate (B4) and the Seeds card with its
+            // button beside the portrait (B2).
+            _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(0.3f);
+            yield return snap("orchard-top");
+            G.S.orchard = new OrchardSave { cleared = 100, seeds = 100 }; AwakenMythical(); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("orchard-mythical");
+            CloseModal();
+            var ash = G.S.heroes.FirstOrDefault(h => h.id == Game.MythicalId);
+            if (ash != null) { _heroUid = ash.uid; Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(2.5f); yield return snap("ashmira-hero"); G.S.heroes.Remove(ash); }
+            G.S.orchard = keepOrchard; G.S.cleared = keepCleared;
+            Go(ScreenId.Home);
         }
         void LogFlash(string name) =>
             ShotLog($"SBFLASH matrix-{name} shown={SkillFx.FlashesShown} skipped={SkillFx.FlashesSkipped} on={(SkillFx.I != null && SkillFx.I.FlashOn ? "yes" : "no")} peak={SkillFx.FlashPeak} fog={RenderSettings.fogStartDistance:0}-{RenderSettings.fogEndDistance:0} fogColor=#{ColorUtility.ToHtmlStringRGB(RenderSettings.fogColor)}");
@@ -606,6 +644,85 @@ namespace Sigilbound.Client
         }
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
         static bool NoPuzzleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPuzzle");
+
+        // Ashmira's two forms in a real battle (ASHMIRA_FORMS.md): she leads a team on auto in an Act II stage; the tour shoots
+        // the moment Ripen makes her the Ember Queen and the moment she is back, and logs the hand items' swap bones each time
+        // (acc_form1 = pomegranate, acc_form2 = seed-blade: the inactive one at scale 0). Throwaway save, nothing written.
+        // The fight is also recorded frame by frame like the beat tour (beats-ashmira/, 640x360 at FormFps, SBBEAT lines in
+        // beats.log) so the art review sees both forms, the swap and the cape and tail physics. A teammate starts hurt so Ripen
+        // comes on her first turn; recording stops 2 s after she is back in form 1 (or at FormSeconds). The beat tour's own
+        // team stays as it is (its frames are compared build to build).
+        public const int FormFps = 30, FormSeconds = 70;
+        IEnumerator FormTour()
+        {
+            ShotLog("form tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            // A throwaway game with a team fit for Act II (art review of build 47026289855: the tour's own starter team, level 1,
+            // fell at once to 12-2 and left her alone 1 vs 3): Ashmira with the strong probe lineup's Maelis, Aurelia and Vaelith,
+            // all 6 stars, level 60, Mythic +10 gear (what a player who opened the Orchard has).
+            var real = G;
+            G = new Game(new SaveData(), seed: BeatSeed);
+            G.StartWith(GameData.Starters[0]); G.S.team.Clear();
+            HeroSave ash = null;
+            foreach (var id in new[] { Game.MythicalId, "maelis", "aurelia", "vaelith" })
+            {
+                var h = G.AddHero(id); h.stars = GameData.MaxStars; h.level = GameData.MaxLevelFor(h.stars);
+                foreach (GameData.Slot sl in System.Enum.GetValues(typeof(GameData.Slot))) { var gr = G.MakeGear(5, sl); gr.level = GameData.GearMaxLevel; G.Equip(h, gr); }
+                G.S.team.Add(h.uid); if (ash == null) ash = h;
+            }
+            _heroUid = ash.uid; Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(3f); yield return Shot("ashmira-hero");
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            string dir = Path.Combine(_shotDir, "beats-ashmira"); Directory.CreateDirectory(dir);
+            var beat = new System.Collections.Generic.List<string>(); int frame0 = Time.frameCount;
+            BattleController.Beat = s => { string line = $"SBBEAT {Time.frameCount - frame0} {s}"; beat.Add(line); ShotLog(line); };
+            Time.captureFramerate = FormFps;
+            Battle.Begin(BattleSpec.ForStage(GameData.ClassicStages + 7));   // 12-2: a real Act II fight
+            var mate = Battle.Engine?.Allies.FirstOrDefault(x => x.Hero?.Id != Game.MythicalId);
+            if (mate != null) mate.Hp = mate.MaxHp / 2;   // someone hurt: the AI casts Ripen when it is ready (it starts ready)
+            frame0 = Time.frameCount;
+            var small = new Texture2D(640, 360, TextureFormat.RGB24, false);
+            int lastForm = 1, shots = 0, frames = 0, stopAt = -1, shotAt = -1;
+            try
+            {
+            while (Battle.InProgress && frames < FormFps * FormSeconds && (stopAt < 0 || frames < stopAt))
+            {
+                yield return new WaitForEndOfFrame();
+                var rt = RenderTexture.GetTemporary(640, 360, 0);
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                Graphics.Blit(tex, rt); Destroy(tex);
+                var prevRt = RenderTexture.active; RenderTexture.active = rt;
+                small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
+                RenderTexture.active = prevRt; RenderTexture.ReleaseTemporary(rt);
+                File.WriteAllBytes(Path.Combine(dir, $"beat-{frames:0000}.jpg"), small.EncodeToJPG(85)); frames++;
+                var u = Battle.Engine?.Allies.FirstOrDefault(x => x.Hero?.Id == Game.MythicalId);
+                if (u != null && u.Form != lastForm)
+                {
+                    lastForm = u.Form; shotAt = frames + FormFps * 9 / 10;   // the still after the transformation beat
+                    beat.Add($"SBBEAT {Time.frameCount - frame0} form {u.Form}");
+                }
+                if (u != null && shotAt >= 0 && frames >= shotAt)
+                {
+                    shotAt = -1;
+                    var v = Battle.Views.FirstOrDefault(x => x != null && x.Unit == u);
+                    var root = v != null ? v.transform : null;
+                    var a = root != null ? BodyShaper.Find(root, HeroForms.Form1Bone) : null; var b = root != null ? BodyShaper.Find(root, HeroForms.Form2Bone) : null;
+                    ShotLog($"SBFORM form={u.Form} acc_form1={(a != null ? a.localScale.x.ToString("0.00") : "none")} acc_form2={(b != null ? b.localScale.x.ToString("0.00") : "none")}");
+                    yield return Shot(u.Form == 2 ? "ashmira-queen" : "ashmira-back"); shots++;
+                    if (u.Form == 1) stopAt = frames + FormFps * 2;
+                }
+            }
+            }
+            finally { BattleController.Beat = null; Time.captureFramerate = 0; Destroy(small); }
+            try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }
+            ShotLog($"SBFORM-BEATS frames={frames} events={beat.Count}");
+            if (shots == 0) ShotLog("SBFORM no switch seen in time");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            G = real;
+            _lineupKey = "";
+            ShotLog($"form tour: {shots} shots");
+        }
 
         // Hell's Puzzle (docs/sigilbound/art/HELLS_PUZZLE.md, BattleController.Puzzle.cs): a skeleton-library pilot hero holds
         // it (throwaway save, nothing written), stands on Home with the pendant at its hip, then fights a campaign boss on

@@ -107,6 +107,9 @@ namespace Sigilbound.Client
                 }
             }
 
+            // The Ember Orchard's way in (once 14-6 is won): a card in the map's lower left corner, on both acts.
+            MaybeOrchardReveal();
+            if (G.OrchardOpen && !hard && !listOpen) OrchardEntryCard(new Rect(map.x + 12, map.yMax - Mathf.Max(48, Ui.Tap) - 34, 250, Mathf.Max(48, Ui.Tap) + 22));
             // An open stage list covers part of the map: the medallions and switches under it must not take its taps.
             Ui.Cover = listOpen ? StageListRect(listArea, _chapterOpen) : (Rect?)null;
             // Medallions.

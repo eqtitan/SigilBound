@@ -200,7 +200,7 @@ static class AccessibilityTests
 
         // ---------- colour-blind palettes ----------
         string[] oldEl = { "#e8553a", "#3fb57a", "#3a8ee8", "#e8c23a", "#9a5ae8" }, oldRar = { "#9aa3ad", "#4aa3ff", "#b46cff", "#ffb02e" };
-        check(Accessibility.ElementHex[0].SequenceEqual(oldEl) && Accessibility.RarityHex[0].SequenceEqual(oldRar) && Accessibility.GoodBadHex[0].SequenceEqual(new[] { "#5bd17a", "#ff5a5a" })
+        check(Accessibility.ElementHex[0].SequenceEqual(oldEl) && Accessibility.RarityHex[0].Take(4).SequenceEqual(oldRar) && Accessibility.RarityHex[0][4] == "#ff3b5c" /* Mythical, added 2026-12-02 */ && Accessibility.GoodBadHex[0].SequenceEqual(new[] { "#5bd17a", "#ff5a5a" })
               && Accessibility.GearHex[0].SequenceEqual(new[] { "#9aa3ad", "#5bc46a", "#4aa3ff", "#b46cff", "#ffb02e" }),
             "a11y: the Default palette is the game's own colours, unchanged");
         check(pal.Contains("Accessibility.ElementColour(Access.ColourMode, e)") && pal.Contains("Accessibility.RarityColour(Access.ColourMode, r)") && pal.Contains("Accessibility.GearColour(Access.ColourMode, r)") && pal.Contains("GoodBadHex[Access.ColourMode]"),

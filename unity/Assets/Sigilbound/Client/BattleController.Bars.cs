@@ -324,14 +324,14 @@ namespace Sigilbound.Client
             }
             else if (Access.ShowNames || NameShown(u))
                 Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX), iS + 4), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
-            else if (u.Effects.Count > 0)
+            else if (u.Effects.Count > 0 && !(u.Effects.Count == 1 && u.Effects[0].Type == FxType.Form))
             {
                 // Up to three status icons (buffs first), "+N" when there are more; a fresh one pops.
                 int shown = 0, more = 0;
                 for (int pass = 0; pass < 2; pass++)
                     foreach (var e in u.Effects)
                     {
-                        if (FxDef.IsBuff(e.Type) != (pass == 0)) continue;
+                        if (e.Type == FxType.Form || FxDef.IsBuff(e.Type) != (pass == 0)) continue;   // the form shows on the level badge
                         if (shown >= 3 || iconsX + (shown + 1) * (iS + 2) > rightEnd) { more++; continue; }
                         var ir = new Rect(iconsX + shown * (iS + 2), iy, iS, iS);
                         float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == e.Type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
@@ -351,6 +351,15 @@ namespace Sigilbound.Client
             var ec = Palette.Element(u.El);
             Ui.Round(badge, new Color(ec.r * 0.45f, ec.g * 0.45f, ec.b * 0.45f, 1f), ec, 3);
             Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            // A two-form hero's form on her level badge's corner (ASHMIRA_FORMS.md): a green leaf dot in form 1, a flame dot
+            // with the turns left in form 2 (the Form effect is this badge, not a status icon).
+            if (u.Hero != null && u.Hero.HasForms)
+            {
+                Effect fe = null; foreach (var e in u.Effects) if (e.Type == FxType.Form) { fe = e; break; }
+                var dot = new Rect(badge.xMax - 7, badge.y - 7, 12, 12);
+                Ui.Round(dot, u.Form == 2 ? Palette.Hex("#ff5a2a") : Palette.Hex("#5fcf6a"), Color.white, 6);
+                if (fe != null) Ui.Text(new Rect(dot.x - 3, dot.y - 1, dot.width + 6, dot.height + 2), NumText.Of(fe.Turns), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
             float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? UnitBar.BossBadgeW + 2 : 0);
             if (boss)
             {

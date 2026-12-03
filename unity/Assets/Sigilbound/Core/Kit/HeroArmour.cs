@@ -149,6 +149,7 @@ namespace Sigilbound.Core
             ["ottavia"] = ArmourClass.Plate,
             ["fabian"] = ArmourClass.Cloth,
             ["augustin"] = ArmourClass.Mail,
+            ["ashmira"] = ArmourClass.Leather,   // iridescent silk-leather bodysuit
             ["clemence"] = ArmourClass.Plate,
             ["rook"] = ArmourClass.Leather,
             ["pernille"] = ArmourClass.Cloth,

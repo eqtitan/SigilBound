@@ -22,7 +22,7 @@ namespace Sigilbound.Client
         }
     }
 
-    public enum ScreenId { Intro, Home, Campaign, Prep, Heroes, Hero, Equip, Summon, Titan, Battle, Friends, FriendProfile, Chat, Blocked, Trials, Dungeon, ArenaPvp, Achievements, Modes }
+    public enum ScreenId { Intro, Home, Campaign, Prep, Heroes, Hero, Equip, Summon, Titan, Battle, Friends, FriendProfile, Chat, Blocked, Trials, Dungeon, ArenaPvp, Achievements, Modes, Orchard }
 
     public sealed partial class App : MonoBehaviour
     {
@@ -244,6 +244,7 @@ namespace Sigilbound.Client
                 case ScreenId.Titan: case ScreenId.Dungeon: case ScreenId.ArenaPvp: Go(CameFrom(Screen, ScreenId.Trials)); break;
                 case ScreenId.Achievements: case ScreenId.Campaign: Go(CameFrom(Screen, ScreenId.Home)); break;
                 case ScreenId.Hero: Go(ScreenId.Heroes); break;
+                case ScreenId.Orchard: Go(ScreenId.Campaign); break;
                 case ScreenId.Equip: Go(ScreenId.Hero); break;
                 case ScreenId.Prep: Go(_prepBack); break;
                 case ScreenId.FriendProfile: case ScreenId.Blocked: Go(ScreenId.Friends); break;
@@ -478,6 +479,7 @@ namespace Sigilbound.Client
                 case ScreenId.Prep: if (Ui.Landscape) DrawPrepWide(content); else DrawPrep(content); break;
                 case ScreenId.Heroes: if (_codex) DrawCodex(content); else DrawHeroes(content); break;
                 case ScreenId.Achievements: DrawAchievements(content); break;
+                case ScreenId.Orchard: DrawOrchard(content); break;
                 case ScreenId.Hero: DrawHero(content); break;
                 case ScreenId.Equip: DrawEquip(content); break;
                 case ScreenId.Summon: DrawSummon(content); break;
@@ -596,7 +598,7 @@ namespace Sigilbound.Client
             {
                 var cell = NavCell(i, r.y); float w = cell.width;
                 var it = items[i];
-                bool on = Screen == it.id || (it.id == ScreenId.Home && Screen == ScreenId.Achievements) || (it.id == ScreenId.Modes && (Screen == ScreenId.Campaign || Screen == ScreenId.Prep)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
+                bool on = Screen == it.id || (it.id == ScreenId.Home && Screen == ScreenId.Achievements) || (it.id == ScreenId.Modes && (Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Orchard)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
                     || ((Screen == ScreenId.Titan || Screen == ScreenId.Dungeon || Screen == ScreenId.ArenaPvp) && it.id == CameFrom(Screen, ScreenId.Trials)) // the tab it was opened from
                     || (it.id == ScreenId.Friends && FriendsScreen(Screen));
                 if (Ui.Button(cell, "", Ui.Kind.Ghost)) NavGo(it.id);

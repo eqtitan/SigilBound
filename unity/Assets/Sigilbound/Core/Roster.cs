@@ -17,7 +17,7 @@ namespace Sigilbound.Core
     public enum Protect
     {
         None = 0, Locked = 1, Team = 2, SavedTeams = 4, Geared = 8, RankedUp = 16, MaxLevel = 32,
-        HighRarity = 64,   // Epic + Legendary
+        HighRarity = 64,   // Epic + Legendary (Mythical is always protected: IsProtected)
         LastCopy = 128,    // the only copy of that hero id
         Always = Locked | Team,
         Danger = HighRarity | LastCopy,
@@ -94,7 +94,7 @@ namespace Sigilbound.Core
         public List<(HeroSave h, string why)> Protected = new List<(HeroSave, string)>(); // matched but kept by a rule
         public List<HeroSave> Kept = new List<HeroSave>();   // matched, kept by a tap on the review screen
         public int Essence, GearReturned, LastCopies, HighRarity;
-        public int[] ByRarity = new int[4];
+        public int[] ByRarity = new int[GameData.Rarities.Length];
         public bool Risky => LastCopies > 0 || HighRarity > 0;
     }
 
@@ -130,7 +130,8 @@ namespace Sigilbound.Core
         {
             p |= Protect.Always;
             var t = Hero(h.id);
-            why = h.locked ? "Locked"
+            why = t.Rarity == Rarity.Mythical ? "Mythical" // one of a kind (MYTHICAL.md): never released or used as fodder, whatever the toggles say
+                : h.locked ? "Locked"
                 : S.team.Contains(h.uid) ? "In your team"
                 : (p & Protect.SavedTeams) != 0 && InSavedTeam(h) ? "In a saved team"
                 : (p & Protect.Geared) != 0 && Geared(h) ? "Wearing gear"
@@ -208,11 +209,17 @@ namespace Sigilbound.Core
             plan.HighRarity = plan.Release.Count(h => Hero(h.id).Rarity >= Rarity.Epic);
             plan.LastCopyIds = new HashSet<string>(plan.Release.GroupBy(h => h.id).Where(g => g.Count() >= CopiesOf(g.Key)).Select(g => g.Key));
             plan.LastCopies = plan.LastCopyIds.Count;
-            plan.ByRarity = new int[4];
+            plan.ByRarity = new int[Rarities.Length];
             foreach (var h in plan.Release) plan.ByRarity[(int)Hero(h.id).Rarity]++;
         }
 
         // A plan for one hero (the hero screen's Release button): only the always-on rules apply.
+        // Why the hero page can't release this hero, by the same rules PlanReleaseOne applies (Mythical, locked, in your team, your
+        // last hero), or null when it can. The page shows this instead of a Release that would quietly do nothing (QA B1, build 628).
+        public string ReleaseBlock(HeroSave h) =>
+            h == null || !S.heroes.Contains(h) ? "Not in your roster"
+            : IsProtected(h, Protect.Always, out var why) ? why
+            : S.heroes.Count <= 1 ? "Your last hero" : null;
         public ReleasePlan PlanReleaseOne(HeroSave h)
         {
             var plan = new ReleasePlan { Protect = Protect.Always };

@@ -33,7 +33,10 @@ static class RosterTests
     // itself among its peers (a 50% pairing), as the shipped probe always has.
     public static List<HeroDef> Peers(HeroDef h)
     {
-        var peers = Classic.Where(x => x.Rarity == h.Rarity && x.Role == h.Role).ToList();
+        // No classic hero is Mythical: a Mythical hero is measured against the classic Legendaries of its role (raised to
+        // Mythical by WinRate), as a new Legendary is; its edge is meant to be the 1.7 rarity multiplier, not its kit (MYTHICAL.md).
+        var peerRarity = h.Rarity > Rarity.Legendary ? Rarity.Legendary : h.Rarity;
+        var peers = Classic.Where(x => x.Rarity == peerRarity && x.Role == h.Role).ToList();
         if (peers.Count == 0) peers = Classic.Where(x => x.Role == h.Role).ToList();
         return peers;
     }
@@ -42,7 +45,9 @@ static class RosterTests
     // A peer of a lower rarity (no classic hero of the same rarity and role) is raised to the hero's rarity.
     public static double WinRate(HeroDef hero, HeroDef peer, int seeds = 150)
     {
-        var fill = Classic.Where(x => x.Rarity == hero.Rarity && x.Id != peer.Id).Take(3).ToList();
+        // No classic hero is Mythical: a Mythical hero's team is filled with Legendaries (not left to fight a 1-v-1 duel).
+        var fillRarity = hero.Rarity > Rarity.Legendary ? Rarity.Legendary : hero.Rarity;
+        var fill = Classic.Where(x => x.Rarity == fillRarity && x.Id != peer.Id).Take(3).ToList();
         int wins = 0, n = 0;
         for (int seed = 1; seed <= seeds; seed++)
             foreach (bool heroAllied in new[] { true, false })

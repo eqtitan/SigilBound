@@ -178,5 +178,5 @@ static class TitanMechanicsTests
     // speed. Before: 1,064,619 / 1,063,812 / 1,089,912 / 1,091,432 / 1,104,291 (-8.5% on average; no puzzle in this sample).
     static readonly long[] GoldenDamage = { 998676, 973284, 970655, 1006628, 1029852 };
     // Heroes added after that measurement stay out of the random teams, so the sample (and the goldens) hold (L006).
-    static readonly string[] AddedAfterTitanGolden = { "gloam" };
+    static readonly string[] AddedAfterTitanGolden = { "gloam", "ashmira" };
 }
