@@ -78,7 +78,7 @@ namespace Sigilbound.Client
                 var slots = Mockup.Slots(foes, false, _mockCentre, ws);
                 for (int i = 0; i < foes.Count; i++) Mockup.FramePoints(pts, slots[i].pos, 2.0f * (foes[i].Boss ? (float)BattleLayout.BossWidth : 1f), 0.5f * (float)ws[i]);
             }
-            var (e, t) = Mockup.Fit(pts, Mockup.CamYaw, Mockup.CamPitch, Mockup.CamFov, aspect, -0.92f, 0.92f, -1.1f, 0.8f);   // round 5: the formation fills ~90% of the width; the nearest feet may crop, heads and bars never
+            var (e, t) = Mockup.Fit(pts, Mockup.CamYaw, Mockup.CamPitch, Mockup.CamFov, aspect, -0.94f, 0.94f, -1.14f, 0.8f);   // round 6: the formation fills ~94% of the width; the nearest feet may crop, heads and bars never
             Mockup.BattleEye = e; Mockup.BattleTarget = t; Mockup.BattleFov = Mockup.CamFov;
             Debug.Log($"SBMOCK battle view eye={e} target={t} aspect={aspect:0.00}");
         }

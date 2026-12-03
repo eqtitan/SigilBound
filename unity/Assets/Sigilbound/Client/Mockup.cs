@@ -106,7 +106,8 @@ namespace Sigilbound.Client
         const float LineOff = 48f;
         public static readonly Vector3 Axis = new Vector3(Mathf.Cos(LineOff * Mathf.Deg2Rad), 0f, Mathf.Sin(LineOff * Mathf.Deg2Rad));    // allies -> enemies (across the lane)
         public static readonly Vector3 Perp = new Vector3(Mathf.Sin(LineOff * Mathf.Deg2Rad), 0f, -Mathf.Cos(LineOff * Mathf.Deg2Rad));   // along a row (toward the near right)
-        public const float Lane = 4.6f, Spacing = 1.9f, MeleeForward = 0.4f, BossForward = 0.8f, BossTurn = 35f;
+        public const float Lane = 6.0f, Spacing = 1.75f,   // round 6 (owner: "push the heroes further apart from the enemies"): lane 4.6 -> 6.0 m, spacing 1.9 -> 1.75 m to keep the size
+                            MeleeForward = 0.4f, BossForward = 0.8f, BossTurn = 35f;
         public static Vector3 BattleCentre = new Vector3(0, 0, 1.0f);
         public static Vector3? BattleEye, BattleTarget;   // set by the battle before framing; Arena.FrameBattle uses them
         public static float BattleFov = CamFov;
