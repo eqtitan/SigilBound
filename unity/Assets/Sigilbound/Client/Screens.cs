@@ -253,9 +253,11 @@ namespace Sigilbound.Client
         {
             var (c0, c1) = ActChapters(false);
             int open = _chapterOpen >= 0 ? _chapterOpen : Mathf.Clamp(G.S.cleared / StagesPerChapter, c0, c1 - 1);
-            float content = 108 + (c1 - c0) * 70 + 70;
+            MaybeOrchardReveal();
+            float content = 108 + (c1 - c0) * 70 + 70 + (G.OrchardOpen ? Mathf.Max(48, Ui.Tap) + 32 : 0);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = CampaignTabs(8);
+            y = OrchardEntry(y);   // the secret path, once 14-6 is won
             Ui.Banner(new Rect(Ui.W / 2 - 130, y + 2, 260, 30), "Campaign", 19); y += 42;
             for (int c = c0; c < c1; c++)
             {

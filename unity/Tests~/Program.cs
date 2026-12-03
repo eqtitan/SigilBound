@@ -47,6 +47,7 @@ static class Program
         if (args.Length > 1 && args[0] == "stagerate") { CombatProbes.StageRate(int.Parse(args[1]), args.Length > 2 ? int.Parse(args[2]) : 30); return 0; }
         CombatProbes.Puzzle = args.Contains("puzzle"); // `-- titandmg puzzle`, `-- campaign 60 puzzle`: with Hell's Puzzle
         if (args.Length > 0 && args[0] == "campaign") { CombatProbes.Campaign(args.Length > 1 && int.TryParse(args[1], out var cr) ? cr : 60); return 0; }
+        if (args.Length > 0 && args[0] == "orchard") { CombatProbes.Orchard(args.Length > 1 ? int.Parse(args[1]) : 60); return 0; }
         if (args.Length > 0 && args[0] == "roles") { CombatProbes.Roles(args.Length > 1 ? int.Parse(args[1]) : 1500); return 0; }
         if (args.Length > 0 && args[0] == "titandmg") { CombatProbes.TitanDamage(); return 0; }
         if (args.Length > 0 && args[0] == "speed") { SpeedProbe.Run(args.Length > 1 ? int.Parse(args[1]) : 3000); return 0; }

@@ -87,13 +87,14 @@ namespace Sigilbound.Client
         // ---------- hero: skills with Skill Tome upgrades ----------
         float DrawSkills(HeroSave h, HeroDef t, float y)
         {
-            var passive = SkillText.Passive(t);
-            float extra = passive != null ? 24 : 0;
+            var passive = SkillText.Passive(t) ?? SkillText.Forms(t);   // a two-form hero: both forms and what switches them
+            float extra = passive != null ? (t.HasForms ? 40 : 24) : 0;
+            float formH = t.HasForms ? 30 + t.FormSkills.Length * 64 : 0;
             float tap = Mathf.Max(44, Ui.Tap), step = 70 + tap;
-            var r = Row(ref y, 52 + extra + t.Skills.Length * step);
+            var r = Row(ref y, 52 + extra + t.Skills.Length * step + formH);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 6, 100, 24), "Skills", 15, Palette.Text, FontStyle.Bold);
-            if (passive != null) Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 28, 20), Ui.ColorTag("Passive · ", Palette.Gold) + passive, 12, Palette.Text, FontStyle.Normal);
+            if (passive != null) Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 28, extra - 4), Ui.ColorTag(t.HasForms ? "Forms · " : "Passive · ", Palette.Gold) + passive, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Ui.Text(new Rect(r.xMax - 174, r.y + 6, 160, 24), $"{G.S.tomes} Skill Tome{(G.S.tomes == 1 ? "" : "s")}", 12, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
             for (int i = 0; i < t.Skills.Length; i++)
             {
@@ -110,6 +111,19 @@ namespace Sigilbound.Client
                     { if (G.SkillUp(h, k)) { Save(); Sound.I?.Play("buff"); Toast($"{s.Name} → Lv {lv + 2}"); } }
                 }
                 else Ui.Text(new Rect(r.x + 14, sy + 62, r.width - 28, tap), "Mastered", 12, Palette.Gold, FontStyle.Bold);
+            }
+            if (t.HasForms)
+            {
+                // Form 2's skills share the tome levels of the same slot (A1, A2, A3).
+                float fy = r.y + 32 + extra + t.Skills.Length * step;
+                Ui.Text(new Rect(r.x + 14, fy, r.width - 28, 22), Ui.ColorTag($"{t.FormName} ({GameData.RoleName(t.FormRole)})", Palette.Rarity(t.Rarity)) + Ui.ColorTag("  · same skill levels", Palette.Dim), 13, Palette.Text, FontStyle.Bold);
+                for (int i = 0; i < t.FormSkills.Length; i++)
+                {
+                    var s = t.FormSkills[i]; int cd = Core.Battle.SkillCooldown(s, h.SkillLv(i));
+                    float sy = fy + 26 + i * 64;
+                    Ui.Text(new Rect(r.x + 14, sy, r.width - 28, 20), $"A{i + 1} · {s.Name}   {Ui.ColorTag(s.Cooldown > 0 ? $"cooldown {cd}" : "basic", Palette.Dim)}", 13, Palette.Text, FontStyle.Bold);
+                    Ui.Text(new Rect(r.x + 14, sy + 20, r.width - 28, 42), SkillText.Describe(s), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                }
             }
             Ui.Text(new Rect(r.x + 14, r.yMax - 22, r.width - 28, 18), "Skill Tomes: Hard bosses, dungeon floors 5 and 10, achievements, weekly Arena.", 11, Palette.Dim);
             return y;
@@ -221,7 +235,7 @@ namespace Sigilbound.Client
                     Ui.Text(new Rect(b.x, y + 20, b.width, 40), SkillText.Describe(s), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
                     y += 64;
                 }
-                Ui.Text(new Rect(b.x, y, b.width, 36), known ? "In your roster." : $"Found through {(t.Rarity >= Rarity.Epic ? "Mystic or Radiant" : "any")} shard summons.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                Ui.Text(new Rect(b.x, y, b.width, 36), known ? "In your roster." : t.Rarity == Rarity.Mythical ? "Earned in the Ember Orchard, never summoned." : $"Found through {(t.Rarity >= Rarity.Epic ? "Mystic or Radiant" : "any")} shard summons.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperCenter, true);
                 if (ModalFooter(b, "Close")) CloseModal();
             });
         }

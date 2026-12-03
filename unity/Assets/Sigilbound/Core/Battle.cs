@@ -200,6 +200,8 @@ namespace Sigilbound.Core
             new Battle(g.Team.Select(h => FromHero(g, h)).ToList(), Game.HardWaves(idx).Select(w => w.Select(FromEnemy).ToList()).ToList(), g.Rng);
         public static Battle ForDungeon(Game g, DungeonKey key, int floor) =>
             new Battle(g.Team.Select(h => FromHero(g, h)).ToList(), Trials.DungeonWaves(key, floor, g.TodayElement).Select(w => w.Select(FromEnemy).ToList()).ToList(), g.Rng);
+        public static Battle ForOrchard(Game g, int k) =>
+            new Battle(g.Team.Select(h => FromHero(g, h)).ToList(), Game.OrchardWaves(k).Select(w => w.Select(FromEnemy).ToList()).ToList(), g.Rng);
         public static Battle ForArena(Game g, Rival rv) =>
             new Battle(g.Team.Select(h => FromHero(g, h)).ToList(), new List<List<Unit>> { Trials.RivalUnits(rv) }, g.Rng);
         public static Battle ForTitan(Game g)

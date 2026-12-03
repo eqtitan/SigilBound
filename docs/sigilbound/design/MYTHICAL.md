@@ -35,3 +35,41 @@ seed income and the stat multiplier.
 
 ## Owner approval (2 Dec 2026)
 Approved: earned quest line, crimson #ff3b5c frame with a gold rim, ember-orbit aura, "MYTHICAL!" fanfare, multiplier 1.7 (the economy designer checks it in the sims), the switch by ultimate ("Ripen", 3 of her turns), the form 2 look and skills as drafted. The 3D build starts now; engineering follows after the model.
+
+## Owner decision: the Ember Orchard (2 Dec 2026, asked by the systems session with the question tool)
+The open points of the quest line, answered by the owner: **when the player wins 14-6, a secret part of the map opens with
+100 stages; each stage gives 1 Mythical Seed, and 100 Seeds build the Mythical hero.** Her 6th star: **"ranked up the same way
+as all other ranking up"** (fodder of the same stars and gold; no Seeds).
+
+## As built (branch aaa/ashmira-systems)
+- `Rarity.Mythical` after Legendary (`>= Legendary` and `>= Epic` include it); `RarityMult` 1.7; natural stars 5; essence value
+  1000 (never paid out: see below); labels M / Myth.; colours by palette mode: #ff3b5c (default and red-green) and mint #2affb0
+  in the blue-yellow mode, where Epic is the crimson (Tests~ a11y keeps every tier at least 10 / 15 apart).
+- Never summoned: `GameData.Summonable` and `Game.SummonPool` leave Mythical out; the shard rates are unchanged.
+- One of a kind: `Game.Release` refuses her and `IsProtected` always protects her ("Mythical"), whatever the danger toggles, so she
+  is never released or used as rank-up fodder.
+- The Ember Orchard (`Core/Orchard.cs`, client `OrchardScreen.cs`): opens when 14-6 is won (a one-time "A secret path opens"
+  pop-up, then a card on the campaign list and on the world map); 100 stages in ten groves, played in order, a boss every 10th;
+  enemies from the frozen Act II pool (L006), half of them Flame; each first clear gives 1 Mythical Seed (replays pay gold and
+  XP only); "Awaken Ashmira" spends 100 Seeds once, with the "MYTHICAL!" fanfare in crimson. Saved under an optional
+  `"orchard"` key (cleared, seeds, built), absent until started.
+- Battle look: the Legendary aura plus an ember-orbit ring of three crimson and gold embers (`SkillFx.EmberOrbit`).
+
+### Orchard difficulty (`-- orchard 100`)
+Enemies are 14-1's (as eased) times 0.82 at stage 1, rising 0.0032 a stage (+39% by stage 100). Teams at 6 stars, level 60,
+Mythic +10 gear; "strong+Ashmira" is after she is built:
+    ORCHARD   1      mul 1.696: mid 100%  strong 100%  strong+Ashmira 100%
+    ORCHARD   5      mul 1.723: mid  96%  strong 100%  strong+Ashmira 100%
+    ORCHARD  10 boss mul 1.756: mid 100%  strong 100%  strong+Ashmira 100%
+    ORCHARD  20 boss mul 1.822: mid  26%  strong 100%  strong+Ashmira 100%
+    ORCHARD  30 boss mul 1.888: mid  90%  strong 100%  strong+Ashmira 100%
+    ORCHARD  40 boss mul 1.955: mid  64%  strong 100%  strong+Ashmira 100%
+    ORCHARD  50 boss mul 2.021: mid  19%  strong  95%  strong+Ashmira 100%
+    ORCHARD  60 boss mul 2.087: mid  56%  strong 100%  strong+Ashmira 100%
+    ORCHARD  70 boss mul 2.153: mid   0%  strong  97%  strong+Ashmira  99%
+    ORCHARD  80 boss mul 2.219: mid   8%  strong  91%  strong+Ashmira 100%
+    ORCHARD  90 boss mul 2.286: mid   6%  strong  95%  strong+Ashmira 100%
+    ORCHARD  99      mul 2.345: mid  70%  strong  98%  strong+Ashmira 100%
+    ORCHARD 100 boss mul 2.352: mid   0%  strong  85%  strong+Ashmira  99%
+A strong team finishes all 100; a mid team gets a fair way and then needs to grow. Campaign 60 is unchanged (identical output
+before and after) and roles moved by noise only (spread 6.8 -> 6.7 points).

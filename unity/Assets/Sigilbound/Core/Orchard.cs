@@ -18,9 +18,9 @@ namespace Sigilbound.Core
         public const int OrchardKeyStage = 13 * StagesPerChapter + StagesPerChapter - 1;
         // Every tenth Orchard stage is a boss stage (three waves, a Warlord in the last).
         public const int OrchardBossEvery = 10;
-        // Difficulty: the enemies of 14-1 (as eased there) times Start, rising by Ramp per stage, so stage 100 is about a
-        // third harder than its first (Tests~ "orchard" probes it; balance notes in MYTHICAL.md).
-        public const double OrchardStart = 0.9, OrchardRamp = 0.004;
+        // Difficulty: the enemies of 14-1 (as eased there) times Start, rising by Ramp per stage, so stage 100 is 39% harder
+        // than its first (Tests~ "orchard" probes it: a strong team finishes all 100; numbers in MYTHICAL.md).
+        public const double OrchardStart = 0.82, OrchardRamp = 0.0032;
         const int OrchardBaseStage = 13 * StagesPerChapter;   // 14-1
 
         public bool OrchardOpen => S.cleared > OrchardKeyStage;

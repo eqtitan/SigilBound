@@ -5,6 +5,12 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-02 | Ashmira and the Ember Orchard
+new: Mythical, a new rarity above Legendary. Mythical heroes are earned, never summoned.
+new: Win 14-6 to find the Ember Orchard, a secret part of the map with 100 stages. Each first win gives a Mythical Seed.
+new: Gather 100 Mythical Seeds to awaken Ashmira Emberseed, the first Mythical hero.
+new: Ashmira has two forms. Her ultimate, Ripen, heals your team, guards them with Revive and turns her into the Ember Queen for 3 of her turns.
+
 ## 2026-12-02 | Brannoc tidied
 fix: The loose shard that floated beside Brannoc's boot is gone.
 
