@@ -37,3 +37,15 @@ Captures: `hero_screen.png` (hero page: Mythical, Flame, Support, 6 stars, level
 
 **Verdict: SHIP WITH NOTE.** The model, rig, physics and forms are right in game. The Ember Queen's glow needs to read at
 battle distance before the owner's phone check.
+
+## Glow build: run 47109900932 on 71e74d69 (art glow mask baa2582a + systems 2e6dcc55, 4520a4ea)
+- **Form 2 now reads at battle distance at night.** `glow_before_after.jpg`: on the left, the Ember Queen in the last build, a dark
+  figure; next to it this build, with a bright Flame rim round her whole body, burning horns (the art mask times
+  _GlowColor = QueenEmit x 3), and flames and embers. The four beat crops after it (frames 60-700) show her as a clear orange figure
+  through the whole form-2 stretch.
+- **Form 1 stays calm**: on the hero page (`hero_screen_3.png`) her horns are plain gold (_GlowColor at element x 0.25).
+- Unchanged: the swap bones both ways (SBFORM), the team fights, the tail hangs behind her, and the tear check passes (area 279, sunk 8,
+  loose and float 0).
+
+**Verdict: SHIP.** The model, rig, physics, both forms and the form-2 glow are right in the real build. Ready for the owner's phone check
+in the stage.
