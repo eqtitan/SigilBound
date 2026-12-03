@@ -28,6 +28,13 @@ namespace Sigilbound.Client
             (FxType.Broken, "Broken", "Weakness break: its orange bar filled (hits from the element that beats it), so it loses its next turn."),
         };
 
+        // "Poison: loses health each turn" for a hold-to-show hint (Ui.Hint).
+        public static string Describe(FxType t)
+        {
+            foreach (var l in Legend) if (l.t == t) return l.name + ": " + l.what;
+            return t.ToString();
+        }
+
         // Draws the icons left to right from (x, y) (or centred on x when centre), each `size` square with its
         // turns in the corner. Effects without art fall back to their text tag. Returns the area covered.
         public static Rect Row(float x, float y, IList<Effect> effects, float size, bool centre) => Row(x, y, effects, size, centre, null);
