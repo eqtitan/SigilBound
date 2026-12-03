@@ -1304,3 +1304,78 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before tucking, find out what the flagged piece is in a wide render (poppy's "petal" was a stray; hollis's in-game "floating lantern" hung from his halberd). Judge offline changes with a deterministic Blender render of before and after (same clip, moment and camera) and a per-pixel diff that lists only the changed frames, then confirm in the real build's clip check. The long-term fix is in the builders: seat kit accessories on the body surface (a ray to the surface), not on a fixed ring.
 - Related: L093, L091, L008, L034, L039
 - Evidence: PRs #35 #38 #41 #44 #48 #53 #54 (before/after sheets in docs/sigilbound/art/aaa/common-N); runs 46577640509 and 46580938723 (in-game clip check)
+
+## L130 - The art pipeline only ran in the cloud: on the owner's laptop there is no proxy to add the keys, and no Python
+- Status: solved
+- Systems: art-pipeline, tooling
+- Symptom: the new-hero job (Ashmira, 2 Dec 2026) stopped before the first concept image. On the laptop, `python3` was only the Microsoft Store alias, there was no bpy venv, and `gemini_image.py` sent the literal placeholder "Bearer proxy-injected". Child sessions can't move to or start cloud sessions, so the job couldn't be handed over to the cloud either.
+- Cause: the art pipeline was built for the cloud environment, whose network proxy injects the Gemini and fal.ai secrets and which has Python and bpy installed. Nothing set up the laptop, and `gemini_image.py` had no local key path (`fal_trellis.py` had FAL_KEY or a `.env`).
+- Fix: `tools/art-setup.ps1`, a self-healing setup run by the owner, or by a session with `-Unattended`, which never prompts. Each step checks itself, fixes what it can, checks again and logs to `%USERPROFILE%.sigilboundart-setup.log` (never any keys):
+  - Python 3.13: PATH, the py launcher and the default folders; otherwise winget, then winget with `--source winget` (skips the msstore source that gave 403 0x80190193), then a source reset, then the signed python.org installer. PATH is refreshed from the registry inside the same run.
+  - Node: installed with winget if missing.
+  - The `bpyenv` venv: deleted and rebuilt if it is broken or half-made. pip is upgraded, and installs use a 120 s timeout with 8 retries, then `--no-cache-dir`, then the next bpy version (5.2.4, then 5.2.5, 5.3.0, latest).
+  - Keys: entered as hidden input and saved to `~/.sigilbound/art-keys.env` (owner account only) and the user environment. A free check (`artgen/keycheck.py`) asks again for a rejected key when a console is open.
+  Both art scripts read keys through `artgen/localkeys.py`, which also loads the OS certificate store (truststore), because python.org Python on Windows rejected fal's CDN certificate chain. Windows paths: `accessory_attach.py` splits ITEM specs after `.glb:` (`C:/...` has its own colon), and shell scripts hand Windows Python `cygpath -m` paths, not `/c/...`. First unattended run on the laptop: Python 3.13.17 and bpy 5.2.4 installed with no help.
+- Prevention: before art work on a machine, run `pwsh -File toolsart-setup.ps1 -Check`. Never ask for keys in chat. Two things setup cannot fix or detect for free: an incomplete fal key (a fal key is `id:secret`; keycheck flags a key without a colon), and Gemini prepaid credit running out (listing models is free, so the key check passes but image calls return 402 RESOURCE_EXHAUSTED). On a 402, tell the owner to top up at AI Studio and do not retry. On Windows the venv Python is `bpyenvScriptspython.exe`.
+- Related: L009, L001
+- Evidence: branch aaa/new-hero-ashmira (art-setup.ps1, localkeys.py, keycheck.py); `-Check` run on the laptop: Python, venv and keys FAIL as expected before setup
+
+## L131 - TRELLIS's default mesh_simplify 0.95 leaves a hero body at about 5k triangles with a faceted face
+- Status: solved
+- Systems: art-pipeline, hero-models
+- Symptom: Ashmira's first body came back at 5,370 triangles. The face rig check showed a pinched, faceted face, and blinks moved no vertices (too few in the eye region).
+- Cause: `fal_trellis.py` sent `mesh_simplify: 0.95` (TRELLIS removes 95% of the triangles) with the default 12 sampling steps. Augustin's body, from an earlier setting, was 10.8k.
+- Fix: `fal_trellis.py --simplify 0.9 --steps 25` for hero bodies: 10,804 triangles, a smooth face, and blinks moving 103 vertices. The whole hero with cape, tail and props came to 22.7k, inside the 12-25k budget. Props stay small with `accessory_attach.py --tris ITEM=N`.
+- Prevention: generate hero bodies at simplify 0.9 and 25 steps. Check the body's triangle count after `i3d_prep` (aim for about 10k), and look at the face rig `--check` sheet before rigging the rest.
+- Related: L130, L048
+- Evidence: branch aaa/new-hero-ashmira (PR #85), `docs/sigilbound/art/concepts_new/ashmira/`; face checks before and after are in the session scratchpad
+
+## L132 - TRELLIS can lay a tall thin prop along its depth axis, so the hand socket sizes it by its thickness
+- Status: solved
+- Systems: art-pipeline, tooling
+- Symptom: Ashmira's seed-blade (asked for at 0.62 m) came out about 1.9 m long, lying sideways out of the fist.
+- Cause: the TRELLIS mesh had its long axis along Y (1.0 m) with Z only 0.2 m, and `accessory_attach.py` sizes hand items by their Z extent, so it scaled by 3.06.
+- Fix: `accessory_attach.py` stands a hand item's longest axis up first (when it is over 1.5x the Z extent), with the widest slice (guard, mace head) in the lower half. The blade was then scaled 0.621 and held tip-out.
+- Prevention: check every rigid accessory's printed scale. Anything far from about 1 for a generated item, or a preview with the prop as long as the hero, means the axis was wrong.
+- Related: L091, L050
+- Evidence: branch aaa/new-hero-ashmira, `rig_preview_2_forms.jpg` (giant blade) and `rig_preview_3_form2.jpg` (fixed)
+
+## L133 - Build tails in code on their own Tail chain; don't generate them
+- Status: solved
+- Systems: hero-models, physics, tooling
+- Symptom: image-to-3D tails fuse to a leg or the pelvis (CTD playbook: "Tail glued to a leg"), and a generated separate tail came back as an S-curve with no clear centreline to hang a chain on.
+- Cause: bone-heat weights carry leg weights into a fused tail, and a free-form generated tube has no ordered axis.
+- Fix: `accessory_attach.py --tail R,G,B` builds a tapered 8-sided tube with a flat two-sided spade tip along a back-and-down curve. It runs from the back of the pelvis on one Tail-kind chain `sb_30_0..N` (RigChains: 30-34). Weights tent along the chain, with only the first 5 cm blended into the pelvis. Its texture is a small shaded strip in a free atlas cell. Ashmira: 0.95 m, 7 nodes, `SpringRigs["ashmira:tail"]`.
+- Prevention: give a new tailed hero a code-built tail unless the tail is the character's main silhouette. Then check it in the game build, where the chain swings and collides with the hips and thighs.
+- Related: L039, L043
+- Evidence: branch aaa/new-hero-ashmira, `rig_preview_2_forms.jpg`; frame sweep sheets (Death01, Hit_Kneel) in the session scratchpad
+
+## L134 - A new top rarity had no classic peers: the balance yardstick fell back to a 1-v-1 duel and called a weak kit 100%
+- Status: solved
+- Systems: balance, tests
+- Symptom: the first run with Ashmira (Mythical) said "ashmira wins 100% against pell, wren, corvan, tamsin, sable, oriel, seraphine". Fixing the duel gave 71% against all seven Supports, yet against Seraphine, the only Legendary Support, she won 22%.
+- Cause: RosterTests.WinRate fills both teams with classic heroes of the hero's own rarity; there is no classic Mythical, so the fill was empty and every fight was one hero against one, where any healer wins. Peers fell back to every classic Support, mostly Commons and Rares, so the average hid that her kit was much weaker than the top-tier one.
+- Fix: for a rarity above Legendary, the fill and the peers use the classic Legendaries (the peer is raised to the hero's rarity, as before); her numbers were tuned with the new `-- ashmira` probe from 22-30% to 49%.
+- Prevention: a new rarity or a hero with no same-rarity classic peer gets its yardstick checked first: print the team sizes and the peer list before trusting a balance number. A rarity's edge is its multiplier; its kits are measured against the tier below at equal rarity.
+- Related: L020, L090
+- Evidence: unity/Tests~/RosterTests.cs (Peers, WinRate); unity/Tests~/AshmiraProbe.cs; docs/sigilbound/design/ASHMIRA_FORMS.md "As built"
+
+## L135 - A heal-plus-transform ultimate cast at full HP wasted itself, and the away form's cooldowns stood still
+- Status: solved
+- Systems: balance, tests
+- Symptom: in traced fights Ashmira cast Ripen on her first turn (nobody hurt), and after her three Ember Queen turns Ripen still showed its full 6-turn cooldown.
+- Cause: AiChoose scores ready skills by cooldown and drops a pure utility skill only when none of its effects would do anything; Revive and the form switch always "do something", so the heal was spent on a full team. Cooldowns tick only on the unit's current skill array, and the form switch had swapped Ripen's array away.
+- Fix: Battle.AiChoose holds a skill that heals and switches form until someone is below 65% HP; Battle.TurnStart also ticks AwayCds (rolled back by PreviewAction like the rest).
+- Prevention: a new mechanic that swaps a unit's skills or state gets a trace of real auto fights (who casts what, when) before tuning numbers, and a test that the AI waits for its trigger (AshmiraTests "the AI keeps Ripen for when someone is hurt").
+- Related: L134, L086
+- Evidence: unity/Assets/Sigilbound/Core/Battle.cs (AiChoose, TurnStart, PreviewAction); unity/Tests~/AshmiraTests.cs
+
+## L136 - An inline `node -e '...'` with a quote in its C# text made Git Bash run C# as shell, leaving a stray file Git could not remove by name
+- Status: solved
+- Systems: tooling
+- Symptom: after a scripted edit, `git status` showed a new empty file `Core/Template?.Base`; `git rm "Template?.Base"` said the pathspec matched nothing.
+- Cause: the C# being inserted contained an apostrophe ("form's"), which closed the single-quoted `node -e` script; bash then ran the rest line by line and `Template?.Base ?? Template;` became a redirect that created the file. Windows stores the "?" as a private-use character (U+F03F), so the typed name never matches.
+- Fix: removed it with `git ls-files -z` into a file and `git rm --cached --pathspec-from-file`; scripted edits since then live in .mjs files in the scratchpad (an exact-replace helper that fails unless each old text occurs once).
+- Prevention: never inline code that contains quotes in a shell one-liner: write the edit script to a file (L054 is the Python twin). After any scripted edit, check `git status --short` for files you did not mean to create before committing.
+- Related: L054
+- Evidence: commit 398a49f2 (the stray file removed); branch aaa/ashmira-systems

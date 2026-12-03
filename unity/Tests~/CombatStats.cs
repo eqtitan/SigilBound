@@ -105,6 +105,32 @@ static class CombatProbes
         return wins;
     }
 
+    // The Ember Orchard (Core/Orchard.cs; `-- orchard 60`): every tenth stage and the bosses, for the two suite lineups at
+    // the Act II level (6 stars, level 60, Mythic +10 gear: what a player who won 14-6 has), plus the strong lineup with
+    // Ashmira in Oriel's place (the hero the Orchard pays for, once built).
+    public static void Orchard(int runs)
+    {
+        var withAsh = new[] { "maelis", Game.MythicalId, "aurelia", "vaelith" };
+        int OWins(string[] ids, int k)
+        {
+            int wins = 0;
+            for (int r = 0; r < runs; r++)
+            {
+                var gg = new Game(seed: 90000 + k * 100 + r);
+                gg.S.team = ids.Select(id =>
+                {
+                    var hh = gg.AddHero(id); hh.stars = MaxStars; hh.level = MaxLevelFor(MaxStars);
+                    foreach (Slot s in Enum.GetValues(typeof(Slot))) { var gr = gg.MakeGear(5, s); gr.level = 10; gg.Equip(hh, gr); }
+                    return hh.uid;
+                }).ToList();
+                if (Battle.ForOrchard(gg, k).RunAuto() == BattleResult.Victory) wins++;
+            }
+            return wins;
+        }
+        foreach (int k in new[] { 0, 4, 9, 19, 29, 39, 49, 59, 69, 79, 89, 98, 99 })
+            Console.WriteLine($"ORCHARD {k + 1,3}{(Game.IsOrchardBoss(k) ? " boss" : "     ")} mul {Game.OrchardMul(k):0.000}: mid {OWins(Lineups[0], k) * 100.0 / runs,3:0}%  strong {OWins(Lineups[1], k) * 100.0 / runs,3:0}%  strong+Ashmira {OWins(withAsh, k) * 100.0 / runs,3:0}%");
+    }
+
     // Every campaign stage for both suite lineups, averaged by act and chapter element (Light/Shadow or triangle).
     public static void Campaign(int runs)
     {

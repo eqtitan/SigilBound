@@ -91,12 +91,13 @@ namespace Sigilbound.Core
             new[] { "#d95316", "#6fab95", "#65bdfc", "#f0e660", "#994c93" },
             new[] { "#ed181b", "#469936", "#18e0e8", "#faeaaf", "#be76c4" },
         };
-        // Rarity colours by mode (Common, Rare, Epic, Legendary).
+        // Rarity colours by mode (Common, Rare, Epic, Legendary, Mythical). Mythical is ember crimson #ff3b5c (owner decision
+        // 2026-12-02, MYTHICAL.md); it stays crimson in the red-green mode and turns mint in the blue-yellow one, where Epic is the crimson (Tests~ a11y).
         public static readonly string[][] RarityHex =
         {
-            new[] { "#9aa3ad", "#4aa3ff", "#b46cff", "#ffb02e" },
-            new[] { "#a8adb3", "#4a62d8", "#e08ad8", "#ffb02e" },
-            new[] { "#c4c8cc", "#5a7ae8", "#d0407a", "#f0a224" },
+            new[] { "#9aa3ad", "#4aa3ff", "#b46cff", "#ffb02e", "#ff3b5c" },
+            new[] { "#a8adb3", "#4a62d8", "#e08ad8", "#ffb02e", "#ff3b5c" },
+            new[] { "#c4c8cc", "#5a7ae8", "#d0407a", "#f0a224", "#2affb0" },
         };
         // Gear rarity 1..5 by mode (gear has an extra green "uncommon" tier).
         public static readonly string[][] GearHex =
