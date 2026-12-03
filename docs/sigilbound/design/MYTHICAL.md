@@ -50,8 +50,9 @@ as all other ranking up"** (fodder of the same stars and gold; no Seeds).
   is never released or used as rank-up fodder.
 - The Ember Orchard (`Core/Orchard.cs`, client `OrchardScreen.cs`): opens when 14-6 is won (a one-time "A secret path opens"
   pop-up, then a card on the campaign list and on the world map); 100 stages in ten groves, played in order, a boss every 10th;
-  enemies from the frozen Act II pool (L006), half of them Flame; each first clear gives 1 Mythical Seed (replays pay gold and
-  XP only); "Awaken Ashmira" spends 100 Seeds once, with the "MYTHICAL!" fanfare in crimson. Saved under an optional
+  enemies from the frozen Act II pool (L006), half of them Flame; each first clear gives 1 Mythical Seed, triple gold and
+  guaranteed gear (5 stars on bosses, 4 otherwise); replays pay what replaying the Ember Groves pays (owner decision 2026-12-03,
+  below); "Awaken Ashmira" spends 100 Seeds once, with the "MYTHICAL!" fanfare in crimson. Saved under an optional
   `"orchard"` key (cleared, seeds, built), absent until started.
 - Battle look: the Legendary aura plus an ember-orbit ring of three crimson and gold embers (`SkillFx.EmberOrbit`).
 
@@ -73,3 +74,26 @@ Mythic +10 gear; "strong+Ashmira" is after she is built:
     ORCHARD 100 boss mul 2.352: mid   0%  strong  85%  strong+Ashmira  99%
 A strong team finishes all 100; a mid team gets a fair way and then needs to grow. Campaign 60 is unchanged (identical output
 before and after) and roles moved by noise only (spread 6.8 -> 6.7 points).
+
+## Owner decision: Orchard rewards on the first clear only (3 Dec 2026)
+The in-house test of stage 11 (build 628, `docs/sigilbound/qa/inhouse-2026-12-03-36004c5.md` 2c item 7) found that every Orchard win
+paid guaranteed gear and every boss replay triple gold, so Orchard 10 was the best gold and 5-star gear farm in the game. The owner
+decided: **triple gold and guaranteed gear (5 stars on bosses) on the FIRST clear of each stage only; replays pay normal campaign
+rewards.** As built (`Game.OrchardRewards`, `CompleteOrchard`): a first clear pays 3x 14-6's replay gold (16,416), its XP, the
+Seed and a 4-star item (5 stars on every tenth stage); a replay pays 14-6's replay gold (5,472) and XP and the campaign's gear roll
+(90% on a boss stage, 45% otherwise, mixed rarity, as 14-6 and 14-5). AshmiraTests checks both.
+
+`-- orchard 60` after the change (difficulty is unchanged by it; the probe plays fixed teams, L115):
+    ORCHARD   1      mul 1.696: mid 100%  strong 100%  strong+Ashmira 100%
+    ORCHARD   5      mul 1.723: mid  95%  strong 100%  strong+Ashmira 100%
+    ORCHARD  10 boss mul 1.756: mid 100%  strong 100%  strong+Ashmira 100%
+    ORCHARD  20 boss mul 1.822: mid  27%  strong 100%  strong+Ashmira 100%
+    ORCHARD  30 boss mul 1.888: mid  88%  strong 100%  strong+Ashmira 100%
+    ORCHARD  40 boss mul 1.955: mid  60%  strong 100%  strong+Ashmira 100%
+    ORCHARD  50 boss mul 2.021: mid  17%  strong  97%  strong+Ashmira 100%
+    ORCHARD  60 boss mul 2.087: mid  63%  strong 100%  strong+Ashmira 100%
+    ORCHARD  70 boss mul 2.153: mid   0%  strong  97%  strong+Ashmira 100%
+    ORCHARD  80 boss mul 2.219: mid  10%  strong  87%  strong+Ashmira 100%
+    ORCHARD  90 boss mul 2.286: mid   2%  strong  97%  strong+Ashmira 100%
+    ORCHARD  99      mul 2.345: mid  67%  strong  97%  strong+Ashmira 100%
+    ORCHARD 100 boss mul 2.352: mid   0%  strong  88%  strong+Ashmira 100%

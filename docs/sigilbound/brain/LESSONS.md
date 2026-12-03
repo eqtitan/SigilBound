@@ -1379,3 +1379,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: never inline code that contains quotes in a shell one-liner: write the edit script to a file (L054 is the Python twin). After any scripted edit, check `git status --short` for files you did not mean to create before committing.
 - Related: L054
 - Evidence: commit 398a49f2 (the stray file removed); branch aaa/ashmira-systems
+
+## L137 - A tear line written out of the baseline file's header order broke the file's own rule
+- Status: solved
+- Systems: tests, character-td
+- Symptom: at stage 11 the stage agent found Ashmira's tear line in docs/sigilbound/art/tear_baseline.txt didn't follow the rule the file's header states (which build's numbers a line takes, area and sunk as the larger of the real build's and the offline ones).
+- Cause: the line was written by hand from one source (the first real build's area) without re-reading the header that says how every line is formed; nothing checks a new line against the header's rule.
+- Fix: the stage merge (886b8566) set Ashmira's line by the header's rule: area from her first real build (279), sunk the larger offline 27.
+- Prevention: before adding or changing a line in a file with a header of rules (tear_baseline.txt, clipcheck.txt, credits tables), read the header and write the line by it, and say in the commit which rule it follows.
+- Related: L122, L077
+- Evidence: commit 886b8566 (Stage 11 step 1); docs/sigilbound/art/tear_baseline.txt header
+
+## L138 - Long builds and test runs inside a subagent get cut off
+- Status: solved
+- Systems: process, ci, tests
+- Symptom: at stage 11 a long .NET or build run started from a subagent stopped part way, with no final "All checks passed." line and no clear error.
+- Cause: subagents run under the same sandbox time limits as the session, and a long run is killed when they are hit (the same reason CLAUDE.md makes CI `checks` the gate inside a session).
+- Fix: the stage relied on CI `checks` on the exact commit and the real build's logs for the full suite.
+- Prevention: never give a subagent a run longer than a few minutes (full suite, campaign 200, real builds): run it in the session in the foreground with a long timeout, or leave it to CI and read the log; a report without the last line "All checks passed." is not a pass (L001).
+- Related: L001, L041
+- Evidence: stage 11 notes (lead session); CLAUDE.md standing rules
+
+## L139 - A feature's new screens were shot only at desktop scale
+- Status: solved
+- Systems: qa, ci, ui
+- Symptom: the stage 11 smoke passed while the Orchard, the awakening pop-up and a Mythical hero page were never drawn at phone scale; the in-house gate found a covered portrait card (B2) and an off-screen current grove (B5) only by running the Windows build locally at 540x1200 and 1200x540 (`-sbShots -sbMobileScale`).
+- Cause: the phone tour (`PhoneShots`) and `-sbShotsMatrix` keep fixed screen lists; the new ScreenId was added to the desktop main tour only.
+- Fix: ShotsMode.OrchardScreens shoots the Orchard (87/100, so the opening scroll must reach Grove 9), the awakening pop-up and Ashmira's hero page in both the phone tour and every matrix shape.
+- Prevention: a new screen joins the phone tour and the matrix list in the same PR as the screen. Locally, the Windows artifact with `-sbShots -sbMobileScale -sbShotsNoBeats -sbShotsNoPilot -sbShotsNoCapes -sbShotsNoPuzzle` reaches the menu screens in about 2 minutes.
+- Related: L083, L109
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-03-36004c5.md 2c item 5; docs/sigilbound/qa/evidence/36004c5/
+
+## L140 - A new "never" rule protected the data but not the button
+- Status: solved
+- Systems: ui, qa
+- Symptom: Mythical heroes can't be released (Core), but Ashmira's hero page still offered Release, promised 6000 essence and toasted "+6000 essence · Undo" while nothing happened (the same for any hero in the current team).
+- Cause: the page asked only "locked / last hero" before confirming; the protection lives in the planner (PlanReleaseOne), which silently drops the hero, and the toast didn't look at the result.
+- Fix: Game.ReleaseBlock gives the same rules' reason; the hero page shows "Kept: Mythical" (or "In your team", "Locked") on a disabled button, and the confirm toasts only a release that happened (QA B1).
+- Prevention: when a rule forbids an action, search the UI for every entry point to that action and show the reason; a success message reads the result, never the request. AshmiraTests checks the page uses ReleaseBlock.
+- Related: L135
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-03-36004c5.md B1; unity/Assets/Sigilbound/Client/Screens.cs (DrawHero, AskRelease); unity/Assets/Sigilbound/Core/Roster.cs ReleaseBlock

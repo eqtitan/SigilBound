@@ -55,6 +55,14 @@ static class AshmiraTests
             var plan = g.PlanRelease(new ReleaseFilter { rarityMask = -1, starMask = -1, keepBest = 0, protect = (int)Protect.Always });
             check(kept && prot && notFodder && !plan.Release.Contains(me) && me.stars == 5,
                 "mythical: never released or used as rank-up fodder, whatever the danger toggles say");
+            // QA B1 (build 628): the hero page asks ReleaseBlock and shows its reason instead of a Release that does nothing.
+            var spare = g.AddHero("pell"); var teamHero = g.HeroByUid(g.S.team[0]);
+            bool reasons = g.ReleaseBlock(me) == "Mythical" && g.ReleaseBlock(teamHero) == "In your team" && g.ReleaseBlock(spare) == null;
+            spare.locked = true; bool lockedWhy = g.ReleaseBlock(spare) == "Locked"; spare.locked = false;
+            string screens = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "Assets", "Sigilbound", "Client", "Screens.cs"));
+            bool ui = screens.Contains("string keep = G.ReleaseBlock(h);") && screens.Contains("keep == null ? \"Release\" : $\"Kept: {keep}\"")
+                      && screens.Contains("if (u == null) { CloseModal();");
+            check(reasons && lockedWhy && ui, "release: the hero page names why a hero is kept (Mythical, In your team, Locked) and never toasts a release that didn't happen (QA B1)");
         }
 
         // ---------- two forms ----------
@@ -187,6 +195,17 @@ static class AshmiraTests
 
         // ---------- the Ember Orchard ----------
         {
+            // QA B3: leaving a battle (retreat, Android Back on the result) goes to its own screen: every battle mode but the
+            // campaign's two has a case in BackScreen, and the Orchard's is the Orchard.
+            string bc = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "Assets", "Sigilbound", "Client", "BattleController.cs"));
+            int at = bc.IndexOf("ScreenId BackScreen => _spec.Mode switch", StringComparison.Ordinal);
+            string body = at < 0 ? "" : bc.Substring(at, bc.IndexOf("};", at, StringComparison.Ordinal) - at);
+            var modes = System.Text.RegularExpressions.Regex.Match(bc, @"enum BattleMode \{([^}]*)\}").Groups[1].Value.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+            var missing = modes.Where(m => m != "Stage" && m != "Hard" && !body.Contains($"BattleMode.{m} =>")).ToList();
+            check(modes.Contains("Orchard") && missing.Count == 0 && body.Contains("BattleMode.Orchard => ScreenId.Orchard"),
+                "orchard: retreat and Android Back from an Orchard battle return to the Orchard; every battle mode has its back screen" + (missing.Count > 0 ? " (missing: " + string.Join(", ", missing) + ")" : ""));
+        }
+        {
             var g = new Game(null, 9);
             g.StartWith("ysolde");
             g.S.cleared = Game.OrchardKeyStage;   // 14-6 not yet won
@@ -196,6 +215,16 @@ static class AshmiraTests
             var first = g.CompleteOrchard(0); var again = g.CompleteOrchard(0);
             bool seed = first.Reward.Seed == 1 && first.FirstClear && again.Reward.Seed == 0 && !again.FirstClear && g.Orchard.seeds == 1 && g.Orchard.cleared == 1 && g.OrchardStageOpen(1);
             check(locked && open && seed, "orchard: opens only once 14-6 is won; stages in order; 1 Mythical Seed per first clear, none on a replay");
+            // Owner decision 2026-12-03: triple gold and guaranteed gear (5 stars on bosses) on the FIRST clear only; replays pay what
+            // replaying the Ember Groves pays (14-6's gold, the campaign's gear chance).
+            var groves = Game.StageRewards(Game.OrchardKeyStage, false);
+            for (int k = 1; k < 9; k++) g.CompleteOrchard(k);
+            var bossFirst = g.CompleteOrchard(9);
+            int gearRolls = 0, replayGold = 0; bool replayFair = true;
+            for (int i = 0; i < 200; i++) { var rp = g.CompleteOrchard(9); replayFair &= rp.Reward.Gold == groves.Gold && rp.Reward.Seed == 0 && (rp.Gear == null || rp.Gear.rarity <= 5); if (rp.Gear != null) gearRolls++; replayGold = rp.Reward.Gold; }
+            bool firstPays = first.Reward.Gold == groves.Gold * 3 && first.Gear != null && first.Gear.rarity == 4 && bossFirst.Reward.Gold == groves.Gold * 3 && bossFirst.Gear != null && bossFirst.Gear.rarity == 5;
+            check(firstPays && again.Reward.Gold == groves.Gold && replayFair && gearRolls > 150 && gearRolls < 200,
+                $"orchard: a first clear pays triple gold ({first.Reward.Gold:N0}) and guaranteed gear (4 stars, 5 on bosses); replays pay 14-6's {groves.Gold:N0} gold and the campaign's gear chance (boss replays: gear {gearRolls}/200)");
             for (int k = 1; k < Game.OrchardStages; k++) g.CompleteOrchard(k);
             bool hundred = g.Orchard.cleared == 100 && g.Orchard.seeds == 100 && !g.OrchardStageOpen(100) && g.CanBuildMythical;
             var built = g.BuildMythical();
@@ -227,6 +256,13 @@ static class AshmiraTests
             bool kept = withExtra != j2 && SaveCodec.ToJson(SaveCodec.FromJson(withExtra)).Contains("\"future\":5");
             check(noKey && round && built && kept, "orchard: saved under an optional \"orchard\" key (absent until started; round-trips; unknown keys inside kept)");
         }
+    }
+
+    static string Root()
+    {
+        var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
+        while (d != null && !System.IO.Directory.Exists(System.IO.Path.Combine(d.FullName, "Assets", "Sigilbound"))) d = d.Parent;
+        return d?.FullName ?? "";
     }
 
     // No crits and no ±5% spread: NextDouble is 0.5 (crit needs < Crit/100 = 0 here; spread 0.95 + 0.05 = 1.0).
