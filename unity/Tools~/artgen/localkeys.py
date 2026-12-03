@@ -5,6 +5,12 @@ repo), then the placeholder the cloud proxy replaces. Values are never printed.
 """
 import os
 
+try:  # Windows python.org builds miss intermediate certs for fal's CDN (fal.media): trust the OS store (L130)
+    import truststore
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".sigilbound", "art-keys.env")
 
 

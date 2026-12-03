@@ -9,6 +9,8 @@ submit is a new billable job): rerunning resumes polling that request.
 """
 import argparse, base64, json, mimetypes, os, sys, time, urllib.request, urllib.error
 from urllib.parse import urlparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import localkeys  # noqa: E402  OS certificate store + local keys (L130)
 
 ENDPOINT = "fal-ai/trellis"
 QUEUE = "https://queue.fal.run"

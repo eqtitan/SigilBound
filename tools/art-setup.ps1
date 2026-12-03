@@ -109,7 +109,7 @@ function Test-Venv {
 }
 
 function Test-Packages {
-  $v = (& $VenvPy -c "import bpy, numpy, PIL; print(bpy.app.version_string)" 2>$null)
+  $v = (& $VenvPy -c "import bpy, numpy, PIL, truststore; print(bpy.app.version_string)" 2>$null)
   if ($LASTEXITCODE -eq 0 -and $v) { return $v.Trim() } else { return $null }
 }
 
@@ -194,7 +194,7 @@ if ($state -eq "ok" -and -not $bv -and -not $Check) {
   foreach ($b in $BpyTry) {
     foreach ($extra in @(@(), @("--no-cache-dir"))) {
       Fix "installing $b, numpy and Pillow$(if ($extra) { ' (no cache)' }) - bpy is about 400 MB"
-      Run $VenvPy ($pipBase + $extra + @($b, "numpy", "pillow")) | Out-Null
+      Run $VenvPy ($pipBase + $extra + @($b, "numpy", "pillow", "truststore")) | Out-Null
       $bv = Test-Packages
       if ($bv) { break }
     }

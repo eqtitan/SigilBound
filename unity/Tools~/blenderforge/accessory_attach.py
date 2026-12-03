@@ -292,7 +292,9 @@ def main():
     BP = verts_w(body)
 
     for slot, spec in enumerate(a.items):
-        parts = spec.split(":"); path, sock = parts[0], parts[1]; chain = len(parts) > 2 and parts[2] == "chain"
+        # a Windows path carries its own colon (C:/...): split the socket and mode off after the .glb
+        _pre, _, _post = spec.partition(".glb:"); path = _pre + ".glb"
+        parts = [path] + _post.split(":"); sock = parts[1]; chain = len(parts) > 2 and parts[2] == "chain"
         hang = len(parts) > 2 and parts[2] == "hang"
         key = os.path.splitext(os.path.basename(path))[0]
         gimg = None; tmp_img = None

@@ -479,4 +479,15 @@ BATCH["corran"] = _digitigrade({**_STD, "fan_fill": True, "fill_max": 3.0, "min_
     knee_l=(0.12, 0.0, 0.52), hock_l=(0.12, 0.08, 0.22), ball_l=(0.14, 0.02, 0.05), toe_l=(0.17, -0.15, 0.015),
     knee_r=(-0.16, -0.03, 0.52), hock_r=(-0.24, 0.02, 0.21), ball_r=(-0.24, -0.08, 0.05), toe_r=(-0.23, -0.30, 0.015))
 
+# NEW hero Ashmira Emberseed (Mythical, Flame; owner pick concept D, 2026-12-02): parts build (SKELETON_LIBRARY 7.3):
+# this body has no cape, tail or prop; cape (chain), tail (chain) and pomegranate / seed-blade (hand_r) are attached by
+# accessory_attach.py. Horns are rigid on the head; the hair down the back rides the head and upper chest.
+BATCH["ashmira"] = {**_STD,
+    "joints": _hum((1.07, 1.14, 1.22, 1.34, 1.50, 1.55, 1.80), (0.14, 1.40),
+                   ((0.24, 1.17), (0.28, 0.95), (0.29, 0.83)), ((-0.21, 1.17), (-0.25, 0.95), (-0.255, 0.83)),
+                   (0.085, 1.00), ((0.12, 0.625), (-0.125, 0.625)), ((0.14, 0.135), (-0.14, 0.135)), ((0.17, -0.12, 0.02), (-0.20, -0.12, 0.02))),
+    "rigid": [("Head", lambda p: p.z > 1.62 and abs(p.x) > 0.09)],   # the ram horns
+    "blend": [("spine_03", 0.5, lambda p: p.y > 0.04 and 1.36 < p.z < 1.50)],   # hair ends on the upper back
+    "fill_max": 3.0, "fan_fill": True,
+    "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
