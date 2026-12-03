@@ -182,7 +182,32 @@ namespace Sigilbound.Client
                 boxH = h * 1.3f; w = (mainW + (th > 0 ? h * MockTagGap + tagW : 0)) * 1.15f;
             }
             float top = Mathf.Max(Screen.height * 0.12f, TopPx); // the header, turn-order bar and round pill
-            var box = Core.NumberLayout.Place(sp.x, sp.y, w, boxH, live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates);
+            IList<NumBox> avoid = Plates;
+            if (side)
+            {
+                // MOCKUP round 4: a number must stay off the bars for its whole rise, not only where it starts (two heal
+                // numbers rose into bars), so each bar blocks the band below it that a rising number would cross.
+                var swept = new List<NumBox>(Plates.Count);
+                foreach (var p in Plates) swept.Add(new NumBox(p.X, p.Y - rise / 2, p.W, p.H + rise));
+                avoid = swept;
+                // The same status word on several units in one instant ("Turn Meter +25%" on four allies) is ONE line,
+                // re-placed above the whole group.
+                int letters = 0; foreach (char ch in text) if (char.IsLetter(ch)) letters++;
+                bool word = tag == null && letters >= 3 && !text.StartsWith("CRIT");
+                if (word && _words.TryGetValue(text, out var g) && g.num.T != null && Time.time - g.t < 0.3f)
+                {
+                    g.anchors.Add(new Vector2(sp.x, sp.y));
+                    float gx = 0, gy = float.MinValue; foreach (var a in g.anchors) { gx += a.x; gy = Mathf.Max(gy, a.y); }
+                    gx /= g.anchors.Count;
+                    var others = new List<NumBox>(_nums.Count);
+                    foreach (var n in _nums) if (n != g.num) others.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
+                    g.num.Box = Core.NumberLayout.Place(gx, gy, w, boxH, others, Screen.width, Screen.height, top, rise, 0, avoid);
+                    Place(g.num, h, th);
+                    return;
+                }
+                if (word) _pendingWord = text; else _pendingWord = null;
+            }
+            var box = Core.NumberLayout.Place(sp.x, sp.y, w, boxH, live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), avoid);
 
             var go = new GameObject("num");
             var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = rise, Life = 0.95f, C = color, TagC = tagColor ?? color };
@@ -195,9 +220,13 @@ namespace Sigilbound.Client
                 if (th > 0) { num.OutTag = new TextMesh[4]; for (int i = 0; i < 4; i++) num.OutTag[i] = Line(go.transform, tag, 100); }
             }
             _nums.Add(num);
+            if (side && _pendingWord != null) _words[_pendingWord] = (num, Time.time, new List<Vector2> { new Vector2(sp.x, sp.y) });
             Place(num, h, th);
             StartCoroutine(Float(num, h, th));
         }
+        readonly Dictionary<string, (Num num, float t, List<Vector2> anchors)> _words = new Dictionary<string, (Num, float, List<Vector2>)>();
+        string _pendingWord;
+        public int LiveHeals { get { int k = 0; foreach (var n in _nums) if (n.Main != null && n.Main.text.StartsWith("+")) k++; return k; } }   // MOCKUP tour
 
         // MOCKUP: the width in metres of a bold text line WorldText draws lineH metres tall (the font's real advances).
         public static float TextWidth(string text, float lineH)

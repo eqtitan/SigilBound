@@ -1498,7 +1498,7 @@ namespace Sigilbound.Client
         void LogMock(string name)
         {
             var b = Battle;
-            ShotLog($"SBMOCK {name} inProgress={b.InProgress} bars={b.MockBars} barOnBody={b.MockBarOnBody} barOnBar={b.MockBarOnBar} bodyAtEdge(sides)={b.MockBodyAtEdge} bodyAtTopBottom={b.MockBodyAtTopBottom} cameraPulledBack={b.MockPulled:0.00}m minHeroHeight={b.MockMinHeroFrac * 100:0}% minAlly={b.MockMinAllyFrac * 100:0}% minFoe={b.MockMinFoeFrac * 100:0}% (boss height divided by its 1.35 scale) minHeadGap={b.MockMinHeadGapPx:0}px numbersOnBars={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)}");
+            ShotLog($"SBMOCK {name} inProgress={b.InProgress} bars={b.MockBars} barOnBody={b.MockBarOnBody} barOnBar={b.MockBarOnBar} bodyAtEdge(sides)={b.MockBodyAtEdge} bodyAtTop={b.MockBodyAtTopBottom} feetCroppedAtBottom={b.MockCropBottom} cameraPulledBack={b.MockPulled:0.00}m minHeroHeight={b.MockMinHeroFrac * 100:0}% minAlly={b.MockMinAllyFrac * 100:0}% minFoe={b.MockMinFoeFrac * 100:0}% (boss height divided by its 1.35 scale) minHeadGap={b.MockMinHeadGapPx:0}px numbersOnBars={(Vfx.I != null ? Vfx.I.NumbersOnPlates() : -1)} liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)}");
             LogBudget(name);
         }
         void LogMockMenu(string name)
@@ -1579,7 +1579,7 @@ namespace Sigilbound.Client
             Battle.Begin(BattleSpec.ForDungeon(DungeonKey.Trial, 5));
             yield return new WaitForSecondsRealtime(3f);
             if (!Battle.InProgress) ShotLog("SBMOCK the Hall of Echoes battle did not start");
-            yield return Shot("battle-hall-start"); LogMock("battle-hall-start");
+            yield return Shot("battle-wide"); LogMock("battle-wide");   // the whole formation at the start
             yield return new WaitForSecondsRealtime(4f);
             yield return Shot("battle-hall"); LogMock("battle-hall");
             float until = Time.realtimeSinceStartup + 30f; int real = 0;
@@ -1627,9 +1627,19 @@ namespace Sigilbound.Client
             G.S.settings.speed = 1; Time.timeScale = 1;
             yield return new WaitForSecondsRealtime(3.5f);
             ShotLog($"SBMOCK boss wave {(core != null ? core.Wave + 1 : 0)}/{(core != null ? core.Waves.Count : 0)}: {string.Join(", ", core != null ? core.Enemies.Select(e => e.Name + (e.Boss ? " (boss)" : "")) : new string[0])}");
-            yield return Shot("boss-hask"); LogMock("boss-hask");
-            yield return new WaitForSecondsRealtime(3f);
-            yield return Shot("boss-hask-2"); LogMock("boss-hask-2");
+            // Round 4: the boss frame at a quiet moment (no numbers on screen) so the boss marker shows, then a heal frame.
+            until = Time.realtimeSinceStartup + 15f;
+            while (Battle.InProgress && Vfx.I != null && Vfx.I.LiveNumbers > 0 && Time.realtimeSinceStartup < until) yield return null;
+            yield return ShotNow("boss-hask"); LogMock("boss-hask");
+            until = Time.realtimeSinceStartup + 45f; bool healSeen = false;
+            while (Battle.InProgress && Time.realtimeSinceStartup < until)
+            {
+                if (Vfx.I != null && Vfx.I.LiveHeals >= 2) { healSeen = true; break; }
+                yield return null;
+            }
+            if (healSeen) yield return new WaitForSecondsRealtime(0.2f);
+            ShotLog($"SBMOCK boss-heal {(healSeen ? "a team heal is on screen" : "no team heal within 45 s: an ordinary frame")}");
+            yield return ShotNow("boss-heal"); LogMock("boss-heal");
             Battle.End(ScreenId.Home);
 
             // A Titan practice fight: after the arrival, the battle view.

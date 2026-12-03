@@ -85,6 +85,7 @@ namespace Sigilbound.Client
             // Campaign battles stand at their route stop (Core.StoryScenes); Hard mode is the same stop by night.
             bool campaign = spec.Mode == BattleMode.Stage || spec.Mode == BattleMode.Hard;
             App.Arena.Build(Mathf.Min(chapter, Chapters.Length - 1), IsTitan, bossArena, campaign ? spec.Stage % StagesPerChapter : -1, spec.Mode == BattleMode.Hard);
+            App.Arena.MockBrighten(IsTitan);   // MOCKUP: brighter battle light (no-op without -sbMockup)
             SetRing(); // before framing: the camera fits the ring at its line-up's size
             if (Mockup.On) MockPrepare(); else Mockup.BattleEye = Mockup.BattleTarget = null;   // MOCKUP: diagonal line-up and its camera
             App.Arena.FrameBattle(CamKey, IsTitan);
@@ -148,6 +149,7 @@ namespace Sigilbound.Client
         public void End(ScreenId to)
         {
             HeroModels.Crowd = 0; // menus and the hero screen have no crowd (Core.HdLodRule)
+            App.Arena.MockRestore();   // MOCKUP: the menus get their own light back
             if (_loop != null) StopCoroutine(_loop);
             Time.timeScale = 1; _paused = false;
             _auto = null;
@@ -893,7 +895,7 @@ namespace Sigilbound.Client
                         }
                         struck.Add(e.Unit);
                         break;
-                    case EvType.Heal: Sound.I?.PlayAt("heal", c, 0.5f); if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f)); break;
+                    case EvType.Heal: Sound.I?.PlayAt("heal", c, 0.5f); if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f), Mockup.On ? 0.65f : 1f); break;   // MOCKUP round 4: heals at 65% of a damage number
                     case EvType.Absorb: Vfx.I.Number(NumberAnchor(e.Unit, v), "Shield " + Ui.Fmt(e.Amount), new Color(0.6f, 0.85f, 1f), 0.6f); break;
                     case EvType.Status:
                         Sound.I?.Status(e.Fx, Sound.PanOf(c));

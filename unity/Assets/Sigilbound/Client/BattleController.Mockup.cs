@@ -78,7 +78,7 @@ namespace Sigilbound.Client
                 var slots = Mockup.Slots(foes, false, _mockCentre, ws);
                 for (int i = 0; i < foes.Count; i++) Mockup.FramePoints(pts, slots[i].pos, 2.0f * (foes[i].Boss ? (float)BattleLayout.BossWidth : 1f), 0.5f * (float)ws[i]);
             }
-            var (e, t) = Mockup.Fit(pts, Mockup.CamYaw, Mockup.CamPitch, Mockup.CamFov, aspect, -0.92f, 0.92f, -0.86f, 0.78f);   // round 3: room under the feet, bars up to the HUD row
+            var (e, t) = Mockup.Fit(pts, Mockup.CamYaw, Mockup.CamPitch, Mockup.CamFov, aspect, -0.8f, 0.8f, -1.08f, 0.78f);   // round 5: the formation fills ~80% of the width; the nearest feet may crop, heads and bars never
             Mockup.BattleEye = e; Mockup.BattleTarget = t; Mockup.BattleFov = Mockup.CamFov;
             Debug.Log($"SBMOCK battle view eye={e} target={t} aspect={aspect:0.00}");
         }
@@ -191,6 +191,7 @@ namespace Sigilbound.Client
         }
 
         public int MockBodyAtTopBottom { get; private set; }
+        public int MockCropBottom { get; private set; }
         public float MockPulled { get; private set; }
         float _mockPull;
         // A unit's on-screen extent in layout units: sideways from its nominal width (heroes in the Titan view a little wider,
@@ -223,7 +224,7 @@ namespace Sigilbound.Client
             {
                 var u = kv.Key; var v = kv.Value;
                 if (v == null) continue;
-                v.SetHighlight(manual && targets.Contains(u) ? (u.Ally ? new Color(0.36f, 0.82f, 0.48f, 0.8f) : new Color(1f, 0.35f, 0.35f, 0.85f)) : (u == _actor ? Mockup.TurnRing : (Color?)null));
+                v.SetHighlight(manual && targets.Contains(u) ? (u.Ally ? new Color(0.36f, 0.82f, 0.48f, 0.8f) : new Color(1f, 0.35f, 0.35f, 0.85f)) : (u == _actor ? Mockup.TurnRing : u.Boss && !u.Ally ? Mockup.BossGlow : (Color?)null));
                 if (!u.Alive) continue;
                 var feet = v.transform.position; float h = MockHeight(u, v);
                 float hw = (u.Titan ? 2.0f : 0.42f * (float)Creatures.LineupWidth(u.Template.Id)) * (u.Boss ? (float)BattleLayout.BossWidth : 1f);
@@ -240,7 +241,8 @@ namespace Sigilbound.Client
                 float hx = head.x / s - Ui.Offset, hy = (Screen.height - head.y) / s;
                 var body = new Rect(minx, miny, maxx - minx, maxy - miny);
                 float w = u.Titan ? Mockup.BarW * 1.6f : u.Boss ? Mockup.BarW * 1.35f : Mockup.BarW;   // boss and Titan: wider bars
-                var bar = new Rect(hx - w / 2 + Mockup.BadgeS / 2, hy - marginPx / s - Mockup.FrameH, w, Mockup.FrameH);
+                float plateH = u.Boss && !u.Ally ? Mockup.BossPlateH : 0f;   // round 4: the boss's name plate sits on top of its bar box
+                var bar = new Rect(hx - w / 2 + Mockup.BadgeS / 2, hy - marginPx / s - Mockup.FrameH - plateH, w, Mockup.FrameH + plateH);
                 _mock.Add((u, v, body, bar, hy));
             }
             // Nudge each bar (highest first) to the nearest spot that sits on no body and no other bar.
@@ -278,7 +280,7 @@ namespace Sigilbound.Client
             // Measurements for the tour, and the bars as obstacles for the numbers (pixels, y up).
             if (Event.current.type == EventType.Repaint)
             {
-                MockBars = _mock.Count; MockBodyAtEdge = MockBodyAtTopBottom = 0; MockMinHeroFrac = MockMinAllyFrac = MockMinFoeFrac = 1; MockMinHeadGapPx = float.MaxValue;
+                MockBars = _mock.Count; MockBodyAtEdge = MockBodyAtTopBottom = MockCropBottom = 0; MockMinHeroFrac = MockMinAllyFrac = MockMinFoeFrac = 1; MockMinHeadGapPx = float.MaxValue;
                 bool settled = true; int pullFor = 0;
                 foreach (var m in _mock)
                 {
@@ -287,7 +289,8 @@ namespace Sigilbound.Client
                     if (m.u.Titan) continue;
                     var ext = MockExtent(m.u, m.v, cam, side);
                     bool sides = ext.x < Ui.Safe.x + 2 || ext.xMax > Ui.Safe.xMax - 2;
-                    bool tb = ext.y < 2 || ext.yMax + 8 > Ui.H;
+                    bool tb = ext.y < 2;                      // round 5: only the top (head, bar) counts; the nearest feet may crop (reference)
+                    if (ext.yMax > Ui.H) MockCropBottom++;
                     if (sides) MockBodyAtEdge++;
                     if (tb) MockBodyAtTopBottom++;
                     bool home = (m.v.transform.position - m.v.Home).sqrMagnitude < 0.01f;
@@ -325,6 +328,20 @@ namespace Sigilbound.Client
 
         void DrawMockBar(Unit u, CharacterView v, Rect r, bool target, Camera cam)
         {
+            bool boss = u.Boss && !u.Ally;
+            if (boss)
+            {
+                // Round 4: the boss reads as the boss: its name on a slightly larger gold-rimmed plate above the bar, a crown,
+                // and a "BOSS" badge on the bar itself (below).
+                string nm = u.Name;
+                _gc.text = nm;
+                float nw = Mathf.Min(r.width + 40, Ui.Label(13, null, FontStyle.Bold).CalcSize(_gc).x + 34);
+                var plate = new Rect(r.center.x - nw / 2, r.y, nw, Mockup.BossPlateH - 2);
+                Ui.Round(plate, new Color(0.16f, 0.07f, 0.05f, 0.92f), Palette.Gold, 5);
+                Icons.Draw(new Rect(plate.x + 5, plate.y + 3, 12, 12), Icon.Crown, Palette.Gold);
+                Ui.Text(new Rect(plate.x + 20, plate.y, plate.width - 24, plate.height), nm, 13, Palette.Hex("#ffe2a0"), FontStyle.Bold, TextAnchor.MiddleCenter);
+                r = new Rect(r.x, r.y + Mockup.BossPlateH, r.width, r.height - Mockup.BossPlateH);
+            }
             float bS = Mockup.BadgeS, iy = r.y, by = r.y + Mockup.IconS + Mockup.IconGap;
             // Status icons: up to three in a row above the bars (buffs first), "+N" when there are more.
             if (u.Effects.Count > 0)
@@ -347,7 +364,13 @@ namespace Sigilbound.Client
             var ec = Palette.Element(u.El);
             Ui.Round(badge, new Color(ec.r * 0.45f, ec.g * 0.45f, ec.b * 0.45f, 1f), ec, 3);
             Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
-            float bx = r.x + bS + 3, bw = r.width - bS - 5;
+            float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? 38 : 0);
+            if (boss)
+            {
+                var bb = new Rect(r.xMax - 36, by, 36, bS);
+                Ui.Round(bb, Palette.Gold, Palette.Hex("#5a3a10"), 4);
+                Ui.Text(bb, "BOSS", 11, Palette.Hex("#2a1606"), FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
             var hp = new Rect(bx, by + 2, bw, Mockup.HpH);
             float frac = u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp;
             Ui.Bar(hp, frac, u.Ally ? Palette.Good : Palette.Bad);

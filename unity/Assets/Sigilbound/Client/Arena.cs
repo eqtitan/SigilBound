@@ -61,6 +61,28 @@ namespace Sigilbound.Client
         public static float MotionScale => (Vfx.ShakeSetting?.Invoke() ?? "full") switch { "off" => 0f, "reduced" => 0.4f, _ => 1f };
 
         public void MockPose(Vector3 pos, Vector3 target, float fov) => SetPose(pos, target, fov);   // MOCKUP: the battle's edge pull-back
+        // MOCKUP (round 4/5, owner's reference): battles read by light, not glow: a stronger key light from the upper left and
+        // a brighter ambient that lifts the floor. Put back when the battle ends.
+        Color _mockAmb; float _mockSun = -1; Quaternion _mockSunRot;
+        public void MockBrighten(bool titan)
+        {
+            if (!Mockup.On || titan) return;
+            _mockAmb = RenderSettings.ambientLight;
+            RenderSettings.ambientLight = new Color(Mathf.Min(1, _mockAmb.r * 1.7f + 0.06f), Mathf.Min(1, _mockAmb.g * 1.7f + 0.06f), Mathf.Min(1, _mockAmb.b * 1.7f + 0.06f));
+            if (Sun != null)
+            {
+                _mockSun = Sun.intensity; _mockSunRot = Sun.transform.rotation;
+                Sun.intensity = Mathf.Max(_mockSun * 1.5f, 1.15f);
+                Sun.transform.rotation = Quaternion.Euler(48f, 35f, 0);   // from the upper left of the battle camera
+            }
+        }
+        public void MockRestore()
+        {
+            if (_mockSun < 0) return;
+            RenderSettings.ambientLight = _mockAmb;
+            if (Sun != null) { Sun.intensity = _mockSun; Sun.transform.rotation = _mockSunRot; }
+            _mockSun = -1;
+        }
         void SetPose(Vector3 pos, Vector3 target, float fov)
         {
             _posePos = pos; _poseRot = Quaternion.LookRotation(target - pos); _poseFov = fov;

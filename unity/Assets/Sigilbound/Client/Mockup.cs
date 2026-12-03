@@ -91,53 +91,42 @@ namespace Sigilbound.Client
         // Round 3 (owner: "spread out", feet were cut at the bottom): wider rows, a wider gap between the teams, a 31-degree camera
         // with an 18-degree lens, and room below the feet. Offline check (2.0 m figures; round 2 measured ~10% taller in game):
         // 43+ px clear between neighbours on a side, 220+ px between the teams, allies ~30% and foes ~29% before that 10%.
-        public const float CamYaw = -3f, CamPitch = 31f, CamFov = 18f;
-        public static readonly Vector3 Axis = new Vector3(1f, 0f, 0.3f).normalized;      // allies -> enemies
-        public static readonly Vector3 Perp = new Vector3(-1f, 0f, 1.2f).normalized;     // along a row (toward the back-left)
-        public const float FrontGap = 4.8f, RowGap = 2.2f, Spacing = 2.0f, BossForward = 0.8f, BossTurn = 50f;
+        // Round 4/5 (owner's reference screenshot, laptop_review/battle-reference-analysis.md): ONE row per team, both rows
+        // running diagonally on screen (about 23 degrees, upper-left to lower-right), the enemy row shifted up-right (deeper);
+        // the teams face each other across a 3.8 m lane (Axis), units 1.75 m apart along their row (Perp), melee 0.4 m
+        // forward. The camera looks along +Z, 32 degrees down with a 30-degree lens, 60 degrees off the row direction. The
+        // nearest unit may crop at the bottom, never its head or bar. Offline check of this maths (2.0 m figures, ~10% under
+        // the game's): allies 30-34%, enemies 27-30% of the screen height.
+        public const float CamYaw = 0f, CamPitch = 32f, CamFov = 30f;
+        const float LineOff = 60f;
+        public static readonly Vector3 Axis = new Vector3(Mathf.Cos(LineOff * Mathf.Deg2Rad), 0f, Mathf.Sin(LineOff * Mathf.Deg2Rad));    // allies -> enemies (across the lane)
+        public static readonly Vector3 Perp = new Vector3(Mathf.Sin(LineOff * Mathf.Deg2Rad), 0f, -Mathf.Cos(LineOff * Mathf.Deg2Rad));   // along a row (toward the near right)
+        public const float Lane = 3.8f, Spacing = 1.75f, MeleeForward = 0.4f, BossForward = 0.8f, BossTurn = 35f;
         public static Vector3 BattleCentre = new Vector3(0, 0, 1.0f);
         public static Vector3? BattleEye, BattleTarget;   // set by the battle before framing; Arena.FrameBattle uses them
         public static float BattleFov = CamFov;
 
-        // Tanks and melee in front; casters, archers and supports behind (Looks.IsCaster, bows, Role.Support).
+        // Casters, archers and supports stand on the line; tanks and melee step 0.4 m toward the lane (Looks.IsCaster, bows, Role.Support).
         public static bool Ranged(Unit u) =>
             u != null && !u.Titan && (Looks.IsCaster(u.Template.Id) || Impact.FamilyOf(u.Template.Id) == WeaponFamily.Bow || u.Template.Role == Role.Support);
 
         // Where each unit of a side stands (index-aligned with units), and the yaw it idles at.
         public static List<(Vector3 pos, float yaw)> Slots(IList<Unit> units, bool ally, Vector3 centre, IList<double> widths)
         {
-            var front = new List<int>(); var back = new List<int>();
-            // A boss always stands in the front row, a step ahead of its line.
-            for (int i = 0; i < units.Count; i++) (Ranged(units[i]) && !units[i].Boss ? back : front).Add(i);
-            while (front.Count - back.Count > 1)
-            {
-                int k = front.FindLastIndex(i => !units[i].Boss); if (k < 0) break;
-                back.Insert(0, front[k]); front.RemoveAt(k);
-            }
-            while (back.Count - front.Count > 1) { front.Add(back[back.Count - 1]); back.RemoveAt(back.Count - 1); }
             var res = new (Vector3, float)[units.Count];
             float sign = ally ? -1 : 1;
-            // Each side faces the other across the middle (along the axis).
-            float faceYaw = Mathf.Atan2(Axis.x, Axis.z) * Mathf.Rad2Deg + (ally ? 0f : 180f);
-            void Row(List<int> idx, float along, float shift)
+            float faceYaw = Mathf.Atan2(Axis.x, Axis.z) * Mathf.Rad2Deg + (ally ? 0f : 180f);   // each side faces the other across the lane
+            var w = Enumerable.Range(0, units.Count).Select(i => i < widths.Count ? (float)widths[i] : 1f).ToList();
+            var xs = new float[units.Count]; float x = 0;
+            for (int k = 1; k < units.Count; k++) { x += Spacing * (w[k - 1] + w[k]) / 2; xs[k] = x; }
+            float mid = x / 2;
+            for (int k = 0; k < units.Count; k++)
             {
-                if (idx.Count == 0) return;
-                var w = idx.Select(i => i < widths.Count ? (float)widths[i] : 1f).ToList();
-                var xs = new float[idx.Count]; float x = 0;
-                for (int k = 1; k < idx.Count; k++) { x += Spacing * (w[k - 1] + w[k]) / 2; xs[k] = x; }
-                float mid = x / 2;
-                for (int k = 0; k < idx.Count; k++)
-                {
-                    // Index 0 at the front-right end of its row, for both sides (both rows run the same diagonal).
-                    float s = xs[k] - mid + shift;
-                    float fwd = units[idx[k]].Boss ? BossForward : 0f;
-                    // A boss turns toward the camera (round 3: Hask's shield hid his body).
-                    res[idx[k]] = (centre + Axis * (sign * (along - fwd)) + Perp * s, units[idx[k]].Boss && !ally ? faceYaw - BossTurn : faceYaw);
-                }
+                var u = units[k];
+                float fwd = (Ranged(u) ? 0f : MeleeForward) + (u.Boss ? BossForward : 0f);
+                // A boss turns toward the camera (round 3: Hask's shield hid his body).
+                res[k] = (centre + Axis * (sign * (Lane / 2 - fwd)) + Perp * (xs[k] - mid), u.Boss && !ally ? faceYaw - BossTurn : faceYaw);
             }
-            bool stagger = front.Count == back.Count && front.Count > 0;
-            Row(front, FrontGap / 2, 0);
-            Row(back, FrontGap / 2 + RowGap, stagger ? Spacing / 2 : 0);
             return res.ToList();
         }
 
@@ -156,7 +145,9 @@ namespace Sigilbound.Client
         // Units (phone scale 1.92 px per unit at 2000x923): about 200x20 px for the badge and bars.
         public const float BarW = 104f, HpH = 7f, TmH = 3f, BadgeS = 14f, IconS = 11f, IconGap = 2f;
         public const float FrameH = IconS + IconGap + BadgeS;
-        public static readonly Color TurnRing = new Color(0.72f, 0.9f, 1f, 0.85f);   // soft cool white: not the Light element's yellow
+        public const float BossPlateH = 20f;   // round 4: the boss's name plate above its bar
+        public static readonly Color BossGlow = new Color(1f, 0.62f, 0.3f, 0.38f);   // a soft warm ground glow under the boss
+        public static readonly Color TurnRing =new Color(0.72f, 0.9f, 1f, 0.85f);   // soft cool white: not the Light element's yellow
 
         // ---------- textures ----------
         static Texture2D _ring;
