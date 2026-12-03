@@ -185,6 +185,18 @@ namespace Sigilbound.Client
             PlayerPrefs.SetInt("sb.act2Intro", 1); _act = 2;
             yield return Shot("campaign-act2");
             G.S.cleared = keepCleared; _act = 0;
+            // The Ember Orchard (Core/Orchard.cs, MYTHICAL.md): its card on the campaign once 14-6 is won, the Orchard screen part
+            // way through, and the "MYTHICAL!" awakening at 100 Seeds (nothing is saved in this mode; the hero is taken back).
+            {
+                var keepOrchard = G.S.orchard; keepCleared = G.S.cleared;
+                G.S.cleared = Game.OrchardKeyStage + 1; G.S.orchard = new OrchardSave { cleared = 37, seeds = 37 };
+                if (!G.S.modes.tips.Contains(OrchardTip)) G.S.modes.tips.Add(OrchardTip);
+                _act = 2; Go(ScreenId.Campaign); yield return Shot("campaign-orchard");
+                Go(ScreenId.Orchard); yield return Shot("orchard");
+                G.S.orchard = new OrchardSave { cleared = 100, seeds = 100 }; AwakenMythical(); yield return Shot("orchard-mythical");
+                CloseModal(); G.S.heroes.RemoveAll(h => h.id == Game.MythicalId);
+                G.S.cleared = keepCleared; G.S.orchard = keepOrchard; _act = 0;
+            }
             OpenPrep(0, false, ScreenId.Campaign);
             yield return Shot("prep");
             CloseModal();
@@ -328,6 +340,7 @@ namespace Sigilbound.Client
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
+            yield return FormTour();
             yield return ClipCheckTour();
             yield return MapsTour();
             yield return LodTour();
@@ -605,6 +618,44 @@ namespace Sigilbound.Client
         }
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
         static bool NoPuzzleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPuzzle");
+
+        // Ashmira's two forms in a real battle (ASHMIRA_FORMS.md): she leads a team on auto in an Act II stage; the tour shoots
+        // the moment Ripen makes her the Ember Queen and the moment she is back, and logs the hand items' swap bones each time
+        // (acc_form1 = pomegranate, acc_form2 = seed-blade: the inactive one at scale 0). Throwaway save, nothing written.
+        IEnumerator FormTour()
+        {
+            ShotLog("form tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            var keepTeam = G.S.team.ToList();
+            var ash = G.AddHero(Game.MythicalId); ash.stars = GameData.MaxStars; ash.level = GameData.MaxLevelFor(ash.stars);
+            G.S.team.Clear(); G.S.team.Add(ash.uid); G.S.team.AddRange(keepTeam.Where(x => x != ash.uid).Take(3));
+            _heroUid = ash.uid; Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(3f); yield return Shot("ashmira-hero");
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            Battle.Begin(BattleSpec.ForStage(GameData.ClassicStages + 7));   // 12-2: hard enough that someone is hurt soon
+            float until = Time.realtimeSinceStartup + 200f; int lastForm = 1, shots = 0;
+            while (Battle.InProgress && Time.realtimeSinceStartup < until && shots < 2)
+            {
+                var u = Battle.Engine?.Allies.FirstOrDefault(x => x.Hero?.Id == Game.MythicalId);
+                if (u != null && u.Form != lastForm)
+                {
+                    lastForm = u.Form;
+                    yield return new WaitForSecondsRealtime(0.9f);   // the transformation beat
+                    var v = Battle.Views.FirstOrDefault(x => x != null && x.Unit == u);
+                    var root = v != null ? v.transform : null;
+                    var a = root != null ? BodyShaper.Find(root, HeroForms.Form1Bone) : null; var b = root != null ? BodyShaper.Find(root, HeroForms.Form2Bone) : null;
+                    ShotLog($"SBFORM form={u.Form} acc_form1={(a != null ? a.localScale.x.ToString("0.00") : "none")} acc_form2={(b != null ? b.localScale.x.ToString("0.00") : "none")}");
+                    yield return Shot(u.Form == 2 ? "ashmira-queen" : "ashmira-back"); shots++;
+                }
+                yield return null;
+            }
+            if (shots == 0) ShotLog("SBFORM no switch seen in time");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            G.S.team.Clear(); G.S.team.AddRange(keepTeam); G.S.heroes.Remove(ash);
+            _lineupKey = "";
+            ShotLog($"form tour: {shots} shots");
+        }
 
         // Hell's Puzzle (docs/sigilbound/art/HELLS_PUZZLE.md, BattleController.Puzzle.cs): a skeleton-library pilot hero holds
         // it (throwaway save, nothing written), stands on Home with the pendant at its hip, then fights a campaign boss on

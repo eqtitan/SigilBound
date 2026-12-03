@@ -864,6 +864,31 @@ namespace Sigilbound.Client
             yield return ReleaseTrail(tr);
         }
 
+        // Mythical heroes' ember orbit (MYTHICAL.md: the Legendary aura plus a slow ember-orbit ring): a few crimson and gold
+        // embers on a slow ring around the waist, the ring turning with time.
+        public void EmberOrbit(Vector3 pos, float t)
+        {
+            var crimson = new Color(1f, 0.231f, 0.361f); var gold = new Color(1f, 0.69f, 0.18f);
+            for (int i = 0; i < 3; i++)
+            {
+                float a = t * 0.9f + i * Mathf.PI * 2 / 3;
+                var p = pos + new Vector3(Mathf.Cos(a) * 0.62f, 0.75f + Mathf.Sin(t * 1.3f + i) * 0.08f, Mathf.Sin(a) * 0.62f);
+                var v = new Vector3(-Mathf.Sin(a), 0.1f, Mathf.Cos(a)) * 0.35f;
+                Spark(_over, p, v, Hdr(i == 0 ? gold : crimson, 1.4f), 0.07f, 0.9f);
+            }
+        }
+        // The one-second transformation beat (ASHMIRA_FORMS.md): a flame ring at her feet, a column of embers and a shock ring.
+        public void FormBurst(Vector3 pos, Element el)
+        {
+            var P = Of(el);
+            GroundFx(_ring, pos, 0.3f, 1.8f, P.Core, 0.9f, 0.6f, 0, 0, true);
+            for (int i = 0; i < N(18); i++)
+            {
+                var off = Random.insideUnitCircle * 0.4f;
+                Spark(_over, pos + new Vector3(off.x, Random.Range(0.1f, 0.6f), off.y), new Vector3(off.x, Random.Range(1.2f, 2.6f), off.y), Hdr(i % 3 == 0 ? new Color(1f, 0.231f, 0.361f) : P.Core, 1.8f), Random.Range(0.06f, 0.12f), 1.0f);
+            }
+        }
+
         // Legendary heroes' ambient aura: one or two motif motes drifting up around them.
         public void Aura(Vector3 pos, Element el, Motif m)
         {

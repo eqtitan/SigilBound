@@ -161,6 +161,15 @@ namespace Sigilbound.Core
             var pz = Json.Obj(Json.Obj(root, "relics"), Relics.PuzzleId);
             if (pz != null) { s.puzzleOwned = true; s.puzzleHolder = Json.Int(pz, "holder"); s.puzzleThanked = Json.Bool(pz, "thanked"); }
             Game.FixPuzzle(s);
+            // The Ember Orchard (Unity only, Core/Orchard.cs): "orchard": { "cleared": n, "seeds": n, "built": true }. Missing = not started.
+            var orc = Json.Obj(root, "orchard");
+            s.orchard = new OrchardSave();
+            if (orc != null)
+            {
+                s.orchard.cleared = Math.Max(0, Math.Min(Game.OrchardStages, Json.Int(orc, "cleared")));
+                s.orchard.seeds = Math.Max(0, Json.Int(orc, "seeds"));
+                s.orchard.built = Json.Bool(orc, "built");
+            }
 
             var m = Json.Obj(root, "modes");
             if (m != null)
@@ -318,6 +327,14 @@ namespace Sigilbound.Core
                 if (s.puzzleThanked) pz["thanked"] = true;
                 rel[Relics.PuzzleId] = pz;
                 root["relics"] = rel;
+            }
+            // The Ember Orchard: written only once started (saves without it stay as they were); other keys inside are kept.
+            if (s.orchard != null && !s.orchard.IsDefault)
+            {
+                var orc = Json.Obj(root, "orchard") ?? new Dictionary<string, object>();
+                orc["cleared"] = s.orchard.cleared; orc["seeds"] = s.orchard.seeds;
+                if (s.orchard.built) orc["built"] = true; else orc.Remove("built");
+                root["orchard"] = orc;
             }
             if (!string.IsNullOrEmpty(s.gameVersion)) root["gameVersion"] = s.gameVersion;
 

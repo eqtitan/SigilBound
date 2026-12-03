@@ -164,9 +164,9 @@ namespace Sigilbound.Client
             y += 4;
         }
 
-        // Preview chips for the chosen palette: the five element badges (icon + name) and the four rarity tabs.
+        // Preview chips for the chosen palette: the five element badges (icon + name) and the five rarity tabs.
         static readonly Element[] _els = { Element.Flame, Element.Gale, Element.Tide, Element.Light, Element.Shadow };
-        static readonly Rarity[] _rars = { Rarity.Common, Rarity.Rare, Rarity.Epic, Rarity.Legendary };
+        static readonly Rarity[] _rars = GameData.Rarities;   // all five, Mythical included
         void PalettePreview(ref float y, Rect b)
         {
             float g = Ui.TextGrow, cw = (b.width - 4 * 6) / 5, ch = 30 + 16 * g;
@@ -178,12 +178,12 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(r.x + 2, r.y + 28, r.width - 4, ch - 30), _els[i].ToString(), 11, Palette.Element(_els[i]), FontStyle.Bold, TextAnchor.MiddleCenter);
             }
             y += ch + 6;
-            float rw = (b.width - 3 * 6) / 4, rh = 22 * g + 8;
-            for (int i = 0; i < 4; i++)
+            int nr = _rars.Length; float rw = (b.width - (nr - 1) * 6) / nr, rh = 22 * g + 8;
+            for (int i = 0; i < nr; i++)
             {
                 var r = new Rect(b.x + i * (rw + 6), y, rw, rh);
                 Ui.Round(r, Color.Lerp(Palette.Rarity(_rars[i]), Color.black, 0.7f), Palette.Rarity(_rars[i]), 8);
-                Ui.Text(new Rect(r.x + 6, r.y, r.width - 12, r.height), Ui.RarityLetter(_rars[i]) + "  " + _rars[i], 12, Palette.Rarity(_rars[i]), FontStyle.Bold, TextAnchor.MiddleCenter);
+                Ui.Text(new Rect(r.x + 6, r.y, r.width - 12, r.height), Ui.RarityLetter(_rars[i]) + "  " + GameData.RarityShort(_rars[i]), 12, Palette.Rarity(_rars[i]), FontStyle.Bold, TextAnchor.MiddleCenter);
             }
             y += rh + 12;
         }

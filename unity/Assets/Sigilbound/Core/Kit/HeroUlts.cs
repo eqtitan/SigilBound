@@ -68,6 +68,7 @@ namespace Sigilbound.Core
             ["ottavia"] = "Ult_DashStrike",
             ["fabian"] = "Ult_Blessing",
             ["augustin"] = "Ult_Blessing",
+            ["ashmira"] = "Ult_Blessing",   // form 1 "Ripen"; form 2's clip is the form system's
             ["clemence"] = "Ult_DashStrike",
             ["tindra"] = "Ult_Whirlwind",
             ["ambrose"] = "Ult_Blessing",

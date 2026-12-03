@@ -361,9 +361,14 @@ namespace Sigilbound.Client
         {
             if (_dead || Model == null) return;
             _model?.Tick();
-            // Legendary heroes carry a faint ambient aura of their signature motif (not at Low quality).
-            if (Unit.Template.Rarity == Rarity.Legendary && !Unit.Titan && SkillFx.I != null && (Quality.I == null || Quality.I.Tier > 0) && Time.time >= _auraAt)
-            { _auraAt = Time.time + 0.35f; SkillFx.I.Aura(transform.position, Unit.El, HeroSignatures.Of(Unit.Template.Id, Unit.El)); }
+            // Legendary and Mythical heroes carry a faint ambient aura of their signature motif (not at Low quality); Mythical
+            // heroes add a slow ember-orbit ring (MYTHICAL.md).
+            if (Unit.Template.Rarity >= Rarity.Legendary && !Unit.Titan && SkillFx.I != null && (Quality.I == null || Quality.I.Tier > 0) && Time.time >= _auraAt)
+            {
+                _auraAt = Time.time + 0.35f; SkillFx.I.Aura(transform.position, Unit.El, HeroSignatures.Of(Unit.Template.Id, Unit.El));
+                if (Unit.Template.Rarity == Rarity.Mythical) SkillFx.I.EmberOrbit(transform.position, Time.time);
+            }
+            FollowForm();
             float t = Time.time + _phase;
             if (_animator == null && _model == null)
             {
@@ -478,7 +483,9 @@ namespace Sigilbound.Client
             // Signature ultimate (Legendary and Epic heroes, Core/Kit/HeroUlts): its own hand-made clip. Single-target
             // melee ultimates run in first when the clip travels; the rest play in place with a short step. The
             // action returns at the clip's impact time, so damage, numbers and effects land on the blow.
-            string uc = ult && !support ? HeroUlts.ClipFor(Unit.Template.Id) : ult && support && HeroUlts.ClipFor(Unit.Template.Id) == "Ult_Blessing" ? "Ult_Blessing" : null;
+            // A two-form hero's attack ultimate in form 2 has its own clip (HeroDef.FormUlt; Ashmira's Heart of the Pyre: Ult_Overhead).
+            string sig = Unit.Form == 2 && !support && Unit.Hero?.FormUlt != null ? Unit.Hero.FormUlt : HeroUlts.ClipFor(Unit.Template.Id);
+            string uc = ult && !support ? sig : ult && support && HeroUlts.ClipFor(Unit.Template.Id) == "Ult_Blessing" ? "Ult_Blessing" : null;
             if (uc != null && m.Has(uc))
             {
                 if (melee && HeroUlts.Travels.Contains(uc))
@@ -617,6 +624,32 @@ namespace Sigilbound.Client
             if (_face != null) _face.Set(FaceExpression.Pain, FaceExpressions.PainSeconds);
         }
         Coroutine _hitCo; float _auraAt;
+
+        // Two forms (ASHMIRA_FORMS.md): the hand items follow the unit's form; a switch after the first frame gets the
+        // one-second transformation beat (a flame burst and a small rise). A model swapped in later (the HD model arriving
+        // after the stand-in) is set again.
+        int _shownForm; GameObject _formModel;
+        void FollowForm()
+        {
+            if (Unit == null || Unit.Hero == null || !Unit.Hero.HasForms) return;
+            var root = _model?.Root;
+            if (Unit.Form == _shownForm && root == _formModel) return;
+            bool beat = _shownForm != 0 && Unit.Form != _shownForm && !_dead;
+            _shownForm = Unit.Form; _formModel = root;
+            if (root != null) HeroForms.Show(root.transform, Unit.Form);
+            if (beat) { SkillFx.I?.FormBurst(transform.position, Unit.El); if (!_busy) StartCoroutine(FormRise()); }
+        }
+        IEnumerator FormRise()
+        {
+            if (Model == null) yield break;
+            var baseY = Model.localPosition.y;
+            for (float k = 0; k < 1 && Model != null; k += Time.deltaTime / 0.8f)
+            {
+                var p = Model.localPosition; p.y = baseY + Mathf.Sin(k * Mathf.PI) * 0.25f; Model.localPosition = p;
+                yield return null;
+            }
+            if (Model != null) { var p = Model.localPosition; p.y = baseY; Model.localPosition = p; }
+        }
         FaceRig _face;
         public void Win() { if (!_dead && _model != null) { _busy = true; _model.Win(); if (_face != null) _face.Set(FaceExpression.Cheer); } }
         // "Revived!": the Revive effect saved this hero from falling. Buckle toward the ground (the death

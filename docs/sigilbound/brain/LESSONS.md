@@ -1349,3 +1349,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: give a new tailed hero a code-built tail unless the tail is the character's main silhouette. Then check it in the game build, where the chain swings and collides with the hips and thighs.
 - Related: L039, L043
 - Evidence: branch aaa/new-hero-ashmira, `rig_preview_2_forms.jpg`; frame sweep sheets (Death01, Hit_Kneel) in the session scratchpad
+
+## L134 - A new top rarity had no classic peers: the balance yardstick fell back to a 1-v-1 duel and called a weak kit 100%
+- Status: solved
+- Systems: balance, tests
+- Symptom: the first run with Ashmira (Mythical) said "ashmira wins 100% against pell, wren, corvan, tamsin, sable, oriel, seraphine". Fixing the duel gave 71% against all seven Supports, yet against Seraphine, the only Legendary Support, she won 22%.
+- Cause: RosterTests.WinRate fills both teams with classic heroes of the hero's own rarity; there is no classic Mythical, so the fill was empty and every fight was one hero against one, where any healer wins. Peers fell back to every classic Support, mostly Commons and Rares, so the average hid that her kit was much weaker than the top-tier one.
+- Fix: for a rarity above Legendary, the fill and the peers use the classic Legendaries (the peer is raised to the hero's rarity, as before); her numbers were tuned with the new `-- ashmira` probe from 22-30% to 49%.
+- Prevention: a new rarity or a hero with no same-rarity classic peer gets its yardstick checked first: print the team sizes and the peer list before trusting a balance number. A rarity's edge is its multiplier; its kits are measured against the tier below at equal rarity.
+- Related: L020, L090
+- Evidence: unity/Tests~/RosterTests.cs (Peers, WinRate); unity/Tests~/AshmiraProbe.cs; docs/sigilbound/design/ASHMIRA_FORMS.md "As built"
+
+## L135 - A heal-plus-transform ultimate cast at full HP wasted itself, and the away form's cooldowns stood still
+- Status: solved
+- Systems: balance, tests
+- Symptom: in traced fights Ashmira cast Ripen on her first turn (nobody hurt), and after her three Ember Queen turns Ripen still showed its full 6-turn cooldown.
+- Cause: AiChoose scores ready skills by cooldown and drops a pure utility skill only when none of its effects would do anything; Revive and the form switch always "do something", so the heal was spent on a full team. Cooldowns tick only on the unit's current skill array, and the form switch had swapped Ripen's array away.
+- Fix: Battle.AiChoose holds a skill that heals and switches form until someone is below 65% HP; Battle.TurnStart also ticks AwayCds (rolled back by PreviewAction like the rest).
+- Prevention: a new mechanic that swaps a unit's skills or state gets a trace of real auto fights (who casts what, when) before tuning numbers, and a test that the AI waits for its trigger (AshmiraTests "the AI keeps Ripen for when someone is hurt").
+- Related: L134, L086
+- Evidence: unity/Assets/Sigilbound/Core/Battle.cs (AiChoose, TurnStart, PreviewAction); unity/Tests~/AshmiraTests.cs
+
+## L136 - An inline `node -e '...'` with a quote in its C# text made Git Bash run C# as shell, leaving a stray file Git could not remove by name
+- Status: solved
+- Systems: tooling
+- Symptom: after a scripted edit, `git status` showed a new empty file `Core/Template?.Base`; `git rm "Template?.Base"` said the pathspec matched nothing.
+- Cause: the C# being inserted contained an apostrophe ("form's"), which closed the single-quoted `node -e` script; bash then ran the rest line by line and `Template?.Base ?? Template;` became a redirect that created the file. Windows stores the "?" as a private-use character (U+F03F), so the typed name never matches.
+- Fix: removed it with `git ls-files -z` into a file and `git rm --cached --pathspec-from-file`; scripted edits since then live in .mjs files in the scratchpad (an exact-replace helper that fails unless each old text occurs once).
+- Prevention: never inline code that contains quotes in a shell one-liner: write the edit script to a file (L054 is the Python twin). After any scripted edit, check `git status --short` for files you did not mean to create before committing.
+- Related: L054
+- Evidence: commit 398a49f2 (the stray file removed); branch aaa/ashmira-systems
