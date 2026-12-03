@@ -64,6 +64,7 @@ static class Program
         }
         if (args.Length > 0 && args[0] == "stageenemies") { Console.WriteLine(MechanicsTests.StageEnemiesJson()); return 0; }
         if (args.Length > 0 && args[0] == "combatstats") { CombatStats.Run(); return 0; }
+        if (args.Length > 0 && args[0] == "ashmira") { AshmiraProbe.Run(); return 0; }
         // `dotnet run --project Tests~ -- scenes OUT.json [tier]`: every campaign stage's generated layout (Tools~/scenery/scene_preview.py).
         if (args.Length > 1 && args[0] == "scenes") { SceneGenTests.Dump(args[1], args.Length > 2 ? int.Parse(args[2]) : 2); return 0; }
         // `-- scenedebug CHAPTER`: each stop's landmark, its framing in the default view, placements and refusals.
@@ -182,6 +183,7 @@ static class Program
         SkyTests.Run(Check);
         SaveSafetyTests.Run(Check);
         RelicTests.Run(Check);
+        AshmiraTests.Run(Check);
         PuzzleCloseupTests.Run(Check);
         RankUpTests.Run(Check);
         ReleaseTests.Run(Check);

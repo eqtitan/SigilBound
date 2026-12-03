@@ -55,6 +55,7 @@ namespace Sigilbound.Core
             S.gold += r.Gold; S.essence += r.Essence;
             S.shardCommon += r.Common; S.shardMystic += r.Mystic; S.shardRadiant += r.Radiant;
             S.tomes += r.Tome;
+            if (r.Seed != 0) Orchard.seeds += r.Seed;   // Mythical Seeds (the Ember Orchard, Core/Orchard.cs)
         }
         public void EnsureDaily()
         {
@@ -221,6 +222,7 @@ namespace Sigilbound.Core
         }
         public int Release(HeroSave h, bool giveEssence = true)
         {
+            if (h == null || Hero(h.id)?.Rarity == Rarity.Mythical) return 0; // one of a kind, earned over weeks: never released or fed (MYTHICAL.md)
             S.heroes.Remove(h); S.team.Remove(h.uid);
             if (S.puzzleHolder == h.uid) S.puzzleHolder = 0; // Hell's Puzzle goes back to its slot (it is never released)
             int ess = giveEssence ? EssenceValue(Hero(h.id).Rarity) * h.stars : 0;
@@ -297,6 +299,8 @@ namespace Sigilbound.Core
             for (int i = 0; i < 4; i++) { r -= rates[i]; if (r < 0) return (Rarity)i; }
             return (Rarity)Array.FindIndex(rates, x => x > 0);
         }
+        // The heroes a summon of this rarity can give: never a Mythical hero (earned in the Ember Orchard, MYTHICAL.md).
+        public static List<HeroDef> SummonPool(Rarity rarity) => Heroes.Where(x => x.Rarity == rarity && Summonable(x.Rarity)).ToList();
         public int ShardCount(Shard s) => s switch { Shard.Common => S.shardCommon, Shard.Mystic => S.shardMystic, _ => S.shardRadiant };
         void AddShards(Shard s, int n) { switch (s) { case Shard.Common: S.shardCommon += n; break; case Shard.Mystic: S.shardMystic += n; break; default: S.shardRadiant += n; break; } }
         public int PityLeft(Shard s) => ShardPity(s) - (s == Shard.Mystic ? S.pityMystic : S.pityRadiant);
@@ -310,7 +314,7 @@ namespace Sigilbound.Core
                 var rarity = RollRarity(shard);
                 if (shard == Shard.Mystic) S.pityMystic = rarity == Rarity.Legendary ? 0 : S.pityMystic + 1;
                 if (shard == Shard.Radiant) S.pityRadiant = rarity == Rarity.Legendary ? 0 : S.pityRadiant + 1;
-                results.Add(AddHero(Pick(Heroes.Where(x => x.Rarity == rarity).ToList()).Id));
+                results.Add(AddHero(Pick(SummonPool(rarity)).Id));
             }
             S.summons += count;
             BumpQuest("summon", count);

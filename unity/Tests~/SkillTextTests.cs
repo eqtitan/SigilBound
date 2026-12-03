@@ -20,13 +20,17 @@ static class SkillTextTests
     static Unit U(bool ally, HeroDef d, int hp) => Battle.MakeUnit(ally, d, new Stats { El = Element.Flame, Hp = hp, Atk = 1, Def = 1, Spd = 100, Crit = 0, Cdmg = 50 });
 
     // What the engine did with one effect: who got it and the measured amount (a share: 0.24 = 24%), plus its turns.
-    sealed class Outcome { public List<Unit> Got = new List<Unit>(); public double Amount = double.NaN; public int Turns; public List<Unit> Allies, Foes; public Unit Caster; }
+    sealed class Outcome { public List<Unit> Got = new List<Unit>(); public double Amount = double.NaN; public int Turns; public List<Unit> Allies, Foes; public Unit Caster; public double CasterTm0; }
 
-    static Outcome Apply(SkillDef real, FxDef f, bool titan = false)
+    static Outcome Apply(SkillDef real, FxDef f, bool titan = false, HeroDef owner = null)
     {
         // The effect alone, on a skill with the real skill's target (no damage, so nothing dies and no roll is spent).
         var sk = new SkillDef { Name = real.Name, Target = real.Target, Mult = 0, Fx = new[] { f } };
-        var c = U(true, Def("caster", sk), Hp); var a2 = U(true, Dummy, Hp); var a3 = U(true, Dummy, Hp);
+        var cdef = Def("caster", sk);
+        // A Form effect switches only a two-form hero: the caster carries the owner's second form (Ashmira, ASHMIRA_FORMS.md).
+        if (f.Type == FxType.Form && owner != null)
+        { cdef.FormSkills = owner.FormSkills; cdef.FormName = owner.FormName; cdef.BaseFormName = owner.BaseFormName; cdef.FormRole = owner.FormRole; cdef.FormAtk = owner.FormAtk; cdef.FormDef = owner.FormDef; cdef.FormTm = owner.FormTm; }
+        var c = U(true, cdef, Hp); var a2 = U(true, Dummy, Hp); var a3 = U(true, Dummy, Hp);
         var e1 = U(false, Dummy, FoeHp); var e2 = U(false, Dummy, FoeHp);
         if (titan) { e1.Titan = true; e1.Boss = true; }
         var allies = new List<Unit> { c, a2, a3 }; var foes = new List<Unit> { e1, e2 };
@@ -38,7 +42,7 @@ static class SkillTextTests
         var tm0 = all.ToDictionary(u => u, u => u.Tm);
         Unit chosen = real.Target == Target.Enemy ? e1 : real.Target == Target.Ally ? a2 : c;
         var ev = b.Act(c, 0, chosen);
-        var o = new Outcome { Allies = allies, Foes = foes, Caster = c };
+        var o = new Outcome { Allies = allies, Foes = foes, Caster = c, CasterTm0 = tm0[c] };
         switch (f.Type)
         {
             case FxType.Heal:
@@ -81,7 +85,7 @@ static class SkillTextTests
         Console.WriteLine("\nSkill text vs engine (PLAN step 142):");
         int fxChecked = 0, amounts = 0, recips = 0; var bad = new List<string>();
         foreach (var h in Heroes)
-            foreach (var sk in h.Skills)
+            foreach (var sk in h.HasForms ? h.Skills.Concat(h.FormSkills) : h.Skills)   // a two-form hero's second set too
             {
                 string text = SkillText.Describe(sk);
                 var parts = text.Split(new[] { " · " }, StringSplitOptions.None);
@@ -90,9 +94,20 @@ static class SkillTextTests
                     fxChecked++;
                     string frag = SkillText.Fx(f), where = $"{h.Id} {sk.Name} {f.Type}";
                     if (!parts.Contains(frag)) { bad.Add($"{where}: \"{frag}\" not in the text"); continue; }
-                    var o = Apply(sk, f);
+                    var o = Apply(sk, f, false, h);
                     if (o.Got.Count == 0) { bad.Add($"{where}: the engine gave it to nobody"); continue; }
 
+                    // A form switch: only the caster switches, and the text's turns, ATK, DEF and Turn Meter are what Battle applied.
+                    if (f.Type == FxType.Form)
+                    {
+                        var me = o.Caster; recips++; amounts += 3;
+                        if (o.Got.Count != 1 || o.Got[0] != me || me.Form != 2 || me.Template.Skills != h.FormSkills) bad.Add($"{where}: the caster did not switch to its second form");
+                        if (Num(frag, @"for (\d+) of her turns") != o.Turns) bad.Add($"{where}: turns in \"{frag}\" vs engine {o.Turns}");
+                        if (!Near(Num(frag, @"ATK \+(\d+)%"), Battle.FormAtkOf(me) - 1)) bad.Add($"{where}: ATK in \"{frag}\" vs engine x{Battle.FormAtkOf(me)}");
+                        if (!Near(Num(frag, @"DEF -(\d+)%"), 1 - Battle.FormDefOf(me))) bad.Add($"{where}: DEF in \"{frag}\" vs engine x{Battle.FormDefOf(me)}");
+                        if (!Near(Num(frag, @"Turn Meter \+(\d+)%"), (me.Tm - o.CasterTm0) / Battle.TmFull)) bad.Add($"{where}: Turn Meter in \"{frag}\" vs engine {(me.Tm - o.CasterTm0) / Battle.TmFull:P0}");
+                        continue;
+                    }
                     // Recipients: the text names them whenever they aren't the skill's own target(s).
                     var implied = sk.Target switch
                     {

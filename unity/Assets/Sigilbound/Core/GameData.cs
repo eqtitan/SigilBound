@@ -8,13 +8,17 @@ using System.Linq;
 namespace Sigilbound.Core
 {
     public enum Element { Flame, Gale, Tide, Light, Shadow }
-    public enum Rarity { Common, Rare, Epic, Legendary }
+    // Mythical (owner decision 2026-12-02, docs/sigilbound/design/MYTHICAL.md) sorts after Legendary, so every ">= Legendary"
+    // and ">= Epic" check includes it. It is earned in the Ember Orchard (Core/Orchard.cs), never summoned (GameData.Summonable).
+    public enum Rarity { Common, Rare, Epic, Legendary, Mythical }
     public enum Role { Attack, Defense, Hp, Support }
     public enum Target { Enemy, AllEnemies, Ally, AllAllies, Self }
     public enum Scale { Atk, Def, Hp }
     // The first 16 are the web game's (in its order: IsStatus/IsBuff compare by order). Burn, Pull and
     // Counter (phase 2) and Revive (phase 3) are Unity-only roster mechanics (docs/sigilbound/ROSTER.md section 4), added at the end.
-    public enum FxType { AtkUp, DefUp, SpdUp, Regen, Shield, Taunt, AtkDown, DefDown, Slow, Poison, Stun, Heal, Tm, TmDrain, Cleanse, Strip, Burn, Pull, Counter, Revive, Broken }
+    // Form (Ashmira, docs/sigilbound/design/ASHMIRA_FORMS.md) holds a two-form hero's second form for N of her own turns. It is
+    // neither a buff nor a debuff, so Cleanse and Strip leave it alone (Battle.ApplyFx).
+    public enum FxType { AtkUp, DefUp, SpdUp, Regen, Shield, Taunt, AtkDown, DefDown, Slow, Poison, Stun, Heal, Tm, TmDrain, Cleanse, Strip, Burn, Pull, Counter, Revive, Broken, Form }
     public enum FxTo { Target, Self, Allies, Enemies }
 
     public sealed class FxDef
@@ -33,6 +37,7 @@ namespace Sigilbound.Core
         public double Execute;   // a target left below this HP fraction falls at once (not bosses or the Titan)
         public bool Spread;      // if the target dies, its Poison and Burn jump to the next enemy
         public double Rage;      // damage x (1 + Rage x the attacker's missing HP fraction)
+        public double BurnBonus; // damage x (1 + BurnBonus x the target's Burn stacks) (Ashmira's Heart of the Pyre)
     }
 
     public sealed class HeroDef
@@ -41,6 +46,22 @@ namespace Sigilbound.Core
         public double FallHeal;  // passive (Unity-only roster): when an ally falls, heal all living allies this share of their max HP
         public double Flare;     // passive (Wisp's Flare): while the holder Taunts, a single-target attacker that hits it gets ATK Down (2 turns) at this chance
         public string Dedication; // hero page line "Dedicated to ..." (null for most heroes)
+        // Two-form heroes (Ashmira, docs/sigilbound/design/ASHMIRA_FORMS.md). A skill with a Form effect switches the unit to its
+        // second form for that many of its own turns: Battle swaps in FormSkills, multiplies ATK and DEF and adds turn meter,
+        // then switches back. Forms exist only in battle (nothing is saved). Null FormSkills = a one-form hero.
+        public SkillDef[] FormSkills; public string BaseFormName, FormName; public Role FormRole;
+        public double FormAtk = 1, FormDef = 1, FormTm;
+        public bool HasForms => FormSkills != null && FormSkills.Length > 0;
+        // The battle template of form 2 (same id, name and rarity; FormSkills as its skills). Made once.
+        HeroDef _form2;
+        public HeroDef Form2 => !HasForms ? null : _form2 ??= new HeroDef
+        {
+            Id = Id, Name = Name, Rarity = Rarity, Element = Element, Role = FormRole, Skills = FormSkills, FallHeal = FallHeal, Flare = Flare,
+            Dedication = Dedication, BaseFormName = BaseFormName, FormName = FormName, FormRole = FormRole, FormAtk = FormAtk, FormDef = FormDef, FormTm = FormTm,
+            Base = this,
+        };
+        public HeroDef Base;      // set on a Form2 template: the hero's own (form 1) definition
+        public bool IsForm2 => Base != null;
         public string ShortName => Name.Split(' ', ',')[0];
     }
 
@@ -61,8 +82,14 @@ namespace Sigilbound.Core
         };
 
         public static int NaturalStars(Rarity r) => (int)r + 1;
-        public static double RarityMult(Rarity r) => r switch { Rarity.Common => 1.0, Rarity.Rare => 1.15, Rarity.Epic => 1.32, _ => 1.5 };
-        public static int EssenceValue(Rarity r) => r switch { Rarity.Common => 5, Rarity.Rare => 20, Rarity.Epic => 80, _ => 300 };
+        public static double RarityMult(Rarity r) => r switch { Rarity.Common => 1.0, Rarity.Rare => 1.15, Rarity.Epic => 1.32, Rarity.Legendary => 1.5, _ => 1.7 };
+        public static int EssenceValue(Rarity r) => r switch { Rarity.Common => 5, Rarity.Rare => 20, Rarity.Epic => 80, Rarity.Legendary => 300, _ => 1000 };
+        // Shard summons draw only these rarities: Mythical heroes are earned in the Ember Orchard, never summoned (MYTHICAL.md).
+        public static bool Summonable(Rarity r) => r <= Rarity.Legendary;
+        // Every rarity in order, and its labels: one letter (C/R/E/L/M) and the short word lists use (MYTHICAL.md "Short label").
+        public static readonly Rarity[] Rarities = (Rarity[])Enum.GetValues(typeof(Rarity));
+        public static string RarityLetter(Rarity r) => r switch { Rarity.Common => "C", Rarity.Rare => "R", Rarity.Epic => "E", Rarity.Legendary => "L", _ => "M" };
+        public static string RarityShort(Rarity r) => r == Rarity.Legendary ? "Legend." : r == Rarity.Mythical ? "Myth." : r.ToString();
 
         public struct RoleMods { public double Hp, Atk, Def; public int Spd; }
         // Unity-only speed spread by role (PLAN steps 98 and 99): attackers act sooner, tanks and bruisers later.
@@ -285,6 +312,25 @@ namespace Sigilbound.Core
             // --- end phase H ---
             // Creature heroes (Core/Kit/Creatures.cs; design in docs/sigilbound/concepts/creatures.json).
             new HeroDef { Id = "vessa", Name = "Vessa Silkmourne", Rarity = Rarity.Legendary, Element = Element.Shadow, Role = Role.Attack, Skills = new[] { new SkillDef { Name = "Silk Snare", Target = Target.Enemy, Mult = 1.0, Cooldown = 0, Fx = new[] { new FxDef { Type = FxType.Slow, Turns = 2, Chance = 0.4 } } }, new SkillDef { Name = "Widow's Venom", Target = Target.AllEnemies, Mult = 0.7, Cooldown = 3, Fx = new[] { new FxDef { Type = FxType.Poison, Turns = 2, Chance = 0.5 }, new FxDef { Type = FxType.Stun, Turns = 1, Chance = 0.15 } } }, new SkillDef { Name = "Silkfall Pounce", Target = Target.Enemy, Mult = 3.0, Cooldown = 4, Fx = new[] { new FxDef { Type = FxType.Poison, Turns = 2 }, new FxDef { Type = FxType.Stun, Turns = 1, Chance = 0.35 } } } } },
+            // The first Mythical hero (owner decisions 2026-12-02: docs/sigilbound/design/MYTHICAL.md, ASHMIRA_FORMS.md). Earned in the
+            // Ember Orchard (Core/Orchard.cs), never summoned. Form 1, Orchard Warden (Support), holds the pomegranate; Ripen heals,
+            // lays Revive and makes her the Ember Queen (Attack, the seed-blade) for 3 of her turns: ATK +30%, DEF -15%, +10% turn meter.
+            // Skill numbers tuned from the design's first numbers with Tests~ "ashmira" (the RosterTests balance yardstick against
+            // Seraphine raised to Mythical: 22% -> 48%); the edge over Legendaries is the 1.7 rarity multiplier, not the kit.
+            new HeroDef { Id = "ashmira", Name = "Ashmira Emberseed", Rarity = Rarity.Mythical, Element = Element.Flame, Role = Role.Support,
+                BaseFormName = "Orchard Warden", FormName = "Ember Queen", FormRole = Role.Attack, FormAtk = 1.3, FormDef = 0.85, FormTm = 0.1,
+                Skills = new[]
+                {
+                    S("Seed Toss", E, 1.2, 0, F(FxType.Burn, 2, 0.5)),
+                    S("Pomegranate Grace", AA, 0, 4, Heal(0.40), Cleanse()),
+                    S("Ripen", AA, 0, 6, Heal(0.30), new FxDef { Type = FxType.Revive, Pct = 0.2, Turns = 3 }, new FxDef { Type = FxType.Form, Turns = 3, To = FxTo.Self }),
+                },
+                FormSkills = new[]
+                {
+                    S("Seed-Blade", E, 1.6, 0, F(FxType.Burn, 2)),
+                    S("Orchard Blaze", AE, 1.1, 3, 2, Scale.Atk, F(FxType.DefDown, 2, 0.5)),
+                    new SkillDef { Name = "Heart of the Pyre", Target = E, Mult = 3.6, Cooldown = 4, BurnBonus = 0.25 },
+                } },
         };
         // Dedications shown in Settings > Credits (and in Models/CREDITS.md); a hero's own line is HeroDef.Dedication.
         public static readonly string[] CreditLines = { "Gloam Barrowgate is dedicated to the memory of Sam Kieth." };
@@ -489,6 +535,7 @@ namespace Sigilbound.Core
     public sealed class Reward
     {
         public int Gold, Essence, Common, Mystic, Radiant, Xp, Tome;
+        public int Seed;   // Mythical Seeds (Ember Orchard first clears, Core/Orchard.cs)
         public override string ToString()
         {
             var parts = new List<string>();
@@ -499,6 +546,7 @@ namespace Sigilbound.Core
             if (Mystic > 0) parts.Add($"{Mystic} {GameData.ShardName(GameData.Shard.Mystic, Mystic)}");
             if (Radiant > 0) parts.Add($"{Radiant} {GameData.ShardName(GameData.Shard.Radiant, Radiant)}");
             if (Tome > 0) parts.Add($"{Tome} {GameData.TomeName(Tome)}");
+            if (Seed > 0) parts.Add($"{Seed} {Game.SeedName(Seed)}");
             return string.Join(", ", parts);
         }
     }
