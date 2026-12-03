@@ -68,7 +68,6 @@ namespace Sigilbound.Core
             ["ottavia"] = "Ult_DashStrike",
             ["fabian"] = "Ult_Blessing",
             ["augustin"] = "Ult_Blessing",
-            ["ashmira"] = "Ult_Blessing",   // form 1 "Ripen" (heal + revive); form 2's ultimate clip is set by the form system
             ["clemence"] = "Ult_DashStrike",
             ["tindra"] = "Ult_Whirlwind",
             ["ambrose"] = "Ult_Blessing",

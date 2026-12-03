@@ -11,6 +11,16 @@
 # Stormbearer and Ulfgar take run 46780637867's area: rows blended between a spring cape and the body stretch as the cape
 # swings (frames looked at: Pyrrhus Sword_Attack-2, Death01-2 read whole).
 # Non-zero loose/still lines are candidates to look at (stage 9 tool sweep, model-standard rollout).
+# bastian: first real-build measure 2026-12-02 (stage 6 candidate run 46815480038, named in What's New): the cape swing adds area and
+# a few bracer studs float off from behind (loose 63, back Sword_Attack-2, every clip); model and physics unchanged since 11-28.
+# Accepted as shipped after looking at the frames; the studs are on the model-fix backlog (stage 9 sweep).
+# hollis: first real-build measure 2026-12-02 (stage 7 candidate run 46825863698): Sword_Attack-2's lunge stretch reads higher
+# in the game than offline (Bastian and Ronan show the same frame); nothing torn or loose; frames looked at (Ronan's twin frame).
+# nettle: KNOWN TORN, must fix (re-rig or remodel): his arms tear into slivers in Sword_Attack (back Sword_Attack-3 in #44's run
+# 46586391087). Game loose spikes to 188 on that frame; #44 lowered the offline loose 80->72 and float 158->0, so this stage made
+# him no worse. Line records him as he ships; on the owner's must-fix list 2026-12-02.
+# ronan: first real-build measure 2026-12-02 (stage 8 candidate run 46825867468): Sword_Attack-2 lunge stretch, barrel and cask
+# in place; frame looked at (front Sword_Attack-2).
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -18,6 +28,10 @@ aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575
 ambrose area=538 loose=0 still=49 sunk=16 float=128 holes=3106
 ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
+# ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
+# sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
+# with --prepared on her first real build.
+ashmira area=267 loose=0 still=0 sunk=27 float=0 holes=63
 astrid area=3246 loose=27 still=0 sunk=78 float=174 holes=1806
 augustin area=2910 loose=0 still=0 sunk=74 float=44 holes=86
 aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
@@ -26,9 +40,6 @@ aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
 azura area=445 loose=0 still=0 sunk=23 float=20 holes=12108
 barley area=23881 loose=0 still=0 sunk=45 float=40 holes=3644
-# bastian: first real-build measure 2026-12-02 (stage 6 candidate run 46815480038, named in What's New): the cape swing adds area and
-# a few bracer studs float off from behind (loose 63, back Sword_Attack-2, every clip); model and physics unchanged since 11-28.
-# Accepted as shipped after looking at the frames; the studs are on the model-fix backlog (stage 9 sweep).
 bastian area=1020 loose=63 still=51 sunk=24 float=256 holes=7819
 benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
 bram area=628 loose=0 still=44 sunk=15 float=24 holes=8009
@@ -70,8 +81,6 @@ hendrick area=442 loose=0 still=0 sunk=20 float=43 holes=15760
 hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=126 loose=0 still=0 sunk=25 float=40 holes=9470
 hobb area=312 loose=0 still=49 sunk=12 float=0 holes=4577
-# hollis: first real-build measure 2026-12-02 (stage 7 candidate run 46825863698): Sword_Attack-2's lunge stretch reads higher
-# in the game than offline (Bastian and Ronan show the same frame); nothing torn or loose; frames looked at (Ronan's twin frame).
 hollis area=1029 loose=0 still=44 sunk=13 float=44 holes=7247
 holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
 ignis area=3185 loose=0 still=0 sunk=18 float=0 holes=6344
@@ -111,9 +120,6 @@ morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
 mungo area=614 loose=0 still=56 sunk=15 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
-# nettle: KNOWN TORN, must fix (re-rig or remodel): his arms tear into slivers in Sword_Attack (back Sword_Attack-3 in #44's run
-# 46586391087). Game loose spikes to 188 on that frame; #44 lowered the offline loose 80->72 and float 158->0, so this stage made
-# him no worse. Line records him as he ships; on the owner's must-fix list 2026-12-02.
 nettle area=7292 loose=188 still=0 sunk=79 float=158 holes=3017
 neve area=16161 loose=0 still=0 sunk=17 float=187 holes=885
 nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
@@ -136,8 +142,6 @@ pyrrhus area=661 loose=0 still=0 sunk=10 float=0 holes=9540
 quill area=314 loose=160 still=216 sunk=18 float=0 holes=2049
 rhea area=97 loose=0 still=0 sunk=18 float=24 holes=6988
 rhosyn area=106 loose=0 still=238 sunk=15 float=0 holes=8894
-# ronan: first real-build measure 2026-12-02 (stage 8 candidate run 46825867468): Sword_Attack-2 lunge stretch, barrel and cask
-# in place; frame looked at (front Sword_Attack-2).
 ronan area=902 loose=0 still=41 sunk=14 float=30 holes=2898
 rook area=8097 loose=127 still=0 sunk=72 float=211 holes=1892
 rowan area=627 loose=0 still=142 sunk=13 float=0 holes=10964
