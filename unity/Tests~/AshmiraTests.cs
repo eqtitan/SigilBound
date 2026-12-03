@@ -195,6 +195,26 @@ static class AshmiraTests
 
         // ---------- the Ember Orchard ----------
         {
+            // QA B7 (build 631): on opening, the Orchard keeps its title and the Seeds card's top in view at every phone shape, shows
+            // the current grove when there is room, and doesn't scroll at all when 100 Seeds are ready (Awaken is on the card).
+            // The current grove is drawn first, straight under the Seeds card, so it never needs a scroll past the card.
+            bool keepsTop = true, showsGrove = true, awaken = true;
+            foreach (float tap in new[] { 48f, 56f })
+                foreach (float viewH in new[] { 300f, 380f, 480f, 720f, 1000f })
+                {
+                    float content = OrchardLayout.Content(tap, 10), s = OrchardLayout.OpenScroll(tap, viewH, content, false);
+                    keepsTop &= s >= 0 && s <= OrchardLayout.CardTop(tap) - 4;
+                    float bottom = OrchardLayout.CardBottom(tap) + OrchardLayout.Gap + OrchardLayout.OpenGroveH(tap);
+                    if (bottom - (OrchardLayout.CardTop(tap) - 4) + OrchardLayout.Gap <= viewH && bottom - s > viewH + 1) showsGrove = false;
+                    awaken &= OrchardLayout.OpenScroll(tap, viewH, content, true) == 0;
+                }
+            bool order = OrchardLayout.GroveOrder(8, 10).SequenceEqual(new[] { 8, 0, 1, 2, 3, 4, 5, 6, 7, 9 }) && OrchardLayout.CurrentGrove(87) == 8
+                         && OrchardLayout.CurrentGrove(0) == 0 && OrchardLayout.CurrentGrove(100) == 9;
+            string os = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "Assets", "Sigilbound", "Client", "OrchardScreen.cs"));
+            check(keepsTop && showsGrove && awaken && order && os.Contains("OrchardLayout.OpenScroll(tap, area.height, content, G.CanBuildMythical)") && os.Contains("OrchardLayout.GroveOrder(cur, groves)"),
+                "orchard: the current grove sits straight under the Seeds card; opening scrolls only enough to show it, never past the card, and not at all with 100 Seeds ready (QA B7)");
+        }
+        {
             // QA B3: leaving a battle (retreat, Android Back on the result) goes to its own screen: every battle mode but the
             // campaign's two has a case in BackScreen, and the Orchard's is the Orchard.
             string bc = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "Assets", "Sigilbound", "Client", "BattleController.cs"));
@@ -222,9 +242,9 @@ static class AshmiraTests
             var bossFirst = g.CompleteOrchard(9);
             int gearRolls = 0, replayGold = 0; bool replayFair = true;
             for (int i = 0; i < 200; i++) { var rp = g.CompleteOrchard(9); replayFair &= rp.Reward.Gold == groves.Gold && rp.Reward.Seed == 0 && (rp.Gear == null || rp.Gear.rarity <= 5); if (rp.Gear != null) gearRolls++; replayGold = rp.Reward.Gold; }
-            bool firstPays = first.Reward.Gold == groves.Gold * 3 && first.Gear != null && first.Gear.rarity == 4 && bossFirst.Reward.Gold == groves.Gold * 3 && bossFirst.Gear != null && bossFirst.Gear.rarity == 5;
+            bool firstPays = first.Reward.Gold == groves.Gold && first.Gear != null && first.Gear.rarity == 4 && bossFirst.Reward.Gold == groves.Gold * 3 && bossFirst.Gear != null && bossFirst.Gear.rarity == 5;
             check(firstPays && again.Reward.Gold == groves.Gold && replayFair && gearRolls > 150 && gearRolls < 200,
-                $"orchard: a first clear pays triple gold ({first.Reward.Gold:N0}) and guaranteed gear (4 stars, 5 on bosses); replays pay 14-6's {groves.Gold:N0} gold and the campaign's gear chance (boss replays: gear {gearRolls}/200)");
+                $"orchard: every first clear gives guaranteed gear (4 stars, 5 on bosses) and a boss's first clear triple gold ({bossFirst.Reward.Gold:N0}, others {first.Reward.Gold:N0}); replays pay 14-6's {groves.Gold:N0} gold and the campaign's gear chance (boss replays: gear {gearRolls}/200)");
             for (int k = 1; k < Game.OrchardStages; k++) g.CompleteOrchard(k);
             bool hundred = g.Orchard.cleared == 100 && g.Orchard.seeds == 100 && !g.OrchardStageOpen(100) && g.CanBuildMythical;
             var built = g.BuildMythical();

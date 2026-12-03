@@ -1419,3 +1419,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a rule forbids an action, search the UI for every entry point to that action and show the reason; a success message reads the result, never the request. AshmiraTests checks the page uses ReleaseBlock.
 - Related: L135
 - Evidence: docs/sigilbound/qa/inhouse-2026-12-03-36004c5.md B1; unity/Assets/Sigilbound/Client/Screens.cs (DrawHero, AskRelease); unity/Assets/Sigilbound/Core/Roster.cs ReleaseBlock
+
+## L141 - A scroll-to fix hid the screen's own header and main button, and the tour only shot the scrolled view
+- Status: solved
+- Systems: ui, qa
+- Symptom: build 631's fix for "the current grove is off-screen" (B5) scrolled past the Orchard's title, intro and Seeds card on every phone shape, so the Awaken button was hidden at 100 Seeds (B7). The two other fixes on that card (B2, B4) appeared in none of the 33 Orchard shots.
+- Cause: the scroll target counted everything above the grove (header, intro, card, and every grove before it), and the new tour shots opened the screen only at its auto-scrolled position.
+- Fix: the current grove is drawn first, straight under the Seeds card; opening scrolls only enough to show it, never past the card's top, and not at all with 100 Seeds ready (Core/Orchard.cs OrchardLayout, tested at tap 48/56 and views 300-1000). The phone tour and every matrix shape also shoot "orchard-top" at scroll 0.
+- Prevention: an auto-scroll keeps the screen's header and primary action in view (scroll only as far as needed, or move the target up instead of scrolling to it). When a fix changes something near the top of a scrolling screen, the tour also shoots that screen at scroll 0, and the reviewer checks the fixed element is in a shot before marking it verified. Note: PR #87 (battle layout) also uses L137-L140; whichever merges second renumbers (L013).
+- Related: L139, L140
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md B7; docs/sigilbound/qa/evidence/4b60cd1/sheet-orchard-port.jpg

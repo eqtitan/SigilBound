@@ -3,7 +3,7 @@
 Install or update from the usual link:
 https://github.com/eqtitan/SigilBound/releases/download/unity-latest/Sigilbound-Unity.apk
 (Android may ask to allow installs from this source. After the first install the game offers updates itself.)
-This checklist is for **build 628** (v0.22.0). The version number hasn't changed for a while, so please quote the build number.
+This checklist is for **the build after 631** (v0.22.0): the stage 11 candidate with the Orchard layout fix. Quote the build number from Settings. The version number hasn't changed for a while, so please quote the build number.
 
 Please send back: your phone model, what you tried, and anything that looked wrong, felt slow or sounded off.
 A screenshot helps a lot. Settings → Send feedback also copies a report with your device and recent errors.
@@ -15,14 +15,16 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 > tapping Load: it REPLACES the Unity app's progress. Then uninstall the old app. If your Unity app is further along,
 > just uninstall the old app.
 
-## 1. New in build 628: Ashmira and the Ember Orchard (please check these first)
+## 1. New in this build: Ashmira and the Ember Orchard (please check these first)
 - [ ] If you have won **14-6**: does a "A secret path opens" pop-up appear once, and is there an **Ember Orchard** card on the
       campaign (a card above the chapter list in portrait, lower-left corner of the map in landscape)? If you haven't reached
       14-6, the card should NOT be there.
-- [ ] Open the Orchard. Can you read everything? Does it open at the grove you are on? Do the groves open and close with a tap,
+- [ ] Open the Orchard. Can you see the title and your Seeds count straight away, with the grove you are on just below them?
+      Can you read everything? Do the groves open and close with a tap,
       and are the stage buttons easy to hit?
 - [ ] Win an Orchard stage: does the result say "First clear: a Mythical Seed (n/100)"? Replaying it should give gold and XP
-      but no Seed (and less gold than the first win).
+      but no Seed. Your first win of each stage always gives a piece of gear (and a boss's first win triple gold); replays
+      sometimes give gear.
 - [ ] Lose or retreat from an Orchard stage: nothing should be used up, and you should land back on the Orchard.
 - [ ] Summon a lot if you can: you should **never** get a Mythical hero from shards.
 - [ ] If anyone reaches 100 Seeds: does "Awaken Ashmira" give her at 5 stars with a "MYTHICAL!" pop-up, and only once?

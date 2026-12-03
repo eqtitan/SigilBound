@@ -552,6 +552,10 @@ namespace Sigilbound.Client
             G.S.orchard = new OrchardSave { cleared = 87, seeds = 87 };
             CloseModal(); _groveOpen = -1; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(0.5f);
             yield return snap("orchard");
+            // The top of the screen at scroll 0 (QA build 631, L141): the title, the intro plate (B4) and the Seeds card with its
+            // button beside the portrait (B2).
+            _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(0.3f);
+            yield return snap("orchard-top");
             G.S.orchard = new OrchardSave { cleared = 100, seeds = 100 }; AwakenMythical(); yield return new WaitForSecondsRealtime(0.5f);
             yield return snap("orchard-mythical");
             CloseModal();
