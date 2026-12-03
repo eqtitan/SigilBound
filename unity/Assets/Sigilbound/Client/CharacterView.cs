@@ -657,7 +657,7 @@ namespace Sigilbound.Client
         {
             if (Unit == null || Unit.Hero == null || !Unit.Hero.HasForms) return;
             float want = Unit.Form == 2 && Unit.Alive && !_dead ? 1f : 0f;
-            if (Mathf.Approximately(_queenK, want) && (_queenK == 0 || _queenRendsOf == _model?.Root)) return;
+            if (Mathf.Approximately(_queenK, want) && _queenRendsOf == _model?.Root) return;
             _queenK = Mathf.MoveTowards(_queenK, want, Time.deltaTime / 0.5f);
             var root = _model?.Root;
             if (root != null && _queenRendsOf != root) { _queenRends = root.GetComponentsInChildren<Renderer>(true); _queenRendsOf = root; }
@@ -667,7 +667,6 @@ namespace Sigilbound.Client
                 foreach (var r in _queenRends)
                 {
                     if (r == null || r is ParticleSystemRenderer) continue;
-                    if (_queenK <= 0) { r.SetPropertyBlock(null); continue; }
                     var m = r.sharedMaterial; if (m == null) continue;
                     r.GetPropertyBlock(_queenMpb);
                     var baseRim = m.HasProperty("_RimColor") ? m.GetColor("_RimColor") : Color.white;
@@ -675,7 +674,8 @@ namespace Sigilbound.Client
                     _queenMpb.SetColor("_RimColor", Color.Lerp(baseRim, QueenRim, _queenK));
                     _queenMpb.SetFloat("_Rim", Mathf.Lerp(baseStrength, QueenRimStrength, _queenK));
                     if (m.HasProperty("_EmissionColor")) _queenMpb.SetColor("_EmissionColor", Color.Lerp(m.GetColor("_EmissionColor"), QueenEmit, _queenK));
-                    if (m.HasProperty("_GlowColor")) _queenMpb.SetColor("_GlowColor", Color.Lerp(m.GetColor("_GlowColor"), QueenEmit * 3f, _queenK));
+                    // Her glow mask (horns, cape hem): a faint ember in form 1 (HeroForms.Form1Glow), full fire as the Ember Queen.
+                    if (m.HasProperty("_GlowColor")) _queenMpb.SetColor("_GlowColor", Color.Lerp(m.GetColor("_GlowColor") * HeroForms.Form1Glow, QueenEmit * 3f, _queenK));
                     r.SetPropertyBlock(_queenMpb);
                 }
             }

@@ -9,6 +9,10 @@ namespace Sigilbound.Client
     public static class HeroForms
     {
         public const string Form1Bone = "acc_form1", Form2Bone = "acc_form2";
+        // A two-form hero's glow mask (Ashmira: horns and cape hem, HeroModels.MaskFromGlow) burns in form 2 only: in form 1 its
+        // colour (the element x 2.2 HeroModels gives every hero) is cut to element x 0.25, a faint ember. CharacterView lerps it
+        // up to the Ember Queen's fire and back.
+        public const float Form1Glow = 0.25f / 2.2f;
 
         // Shows form 1 or 2's hand item on a model; false when the model has no form bones (every one-form hero).
         public static bool Show(Transform root, int form)
@@ -18,6 +22,17 @@ namespace Sigilbound.Client
             if (a == null && b == null) return false;
             if (a != null) a.localScale = form == 2 ? Vector3.zero : Vector3.one;
             if (b != null) b.localScale = form == 2 ? Vector3.one : Vector3.zero;
+            if (form == 1)
+            {
+                // Outside battle too (hero page, Home): the glow mask stays a faint ember in form 1.
+                var mpb = new MaterialPropertyBlock();
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    var m = r != null ? r.sharedMaterial : null;
+                    if (m == null || !m.HasProperty("_GlowColor") || r is ParticleSystemRenderer) continue;
+                    r.GetPropertyBlock(mpb); mpb.SetColor("_GlowColor", m.GetColor("_GlowColor") * Form1Glow); r.SetPropertyBlock(mpb);
+                }
+            }
             return true;
         }
     }
