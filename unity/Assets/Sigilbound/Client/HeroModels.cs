@@ -1476,6 +1476,7 @@ namespace Sigilbound.Client
         {
             if (holder == null) return m;
             m?.SampleNow();
+            HeroForms.Show(holder, 1);   // a two-form hero starts in form 1 (the pomegranate; the seed-blade's bone at zero)
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;
             return m;
         }

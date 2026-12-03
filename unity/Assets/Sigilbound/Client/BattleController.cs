@@ -10,13 +10,14 @@ using static Sigilbound.Core.GameData;
 
 namespace Sigilbound.Client
 {
-    public enum BattleMode { Stage, Titan, Dungeon, Arena, Hard }
+    public enum BattleMode { Stage, Titan, Dungeon, Arena, Hard, Orchard }
 
     public sealed class BattleSpec
     {
         public BattleMode Mode; public int Stage; public DungeonKey Dungeon; public int Floor; public Rival Rival; public bool Practice;
         public static BattleSpec ForStage(int idx) => new BattleSpec { Mode = BattleMode.Stage, Stage = idx };
         public static BattleSpec ForHard(int idx) => new BattleSpec { Mode = BattleMode.Hard, Stage = idx };
+        public static BattleSpec ForOrchard(int k) => new BattleSpec { Mode = BattleMode.Orchard, Stage = k };   // Stage = the Orchard stage (0-99)
         public static BattleSpec Titan() => new BattleSpec { Mode = BattleMode.Titan };
         public static BattleSpec TitanPractice() => new BattleSpec { Mode = BattleMode.Titan, Practice = true }; // no rewards, no try used
         public static BattleSpec ForDungeon(DungeonKey k, int floor) => new BattleSpec { Mode = BattleMode.Dungeon, Dungeon = k, Floor = floor };
@@ -54,6 +55,7 @@ namespace Sigilbound.Client
             if (spec.Mode == BattleMode.Arena && G.S.daily.arenaTries <= 0) { App.Toast("No arena fights left today."); return; }
             if (spec.Mode == BattleMode.Titan && !spec.Practice && G.S.daily.titanTries <= 0) { App.Toast("No Titan tries left today."); return; }
             if (spec.Mode == BattleMode.Hard && !G.HardOpen(spec.Stage)) { App.Toast("Clear the previous Hard stage first."); return; }
+            if (spec.Mode == BattleMode.Orchard && !G.OrchardStageOpen(spec.Stage)) { App.Toast("Clear the previous Orchard stage first."); return; }
             // Quit rule (owner decision 2026-11-27): a Titan try and an arena fight count from the start, saved
             // at once, so leaving or closing the game mid-fight is no free retry. Practice and the campaign are free.
             if (spec.Mode == BattleMode.Titan && !spec.Practice) { G.StartTitan(); App.Save(); }
@@ -70,6 +72,7 @@ namespace Sigilbound.Client
                 BattleMode.Dungeon => Core.Battle.ForDungeon(G, spec.Dungeon, spec.Floor),
                 BattleMode.Arena => Core.Battle.ForArena(G, spec.Rival),
                 BattleMode.Hard => Core.Battle.ForHard(G, spec.Stage),
+                BattleMode.Orchard => Core.Battle.ForOrchard(G, spec.Stage),
                 _ => Core.Battle.ForStage(G, spec.Stage),
             };
             // Scenery: as battleScene() in modes.js.
@@ -78,6 +81,7 @@ namespace Sigilbound.Client
                 BattleMode.Titan => 9,
                 BattleMode.Dungeon => Trials.Dungeon(spec.Dungeon).Chapter,
                 BattleMode.Arena => 4 + spec.Rival.Ids.Count % 5,
+                BattleMode.Orchard => Game.ChapterOf(Game.OrchardKeyStage),   // the Ember Groves' scenery
                 _ => Game.ChapterOf(spec.Stage),
             };
             // Boss stages of the campaign (normal and Hard) and the Titan get the interactive backdrop.
@@ -158,7 +162,9 @@ namespace Sigilbound.Client
         // Where "Back"/"Continue" leaves a battle for (resultBack in the web game).
         ScreenId BackScreen => _spec.Mode switch
         {
-            BattleMode.Titan => ScreenId.Titan, BattleMode.Dungeon => ScreenId.Dungeon, BattleMode.Arena => ScreenId.ArenaPvp, _ => ScreenId.Campaign,
+            BattleMode.Titan => ScreenId.Titan, BattleMode.Dungeon => ScreenId.Dungeon, BattleMode.Arena => ScreenId.ArenaPvp,
+            BattleMode.Orchard => ScreenId.Orchard,   // QA B3: retreat and Android Back from an Orchard fight
+            _ => ScreenId.Campaign,
         };
 
         // Android Back: asks to retreat mid-battle; on a result popup it leaves the battle (0.19.2).
@@ -667,7 +673,9 @@ namespace Sigilbound.Client
                     yield return DoAct(u, skill, target);
                 }
                 else yield return new WaitForSeconds(0.35f);
-                _b.EndTurn(u, out bool newWave);
+                _endEv.Clear();
+                _b.EndTurn(u, out bool newWave, _endEv);
+                if (_endEv.Count > 0) { _banner = _endEv[0].Text; yield return ShowEvents(new List<BattleEvent>(_endEv), Palette.Rarity(u.Template.Rarity)); }
                 if (newWave)
                 {
                     foreach (var dead in _views.Where(kv => !kv.Key.Ally).Select(kv => kv.Value).ToList()) if (dead) Destroy(dead.gameObject, 1.5f);
@@ -683,6 +691,7 @@ namespace Sigilbound.Client
         }
 
         Unit _chosen;
+        readonly List<BattleEvent> _endEv = new List<BattleEvent>();
 
         IEnumerator DoAct(Unit u, int skillIdx, Unit target)
         {
@@ -691,14 +700,16 @@ namespace Sigilbound.Client
             // The Titan's moves show their numbers at the impact (impact / reached), not after the cinematic.
             Coroutine shownCo = null; bool shown = false; var early = new List<Coroutine>(); var reachedUnits = new HashSet<Unit>();
             yield return new WaitForSeconds(0.2f);
+            int formBefore = u.Form;
             var events = _b.Act(u, skillIdx, target);
+            if (u.Form != formBefore && u.Form == 2) _banner = $"{sk.Name} · {Core.Battle.FormText(u.Hero)}";
             var color = Palette.Element(u.El);
             var view = _views.TryGetValue(u, out var v) ? v : null;
             // Hell's Puzzle (BattleController.Puzzle.cs): its cinematic first, then the attack with the rest of the events.
             var pzOpen = events.FirstOrDefault(e => e.Puzzle == PuzzleBeat.Open);
             if (pzOpen != null) { var left = events; yield return PuzzleShow(u, view, pzOpen.Source, events, l => left = l); events = left; }
             var hit = events.Where(e => e.Type == EvType.Damage && e.Unit != u).Select(e => e.Unit).Distinct().ToList();
-            bool melee = sk.Mult > 0 && !u.Titan && !Looks.IsCaster(u.Template.Id) && sk.Target == Target.Enemy;
+            bool melee = sk.Mult > 0 && !u.Titan && (formBefore == 2 || !Looks.IsCaster(u.Template.Id)) && sk.Target == Target.Enemy;
             // As ui.js: ult = the third skill or an all-enemies skill; support = no damage; single = one target.
             bool ult = skillIdx == 2 || sk.Target == Target.AllEnemies, support = sk.Mult == 0, single = sk.Target == Target.Enemy;
             _lastEl = u.El;
@@ -1010,6 +1021,7 @@ namespace Sigilbound.Client
                 case BattleMode.Dungeon: FinishDungeon(); return;
                 case BattleMode.Arena: FinishArena(); return;
                 case BattleMode.Hard: FinishHard(); return;
+                case BattleMode.Orchard: FinishOrchard(); return;
             }
             if (_b.Result == BattleResult.Victory)
             {
@@ -1060,6 +1072,31 @@ namespace Sigilbound.Client
         }
 
         AutoRun _auto;
+
+        // Ember Orchard result (Core/Orchard.cs): a Mythical Seed on a first clear; Next walks the 100 stages.
+        void FinishOrchard()
+        {
+            int k = _spec.Stage;
+            string where = Game.OrchardLabel(k);
+            if (_b.Result != BattleResult.Victory)
+            {
+                ShowResults(Words.Defeat, new ResultsSpec { Where = where, LoseText = "The Orchard's fire runs hot. Level up, upgrade gear and try again." }
+                    .Add(Words.BackTo("Orchard"), UiRole.Secondary, () => End(ScreenId.Orchard))
+                    .Add(Words.Retry, UiRole.Primary, () => { App.CloseModal(); Begin(BattleSpec.ForOrchard(k)); }));
+                return;
+            }
+            var res = G.CompleteOrchard(k); App.Save();
+            if (res == null) { End(ScreenId.Orchard); return; }
+            App.PushProfile();
+            int next = k + 1; bool canNext = G.OrchardStageOpen(next);
+            var spec = new ResultsSpec { Win = true, Mvp = true, Where = where, Reward = res.Reward, First = res.FirstClear,
+                FirstText = G.CanBuildMythical ? "100 Mythical Seeds! Awaken her in the Orchard." : $"First clear: a Mythical Seed ({G.Orchard.seeds}/{Game.SeedsToBuild})", Ups = UpsOf(res.LevelUps) };
+            if (res.Gear != null) spec.Gear.Add(res.Gear);
+            spec.Add(Words.BackTo("Orchard"), canNext ? UiRole.Secondary : UiRole.Primary, () => End(ScreenId.Orchard))
+                .Add(Words.Again, UiRole.Secondary, () => { App.CloseModal(); Begin(BattleSpec.ForOrchard(k)); });
+            if (canNext) spec.Add(Words.Next + " \u25B6", UiRole.Primary, () => { App.CloseModal(); Begin(BattleSpec.ForOrchard(next)); });
+            ShowResults(Words.Victory, spec);
+        }
 
         // Hard campaign result (MODES.hard.finish in extras.js): the campaign's results, Hard's own actions.
         void FinishHard()

@@ -7,6 +7,12 @@
   "tool": "spring_rig.py",
   "verdict": "SHIP WITH NOTE (pilot)"
  },
+ "ashmira": {
+  "chains": [],
+  "tool": "accessory_attach.py",
+  "verdict": "pending (aaa/new-hero-ashmira: offline previews done; game build and frame sweep next)",
+  "note": "separate-parts build (blenderforge/build_ashmira.sh): cape on 5 cape-kind chains sb_20..24, a procedural tail on Tail-kind chain sb_30 (accessory_attach.py --tail), pomegranate and seed-blade on form swap bones; never run physics_rig.py on this GLB, rebuild it with build_ashmira.sh"
+ },
  "augustin": {
   "chains": [],
   "tool": "accessory_attach.py",

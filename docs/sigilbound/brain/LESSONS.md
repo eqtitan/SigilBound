@@ -1380,7 +1380,57 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L054
 - Evidence: commit 398a49f2 (the stray file removed); branch aaa/ashmira-systems
 
-## L137 - The approved mockup still broke its own checks: a by-eye OK is not a layout rule
+## L137 - A tear line written out of the baseline file's header order broke the file's own rule
+- Status: solved
+- Systems: tests, character-td
+- Symptom: at stage 11 the stage agent found Ashmira's tear line in docs/sigilbound/art/tear_baseline.txt didn't follow the rule the file's header states (which build's numbers a line takes, area and sunk as the larger of the real build's and the offline ones).
+- Cause: the line was written by hand from one source (the first real build's area) without re-reading the header that says how every line is formed; nothing checks a new line against the header's rule.
+- Fix: the stage merge (886b8566) set Ashmira's line by the header's rule: area from her first real build (279), sunk the larger offline 27.
+- Prevention: before adding or changing a line in a file with a header of rules (tear_baseline.txt, clipcheck.txt, credits tables), read the header and write the line by it, and say in the commit which rule it follows.
+- Related: L122, L077
+- Evidence: commit 886b8566 (Stage 11 step 1); docs/sigilbound/art/tear_baseline.txt header
+
+## L138 - Long builds and test runs inside a subagent get cut off
+- Status: solved
+- Systems: process, ci, tests
+- Symptom: at stage 11 a long .NET or build run started from a subagent stopped part way, with no final "All checks passed." line and no clear error.
+- Cause: subagents run under the same sandbox time limits as the session, and a long run is killed when they are hit (the same reason CLAUDE.md makes CI `checks` the gate inside a session).
+- Fix: the stage relied on CI `checks` on the exact commit and the real build's logs for the full suite.
+- Prevention: never give a subagent a run longer than a few minutes (full suite, campaign 200, real builds): run it in the session in the foreground with a long timeout, or leave it to CI and read the log; a report without the last line "All checks passed." is not a pass (L001).
+- Related: L001, L041
+- Evidence: stage 11 notes (lead session); CLAUDE.md standing rules
+
+## L139 - A feature's new screens were shot only at desktop scale
+- Status: solved
+- Systems: qa, ci, ui
+- Symptom: the stage 11 smoke passed while the Orchard, the awakening pop-up and a Mythical hero page were never drawn at phone scale; the in-house gate found a covered portrait card (B2) and an off-screen current grove (B5) only by running the Windows build locally at 540x1200 and 1200x540 (`-sbShots -sbMobileScale`).
+- Cause: the phone tour (`PhoneShots`) and `-sbShotsMatrix` keep fixed screen lists; the new ScreenId was added to the desktop main tour only.
+- Fix: ShotsMode.OrchardScreens shoots the Orchard (87/100, so the opening scroll must reach Grove 9), the awakening pop-up and Ashmira's hero page in both the phone tour and every matrix shape.
+- Prevention: a new screen joins the phone tour and the matrix list in the same PR as the screen. Locally, the Windows artifact with `-sbShots -sbMobileScale -sbShotsNoBeats -sbShotsNoPilot -sbShotsNoCapes -sbShotsNoPuzzle` reaches the menu screens in about 2 minutes.
+- Related: L083, L109
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-03-36004c5.md 2c item 5; docs/sigilbound/qa/evidence/36004c5/
+
+## L140 - A new "never" rule protected the data but not the button
+- Status: solved
+- Systems: ui, qa
+- Symptom: Mythical heroes can't be released (Core), but Ashmira's hero page still offered Release, promised 6000 essence and toasted "+6000 essence · Undo" while nothing happened (the same for any hero in the current team).
+- Cause: the page asked only "locked / last hero" before confirming; the protection lives in the planner (PlanReleaseOne), which silently drops the hero, and the toast didn't look at the result.
+- Fix: Game.ReleaseBlock gives the same rules' reason; the hero page shows "Kept: Mythical" (or "In your team", "Locked") on a disabled button, and the confirm toasts only a release that happened (QA B1).
+- Prevention: when a rule forbids an action, search the UI for every entry point to that action and show the reason; a success message reads the result, never the request. AshmiraTests checks the page uses ReleaseBlock.
+- Related: L135
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-03-36004c5.md B1; unity/Assets/Sigilbound/Client/Screens.cs (DrawHero, AskRelease); unity/Assets/Sigilbound/Core/Roster.cs ReleaseBlock
+
+## L141 - A scroll-to fix hid the screen's own header and main button, and the tour only shot the scrolled view
+- Status: solved
+- Systems: ui, qa
+- Symptom: build 631's fix for "the current grove is off-screen" (B5) scrolled past the Orchard's title, intro and Seeds card on every phone shape, so the Awaken button was hidden at 100 Seeds (B7). The two other fixes on that card (B2, B4) appeared in none of the 33 Orchard shots.
+- Cause: the scroll target counted everything above the grove (header, intro, card, and every grove before it), and the new tour shots opened the screen only at its auto-scrolled position.
+- Fix: the current grove is drawn first, straight under the Seeds card; opening scrolls only enough to show it, never past the card's top, and not at all with 100 Seeds ready (Core/Orchard.cs OrchardLayout, tested at tap 48/56 and views 300-1000). The phone tour and every matrix shape also shoot "orchard-top" at scroll 0.
+- Prevention: an auto-scroll keeps the screen's header and primary action in view (scroll only as far as needed, or move the target up instead of scrolling to it). When a fix changes something near the top of a scrolling screen, the tour also shoots that screen at scroll 0, and the reviewer checks the fixed element is in a shot before marking it verified. Note: PR #87 (battle layout) also uses L137-L140; whichever merges second renumbers (L013).
+- Related: L139, L140
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md B7; docs/sigilbound/qa/evidence/4b60cd1/sheet-orchard-port.jpg
+
+## L142 - The approved mockup still broke its own checks: a by-eye OK is not a layout rule
 - Status: solved
 - Systems: ui, qa, tests, ci
 - Symptom: the owner approved battle layout round 6 (run 47131404919) while its own SBMOCK lines said barOnBody=1 barOnBar=1 on the Hask boss shot, orphanNumbers=1-2 on the real-hit shots and barOnBody=1 on the Titan shot. Nothing failed: the checks were log lines, not gates.
@@ -1390,17 +1440,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L068, L108, L127, L004
 - Evidence: run 47131404919 SBMOCK lines (mockup/battle-layout-b 42062de6); unity/Assets/Sigilbound/Core/BattleLine.cs; unity/Tests~/BattleLineTests.cs; branch feat/battle-layout
 
-## L138 - The diagonal battle camera drew heroes 6-9% tall in portrait
+## L143 - The diagonal battle camera drew heroes 6-9% tall in portrait
 - Status: solved
 - Systems: ui, scenes
 - Symptom: BattleLineTests' first run: every rule held at every portrait shape, but the smallest hero was 6% of the screen height (5v5 at 21:9 portrait), 9% at 16:9 portrait.
 - Cause: the approved view looks at both rows from the allies' flank, so each row runs diagonally across the screen; fitting that to 94% of a narrow portrait width pulls the camera far back. The mockup only ever ran in landscape (its HUD was landscape-only).
 - Fix: BattleLine.CameraFor: portrait looks straight across the lane from behind the allies (PortraitYaw -42, pitch 40, a 46-degree lens), so each row runs across the narrow side, allies at the bottom and foes at the top; the same bar and number rules hold. One slim HUD for both orientations (the banner gets its own row in portrait).
 - Prevention: a layout test reports the smallest figure per orientation, not only collisions; a camera approved on one shape is checked at the whole display matrix before it ships (L109).
-- Related: L109, L083, L137
+- Related: L109, L083, L142
 - Evidence: unity/Tests~/BattleLineTests.cs "battle layout at all 13 display shapes"; Core/BattleLine.cs CameraFor
 
-## L139 - Multi-line PowerShell string replacements silently did nothing on CRLF files
+## L144 - Multi-line PowerShell string replacements silently did nothing on CRLF files
 - Status: solved
 - Systems: tooling
 - Symptom: during the battle layout build, `$t.Replace(@'...'@, ...)` edits to BattleController.cs, Arena.cs and the docs reported nothing and wrote the file back unchanged; the cast circle and the battle camera hooks were still there until a grep caught it.
@@ -1410,12 +1460,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L054, L136
 - Evidence: branch feat/battle-layout (the grep after the first pass found fx.CastCircle still in BattleController.cs)
 
-## L140 - Tests that grep the client's source pinned the old HUD's shape, not its rules
+## L145 - Tests that grep the client's source pinned the old HUD's shape, not its rules
 - Status: solved
 - Systems: tests, ui
 - Symptom: building the approved slim battle HUD failed 13 checks in UxTests, UxRulesTests, PolishTests, LayoutStandardTests and GameplayUiTests ("DrawHudWide", "HudOrder", "UnitFrames(true, cam", "Icon.Shield : Icon.Skull") although the new HUD met every rule they stood for (48 dp taps, Pause, Status legend, intent with details, WEAK/RESIST on targets).
 - Cause: source-grep tests are the only way to check IMGUI code outside Unity, and they were written against method names and call shapes of the design of the day.
 - Fix: each check rewritten as the rule it protects, against the new code: one HUD for both orientations, Pause 48 dp, buttons drawn smaller still tap at 48 dp (RoundButton grows its hit box), Status/Replay/Auto Climb/Leave on the pause panel, intent and WEAK/RESIST on the bars, no skull and no turn strip.
 - Prevention: when a source-grep test fails after an owner-approved redesign, rewrite it to name the rule and grep for the new code that keeps it; never delete it and never bend the code to keep an old method name alive.
-- Related: L017, L108, L137
+- Related: L017, L108, L142
 - Evidence: branch feat/battle-layout (unity/Tests~/UxTests.cs, UxRulesTests.cs, PolishTests.cs, LayoutStandardTests.cs, GameplayUiTests.cs)

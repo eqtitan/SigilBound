@@ -38,12 +38,14 @@ namespace Sigilbound.Client
         public static void FrameRow(UnitFrame.Rects r, IList<Effect> effects, IList<(FxType fx, float k)> pops)
         {
             int nb = 0, nd = 0;
-            for (int i = 0; i < effects.Count; i++) if (FxDef.IsBuff(effects[i].Type)) nb++; else nd++;
+            // A two-form hero's Form effect shows as the badge on her bar (BattleController), not as an icon.
+            for (int i = 0; i < effects.Count; i++) if (effects[i].Type == FxType.Form) continue; else if (FxDef.IsBuff(effects[i].Type)) nb++; else nd++;
             var (sb, sd, more) = UnitFrame.Fit(nb, nd, r.Slots);
             int ib = 0, id = 0;
             for (int i = 0; i < effects.Count; i++)
             {
                 var e = effects[i]; bool buff = FxDef.IsBuff(e.Type);
+                if (e.Type == FxType.Form) continue;
                 if (buff && ib < sb) FrameIcon(Ui.ToRect(r.Icon(ib++)), e, true, pops);
                 else if (!buff && id < sd) FrameIcon(Ui.ToRect(r.IconFromRight(id++)), e, false, pops);
             }
@@ -84,12 +86,13 @@ namespace Sigilbound.Client
             // The turns badge is at least 12 units with a 10-point digit (UX review #3: it was about 6.5 sp), so
             // icons get a wider gap for the badge that hangs off their corner.
             float bsz = Mathf.Max(12, size * 0.62f), gap = 2 + bsz * 0.35f, sw = size * 1.3f;
-            float w = -gap; foreach (var e in effects) w += size + gap + (e.Stacks > 1 ? sw : 0);
+            float w = -gap; foreach (var e in effects) if (e.Type != FxType.Form) w += size + gap + (e.Stacks > 1 ? sw : 0);
             float x0 = centre ? x - w / 2 : x, cx = x0;
             int fs = Mathf.Max(Ui.MinText, Mathf.RoundToInt(size * 0.72f));
             for (int i = 0; i < effects.Count; i++)
             {
-                var e = effects[i]; var r = new Rect(cx, y, size, size);
+                var e = effects[i]; if (e.Type == FxType.Form) continue;   // shown as the form badge, not an icon
+                var r = new Rect(cx, y, size, size);
                 cx += size + gap + (e.Stacks > 1 ? sw : 0);
                 var t = Get(e.Type);
                 float pk = -1;
