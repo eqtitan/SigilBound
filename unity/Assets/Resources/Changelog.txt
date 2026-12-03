@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-02 | Ashmira Emberseed
+new: Ashmira Emberseed, the first Mythical hero: a Flame warden whose burning pomegranate seeds heal her team, then turn her into the Ember Queen with a flaming seed-blade.
+
 ## 2026-12-02 | Brannoc tidied
 fix: The loose shard that floated beside Brannoc's boot is gone.
 
