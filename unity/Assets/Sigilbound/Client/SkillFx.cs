@@ -877,6 +877,18 @@ namespace Sigilbound.Client
                 Spark(_over, p, v, Hdr(i == 0 ? gold : crimson, 1.4f), 0.07f, 0.9f);
             }
         }
+        // Form 2's glow (ASHMIRA_FORMS.md "Art": the horns ignite, the tail tip burns, the cape hem glows): small licking flames
+        // at each horn tip and the tail tip, and a row of embers along the cape hem, emitted a few times a second while the form
+        // holds. Each point is a world position read from the bones that frame (horn tips from the head, tail sb_30_6, hem sb_2x_4).
+        public void FormGlow(Vector3[] flames, int nFlames, Vector3[] hem, int nHem)
+        {
+            var hot = new Color(1f, 0.55f, 0.15f); var crimson = new Color(1f, 0.231f, 0.361f);
+            for (int i = 0; i < nFlames; i++)
+                for (int k = 0; k < 2; k++)
+                    Spark(_over, flames[i] + Random.insideUnitSphere * 0.03f, new Vector3(Random.Range(-0.05f, 0.05f), Random.Range(0.35f, 0.7f), Random.Range(-0.05f, 0.05f)), Hdr(k == 0 ? hot : crimson, 2.2f), Random.Range(0.05f, 0.09f), 0.35f);
+            for (int i = 0; i < nHem; i++)
+                Spark(_over, hem[i] + Random.insideUnitSphere * 0.05f, new Vector3(0, Random.Range(0.15f, 0.35f), 0), Hdr(i % 2 == 0 ? hot : crimson, 1.6f), Random.Range(0.04f, 0.07f), 0.5f);
+        }
         // The one-second transformation beat (ASHMIRA_FORMS.md): a flame ring at her feet, a column of embers and a shock ring.
         public void FormBurst(Vector3 pos, Element el)
         {
