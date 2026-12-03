@@ -633,9 +633,19 @@ namespace Sigilbound.Client
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
             CloseModal();
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
-            var keepTeam = G.S.team.ToList();
-            var ash = G.AddHero(Game.MythicalId); ash.stars = GameData.MaxStars; ash.level = GameData.MaxLevelFor(ash.stars);
-            G.S.team.Clear(); G.S.team.Add(ash.uid); G.S.team.AddRange(keepTeam.Where(x => x != ash.uid).Take(3));
+            // A throwaway game with a team fit for Act II (art review of build 47026289855: the tour's own starter team, level 1,
+            // fell at once to 12-2 and left her alone 1 vs 3): Ashmira with the strong probe lineup's Maelis, Aurelia and Vaelith,
+            // all 6 stars, level 60, Mythic +10 gear (what a player who opened the Orchard has).
+            var real = G;
+            G = new Game(new SaveData(), seed: BeatSeed);
+            G.StartWith(GameData.Starters[0]); G.S.team.Clear();
+            HeroSave ash = null;
+            foreach (var id in new[] { Game.MythicalId, "maelis", "aurelia", "vaelith" })
+            {
+                var h = G.AddHero(id); h.stars = GameData.MaxStars; h.level = GameData.MaxLevelFor(h.stars);
+                foreach (GameData.Slot sl in System.Enum.GetValues(typeof(GameData.Slot))) { var gr = G.MakeGear(5, sl); gr.level = GameData.GearMaxLevel; G.Equip(h, gr); }
+                G.S.team.Add(h.uid); if (ash == null) ash = h;
+            }
             _heroUid = ash.uid; Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(3f); yield return Shot("ashmira-hero");
             G.S.settings.auto = true; G.S.settings.speed = 1;
             string dir = Path.Combine(_shotDir, "beats-ashmira"); Directory.CreateDirectory(dir);
@@ -683,7 +693,7 @@ namespace Sigilbound.Client
             ShotLog($"SBFORM-BEATS frames={frames} events={beat.Count}");
             if (shots == 0) ShotLog("SBFORM no switch seen in time");
             if (Battle.InProgress) Battle.End(ScreenId.Home);
-            G.S.team.Clear(); G.S.team.AddRange(keepTeam); G.S.heroes.Remove(ash);
+            G = real;
             _lineupKey = "";
             ShotLog($"form tour: {shots} shots");
         }

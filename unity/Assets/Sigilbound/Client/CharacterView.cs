@@ -369,6 +369,7 @@ namespace Sigilbound.Client
                 if (Unit.Template.Rarity == Rarity.Mythical) SkillFx.I.EmberOrbit(transform.position, Time.time);
             }
             FollowForm();
+            FormGlowTick();
             float t = Time.time + _phase;
             if (_animator == null && _model == null)
             {
@@ -638,6 +639,39 @@ namespace Sigilbound.Client
             _shownForm = Unit.Form; _formModel = root;
             if (root != null) HeroForms.Show(root.transform, Unit.Form);
             if (beat) { SkillFx.I?.FormBurst(transform.position, Unit.El); if (!_busy) StartCoroutine(FormRise()); }
+            _glowBones = null;   // the model or the form changed: find the glow bones again
+        }
+
+        // Form 2's glow while it holds (not at Low quality, and not once fallen): horn-tip and tail-tip flames, embers on the
+        // cape hem (SkillFx.FormGlow), from the model's own bones.
+        Transform _glowHead, _glowTail; Transform[] _glowBones; float _glowAt;
+        readonly Vector3[] _glowFlames = new Vector3[3], _glowHem = new Vector3[5];
+        void FormGlowTick()
+        {
+            if (Unit == null || Unit.Form != 2 || _dead || !Unit.Alive || SkillFx.I == null || _model?.Root == null) return;
+            if (Quality.I != null && Quality.I.Tier == 0) return;
+            if (Time.time < _glowAt) return;
+            _glowAt = Time.time + 0.12f;
+            if (_glowBones == null)
+            {
+                var root = _model.Root.transform;
+                _glowHead = BodyShaper.Find(root, "Head") ?? BodyShaper.Find(root, "head");
+                _glowTail = BodyShaper.Find(root, "sb_30_6");
+                _glowBones = new Transform[5];
+                for (int i = 0; i < 5; i++) _glowBones[i] = BodyShaper.Find(root, $"sb_2{i}_4");
+            }
+            int nf = 0, nh = 0;
+            if (_glowHead != null)
+            {
+                // The horns sweep up and back from the brow: their tips sit above and behind the head, one each side.
+                float s = Model != null ? Model.localScale.x : 1f;
+                var up = _glowHead.up * 0.24f * s; var back = -transform.forward * 0.06f * s; var side = transform.right * 0.11f * s;
+                _glowFlames[nf++] = _glowHead.position + up + back + side;
+                _glowFlames[nf++] = _glowHead.position + up + back - side;
+            }
+            if (_glowTail != null) _glowFlames[nf++] = _glowTail.position;
+            foreach (var b in _glowBones) if (b != null) _glowHem[nh++] = b.position;
+            SkillFx.I.FormGlow(_glowFlames, nf, _glowHem, nh);
         }
         IEnumerator FormRise()
         {
