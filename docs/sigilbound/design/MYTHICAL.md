@@ -50,8 +50,8 @@ as all other ranking up"** (fodder of the same stars and gold; no Seeds).
   is never released or used as rank-up fodder.
 - The Ember Orchard (`Core/Orchard.cs`, client `OrchardScreen.cs`): opens when 14-6 is won (a one-time "A secret path opens"
   pop-up, then a card on the campaign list and on the world map); 100 stages in ten groves, played in order, a boss every 10th;
-  enemies from the frozen Act II pool (L006), half of them Flame; each first clear gives 1 Mythical Seed, triple gold and
-  guaranteed gear (5 stars on bosses, 4 otherwise); replays pay what replaying the Ember Groves pays (owner decision 2026-12-03,
+  enemies from the frozen Act II pool (L006), half of them Flame; each first clear gives 1 Mythical Seed and guaranteed gear
+  (5 stars on bosses, 4 otherwise), and a boss's first clear triple gold; replays pay what replaying the Ember Groves pays (owner decision 2026-12-03,
   below); "Awaken Ashmira" spends 100 Seeds once, with the "MYTHICAL!" fanfare in crimson. Saved under an optional
   `"orchard"` key (cleared, seeds, built), absent until started.
 - Battle look: the Legendary aura plus an ember-orbit ring of three crimson and gold embers (`SkillFx.EmberOrbit`).
@@ -97,3 +97,31 @@ Seed and a 4-star item (5 stars on every tenth stage); a replay pays 14-6's repl
     ORCHARD  90 boss mul 2.286: mid   2%  strong  97%  strong+Ashmira 100%
     ORCHARD  99      mul 2.345: mid  67%  strong  97%  strong+Ashmira 100%
     ORCHARD 100 boss mul 2.352: mid   0%  strong  88%  strong+Ashmira 100%
+
+## Owner decision: triple gold on boss first clears only (3 Dec 2026, second)
+The re-check of build 631 (`docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md` 2c item 3) noted that triple gold on every first
+clear raised the Orchard's first-clear gold from about 656,640 to 1,641,600. The owner decided: **triple gold on BOSS first clears only,
+like the campaign; every first clear still gets the guaranteed gear (4 stars, 5 on bosses); replays stay normal.** As built: a normal
+stage's first clear pays 5,472 gold (14-6's replay gold), a boss's 16,416; first-clear gold over the 100 stages is 656,640 again.
+AshmiraTests checks it.
+
+`-- orchard 60` after the change (difficulty unchanged):
+    ORCHARD   1      mul 1.696: mid 100%  strong 100%  strong+Ashmira 100%
+    ORCHARD   5      mul 1.723: mid  95%  strong 100%  strong+Ashmira 100%
+    ORCHARD  10 boss mul 1.756: mid 100%  strong 100%  strong+Ashmira 100%
+    ORCHARD  20 boss mul 1.822: mid  27%  strong 100%  strong+Ashmira 100%
+    ORCHARD  30 boss mul 1.888: mid  88%  strong 100%  strong+Ashmira 100%
+    ORCHARD  40 boss mul 1.955: mid  60%  strong 100%  strong+Ashmira 100%
+    ORCHARD  50 boss mul 2.021: mid  17%  strong  97%  strong+Ashmira 100%
+    ORCHARD  60 boss mul 2.087: mid  63%  strong 100%  strong+Ashmira 100%
+    ORCHARD  70 boss mul 2.153: mid   0%  strong  97%  strong+Ashmira 100%
+    ORCHARD  80 boss mul 2.219: mid  10%  strong  87%  strong+Ashmira 100%
+    ORCHARD  90 boss mul 2.286: mid   2%  strong  97%  strong+Ashmira 100%
+    ORCHARD  99      mul 2.345: mid  67%  strong  97%  strong+Ashmira 100%
+    ORCHARD 100 boss mul 2.352: mid   0%  strong  88%  strong+Ashmira 100%
+
+## The Orchard screen's layout (QA B7, build 631)
+The current grove (the one with the next stage, "Grove N · next stage") is drawn first, straight under the Seeds card, then the other
+groves in order. On opening, the screen scrolls only as far as that grove needs to show whole, never past the Seeds card's top, and not
+at all when 100 Seeds are ready (Awaken is on the card). `Core/Orchard.cs OrchardLayout` holds the numbers; AshmiraTests checks the rule
+for tap heights 48 and 56 and view heights 300-1000. The tours shoot both the opened view ("orchard") and scroll 0 ("orchard-top").

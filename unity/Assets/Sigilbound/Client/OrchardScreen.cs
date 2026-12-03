@@ -54,15 +54,14 @@ namespace Sigilbound.Client
             const int groves = Game.OrchardStages / Game.OrchardBossEvery;
             var o = G.Orchard;
             float tap = Mathf.Max(48, Ui.Tap);
-            int open = _groveOpen >= 0 ? _groveOpen : Mathf.Clamp(o.cleared / Game.OrchardBossEvery, 0, groves - 1);
-            float content = 8 + tap + 10 + 70 + 150 + groves * 70 + 2 * (tap + 6) + 80;
-            // QA B5: on opening, scroll to the current grove (in phone landscape only Grove 1 fitted below the Seeds card). A
-            // screen just opened is one not drawn in the last frames; the player's own scrolling is left alone after that.
+            int cur = OrchardLayout.CurrentGrove(o.cleared);   // the grove with the next stage
+            int open = _groveOpen >= 0 ? _groveOpen : cur;
+            float content = OrchardLayout.Content(tap, groves);
+            // On opening (a screen not drawn in the last frames), scroll only as far as needed to show the current grove below the
+            // Seeds card, never past the card: the title, its Back button and the card stay in view (QA B5 build 628; B7 build 631,
+            // where scrolling to the grove's top hid all three). With 100 Seeds ready it doesn't scroll at all: Awaken stays in view.
             if (Time.frameCount - _orchardDrawnAt > 2 && _groveOpen < 0)
-            {
-                float groveTop = 8 + tap + 10 + 70 + (92 + tap + 10) + open * 70;
-                _scroll.y = Mathf.Max(0, Mathf.Min(groveTop - 12, content - area.height));
-            }
+                _scroll.y = OrchardLayout.OpenScroll(tap, area.height, content, G.CanBuildMythical);
             _orchardDrawnAt = Time.frameCount;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
@@ -86,8 +85,9 @@ namespace Sigilbound.Client
             if (o.built || G.OwnsMythical) Ui.Text(btn, $"{me.ShortName} has joined you. The Orchard stays open for gold and XP.", 12, Palette.Good, FontStyle.Bold, TextAnchor.MiddleCenter, true);
             else if (Ui.Button(btn, G.CanBuildMythical ? "Awaken Ashmira" : $"{Game.SeedsToBuild - o.seeds} more Seeds to awaken her", Ui.Kind.Primary, 14, G.CanBuildMythical)) AwakenMythical();
 
-            // Ten groves of ten stages; every tenth is a boss.
-            for (int gi = 0; gi < groves; gi++)
+            // Ten groves of ten stages; every tenth is a boss. The current grove is drawn first, straight under the Seeds card
+            // (QA B5/B7: no scrolling past the card to reach it), then the others in order.
+            foreach (int gi in OrchardLayout.GroveOrder(cur, groves))
             {
                 int first = gi * Game.OrchardBossEvery;
                 bool locked = first > o.cleared;
@@ -96,7 +96,7 @@ namespace Sigilbound.Client
                 var r = Row(ref y, isOpen ? 64 + rowsH : 60);
                 Ui.Panel(r, ChapterCard(Color.Lerp(Palette.Hex("#3a0f14"), Palette.Panel, 0.4f), locked), Palette.Hex("#8a2a34"));
                 int done = Mathf.Clamp(o.cleared - first, 0, Game.OrchardBossEvery);
-                Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 70, 24), $"Grove {gi + 1}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
+                Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 70, 24), gi == cur && o.cleared < Game.OrchardStages ? $"Grove {gi + 1} · next stage" : $"Grove {gi + 1}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
                 Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 70, 20), $"Flame · Lv {Game.OrchardLevel(first)}–{Game.OrchardLevel(first + 9) + 2} · {done}/{Game.OrchardBossEvery}", 12, Palette.Dim);
                 Ui.Text(new Rect(r.xMax - 64, r.y + 8, 54, 40), locked ? "Locked" : isOpen ? "–" : "+", 13, Palette.Dim);
                 if (!locked && Ui.Button(new Rect(r.x, r.y, r.width, 60), "", Ui.Kind.Ghost)) _groveOpen = isOpen ? 99 : gi;

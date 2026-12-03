@@ -66,13 +66,13 @@ namespace Sigilbound.Core
             return waves;
         }
 
-        // Owner decision 2026-12-03 (QA advisory on build 628: the Orchard was the best gold and 5-star gear farm): a FIRST clear pays
-        // triple gold, the Mythical Seed and guaranteed gear (5 stars on bosses, 4 otherwise); a replay pays what replaying the
-        // Ember Groves pays (14-6's gold and XP, and the campaign's gear chance: CompleteOrchard).
+        // Owner decisions 2026-12-03 (QA advisories on builds 628 and 631): a FIRST clear pays the Mythical Seed and guaranteed gear
+        // (5 stars on bosses, 4 otherwise), and triple gold on a boss stage only, as the campaign does; a replay pays what replaying
+        // the Ember Groves pays (14-6's gold and XP, and the campaign's gear chance: CompleteOrchard).
         public static Reward OrchardRewards(int k, bool first)
         {
             var b = StageRewards(OrchardKeyStage, false);
-            var r = new Reward { Gold = b.Gold * (first ? 3 : 1), Xp = b.Xp };
+            var r = new Reward { Gold = b.Gold * (first && IsOrchardBoss(k) ? 3 : 1), Xp = b.Xp };
             if (first) r.Seed = 1;
             return r;
         }
@@ -103,6 +103,29 @@ namespace Sigilbound.Core
             return AddHero(MythicalId);
         }
         public static string SeedName(int n = 1) => n == 1 ? "Mythical Seed" : "Mythical Seeds";
+    }
+
+    // Where the Orchard screen's parts sit (Client/OrchardScreen.cs draws them at these heights), and how far it scrolls on
+    // opening. tap = the tap height (at least 48).
+    public static class OrchardLayout
+    {
+        public const float Top = 8, Gap = 10, IntroH = 70, Row = 70, OpenRowExtra = 4;
+        public static float CardTop(float tap) => Top + tap + Gap + IntroH;
+        public static float CardBottom(float tap) => CardTop(tap) + 92 + tap;
+        public static float OpenGroveH(float tap) => 64 + 2 * (tap + 6);
+        public static float Content(float tap, int groves) => CardBottom(tap) + Gap + groves * Row + 2 * (tap + 6) + 80;
+        // The grove holding the next stage, and the order the screen draws the groves in: that one first, under the Seeds card.
+        public static int CurrentGrove(int cleared) => Math.Max(0, Math.Min(Game.OrchardStages / Game.OrchardBossEvery - 1, cleared / Game.OrchardBossEvery));
+        public static int[] GroveOrder(int current, int groves) => new[] { current }.Concat(Enumerable.Range(0, groves).Where(g => g != current)).ToArray();
+        // On opening: just enough for the current grove (drawn first, under the Seeds card) to show whole, capped so the card's
+        // top stays on screen; 0 when the awakening is ready (its button is on the card) or nothing needs to move.
+        public static float OpenScroll(float tap, float viewH, float content, bool awakenReady)
+        {
+            if (awakenReady) return 0;
+            float need = CardBottom(tap) + Gap + OpenGroveH(tap) + Gap - viewH;
+            float cap = CardTop(tap) - 4;
+            return Math.Max(0, Math.Min(Math.Min(need, cap), content - viewH));
+        }
     }
 
     [Serializable] public sealed class OrchardSave
