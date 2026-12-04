@@ -1540,3 +1540,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - Finding bare scalp on 160 heroes: skin colour alone flags blond hair and straw hats, the skin mesh alone flags welded hair
+- Status: open
+- Systems: character-td, qa
+- Symptom: owner 2026-12-04 ("see my image where hair should be on every model"): a roster check for bare scalp. A colour-only test (texels near the face's skin colour in the skull zone) flagged 120 of 160, most of them blond or ginger hair, straw hats and animal heads; a skin-mesh-only test (the face's own welded island showing in the skull zone) flagged hats and short hair that the kit build welds onto the scalp; a closed visor made the 'skin' sample black and matched black armour (Ulfgar).
+- Cause: kit hair pieces and seated hats often share welded positions with the scalp (Morwenna's strand-card teeth were in her scalp island), and hair or hat colours can sit near the skin tone; the face sample is only skin when the face is bare.
+- Fix: unity/Tools~/blenderforge/scalp_check.py: bare = skull-zone triangles on the face's skin island AND skin-coloured AND nearer the skin than the design hair colour (kit heroes); colour only on image-to-3D soups; a face sample darker than 0.12 means a covered face and the design skin tone x 0.55 is used. 94 flagged; looked at and sorted (docs/sigilbound/art/rollout/model-finish/scalp/scalp_check_main.md): 57 real (the high kit hair shell), 4 check, 6 hats, 1 bald by design, 26 image-to-3D false.
+- Prevention: a roster audit lists candidates, not faults: build its review sheet in the same run and sort by eye before reporting (L008); combine a geometry and a colour cue when either alone has a known false case.
+- Related: L008 (and the Morwenna hair lesson on PR #105)
+- Evidence: branch aaa/bare-scalp-check; scalp_check_main.json, flagged_1.png, flagged_2.png
+
