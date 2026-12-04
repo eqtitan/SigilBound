@@ -527,6 +527,9 @@ BATCH["holt"] = {**_STD, "max_tris": 11000, "fill_max": 3.0, "fan_fill": True,
     "rigid": [("Head", lambda p: p.z > 1.66 and abs(p.x) < 0.3),   # the pot helmet
               # the claws hang beside the thighs in the generated pose: bone heat gave their tips to the legs
               ("hand_l", lambda p: p.x > 0.44 and 0.56 < p.z < 0.86), ("hand_r", lambda p: p.x < -0.44 and 0.56 < p.z < 0.86)],
+    # the fur pelt over his shoulders: mostly chest, so the T-pose tear step doesn't cut it into islands that flap with the arms
+    # (run 47257375069: pelt pieces flew off in Sword_Attack); the share ramps out down the upper arm
+    "blend": [("spine_03", lambda p: 0.75 * max(0.0, min(1.0, (p.z - 1.30) / 0.12)), lambda p: 1.30 < p.z < 1.64 and abs(p.x) > 0.17)],
     "glow_hue": (400, 400)}
 BATCH["barley"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.90, 1.00, 1.12, 1.27, 1.52, 1.60, 1.85), 0.0),
@@ -538,6 +541,11 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
                **_limbs((0.30, 1.32), (0.48, 1.05), (0.50, 0.80), (0.48, 0.67),
                         (0.17, 0.58), (0.27, 0.32), (0.29, 0.12), (0.34, -0.20, 0.03))},
     # the fingers hang beside the thighs in the generated pose: bone heat gave their tips to the legs
-    "rigid": [("hand_l", lambda p: p.x > 0.44 and 0.5 < p.z < 0.88), ("hand_r", lambda p: p.x < -0.44 and 0.5 < p.z < 0.88)],
+    "rigid": [("hand_l", lambda p: p.x > 0.44 and 0.5 < p.z < 0.88), ("hand_r", lambda p: p.x < -0.44 and 0.5 < p.z < 0.88),
+              # the wrist wraps just above (bone heat gave them to the thighs: they came loose in Death01, run 47257375069)
+              ("lowerarm_l", lambda p: p.x > 0.44 and 0.88 <= p.z < 0.98), ("lowerarm_r", lambda p: p.x < -0.44 and 0.88 <= p.z < 0.98),
+              # the frog hood's capelet over the shoulders rides the chest (on the upper arms it stretched into a flat panel in
+              # Punch_Cross); the shoulder tops under it go with it
+              ("spine_03", lambda p: 1.30 < p.z < 1.48 and abs(p.x) > 0.24)],
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
