@@ -79,7 +79,7 @@ new PR, and put it in the next stage. Never re-open the auto-revert PR or revert
 every gate again.
 
 ## Proof (2026-12-04, before merge)
-`node --test tools/release` (14 decision cases incl. back-to-back, revert-of-revert, flakes; 3 label cases) and
+`node --test tools/release/*.test.mjs` (14 decision cases incl. back-to-back, revert-of-revert, flakes; 3 label cases) and
 read-only dry runs against real history (`side-session-notes/.../rollback-dryruns/`): build 587 failing while 590
 ran -> "newer main build 590 decides"; build 577 (7 merges after build 570) -> one revert commit whose build paths are
 byte-identical to 570; build 591 -> reverts 3 of 4 merges (the fourth touched no build path); now -> "wait: build 715
