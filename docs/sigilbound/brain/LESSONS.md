@@ -1560,3 +1560,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: take every derivative before any branch in a fragment shader; judge shading changes at the framing the player sees and in a real build; save preview canvases to a file (a pane screenshot is scaled down and hides fine differences).
 - Related: L004, L093, L153
 - Evidence: Client/Shaders/SigilCharacterPainted.shader Frag (texelsPerPixel); docs/sigilbound/art/HERO_SHADING.md section 3
+
+## L155 - A layout rect turned into a screen box in Update used the wrong column offset
+- Status: solved
+- Systems: ui, hero-models
+- Symptom: run 47433824941 (PR #107): on the new hero page every hero stood near the left edge (about 220 of 1280 px) at its old size, with the forest filling the rest of the frame.
+- Cause: DrawHero stored its 3D strip as a layout Rect and App.HeroCamera converted it with NdcBox in Update. NdcBox adds Ui.Offset (the centred menu column's left edge), but Updater.Overlay calls Ui.Begin(true) at the end of every OnGUI, so in Update Ui.Offset is 0 and the box became the left column. The Home team camera never showed it because Home is full width in landscape (Offset 0 anyway).
+- Fix: DrawHero converts the strip to an NDC box while its own OnGUI layout is active (`_heroStage = NdcBox(...)`); HeroCamera uses the box as is. HeroTextureLodTests checks it.
+- Prevention: convert IMGUI layout coordinates to screen or NDC inside the OnGUI that laid them out; never read Ui.Offset, Ui.W or GUI.matrix from Update. Test a new camera fit in a column screen in landscape, not only in full-width ones.
+- Related: L153, L004
+- Evidence: Client/Screens.cs DrawHero; Client/App.HeroCamera.cs; smoke run 47433824941 shade-*-page-*-after shots

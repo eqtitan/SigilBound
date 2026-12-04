@@ -201,6 +201,11 @@ static class HeroTextureLodTests
             "hero shading upgrade: the hero page sets the studio light the shader reads");
         check(shots.Contains("yield return ShadeTour();") && shots.Contains("Shader.SetGlobalFloat(\"_SigilPreShade\", 0f); HeroPresentationOff = false;"),
             "hero shading upgrade: the screenshot tour shoots before/after frames and switches the old look off again");
+        // L155: Ui.Offset is the column's only inside its OnGUI (Updater.Overlay begins full width last), so the hero
+        // page's stage must become an NDC box in DrawHero, not in Update (run 47433824941: hero framed at the left edge).
+        var screens = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Screens.cs"));
+        check(screens.Contains("_heroStage = NdcBox(") && File.Exists(heroCam) && !File.ReadAllText(heroCam).Contains("NdcBox("),
+            "hero page camera: the stage box is converted to NDC in DrawHero (Ui.Offset is wrong in Update)");
     }
 
     // KTX2 header (Khronos KTX 2.0 spec, section 3): identifier, vkFormat, typeSize, pixelWidth, pixelHeight, depth,

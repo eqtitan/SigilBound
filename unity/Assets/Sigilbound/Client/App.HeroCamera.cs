@@ -18,7 +18,9 @@ namespace Sigilbound.Client
         public const float HeroPitch = 7f, HeroFov = 28f;
         const float HeroIdleTurnAfter = 8f, HeroTurnSpeed = 12f;   // seconds untouched, degrees per second
         public static bool HeroPresentationOff;                    // ShotsMode ShadeTour "before" frames: the old hero page
-        Rect? _heroStage;                                          // DrawHero's 3D strip, in layout units (scrolled)
+        // DrawHero's 3D strip as an NDC box (x0, x1, y0, y1), converted while DrawHero runs: Ui.Offset is right only
+        // inside the menu column's OnGUI (Updater.Overlay begins full width after it, so in Update it is 0; L155).
+        Vector4? _heroStage;
         string _heroFitKey = "";
         float _studio, _heroTouchT, _heroTurn;
         GameObject _heroHalo, _heroPool;
@@ -35,8 +37,7 @@ namespace Sigilbound.Client
             UpdateBackdrop(on);
             if (!on || _heroStage == null) { _heroFitKey = ""; return false; }
             var v = _lineup[0];
-            var s = _heroStage.Value;
-            var b = NdcBox(s.x + 8, s.y + 4, s.xMax - 8, s.yMax - 4);
+            var b = _heroStage.Value;
             float scale = v.transform.lossyScale.y;
             float top = v.HeadTop ? Mathf.Max(0.8f, (v.HeadTop.position.y - v.transform.position.y) * 1.14f) : 1.8f * scale;
             float aspect = Arena.Cam.aspect;
