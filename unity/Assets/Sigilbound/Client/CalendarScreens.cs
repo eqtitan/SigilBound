@@ -14,7 +14,15 @@ namespace Sigilbound.Client
     {
         Vector2 _calendarScroll, _renownScroll;
         float _renownX = -1;        // the strip's sideways scroll (-1: centre the next reward on open)
-        string _calendarAutoDay;    // the UTC day the calendar last opened by itself (PopupQueue Calendar)
+        // The UTC day the calendar last opened by itself (PopupQueue.CalendarDue), kept on this device so a relaunch the same
+        // day does not open it again (owner 2026-12-04: once a day, only while today's reward is unclaimed).
+        const string KCalendarAuto = "sb_calendar_auto_day";
+        string _calendarAutoDay;
+        string CalendarAutoDay
+        {
+            get => _calendarAutoDay ??= PlayerPrefs.GetString(KCalendarAuto, "");
+            set { _calendarAutoDay = value; PlayerPrefs.SetString(KCalendarAuto, value); PlayerPrefs.Save(); }
+        }
 
         // ---------- shared bits ----------
         // A reward as compact icon + amount pairs for small cells ("6,000" coin, "2" Worn).
@@ -264,31 +272,22 @@ namespace Sigilbound.Client
             }
         }
 
-        // The Home header badge: "Renown" over "Lv 12", a thin bar, and the count of rewards ready. Tapping opens Renown.
-        void RenownBadge(Rect r)
+        // The top bar's profile chip (owner 2026-12-04: Renown sits next to the currencies, not on Home): a crown, "Lv 12",
+        // a thin bar and the count of level rewards ready. A tap opens Renown (levels, rewards, where Renown comes from).
+        // Returns its width; the bar drops it when there is no room, like the last currency chips.
+        float RenownChip(float x, float y, float end)
         {
-            int lv = G.RenownLevel; var (have, need) = G.RenownProgress;
-            Ui.Round(r, new Color(0.06f, 0.05f, 0.04f, 0.82f), Palette.Trim, 10);
-            Ui.Text(new Rect(r.x + 4, r.y + 2, r.width - 8, 14), "Renown", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
-            Ui.Text(new Rect(r.x + 4, r.y + 15, r.width - 8, 18), $"Lv {lv}", 14, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleCenter);
-            Ui.Bar(new Rect(r.x + 8, r.yMax - 6, r.width - 16, 3), need > 0 ? have / (float)need : 0, Palette.Gold);
-            Ui.Badge(new Vector2(r.xMax + 2, r.y - 6), G.RenownReadyCount); // on the corner, clear of "Renown" (it hid the n: run 46819276003)
-            var hit = new Rect(r.x, r.center.y - Mathf.Max(r.height, Ui.Tap) / 2, r.width, Mathf.Max(r.height, Ui.Tap)); // 48 dp target
-            if (Ui.Button(hit, "", Ui.Kind.Ghost)) OpenRenown();
-        }
-        // The landscape Home row (right column): level, bar, the next reward, and the ready count.
-        const float RenownRowH = 50, RenownBadgeW = 64;
-        void RenownRow(Rect r)
-        {
-            Ui.Card(r);
-            int lv = G.RenownLevel; var (have, need) = G.RenownProgress;
-            int nextLv = (lv / Renown.RewardEvery + 1) * Renown.RewardEvery;
-            Ui.Text(new Rect(r.x + 14, r.y + 5, r.width - 80, 22), $"Renown Lv {lv}", 15, Palette.TrimHi, FontStyle.Bold);
-            Ui.Bar(new Rect(r.x + 14, r.y + 28, r.width - 80, 4), need > 0 ? have / (float)need : 0, Palette.Gold);
-            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 80, 16), $"Lv {nextLv}: {Renown.RewardAt(nextLv)}", 11, Palette.Dim);
-            Icons.Draw(new Rect(r.xMax - 32, r.center.y - 8, 16, 16), Icon.Next, Palette.Dim);
-            Ui.Badge(new Vector2(r.xMax - 52, r.center.y), G.RenownReadyCount);
-            if (Ui.Button(r, "", Ui.Kind.Ghost)) OpenRenown();
+            string text = $"Lv {G.RenownLevel}"; var (have, need) = G.RenownProgress;
+            float w = Mathf.Max(56, text.Length * 7.4f + 30);
+            if (x + w > end) return 0;
+            var cr = new Rect(x, y, w, 28);
+            Ui.Panel(cr, Palette.Well, Palette.Trim, 13);
+            Icons.Draw(new Rect(x + 7, y + 6, 16, 16), Icon.Crown, Palette.TrimHi);
+            Ui.Text(new Rect(x + 24, y, w - 30, 26), text, 12, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleCenter);
+            Ui.Bar(new Rect(x + 10, cr.yMax - 5, w - 20, 2), need > 0 ? have / (float)need : 0, Palette.Gold);
+            Ui.Badge(new Vector2(cr.xMax - 2, y - 2), G.RenownReadyCount);
+            if (Ui.Button(new Rect(x, y - 8, w, Mathf.Max(44, Ui.Tap)), "", Ui.Kind.Ghost)) OpenRenown();
+            return w;
         }
     }
 }

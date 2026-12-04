@@ -214,6 +214,24 @@ static partial class RetentionTests
         check(PopupQueue.Next(pc) == Popup.None && Array.IndexOf(PopupQueue.Order, Popup.Calendar) == Array.IndexOf(PopupQueue.Order, Popup.WhatsNew) + 1,
             "popups: only on Home, right after What's New in the order");
 
+        // Owner 2026-12-04: by itself only while today's reward is unclaimed, at most once a day (the day kept across launches).
+        check(PopupQueue.CalendarDue(true, "", "2026-12-04") && !PopupQueue.CalendarDue(false, "", "2026-12-04") && !PopupQueue.CalendarDue(true, "2026-12-04", "2026-12-04")
+              && PopupQueue.CalendarDue(true, "2026-12-03", "2026-12-04"), "popups: the calendar opens by itself once a day, only while today's reward is unclaimed");
+        {
+            string root = AppContext.BaseDirectory;
+            for (int i = 0; i < 8 && root != null && !System.IO.Directory.Exists(System.IO.Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = System.IO.Path.GetDirectoryName(root);
+            if (root != null)
+            {
+                string Src(string f) => System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Assets", "Sigilbound", "Client", f));
+                string app = Src("App.cs"), home = Src("Screens.cs"), cal = Src("CalendarScreens.cs");
+                check(app.Contains("PopupQueue.CalendarDue(G.LoginAvailable, CalendarAutoDay, G.Today)") && cal.Contains("PlayerPrefs.SetString(KCalendarAuto, value)") && home.Contains("OpenCalendar();"),
+                    "calendar: the pop-up uses CalendarDue with the day kept on the device; the login card opens it any time");
+                int bar = app.IndexOf("void DrawTopBar(Rect r)"), chip = app.IndexOf("RenownChip(x, r.y + 8, chipsEnd)"), gold = app.IndexOf("Chip(Icons.Cur.Gold, G.S.gold");
+                check(bar > 0 && chip > bar && chip < gold && !home.Contains("RenownBadge(") && !home.Contains("RenownRow(") && cal.Contains("OpenRenown();"),
+                    "renown: a profile chip in the top bar beside the currencies (tap for details), not on Home's title row or a landscape row");
+            }
+        }
+
         // ---- layout at every display shape (UI_LAYOUT.md rule 1; RETENTION.md 6.2, 6.4) ----
         int bad1 = 0, scrollPhones = 0; string first = null;
         double W(string t, int px) => Accessibility.ApproxWidth(t, px, false);

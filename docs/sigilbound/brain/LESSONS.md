@@ -1620,6 +1620,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: RetentionCalendarTests moves the clock back after a claim and expects no claim; any new once-a-day or once-a-period reward compares dates by order and keeps the last date seen.
 - Related: L038
 - Evidence: unity/Assets/Sigilbound/Core/Game.cs LoginAvailable; unity/Tests~/RetentionCalendarTests.cs
+- Update (stage 13, owner 2026-12-04): the calendar pop-up's "opened by itself today" day lived only in memory, so every relaunch on an unclaimed day opened it again. PopupQueue.CalendarDue(loginAvailable, lastAutoDay, today) now decides, and the day is kept on the device (PlayerPrefs); a once-a-day nag needs its day stored, not a field.
 
 ## L161 - Painted frames reach past their boxes: the box test passed while frames covered text and cells
 - Status: solved

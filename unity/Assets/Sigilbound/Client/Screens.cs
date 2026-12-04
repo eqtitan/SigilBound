@@ -77,7 +77,6 @@ namespace Sigilbound.Client
             LoadingPlaceholder.DrawLineup(Arena != null ? Arena.Cam : null, _lineup); // soft cards where heroes are still loading
             Ui.Heading(new Rect(0, title.y, Ui.W, 36), "SIGILBOUND", 28, TextAnchor.MiddleCenter);
             Ui.TextOnArt(new Rect(0, title.y + 36, Ui.W, 20), HomeSubtitle(), 12, Palette.Text);
-            RenownBadge(new Rect(Ui.W - 12 - RenownBadgeW, title.y + 1, RenownBadgeW, 38)); // the header level badge (RETENTION.md 6.4)
             HomeTabs(strip);
             if (_homeTab >= 0 && sheet.height >= 60)
             {
@@ -156,10 +155,9 @@ namespace Sigilbound.Client
                 // One full-height column on the right edge: login, achievements, quests, the help chips (it scrolls
                 // only on screens shorter than a 1024x768 window).
                 var col = Ui.ToRect(L.Left);
-                float content = UiLayout.HomeColumnH(DailyQuests.Length, chipsH) + RenownRowH + UiLayout.HomeGap;
+                float content = UiLayout.HomeColumnH(DailyQuests.Length, chipsH);
                 _homeLeftScroll = Scroller.Begin(col, _homeLeftScroll, content);
                 float cy = 0, g = UiLayout.HomeGap;
-                RenownRow(new Rect(0, cy, col.width, RenownRowH)); cy += RenownRowH + g;
                 LoginCard(new Rect(0, cy, col.width, UiLayout.LoginH)); cy += UiLayout.LoginH + g;
                 AchievementsCard(new Rect(0, cy, col.width, UiLayout.AchievementsH)); cy += UiLayout.AchievementsH + g;
                 QuestsCard(new Rect(0, cy, col.width, QuestsHeight)); cy += QuestsHeight + g;
@@ -171,7 +169,6 @@ namespace Sigilbound.Client
             var left = Ui.ToRect(L.Left); var right = Ui.ToRect(L.Right);
             // Right: the main call to action at the bottom (pinned), the login reward and achievements above it.
             float ry = right.y;
-            RenownRow(new Rect(right.x, ry, right.width, RenownRowH)); ry += RenownRowH + 10;
             LoginCard(new Rect(right.x, ry, right.width, 64)); ry += 74;
             if (cta.y - ry >= 58 + 10) AchievementsCard(new Rect(right.x, ry, right.width, 58));
 

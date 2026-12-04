@@ -8,8 +8,9 @@
 //   2. The tutorial's coach panel: while it is up, nothing else opens.
 //   3. A gift's thank-you (Hell's Puzzle for testers, Core/Relics.cs), on Home, outside battle.
 //   3b. What's New, on Home only, and never on the very first launch (a new player has nothing to compare).
-//   3c. The login calendar (Core/CalendarRenown.cs, RETENTION.md section 6.2), on Home, once a day while today's claim
-//       waits, never on the very first launch (the tutorial owns it).
+//   3c. The login calendar (Core/CalendarRenown.cs, RETENTION.md section 6.2), on Home, at most once a day and only while
+//       today's reward is unclaimed (owner 2026-12-04; otherwise it opens only from the login card), never on the very
+//       first launch (the tutorial owns it).
 //   4. The Act II intro, on the campaign map.
 //   5. First-time tips (one at a time, in Tips.All order).
 //   6. The one-time sky question (Android, after a few cleared stages, on Home, never on a first launch): an in-game
@@ -55,5 +56,9 @@ namespace Sigilbound.Core
         // What's New is owed on this launch: there are unseen notes and this isn't the first launch (a first
         // launch marks every note seen instead, so the next update shows only what's new since).
         public static bool WhatsNewOwed(bool firstLaunch, int unseen) => !firstLaunch && unseen > 0;
+
+        // The calendar opens by itself only while today's login reward is unclaimed and it has not opened by itself today
+        // (lastAutoDay: the UTC day it last did, kept on the device across launches). Claimed: only the login card opens it.
+        public static bool CalendarDue(bool loginAvailable, string lastAutoDay, string today) => loginAvailable && lastAutoDay != today;
     }
 }

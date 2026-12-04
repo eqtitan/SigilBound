@@ -925,7 +925,8 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     rewards), `Core/CalendarLayout.cs` (both screens at every display shape), `"calendar"` and `"renown"` under the
     `"retention"` key, migration once (Renown from stages, Hard stages, achievements and login days; passed milestone heroes,
     decision D2), the login claim only on a later UTC day than the last one; Calendar and Renown screens, the calendar opens
-    by itself once a day on Home (PopupQueue), Renown badge (portrait) and row (landscape) on Home;
+    by itself at most once a day on Home and only while today's reward is unclaimed (PopupQueue.CalendarDue, the day kept
+    on the device; owner 2026-12-04), Renown as a profile chip in the top bar beside the currencies (owner 2026-12-04);
     `Tests~/RetentionCalendarTests.cs`; `retention-econ.mjs` before/after table and the pillar 4 check. Waits for the
     real-build proof and the owner's stage.
   - [ ] Stage R3 Lantern Market.

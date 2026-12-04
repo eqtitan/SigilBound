@@ -343,7 +343,8 @@ the matrix, from a real build (L004).
    ("Resets Monday 00:00 UTC · 2d 4h"). Rows: quest text, a bar with "3/5", reward icons with their text, one button:
    **Claim** (ready), **Go** (jumps to the mode), or a lock and "Opens at stage 12". Portrait: tabs on top; landscape: tabs
    on the left.
-2. **Login calendar** (opens on the first launch of the day, through `PopupQueue`): 30 cells (6 × 5 landscape, 5 × 6
+2. **Login calendar** (opens by itself once a day while today's reward is unclaimed, through `PopupQueue`; otherwise from
+   the login card; owner 2026-12-04): 30 cells (6 × 5 landscape, 5 × 6
    portrait), each with its day number, reward icon and amount; claimed cells show a check and "Claimed", today's cell a
    thick frame and "Today". The next milestone hero sits beside the grid (below in portrait) with portrait, name, rarity,
    role and "in 18 days". One **Claim** button.
@@ -351,7 +352,7 @@ the matrix, from a real build (L004).
    15 Dec · Muster ends 22 Dec · Trail ends 12 Jan"), phase 1 as a 7-cell strip, phase 2 as a scrolling points track with
    the objectives list and today's points against the caps, and an "i" panel with the late-player rules. Hunt Sigils and
    Tomes show on the featured hero's rank-up and skill panels.
-4. **Renown**: a level badge with a thin bar on the home header; tapping opens a horizontal strip of the 5-level
+4. **Renown**: a level chip with a thin bar in the top bar, beside the currencies (owner 2026-12-04; not on Home); tapping opens a horizontal strip of the 5-level
    rewards (claimed / ready / locked with icon and word), scrolled to the next one.
 5. **Lantern Market**: 6 cards (3 × 2 landscape, 2 × 3 portrait): item art, name, amount, price with currency icon and
    number, Buy (greyed with "Not enough gold" when short); refresh timer and the free / gold refresh button. Buys over
@@ -406,7 +407,7 @@ when building starts; they are named by what they add.
 | Stage | Adds | Code | Tests |
 |---|---|---|---|
 | R1 Quests | Save scaffold (`"retention"` key, migration), weekly and monthly quests, Quests screen with tabs (achievements move in) | `Core/Retention.cs` (data + rules), `SaveData`, `SaveCodec`, `Client` Quests screen | migration and round-trip tests; quest reset at week and month edges (UTC, injected clock) |
-| R2 Calendar and Renown | Login calendar (replaces the cycle), milestone heroes, Renown with level rewards and the home badge | `Retention.cs`, `Game.ClaimLogin`, home header | calendar day from `loginDay`; milestones once; Renown sources and caps; migrated Renown |
+| R2 Calendar and Renown | Login calendar (replaces the cycle), milestone heroes, Renown with level rewards and the top-bar level chip | `Retention.cs`, `Game.ClaimLogin`, top bar | calendar day from `loginDay`; milestones once; Renown sources and caps; migrated Renown |
 | R3 Market | Lantern Market, refresh timer, free and gold refreshes | `Retention.cs` market, Market screen | board is the same after reload; buy-once; refresh costs; no paid path |
 | R4 Hunts | Hunt framework, first Hunt, Hunt Sigil / Tome on rank-up and skills | `Retention.cs` hunts, `GameData.Hunts`, Hunt screen, rank-up and skill panels | start window, 7-of-21 logins, late understudy, phase 2 caps, track, items expire to essence, clock set back |
 
