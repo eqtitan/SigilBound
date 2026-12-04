@@ -1560,3 +1560,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: re-date READINESS.md per release candidate; a PR that merges a store-relevant branch (permissions, data, listing claims) updates the READINESS item in the same PR.
 - Related: L010, L031
 - Evidence: docs/sigilbound/standards/audits/STORE_AUDIT.md; docs/sigilbound/store/READINESS.md items 8, 11
+
+## L155 - Human base-body weights do not suit a hard-surface image-to-3D hero; centre the joints first
+- Status: open
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: two independent Corran fixes (PR #32 on main: re-rig from the generated pose; closed PR #18: a hand and staff patch) both still showed loose boards, slivers and torn cloth, and the owner called both "horrible" (2026-12-01). Moving to the studio route (weights copied from the CC0 UBC base body fitted to the hero), the Benedict pilot (2026-12-02) stretched his rock golem about twice as much as his shipped rig (share of triangles > 2x their bind edge, 12 clips); sharpening the weights or keeping his own except where wrong was worse.
+- Cause: a TRELLIS mesh is one shell with body, garments, hands and props fused; the skeleton was never the problem (every hero shares the UBC 65-joint skeleton and clips). Smooth human weights bend each rock block across a joint, where his shipped rig moved whole blocks with one bone. His real fault was the skeleton's placement: the spine 13-19 cm in front of his trunk's centre (on its front surface), the head joint 7.6 cm off his head block, so every bend pivoted about his skin. Also: i3d_unpose.py cannot rebuild a hero whose weights were patched after rigging (Corran).
+- Fix: none shipped. Measured on the pilot branch: joints moved to the centre of loop cross-sections (i3d_refit FITS.benedict, keepWeights, restLike pelvis) plus piece_fix drops (leg pole, a chip 28 cm off the body): stretched triangles down 30-55% in most clips. The owner paused the base-body plan to rethink (PLAN step 157).
+- Prevention: before re-rigging or re-weighting an image-to-3D hero, check the joints against loop cross-sections (rig_audit only checks the mid-line in x; depth was 13-19 cm off here) and compare against the shipped rig with a stretch metric over every clip before calling a new method better; do not apply human base-body weights to hard-surface heroes (golems, plate armour).
+- Related: L065, L071, L072, L008, L039
+- Evidence: branch pilot/benedict-base-body (blenderforge/base_body_weights.py, i3d_refit FITS.benedict, piece_fix benedict); closed PR #18; PR #32; real build 46532156283; matched sheets sent to the owner 2026-12-01 and 2026-12-02
+
+## L156 - A slab-centre depth check reads capes, shells and backpacks as joints off the body
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: sorting the 40 image-to-3D heroes (2026-12-04), joint depth measured as the midpoint of the vertices around each spine joint put Wenna's spine 45 cm off and Wystan's, Barley's and Holt's 25-35 cm off; their side sheets showed joints inside the body.
+- Cause: the slab around a spine joint includes everything at that height: a turtle shell, a fur cape or a backpack stretches the slab backwards, so its centre moves behind the body. The midpoint measures the outfit, not the trunk.
+- Fix: measure the gap from the joint to the FRONT surface of the slab (97th percentile of depth within 3 cm in height and 6 cm sideways); under 4 cm the joint is on the chest, negative means in front of the body. `blenderforge/i3d_group_audit.py` (gap column). It found Aurex (-30 cm), Brega (-14), Neve (-9) and Wystan (-2), all confirmed on side sheets with joints drawn.
+- Prevention: check any automatic body measure against a side sheet with the joints drawn before ranking heroes by it. Joint-to-nearest-vertex distance is also misleading (a thigh inside a thick skirt is far from every surface without floating); use it only where a sheet confirms.
+- Related: L155, L065, L008
+- Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 9; blenderforge/i3d_group_audit.py

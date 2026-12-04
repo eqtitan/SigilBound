@@ -918,3 +918,17 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - [ ] Stage R3 Lantern Market.
   - [ ] Stage R4 Hunts (framework and the first Hunt).
   - Depends on step 148's real-build save fixture for the migration test (synthetic save until then).
+- [ ] **159. Rebuilding the image-to-3D heroes (owner 2026-12-01/02; `docs/sigilbound/art/BASE_BODY_PLAN.md`).**
+  The ~39 image-to-3D heroes are one fused TRELLIS shell skinned whole, so props and cloth tear in motion (both Corran fixes
+  and PR #18's re-rigs still tore; PR #18 closed). Planned studio route: fit the CC0 UBC base body (skinned on our skeleton)
+  and copy its weights onto the hero, props rigid on hand sockets.
+  - [x] Pilot 1, Benedict (2026-12-02, branch `pilot/benedict-base-body`, not shipped): base-body weights made the sandstone
+    golem stretch about twice as much as his shipped rig (sharpening or mixing them with his own weights was worse still).
+    What helped: his joints moved to the centre of his body (the spine sat 13-19 cm in front of it, on the surface) and
+    a stray leg pole and a floating chip dropped: stretched triangles down 30-55% in most clips (L155).
+  - [x] Sort the heroes into groups (owner 2026-12-04; BASE_BODY_PLAN section 9, `blenderforge/i3d_group_audit.py`, L156):
+    10 hard-surface, 30 soft; source-mesh problems confirmed on Perpetua (right arm missing) and Benedict, suspected on
+    Hartwin, Brega, Obrecht and Corran. 12 heroes have a spine or neck joint on or in front of the chest (worst: Aurex,
+    Brega, Neve, Wystan). Wystan is the worst overall (his coat follows his arm bones).
+  - [ ] Next, owner's pick from section 9's order: recentre and clean up the 12; a soft pilot on Wystan; a hard-surface
+    pilot on Obrecht; regeneration prices for Perpetua and Benedict (paid; ask first).
