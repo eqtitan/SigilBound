@@ -48,7 +48,10 @@ static class BattleLightTests
         var scenes = new[] { TapPropRules.Scene.Home, TapPropRules.Scene.Forge, TapPropRules.Scene.Titan };
         check(scenes.All(s => TapPropRules.Anchors(s).Count == 2 && TapPropRules.Anchors(s).All(p => p.x > 0.03f && p.x < 0.97f && p.y > 0.1f && p.y < 0.75f)) && TapPropRules.Anchors(TapPropRules.Scene.None).Count == 0,
               "tap props: two fire bowls each in Home, the Sigil Forge and the Titan arena, inside the screen");
-        bool pulse = TapPropRules.Pulse(0) == 0 && Math.Abs(TapPropRules.Pulse(0.18f) - 1) < 1e-4 && TapPropRules.Pulse(1) < 1e-4 && TapPropRules.Pulse(0.6f) < TapPropRules.Pulse(0.3f);
+        // the Titan's bowls stand on the column0 pillar (no floor on its camera): the mesh height matches, a sane height range
+        check(Math.Abs(TapPropRules.PillarMeshHeight - SceneMeshes.Box("column0").Y1) < 0.05f && TapPropRules.PillarMin < TapPropRules.PillarMax && TapPropRules.PillarBeyond > 1,
+              $"tap props: the Titan's bowls stand on column0 pillars ({SceneMeshes.Box("column0").Y1:0.00} m mesh) behind the heroes");
+        bool pulse =TapPropRules.Pulse(0) == 0 && Math.Abs(TapPropRules.Pulse(0.18f) - 1) < 1e-4 && TapPropRules.Pulse(1) < 1e-4 && TapPropRules.Pulse(0.6f) < TapPropRules.Pulse(0.3f);
         check(pulse && TapPropRules.FlareSeconds <= 1.2f && TapPropRules.ReachDp >= 48, "tap props: the flare rises fast, fades within 1.2 s, and the tap reach is at least 48 dp");
         Sources(check);
     }

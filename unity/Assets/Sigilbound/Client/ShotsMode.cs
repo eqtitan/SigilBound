@@ -1567,6 +1567,10 @@ namespace Sigilbound.Client
             G.StartWith(GameData.Starters[0]);
             G.S.team.Clear();
             foreach (var id in new[] { "ulfgar", "morwenna", "vex", "azura" }) { var h = G.AddHero(id); h.stars = 5; h.level = GameData.MaxLevelFor(5); G.S.team.Add(h.uid); }
+            // the Sigil Forge must be open with runs left (a fresh save refuses it: build 47433832882 shot Home instead)
+            G.S.cleared = GameData.TotalStages - 1;
+            var modes = G.EnsureModes(); modes.floorsForge = Trials.DungeonFloors; G.S.daily.runsForge = 99;
+            PlayerPrefs.SetInt("sb.act2Intro", 1);
             _lineupKey = "";
             Go(ScreenId.Intro);
             yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
@@ -1585,7 +1589,7 @@ namespace Sigilbound.Client
                         bool boss = k.stage >= 0 && k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
                         Battle.Begin(k.forge > 0 ? BattleSpec.ForDungeon(DungeonKey.Forge, k.forge) : BattleSpec.ForStage(k.stage));
                         yield return new WaitForSecondsRealtime(boss ? 4.2f : 3.2f);
-                        if (!Battle.InProgress) ShotLog($"SBLIGHT {k.name} did not start a battle");
+                        if (!Battle.InProgress || Arena.LineViewFor == null) ShotLog($"SBLIGHT {k.name} did not start a battle");
                         string name = $"light-{k.name}-{tier.ToLowerInvariant()}-{(before ? "before" : "after")}";
                         var li = Arena.Light;
                         ShotLog($"SBLIGHT {name} mood={li?.Mood} night={li?.Night} worldTint={li?.WorldTint:0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}");

@@ -20,7 +20,7 @@ namespace Sigilbound.Client
         public static TapPropRules.Scene Battle;
         public static int Taps { get; private set; }   // the smoke tour logs it
         readonly List<Prop> _props = new List<Prop>();
-        readonly List<GameObject> _bowls = new List<GameObject>();
+        readonly List<GameObject> _bowls = new List<GameObject>(), _pillars = new List<GameObject>();
         Arena _arena; TapPropRules.Scene _placed = TapPropRules.Scene.None; float _stable; Vector3 _camPos; Quaternion _camRot;
         Vector2 _down; float _downAt; bool _press;
 
@@ -56,7 +56,7 @@ namespace Sigilbound.Client
                 p.Flare = Mathf.Max(0, p.Flare - Time.unscaledDeltaTime / TapPropRules.FlareSeconds);
                 float k = TapPropRules.Pulse(1 - p.Flare);
                 if (p.L != null) { p.L.enabled = tier >= 1 && p.Flare > 0; p.L.intensity = k * TapPropRules.LightPeak; }
-                if (p.Flame != null) p.Flame.localScale = p.FlameScale * (1 + k * 1.6f);
+                if (p.Flame != null) p.Flame.localScale = p.FlameScale * (1 + k * TapPropRules.FlameBurst);
             }
         }
 
@@ -103,7 +103,7 @@ namespace Sigilbound.Client
             }
             p.L.transform.position = top + Vector3.up * 0.2f; p.L.color = c;
             if (p.Ps == null) p.Ps = Sparks(p.T, c);
-            p.Ps.transform.position = top; p.Ps.Emit(Quality.I != null && Quality.I.Tier == 0 ? 14 : 30);
+            p.Ps.transform.position = top; p.Ps.Play(); p.Ps.Emit(Quality.I != null && Quality.I.Tier == 0 ? 20 : 45);   // a stopped system does not move its sparks
             Sound.I?.Play(p.K == Kind.Crystal ? "lairChime" : "cast_flame", p.K == Kind.Crystal ? 0.35f : 0.4f, p.K == Kind.Crystal ? 1.2f : 1.1f);
         }
 
@@ -112,9 +112,9 @@ namespace Sigilbound.Client
             var go = new GameObject("TapSparks"); go.transform.SetParent(parent, false);
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main; main.loop = false; main.playOnAwake = false; main.maxParticles = 60; main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.1f); main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.16f); main.gravityModifier = -0.15f;
+            var main = ps.main; main.loop = false; main.playOnAwake = false; main.maxParticles = 90; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.3f); main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 4.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.32f); main.gravityModifier = -0.15f;
             main.startColor = new ParticleSystem.MinMaxGradient(c, Color.Lerp(c, Color.white, 0.5f));
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 28; sh.radius = 0.15f; go.transform.rotation = Quaternion.Euler(-90, 0, 0);
             var em = ps.emission; em.rateOverTime = 0;
@@ -146,16 +146,27 @@ namespace Sigilbound.Client
             if (scene == _placed && (_bowls.Count == 0 || _bowls[0] != null)) return;
             if (scene != TapPropRules.Scene.None && _stable < 0.3f) return;
             foreach (var b in _bowls) if (b != null) Destroy(b);
-            _bowls.Clear();
+            foreach (var b in _pillars) if (b != null) Destroy(b);
+            _bowls.Clear(); _pillars.Clear();
             _placed = scene;
             if (scene == TapPropRules.Scene.None) return;
             var parent = _arena.SceneryRoot; if (parent == null) return;
             foreach (var (vx, vy) in TapPropRules.Anchors(scene))
             {
                 var ray = cam.ViewportPointToRay(new Vector3(vx, vy, 0));
-                if (ray.direction.y > -0.05f) continue;                 // above the horizon: no ground there
-                float t = -ray.origin.y / ray.direction.y; if (t > TapPropRules.MaxDistance) continue;
-                var at = ray.origin + ray.direction * t;
+                float t = ray.direction.y < -0.05f ? -ray.origin.y / ray.direction.y : float.MaxValue;
+                Vector3 at;
+                if (t <= TapPropRules.MaxDistance) at = ray.origin + ray.direction * t;   // on the floor
+                else if (scene == TapPropRules.Scene.Titan)
+                {
+                    // no floor on screen (the camera looks up at the Titan): the bowl stands on a ruined pillar behind the heroes
+                    var c = cam.transform.position;
+                    at = ray.GetPoint(new Vector2(c.x, c.z).magnitude * TapPropRules.PillarBeyond);
+                    if (at.y < TapPropRules.PillarMin || at.y > TapPropRules.PillarMax) continue;
+                    var col = SceneryKit.Place(parent, "column0", parent.InverseTransformPoint(new Vector3(at.x, 0, at.z)), at.y / TapPropRules.PillarMeshHeight, Random.Range(0f, 360f), Scenery.RampMaterial, Scenery.EmberMaterial);
+                    if (col != null) { col.name = "TapPillar"; _pillars.Add(col); }
+                }
+                else continue;                                           // above the horizon or too far: no ground there
                 var go = SceneryKit.Place(parent, "brazier", parent.InverseTransformPoint(at), TapPropRules.BowlScale, Random.Range(0f, 360f), Scenery.RampMaterial, Scenery.EmberMaterial);
                 if (go == null) continue;
                 go.name = "TapBowl";

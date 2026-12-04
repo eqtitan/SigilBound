@@ -1551,3 +1551,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L104, L060, L110
 - Evidence: unity/Tests~/BattleLightTests.cs; unity/Assets/Sigilbound/Core/BattleLight.cs; the lighting tour (-sbShotsNight, SBLIGHT lines)
 
+
+## L154 - The lighting tour's Forge case shot the Home screen twice and logged nothing, and the Titan's fire bowls had no floor to stand on
+- Status: open
+- Systems: scenes, tests, smoke tour
+- Symptom: build 47433832882 (PR #111). The four `light-forge-*` shots were the Home screen (oak trees, no heroes, identical before/after); no "did not start" line was logged. `SBTAP titan bowls=0`: the Titan arena got no fire bowls. The Home flare frame looked almost like the rest frame (the flame grew a little, a faint red patch of light, no sparks).
+- Cause: the tour starts from a fresh save, and `Battle.Begin` refuses a dungeon floor when dungeons are locked (`G.CanEnterFloor`) with only a toast; `Battle.InProgress` was still true from the previous case's controller state, so the check passed. The Titan camera looks up at the Titan, so every anchor's ray goes above the horizon (no floor on screen). The flare numbers (light 3.2, flame x2.6, 0.06-0.16 m sparks on a stopped system) were chosen offline and never seen.
+- Fix: the tour opens the Forge (cleared stages, Forge floors, runs) and also checks the battle camera is set (`Arena.LineViewFor`); on the Titan the bowls stand on column0 pillars along the anchor ray behind the heroes (TapPropRules.Pillar*); flare light 6 / 6.5 m, flame x4, bigger sparks and `Play()` before `Emit`. The Forge repaint and its bowls were still proven in this build by the layout tour's boss shot (layout/09-boss).
+- Prevention: a tour case that starts a mode must open that mode on its save and assert the battle really started (camera or screen, not a flag that can be stale); read the SBTAP/SBLIGHT counts (bowls=0, empty luma) before building a sheet; place props by what the scene's camera actually shows; judge an effect's strength from a real-build frame, not its numbers.
+- Related: L153, L004, L005
+- Evidence: docs/sigilbound/qa/evidence/battle-lighting-47433832882/README.md; unity/Assets/Sigilbound/Client/ShotsMode.cs (NightTour); unity/Assets/Sigilbound/Client/TapProps.cs
