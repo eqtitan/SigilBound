@@ -19,6 +19,11 @@
   "verdict": "no chains (classified 2026-12-03)",
   "note": "remodel 2026-12-03 (separate parts): plate armour, wheel shield on lowerarm_l and hammer on hand_r are rigid; classifier finds no hanging cloth."
  },
+ "holt": {
+  "chains": [],
+  "verdict": "no chains (classified 2026-12-04)",
+  "note": "remodel 2026-12-03, mantle rebuild 2026-12-04 (separate parts): the fur mantle is its own mesh, rigid on spine_03 (a short ring round the neck; fused into the body it tore into shards in Sword_Attack); cauldron on lowerarm_l and ladle on hand_r rigid; trousers hug the legs: no chains."
+ },
  "barley": {
   "chains": [],
   "verdict": "no chains (classified 2026-12-03)",

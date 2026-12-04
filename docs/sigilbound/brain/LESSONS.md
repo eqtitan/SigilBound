@@ -1590,3 +1590,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any LOD0 trim, run prepare-models and the LOD1 check before calling it done; trim image-to-3D heroes on a welded copy (weld-hd) or at rig time (i3d_rig max_tris), never the committed soup.
 - Related: L085, L116, L074
 - Evidence: branch aaa/small-fixes-7 (decimate-hd.mjs, prepare-models makeLod1)
+
+## L158 - A fur mantle fused into an image-to-3D body tears in overhead swings, and no weight rule fixes it
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: Holt's remodel (aaa/remodels-4) passed offline review with a note, but in two real builds (runs 47257375069 and 47268870062) his shoulder pelt stretched into floating shards in Sword_Attack frames 2-3, front and back (area 3024).
+- Cause: the pelt was part of the TRELLIS body, so bone heat spread it (and the back under it) over the clavicles, spine_02 and spine_03, which move far apart when the arm swings overhead. Five weight rules (one smooth field over the pelt, extending it down the back, grading it to spine_02, dropping the clavicle share below the shoulders, Laplacian smoothing) each moved the tear to a new seam, and some tore even in idle.
+- Fix: the body was generated again without the mantle (nano-banana edit of the body image, the concept as reference) and the mantle generated alone as a ring with an open neck hole; accessory_attach.py's new `mantle` socket puts it round the neck, rigid on spine_03 (--size 1.1, --fwd 0.05, --lift 0.06); i3d_refit drops chips under 300 vertices on Holt. Sword_Attack 3028 -> 2282 offline with no shards in any frame; Holt was taken out of #96 meanwhile (owner, 2026-12-04).
+- Prevention: generate every collar, mantle, pauldron or hood that stands off the body as its own item (art pipeline 1b), even when it looks like part of the outfit. When the first weight rule only moves a tear, stop tuning and rebuild the part separately. A mantle narrower than the shoulders hides inside the body: size it from the shoulder cross-section, not the shoulder joints.
+- Related: L131, L039, L008
+- Evidence: docs/sigilbound/art/aaa/remodels-1203/holt_before_after.jpg; unity/Tools~/blenderforge/accessory_attach.py (mantle); unity/Tools~/blenderforge/build_remodels_1203.sh; side-session-notes holt-pelt-2026-12-04.md. Note: PR #95 and #97 also use L158; whichever merges later renumbers (L013).
