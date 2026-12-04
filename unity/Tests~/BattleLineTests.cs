@@ -44,7 +44,10 @@ static class BattleLineTests
         public List<Fig> Figs = new List<Fig>(); public List<PlateBox> Bodies = new List<PlateBox>(), Bars = new List<PlateBox>();
         public List<(double x, double y)> Heads = new List<(double, double)>(); public CamView View; public DisplayShape Shape; public LayoutReport R;
     }
-    const float HudBottom = 6 + 48 + 4;   // the slim HUD's top row (BattleController.DrawSlimHud): safe top + 6, 48-unit buttons, 4 below
+    const float HudBottom = 6 + 48 + 4;
+    // A unit's height to its head top in the real build (HeadTop + 0.1 m: candidate 2 measured the portrait break with
+    // ~2.0 m figures; the old 1.85 m boxes passed offline while the real build put a bar on a body).
+    const double FigH = 2.0;   // the slim HUD's top row (BattleController.DrawSlimHud): safe top + 6, 48-unit buttons, 4 below
 
     static (double x, double y) Units(CamView v, DisplayShape s, V3 p)
     {
@@ -61,7 +64,7 @@ static class BattleLineTests
         {
             var slots = BattleLine.Slots(list, side, BattleLine.Centre, aspect < 1);
             for (int i = 0; i < list.Count; i++)
-                L.Figs.Add(new Fig { Ally = side, Boss = list[i].Boss, Feet = slots[i].pos, H = 1.85 * (list[i].Boss ? BattleLayout.BossWidth : 1),
+                L.Figs.Add(new Fig { Ally = side, Boss = list[i].Boss, Feet = slots[i].pos, H = FigH * (list[i].Boss ? BattleLayout.BossWidth : 1),
                                      HalfW = 0.42 * list[i].Width });
         }
         Measure(L, null);
@@ -81,7 +84,7 @@ static class BattleLineTests
             L.Bodies.Add(new PlateBox(x0, y0, x1 - x0, y1 - y0));
             var head = Units(v, s, f.Feet + new V3(0, f.H + 0.04, 0));
             L.Heads.Add(head);
-            L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, f.Boss && !f.Ally, s.Scale));
+            L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, f.Boss && !f.Ally, s.Scale, !s.Landscape));   // portrait: compact bars, as the client
         }
         blocks ??= (i, j) => true;
         UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4);
@@ -107,6 +110,7 @@ static class BattleLineTests
         ("5v5", Team(5), Team(5)),
         ("4v3 boss", Team(4), new[] { new LineUnit(false, false, 1), new LineUnit(false, true, BattleLayout.BossWidth), new LineUnit(true, false, 1) }),
         ("4v5 boss", Team(4), new[] { new LineUnit(true, false, 1), new LineUnit(false, false, 1), new LineUnit(false, true, BattleLayout.BossWidth), new LineUnit(false, false, 1), new LineUnit(true, false, 1) }),
+        ("4v3 wide boss", Team(4), new[] { new LineUnit(true, false, 1), new LineUnit(false, true, BattleLayout.BossWidth * 1.3), new LineUnit(false, false, 1.3) }),   // candidate 2: Hask with his tower shield between two Hollows
         ("4v3 creatures", Team(4), new[] { new LineUnit(false, false, 1.5), new LineUnit(false, false, 1.5), new LineUnit(false, false, 1.5) }),
         ("1v1", Team(1), Team(1)),
     };
@@ -246,5 +250,11 @@ static class BattleLineTests
               "client: no turn strip, no rune disc under casters, no element discs; the soft turn ring is the only turn cue");
         check(shots.Contains("-sbShotsLayout") && shots.Contains("SBLAYOUT") && smoke.Contains("SBLAYOUT") && smoke.Contains("BROKEN") && wf.Contains("-sbShotsLayout") && wf.Contains("2000x923"),
               "smoke: the battle layout tour runs at 2000x923 and the smoke check fails the build on a BROKEN SBLAYOUT line");
+        check(bars.Contains("Ui.Safe.yMax, !IsTitan)") && bars.Contains("_pull += (float)BattleLine.PullStep;") && !bars.Contains("IsTitan ? 0 : BattleLine.PullStep")
+              && bars.Contains("!Ui.Landscape));") && bars.Contains("r.Detail = sb.ToString();"),
+              "candidate 2: the Titan's worm view counts its sides and top (not the waist crop) and backs off for them; portrait bars are compact; a bar on a body names the pair");
+        var titanBody = new PlateBox(100, 300, 80, 700);
+        check(LayoutRules.AtEdge(titanBody, 0, 1040, 923) && !LayoutRules.AtEdge(titanBody, 0, 1040, 923, false) && LayoutRules.AtEdge(new PlateBox(-5, 300, 80, 200), 0, 1040, 923, false),
+              "edge rule: the bottom counts except in the Titan's worm view; the sides always count");
     }
 }

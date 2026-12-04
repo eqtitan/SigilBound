@@ -203,7 +203,7 @@ namespace Sigilbound.Client
                 float hx = head.x / s - Ui.Offset, hy = (Screen.height - head.y) / s;
                 bool boss = u.Boss && !u.Ally;
                 _barUnits.Add((u, v)); _bodies.Add(body); _headY.Add(hy); _bigBar.Add(boss || u.Titan);
-                _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss, s));
+                _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss, s, !Ui.Landscape));   // portrait: compact bars
             }
             float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
             UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
@@ -232,6 +232,19 @@ namespace Sigilbound.Client
             _ruleBlocks ??= (i, j) => BarBlocks(i, j) && _home[i] && _home[j];
             r.BarOnBody = LayoutRules.BarsOnBodies(_bars, _bodies, _ruleBlocks);
             r.BarOnBar = LayoutRules.BarsOnBars(_stillBars);
+            if (r.BarOnBody > 0)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < _bars.Count; i++)
+                    for (int j = 0; j < _bodies.Count; j++)
+                        if (i != j && _ruleBlocks(i, j) && _bars[i].Overlaps(_bodies[j]))
+                        {
+                            if (sb.Length > 0) sb.Append("; ");
+                            sb.Append(_barUnits[i].u.Template.Id).Append(" bar on ").Append(_barUnits[j].u.Template.Id)
+                              .Append($" ({_bars[i].X:0},{_bars[i].Y:0} {_bars[i].W:0}x{_bars[i].H:0} vs {_bodies[j].X:0},{_bodies[j].Y:0} {_bodies[j].W:0}x{_bodies[j].H:0})");
+                        }
+                r.Detail = sb.ToString();
+            }
             bool settled = true; int pullFor = 0;
             bool edges = Time.unscaledTime >= _edgeAt || MeasureEveryFrame;   // renderer bounds a few times a second
             if (edges) _edgeAt = Time.unscaledTime + 0.25f;
@@ -245,7 +258,7 @@ namespace Sigilbound.Client
                 if (u.Ally) r.MinAlly = Mathf.Min((float)r.MinAlly, frac); else r.MinFoe = Mathf.Min((float)r.MinFoe, frac);
                 if (!edges) continue;
                 bool home = (v.transform.position - v.Home).sqrMagnitude < 0.01f;
-                bool at = LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax);
+                bool at = LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax, !IsTitan);
                 if (at && home) { r.AtEdge++; pullFor++; }
             }
             if (!edges) r.AtEdge = Layout.AtEdge;
@@ -267,8 +280,9 @@ namespace Sigilbound.Client
             // Back the camera off a little per frame until every unit standing at its spot is fully on screen (models loaded).
             if ((settled || Time.time - _tGame0 > 4f) && pullFor > 0 && _pull < BattleLine.MaxPull && !_cinema)   // a model that never loads must not stop it (B9)
             {
-                _pull += (float)(IsTitan ? 0 : BattleLine.PullStep);
-                if (!IsTitan) App.Arena.Reframe();
+                // The Titan's view backs off too (it never moved: candidate 2 logged pulled=0.00m with heroes at its sides).
+                _pull += (float)BattleLine.PullStep;
+                App.Arena.Reframe();
             }
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
         }

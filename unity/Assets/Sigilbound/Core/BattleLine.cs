@@ -242,13 +242,16 @@ namespace Sigilbound.Core
         public const float HeadGapPx = 10f;   // screen pixels between the head and the bar's bottom
         public const float Gap = 3f;          // units kept clear round every bar
         public const float BossGap = 6f;      // and round a boss's (or the Titan's) bar: "a few px" more from its neighbours
-        public static float Width(bool boss, bool titan) => titan ? BarW * 1.6f : boss ? BarW * 1.35f : BarW;
+        public static float Width(bool boss, bool titan, bool compact = false) => (titan ? BarW * 1.6f : boss ? BarW * 1.35f : BarW) * (compact ? CompactK : 1f);
+        // Portrait (candidate 2: a 104-unit bar was a quarter of a portrait screen and the two staggered ranks left no gap
+        // that wide, so a front-rank bar landed on a back-rank body): bars are CompactK as wide.
+        public const float CompactK = 0.76f;
         public static float Height(bool plate) => FrameH + (plate ? BossPlateH : 0);
 
         // The bar's first-choice box for a head at (hx, hy) (units, y down), pxPerUnit the UI scale.
-        public static PlateBox Above(float hx, float hy, bool boss, bool titan, bool plate, float pxPerUnit)
+        public static PlateBox Above(float hx, float hy, bool boss, bool titan, bool plate, float pxPerUnit, bool compact = false)
         {
-            float w = Width(boss, titan), h = Height(plate);
+            float w = Width(boss, titan, compact), h = Height(plate);
             return new PlateBox(hx - w / 2 + BadgeS / 2, hy - HeadGapPx / Math.Max(0.1f, pxPerUnit) - h, w, h);
         }
 
@@ -280,16 +283,30 @@ namespace Sigilbound.Core
                 var b0 = bars[i]; bool isBig = big != null && i < big.Count && big[i];
                 b0.X = Math.Max(minX, Math.Min(maxX - b0.W, b0.X));
                 PlateBox best = b0; float bestCost = float.MaxValue;
-                for (int up = 0; up <= 12; up++)
-                    for (int k = -16; k <= 16; k++)
+                // Up to 14 rows up (never down: that sits on its own head), 24 steps either way
+                // (candidate 2: the boss wave's 7 bars and the portrait ranks ran out of room in 12 x 16).
+                for (int up = 0; up <= 14; up++)
+                    for (int k = -24; k <= 24; k++)
                     {
                         var c = new PlateBox(b0.X + k * 10f, b0.Y - up * 8f, b0.W, b0.H);
                         if (c.X < minX || c.X + c.W > maxX || c.Y < hudBottom) continue;
-                        float cost = Math.Abs(k) * 10f + up * 8f * 1.6f;
+                        float cost = Math.Abs(k) * 10f + (up >= 0 ? up * 8f * 1.6f : -up * 8f * 3f);
                         if (cost < bestCost && !OnBody(c, i) && !OnBar(c, isBig)) { bestCost = cost; best = c; }
                     }
                 if (bestCost == float.MaxValue)
                 {
+                    // Nowhere clear: the spot in reach that covers the least of any body and bar, and it is counted.
+                    double least = double.MaxValue;
+                    for (int up = 0; up <= 14; up++)
+                        for (int k = -24; k <= 24; k++)
+                        {
+                            var c = new PlateBox(b0.X + k * 10f, b0.Y - up * 8f, b0.W, b0.H);
+                            if (c.X < minX || c.X + c.W > maxX || c.Y < hudBottom) continue;
+                            double area = 0;
+                            for (int j = 0; j < bodies.Count; j++) if (j != i && blocks(i, j)) area += PlateLayout.OverlapArea(c, bodies[j]);
+                            foreach (var p in placed) area += PlateLayout.OverlapArea(c, p.b) * 2;
+                            if (area < least) { least = area; best = c; }
+                        }
                     if (OnBody(best, i)) onBody++;
                     if (OnBar(best, false)) onBar++;
                 }
@@ -315,12 +332,13 @@ namespace Sigilbound.Core
         // landscape shapes (tablets, desktops) 15%, portrait 8% (a row across the narrow side; it was 6%).
         public static double MinHeroFor(double aspect) => aspect < 1 ? 0.08 : aspect >= 1.7 ? MinHeroRule : 0.15;
         public bool HudShown;   // measured on a frame with the battle HUD drawn (not a cinematic): only those count
+        public string Detail;   // which bar sits on which body ("vex bar on ulfgar"), so a BROKEN line says where
         public double MinHeroLimit;   // 0 = MinHeroRule
         public bool Ok => (HudShown || !CountHud) ? Rules : true;
         public bool CountHud;   // the real build sets it: a cinematic frame (no HUD) is logged but never fails
         public bool Rules => BarOnBody == 0 && BarOnBar == 0 && AtEdge == 0 && Orphans == 0 && NumbersOnBars == 0 && MinHero >= (MinHeroLimit > 0 ? MinHeroLimit : MinHeroRule);
         public string Line => $"bars={Units} barOnBody={BarOnBody} barOnBar={BarOnBar} atEdge={AtEdge} orphans={Orphans} numbersOnBars={NumbersOnBars} " +
-                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}";
+                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}{(string.IsNullOrEmpty(Detail) ? "" : " [" + Detail + "]")}";
     }
 
     public static class LayoutRules
@@ -341,6 +359,8 @@ namespace Sigilbound.Core
         }
         // A body (heroes and foes; not the Titan, whose legs the worm view crops by design) touches an edge of the safe area.
         // B9 (build 669): the bottom counts too. The whole body (head to feet) stays inside all four sides.
-        public static bool AtEdge(PlateBox body, float safeX0, float safeX1, float screenH) => body.X < safeX0 + 2 || body.X + body.W > safeX1 - 2 || body.Y < 2 || body.Y + body.H > screenH - 2;
+        // bottom: false in Titan fights, whose shipped worm view crops the team at the waist by design (owner: "the shipped close
+        // camera"; candidate 2 flagged every hero there); the sides and top still count and the camera backs off for them.
+        public static bool AtEdge(PlateBox body, float safeX0, float safeX1, float screenH, bool bottom = true) => body.X < safeX0 + 2 || body.X + body.W > safeX1 - 2 || body.Y < 2 || (bottom && body.Y + body.H > screenH - 2);
     }
 }

@@ -11,14 +11,14 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 |
 | character-td | per-frame visual review method | L137 L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L097 L099 L100 L105 L107 L122 L123 L124 L125 L126 L129 |
 | build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 L116 L117 |
-| tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 |
-| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 L128 L142 L148 L151 |
+| tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 L152 |
+| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 L128 L142 L148 L151 L152 |
 | qa | in-house tester, checklists | L139 L140 L141 L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 L128 L142 L148 L149 L151 |
 | scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 |
 | campaign | stages, waves, eases | L006 L090 |
 | economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs) | L115 L147 |
-| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 |
+| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 |
 | arena | ArenaReactor, effects | L015 L055 L110 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 |
 | licensing | credits, licences | L007 L075 L112 |
@@ -30,6 +30,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 ```mermaid
 graph LR
+  L148 --> L152[L152 all-shapes gate: bars without room, Titan waist crop]
   L142 --> L148[L148 edge check missed the bottom and real shapes]
   L011 --> L149[L149 panel on top did not block taps]
   L146 --> L150[L150 clock counted thinking at the speed]

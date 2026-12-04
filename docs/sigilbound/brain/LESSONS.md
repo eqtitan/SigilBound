@@ -1529,3 +1529,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a check reports what it actually measured on that frame (the HUD's state, the frame) next to its verdict; a stale value is never logged as a fresh pass.
 - Related: L142, L148
 - Evidence: art gate on candidate run 47267493988; Client/ShotsMode.cs LogLayout
+
+## L152 - The first all-shapes gate failed on bars that never had room, a Titan rule nobody wrote down and a back-off switched off for the Titan
+- Status: solved
+- Systems: ui, tests, ci
+- Symptom: stage 12 candidate 2 (run 47356030070): barOnBody=1 at the 2000x923 boss wave and at every portrait and tablet-portrait shape, atEdge=3-4 in the Titan fight, pulled=0.00m everywhere, while BattleLineTests passed.
+- Cause: (1) the bar placer searched 12 rows up and 16 steps either way; with 7 units (Hask's tower shield) and portrait's two staggered ranks no clear spot was in reach, and a 104-unit bar was a quarter of a portrait screen, wider than any gap between back-rank bodies; (2) the new bottom edge rule also hit the Titan's worm view, which crops the team at the waist by design; (3) the back-off added 0 m in Titan fights, and elsewhere had nothing to fix; (4) the offline test used 1.85 m figures, under the real ~2.0 m.
+- Fix: the placer searches 14 rows up and 24 steps either way and, if nothing is clear, takes the spot covering the least and counts it; portrait bars are 0.76 as wide (UnitBar.CompactK); the bottom rule is off in Titan fights (sides and top still count) and the Titan view backs off like any other; a BROKEN line names the bar and body with their boxes; the offline figures are 2.0 m and a wide-shield boss case was added.
+- Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means.
+- Related: L148, L142, L151
+- Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
