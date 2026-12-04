@@ -1560,3 +1560,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a real-build tour states what it must cover and its gate checks the coverage, not only the count (as L128: read what a gate measured).
 - Related: L119, L128
 - Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Client/ShotsMode.cs BeatSegment; tools/unity-smoke-check.sh beat block
+
+## L155 - A fixed-time run-in skated and a forward jog carried heroes home backwards, unseen until the close camera
+- Status: open
+- Systems: animation, character-td
+- Symptom: stage 12 beat frames (run 47398702070, frames 128-134 and 210-226): Nyssa crossed the lane in about 8 frames on a jog cycle, slid home backwards while jogging forwards, then turned 150 degrees in one frame.
+- Cause: travel was a fixed 0.26 s ease-in-out lerp whatever the distance (15-23 m/s average, peaks near 2x) under a 1.4x jog whose feet push 8.4 m/s; "Run_Back" is aliased to Jog_Fwd_Loop and played forwards; Face/FaceHome set the rotation in one frame. The far, high old camera hid all three; no test compared body speed with the clip's stride.
+- Fix: art/motion-feel (owner approval pending): Core/Kit/Travel.cs - distance-based time on a steady-speed profile, run clip speed from its measured ground speed, backpedal = the run clip backwards, eased turns.
+- Prevention: AnimStandardTests compares body speed with each locomotion clip's measured ground speed (feet slide under 0.6 m/s); the beat tour logs "travel ... slide=". When the camera moves closer, re-audit motion that the old view hid.
+- Related: L118, L143, L154
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Travel.cs; scratchpad before sheets (nyssa_in.jpg, nyssa_back.jpg)
