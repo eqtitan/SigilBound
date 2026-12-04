@@ -1540,3 +1540,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - A kit gown's flat panels: refine its outside, pay for it with the legs under it and the gown's inside layer
+- Status: open
+- Systems: character-td
+- Symptom: model-finish list (owner, 2026-12-04): large flat facets on Azura's gown. She ships 25,000 triangles, over the 24k Legendary ceiling, so refining the gown needed triangles freed elsewhere (owner option a: decimate small hidden parts).
+- Cause: the gown is 3 m2 on ~2,900 pelvis triangles with smooth normals already (2% flat): the planes are geometry. Kit atlases give most triangles their own small chart, so a region simplifier with locked borders stops early (legs and boots 7,732 -> 5,612 at a 45% target): every UV seam is a border.
+- Fix: models/decimate.mjs (meshoptimizer on one region's index list, border locked, vertices kept): legs/boots 7,732 -> 5,612 and the gown's inward-facing inner layer 1,331 -> 405; models/densify.mjs bones/outward filters refine the gown's outside (edges over 4.7 cm, curved PN midpoints): 25,000 -> 23,970 triangles, offline tear 445 -> 350, AO re-baked.
+- Prevention: on a kit hero, budget for UV seams when decimating (expect ~25-30% fewer triangles in a region, not the target); decimate the inside of solidified cloth first (it only shows from below); the visible facets on a kit gown are partly baked into the albedo, so geometry refinement is a modest gain: say so on the sheet.
+- Related: L085, L081
+- Evidence: branch aaa/azura-gown; docs/sigilbound/art/rollout/model-finish/azura_gown_before_after.jpg
+
