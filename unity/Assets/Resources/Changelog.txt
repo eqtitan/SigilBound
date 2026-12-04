@@ -5,6 +5,15 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Seven hero fixes
+fix: Odo no longer sinks through the floor when he falls.
+fix: Rook's spare spearhead stays at his hip instead of floating beside him.
+fix: The studs on Bastian's shoulder bands stay on them when he swings.
+fix: The loose armour bits that floated above Augustin when he fell are gone.
+fix: Ulfgar's steel no longer glares white at night: metal reflects the moonlight now.
+fix: Solenne swings her hammer when she strikes, and it no longer sits inside her gown.
+fix: Ysabeau's wings lie flat when she falls instead of propping her up.
+
 ## 2026-12-04 | Holt remade
 fix: Holt is rebuilt from his portrait: his fur mantle stays on his shoulders instead of tearing into shards when he swings.
 fix: Holt hangs his coal cauldron from his fist and swings his ladle.

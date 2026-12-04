@@ -1600,3 +1600,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: generate every collar, mantle, pauldron or hood that stands off the body as its own item (art pipeline 1b), even when it looks like part of the outfit. When the first weight rule only moves a tear, stop tuning and rebuild the part separately. A mantle narrower than the shoulders hides inside the body: size it from the shoulder cross-section, not the shoulder joints.
 - Related: L131, L039, L008
 - Evidence: docs/sigilbound/art/aaa/remodels-1203/holt_before_after.jpg; unity/Tools~/blenderforge/accessory_attach.py (mantle); unity/Tools~/blenderforge/build_remodels_1203.sh; side-session-notes holt-pelt-2026-12-04.md. Note: PR #95 and #97 also use L158; whichever merges later renumbers (L013).
+
+## L159 - A What's New fix line had no frames because the clip tour shoots only its first six heroes
+- Status: solved
+- Systems: qa, character-td, ci
+- Symptom: build of 65c1da93 (run 47261165215) named seven heroes in "Seven hero fixes"; Ysabeau's wing fix and Ulfgar's night-metal fix had no frames, so two What's New lines were unproven.
+- Cause: the clip tour shoots only the first `ClipShotHeroes` (6) heroes named, in order of mention, and measures the rest without screenshots; Ysabeau was seventh. Its frames are frozen poses (HeroModel.Pose), so a spring-only fix would not show there anyway. No tour stop put Ulfgar in a night battle.
+- Fix: Ysabeau joined the cape tour (live solver) with `CapeLyingAround` front and back frames at the end of Death01 and Defeat; `NightHeroStop` after the sky tour puts Ulfgar in a 22:00 battle and shoots the battle view and a close view with his blade (SBNIGHTHERO line).
+- Prevention: for every What's New fix line, name the tour shot that proves it before dispatching. Spring fixes are proven in the cape tour, lighting fixes in a stop with that light; a hero named after the sixth gets no clip frames. Note: written as L142 beside PR #95's L142-L146; renumbered L159 at the stage 14 merge (#95's became L153-L157; L013).
+- Related: L004, L043, L128
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeHeroes, CapeLyingAround, NightHeroStop); run 47261165215 shots.log SBCLIPTOUR line
