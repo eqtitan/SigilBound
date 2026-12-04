@@ -226,7 +226,56 @@ BATCH["lazlo"] = {**_STD,
     "blend": [("pelvis", 0.6, lambda p: 0.4 < p.z < 0.95 and (abs(p.x) > 0.21 or p.y > 0.12))],
     "glow_hue": (400, 400)}
 # The joints Lazlo was rigged with on 2026-11-28 (c1cf740): i3d_unpose.py needs them to undo that T-pose step.
-PREV_JOINTS = {"lazlo": BATCH["lazlo"]["joints"]}
+PREV_JOINTS = {"lazlo": BATCH["lazlo"]["joints"], "nettle": BATCH["nettle"]["joints"]}
+# Re-rig 2026-12-03 (owner must-fix: "arms tear into slivers in his attack"): the 11-27 rig's joints assumed his body on
+# x 0, but it stood 10 cm to his left (i3d_prep centred the box with the tail curling out to his right, L065): the right
+# arm joints sat inside his chest, the left ones beside his arm, so bone heat tore both arms into strips at the T-pose.
+# i3d_unpose.py rebuilt the generated-pose mesh from the shipped GLB (--dx -0.09; z auto +0.185); these joints are read
+# off its cross-sections (artgen/sources/nettle). Blades fused into the fists: rigid by line; tail picked by its fur
+# texels (nettle_tail.npy) and kept rigid on the pelvis as shipped; pack and bedroll rigid on the chest.
+_NT_TAIL = []
+def _nt_tail(p):
+    if not _NT_TAIL:
+        import os, numpy as np
+        from mathutils import kdtree
+        pts = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "artgen", "sources", "nettle", "nettle_tail.npy"))
+        kd = kdtree.KDTree(len(pts))
+        for i, q in enumerate(pts): kd.insert(q.tolist(), i)
+        kd.balance(); _NT_TAIL.append(kd)
+    # (not the raised right boot's toe, which shares the tail's brown-orange texels in front of the shin)
+    return _NT_TAIL[0].find(p)[2] < 0.025 and p.z < 0.97 and not (p.x > -0.42 and p.y < -0.15 and p.z < 0.5)
+BATCH["nettle"] = {**_STD, "min_island": 60, "fan_fill": True, "fill_max": 1.2, "tail_tent": True,
+    # loose pieces of the fists and blade grips (bone heat gave the left grip to the thigh, so it stayed at the hip)
+    "rigid_comps": [("hand_l", lambda c: c.x > 0.28 and 0.68 < c.z < 0.98), ("hand_r", lambda c: c.x < -0.28 and 0.62 < c.z < 0.98)],
+    # trunk joints laid so each spine/neck/head bone leans like the clip library's (spine_03 13 deg back, neck 17 deg
+    # forward): with an upright neck the shared clips pitched his head down into his chest (RigExtras re-expresses each
+    # bone's rotation about its own rest, so a rest far from the library's bends the chain differently)
+    "joints": {"pelvis": (0.0, -0.06, 0.95), "spine_01": (0.0, -0.06, 1.05), "spine_02": (0.0, -0.072, 1.17), "spine_03": (0.0, -0.075, 1.28),
+               "neck": (0.0, -0.043, 1.42), "head": (0.0, -0.067, 1.50), "head_top": (0.0, -0.077, 1.82),
+               "shoulder_l": (0.18, -0.03, 1.38), "elbow_l": (0.29, 0.00, 1.08), "wrist_l": (0.34, 0.00, 0.88), "handend_l": (0.37, 0.02, 0.77),
+               "shoulder_r": (-0.18, -0.03, 1.38), "elbow_r": (-0.29, -0.01, 1.08), "wrist_r": (-0.34, -0.12, 0.90), "handend_r": (-0.37, -0.25, 0.79),
+               "hip_l": (0.10, -0.03, 0.88), "hip_r": (-0.10, -0.03, 0.88), "knee_l": (0.15, 0.02, 0.48), "knee_r": (-0.19, 0.02, 0.50),
+               "ankle_l": (0.21, 0.04, 0.10), "ankle_r": (-0.23, -0.08, 0.22), "toe_l": (0.26, -0.17, 0.02), "toe_r": (-0.25, -0.22, 0.13)},
+    "rigid": [("hand_r", _near_line((-0.37, -0.22, 0.80), (-0.24, -0.70, 1.09), 0.045)),     # right blade, tip up and forward
+              ("hand_l", _near_line((0.37, -0.02, 0.75), (0.49, -0.46, 0.66), 0.045)),       # left blade, held out low
+              ("nearest_tail", _nt_tail), ("nearest_tail", lambda p: p.x < -0.42 and p.z < 0.60),   # tail tip tufts the fur colours miss (the right fist hangs from 0.62)
+              # the head above the neck ruff moves as one piece (bone heat failed on most of this mesh, and nearest-bone
+              # filling gave the cheek fur to the neck and clavicles, which stretched it into a sheet in Sword_Attack)
+              ("Head", lambda p: p.z > 1.50 and abs(p.x) < 0.27 and (p.y < 0.08 or p.z > 1.56) and not (abs(p.x) > 0.19 and p.z < 1.58)),
+              ("spine_03", lambda p: p.y > 0.10 and 0.93 < p.z < 1.56 and not (1.36 < p.z and abs(p.x) < 0.19 and p.y < 0.13)),                             # the pack
+              ("spine_03", lambda p: 1.38 < p.z < 1.58 and abs(p.x) > 0.19 and p.y > -0.12)],   # the bedroll on top (not the ears)
+    # the collar between the ruff and the shoulders: chest share ramps from all at the ruff to none at the shoulder joint,
+    # so a raised arm stretches it over 8 cm instead of tearing it at the ruff's edge
+    # the white ruff under the chin (bone heat gave it to the clavicles): chest at its foot, graded to the head at the jaw,
+    # so the neck bends over 14 cm instead of tearing between a rigid ruff and the rigid head
+    "blend": [("spine_03", lambda p: max(0.0, min(1.0, (0.19 - abs(p.x)) / 0.08)), lambda p: 1.30 < p.z <= 1.34 and 0.11 <= abs(p.x) < 0.19 and p.y < 0.10),
+              ("spine_03", 1.0, lambda p: 1.34 < p.z <= 1.50 and abs(p.x) < 0.19 and p.y < 0.13),
+              ("Head", lambda p: max(0.0, min(1.0, (p.z - 1.36) / 0.14)), lambda p: 1.36 < p.z <= 1.50 and abs(p.x) < 0.19 and p.y < 0.13)],
+    # the tail's centreline (k-means of its fur vertices): down behind him from the pelvis, round his right side, tip
+    # curling forward; its bones become the physics standard's Tail chain (physics_rig.py, L039)
+    "tail": [(0.0, 0.12, 0.88), (-0.07, 0.30, 0.70), (-0.22, 0.33, 0.54), (-0.40, 0.25, 0.38), (-0.55, 0.10, 0.36),
+             (-0.61, -0.05, 0.45), (-0.67, -0.15, 0.45)],
+    "glow_hue": (400, 400)}
 # Re-rig 2026-11-30 (L065 follow-up): the shipped rig's landmarks missed his body (i3d_prep centred the box with the
 # rapier, so the body sat 15 cm to his left of x 0 and 8 cm back) and put the arm joints beside the sleeves, so the arms
 # never left the generated pose. i3d_unpose.py rebuilt the generated-pose mesh from the shipped GLB (recentred:
@@ -489,5 +538,139 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
     "rigid": [("Head", lambda p: p.z > 1.62 and abs(p.x) > 0.09)],   # the ram horns
     "blend": [("spine_03", 0.5, lambda p: p.y > 0.04 and 1.36 < p.z < 1.50)],   # hair ends on the upper back
     "fill_max": 3.0, "fan_fill": True,
+    "glow_hue": (400, 400)}
+
+# The joints Lune, Marrow, Astrid and Caspian were rigged with (2026-11-28): i3d_unpose.py needs them to undo that
+# T-pose step (AAA rollout, Epic batch 4).
+for _h in ("lune", "marrow", "astrid", "caspian"):
+    PREV_JOINTS[_h] = BATCH[_h]["joints"]
+
+# Re-rig 2026-12-01 (AAA rollout, Epic batch 4): i3d_prep centred the box with the pillar beside him, so the body sat
+# 13 cm to his left of the landmark mid-line: the left arm bone took his chest, the left thigh half his belly and his left
+# hand, and shards tore off both arms at the T-pose. i3d_unpose.py rebuilt the generated pose (x -0.156, z +0.105); these
+# joints are measured on that mesh's cross-sections. The pillar is rigid on hand_r.
+BATCH["marrow"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60, "arm_reach": 0.24,   # his forearms are 25 cm thick
+    "joints": {"pelvis": (0, 0.95), "spine_01": (0, 1.05), "spine_02": (0, 1.20), "spine_03": (0, 1.35),
+               "neck": (-0.01, 1.60), "head": (-0.02, 1.66), "head_top": (-0.03, 1.85),
+               "shoulder_l": (0.34, 1.46), "elbow_l": (0.45, 1.13), "wrist_l": (0.48, 0.90), "handend_l": (0.46, 0.74),
+               "shoulder_r": (-0.36, 1.46), "elbow_r": (-0.50, 1.13), "wrist_r": (-0.53, 0.90), "handend_r": (-0.54, 0.76),
+               **_legs((0.12, 0.88), (0.23, 0.47), (-0.22, 0.47), (0.30, 0.10), (-0.26, 0.10), (0.33, -0.19, 0.02), (-0.30, -0.19, 0.02))},
+    "rigid": [("hand_r", lambda p: p.x < -0.40 and p.z < 0.88),                   # the pillar and the fist on it
+              ("hand_l", lambda p: p.x > 0.37 and 0.55 < p.z < 0.88)],             # the left fist (against the thigh: heat bled into it)
+    "glow_hue": (8, 45)}
+
+# Re-rig 2026-12-01 (AAA rollout, Epic batch 4): her left hand rests at her back-left hip in the generated pose, where the
+# cloak rule (behind the body -> spine_02) took it, so it stayed at the hip in every clip; the right forearm ended short
+# of the staff, so the fist floated beside it. i3d_unpose.py rebuilt the generated pose (x -0.030, z +0.047); these
+# joints are measured on that mesh's cross-sections. The staff and the fist on it are rigid on hand_r; the cloak rule
+# leaves the left hand out.
+BATCH["lune"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60,
+    # depths given: a ray from the front stops on the open robe 20 cm before the body, and bone heat fails on bones outside it
+    "joints": {"pelvis": (-0.04, 0.0, 0.92), "spine_01": (-0.04, 0.0, 1.02), "spine_02": (-0.04, 0.0, 1.14), "spine_03": (-0.04, 0.0, 1.26),
+               "neck": (-0.03, 0.0, 1.42), "head": (-0.03, 0.0, 1.48), "head_top": (-0.03, 0.0, 1.75),
+               "shoulder_l": (0.17, 0.0, 1.36), "elbow_l": (0.27, -0.07, 1.10), "wrist_l": (0.24, 0.15, 0.95), "handend_l": (0.23, 0.17, 0.86),
+               "shoulder_r": (-0.24, 0.0, 1.36), "elbow_r": (-0.30, -0.02, 1.10), "wrist_r": (-0.38, -0.26, 1.22), "handend_r": (-0.40, -0.30, 1.25),
+               "hip_l": (0.06, 0.02, 0.88), "hip_r": (-0.06, 0.02, 0.88), "knee_l": (0.12, 0.02, 0.48), "knee_r": (-0.16, 0.02, 0.48),
+               "ankle_l": (0.13, -0.02, 0.08), "ankle_r": (-0.17, 0.07, 0.08), "toe_l": (0.19, -0.15, 0.02), "toe_r": (-0.18, -0.15, 0.02)},
+    "rigid": [("hand_r", _near_poly([(-0.32, -0.18, 0.0), (-0.37, -0.25, 1.0), (-0.40, -0.29, 1.60)], 0.05)), ("hand_r", _near((-0.40, -0.28, 1.72), 0.15)),
+              ("hand_r", lambda p: p.x < -0.32 and p.y < -0.20 and 1.15 < p.z < 1.32),   # the fist round the staff
+              # the feathered cloak-wings hang from the shoulders: chest and hips (not the left hand behind the hip)
+              ("spine_02", lambda p: (abs(p.x + 0.04) > 0.36 or p.y > 0.15) and 0.7 < p.z < 1.35 and not (0.15 < p.x < 0.34 and 0.78 < p.z < 1.10 and p.y < 0.22)),
+              ("pelvis", lambda p: (abs(p.x + 0.04) > 0.36 or p.y > 0.15) and p.z <= 0.7)],
+    "blend": [("pelvis", 0.6, lambda p: p.z < 0.88)],
+    "glow_hue": (400, 400)}
+
+# Re-rig 2026-12-01 (AAA rollout, Epic batch 4): both elbows sat 24 cm behind her (rays missed the arms), so the left
+# forearm got almost no weight, and the straight-line spear test missed the bent shaft by 9 cm, so the spear tore at the
+# hand and its lower half stayed on the left leg; the right arm bone took the side of her torso. The body was centred
+# already: i3d_unpose.py rebuilt the generated pose with --dx 0 (the automatic shift followed the spear and wing tips).
+# Arms and spear measured on that mesh; a tight arm reach keeps her slim arms off the torso.
+BATCH["astrid"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60, "arm_reach": 0.10,
+    "joints": _hum((0.92, 1.02, 1.15, 1.28, 1.47, 1.53, 1.75), (0.19, 1.40),
+                   ((0.28, -0.03, 1.08), (0.39, -0.17, 1.12), (0.43, -0.22, 1.12)), ((-0.26, 0.0, 1.10), (-0.30, -0.02, 0.92), (-0.31, -0.02, 0.83)),
+                   (0.11, 0.88), ((0.17, 0.48), (-0.15, 0.48)), ((0.24, 0.10), (-0.22, 0.10)), ((0.27, -0.18, 0.02), (-0.25, -0.20, 0.02))),
+    "rigid": [("hand_l", _near_poly([(0.34, 0.07, 0.0), (0.35, 0.05, 0.2), (0.37, -0.035, 0.5), (0.38, -0.155, 0.85), (0.41, -0.22, 1.0),
+                                     (0.43, -0.20, 1.3), (0.50, -0.20, 1.5), (0.53, -0.235, 1.85)], 0.045)), ("hand_l", _near((0.51, -0.20, 1.65), 0.11)),
+              # the right hand and forearm hang against her hip, where bone heat gave them to the thigh and pelvis
+              ("hand_r", lambda p: p.x < -0.235 and 0.78 < p.z < 0.97 and -0.22 < p.y < 0.12),
+              ("lowerarm_r", lambda p: p.x < -0.205 and 0.97 <= p.z < 1.12 and -0.22 < p.y < 0.12),
+              ("pelvis", lambda p: -0.40 < p.x < -0.22 and 0.70 < p.z < 1.02 and p.y > 0.12),   # the strap behind her right hip
+              # the glider wings (not the backs of her boots and calves, which the old rule took)
+              ("spine_03", lambda p: (p.y > 0.12 and p.z > 0.15 and abs(p.x) > 0.15 and not (abs(p.x) < 0.36 and p.z < 0.60)) or abs(p.x) > 0.45)],
+    "glow_hue": (400, 400)}
+
+# Re-rig 2026-12-01 (AAA rollout, Epic batch 4): the harpoon gun at his right hip runs from its butt behind him to the
+# trident tip by his front boot, but the old rigid line looked for it in front, and the air-tank rule (anything behind the
+# hips -> pelvis) took the butt and the hose, so the gun tore into pieces on hand_r, pelvis, thigh_r and ball_r.
+# i3d_unpose.py rebuilt the generated pose (--dx 0 --dz 0: the body was centred; it stands 15 cm behind the root, as
+# shipped). Joints from the shipped bone positions on that mesh (depths given: the tank and hose catch the rays).
+BATCH["caspian"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60,
+    "joints": {"pelvis": (0, 0.15, 0.88), "spine_01": (0, 0.15, 0.98), "spine_02": (0, 0.15, 1.10), "spine_03": (0, 0.15, 1.22),
+               "neck": (0, 0.15, 1.38), "head": (0, 0.15, 1.45), "head_top": (0, 0.15, 1.75),
+               "shoulder_l": (0.30, 0.20, 1.27), "elbow_l": (0.41, 0.24, 1.00), "wrist_l": (0.39, 0.26, 0.80), "handend_l": (0.37, 0.24, 0.64),
+               "shoulder_r": (-0.30, 0.20, 1.27), "elbow_r": (-0.42, 0.19, 1.00), "wrist_r": (-0.37, 0.13, 0.78), "handend_r": (-0.33, 0.10, 0.62),
+               "hip_l": (0.12, 0.15, 0.82), "hip_r": (-0.12, 0.15, 0.82), "knee_l": (0.17, 0.18, 0.45), "knee_r": (-0.18, 0.18, 0.45),
+               "ankle_l": (0.24, 0.12, 0.10), "ankle_r": (-0.20, 0.16, 0.10), "toe_l": (0.28, -0.07, 0.02), "toe_r": (-0.22, -0.02, 0.02)},
+    # the harpoon gun, its butt and the hose loop on his right side are one rigid part in the right hand (not the right boot);
+    # no back rule: he has no tank, and "behind the hips -> pelvis" froze the backs of his thighs and his left glove
+    "rigid": [("hand_r", lambda p: p.x < -0.28 and (p.z < 0.74 or (p.z < 0.86 and p.y > 0.30)) and not (p.z < 0.20 and -0.03 < p.y < 0.36 and p.x > -0.37)),
+              ("hand_r", lambda p: p.y > 0.42 and p.x < -0.12 and 0.3 < p.z < 0.95)],   # the hose loop behind the right thigh
+    "glow_hue": (400, 400)}
+
+# ---- Remodels 2026-12-03 (owner picks from their portraits: Brega B, Holt B, Barley A, Odo A), separate-parts builds:
+# base body from fal nano-banana (portrait as reference) -> TRELLIS at simplify 0.9 / 25 steps (L131); accessories are
+# their own TRELLIS meshes attached by accessory_attach.py (sources in artgen/sources/<id>). Joints read off the
+# cleaned bodies' cross-sections.
+_LIB_TILT = (("spine_01", 5.8), ("spine_02", 1.3), ("spine_03", -13.0), ("neck", 16.8), ("head", 1.7))
+def _libspine(h, y0, x=0.0):
+    """Trunk joints at heights h = (pelvis, spine_01, spine_02, spine_03, neck, head, head_top) laid so each bone leans
+    like the clip library's skeleton (ubc_anims.glb; tilt toward the front = -y). A rest far from the library's bends
+    the shared clips differently through RigExtras' per-bone re-expression: an upright neck pitched Nettle's head into
+    his chest (2026-12-03)."""
+    import math
+    names = ("pelvis", "spine_01", "spine_02", "spine_03", "neck", "head", "head_top")
+    J = {"pelvis": (x, y0, h[0]), "spine_01": (x, y0, h[1])}
+    y = y0
+    for (bone, tilt), nxt, z0, z1 in zip(_LIB_TILT, names[2:], h[1:], h[2:]):
+        y -= (z1 - z0) * math.tan(math.radians(tilt)); J[nxt] = (x, y, z1)
+    return J
+def _limbs(sh, el, wr, he, hip, kn, an, toe):
+    """Mirrored limb joints (left side given, +x): each (x, z) or (x, y, z)."""
+    m = lambda p: (-p[0],) + tuple(p[1:])
+    J = {}
+    for k, p in (("shoulder", sh), ("elbow", el), ("wrist", wr), ("handend", he), ("hip", hip), ("knee", kn), ("ankle", an), ("toe", toe)):
+        J[k + "_l"] = p; J[k + "_r"] = m(p)
+    return J
+BATCH["brega"] = {**_STD, "max_tris": 11000, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.85, 0.97, 1.10, 1.24, 1.45, 1.55, 1.85), 0.03),
+               **_limbs((0.29, 1.36), (0.42, 0.06, 1.05), (0.46, -0.07, 0.88), (0.47, -0.06, 0.75),
+                        (0.13, 0.80), (0.24, 0.45), (0.27, 0.13), (0.33, -0.25, 0.03))},
+    "rigid": [("Head", lambda p: p.z > 1.56 and abs(p.x) < 0.2)],   # the bucket helm and the beard inside it
+    "glow_hue": (400, 400)}
+BATCH["holt"] = {**_STD, "max_tris": 9800, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.92, 1.03, 1.16, 1.30, 1.52, 1.60, 1.85), -0.02),
+               **_limbs((0.30, 1.45), (0.48, 1.08), (0.52, 0.82), (0.57, 0.68),
+                        (0.14, 0.86), (0.20, 0.47), (0.27, 0.14), (0.33, -0.22, 0.03))},
+    "rigid": [("Head", lambda p: p.z > 1.66 and abs(p.x) < 0.3),   # the pot helmet
+              # the claws hang beside the thighs in the generated pose: bone heat gave their tips to the legs
+              ("hand_l", lambda p: p.x > 0.44 and 0.56 < p.z < 0.86), ("hand_r", lambda p: p.x < -0.44 and 0.56 < p.z < 0.86)],
+    # (2026-12-04) the body is generated without his fur mantle (holt_body2.glb): the mantle is a separate rigid item
+    "glow_hue": (400, 400)}
+BATCH["barley"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.90, 1.00, 1.12, 1.27, 1.52, 1.60, 1.85), 0.0),
+               **_limbs((0.24, 1.45), (0.40, 1.12), (0.42, 0.90), (0.42, 0.79),
+                        (0.11, 0.84), (0.18, 0.45), (0.21, 0.12), (0.26, -0.20, 0.03))},
+    "glow_hue": (400, 400)}
+BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.66, 0.80, 0.97, 1.15, 1.40, 1.48, 1.85), 0.04),
+               **_limbs((0.30, 1.32), (0.48, 1.05), (0.50, 0.80), (0.48, 0.67),
+                        (0.17, 0.58), (0.27, 0.32), (0.29, 0.12), (0.34, -0.20, 0.03))},
+    # the fingers hang beside the thighs in the generated pose: bone heat gave their tips to the legs
+    "rigid": [("hand_l", lambda p: p.x > 0.44 and 0.5 < p.z < 0.88), ("hand_r", lambda p: p.x < -0.44 and 0.5 < p.z < 0.88),
+              # the wrist wraps just above (bone heat gave them to the thighs: they came loose in Death01, run 47257375069)
+              ("lowerarm_l", lambda p: p.x > 0.44 and 0.88 <= p.z < 0.98), ("lowerarm_r", lambda p: p.x < -0.44 and 0.88 <= p.z < 0.98),
+              # the frog hood's capelet over the shoulders rides the chest (on the upper arms it stretched into a flat panel in
+              # Punch_Cross); the shoulder tops under it go with it
+              ("spine_03", lambda p: 1.30 < p.z < 1.48 and abs(p.x) > 0.24)],
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
