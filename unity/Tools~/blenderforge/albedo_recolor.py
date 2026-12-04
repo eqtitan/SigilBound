@@ -54,6 +54,20 @@ def raster_tris(uv, F, sel, W, H, V=None):
     return (m, P) if V is not None else m
 
 
+def _hull(P):
+    """Convex hull (counter-clockwise) of 2D points, monotone chain."""
+    P = sorted(map(tuple, P)); 
+    def cr(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in P:
+        while len(lo) >= 2 and cr(lo[-2], lo[-1], p) <= 0: lo.pop()
+        lo.append(p)
+    for p in reversed(P):
+        while len(up) >= 2 and cr(up[-2], up[-1], p) <= 0: up.pop()
+        up.append(p)
+    return np.array(lo[:-1] + up[:-1])
+
+
 def dilate(m, px):
     if px <= 0: return m
     im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(2 * px + 1))
@@ -103,6 +117,27 @@ def main():
             ok = cov0.copy(); q = TP[cov0]
             ex, ey, ez, rx, ry, rz = hc["ear"]
             inEar = ((np.abs(q[:, 0]) - ex) / rx) ** 2 + ((q[:, 1] - ey) / ry) ** 2 + ((q[:, 2] - ez) / rz) ** 2 < 1
+            if hc.get("earX"):
+                # the ear itself: vertices in the coarse ellipsoid that stand out past the skull (|x| > earX); a texel is ear
+                # within earMargin of one, so the hair hugs the ear's rim on both sides
+                Vv = h.V; keep = np.ones(len(Vv), bool)
+                mi_ = next(i for i, n in enumerate(h.j["nodes"]) if "mesh" in n and "skin" in n)
+                ncap = h.j["meshes"][h.j["nodes"][mi_]["mesh"]]["primitives"][0].get("extras", {}).get("hairCap", 0)
+                if ncap: keep[np.unique(h.F[-ncap:])] = False   # the hair cap's own vertices stand out past the skull too
+                ev = Vv[keep & (((np.abs(Vv[:, 0]) - ex) / rx) ** 2 + ((Vv[:, 1] - ey) / ry) ** 2 + ((Vv[:, 2] - ez) / rz) ** 2 < 1) & (np.abs(Vv[:, 0]) > hc["earX"])]
+                # the ear's outline seen from the side: the convex hull of those vertices in (z, y), one per side, grown by
+                # earMargin; a texel on that side of the head (|x| > earX - 0.02) inside it is ear
+                inEar = np.zeros(len(q), bool)
+                for sgn in (1, -1):
+                    e2 = ev[np.sign(ev[:, 0]) == sgn][:, [2, 1]]
+                    if len(e2) < 3: continue
+                    hull = _hull(e2); m = hc.get("earMargin", 0.003)
+                    side = (np.sign(q[:, 0]) == sgn) & (np.abs(q[:, 0]) > hc["earX"] - 0.02)
+                    pts = q[:, [2, 1]]; worst = np.full(len(q), -9.0)
+                    for k in range(len(hull)):
+                        p0, p1 = hull[k], hull[(k + 1) % len(hull)]; ed = p1 - p0; nrm = np.array([ed[1], -ed[0]]) / max(np.hypot(*ed), 1e-9)
+                        worst = np.maximum(worst, (pts - p0) @ nrm)
+                    inEar |= side & (worst < m)
             dl = q[:, 1] - np.interp(q[:, 2], Lz, Ly)   # metres above the line
             zlim = np.where(np.abs(q[:, 0]) > hc.get("sideX", 9), hc.get("sideZ", hc["maxZ"]), hc["maxZ"])   # temples at the sides, never the forehead
             ok[cov0] = (dl >= -0.004) & (q[:, 1] <= hc["top"]) & (q[:, 2] <= zlim + 0.006) & ~inEar
@@ -112,7 +147,8 @@ def main():
             # paint the empty padding round each painted chart too (mip/bilinear sampling pulls it in at chart edges), never
             # another chart's texels
             allcov = raster_tris(h.UV, h.F, np.ones(len(h.F), bool), W, H)
-            cov = (dilate(ok, r.get("pad", 1)) & cov0) | (dilate(ok, 3) & ~allcov)
+            earpx = np.zeros((H, W), bool); earpx[cov0] = inEar   # the spread never enters the ear's own (tiny) charts
+            cov = (dilate(ok, r.get("pad", 1)) & cov0 & ~earpx) | (dilate(ok, 3) & ~allcov)
         else:
             cov = dilate(raster_tris(h.UV, h.F, sel, W, H), r.get("pad", 2))
         pick = cov & ~done
