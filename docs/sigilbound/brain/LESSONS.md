@@ -1540,3 +1540,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - The 0.25 s per-action hit-stop cap was a constant nothing enforced
+- Status: solved
+- Systems: animation, tests
+- Symptom: motion audit 2026-12-04: a 4-hit daggers flurry with a crit kill held 0.26 s, a 5-hit one 0.30 s, and a counter landing during an action added its own stop on top; the test "hit-stop: capped at 0.25 s" passed throughout.
+- Cause: `Impact.MaxHitStop` (MECHANICS.md 4.1) was declared and tested only as a number; each hold in ShowEvents was computed per contact with no running total, so the rule lived in the doc and in a constant, never in the code path that holds.
+- Fix: `Impact.StopBudget` per action (cap 0.25 x speed^0.45 scaled; holds starting on one frame overlap and cost it once); every hold in ShowEvents (contact, multi-hit, counter, fallback) goes through `GrantStop`; each action logs `SBBEAT action stop= cap=` and tools/unity-smoke-check.sh fails one over its cap.
+- Prevention: AnimStandardTests simulates 1-6 hits, with and without a counter, at 1x/2x/3x against the budget and checks every hold in BattleController is granted from it. A cap is enforced where the time is spent and measured in the real build, never only declared (same family as L118: test the source, not the constant).
+- Related: L118, L119
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Impact.cs StopBudget; fix/motion-gates
+
+## L154 - The beat tour measured whatever its 20 seconds happened to contain: only ultimates
+- Status: solved
+- Systems: animation, ci, qa
+- Symptom: the stage 12 beat tour (run 47398702070) logged 5 contacts, all ultimates (frames 181-830); no basic strike, counter, Solenne or Titan blow had ever been measured, yet the gate said "ok: every hit cue within one frame".
+- Cause: auto battles start with every ultimate ready, so a 20 s recording of a fresh fight is all ultimates; the gate counted pairs (2 or more) and never asked which kinds of action it had seen.
+- Fix: the tour records two more segments (beats-basics: skills 2-3 on cooldown and the team holding Counter, led by Solenne; beats-titan: the Titan practice fight), the first one unchanged for frame-matched comparisons; counters and the Titan's blows log their contact on the blow's frame; the gate requires 2 basic strikes, a counter, Solenne and a Titan blow, and pairs contacts with cues only inside a segment (a stale contact from one segment once could pair with the next segment's cue).
+- Prevention: a real-build tour states what it must cover and its gate checks the coverage, not only the count (as L128: read what a gate measured).
+- Related: L119, L128
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Client/ShotsMode.cs BeatSegment; tools/unity-smoke-check.sh beat block
