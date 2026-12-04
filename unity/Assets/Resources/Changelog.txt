@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Wenna and Fennick hold together
+fix: Wenna keeps her coral club in her hand, and her shell stays in one piece when she moves.
+fix: Fennick's lantern staff stays whole in his hand instead of floating beside him.
+fix: Wenna and Fennick no longer sink through the floor when they fall.
+
 ## 2026-12-04 | Epic heroes checked, part 4
 fix: Lune keeps her left hand on her arm and her staff upright beside her, and she now falls onto the ground when defeated instead of out of sight.
 fix: Marrow no longer sheds shards from his arms; his fists and his pillar stay in his hands.
