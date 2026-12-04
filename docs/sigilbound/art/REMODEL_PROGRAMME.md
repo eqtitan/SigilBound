@@ -26,7 +26,7 @@ before/after sheet.
 | 9 | Every clip the hero plays, every 2nd frame, battle camera both sides + menu + head top/side | character-td sweep | one bad frame = not done (L008) |
 | 10 | Before/after sheets: hero page and battle, front and back | `mkba.py` | **owner approval** |
 | 11 | Real build: dispatch with `clip_heroes` = the wave, smoke gallery + SBTEAR lines, record in `tear_game.txt` | CI (ask the lead) | tear gate, L004/L145 |
-| 12 | Gates: `prepare-models`, tests "All checks passed.", CompileCheck 0, APK < 190 MB; take the hero off `overUntilRemodel`/under | Tests~, PolyBandTests | lead merges |
+| 12 | Gates: `prepare-models`, tests "All checks passed.", CompileCheck 0, APK < 190 MB; take the hero out of `overUntilRemodel` (an under-band hero leaves "under" by its new count; there is no list) and re-measure its `tear_baseline.txt` line, which holds untrimmed real-build values | Tests~, PolyBandTests | lead merges |
 
 Per hero budget at band: Common 8-12k, Rare 12-15k, Epic 15-19k, Legendary 19-24k (body about 60-70%, items the rest).
 Maps stay 1024 for Common and Rare; Epic and Legendary are generated at 2048 sources but ship at 1024 until Play Asset
@@ -57,7 +57,7 @@ before each wave).
 
 ## 3. Waves
 
-Who owns what (lead, 2026-12-04): heroes in `overUntilRemodel` belong to this programme (a remodel replaces the trim). The 20 under-band regenerations (poly-audit batch 5) are proposed to move here (being agreed with poly-audit). **Parked** heroes are taken by another session and rejoin the ranking when that work lands: stage 14 / must-fix-models (vex, marrow, astrid, caspian) and poly-audit batch 4 (the Epics being trimmed now). Hero-shading and anim-polish work on every hero, so new models pick up their shader and motion.
+Who owns what (lead, 2026-12-04): heroes in `overUntilRemodel` belong to this programme (a remodel replaces the trim). The 20 under-band regenerations (poly-audit batch 5) belong to this programme too (agreed with poly-audit 2026-12-04; it keeps the trims). **Parked** heroes are taken by another session and rejoin the ranking when that work lands: stage 14 / must-fix-models (vex, marrow, astrid, caspian) and poly-audit batch 4 (the Epics being trimmed now). Hero-shading and anim-polish work on every hero, so new models pick up their shader and motion.
 
 | Wave | Heroes |
 |--:|---|
