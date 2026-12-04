@@ -17,9 +17,9 @@ static class StageATextTests
         var g1 = New(); g1.S.cleared = 7;
         var b1 = HomeNext.Best(g1);
         check(b1.kind == NextKind.Campaign && b1.label == "Continue · Stage 2-2" && b1.stage == 7, $"home button: the campaign while it lasts ({b1.label})");
-        var g2 = New(); g2.S.cleared = GameData.TotalStages; g2.S.daily.titanTries = 2;
+        var g2 = New(); g2.S.cleared = GameData.TotalStages; g2.S.daily.titanTries = 2; g2.Orchard.built = true;   // Ashmira awakened: the fallbacks
         var b2 = HomeNext.Best(g2);
-        check(b2.kind == NextKind.Titan && b2.label == "Titan · 2 tries left", $"home button: a finished campaign points to a Titan try first ({b2.label})");
+        check(b2.kind == NextKind.Titan && b2.label == "Titan · 2 tries left", $"home button: with Ashmira awakened, a finished campaign points to a Titan try first ({b2.label})");
         g2.S.daily.titanTries = 0; g2.S.hardCleared = 3;
         var b3 = HomeNext.Best(g2);
         check(b3.kind == NextKind.Hard && b3.stage == 3, $"home button: then the next Hard stage ({b3.label})");
@@ -29,6 +29,20 @@ static class StageATextTests
         int longest = new[] { b1, b2, b3, b4 }.Max(b => b.label.Length);
         check(longest <= 26, $"home button: labels stay short enough for one line (longest {longest} characters; the button also shrinks its text)");
 
+        // Owner (2026-12-03): the Ember Orchard first once 14-6 is cleared, until Ashmira is awakened.
+        var g6 = New(); g6.S.cleared = Game.OrchardKeyStage;   // 14-6 not cleared yet
+        check(HomeNext.Best(g6).kind == NextKind.Campaign, "home button: no Orchard before 14-6 is cleared");
+        g6.S.cleared = Game.OrchardKeyStage + 1; g6.Orchard.cleared = 36;
+        var o1 = HomeNext.Best(g6);
+        check(o1.kind == NextKind.Orchard && o1.stage == 36 && o1.label == "Continue · Orchard 37", $"home button: once 14-6 is cleared, the next Orchard stage comes first, even before the rest of the campaign ({o1.label})");
+        g6.S.cleared = GameData.TotalStages; g6.S.daily.titanTries = 3;
+        check(HomeNext.Best(g6).kind == NextKind.Orchard, "home button: the Orchard still comes before a Titan try");
+        g6.Orchard.cleared = Game.OrchardStages; g6.Orchard.seeds = Game.SeedsToBuild;
+        var o2 = HomeNext.Best(g6);
+        check(o2.kind == NextKind.Orchard && o2.label == "Awaken Ashmira", $"home button: with 100 seeds, awaken Ashmira ({o2.label})");
+        g6.BuildMythical();
+        var o3 = HomeNext.Best(g6);
+        check(o3.kind == NextKind.Titan, $"home button: once Ashmira is awakened, back to the Titan, Hard mode, dungeons, arena, replay ({o3.label})");
         check(HomeNext.Countdown(now) == "5h" && HomeNext.Countdown(new DateTime(2026, 12, 3, 23, 35, 0, DateTimeKind.Utc)) == "25m",
               $"daily reset countdown: hours, then minutes, to UTC midnight ({HomeNext.Countdown(now)})");
         var g3 = New();
@@ -54,7 +68,7 @@ static class StageATextTests
         if (root == null) { check(true, "stage A: client sources not found here (skipped)"); return; }
         string Src(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
         string app = Src("App.cs"), home = Src("Screens.cs"), ui = Src("Ui.cs"), bars = Src("BattleController.Bars.cs");
-        check(home.Contains("HomeNext.Best(G)") && home.Contains("Ui.FitSize(label"), "home button: the best next thing, its label fitted to one line");
+        check(home.Contains("HomeNext.Best(G)") && home.Contains("Ui.FitSize(label") && home.Contains("case NextKind.Orchard: Go(ScreenId.Orchard)"), "home button: the best next thing, its label fitted to one line");
         check(home.Contains("HomeNext.QuestsAllDone(G)") && home.Contains("DonePlate(qb,") && home.Contains("DonePlate(cb, \"Claimed\")") && home.Contains("HomeNext.LoginWaitLine("),
               "home: quests collapse when done, Done/Claimed on grey plates, the login countdown");
         check(app.Contains("Chip(Icons.Cur.Tome, G.S.tomes, \"tomes\")") && app.Contains("Toast(HomeNext.CurrencyInfo(key))"), "top bar: a Skill Tomes chip; a tap on a chip says what it is and where to get more");

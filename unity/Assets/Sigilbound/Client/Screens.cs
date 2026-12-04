@@ -195,6 +195,7 @@ namespace Sigilbound.Client
             if (Ui.Button(r, label, Ui.Kind.Primary, px))
                 switch (kind)
                 {
+                    case NextKind.Orchard: Go(ScreenId.Orchard); break;   // the Orchard screen opens at the current grove (and the awakening)
                     case NextKind.Titan: Go(ScreenId.Titan); break;
                     case NextKind.Hard: OpenPrep(stage, false, ScreenId.Home, true); break;
                     case NextKind.Dungeons: Go(ScreenId.Trials); Go(ScreenId.Dungeon); break;

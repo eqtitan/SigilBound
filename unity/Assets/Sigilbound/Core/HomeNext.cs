@@ -7,15 +7,23 @@ using static Sigilbound.Core.GameData;
 
 namespace Sigilbound.Core
 {
-    public enum NextKind { Campaign, Titan, Hard, Dungeons, Arena, Replay }
+    public enum NextKind { Orchard, Campaign, Titan, Hard, Dungeons, Arena, Replay }
 
     public static class HomeNext
     {
-        // The main button: the campaign while it lasts; then a Titan try, the next Hard stage, a dungeon run or an arena
+        // The main button: the Ember Orchard first once it is open (until Ashmira is awakened), the campaign while it lasts; then a Titan try, the next Hard stage, a dungeon run or an arena
         // fight (whichever is waiting, in that order); then replaying stages. Short labels: the button is one line.
         public static (NextKind kind, string label, int stage) Best(Game g)
         {
             g.EnsureDaily(); g.EnsureModes();
+            // Owner (2026-12-03): the Ember Orchard comes first once 14-6 is cleared, until Ashmira is awakened: the next
+            // Orchard stage, or awakening her once the 100 seeds are in.
+            if (g.OrchardOpen && !g.OwnsMythical && !g.Orchard.built)
+            {
+                if (g.CanBuildMythical) return (NextKind.Orchard, "Awaken Ashmira", -1);
+                int k = g.Orchard.cleared;
+                if (g.OrchardStageOpen(k)) return (NextKind.Orchard, $"Continue · {Game.OrchardLabel(k)}", k);
+            }
             if (g.S.cleared < TotalStages)
             {
                 int next = Math.Min(g.S.cleared, TotalStages - 1);
