@@ -32,6 +32,7 @@ namespace Sigilbound.Client
         public IEnumerable<CharacterView> Views => _views.Values;   // the beat tour waits for their models
         // The beat tour's log (ShotsMode.BeatTour): contacts, cues and holds as they happen, null outside the tour.
         public static System.Action<string> Beat;
+        public static string ForceUlt;   // smoke tour only: this hero id casts its ultimate when it is ready (null in play)
         readonly Dictionary<Unit, CharacterView> _views = new Dictionary<Unit, CharacterView>();
         Unit _actor; int _sel; bool _awaiting; string _banner = ""; bool _finished;
         Coroutine _loop;
@@ -677,6 +678,8 @@ namespace Sigilbound.Client
                         else { skill = _sel; target = _chosen; }
                     }
                     else (skill, target) = _b.AiChoose(u);
+                    // Smoke tour only (ShotsMode.UltTour): the hero under test casts its ultimate on its first ready turn.
+                    if (ForceUlt != null && u.Template.Id == ForceUlt && u.Cds.Length > 2 && u.Cds[2] == 0) { skill = 2; target = _b.TargetFor(u, 2); }
                     yield return DoAct(u, skill, target);
                 }
                 else yield return new WaitForSeconds(0.35f);
@@ -719,6 +722,9 @@ namespace Sigilbound.Client
             bool melee = sk.Mult > 0 && !u.Titan && (formBefore == 2 || !Looks.IsCaster(u.Template.Id)) && sk.Target == Target.Enemy;
             // As ui.js: ult = the third skill or an all-enemies skill; support = no damage; single = one target.
             bool ult = skillIdx == 2 || sk.Target == Target.AllEnemies, support = sk.Mult == 0, single = sk.Target == Target.Enemy;
+            // Stage F: an ultimate's burst lands on each unit it reaches on that unit's contact frame (ShowEvents, UltHit).
+            _ultFx = ult && !u.Titan && !FxLook.Before ? u : null; _ultShown.Clear();
+            Beat?.Invoke($"act {u.Template.Id} skill={skillIdx} ult={(ult ? 1 : 0)} support={(support ? 1 : 0)}");
             _lastEl = u.El;
             var fx = SkillFx.I;
             // Each hero sounds like its weapon (melee and bows) or its element (casters); the Titan swings heavy.
@@ -743,6 +749,11 @@ namespace Sigilbound.Client
                     if (ult && tgtView != null && !support && !single)
                     {
                         var c = tgtView.transform.position; c.x *= 0.3f;
+                        if (!FxLook.Before)
+                        {   // stage F: on the targets themselves, not on the empty floor between the teams
+                            var ac = BattleFx.AreaCentre(hit.Where(_views.ContainsKey).Select(h => ((double)_views[h].transform.position.x, (double)_views[h].transform.position.z)).ToList());
+                            c = new Vector3((float)ac.x, c.y, (float)ac.z);
+                        }
                         fx.Aoe(c, 1.9f, u.El); StartCoroutine(Later(0.45f, () => fx.Shockwave(c, u.El, 2.6f)));
                     }
                 }
@@ -774,9 +785,12 @@ namespace Sigilbound.Client
                 if (ult && fx != null && !u.Titan)
                 {
                     var motif = HeroSignatures.Of(u.Template.Id, u.El);
-                    fx.Signature(view.Center, u.El, motif, 1.4f);
-                    foreach (var t in events.Where(e => e.Unit != null && e.Unit != u && (e.Type == EvType.Damage || e.Type == EvType.Heal || e.Type == EvType.Status)).Select(e => e.Unit).Distinct())
-                        if (_views.TryGetValue(t, out var tv) && tv != null) fx.Signature(tv.Center, u.El, motif, 1.0f);
+                    fx.Signature(view.Center, u.El, motif, 1.4f, true);
+                    // Before stage F the targets' signatures fired here, at the cast, before a projectile had landed; now each
+                    // target gets UltHit on its own contact frame (ShowEvents). The tour's "before" frames keep the old way.
+                    if (FxLook.Before)
+                        foreach (var t in events.Where(e => e.Unit != null && e.Unit != u && (e.Type == EvType.Damage || e.Type == EvType.Heal || e.Type == EvType.Status)).Select(e => e.Unit).Distinct())
+                            if (_views.TryGetValue(t, out var tv) && tv != null) fx.Signature(tv.Center, u.El, motif, 1.0f);
                 }
                 if (!melee && hit.Count > 0 && !finale && !leap && !fists && !torrent)
                 {
@@ -807,7 +821,7 @@ namespace Sigilbound.Client
             if (shown) yield return shownCo;
             else if (reachedUnits.Count > 0) { foreach (var c in early) yield return c; yield return ShowEvents(events.Where(e => e.Unit == null || !reachedUnits.Contains(e.Unit)).ToList(), color, sk.Hits > 1); }
             else yield return ShowEvents(events, color, sk.Hits > 1);
-            _ultBy = null;
+            _ultBy = null; _ultFx = null;
             if (leap && view != null) yield return TitanHopHome(u, view);
             if (fists && view != null) yield return TitanWalkHome(u, view);
             if (u.Titan) App.Arena.BreathTarget = 0;
@@ -840,6 +854,13 @@ namespace Sigilbound.Client
                 if (e.Type == EvType.Heal && e.Source != null && e.Amount > 0) _healed[e.Source] = (_healed.TryGetValue(e.Source, out var hl) ? hl : 0) + e.Amount;
                 if (e.Unit == null || !_views.TryGetValue(e.Unit, out var v) || v == null) continue;
                 var c = v.Center;
+                // Stage F: the ultimate's burst on the first thing it does to each unit (a hit, heal, shield or status), with
+                // that unit's other cues on this frame.
+                if (_ultFx != null && e.Source == _ultFx && e.Unit != _ultFx && SkillFx.I != null && (e.Type == EvType.Damage || e.Type == EvType.Heal || e.Type == EvType.Status) && _ultShown.Add(e.Unit))
+                {
+                    SkillFx.I.UltHit(c, v.transform.position, _ultFx.El, HeroSignatures.Of(_ultFx.Template.Id, _ultFx.El), e.Unit.Ally != _ultFx.Ally);
+                    Beat?.Invoke($"ultfx {e.Unit.Template.Id} from={_ultFx.Template.Id} el={_ultFx.El}");
+                }
                 switch (e.Type)
                 {
                     case EvType.Damage:
@@ -979,6 +1000,7 @@ namespace Sigilbound.Client
         Element _lastEl;
         // A stun from a heavy-family weapon, the Titan or an ultimate knocks the target down (MECHANICS.md 3.1).
         Unit _ultBy; // the unit whose ultimate's events are being shown
+        Unit _ultFx; readonly HashSet<Unit> _ultShown = new HashSet<Unit>();   // stage F: the ultimate whose burst lands per unit, and who has had it
         bool KnocksDown(BattleEvent e)
         {
             if (e.Source == null || e.Source.Ally == e.Unit.Ally) return false;

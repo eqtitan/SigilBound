@@ -498,6 +498,8 @@ namespace Sigilbound.Core
 
         // Single targets: an enemy we can finish this turn, then the element we beat, then the weakest
         // (healer-first focus was tried and dropped: it reshuffled hero balance, PLAN step 97). Allies: whoever lacks the buff (or is lowest for heals).
+        // The AI's target for a given skill (the smoke tour's forced ultimates, ShotsMode.UltTour).
+        public Unit TargetFor(Unit u, int skillIdx) => PickTarget(u, skillIdx);
         Unit PickTarget(Unit u, int skillIdx)
         {
             var sk = u.Template.Skills[skillIdx];

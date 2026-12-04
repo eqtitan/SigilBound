@@ -5,6 +5,14 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-03 | Clearer Hollows and bigger ultimates
+change: Hollow enemies are dark violet copies of the heroes they mimic, with one red outline round the body and bright red eyes, so you can tell who they copy.
+fix: Defeated Hollows crumble away instead of lying glowing on the floor.
+fix: Every ultimate now lands with a big burst in its element's colour on each hero it reaches. Dawnbreak, Crown of Ruin, Avalanche and Drown in Dark were hard to see.
+change: Skill effects keep their element colour on every graphics setting: Shadow is violet, not grey and black, and sparks are big enough to see on a phone.
+change: The Titan's cracks glow like molten rock, with a white-hot core and a slow pulse.
+change: Area ultimates mark the ground under their targets, not the empty floor between the teams.
+
 ## 2026-12-03 | Ashmira and the Ember Orchard
 new: Mythical, a new rarity above Legendary. Mythical heroes are earned, never summoned.
 new: Win 14-6 to find the Ember Orchard, a secret part of the map with 100 stages. Each first win gives a Mythical Seed.

@@ -922,6 +922,9 @@ namespace Sigilbound.Client
             if (titan && mat.HasProperty("_Cull")) mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
             // The crystal ridges (mask red): dark until it attacks (TitanBody ramps _RidgeColor), with a little sheen.
             if (titan && mat.HasProperty("_RidgeColor")) { mat.SetColor("_RidgeColor", Color.black); mat.SetFloat("_Metallic", 0.35f); }
+            // Molten cracks (owner review 2026-12-02, stage F): the seams get a white-hot core, a deep edge, a halo and a slow
+            // pulse in the shader (CharacterPainted _Molten), instead of flat stripes of the seam colour.
+            if (titan && mat.HasProperty("_Molten")) mat.SetFloat("_Molten", 1f);
             // Metal reflection for the accessory metal maps (hd_materials.py); never on the Titan (its mask R is the
             // crystal ridges), off on Low quality (SetLowDetail).
             if (mat.HasProperty("_EnvStrength")) mat.SetFloat("_EnvStrength", titan || _lowDetail ? 0f : EnvStrength);
