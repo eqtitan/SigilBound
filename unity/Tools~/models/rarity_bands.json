@@ -1,0 +1,15 @@
+{
+  "_doc": "Per-rarity LOD0 triangle bands and texture sizes (owner decision 2026-12-03, MODEL_STANDARD section 5a). LOD1 is about 50% and LOD2 about 20% of LOD0. Read by poly_budget.mjs and Tests~/PolyBandTests.cs. mode: warn until the fix batches land, then fail.",
+  "mode": "warn",
+  "bands": {
+    "Common":    { "min": 8000,  "max": 12000, "texture": 1024 },
+    "Rare":      { "min": 12000, "max": 15000, "texture": 1024 },
+    "Epic":      { "min": 15000, "max": 19000, "texture": 2048 },
+    "Legendary": { "min": 19000, "max": 24000, "texture": 2048 },
+    "Mythical":  { "min": 24000, "max": 30000, "texture": 2048, "emissiveMask": true },
+    "Titan":     { "min": 0,     "max": 40000, "texture": 2048 }
+  },
+  "exceptions": {
+    "ashmira": { "why": "Mythical at 22.7k, under the 24k floor; approved by the owner with the band brief (2026-12-03)" }
+  }
+}

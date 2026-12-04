@@ -1429,3 +1429,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: an auto-scroll keeps the screen's header and primary action in view (scroll only as far as needed, or move the target up instead of scrolling to it). When a fix changes something near the top of a scrolling screen, the tour also shoots that screen at scroll 0, and the reviewer checks the fixed element is in a shot before marking it verified. Note: PR #87 (battle layout) also uses L137-L140; whichever merges second renumbers (L013).
 - Related: L139, L140
 - Evidence: docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md B7; docs/sigilbound/qa/evidence/4b60cd1/sheet-orchard-port.jpg
+
+## L142 - One shared triangle cap became every hero's target, so rarity never showed in the geometry, and the map sizes the bands assume are not in the sources
+- Status: open
+- Systems: hero-models, build-pipeline
+- Symptom: the rarity-band audit found 151 of 160 heroes outside their new band: average LOD0 21.6k Common, 22.9k Rare, 22.7k Epic, 20.9k Legendary; 113 kit heroes sit exactly at 25.0k. The bands' 2048 maps for Epic and up would add about 62 MB to a 182.5 of 190 MB APK.
+- Cause: the old standard gave one 12-25k band to everyone, and the kit builder aims at the top of the range, so a Common was built like a Legendary. Every map source is 1024 (157 of 160), so 2048 maps are a re-bake, not a resize, and they were never budgeted.
+- Fix: audit only so far: MODEL_STANDARD 5a band table, `rarity_bands.json` (bands + exceptions, single source), `poly_budget.mjs` (table + CSV), a prepare-models line and `PolyBandTests` in warn mode (docs/sigilbound/art/POLY_BUDGET_AUDIT.md has the batch order). Map sizes are a target, not enforced, until the owner decides how to pay for them.
+- Prevention: a budget is a band per tier with a floor, never one cap, and the check reads the shipped files. Before adopting any texture or mesh target, run poly_budget.mjs for its APK effect against the `apk budget` line; a target that does not fit the APK is written as "target, not enforced" with the decision named.
+- Related: L065, L074, L116
+- Evidence: docs/sigilbound/art/POLY_BUDGET_AUDIT.md, POLY_BUDGET_AUDIT.csv; unity/Tools~/models/poly_budget.mjs; unity/Tests~/PolyBandTests.cs
+
+## L143 - A node string-replace edit silently missed because the file has CRLF line endings
+- Status: solved
+- Systems: tooling
+- Symptom: a node script that patched `prepare-models.mjs` with multi-line `s.replace(a, b)` threw "miss" (or, without a guard, would have written the file unchanged).
+- Cause: some Tools~ scripts are checked out with CRLF; the search text had LF line breaks, so no multi-line match.
+- Fix: made the edits with the Edit tool (it matches the file as it is).
+- Prevention: patch files with the Edit tool; if a script must do it, guard every replace (throw when the text is not found) and normalise `\r\n` first. Python is not on the laptop's PATH either, so don't plan on python one-liners there.
+- Related: L054, L136
+- Evidence: this PR's prepare-models.mjs edit (bandLine)
