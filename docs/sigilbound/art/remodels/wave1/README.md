@@ -38,7 +38,9 @@ Every hero: library skeleton, rig audit in range, pelvis rest set to the library
 (BodyColliderData), physics classified (overrides.json: no cloth chains on the fused coats, L018/L040), face lock, face rig
 (Blink, JawOpen, Smile, Frown) except Hask, AO and normal maps, metal/smoothness map. "Sunk" in lying frames is offline
 only (no ground handling), as for Brega, Barley, Odo and Holt; the real build measures it. After merge: take the six out of
-rarity_bands.json "overUntilRemodel" (the file arrives with poly-audit's PRs #98 and #102) and record their in-game tear lines.
+rarity_bands.json **both "overUntilRemodel" and "decimate"** (the file arrives with poly-audit's PRs #98: hask, ysolde, and #102:
+pell, wren, kettle, mira). A hero left in "decimate" is trimmed to the band top x 0.98 and PolyBandTests then wants a
+trimmed=yes tear_game line; the new meshes are already in band, so they are not trimmed. Then record their in-game tear lines.
 
 ## Spend
 
