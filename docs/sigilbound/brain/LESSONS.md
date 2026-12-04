@@ -1610,3 +1610,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: for every What's New fix line, name the tour shot that proves it before dispatching. Spring fixes are proven in the cape tour, lighting fixes in a stop with that light; a hero named after the sixth gets no clip frames. Note: written as L142 beside PR #95's L142-L146; renumbered L159 at the stage 14 merge (#95's became L153-L157; L013).
 - Related: L004, L043, L128
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeHeroes, CapeLyingAround, NightHeroStop); run 47261165215 shots.log SBCLIPTOUR line
+
+## L160 - A kit gown "stretched to a point" lying down was the body and bell sinking into the floor, not a stretch
+- Status: solved
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: run 47271299069: Kaelith lying in Death01 showed a skirt panel running past her feet to a point; Aelira and Seraphine (also kit gowns) looked the same. The tear checker saw no stretch there.
+- Cause: a kit gown is a stiff bell, its hem about half pelvis and half thighs. Lying on her back the bell lies round her legs and, with the body, 15-22% of the mesh goes under the floor; the rim left above the floor reads as a pointed panel. Re-weighting the hem to the thighs can't change that (the bell sinks round the thighs too). A kinematic ring of gown chains with a floor band (offline replay of Core SpringSolver's kinematic step) flattened the underside but let the boots and legs show through the hem, the same failure as the 2026-11-28 gown chains (L018).
+- Fix: kaelith, aelira and seraphine on RigProfiles.LegacyGroundClamp (as aveline, whose gown sank the same way): offline the clamp brings Death01 to 4-10% under the floor. An explicit short clip_heroes list (up to 3) is now shot from both sides, for the Death01 front/back proof.
+- Prevention: before fixing a lying-pose "stretch", measure sunk % and look at the frame with an opaque floor: a shape under the floor is a ground problem (clamp), not a weight problem. Note: PR #95, #97 and #99 also use L160; whichever merges later renumbers (L013).
+- Related: L018, L043, L046
+- Evidence: unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs (LegacyGroundClamp); before: run 47271299069; after: run 47371024561 (sunk kaelith 19 -> 5, aelira 25 -> 11, seraphine 19 -> 12; the gowns lie whole above the floor in Death01 and Defeat, front and back for kaelith and aelira, front for seraphine)

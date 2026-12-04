@@ -37,7 +37,7 @@
 # offline, as Leofric/Pyrrhus); the grey shape beside him in Death01 is his gauntlet with the arm just under the floor line, not a chip.
 # Bastian keeps the game's loose 25 (cape-swing rows; was 63 before the studs adopted their surface). Ysabeau had no clip shots this run.
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
-aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
+aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575
@@ -108,7 +108,7 @@ ivo area=577 loose=0 still=44 sunk=9 float=114 holes=5458
 jasper area=781 loose=0 still=0 sunk=52 float=0 holes=553
 jory area=626 loose=0 still=44 sunk=13 float=20 holes=7575
 juno area=376 loose=0 still=0 sunk=15 float=0 holes=6479
-kaelith area=454 loose=0 still=0 sunk=19 float=0 holes=7094
+kaelith area=735 loose=0 still=0 sunk=19 float=0 holes=7094
 kaija area=122 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
