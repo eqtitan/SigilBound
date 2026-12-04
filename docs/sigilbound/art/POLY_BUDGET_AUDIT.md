@@ -121,7 +121,7 @@ batch build on #98 (run 47375456699). Trimmed vs untrimmed: 34 level or better; 
 (within their lines, run noise, kept); linnet's still rose 231 -> 314, so linnet ships whole and joins overUntilRemodel.
 38 Rares ship trimmed. Sheet: docs/sigilbound/art/rollout/bands-b2/.
 
-**B3 (Commons), branch `aaa/bands-b3-commons`, stacked on #98, held for the owner's go:** 26 Commons are trimmed (barley and
+**B3 (Commons), branch `aaa/bands-b3-commons`, stacked on #98; owner 2026-12-04: trim as far as safe, regenerate later:** 26 Commons are trimmed (barley and
 odo are being remodelled in #96/#99, brannoc and rook were in B1, nettle is in band). None reaches the band (11.76k): 22 stop
 under the hardened locks at 12.3-18.5k and the 4 that reach it (clover, hettie, isla, pernille) keep LOD1 at 59-63%. So all 26 are
 partial trims the B2 way (lowest count with LOD1 at or under 58% and no offline tear measure worse than untrimmed), listed in
