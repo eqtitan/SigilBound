@@ -133,7 +133,7 @@ sprig after frames), then the trimmed build on this branch (run 47411113349, smo
 loose or area rise; clover, pernille, hobb and merrit rise in sunk only (within their lines, run noise; clover's and pernille's
 worst-sunk frame, the lying Defeat_Slump pose, looks the same), so all 26 Commons ship trimmed. Sheet: docs/sigilbound/art/rollout/bands-b3/.
 
-**B4 (Epics), branch `aaa/bands-b4-epics`, stacked on #102, held for the go:** 33 of the 36 over-band Epics are trimmed
+**B4 (Epics), branch `aaa/bands-b4-epics`, stacked on #102; owner 2026-12-04: trim as far as safe, regenerate later:** 33 of the 36 over-band Epics are trimmed
 (augustin, bastian and ysabeau are being remade in #97). 15 reach the band at 18.6k: aurelia, auren, fabian, gideon, hilde,
 ignis, imogen, kaija, lyra, oriel, ottavia, sable, selene, thessaly, tindra. 18 stop partway the B2/B3 way (lowest count with
 LOD1 at or under 58% and no offline tear measure worse than untrimmed) and are listed in "overUntilRemodel": brann, elowen,
