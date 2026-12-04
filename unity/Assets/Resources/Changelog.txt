@@ -5,6 +5,12 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Heroes in a better light
+change: Hero shading: gold trim shines like metal, dark armour catches the light, faces look warmer and shadows keep their colour.
+fix: Hero textures no longer blur in bands as heroes move, and fine detail stops sparkling at battle distance.
+new: The hero page shows your hero closer, lit like a portrait with a soft halo behind them, at any time of day.
+new: Leave a hero alone on their page for a few seconds and they slowly turn so you can see every side.
+
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.
 new: Every win records your best time for that stage. The victory screen shows "Time 0:57 · Best 0:52" and a "New best!" tag.

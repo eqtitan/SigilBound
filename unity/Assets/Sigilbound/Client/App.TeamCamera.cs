@@ -54,6 +54,7 @@ namespace Sigilbound.Client
             // The team reads the board.
             if (friends && TeamScreen) foreach (var v in _lineup) if (v) v.Face(WallPos + Vector3.up * 1.6f);
             if (Screen != ScreenId.Dungeon) _dungeonOpenKey = "";   // the floor list opens at the highest floor again next time
+            if (UpdateHeroCamera()) return;   // the hero page frames its own hero (App.HeroCamera.cs)
             // Portrait Home: the band between the title and chips and the two bottom buttons, inside the safe sides.
             if (TeamScreen && !Ui.Landscape && Screen == ScreenId.Home) { var sf = Ui.Safe; _teamBox = NdcBox(sf.x + 8, sf.y + 44 + PortraitTeamTop, sf.xMax - 8, sf.yMax - 64 - PortraitTeamBottom); }
             if (!TeamScreen || _teamBox == null || _lineup.Count == 0) { Arena.TeamView = null; _teamFitKey = ""; return; }

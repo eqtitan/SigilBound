@@ -188,6 +188,19 @@ static class HeroTextureLodTests
             "hero AAA+ maps: the hero shader builds the normal-map frame from UV derivatives (meshes carry no tangents) and reads the baked AO map");
         check(hm.Contains("if (!low && maps.Contains(\"o\"))") && hm.Contains("mat.SetTexture(\"_OcclusionMap\", aoTex)"),
             "hero AAA+ maps: the AO map is loaded above Low only (like normal maps) and set on the hero material");
+        // Shading upgrade (2026-12-04, docs/sigilbound/art/HERO_SHADING.md): no keywords (one variant per pass), the old look
+        // kept behind the tour-only _SigilPreShade switch, derivatives taken outside that branch, trilinear hero maps, the
+        // hero page's studio light, and the tour that shoots the owner's before/after frames.
+        var shots = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
+        var heroCam = Path.Combine(root, "Assets", "Sigilbound", "Client", "App.HeroCamera.cs");
+        int branch = sh.IndexOf("if (_SigilPreShade < 0.5)"), deriv = sh.IndexOf("float texelsPerPixel = sqrt(");
+        check(branch > 0 && deriv > 0 && deriv < branch && sh.Contains("float3 ShadeHero(") && !sh.Contains("shader_feature") && !sh.Contains("#pragma multi_compile_local"),
+            "hero shading upgrade: one shader, no new keywords; the old look stays behind _SigilPreShade and the texel footprint is measured before the branch");
+        check(hm.Contains("t.filterMode = FilterMode.Trilinear"), "hero shading upgrade: hero maps are trilinear (no mip bands)");
+        check(File.Exists(heroCam) && File.ReadAllText(heroCam).Contains("\"_SigilStudio\"") && sh.Contains("float _SigilStudio;"),
+            "hero shading upgrade: the hero page sets the studio light the shader reads");
+        check(shots.Contains("yield return ShadeTour();") && shots.Contains("Shader.SetGlobalFloat(\"_SigilPreShade\", 0f); HeroPresentationOff = false;"),
+            "hero shading upgrade: the screenshot tour shoots before/after frames and switches the old look off again");
     }
 
     // KTX2 header (Khronos KTX 2.0 spec, section 3): identifier, vkFormat, typeSize, pixelWidth, pixelHeight, depth,

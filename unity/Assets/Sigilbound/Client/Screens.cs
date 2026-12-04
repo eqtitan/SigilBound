@@ -481,6 +481,7 @@ namespace Sigilbound.Client
             if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, 13, keep == null)) AskRelease(h);
             y += tap + 8;
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
+            _heroStage = new Rect(area.x, area.y + y - _scroll.y, area.width, 230);   // App.HeroCamera frames the hero into this strip
             y += 230; // the hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack)
             Ui.Text(new Rect(Pad, y - 20, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth

@@ -344,6 +344,7 @@ namespace Sigilbound.Client
             yield return FormTour();
             yield return ClipCheckTour();
             yield return MapsTour();
+            yield return ShadeTour();
             yield return LodTour();
             yield return FaceTour();
             yield return LowTierPass();
@@ -1255,6 +1256,146 @@ namespace Sigilbound.Client
                 }
             }
             PinTier(TierArg("High"), "back after the maps tour");
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
+
+        // Shading upgrade proof (technical artist, 2026-12-04): two heroes per rarity (kit and image-to-3D, with and without a
+        // metal map, skin, a near-black outfit, the Mythical). Every frame twice, "before" (_SigilPreShade 1: the old shader
+        // branch, the old hero page camera and light, bilinear maps) and "after", for the owner's before/after sheet:
+        //   page   the real hero screen with its UI, front and back (High)
+        //   close  alone on the arena from the menu 3/4 view, front and back (High)
+        //   battle alone at the battle camera's distance, front and back (High), and front at Low
+        //   team   a real battle frame, paused, before and after: a day team at High and Low, and the dark heroes
+        //          (Ulfgar, Morwenna, Vex, Azura) at New York 22:00 at High, Medium and Low (their rim specks, must-fix audit)
+        static readonly string[] ShadeHeroes = { "abel", "odo", "dunstan", "brega", "aurelia", "maelis", "aldric", "morwenna", "ashmira", "ulfgar", "vex" };   // ulfgar, vex: the dark-hero rim specks (must-fix audit)
+
+        void ShadeBefore(bool pre, System.Collections.Generic.IEnumerable<Material> mats)
+        {
+            Shader.SetGlobalFloat("_SigilPreShade", pre ? 1f : 0f);
+            HeroPresentationOff = pre;
+            foreach (var x in mats)
+                if (x != null && x.HasProperty("_BaseMap") && x.GetTexture("_BaseMap") is Texture t)
+                { t.filterMode = pre ? FilterMode.Bilinear : FilterMode.Trilinear; t.anisoLevel = pre ? 1 : 2; }
+        }
+
+        static System.Collections.Generic.List<Material> HeroMats(Component root) =>
+            root == null ? new System.Collections.Generic.List<Material>() :
+            root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.sharedMaterial).Where(x => x != null && x.HasProperty("_BumpScale")).Distinct().ToList();
+
+        IEnumerator ShadeTour()
+        {
+            ShotLog("shade tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            PinTier("High", "shade tour");
+            foreach (var id in ShadeHeroes)
+            {
+                var def = GameData.Hero(id);
+                if (def == null) { ShotLog($"shade {id}: no such hero"); continue; }
+                // the hero page, as the player sees it
+                var h = G.AddHero(id);
+                _shotLineup = null; _shotNoUi = false; _lineupKey = ""; _scroll = Vector2.zero;
+                _heroUid = h.uid; Go(ScreenId.Hero);
+                float wait = Time.realtimeSinceStartup + 25f;
+                yield return new WaitForSecondsRealtime(1f);
+                while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(1.5f);
+                var pv = _lineup.FirstOrDefault(cv => cv != null);
+                var pmats = HeroMats(pv);
+                ShotLog($"shade {id}: {def.Rarity} mats={pmats.Count} {string.Join(", ", pmats.Select(x => $"{x.name} metalEnv={(x.HasProperty("_EnvStrength") ? x.GetFloat("_EnvStrength") : 0):0.0}"))}");
+                foreach (var side in new[] { "front", "back" })
+                {
+                    if (pv != null && side == "back") pv.transform.Rotate(0, 180, 0, Space.World);
+                    foreach (var pre in new[] { true, false })
+                    {
+                        ShadeBefore(pre, pmats);
+                        yield return new WaitForSecondsRealtime(0.8f);   // the studio light eases (3/s) and the camera refits
+                        yield return Shot($"shade-{id}-page-{side}-{(pre ? "before" : "after")}");
+                    }
+                }
+                ShadeBefore(false, pmats);
+                // alone on the arena: menu 3/4 close view and the battle camera's distance
+                _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(0.5f);
+                var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                wait = Time.realtimeSinceStartup + 40f;
+                while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                if (v == null || v.Hero == null) { ShotLog($"shade {id}: model did not load"); if (v) Destroy(v.gameObject); G.S.heroes.Remove(h); continue; }
+                yield return new WaitForSecondsRealtime(0.5f);
+                var m = v.Hero; var idle = m.Style.Idle ?? m.Style.Ready;
+                var mats = HeroMats(v);
+                const float H = 2.3f;
+                // (name, azimuth, elevation, look height, distance, fov): battle = the battle camera's pitch and range
+                var views = new[] { ("close-front", 20f, 8f, H * 0.55f, H * 1.25f, 34f), ("close-back", -160f, 8f, H * 0.55f, H * 1.25f, 34f),
+                                    ("battle-front", 15f, 33f, H * 0.45f, 11.5f, 34f), ("battle-back", -165f, 33f, H * 0.45f, 11.5f, 34f) };
+                foreach (var tier in new[] { "High", "Low" })
+                {
+                    PinTier(tier, "shade tour");
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    mats = HeroMats(v);   // Low swaps nothing in the material list, but re-read after the tier change
+                    foreach (var (view, azDeg, elDeg, lookY, dist, fov) in views)
+                    {
+                        if (tier == "Low" && view != "battle-front") continue;
+                        foreach (var pre in new[] { true, false })
+                        {
+                            ShadeBefore(pre, mats);
+                            var look = new Vector3(0, lookY, 0);
+                            float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+                            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, fov, 1f);
+                            m.Pose(idle, 0.4f);
+                            yield return null; yield return null;
+                            m.Pose(idle, 0.4f);
+                            yield return ShotCrop($"shade-{id}-{tier.ToLowerInvariant()}-{view}-{(pre ? "before" : "after")}");
+                        }
+                    }
+                }
+                PinTier("High", "shade tour");
+                ShadeBefore(false, mats);
+                Arena.ClearOverride();
+                Destroy(v.gameObject);
+                G.S.heroes.Remove(h);
+                yield return null;
+            }
+            // real battle frames, paused mid-fight, the same frame before and after
+            var teams = new (string name, string[] ids, bool night, string[] tiers)[]
+            {
+                ("day", new[] { "aldric", "maelis", "odo", "ashmira" }, false, new[] { "High", "Low" }),
+                ("night", new[] { "ulfgar", "morwenna", "vex", "azura" }, true, new[] { "High", "Medium", "Low" }),
+            };
+            foreach (var tm in teams)
+            {
+                var keep = G.S.team.ToList();
+                var added = tm.ids.Select(x => { var hh = G.AddHero(x); hh.level = 30; hh.stars = 5; return hh; }).ToList();
+                G.S.team.Clear(); G.S.team.AddRange(added.Select(x => x.uid));
+                if (tm.night) { SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "ny-2200"; }
+                _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+                G.S.settings.auto = true; G.S.settings.speed = 1;
+                foreach (var tier in tm.tiers)
+                {
+                    PinTier(tier, "shade tour team");
+                    Battle.Begin(BattleSpec.ForStage(tm.night ? 1 : 2 * GameData.StagesPerChapter + 1));
+                    yield return new WaitForSecondsRealtime(4f);
+                    var all = FindObjectsByType<CharacterView>(FindObjectsSortMode.None).SelectMany(x => HeroMats(x)).Distinct().ToList();
+                    float ts = Time.timeScale; Time.timeScale = 0f;
+                    foreach (var pre in new[] { true, false })
+                    {
+                        ShadeBefore(pre, all);
+                        yield return null; yield return null;
+                        yield return Shot($"shade-team-{tm.name}-{tier.ToLowerInvariant()}-{(pre ? "before" : "after")}");
+                    }
+                    ShadeBefore(false, all);
+                    Time.timeScale = ts;
+                    Battle.End(ScreenId.Home);
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+                if (tm.night) { SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null; }
+                G.S.team.Clear(); G.S.team.AddRange(keep); _lineupKey = "";
+                foreach (var x in added) G.S.heroes.Remove(x);
+            }
+            Shader.SetGlobalFloat("_SigilPreShade", 0f); HeroPresentationOff = false;
+            PinTier(TierArg("High"), "back after the shade tour");
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }
 

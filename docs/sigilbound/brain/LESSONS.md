@@ -1540,3 +1540,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - Heroes looked flat because one smoothness and the sky's light served every material and every screen
+- Status: open
+- Systems: hero-models, ui, sky
+- Symptom: the owner wants RAID-class heroes; next to that benchmark ours read as flat paint: gold trim like yellow cloth, black armour never catching light, faces like plaster, grey shadows, mip bands, and a small hero seen from above on the hero page that turned into a dark shape at night.
+- Cause: (1) only 61 of 160 heroes have a metal/smoothness map and there is no HeroPainted template, so every other pixel runs on the shader defaults (smoothness 0.18, metal 0); (2) the metal highlight was tinted by the albedo, so near-black metal got a near-black highlight; (3) AO only touched ambient light; (4) KTX for Unity creates its textures bilinear with aniso 1; (5) the hero page used the high menu camera and the arena's real sky (moonlight at night).
+- Fix: art/hero-shading-upgrade: ShadeHero in SigilCharacterPainted (material guesses from albedo hue for gold and skin, lifted metal highlight, painted shadow colour, AO in direct light, rim normal pulled toward a body-capsule direction with fwidth rim AA for the dark heroes' facet specks, normal-detail fade by texel footprint), trilinear maps, App.HeroCamera (fitted low camera, studio key and kicker globals, halo and floor pool, idle turntable). Open until the owner approves the before/after sheet from a real build.
+- Prevention: when a look lacks materials, count which heroes actually have each map before tuning (L023); check what a texture loader sets for filtering, not only formats; never light a presentation screen with the gameplay sky; keep an old-look switch (_SigilPreShade) so one build shoots matched before/after frames (as _SigilPre154 did).
+- Related: L023, L093, L094, L104, L060
+- Evidence: docs/sigilbound/art/HERO_SHADING.md; ShotsMode ShadeTour (shade-* shots); docs/sigilbound/art/shading/offline-preview-2026-12-04.jpg
+
+## L154 - A shader derivative inside a branch, and an offline preview that looked identical at battle range
+- Status: decision
+- Systems: hero-models, tests
+- Symptom: planning the shading upgrade: the new path needed ddx/ddy of the UVs inside the A/B branch; and the first offline preview showed no visible difference between old and new at battle distance or at a full-body framing.
+- Cause: gradient operations inside flow control are refused or undefined on some compilers (fxc, mobile GLSL) even when the branch is on a uniform; a full T-pose at 230 px hides changes that only show at chest framing or in motion (sparkle).
+- Fix: texel footprint computed in Frag before the branch and passed into ShadeHero (HeroTextureLodTests checks the order); the preview frames the chest for close views, and the owner's sheet comes from the real build's ShadeTour (L004).
+- Prevention: take every derivative before any branch in a fragment shader; judge shading changes at the framing the player sees and in a real build; save preview canvases to a file (a pane screenshot is scaled down and hides fine differences).
+- Related: L004, L093, L153
+- Evidence: Client/Shaders/SigilCharacterPainted.shader Frag (texelsPerPixel); docs/sigilbound/art/HERO_SHADING.md section 3
