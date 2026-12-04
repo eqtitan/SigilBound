@@ -52,10 +52,14 @@ static class UxTests
         string extras = Src("ExtrasScreens.cs");
         var tall = Between(bc, "public void DrawHud()", "void ToggleAutoReplay()");
         var turnBar = Between(bc, "void DrawTurnBar(float y)", "void ShowAutoSummary(");
-        check(tall.Contains("if (Ui.Landscape) { DrawHudWide(); return; }") && tall.Contains("float bs = Mathf.Max(48, Ui.Tap)") && tall.Contains("Icon.Pause") && tall.Contains("TogglePause()")
-              && !Regex.IsMatch(tall, "Ui\\.Button\\(new Rect\\([^;]*, (3[0-9]|4[0-7])\\), \"") && !tall.Contains("\"X\", Ui.Kind") && tall.Contains("!Auto && !_paused"),
-            "ux: portrait battle HUD has 48 dp round buttons and a Pause button (no 34-unit buttons left)");
-        check(turnBar.Contains("Icon.Shield : Icon.Skull") && turnBar.Contains("Icons.ForElement(u.El)"), "ux: portrait turn chips mark allies and enemies by glyph and show the element icon");
+        // The owner-approved battle layout (2026-12-03): one slim HUD for both orientations, 48 dp Pause, no turn strip (the
+        // soft ring under the acting unit is the turn cue) and no skull anywhere.
+        var slim = Between(bc, "void DrawSlimHud()", "void DrawPausePanel()");
+        var hudTop = Between(bc, "public void DrawHud()", "public static Rect HudTurns");
+        check(hudTop.Contains("DrawSlimHud();") && !hudTop.Contains("Ui.Landscape") && slim.Contains("float bs = Mathf.Max(48, Ui.Tap)") && slim.Contains("Icon.Pause") && slim.Contains("TogglePause()")
+              && !Regex.IsMatch(slim, "Ui\\.Button\\(new Rect\\([^;]*, (3[0-9]|4[0-7])\\), \"") && slim.Contains("!Auto && !_paused"),
+            "ux: one slim battle HUD in both orientations with a 48 dp Pause button (no 34-unit buttons left)");
+        check(turnBar.Length == 0 && !slim.Contains("Icon.Skull") && !Src("BattleController.Bars.cs").Contains("Icon.Skull") && Src("CharacterView.cs").Contains("TurnRing"), "ux: no turn strip and no skull; the soft turn ring under the acting unit is the turn cue");
         var tabs = Between(extras, "float CampaignTabs(float y)", "void DrawHardCampaign");
         var tallMap = Between(home, "void DrawCampaign(Rect area)", "public void EditTeam");
         check(tabs.Contains("DrawCampaignSwitches(") && tabs.Contains("Mathf.Max(48, Ui.Tap)") && !tabs.Contains("Ui.Kind.ChipOn") && tallMap.Contains("ChapterCard(") && !tallMap.Contains("locked ? 0.5f")
@@ -77,7 +81,7 @@ static class UxTests
         var client = Directory.GetFiles(Path.Combine(root, "Assets", "Sigilbound", "Client"), "*.cs").Select(File.ReadAllText).ToList();
         check(!client.Any(s => s.Contains("ColorTag(\"●\"")) && !prep.Contains("ShortName.Substring(0, 1)") && prep.Contains("Ui.ElementBadge(disc"),
             "ux: elements show their icon wherever a coloured dot or initial stood");
-        check(bc.Contains("\"WEAK!\"") && bc.Contains("\"RESIST\"") && bc.Contains("Icon.Shield : Icon.Skull"), "ux: damage numbers say WEAK!/RESIST and turn chips mark allies and enemies by glyph");
+        check(bc.Contains("\"WEAK!\"") && bc.Contains("\"RESIST\"") && !Src("BattleController.Bars.cs").Contains("Icon.Skull"), "ux: damage numbers say WEAK!/RESIST; no skull marks a living foe (the results screen still marks a fallen hero)");
         check(ui.Contains("public static void RarityTab") && client.Sum(s => Regex.Matches(s, "Ui\\.RarityTab\\(").Count) >= 4, "ux: rarity frames carry a letter tab");
 
         // Press feedback: drawn (ghost) buttons light up while held and tap like the plates.

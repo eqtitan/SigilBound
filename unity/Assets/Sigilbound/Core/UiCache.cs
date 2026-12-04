@@ -72,6 +72,12 @@ namespace Sigilbound.Core
             if (n < 0 || n >= Max) return n.ToString();
             return _n[n] ??= n.ToString();
         }
+        static readonly string[] _plus = new string[Max];
+        public static string Plus(int n)
+        {
+            if (n < 0 || n >= Max) return "+" + n;
+            return _plus[n] ??= "+" + n;
+        }
         public static string Times(int n)
         {
             if (n < 0 || n >= Max) return "×" + n;

@@ -90,7 +90,11 @@ namespace Sigilbound.Client
             // Campaign battles stand at their route stop (Core.StoryScenes); Hard mode is the same stop by night.
             bool campaign = spec.Mode == BattleMode.Stage || spec.Mode == BattleMode.Hard;
             App.Arena.Build(Mathf.Min(chapter, Chapters.Length - 1), IsTitan, bossArena, campaign ? spec.Stage % StagesPerChapter : -1, spec.Mode == BattleMode.Hard);
-            SetRing(); // before framing: the camera fits the ring at its line-up's size
+            App.Arena.BrightenBattle(IsTitan);   // battles read by light, not glow (owner's reference; put back in End)
+            SetRing(); // the line-up's widths (and the LOD crowd) before framing
+            // The battle line and its camera (BattleController.Bars.cs, Core BattleLine): worked out for this aspect on demand.
+            _lineView = default; _lineAspect = 0; _pull = 0;
+            App.Arena.LineViewFor = LineView;
             App.Arena.FrameBattle(CamKey, IsTitan);
             Clear();
             Spawn(_b.Allies, true); Spawn(_b.Enemies, false);
@@ -131,17 +135,8 @@ namespace Sigilbound.Client
             App.Arena.SetRing((float)ring);
         }
 
-        void Spawn(List<Unit> units, bool ally)
-        {
-            var widths = units.Select(UnitWidth).ToList(); // creatures, wide heroes and bosses take more room
-            for (int i = 0; i < units.Count; i++)
-            {
-                var u = units[i];
-                float scale = u.Titan ? (float)TitanSpec.Current.ViewScale : u.Boss ? (float)BattleLayout.BossWidth : 1f;
-                var pos = u.Titan ? Arena.ToUnity(BattleLayout.TitanSlot()) : Arena.Slot(ally, i, widths, _maxWidth);
-                _views[u] = CharacterView.Create(u, pos, Arena.FacingYaw(pos), scale, G.GearLookOf(u));
-            }
-        }
+        // Each side on its diagonal line (Core BattleLine; the Titan and its team on the shipped spots, the team closer).
+        void Spawn(List<Unit> units, bool ally) => SpawnLine(units, ally);
         void Clear()
         {
             foreach (var v in _views.Values) if (v) Destroy(v.gameObject);
@@ -151,6 +146,8 @@ namespace Sigilbound.Client
         public void End(ScreenId to)
         {
             HeroModels.Crowd = 0; // menus and the hero screen have no crowd (Core.HdLodRule)
+            App.Arena.RestoreLight();       // the menus get their own light back
+            App.Arena.LineViewFor = null;   // the menus' camera
             if (_loop != null) StopCoroutine(_loop);
             Time.timeScale = 1; _paused = false;
             _auto = null;
@@ -184,12 +181,15 @@ namespace Sigilbound.Client
         static string TitanCam { get => PlayerPrefs.GetString("sb.titanCam", BattleLayout.DefaultTitanCamera); set { PlayerPrefs.SetString("sb.titanCam", value); PlayerPrefs.Save(); } }
         string CamKey => IsTitan ? TitanCam : G.S.settings.cam;
 
+        // Titan fights only: the other battles' camera follows the line-up (Core BattleLine).
         public void CycleCamera()
         {
-            var cams = IsTitan ? BattleLayout.TitanCycle : BattleLayout.Cameras;
+            if (!IsTitan) return;
+            var cams = BattleLayout.TitanCycle;
             int i = System.Array.FindIndex(cams, c => c.Key == BattleLayout.AnyCamera(CamKey, IsTitan).Key);
             var next = cams[(i + 1) % cams.Length];
-            if (IsTitan) TitanCam = next.Key; else { G.S.settings.cam = next.Key; App.Save(); }
+            TitanCam = next.Key;
+            _lineView = default; _lineAspect = 0;   // the next view, backed off for the team
             App.Arena.FrameBattle(next.Key, IsTitan);
             App.Toast($"View: {next.Name} ({(i + 1) % cams.Length + 1}/{cams.Length})");
         }
@@ -200,15 +200,8 @@ namespace Sigilbound.Client
         // height over the head (TitanSpec.HornTop) and room for the tag; else a fixed height over its feet.
         // Where a unit's floating numbers start (Vfx.Number): its head-tag point, the same as the HUD tag's, so
         // numbers float above the name and bars instead of on the body (art review M3). The Titan's is above its horns.
-        // Numbers rise in a lane just above the hit unit's frame (step 138): the frame's top-centre, at the unit's depth.
-        Vector3 NumberAnchor(Unit u, CharacterView v)
-        {
-            Vector3 head = u != null && u.Titan ? TitanTagPoint(v) : v.HeadTop ? v.HeadTop.position + Vector3.up * 0.25f : v.transform.position + Vector3.up * 2.2f;
-            var cam = App.Arena != null ? App.Arena.Cam : null;
-            if (u == null || cam == null || !_frameTop.TryGetValue(u, out var top)) return head;
-            float depth = cam.WorldToScreenPoint(head).z;
-            return depth > 0.1f ? cam.ScreenToWorldPoint(new Vector3(top.x, top.y, depth)) : head;
-        }
+        // Numbers rise from the hit unit itself (owner-approved battle layout, 2026-12-03): its upper body, under its bar.
+        Vector3 NumberAnchor(Unit u, CharacterView v) => LineNumberAnchor(u, v);
         Transform _titanHead; CharacterView _titanHeadOf;
         Vector3 TitanTagPoint(CharacterView v)
         {
@@ -743,9 +736,8 @@ namespace Sigilbound.Client
                 if (!melee && !u.Titan && fx != null)
                 {
                     // Casters: a spell circle and gathering energy; ultimates on foes also flood the area and shock out.
-                    // The circle matches the caster's floor disc, which hides while it shows (art review M3).
-                    float foot = (float)BattleFx.Footprint(view.Model ? view.Model.localScale.x : 1f, Creatures.LineupWidth(u.Template.Id));
-                    fx.CastCircle(view.transform.position, u.El, foot); view.HideAura((float)BattleFx.CircleTime); fx.Charge(view.transform, u.El, 0.5f);
+                    // No rune disc under the caster (owner-approved battle layout: the soft turn ring is the only ground cue).
+                    fx.Charge(view.transform, u.El, 0.5f);
                     if (ult && tgtView != null && !support && !single)
                     {
                         var c = tgtView.transform.position; c.x *= 0.3f;
@@ -921,8 +913,8 @@ namespace Sigilbound.Client
                         }
                         struck.Add(e.Unit);
                         break;
-                    case EvType.Heal: Sound.I?.PlayAt("heal", c, 0.5f); if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f)); break;
-                    case EvType.Absorb: Vfx.I.Number(NumberAnchor(e.Unit, v), "Shield " + Ui.Fmt(e.Amount), new Color(0.6f, 0.85f, 1f), 0.6f); break;
+                    case EvType.Heal: Sound.I?.PlayAt("heal", c, 0.5f); if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f), (float)NumberLayout.HealSize); break;   // heals at 65% of a damage number
+                    case EvType.Absorb: break;   // a shield shows as a chip and value on the unit's bar (BattleController.Bars.cs), not as floating text
                     case EvType.Status:
                         Sound.I?.Status(e.Fx, Sound.PanOf(c));
                         if (SkillFx.I == null) Vfx.I.Buff(v.transform.position, FxDef.IsBuff(e.Fx));
@@ -1157,196 +1149,21 @@ namespace Sigilbound.Client
         }
 
         static readonly List<Unit> NoUnits = new List<Unit>();
-        readonly List<(Unit u, CharacterView v, Rect r)> _tags = new List<(Unit u, CharacterView v, Rect r)>();
-        readonly List<Rect> _placed = new List<Rect>();
-        static bool OverlapsAny(List<Rect> rs, Rect r) { for (int i = 0; i < rs.Count; i++) if (rs[i].Overlaps(r)) return true; return false; }
-        // Battle text floor (PLAN step 137, review R06): plate names and the round pill draw at 12 units, not 11, which was
+        // Battle text floor (PLAN step 137, review R06): the round pill and bar text draw at 12 units, not 11, which was
         // about 8 dp on a 360-dp phone in landscape.
         public const int BattleText = 12;
         static readonly GUIContent _gc = new GUIContent();
-        readonly List<PlateBox> _plateBoxes = new List<PlateBox>();
-        readonly Dictionary<string, float> _nameW = new Dictionary<string, float>();
-        int _nameWLevel = -1;
-        // Effects just applied, popped on their unit's status row for PopTime seconds.
+        // Effects just applied, popped on their unit's status icons for PopTime seconds.
         readonly List<(Unit u, FxType fx, float t)> _pops = new List<(Unit u, FxType fx, float t)>();
-        readonly List<(FxType fx, float k)> _popsOf = new List<(FxType fx, float k)>();
         const float PopTime = 1.1f;
-        // The last laid-out plates (the smoke tour's SBPLATES line).
-        public int PlateCount { get; private set; }
-        public int PlateOverlaps { get; private set; }
-        // On repaint: the plate count and overlaps for the smoke tour, the plates as obstacles for floating numbers (screen
-        // pixels, y up, from "above" units over the plate, the intent chip, to "below" units under it, the status row),
-        // and the HUD's bottom (the round pill) as the band numbers stay under. Expires old pops.
-        void PublishPlates(List<Rect> placed, List<PlateBox> boxes, float above, float below, float hudBottom)
-        {
-            if (Event.current.type != EventType.Repaint) return;
-            PlateCount = boxes.Count; PlateOverlaps = PlateLayout.Overlapping(boxes);
-            var vfx = Vfx.I;
-            if (vfx != null)
-            {
-                vfx.Plates.Clear();
-                float s = Ui.Scale;
-                foreach (var r in placed)
-                {
-                    float pt = r.y - above, pb = r.yMax + below;
-                    vfx.Plates.Add(new NumBox((r.center.x + Ui.Offset) * s, Screen.height - (pt + pb) / 2 * s, r.width * s, (pb - pt) * s));
-                }
-                vfx.TopPx = hudBottom * s;   // "Enrage x3" floated under the round pill at the phone scale (run 46517816015)
-            }
-            for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
-        }
-        readonly List<Vector2> _plateOff = new List<Vector2>();   // each unit frame's offset inside its footprint (frame + chips)
-        // ---------- unit frames (owner-approved design 2026-12-01, PLAN step 138; Core UnitFrame) ----------
-        // One box per unit just above its head: status icons on top (buffs left, debuffs right, "+N"), the level badge,
-        // health bar (shield as a pale band at its end), break and turn meter below. No name unless the unit is a boss or
-        // the Titan, "Show names" is on, or the player tapped the box. The target / ULT / Zz chip hangs on the top-right
-        // edge, WEAK / RESIST on the top-left. Every frame with its chips is one obstacle for PlateLayout, laid out together
-        // (highest first, nearest free spot); numbers rise in a lane just above the frame (NumberAnchor).
-        readonly List<(float chipW, bool badge, bool name, float w)> _frameInfo = new List<(float, bool, bool, float)>();
-        readonly Dictionary<Unit, Vector2> _frameTop = new Dictionary<Unit, Vector2>();   // frame top-centre, screen pixels (y up)
+        // The last laid-out bars (the smoke tour's SBPLATES line; SBLAYOUT has the full rules).
+        public int PlateCount => Layout.Units;
+        public int PlateOverlaps => Layout.BarOnBar;
+        // A tap on a bar shows the unit's name in its icon row for a moment (names stay off the battle by default).
         readonly Dictionary<Unit, float> _nameTap = new Dictionary<Unit, float>();
         const float NameTapTime = 2.5f;
         bool NameShown(Unit u) => _nameTap.TryGetValue(u, out var t) && Time.unscaledTime - t < NameTapTime;
-
-        void UnitFrames(bool portrait, Camera cam, bool manual, List<Unit> targets, float floor, float minX, float maxX, float maxY, float hudBottom)
-        {
-            var tags = _tags; tags.Clear(); // reused lists, no LINQ: this runs every GUI event (performance review #5)
-            var boxes = _plateBoxes; boxes.Clear(); _plateOff.Clear(); _frameInfo.Clear();
-            bool names = Access.ShowNames;
-            foreach (var kv in _views)
-            {
-                var u = kv.Key; var v = kv.Value;
-                if (v == null) continue;
-                v.SetHighlight(manual && targets.Contains(u) ? (u.Ally ? new Color(0.36f, 0.82f, 0.48f, 0.8f) : new Color(1f, 0.35f, 0.35f, 0.85f)) : (u == _actor ? new Color(1f, 0.81f, 0.35f, 0.7f) : (Color?)null));
-                if (!u.Alive) continue;
-                Vector3 sp = cam.WorldToScreenPoint(u.Titan ? TitanTagPoint(v) // the Titan's frame sits above its horn tips
-                    : v.HeadTop ? v.HeadTop.position + Vector3.up * 0.25f : v.transform.position + Vector3.up * 2.2f);
-                if (sp.z < 0) continue;
-                bool boss = u.Titan || u.Boss, nm = names || boss || NameShown(u);
-                float w = UnitFrame.Width(portrait || Ui.Compact, boss), h = UnitFrame.Height(nm);   // the compact frame on portrait and narrow landscape (4:3)
-                float cx = Mathf.Clamp(sp.x / Ui.Scale - Ui.Offset, minX + w / 2, maxX - w / 2);
-                float bottom = (Screen.height - sp.y) / Ui.Scale - 2;
-                var r = UnitFrame.At(cx - w / 2, bottom - h, w, nm);
-                float chipW = 0;
-                if (!u.Ally && u != _actor && !_b.Over && !_finished) chipW = EnemyIntentUi.ChipWidth(_intents.Of(_b, u));
-                bool badge = manual && targets.Contains(u) && Core.Battle.Matchup(_actor, _actor.Template.Skills[_sel], u) != 0;
-                var fp = UnitFrame.Footprint(r, chipW, badge);
-                tags.Add((u, v, Ui.ToRect(r.Frame)));
-                _plateOff.Add(new Vector2(r.Frame.X - fp.X, r.Frame.Y - fp.Y));
-                _frameInfo.Add((chipW, badge, nm, w));
-                boxes.Add(fp);
-            }
-            PlateLayout.Resolve(boxes, floor, minX, maxX, maxY, Mathf.Min(10f, Ui.Dp(8)));   // 8 dp between frames (UI_STANDARD.md 3)
-            var placed = _placed; placed.Clear();
-            for (int i = 0; i < boxes.Count; i++) placed.Add(new Rect(boxes[i].X, boxes[i].Y, boxes[i].W, boxes[i].H));
-            PublishPlates(placed, boxes, 0, 0, hudBottom);
-            bool repaint = Event.current.type == EventType.Repaint;
-            if (repaint) _frameTop.Clear();
-            for (int i = 0; i < tags.Count; i++)
-            {
-                var u = tags[i].u; var v = tags[i].v; var info = _frameInfo[i];
-                var r = UnitFrame.At(boxes[i].X + _plateOff[i].x, boxes[i].Y + _plateOff[i].y, info.w, info.name);
-                tags[i] = (u, v, Ui.ToRect(r.Frame));
-                if (repaint) _frameTop[u] = new Vector2((r.Frame.CenterX + Ui.Offset) * Ui.Scale, Screen.height - r.Frame.Y * Ui.Scale);
-                DrawUnitFrame(u, v, r, info.chipW, info.badge, manual, manual && targets.Contains(u), cam);
-            }
-        }
-
-        static readonly Color FrameFill = new Color(0.05f, 0.04f, 0.08f, 0.8f), TmGold = new Color(0.94f, 0.77f, 0.23f);
-        void DrawUnitFrame(Unit u, CharacterView v, UnitFrame.Rects r, float chipW, bool badge, bool manual, bool target, Camera cam)
-        {
-            var f = Ui.ToRect(r.Frame);
-            var rim = u.Ally ? Palette.Good : Palette.Bad;
-            Ui.Round(f, FrameFill, new Color(rim.r, rim.g, rim.b, u == _actor ? 1f : 0.55f), 6);
-            if (r.Name.W > 0) Ui.Text(Ui.ToRect(r.Name), u.Ally ? u.Template.ShortName : u.Name, BattleText, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
-            if (u.Effects.Count > 0)
-            {
-                _popsOf.Clear();
-                foreach (var p in _pops) if (p.u == u) _popsOf.Add((p.fx, Mathf.Clamp01((Time.time - p.t) / PopTime)));
-                StatusIcons.FrameRow(r, u.Effects, _popsOf);
-            }
-            var bd = Ui.ToRect(r.Badge);
-            Ui.Round(bd, u.Ally ? Palette.Hex("#1f3326") : Palette.Hex("#3a1c1c"), Palette.Element(u.El), 4);
-            Ui.Text(bd, NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
-            // A two-form hero's form icon on her level badge's corner (ASHMIRA_FORMS.md): a green leaf dot in form 1, a flame
-            // dot with the turns left in form 2.
-            if (u.Hero != null && u.Hero.HasForms)
-            {
-                var fe = u.Effects.Find(e => e.Type == FxType.Form);
-                var dot = new Rect(bd.xMax - 7, bd.y - 7, 12, 12);
-                Ui.Round(dot, u.Form == 2 ? Palette.Hex("#ff5a2a") : Palette.Hex("#5fcf6a"), Color.white, 6);
-                if (fe != null) Ui.Text(new Rect(dot.x - 3, dot.y - 1, dot.width + 6, dot.height + 2), NumText.Of(fe.Turns), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
-            }
-            var hp = Ui.ToRect(r.Hp);
-            float frac = u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp;
-            Ui.Bar(hp, frac, rim);
-            var sh = u.Shield;
-            if (sh != null)
-            {
-                // The shield: a pale band at the end of the health fill (over its end when health is full).
-                float bw = hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp), bx = Mathf.Min(hp.x + hp.width * Mathf.Clamp01(frac), hp.xMax - bw);
-                GUI.DrawTexture(new Rect(bx, hp.y, bw, hp.height), Ui.Solid(new Color(0.87f, 0.91f, 1f, 0.9f)));
-            }
-            BreakBar(Ui.ToRect(r.Break), u.Break);
-            Ui.Bar(Ui.ToRect(r.Tm), (float)(u.Tm / Core.Battle.TmFull), TmGold);
-            if (badge) MatchupBadge(Ui.ToRect(UnitFrame.MatchBadge(r)), Core.Battle.Matchup(_actor, _actor.Template.Skills[_sel], u));
-            if (chipW > 0) { var c = UnitFrame.Chip(r, chipW, badge); IntentChip(u, c.X, c.Y); }
-            if (App.ModalOpen) return;
-            if (target)
-            {
-                // The whole unit, from its frame down to its feet, is the tap target for the chosen skill.
-                Vector3 feet = cam.WorldToScreenPoint(v.transform.position);
-                float fy = (Screen.height - feet.y) / Ui.Scale;
-                var tap = new Rect(f.center.x - Mathf.Max(48, f.width / 2), f.y, Mathf.Max(96, f.width), Mathf.Max(70, fy - f.y + 30));
-                if (Ui.Button(tap, "", Ui.Kind.Ghost))
-                {
-                    var sk = _actor.Template.Skills[_sel];
-                    _chosen = sk.Target == Target.Enemy || sk.Target == Target.Ally ? u : null;
-                    _awaiting = false;
-                }
-                return;
-            }
-            if (manual) return;
-            // Off a manual turn: the icon row opens the status legend, the rest of the frame shows the unit's name for a
-            // moment (names stay off the battle by default). Both 48 dp tall at least.
-            var icons = Ui.ToRect(r.Icons); var lower = new Rect(f.x, icons.yMax, f.width, f.yMax - icons.yMax);
-            if (u.Effects.Count > 0 && Ui.Button(new Rect(icons.x - 4, icons.center.y - Ui.Tap / 2, Mathf.Max(icons.width + 8, Ui.Tap), Ui.Tap), "", Ui.Kind.Ghost)) StatusIcons.ShowLegend(App);
-            else if (Ui.Button(new Rect(lower.x, lower.center.y - Mathf.Max(lower.height, Ui.Tap) / 2, lower.width, Mathf.Max(lower.height, Ui.Tap)), "", Ui.Kind.Ghost)) _nameTap[u] = Time.unscaledTime;
-        }
-
-        float NameWidth(string name)
-        {
-            if (_nameWLevel != Access.TextLevel) { _nameW.Clear(); _nameWLevel = Access.TextLevel; }
-            if (!_nameW.TryGetValue(name, out var w)) { _gc.text = name; _nameW[name] = w = Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x; }
-            return w;
-        }
-
-        // Turn-order bar under the header: the next 7 actors (Battle.PredictTurns, extras.js predictTurns).
-        List<Unit> _turns = new List<Unit>(); int _turnsFrame = -1;
-        // Portrait turn order: six chips 36 tall, each with its element icon and an ally shield or enemy skull
-        // glyph (not only green against red, UX review #4), and the name below at up to 7 letters.
-        void DrawTurnBar(float y)
-        {
-            if (_b.Over) return;
-            if (_turnsFrame != Time.frameCount) { _turnsFrame = Time.frameCount; _turns = _b.PredictTurns(7); } // once per frame, not per GUI event
-            var list = _turns;
-            GUI.DrawTexture(new Rect(0, y, Ui.W, 42), Ui.Solid(new Color(0.04f, 0.03f, 0.06f, 0.5f)));
-            Ui.Text(new Rect(8, y, 40, 42), "Next", 11, Palette.Dim, FontStyle.Bold, TextAnchor.MiddleLeft);
-            HudTurns = new Rect(0, y, Ui.W, 42);
-            int n = Mathf.Min(6, list.Count);
-            float w = (Ui.W - 52 - (n - 1) * 4) / 6f;
-            for (int i = 0; i < n; i++)
-            {
-                var u = list[i];
-                var r = new Rect(48 + i * (w + 4), y + 3, w, 36);
-                bool now = i == 0 && u == _actor;
-                Ui.Panel(r, u.Ally ? Palette.Hex("#1f3326") : Palette.Hex("#3a1c1c"), now ? Palette.Gold : u.Ally ? Palette.Good : Palette.Bad, 8);
-                Icons.Draw(new Rect(r.x + 4, r.y + 4, 13, 13), Icons.ForElement(u.El), Palette.Element(u.El)); // the element's shape, not a coloured dot
-                Icons.Draw(new Rect(r.xMax - 15, r.y + 4, 11, 11), u.Ally ? Icon.Shield : Icon.Skull, u.Ally ? Palette.Hex("#bfe8c8") : Palette.Hex("#ffc0b0"));
-                string nm = u.Titan ? "Titan" : u.Template.ShortName;
-                Ui.Text(new Rect(r.x + 1, r.y + 17, r.width - 2, 18), nm.Length > 7 ? nm.Substring(0, 7) : nm, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
-            }
-        }
+        static readonly Color TmGold = new Color(0.94f, 0.77f, 0.23f);
 
         // The whole Replay run (battles, wins, losses, gold, XP, shards, gear, level ups), in the Climb Summary's
         // layout (UI/UX review #6: "Auto-replay summary" and "Climb Summary" were two different screens).
@@ -1458,6 +1275,11 @@ namespace Sigilbound.Client
         }
 
         // ---------- HUD ----------
+        // The slim battle HUD (owner-approved battle layout, 2026-12-03; the owner's reference): pause, the round and the
+        // timer top left, small Auto and speed top right, a slim banner for skill names between them, one slim bar above
+        // each unit and nothing else in the middle of the screen. No turn strip: the soft ring under the unit whose turn it
+        // is is the turn cue. Leave, Status, Replay, Auto Climb and (Titan) the view are on the pause panel. One layout for
+        // both orientations (portrait puts the banner on its own row under the top row).
         public void DrawHud()
         {
             if (_b == null) return;
@@ -1469,113 +1291,124 @@ namespace Sigilbound.Client
                 if (_skippable) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
                 return;
             }
-            if (Ui.Landscape) { DrawHudWide(); return; }
-            HudSkills = Rect.zero;
-            var safe = Ui.Safe; var cam = App.Arena.Cam;
-            // Portrait gets the landscape rules too (PLAN step 111, in-house report S3): 48 dp round buttons with
-            // 6-unit gaps, a Pause button, and turn chips marked by a shield or skull glyph.
-            float bs = Mathf.Max(48, Ui.Tap), bg = 6, top = safe.y + 6;
-            float left = Mathf.Max(6, safe.x + 6), right = Mathf.Min(Ui.W - 6, safe.xMax - 6);
-            HudTurns = HudSkills = Rect.zero;
-            GUI.DrawTexture(new Rect(0, 0, Ui.W, top + bs + 24), Ui.Solid(new Color(0.06f, 0.05f, 0.08f, 0.55f)));
-            if (RoundButton(new Rect(left, top, bs, bs), Icon.Close, "Leave", false)) AskRetreat();
-            string info = _spec.Mode switch
-            {
-                BattleMode.Titan => $"Titan · Turn {Mathf.Min(_b.BossTurns + 1, TitanTurns)}/{TitanTurns} · {Ui.Fmt(_b.TitanDamage)} dmg",
-                BattleMode.Dungeon => $"{Trials.Dungeon(_spec.Dungeon).Name} · F{_spec.Floor + 1} · W{_b.Wave + 1}/{_b.Waves.Count}",
-                BattleMode.Arena => $"Arena · vs {_spec.Rival.Name}",
-                BattleMode.Hard => $"Hard {Game.StageLabel(_spec.Stage)} · Wave {_b.Wave + 1}/{_b.Waves.Count}",
-                BattleMode.Orchard => $"{Game.OrchardLabel(_spec.Stage)} · Wave {_b.Wave + 1}/{_b.Waves.Count}",
-                _ => $"Stage {Game.StageLabel(_spec.Stage)} · Wave {_b.Wave + 1}/{_b.Waves.Count}",
-            };
-            // The same buttons in the same order as landscape (HudOrder); the ones that don't fit beside Leave
-            // wrap to a second row under them, right-aligned (Status moved to the bottom before: UI/UX review #9).
-            var (rows, lastRowX) = DrawHudButtons(right, top, left + bs + bg, bs, bg);
-            float infoY = top + bs + 2;
-            if (rows > 1) infoY = top + rows * (bs + bg) - bg + 2;
-            Ui.Text(new Rect(left + 4, infoY, right - left - 8, 20), info, 12, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-            float barY = infoY + 22;
-            if (rows > 1) GUI.DrawTexture(new Rect(0, top + bs + 24, Ui.W, barY - top - bs - 24), Ui.Solid(new Color(0.06f, 0.05f, 0.08f, 0.55f)));
-            DrawTurnBar(barY);
-            RoundPill(8, barY + 48, false);
+            DrawSlimHud();
+        }
 
-            // unit bars + tap targets
-            float barTop = safe.yMax - 92;
+        // Where the HUD put its skill buttons and Auto/speed this frame (the tutorial's rings use them). HudTurns: the unit
+        // whose turn it is, round its turn ring (the turn strip is gone).
+        public static Rect HudTurns, HudSkills, HudAutoSpeed;
+        float _t0; bool _paused;
+        readonly EnemyIntentUi _intents = new EnemyIntentUi();
+
+        void DrawSlimHud()
+        {
+            var safe = Ui.Safe; var cam = App.Arena.Cam;
+            bool portrait = !Ui.Landscape;
+            float top = safe.y + 6, left = Mathf.Max(8, safe.x + 8), right = Mathf.Min(Ui.W - 8, safe.xMax - 8);
+            float bs = Mathf.Max(48, Ui.Tap);   // 48 dp (UI_STANDARD.md 1)
+            HudTurns = HudSkills = Rect.zero;
             bool manual = _awaiting && _actor != null && _actor.Ally && !Auto && !_paused;
             var targets = manual ? _b.AffectedBy(_actor, _sel) : NoUnits;
-            // Unit frames, as landscape (one shared path: Core UnitFrame, PlateLayout), between the turn bar and the banner.
-            UnitFrames(true, cam, manual, targets, barY + 104 - 30 - 24, 4, Ui.W - 4, barTop - 96 + 22, barY + 48 + 22 + 6);
 
-            // banner + skill bar
+            // Top left: pause, then the round (Enrage in red) and the timer in one small pill.
+            if (RoundButton(new Rect(left, top, bs, bs), _paused ? Icon.Play : Icon.Pause, _paused ? "Resume" : "Pause", _paused)) TogglePause();
+            int secs = Mathf.FloorToInt(Time.unscaledTime - _t0);
+            int st = _b.EnrageStacks;
+            string rt = _spec.Mode == BattleMode.Titan ? $"Turn {Mathf.Min(_b.BossTurns + 1, TitanTurns)}/{TitanTurns}" : _b.Waves.Count > 1 ? $"Wave {_b.Wave + 1}/{_b.Waves.Count} · Round {_b.Round}" : $"Round {_b.Round}";
+            if (st > 0 && !IsTitan) rt += $" · Enrage x{st}";
+            string pill = $"{rt}   {secs / 60}:{secs % 60:00}";
+            _gc.text = pill;
+            float pw = Mathf.Min(right - left - bs - 8 - 2 * Mathf.Max(36, Ui.Tap * 0.8f) - 16, Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 22);
+            var pr = new Rect(left + bs + 8, top + (bs - 24) / 2, pw, 24);
+            // Opaque enough that a bright sky disc behind it can't wash the words out (UI_LAYOUT.md rule 8).
+            Ui.Round(pr, st > 0 ? new Color(EnrageRed.r, EnrageRed.g, EnrageRed.b, 0.94f) : new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), Palette.TrimLo, 10);
+            Ui.Text(pr, pill, BattleText, st > 0 ? Color.white : Palette.Hex("#e0d6c4"), FontStyle.Bold, TextAnchor.MiddleCenter);
+
+            // Top right: small Auto and speed (drawn at 85%, tapped at the full 48 dp).
+            float sb = Mathf.Max(38, Ui.Tap * 0.85f);
+            var sp = new Rect(right - sb, top + (bs - sb) / 2, sb, sb);
+            if (RoundButton(sp, Icon.Speed, $"{G.S.settings.speed}x", G.S.settings.speed > 1))
+            { G.S.settings.speed = G.S.settings.speed >= 3 ? 1 : G.S.settings.speed + 1; if (!_paused) Time.timeScale = _finished ? 1 : G.S.settings.speed; App.Save(); }
+            var au = new Rect(sp.x - 8 - sb, sp.y, sb, sb);
+            if (RoundButton(au, Icon.Auto, Climbing ? Words.Climb : "Auto", Auto)) ToggleAuto();
+            HudAutoSpeed = new Rect(au.x, au.y, sp.xMax - au.x, sb);
+
+            // The slim banner: the skill being used (or Paused, or whose turn), between the two groups; portrait: its own row.
             string banner = _paused ? "Paused" : !string.IsNullOrEmpty(_banner) ? _banner : manual ? $"{_actor.Template.ShortName}'s turn" : "";
-            Ui.Text(new Rect(0, barTop - 64, Ui.W, 30), banner, 19, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter, false, true);
-            if (manual) Ui.Text(new Rect(16, barTop - 36, Ui.W - bs - 30, 32), SkillText.Describe(_actor.Template.Skills[_sel], _b.PaceNow), 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
-            GUI.DrawTexture(new Rect(0, barTop, Ui.W, Ui.H - barTop), Ui.Solid(new Color(0, 0, 0, 0.6f)));
-            Ui.GoldRule(new Rect(0, barTop, Ui.W, 1));
+            float hudBottom = top + bs + 4;
+            if (portrait) hudBottom += 30;
+            if (banner.Length > 0)
+            {
+                _gc.text = banner;
+                float room = portrait ? right - left : au.x - pr.xMax - 24;
+                float bw = Mathf.Min(room, Ui.Label(15, null, FontStyle.Bold).CalcSize(_gc).x + 48);
+                var br = portrait ? new Rect(Ui.W / 2 - bw / 2, top + bs + 4, bw, 26) : new Rect(Ui.W / 2 - bw / 2, top + (bs - 26) / 2, bw, 26);
+                if (!portrait) br.x = Mathf.Clamp(br.x, pr.xMax + 12, au.x - 12 - bw);
+                Ui.Round(br, new Color(0.07f, 0.05f, 0.09f, 0.92f), Palette.Gold, 6);
+                Ui.Text(br, banner, 15, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
+
+            // ---- unit tags: one slim bar per unit (BattleController.Bars.cs; Core UnitBar), under the top row ----
+            UnitBars(cam, manual, targets, hudBottom);
+            if (_actor != null && _views.TryGetValue(_actor, out var av) && av != null)
+            {
+                var q = cam.WorldToScreenPoint(av.transform.position);
+                if (q.z > 0) HudTurns = new Rect(q.x / Ui.Scale - Ui.Offset - 50, (Screen.height - q.y) / Ui.Scale - 30, 100, 60);
+            }
+
+            if (_paused && !App.ModalOpen) DrawPausePanel();
+
+            // A manual turn: the skills as round buttons bottom right, what the selected one does beside them.
             if (manual)
             {
-                // The landscape disc's content on a plate (UI/UX review #9: the portrait buttons were text plates with
-                // an unreadable target line): the target icon, the short name, and the target or "N turns" in a
-                // readable colour.
                 var sks = _actor.Template.Skills; var names = ShortNames(_actor.Template);
-                float w = (Ui.W - 20 - (sks.Length - 1) * 8) / sks.Length;
+                float d = Mathf.Max(56, Ui.Tap), g = 10, bottom = safe.yMax - 8, x0 = right - sks.Length * (d + g) + g;
+                HudSkills = new Rect(x0, bottom - d, right - x0, d);
+                string what = SkillText.Describe(sks[_sel], _b.PaceNow);
+                float dw = portrait ? right - left : Mathf.Min(360, x0 - left - 10);
+                _gc.text = what;
+                float dh = Mathf.Max(portrait ? 44 : d, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(_gc, dw - 20) + 30);
+                var desc = portrait ? new Rect(left, bottom - d - 8 - dh, dw, dh) : new Rect(Mathf.Max(left, x0 - dw - 10), bottom - dh, dw, dh);
+                if (dw > 120)
+                {
+                    Ui.Round(desc, new Color(0.06f, 0.05f, 0.08f, 0.8f), Palette.Bronze, 10);
+                    Ui.Text(new Rect(desc.x + 10, desc.y + 4, desc.width - 20, 20), sks[_sel].Name, 13, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
+                    Ui.Text(new Rect(desc.x + 10, desc.y + 25, desc.width - 20, desc.height - 27), what, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                }
                 for (int i = 0; i < sks.Length; i++)
                 {
                     int cd = _actor.Cds[i]; bool sel = _sel == i;
-                    var b = new Rect(10 + i * (w + 8), barTop + 10, w, 70);
-                    if (i == 0) HudSkills = new Rect(10, barTop + 10, Ui.W - 20, 70);
-                    if (Ui.Button(b, "", sel ? Ui.Kind.ChipOn : Ui.Kind.Secondary, 13, cd == 0)) _sel = i;
-                    Icons.Draw(new Rect(b.x + 10, b.y + 10, 22, 22), SkillIcon(sks[i].Target), cd > 0 ? Ui.DisabledText : sel ? Palette.Gold : Palette.Text);
-                    Ui.Text(new Rect(b.x + 36, b.y + 6, b.width - 44, 30), names[i], 13, cd > 0 ? Ui.DisabledText : sel ? Palette.Gold : Palette.Text, FontStyle.Bold);
-                    Ui.Text(new Rect(b.x + 6, b.y + 38, b.width - 12, 24), cd > 0 ? CooldownText(cd) : TargetWord(sks[i].Target), 12, cd > 0 ? Palette.Hex("#ffb0a4") : Palette.Hex("#e0d6c4"), FontStyle.Bold, TextAnchor.MiddleCenter);
+                    var b = new Rect(x0 + i * (d + g), bottom - d, d, d);
+                    Ui.Round(b, sel ? Palette.Hex("#3d3020") : Palette.Card, sel ? Palette.Gold : cd > 0 ? Palette.Bronze : Palette.Trim, Mathf.RoundToInt(d / 2));
+                    Icons.Draw(new Rect(b.x + d * 0.27f, b.y + d * 0.14f, d * 0.46f, d * 0.46f), SkillIcon(sks[i].Target), cd > 0 ? Palette.Dim : sel ? Palette.Gold : Palette.Text);
+                    Ui.Text(new Rect(b.x - 10, b.yMax - d * 0.38f, d + 20, d * 0.32f), cd > 0 ? CooldownText(cd) : names[i], 11, cd > 0 ? Palette.Hex("#ffb0a4") : sel ? Palette.Gold : Palette.Hex("#d0c4ae"), FontStyle.Bold, TextAnchor.MiddleCenter);
+                    if (cd == 0 && Ui.Button(b, "", Ui.Kind.Ghost)) _sel = i;
                 }
             }
-            else Ui.Text(new Rect(0, barTop, Ui.W, 90), Auto ? "Auto battle" : _actor != null && !_actor.Ally ? "Enemy turn…" : "", 13, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
         }
 
-        // ---------- the corner buttons, one list for both orientations (design rule 8) ----------
-        enum HudBtn { Pause, Speed, Auto, Climb, Replay, View, Status }
-        // Right to left. Climb shows where Auto Climb can run, Replay on campaign stages.
-        static readonly HudBtn[] HudOrder = { HudBtn.Pause, HudBtn.Speed, HudBtn.Auto, HudBtn.Climb, HudBtn.Replay, HudBtn.View, HudBtn.Status };
-        // Draws them from `right` leftward; a button that would cross minX starts a new row under the first.
-        // Returns the rows used and the x where the last row ended.
-        (int rows, float lastX) DrawHudButtons(float right, float top, float minX, float bs, float bg)
+        // The pause panel: everything the slim HUD leaves out (Leave, the status legend, Replay, Auto Climb, the Titan view).
+        void DrawPausePanel()
         {
-            var shown = _hudShown; shown.Clear();
-            foreach (var hb in HudOrder)
-            {
-                if (hb == HudBtn.Climb && !CanClimb) continue;
-                if (hb == HudBtn.Replay && _spec.Mode != BattleMode.Stage) continue;
-                shown.Add(hb);
-            }
-            var boxes = UiLayout.HudButtons(right, top, minX, bs, bg, shown.Count); // Core: checked at 390 units with 56 dp taps
-            int rows = 1; float bx = right;
-            for (int i = 0; i < shown.Count; i++)
-            {
-                var hb = shown[i]; var r = Ui.ToRect(boxes[i]); bx = r.x; float y = r.y;
-                if (r.y > top + 0.5f) rows = Mathf.Max(rows, 1 + Mathf.RoundToInt((r.y - top) / (bs + bg)));
-                switch (hb)
-                {
-                    case HudBtn.Pause: if (RoundButton(r, _paused ? Icon.Play : Icon.Pause, _paused ? "Resume" : "Pause", _paused)) TogglePause(); break;
-                    case HudBtn.Speed: if (RoundButton(r, Icon.Speed, $"{G.S.settings.speed}x", G.S.settings.speed > 1)) { G.S.settings.speed = G.S.settings.speed >= 3 ? 1 : G.S.settings.speed + 1; if (!_paused) Time.timeScale = _finished ? 1 : G.S.settings.speed; App.Save(); } break;
-                    case HudBtn.Auto: if (RoundButton(r, Icon.Auto, "Auto", Auto)) ToggleAuto(); HudAutoSpeed = new Rect(bx, y, bs * 2 + bg, bs); break;
-                    case HudBtn.Climb: if (RoundButton(r, Icon.Climb, Words.Climb, Climbing)) ToggleClimb(); break; // Auto Climb (PLAN step 112)
-                    case HudBtn.Replay: if (RoundButton(r, Icon.Loop, Words.Replay, G.S.settings.autoReplay)) ToggleAutoReplay(); break;
-                    case HudBtn.View: if (RoundButton(r, Icon.Camera, Words.View, false)) CycleCamera(); break;
-                    // The status legend on any turn, your own included (UX review #5/#9).
-                    case HudBtn.Status: if (RoundButton(r, Icon.Info, "Status", false) && !App.ModalOpen) StatusIcons.ShowLegend(App); break;
-                }
-            }
-            return (rows, bx);
+            float tap = Mathf.Max(44, Ui.Tap), w = Mathf.Min(Ui.W - 32, 300);
+            int n = 2 + (_spec.Mode == BattleMode.Stage ? 1 : 0) + (CanClimb ? 1 : 0) + (IsTitan ? 1 : 0);
+            float h = 40 + n * (tap + 8);
+            var r = new Rect(Ui.W / 2 - w / 2, Mathf.Max(Ui.Safe.y + 60, Ui.H / 2 - h / 2), w, h);
+            Ui.Round(r, new Color(0.06f, 0.05f, 0.08f, 0.94f), Palette.Gold, 10);
+            Ui.Text(new Rect(r.x, r.y + 6, r.width, 26), "Paused", 16, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
+            float y = r.y + 36;
+            Rect Row() { var b = new Rect(r.x + 16, y, r.width - 32, tap); y += tap + 8; return b; }
+            if (Ui.Button(Row(), "Status effects", Ui.Kind.Secondary, 14)) StatusIcons.ShowLegend(App);
+            if (_spec.Mode == BattleMode.Stage && Ui.Button(Row(), $"{Words.Replay}: {(G.S.settings.autoReplay ? "on" : "off")}", G.S.settings.autoReplay ? Ui.Kind.ChipOn : Ui.Kind.Secondary, 14)) ToggleAutoReplay();
+            if (CanClimb && Ui.Button(Row(), $"{Words.Climb}: {(Climbing ? "on" : "off")}", Climbing ? Ui.Kind.ChipOn : Ui.Kind.Secondary, 14)) ToggleClimb();
+            if (IsTitan && Ui.Button(Row(), Words.View, Ui.Kind.Secondary, 14)) CycleCamera();
+            if (Ui.Button(Row(), "Leave battle", Ui.Kind.Secondary, 14)) AskRetreat();   // the Retreat? dialog has the red button
         }
-        readonly List<HudBtn> _hudShown = new List<HudBtn>(); // reused: the HUD runs every GUI event
+
         // Skill buttons read the same in both orientations: the target's icon and word, and "N turns" while cooling down.
         static Icon SkillIcon(Target t) => t switch { Target.Enemy => Icon.Sword, Target.AllEnemies => Icon.Bolt, Target.Ally => Icon.Heart, Target.AllAllies => Icon.Shield, _ => Icon.Star };
         static string TargetWord(Target t) => t switch { Target.Enemy => "Single", Target.AllEnemies => "All foes", Target.Ally => "Ally", Target.AllAllies => "All allies", _ => "Self" };
         static string CooldownText(int cd) => cd == 1 ? "1 turn" : $"{cd} turns";
-
-        // ---------- landscape battle HUD (docs/sigilbound/PLAN.md step 10) ----------
-        float _t0; bool _paused;
 
         // One name for it everywhere (UX review #14: the button said Loop, the results said auto-replay).
         void ToggleAutoReplay()
@@ -1601,15 +1434,17 @@ namespace Sigilbound.Client
             Time.timeScale = _paused ? 0 : (_finished ? 1 : Mathf.Clamp(G.S.settings.speed, 1, 3));
         }
 
-        // A round corner button with a drawn icon and a caption; at least 48 dp (UX review #3: they were 37 dp, 6 apart).
-        // "On" also shows as a lit ring and a gold dot, not only a colour change.
+        // A round corner button with a drawn icon and a caption. "On" also shows as a lit ring and a gold dot, not only a
+        // colour change.
         bool RoundButton(Rect r, Icon icon, string caption, bool on)
         {
             Ui.Round(r, on ? Palette.Hex("#3d3020") : new Color(0.08f, 0.06f, 0.1f, 0.86f), on ? Palette.Gold : Palette.Trim, Mathf.RoundToInt(r.width / 2));
             if (on) Ui.Round(new Rect(r.xMax - 12, r.y + 1, 10, 10), Palette.Gold, Palette.Hex("#3d3020"), 5);
             Icons.Draw(new Rect(r.x + r.width * 0.29f, r.y + r.height * 0.14f, r.width * 0.42f, r.height * 0.42f), icon, on ? Palette.Gold : Palette.Text);
             Ui.Text(new Rect(r.x - 8, r.yMax - r.height * 0.42f, r.width + 16, r.height * 0.34f), caption, 11, on ? Palette.Gold : Palette.Hex("#d8ccb6"), FontStyle.Bold, TextAnchor.MiddleCenter);
-            return Ui.Button(r, "", Ui.Kind.Ghost);
+            // The tap target is at least 48 dp even when the button is drawn smaller (UI_STANDARD.md 1).
+            float grow = Mathf.Max(0, (Ui.Tap - r.width) / 2);
+            return Ui.Button(new Rect(r.x - grow, r.y - grow, r.width + 2 * grow, r.height + 2 * grow), "", Ui.Kind.Ghost);
         }
         // Short skill captions per hero, worked out once (SkillText.ShortNames).
         static readonly Dictionary<HeroDef, string[]> _shortNames = new Dictionary<HeroDef, string[]>();
@@ -1617,136 +1452,6 @@ namespace Sigilbound.Client
         {
             if (!_shortNames.TryGetValue(t, out var n)) _shortNames[t] = n = SkillText.ShortNames(t.Skills);
             return n;
-        }
-
-        // "▲ WEAK" / "▼ RESIST" over a highlighted target (Battle.Matchup); nothing for an even matchup.
-        // Enemy intent (PLAN P2-15): what each foe will do next (Battle.PreviewAction), tap for the skill's details.
-        // Not on the foe whose turn it is (it is doing it), nor in cinematics or once the fight is over.
-        readonly EnemyIntentUi _intents = new EnemyIntentUi();
-        void IntentChip(Unit u, float x, float y)
-        {
-            if (u.Ally || u == _actor || _b.Over || _finished) return;
-            var it = _intents.Of(_b, u);
-            if (EnemyIntentUi.Chip(x, y, it, !App.ModalOpen)) EnemyIntentUi.ShowDetails(App, it);
-        }
-
-        static void MatchupBadge(Rect r, int m)
-        {
-            if (m == 0) return;
-            Ui.Round(r, m > 0 ? Palette.Hex("#1f3326") : Palette.Hex("#3a1c1c"), m > 0 ? Palette.Good : Palette.Bad, 8);
-            Ui.Text(r, m > 0 ? "▲ WEAK" : "▼ RESIST", 11, m > 0 ? Palette.Hex("#bfe8c8") : Palette.Hex("#ffc0b0"), FontStyle.Bold, TextAnchor.MiddleCenter);
-        }
-
-        // Where the HUD put its turn bar, skill buttons and Auto/speed this frame (the tutorial's rings use them).
-        public static Rect HudTurns, HudSkills, HudAutoSpeed;
-
-        void DrawHudWide()
-        {
-            var safe = Ui.Safe; var cam = App.Arena.Cam;
-            float top = safe.y + 6, left = Mathf.Max(8, safe.x + 8), right = Mathf.Min(Ui.W - 8, safe.xMax - 8);
-            // Corner buttons at least 48 dp with 8-unit gaps; everything below the top row moves down by dy.
-            float bs = Mathf.Max(48, Ui.Tap), bg = 8, dy = bs - 40;
-            HudTurns = HudSkills = Rect.zero;
-
-            // ---- top-left: retreat, stage and wave, timer ----
-            if (RoundButton(new Rect(left, top, bs, bs), Icon.Close, "Leave", false)) AskRetreat();
-            string where = _spec.Mode switch
-            {
-                BattleMode.Titan => $"Titan · Turn {Mathf.Min(_b.BossTurns + 1, TitanTurns)}/{TitanTurns}",
-                BattleMode.Dungeon => $"{Trials.Dungeon(_spec.Dungeon).Name} · Floor {_spec.Floor + 1}",
-                BattleMode.Arena => $"Arena · vs {_spec.Rival.Name}",
-                BattleMode.Hard => $"Hard {Game.StageLabel(_spec.Stage)}",
-                BattleMode.Orchard => Game.OrchardLabel(_spec.Stage),
-                _ => $"Stage {Game.StageLabel(_spec.Stage)}",
-            };
-            string round = _spec.Mode == BattleMode.Titan ? $"{Ui.Fmt(_b.TitanDamage)} damage" : _spec.Mode == BattleMode.Arena ? "" : $"Wave {_b.Wave + 1} of {_b.Waves.Count}";
-            int secs = Mathf.FloorToInt(Time.unscaledTime - _t0);
-            float infoW = Ui.Compact ? 170 : 246; // narrower on 4:3 tablets, so the corner buttons keep one row
-            var info = new Rect(left + bs + bg, top + (bs - 40) / 2, infoW + 54, 40);
-            Ui.Round(new Rect(info.x - 4, info.y, infoW, 40), new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), null, 10);
-            Ui.Text(new Rect(info.x + 6, info.y + 1, infoW - 10, 20), where, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-            Icons.Draw(new Rect(info.x + 6, info.y + 23, 12, 12), Icon.Clock, Palette.Dim);
-            Ui.Text(new Rect(info.x + 22, info.y + 20, infoW - 30, 18), $"{secs / 60}:{secs % 60:00}{(round.Length > 0 ? "   " + round : "")}", 12, Palette.Hex("#d0c4ae"));
-            // Centred under the turn-order bar (beside the info box it ran under the turn chips).
-            RoundPill(Ui.W / 2, top + 82 + dy, true, true);
-
-            // ---- top-right: the shared corner buttons (HudOrder), the same order as portrait ----
-            DrawHudButtons(right, top, info.x + infoW + 4, bs, bg);
-
-            // ---- turn order, centred under the top row ----
-            if (!_b.Over)
-            {
-                if (_turnsFrame != Time.frameCount) { _turnsFrame = Time.frameCount; _turns = _b.PredictTurns(7); }
-                // Chips 28 tall with 11-point names; allies and enemies differ by a shield or skull glyph and by
-                // the frame, not only green against red (UX review #4), and each face carries its element icon.
-                float cg = 4, ch = 28, cw = Mathf.Min(88, (Ui.W - 40 - 56) / Mathf.Max(1, _turns.Count) - cg), tw = _turns.Count * (cw + cg) + 40; // fits a 640-unit tablet
-                float tx = Ui.W / 2 - tw / 2, ty = top + bs + 6;
-                Ui.Round(new Rect(tx - 4, ty - 2, tw + 8, ch + 4), new Color(0.04f, 0.03f, 0.06f, Ui.HudBacking), null, 8);
-                Ui.Text(new Rect(tx, ty, 38, ch), "Next", 11, Palette.Hex("#d0c4ae"), FontStyle.Bold, TextAnchor.MiddleLeft);
-                HudTurns = new Rect(tx - 4, ty - 2, tw + 8, ch + 4);
-                for (int i = 0; i < _turns.Count; i++)
-                {
-                    var u = _turns[i]; var r = new Rect(tx + 40 + i * (cw + cg), ty, cw, ch);
-                    bool now = i == 0 && u == _actor;
-                    Ui.Panel(r, u.Ally ? Palette.Hex("#1f3326") : Palette.Hex("#3a1c1c"), now ? Palette.Gold : u.Ally ? Palette.Good : Palette.Bad, 7);
-                    // A small face in an element-coloured frame, with the element's icon on its corner.
-                    bool face = !u.Titan && Portraits.Thumb(new Rect(r.x + 3, r.y + 3, 22, 22), u.Template.Id, Palette.Element(u.El));
-                    if (face) Ui.ElementBadge(new Rect(r.x + 15, r.y + 14, 13, 13), u.El);
-                    else Ui.ElementBadge(new Rect(r.x + 4, r.y + 4, 20, 20), u.El);
-                    Icons.Draw(new Rect(r.xMax - 14, r.y + 8, 11, 11), u.Ally ? Icon.Shield : Icon.Skull, u.Ally ? Palette.Hex("#bfe8c8") : Palette.Hex("#ffc0b0"));
-                    string nm = u.Titan ? "Titan" : u.Template.ShortName;
-                    Ui.Text(new Rect(r.x + 29, r.y, r.width - 42, r.height), nm, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft); // the fit rule shrinks, then cuts (no fixed 6 letters)
-                }
-            }
-
-            // ---- unit tags: slim bars with a level badge, nudged apart so none overlap ----
-            bool manual = _awaiting && _actor != null && _actor.Ally && !Auto && !_paused;
-            var targets = manual ? _b.AffectedBy(_actor, _sel) : NoUnits;
-            // Unit frames (owner-approved design, step 138; Core UnitFrame): one box per unit over its head, laid out with
-            // its chip as one obstacle (Core PlateLayout), under the round pill and banner, over the skill bar.
-            UnitFrames(false, cam, manual, targets, top + 136 + dy, Mathf.Max(0, safe.x) + 4, Mathf.Min(Ui.W, safe.xMax) - 4, safe.yMax - 8 - (manual ? 72 : 30), top + 82 + dy + 22 + 6);
-
-            // ---- banner, and the skill buttons bottom-right (only on a manual turn) ----
-            string banner = _paused ? "Paused" : !string.IsNullOrEmpty(_banner) ? _banner : manual ? $"{_actor.Template.ShortName}'s turn" : "";
-            if (banner.Length > 0) Ui.Text(new Rect(0, top + 104 + dy, Ui.W, 28), banner, 18, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter, false, true); // under the round pill, not on it
-            float bottom = safe.yMax - 8;
-            if (manual)
-            {
-                var sks = _actor.Template.Skills;
-                var names = ShortNames(_actor.Template);
-                float d = 66, g = 10, x0 = right - sks.Length * (d + g) + g;
-                // What the selected skill does, just left of the buttons.
-                HudSkills = new Rect(x0, bottom - d, right - x0, d);
-                // Description at 12 (was 10) in a box that grows upward to fit it.
-                float dw = Mathf.Min(360, x0 - left - 10), dh = Mathf.Max(d, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(new GUIContent(SkillText.Describe(sks[_sel], _b.PaceNow)), dw - 20) + 30);
-                var desc = new Rect(Mathf.Max(left, x0 - dw - 10), bottom - dh, dw, dh);
-                Ui.Round(desc, new Color(0.06f, 0.05f, 0.08f, 0.8f), Palette.Bronze, 10);
-                Ui.Text(new Rect(desc.x + 10, desc.y + 4, desc.width - 20, 20), sks[_sel].Name, 13, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-                Ui.Text(new Rect(desc.x + 10, desc.y + 25, desc.width - 20, desc.height - 27), SkillText.Describe(sks[_sel], _b.PaceNow), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
-                for (int i = 0; i < sks.Length; i++)
-                {
-                    int cd = _actor.Cds[i];
-                    var b = new Rect(x0 + i * (d + g), bottom - d, d, d);
-                    bool sel = _sel == i;
-                    Ui.Round(b, sel ? Palette.Hex("#3d3020") : Palette.Card, sel ? Palette.Gold : cd > 0 ? Palette.Bronze : Palette.Trim, Mathf.RoundToInt(d / 2));
-                    var ic = SkillIcon(sks[i].Target);
-                    Icons.Draw(new Rect(b.x + d * 0.27f, b.y + d * 0.16f, d * 0.46f, d * 0.46f), ic, cd > 0 ? Palette.Dim : sel ? Palette.Gold : Palette.Text);
-                    // The skill's (short) name, not "A1" (UX review #5); the full name and text are in the box beside.
-                    Ui.Text(new Rect(b.x - 10, b.yMax - d * 0.38f, d + 20, d * 0.32f), names[i], 11, sel ? Palette.Gold : Palette.Hex("#d0c4ae"), FontStyle.Bold, TextAnchor.MiddleCenter);
-                    if (cd > 0)
-                    {
-                        Ui.Round(b, new Color(0, 0, 0, 0.55f), null, Mathf.RoundToInt(d / 2));
-                        Ui.Text(new Rect(b.x, b.y + d * 0.1f, d, d * 0.36f), cd.ToString(), 20, Palette.Hex("#ff8a7a"), FontStyle.Bold, TextAnchor.MiddleCenter);
-                        Ui.Text(new Rect(b.x - 4, b.y + d * 0.42f, d + 8, d * 0.22f), cd == 1 ? "turn" : "turns", 11, Palette.Hex("#ffb0a4"), FontStyle.Bold, TextAnchor.MiddleCenter); // "N turns", as in portrait
-                    }
-                    else if (Ui.Button(b, "", Ui.Kind.Ghost)) _sel = i;
-                }
-            }
-            else
-            {
-                string state = Auto ? "Auto battle" : _actor != null && !_actor.Ally ? "Enemy turn…" : "";
-                if (state.Length > 0) Ui.TextOnArt(new Rect(right - 200, bottom - 26, 196, 26), state, 13, Palette.Hex("#e0d6c4"), FontStyle.Normal, TextAnchor.MiddleRight);
-            }
         }
 
         // ---------- results screen (docs/sigilbound/PLAN.md step 11; landscape, campaign stages) ----------

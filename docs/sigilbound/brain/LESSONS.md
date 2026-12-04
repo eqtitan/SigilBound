@@ -1429,3 +1429,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: an auto-scroll keeps the screen's header and primary action in view (scroll only as far as needed, or move the target up instead of scrolling to it). When a fix changes something near the top of a scrolling screen, the tour also shoots that screen at scroll 0, and the reviewer checks the fixed element is in a shot before marking it verified. Note: PR #87 (battle layout) also uses L137-L140; whichever merges second renumbers (L013).
 - Related: L139, L140
 - Evidence: docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md B7; docs/sigilbound/qa/evidence/4b60cd1/sheet-orchard-port.jpg
+
+## L142 - The approved mockup still broke its own checks: a by-eye OK is not a layout rule
+- Status: solved
+- Systems: ui, qa, tests, ci
+- Symptom: the owner approved battle layout round 6 (run 47131404919) while its own SBMOCK lines said barOnBody=1 barOnBar=1 on the Hask boss shot, orphanNumbers=1-2 on the real-hit shots and barOnBody=1 on the Titan shot. Nothing failed: the checks were log lines, not gates.
+- Cause: (1) the camera fit kept head + 0.75 m on screen but not the boss's crown plate, so the boss bar had no room under the HUD and fell back onto the next foe's body; (2) a number's start box was placed near its unit but could stack 8 rows up (an orphan) and back-row foes' bars sit closer than one "12,284 WEAK" number, so no spot clear of every bar for the whole rise existed; (3) hero bars in a Titan fight were counted as sitting on the Titan's body, which fills the screen behind the team by design; (4) units mid-lunge cross their neighbours' bars for a moment.
+- Fix: Core/BattleLine.cs (line-up, camera fit with BossRoom for the plate, UnitBar.Resolve with BossGap, LayoutRules), NumberLayout.PlaceBattle (near the anchor: NearUp/NearDown/NearX, off every bar for the rise, else a number that fades in place) and NumberLayout.Orphan with the same constants; the Titan's body is no obstacle for hero bars; the rules count units standing at their spots. Tests~/BattleLineTests runs them at every display shape; the battle layout tour (-sbShotsLayout, 2000x923, phone scale) logs SBLAYOUT in the smoke gate and tools/unity-smoke-check.sh DIR layout fails a BROKEN line.
+- Prevention: before a mockup is built for real, every number it logs becomes a Core rule with an offline test and a gate in the real build; a placement and its check share their constants (Orphan uses PlaceBattle's limits), so the check cannot drift from what placement promises.
+- Related: L068, L108, L127, L004
+- Evidence: run 47131404919 SBMOCK lines (mockup/battle-layout-b 42062de6); unity/Assets/Sigilbound/Core/BattleLine.cs; unity/Tests~/BattleLineTests.cs; branch feat/battle-layout
+
+## L143 - The diagonal battle camera drew heroes 6-9% tall in portrait
+- Status: solved
+- Systems: ui, scenes
+- Symptom: BattleLineTests' first run: every rule held at every portrait shape, but the smallest hero was 6% of the screen height (5v5 at 21:9 portrait), 9% at 16:9 portrait.
+- Cause: the approved view looks at both rows from the allies' flank, so each row runs diagonally across the screen; fitting that to 94% of a narrow portrait width pulls the camera far back. The mockup only ever ran in landscape (its HUD was landscape-only).
+- Fix: BattleLine.CameraFor: portrait looks straight across the lane from behind the allies (PortraitYaw -42, pitch 40, a 46-degree lens), so each row runs across the narrow side, allies at the bottom and foes at the top; the same bar and number rules hold. One slim HUD for both orientations (the banner gets its own row in portrait).
+- Prevention: a layout test reports the smallest figure per orientation, not only collisions; a camera approved on one shape is checked at the whole display matrix before it ships (L109).
+- Related: L109, L083, L142
+- Evidence: unity/Tests~/BattleLineTests.cs "battle layout at all 13 display shapes"; Core/BattleLine.cs CameraFor
+
+## L144 - Multi-line PowerShell string replacements silently did nothing on CRLF files
+- Status: solved
+- Systems: tooling
+- Symptom: during the battle layout build, `$t.Replace(@'...'@, ...)` edits to BattleController.cs, Arena.cs and the docs reported nothing and wrote the file back unchanged; the cast circle and the battle camera hooks were still there until a grep caught it.
+- Cause: the repo's C# files are CRLF in the working tree; a PowerShell here-string (or a "`n" literal) has LF line ends, so a multi-line search string never matched. String.Replace returns the input unchanged, with no error.
+- Fix: multi-line edits through the Edit tool (or splice by line index with Get-Content / WriteAllLines); single-line Replace calls are safe.
+- Prevention: never chain a multi-line Replace without checking it applied (Select-String for the new text, or compare the length before and after); prefer the Edit tool, which fails loudly when the old text is missing.
+- Related: L054, L136
+- Evidence: branch feat/battle-layout (the grep after the first pass found fx.CastCircle still in BattleController.cs)
+
+## L145 - Tests that grep the client's source pinned the old HUD's shape, not its rules
+- Status: solved
+- Systems: tests, ui
+- Symptom: building the approved slim battle HUD failed 13 checks in UxTests, UxRulesTests, PolishTests, LayoutStandardTests and GameplayUiTests ("DrawHudWide", "HudOrder", "UnitFrames(true, cam", "Icon.Shield : Icon.Skull") although the new HUD met every rule they stood for (48 dp taps, Pause, Status legend, intent with details, WEAK/RESIST on targets).
+- Cause: source-grep tests are the only way to check IMGUI code outside Unity, and they were written against method names and call shapes of the design of the day.
+- Fix: each check rewritten as the rule it protects, against the new code: one HUD for both orientations, Pause 48 dp, buttons drawn smaller still tap at 48 dp (RoundButton grows its hit box), Status/Replay/Auto Climb/Leave on the pause panel, intent and WEAK/RESIST on the bars, no skull and no turn strip.
+- Prevention: when a source-grep test fails after an owner-approved redesign, rewrite it to name the rule and grep for the new code that keeps it; never delete it and never bend the code to keep an old method name alive.
+- Related: L017, L108, L142
+- Evidence: branch feat/battle-layout (unity/Tests~/UxTests.cs, UxRulesTests.cs, PolishTests.cs, LayoutStandardTests.cs, GameplayUiTests.cs)

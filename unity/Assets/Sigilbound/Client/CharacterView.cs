@@ -156,8 +156,12 @@ namespace Sigilbound.Client
             // real shadows are off), sized to the unit; the Titan's is wider.
             var blob = Part(PrimitiveType.Quad, root, new Vector3(0, 0.006f, 0), new Vector3(1, 1, 1) * scale * (unit.Titan ? 2.6f : 1.05f), BlobMaterial, new Vector3(90, 0, 0));
             blob.name = "ContactShadow";
-            view.Aura = Part(PrimitiveType.Cylinder, root, new Vector3(0, 0.01f, 0), new Vector3(1.1f, 0.005f, 1.1f) * scale, Unlit(Palette.Element(unit.El) * new Color(1, 1, 1, 0.35f)));
-            view.Ring = Part(PrimitiveType.Cylinder, root, new Vector3(0, 0.02f, 0), new Vector3(1.35f, 0.004f, 1.35f) * scale, Unlit(new Color(1, 1, 1, 0.0f)));
+            // No coloured element disc (owner-approved battle layout: the element shows on the bar's level badge). The turn
+            // cue is a soft ring on the ground (SoftRing), lit by SetHighlight for the unit whose turn it is, a target, or
+            // the boss's warm glow.
+            var rm = Unlit(new Color(1, 1, 1, 0f)); rm.mainTexture = SoftRing;
+            view.Ring = Part(PrimitiveType.Quad, root, new Vector3(0, 0.025f, 0), new Vector3(1.7f, 1.7f, 1f) * scale * (unit.Titan ? 2.2f : 1f), rm, new Vector3(90, 0, 0));
+            view.Ring.name = "TurnRing";
             view._home = root.position; view._homeRot = root.rotation;
             view._phase = Random.value * 10f;
             return view;
@@ -401,6 +405,27 @@ namespace Sigilbound.Client
             while (Time.time < _auraBackAt) yield return null;
             _auraWaiting = false;
             if (Aura != null && !_dead) Aura.gameObject.SetActive(true);
+        }
+
+        // The soft turn ring's texture: a thin bright band at 78% of the radius with a faint fill inside.
+        static Texture2D _softRing;
+        public static Texture2D SoftRing
+        {
+            get
+            {
+                if (_softRing != null) return _softRing;
+                const int n = 128;
+                _softRing = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "TurnRing" };
+                var px = new Color32[n * n];
+                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+                {
+                    float u = x / (n - 1f) * 2 - 1, v = y / (n - 1f) * 2 - 1, d = Mathf.Sqrt(u * u + v * v);
+                    float a = Mathf.Exp(-Mathf.Pow((d - 0.78f) / 0.09f, 2)) + 0.18f * Mathf.Clamp01(1 - d / 0.8f) * Mathf.Clamp01(1 - d);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * Mathf.Clamp01(a)));
+                }
+                _softRing.SetPixels32(px); _softRing.Apply();
+                return _softRing;
+            }
         }
 
         public void SetHighlight(Color? c)

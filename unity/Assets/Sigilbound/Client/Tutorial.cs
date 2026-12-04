@@ -71,7 +71,7 @@ namespace Sigilbound.Client
             switch (Step)
             {
                 // The rings use the rects the HUD drew this frame (BattleController.Hud*), so they land on the controls.
-                case 6: Coach(app, "Turn order", "The bar at the top shows who acts next. Faster heroes act more often.", BattleController.HudTurns.width > 0 ? BattleController.HudTurns : new Rect(Ui.W * 0.22f, safe.y + 46, Ui.W * 0.56f, 34), true); break;
+                case 6: Coach(app, "Turn order", "The glowing ring under a hero shows whose turn it is. Each bar's thin gold strip fills toward their next turn; faster heroes act more often.", BattleController.HudTurns.width > 0 ? BattleController.HudTurns : new Rect(Ui.W * 0.4f, Ui.H * 0.5f, Ui.W * 0.2f, 60), true); break;
                 case 7: Coach(app, "Skills", "On your hero's turn, pick a skill at the bottom, then tap a target. Strong skills need a few turns to recharge.", BattleController.HudSkills.width > 0 ? BattleController.HudSkills : new Rect(Ui.W * 0.2f, safe.yMax - 110, Ui.W * 0.6f, 100), true); break;
                 case 8: Coach(app, "Auto and speed", "Auto plays your turns for you; the speed button runs the fight at 2x or 3x.", BattleController.HudAutoSpeed.width > 0 ? BattleController.HudAutoSpeed : new Rect(Ui.W - 150, safe.y + 6, 100, 44), true); break;
                 case 9: break; // playing: the tutorial resumes on the results screen
