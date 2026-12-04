@@ -115,6 +115,26 @@ function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX) {
   return { bytes: zlib.gzipSync(b, { level: 9 }), tris: out.length / 3, hdTris: idx.length / 3, verts: keep.length, hdVerts: nv };
 }
 
+// Rarity triangle bands (MODEL_STANDARD section 5a, rarity_bands.json; full table: node poly_budget.mjs). One report line:
+// how many heroes' LOD0 sit in their rarity's band, and the ones outside it (approved exceptions apart).
+function bandLine(triOf) {
+  try {
+    const bands = JSON.parse(fs.readFileSync(path.join(here, "rarity_bands.json"), "utf8"));
+    const gd = fs.readFileSync(path.join(here, "..", "..", "Assets", "Sigilbound", "Core", "GameData.cs"), "utf8");
+    const rar = {};
+    for (const m of gd.matchAll(/Id = "([a-z]+)", Name = "[^"]*", Rarity = Rarity\.(\w+)/g)) rar[m[1]] = m[2];
+    for (const m of gd.matchAll(/\bH\("([a-z]+)", "[^"]*", Rarity\.(\w+)/g)) rar[m[1]] = m[2];
+    let inBand = 0, over = 0, under = 0; const exc = [];
+    for (const [id, t] of triOf) {
+      const b = bands.bands[rar[id]]; if (!b) continue;
+      if (t >= b.min && t <= b.max) inBand++;
+      else if (bands.exceptions && bands.exceptions[id]) exc.push(`${id} ${(t / 1000).toFixed(1)}k`);
+      else if (t > b.max) over++; else under++;
+    }
+    return `Rarity bands (${bands.mode} mode): ${inBand} heroes in band, ${over} over (decimate), ${under} under (regenerate), exceptions: ${exc.join(", ") || "none"}; table: node poly_budget.mjs`;
+  } catch (e) { return `Rarity bands: not measured (${e.message})`; }
+}
+
 // KTX2 textures (ktx-worker.mjs). Encoding all of them takes minutes, so results are cached by a hash of the
 // inputs and settings in .ktx-cache (CI keeps it with actions/cache); only new or changed textures are encoded.
 const ktxCache = path.resolve(here, ".ktx-cache");
@@ -223,6 +243,7 @@ if (fs.existsSync(hdSrc)) {
   fs.mkdirSync(hdOut, { recursive: true });
   let titanId = "titan";
   try { titanId = JSON.parse(fs.readFileSync(path.join(hdSrc, "titan.json"), "utf8")).model || titanId; } catch { /* default */ }
+  const triOf = new Map(); // shipped LOD0 triangles per hero, for the rarity-band line
   const lod2 = [], lod2Stat = { tris: 0, hdTris: 0, bytes: 0, none: [] };
   const ids = [], lod1 = [], texOf = new Map(), lodStat = { tris: 0, hdTris: 0, bytes: 0, none: [] }, weldStat = { heroes: [], before: 0, after: 0 };
   // TitanSpec.GlowCut recolours whole triangles by their own vertices at load; welded vertices are shared with the
@@ -245,6 +266,7 @@ if (fs.existsSync(hdSrc)) {
       ids.push(m[1]);
       if (m[1] !== titanId) { // the Titan is one big boss on screen: always the full mesh
         const lod = makeLod(doc);
+        if (lod) triOf.set(m[1], lod.hdTris);
         if (lod) {
           fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD1.sbl`), lod.bytes); lod1.push(m[1]);
           lodStat.tris += lod.tris; lodStat.hdTris += lod.hdTris; lodStat.bytes += lod.bytes.length;
@@ -265,6 +287,7 @@ if (fs.existsSync(hdSrc)) {
   console.log(`Welded (smooth normals, crease ${CREASE_DEG} deg): ${weldStat.heroes.length} image-to-3D heroes, ${weldStat.before} -> ${weldStat.after} vertices: ${weldStat.heroes.join(", ") || "none"}`);
   console.log(`LOD1: ${lod1.length} heroes, ${(100 * lodStat.tris / Math.max(1, lodStat.hdTris)).toFixed(0)}% of their triangles, ${(lodStat.bytes / 1048576).toFixed(1)} MB; full mesh only: ${lodStat.none.join(", ") || "none"}`);
   console.log(`LOD2: ${lod2.length} heroes, ${(100 * lod2Stat.tris / Math.max(1, lod2Stat.hdTris)).toFixed(0)}% of their triangles, ${(lod2Stat.bytes / 1048576).toFixed(2)} MB (${(lod2Stat.bytes / 1024 / Math.max(1, lod2.length)).toFixed(0)} KB each); none: ${lod2Stat.none.join(", ") || "none"}`);
+  console.log(bandLine(triOf));
   // Textures: one KTX2 per map. index_ktx.txt lists "<id> <maps>" (a albedo, n normal, m mask, o ambient occlusion) so the game asks for no missing file.
   const jobs = [], lines = [];
   const read = (p) => (p ? fs.readFileSync(p) : null);
