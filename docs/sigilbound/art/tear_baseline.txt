@@ -27,7 +27,9 @@
 # re-measured in the proof build). The old lines recorded the torn shells (brega 5902, barley 23881, odo 12411 cm2).
 # holt: remodelled 2026-12-04 (aaa/holt-mantle): the body generated without his fur mantle, the mantle its own mesh rigid on spine_03
 # (the fused pelt tore into shards in Sword_Attack: 3024 in run 47268870062). Offline lines (source and --prepared, the larger);
-# the rest of the area is his back skin in the overhead swing, no shards in any frame looked at. Re-measured in the proof build.
+# the rest of the area is his back skin in the overhead swing, no shards in any frame looked at. Proof build run 47364382958: 2227
+# in game, shards gone, one skin strip from the left flank to the raised arm in Sword_Attack 1-2: the armpit weights smoothed
+# across the arm seam (weight_smooth.json), offline 2282 -> 1153 (prepared 1138). Re-measured in the next proof build.
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -91,7 +93,7 @@ hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=126 loose=0 still=0 sunk=25 float=40 holes=9470
 hobb area=312 loose=0 still=49 sunk=12 float=0 holes=4577
 hollis area=1029 loose=0 still=44 sunk=13 float=44 holes=7247
-holt area=2282 loose=0 still=0 sunk=55 float=0 holes=974
+holt area=1153 loose=0 still=0 sunk=55 float=0 holes=974
 ignis area=3185 loose=0 still=0 sunk=18 float=0 holes=6344
 ilsabet area=123 loose=0 still=38 sunk=25 float=294 holes=4393
 imogen area=108 loose=0 still=0 sunk=23 float=25 holes=8492
