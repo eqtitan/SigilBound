@@ -6,7 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-03 | Clearer Hollows and bigger ultimates
-change: Hollow enemies are dark violet copies of the heroes they mimic, with one red outline round the body and bright red eyes, so you can tell who they copy.
+change: Hollow enemies are dark violet copies of the heroes they mimic, with one red outline round the body and big glowing red eyes, so you can tell who they copy.
 fix: Defeated Hollows crumble away instead of lying glowing on the floor.
 fix: Every ultimate now lands with a big burst in its element's colour on each hero it reaches. Dawnbreak, Crown of Ruin, Avalanche and Drown in Dark were hard to see.
 change: Skill effects keep their element colour on every graphics setting: Shadow is violet, not grey and black, and sparks are big enough to see on a phone.
