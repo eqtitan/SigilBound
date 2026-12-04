@@ -1797,7 +1797,7 @@ namespace Sigilbound.Client
                 _scroll = Vector2.zero;
                 _hardTab = false; _act = 2; Go(ScreenId.Campaign); _chapterOpen = GameData.TotalStages / GameData.StagesPerChapter - 1; yield return new WaitForSecondsRealtime(1f);
                 yield return Shot("stage-list"); _chapterOpen = -1; _act = 0;
-                _groveOpen = 0; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(1f);
+                _groveOpen = 0; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(1f); _scroll.y = 330; yield return new WaitForSecondsRealtime(0.5f);   // grove 1 (with stage 10's best) sits under the current grove
                 yield return Shot("orchard-grid"); _groveOpen = -1;
             }
             finally

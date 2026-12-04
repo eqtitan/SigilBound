@@ -67,11 +67,11 @@ static class ResultsTimersTests
               "results: \"Time 0:57 · Best 0:52\" and a \"New best!\" tag");
         check(!bc.Contains("new Rect(strip.xMax - 180, strip.y - 16, 176, 14), spec.FirstText") && bc.Contains("Ui.Text(new Rect(r.x, r.y + 6, r.width, 18), tags,"),
               "results: the first-clear line gets the full width (\"First clear: a Mythical Seed (1…\" was cut)");
-        check(bc.Contains("XpGained(u, reward.Xp)") && bc.Contains("\"Rank up to raise the cap\"") && bc.Contains("Level Up!") && bc.Contains("\"Max level\""),
+        check(bc.Contains("XpGained(u, reward.Xp)") && bc.Contains("\"Rank up: +10 levels\"") && bc.Contains("\"Highest level\"") && bc.Contains("Level Up!") && bc.Contains("\"Max level\""),
               "results: each hero card shows the XP gained with its bar, Level Up! or Max level");
-        check(climb.Contains("\"To the Ember Orchard\"") && climb.Contains("HomeNext.OrchardLeads(G)") && climb.Contains("(Words.BackTo(place), UiRole.Primary, true)"),
+        check(climb.Contains("\"To the Ember Orchard \\u25B6\"") && climb.Contains("HomeNext.OrchardLeads(G)") && climb.Contains("(Words.BackTo(place), UiRole.Primary, true)"),
               "climb summary: nothing left to climb shows To the Ember Orchard, or Back to map as the main button");
-        check(screens.Contains("TitanMovesHeight(") && screens.Contains("Ui.Round(note,") && screens.Contains("NumText.Full(t.Dmg)") && !screens.Contains("Ui.Fmt(t.Dmg)") && screens.Contains("t.Reward.ToString(), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true"),
+        check(screens.Contains("TitanMovesHeight(") && screens.Contains("Ui.Round(note,") && screens.Contains("NumText.Full(t.Dmg)") && !screens.Contains("Ui.Fmt(t.Dmg)") && screens.Contains("t.Reward.ToString(), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true") && screens.Contains("ty += 26 + rewH;"),
               "titan info: moves measured to fit, the ridges note on a plate, rewards wrap, one number style (125,000+)");
         check(prep.Contains("G.BestOf(hard ? BestTimes.Hard(idx) : BestTimes.Stage(idx))") && orch.Contains("G.BestOf(BestTimes.Orchard(k))"),
               "best times: shown beside each cleared stage in the stage list and the Orchard grid");

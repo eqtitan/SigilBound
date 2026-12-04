@@ -1590,7 +1590,7 @@ namespace Sigilbound.Client
                 {
                     long gained = win && reward != null ? XpGained(u, reward.Xp) : 0;
                     Ui.Bar(new Rect(tx, head.y + 47, tw - 2, 5), capped ? 1f : hs.xp / (float)Mathf.Max(1, XpToNext(hs.level)), capped ? Palette.Gold : levelled ? Palette.Good : Palette.Blue);
-                    Ui.Text(new Rect(tx, head.y + 52, tw, 12), capped && gained == 0 ? "Rank up to raise the cap" : gained > 0 ? $"+{Ui.Fmt(gained)} XP" : "", 11, capped ? Palette.Dim : Palette.Blue, FontStyle.Bold);
+                    Ui.Text(new Rect(tx, head.y + 52, tw, 12), capped && gained == 0 ? (hs.stars < MaxStars ? "Rank up: +10 levels" : "Highest level") : gained > 0 ? $"+{Ui.Fmt(gained)} XP" : "", 11, capped ? Palette.Dim : Palette.Blue, FontStyle.Bold);   // short enough for the card ("Rank up to raise the cap" was cut)
                 }
                 if (u == mvp)
                 {

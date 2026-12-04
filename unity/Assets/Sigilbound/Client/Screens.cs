@@ -680,7 +680,7 @@ namespace Sigilbound.Client
         }
         void DrawTitan(Rect area)
         {
-            float content = 330 + TitanMovesHeight(Ui.W - 2 * Pad) + 90 + TitanTiers.Length * 46 + 80;   // measured: the moves grow with their text
+            float content = 330 + TitanMovesHeight(Ui.W - 2 * Pad) + 90 + TitanTiers.Length * 70 + 80;   // measured: the moves grow with their text
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             var el = TitanElement(System.DateTime.Now);
@@ -723,17 +723,19 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(note.x + 14, note.y + 8, note.width - 28, note.height - 16), ridges, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             // Damage tiers: the threshold, then its reward on its own wrapped line, one number style throughout
             // (it mixed "125.0K+" with "15,000+"; owner, build 638).
-            float rowH = 46;
-            r = Row(ref y, 40 + TitanTiers.Length * rowH);
+            float tiersH = 40; foreach (var tt in TitanTiers) tiersH += 26 + TextH(tt.Reward.ToString(), 12, r.width - 48);
+            r = Row(ref y, tiersH);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 28, 22), "Damage rewards (per try)", 15, Palette.Text, FontStyle.Bold);
+            float ty = r.y + 36;
             for (int i = 0; i < TitanTiers.Length; i++)
             {
-                var t = TitanTiers[i]; float ty = r.y + 36 + i * rowH;
+                var t = TitanTiers[i]; float rewH = TextH(t.Reward.ToString(), 12, r.width - 48);   // a long reward wraps and its row grows
                 bool got = G.S.daily.titanBest > 0 && G.S.daily.titanBest >= t.Dmg;
                 if (got) Icons.Draw(new Rect(r.x + 14, ty + 3, 16, 16), Icon.Check, Palette.Good);
                 Ui.Text(new Rect(r.x + 34, ty, r.width - 48, 22), i == 0 ? "Any damage" : NumText.Full(t.Dmg) + "+", 13, got ? Palette.Good : Palette.Text, FontStyle.Bold);
-                Ui.Text(new Rect(r.x + 34, ty + 20, r.width - 48, 22), t.Reward.ToString(), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                Ui.Text(new Rect(r.x + 34, ty + 20, r.width - 48, rewH), t.Reward.ToString(), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                ty += 26 + rewH;
             }
             Ui.Text(Row(ref y, 24), $"All-time best: {NumText.Full(G.S.titanBestAllTime)}", 12, Palette.Dim);
             Scroller.End();
