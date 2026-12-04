@@ -79,7 +79,7 @@ def main():
         if r.get("hairline"):  # the scalp above the hero's hairline in models/hair_cap.json (the hair cap's own texels)
             hc = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models", "hair_cap.json")))[r["hairline"]]
             Lz = np.array([p[0] for p in hc["line"]]); Ly = np.array([p[1] for p in hc["line"]])
-            sel &= (C[:, 2] <= hc["maxZ"] + 0.03) & (C[:, 1] >= Ly.min() - 0.05)   # near the scalp band; texels decide below
+            sel &= (C[:, 2] <= hc.get("sideZ", hc["maxZ"]) + 0.03) & (C[:, 1] >= Ly.min() - 0.05)   # near the scalp band; texels decide below
         if r.get("chainIsland"):  # the whole welded island carrying spring-chain (sb_*) weights: a cape whose top is on the spine
             wid = G.weld(h.V); comp = G.components(h.F, wid); sbf = np.array([b.startswith("sb_") for b in fbone])
             sel &= comp == np.bincount(comp[sbf]).argmax()
@@ -100,10 +100,15 @@ def main():
             ex, ey, ez, rx, ry, rz = hc["ear"]
             inEar = ((np.abs(q[:, 0]) - ex) / rx) ** 2 + ((q[:, 1] - ey) / ry) ** 2 + ((q[:, 2] - ez) / rz) ** 2 < 1
             dl = q[:, 1] - np.interp(q[:, 2], Lz, Ly)   # metres above the line
-            ok[cov0] = (dl >= -0.004) & (q[:, 1] <= hc["top"]) & (q[:, 2] <= hc["maxZ"]) & ~inEar
+            zlim = np.where(np.abs(q[:, 0]) > hc.get("sideX", 9), hc.get("sideZ", hc["maxZ"]), hc["maxZ"])   # temples at the sides, never the forehead
+            ok[cov0] = (dl >= -0.004) & (q[:, 1] <= hc["top"]) & (q[:, 2] <= zlim + 0.006) & ~inEar
             # feather across the line (texels here are ~3 mm: a hard cut shows as steps): 0 at 4 mm below, 1 at 3 mm above
-            soft = np.zeros((H, W)); t = np.clip((dl + 0.004) / 0.007, 0, 1); soft[cov0] = t * t * (3 - 2 * t)
-            cov = dilate(ok, r.get("pad", 1)) & cov0
+            t = np.clip((dl + 0.004) / 0.007, 0, 1) * np.clip((zlim + 0.006 - q[:, 2]) / 0.012, 0, 1)   # feather the line and the temple cut
+            soft = np.ones((H, W)); soft[cov0] = t * t * (3 - 2 * t)
+            # paint the empty padding round each painted chart too (mip/bilinear sampling pulls it in at chart edges), never
+            # another chart's texels
+            allcov = raster_tris(h.UV, h.F, np.ones(len(h.F), bool), W, H)
+            cov = (dilate(ok, r.get("pad", 1)) & cov0) | (dilate(ok, 3) & ~allcov)
         else:
             cov = dilate(raster_tris(h.UV, h.F, sel, W, H), r.get("pad", 2))
         pick = cov & ~done

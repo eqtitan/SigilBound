@@ -26,6 +26,9 @@ const FIXES = {
   // torn fragments that drift off the body as chips in Run, Hit_Kneel, Walk and the falls; held props stay
   morvoren: [{ dropSmall: { max: 160 } }],
   kharra: [{ dropSmall: { max: 360 } }],
+  // owner 2026-12-04 (after the hair cap): the kit hair's sawtooth strand cards poke out pale under the hair shell at the back
+  // and sides; the teeth are the Head triangles in the band with two open edges, outside the shell island (hair_cap.mjs first)
+  morwenna: [{ dropFringe: { bone: "Head", y: [1.6, 1.8], zMax: 0.04, open: 2, shellAbove: 1.75 } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -53,6 +56,31 @@ for (const op of FIXES[hero]) {
     }
     I.setArray(new idx.constructor(keep));
     console.log(`${hero}: dropped ${dropped} triangles on ${op.drop.bone}`);
+  }
+  if (op.dropFringe) {
+    // triangles on `bone` (all three corners) whose centre is in the y band and behind zMax, with at least `open` edges that no
+    // other triangle shares (by welded position): the teeth of a strand card. The hair shell (the welded island with the most
+    // triangles above shellAbove) keeps its own edge.
+    const o = op.dropFringe, b = jn.indexOf(o.bone), idx = I.getArray(), nt = idx.length / 3;
+    const pos = (i) => { P.getElement(i, el); return [el[0], el[1], el[2]]; };
+    const key = (i) => { const p = pos(i); return `${Math.round(p[0] * 1e4)},${Math.round(p[1] * 1e4)},${Math.round(p[2] * 1e4)}`; };
+    const kid = new Map(), K = new Int32Array(nv); for (let i = 0; i < nv; i++) { const k = key(i); if (!kid.has(k)) kid.set(k, kid.size); K[i] = kid.get(k); }
+    const par = Int32Array.from({ length: kid.size }, (_, i) => i), find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+    for (let t = 0; t < nt; t++) { const a = find(K[idx[3 * t]]); par[find(K[idx[3 * t + 1]])] = a; par[find(K[idx[3 * t + 2]])] = a; }
+    const above = new Map();
+    for (let t = 0; t < nt; t++) { const y = (pos(idx[3 * t])[1] + pos(idx[3 * t + 1])[1] + pos(idx[3 * t + 2])[1]) / 3; if (y > o.shellAbove) { const c = find(K[idx[3 * t]]); above.set(c, (above.get(c) || 0) + 1); } }
+    const shell = [...above].sort((x, y) => y[1] - x[1])[0]?.[0];
+    const ek = (a, c) => (a < c ? a + "_" + c : c + "_" + a), ec = new Map();
+    for (let t = 0; t < nt; t++) for (let q = 0; q < 3; q++) { const e = ek(K[idx[3 * t + q]], K[idx[3 * t + (q + 1) % 3]]); ec.set(e, (ec.get(e) || 0) + 1); }
+    const keep = []; let dropped = 0;
+    for (let t = 0; t < nt; t++) {
+      const v = [idx[3 * t], idx[3 * t + 1], idx[3 * t + 2]], c = [0, 1, 2].map((a) => (pos(v[0])[a] + pos(v[1])[a] + pos(v[2])[a]) / 3);
+      const open = [0, 1, 2].filter((q) => ec.get(ek(K[v[q]], K[v[(q + 1) % 3]])) === 1).length;
+      if (v.every((i) => dom[i] === b) && c[1] > o.y[0] && c[1] < o.y[1] && c[2] < o.zMax && open >= o.open && find(K[v[0]]) !== shell) { dropped++; continue; }
+      keep.push(...v);
+    }
+    I.setArray(new idx.constructor(keep));
+    console.log(`${hero}: dropped ${dropped} strand-card teeth on ${o.bone} (${o.open}+ open edges, y ${o.y.join("-")})`);
   }
   if (op.rigid || op.dropNear || op.dropSmall) {
     // welded components of the main primitive, largest = the body (never touched)

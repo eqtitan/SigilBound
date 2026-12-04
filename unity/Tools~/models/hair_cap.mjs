@@ -59,7 +59,8 @@ for (let t = 0; t < nt; t++) {
   const c = [0, 1, 2].map((a) => (P[3 * v[0] + a] + P[3 * v[1] + a] + P[3 * v[2] + a]) / 3);
   if (!v.every((i) => dom(i) === head)) continue;
   // every triangle that reaches above the line (the part below it gets no offset: same texels, same place, unseen)
-  if (c[2] > cfg.maxZ || c[1] > cfg.top || !v.some((i) => P[3 * i + 1] >= lineY(P[3 * i + 2]))) continue;
+  const front = c[2] > (Math.abs(c[0]) > (cfg.sideX ?? 9) ? (cfg.sideZ ?? cfg.maxZ) : cfg.maxZ);   // temples at the sides, never the forehead
+  if (front || c[1] > cfg.top || !v.some((i) => P[3 * i + 1] >= lineY(P[3 * i + 2]))) continue;
   if (v.every((i) => earD(pos(i)) < 1)) continue;
   sel.push(v);
 }
