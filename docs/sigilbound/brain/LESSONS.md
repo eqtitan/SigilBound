@@ -1449,3 +1449,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: patch files with the Edit tool; if a script must do it, guard every replace (throw when the text is not found) and normalise `\r\n` first. Python is not on the laptop's PATH either, so don't plan on python one-liners there.
 - Related: L054, L136
 - Evidence: this PR's prepare-models.mjs edit (bandLine)
+
+## L144 - Trimming a kit hero's LOD0 cost it its LOD2: the LOD2's floor is set by the UV seams, not by LOD0
+- Status: decision
+- Systems: hero-models, build-pipeline
+- Symptom: the rarity-band batch 1 trim (25.0k -> 23.5k) left Aelira and Morwenna without a LOD2; the simplifier still stopped at their old ~6.1k triangles, now 26% of LOD0 (the limit is 25%).
+- Cause: meshoptimizer can't collapse across kit heroes' tiny UV islands (L116), so a kit LOD2 bottoms out at a fixed triangle count. A trim removes only the cheap vertices, so the LOD2 floor stays put while LOD0 shrinks. Locking the old LOD2's vertices during the trim doesn't help: the same 6.1k triangles are still over 25% of any LOD0 inside the 24k band.
+- Fix: accepted. Those two draw LOD1 on Low like the other kit heroes until the kit builder makes larger UV islands (PLAN step 155). prepare-models now deletes a LOD1/LOD2 file it no longer builds; a stale one had stayed on disk and failed HeroTextureLodTests.
+- Prevention: before a decimation batch, compare each hero's LOD2 triangles with 25% of the target LOD0 (poly_budget.mjs CSV: lod2_tris vs band max x 0.98 x 0.25) and name the heroes that will lose it in the PR. Deeper cuts (Rare, Common) lose more kit LOD2s; image-to-3D heroes keep theirs.
+- Related: L116, L142
+- Evidence: prepare-models "LOD2: 43 heroes" (was 45) on aaa/bands-b1-trim; docs/sigilbound/art/POLY_BUDGET_AUDIT.md (Status)

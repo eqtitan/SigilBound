@@ -90,6 +90,14 @@ new LOD0 by prepare-models. Risk to watch: kit heroes' tiny UV islands (L116) ma
 | B5 | 10 Legendary + 6 Epic + 3 Rare + 1 Common under | regenerate via the art pipeline at the band floor, rarest first | needs generation and rigging; slow | +2.1 |
 | Flip | - | `rarity_bands.json` mode to `fail` | after B5, or after B4 with the under heroes listed as exceptions | - |
 
+**How a batch is applied:** add the heroes to `"decimate"` in `rarity_bands.json`. prepare-models trims each one's
+shipped copy after the weld (`band-decimate.mjs`, to the band top x 0.98; face-rig vertices locked), so the committed
+GLBs never change and taking a hero off the list restores it. `ModelPackTests` proves every shipped vertex is one of the
+source's. Dispatch the build with `clip_heroes` set to the batch (worst first) so the clip tour shoots and tear-checks them.
+
+**Status:** B1 in PR (branch `aaa/bands-b1-trim`): 21 heroes trimmed, offline tear lines all ok and within a few
+percent of before. Aelira and Morwenna lose their LOD2 and draw LOD1 on Low, like the other kit heroes (L144).
+
 Near misses (caspian 14.5k Epic, 3% under) could go on the exception list instead of a regeneration: owner's call per hero.
 
 ## Per hero
