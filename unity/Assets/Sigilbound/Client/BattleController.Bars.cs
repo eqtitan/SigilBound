@@ -294,6 +294,7 @@ namespace Sigilbound.Client
                 if (it != null && it.Kind != IntentKind.None)
                 {
                     var ir = new Rect(rightEnd - iS - 2, iy, iS + 2, iS + 2);
+                    Ui.Hint(ir, "Next move: " + EnemyIntentUi.WordOf(it.Kind));
                     Ui.Round(ir, new Color(0.05f, 0.06f, 0.07f, 0.88f), EnemyIntentUi.ColourOf(it.Kind), 3);
                     Icons.Draw(new Rect(ir.x + 1.5f, ir.y + 1.5f, iS - 1, iS - 1), EnemyIntentUi.IconOf(it.Kind), EnemyIntentUi.ColourOf(it.Kind));
                     if (!App.ModalOpen && !manual && Ui.Button(new Rect(ir.center.x - Ui.Tap / 2, ir.center.y - Ui.Tap / 2, Ui.Tap, Ui.Tap), "", Ui.Kind.Ghost)) EnemyIntentUi.ShowDetails(App, it);
@@ -335,6 +336,7 @@ namespace Sigilbound.Client
                         var ir = new Rect(iconsX + shown * (iS + 2), iy, iS, iS);
                         float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == e.Type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
                         if (pop > 0) ir = new Rect(ir.x - pop * 2, ir.y - pop * 2, ir.width + pop * 4, ir.height + pop * 4);
+                        Ui.Hint(ir, StatusIcons.Describe(e.Type));
                         Ui.Round(ir, new Color(0.05f, 0.04f, 0.07f, 0.85f), FxDef.IsBuff(e.Type) ? Palette.Gold : Palette.Bad, 3);
                         var tex = StatusIcons.Get(e.Type);
                         if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
@@ -362,6 +364,7 @@ namespace Sigilbound.Client
             if (boss)
             {
                 var bb = new Rect(r.xMax - UnitBar.BossBadgeW, by, UnitBar.BossBadgeW, bS);
+                Ui.Hint(bb, "Boss: the strongest foe of this fight");
                 Ui.Round(bb, Palette.Gold, Palette.Hex("#5a3a10"), 4);
                 Ui.Text(bb, "BOSS", 11, Palette.Hex("#2a1606"), FontStyle.Bold, TextAnchor.MiddleCenter);
             }

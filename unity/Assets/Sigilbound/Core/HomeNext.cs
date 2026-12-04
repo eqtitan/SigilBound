@@ -1,0 +1,88 @@
+// Home's "what next" answers (owner's choices, screenshot review 2026-12-02, Stage A): the main button points to the
+// best next thing on one line, Daily Quests collapse when everything is done, the login card counts down to tomorrow's
+// reward, the currency chips say what they are and where to get more, and the Trials tab shows a neutral dot (red only
+// when there is something to claim). Plain logic, tested in Tests~/StageATextTests.
+using System;
+using static Sigilbound.Core.GameData;
+
+namespace Sigilbound.Core
+{
+    public enum NextKind { Orchard, Campaign, Titan, Hard, Dungeons, Arena, Replay }
+
+    public static class HomeNext
+    {
+        // The main button: the campaign while it lasts; then the Ember Orchard until Ashmira is awakened; then a Titan try,
+        // the next Hard stage, a dungeon run or an arena fight (whichever is waiting, in that order); then replaying stages.
+        // Short labels: the button is one line.
+        public static (NextKind kind, string label, int stage) Best(Game g)
+        {
+            g.EnsureDaily(); g.EnsureModes();
+            if (g.S.cleared < TotalStages)
+            {
+                int next = Math.Min(g.S.cleared, TotalStages - 1);
+                return (NextKind.Campaign, $"Continue · Stage {Game.StageLabel(next)}", next);
+            }
+            // Owner (2026-12-03): campaign first; once it is done the Ember Orchard leads until Ashmira is awakened: the
+            // next Orchard stage, or awakening her once the 100 seeds are in.
+            if (g.OrchardOpen && !g.OwnsMythical && !g.Orchard.built)
+            {
+                if (g.CanBuildMythical) return (NextKind.Orchard, "Awaken Ashmira", -1);
+                int k = g.Orchard.cleared;
+                if (g.OrchardStageOpen(k)) return (NextKind.Orchard, $"Continue · {Game.OrchardLabel(k)}", k);
+            }
+            if (g.S.daily.titanTries > 0) return (NextKind.Titan, g.S.daily.titanTries == 1 ? "Titan · 1 try left" : $"Titan · {g.S.daily.titanTries} tries left", -1);
+            if (g.S.hardCleared < TotalStages && g.HardOpen(g.S.hardCleared)) return (NextKind.Hard, $"Hard mode · Stage {Game.StageLabel(g.S.hardCleared)}", g.S.hardCleared);
+            int runs = 0;
+            if (g.DungeonsOpen) foreach (DungeonKey k in Enum.GetValues(typeof(DungeonKey))) runs += g.DungeonRunsLeft(k);
+            if (runs > 0) return (NextKind.Dungeons, runs == 1 ? "Dungeons · 1 run left" : $"Dungeons · {runs} runs left", -1);
+            if (g.ArenaOpen && g.S.daily.arenaTries > 0) return (NextKind.Arena, g.S.daily.arenaTries == 1 ? "Arena · 1 fight left" : $"Arena · {g.S.daily.arenaTries} fights left", -1);
+            return (NextKind.Replay, "Replay a stage", Math.Max(0, TotalStages - 1));
+        }
+
+        // Daily resets come at UTC midnight (Game.Today).
+        public static TimeSpan ResetIn(DateTime now)
+        {
+            var u = now.ToUniversalTime();
+            return u.Date.AddDays(1) - u;
+        }
+        public static string Countdown(DateTime now)
+        {
+            var t = ResetIn(now);
+            if (t.TotalHours >= 1) return $"{(int)Math.Ceiling(t.TotalHours - 1e-9)}h";
+            return $"{Math.Max(1, (int)Math.Ceiling(t.TotalMinutes - 1e-9))}m";
+        }
+
+        // Every daily quest claimed: the card collapses to one line.
+        public static bool QuestsAllDone(Game g)
+        {
+            foreach (var q in DailyQuests) if (!g.QuestClaimed(q.Id)) return false;
+            return true;
+        }
+        public static string QuestsDoneLine(DateTime now) => $"All done · resets in {Countdown(now)}";
+
+        // The login card once today's reward is claimed: tomorrow's reward and the time until it.
+        public static Reward TomorrowReward(Game g) => LoginRewards[(g.S.loginDay + (g.LoginAvailable ? 1 : 0)) % LoginRewards.Length];
+        public static string LoginWaitLine(Game g, DateTime now) => $"Tomorrow in {Countdown(now)}: {TomorrowReward(g)}";
+
+        // The Trials tab: something to claim (the Arena's weekly reward) is the red badge; tries and runs waiting are only a
+        // neutral dot (it used to add them up into a red "6" on every screen).
+        public static int TrialsClaimable(Game g)
+        {
+            var M = g.EnsureModes();
+            return M.arena != null && !string.IsNullOrEmpty(M.arena.pendingTier) ? 1 : 0;
+        }
+        public static bool TrialsWaiting(Game g) => g.TrialsBadge() > 0;
+
+        // What each top-bar chip is and where more comes from (a tap on a chip shows it).
+        public static string CurrencyInfo(string key) => key switch
+        {
+            "gold" => "Gold: from battles, dungeons, quests and the Titan. Levels heroes and upgrades gear.",
+            "worn" => "Worn shards: from battles and quests. Summon a hero (mostly Common and Rare).",
+            "mystic" => "Mystic shards (blue): from stages, bosses and achievements. Summon with better odds.",
+            "radiant" => "Radiant shards (gold): from bosses, Hard mode and achievements. Summon with the best odds.",
+            "essence" => "Essence: from releasing heroes and the Hall of Echoes. Trade it for summon shards.",
+            "tomes" => "Skill Tomes: from Hard bosses, dungeon floors 5 and 10, achievements and the weekly Arena. Upgrade skills.",
+            _ => "",
+        };
+    }
+}

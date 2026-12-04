@@ -5,6 +5,14 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-03 | Clearer Home
+change: Home's main button points to the best next thing (the campaign, then the Ember Orchard until Ashmira wakes, then a Titan try, Hard mode or a dungeon run) on one line.
+change: Daily Quests fold to "All done" with the time to the reset; Done and Claimed are grey, so only Claim looks like a button.
+new: After claiming your login reward, the card counts down to tomorrow's reward and shows what it is.
+new: Tap a currency to see what it is and where to get more. Skill Tomes have their own chip.
+change: Settings has one button (top right). The Trials tab shows a small dot when tries are waiting; red only when there is something to claim.
+new: Press and hold an element, status icon, enemy intent or BOSS badge to see what it means.
+
 ## 2026-12-03 | A new battle view
 new: Battles are seen from your team's flank: both teams stand in a line facing each other, closer and bigger on screen, in brighter light.
 new: One slim bar over each head shows level, health, turn meter and effects, and never covers a hero. Bosses wear a gold crown plate.

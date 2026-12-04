@@ -183,14 +183,26 @@ namespace Sigilbound.Client
         }
 
         string HomeSubtitle() => $"Campaign {G.S.cleared}/{TotalStages} · {G.S.heroes.Count} heroes · {G.S.wins} wins";
-        float QuestsHeight => UiLayout.QuestsH(DailyQuests.Length);
+        float QuestsHeight => HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsH(DailyQuests.Length);   // all done: one line
 
         void HomeContinue(Rect r)
         {
             HomeCta = r;
-            int next = Mathf.Min(G.S.cleared, TotalStages - 1);
-            if (Ui.Button(r, G.S.cleared < TotalStages ? $"Continue Campaign · {Game.StageLabel(next)}" : "Campaign complete! Replay stages", Ui.Kind.Primary, 17))
-                OpenPrep(next, false, ScreenId.Home);
+            // The best next thing (Core HomeNext: the campaign, then a Titan try, Hard mode, a dungeon run, an arena fight),
+            // always on one line: the label shrinks to fit ("CAMPAIGN COMPLETE! REPLAY STAGES" wrapped on the S26+).
+            var (kind, label, stage) = HomeNext.Best(G);
+            int px = Ui.FitSize(label, r.width - 40, 17, 11, true);
+            if (Ui.Button(r, label, Ui.Kind.Primary, px))
+                switch (kind)
+                {
+                    case NextKind.Orchard: Go(ScreenId.Orchard); break;   // the Orchard screen opens at the current grove (and the awakening)
+                    case NextKind.Titan: Go(ScreenId.Titan); break;
+                    case NextKind.Hard: OpenPrep(stage, false, ScreenId.Home, true); break;
+                    case NextKind.Dungeons: Go(ScreenId.Trials); Go(ScreenId.Dungeon); break;
+                    case NextKind.Arena: Go(ScreenId.Trials); Go(ScreenId.ArenaPvp); break;
+                    case NextKind.Replay: Go(ScreenId.Campaign); break;
+                    default: OpenPrep(stage, false, ScreenId.Home); break;
+                }
         }
 
         void LoginCard(Rect r)
@@ -199,9 +211,11 @@ namespace Sigilbound.Client
             bool login = G.LoginAvailable;
             float bw = 92, bh = Mathf.Min(r.height - 8, Mathf.Max(44, Ui.Tap));
             Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - bw - 24, 24), $"Daily Login · Day {(G.S.loginDay - (login ? 0 : 1)) % 7 + 1}", 16, Palette.Text, FontStyle.Bold);
-            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - bw - 24, 22), login ? LoginRewards[G.S.loginDay % LoginRewards.Length].ToString() : "Come back tomorrow", 13, Palette.Dim);
-            if (Ui.Button(new Rect(r.xMax - bw - 10, r.center.y - bh / 2, bw, bh), login ? "Claim" : "Claimed", Ui.Kind.Primary, 14, login))
-            { var rw = G.ClaimLogin(); Save(); Sound.I?.Play("coin"); Toast("Login reward: " + rw); }
+            // Claimed: a countdown to tomorrow's reward, and what it is (owner's choices, 2026-12-02).
+            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - bw - 24, 22), login ? LoginRewards[G.S.loginDay % LoginRewards.Length].ToString() : HomeNext.LoginWaitLine(G, G.Now()), 13, Palette.Dim);
+            var cb = new Rect(r.xMax - bw - 10, r.center.y - bh / 2, bw, bh);
+            if (login) { if (Ui.Button(cb, "Claim", Ui.Kind.Primary, 14)) { var rw = G.ClaimLogin(); Save(); Sound.I?.Play("coin"); Toast("Login reward: " + rw); } }
+            else DonePlate(cb, "Claimed");
         }
 
         Vector2 _questScroll;
@@ -212,6 +226,13 @@ namespace Sigilbound.Client
             Ui.Card(r);
             var inner = Ui.CardContent(r);
             Ui.Banner(new Rect(r.center.x - 110, r.y + 6, 220, 26), "Daily Quests", 15);
+            if (HomeNext.QuestsAllDone(G))
+            {
+                // Everything claimed: one line and the time to the reset (owner's choices, 2026-12-02).
+                Icons.Draw(new Rect(inner.x + 4, r.y + 46, 16, 16), Icon.Check, Palette.Good);
+                Ui.Text(new Rect(inner.x + 26, r.y + 40, inner.width - 30, 28), HomeNext.QuestsDoneLine(G.Now()), 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+                return;
+            }
             var list = new Rect(inner.x, r.y + 40, inner.width, Mathf.Max(0, inner.yMax - r.y - 40));
             float contentH = DailyQuests.Length * UiLayout.QuestRowH, bw = 78, bh = Mathf.Max(44, Ui.Tap) - 2;
             bool scroll = contentH > list.height + 14;   // the full-height card (QuestsH) never scrolls
@@ -224,21 +245,27 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(ox + 4, qy, tw, 18), q.Name, 13, Palette.Text);
                 Ui.Bar(new Rect(ox + 4, qy + 21, Mathf.Min(220, tw), 6), p / (float)q.Goal, Palette.Gold);
                 Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), $"{p}/{q.Goal} · {q.Reward}", 12, Palette.Dim);
-                // A disabled button names its state ("2/5", "Done") on a readable grey plate.
-                string label = claimed ? "Done" : done ? "Claim" : $"{p}/{q.Goal}";
-                if (Ui.Button(new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh), label, Ui.Kind.Primary, 13, done && !claimed))
-                { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast("Quest complete: " + rw); } }
+                // Claim is the only gold button; progress and Done sit on grey plates (they looked like Claim buttons).
+                var qb = new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh);
+                if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast("Quest complete: " + rw); } } }
+                else DonePlate(qb, claimed ? "Done" : $"{p}/{q.Goal}");
                 qy += UiLayout.QuestRowH;
             }
             if (scroll) { Scroller.End(); ScrollFade(list, _questScroll.y, contentH); }
         }
 
         // Reset save moved to Settings > Danger zone (UX review #17: it sat beside How to play).
+        // One settings entry: the menu button in the top bar (owner's choices, 2026-12-02: there were two).
         void HomeChips(Rect r)
         {
-            float half = (r.width - 5) / 2;
-            if (Ui.Button(new Rect(r.x, r.y, half, r.height), "Settings", Ui.Kind.Chip, 13)) OpenSettings();
-            if (Ui.Button(new Rect(r.x + half + 5, r.y, half, r.height), "How to play", Ui.Kind.Chip, 13)) ShowHelp();
+            if (Ui.Button(r, "How to play", Ui.Kind.Chip, 13)) ShowHelp();
+        }
+
+        // A state, not a button: a grey plate with light text (Done, Claimed, "2/5").
+        static void DonePlate(Rect r, string text)
+        {
+            Ui.Round(r, Ui.DisabledPlate, Palette.Hex("#4a4650"), 8);
+            Ui.Text(r, text, 13, Ui.DisabledText, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
 
         void ShowHelp() => InfoModal("How to play", 470, b =>
