@@ -1429,3 +1429,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: an auto-scroll keeps the screen's header and primary action in view (scroll only as far as needed, or move the target up instead of scrolling to it). When a fix changes something near the top of a scrolling screen, the tour also shoots that screen at scroll 0, and the reviewer checks the fixed element is in a shot before marking it verified. Note: PR #87 (battle layout) also uses L137-L140; whichever merges second renumbers (L013).
 - Related: L139, L140
 - Evidence: docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md B7; docs/sigilbound/qa/evidence/4b60cd1/sheet-orchard-port.jpg
+
+## L142 - A kit gown "stretched to a point" lying down was the body and bell sinking into the floor, not a stretch
+- Status: open
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: run 47271299069: Kaelith lying in Death01 showed a skirt panel running past her feet to a point; Aelira and Seraphine (also kit gowns) looked the same. The tear checker saw no stretch there.
+- Cause: a kit gown is a stiff bell, its hem about half pelvis and half thighs. Lying on her back the bell lies round her legs and, with the body, 15-22% of the mesh goes under the floor; the rim left above the floor reads as a pointed panel. Re-weighting the hem to the thighs can't change that (the bell sinks round the thighs too). A kinematic ring of gown chains with a floor band (offline replay of Core SpringSolver's kinematic step) flattened the underside but let the boots and legs show through the hem, the same failure as the 2026-11-28 gown chains (L018).
+- Fix: kaelith, aelira and seraphine on RigProfiles.LegacyGroundClamp (as aveline, whose gown sank the same way): offline the clamp brings Death01 to 4-10% under the floor. An explicit short clip_heroes list (up to 3) is now shot from both sides, for the Death01 front/back proof.
+- Prevention: before fixing a lying-pose "stretch", measure sunk % and look at the frame with an opaque floor: a shape under the floor is a ground problem (clamp), not a weight problem. Open until the real build shows the three lying cleanly front and back. Note: PR #95, #97 and #99 also use L142; whichever merges later renumbers (L013).
+- Related: L018, L043, L046
+- Evidence: unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs (LegacyGroundClamp); run 47271299069 clip-kaelith/aelira/seraphine Death01 frames

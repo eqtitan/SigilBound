@@ -1074,10 +1074,14 @@ namespace Sigilbound.Client
         static string[] ClipCheckOverride;
         const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipTourMax = 24;
 
+        // A short hand-picked list (-sbClipHeroes / the workflow's clip_heroes, at most ClipBothSidesList heroes) is shot from
+        // both sides: a targeted proof (kit gowns lying in Death01, 2026-12-04) needs the back of every hero, not of the first two.
+        const int ClipBothSidesList = 3;
+        bool _clipExplicit;
         System.Collections.Generic.List<string> ClipCheckHeroes()
         {
             foreach (var a in Environment.GetCommandLineArgs())
-                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) return a.Substring(14).Split(',').Where(s => s.Length > 0).ToList();
+                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) { _clipExplicit = true; return a.Substring(14).Split(',').Where(s => s.Length > 0).ToList(); }
             if (ClipCheckOverride != null) return ClipCheckOverride.ToList();
             var newest = ClipTour.Newest(ChangelogAll());
             var ids = ClipTour.HeroesNamed(newest, GameData.Heroes);
@@ -1258,6 +1262,7 @@ namespace Sigilbound.Client
             CloseModal();
             RigProfiles.ForceLegacy = false;
             var heroes = ClipCheckHeroes();
+            int bothSides = _clipExplicit && heroes.Count <= ClipBothSidesList ? heroes.Count : ClipCheckBothSides;
             for (int hi = 0; hi < heroes.Count; hi++)
             {
                 var id = heroes[hi]; bool shoot = hi < ClipShotHeroes;
@@ -1300,7 +1305,7 @@ namespace Sigilbound.Client
                 }
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
-                var sides = !shoot ? new[] { ("measure", 55f) } : hi < ClipCheckBothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
+                var sides = !shoot ? new[] { ("measure", 55f) } : hi < bothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
                 foreach (var (side, azDeg) in sides)
                 {
                     float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
