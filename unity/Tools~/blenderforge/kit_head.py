@@ -383,6 +383,23 @@ def _chest_blend(X, z_head, z_chest):
     return w
 
 
+def plait(pts, r0, r1, mat, turns=4.0, n=3):
+    """A three-strand plait along a curve: n strands wound round the centre line, each a third of the radius out and a bit
+    more than half the radius thick, phased 360/n degrees apart, so the braid reads as interlaced lobes, not a smooth tube."""
+    P = G.bezier(pts[0], pts[len(pts) // 3], pts[2 * len(pts) // 3], pts[-1], n=36)   # resampled finer for the twist
+    out = []
+    for k in range(n):
+        sp = []; rad = []
+        for i, p in enumerate(P):
+            t = i / (len(P) - 1); r = r0 + (r1 - r0) * t
+            tan = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+            a_ = Vector((1, 0, 0)); a_ = (a_ - tan * a_.dot(tan)).normalized(); b_ = tan.cross(a_)
+            ph = TAU * (turns * t + k / n)
+            sp.append(p + (a_ * math.cos(ph) + b_ * math.sin(ph)) * r * 0.42); rad.append(r * 0.62)
+        out.append(G.sweep(sp, rad, mat, segs=7, cap=True))
+    return out
+
+
 def beard_braids(X, text):
     """A full beard falling to two braids with metal beads (Ulfgar's portrait): a beard mass from jaw to chin and two
     tapered, ridged braids from under the chin down onto the chest, kept forward of the chest plate."""
@@ -390,13 +407,30 @@ def beard_braids(X, text):
     bead = X.mat(X.pal.get("accent") or "#bfe8ff", "metal")
     L = 0.19 if has(text, "long") else 0.15
     chin = Vector((X.cx, X.front + 0.018, X.base + 0.012))
-    # a beard wedge along the jaw and chin (flattened against the face) and a moustache over the upper lip
-    parts = [G.sphere(chin + Vector((0, 0.008, -0.004)), 0.046, hm, segs=18, scale=(1.0, 0.48, 1.15)),
-             G.sphere(Vector((X.cx, X.front + 0.006, X.base + 0.045)), 0.03, hm, segs=14, scale=(1.25, 0.4, 0.38))]
+    # a small flattened core under the jaw (no gaps between locks), then the beard itself as grooved locks: a fan of flat
+    # strands from the jaw line, ear to ear, down to the chin and the braid roots, and a two-part moustache (owner A2)
+    parts = [G.sphere(chin + Vector((0, 0.014, -0.002)), 0.038, hm, segs=14, scale=(0.95, 0.42, 1.0))]
+    n = 11
+    for k in range(n):
+        u = k / (n - 1) * 2 - 1                                   # -1 .. 1 across the jaw
+        a = FRONT + u * 1.15                                      # round the jaw from below one ear to the other
+        r = X.hw * 0.86
+        p0 = Vector((X.cx + math.cos(a) * r, X.cy + math.sin(a) * (X.cy - X.front) * 0.92, X.base + 0.045 - 0.025 * abs(u)))
+        tip = Vector((X.cx + u * 0.03, X.front + 0.01 - 0.012 * (1 - abs(u)), X.base - 0.035 - 0.02 * (1 - abs(u))))
+        out = Vector((math.cos(a), math.sin(a), 0))
+        pts = G.bezier(p0, p0 + out * 0.012 + Vector((0, 0, -0.02)), tip + Vector((0, -0.006, 0.02)), tip, n=10)
+        side = Vector((-math.sin(a), math.cos(a), 0))
+        for off in (-0.006, 0.006):
+            sp = [q + side * off * (1 - 0.6 * i / (len(pts) - 1)) for i, q in enumerate(pts)]
+            parts.append(G.sweep(sp, [(0.0075, 0.003)] * 6 + [(0.005, 0.0025), (0.0035, 0.002), (0.002, 0.0015), (0.0008, 0.001), (0.0, 0.0)], hm, segs=6, side=side, cap=True))
+    lip = Vector((X.cx, X.front + 0.004, X.base + 0.047))
+    for sx in (-1, 1):
+        pts = G.bezier(lip + Vector((sx * 0.004, 0, 0.004)), lip + Vector((sx * 0.02, -0.004, 0.0)), lip + Vector((sx * 0.032, -0.002, -0.012)), lip + Vector((sx * 0.036, 0.004, -0.03)), n=10)
+        parts.append(G.sweep(pts, [(0.009, 0.004)] * 4 + [(0.007, 0.0035), (0.0055, 0.003), (0.004, 0.0025), (0.0025, 0.002), (0.0012, 0.0012), (0.0005, 0.0008), (0.0, 0.0)], hm, segs=6, side=Vector((0, 0, 1)), cap=True))
     for sx in (-1, 1):
         p0 = chin + Vector((sx * 0.022, -0.006, -0.02))
         pts = G.bezier(p0, p0 + Vector((sx * 0.006, -0.03, -L * 0.3)), p0 + Vector((sx * 0.004, -0.05, -L * 0.7)), p0 + Vector((sx * 0.002, -0.055, -L)), n=14)
-        parts.append(G.sweep(pts, G.taper(len(pts), 0.014, 0.006), hm, segs=8, ridge=0.28, ridges=11, cap=True))
+        parts += plait(pts, 0.014, 0.006, hm, turns=4.5)
         for t in (0.55, 0.82):
             q = pts[int(t * (len(pts) - 1))]; d = (pts[int(t * (len(pts) - 1)) + 1] - q).normalized()
             parts.append(G.lathe([(0.0, 0.0), (0.011, 0.0), (0.013, 0.005), (0.011, 0.01), (0.0, 0.01)], bead, center=q - d * 0.005, segs=12, M=G.frame(d)))
@@ -417,8 +451,14 @@ def back_hair(X, text):
         out = Vector((math.cos(a), math.sin(a), 0))
         p3 = Vector((X.cx + math.cos(a) * (rx + 0.03), X.cy + math.sin(a) * (ry + 0.035), z1 + 0.018 * math.sin(k * 2.3)))
         pts = G.bezier(p0, p0 + out * 0.015 + Vector((0, 0, -0.04)), p3 + Vector((0, 0, 0.05)) + out * 0.01, p3, n=12)
-        # flat, overlapping locks (a curtain, not tubes): wide across, thin through, tapering to a point
-        parts.append(G.sweep(pts, [(0.024, 0.0035)] * 4 + [(0.022, 0.0035)] * 5 + [(0.012, 0.003), (0.007, 0.0025), (0.003, 0.002), (0.0, 0.0)], hm, segs=6, side=Vector((-math.sin(a), math.cos(a), 0)), cap=True))
+        # each lock is three flat strands side by side with a small gap (grooves you can see at the hero-page close-up),
+        # overlapping its neighbours as a curtain, each tapering to a point at a slightly different length
+        side = Vector((-math.sin(a), math.cos(a), 0))
+        for j, off in enumerate((-0.011, 0.0, 0.011)):
+            sp = [q + side * off * (1 - 0.35 * i / (len(pts) - 1)) + out * 0.0015 * (j == 1) for i, q in enumerate(pts)]
+            cut = len(sp) - (j % 2)                      # the middle strand runs a little longer
+            prof = [(0.0085, 0.0032)] * 5 + [(0.0075, 0.003)] * 4 + [(0.005, 0.0025), (0.003, 0.002), (0.0012, 0.0015), (0.0, 0.0)]
+            parts.append(G.sweep(sp[:cut], prof[:cut], hm, segs=6, side=side, cap=True))
     return X.add(G.join(parts), _chest_blend(X, X.base + 0.02, z1 - 0.02), piece="hair:long back")
 
 
@@ -751,6 +791,20 @@ def helm(X, text):
         piece = "helm:kettle"
     else:
         parts.append(G.band(radii, mt, X.cx, X.cy, zb - 0.006, 0.016, 0.006, off=0.014))
+    if has(text, "ridged"):
+        # forged ridges over the dome (owner 2026-12-04, Ulfgar A2): a raised crest front to back and two lower side
+        # ridges, each a flattened tube lying on the shell, plus a brow crest (a winged chevron) over the nasal
+        def dome_pt(alpha, phi, out=0.004):
+            r = 1.02 * math.cos(phi)
+            return Vector((X.cx + math.sin(alpha) * (rx * r + out * math.cos(phi)), X.cy + 0.004 - math.cos(alpha) * (ry * r + out * math.cos(phi)), zb + H * math.sin(phi) + out * math.sin(phi)))
+        for alpha, rad, hgt in ((0.0, 0.007, 0.012), (0.62, 0.005, 0.008), (-0.62, 0.005, 0.008)):
+            pts = [dome_pt(alpha, p) for p in [0.06 + i * (math.pi / 2 - 0.06) / 10 for i in range(11)]]
+            pts += [dome_pt(math.pi - alpha, p) for p in [math.pi / 2 - (i + 1) * (math.pi / 2 - 0.25) / 8 for i in range(8)]]   # down the same side at the back
+            parts.append(G.sweep(pts, [(rad, hgt)] * len(pts), mt, segs=8, flat=1.0, side=Vector((math.cos(alpha), math.sin(alpha), 0)), cap=True))
+        p, d = G.ring_point(radii, X.cx, X.cy, FRONT, 0.02)
+        chev = [(-0.042, 0.0), (-0.012, 0.0), (0.0, 0.012), (0.012, 0.0), (0.042, 0.0), (0.03, 0.016), (0.0, 0.036), (-0.03, 0.016)]
+        parts.append(G.extrude(chev, 0.007, mt, Vector((p.x, p.y, zb + 0.004)), Vector((1, 0, 0)), Vector((0, 0, 1)), bevel=0.0015))
+        piece += "+ridges"
     if has(text, "rivet", "pot"):
         for k in range(16):
             a = k / 16 * TAU; p, d = G.ring_point(radii, X.cx, X.cy, a, 0.022)

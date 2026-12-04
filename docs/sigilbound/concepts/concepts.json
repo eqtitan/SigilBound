@@ -1301,7 +1301,7 @@
    "body": "Knight_Body_Armor",
    "legs": "Knight_Legs",
    "feet": "Knight_Feet",
-   "head": "custom:open-faced riveted steel helm with a nasal guard, jaw guards and storm wings on the sides",
+   "head": "custom:open-faced ridged steel helm with rivets, a brow crest, a nasal guard, jaw guards and storm wings on the sides",
    "acc": [
     "Knight_Acc_Pauldron_Round",
     "custom:storm-grey cape"
