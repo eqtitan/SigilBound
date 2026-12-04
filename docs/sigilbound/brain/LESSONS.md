@@ -1620,3 +1620,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before fixing a lying-pose "stretch", measure sunk % and look at the frame with an opaque floor: a shape under the floor is a ground problem (clamp), not a weight problem. Note: PR #95, #97 and #99 also use L160; whichever merges later renumbers (L013).
 - Related: L018, L043, L046
 - Evidence: unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs (LegacyGroundClamp); before: run 47271299069; after: run 47371024561 (sunk kaelith 19 -> 5, aelira 25 -> 11, seraphine 19 -> 12; the gowns lie whole above the floor in Death01 and Defeat, front and back for kaelith and aelira, front for seraphine)
+
+## L161 - Bone heat gave an image-to-3D hero no weights at all: the trunk joints took their depth from an open robe
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td, tooling
+- Symptom: re-rigging Lune (AAA Epic batch 4), i3d_rig.py printed "heat-filled 6730": 6,730 of 8,923 vertices got the nearest bone at 100%, and Blender warned "Bone Heat Weighting: failed to find solution for one or more bones". Cleaning the mesh (merged points, duplicate, needle and long faces), a 1.2 cm voxel proxy and even her old joints all failed the same way, while Marrow, rigged the same way, filled 0.
+- Cause: 2D landmarks take their depth from a ray shot from the front, which stops on the first solid layer. On Lune that is the open front of her robe, 20 cm before her body, so the pelvis, spine, hips and knees sat in the gap between robe and body, outside every closed part of the mesh, and the heat solve failed for every bone at once (a vertex-group count right after parent_set showed all 22 deform groups empty).
+- Fix: give the trunk and leg joints explicit depths (x, y, z) measured on cross-sections of the rebuilt mesh. Heat then filled 11 vertices; the voxel-proxy option was taken back out of i3d_rig.py.
+- Prevention: when heat-filled is more than a few hundred, count the vertex groups after parent_set before changing the mesh; print the A2 bone heads and check every trunk bone lies inside the body. A robe, cape, cloak front or held prop in front of the body needs 3D landmarks.
+- Related: L071, L072, L065, L099
+- Evidence: feat/aaa-epic-4; i3d_landmarks_portrait.py BATCH["lune"] (re-rig 2026-12-01); scratchpad t/heatdiag.py (groups and bone heads at parent_set)
+
+## L162 - Re-rigging from the shipped GLB carries the old setup's misses: the auto shift and the old boxes
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: AAA Epic batch 4 re-rigs. i3d_unpose.py's automatic --dx left Marrow 13 cm to his left (the pillar beside him), moved Astrid 11 cm the wrong way (the spear and wing tips) and Caspian 32 cm (the gun and hose loop). With the old rigid rules kept, the first rigs tore again: Lune's cloak rule ("behind the body -> spine_02") took her left hand, which rests at her back-left hip; Caspian's "air tank" rule took the backs of his thighs and his left glove, and his old weapon line looked for the harpoon gun in front of him while it runs from behind his hip to his front boot; Astrid's wing rule took the backs of her boots, and her straight spear line missed the bent shaft by 9 cm.
+- Cause: the auto shift takes the median x of everything at leg height, which a prop or a wing tip beside the body moves; the old rules were boxes written for the old (wrong) landmarks and never checked against the body, so the same misses that tore the shipped rig came back.
+- Fix: --dx from cross-sections (legs, torso and head centres; Marrow -0.156, Astrid 0, Caspian 0 with --dz 0); every old box re-derived on the rebuilt mesh, with the body part it brushed excluded; the props found on a textured render of the rebuilt mesh and selected by a polyline or a box; the bind pose coloured by dominant bone after every rig (L099) until no part sat on a wrong bone.
+- Prevention: before rigging, slice the rebuilt mesh at 10 cm steps and check the body is on x 0; render it with its texture to see what each prop really is; treat every rule in an old BATCH entry as unverified. After the rig: the piece list (bone per piece) and the bone-coloured bind, then the matched before/after in the game.
+- Related: L065, L071, L072, L099, L105, L161
+- Evidence: feat/aaa-epic-4; docs/sigilbound/qa/evidence/aaa-epic-4/*.jpg; i3d_landmarks_portrait.py re-rig entries for lune, marrow, astrid, caspian
+
+## L163 - Arm reach and arms against the body: a brute's forearms tore, a slim forearm at the hip lost to the thigh
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: Marrow's first re-rig had thin strands for forearms and his left claw floating 15 cm off his hand; Astrid's right forearm came out a sliver and her hand stuck at her hip.
+- Cause: arm_reach (default 0.14 m) cuts arm weight from vertices farther than that from the arm line; Marrow's forearms are 25 cm thick, so their outer half kept torso weight and the T-pose tear dropped 581 faces. His fists rested against his thighs in the generated pose and Astrid's right hand and forearm against her hip, so bone heat gave them to the thigh and pelvis.
+- Fix: arm_reach 0.24 for Marrow (tear 581 -> 277 faces) and 0.10 for Astrid; rigid boxes for each of Marrow's fists and for Astrid's right hand and forearm.
+- Prevention: set arm_reach from the limb's measured radius (about twice it); for any hand that touches the body in the generated pose, add a rigid hand box. Tooling note: Blender 4.2's bundled Python has no Pillow; i3d_rig.py uses it only to re-save the albedo and derive a glow mask, so a re-rig that keeps the shipped textures can run with a do-nothing PIL stand-in on PYTHONPATH (blender --python-use-system-env).
+- Related: L071, L099, L161
+- Evidence: feat/aaa-epic-4; i3d_landmarks_portrait.py BATCH["marrow"] arm_reach, BATCH["astrid"] hand_r/lowerarm_r boxes

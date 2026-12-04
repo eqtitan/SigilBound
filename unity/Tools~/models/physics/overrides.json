@@ -358,5 +358,58 @@
   },
   "verdict": "pending (AAA rollout, Epic batch 3: live editor sweep and a real build)",
   "note": "her 2 m fan wings are one low-poly piece (109 welded vertices, under the classifier's 150 floor), rigid on spine_03: they swung over her head and sank under the floor in Death01. Picked by box, one soft-wing chain per side (split_x), not tucked (the halves share the middle seam, which stays on spine_03)"
+ },
+ "astrid": {
+  "chains": [],
+  "boxes": [
+   {
+    "kind": "wing",
+    "box": [
+     0.25,
+     1.2,
+     0,
+     1.95,
+     -0.6,
+     -0.05
+    ],
+    "dom": [
+     "spine_03"
+    ],
+    "anchor": "spine_03",
+    "k0": 35,
+    "K": 2,
+    "J": 3,
+    "top": 1.45,
+    "top_band": [
+     0.05,
+     0.15
+    ]
+   },
+   {
+    "kind": "wing",
+    "box": [
+     -1.2,
+     -0.25,
+     0,
+     1.95,
+     -0.6,
+     -0.05
+    ],
+    "dom": [
+     "spine_03"
+    ],
+    "anchor": "spine_03",
+    "k0": 37,
+    "K": 2,
+    "J": 3,
+    "top": 1.45,
+    "top_band": [
+     0.05,
+     0.15
+    ]
+   }
+  ],
+  "verdict": "SHIP WITH NOTE (feat/aaa-epic-4 editor clip check front+back, live tour: a small lag at the wing tips in Run and Walk, no worse frame)",
+  "note": "glider wings fused to her back (one island): box parts per wing, two soft-wing chains each hanging from the wing arm (AAA Epic batch 4)"
  }
 }
