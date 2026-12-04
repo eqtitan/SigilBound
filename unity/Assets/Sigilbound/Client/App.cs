@@ -22,7 +22,7 @@ namespace Sigilbound.Client
         }
     }
 
-    public enum ScreenId { Intro, Home, Campaign, Prep, Heroes, Hero, Equip, Summon, Titan, Battle, Friends, FriendProfile, Chat, Blocked, Trials, Dungeon, ArenaPvp, Achievements, Modes, Orchard }
+    public enum ScreenId { Intro, Home, Campaign, Prep, Heroes, Hero, Equip, Summon, Titan, Battle, Friends, FriendProfile, Chat, Blocked, Trials, Dungeon, ArenaPvp, Achievements, Modes, Orchard, Quests }
 
     public sealed partial class App : MonoBehaviour
     {
@@ -191,7 +191,7 @@ namespace Sigilbound.Client
         // dungeons or arena always went to Trials, even when they were opened from the Battle tab).
         readonly Dictionary<ScreenId, ScreenId> _cameFrom = new Dictionary<ScreenId, ScreenId>();
         static bool TabRoot(ScreenId s) => s == ScreenId.Home || s == ScreenId.Modes || s == ScreenId.Heroes || s == ScreenId.Summon || s == ScreenId.Trials || s == ScreenId.Friends;
-        static bool ManyWaysIn(ScreenId s) => s == ScreenId.Titan || s == ScreenId.Dungeon || s == ScreenId.ArenaPvp || s == ScreenId.Campaign || s == ScreenId.Achievements;
+        static bool ManyWaysIn(ScreenId s) => s == ScreenId.Titan || s == ScreenId.Dungeon || s == ScreenId.ArenaPvp || s == ScreenId.Campaign || s == ScreenId.Achievements || s == ScreenId.Quests;
         ScreenId CameFrom(ScreenId s, ScreenId otherwise) => _cameFrom.TryGetValue(s, out var f) ? f : otherwise;
 
         public void Go(ScreenId s)
@@ -242,7 +242,7 @@ namespace Sigilbound.Client
             switch (Screen)
             {
                 case ScreenId.Titan: case ScreenId.Dungeon: case ScreenId.ArenaPvp: Go(CameFrom(Screen, ScreenId.Trials)); break;
-                case ScreenId.Achievements: case ScreenId.Campaign: Go(CameFrom(Screen, ScreenId.Home)); break;
+                case ScreenId.Achievements: case ScreenId.Quests: case ScreenId.Campaign: Go(CameFrom(Screen, ScreenId.Home)); break;
                 case ScreenId.Hero: Go(ScreenId.Heroes); break;
                 case ScreenId.Orchard: Go(ScreenId.Campaign); break;
                 case ScreenId.Equip: Go(ScreenId.Hero); break;
@@ -482,6 +482,7 @@ namespace Sigilbound.Client
                 case ScreenId.Prep: if (Ui.Landscape) DrawPrepWide(content); else DrawPrep(content); break;
                 case ScreenId.Heroes: if (_codex) DrawCodex(content); else DrawHeroes(content); break;
                 case ScreenId.Achievements: DrawAchievements(content); break;
+                case ScreenId.Quests: DrawQuests(content); break;
                 case ScreenId.Orchard: DrawOrchard(content); break;
                 case ScreenId.Hero: DrawHero(content); break;
                 case ScreenId.Equip: DrawEquip(content); break;
@@ -601,7 +602,7 @@ namespace Sigilbound.Client
             {
                 var cell = NavCell(i, r.y); float w = cell.width;
                 var it = items[i];
-                bool on = Screen == it.id || (it.id == ScreenId.Home && Screen == ScreenId.Achievements) || (it.id == ScreenId.Modes && (Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Orchard)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
+                bool on = Screen == it.id || (it.id == ScreenId.Home && (Screen == ScreenId.Achievements || Screen == ScreenId.Quests)) || (it.id == ScreenId.Modes && (Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Orchard)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
                     || ((Screen == ScreenId.Titan || Screen == ScreenId.Dungeon || Screen == ScreenId.ArenaPvp) && it.id == CameFrom(Screen, ScreenId.Trials)) // the tab it was opened from
                     || (it.id == ScreenId.Friends && FriendsScreen(Screen));
                 if (Ui.Button(cell, "", Ui.Kind.Ghost)) NavGo(it.id);
@@ -620,7 +621,7 @@ namespace Sigilbound.Client
         {
             int n = G.LoginAvailable ? 1 : 0;
             foreach (var q in GameData.DailyQuests) if (!G.QuestClaimed(q.Id) && G.QuestProgress(q.Id) >= q.Goal) n++;
-            return n + MoreQuestsReady; // + weekly, monthly and achievements ready to claim (extras.js homeBadge)
+            return n + PeriodQuestsReady + G.AchReadyCount; // + weekly, monthly and achievements ready to claim (extras.js homeBadge)
         }
 
         void DrawModalAndToasts()

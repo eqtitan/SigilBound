@@ -338,8 +338,8 @@ thumb reach, colour never alone (every claimed / locked / ready state has an ico
 progress, Reduce Motion respected by the claim animations. Each ships with before/after shots at the owner's phone shape and
 the matrix, from a real build (L004).
 
-1. **Quests** (replaces today's daily quest list): tabs Daily · Weekly · Monthly · Achievements (achievements move here
-   from their own screen). Top row of each tab: the "finish all" goal with a progress bar, its reward and the reset time
+1. **Quests** (replaces today's daily quest list): tabs Daily · Weekly · Monthly (owner 2026-12-04: one Quests entry point;
+   achievements keep their own name, screen and Home card). Top row of each tab: the "finish all" goal with a progress bar, its reward and the reset time
    ("Resets Monday 00:00 UTC · 2d 4h"). Rows: quest text, a bar with "3/5", reward icons with their text, one button:
    **Claim** (ready), **Go** (jumps to the mode), or a lock and "Opens at stage 12". Portrait: tabs on top; landscape: tabs
    on the left.

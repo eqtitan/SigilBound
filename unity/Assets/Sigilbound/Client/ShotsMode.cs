@@ -153,7 +153,7 @@ namespace Sigilbound.Client
             yield return Shot("modal");
             CloseModal();
 
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Campaign, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Campaign, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements, ScreenId.Quests })
             {
                 Go(s);
                 yield return Shot(s.ToString().ToLowerInvariant());
@@ -433,7 +433,7 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(12f);
             yield return Shot("phone-intro");
             G.StartWith(GameData.Starters[0]);
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Heroes, ScreenId.Trials, ScreenId.Achievements })
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Heroes, ScreenId.Trials, ScreenId.Achievements, ScreenId.Quests })
             {
                 Go(s);
                 yield return Shot("phone-" + s.ToString().ToLowerInvariant());
@@ -506,7 +506,7 @@ namespace Sigilbound.Client
                 yield return Shot("matrix-" + name);
                 ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
             }
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements, ScreenId.Quests })
             {
                 Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
