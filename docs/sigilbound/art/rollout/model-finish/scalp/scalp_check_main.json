@@ -2,8 +2,8 @@
  {
   "hero": "abel",
   "worst_view": "back",
-  "bare_share": 0.229,
-  "bare_cm2": 193.0,
+  "bare_share": 0.204,
+  "bare_cm2": 169.0,
   "skin": [
    0.392,
    0.275,
@@ -16,8 +16,8 @@
  {
   "hero": "aelira",
   "worst_view": "left",
-  "bare_share": 0.325,
-  "bare_cm2": 386.9,
+  "bare_share": 0.308,
+  "bare_cm2": 357.1,
   "skin": [
    0.341,
    0.383,
@@ -30,8 +30,8 @@
  {
   "hero": "agathe",
   "worst_view": "left",
-  "bare_share": 0.004,
-  "bare_cm2": 3.9,
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
   "skin": [
    0.478,
    0.359,
@@ -58,8 +58,8 @@
  {
   "hero": "amber",
   "worst_view": "back",
-  "bare_share": 0.269,
-  "bare_cm2": 251.9,
+  "bare_share": 0.248,
+  "bare_cm2": 227.7,
   "skin": [
    0.455,
    0.346,
@@ -86,8 +86,8 @@
  {
   "hero": "ansel",
   "worst_view": "back",
-  "bare_share": 0.551,
-  "bare_cm2": 349.7,
+  "bare_share": 0.529,
+  "bare_cm2": 321.1,
   "skin": [
    0.443,
    0.371,
@@ -114,7 +114,7 @@
  {
   "hero": "astrid",
   "worst_view": "left",
-  "bare_share": 0.039,
+  "bare_share": 0.041,
   "bare_cm2": 17.8,
   "skin": [
    0.672,
@@ -128,8 +128,8 @@
  {
   "hero": "augustin",
   "worst_view": "back",
-  "bare_share": 0.437,
-  "bare_cm2": 1075.8,
+  "bare_share": 0.439,
+  "bare_cm2": 1068.8,
   "skin": [
    0.286,
    0.189,
@@ -142,8 +142,8 @@
  {
   "hero": "aurelia",
   "worst_view": "back",
-  "bare_share": 0.25,
-  "bare_cm2": 248.8,
+  "bare_share": 0.236,
+  "bare_cm2": 233.8,
   "skin": [
    0.461,
    0.334,
@@ -156,8 +156,8 @@
  {
   "hero": "auren",
   "worst_view": "right",
-  "bare_share": 0.11,
-  "bare_cm2": 99.6,
+  "bare_share": 0.099,
+  "bare_cm2": 79.9,
   "skin": [
    0.44,
    0.413,
@@ -184,8 +184,8 @@
  {
   "hero": "aveline",
   "worst_view": "left",
-  "bare_share": 0.58,
-  "bare_cm2": 374.4,
+  "bare_share": 0.574,
+  "bare_cm2": 405.9,
   "skin": [
    0.71,
    0.578,
@@ -198,8 +198,8 @@
  {
   "hero": "azura",
   "worst_view": "back",
-  "bare_share": 0.342,
-  "bare_cm2": 385.4,
+  "bare_share": 0.328,
+  "bare_cm2": 360.4,
   "skin": [
    0.357,
    0.235,
@@ -212,8 +212,8 @@
  {
   "hero": "barley",
   "worst_view": "left",
-  "bare_share": 0.219,
-  "bare_cm2": 242.2,
+  "bare_share": 0.2,
+  "bare_cm2": 221.8,
   "skin": [
    0.684,
    0.527,
@@ -225,9 +225,9 @@
  },
  {
   "hero": "bastian",
-  "worst_view": "left",
-  "bare_share": 0.221,
-  "bare_cm2": 156.4,
+  "worst_view": "right",
+  "bare_share": 0.19,
+  "bare_cm2": 127.1,
   "skin": [
    0.384,
    0.349,
@@ -239,9 +239,9 @@
  },
  {
   "hero": "benedict",
-  "worst_view": "",
-  "bare_share": 0.0,
-  "bare_cm2": 0.0,
+  "worst_view": "right",
+  "bare_share": 0.691,
+  "bare_cm2": 4.5,
   "skin": [
    0.969,
    0.866,
@@ -268,8 +268,8 @@
  {
   "hero": "brann",
   "worst_view": "back",
-  "bare_share": 0.832,
-  "bare_cm2": 672.2,
+  "bare_share": 0.826,
+  "bare_cm2": 644.8,
   "skin": [
    0.369,
    0.233,
@@ -310,8 +310,8 @@
  {
   "hero": "briar",
   "worst_view": "back",
-  "bare_share": 0.251,
-  "bare_cm2": 273.0,
+  "bare_share": 0.233,
+  "bare_cm2": 252.4,
   "skin": [
    0.466,
    0.346,
@@ -324,8 +324,8 @@
  {
   "hero": "calder",
   "worst_view": "back",
-  "bare_share": 0.535,
-  "bare_cm2": 240.7,
+  "bare_share": 0.532,
+  "bare_cm2": 229.0,
   "skin": [
    0.517,
    0.399,
@@ -339,7 +339,7 @@
   "hero": "caspian",
   "worst_view": "back",
   "bare_share": 0.273,
-  "bare_cm2": 551.2,
+  "bare_cm2": 523.5,
   "skin": [
    0.416,
    0.318,
@@ -352,8 +352,8 @@
  {
   "hero": "cinder",
   "worst_view": "back",
-  "bare_share": 0.82,
-  "bare_cm2": 638.7,
+  "bare_share": 0.813,
+  "bare_cm2": 617.4,
   "skin": [
    0.439,
    0.324,
@@ -366,8 +366,8 @@
  {
   "hero": "clemence",
   "worst_view": "back",
-  "bare_share": 0.425,
-  "bare_cm2": 394.3,
+  "bare_share": 0.406,
+  "bare_cm2": 366.8,
   "skin": [
    0.478,
    0.454,
@@ -380,8 +380,8 @@
  {
   "hero": "clover",
   "worst_view": "back",
-  "bare_share": 0.392,
-  "bare_cm2": 404.3,
+  "bare_share": 0.375,
+  "bare_cm2": 377.9,
   "skin": [
    0.379,
    0.25,
@@ -422,7 +422,7 @@
  {
   "hero": "corvan",
   "worst_view": "left",
-  "bare_share": 0.041,
+  "bare_share": 0.042,
   "bare_cm2": 18.6,
   "skin": [
    0.449,
@@ -436,8 +436,8 @@
  {
   "hero": "corwin",
   "worst_view": "back",
-  "bare_share": 0.571,
-  "bare_cm2": 463.8,
+  "bare_share": 0.559,
+  "bare_cm2": 448.1,
   "skin": [
    0.405,
    0.384,
@@ -492,8 +492,8 @@
  {
   "hero": "drift",
   "worst_view": "back",
-  "bare_share": 0.844,
-  "bare_cm2": 668.1,
+  "bare_share": 0.836,
+  "bare_cm2": 645.0,
   "skin": [
    0.45,
    0.425,
@@ -505,9 +505,9 @@
  },
  {
   "hero": "dulcie",
-  "worst_view": "back",
-  "bare_share": 0.292,
-  "bare_cm2": 276.0,
+  "worst_view": "left",
+  "bare_share": 0.27,
+  "bare_cm2": 249.3,
   "skin": [
    0.483,
    0.44,
@@ -534,8 +534,8 @@
  {
   "hero": "edric",
   "worst_view": "left",
-  "bare_share": 0.101,
-  "bare_cm2": 94.3,
+  "bare_share": 0.092,
+  "bare_cm2": 75.5,
   "skin": [
    0.424,
    0.357,
@@ -548,8 +548,8 @@
  {
   "hero": "elowen",
   "worst_view": "back",
-  "bare_share": 0.237,
-  "bare_cm2": 227.8,
+  "bare_share": 0.225,
+  "bare_cm2": 210.3,
   "skin": [
    0.463,
    0.443,
@@ -562,8 +562,8 @@
  {
   "hero": "ember",
   "worst_view": "back",
-  "bare_share": 0.213,
-  "bare_cm2": 216.0,
+  "bare_share": 0.199,
+  "bare_cm2": 191.8,
   "skin": [
    0.466,
    0.448,
@@ -576,8 +576,8 @@
  {
   "hero": "emeric",
   "worst_view": "back",
-  "bare_share": 0.223,
-  "bare_cm2": 181.6,
+  "bare_share": 0.202,
+  "bare_cm2": 162.3,
   "skin": [
    0.297,
    0.189,
@@ -604,8 +604,8 @@
  {
   "hero": "faelan",
   "worst_view": "right",
-  "bare_share": 0.174,
-  "bare_cm2": 157.4,
+  "bare_share": 0.149,
+  "bare_cm2": 128.2,
   "skin": [
    0.448,
    0.329,
@@ -619,7 +619,7 @@
   "hero": "fennick",
   "worst_view": "back",
   "bare_share": 0.711,
-  "bare_cm2": 515.7,
+  "bare_cm2": 514.0,
   "skin": [
    0.124,
    0.122,
@@ -632,7 +632,7 @@
  {
   "hero": "gideon",
   "worst_view": "right",
-  "bare_share": 0.018,
+  "bare_share": 0.019,
   "bare_cm2": 14.0,
   "skin": [
    0.271,
@@ -660,8 +660,8 @@
  {
   "hero": "gorrum",
   "worst_view": "back",
-  "bare_share": 0.549,
-  "bare_cm2": 518.8,
+  "bare_share": 0.564,
+  "bare_cm2": 528.4,
   "skin": [
    0.254,
    0.174,
@@ -673,9 +673,9 @@
  },
  {
   "hero": "greta",
-  "worst_view": "left",
-  "bare_share": 0.289,
-  "bare_cm2": 272.8,
+  "worst_view": "right",
+  "bare_share": 0.279,
+  "bare_cm2": 247.0,
   "skin": [
    0.477,
    0.361,
@@ -702,7 +702,7 @@
  {
   "hero": "hale",
   "worst_view": "right",
-  "bare_share": 0.032,
+  "bare_share": 0.034,
   "bare_cm2": 15.1,
   "skin": [
    0.373,
@@ -717,7 +717,7 @@
   "hero": "hartwin",
   "worst_view": "left",
   "bare_share": 0.649,
-  "bare_cm2": 501.7,
+  "bare_cm2": 505.3,
   "skin": [
    0.597,
    0.469,
@@ -758,8 +758,8 @@
  {
   "hero": "hettie",
   "worst_view": "left",
-  "bare_share": 0.386,
-  "bare_cm2": 316.5,
+  "bare_share": 0.393,
+  "bare_cm2": 292.8,
   "skin": [
    0.494,
    0.444,
@@ -772,8 +772,8 @@
  {
   "hero": "hilde",
   "worst_view": "back",
-  "bare_share": 0.308,
-  "bare_cm2": 272.3,
+  "bare_share": 0.281,
+  "bare_cm2": 246.1,
   "skin": [
    0.468,
    0.445,
@@ -786,8 +786,8 @@
  {
   "hero": "hobb",
   "worst_view": "back",
-  "bare_share": 0.375,
-  "bare_cm2": 283.3,
+  "bare_share": 0.37,
+  "bare_cm2": 297.0,
   "skin": [
    0.392,
    0.291,
@@ -799,9 +799,9 @@
  },
  {
   "hero": "hollis",
-  "worst_view": "left",
-  "bare_share": 0.001,
-  "bare_cm2": 1.1,
+  "worst_view": "right",
+  "bare_share": 0.017,
+  "bare_cm2": 17.4,
   "skin": [
    0.399,
    0.367,
@@ -814,7 +814,7 @@
  {
   "hero": "holt",
   "worst_view": "right",
-  "bare_share": 0.407,
+  "bare_share": 0.41,
   "bare_cm2": 307.3,
   "skin": [
    0.208,
@@ -828,8 +828,8 @@
  {
   "hero": "ignis",
   "worst_view": "right",
-  "bare_share": 0.924,
-  "bare_cm2": 630.4,
+  "bare_share": 0.926,
+  "bare_cm2": 610.5,
   "skin": [
    0.273,
    0.18,
@@ -842,8 +842,8 @@
  {
   "hero": "ilsabet",
   "worst_view": "back",
-  "bare_share": 0.259,
-  "bare_cm2": 274.2,
+  "bare_share": 0.243,
+  "bare_cm2": 250.9,
   "skin": [
    0.302,
    0.189,
@@ -856,8 +856,8 @@
  {
   "hero": "imogen",
   "worst_view": "back",
-  "bare_share": 0.389,
-  "bare_cm2": 389.4,
+  "bare_share": 0.37,
+  "bare_cm2": 361.3,
   "skin": [
    0.461,
    0.438,
@@ -870,8 +870,8 @@
  {
   "hero": "isla",
   "worst_view": "back",
-  "bare_share": 0.378,
-  "bare_cm2": 394.7,
+  "bare_share": 0.359,
+  "bare_cm2": 368.0,
   "skin": [
    0.483,
    0.462,
@@ -884,8 +884,8 @@
  {
   "hero": "ivo",
   "worst_view": "right",
-  "bare_share": 0.175,
-  "bare_cm2": 114.2,
+  "bare_share": 0.16,
+  "bare_cm2": 93.7,
   "skin": [
    0.446,
    0.334,
@@ -899,7 +899,7 @@
   "hero": "jasper",
   "worst_view": "back",
   "bare_share": 0.614,
-  "bare_cm2": 1197.5,
+  "bare_cm2": 1189.1,
   "skin": [
    0.125,
    0.091,
@@ -968,8 +968,8 @@
  {
   "hero": "kaito",
   "worst_view": "left",
-  "bare_share": 0.558,
-  "bare_cm2": 436.7,
+  "bare_share": 0.551,
+  "bare_cm2": 414.8,
   "skin": [
    0.446,
    0.333,
@@ -982,8 +982,8 @@
  {
   "hero": "kasimir",
   "worst_view": "back",
-  "bare_share": 0.358,
-  "bare_cm2": 287.2,
+  "bare_share": 0.352,
+  "bare_cm2": 278.5,
   "skin": [
    0.378,
    0.329,
@@ -1024,7 +1024,7 @@
  {
   "hero": "kharra",
   "worst_view": "back",
-  "bare_share": 0.725,
+  "bare_share": 0.736,
   "bare_cm2": 322.5,
   "skin": [
    0.241,
@@ -1038,8 +1038,8 @@
  {
   "hero": "lazlo",
   "worst_view": "right",
-  "bare_share": 0.525,
-  "bare_cm2": 723.7,
+  "bare_share": 0.503,
+  "bare_cm2": 688.5,
   "skin": [
    0.201,
    0.28,
@@ -1051,9 +1051,9 @@
  },
  {
   "hero": "leofric",
-  "worst_view": "left",
-  "bare_share": 0.003,
-  "bare_cm2": 2.2,
+  "worst_view": "right",
+  "bare_share": 0.002,
+  "bare_cm2": 0.8,
   "skin": [
    0.16,
    0.104,
@@ -1080,8 +1080,8 @@
  {
   "hero": "liora",
   "worst_view": "back",
-  "bare_share": 0.373,
-  "bare_cm2": 389.6,
+  "bare_share": 0.356,
+  "bare_cm2": 362.2,
   "skin": [
    0.34,
    0.404,
@@ -1094,8 +1094,8 @@
  {
   "hero": "loam",
   "worst_view": "back",
-  "bare_share": 0.284,
-  "bare_cm2": 185.3,
+  "bare_share": 0.282,
+  "bare_cm2": 175.1,
   "skin": [
    0.541,
    0.459,
@@ -1108,8 +1108,8 @@
  {
   "hero": "lucan",
   "worst_view": "left",
-  "bare_share": 0.112,
-  "bare_cm2": 108.8,
+  "bare_share": 0.11,
+  "bare_cm2": 96.5,
   "skin": [
    0.44,
    0.416,
@@ -1122,8 +1122,8 @@
  {
   "hero": "lumen",
   "worst_view": "back",
-  "bare_share": 0.235,
-  "bare_cm2": 192.2,
+  "bare_share": 0.204,
+  "bare_cm2": 166.0,
   "skin": [
    0.446,
    0.415,
@@ -1136,8 +1136,8 @@
  {
   "hero": "lune",
   "worst_view": "right",
-  "bare_share": 0.099,
-  "bare_cm2": 38.6,
+  "bare_share": 0.089,
+  "bare_cm2": 38.1,
   "skin": [
    0.741,
    0.702,
@@ -1150,8 +1150,8 @@
  {
   "hero": "lyra",
   "worst_view": "back",
-  "bare_share": 0.386,
-  "bare_cm2": 379.7,
+  "bare_share": 0.369,
+  "bare_cm2": 353.1,
   "skin": [
    0.476,
    0.45,
@@ -1164,7 +1164,7 @@
  {
   "hero": "mabon",
   "worst_view": "left",
-  "bare_share": 0.179,
+  "bare_share": 0.189,
   "bare_cm2": 110.9,
   "skin": [
    0.341,
@@ -1206,8 +1206,8 @@
  {
   "hero": "marisol",
   "worst_view": "back",
-  "bare_share": 0.263,
-  "bare_cm2": 276.3,
+  "bare_share": 0.245,
+  "bare_cm2": 252.7,
   "skin": [
    0.378,
    0.254,
@@ -1219,9 +1219,9 @@
  },
  {
   "hero": "marrow",
-  "worst_view": "",
-  "bare_share": 0.0,
-  "bare_cm2": 0.0,
+  "worst_view": "left",
+  "bare_share": 0.168,
+  "bare_cm2": 15.7,
   "skin": [
    0.365,
    0.343,
@@ -1234,8 +1234,8 @@
  {
   "hero": "merrit",
   "worst_view": "back",
-  "bare_share": 0.172,
-  "bare_cm2": 188.3,
+  "bare_share": 0.147,
+  "bare_cm2": 162.4,
   "skin": [
    0.44,
    0.418,
@@ -1248,8 +1248,8 @@
  {
   "hero": "mira",
   "worst_view": "back",
-  "bare_share": 0.266,
-  "bare_cm2": 276.2,
+  "bare_share": 0.245,
+  "bare_cm2": 254.8,
   "skin": [
    0.47,
    0.35,
@@ -1261,9 +1261,9 @@
  },
  {
   "hero": "morag",
-  "worst_view": "back",
-  "bare_share": 0.292,
-  "bare_cm2": 275.3,
+  "worst_view": "left",
+  "bare_share": 0.281,
+  "bare_cm2": 248.5,
   "skin": [
    0.486,
    0.456,
@@ -1276,7 +1276,7 @@
  {
   "hero": "morvoren",
   "worst_view": "right",
-  "bare_share": 0.487,
+  "bare_share": 0.466,
   "bare_cm2": 122.4,
   "skin": [
    0.129,
@@ -1290,8 +1290,8 @@
  {
   "hero": "morwenna",
   "worst_view": "back",
-  "bare_share": 0.368,
-  "bare_cm2": 386.0,
+  "bare_share": 0.349,
+  "bare_cm2": 355.9,
   "skin": [
    0.458,
    0.432,
@@ -1304,7 +1304,7 @@
  {
   "hero": "mungo",
   "worst_view": "right",
-  "bare_share": 0.032,
+  "bare_share": 0.034,
   "bare_cm2": 15.1,
   "skin": [
    0.235,
@@ -1318,8 +1318,8 @@
  {
   "hero": "nell",
   "worst_view": "left",
-  "bare_share": 0.662,
-  "bare_cm2": 511.2,
+  "bare_share": 0.668,
+  "bare_cm2": 526.0,
   "skin": [
    0.45,
    0.343,
@@ -1332,8 +1332,8 @@
  {
   "hero": "nerys",
   "worst_view": "back",
-  "bare_share": 0.273,
-  "bare_cm2": 284.7,
+  "bare_share": 0.25,
+  "bare_cm2": 257.5,
   "skin": [
    0.483,
    0.461,
@@ -1346,8 +1346,8 @@
  {
   "hero": "nettle",
   "worst_view": "left",
-  "bare_share": 0.185,
-  "bare_cm2": 35.8,
+  "bare_share": 0.205,
+  "bare_cm2": 50.9,
   "skin": [
    0.684,
    0.513,
@@ -1360,8 +1360,8 @@
  {
   "hero": "neve",
   "worst_view": "right",
-  "bare_share": 0.371,
-  "bare_cm2": 178.7,
+  "bare_share": 0.357,
+  "bare_cm2": 168.1,
   "skin": [
    0.086,
    0.138,
@@ -1374,8 +1374,8 @@
  {
   "hero": "nocturne",
   "worst_view": "left",
-  "bare_share": 0.51,
-  "bare_cm2": 467.7,
+  "bare_share": 0.513,
+  "bare_cm2": 450.6,
   "skin": [
    0.45,
    0.424,
@@ -1388,8 +1388,8 @@
  {
   "hero": "nyssa",
   "worst_view": "right",
-  "bare_share": 0.609,
-  "bare_cm2": 451.0,
+  "bare_share": 0.568,
+  "bare_cm2": 432.0,
   "skin": [
    0.276,
    0.272,
@@ -1416,7 +1416,7 @@
  {
   "hero": "obrecht",
   "worst_view": "right",
-  "bare_share": 0.103,
+  "bare_share": 0.129,
   "bare_cm2": 42.2,
   "skin": [
    0.457,
@@ -1425,7 +1425,7 @@
   ],
   "face_covered": false,
   "method": "colour",
-  "flagged": false
+  "flagged": true
  },
  {
   "hero": "odo",
@@ -1444,8 +1444,8 @@
  {
   "hero": "ondessa",
   "worst_view": "right",
-  "bare_share": 0.351,
-  "bare_cm2": 383.3,
+  "bare_share": 0.34,
+  "bare_cm2": 359.8,
   "skin": [
    0.274,
    0.25,
@@ -1472,8 +1472,8 @@
  {
   "hero": "orla",
   "worst_view": "back",
-  "bare_share": 0.389,
-  "bare_cm2": 399.9,
+  "bare_share": 0.371,
+  "bare_cm2": 372.1,
   "skin": [
    0.473,
    0.351,
@@ -1486,7 +1486,7 @@
  {
   "hero": "oswin",
   "worst_view": "right",
-  "bare_share": 0.13,
+  "bare_share": 0.131,
   "bare_cm2": 132.4,
   "skin": [
    0.448,
@@ -1500,8 +1500,8 @@
  {
   "hero": "ottavia",
   "worst_view": "back",
-  "bare_share": 0.33,
-  "bare_cm2": 356.3,
+  "bare_share": 0.335,
+  "bare_cm2": 336.8,
   "skin": [
    0.26,
    0.171,
@@ -1514,8 +1514,8 @@
  {
   "hero": "pell",
   "worst_view": "left",
-  "bare_share": 0.218,
-  "bare_cm2": 187.2,
+  "bare_share": 0.198,
+  "bare_cm2": 161.1,
   "skin": [
    0.44,
    0.411,
@@ -1528,8 +1528,8 @@
  {
   "hero": "pernille",
   "worst_view": "back",
-  "bare_share": 0.312,
-  "bare_cm2": 284.5,
+  "bare_share": 0.287,
+  "bare_cm2": 257.5,
   "skin": [
    0.488,
    0.458,
@@ -1542,7 +1542,7 @@
  {
   "hero": "perpetua",
   "worst_view": "right",
-  "bare_share": 0.015,
+  "bare_share": 0.013,
   "bare_cm2": 1.2,
   "skin": [
    0.293,
@@ -1556,7 +1556,7 @@
  {
   "hero": "perrin",
   "worst_view": "back",
-  "bare_share": 0.215,
+  "bare_share": 0.217,
   "bare_cm2": 193.4,
   "skin": [
    0.597,
@@ -1585,7 +1585,7 @@
   "hero": "poppy",
   "worst_view": "right",
   "bare_share": 0.907,
-  "bare_cm2": 1737.2,
+  "bare_cm2": 1735.5,
   "skin": [
    0.71,
    0.482,
@@ -1626,8 +1626,8 @@
  {
   "hero": "rhea",
   "worst_view": "back",
-  "bare_share": 0.406,
-  "bare_cm2": 358.4,
+  "bare_share": 0.388,
+  "bare_cm2": 332.6,
   "skin": [
    0.469,
    0.448,
@@ -1640,8 +1640,8 @@
  {
   "hero": "rhosyn",
   "worst_view": "back",
-  "bare_share": 0.412,
-  "bare_cm2": 351.1,
+  "bare_share": 0.395,
+  "bare_cm2": 324.8,
   "skin": [
    0.325,
    0.215,
@@ -1654,7 +1654,7 @@
  {
   "hero": "ronan",
   "worst_view": "left",
-  "bare_share": 0.084,
+  "bare_share": 0.088,
   "bare_cm2": 44.7,
   "skin": [
    0.449,
@@ -1681,9 +1681,9 @@
  },
  {
   "hero": "rowan",
-  "worst_view": "left",
-  "bare_share": 0.001,
-  "bare_cm2": 1.1,
+  "worst_view": "right",
+  "bare_share": 0.046,
+  "bare_cm2": 50.5,
   "skin": [
    0.443,
    0.324,
@@ -1696,7 +1696,7 @@
  {
   "hero": "sable",
   "worst_view": "right",
-  "bare_share": 0.007,
+  "bare_share": 0.008,
   "bare_cm2": 4.0,
   "skin": [
    0.462,
@@ -1723,9 +1723,9 @@
  },
  {
   "hero": "saskia",
-  "worst_view": "",
-  "bare_share": 0.0,
-  "bare_cm2": 0.0,
+  "worst_view": "back",
+  "bare_share": 0.357,
+  "bare_cm2": 72.4,
   "skin": [
    0.269,
    0.177,
@@ -1733,13 +1733,13 @@
   ],
   "face_covered": false,
   "method": "colour",
-  "flagged": false
+  "flagged": true
  },
  {
   "hero": "selene",
   "worst_view": "back",
-  "bare_share": 0.383,
-  "bare_cm2": 398.3,
+  "bare_share": 0.37,
+  "bare_cm2": 375.0,
   "skin": [
    0.294,
    0.196,
@@ -1752,8 +1752,8 @@
  {
   "hero": "seraphine",
   "worst_view": "back",
-  "bare_share": 0.362,
-  "bare_cm2": 353.7,
+  "bare_share": 0.349,
+  "bare_cm2": 332.1,
   "skin": [
    0.475,
    0.445,
@@ -1793,9 +1793,9 @@
  },
  {
   "hero": "solenne",
-  "worst_view": "right",
-  "bare_share": 0.349,
-  "bare_cm2": 387.4,
+  "worst_view": "back",
+  "bare_share": 0.335,
+  "bare_cm2": 362.9,
   "skin": [
    0.365,
    0.24,
@@ -1850,8 +1850,8 @@
  {
   "hero": "tallow",
   "worst_view": "right",
-  "bare_share": 0.089,
-  "bare_cm2": 72.0,
+  "bare_share": 0.084,
+  "bare_cm2": 61.6,
   "skin": [
    0.388,
    0.284,
@@ -1863,9 +1863,9 @@
  },
  {
   "hero": "talvo",
-  "worst_view": "",
-  "bare_share": 0.0,
-  "bare_cm2": 0.0,
+  "worst_view": "left",
+  "bare_share": 0.028,
+  "bare_cm2": 12.0,
   "skin": [
    0.359,
    0.207,
@@ -1878,8 +1878,8 @@
  {
   "hero": "tamsin",
   "worst_view": "back",
-  "bare_share": 0.235,
-  "bare_cm2": 274.6,
+  "bare_share": 0.218,
+  "bare_cm2": 254.9,
   "skin": [
    0.478,
    0.359,
@@ -1893,7 +1893,7 @@
   "hero": "tansy",
   "worst_view": "left",
   "bare_share": 0.46,
-  "bare_cm2": 364.6,
+  "bare_cm2": 346.7,
   "skin": [
    0.452,
    0.322,
@@ -1906,8 +1906,8 @@
  {
   "hero": "thessaly",
   "worst_view": "left",
-  "bare_share": 0.235,
-  "bare_cm2": 271.1,
+  "bare_share": 0.222,
+  "bare_cm2": 248.1,
   "skin": [
    0.291,
    0.19,
@@ -1920,7 +1920,7 @@
  {
   "hero": "thrain",
   "worst_view": "right",
-  "bare_share": 0.11,
+  "bare_share": 0.116,
   "bare_cm2": 64.9,
   "skin": [
    0.457,
@@ -1934,8 +1934,8 @@
  {
   "hero": "tilly",
   "worst_view": "right",
-  "bare_share": 0.228,
-  "bare_cm2": 202.3,
+  "bare_share": 0.214,
+  "bare_cm2": 181.3,
   "skin": [
    0.486,
    0.461,
@@ -1948,8 +1948,8 @@
  {
   "hero": "tindra",
   "worst_view": "back",
-  "bare_share": 0.387,
-  "bare_cm2": 395.9,
+  "bare_share": 0.37,
+  "bare_cm2": 369.2,
   "skin": [
    0.276,
    0.185,
@@ -1976,8 +1976,8 @@
  {
   "hero": "tobias",
   "worst_view": "back",
-  "bare_share": 0.313,
-  "bare_cm2": 247.2,
+  "bare_share": 0.312,
+  "bare_cm2": 234.5,
   "skin": [
    0.492,
    0.392,
@@ -2018,8 +2018,8 @@
  {
   "hero": "vaelith",
   "worst_view": "left",
-  "bare_share": 0.214,
-  "bare_cm2": 197.3,
+  "bare_share": 0.195,
+  "bare_cm2": 170.7,
   "skin": [
    0.439,
    0.416,
@@ -2046,7 +2046,7 @@
  {
   "hero": "vesper",
   "worst_view": "right",
-  "bare_share": 0.045,
+  "bare_share": 0.05,
   "bare_cm2": 62.4,
   "skin": [
    0.179,
@@ -2060,8 +2060,8 @@
  {
   "hero": "vessa",
   "worst_view": "back",
-  "bare_share": 0.051,
-  "bare_cm2": 32.4,
+  "bare_share": 0.034,
+  "bare_cm2": 19.3,
   "skin": [
    0.579,
    0.526,
@@ -2074,8 +2074,8 @@
  {
   "hero": "vex",
   "worst_view": "left",
-  "bare_share": 0.074,
-  "bare_cm2": 86.2,
+  "bare_share": 0.072,
+  "bare_cm2": 82.8,
   "skin": [
    0.619,
    0.565,
@@ -2088,7 +2088,7 @@
  {
   "hero": "vorgrim",
   "worst_view": "right",
-  "bare_share": 0.35,
+  "bare_share": 0.366,
   "bare_cm2": 469.1,
   "skin": [
    0.603,
@@ -2102,8 +2102,8 @@
  {
   "hero": "wendel",
   "worst_view": "back",
-  "bare_share": 0.296,
-  "bare_cm2": 195.2,
+  "bare_share": 0.293,
+  "bare_cm2": 184.0,
   "skin": [
    0.534,
    0.461,
@@ -2130,8 +2130,8 @@
  {
   "hero": "wick",
   "worst_view": "left",
-  "bare_share": 0.171,
-  "bare_cm2": 153.8,
+  "bare_share": 0.154,
+  "bare_cm2": 131.3,
   "skin": [
    0.455,
    0.332,
@@ -2157,9 +2157,9 @@
  },
  {
   "hero": "wynn",
-  "worst_view": "",
-  "bare_share": 0.0,
-  "bare_cm2": 0.0,
+  "worst_view": "left",
+  "bare_share": 0.011,
+  "bare_cm2": 5.4,
   "skin": [
    0.583,
    0.567,
@@ -2186,8 +2186,8 @@
  {
   "hero": "ysabeau",
   "worst_view": "back",
-  "bare_share": 0.492,
-  "bare_cm2": 367.1,
+  "bare_share": 0.48,
+  "bare_cm2": 339.1,
   "skin": [
    0.465,
    0.336,
@@ -2200,8 +2200,8 @@
  {
   "hero": "ysolde",
   "worst_view": "back",
-  "bare_share": 0.387,
-  "bare_cm2": 388.3,
+  "bare_share": 0.367,
+  "bare_cm2": 361.1,
   "skin": [
    0.454,
    0.434,
@@ -2228,8 +2228,8 @@
  {
   "hero": "zephyrine",
   "worst_view": "back",
-  "bare_share": 0.245,
-  "bare_cm2": 246.5,
+  "bare_share": 0.227,
+  "bare_cm2": 222.2,
   "skin": [
    0.485,
    0.46,

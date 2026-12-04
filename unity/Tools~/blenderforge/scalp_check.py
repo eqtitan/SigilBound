@@ -9,14 +9,15 @@ Per hero (rest pose, shipped HD GLB + albedo):
      joint's height, the eye line 3.5 cm above it;
   2. the skull zone: head triangles above the eye line and more than 6 cm behind the nose (temples back over the top,
      both sides above the ears, the back), plus the back of the head down to the nape (more than 12 cm behind the nose,
-     down to 7 cm under the eye line);
+     down to 7 cm under the eye line), and round the ear (the head's side-most point near the eye line): the sideburn in
+     front of it, the band over its top and the strip behind it (owner's hairline reference); the ear itself is left out;
   3. the hero's skin colour: the median texel colour of the cheeks and nose;
   4. bare: on kit heroes (separate hair, hats, helms over a full skin body) the face's own skin island in the skull zone;
      on image-to-3D soups (one fused mesh) the texels within the skin colour's reach;
   5. three orthographic id renders of everything near the head (left side, right side, back; painter's order) and, over
      the skull zone's visible pixels, the share whose texel colour is within the skin colour's reach (bare scalp).
 Helmets, hoods, hats and hair are not skin-coloured, so covered heroes pass by themselves. A hero is FLAGGED when the
-worst view's bare share is over --limit; heroes bald by design (shaved heads, skulls) are flagged too and need a call.
+worst view's bare share is over --limit and the bare area is at least 20 cm2; heroes bald by design (shaved heads, skulls) are flagged too and need a call.
 --sheet writes one image per flagged hero (the three views, bare pixels in magenta) for the review.
 """
 import sys, os, json, math, argparse
@@ -45,6 +46,7 @@ def _design_skin():
 
 
 DESIGN_SKIN = _design_skin()
+MIN_CM2 = 20.0   # under this much bare scalp in all three views together a flag is a speck, not a bald patch
 
 
 def _design_hair():
@@ -103,6 +105,20 @@ def check(glb, alb, limit, sheet=None, hid=""):
         if tone is None: return dict(hero=hid, status="face covered, no design skin")
         skin = np.array([int(tone[i:i + 2], 16) for i in (1, 3, 5)]) / 255 * 0.55
     zone = headF & (((C[:, 1] > eye_y + 0.01) & (C[:, 2] < nose[2] - 0.06)) | ((C[:, 1] > eye_y - 0.07) & (C[:, 2] < nose[2] - 0.12)))
+    # round the ear (owner 2026-12-04 hairline reference): the ear = the head's side-most point near the eye line; a
+    # sideburn zone in front of it (no bare skin between the temple and the ear), the band over its top and the strip
+    # behind it down to its bottom. The ear itself is left out.
+    band = hv[(V[hv, 1] > eye_y - 0.06) & (V[hv, 1] < eye_y + 0.01)]
+    ear_x = np.abs(V[band, 0]).max() if len(band) else 0
+    if ear_x > 0.04:
+        e_i = band[np.argmax(np.abs(V[band, 0]))]; ze, ye = V[e_i, 2], V[e_i, 1]
+        ax = np.abs(C[:, 0])
+        ear = (ax > ear_x - 0.014) & (np.abs(C[:, 2] - ze) < 0.032) & (np.abs(C[:, 1] - ye) < 0.045)
+        side = headF & (ax > 0.04) & ~ear
+        sideburn = side & (C[:, 2] > ze + 0.014) & (C[:, 2] < ze + 0.05) & (C[:, 1] > ye - 0.02) & (C[:, 1] < eye_y + 0.03)
+        eartop = side & (np.abs(C[:, 2] - ze) < 0.035) & (C[:, 1] > ye + 0.03) & (C[:, 1] < eye_y + 0.05)
+        behind = side & (C[:, 2] < ze - 0.022) & (C[:, 2] > ze - 0.07) & (C[:, 1] > ye - 0.035)
+        zone = (zone & ~ear) | sideburn | eartop | behind
     dist = np.linalg.norm(col - skin, axis=1)
     # kit heroes (indexed meshes: hair, hats and helms are separate pieces over a full skin body): bare scalp is the face's
     # own skin island showing in the skull zone, whatever its colour (blond hair is skin-coloured, a painted scalp is still
@@ -144,7 +160,7 @@ def check(glb, alb, limit, sheet=None, hid=""):
         views.append((name, ids, z, b, share))
     px_cm2 = (1 / S * 100) ** 2
     res = dict(hero=hid, worst_view=worst_v, bare_share=round(float(worst), 3), bare_cm2=round(tot_bare_px * px_cm2, 1),
-               skin=[round(float(v), 3) for v in skin], face_covered=covered, method=method, flagged=bool(worst > limit))
+               skin=[round(float(v), 3) for v in skin], face_covered=covered, method=method, flagged=bool(worst > limit and tot_bare_px * px_cm2 >= MIN_CM2))
     if sheet and res["flagged"]:
         tiles = []
         for name, ids, z, b, share in views:
