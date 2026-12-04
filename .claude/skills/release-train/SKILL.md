@@ -63,3 +63,6 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
 ## Log (append what you learned)
 - 2026-12-01: created. Builds 434, 441, 453 and 459 shipped before stages existed (listed as stage 0). Stage 1 = build
   467 (night lighting), stage 2 = build 473 (Corran, animation gap report), stage 3 planned = PR #52 (S26+ screen fixes).
+- 2026-12-04: stage 14 (8 model PRs, two of them 176 commits behind) on stage/14 from main 872d6aaf. Keep a PR's own step
+  fast-forward by merging the PR INTO the stage (never rebase); run the gates the old PRs never met before the candidate
+  (L167); with ~20 heroes named, the clip tour shoots only the last six merged (L159 update).
