@@ -7,6 +7,7 @@
 // - a smoke tour whose game tier floats with Auto while its budget line names Unity's quality level.
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -51,6 +52,31 @@ static class CiWorkflowTests
             "ci workflow: models are prepared once (checks) and every build ships those exact bytes");
         check(Job("android").Contains("WARN=180000000") && Job("android").Contains("LIMIT=190000000"), "ci workflow: the APK step errors over 190 MB and warns over 180 MB (L080)");
         check(Job("linux-preview").Contains("-sbShotsPhone -sbMobileScale"), "ci workflow: the smoke tour has a phone pass at the phone UI scale (L083)");
+
+        // Balance sims (L006, L020, L090): the trigger list classifies every Core entry, names only real paths, and the
+        // job runs the three probes and SimGate inside 30 minutes.
+        string listPath = Path.Combine(repo, "unity", "Tests~", "fixtures", "balance-paths.txt");
+        var entries = File.Exists(listPath) ? File.ReadAllLines(listPath).Where(l => l.StartsWith("+ ") || l.StartsWith("- ")).Select(l => (on: l[0] == '+', path: l.Substring(2).Trim())).ToList() : new List<(bool on, string path)>();
+        string coreDir = Path.Combine(repo, "unity", "Assets", "Sigilbound", "Core");
+        var core = Directory.GetFiles(coreDir).Where(f => !f.EndsWith(".meta")).Select(f => "unity/Assets/Sigilbound/Core/" + Path.GetFileName(f))
+            .Concat(Directory.GetDirectories(coreDir).Select(d => "unity/Assets/Sigilbound/Core/" + Path.GetFileName(d) + "/")).ToList();
+        var unlisted = core.Where(c => entries.Count(e => e.path == c) != 1).ToList();
+        check(entries.Count > 0 && unlisted.Count == 0,
+            "ci workflow: balance-paths.txt classifies every Core file and folder exactly once (+ runs the sims, - never moves them)" + (unlisted.Count > 0 ? " - unlisted or doubled: " + string.Join(", ", unlisted) : ""));
+        var missing = entries.Where(e => e.path.EndsWith("/") ? !Directory.Exists(Path.Combine(repo, e.path)) : !File.Exists(Path.Combine(repo, e.path))).Select(e => e.path).ToList();
+        check(missing.Count == 0, "ci workflow: every balance-paths.txt entry exists" + (missing.Count > 0 ? " - missing: " + string.Join(", ", missing) : ""));
+        var mustRun = new[] { "Core/Battle.cs", "Core/GameData.cs", "Core/Game.cs", "Core/Trials.cs", "Tests~/CombatStats.cs", "Tests~/SimGate.cs", "Tests~/fixtures/balance-paths.txt" };
+        check(mustRun.All(m => entries.Any(e => e.on && e.path.EndsWith(m))), "ci workflow: combat, roster, curve and economy code and the sims themselves trigger the sims job");
+        string scope = Job("sims-scope"), sims = Job("sims");
+        var tm = Regex.Match(sims, @"timeout-minutes: (\d+)");
+        check(scope.Contains("unity/Tests~/fixtures/balance-paths.txt") && scope.Contains("run=true") && scope.Contains("run=false")
+            && sims.Contains("needs: sims-scope") && sims.Contains("needs.sims-scope.outputs.run == 'true'") && tm.Success && int.Parse(tm.Groups[1].Value) <= 30
+            && sims.Contains("-- campaign 200") && sims.Contains("-- roles") && sims.Contains("-- titandmg") && sims.Contains("-- simgate") && sims.Contains("GITHUB_STEP_SUMMARY"),
+            "ci workflow: sims-scope reads balance-paths.txt; sims runs campaign 200, roles, titandmg and SimGate in 30 minutes or less");
+        string probes = File.ReadAllText(Path.Combine(repo, "unity", "Tests~", "CombatStats.cs"));
+        check(Regex.Matches(probes, @"PinTitanDay\(g, k\);").Count == 2, "ci workflow: the titandmg probe pins each fight's clock (the Titan's element is the weekday's; L038, L157)");
+        string claude = Path.Combine(repo, "CLAUDE.md");
+        check(!File.Exists(claude) || File.ReadAllText(claude).Contains("balance-paths.txt"), "ci workflow: CLAUDE.md's sim rule points at the CI sims job");
 
         // The tour pins the game tier, and its budget line names the game tier (L076).
         string shots = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.cs"));

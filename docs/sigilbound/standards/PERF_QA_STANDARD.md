@@ -37,7 +37,9 @@ that blocks a merge or a release.
 - Every merge: `prepare-models`, then the full Tests~ suite ("All checks passed."), CompileCheck (Editor and SB_STORE) with 0 errors,
   and the secrets scan. **[gate]**
 - Every visual change: one real build with the smoke tour, including the phone passes at the display matrix (L004). **[gate]**
-- Every balance change: `-- campaign 200` for the stages it touches, `-- roles`, `-- titandmg` (L006, L020, L090).
+- Every balance change: `-- campaign 200` for the stages it touches, `-- roles`, `-- titandmg` (L006, L020, L090). **[gate]** CI job `sims`
+  runs all three (every stage) on any change to a `+` path of `unity/Tests~/fixtures/balance-paths.txt` and fails outside the
+  SimGate bands (`unity/Tests~/SimGate.cs`; L157).
 - New code paths get tests; the in-house tester's GO / NO-GO runs on every build that goes to testers.
 
 ## 6. Release

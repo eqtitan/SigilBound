@@ -25,6 +25,8 @@ departments, gate the stage candidate, ship in stages, end each finished task wi
 - Credit generated assets in `public/game/models/CREDITS.md` (prepare-models copies it) (L007).
 - Hero motion work follows `.claude/agents/character-td.md`: load `.claude/skills/character-td/SKILL.md` first and append to it last; every frame, visual verdict (L008).
 - Every hero gets the physics standard (body colliders + classified spring chains) as part of rigging (L039).
-- After roster, enemy-pool, speed or curve changes run `-- campaign 60` and `-- roles` (L006, L020).
+- Balance sims run in CI: the `sims` job runs `-- campaign 200`, `-- roles` and `-- titandmg` on every PR touching a `+` path of
+  `unity/Tests~/fixtures/balance-paths.txt` (combat, roster, enemy pools, speed, curves, economy) and fails outside the SimGate bands;
+  read its before/after table in the job summary. Classify new Core files there (L006, L020, L090, L157).
 - Changelog lines start with new:/fix:/change:/balance:; check PLAN step numbers after merges (L013).
 - Never put keys, tokens or personal data in the repo or the brain.
