@@ -7,6 +7,13 @@
   "tool": "spring_rig.py",
   "verdict": "SHIP WITH NOTE (pilot)"
  },
+ "nettle": {
+  "chains": [
+   "tail"
+  ],
+  "verdict": "pending (claude/nettle-rerig: offline sweep done; springs judged in the real build)",
+  "note": "re-rig 2026-12-03: the fused tail (picked by its fur texels) is rigged on i3d_rig tail_01..06 with tent weights (tail_tent); physics_rig.py turns them into Tail-kind chain sb_30. The pack, bedroll and tunic flaps are fused/rigid: no chains (L040)."
+ },
  "ashmira": {
   "chains": [],
   "tool": "accessory_attach.py",

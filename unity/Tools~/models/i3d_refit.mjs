@@ -76,6 +76,8 @@ FITS.obrecht = {
 // here: weights, islands and the mesh stay as i3d_rig wrote them.
 for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
+// Nettle was re-rigged the same way (2026-12-03, arms torn at the T-pose: landmarks 10 cm off his body).
+FITS.nettle = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };   // chips under 40 vertices the tear step cut loose (belt bits riding the arms)
 FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };
 
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",

@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-03 | Nettle in one piece
+fix: Nettle's arms no longer tear into slivers when he attacks: both blades stay in his hands, and his tail now swings as he moves.
+
 ## 2026-12-03 | Ashmira and the Ember Orchard
 new: Mythical, a new rarity above Legendary. Mythical heroes are earned, never summoned.
 new: Win 14-6 to find the Ember Orchard, a secret part of the map with 100 stages. Each first win gives a Mythical Seed.
