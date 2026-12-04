@@ -1430,7 +1430,118 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L139, L140
 - Evidence: docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md B7; docs/sigilbound/qa/evidence/4b60cd1/sheet-orchard-port.jpg
 
-## L142 - Human base-body weights do not suit a hard-surface image-to-3D hero; centre the joints first
+## L142 - The approved mockup still broke its own checks: a by-eye OK is not a layout rule
+- Status: solved
+- Systems: ui, qa, tests, ci
+- Symptom: the owner approved battle layout round 6 (run 47131404919) while its own SBMOCK lines said barOnBody=1 barOnBar=1 on the Hask boss shot, orphanNumbers=1-2 on the real-hit shots and barOnBody=1 on the Titan shot. Nothing failed: the checks were log lines, not gates.
+- Cause: (1) the camera fit kept head + 0.75 m on screen but not the boss's crown plate, so the boss bar had no room under the HUD and fell back onto the next foe's body; (2) a number's start box was placed near its unit but could stack 8 rows up (an orphan) and back-row foes' bars sit closer than one "12,284 WEAK" number, so no spot clear of every bar for the whole rise existed; (3) hero bars in a Titan fight were counted as sitting on the Titan's body, which fills the screen behind the team by design; (4) units mid-lunge cross their neighbours' bars for a moment.
+- Fix: Core/BattleLine.cs (line-up, camera fit with BossRoom for the plate, UnitBar.Resolve with BossGap, LayoutRules), NumberLayout.PlaceBattle (near the anchor: NearUp/NearDown/NearX, off every bar for the rise, else a number that fades in place) and NumberLayout.Orphan with the same constants; the Titan's body is no obstacle for hero bars; the rules count units standing at their spots. Tests~/BattleLineTests runs them at every display shape; the battle layout tour (-sbShotsLayout, 2000x923, phone scale) logs SBLAYOUT in the smoke gate and tools/unity-smoke-check.sh DIR layout fails a BROKEN line.
+- Prevention: before a mockup is built for real, every number it logs becomes a Core rule with an offline test and a gate in the real build; a placement and its check share their constants (Orphan uses PlaceBattle's limits), so the check cannot drift from what placement promises.
+- Related: L068, L108, L127, L004
+- Evidence: run 47131404919 SBMOCK lines (mockup/battle-layout-b 42062de6); unity/Assets/Sigilbound/Core/BattleLine.cs; unity/Tests~/BattleLineTests.cs; branch feat/battle-layout
+
+## L143 - The diagonal battle camera drew heroes 6-9% tall in portrait
+- Status: solved
+- Systems: ui, scenes
+- Symptom: BattleLineTests' first run: every rule held at every portrait shape, but the smallest hero was 6% of the screen height (5v5 at 21:9 portrait), 9% at 16:9 portrait.
+- Cause: the approved view looks at both rows from the allies' flank, so each row runs diagonally across the screen; fitting that to 94% of a narrow portrait width pulls the camera far back. The mockup only ever ran in landscape (its HUD was landscape-only).
+- Fix: BattleLine.CameraFor: portrait looks straight across the lane from behind the allies (PortraitYaw -42, pitch 40, a 46-degree lens), so each row runs across the narrow side, allies at the bottom and foes at the top; the same bar and number rules hold. One slim HUD for both orientations (the banner gets its own row in portrait).
+- Prevention: a layout test reports the smallest figure per orientation, not only collisions; a camera approved on one shape is checked at the whole display matrix before it ships (L109).
+- Related: L109, L083, L142
+- Evidence: unity/Tests~/BattleLineTests.cs "battle layout at all 13 display shapes"; Core/BattleLine.cs CameraFor
+
+## L144 - Multi-line PowerShell string replacements silently did nothing on CRLF files
+- Status: solved
+- Systems: tooling
+- Symptom: during the battle layout build, `$t.Replace(@'...'@, ...)` edits to BattleController.cs, Arena.cs and the docs reported nothing and wrote the file back unchanged; the cast circle and the battle camera hooks were still there until a grep caught it.
+- Cause: the repo's C# files are CRLF in the working tree; a PowerShell here-string (or a "`n" literal) has LF line ends, so a multi-line search string never matched. String.Replace returns the input unchanged, with no error.
+- Fix: multi-line edits through the Edit tool (or splice by line index with Get-Content / WriteAllLines); single-line Replace calls are safe.
+- Prevention: never chain a multi-line Replace without checking it applied (Select-String for the new text, or compare the length before and after); prefer the Edit tool, which fails loudly when the old text is missing.
+- Related: L054, L136
+- Evidence: branch feat/battle-layout (the grep after the first pass found fx.CastCircle still in BattleController.cs)
+
+## L145 - Tests that grep the client's source pinned the old HUD's shape, not its rules
+- Status: solved
+- Systems: tests, ui
+- Symptom: building the approved slim battle HUD failed 13 checks in UxTests, UxRulesTests, PolishTests, LayoutStandardTests and GameplayUiTests ("DrawHudWide", "HudOrder", "UnitFrames(true, cam", "Icon.Shield : Icon.Skull") although the new HUD met every rule they stood for (48 dp taps, Pause, Status legend, intent with details, WEAK/RESIST on targets).
+- Cause: source-grep tests are the only way to check IMGUI code outside Unity, and they were written against method names and call shapes of the design of the day.
+- Fix: each check rewritten as the rule it protects, against the new code: one HUD for both orientations, Pause 48 dp, buttons drawn smaller still tap at 48 dp (RoundButton grows its hit box), Status/Replay/Auto Climb/Leave on the pause panel, intent and WEAK/RESIST on the bars, no skull and no turn strip.
+- Prevention: when a source-grep test fails after an owner-approved redesign, rewrite it to name the rule and grep for the new code that keeps it; never delete it and never bend the code to keep an old method name alive.
+- Related: L017, L108, L142
+- Evidence: branch feat/battle-layout (unity/Tests~/UxTests.cs, UxRulesTests.cs, PolishTests.cs, LayoutStandardTests.cs, GameplayUiTests.cs)
+
+## L146 - The battle clock read wall time from the start and nothing stopped it, so the results showed the time spent on them
+- Status: solved
+- Systems: ui, runtime
+- Symptom: owner, build 638: the same Orchard 10 victory screen read 1:32 and later 1:54; the results line kept counting.
+- Cause: the HUD and the results computed `Time.unscaledTime - _t0` every frame; no time was taken when the last blow landed, and wall time also counted pauses and ran slower at 3x speed, so a "time" meant nothing to compare.
+- Fix: the clock is game time from the start (`Time.time`, which stands still while paused and runs the same at every speed) and `Finish` takes `_battleSecs` before it resets the speed; a win records a best time per stage (`Core/BestTimes.cs`, save version 2, optional "best" key with tenths, day, power and team for a leaderboard later). ResultsTimersTests check the order in Finish and the save round trip.
+- Prevention: any number a results screen shows is taken once, at the moment it describes, never recomputed in OnGUI; anything that will be compared between runs or players is measured in game time.
+- Related: L078, L113
+- Evidence: owner screenshots 62b6470e / 4ca79b0a (build 638); unity/Assets/Sigilbound/Client/BattleController.Times.cs; unity/Tests~/ResultsTimersTests.cs
+
+## L147 - The Orchard paid one fixed stage's reward on all 100 stages, so climbing it felt like it gave nothing more
+- Status: solved
+- Systems: economy, balance
+- Symptom: owner, build 638: Orchard 1, 2 and 10 each paid exactly 16,675 XP (14-6's replay XP).
+- Cause: `OrchardRewards` reused `StageRewards(OrchardKeyStage)` for gold and XP alike; the owner's earlier decisions only set gold and gear, and nobody looked at XP across the 100 stages.
+- Fix: `Game.OrchardXp(k)` carries the campaign's own curve on past 14-6 (+2% of the level-60 base per stage): Orchard 1 16,907 to Orchard 100 39,835, first clear and replay alike; gold and gear unchanged. MYTHICAL.md "Orchard XP" has the table and the economy check; ResultsTimersTests pin the table.
+- Prevention: a reward table for a new area lists every currency per stage (gold, XP, shards, gear) at its first, middle and last stage before it ships, and a test checks each rises where it should.
+- Related: L115, L134
+- Evidence: owner screenshots 8cd71732 / c337082d / 62b6470e (build 638); docs/sigilbound/design/MYTHICAL.md; unity/Assets/Sigilbound/Core/Orchard.cs
+
+## L148 - "Nobody at the edges" passed while heroes were cut off at the bottom and, in portrait, at the sides
+- Status: solved
+- Systems: ui, qa, tests, ci
+- Symptom: build 669's CI said every display shape passed, but real-build shots cut front allies at the bottom (landscape 20:9, tablet 4:3, phone-landscape battle-mid) and outer allies at the sides (every portrait phone); the smallest portrait hero was 6%.
+- Cause: `LayoutRules.AtEdge` checked left, right and top only; the camera fit let the nearest feet crop by design (FitYLo -1.14) and kept only half a unit's width either side, less than a cape or staff; the offline test measured nominal boxes; the real build logged SBLAYOUT only at 2000x923; and the pull-back waited for every model to load, which some never did.
+- Fix: AtEdge checks all four sides; the fit keeps the feet (FitYLo -0.95) and 0.68 of each width; portrait rows are two staggered ranks (BattleLine.PortraitSlots, 1.2 m apart); the hero rule is per shape (MinHeroFor: landscape phones 18%, other landscape 15%, portrait 8%); the pull-back runs after 4 s even if a model is missing; the matrix tour logs SBLAYOUT at every shape and the CI matrix step fails and holds the publish on a BROKEN line.
+- Prevention: an edge rule checks all four sides and runs at every matrix shape in the real build; a reviewer reads the matrix battle shots, not only the verdict line.
+- Related: L108, L109, L142, L143
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-04-49bd567.md B9/B11 and evidence/49bd567/crop-*; Core/BattleLine.cs; .github/workflows/sigilbound-unity.yml "Display matrix"
+
+## L149 - A panel drawn on top in immediate-mode UI did not block the buttons drawn before it
+- Status: solved
+- Systems: ui, qa
+- Symptom: the new pause panel sat over the hero bars, whose tap areas stayed live while paused; in portrait "Leave battle" lay on the back-row bars (B10).
+- Cause: in IMGUI the first control drawn under the finger takes the tap; the bars were drawn before the panel and the panel set no `Ui.Cover`.
+- Fix: while paused the HUD sets `Ui.Cover = PausePanelRect()` around the bars (cleared in a finally); the panel's own buttons are drawn after it.
+- Prevention: any overlay drawn inside a screen (not through App.Modal) sets `Ui.Cover`, or the things under it skip their buttons while it is open; ResultsTimersTests checks the order; the tour shoots every new panel open.
+- Related: L011, L017
+- Evidence: inhouse-2026-12-04-49bd567.md B10; Client/BattleController.cs DrawSlimHud
+
+## L150 - A clock "fair at every speed" still counted the player's thinking time at the speed multiplier
+- Status: solved
+- Systems: runtime, tests
+- Symptom: on manual turns the battle waited at 2x or 3x, so choosing time counted double or triple (B15).
+- Cause: game time was right for the battle's own play, but waiting for input is not game time.
+- Fix: the manual wait adds its game time to `_waitGame` and its real time to `_waitReal` (neither while paused); the clock is game time minus the waits' game time plus their real time. The rule is written at the top of Core/BestTimes.cs. Time and Best are shown from the same tenths (B13).
+- Prevention: when a time will be compared between players, list every wait in the loop (input, dialogs, loading) and decide for each whether it counts and at what speed; test the manual wait.
+- Related: L146
+- Evidence: inhouse-2026-12-04-49bd567.md part 2c item 2; Client/BattleController.Times.cs
+
+## L151 - Bar checks logged "ok" on Titan cinematic frames where the HUD was not drawn
+- Status: solved
+- Systems: qa, ci, ui
+- Symptom: stage 12 art gate: in Titan cinematics the heroes stood at the side edges and the HUD was hidden, yet SBLAYOUT logged the bars ok.
+- Cause: `Layout` held the last measure from the last frame the HUD drew; the log line never said whether the HUD was up, so a cinematic frame carried a stale verdict.
+- Fix: `LayoutReport.HudShown`/`CountHud`: the tour marks a line hud=off when a cinematic runs or the measure is more than 3 frames old; such lines say "cinematic" and never pass or fail the rules.
+- Prevention: a check reports what it actually measured on that frame (the HUD's state, the frame) next to its verdict; a stale value is never logged as a fresh pass.
+- Related: L142, L148
+- Evidence: art gate on candidate run 47267493988; Client/ShotsMode.cs LogLayout
+
+## L152 - The first all-shapes gate failed on bars that never had room, a Titan rule nobody wrote down and a back-off switched off for the Titan
+- Status: solved
+- Systems: ui, tests, ci
+- Symptom: stage 12 candidate 2 (run 47356030070): barOnBody=1 at the 2000x923 boss wave and at every portrait and tablet-portrait shape, atEdge=3-4 in the Titan fight, pulled=0.00m everywhere, while BattleLineTests passed.
+- Cause: (1) the bar placer searched 12 rows up and 16 steps either way; with 7 units (Hask's tower shield) and portrait's two staggered ranks no clear spot was in reach, and a 104-unit bar was a quarter of a portrait screen, wider than any gap between back-rank bodies; (2) the new bottom edge rule also hit the Titan's worm view, which crops the team at the waist by design; (3) the back-off added 0 m in Titan fights, and elsewhere had nothing to fix; (4) the offline test used 1.85 m figures, under the real ~2.0 m.
+- Fix: the placer searches 14 rows up and 24 steps either way and, if nothing is clear, takes the spot covering the least and counts it; portrait bars are 0.76 as wide (UnitBar.CompactK); the bottom rule is off in Titan fights (sides and top still count) and the Titan view backs off like any other; a BROKEN line names the bar and body with their boxes; the offline figures are 2.0 m and a wide-shield boss case was added.
+- Then candidate 3 (run 47377758293): Hask's bar ended 2 px into Corvan's head because a first choice already above the HUD floor skipped every candidate; the placer now searches from min(HUD floor, its own height), keeps a 2-unit gap round every body (the rule counts near-touching too), the boss gets more headroom (BossRoom 0.6), a number with no clear spot is drawn smaller (NumberLayout.ShrinkSteps), and portrait uses narrower bars (0.68), deeper ranks (1.8 m), a 46-degree camera and no boss crown plate.
+- Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
+- Related: L148, L142, L151
+- Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - Human base-body weights do not suit a hard-surface image-to-3D hero; centre the joints first
 - Status: open
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: two independent Corran fixes (PR #32 on main: re-rig from the generated pose; closed PR #18: a hand and staff patch) both still showed loose boards, slivers and torn cloth, and the owner called both "horrible" (2026-12-01). Moving to the studio route (weights copied from the CC0 UBC base body fitted to the hero), the Benedict pilot (2026-12-02) stretched his rock golem about twice as much as his shipped rig (share of triangles > 2x their bind edge, 12 clips); sharpening the weights or keeping his own except where wrong was worse.
@@ -1440,23 +1551,22 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L065, L071, L072, L008, L039
 - Evidence: branch pilot/benedict-base-body (blenderforge/base_body_weights.py, i3d_refit FITS.benedict, piece_fix benedict); closed PR #18; PR #32; real build 46532156283; matched sheets sent to the owner 2026-12-01 and 2026-12-02
 
-## L143 - A slab-centre depth check reads capes, shells and backpacks as joints off the body
+## L154 - A slab-centre depth check reads capes, shells and backpacks as joints off the body
 - Status: solved
 - Systems: hero-models, character-td
 - Symptom: sorting the 40 image-to-3D heroes (2026-12-04), joint depth measured as the midpoint of the vertices around each spine joint put Wenna's spine 45 cm off and Wystan's, Barley's and Holt's 25-35 cm off; their side sheets showed joints inside the body.
 - Cause: the slab around a spine joint includes everything at that height: a turtle shell, a fur cape or a backpack stretches the slab backwards, so its centre moves behind the body. The midpoint measures the outfit, not the trunk.
 - Fix: measure the gap from the joint to the FRONT surface of the slab (97th percentile of depth within 3 cm in height and 6 cm sideways); under 4 cm the joint is on the chest, negative means in front of the body. `blenderforge/i3d_group_audit.py` (gap column). It found Aurex (-30 cm), Brega (-14), Neve (-9) and Wystan (-2), all confirmed on side sheets with joints drawn.
 - Prevention: check any automatic body measure against a side sheet with the joints drawn before ranking heroes by it. Joint-to-nearest-vertex distance is also misleading (a thigh inside a thick skirt is far from every surface without floating); use it only where a sheet confirms.
-- Related: L142, L065, L008
+- Related: L153, L065, L008
 - Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 9; blenderforge/i3d_group_audit.py
 
-## L144 - Image-to-3D spines sit in front of the body; recentring helps blocky rigs, not blended ones
+## L155 - Image-to-3D spines sit in front of the body; recentring helps blocky rigs, not blended ones
 - Status: solved
 - Systems: hero-models, character-td
-- Symptom: the group audit (L143) found 12 image-to-3D heroes with a pelvis, spine or neck joint on or in front of the chest; side sheets showed Aurex's, Brega's and Odo's trunk joints floating 15-30 cm in front of the body, Wystan's whole chain on his front surface. Every bend pivots about the skin.
+- Symptom: the group audit (L154) found 12 image-to-3D heroes with a pelvis, spine or neck joint on or in front of the chest; side sheets showed Aurex's, Brega's and Odo's trunk joints floating 15-30 cm in front of the body, Wystan's whole chain on his front surface. Every bend pivots about the skin.
 - Cause: i3d_rig places the trunk landmarks from the front view; their depth is guessed, and on a deep body (armour, belly, coat) it lands on the front surface. rig_audit checks only the mid-line in x.
 - Fix: `i3d_refit.mjs recentre:HERO` (RECENTRE table, new `pinOthers`: unlisted joints stay put) moves only the trunk joints' depth to the middle of the first solid stretch rays along z meet (scratchpad rc/ray.py; median of 15 rays, 6 cm minimum thickness skips capes and beards). Shipped on Benedict and Brega (torn area -41% / -36%); no visible gain on six soft heroes, worse on two neck-only moves (Talvo, Corran), so not shipped there. Body colliders re-measured (physics_classify) and tear_baseline lowered for both.
 - Prevention: measure joint depth (i3d_group_audit gap column) for every new image-to-3D hero; recentre before any weight work on a hard-surface hero; on blended (soft) rigs expect little and judge on matched frames. Rays fail on open shells (Lune's robe, Wystan's coat): fall back to loop sections and look. Re-measure body colliders after moving trunk joints (their radii are measured from the joints).
-- Related: L142, L143, L065, L008, L039
+- Related: L153, L154, L065, L008, L039
 - Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 10; i3d_refit.mjs RECENTRE; tear_baseline.txt benedict/brega lines
-

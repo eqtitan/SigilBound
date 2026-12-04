@@ -154,7 +154,8 @@ namespace Sigilbound.Client
                 Ui.Round(row, next ? Palette.Hex("#3a2f22") : Palette.CardAlt, next ? Palette.Gold : Palette.Bronze, 8);
                 // Label (stage number, Boss tag, the route stop's name) and status.
                 float lw = Mathf.Clamp(row.width * 0.22f, 104, 170);   // as Core UiLayout.StageRow's label column
-                Ui.Text(new Rect(row.x + 8, row.y + 2, lw - 26, row.height * 0.5f), $"{(Game.IsBossStage(idx) ? Ui.ColorTag("Boss ", Palette.Gold) : "")}{Game.StageLabel(idx)}", 13, open ? Palette.Text : Palette.Hex("#cfc5b2"), FontStyle.Bold, TextAnchor.LowerLeft);
+                var best = clear ? G.BestOf(hard ? BestTimes.Hard(idx) : BestTimes.Stage(idx)) : null;   // the best time beside a cleared stage (owner, build 638)
+                Ui.Text(new Rect(row.x + 8, row.y + 2, lw - 26, row.height * 0.5f), $"{(Game.IsBossStage(idx) ? Ui.ColorTag("Boss ", Palette.Gold) : "")}{Game.StageLabel(idx)}{(best != null ? "  " + Ui.ColorTag(BestTimes.Clock(best.Seconds), Palette.Hex("#c9bda6")) : "")}", 13, open ? Palette.Text : Palette.Hex("#cfc5b2"), FontStyle.Bold, TextAnchor.LowerLeft);
                 // The stop's name in plain readable type (the serif face is all small caps, which crushed it).
                 Ui.Text(new Rect(row.x + 8, row.y + row.height * 0.5f, lw - 10, row.height * 0.5f - 2), StoryScenes.StopName(idx) ?? "", 12, open ? Palette.Hex("#d6c7a6") : Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft);
                 if (clear) Icons.Draw(new Rect(row.x + lw - 20, row.y + row.height * 0.25f - 8, 16, 16), Icon.Check, Palette.Good);

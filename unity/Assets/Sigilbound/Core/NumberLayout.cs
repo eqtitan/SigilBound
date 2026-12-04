@@ -57,21 +57,34 @@ namespace Sigilbound.Core
         // avoid: boxes a number must not start on (the units' name plates, in the same pixels). They block like live
         // numbers do, so the number stacks up past them, or down or sideways when the top of the screen is in the way.
         public static NumBox Place(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
-                                   double top, double rise, double rnd, IList<NumBox> avoid)
+                                   double top, double rise, double rnd, IList<NumBox> avoid) => Place(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, avoid, false);
+
+        // near: the battle layout's rule (owner-approved mockup, 2026-12-03): a number stays with the unit it belongs to.
+        // It stacks at most NearUp rows up and NearDown down, and its box stays within NearX of its own heights of the
+        // anchor sideways, so Orphan below can never be true of a number placed this way (BattleLineTests).
+        public const int NearUp = 3, NearDown = 3;
+        public const double NearX = 2.0;
+        public static NumBox Place(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
+                                   double top, double rise, double rnd, IList<NumBox> avoid, bool near)
         {
+            int maxUp = near ? NearUp : MaxUpRows, maxDown = near ? NearDown : MaxDownRows;
             var b = new NumBox(ax + Math.Max(-1, Math.Min(1, rnd)) * Spread * h, ay + AboveTag * h, w, h);
             Clamp(ref b, screenW, screenH, top, rise);
             bool Free(NumBox c) => FreeOf(c, live, h) && FreeOf(c, avoid, 0);
-            if (Free(b)) return b;
+            double startY = ay + AboveTag * h, stepY = h + Pad * h;
+            // Near its anchor both ways: sideways within NearX heights, and never more than NearDown rows under its unclamped
+            // start (a start clamped under the HUD counted as the start and the number then stacked down past the rule).
+            bool Close(NumBox c) => !near || (Math.Abs(c.X - ax) - c.W / 2 <= NearX * h && c.Y - startY >= -NearDown * stepY);
+            if (Free(b) && Close(b)) return b;
             // Stack: rows of its own height upward from the start (the usual case), then downward when the top of the
             // screen is in the way, then side by side; the first free spot wins.
             double step = h + Pad * h;
             foreach (int dir in new[] { 1, -1 })
-                for (int k = 1; k <= (dir > 0 ? MaxUpRows : MaxDownRows); k++)
+                for (int k = 1; k <= (dir > 0 ? maxUp : maxDown); k++)
                 {
                     var c = b; c.Y = b.Y + dir * k * step;
                     if (c.Y + h / 2 + rise > screenH - top || c.Y - h / 2 < Margin) break;   // off screen: this way is full
-                    if (Free(c)) return c;
+                    if (Free(c) && Close(c)) return c;
                 }
             // Then the nearest free spot of a grid round the start: sideways steps (only as far as MaxDrift: a number far
             // from every unit reads as nobody's, "649 RESIST" floated off to the right edge on the owner's 11-1 shot, step
@@ -80,27 +93,99 @@ namespace Sigilbound.Core
             int ks = (int)Math.Floor(drift / sx);
             NumBox? found = null; double bestCost = double.MaxValue;
             for (int k = -ks; k <= ks; k++)
-                for (int r = -MaxDownRows; r <= MaxUpRows; r++)
+                for (int r = -maxDown; r <= maxUp; r++)
                 {
                     if (k == 0) continue;   // straight up and down were tried above
                     var c = b; c.X = b.X + k * sx; c.Y = b.Y + r * step;
                     Clamp(ref c, screenW, screenH, top, rise);
                     if (Math.Abs(c.X - b.X) > drift + 0.5 || Math.Abs(c.Y - (b.Y + r * step)) > 0.5) continue;   // clamped off its row: off screen
                     double cost = Math.Abs(c.X - b.X) + (r >= 0 ? r : -1.3 * r) * step;
-                    if (cost < bestCost && Free(c)) { bestCost = cost; found = c; }
+                    if (cost < bestCost && Free(c) && Close(c)) { bestCost = cost; found = c; }
                 }
             if (found.HasValue) return found.Value;
             // Nowhere free of both: at least keep off the plates (numbers may then touch each other).
             if (avoid != null && avoid.Count > 0)
                 foreach (int dir in new[] { 1, -1 })
-                    for (int k = 1; k <= (dir > 0 ? MaxUpRows : MaxDownRows); k++)
+                    for (int k = 1; k <= (dir > 0 ? maxUp : maxDown); k++)
                     {
                         var c = b; c.Y = b.Y + dir * k * (h + Pad * h);
                         if (c.Y + h / 2 + rise > screenH - top || c.Y - h / 2 < Margin) break;
-                        if (FreeOf(c, avoid, 0)) return c;
+                        if (FreeOf(c, avoid, 0) && Close(c)) return c;
                     }
+            if (near && avoid != null && avoid.Count > 0)
+            {
+                // Still nowhere: the nearest spot of the grid off every plate, near the anchor (it may touch another number).
+                found = null; bestCost = double.MaxValue;
+                for (int k = -ks; k <= ks; k++)
+                    for (int r = -maxDown; r <= maxUp; r++)
+                    {
+                        var c = b; c.X = b.X + k * sx; c.Y = b.Y + r * step;
+                        Clamp(ref c, screenW, screenH, top, rise);
+                        double cost = Math.Abs(c.X - b.X) + (r >= 0 ? r : -1.3 * r) * step;
+                        if (cost < bestCost && FreeOf(c, avoid, 0) && Close(c)) { bestCost = cost; found = c; }
+                    }
+                if (found.HasValue) return found.Value;
+            }
+            if (near && !Close(b)) b.X = ax;   // clamped away from its anchor at the screen edge: back over it
             return b;
         }
+
+        // The battle's number placement (Vfx.Number): near its unit (Place near), off every bar for its whole rise (each bar
+        // blocks the band under it that a rising number would cross); where no such spot is near, a number that does not
+        // rise (it fades in place) off the bars themselves. bars: the bars in pixels, y up. riseUsed: the rise to animate.
+        public static NumBox PlaceBattle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
+                                         double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed)
+            => PlaceBattle(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, bars, out riseUsed, out _);
+        // scale: when no spot near the unit is clear of the bars at full size, the number is drawn smaller (ShrinkSteps) so it
+        // still fits between them (candidate 3: a number landed on a bar at 21:9, where the units and the gaps are small).
+        public static readonly double[] ShrinkSteps = { 1.0, 0.8, 0.65 };
+        public static NumBox PlaceBattle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
+                                         double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed, out double scale)
+        {
+            NumBox first = default; double firstRise = rise;
+            foreach (var k in ShrinkSteps)
+            {
+                var b = PlaceOne(ax, ay, w * k, h * k, live, screenW, screenH, top, rise * k, rnd, bars, out riseUsed, out bool clear);
+                if (k == ShrinkSteps[0]) { first = b; firstRise = riseUsed; }
+                if (clear) { scale = k; return b; }
+            }
+            scale = 1; riseUsed = firstRise; return first;
+        }
+        static NumBox PlaceOne(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
+                               double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed, out bool clear)
+        {
+            var swept = new List<NumBox>(bars?.Count ?? 0);
+            if (bars != null) foreach (var p in bars) swept.Add(new NumBox(p.X, p.Y - rise / 2, p.W, p.H + rise));
+            var b = Place(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, swept, true);
+            riseUsed = rise; clear = true;
+            if (FreeOf(b, swept, 0) || (rise <= 0 && FreeOf(b, bars, 0))) return b;
+            var still = Place(ax, ay, w, h, live, screenW, screenH, top, 0, rnd, bars, true);
+            if (FreeOf(still, bars, 0)) { riseUsed = 0; return still; }
+            clear = false;
+            return b;
+        }
+
+        // A number far from the unit it belongs to ("Turn Meter -15%" over nobody, owner's 2 Dec screenshots): its box
+        // (now, while rising: Y includes the rise so far) is more than NearX heights sideways from the anchor, or above the
+        // band from its start to NearUp rows plus its rise, or more than NearDown rows below its start. Pixels, y up.
+        public static bool Orphan(NumBox now, double ax, double ay, double h)
+        {
+            double step = h * (1 + Pad), slack = 0.5 * h;
+            double dx = Math.Abs(now.X - ax) - now.W / 2, dy = now.Y - (ay + AboveTag * h);
+            return dx > NearX * h + slack || dy > NearUp * step + Rise * h + slack || dy < -NearDown * step - slack;
+        }
+
+        // Status words ("Turn Meter +25%", "Stun") as opposed to numbers: the same word on several units in one instant is
+        // drawn once, over the group (Vfx.Number). Damage, heals and CRIT lines are never merged.
+        public const double MergeWindow = 0.3;   // seconds
+        public static bool IsWord(string text, string tag)
+        {
+            if (!string.IsNullOrEmpty(tag) || string.IsNullOrEmpty(text) || text.StartsWith("CRIT") || text.StartsWith("+")) return false;
+            int letters = 0; foreach (char ch in text) if (char.IsLetter(ch)) letters++;
+            return letters >= 3;
+        }
+        // Heal numbers are drawn at this fraction of a damage number's size (owner, mockup round 4).
+        public const double HealSize = 0.65;
         // The farthest a number moves sideways from its start: about its own width plus two of its heights.
         public static double MaxDrift(double w, double h) => w + 2 * h;
 

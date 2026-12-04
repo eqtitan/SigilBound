@@ -1,6 +1,6 @@
 # Plan: image-to-3D heroes on a shared base body (2026-12-01)
 
-Status: **paused by the owner 2026-12-02 to rethink, after pilot 1 (Benedict; section 8). PLAN step 159, lesson L142. Section 9 (2026-12-04) sorts all 40 heroes into groups for the owner to pick from.** Owner question (2026-12-01, after the Corran comparison): "How would a AAA
+Status: **paused by the owner 2026-12-02 to rethink, after pilot 1 (Benedict; section 8). PLAN step 159, lesson L153. Section 9 (2026-12-04) sorts all 40 heroes into groups for the owner to pick from.** Owner question (2026-12-01, after the Corran comparison): "How would a AAA
 studio or indie do this? 1 skeleton. 1 base model from which male and female models are made."
 
 ## 1. How studios build characters
