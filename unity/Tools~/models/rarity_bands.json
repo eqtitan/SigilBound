@@ -335,6 +335,96 @@
       "target": 17000,
       "tris": 16999,
       "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; offline area and still rise below this (L146)"
+    },
+    "ambrose": {
+      "target": 21000,
+      "tris": 20999,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "brann": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "calder": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "cinder": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "elowen": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "faelan": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; offline float rises below this (L146)"
+    },
+    "hendrick": {
+      "target": 21000,
+      "tris": 20999,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "kaito": {
+      "target": 22000,
+      "tris": 21999,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "kasimir": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "liora": {
+      "target": 23000,
+      "tris": 23000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; offline area rises below this (L146)"
+    },
+    "lucan": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; offline area rises below this (L146)"
+    },
+    "malachar": {
+      "target": 22000,
+      "tris": 21999,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "oswin": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "rowan": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "thrain": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "umbra": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; offline area rises below this (L146)"
+    },
+    "wendel": {
+      "target": 20000,
+      "tris": 19999,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; LOD1 can't stay under 60% below this (L146)"
+    },
+    "ysra": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "batch 4 (Epics) proposal 2026-12-04, held for the go: trimmed as far as safe; offline area rises below this (L146)"
     }
   },
   "trim": 0.98,
@@ -419,6 +509,39 @@
     "isla",
     "hettie",
     "pernille",
-    "clover"
+    "clover",
+    "ambrose",
+    "aurelia",
+    "auren",
+    "brann",
+    "calder",
+    "cinder",
+    "elowen",
+    "fabian",
+    "faelan",
+    "gideon",
+    "hendrick",
+    "hilde",
+    "ignis",
+    "imogen",
+    "kaija",
+    "kaito",
+    "kasimir",
+    "liora",
+    "lucan",
+    "lyra",
+    "malachar",
+    "oriel",
+    "oswin",
+    "ottavia",
+    "rowan",
+    "sable",
+    "selene",
+    "thessaly",
+    "thrain",
+    "tindra",
+    "umbra",
+    "wendel",
+    "ysra"
   ]
 }
