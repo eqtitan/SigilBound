@@ -35,8 +35,9 @@ namespace Sigilbound.Client
         // Round 4 (owner, 2026-12-01: "edge glow + ring", two strengths): near-black outfits cannot be lit into reading (L104),
         // so the character shaders add an element-colour edge glow all round the silhouette at night (_SigilNightRim).
         // No light cost on any tier. The owner picked subtle (round 4, run 46734909185).
-        public static float EdgeGlow = EdgeSubtle;
-        public const float EdgeSubtle = 0.6f, EdgeStrong = 1.4f;
+        // Owner-approved mockup (2026-12-02/03): 1.25 at Home and in battle (1.8 read as neon).
+        public static float EdgeGlow = EdgeShipped;
+        public const float EdgeSubtle = 0.6f, EdgeStrong = 1.4f, EdgeShipped = 1.25f;
         static readonly int NightRimId = Shader.PropertyToID("_SigilNightRim");
         public static readonly string[] Names = { "off", "A", "B", "C" };
         public static string Summary = "";   // what the last build did (the smoke tour logs it)

@@ -23,6 +23,7 @@ import zlib from "node:zlib";
 import path from "node:path";
 import crypto from "node:crypto";
 import { Worker } from "node:worker_threads";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
@@ -323,3 +324,7 @@ function gz(p) {
 for (const n of ["heroes_hd", "heroes", "accessories", "ubc_anims.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
 console.log(`GLBs gzipped: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB`);
 console.log(`Models ready in ${path.relative(process.cwd(), out)}`);
+// The Friends "What's in the works" board (Resources/WorksBoard.txt) from docs/sigilbound/STAGES.md (tools/works-board.mjs;
+// CI runs it with --check before this, so a stale committed board fails there).
+execFileSync(process.execPath, [fileURLToPath(new URL("../../../tools/works-board.mjs", import.meta.url))], { stdio: "ignore" });
+console.log("Works board regenerated from docs/sigilbound/STAGES.md");

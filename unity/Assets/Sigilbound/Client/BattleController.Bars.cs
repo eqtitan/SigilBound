@@ -1,0 +1,401 @@
+// The battle line-up, its camera and the slim bars (owner-approved mockup round 6, built 2026-12-03; Core/BattleLine.cs).
+//   - both teams in one diagonal row each, seen from the allies' left flank (BattleLine.Slots); portrait looks straight
+//     across the lane; Titan fights keep the shipped Titan camera, the team a little closer and the camera backed off;
+//   - the camera fitted to the line-up (BattleLine.View), then backed off a little at a time while a real model (a raised
+//     weapon, wide wings) still touches the screen's sides or top (BattleLine.PullStep, at most MaxPull);
+//   - one slim bar above each head (Core UnitBar): level badge, HP over the turn meter, up to three status icons with the
+//     shield chip (and an enemy's intent) at the right end; a boss gets a gold crown plate with its name and a BOSS badge;
+//     bars never sit on a body or on another bar (UnitBar.Resolve), and the rules are measured every repaint
+//     (LayoutRules: the battle layout tour logs them as SBLAYOUT and the smoke check fails the build on a broken one);
+//   - the soft ring under the unit whose turn it is is the only turn cue (no turn strip, no element discs, no rune disc).
+using System.Collections.Generic;
+using UnityEngine;
+using Sigilbound.Core;
+using static Sigilbound.Core.GameData;
+
+namespace Sigilbound.Client
+{
+    public sealed partial class BattleController
+    {
+        // ---------- line-up and camera ----------
+        // Casters, archers and supports stand on the line; tanks and melee step toward the lane.
+        static bool Ranged(Unit u) =>
+            u != null && !u.Titan && (Looks.IsCaster(u.Template.Id) || Impact.FamilyOf(u.Template.Id) == WeaponFamily.Bow || u.Template.Role == Role.Support);
+        static LineUnit LineOf(Unit u) => new LineUnit(Ranged(u), u.Boss, UnitWidth(u));
+        static List<LineUnit> LineOf(List<Unit> units)
+        {
+            var l = new List<LineUnit>(units.Count);
+            foreach (var u in units) if (!u.Titan) l.Add(LineOf(u));
+            return l;
+        }
+
+        float _pull;            // metres the camera has backed off for a real model at the edge
+        float _lineAspect;      // the aspect the view was worked out for
+        CamView _lineView;
+        // The battle's camera for this aspect (Arena.FrameBattle asks for it, and again when the screen turns).
+        (Vector3 eye, Vector3 target, float fov) LineView(float aspect)
+        {
+            if (_b == null) return (Vector3.zero, Vector3.forward, 30f);
+            if (Mathf.Abs(aspect - _lineAspect) > 0.01f || _lineView.Fov <= 0)
+            {
+                _lineAspect = aspect; _pull = 0;
+                if (IsTitan)
+                {
+                    var widths = new List<double>(_b.Allies.Count); foreach (var u in _b.Allies) widths.Add(UnitWidth(u));
+                    var (tv, pulled) = BattleLine.TitanView(CamKey, aspect, widths, _maxWidth);
+                    _lineView = tv;
+                    Debug.Log($"SBLAYOUT titan view: shipped {CamKey}, backed off {pulled:0.00} m (squeeze {BattleLine.TitanSqueeze})");
+                }
+                else
+                {
+                    var waves = new List<IList<LineUnit>>();
+                    foreach (var w in _b.Waves) waves.Add(LineOf(w));
+                    _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect);
+                }
+            }
+            var v = BattleLine.Pulled(_lineView, _pull);
+            return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
+        }
+
+        // Where a side's units stand, and the yaw they idle at.
+        void SpawnLine(List<Unit> units, bool ally)
+        {
+            var widths = new List<double>(units.Count); foreach (var u in units) widths.Add(UnitWidth(u));
+            var line = new List<LineUnit>(units.Count); foreach (var u in units) line.Add(LineOf(u));
+            var slots = IsTitan ? null : BattleLine.Slots(line, ally);
+            for (int i = 0; i < units.Count; i++)
+            {
+                var u = units[i];
+                float scale = u.Titan ? (float)TitanSpec.Current.ViewScale : u.Boss ? (float)BattleLayout.BossWidth : 1f;
+                Vector3 pos; float yaw;
+                if (IsTitan)
+                {
+                    pos = u.Titan ? Arena.ToUnity(BattleLayout.TitanSlot()) : Arena.ToUnity(BattleLine.TitanAlly(i, widths, _maxWidth));
+                    yaw = Arena.FacingYaw(pos);   // the shipped facing
+                }
+                else { pos = Arena.ToUnity(slots[i].pos); yaw = (float)slots[i].yaw; }
+                _views[u] = CharacterView.Create(u, pos, yaw, scale, G.GearLookOf(u));
+            }
+        }
+
+        // How tall a unit stands (feet to the top of its head), for its bar and number anchor.
+        float UnitHeight(Unit u, CharacterView v)
+        {
+            if (u.Titan) return TitanHeight(v) * 1.12f;
+            float s = u.Boss ? (float)BattleLayout.BossWidth : 1f;
+            return v != null && v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
+        }
+
+        // Numbers start on the hit unit's upper body and rise from there, under its bar (never from the bar). The Titan's
+        // start on its upper body from its head bone (it moves in its cinematics).
+        Vector3 LineNumberAnchor(Unit u, CharacterView v)
+        {
+            if (u != null && u.Titan)
+            {
+                TitanTagPoint(v);
+                if (_titanHead != null) return _titanHead.position + Vector3.down * (TitanHeight(v) * 0.3f);
+                return v.transform.position + Vector3.up * (UnitHeight(u, v) * 0.5f);
+            }
+            return v.transform.position + Vector3.up * (UnitHeight(u, v) * 0.42f);
+        }
+
+        // ---------- staged frames for the battle layout tour (ShotsMode -sbShotsLayout) ----------
+        public bool InCinematic => _cinema;
+        // An area hit on the foes: a WEAK number, a status word and a RESIST number on an ally at once, through the same
+        // Vfx.Number path and anchors a real hit uses.
+        public void StageNumbers()
+        {
+            if (Vfx.I == null) return;
+            int fi = 0, ai = 0;
+            foreach (var kv in _views)
+            {
+                if (!kv.Key.Alive || kv.Value == null) continue;
+                if (!kv.Key.Ally)
+                {
+                    if (fi == 0) Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), "1,284", new Color(1f, 0.55f, 0.3f), 1f, "WEAK!", new Color(1f, 0.62f, 0.25f));
+                    else if (fi == 1) Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), "Turn Meter -15%", new Color(0.8f, 0.9f, 1f), WordSize);
+                    else Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), Ui.Fmt(900 + 97 * fi), new Color(1f, 0.85f, 0.6f));
+                    fi++;
+                }
+                else if (ai++ == 1) Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), "642", new Color(0.7f, 0.7f, 0.8f), 1f, "RESIST", new Color(0.78f, 0.82f, 0.95f));
+            }
+        }
+        // A team heal: a heal number at 65% and "Turn Meter +25%" on every living ally (the word merges into one line).
+        public void StageHeals()
+        {
+            if (Vfx.I == null) return;
+            int i = 0;
+            var allies = new List<(Unit u, CharacterView v)>();
+            foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) allies.Add((kv.Key, kv.Value));
+            foreach (var (u, v) in allies)
+            {
+                Vfx.I.Number(NumberAnchor(u, v), "+" + Ui.Fmt(1200 + 137 * i++), new Color(0.45f, 1f, 0.5f), (float)NumberLayout.HealSize);
+                Vfx.I.Number(NumberAnchor(u, v), "Turn Meter +25%", new Color(0.8f, 0.9f, 1f), WordSize);
+            }
+        }
+
+        // ---------- the slim bars ----------
+        public LayoutReport Layout { get; private set; }   // measured on the last repaint (the SBLAYOUT line)
+        public float Pulled => _pull;
+        public bool LayoutSettled { get; private set; }     // every model loaded and standing at its spot
+        public static bool MeasureEveryFrame;               // the battle layout tour: renderer bounds on every repaint
+        readonly List<(Unit u, CharacterView v)> _barUnits = new List<(Unit, CharacterView)>();
+        readonly List<PlateBox> _bodies = new List<PlateBox>(), _bars = new List<PlateBox>();
+        readonly List<bool> _bigBar = new List<bool>();
+        readonly List<float> _headY = new List<float>();
+        readonly Dictionary<CharacterView, Renderer[]> _rends = new Dictionary<CharacterView, Renderer[]>();
+        bool BarBlocks(int bar, int body) => !(_barUnits[body].u.Titan && !_barUnits[bar].u.Titan);   // the Titan behind the team is no obstacle for hero bars
+        System.Func<int, int, bool> _barBlocks, _ruleBlocks;
+        readonly List<bool> _home = new List<bool>();
+        readonly List<PlateBox> _stillBars = new List<PlateBox>();
+        float _edgeAt;
+
+        static PlateBox ScreenBox(Camera cam, Vector3 a, Vector3 b, Vector3 c, Vector3 d, out bool behind)
+        {
+            float s = Ui.Scale, minx = float.MaxValue, maxx = float.MinValue, miny = float.MaxValue, maxy = float.MinValue; behind = false;
+            for (int k = 0; k < 4; k++)
+            {
+                var p = k == 0 ? a : k == 1 ? b : k == 2 ? c : d;
+                var q = cam.WorldToScreenPoint(p); if (q.z < 0.1f) { behind = true; continue; }
+                float gx = q.x / s - Ui.Offset, gy = (Screen.height - q.y) / s;
+                if (gx < minx) minx = gx; if (gx > maxx) maxx = gx; if (gy < miny) miny = gy; if (gy > maxy) maxy = gy;
+            }
+            return new PlateBox(minx, miny, maxx - minx, maxy - miny);
+        }
+
+        // The unit's real extent on screen: up to the model's renderer tops (a raised weapon), down to its feet.
+        PlateBox Extent(Unit u, CharacterView v, Camera cam, Vector3 side)
+        {
+            float hw = (IsTitan ? 0.65f : 0.45f) * (float)Creatures.LineupWidth(u.Template.Id) * (u.Boss ? (float)BattleLayout.BossWidth : 1f);
+            var feet = v.transform.position; float top = feet.y + UnitHeight(u, v);
+            if (v.Model != null)
+            {
+                if (!_rends.TryGetValue(v, out var rs) || rs == null || (rs.Length == 0 && v.Hero != null)) _rends[v] = rs = v.Model.GetComponentsInChildren<Renderer>();
+                float cap = feet.y + 3.2f * (u.Boss ? 1.35f : 1f);
+                foreach (var r in rs)
+                    if (r != null && r.enabled && (r is SkinnedMeshRenderer || r is MeshRenderer)) top = Mathf.Max(top, Mathf.Min(r.bounds.max.y, cap));
+            }
+            var t = new Vector3(feet.x, top, feet.z);
+            return ScreenBox(cam, feet - side * hw, feet + side * hw, t - side * hw, t + side * hw, out _);
+        }
+
+        // Lays out, measures and draws one bar per living unit. hudBottom: the slim HUD's bottom (bars stay under it).
+        void UnitBars(Camera cam, bool manual, List<Unit> targets, float hudBottom)
+        {
+            _barUnits.Clear(); _bodies.Clear(); _bars.Clear(); _bigBar.Clear(); _headY.Clear();
+            _barBlocks ??= BarBlocks;
+            float s = Ui.Scale;
+            var side = cam.transform.right; side.y = 0; side.Normalize();
+            foreach (var kv in _views)
+            {
+                var u = kv.Key; var v = kv.Value;
+                if (v == null) continue;
+                v.SetHighlight(manual && targets.Contains(u) ? (u.Ally ? TargetAlly : TargetFoe) : u == _actor ? TurnRing : u.Boss && !u.Ally ? BossGlow : (Color?)null);
+                if (!u.Alive) continue;
+                var feet = v.transform.position; float h = UnitHeight(u, v);
+                float hw = (u.Titan ? 2.0f : 0.42f * (float)Creatures.LineupWidth(u.Template.Id)) * (u.Boss ? (float)BattleLayout.BossWidth : 1f);
+                var topW = u.Titan ? TitanTagPoint(v) - Vector3.up * 0.3f : feet + Vector3.up * (h + 0.04f);
+                var tp = new Vector3(feet.x, topW.y, feet.z);
+                var body = ScreenBox(cam, feet - side * hw, feet + side * hw, tp - side * hw, tp + side * hw, out bool behind);
+                if (behind) continue;
+                var head = cam.WorldToScreenPoint(topW);
+                float hx = head.x / s - Ui.Offset, hy = (Screen.height - head.y) / s;
+                bool boss = u.Boss && !u.Ally;
+                _barUnits.Add((u, v)); _bodies.Add(body); _headY.Add(hy); _bigBar.Add(boss || u.Titan);
+                _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss, s));
+            }
+            float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
+            UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
+            if (Event.current.type == EventType.Repaint) Measure(cam, side, hudBottom);
+            for (int i = 0; i < _barUnits.Count; i++)
+                DrawBar(_barUnits[i].u, _barUnits[i].v, Ui.ToRect(_bars[i]), manual, manual && targets.Contains(_barUnits[i].u), cam);
+        }
+
+        static readonly Color TargetAlly = new Color(0.36f, 0.82f, 0.48f, 0.8f), TargetFoe = new Color(1f, 0.35f, 0.35f, 0.85f);
+        static readonly Color BossGlow = new Color(1f, 0.62f, 0.3f, 0.38f);   // a soft warm ground glow under the boss
+        static readonly Color TurnRing = new Color(0.72f, 0.9f, 1f, 0.85f);   // soft cool white: not the Light element's yellow
+
+        // On repaint: the layout rules (SBLAYOUT), the camera's pull-back, the bars as obstacles for the numbers.
+        void Measure(Camera cam, Vector3 side, float hudBottom)
+        {
+            var r = new LayoutReport { Units = _barUnits.Count, MinHero = 1, MinAlly = 1, MinFoe = 1 };
+            // The rules hold between units standing at their spots: a hero mid-lunge crosses its neighbours' bars for a
+            // moment by design (its bar and body are still obstacles for the others' placement).
+            _home.Clear(); _stillBars.Clear();
+            for (int i = 0; i < _barUnits.Count; i++)
+            {
+                var hv = _barUnits[i].v; bool home = (hv.transform.position - hv.Home).sqrMagnitude < 0.01f;
+                _home.Add(home); if (home) _stillBars.Add(_bars[i]);
+            }
+            _ruleBlocks ??= (i, j) => BarBlocks(i, j) && _home[i] && _home[j];
+            r.BarOnBody = LayoutRules.BarsOnBodies(_bars, _bodies, _ruleBlocks);
+            r.BarOnBar = LayoutRules.BarsOnBars(_stillBars);
+            bool settled = true; int pullFor = 0;
+            bool edges = Time.unscaledTime >= _edgeAt || MeasureEveryFrame;   // renderer bounds a few times a second
+            if (edges) _edgeAt = Time.unscaledTime + 0.25f;
+            for (int i = 0; i < _barUnits.Count; i++)
+            {
+                var (u, v) = _barUnits[i];
+                if (u.Titan) continue;
+                if (v.Hero == null) settled = false;
+                float frac = _bodies[i].H / Ui.H / (u.Boss ? (float)BattleLayout.BossWidth : 1f);
+                r.MinHero = Mathf.Min((float)r.MinHero, frac);
+                if (u.Ally) r.MinAlly = Mathf.Min((float)r.MinAlly, frac); else r.MinFoe = Mathf.Min((float)r.MinFoe, frac);
+                if (!edges) continue;
+                bool home = (v.transform.position - v.Home).sqrMagnitude < 0.01f;
+                bool at = LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax);
+                if (at && home) { r.AtEdge++; pullFor++; }
+            }
+            if (!edges) r.AtEdge = Layout.AtEdge;
+            var vfx = Vfx.I;
+            if (vfx != null)
+            {
+                float s = Ui.Scale;
+                vfx.Plates.Clear(); vfx.StillPlates.Clear();
+                for (int i = 0; i < _bars.Count; i++)
+                {
+                    var b = _bars[i];
+                    var nb = new NumBox((b.X + b.W / 2 + Ui.Offset) * s, Screen.height - (b.Y + b.H / 2) * s, (b.W + 8) * s, (b.H + 6) * s);
+                    vfx.Plates.Add(nb); if (_home[i]) vfx.StillPlates.Add(nb);
+                }
+                r.Orphans = vfx.Orphans(); r.NumbersOnBars = vfx.NumbersOnStillBars();
+                vfx.TopPx = hudBottom * s;
+            }
+            Layout = r; LayoutSettled = settled;
+            // Back the camera off a little per frame until every unit standing at its spot is fully on screen (models loaded).
+            if (settled && pullFor > 0 && _pull < BattleLine.MaxPull && !_cinema)
+            {
+                _pull += (float)(IsTitan ? 0 : BattleLine.PullStep);
+                if (!IsTitan) App.Arena.Reframe();
+            }
+            for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
+        }
+
+        void DrawBar(Unit u, CharacterView v, Rect r, bool manual, bool target, Camera cam)
+        {
+            bool boss = u.Boss && !u.Ally;
+            if (boss)
+            {
+                // The boss reads as the boss: its name on a gold-rimmed crown plate above the bar, a BOSS badge on the bar.
+                _gc.text = u.Name;
+                float nw = Mathf.Min(r.width + 40, Ui.Label(13, null, FontStyle.Bold).CalcSize(_gc).x + 34);
+                var plate = new Rect(r.center.x - nw / 2, r.y, nw, UnitBar.BossPlateH - 2);
+                Ui.Round(plate, new Color(0.16f, 0.07f, 0.05f, 0.92f), Palette.Gold, 5);
+                Icons.Draw(new Rect(plate.x + 5, plate.y + 3, 12, 12), Icon.Crown, Palette.Gold);
+                Ui.Text(new Rect(plate.x + 20, plate.y, plate.width - 24, plate.height), u.Name, 13, Palette.Hex("#ffe2a0"), FontStyle.Bold, TextAnchor.MiddleCenter);
+                r = new Rect(r.x, r.y + UnitBar.BossPlateH, r.width, r.height - UnitBar.BossPlateH);
+            }
+            float bS = UnitBar.BadgeS, iS = UnitBar.IconS, iy = r.y, by = r.y + iS + UnitBar.IconGap;
+            float rightEnd = r.xMax;
+            // Enemy intent: a small icon at the right end of the icon row (tap for the details).
+            if (!u.Ally && u != _actor && !_b.Over && !_finished)
+            {
+                var it = _intents.Of(_b, u);
+                if (it != null && it.Kind != IntentKind.None)
+                {
+                    var ir = new Rect(rightEnd - iS - 2, iy, iS + 2, iS + 2);
+                    Ui.Round(ir, new Color(0.05f, 0.06f, 0.07f, 0.88f), EnemyIntentUi.ColourOf(it.Kind), 3);
+                    Icons.Draw(new Rect(ir.x + 1.5f, ir.y + 1.5f, iS - 1, iS - 1), EnemyIntentUi.IconOf(it.Kind), EnemyIntentUi.ColourOf(it.Kind));
+                    if (!App.ModalOpen && !manual && Ui.Button(new Rect(ir.center.x - Ui.Tap / 2, ir.center.y - Ui.Tap / 2, Ui.Tap, Ui.Tap), "", Ui.Kind.Ghost)) EnemyIntentUi.ShowDetails(App, it);
+                    rightEnd = ir.x - 2;
+                }
+            }
+            // A shield: a shield icon and its value at the right end of the icon row (no floating "Shield" text).
+            var shv = u.Shield;
+            if (shv != null && shv.Val > 0)
+            {
+                string sv = Ui.Fmt(shv.Val);
+                _gc.text = sv; float tw = Ui.Label(11, null, FontStyle.Bold).CalcSize(_gc).x;
+                var sr = new Rect(rightEnd - tw - iS - 8, iy - 1, tw + iS + 8, iS + 2);
+                Ui.Round(sr, new Color(0.05f, 0.08f, 0.14f, 0.88f), new Color(0.6f, 0.85f, 1f), 3);
+                Icons.Draw(new Rect(sr.x + 2, sr.y + 1, iS, iS), Icon.Shield, new Color(0.75f, 0.9f, 1f));
+                Ui.Text(new Rect(sr.x + iS + 3, sr.y, tw + 4, sr.height), sv, 11, new Color(0.85f, 0.94f, 1f), FontStyle.Bold, TextAnchor.MiddleLeft);
+                rightEnd = sr.x - 2;
+            }
+            float iconsX = r.x + bS + 2;
+            int m = target ? Core.Battle.Matchup(_actor, _actor.Template.Skills[_sel], u) : 0;
+            if (m != 0)
+            {
+                // WEAK / RESIST as a tag in the icon row of a target on a manual turn.
+                var tr = new Rect(iconsX, iy - 1, 50, iS + 2);
+                Ui.Round(tr, m > 0 ? Palette.Hex("#1f3326") : Palette.Hex("#3a1c1c"), m > 0 ? Palette.Good : Palette.Bad, 3);
+                Ui.Text(tr, m > 0 ? "▲ WEAK" : "▼ RESIST", 10, m > 0 ? Palette.Hex("#bfe8c8") : Palette.Hex("#ffc0b0"), FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
+            else if (Access.ShowNames || NameShown(u))
+                Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX), iS + 4), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+            else if (u.Effects.Count > 0 && !(u.Effects.Count == 1 && u.Effects[0].Type == FxType.Form))
+            {
+                // Up to three status icons (buffs first), "+N" when there are more; a fresh one pops.
+                int shown = 0, more = 0;
+                for (int pass = 0; pass < 2; pass++)
+                    foreach (var e in u.Effects)
+                    {
+                        if (e.Type == FxType.Form || FxDef.IsBuff(e.Type) != (pass == 0)) continue;   // the form shows on the level badge
+                        if (shown >= 3 || iconsX + (shown + 1) * (iS + 2) > rightEnd) { more++; continue; }
+                        var ir = new Rect(iconsX + shown * (iS + 2), iy, iS, iS);
+                        float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == e.Type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
+                        if (pop > 0) ir = new Rect(ir.x - pop * 2, ir.y - pop * 2, ir.width + pop * 4, ir.height + pop * 4);
+                        Ui.Round(ir, new Color(0.05f, 0.04f, 0.07f, 0.85f), FxDef.IsBuff(e.Type) ? Palette.Gold : Palette.Bad, 3);
+                        var tex = StatusIcons.Get(e.Type);
+                        if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
+                        shown++;
+                    }
+                if (more > 0) Ui.Text(new Rect(iconsX + shown * (iS + 2), iy - 1, 22, iS + 2), NumText.Plus(more), 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+            }
+            // Badge, then HP over a thin turn-meter strip (and the break meter), on one dark backing.
+            var back = new Rect(r.x, by, r.width, bS);
+            Ui.Round(new Rect(back.x - 1, back.y - 1, back.width + 2, back.height + 2), new Color(0.04f, 0.03f, 0.06f, 0.82f), target ? (Color?)Palette.Gold : null, 4);
+            var badge = new Rect(r.x, by, bS, bS);
+            var ec = Palette.Element(u.El);
+            Ui.Round(badge, new Color(ec.r * 0.45f, ec.g * 0.45f, ec.b * 0.45f, 1f), ec, 3);
+            Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            // A two-form hero's form on her level badge's corner (ASHMIRA_FORMS.md): a green leaf dot in form 1, a flame dot
+            // with the turns left in form 2 (the Form effect is this badge, not a status icon).
+            if (u.Hero != null && u.Hero.HasForms)
+            {
+                Effect fe = null; foreach (var e in u.Effects) if (e.Type == FxType.Form) { fe = e; break; }
+                var dot = new Rect(badge.xMax - 7, badge.y - 7, 12, 12);
+                Ui.Round(dot, u.Form == 2 ? Palette.Hex("#ff5a2a") : Palette.Hex("#5fcf6a"), Color.white, 6);
+                if (fe != null) Ui.Text(new Rect(dot.x - 3, dot.y - 1, dot.width + 6, dot.height + 2), NumText.Of(fe.Turns), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
+            float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? UnitBar.BossBadgeW + 2 : 0);
+            if (boss)
+            {
+                var bb = new Rect(r.xMax - UnitBar.BossBadgeW, by, UnitBar.BossBadgeW, bS);
+                Ui.Round(bb, Palette.Gold, Palette.Hex("#5a3a10"), 4);
+                Ui.Text(bb, "BOSS", 11, Palette.Hex("#2a1606"), FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
+            var hp = new Rect(bx, by + 2, bw, UnitBar.HpH);
+            float frac = u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp;
+            Ui.Bar(hp, frac, u.Ally ? Palette.Good : Palette.Bad);
+            var sh = u.Shield;
+            if (sh != null)
+            {
+                float sw = hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp), sx = Mathf.Min(hp.x + hp.width * Mathf.Clamp01(frac), hp.xMax - sw);
+                GUI.DrawTexture(new Rect(sx, hp.y, sw, hp.height), Ui.Solid(new Color(0.87f, 0.91f, 1f, 0.9f)));
+            }
+            Ui.Bar(new Rect(bx, hp.yMax + 1.5f, bw, UnitBar.TmH), (float)(u.Tm / Core.Battle.TmFull), TmGold);
+            if (u.Break > 0) BreakBar(new Rect(bx, hp.yMax + 1.5f + UnitBar.TmH + 0.5f, bw, 1.5f), u.Break);
+            if (App.ModalOpen) return;
+            if (target)
+            {
+                // The whole unit, from its bar down to its feet, is the tap target for the chosen skill.
+                Vector3 feet = cam.WorldToScreenPoint(v.transform.position);
+                float fy = (Screen.height - feet.y) / Ui.Scale;
+                var tap = new Rect(r.center.x - Mathf.Max(48, r.width / 2), r.y, Mathf.Max(96, r.width), Mathf.Max(70, fy - r.y + 30));
+                if (Ui.Button(tap, "", Ui.Kind.Ghost))
+                {
+                    var sk = _actor.Template.Skills[_sel];
+                    _chosen = sk.Target == Target.Enemy || sk.Target == Target.Ally ? u : null;
+                    _awaiting = false;
+                }
+                return;
+            }
+            if (manual) return;
+            // Off a manual turn: the icon row opens the status legend, the bar itself shows the unit's name for a moment.
+            var iconsR = new Rect(iconsX, iy, Mathf.Max(iS, rightEnd - iconsX), iS);
+            if (u.Effects.Count > 0 && Ui.Button(new Rect(iconsR.x - 4, iconsR.center.y - Ui.Tap / 2, Mathf.Max(iconsR.width + 8, Ui.Tap), Ui.Tap), "", Ui.Kind.Ghost)) StatusIcons.ShowLegend(App);
+            else if (Ui.Button(new Rect(back.x, back.center.y - Ui.Tap / 2, back.width, Ui.Tap), "", Ui.Kind.Ghost)) _nameTap[u] = Time.unscaledTime;
+        }
+    }
+}

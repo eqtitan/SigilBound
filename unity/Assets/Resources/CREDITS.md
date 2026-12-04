@@ -65,5 +65,6 @@ Rules: `public/game/models/CREDITS.md`, "Coverage".
 | `Sigilbound/Resources/Fonts/OFL.txt` | Font: Cinzel | Cinzel by The Cinzel Project Authors (SIL Open Font License 1.1) |
 | `Resources/Changelog.txt` | Game text and data | Sigilbound (project art) |
 | `Resources/Licences.txt` | Game text and data | Sigilbound (project art) |
+| `Resources/WorksBoard.txt` | Game text and data | Sigilbound (project art) |
 | `Resources/Heroes/README.txt` | Game text and data | Sigilbound (project art) |
 | `(code) com.unity.cloud.gltfast` | Code libraries | glTFast by Unity Technologies (Apache License 2.0) |

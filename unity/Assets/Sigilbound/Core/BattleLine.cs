@@ -1,0 +1,313 @@
+// The battle line-up and camera (owner-approved mockup, round 6, 2026-12-03; laptop_review/battle-reference-analysis.md).
+// Plain math, testable outside Unity; Unity coordinates (as BattleLayout). Client/BattleController places the units and
+// the camera from here, Tests~/BattleLineTests checks the result at the owner's S26+ shape (2000x923) and the matrix.
+//   - one row per team, both rows running diagonally across the screen, seen from the allies' left flank: the rows run
+//     along Perp, the teams face each other across a Lane metres wide along Axis (48 degrees off the view line);
+//   - Spacing metres between neighbours (x the mean width of the pair), melee and tanks MeleeForward toward the lane,
+//     a boss a further BossForward and turned BossTurn degrees toward the camera;
+//   - a camera CamPitch down with a CamFov lens, as close as it can be while every unit (feet, shoulders, head and its
+//     bar) fits FitX of the width; the nearest feet may crop at the bottom (FitYLo), heads and bars never (FitYHi);
+//   - Titan fights keep the shipped close Titan camera (BattleLayout.View); the team stands TitanSqueeze closer together
+//     and the camera backs off along its own line of sight only as far as needed for no hero to touch the sides.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Sigilbound.Core
+{
+    // What the layout needs to know about a unit.
+    public struct LineUnit
+    {
+        public bool Ranged, Boss;
+        public double Width;    // Creatures.LineupWidth x BossWidth for a boss
+        public LineUnit(bool ranged, bool boss, double width) { Ranged = ranged; Boss = boss; Width = width; }
+    }
+
+    public static class BattleLine
+    {
+        public const double CamYaw = 0, CamPitch = 31, CamFov = 30;
+        public const double LineOff = 48;   // degrees between a row and the camera's right axis
+        public static readonly V3 Axis = new V3(Math.Cos(LineOff * Math.PI / 180), 0, Math.Sin(LineOff * Math.PI / 180));   // allies -> enemies
+        public static readonly V3 Perp = new V3(Math.Sin(LineOff * Math.PI / 180), 0, -Math.Cos(LineOff * Math.PI / 180));  // along a row
+        public const double Lane = 6.0, Spacing = 1.75, MeleeForward = 0.4, BossForward = 0.8, BossTurn = 35;
+        public static readonly V3 Centre = new V3(0, 0, 1.0);
+        // The fit box in NDC (y up): 94% of the width, the bottom may crop the nearest feet, room above for bars.
+        public const double FitX = 0.94, FitYLo = -1.14, FitYHi = 0.8;
+        public const double HeadRoom = 0.75;   // metres above a unit's height kept on screen (its bar)
+        public const double HeroH = 2.0;        // the nominal height the camera fits (the real head is under it)
+
+        public static double FaceYaw(bool ally) => Math.Atan2(Axis.X, Axis.Z) * 180 / Math.PI + (ally ? 0 : 180);
+
+        // Where each unit of a side stands (index-aligned) and the yaw it idles at.
+        public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally) => Slots(units, ally, Centre);
+        public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre)
+        {
+            int n = units.Count; var res = new (V3, double)[n];
+            double sign = ally ? -1 : 1, face = FaceYaw(ally);
+            var xs = new double[n]; double x = 0;
+            for (int k = 1; k < n; k++) { x += Spacing * (units[k - 1].Width + units[k].Width) / 2; xs[k] = x; }
+            double mid = x / 2;
+            for (int k = 0; k < n; k++)
+            {
+                var u = units[k];
+                double fwd = (u.Ranged ? 0 : MeleeForward) + (u.Boss ? BossForward : 0);
+                res[k] = (centre + Axis * (sign * (Lane / 2 - fwd)) + Perp * (xs[k] - mid), u.Boss && !ally ? face - BossTurn : face);
+            }
+            return res;
+        }
+
+        // The camera's basis for a yaw / pitch (yaw 0 looks along +Z, as BattleLayout.CameraPosition).
+        static (V3 f, V3 r, V3 u) Basis(double yawDeg, double pitchDeg)
+        {
+            double yaw = yawDeg * Math.PI / 180, pitch = pitchDeg * Math.PI / 180;
+            var f = new V3(-Math.Sin(yaw) * Math.Cos(pitch), -Math.Sin(pitch), Math.Cos(yaw) * Math.Cos(pitch)).Normalized;
+            var r = new V3(0, 1, 0).Cross(f).Normalized;
+            return (f, r, f.Cross(r));
+        }
+        static (V3 f, V3 r, V3 u) Basis(V3 eye, V3 target)
+        {
+            var f = (target - eye).Normalized; var r = new V3(0, 1, 0).Cross(f).Normalized;
+            return (f, r, f.Cross(r));
+        }
+
+        // NDC (x right, y up, -1..1) of p for a view, or null behind the camera.
+        public static (double x, double y)? Ndc(CamView v, double aspect, V3 p)
+        {
+            var (f, r, u) = Basis(v.Eye, v.Target);
+            var d = p - v.Eye; double z = d.Dot(f);
+            if (z <= 0.05) return null;
+            double t = Math.Tan(v.Fov * Math.PI / 360);
+            return (d.Dot(r) / (z * t * aspect), d.Dot(u) / (z * t));
+        }
+
+        // A camera along (yaw, pitch) with lens vfov, as close as it can be while every point projects inside
+        // [x0,x1] x [y0,y1] (NDC, y up), centred in that box.
+        public static CamView Fit(IList<V3> pts, double yawDeg, double pitchDeg, double vfov, double aspect, double x0, double x1, double y0, double y1)
+        {
+            var (f, r, u) = Basis(yawDeg, pitchDeg);
+            double th = Math.Tan(vfov * Math.PI / 360);
+            var c = new V3(0, 0, 0); foreach (var p in pts) c = c + p; c = c * (1.0 / Math.Max(1, pts.Count));
+            double tx = (x0 + x1) / 2, ty = (y0 + y1) / 2;
+            bool Box(V3 e, out double minx, out double maxx, out double miny, out double maxy)
+            {
+                minx = miny = double.MaxValue; maxx = maxy = double.MinValue; bool ok = true;
+                foreach (var p in pts)
+                {
+                    var v = p - e; double z = v.Dot(f);
+                    if (z < 0.3) { ok = false; z = 0.3; }
+                    double x = v.Dot(r) / (z * th * aspect), y = v.Dot(u) / (z * th);
+                    minx = Math.Min(minx, x); maxx = Math.Max(maxx, x); miny = Math.Min(miny, y); maxy = Math.Max(maxy, y);
+                }
+                return ok;
+            }
+            (V3 eye, V3 target, bool ok) At(double d)
+            {
+                var t = c;
+                for (int it = 0; it < 10; it++)
+                {
+                    Box(t - f * d, out var a, out var b, out var e, out var g);
+                    t = t + r * (((a + b) / 2 - tx) * d * th * aspect) + u * (((e + g) / 2 - ty) * d * th);
+                }
+                var eye = t - f * d;
+                bool ok = Box(eye, out var minx, out var maxx, out var miny, out var maxy);
+                ok &= minx >= x0 - 0.01 && maxx <= x1 + 0.01 && miny >= y0 - 0.01 && maxy <= y1 + 0.01;
+                return (eye, t, ok);
+            }
+            double lo = 2, hi = 90;
+            for (int i = 0; i < 32; i++) { double m = (lo + hi) / 2; if (At(m).ok) hi = m; else lo = m; }
+            var best = At(hi);
+            return new CamView { Eye = best.eye, Target = best.target, Fov = vfov };
+        }
+
+        // True when every point projects inside |x| <= xLim and |y| <= yLim.
+        public static bool InFrame(IList<V3> pts, CamView v, double aspect, double xLim, double yLim = 1)
+        {
+            foreach (var p in pts)
+            {
+                var q = Ndc(v, aspect, p);
+                if (q == null || Math.Abs(q.Value.x) > xLim || Math.Abs(q.Value.y) > yLim) return false;
+            }
+            return true;
+        }
+
+        // The points the camera keeps on screen for a unit at pos: both shoulders at the feet and above the head plus its bar.
+        // A boss also keeps its crown plate on screen, under the HUD (BossRoom more above its bar).
+        public const double BossRoom = 0.45;
+        public static void FramePoints(List<V3> pts, V3 pos, double height, double halfW, bool boss = false, double yawDeg = CamYaw)
+        {
+            var side = new V3(Math.Cos(yawDeg * Math.PI / 180), 0, Math.Sin(yawDeg * Math.PI / 180));
+            foreach (double s in new[] { -1.0, 1.0 })
+            {
+                pts.Add(pos + side * (halfW * s));
+                pts.Add(pos + side * (halfW * s) + new V3(0, height + HeadRoom + (boss ? BossRoom : 0), 0));
+            }
+        }
+
+        // Portrait (a phone held upright): the same line-up seen from behind the allies, looking straight across the lane
+        // (yaw PortraitYaw puts the view along Axis), higher and with a wider lens, so each row runs across the narrow screen,
+        // allies at the bottom and foes at the top. The diagonal view at a portrait aspect drew heroes 6-9% of the height.
+        public const double PortraitYaw = -(90 - LineOff), PortraitPitch = 40, PortraitFov = 46, PortraitYLo = -0.98, PortraitYHi = 0.72;
+        public static (double yaw, double pitch, double fov, double y0, double y1) CameraFor(double aspect) =>
+            aspect < 1 ? (PortraitYaw, PortraitPitch, PortraitFov, PortraitYLo, PortraitYHi) : (CamYaw, CamPitch, CamFov, FitYLo, FitYHi);
+
+        // The battle camera for these allies and every wave of foes (each wave stands where the first did).
+        public static CamView View(IList<LineUnit> allies, IList<IList<LineUnit>> waves, double aspect)
+        {
+            var c = CameraFor(aspect);
+            var pts = new List<V3>();
+            var a = Slots(allies, true);
+            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, 0.5 * allies[i].Width, false, c.yaw);
+            foreach (var w in waves)
+            {
+                var s = Slots(w, false);
+                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), 0.5 * w[i].Width, w[i].Boss, c.yaw);
+            }
+            return Fit(pts, c.yaw, c.pitch, c.fov, Math.Max(0.2, aspect), -FitX, FitX, c.y0, c.y1);
+        }
+
+        // The camera backing off along its line of sight (the in-game pull-back when a real model is wider than its
+        // nominal width): Pulled(v, 0) is v.
+        public static CamView Pulled(CamView v, double metres)
+        {
+            var back = (v.Eye - v.Target).Normalized;
+            return new CamView { Eye = v.Eye + back * metres, Target = v.Target, Fov = v.Fov };
+        }
+        public const double PullStep = 0.12, MaxPull = 6;
+
+        // ---------- Titan fights ----------
+        public const double TitanSqueeze = 0.8, TitanEdge = 0.94, TitanPullStep = 0.35;
+        public const int TitanPullSteps = 16;
+        // An ally's spot in a Titan fight: the shipped slot, TitanSqueeze closer to the team's middle.
+        public static V3 TitanAlly(int i, IList<double> widths, double maxWidth)
+        {
+            var p = BattleLayout.Slot(true, i, widths, maxWidth); var mid = BattleLayout.TeamCentre;
+            return new V3(mid.X + (p.X - mid.X) * TitanSqueeze, p.Y, p.Z);
+        }
+        // The shipped Titan view (key), backed off until every hero (shoulders 0.65 m either side, head 2.3 m) is inside
+        // TitanEdge of the width; the worm view crops the legs by design, so only the sides count.
+        public static (CamView view, double pulled) TitanView(string key, double aspect, IList<double> allyWidths, double maxWidth)
+        {
+            var v = BattleLayout.View(key, aspect, true);
+            var side = new V3(0, 1, 0).Cross((v.Target - v.Eye).Normalized).Normalized;
+            var pts = new List<V3>();
+            for (int i = 0; i < allyWidths.Count; i++)
+            {
+                var p = TitanAlly(i, allyWidths, maxWidth);
+                foreach (double k in new[] { -0.65, 0.65 }) { pts.Add(p + side * k); pts.Add(p + side * k + new V3(0, 2.3, 0)); }
+            }
+            for (int s = 0; s <= TitanPullSteps; s++)
+            {
+                var c = Pulled(v, TitanPullStep * s);
+                if (InFrame(pts, c, aspect, TitanEdge, 99)) return (c, TitanPullStep * s);
+            }
+            return (Pulled(v, TitanPullStep * TitanPullSteps), TitanPullStep * TitanPullSteps);
+        }
+    }
+
+    // ---------- the slim bar above each head (layout units, y down; Core PlateBox) ----------
+    // About 200x20 px at the phone scale (1.92 px per unit at 2000x923): the level badge in the element colour, HP over a
+    // thin turn-meter strip, a row of up to three status icons above with the shield chip at its right end. A boss's bar
+    // carries its name on a gold crown plate on top and a BOSS badge at its right end; the Titan's bar is wider.
+    public static class UnitBar
+    {
+        public const float BarW = 104f, HpH = 7f, TmH = 3f, BadgeS = 14f, IconS = 11f, IconGap = 2f;
+        public const float FrameH = IconS + IconGap + BadgeS;
+        public const float BossPlateH = 20f, BossBadgeW = 36f;
+        public const float HeadGapPx = 10f;   // screen pixels between the head and the bar's bottom
+        public const float Gap = 3f;          // units kept clear round every bar
+        public const float BossGap = 6f;      // and round a boss's (or the Titan's) bar: "a few px" more from its neighbours
+        public static float Width(bool boss, bool titan) => titan ? BarW * 1.6f : boss ? BarW * 1.35f : BarW;
+        public static float Height(bool plate) => FrameH + (plate ? BossPlateH : 0);
+
+        // The bar's first-choice box for a head at (hx, hy) (units, y down), pxPerUnit the UI scale.
+        public static PlateBox Above(float hx, float hy, bool boss, bool titan, bool plate, float pxPerUnit)
+        {
+            float w = Width(boss, titan), h = Height(plate);
+            return new PlateBox(hx - w / 2 + BadgeS / 2, hy - HeadGapPx / Math.Max(0.1f, pxPerUnit) - h, w, h);
+        }
+
+        static PlateBox Grow(PlateBox b, float g) => new PlateBox(b.X - g, b.Y - g, b.W + 2 * g, b.H + 2 * g);
+
+        // Moves each bar (highest first) to the cheapest nearby spot (sideways 10 units, up 8; up costs 1.6x) that sits on
+        // no body it may not cover and on no other bar (with Gap, BossGap round a big bar), inside [minX, maxX] and under
+        // hudBottom. blocks(bar, body): whether that body is an obstacle for that bar (a unit's own body never is; in a
+        // Titan fight the Titan's body behind the team is not one for the heroes' bars). big: a boss or Titan bar.
+        // Returns the bars that found no free spot, on a body and on another bar.
+        public static (int onBody, int onBar) Resolve(List<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, IList<bool> big,
+                                                      float hudBottom, float minX, float maxX)
+        {
+            var order = Enumerable.Range(0, bars.Count).OrderBy(i => bars[i].Y).ToList();
+            var placed = new List<(PlateBox b, bool big)>();
+            int onBody = 0, onBar = 0;
+            bool OnBody(PlateBox b, int self)
+            {
+                for (int j = 0; j < bodies.Count; j++) if (j != self && blocks(self, j) && b.Overlaps(bodies[j])) return true;
+                return false;
+            }
+            bool OnBar(PlateBox b, bool isBig)
+            {
+                foreach (var p in placed) if (Grow(p.b, isBig || p.big ? BossGap : Gap).Overlaps(b)) return true;
+                return false;
+            }
+            foreach (int i in order)
+            {
+                var b0 = bars[i]; bool isBig = big != null && i < big.Count && big[i];
+                b0.X = Math.Max(minX, Math.Min(maxX - b0.W, b0.X));
+                PlateBox best = b0; float bestCost = float.MaxValue;
+                for (int up = 0; up <= 12; up++)
+                    for (int k = -16; k <= 16; k++)
+                    {
+                        var c = new PlateBox(b0.X + k * 10f, b0.Y - up * 8f, b0.W, b0.H);
+                        if (c.X < minX || c.X + c.W > maxX || c.Y < hudBottom) continue;
+                        float cost = Math.Abs(k) * 10f + up * 8f * 1.6f;
+                        if (cost < bestCost && !OnBody(c, i) && !OnBar(c, isBig)) { bestCost = cost; best = c; }
+                    }
+                if (bestCost == float.MaxValue)
+                {
+                    if (OnBody(best, i)) onBody++;
+                    if (OnBar(best, false)) onBar++;
+                }
+                placed.Add((best, isBig));
+                bars[i] = best;
+            }
+            return (onBody, onBar);
+        }
+    }
+
+    // ---------- the layout rules, measured (BattleLineTests offline, the battle layout tour in a real build) ----------
+    public struct LayoutReport
+    {
+        public int Units, BarOnBody, BarOnBar, AtEdge, Orphans, NumbersOnBars;
+        public double MinHero, MinAlly, MinFoe;   // fractions of the screen height (a boss divided by its 1.35 scale)
+        // Heroes at least this tall at the owner's S26+ (2000x923) in a real build: round 6 measured 23-31% (run 47131404919).
+        // The offline test measures nominal boxes (feet to a 1.85 m head, no hair or raised weapon), which read about 20%
+        // under the real models (round 6: 24% offline against 31% in the game for the same 4v3 allies), so it uses
+        // MinHeroNominal.
+        public const double MinHeroRule = 0.20, MinHeroNominal = 0.17;
+        public double MinHeroLimit;   // 0 = MinHeroRule
+        public bool Ok => BarOnBody == 0 && BarOnBar == 0 && AtEdge == 0 && Orphans == 0 && NumbersOnBars == 0 && MinHero >= (MinHeroLimit > 0 ? MinHeroLimit : MinHeroRule);
+        public string Line => $"bars={Units} barOnBody={BarOnBody} barOnBar={BarOnBar} atEdge={AtEdge} orphans={Orphans} numbersOnBars={NumbersOnBars} " +
+                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(Ok ? "ok" : "BROKEN")}";
+    }
+
+    public static class LayoutRules
+    {
+        // A bar sits on a body or another bar (no Gap here: touching is a fault only when they overlap).
+        public static int BarsOnBodies(IList<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks)
+        {
+            int n = 0;
+            for (int i = 0; i < bars.Count; i++)
+                for (int j = 0; j < bodies.Count; j++) if (i != j && blocks(i, j) && bars[i].Overlaps(bodies[j])) { n++; break; }
+            return n;
+        }
+        public static int BarsOnBars(IList<PlateBox> bars)
+        {
+            int n = 0;
+            for (int i = 0; i < bars.Count; i++) for (int j = i + 1; j < bars.Count; j++) if (bars[i].Overlaps(bars[j])) n++;
+            return n;
+        }
+        // A body (heroes and foes; not the Titan, whose legs the worm view crops by design) touches the left or right
+        // edge of the safe area, or its top (head or a raised weapon) leaves the screen. The nearest feet may crop.
+        public static bool AtEdge(PlateBox body, float safeX0, float safeX1) => body.X < safeX0 + 2 || body.X + body.W > safeX1 - 2 || body.Y < 2;
+    }
+}
