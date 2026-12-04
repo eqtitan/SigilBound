@@ -183,3 +183,25 @@ bone-coloured sheets of each. Columns:
 3. **Hard-surface pilot on Obrecht:** rigid blocks per bone, compared against his current rig.
 4. **Source-mesh:** price a regeneration for Perpetua and Benedict only when the owner asks.
 5. **Leave alone:** nyssa, caspian, marrow, wenna, ashmira, kharra and augustin (low stretch, joints inside the body).
+
+## 10. Step 1 result: trunk joints recentred (2026-12-04, branch `rig/i3d-recentre`)
+
+Only the depth (z) of the pelvis, spine, neck and head joints changes (`i3d_refit.mjs recentre:HERO`, every other joint
+pinned, weights and mesh untouched). New depth = the middle of the first solid stretch (6 cm or thicker) that rays along z
+meet through each joint (Lune's and Saskia's rays failed: not tried). Measured on old vs new, then judged on matched frames
+(the worst and most-changed frames, both battle sides, stretched triangles painted red):
+
+| Hero | Torn area (tear_check) | > 3x stretch share | Frames | Verdict |
+|---|---|---|---|---|
+| benedict (pilot 1's depths) | 4595 -> 2689 (-41%) | 0.176 -> 0.106 | clearly less torn in Sword_Attack, Jog, Death01 | **SHIP** |
+| brega | 5942 -> 3787 (-36%) | 0.209 -> 0.106 | less torn back in Sword_Attack, hip in Punch_Cross | **SHIP** |
+| odo | 12412 -> 9904 | 0.760 -> 0.598 | no visible difference | not shipped |
+| neve | 16160 -> 13184 | 1.793 -> 1.587 | the big tears are the gown split by her legs (weights) | not shipped |
+| wystan | 23988 -> 21096 | 1.584 -> 1.466 | small; Defeat_Slump end worse; his coat is on his arm bones | not shipped |
+| poppy, aurex | unchanged | unchanged | no change | not shipped |
+| talvo, corran (neck), nell | - | stretch up 8-18% or unchanged | - | not shipped |
+
+Why the split: the hard-surface pair had blocky weights (whole blocks on one bone), so where the bone pivots decides how
+they tear. On the soft heroes the weights blend across the trunk, so moving the pivot changes little; their tears come from
+weights (Neve's gown, Wystan's coat): step 2's soft pilot. Both shipped heroes' body colliders were re-measured
+(`physics_classify.py`), and their tear_baseline lines were lowered.
