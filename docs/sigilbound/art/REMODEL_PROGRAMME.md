@@ -57,11 +57,12 @@ before each wave).
 
 ## 3. Waves
 
-Who owns what (lead, 2026-12-04): heroes in `overUntilRemodel` belong to this programme (a remodel replaces the trim). The 20 under-band regenerations (poly-audit batch 5) belong to this programme too (agreed with poly-audit 2026-12-04; it keeps the trims). **Parked** heroes are taken by another session and rejoin the ranking when that work lands: stage 14 / must-fix-models (vex, marrow, astrid, caspian) and poly-audit batch 4 (the Epics being trimmed now). Hero-shading and anim-polish work on every hero, so new models pick up their shader and motion.
+Who owns what (lead, 2026-12-04): heroes in `overUntilRemodel` belong to this programme (a remodel replaces the trim). The 20 under-band regenerations (poly-audit batch 5) belong to this programme too (agreed with poly-audit 2026-12-04; it keeps the trims). **Parked** heroes are taken by another session and rejoin the ranking when that work lands: stage 14 / must-fix-models (vex; marrow, astrid and caspian moved to wave R1) and poly-audit batch 4 (the Epics being trimmed now). Hero-shading and anim-polish work on every hero, so new models pick up their shader and motion.
 
 | Wave | Heroes |
 |--:|---|
 | 1 | hask, wren, pell, kettle, mira, ysolde |
+| R1 (repairs) | wenna, fennick, lune, marrow, astrid, caspian: failed stage 14 art gate with real in-game tears and their re-rig PRs (#80, #82) were pulled (owner, 2026-12-04); they ship torn until this lands, so R1 goes before wave 2. Concepts: `remodels/r1/` |
 | 2 | tamsin, maelis, gorrum, lumen, velka, nyx |
 | 3 | obrecht, aurex, nyssa, kharra, morvoren, hartwin |
 | 4 | vessa, aveline, vorgrim, hollis, ronan, bram |
@@ -75,7 +76,7 @@ Who owns what (lead, 2026-12-04): heroes in `overUntilRemodel` belong to this pr
 | 12 | saskia, greta, ansel, clover, mabon, isla |
 | 13 | sprig, hettie, pernille, corwin |
 | G1 (gowns) | aurelia, hilde, imogen: owner-approved addition (2026-12-04). Their long gowns swing out as one stiff, stretched panel in Sword_Attack and bunch at the hips in Death01. Each is remodelled with the gown as its **own cloth piece** (generated alone, laid flat; base body in leggings or a short underskirt) on spring chains with the floor clamp (FloorBand, L043), per the separate-parts rule (SKELETON_LIBRARY 7.3). **Starts after poly-audit's batch 4 (#103) lands**, since all three are in it; slotted as the next wave once that merges. |
-| parked | kaito (poly-audit batch 4), thrain (poly-audit batch 4), vex (stage 14 / must-fix), marrow (stage 14 / must-fix), astrid (stage 14 / must-fix), caspian (stage 14 / must-fix), faelan (poly-audit batch 4), hendrick (poly-audit batch 4), lucan (poly-audit batch 4), ysra (poly-audit batch 4), kasimir (poly-audit batch 4), liora (poly-audit batch 4), elowen (poly-audit batch 4), oswin (poly-audit batch 4), cinder (poly-audit batch 4), calder (poly-audit batch 4), rowan (poly-audit batch 4), wendel (poly-audit batch 4), brann (poly-audit batch 4), malachar (poly-audit batch 4), umbra (poly-audit batch 4), ambrose (poly-audit batch 4) |
+| parked | kaito (poly-audit batch 4), thrain (poly-audit batch 4), vex (stage 14 / must-fix), faelan (poly-audit batch 4), hendrick (poly-audit batch 4), lucan (poly-audit batch 4), ysra (poly-audit batch 4), kasimir (poly-audit batch 4), liora (poly-audit batch 4), elowen (poly-audit batch 4), oswin (poly-audit batch 4), cinder (poly-audit batch 4), calder (poly-audit batch 4), rowan (poly-audit batch 4), wendel (poly-audit batch 4), brann (poly-audit batch 4), malachar (poly-audit batch 4), umbra (poly-audit batch 4), ambrose (poly-audit batch 4) |
 
 Wave 1 is the two starters and both free team-mates, plus the Act I regulars every player fights (15-21 enemy slots each), all kit heroes 40-75% over band. Wave 2 is the rest of the Act I regulars on the list (Maelis is an image-to-3D shell at half his band). Waves 3-4 open with the nine Legendary image-to-3D shells far under band (the showcase heroes on banners). After that, heroes go by score, starting with the Commons with the worst in-game tears (700-1060) and floating pieces.
 
@@ -183,9 +184,6 @@ Visibility and quality debt are the scores of section 2. "Enemy slots" counts ev
 | parked | kaito (Kaito Stormrend) | Epic | kit | over until remodel | 22.0k | 15-19k | 19 | - | holes 12.9% | 5 | 1.7 |
 | parked | thrain (Thrain Ashforge) | Epic | kit | over until remodel | 21.0k | 15-19k | 18 (boss 1) | - | holes 4.0% | 5.5 | 0.8 |
 | parked | vex (Vex Hollowking) | Legendary | image-to-3D shell | under, regenerate | 15.0k | 19-24k | 1 | - | floating pieces 1, thigh L/R 10.29 | 2.7 | 4.4 |
-| parked | marrow (Marrow Cinderhulk) | Epic | image-to-3D shell | under, regenerate | 13.6k | 15-19k | 0 | - | floating pieces 2, thigh L/R 3.34 | 2 | 4.3 |
-| parked | astrid (Astrid Windrider) | Epic | image-to-3D shell | under, regenerate | 14.0k | 15-19k | 0 | - | floating pieces 4 | 2 | 3.8 |
-| parked | caspian (Caspian Deepwell) | Epic | image-to-3D shell | under, regenerate | 14.5k | 15-19k | 0 | - | floating pieces 3 | 2 | 3.4 |
 | parked | faelan (Faelan Galeheart) | Epic | kit | over until remodel | 21.0k | 15-19k | 1 | - | floating pieces 4, holes 13.9% | 2.2 | 3.1 |
 | parked | hendrick (Captain Hendrick Prowe) | Epic | kit | over until remodel | 21.0k | 15-19k | 2 | - | blended props 2, holes 20.0% | 2.3 | 2.5 |
 | parked | lucan (Lucan Brightshield) | Epic | kit | over until remodel | 22.0k | 15-19k | 0 | - | blended props 2, holes 19.1% | 2 | 2.7 |
