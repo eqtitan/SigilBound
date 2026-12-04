@@ -50,34 +50,35 @@ Two scores, multiplied:
 - **Quality debt:** how far outside its band, image-to-3D fused shell (+2), floating pieces, blended props, open holes,
   missing face lock, thigh imbalance (MODEL_AUDIT.md, 2026-12-01), and the in-game tear area (tear_game.txt).
 
-**Wave order:** the classic 24 heroes on the list first (starters and the enemies of the whole first act), then the ten
+**Wave order:** the classic 24 heroes on the list first (starters and the enemies of the whole first act), then the
 under-band Legendaries (the showcase heroes on banners), then everyone else by score. Corvan and Odo are in band already
 and not on the list. Heroes an open PR or another session is changing are skipped until it lands (asked of the lead
 before each wave).
 
 ## 3. Waves
 
-| Wave | Heroes | Why |
-|--:|---|---|
-| 1 | hask, wren, pell, kettle, mira, ysolde | two starters and both free team-mates; every Act I player fights all six (15-21 enemy slots each); all kit heroes 40-75% over band |
-| 2 | tamsin, maelis, gorrum, lumen, velka, nyx | the rest of the Act I regulars on the list; Maelis is an image-to-3D shell at half his band |
-| 3 | kaito, thrain, obrecht, aurex, nyssa, kharra | last two Act I regulars; four Legendary shells far under band (7.5-11.9k of 19k) |
-| 4 | vex, morvoren, hartwin, vessa, aveline, vorgrim | the other Legendary shells (vex thigh L/R 10, vessa 99) |
-| 5 | hollis, ronan, bram, cole, merrit, perrin | Commons with the worst in-game tears (700-1060) and floating pieces |
-| 6 | jory, linnet, abel, dace, tansy, silas | |
-| 7 | loam, rhea, sorrel, pike, tallow, hobb | |
-| 8 | tobias, edric, vesper, ivo, grimsby, dorian | |
-| 9 | kestrel, briar, emeric, mungo, drift, dulcie | |
-| 10 | wynn, hale, morag, neve, tilly, corran | |
-| 11 | orla, sienna, rhosyn, saoirse, marrow, dunstan | |
-| 12 | jasper, astrid, amber, talvo, marisol, caspian | |
-| 13 | faelan, saskia, hendrick, lucan, ysra, kasimir | |
-| 14 | liora, greta, elowen, oswin, ansel, cinder | |
-| 15 | clover, mabon, isla, calder, rowan, wendel | |
-| 16 | brann, sprig, hettie, pernille, corwin, malachar | |
-| 17 | umbra, ambrose | lowest debt: already close to their look, only over band |
+Who owns what (lead, 2026-12-04): heroes in `overUntilRemodel` belong to this programme (a remodel replaces the trim). The 20 under-band regenerations (poly-audit batch 5) are proposed to move here (being agreed with poly-audit). **Parked** heroes are taken by another session and rejoin the ranking when that work lands: stage 14 / must-fix-models (vex, marrow, astrid, caspian) and poly-audit batch 4 (the Epics being trimmed now). Hero-shading and anim-polish work on every hero, so new models pick up their shader and motion.
 
-The order after wave 4 is a proposal: it is re-ranked after each wave with the then-current audit and tear numbers.
+| Wave | Heroes |
+|--:|---|
+| 1 | hask, wren, pell, kettle, mira, ysolde |
+| 2 | tamsin, maelis, gorrum, lumen, velka, nyx |
+| 3 | obrecht, aurex, nyssa, kharra, morvoren, hartwin |
+| 4 | vessa, aveline, vorgrim, hollis, ronan, bram |
+| 5 | cole, merrit, perrin, jory, linnet, abel |
+| 6 | dace, tansy, silas, loam, rhea, sorrel |
+| 7 | pike, tallow, hobb, tobias, edric, vesper |
+| 8 | ivo, grimsby, dorian, kestrel, briar, emeric |
+| 9 | mungo, drift, dulcie, wynn, hale, morag |
+| 10 | neve, tilly, corran, orla, sienna, rhosyn |
+| 11 | saoirse, dunstan, jasper, amber, talvo, marisol |
+| 12 | saskia, greta, ansel, clover, mabon, isla |
+| 13 | sprig, hettie, pernille, corwin |
+| parked | kaito (poly-audit batch 4), thrain (poly-audit batch 4), vex (stage 14 / must-fix), marrow (stage 14 / must-fix), astrid (stage 14 / must-fix), caspian (stage 14 / must-fix), faelan (poly-audit batch 4), hendrick (poly-audit batch 4), lucan (poly-audit batch 4), ysra (poly-audit batch 4), kasimir (poly-audit batch 4), liora (poly-audit batch 4), elowen (poly-audit batch 4), oswin (poly-audit batch 4), cinder (poly-audit batch 4), calder (poly-audit batch 4), rowan (poly-audit batch 4), wendel (poly-audit batch 4), brann (poly-audit batch 4), malachar (poly-audit batch 4), umbra (poly-audit batch 4), ambrose (poly-audit batch 4) |
+
+Wave 1 is the two starters and both free team-mates, plus the Act I regulars every player fights (15-21 enemy slots each), all kit heroes 40-75% over band. Wave 2 is the rest of the Act I regulars on the list (Maelis is an image-to-3D shell at half his band). Waves 3-4 open with the nine Legendary image-to-3D shells far under band (the showcase heroes on banners). After that, heroes go by score, starting with the Commons with the worst in-game tears (700-1060) and floating pieces.
+
+The order after wave 2 is a proposal: it is re-ranked after each wave with the latest audit and tear numbers and the parked list.
 
 ## 4. Cost
 
@@ -92,7 +93,7 @@ The order after wave 4 is a proposal: it is re-ranked after each wave with the t
 | **With retries** | | | **about 45-55 c** |
 
 - **One wave of 6:** about **$1.80-2.20 planned, up to $3.30** with retries.
-- **Whole programme (98 heroes):** about **$30-35 planned, up to $54** with retries.
+- **Whole programme (98 heroes, 76 free now and 22 parked):** about **$30-35 planned, up to $54** with retries.
 - CI time: one measuring build per wave (plus one re-run when a gate fails). Paid image and model calls are logged per
   wave in `docs/sigilbound/art/remodels/<wave>/SPEND.md`.
 
@@ -100,8 +101,8 @@ The order after wave 4 is a proposal: it is re-ranked after each wave with the t
 
 Visibility and quality debt are the scores of section 2. "Enemy slots" counts every appearance in the 90 campaign stages.
 
-| Wave | Hero | Rarity | Build today | List | LOD0 now | Band | Act I/II enemy slots | In-game tear area | Audit (2026-12-01) | Visibility | Quality debt |
-|--:|---|---|---|---|--:|---|--:|--:|---|--:|--:|
+| Wave | Hero | Rarity | Build today | List | LOD0 now | Band | Enemy slots | In-game tear area | Audit (2026-12-01) | Visibility | Quality debt |
+|---|---|---|---|---|--:|---|--:|--:|---|--:|--:|
 | 1 | hask (Hask the Unbowed) | Rare | kit | over until remodel | 20.0k | 12-15k | 21 (boss 2) | 518 | blended props 1, holes 13.0% | 12 | 3.6 |
 | 1 | wren (Sister Wren) | Common | kit | over until remodel | 17.0k | 8-12k | 16 | 970 | floating pieces 6, holes 17.3% | 5.7 | 6.1 |
 | 1 | pell (Pell Cinderbrook) | Common | kit | over until remodel | 18.0k | 8-12k | 21 | 441 | ok | 11 | 2.7 |
@@ -114,92 +115,92 @@ Visibility and quality debt are the scores of section 2. "Enemy slots" counts ev
 | 2 | lumen (Lumen Varro) | Rare | kit | over until remodel | 17.0k | 12-15k | 19 (boss 1) | 616 | floating pieces 1, blended props 2 | 6.5 | 2.6 |
 | 2 | velka (Velka Driftmourn) | Rare | kit | over until remodel | 25.0k | 12-15k | 20 | - | ok | 6 | 2.7 |
 | 2 | nyx (Nyx Hollowstep) | Rare | kit | over until remodel | 19.0k | 12-15k | 13 | 127 | floating pieces 1, holes 14.9% | 5.2 | 2.9 |
-| 3 | kaito (Kaito Stormrend) | Epic | kit | over until remodel | 22.0k | 15-19k | 19 | - | holes 12.9% | 5 | 1.7 |
-| 3 | thrain (Thrain Ashforge) | Epic | kit | over until remodel | 21.0k | 15-19k | 18 (boss 1) | - | holes 4.0% | 5.5 | 0.8 |
 | 3 | obrecht (Obrecht) | Legendary | image-to-3D shell | under, regenerate | 8.9k | 19-24k | 1 | - | blended props 5, holes 3.7% | 2.7 | 6 |
 | 3 | aurex (Aurex Lightsworn) | Legendary | image-to-3D shell | under, regenerate | 11.9k | 19-24k | 1 | - | floating pieces 3, holes 4.5% | 2.7 | 5.4 |
 | 3 | nyssa (Nyssa Duskwing) | Legendary | image-to-3D shell | under, regenerate | 7.5k | 19-24k | 0 | - | blended props 1, no face lock | 2.5 | 5.8 |
 | 3 | kharra (Kharra Titanborn) | Legendary | image-to-3D shell | under, regenerate | 8.4k | 19-24k | 1 | - | floating pieces 1 | 2.7 | 5.2 |
-| 4 | vex (Vex Hollowking) | Legendary | image-to-3D shell | under, regenerate | 15.0k | 19-24k | 1 | - | floating pieces 1, thigh L/R 10.29 | 2.7 | 4.4 |
-| 4 | morvoren (Morvoren) | Legendary | image-to-3D shell | under, regenerate | 17.3k | 19-24k | 0 | - | floating pieces 3 | 2.5 | 3.7 |
-| 4 | hartwin (Hartwin Sunhorn) | Legendary | image-to-3D shell | under, regenerate | 16.4k | 19-24k | 0 | - | floating pieces 1, no face lock | 2.5 | 3.6 |
+| 3 | morvoren (Morvoren) | Legendary | image-to-3D shell | under, regenerate | 17.3k | 19-24k | 0 | - | floating pieces 3 | 2.5 | 3.7 |
+| 3 | hartwin (Hartwin Sunhorn) | Legendary | image-to-3D shell | under, regenerate | 16.4k | 19-24k | 0 | - | floating pieces 1, no face lock | 2.5 | 3.6 |
 | 4 | vessa (Vessa Silkmourne) | Legendary | image-to-3D shell | under, regenerate | 17.4k | 19-24k | 0 | - | thigh L/R 99.00 | 2.5 | 3.4 |
 | 4 | aveline (Aveline Skyloom) | Legendary | image-to-3D shell | under, regenerate | 15.2k | 19-24k | 0 | - | (open PR) | 2.5 | 3 |
 | 4 | vorgrim (Vorgrim Ashscale) | Legendary | image-to-3D shell | under, regenerate | 17.0k | 19-24k | 0 | - |  | 2.5 | 2.5 |
-| 5 | hollis (Hollis Shade) | Common | kit | over until remodel | 21.0k | 8-12k | 1 | 1059 | floating pieces 4, holes 5.4% | 3.2 | 6.5 |
-| 5 | ronan (Ronan Stoutbarrow) | Common | kit | over until remodel | 21.0k | 8-12k | 1 | 905 | floating pieces 3, holes 3.6% | 3.2 | 6 |
-| 5 | bram (Bram Wetherby) | Common | kit | over until remodel | 21.0k | 8-12k | 2 | 747 | floating pieces 2, holes 5.8% | 3.3 | 5.5 |
+| 4 | hollis (Hollis Shade) | Common | kit | over until remodel | 21.0k | 8-12k | 1 | 1059 | floating pieces 4, holes 5.4% | 3.2 | 6.5 |
+| 4 | ronan (Ronan Stoutbarrow) | Common | kit | over until remodel | 21.0k | 8-12k | 1 | 905 | floating pieces 3, holes 3.6% | 3.2 | 6 |
+| 4 | bram (Bram Wetherby) | Common | kit | over until remodel | 21.0k | 8-12k | 2 | 747 | floating pieces 2, holes 5.8% | 3.3 | 5.5 |
 | 5 | cole (Cole Ashworth) | Common | kit | over until remodel | 22.0k | 8-12k | 2 | 698 | floating pieces 2, holes 5.8% | 3.3 | 5.4 |
 | 5 | merrit (Merrit Vellum) | Common | kit | over until remodel | 20.0k | 8-12k | 1 | 255 | floating pieces 4, blended props 1, holes 10.0% | 3.2 | 5.7 |
 | 5 | perrin (Perrin Gullsby) | Common | kit | over until remodel | 20.0k | 8-12k | 1 | 364 | floating pieces 8, holes 10.0% | 3.2 | 5.6 |
-| 6 | jory (Jory Saltline) | Common | kit | over until remodel | 21.0k | 8-12k | 2 | 584 | floating pieces 2, holes 5.7% | 3.3 | 5.2 |
-| 6 | linnet (Linnet Reedpipe) | Rare | kit | over until remodel | 25.0k | 12-15k | 1 | 169 | floating pieces 3, holes 14.9% | 3.2 | 5.4 |
-| 6 | abel (Abel Millstone) | Common | kit | over until remodel | 19.0k | 8-12k | 2 | 810 | floating pieces 1, holes 7.0% | 3.3 | 4.7 |
+| 5 | jory (Jory Saltline) | Common | kit | over until remodel | 21.0k | 8-12k | 2 | 584 | floating pieces 2, holes 5.7% | 3.3 | 5.2 |
+| 5 | linnet (Linnet Reedpipe) | Rare | kit | over until remodel | 25.0k | 12-15k | 1 | 169 | floating pieces 3, holes 14.9% | 3.2 | 5.4 |
+| 5 | abel (Abel Millstone) | Common | kit | over until remodel | 19.0k | 8-12k | 2 | 810 | floating pieces 1, holes 7.0% | 3.3 | 4.7 |
 | 6 | dace (Dace Sootworth) | Common | kit | over until remodel | 21.0k | 8-12k | 0 | 537 | floating pieces 2, holes 5.2% | 3 | 5.1 |
 | 6 | tansy (Tansy Burrfoot) | Common | image-to-3D shell | under, regenerate | 5.9k | 8-12k | 3 (boss 1) | - | no face lock | 4 | 3.8 |
 | 6 | silas (Silas Penumbra) | Rare | kit | over until remodel | 20.0k | 12-15k | 3 | 338 | floating pieces 2, blended props 2, holes 12.0% | 3.5 | 4.3 |
-| 7 | loam (Loam Bracken) | Common | kit | over until remodel | 21.0k | 8-12k | 0 | 767 | holes 7.0% | 3 | 4.9 |
-| 7 | rhea (Rhea Lumen-Kin) | Rare | kit | over until remodel | 25.0k | 12-15k | 0 | - | floating pieces 2, holes 14.7% | 3 | 4.7 |
-| 7 | sorrel (Sorrel Duskmere) | Rare | kit | over until remodel | 21.0k | 12-15k | 1 | 808 | floating pieces 2, holes 5.8% | 3.2 | 4.2 |
+| 6 | loam (Loam Bracken) | Common | kit | over until remodel | 21.0k | 8-12k | 0 | 767 | holes 7.0% | 3 | 4.9 |
+| 6 | rhea (Rhea Lumen-Kin) | Rare | kit | over until remodel | 25.0k | 12-15k | 0 | - | floating pieces 2, holes 14.7% | 3 | 4.7 |
+| 6 | sorrel (Sorrel Duskmere) | Rare | kit | over until remodel | 21.0k | 12-15k | 1 | 808 | floating pieces 2, holes 5.8% | 3.2 | 4.2 |
 | 7 | pike (Pike Saltgrave) | Rare | kit | over until remodel | 21.0k | 12-15k | 1 | 322 | floating pieces 8, holes 7.0% | 3.2 | 4.2 |
 | 7 | tallow (Tallow Firth) | Common | kit | over until remodel | 18.0k | 8-12k | 2 | 530 | floating pieces 2, blended props 1 | 3.3 | 4 |
 | 7 | hobb (Hobb Lanternjaw) | Common | kit | over until remodel | 19.0k | 8-12k | 0 | 335 | floating pieces 1, blended props 1, holes 9.5% | 3 | 4.4 |
-| 8 | tobias (Tobias Reed) | Rare | kit | over until remodel | 22.0k | 12-15k | 0 | 341 | floating pieces 4, holes 5.1% | 3 | 4.4 |
-| 8 | edric (Edric Millsail) | Rare | kit | over until remodel | 21.0k | 12-15k | 3 (boss 1) | 764 | floating pieces 1 | 4 | 3.3 |
-| 8 | vesper (Vesper Gloam) | Rare | kit | over until remodel | 22.0k | 12-15k | 2 | 114 | floating pieces 1, holes 17.3% | 3.3 | 3.9 |
+| 7 | tobias (Tobias Reed) | Rare | kit | over until remodel | 22.0k | 12-15k | 0 | 341 | floating pieces 4, holes 5.1% | 3 | 4.4 |
+| 7 | edric (Edric Millsail) | Rare | kit | over until remodel | 21.0k | 12-15k | 3 (boss 1) | 764 | floating pieces 1 | 4 | 3.3 |
+| 7 | vesper (Vesper Gloam) | Rare | kit | over until remodel | 22.0k | 12-15k | 2 | 114 | floating pieces 1, holes 17.3% | 3.3 | 3.9 |
 | 8 | ivo (Ivo Brightmantle) | Rare | kit | over until remodel | 21.0k | 12-15k | 2 | 642 | floating pieces 2, blended props 1 | 3.3 | 3.8 |
 | 8 | grimsby (Grimsby Boneweaver) | Rare | kit | over until remodel | 19.0k | 12-15k | 2 | 380 | floating pieces 14, holes 4.6% | 3.3 | 3.6 |
 | 8 | dorian (Dorian Lowe) | Rare | kit | over until remodel | 18.0k | 12-15k | 2 | 362 | floating pieces 2, holes 16.0% | 3.3 | 3.5 |
-| 9 | kestrel (Kestrel Vane) | Rare | kit | over until remodel | 19.0k | 12-15k | 2 (boss 1) | 109 | floating pieces 2, holes 11.9% | 3.8 | 3 |
-| 9 | briar (Briar Wildroot) | Rare | kit | over until remodel | 22.0k | 12-15k | 0 | 111 | floating pieces 1, holes 17.3% | 3 | 3.9 |
-| 9 | emeric (Emeric Larkspur) | Rare | kit | over until remodel | 22.0k | 12-15k | 2 | 311 | holes 12.5% | 3.3 | 3.4 |
+| 8 | kestrel (Kestrel Vane) | Rare | kit | over until remodel | 19.0k | 12-15k | 2 (boss 1) | 109 | floating pieces 2, holes 11.9% | 3.8 | 3 |
+| 8 | briar (Briar Wildroot) | Rare | kit | over until remodel | 22.0k | 12-15k | 0 | 111 | floating pieces 1, holes 17.3% | 3 | 3.9 |
+| 8 | emeric (Emeric Larkspur) | Rare | kit | over until remodel | 22.0k | 12-15k | 2 | 311 | holes 12.5% | 3.3 | 3.4 |
 | 9 | mungo (Mungo Barrelhand) | Rare | kit | over until remodel | 20.0k | 12-15k | 3 | 871 | floating pieces 1 | 3.5 | 3.2 |
 | 9 | drift (Drift Coldfoot) | Common | kit | over until remodel | 20.0k | 8-12k | 1 | 281 | holes 4.2% | 3.2 | 3.5 |
 | 9 | dulcie (Dulcie Oventhorne) | Common | kit | over until remodel | 15.0k | 8-12k | 1 | 1429 | floating pieces 1, holes 5.8% | 3.2 | 3.4 |
-| 10 | wynn (Wynn Brightfeather) | Rare | kit | over until remodel | 21.0k | 12-15k | 2 | 281 | holes 13.5% | 3.3 | 3.2 |
-| 10 | hale (Hale Sunforge) | Rare | kit | over until remodel | 22.0k | 12-15k | 2 | 538 | floating pieces 1 | 3.3 | 3.2 |
-| 10 | morag (Morag Kelpwright) | Common | kit | over until remodel | 15.0k | 8-12k | 2 | 85 | floating pieces 7, holes 5.8% | 3.3 | 3.1 |
+| 9 | wynn (Wynn Brightfeather) | Rare | kit | over until remodel | 21.0k | 12-15k | 2 | 281 | holes 13.5% | 3.3 | 3.2 |
+| 9 | hale (Hale Sunforge) | Rare | kit | over until remodel | 22.0k | 12-15k | 2 | 538 | floating pieces 1 | 3.3 | 3.2 |
+| 9 | morag (Morag Kelpwright) | Common | kit | over until remodel | 15.0k | 8-12k | 2 | 85 | floating pieces 7, holes 5.8% | 3.3 | 3.1 |
 | 10 | neve (Neve Conchcaller) | Rare | image-to-3D shell | under, regenerate | 9.9k | 12-15k | 0 | - | floating pieces 1 | 3 | 3.3 |
 | 10 | tilly (Tilly Mothwing) | Common | kit | over until remodel | 15.0k | 8-12k | 1 | 67 | floating pieces 5, holes 5.8% | 3.2 | 3.1 |
 | 10 | corran (Corran Highstep) | Rare | image-to-3D shell | under, regenerate | 9.4k | 12-15k | 1 | - | (open PR) | 3.2 | 3.1 |
-| 11 | orla (Orla Greywater) | Rare | kit | over until remodel | 25.0k | 12-15k | 1 | - | floating pieces 1 | 3.2 | 3.1 |
-| 11 | sienna (Sienna Firethorn) | Rare | kit | over until remodel | 19.0k | 12-15k | 1 | 118 | floating pieces 1, holes 15.7% | 3.2 | 3 |
-| 11 | rhosyn (Rhosyn Slingcoal) | Rare | kit | over until remodel | 20.0k | 12-15k | 0 | 148 | floating pieces 1, holes 12.3% | 3 | 3 |
+| 10 | orla (Orla Greywater) | Rare | kit | over until remodel | 25.0k | 12-15k | 1 | - | floating pieces 1 | 3.2 | 3.1 |
+| 10 | sienna (Sienna Firethorn) | Rare | kit | over until remodel | 19.0k | 12-15k | 1 | 118 | floating pieces 1, holes 15.7% | 3.2 | 3 |
+| 10 | rhosyn (Rhosyn Slingcoal) | Rare | kit | over until remodel | 20.0k | 12-15k | 0 | 148 | floating pieces 1, holes 12.3% | 3 | 3 |
 | 11 | saoirse (Saoirse Wraithmoor) | Rare | kit | over until remodel | 19.0k | 12-15k | 2 | 120 | floating pieces 1, holes 11.5% | 3.3 | 2.6 |
-| 11 | marrow (Marrow Cinderhulk) | Epic | image-to-3D shell | under, regenerate | 13.6k | 15-19k | 0 | - | floating pieces 2, thigh L/R 3.34 | 2 | 4.3 |
 | 11 | dunstan (Dunstan Oaken) | Rare | kit | over until remodel | 21.0k | 12-15k | 0 | 450 | blended props 1 | 3 | 2.7 |
-| 12 | jasper (Jasper Blackcard) | Rare | image-to-3D shell | under, regenerate | 11.3k | 12-15k | 2 | - |  | 3.3 | 2.3 |
-| 12 | astrid (Astrid Windrider) | Epic | image-to-3D shell | under, regenerate | 14.0k | 15-19k | 0 | - | floating pieces 4 | 2 | 3.8 |
-| 12 | amber (Amber Glasswright) | Rare | kit | over until remodel | 18.0k | 12-15k | 1 | 105 | holes 16.7% | 3.2 | 2.4 |
-| 12 | talvo (Talvo Brassfang) | Epic | image-to-3D shell | under, regenerate | 11.0k | 15-19k | 0 | - | floating pieces 1 | 2 | 3.7 |
-| 12 | marisol (Marisol Wavecrest) | Rare | kit | over until remodel | 18.0k | 12-15k | 4 (boss 1) | 113 | floating pieces 1, holes 4.4% | 4.2 | 1.8 |
-| 12 | caspian (Caspian Deepwell) | Epic | image-to-3D shell | under, regenerate | 14.5k | 15-19k | 0 | - | floating pieces 3 | 2 | 3.4 |
-| 13 | faelan (Faelan Galeheart) | Epic | kit | over until remodel | 21.0k | 15-19k | 1 | - | floating pieces 4, holes 13.9% | 2.2 | 3.1 |
-| 13 | saskia (Saskia Emberbark) | Epic | image-to-3D shell | under, regenerate | 11.3k | 15-19k | 0 | - | (open PR) | 2 | 3.2 |
-| 13 | hendrick (Captain Hendrick Prowe) | Epic | kit | over until remodel | 21.0k | 15-19k | 2 | - | blended props 2, holes 20.0% | 2.3 | 2.5 |
-| 13 | lucan (Lucan Brightshield) | Epic | kit | over until remodel | 22.0k | 15-19k | 0 | - | blended props 2, holes 19.1% | 2 | 2.7 |
-| 13 | ysra (Ysra Nightbloom) | Epic | kit | over until remodel | 22.0k | 15-19k | 1 | - | floating pieces 1, holes 17.3% | 2.2 | 2.5 |
-| 13 | kasimir (Kasimir Brand) | Epic | kit | over until remodel | 20.0k | 15-19k | 2 | - | blended props 2, holes 21.3% | 2.3 | 2.3 |
-| 14 | liora (Liora Tidesinger) | Epic | kit | over until remodel | 23.0k | 15-19k | 1 | - | floating pieces 5 | 2.2 | 2.3 |
-| 14 | greta (Greta Brineknot) | Common | kit | over until remodel | 15.0k | 8-12k | 0 | 61 | holes 5.8% | 3 | 1.6 |
-| 14 | elowen (Elowen Brightwater) | Epic | kit | over until remodel | 20.0k | 15-19k | 3 | - | floating pieces 1, holes 15.7% | 2.5 | 1.9 |
-| 14 | oswin (Oswin Dawnspear) | Epic | kit | over until remodel | 20.0k | 15-19k | 0 | - | floating pieces 2, blended props 1, holes 12.3% | 2 | 2.3 |
-| 14 | ansel (Brother Ansel Smokewright) | Rare | kit | over until remodel | 17.0k | 12-15k | 1 | 297 | floating pieces 1 | 3.2 | 1.4 |
-| 14 | cinder (Cinder Vale) | Epic | kit | over until remodel | 21.0k | 15-19k | 0 | - | floating pieces 3, holes 7.2% | 2 | 2.2 |
-| 15 | clover (Clover Kitewright) | Common | kit | over until remodel | 13.0k | 8-12k | 1 | 67 | floating pieces 1, holes 6.1% | 3.2 | 1.4 |
-| 15 | mabon (Mabon Sandglass) | Rare | kit | over until remodel | 17.0k | 12-15k | 0 | 288 | floating pieces 1 | 3 | 1.4 |
-| 15 | isla (Isla Fenlight) | Common | kit | over until remodel | 13.0k | 8-12k | 0 | 71 | floating pieces 1, holes 6.1% | 3 | 1.4 |
-| 15 | calder (Calder Stormglass) | Epic | kit | over until remodel | 21.0k | 15-19k | 0 | - | floating pieces 3, holes 5.4% | 2 | 2.1 |
-| 15 | rowan (Rowan Thornheart) | Epic | kit | over until remodel | 20.0k | 15-19k | 2 | - | holes 17.8% | 2.3 | 1.7 |
-| 15 | wendel (Wendel Hivewarden) | Epic | kit | over until remodel | 20.0k | 15-19k | 2 | - | floating pieces 5 | 2.3 | 1.7 |
-| 16 | brann (Brann Emberfist) | Epic | kit | over until remodel | 20.0k | 15-19k | 2 | - | floating pieces 1, holes 12.5% | 2.3 | 1.7 |
-| 16 | sprig (Sprig Mosslight) | Common | kit | over until remodel | 15.0k | 8-12k | 3 | 69 | ok | 3.5 | 1.1 |
-| 16 | hettie (Hettie Sunfield) | Common | kit | over until remodel | 13.0k | 8-12k | 1 | 73 | holes 6.1% | 3.2 | 1 |
-| 16 | pernille (Pernille Strings) | Common | kit | over until remodel | 13.0k | 8-12k | 2 | 68 | holes 5.8% | 3.3 | 0.9 |
-| 16 | corwin (Corwin Blackthorn) | Rare | kit | over until remodel | 17.0k | 12-15k | 2 | 180 | ok | 3.3 | 0.8 |
-| 16 | malachar (Malachar Gloomhand) | Epic | kit | over until remodel | 22.0k | 15-19k | 2 | - | holes 3.6% | 2.3 | 0.9 |
-| 17 | umbra (Umbra Veilkin) | Epic | kit | over until remodel | 21.0k | 15-19k | 0 | - | ok | 2 | 0.4 |
-| 17 | ambrose (Ambrose Keywarden) | Epic | kit | over until remodel | 21.0k | 15-19k | 0 | - | ok | 2 | 0.4 |
+| 11 | jasper (Jasper Blackcard) | Rare | image-to-3D shell | under, regenerate | 11.3k | 12-15k | 2 | - |  | 3.3 | 2.3 |
+| 11 | amber (Amber Glasswright) | Rare | kit | over until remodel | 18.0k | 12-15k | 1 | 105 | holes 16.7% | 3.2 | 2.4 |
+| 11 | talvo (Talvo Brassfang) | Epic | image-to-3D shell | under, regenerate | 11.0k | 15-19k | 0 | - | floating pieces 1 | 2 | 3.7 |
+| 11 | marisol (Marisol Wavecrest) | Rare | kit | over until remodel | 18.0k | 12-15k | 4 (boss 1) | 113 | floating pieces 1, holes 4.4% | 4.2 | 1.8 |
+| 12 | saskia (Saskia Emberbark) | Epic | image-to-3D shell | under, regenerate | 11.3k | 15-19k | 0 | - | (open PR) | 2 | 3.2 |
+| 12 | greta (Greta Brineknot) | Common | kit | over until remodel | 15.0k | 8-12k | 0 | 61 | holes 5.8% | 3 | 1.6 |
+| 12 | ansel (Brother Ansel Smokewright) | Rare | kit | over until remodel | 17.0k | 12-15k | 1 | 297 | floating pieces 1 | 3.2 | 1.4 |
+| 12 | clover (Clover Kitewright) | Common | kit | over until remodel | 13.0k | 8-12k | 1 | 67 | floating pieces 1, holes 6.1% | 3.2 | 1.4 |
+| 12 | mabon (Mabon Sandglass) | Rare | kit | over until remodel | 17.0k | 12-15k | 0 | 288 | floating pieces 1 | 3 | 1.4 |
+| 12 | isla (Isla Fenlight) | Common | kit | over until remodel | 13.0k | 8-12k | 0 | 71 | floating pieces 1, holes 6.1% | 3 | 1.4 |
+| 13 | sprig (Sprig Mosslight) | Common | kit | over until remodel | 15.0k | 8-12k | 3 | 69 | ok | 3.5 | 1.1 |
+| 13 | hettie (Hettie Sunfield) | Common | kit | over until remodel | 13.0k | 8-12k | 1 | 73 | holes 6.1% | 3.2 | 1 |
+| 13 | pernille (Pernille Strings) | Common | kit | over until remodel | 13.0k | 8-12k | 2 | 68 | holes 5.8% | 3.3 | 0.9 |
+| 13 | corwin (Corwin Blackthorn) | Rare | kit | over until remodel | 17.0k | 12-15k | 2 | 180 | ok | 3.3 | 0.8 |
+| parked | kaito (Kaito Stormrend) | Epic | kit | over until remodel | 22.0k | 15-19k | 19 | - | holes 12.9% | 5 | 1.7 |
+| parked | thrain (Thrain Ashforge) | Epic | kit | over until remodel | 21.0k | 15-19k | 18 (boss 1) | - | holes 4.0% | 5.5 | 0.8 |
+| parked | vex (Vex Hollowking) | Legendary | image-to-3D shell | under, regenerate | 15.0k | 19-24k | 1 | - | floating pieces 1, thigh L/R 10.29 | 2.7 | 4.4 |
+| parked | marrow (Marrow Cinderhulk) | Epic | image-to-3D shell | under, regenerate | 13.6k | 15-19k | 0 | - | floating pieces 2, thigh L/R 3.34 | 2 | 4.3 |
+| parked | astrid (Astrid Windrider) | Epic | image-to-3D shell | under, regenerate | 14.0k | 15-19k | 0 | - | floating pieces 4 | 2 | 3.8 |
+| parked | caspian (Caspian Deepwell) | Epic | image-to-3D shell | under, regenerate | 14.5k | 15-19k | 0 | - | floating pieces 3 | 2 | 3.4 |
+| parked | faelan (Faelan Galeheart) | Epic | kit | over until remodel | 21.0k | 15-19k | 1 | - | floating pieces 4, holes 13.9% | 2.2 | 3.1 |
+| parked | hendrick (Captain Hendrick Prowe) | Epic | kit | over until remodel | 21.0k | 15-19k | 2 | - | blended props 2, holes 20.0% | 2.3 | 2.5 |
+| parked | lucan (Lucan Brightshield) | Epic | kit | over until remodel | 22.0k | 15-19k | 0 | - | blended props 2, holes 19.1% | 2 | 2.7 |
+| parked | ysra (Ysra Nightbloom) | Epic | kit | over until remodel | 22.0k | 15-19k | 1 | - | floating pieces 1, holes 17.3% | 2.2 | 2.5 |
+| parked | kasimir (Kasimir Brand) | Epic | kit | over until remodel | 20.0k | 15-19k | 2 | - | blended props 2, holes 21.3% | 2.3 | 2.3 |
+| parked | liora (Liora Tidesinger) | Epic | kit | over until remodel | 23.0k | 15-19k | 1 | - | floating pieces 5 | 2.2 | 2.3 |
+| parked | elowen (Elowen Brightwater) | Epic | kit | over until remodel | 20.0k | 15-19k | 3 | - | floating pieces 1, holes 15.7% | 2.5 | 1.9 |
+| parked | oswin (Oswin Dawnspear) | Epic | kit | over until remodel | 20.0k | 15-19k | 0 | - | floating pieces 2, blended props 1, holes 12.3% | 2 | 2.3 |
+| parked | cinder (Cinder Vale) | Epic | kit | over until remodel | 21.0k | 15-19k | 0 | - | floating pieces 3, holes 7.2% | 2 | 2.2 |
+| parked | calder (Calder Stormglass) | Epic | kit | over until remodel | 21.0k | 15-19k | 0 | - | floating pieces 3, holes 5.4% | 2 | 2.1 |
+| parked | rowan (Rowan Thornheart) | Epic | kit | over until remodel | 20.0k | 15-19k | 2 | - | holes 17.8% | 2.3 | 1.7 |
+| parked | wendel (Wendel Hivewarden) | Epic | kit | over until remodel | 20.0k | 15-19k | 2 | - | floating pieces 5 | 2.3 | 1.7 |
+| parked | brann (Brann Emberfist) | Epic | kit | over until remodel | 20.0k | 15-19k | 2 | - | floating pieces 1, holes 12.5% | 2.3 | 1.7 |
+| parked | malachar (Malachar Gloomhand) | Epic | kit | over until remodel | 22.0k | 15-19k | 2 | - | holes 3.6% | 2.3 | 0.9 |
+| parked | umbra (Umbra Veilkin) | Epic | kit | over until remodel | 21.0k | 15-19k | 0 | - | ok | 2 | 0.4 |
+| parked | ambrose (Ambrose Keywarden) | Epic | kit | over until remodel | 21.0k | 15-19k | 0 | - | ok | 2 | 0.4 |
 
 Re-run: the ranking script lives with the wave notes (`docs/sigilbound/art/remodels/rank.mjs`); it reads `GameData.cs`,
 `rarity_bands.json`, `POLY_BUDGET_AUDIT.csv`, `MODEL_AUDIT.md` and `tear_game.txt`.
