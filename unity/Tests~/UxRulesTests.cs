@@ -164,7 +164,7 @@ static class UxRulesTests
               && pausePanel.Contains("ToggleAutoReplay()") && pausePanel.Contains("ToggleClimb()") && pausePanel.Contains("AskRetreat()") && !hudSlim.Contains("Icon.Loop"),
             "ux rule 8: one battle HUD for both orientations; Status, Replay, Auto Climb and Leave on the pause panel");
         // A modal blocks what is behind it, and a timed battle stands still under one (stage 12 gate: Android Back's Retreat?
-        // ran the clock; L153). Opened from live play it pauses and resumes on Stay; opened from the pause panel it stays paused.
+        // ran the clock; L158). Opened from live play it pauses and resumes on Stay; opened from the pause panel it stays paused.
         var retreat = Method(bc, "public void AskRetreat()");
         check(retreat.Contains("if (!_paused) { _paused = true; Time.timeScale = 0; _retreatHold = true; }") && Method(bc, "public void DrawHud()").Contains("ResumeAfterRetreat();")
               && Method(bc, "void ResumeAfterRetreat()").Contains("App.ModalOpen") && bc.Contains("_paused = false; _retreatHold = false;"),

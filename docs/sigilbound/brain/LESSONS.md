@@ -1541,7 +1541,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
 
-## L153 - Android Back's "Retreat?" dialog left the battle running, so the best-time clock ran under it
+## L158 - Android Back's "Retreat?" dialog left the battle running, so the best-time clock ran under it
 - Status: solved
 - Systems: runtime, ui
 - Symptom: stage 12 gate (inhouse-2026-12-04-49bd567.md part 2c item 2): Back opened "Retreat?" but the fight and its clock went on behind it. "Leave battle" on the pause panel didn't have the problem, because the game was already paused.
@@ -1551,7 +1551,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L146, L150
 - Evidence: Client/BattleController.cs AskRetreat, ResumeAfterRetreat
 
-## L154 - An HD model that loaded fine earlier was evicted while its figure waited to build ("SBMODEL hd corvan: FAILED")
+## L159 - An HD model that loaded fine earlier was evicted while its figure waited to build ("SBMODEL hd corvan: FAILED")
 - Status: solved
 - Systems: runtime, hero-models
 - Symptom: Corvan's HD model loaded fine, then later in the same run one figure logged "hd corvan: FAILED, falling back" and showed the stand-in.
@@ -1561,7 +1561,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L032, L102
 - Evidence: Client/HeroModels.cs BuildHd, EvictIdle; Core/CachePolicy.cs Holding; Tests~/CachePolicyTests.cs
 
-## L155 - The clip tour guessed heroes from any "own" capitalized word: shared words hid heroes, place words added them
+## L160 - The clip tour guessed heroes from any "own" capitalized word: shared words hid heroes, place words added them
 - Status: solved
 - Systems: tests, ci
 - Symptom: "Tallow" (Ember Tallow and Tallow Firth) toured neither hero by that word, and a What's New line about "the Ember Orchard" would tour the Orchard Warden. "Gale heroes" toured Gale Stormbearer.
@@ -1571,7 +1571,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L128
 - Evidence: Core/Rig/TearCheck.cs ClipTour.HeroesNamed, Aliases; Tests~/TearCheckTests.cs
 
-## L156 - The hero page sized its 3D stage in UI units while the camera framed the hero by screen fraction
+## L161 - The hero page sized its 3D stage in UI units while the camera framed the hero by screen fraction
 - Status: solved
 - Systems: ui
 - Symptom: B8 (stage 11 and 12 gates): on phone portrait the Level panel covered the hero below the shoulders, and the "Drag to spin" hint sat on their legs under the panel.
