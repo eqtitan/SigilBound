@@ -101,9 +101,8 @@
       "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
     },
     "linnet": {
-      "target": 19000,
-      "tris": 18999,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 24999,
+      "why": "owner 2026-12-04: left whole until remodel; trimmed (19k) it read still 231 -> 314 in game (run 47375456699 vs untrimmed 47358146078), more welded vertices that don't move (L146)"
     },
     "marisol": {
       "target": 18000,
@@ -247,7 +246,6 @@
     "hask",
     "ivo",
     "kestrel",
-    "linnet",
     "marisol",
     "nyx",
     "pike",

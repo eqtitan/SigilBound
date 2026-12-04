@@ -115,8 +115,11 @@ ratios. Brega, holt, wenna and fennick are skipped (must-fix list and #82). The 
   sorrel, tamsin, tobias, vesper, wynn, ysolde (they stop at 15.2-18.1k);
 - 5 reach it but their LOD1 can't get under 60% of the trimmed mesh (snap-merged seams): ansel, corwin, lumen, mabon, mungo;
 - 3 trim but read worse offline: orla (area 935 -> 1358) and velka (1695 -> 2346), both also losing their LOD2, and rhea (float 24 -> 72).
-All 39 trimmed Rares have offline-only tear lines (L145), so two builds: an untrimmed measuring build on #93 with the 39 in
-clip_heroes, then the trimmed batch build on #98 with the same list.
+All 39 trimmed Rares had offline-only tear lines (L145), so two builds: an untrimmed measuring build on #93 with the 39 in
+clip_heroes (run 47358146078; its numbers are now their tear_baseline lines, 9 owner-accepted without frames), then the trimmed
+batch build on #98 (run 47375456699). Trimmed vs untrimmed: 34 level or better; juno, grimsby, ivo and wynn rise in sunk only
+(within their lines, run noise, kept); linnet's still rose 231 -> 314, so linnet ships whole and joins overUntilRemodel.
+38 Rares ship trimmed. Sheet: docs/sigilbound/art/rollout/bands-b2/.
 
 Near misses (caspian 14.5k Epic, 3% under) could go on the exception list instead of a regeneration: owner's call per hero.
 
