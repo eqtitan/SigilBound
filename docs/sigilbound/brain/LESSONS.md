@@ -1600,3 +1600,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: generate every collar, mantle, pauldron or hood that stands off the body as its own item (art pipeline 1b), even when it looks like part of the outfit. When the first weight rule only moves a tear, stop tuning and rebuild the part separately. A mantle narrower than the shoulders hides inside the body: size it from the shoulder cross-section, not the shoulder joints.
 - Related: L131, L039, L008
 - Evidence: docs/sigilbound/art/aaa/remodels-1203/holt_before_after.jpg; unity/Tools~/blenderforge/accessory_attach.py (mantle); unity/Tools~/blenderforge/build_remodels_1203.sh; side-session-notes holt-pelt-2026-12-04.md. Note: PR #95 and #97 also use L158; whichever merges later renumbers (L013).
+
+## L161 - A hero's three identity sources disagree: the portrait, the hero sheet and the shipped model
+- Status: decision
+- Systems: art-pipeline, hero-models
+- Symptom: preparing remodel wave 1, Mira's portrait shows brown hair and a big scallop-shell shield, her hero sheet (`art/heroes/mira.md`) says a teal ponytail and a round shell-studded shield, and the shipped kit model has teal hair, a small round shield and a long stick. Pell (brown hair vs copper), Ysolde (short brown bob and two chain flails vs long crimson hair and a whip), Hask (no emblem vs a stag-antler emblem) and Kettle (two hooks vs one) differ the same way.
+- Cause: the portraits were generated after the hero sheets and drifted from them; the kit builder followed the sheets. Players see the portrait on every card and summon screen.
+- Fix: concepts are made with the portrait as the image reference (`fal_image.py --ref portrait_<id>.jpg`): option A follows the portrait exactly, option B keeps the sheet or shipped-model detail where they differ, and the owner picks (remodels/wave1/README.md).
+- Prevention: before a remodel prompt, lay the portrait, the hero sheet's Concept section and a render of the shipped model side by side and list the differences; never let a text description silently override the portrait (ART_DIRECTION 1.5). After the pick, update the hero sheet to match.
+- Related: L009, L154
+- Evidence: docs/sigilbound/art/remodels/wave1/*_options.jpg; docs/sigilbound/art/aaa/common-3/mira_all_front.jpg (shipped Mira)
+
+## L162 - Every new worktree fails the art setup check: the bpy venv lives in the worktree, and system Python has no Pillow
+- Status: solved
+- Systems: art-pipeline, tooling
+- Symptom: `tools/art-setup.ps1 -Unattended -Check` failed "venv missing" in a fresh worktree although the laptop had passed before, and `sheet.py` failed with "No module named PIL" under the system Python 3.13.
+- Cause: the venv is `unity/Tools~/blenderforge/bpyenv` inside each checkout (gitignored), so each worktree needs its own; Pillow and numpy are installed only in that venv.
+- Fix: `pwsh -File tools/art-setup.ps1 -Unattended` (no -Check) built it in about 3 minutes with no prompts; then run every artgen script (fal_image, sheet, cutout) with `unity/Tools~/blenderforge/bpyenv/Scripts/python.exe`.
+- Prevention: in a new worktree run the unattended setup first, not only -Check; use the venv Python for all art scripts. `python` on PATH is the Microsoft Store alias (L130, L143).
+- Related: L130, L143
+- Evidence: this session's setup log (`~/.sigilbound/art-setup.log`, no keys)
