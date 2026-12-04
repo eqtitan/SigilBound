@@ -1602,7 +1602,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L131, L039, L008
 - Evidence: docs/sigilbound/art/aaa/remodels-1203/holt_before_after.jpg; unity/Tools~/blenderforge/accessory_attach.py (mantle); unity/Tools~/blenderforge/build_remodels_1203.sh; side-session-notes holt-pelt-2026-12-04.md. Note: PR #95 and #97 also use L158; whichever merges later renumbers (L013).
 
-## L161 - A hero's three identity sources disagree: the portrait, the hero sheet and the shipped model
+## L159 - A hero's three identity sources disagree: the portrait, the hero sheet and the shipped model
 - Status: decision
 - Systems: art-pipeline, hero-models
 - Symptom: preparing remodel wave 1, Mira's portrait shows brown hair and a big scallop-shell shield, her hero sheet (`art/heroes/mira.md`) says a teal ponytail and a round shell-studded shield, and the shipped kit model has teal hair, a small round shield and a long stick. Pell (brown hair vs copper), Ysolde (short brown bob and two chain flails vs long crimson hair and a whip), Hask (no emblem vs a stag-antler emblem) and Kettle (two hooks vs one) differ the same way.
@@ -1612,7 +1612,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L009, L154
 - Evidence: docs/sigilbound/art/remodels/wave1/*_options.jpg; docs/sigilbound/art/aaa/common-3/mira_all_front.jpg (shipped Mira)
 
-## L162 - Every new worktree fails the art setup check: the bpy venv lives in the worktree, and system Python has no Pillow
+## L160 - Every new worktree fails the art setup check: the bpy venv lives in the worktree, and system Python has no Pillow
 - Status: solved
 - Systems: art-pipeline, tooling
 - Symptom: `tools/art-setup.ps1 -Unattended -Check` failed "venv missing" in a fresh worktree although the laptop had passed before, and `sheet.py` failed with "No module named PIL" under the system Python 3.13.
@@ -1622,7 +1622,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L130, L143
 - Evidence: this session's setup log (`~/.sigilbound/art-setup.log`, no keys)
 
-## L163 - A hard edge in a weight rule stretches into a band: grade rigid and blended shares instead
+## L161 - A hard edge in a weight rule stretches into a band: grade rigid and blended shares instead
 - Status: solved
 - Systems: hero-models, character-td, art-pipeline
 - Symptom: remodel wave 1 (2026-12-04). Kettle's long coat tore 2600 cm2 between his legs in Jog, Hit_Kneel and Death01 with a constant pelvis share (0.5-0.7) on the coat; Mira's coat tore 1300 cm2 at the knee; Ysolde stretched 1558 cm2 in a band at 1.18 m (where a "chest 70% to spine_03" rule ended) and at 1.55 m (where a rigid head began).
@@ -1632,12 +1632,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L018, L047, L146
 - Evidence: unity/Tools~/blenderforge/build_remodels_w1.sh, BATCH kettle/mira/ysolde/wren; scratchpad tear views (kettle_tz, ys_tv)
 
-## L164 - Bone heat gives cloth to the nearest bone, not its own: jaws on the collarbones, skirt edges on the hands
+## L162 - Bone heat gives cloth to the nearest bone, not its own: jaws on the collarbones, skirt edges on the hands
 - Status: solved
 - Systems: hero-models, character-td, art-pipeline
 - Symptom: remodel wave 1. Ysolde and Wren read with their heads tipped back in every idle; Ysolde's chest arched back; dark shards flew round Ysolde's fists and knees.
 - Cause: i3d_rig's bone heat weights by distance: the jaw and bob ends (1.45-1.62 m) were 74% (Ysolde) and 65% (Wren) on the clavicles, her bodice 43% on the clavicles, and the skirt's side edges (0.56-0.80 m) and two loose back tails nearest the hanging hands went to the hands. The T-pose tear then cut those skirt bits loose and the fists carried them.
-- Fix: rigid Head above the chin (graded below, L163), the chest graded onto spine_03, skirt sides and tails rigid on the pelvis, and i3d_refit minIsland 300 for the chips the tear had already cut.
+- Fix: rigid Head above the chin (graded below, L161), the chest graded onto spine_03, skirt sides and tails rigid on the pelvis, and i3d_refit minIsland 300 for the chips the tear had already cut.
 - Prevention: after every i3d rig, print the dominant bone per height band (a 1.45-1.62 m band under 50% Head, or a chest band mostly clavicles, is a fault) and list the separate pieces with their bones (anything on a hand bone that is not the hand or its item is a fault). A head that "looks up" while every bone matches another hero's is weights or facing (L048), never the clip.
 - Related: L065, L071, L048
 - Evidence: BATCH ysolde/wren rules; tear_check "float" pieces before/after (309 and 150 vertices on the hands -> none)
