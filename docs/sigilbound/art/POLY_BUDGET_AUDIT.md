@@ -121,6 +121,14 @@ batch build on #98 (run 47375456699). Trimmed vs untrimmed: 34 level or better; 
 (within their lines, run noise, kept); linnet's still rose 231 -> 314, so linnet ships whole and joins overUntilRemodel.
 38 Rares ship trimmed. Sheet: docs/sigilbound/art/rollout/bands-b2/.
 
+**B3 (Commons), branch `aaa/bands-b3-commons`, stacked on #98, held for the owner's go:** 26 Commons are trimmed (barley and
+odo are being remodelled in #96/#99, brannoc and rook were in B1, nettle is in band). None reaches the band (11.76k): 22 stop
+under the hardened locks at 12.3-18.5k and the 4 that reach it (clover, hettie, isla, pernille) keep LOD1 at 59-63%. So all 26 are
+partial trims the B2 way (lowest count with LOD1 at or under 58% and no offline tear measure worse than untrimmed), listed in
+"overUntilRemodel": clover, hettie, isla, pernille 13k; greta, tilly 15.0k; dulcie, morag, sprig 15k; wren 17k; mira 17.5k;
+pell, tallow 18k; abel, hobb 19k; drift, merrit, perrin 20k; bram, dace, hollis, jory, kettle, loam, ronan 21k; cole 22k.
+Offline: ok for all 26. Same two builds as B2: untrimmed measuring build on #98 with the 26 in clip_heroes, then this branch.
+
 Near misses (caspian 14.5k Epic, 3% under) could go on the exception list instead of a regeneration: owner's call per hero.
 
 ## Per hero
