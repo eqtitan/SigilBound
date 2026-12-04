@@ -5,6 +5,19 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-03 | A new battle view
+new: Battles are seen from your team's flank: both teams stand in a line facing each other, closer and bigger on screen, in brighter light.
+new: One slim bar over each head shows level, health, turn meter and effects, and never covers a hero. Bosses wear a gold crown plate.
+change: The glowing ring under a hero shows whose turn it is. The turn bar, the rune circle and the coloured floor discs are gone.
+change: Damage numbers rise from the hero who was hit, outlined so they read anywhere. Heals are smaller, shields show on the bar, and the same effect on several heroes shows once.
+change: Pause holds Leave, Status, Replay and Auto Climb, so the battle screen stays clear.
+change: The Titan fight keeps its close camera, stepped back a little so your whole team is in view.
+change: Home shows your team bigger, between the cards, with a stronger night glow.
+change: Dungeons keep their header in view, open at your highest floor and say how many runs you have left.
+
+## 2026-12-03 | Friends coming soon | tester
+new: Friends shows what's coming, and your heroes read a board of what's in the works.
+
 ## 2026-12-03 | Ashmira and the Ember Orchard
 new: Mythical, a new rarity above Legendary. Mythical heroes are earned, never summoned.
 new: Win 14-6 to find the Ember Orchard, a secret part of the map with 100 stages. Each first win gives a Mythical Seed.

@@ -52,37 +52,60 @@ namespace Sigilbound.Client
             Scroller.End();
         }
 
+        // The dungeon floor list (owner-approved mockup, 2026-12-03): the header, Power, the dungeon switch and a two-line
+        // "N runs left today" box stay pinned; only the dungeon's card, the Forge's gear sets and the floors scroll, and the
+        // list opens at the highest floor you can play (it opened scrolled down with the header off-screen).
+        string _dungeonOpenKey = "";
         void DrawDungeon(Rect area)
         {
             var key = _dungeonKey; var D = Trials.Dungeon(key);
             int best = G.DungeonFloorsCleared(key), runs = G.DungeonRunsLeft(key);
-            float tap = Mathf.Max(44, Ui.Tap);
-            float content = 330 + tap * 2 + (key == DungeonKey.Forge ? 60 + 2 * (tap + 6) : 0) + Trials.DungeonFloors * 62;
-            _scroll = Scroller.Begin(area, _scroll, content);
-            float y = 8;
-            if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "Dungeons")) GoBack();
-            y += tap + 6;
-            Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"Power {Ui.Fmt(G.TeamPower)}", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
-            y += 26;
+            float tap = Mathf.Max(44, Ui.Tap), y = area.y + 6;
+            if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "Dungeons", 120)) GoBack();
+            Ui.TextOnArt(new Rect(Ui.W - Pad - 118, y + (tap - 24) / 2, 118, 24), $"Power {Ui.Fmt(G.TeamPower)}", 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
+            y += tap + 4;
             // The three dungeons: one segmented switch (one "selected" style, 48 dp).
             var names = Trials.Dungeons.Select(d => d.Name).ToArray();
             int sel = Array.FindIndex(Trials.Dungeons, d => d.Key == key);
-            int hit = Ui.Segmented(new Rect(Pad, y, Ui.W - Pad * 2, Mathf.Max(48, tap)), names, sel, null, 12);
-            if (hit >= 0 && hit != sel) { _dungeonKey = Trials.Dungeons[hit].Key; _scroll = Vector2.zero; }
-            y += Mathf.Max(48, tap) + 10;
+            float segH = Mathf.Max(48, tap);
+            int hit = Ui.Segmented(new Rect(Pad, y, Ui.W - Pad * 2, segH), names, sel, null, 12);
+            if (hit >= 0 && hit != sel) { _dungeonKey = Trials.Dungeons[hit].Key; _dungeonOpenKey = ""; }
+            y += segH + 6;
+            // Runs left as a count you still have, with what a loss costs on its own line.
+            var rb = new Rect(Pad, y, Ui.W - Pad * 2, 46);
+            Ui.SmallCard(rb, new Color(0.1f, 0.08f, 0.14f, 0.95f), Palette.Bronze);
+            Ui.Text(new Rect(rb.x + 34, rb.y + 4, rb.width - 68, 20), RunsLeftText(runs), 14, runs > 0 ? Palette.Gold : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleLeft);
+            Ui.Text(new Rect(rb.x + 34, rb.y + 24, rb.width - 68, 18), "A loss doesn't use a run", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft);
+            y += rb.height + 6;
+            Ui.GoldRule(new Rect(Pad, y - 3, Ui.W - Pad * 2, 1));
+
+            var view = new Rect(area.x, y, area.width, Mathf.Max(60, area.yMax - y));
             var el = G.TodayElement;
             var counters = Elements.Where(e => Strong(e) == el).Select(ElName);
-            var r = Row(ref y, 150);
-            Ui.Card(r);
-            Ui.Text(new Rect(r.x + 16, r.y + 10, r.width - 32, 26), D.Name, 18, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-            Ui.Text(new Rect(r.x + 16, r.y + 36, r.width - 32, 40), D.Blurb, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            Ui.Text(new Rect(r.x + 16, r.y + 80, r.width - 32, 20), $"Reward: {D.Reward} · Runs today: {Ui.ColorTag($"{runs}/{Trials.DungeonRuns}", Palette.Gold)} (a loss doesn't use a run)", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            Ui.Text(new Rect(r.x + 16, r.y + 112, r.width - 32, 34), $"Today's foes lean {ElName(el)} — bring {string.Join(", ", counters)}.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            if (key == DungeonKey.Forge)
+            bool forge = key == DungeonKey.Forge;
+            var sets = (GearSet[])Enum.GetValues(typeof(GearSet));
+            int setRows = (sets.Length + 2) / 3;
+            const float cardH = 96, rowH = 54, rowGap = 8;
+            float setsH = forge ? 40 + setRows * (tap + 6) + 4 + 10 : 0;
+            float listTop = 8 + cardH + 10 + setsH;
+            float content = listTop + Trials.DungeonFloors * (rowH + rowGap) + 8;
+            int open = Mathf.Min(best, Trials.DungeonFloors - 1);
+            string openKey = key + "/" + open;
+            if (_dungeonOpenKey != openKey)
             {
-                var sets = (GearSet[])Enum.GetValues(typeof(GearSet));
-                int rows = (sets.Length + 2) / 3;
-                r = Row(ref y, 40 + rows * (tap + 6) + 4);
+                _dungeonOpenKey = openKey;
+                _scroll.y = Mathf.Clamp(listTop + open * (rowH + rowGap) - (view.height - rowH) * 0.4f, 0, Mathf.Max(0, content - view.height));
+            }
+            _scroll = Scroller.Begin(view, _scroll, content);
+            float ly = 8;
+            var r = Row(ref ly, cardH);
+            Ui.Card(r);
+            Ui.Text(new Rect(r.x + 16, r.y + 8, r.width - 32, 36), D.Blurb, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(r.x + 16, r.y + 46, r.width - 32, 20), $"Reward: {D.Reward}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft);
+            Ui.Text(new Rect(r.x + 16, r.y + 66, r.width - 32, 22), $"Today's foes lean {ElName(el)}: bring {string.Join(", ", counters)}.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft);
+            if (forge)
+            {
+                r = Row(ref ly, setsH - 10);
                 Ui.Card(r);
                 Ui.Text(new Rect(r.x + 16, r.y + 8, r.width - 32, 20), $"Gear set to forge · {G.ForgeSet}: {SetBonus(G.ForgeSet).desc}", 12, Palette.Hex("#c9bda6"));
                 float sw = (r.width - 32 - 8 * 2) / 3;
@@ -96,16 +119,16 @@ namespace Sigilbound.Client
             {
                 bool locked = f > best, done = f < best;
                 var rw = Trials.DungeonRewards(key, f, !done);
-                var fr = Row(ref y, 54, 8);
+                var fr = Row(ref ly, rowH, rowGap);
                 if (locked)
                 {
                     // The shared locked look (opaque, readable, says why) instead of the whole row at 45%.
                     if (Ui.LockedCard(fr, $"Floor {f + 1}  ·  Lv {Game.StageLevel(Trials.DungeonIdx(f))}", $"Clear floor {f} to unlock")) Toast($"Clear floor {f} to unlock");
                     continue;
                 }
-                Ui.Card(fr, !done && runs > 0);
+                Ui.Card(fr, f == open && runs > 0);
                 int rar = Trials.ForgeRarity(f);
-                string what = (key == DungeonKey.Forge ? $"{Ui.ColorTag(GearRarityNames[rar], Palette.GearRarity(rar))} {G.ForgeSet} gear · " : "") + rw + (rw.Xp > 0 ? $" · {Ui.Fmt(rw.Xp)} XP" : "");
+                string what = (forge ? $"{Ui.ColorTag(GearRarityNames[rar], Palette.GearRarity(rar))} {G.ForgeSet} gear · " : "") + rw + (rw.Xp > 0 ? $" · {Ui.Fmt(rw.Xp)} XP" : "");
                 Ui.Text(new Rect(fr.x + 14, fr.y + 6, fr.width - 70, 22), $"{(Trials.IsBossFloor(f) ? "Boss · " : "")}Floor {f + 1}  {Ui.ColorTag($"Lv {Game.StageLevel(Trials.DungeonIdx(f))}", Palette.Dim)}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
                 Ui.Text(new Rect(fr.x + 14, fr.y + 28, fr.width - 70, 20), what, 11, Palette.Dim);
                 Ui.Text(new Rect(fr.xMax - 90, fr.y, 60, fr.height), runs <= 0 ? "Tomorrow" : done ? "Done" : "Team", 12, done ? Palette.Good : Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
@@ -118,7 +141,9 @@ namespace Sigilbound.Client
                 }
             }
             Scroller.End();
+            ScrollFade(view, _scroll.y, content);
         }
+        public static string RunsLeftText(int runs) => runs == 1 ? "1 run left today" : $"{runs} runs left today";
 
         void DrawArenaPvp(Rect area)
         {

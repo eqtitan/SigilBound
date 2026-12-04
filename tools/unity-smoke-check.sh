@@ -22,11 +22,32 @@
 #     IndexOutOfRangeException whose message or stack trace is in Sigilbound code,
 #   - the high-detail heroes' KTX2 maps loaded (SBPERF hd lines say "KTX2 maps", no
 #     "KTX2 map not loaded" warning) and no LOD1 was refused by its mesh.
+#   tools/unity-smoke-check.sh DIR layout: the battle layout tour (-sbShotsLayout, the owner's S26+ 2000x923, phone UI
+#   scale; Core/BattleLine.cs LayoutRules) instead: DONE, at least 6 battle SBLAYOUT lines, and none says BROKEN (a bar on
+#   a body or another bar, a unit at the sides or top, an orphan number, a number on a bar, a hero under 20% of the height).
 set -uo pipefail
-DIR="${1:?usage: unity-smoke-check.sh DIR}"
+DIR="${1:?usage: unity-smoke-check.sh DIR [layout]}"
 SHOTS="$DIR/shots.log"; PLAYER="$DIR/player.log"
 fail=0
 bad() { echo "FAIL: $*"; fail=1; }
+
+if [ "${2:-}" = layout ]; then
+  if [ ! -f "$SHOTS" ] || ! grep -q '^DONE ' "$SHOTS"; then
+    bad "battle layout tour did not reach DONE; last lines:"; tail -n 15 "$SHOTS" 2>/dev/null | sed 's/^/    /'
+  fi
+  n=$(grep -c '^SBLAYOUT .* inProgress=True .*bars=' "$SHOTS" 2>/dev/null || true)
+  grep '^SBLAYOUT ' "$SHOTS" 2>/dev/null | sed 's/^/    /'
+  [ "${n:-0}" -ge 6 ] || bad "battle layout tour: only ${n:-0} battle SBLAYOUT lines (want 6+)"
+  if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$SHOTS" 2>/dev/null; then
+    bad "battle layout rules broken in a real build (BattleLineTests checks the same rules offline):"
+    grep '^SBLAYOUT .* inProgress=True .*BROKEN' "$SHOTS" | sed 's/^/    /'
+  fi
+  if grep -E -q '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException).*' "$PLAYER" 2>/dev/null && grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | grep -q 'Sigilbound'; then
+    bad "an exception in Sigilbound code during the battle layout tour:"; grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | head -n 12 | sed 's/^/    /'
+  fi
+  [ $fail -eq 0 ] && echo "ok: battle layout tour ($n battle shots, no broken rule)"
+  exit $fail
+fi
 
 if [ ! -f "$SHOTS" ]; then
   bad "no shots.log (the tour never started)"

@@ -27,10 +27,18 @@ and shot by the smoke tour's phone pass.
 
 ## 4. Battle readability
 
-- One compact unit frame per unit (owner-approved design 2026-12-01): status icons on top, level badge, health, turn meter; no
-  frame overlaps another or sits over another unit's head. **[test: SBPLATES overlaps=0, numbersOnPlates=0 at every shape]**
-- Damage numbers and words rise from the hit unit and never cover a frame; every effect word has its value.
-- Whose turn it is, what the enemy intends, and what a skill will do are all readable in under a second.
+- The owner-approved battle layout (mockup round 6, 2026-12-03; UI_LAYOUT.md 6): one diagonal row per team seen from the
+  allies' flank, a camera fitted to 94% of the width, a small HUD (Pause, round and timer, Auto and speed) and nothing else
+  in the middle of the screen.
+- One slim bar per unit just above its head (level badge, health over the turn meter, up to three status icons, shield
+  chip, intent icon; a boss's crown plate and BOSS badge). **No bar on a body, no bar on a bar, nobody at the screen's
+  sides or top, heroes at least 20% of the screen height at 2000x923.** **[test: BattleLineTests at every shape; the
+  battle layout tour's SBLAYOUT lines in every real build, where a BROKEN line fails the smoke gate]**
+- Damage numbers and words rise from the hit unit with an outline, stay with it and never sit on a bar for their whole
+  rise; heals at 65%; identical words in one instant merge; WEAK / RESIST as tags; every effect word has its value.
+  **[test: no orphan numbers, no number on a bar: BattleLineTests and SBLAYOUT]**
+- Whose turn it is (the soft ring under the unit; no turn strip), what the enemy intends (the intent icon on its bar) and
+  what a skill will do are all readable in under a second.
 
 ## 5. Accessibility
 
