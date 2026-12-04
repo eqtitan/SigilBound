@@ -4,6 +4,7 @@ aurelia
 auren
 barley
 benedict
+brega
 calder
 clemence
 dace
@@ -18,6 +19,7 @@ hendrick
 hilde
 hobb
 hollis
+holt
 holt
 ignis
 imogen

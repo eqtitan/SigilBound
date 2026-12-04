@@ -490,4 +490,54 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
     "blend": [("spine_03", 0.5, lambda p: p.y > 0.04 and 1.36 < p.z < 1.50)],   # hair ends on the upper back
     "fill_max": 3.0, "fan_fill": True,
     "glow_hue": (400, 400)}
+# ---- Remodels 2026-12-03 (owner picks from their portraits: Brega B, Holt B, Barley A, Odo A), separate-parts builds:
+# base body from fal nano-banana (portrait as reference) -> TRELLIS at simplify 0.9 / 25 steps (L131); accessories are
+# their own TRELLIS meshes attached by accessory_attach.py (sources in artgen/sources/<id>). Joints read off the
+# cleaned bodies' cross-sections.
+_LIB_TILT = (("spine_01", 5.8), ("spine_02", 1.3), ("spine_03", -13.0), ("neck", 16.8), ("head", 1.7))
+def _libspine(h, y0, x=0.0):
+    """Trunk joints at heights h = (pelvis, spine_01, spine_02, spine_03, neck, head, head_top) laid so each bone leans
+    like the clip library's skeleton (ubc_anims.glb; tilt toward the front = -y). A rest far from the library's bends
+    the shared clips differently through RigExtras' per-bone re-expression: an upright neck pitched Nettle's head into
+    his chest (2026-12-03)."""
+    import math
+    names = ("pelvis", "spine_01", "spine_02", "spine_03", "neck", "head", "head_top")
+    J = {"pelvis": (x, y0, h[0]), "spine_01": (x, y0, h[1])}
+    y = y0
+    for (bone, tilt), nxt, z0, z1 in zip(_LIB_TILT, names[2:], h[1:], h[2:]):
+        y -= (z1 - z0) * math.tan(math.radians(tilt)); J[nxt] = (x, y, z1)
+    return J
+def _limbs(sh, el, wr, he, hip, kn, an, toe):
+    """Mirrored limb joints (left side given, +x): each (x, z) or (x, y, z)."""
+    m = lambda p: (-p[0],) + tuple(p[1:])
+    J = {}
+    for k, p in (("shoulder", sh), ("elbow", el), ("wrist", wr), ("handend", he), ("hip", hip), ("knee", kn), ("ankle", an), ("toe", toe)):
+        J[k + "_l"] = p; J[k + "_r"] = m(p)
+    return J
+BATCH["brega"] = {**_STD, "max_tris": 11000, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.85, 0.97, 1.10, 1.24, 1.45, 1.55, 1.85), 0.03),
+               **_limbs((0.29, 1.36), (0.42, 0.06, 1.05), (0.46, -0.07, 0.88), (0.47, -0.06, 0.75),
+                        (0.13, 0.80), (0.24, 0.45), (0.27, 0.13), (0.33, -0.25, 0.03))},
+    "rigid": [("Head", lambda p: p.z > 1.56 and abs(p.x) < 0.2)],   # the bucket helm and the beard inside it
+    "glow_hue": (400, 400)}
+BATCH["holt"] = {**_STD, "max_tris": 11000, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.92, 1.03, 1.16, 1.30, 1.52, 1.60, 1.85), -0.02),
+               **_limbs((0.30, 1.45), (0.48, 1.08), (0.52, 0.82), (0.57, 0.68),
+                        (0.14, 0.86), (0.20, 0.47), (0.27, 0.14), (0.33, -0.22, 0.03))},
+    "rigid": [("Head", lambda p: p.z > 1.66 and abs(p.x) < 0.3),   # the pot helmet
+              # the claws hang beside the thighs in the generated pose: bone heat gave their tips to the legs
+              ("hand_l", lambda p: p.x > 0.44 and 0.56 < p.z < 0.86), ("hand_r", lambda p: p.x < -0.44 and 0.56 < p.z < 0.86)],
+    "glow_hue": (400, 400)}
+BATCH["barley"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.90, 1.00, 1.12, 1.27, 1.52, 1.60, 1.85), 0.0),
+               **_limbs((0.24, 1.45), (0.40, 1.12), (0.42, 0.90), (0.42, 0.79),
+                        (0.11, 0.84), (0.18, 0.45), (0.21, 0.12), (0.26, -0.20, 0.03))},
+    "glow_hue": (400, 400)}
+BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.66, 0.80, 0.97, 1.15, 1.40, 1.48, 1.85), 0.04),
+               **_limbs((0.30, 1.32), (0.48, 1.05), (0.50, 0.80), (0.48, 0.67),
+                        (0.17, 0.58), (0.27, 0.32), (0.29, 0.12), (0.34, -0.20, 0.03))},
+    # the fingers hang beside the thighs in the generated pose: bone heat gave their tips to the legs
+    "rigid": [("hand_l", lambda p: p.x > 0.44 and 0.5 < p.z < 0.88), ("hand_r", lambda p: p.x < -0.44 and 0.5 < p.z < 0.88)],
+    "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

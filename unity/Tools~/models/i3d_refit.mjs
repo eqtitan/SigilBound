@@ -75,6 +75,8 @@ FITS.obrecht = {
 // 16 (Lazlo) and 9 (Aveline) degrees off the clip library's pelvis, which sinks the lying clips (L065). Only that is changed
 // here: weights, islands and the mesh stay as i3d_rig wrote them.
 for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
+// Remodels 2026-12-03 (separate-parts builds): only the pelvis rest is set to the library's, before accessory_attach.py.
+for (const h of ["brega", "holt", "barley", "odo"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
 FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };
 
