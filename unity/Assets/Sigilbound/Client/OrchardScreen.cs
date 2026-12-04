@@ -61,7 +61,7 @@ namespace Sigilbound.Client
             // Seeds card, never past the card: the title, its Back button and the card stay in view (QA B5 build 628; B7 build 631,
             // where scrolling to the grove's top hid all three). With 100 Seeds ready it doesn't scroll at all: Awaken stays in view.
             if (Time.frameCount - _orchardDrawnAt > 2 && _groveOpen < 0)
-                _scroll.y = OrchardLayout.OpenScroll(tap, area.height, content, G.CanBuildMythical);
+                _scroll.y = Ui.Landscape ? 0 : OrchardLayout.OpenScroll(tap, area.height, content, G.CanBuildMythical);   // landscape opens at the title (B7): the short view had scrolled it off
             _orchardDrawnAt = Time.frameCount;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
@@ -92,7 +92,7 @@ namespace Sigilbound.Client
                 int first = gi * Game.OrchardBossEvery;
                 bool locked = first > o.cleared;
                 bool isOpen = open == gi && !locked;
-                float rowsH = 2 * (tap + 6);
+                float rowsH = 2 * (tap + OrchardLayout.TileGap);
                 var r = Row(ref y, isOpen ? 64 + rowsH : 60);
                 Ui.Panel(r, ChapterCard(Color.Lerp(Palette.Hex("#3a0f14"), Palette.Panel, 0.4f), locked), Palette.Hex("#8a2a34"));
                 int done = Mathf.Clamp(o.cleared - first, 0, Game.OrchardBossEvery);
@@ -105,13 +105,13 @@ namespace Sigilbound.Client
                 for (int s = 0; s < Game.OrchardBossEvery; s++)
                 {
                     int k = first + s;
-                    var b = new Rect(r.x + 14 + (s % 5) * (sw + 6), r.y + 62 + (s / 5) * (tap + 6), sw, tap);
+                    var b = new Rect(r.x + 14 + (s % 5) * (sw + 6), r.y + 62 + (s / 5) * (tap + OrchardLayout.TileGap), sw, tap);
                     bool can = G.OrchardStageOpen(k);
                     var kind = k < o.cleared ? Ui.Kind.Secondary : can ? Ui.Kind.Primary : Ui.Kind.Chip;
                     if (Ui.Button(b, Game.IsOrchardBoss(k) ? "Boss" : (k + 1).ToString(), kind, 13, can)) Battle.Begin(BattleSpec.ForOrchard(k));
-                    // A cleared stage's best time along the button's foot (owner, build 638).
+                    // A cleared stage's best time on its own line under the tile (it sat on the tile's painted frame: stage 12 gate).
                     var best = k < o.cleared ? G.BestOf(BestTimes.Orchard(k)) : null;
-                    if (best != null) Ui.Text(new Rect(b.x + 2, b.yMax - 15, b.width - 4, 13), BestTimes.Clock(best.Seconds), 11, Palette.Hex("#c9bda6"), FontStyle.Bold, TextAnchor.MiddleCenter);
+                    if (best != null) Ui.Text(new Rect(b.x, b.yMax + 1, b.width, OrchardLayout.TileGap - 2), BestTimes.Clock(best.Seconds), 11, Palette.Hex("#d8ccb6"), FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
             }
             Scroller.End();

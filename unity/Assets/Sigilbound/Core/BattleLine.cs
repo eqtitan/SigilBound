@@ -6,7 +6,7 @@
 //   - Spacing metres between neighbours (x the mean width of the pair), melee and tanks MeleeForward toward the lane,
 //     a boss a further BossForward and turned BossTurn degrees toward the camera;
 //   - a camera CamPitch down with a CamFov lens, as close as it can be while every unit (feet, shoulders, head and its
-//     bar) fits FitX of the width; the nearest feet may crop at the bottom (FitYLo), heads and bars never (FitYHi);
+//     bar) fits FitX of the width, feet included (FitYLo), with room above for the bars (FitYHi);
 //   - Titan fights keep the shipped close Titan camera (BattleLayout.View); the team stands TitanSqueeze closer together
 //     and the camera backs off along its own line of sight only as far as needed for no hero to touch the sides.
 using System;
@@ -32,7 +32,10 @@ namespace Sigilbound.Core
         public const double Lane = 6.0, Spacing = 1.75, MeleeForward = 0.4, BossForward = 0.8, BossTurn = 35;
         public static readonly V3 Centre = new V3(0, 0, 1.0);
         // The fit box in NDC (y up): 94% of the width, the bottom may crop the nearest feet, room above for bars.
-        public const double FitX = 0.94, FitYLo = -1.14, FitYHi = 0.8;
+        // Stage 12 gates (build 669, B9): the whole front unit shows, feet included (FitYLo was -1.14, which cut the front ally
+        // at the bottom at 20:9 and 4:3), and real models are wider than their nominal footprint (capes, staffs), so the fit
+        // keeps FrameHalfW of each unit's width either side.
+        public const double FitX = 0.94, FitYLo = -0.95, FitYHi = 0.8, FrameHalfW = 0.68;
         public const double HeadRoom = 0.75;   // metres above a unit's height kept on screen (its bar)
         public const double HeroH = 2.0;        // the nominal height the camera fits (the real head is under it)
 
@@ -40,8 +43,13 @@ namespace Sigilbound.Core
 
         // Where each unit of a side stands (index-aligned) and the yaw it idles at.
         public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally) => Slots(units, ally, Centre);
-        public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre)
+        public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre) => Slots(units, ally, centre, false);
+        // Portrait (B9, build 669: outer heroes cut at the sides, the smallest 6% tall): each row is two staggered ranks, units
+        // PortraitSpacing apart across the screen and PortraitStagger deep, so a row is about 2/3 as wide as the landscape row.
+        public const double PortraitSpacing = 1.2, PortraitStagger = 0.9;
+        public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre, bool portrait)
         {
+            if (portrait) return PortraitSlots(units, ally, centre);
             int n = units.Count; var res = new (V3, double)[n];
             double sign = ally ? -1 : 1, face = FaceYaw(ally);
             var xs = new double[n]; double x = 0;
@@ -51,6 +59,22 @@ namespace Sigilbound.Core
             {
                 var u = units[k];
                 double fwd = (u.Ranged ? 0 : MeleeForward) + (u.Boss ? BossForward : 0);
+                res[k] = (centre + Axis * (sign * (Lane / 2 - fwd)) + Perp * (xs[k] - mid), u.Boss && !ally ? face - BossTurn : face);
+            }
+            return res;
+        }
+
+        static (V3 pos, double yaw)[] PortraitSlots(IList<LineUnit> units, bool ally, V3 centre)
+        {
+            int n = units.Count; var res = new (V3, double)[n];
+            double sign = ally ? -1 : 1, face = FaceYaw(ally);
+            var xs = new double[n]; double x = 0;
+            for (int k = 1; k < n; k++) { x += PortraitSpacing * (units[k - 1].Width + units[k].Width) / 2; xs[k] = x; }
+            double mid = x / 2;
+            for (int k = 0; k < n; k++)
+            {
+                var u = units[k];
+                double fwd = (u.Ranged ? 0 : MeleeForward) + (u.Boss ? BossForward : 0) + (k % 2 == 0 ? PortraitStagger / 2 : -PortraitStagger / 2);
                 res[k] = (centre + Axis * (sign * (Lane / 2 - fwd)) + Perp * (xs[k] - mid), u.Boss && !ally ? face - BossTurn : face);
             }
             return res;
@@ -146,7 +170,7 @@ namespace Sigilbound.Core
         // Portrait (a phone held upright): the same line-up seen from behind the allies, looking straight across the lane
         // (yaw PortraitYaw puts the view along Axis), higher and with a wider lens, so each row runs across the narrow screen,
         // allies at the bottom and foes at the top. The diagonal view at a portrait aspect drew heroes 6-9% of the height.
-        public const double PortraitYaw = -(90 - LineOff), PortraitPitch = 40, PortraitFov = 46, PortraitYLo = -0.98, PortraitYHi = 0.72;
+        public const double PortraitYaw = -(90 - LineOff), PortraitPitch = 40, PortraitFov = 46, PortraitYLo = -0.9, PortraitYHi = 0.72, PortraitFitX = 0.9;
         public static (double yaw, double pitch, double fov, double y0, double y1) CameraFor(double aspect) =>
             aspect < 1 ? (PortraitYaw, PortraitPitch, PortraitFov, PortraitYLo, PortraitYHi) : (CamYaw, CamPitch, CamFov, FitYLo, FitYHi);
 
@@ -155,14 +179,16 @@ namespace Sigilbound.Core
         {
             var c = CameraFor(aspect);
             var pts = new List<V3>();
-            var a = Slots(allies, true);
-            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, 0.5 * allies[i].Width, false, c.yaw);
+            bool portrait = aspect < 1;
+            var a = Slots(allies, true, Centre, portrait);
+            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, FrameHalfW * allies[i].Width, false, c.yaw);
             foreach (var w in waves)
             {
-                var s = Slots(w, false);
-                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), 0.5 * w[i].Width, w[i].Boss, c.yaw);
+                var s = Slots(w, false, Centre, portrait);
+                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss, c.yaw);
             }
-            return Fit(pts, c.yaw, c.pitch, c.fov, Math.Max(0.2, aspect), -FitX, FitX, c.y0, c.y1);
+            double fx = portrait ? PortraitFitX : FitX;
+            return Fit(pts, c.yaw, c.pitch, c.fov, Math.Max(0.2, aspect), -fx, fx, c.y0, c.y1);
         }
 
         // The camera backing off along its line of sight (the in-game pull-back when a real model is wider than its
@@ -279,15 +305,22 @@ namespace Sigilbound.Core
     {
         public int Units, BarOnBody, BarOnBar, AtEdge, Orphans, NumbersOnBars;
         public double MinHero, MinAlly, MinFoe;   // fractions of the screen height (a boss divided by its 1.35 scale)
-        // Heroes at least this tall at the owner's S26+ (2000x923) in a real build: round 6 measured 23-31% (run 47131404919).
+        // Heroes at least this tall on a landscape phone in a real build: round 6 measured 23-31% (run 47131404919); framing the
+        // whole front unit (B9) costs about a tenth of that.
         // The offline test measures nominal boxes (feet to a 1.85 m head, no hair or raised weapon), which read about 20%
         // under the real models (round 6: 24% offline against 31% in the game for the same 4v3 allies), so it uses
         // MinHeroNominal.
-        public const double MinHeroRule = 0.20, MinHeroNominal = 0.17;
+        public const double MinHeroRule = 0.18, MinHeroNominal = 0.15;   // 18% since the whole front unit shows (build 669 measured 22-26% before)
+        // The rule per display shape (B9: the real build now measures every matrix shape): phones in landscape 20%, other
+        // landscape shapes (tablets, desktops) 15%, portrait 8% (a row across the narrow side; it was 6%).
+        public static double MinHeroFor(double aspect) => aspect < 1 ? 0.08 : aspect >= 1.7 ? MinHeroRule : 0.15;
+        public bool HudShown;   // measured on a frame with the battle HUD drawn (not a cinematic): only those count
         public double MinHeroLimit;   // 0 = MinHeroRule
-        public bool Ok => BarOnBody == 0 && BarOnBar == 0 && AtEdge == 0 && Orphans == 0 && NumbersOnBars == 0 && MinHero >= (MinHeroLimit > 0 ? MinHeroLimit : MinHeroRule);
+        public bool Ok => (HudShown || !CountHud) ? Rules : true;
+        public bool CountHud;   // the real build sets it: a cinematic frame (no HUD) is logged but never fails
+        public bool Rules => BarOnBody == 0 && BarOnBar == 0 && AtEdge == 0 && Orphans == 0 && NumbersOnBars == 0 && MinHero >= (MinHeroLimit > 0 ? MinHeroLimit : MinHeroRule);
         public string Line => $"bars={Units} barOnBody={BarOnBody} barOnBar={BarOnBar} atEdge={AtEdge} orphans={Orphans} numbersOnBars={NumbersOnBars} " +
-                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(Ok ? "ok" : "BROKEN")}";
+                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}";
     }
 
     public static class LayoutRules
@@ -306,8 +339,8 @@ namespace Sigilbound.Core
             for (int i = 0; i < bars.Count; i++) for (int j = i + 1; j < bars.Count; j++) if (bars[i].Overlaps(bars[j])) n++;
             return n;
         }
-        // A body (heroes and foes; not the Titan, whose legs the worm view crops by design) touches the left or right
-        // edge of the safe area, or its top (head or a raised weapon) leaves the screen. The nearest feet may crop.
-        public static bool AtEdge(PlateBox body, float safeX0, float safeX1) => body.X < safeX0 + 2 || body.X + body.W > safeX1 - 2 || body.Y < 2;
+        // A body (heroes and foes; not the Titan, whose legs the worm view crops by design) touches an edge of the safe area.
+        // B9 (build 669): the bottom counts too. The whole body (head to feet) stays inside all four sides.
+        public static bool AtEdge(PlateBox body, float safeX0, float safeX1, float screenH) => body.X < safeX0 + 2 || body.X + body.W > safeX1 - 2 || body.Y < 2 || body.Y + body.H > screenH - 2;
     }
 }

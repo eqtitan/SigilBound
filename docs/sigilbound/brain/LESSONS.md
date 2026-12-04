@@ -1489,3 +1489,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a reward table for a new area lists every currency per stage (gold, XP, shards, gear) at its first, middle and last stage before it ships, and a test checks each rises where it should.
 - Related: L115, L134
 - Evidence: owner screenshots 8cd71732 / c337082d / 62b6470e (build 638); docs/sigilbound/design/MYTHICAL.md; unity/Assets/Sigilbound/Core/Orchard.cs
+
+## L148 - "Nobody at the edges" passed while heroes were cut off at the bottom and, in portrait, at the sides
+- Status: solved
+- Systems: ui, qa, tests, ci
+- Symptom: build 669's CI said every display shape passed, but real-build shots cut front allies at the bottom (landscape 20:9, tablet 4:3, phone-landscape battle-mid) and outer allies at the sides (every portrait phone); the smallest portrait hero was 6%.
+- Cause: `LayoutRules.AtEdge` checked left, right and top only; the camera fit let the nearest feet crop by design (FitYLo -1.14) and kept only half a unit's width either side, less than a cape or staff; the offline test measured nominal boxes; the real build logged SBLAYOUT only at 2000x923; and the pull-back waited for every model to load, which some never did.
+- Fix: AtEdge checks all four sides; the fit keeps the feet (FitYLo -0.95) and 0.68 of each width; portrait rows are two staggered ranks (BattleLine.PortraitSlots, 1.2 m apart); the hero rule is per shape (MinHeroFor: landscape phones 18%, other landscape 15%, portrait 8%); the pull-back runs after 4 s even if a model is missing; the matrix tour logs SBLAYOUT at every shape and the CI matrix step fails and holds the publish on a BROKEN line.
+- Prevention: an edge rule checks all four sides and runs at every matrix shape in the real build; a reviewer reads the matrix battle shots, not only the verdict line.
+- Related: L108, L109, L142, L143
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-04-49bd567.md B9/B11 and evidence/49bd567/crop-*; Core/BattleLine.cs; .github/workflows/sigilbound-unity.yml "Display matrix"
+
+## L149 - A panel drawn on top in immediate-mode UI did not block the buttons drawn before it
+- Status: solved
+- Systems: ui, qa
+- Symptom: the new pause panel sat over the hero bars, whose tap areas stayed live while paused; in portrait "Leave battle" lay on the back-row bars (B10).
+- Cause: in IMGUI the first control drawn under the finger takes the tap; the bars were drawn before the panel and the panel set no `Ui.Cover`.
+- Fix: while paused the HUD sets `Ui.Cover = PausePanelRect()` around the bars (cleared in a finally); the panel's own buttons are drawn after it.
+- Prevention: any overlay drawn inside a screen (not through App.Modal) sets `Ui.Cover`, or the things under it skip their buttons while it is open; ResultsTimersTests checks the order; the tour shoots every new panel open.
+- Related: L011, L017
+- Evidence: inhouse-2026-12-04-49bd567.md B10; Client/BattleController.cs DrawSlimHud
+
+## L150 - A clock "fair at every speed" still counted the player's thinking time at the speed multiplier
+- Status: solved
+- Systems: runtime, tests
+- Symptom: on manual turns the battle waited at 2x or 3x, so choosing time counted double or triple (B15).
+- Cause: game time was right for the battle's own play, but waiting for input is not game time.
+- Fix: the manual wait adds its game time to `_waitGame` and its real time to `_waitReal` (neither while paused); the clock is game time minus the waits' game time plus their real time. The rule is written at the top of Core/BestTimes.cs. Time and Best are shown from the same tenths (B13).
+- Prevention: when a time will be compared between players, list every wait in the loop (input, dialogs, loading) and decide for each whether it counts and at what speed; test the manual wait.
+- Related: L146
+- Evidence: inhouse-2026-12-04-49bd567.md part 2c item 2; Client/BattleController.Times.cs
+
+## L151 - Bar checks logged "ok" on Titan cinematic frames where the HUD was not drawn
+- Status: solved
+- Systems: qa, ci, ui
+- Symptom: stage 12 art gate: in Titan cinematics the heroes stood at the side edges and the HUD was hidden, yet SBLAYOUT logged the bars ok.
+- Cause: `Layout` held the last measure from the last frame the HUD drew; the log line never said whether the HUD was up, so a cinematic frame carried a stale verdict.
+- Fix: `LayoutReport.HudShown`/`CountHud`: the tour marks a line hud=off when a cinematic runs or the measure is more than 3 frames old; such lines say "cinematic" and never pass or fail the rules.
+- Prevention: a check reports what it actually measured on that frame (the HUD's state, the frame) next to its verdict; a stale value is never logged as a fresh pass.
+- Related: L142, L148
+- Evidence: art gate on candidate run 47267493988; Client/ShotsMode.cs LogLayout

@@ -1,6 +1,11 @@
 // Best battle times (owner, build 638: "the clock keeps running on the victory screen"; best times now, a leaderboard
-// later). The clock is GAME time: it stops at the last blow, pauses with the game and is the same at 1x, 2x and 3x speed,
-// so two players' times compare fairly. One record per stage key (campaign, Hard, Orchard, dungeon floors).
+// later). The fair rule for times that players compare (stage 12 gate, B15):
+//   - the battle's own play counts in GAME time: it stops at the last blow, stands still while paused and is the same at
+//     1x, 2x and 3x speed (cinematics run at speed 1 and count at their own length);
+//   - the player's thinking on a manual turn counts ONCE, in real seconds, whatever the speed (it ran at 2x/3x game time
+//     and counted double or triple); a pause during it counts nothing;
+//   - Time and Best are both shown from the stored tenths, rounded down to the second (B13).
+// One record per stage key (campaign, Hard, Orchard, dungeon floors).
 //
 // Save: save version 2 (SaveData.v) adds the optional "best" key, written only once a time is recorded (a save without
 // best times keeps version 1, as the web game wrote it):

@@ -101,7 +101,7 @@ namespace Sigilbound.Client
             _finished = false; _awaiting = false; _banner = ""; _actor = null;
             ResetCinema(); // a cinematic cut short by leaving the last battle
             _t0 = Time.unscaledTime; _paused = false; _taken.Clear(); _healed.Clear();
-            _tGame0 = Time.time; _battleSecs = -1; _timeKey = null; _timeNew = false; _timeBefore = null;   // the battle clock (game time)
+            _tGame0 = Time.time; _waitGame = _waitReal = 0; _battleSecs = -1; _timeKey = null; _timeNew = false; _timeBefore = null;   // the battle clock (game time)
             SnapshotXp();   // each hero's XP room before the fight (the results' "+N XP")
             App.Go(ScreenId.Battle);
             // Music: the Titan its own; a campaign boss stage waits in silence for the lair reveal's swell and
@@ -667,7 +667,10 @@ namespace Sigilbound.Client
                     if (u.Ally && !Auto)
                     {
                         _sel = 0; _awaiting = true; _chosen = null;
-                        while (_awaiting && !Auto) yield return null;
+                        // Thinking time counts once, in real seconds, whatever the speed (B15, build 669: the wait ran at 2x/3x game
+                        // time, so choosing counted double or triple). BattleController.Times.cs: the clock swaps this wait's game time
+                        // for its real time; a pause during it counts neither.
+                        while (_awaiting && !Auto) { ChoiceWait(); yield return null; }
                         if (_awaiting) { _awaiting = false; (skill, target) = _b.AiChoose(u); } // switched to auto mid-turn
                         else { skill = _sel; target = _chosen; }
                     }
@@ -997,7 +1000,7 @@ namespace Sigilbound.Client
         {
             if (_finished) return;
             _finished = true;
-            _battleSecs = Time.time - _tGame0;   // the clock stops at the last blow (owner, build 638: it ran on under the results)
+            _battleSecs = ClockNow();   // the clock stops at the last blow (owner, build 638: it ran on under the results); thinking counts once (B15)
             Time.timeScale = 1; _paused = false;
             if (_b.Result == BattleResult.Victory) RecordBattleTime();
             if (_b.Result == BattleResult.None)
@@ -1296,11 +1299,20 @@ namespace Sigilbound.Client
             if (RoundButton(new Rect(left, top, bs, bs), _paused ? Icon.Play : Icon.Pause, _paused ? "Resume" : "Pause", _paused)) TogglePause();
             int secs = Mathf.FloorToInt(BattleSecs);   // game time: stops when paused, the same at every speed
             int st = _b.EnrageStacks;
-            string rt = _spec.Mode == BattleMode.Titan ? $"Turn {Mathf.Min(_b.BossTurns + 1, TitanTurns)}/{TitanTurns}" : _b.Waves.Count > 1 ? $"Wave {_b.Wave + 1}/{_b.Waves.Count} · Round {_b.Round}" : $"Round {_b.Round}";
-            if (st > 0 && !IsTitan) rt += $" · Enrage x{st}";
-            string pill = $"{rt}   {secs / 60}:{secs % 60:00}";
+            // The pill: the longest wording that fits, so the clock always shows (B12, build 669: in portrait during Enrage
+            // "Wave 1/2 · Round 12 · Enrage x3" pushed the clock off the end).
+            string clock = $"{secs / 60}:{secs % 60:00}", wave = _b.Waves.Count > 1 ? $"Wave {_b.Wave + 1}/{_b.Waves.Count} · " : "", enr = st > 0 && !IsTitan ? $" · Enrage x{st}" : "";
+            float maxPw = right - left - bs - 8 - 2 * Mathf.Max(36, Ui.Tap * 0.8f) - 16;
+            string pill = null;
+            foreach (var cand in _spec.Mode == BattleMode.Titan
+                ? new[] { $"Turn {Mathf.Min(_b.BossTurns + 1, TitanTurns)}/{TitanTurns}   {clock}" }
+                : new[] { $"{wave}Round {_b.Round}{enr}   {clock}", $"Round {_b.Round}{enr}   {clock}", $"R{_b.Round}{(st > 0 ? $" · x{st}" : "")}   {clock}", clock })
+            {
+                _gc.text = cand; pill = cand;
+                if (Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 22 <= maxPw) break;
+            }
             _gc.text = pill;
-            float pw = Mathf.Min(right - left - bs - 8 - 2 * Mathf.Max(36, Ui.Tap * 0.8f) - 16, Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 22);
+            float pw = Mathf.Min(maxPw, Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 22);
             var pr = new Rect(left + bs + 8, top + (bs - 24) / 2, pw, 24);
             // Opaque enough that a bright sky disc behind it can't wash the words out (UI_LAYOUT.md rule 8).
             Ui.Round(pr, st > 0 ? new Color(EnrageRed.r, EnrageRed.g, EnrageRed.b, 0.94f) : new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), Palette.TrimLo, 10);
@@ -1331,7 +1343,10 @@ namespace Sigilbound.Client
             }
 
             // ---- unit tags: one slim bar per unit (BattleController.Bars.cs; Core UnitBar), under the top row ----
-            UnitBars(cam, manual, targets, hudBottom);
+            // While the pause panel is open it covers the bars: their taps must not reach through it (B10, build 669: "Leave
+            // battle" in portrait lay on the back-row bars, drawn first, which took the tap).
+            if (_paused && !App.ModalOpen) Ui.Cover = PausePanelRect();
+            try { UnitBars(cam, manual, targets, hudBottom); } finally { Ui.Cover = null; }
             if (_actor != null && _views.TryGetValue(_actor, out var av) && av != null)
             {
                 var q = cam.WorldToScreenPoint(av.transform.position);
@@ -1370,12 +1385,17 @@ namespace Sigilbound.Client
         }
 
         // The pause panel: everything the slim HUD leaves out (Leave, the status legend, Replay, Auto Climb, the Titan view).
-        void DrawPausePanel()
+        Rect PausePanelRect()
         {
             float tap = Mathf.Max(44, Ui.Tap), w = Mathf.Min(Ui.W - 32, 300);
             int n = 2 + (_spec.Mode == BattleMode.Stage ? 1 : 0) + (CanClimb ? 1 : 0) + (IsTitan ? 1 : 0);
             float h = 40 + n * (tap + 8);
-            var r = new Rect(Ui.W / 2 - w / 2, Mathf.Max(Ui.Safe.y + 60, Ui.H / 2 - h / 2), w, h);
+            return new Rect(Ui.W / 2 - w / 2, Mathf.Max(Ui.Safe.y + 60, Ui.H / 2 - h / 2), w, h);
+        }
+        void DrawPausePanel()
+        {
+            float tap = Mathf.Max(44, Ui.Tap);
+            var r = PausePanelRect();
             Ui.Round(r, new Color(0.06f, 0.05f, 0.08f, 0.94f), Palette.Gold, 10);
             Ui.Text(new Rect(r.x, r.y + 6, r.width, 26), "Paused", 16, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
             float y = r.y + 36;

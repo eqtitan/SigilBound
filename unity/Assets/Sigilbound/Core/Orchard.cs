@@ -116,8 +116,10 @@ namespace Sigilbound.Core
         public const float Top = 8, Gap = 10, IntroH = 70, Row = 70, OpenRowExtra = 4;
         public static float CardTop(float tap) => Top + tap + Gap + IntroH;
         public static float CardBottom(float tap) => CardTop(tap) + 92 + tap;
-        public static float OpenGroveH(float tap) => 64 + 2 * (tap + 6);
-        public static float Content(float tap, int groves) => CardBottom(tap) + Gap + groves * Row + 2 * (tap + 6) + 80;
+        // Each stage tile with its best time on its own line under it (stage 12 art gate: the time sat on the tile's frame).
+        public const float TileGap = 20;
+        public static float OpenGroveH(float tap) => 64 + 2 * (tap + TileGap);
+        public static float Content(float tap, int groves) => CardBottom(tap) + Gap + groves * Row + 2 * (tap + TileGap) + 80;
         // The grove holding the next stage, and the order the screen draws the groves in: that one first, under the Seeds card.
         public static int CurrentGrove(int cleared) => Math.Max(0, Math.Min(Game.OrchardStages / Game.OrchardBossEvery - 1, cleared / Game.OrchardBossEvery));
         public static int[] GroveOrder(int current, int groves) => new[] { current }.Concat(Enumerable.Range(0, groves).Where(g => g != current)).ToArray();

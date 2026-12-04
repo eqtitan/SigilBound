@@ -62,7 +62,7 @@ namespace Sigilbound.Client
         {
             var widths = new List<double>(units.Count); foreach (var u in units) widths.Add(UnitWidth(u));
             var line = new List<LineUnit>(units.Count); foreach (var u in units) line.Add(LineOf(u));
-            var slots = IsTitan ? null : BattleLine.Slots(line, ally);
+            var slots = IsTitan ? null : BattleLine.Slots(line, ally, BattleLine.Centre, App.Arena.Cam.aspect < 1);   // portrait: two staggered ranks
             for (int i = 0; i < units.Count; i++)
             {
                 var u = units[i];
@@ -137,6 +137,7 @@ namespace Sigilbound.Client
         // ---------- the slim bars ----------
         public LayoutReport Layout { get; private set; }   // measured on the last repaint (the SBLAYOUT line)
         public float Pulled => _pull;
+        public int LayoutFrame { get; private set; }   // the frame Layout was last measured (only while the HUD is drawn)
         public bool LayoutSettled { get; private set; }     // every model loaded and standing at its spot
         public static bool MeasureEveryFrame;               // the battle layout tour: renderer bounds on every repaint
         readonly List<(Unit u, CharacterView v)> _barUnits = new List<(Unit, CharacterView)>();
@@ -218,7 +219,8 @@ namespace Sigilbound.Client
         // On repaint: the layout rules (SBLAYOUT), the camera's pull-back, the bars as obstacles for the numbers.
         void Measure(Camera cam, Vector3 side, float hudBottom)
         {
-            var r = new LayoutReport { Units = _barUnits.Count, MinHero = 1, MinAlly = 1, MinFoe = 1 };
+            var r = new LayoutReport { Units = _barUnits.Count, MinHero = 1, MinAlly = 1, MinFoe = 1, CountHud = true, HudShown = !_cinema, MinHeroLimit = LayoutReport.MinHeroFor(cam.aspect) };
+            LayoutFrame = Time.frameCount;
             // The rules hold between units standing at their spots: a hero mid-lunge crosses its neighbours' bars for a
             // moment by design (its bar and body are still obstacles for the others' placement).
             _home.Clear(); _stillBars.Clear();
@@ -243,7 +245,7 @@ namespace Sigilbound.Client
                 if (u.Ally) r.MinAlly = Mathf.Min((float)r.MinAlly, frac); else r.MinFoe = Mathf.Min((float)r.MinFoe, frac);
                 if (!edges) continue;
                 bool home = (v.transform.position - v.Home).sqrMagnitude < 0.01f;
-                bool at = LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax);
+                bool at = LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax);
                 if (at && home) { r.AtEdge++; pullFor++; }
             }
             if (!edges) r.AtEdge = Layout.AtEdge;
@@ -263,7 +265,7 @@ namespace Sigilbound.Client
             }
             Layout = r; LayoutSettled = settled;
             // Back the camera off a little per frame until every unit standing at its spot is fully on screen (models loaded).
-            if (settled && pullFor > 0 && _pull < BattleLine.MaxPull && !_cinema)
+            if ((settled || Time.time - _tGame0 > 4f) && pullFor > 0 && _pull < BattleLine.MaxPull && !_cinema)   // a model that never loads must not stop it (B9)
             {
                 _pull += (float)(IsTitan ? 0 : BattleLine.PullStep);
                 if (!IsTitan) App.Arena.Reframe();
@@ -314,6 +316,17 @@ namespace Sigilbound.Client
                 rightEnd = sr.x - 2;
             }
             float iconsX = r.x + bS + 2;
+            // A two-form hero's form (ASHMIRA_FORMS.md) as the first chip of the icon row: a green leaf dot in form 1, a flame
+            // dot with the turns left in form 2. It sat on the level badge's corner and covered the level (stage 12 art gate).
+            if (u.Hero != null && u.Hero.HasForms)
+            {
+                Effect fe = null; foreach (var e in u.Effects) if (e.Type == FxType.Form) { fe = e; break; }
+                var dot = new Rect(iconsX, iy, iS + (fe != null ? 8 : 0), iS);
+                Ui.Round(dot, u.Form == 2 ? Palette.Hex("#ff5a2a") : Palette.Hex("#5fcf6a"), Color.white, 5);
+                if (fe != null) Ui.Text(new Rect(dot.x, dot.y - 1, dot.width, dot.height + 2), NumText.Of(fe.Turns), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+                Ui.Hint(dot, u.Form == 2 ? $"Second form: {(fe != null ? fe.Turns : 0)} of her turns left" : "First form");
+                iconsX = dot.xMax + 2;
+            }
             int m = target ? Core.Battle.Matchup(_actor, _actor.Template.Skills[_sel], u) : 0;
             if (m != 0)
             {
@@ -327,12 +340,14 @@ namespace Sigilbound.Client
             else if (u.Effects.Count > 0 && !(u.Effects.Count == 1 && u.Effects[0].Type == FxType.Form))
             {
                 // Up to three status icons (buffs first), "+N" when there are more; a fresh one pops.
-                int shown = 0, more = 0;
+                int shown = 0, more = 0, total = 0;
+                foreach (var e0 in u.Effects) if (e0.Type != FxType.Form) total++;
                 for (int pass = 0; pass < 2; pass++)
                     foreach (var e in u.Effects)
                     {
                         if (e.Type == FxType.Form || FxDef.IsBuff(e.Type) != (pass == 0)) continue;   // the form shows on the level badge
-                        if (shown >= 3 || iconsX + (shown + 1) * (iS + 2) > rightEnd) { more++; continue; }
+                        // The "+N" text keeps 20 units clear before the shield chip (a "+1" ran into it: stage 12 art gate).
+                        if (shown >= 3 || iconsX + (shown + 1) * (iS + 2) > rightEnd - (shown + 1 < total ? 20 : 0)) { more++; continue; }
                         var ir = new Rect(iconsX + shown * (iS + 2), iy, iS, iS);
                         float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == e.Type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
                         if (pop > 0) ir = new Rect(ir.x - pop * 2, ir.y - pop * 2, ir.width + pop * 4, ir.height + pop * 4);
@@ -351,15 +366,6 @@ namespace Sigilbound.Client
             var ec = Palette.Element(u.El);
             Ui.Round(badge, new Color(ec.r * 0.45f, ec.g * 0.45f, ec.b * 0.45f, 1f), ec, 3);
             Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
-            // A two-form hero's form on her level badge's corner (ASHMIRA_FORMS.md): a green leaf dot in form 1, a flame dot
-            // with the turns left in form 2 (the Form effect is this badge, not a status icon).
-            if (u.Hero != null && u.Hero.HasForms)
-            {
-                Effect fe = null; foreach (var e in u.Effects) if (e.Type == FxType.Form) { fe = e; break; }
-                var dot = new Rect(badge.xMax - 7, badge.y - 7, 12, 12);
-                Ui.Round(dot, u.Form == 2 ? Palette.Hex("#ff5a2a") : Palette.Hex("#5fcf6a"), Color.white, 6);
-                if (fe != null) Ui.Text(new Rect(dot.x - 3, dot.y - 1, dot.width + 6, dot.height + 2), NumText.Of(fe.Turns), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
-            }
             float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? UnitBar.BossBadgeW + 2 : 0);
             if (boss)
             {

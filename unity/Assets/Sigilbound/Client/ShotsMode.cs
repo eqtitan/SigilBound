@@ -529,12 +529,18 @@ namespace Sigilbound.Client
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
                 SkillFx.FlashesShown = SkillFx.FlashesSkipped = 0;
                 Battle.Begin(BattleSpec.ForStage(idx));
+                // The battle layout rules at this shape too (B9, build 669: they ran only at 2000x923): SBLAYOUT per battle shot,
+                // measured every frame, after the models load and the camera has backed off for them; the CI matrix step fails
+                // on a BROKEN line.
+                bool keepMeasure = BattleController.MeasureEveryFrame; BattleController.MeasureEveryFrame = true;
                 yield return new WaitForSecondsRealtime(2.5f);
-                yield return Snap($"battle-{label}-start"); LogBudget($"matrix-battle-{label}-start"); LogFlash($"battle-{label}-start");
+                yield return LayoutQuiet(8f); yield return new WaitForSecondsRealtime(1f);
+                yield return Snap($"battle-{label}-start"); LogLayout($"matrix-battle-{label}-start"); LogFlash($"battle-{label}-start");
                 yield return new WaitForSecondsRealtime(5f);
-                yield return Snap($"battle-{label}-mid"); LogBudget($"matrix-battle-{label}-mid"); LogFlash($"battle-{label}-mid");
+                yield return Snap($"battle-{label}-mid"); LogLayout($"matrix-battle-{label}-mid"); LogFlash($"battle-{label}-mid");
                 yield return new WaitForSecondsRealtime(5f);
-                yield return Snap($"battle-{label}-late"); LogBudget($"matrix-battle-{label}-late"); LogFlash($"battle-{label}-late");
+                yield return Snap($"battle-{label}-late"); LogLayout($"matrix-battle-{label}-late"); LogFlash($"battle-{label}-late");
+                BattleController.MeasureEveryFrame = keepMeasure;
                 if (label == "10-6") { bool keepNames = Access.ShowNames; Access.ShowNames = true; yield return new WaitForSecondsRealtime(0.3f); yield return Snap("battle-10-6-names"); Access.ShowNames = keepNames; }   // Settings > Show names
                 Battle.End(ScreenId.Home);
             }
@@ -1618,6 +1624,8 @@ namespace Sigilbound.Client
         void LogLayout(string name)
         {
             var b = Battle; var r = b.Layout;
+            // A cinematic frame (Titan moves: no HUD, its own camera) or a stale measure is logged as hud=off and never fails.
+            r.HudShown = !b.InCinematic && Time.frameCount - b.LayoutFrame <= 3;
             ShotLog($"SBLAYOUT {name} inProgress={b.InProgress} settled={b.LayoutSettled} {r.Line} pulled={b.Pulled:0.00}m liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)} {UnityEngine.Screen.width}x{UnityEngine.Screen.height} ui={(Ui.MobileScale ? "phone" : "desktop")}");
             LogBudget(name);
         }

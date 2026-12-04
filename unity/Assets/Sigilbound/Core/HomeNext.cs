@@ -52,8 +52,10 @@ namespace Sigilbound.Core
         public static string Countdown(DateTime now)
         {
             var t = ResetIn(now);
-            if (t.TotalHours >= 1) return $"{(int)Math.Ceiling(t.TotalHours - 1e-9)}h";
-            return $"{Math.Max(1, (int)Math.Ceiling(t.TotalMinutes - 1e-9))}m";
+            // Minutes rounded up first: 59m30s left reads "1h", not "60m" (stage 12 QA note).
+            int mins = Math.Max(1, (int)Math.Ceiling(t.TotalMinutes - 1e-9));
+            if (mins >= 60) return $"{(int)Math.Ceiling(mins / 60.0 - 1e-9)}h";
+            return $"{mins}m";
         }
 
         // Every daily quest claimed: the card collapses to one line.

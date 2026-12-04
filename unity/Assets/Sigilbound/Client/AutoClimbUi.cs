@@ -239,7 +239,7 @@ namespace Sigilbound.Client
             bool orchard = !replay && resume == null && log.Area == ClimbArea.Normal && HomeNext.OrchardLeads(G);
             bool third = replay || resume != null || orchard;
             var row = third
-                ? new[] { (Words.BackTo(place), UiRole.Secondary, true), (Words.EditTeam, UiRole.Secondary, true), replay ? (Words.Again, UiRole.Primary, true) : orchard ? ("To the Ember Orchard \u25B6", UiRole.Primary, true) : ("Keep climbing", UiRole.Primary, true) }
+                ? new[] { (Words.BackTo(place), UiRole.Secondary, true), (Words.EditTeam, UiRole.Secondary, true), replay ? (Words.Again, UiRole.Primary, true) : orchard ? ("Ember Orchard \u25B6", UiRole.Primary, true) : ("Keep climbing", UiRole.Primary, true) }   // short enough for the gold serif inside the end caps (stage 12 art gate)
                 : new[] { (Words.EditTeam, UiRole.Secondary, true), (Words.BackTo(place), UiRole.Primary, true) };
             int hit = Ui.ButtonRow(new Rect(r.x, r.yMax - rowH, r.width, rowH), row);
             if (!third) { if (hit == 0) EditTeam(); else if (hit == 1) End(back); return; }

@@ -62,7 +62,7 @@ namespace Sigilbound.Core
         // near: the battle layout's rule (owner-approved mockup, 2026-12-03): a number stays with the unit it belongs to.
         // It stacks at most NearUp rows up and NearDown down, and its box stays within NearX of its own heights of the
         // anchor sideways, so Orphan below can never be true of a number placed this way (BattleLineTests).
-        public const int NearUp = 3, NearDown = 2;
+        public const int NearUp = 3, NearDown = 3;
         public const double NearX = 2.0;
         public static NumBox Place(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
                                    double top, double rise, double rnd, IList<NumBox> avoid, bool near)
@@ -71,7 +71,10 @@ namespace Sigilbound.Core
             var b = new NumBox(ax + Math.Max(-1, Math.Min(1, rnd)) * Spread * h, ay + AboveTag * h, w, h);
             Clamp(ref b, screenW, screenH, top, rise);
             bool Free(NumBox c) => FreeOf(c, live, h) && FreeOf(c, avoid, 0);
-            bool Close(NumBox c) => !near || Math.Abs(c.X - ax) - c.W / 2 <= NearX * h;
+            double startY = ay + AboveTag * h, stepY = h + Pad * h;
+            // Near its anchor both ways: sideways within NearX heights, and never more than NearDown rows under its unclamped
+            // start (a start clamped under the HUD counted as the start and the number then stacked down past the rule).
+            bool Close(NumBox c) => !near || (Math.Abs(c.X - ax) - c.W / 2 <= NearX * h && c.Y - startY >= -NearDown * stepY);
             if (Free(b) && Close(b)) return b;
             // Stack: rows of its own height upward from the start (the usual case), then downward when the top of the
             // screen is in the way, then side by side; the first free spot wins.

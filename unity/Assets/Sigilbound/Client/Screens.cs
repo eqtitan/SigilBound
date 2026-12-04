@@ -723,7 +723,7 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(note.x + 14, note.y + 8, note.width - 28, note.height - 16), ridges, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             // Damage tiers: the threshold, then its reward on its own wrapped line, one number style throughout
             // (it mixed "125.0K+" with "15,000+"; owner, build 638).
-            float tiersH = 40; foreach (var tt in TitanTiers) tiersH += 26 + TextH(tt.Reward.ToString(), 12, r.width - 48);
+            float tiersH = 40 + 26; foreach (var tt in TitanTiers) tiersH += 26 + TextH(tt.Reward.ToString(), 12, r.width - 48);
             r = Row(ref y, tiersH);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 28, 22), "Damage rewards (per try)", 15, Palette.Text, FontStyle.Bold);
@@ -737,7 +737,8 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(r.x + 34, ty + 20, r.width - 48, rewH), t.Reward.ToString(), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 ty += 26 + rewH;
             }
-            Ui.Text(Row(ref y, 24), $"All-time best: {NumText.Full(G.S.titanBestAllTime)}", 12, Palette.Dim);
+            Ui.Text(new Rect(r.x + 14, ty, r.width - 28, 22), $"All-time best: {NumText.Full(G.S.titanBestAllTime)}", 12, Palette.Dim);
+            // The all-time best inside the rewards card's foot (it floated over the 3D scene: stage 12 art gate).
             Scroller.End();
         }
     }

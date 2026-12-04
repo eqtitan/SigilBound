@@ -14,6 +14,10 @@ fix: The first-clear line on the victory screen ("a Mythical Seed (10/100)") is 
 change: The Ember Orchard pays more XP the further you climb, starting above 14-6.
 fix: At the end of the campaign, the Climb Summary offers the Ember Orchard (or Back to map) instead of "Keep climbing".
 fix: The Titan screen: move details fit their panel, the crystal ridges note sits on a panel, rewards no longer cut off, and damage numbers use one style.
+fix: Every hero stays fully on screen in battle: the front hero no longer runs off the bottom, and in portrait the team stands in two staggered ranks so nobody is cut at the sides.
+fix: Taps on the pause panel no longer reach the bars underneath, so Leave battle always opens "Retreat?".
+fix: On a manual turn your thinking time counts once, as real seconds, at any battle speed. Time and Best now round the same way.
+fix: In portrait the battle clock stays visible during Enrage, and your whole team shows on Home.
 
 ## 2026-12-03 | Clearer Home
 change: Home's main button points to the best next thing (the campaign, then the Ember Orchard until Ashmira wakes, then a Titan try, Hard mode or a dungeon run) on one line.

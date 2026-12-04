@@ -43,7 +43,7 @@ static class StageATextTests
         g6.BuildMythical();
         var o3 = HomeNext.Best(g6);
         check(o3.kind == NextKind.Titan, $"home button: once Ashmira is awakened, back to the Titan, Hard mode, dungeons, arena, replay ({o3.label})");
-        check(HomeNext.Countdown(now) == "5h" && HomeNext.Countdown(new DateTime(2026, 12, 3, 23, 35, 0, DateTimeKind.Utc)) == "25m",
+        check(HomeNext.Countdown(now) == "5h" && HomeNext.Countdown(new DateTime(2026, 12, 3, 23, 35, 0, DateTimeKind.Utc)) == "25m" && HomeNext.Countdown(new DateTime(2026, 12, 3, 23, 0, 30, DateTimeKind.Utc)) == "1h",
               $"daily reset countdown: hours, then minutes, to UTC midnight ({HomeNext.Countdown(now)})");
         var g3 = New();
         foreach (var q in GameData.DailyQuests) { g3.S.daily.win = g3.S.daily.summon = g3.S.daily.upgrade = g3.S.daily.titan = 99; }
