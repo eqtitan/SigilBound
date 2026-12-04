@@ -74,8 +74,8 @@ LOD1 about 50% of LOD0, LOD2 about 20% (the 5 / section 9 ranges still apply).
 - Over the band: decimate (meshoptimizer, seams kept, as LOD1 is built) to the band's top, then the sign-off sweep (rule 8).
   Under the band: regenerate or rebuild from the source; never subdivide to reach a number (no visible gain, L065).
 - \* Maps: every hero but Gloam ships 1024 today, from 1024 sources. 2048 for Epic and up adds about 62 MB to the APK
-  (182.5 of 190 MB), so the map column is a **target, not enforced** until the owner decides how to pay for it
-  (`POLY_BUDGET_AUDIT.md`, "Textures").
+  (182.5 of 190 MB). Owner 2026-12-03: Mythical ships 2048 now; Epic, Legendary and the Titan stay 1024 until Play
+  Asset Delivery is settled, so for them the map column is a **target, not enforced** (`POLY_BUDGET_AUDIT.md`, "Textures").
 
 ## 6. Animation fit
 

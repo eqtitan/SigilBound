@@ -56,11 +56,11 @@ is 20-25% on the 45 heroes that have one, and the 114 kit heroes still draw LOD1
   (about 165 MB). Meshes plus 2048 for Mythical and Legendary only: about 188.6 MB (1.4 MB left, too tight to count on).
   Epic at 2048 needs Play Asset Delivery (ROADMAP) or a smaller map set (for example a 2048 albedo with 1024 normal and mask).
 
-### Textures: owner decision needed
+### Textures: owner decision (2026-12-03)
 
-The map column of the band table is in MODEL_STANDARD as a **target, not enforced**, and PolyBandTests does not check it.
-Recommended: fix the meshes first (they pay for themselves), then 2048 for Mythical (fits now), and decide Legendary and
-Epic once Play Asset Delivery is settled. Asked in the PR session through the question tool.
+**Mythical now, the rest later.** The meshes are fixed first (they pay for themselves). Mythical gets 2048 maps now
+(+0.3 MB; Ashmira ships 1536 today). Legendary and Epic 2048 are decided once Play Asset Delivery is settled. Until then
+the map column for Epic, Legendary and the Titan is a **target, not enforced**, and PolyBandTests does not check maps.
 
 ## Enforcement (this PR)
 
