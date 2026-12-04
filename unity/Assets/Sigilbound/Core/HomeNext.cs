@@ -24,7 +24,7 @@ namespace Sigilbound.Core
             }
             // Owner (2026-12-03): campaign first; once it is done the Ember Orchard leads until Ashmira is awakened: the
             // next Orchard stage, or awakening her once the 100 seeds are in.
-            if (g.OrchardOpen && !g.OwnsMythical && !g.Orchard.built)
+            if (OrchardLeads(g))
             {
                 if (g.CanBuildMythical) return (NextKind.Orchard, "Awaken Ashmira", -1);
                 int k = g.Orchard.cleared;
@@ -38,6 +38,10 @@ namespace Sigilbound.Core
             if (g.ArenaOpen && g.S.daily.arenaTries > 0) return (NextKind.Arena, g.S.daily.arenaTries == 1 ? "Arena · 1 fight left" : $"Arena · {g.S.daily.arenaTries} fights left", -1);
             return (NextKind.Replay, "Replay a stage", Math.Max(0, TotalStages - 1));
         }
+
+        // The Ember Orchard is the next thing to do: open (14-6 won) and Ashmira not yet awakened. The Home button (after the
+        // campaign) and the Climb Summary at the campaign's end point there.
+        public static bool OrchardLeads(Game g) => g.OrchardOpen && !g.OwnsMythical && !g.Orchard.built;
 
         // Daily resets come at UTC midnight (Game.Today).
         public static TimeSpan ResetIn(DateTime now)

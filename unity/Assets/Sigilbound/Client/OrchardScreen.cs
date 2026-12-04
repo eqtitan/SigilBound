@@ -109,6 +109,9 @@ namespace Sigilbound.Client
                     bool can = G.OrchardStageOpen(k);
                     var kind = k < o.cleared ? Ui.Kind.Secondary : can ? Ui.Kind.Primary : Ui.Kind.Chip;
                     if (Ui.Button(b, Game.IsOrchardBoss(k) ? "Boss" : (k + 1).ToString(), kind, 13, can)) Battle.Begin(BattleSpec.ForOrchard(k));
+                    // A cleared stage's best time along the button's foot (owner, build 638).
+                    var best = k < o.cleared ? G.BestOf(BestTimes.Orchard(k)) : null;
+                    if (best != null) Ui.Text(new Rect(b.x + 2, b.yMax - 15, b.width - 4, 13), BestTimes.Clock(best.Seconds), 11, Palette.Hex("#c9bda6"), FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
             }
             Scroller.End();

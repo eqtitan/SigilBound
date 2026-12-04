@@ -15,21 +15,23 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 L128 L142 |
 | qa | in-house tester, checklists | L139 L140 L141 L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 L128 L142 |
 | scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 |
-| balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 |
+| balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 |
 | campaign | stages, waves, eases | L006 L090 |
-| economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs) | L115 |
-| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 |
+| economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs) | L115 L147 |
+| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 |
 | arena | ArenaReactor, effects | L015 L055 L110 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 |
 | licensing | credits, licences | L007 L075 L112 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 |
 | process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 |
-| runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 |
+| runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 |
 | tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 |
 
 ```mermaid
 graph LR
+  L113 --> L146[L146 battle clock never stopped]
+  L115 --> L147[L147 Orchard paid one stage's XP on all 100]
   L068 --> L142[L142 approved mockup broke its own checks]
   L127 --> L142
   L142 --> L143[L143 diagonal camera: tiny heroes in portrait]

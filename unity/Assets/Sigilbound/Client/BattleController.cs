@@ -101,6 +101,8 @@ namespace Sigilbound.Client
             _finished = false; _awaiting = false; _banner = ""; _actor = null;
             ResetCinema(); // a cinematic cut short by leaving the last battle
             _t0 = Time.unscaledTime; _paused = false; _taken.Clear(); _healed.Clear();
+            _tGame0 = Time.time; _battleSecs = -1; _timeKey = null; _timeNew = false; _timeBefore = null;   // the battle clock (game time)
+            SnapshotXp();   // each hero's XP room before the fight (the results' "+N XP")
             App.Go(ScreenId.Battle);
             // Music: the Titan its own; a campaign boss stage waits in silence for the lair reveal's swell and
             // the boss theme starts as the fight does (Loop); act 2 stages have their own battle theme.
@@ -995,7 +997,9 @@ namespace Sigilbound.Client
         {
             if (_finished) return;
             _finished = true;
+            _battleSecs = Time.time - _tGame0;   // the clock stops at the last blow (owner, build 638: it ran on under the results)
             Time.timeScale = 1; _paused = false;
+            if (_b.Result == BattleResult.Victory) RecordBattleTime();
             if (_b.Result == BattleResult.None)
             {
                 // Nobody left to fight or to act (an empty side from bad data: code review L1). Not a defeat:
@@ -1290,7 +1294,7 @@ namespace Sigilbound.Client
 
             // Top left: pause, then the round (Enrage in red) and the timer in one small pill.
             if (RoundButton(new Rect(left, top, bs, bs), _paused ? Icon.Play : Icon.Pause, _paused ? "Resume" : "Pause", _paused)) TogglePause();
-            int secs = Mathf.FloorToInt(Time.unscaledTime - _t0);
+            int secs = Mathf.FloorToInt(BattleSecs);   // game time: stops when paused, the same at every speed
             int st = _b.EnrageStacks;
             string rt = _spec.Mode == BattleMode.Titan ? $"Turn {Mathf.Min(_b.BossTurns + 1, TitanTurns)}/{TitanTurns}" : _b.Waves.Count > 1 ? $"Wave {_b.Wave + 1}/{_b.Waves.Count} · Round {_b.Round}" : $"Round {_b.Round}";
             if (st > 0 && !IsTitan) rt += $" · Enrage x{st}";
@@ -1468,10 +1472,13 @@ namespace Sigilbound.Client
             bool win = spec.Win; var reward = spec.Reward; var ups = spec.Ups;
             var allies = _b.Allies;
             int standing = allies.Count(u => u.Alive);
-            int secs = Mathf.FloorToInt(Time.unscaledTime - _t0);
-            // Banner line: heroes standing and the battle time (the game has no star rating).
-            Ui.Text(new Rect(r.x, r.y - 14, r.width, 20), $"{spec.Where}   ·   {standing}/{allies.Count} heroes standing   ·   {secs / 60}:{secs % 60:00}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            // Banner line: heroes standing and the battle time, stopped at the last blow, with the stage's best (Core/BestTimes).
+            Ui.Text(new Rect(r.x, r.y - 14, r.width, 20), $"{spec.Where}   ·   {standing}/{allies.Count} heroes standing   ·   {TimeLine()}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            // Its own full-width line under it for the first-clear text and the "New best!" tag (the first-clear text sat in a
+            // 176-unit box at the strip's corner and was cut: "First clear: a Mythical Seed (1…", owner, build 638).
+            string tags = (spec.First && win ? spec.FirstText : "") + (NewBest ? (spec.First && win ? "   ·   " : "") + "New best!" : "");
             float y = r.y + 10;
+            if (tags.Length > 0) { Ui.Text(new Rect(r.x, r.y + 6, r.width, 18), tags, 12, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter); y += 16; }
             bool narrow = r.width < 600; // portrait and narrow windows: hero rows instead of columns
             // Rewards strip.
             var strip = new Rect(r.x, y, r.width, narrow ? 48 : 46);
@@ -1509,7 +1516,6 @@ namespace Sigilbound.Client
                     if (it.cur >= 0) Icons.Currency(ir, (Icons.Cur)it.cur); else Icons.Draw(ir, it.icon, it.c);
                     Ui.Text(new Rect(ix + 30, iy, iw - 32, ih), it.text, 12, Palette.Text, FontStyle.Bold);
                 }
-                if (spec.First) Ui.Text(new Rect(strip.xMax - 180, strip.y - 16, 176, 14), spec.FirstText, 11, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
             }
             else if (spec.LoseText != null && spec.Headline == null) Ui.Text(strip, spec.LoseText, 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter, true);
             else if (spec.LoseText != null) Ui.Text(itemsArea, spec.LoseText, 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter, true);
@@ -1543,7 +1549,9 @@ namespace Sigilbound.Client
                     if (!u.Alive) { Ui.Round(crest, new Color(0, 0, 0, 0.55f), null, Mathf.RoundToInt(crest.width / 2)); Icons.Draw(new Rect(crest.center.x - 9, crest.center.y - 9, 18, 18), Icon.Skull, Palette.Bad); }
                     float tx = crest.xMax + 8, tw = row.width * 0.42f;
                     Ui.Text(new Rect(tx, row.y + 2, tw, rh * 0.5f), u.Template.ShortName + (u == mvp ? "  " + Ui.ColorTag("MVP", Palette.Gold) : ""), 13, u.Alive ? Palette.Text : Palette.Dim, FontStyle.Bold, TextAnchor.LowerLeft);
-                    Ui.Text(new Rect(tx, row.y + rh * 0.5f, tw, rh * 0.5f - 2), levelled ? Ui.ColorTag($"Level up! Lv {up.Value.level}", Palette.Good) : $"Lv {u.Level}", 11, Palette.Hex("#c9b896"), FontStyle.Normal, TextAnchor.UpperLeft);
+                    var phs = u.Ally ? G.HeroByUid(u.HeroUid) : null; bool pcap = phs != null && phs.level >= MaxLevelFor(phs.stars);
+                    long pgain = phs != null && win && reward != null ? XpGained(u, reward.Xp) : 0;
+                    Ui.Text(new Rect(tx, row.y + rh * 0.5f, tw, rh * 0.5f - 2), levelled ? Ui.ColorTag($"Level Up! Lv {up.Value.level}", Palette.Good) : pcap ? $"Lv {phs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : pgain > 0 ? $"Lv {u.Level} · +{Ui.Fmt(pgain)} XP" : $"Lv {u.Level}", 11, Palette.Hex("#c9b896"), FontStyle.Normal, TextAnchor.UpperLeft);
                     if (u == mvp) Icons.Draw(new Rect(crest.xMax - 12, crest.y - 4, 14, 14), Icon.Crown, Palette.Gold);
                     float sx = tx + tw + 6, sw = row.xMax - 10 - sx;
                     Icons.Draw(new Rect(sx, row.y + 6, 13, 13), Icon.Sword, Palette.Bad);
@@ -1573,10 +1581,17 @@ namespace Sigilbound.Client
                 if (!u.Alive) { Ui.Round(crest, new Color(0, 0, 0, 0.55f), null, 24); Icons.Draw(new Rect(crest.x + 14, crest.y + 14, 20, 20), Icon.Skull, Palette.Bad); }
                 float tx = crest.xMax + 8, tw = head.xMax - tx - 4;
                 Ui.Text(new Rect(tx, head.y + 6, tw, 22), u.Template.ShortName, 15, u.Alive ? Palette.Text : Palette.Dim, FontStyle.Bold);
-                Ui.Text(new Rect(tx, head.y + 27, tw, 16), levelled ? Ui.ColorTag($"Level up!  Lv {up.Value.level}", Palette.Good) : $"Lv {u.Level}", 12, Palette.Hex("#c9b896"), levelled ? FontStyle.Bold : FontStyle.Normal);
-                // XP toward the next level (our saved heroes only).
+                // Level, then "Level Up!" or "Max level" (owner, build 638, after the reference results screen).
                 var hs = u.Ally ? G.HeroByUid(u.HeroUid) : null;
-                if (hs != null) Ui.Bar(new Rect(tx, head.y + 47, tw - 2, 5), hs.xp / (float)Mathf.Max(1, XpToNext(hs.level)), levelled ? Palette.Good : Palette.Blue);
+                bool capped = hs != null && hs.level >= MaxLevelFor(hs.stars);
+                Ui.Text(new Rect(tx, head.y + 27, tw, 16), levelled ? Ui.ColorTag($"Level Up!  Lv {up.Value.level}", Palette.Good) : capped ? $"Lv {hs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : $"Lv {u.Level}", 12, Palette.Hex("#c9b896"), levelled ? FontStyle.Bold : FontStyle.Normal);
+                // XP gained this battle and the bar toward the next level; at the cap, how to raise it.
+                if (hs != null)
+                {
+                    long gained = win && reward != null ? XpGained(u, reward.Xp) : 0;
+                    Ui.Bar(new Rect(tx, head.y + 47, tw - 2, 5), capped ? 1f : hs.xp / (float)Mathf.Max(1, XpToNext(hs.level)), capped ? Palette.Gold : levelled ? Palette.Good : Palette.Blue);
+                    Ui.Text(new Rect(tx, head.y + 52, tw, 12), capped && gained == 0 ? (hs.stars < MaxStars ? "Rank up: +10 levels" : "Highest level") : gained > 0 ? $"+{Ui.Fmt(gained)} XP" : "", 11, capped ? Palette.Dim : Palette.Blue, FontStyle.Bold);   // short enough for the card ("Rank up to raise the cap" was cut)
+                }
                 if (u == mvp)
                 {
                     var tag = new Rect(col.xMax - 52, col.y - 9, 46, 18);

@@ -1469,3 +1469,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a source-grep test fails after an owner-approved redesign, rewrite it to name the rule and grep for the new code that keeps it; never delete it and never bend the code to keep an old method name alive.
 - Related: L017, L108, L142
 - Evidence: branch feat/battle-layout (unity/Tests~/UxTests.cs, UxRulesTests.cs, PolishTests.cs, LayoutStandardTests.cs, GameplayUiTests.cs)
+
+## L146 - The battle clock read wall time from the start and nothing stopped it, so the results showed the time spent on them
+- Status: solved
+- Systems: ui, runtime
+- Symptom: owner, build 638: the same Orchard 10 victory screen read 1:32 and later 1:54; the results line kept counting.
+- Cause: the HUD and the results computed `Time.unscaledTime - _t0` every frame; no time was taken when the last blow landed, and wall time also counted pauses and ran slower at 3x speed, so a "time" meant nothing to compare.
+- Fix: the clock is game time from the start (`Time.time`, which stands still while paused and runs the same at every speed) and `Finish` takes `_battleSecs` before it resets the speed; a win records a best time per stage (`Core/BestTimes.cs`, save version 2, optional "best" key with tenths, day, power and team for a leaderboard later). ResultsTimersTests check the order in Finish and the save round trip.
+- Prevention: any number a results screen shows is taken once, at the moment it describes, never recomputed in OnGUI; anything that will be compared between runs or players is measured in game time.
+- Related: L078, L113
+- Evidence: owner screenshots 62b6470e / 4ca79b0a (build 638); unity/Assets/Sigilbound/Client/BattleController.Times.cs; unity/Tests~/ResultsTimersTests.cs
+
+## L147 - The Orchard paid one fixed stage's reward on all 100 stages, so climbing it felt like it gave nothing more
+- Status: solved
+- Systems: economy, balance
+- Symptom: owner, build 638: Orchard 1, 2 and 10 each paid exactly 16,675 XP (14-6's replay XP).
+- Cause: `OrchardRewards` reused `StageRewards(OrchardKeyStage)` for gold and XP alike; the owner's earlier decisions only set gold and gear, and nobody looked at XP across the 100 stages.
+- Fix: `Game.OrchardXp(k)` carries the campaign's own curve on past 14-6 (+2% of the level-60 base per stage): Orchard 1 16,907 to Orchard 100 39,835, first clear and replay alike; gold and gear unchanged. MYTHICAL.md "Orchard XP" has the table and the economy check; ResultsTimersTests pin the table.
+- Prevention: a reward table for a new area lists every currency per stage (gold, XP, shards, gear) at its first, middle and last stage before it ships, and a test checks each rises where it should.
+- Related: L115, L134
+- Evidence: owner screenshots 8cd71732 / c337082d / 62b6470e (build 638); docs/sigilbound/design/MYTHICAL.md; unity/Assets/Sigilbound/Core/Orchard.cs

@@ -671,9 +671,16 @@ namespace Sigilbound.Client
         }
 
         // ---------- titan ----------
+        static float TextH(string text, int size, float w) => string.IsNullOrEmpty(text) ? 0 : Mathf.Ceil(Ui.Label(size, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(new GUIContent(text), w)) + 2;
+        float TitanMovesHeight(float w)
+        {
+            float h = 42;
+            for (int i = 0; i < Titan.Skills.Length; i++) h += 30 + TextH(i < TitanMoveLore.Length ? TitanMoveLore[i] : "", 11, w - 28) + TextH(SkillText.Describe(Titan.Skills[i], 1), 11, w - 28);
+            return h;
+        }
         void DrawTitan(Rect area)
         {
-            float content = 920;
+            float content = 330 + TitanMovesHeight(Ui.W - 2 * Pad) + 90 + TitanTiers.Length * 70 + 80;   // measured: the moves grow with their text
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             var el = TitanElement(System.DateTime.Now);
@@ -685,7 +692,7 @@ namespace Sigilbound.Client
             var strong = Elements.Where(x => Strong(x) == el).ToList();
             Ui.Text(new Rect(r.x + 14, r.y + 10, r.width - 28, 22), $"Today's element: {Ui.ColorTag(el.ToString(), Palette.Element(el))}", 15, Palette.Text, FontStyle.Bold);
             Ui.Text(new Rect(r.x + 14, r.y + 34, r.width - 28, 60), $"Bring {string.Join(" or ", strong)} heroes. The Titan can't be killed: deal as much damage as you can in {TitanTurns} of its turns. It's immune to stun and turn meter drain.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            Ui.Text(new Rect(r.x + 14, r.y + 94, r.width - 28, 22), $"Tries left today: {Ui.ColorTag($"{G.S.daily.titanTries}/3", Palette.Gold)} · Best today: {Ui.Fmt(G.S.daily.titanBest)}", 13, Palette.Text);
+            Ui.Text(new Rect(r.x + 14, r.y + 94, r.width - 28, 22), $"Tries left today: {Ui.ColorTag($"{G.S.daily.titanTries}/3", Palette.Gold)} · Best today: {NumText.Full(G.S.daily.titanBest)}", 13, Palette.Text);
             // "Team ▶" as on stages and floors: it opens team setup (one word for it: UI/UX review #16).
             if (Ui.Button(new Rect(r.x + 14, r.y + 118, r.width - 28, tap), G.S.daily.titanTries > 0 ? "Team \u25B6" : "No tries left today", Ui.Kind.Primary, 15, G.S.daily.titanTries > 0)) OpenPrep(-1, true, ScreenId.Titan);
             // Practice: unlimited Titan fights with no rewards and no try used (try out teams, see the Titan).
@@ -693,29 +700,44 @@ namespace Sigilbound.Client
             if (Ui.Button(pr, "Practice (no rewards, no try used)", Ui.Kind.Secondary, 14)) OpenPrep(-1, true, ScreenId.Titan, false, true);
             // Its moves (owner request 2026-11-28): what each one looks like on the remodelled body, and the numbers
             // (at the Titan fight's pace, 1: Battle.PaceNow there).
-            r = Row(ref y, 40 + Titan.Skills.Length * 78);
+            r = Row(ref y, TitanMovesHeight(r.width));
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 28, 22), "Its moves", 15, Palette.Text, FontStyle.Bold);
+            // Each move's lore and its numbers measured at their width, so the last line ("40% DEF Down (2t)") never runs
+            // under the panel's edge (owner, build 638).
+            float sy = r.y + 34;
             for (int i = 0; i < Titan.Skills.Length; i++)
             {
-                var sk = Titan.Skills[i]; float sy = r.y + 34 + i * 78;
-                Ui.Text(new Rect(r.x + 14, sy, r.width - 28, 20), sk.Name + (sk.Cooldown > 0 ? $"  ·  cooldown {sk.Cooldown}" : "  ·  basic"), 13, Palette.Gold, FontStyle.Bold);
-                Ui.Text(new Rect(r.x + 14, sy + 19, r.width - 28, 36), i < TitanMoveLore.Length ? TitanMoveLore[i] : "", 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
-                Ui.Text(new Rect(r.x + 14, sy + 55, r.width - 28, 18), SkillText.Describe(sk, 1), 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                var sk = Titan.Skills[i];
+                string lore = i < TitanMoveLore.Length ? TitanMoveLore[i] : "", what = SkillText.Describe(sk, 1);
+                float tw = r.width - 28, lh = TextH(lore, 11, tw), wh = TextH(what, 11, tw);
+                Ui.Text(new Rect(r.x + 14, sy, tw, 20), sk.Name + (sk.Cooldown > 0 ? $"  ·  cooldown {sk.Cooldown}" : "  ·  basic"), 13, Palette.Gold, FontStyle.Bold);
+                Ui.Text(new Rect(r.x + 14, sy + 20, tw, lh), lore, 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                Ui.Text(new Rect(r.x + 14, sy + 22 + lh, tw, wh), what, 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                sy += 30 + lh + wh;
             }
-            Ui.Text(Row(ref y, 36), "Its crystal ridges crack off as you deal damage: the first at 66% of its health bar, more at 33%.", 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            r = Row(ref y, 40 + TitanTiers.Length * 30);
+            // The ridges note on its own plate (it floated over the 3D scene).
+            string ridges = "Its crystal ridges crack off as you deal damage: the first at 66% of its health bar, more at 33%.";
+            var note = Row(ref y, TextH(ridges, 12, r.width - 28) + 16);
+            Ui.Round(note, new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), Palette.TrimLo, 10);
+            Ui.Text(new Rect(note.x + 14, note.y + 8, note.width - 28, note.height - 16), ridges, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            // Damage tiers: the threshold, then its reward on its own wrapped line, one number style throughout
+            // (it mixed "125.0K+" with "15,000+"; owner, build 638).
+            float tiersH = 40; foreach (var tt in TitanTiers) tiersH += 26 + TextH(tt.Reward.ToString(), 12, r.width - 48);
+            r = Row(ref y, tiersH);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 28, 22), "Damage rewards (per try)", 15, Palette.Text, FontStyle.Bold);
+            float ty = r.y + 36;
             for (int i = 0; i < TitanTiers.Length; i++)
             {
-                var t = TitanTiers[i];
+                var t = TitanTiers[i]; float rewH = TextH(t.Reward.ToString(), 12, r.width - 48);   // a long reward wraps and its row grows
                 bool got = G.S.daily.titanBest > 0 && G.S.daily.titanBest >= t.Dmg;
-                if (got) Icons.Draw(new Rect(r.x + 14, r.y + 41 + i * 30, 16, 16), Icon.Check, Palette.Good);
-                Ui.Text(new Rect(r.x + 34, r.y + 36 + i * 30, 100, 26), i == 0 ? "Any damage" : Ui.Fmt(t.Dmg) + "+", 13, got ? Palette.Good : Palette.Text);
-                Ui.Text(new Rect(r.x + 130, r.y + 36 + i * 30, r.width - 144, 26), t.Reward.ToString(), 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleRight);
+                if (got) Icons.Draw(new Rect(r.x + 14, ty + 3, 16, 16), Icon.Check, Palette.Good);
+                Ui.Text(new Rect(r.x + 34, ty, r.width - 48, 22), i == 0 ? "Any damage" : NumText.Full(t.Dmg) + "+", 13, got ? Palette.Good : Palette.Text, FontStyle.Bold);
+                Ui.Text(new Rect(r.x + 34, ty + 20, r.width - 48, rewH), t.Reward.ToString(), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                ty += 26 + rewH;
             }
-            Ui.Text(Row(ref y, 24), $"All-time best: {Ui.Fmt(G.S.titanBestAllTime)}", 12, Palette.Dim);
+            Ui.Text(Row(ref y, 24), $"All-time best: {NumText.Full(G.S.titanBestAllTime)}", 12, Palette.Dim);
             Scroller.End();
         }
     }

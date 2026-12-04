@@ -72,10 +72,14 @@ namespace Sigilbound.Core
         public static Reward OrchardRewards(int k, bool first)
         {
             var b = StageRewards(OrchardKeyStage, false);
-            var r = new Reward { Gold = b.Gold * (first && IsOrchardBoss(k) ? 3 : 1), Xp = b.Xp };
+            // XP rises with the stage (owner, build 638: stages 1, 2 and 10 all paid 16,675): the campaign's own curve carried
+            // on past 14-6, +2% of the level-60 base per stage (Curve.Act2RewardPerStage), so Orchard 1 pays what the stage after
+            // 14-6 would and Orchard 100 about 2.4x 14-6 (MYTHICAL.md "Orchard XP"). Gold and gear keep the owner's rules.
+            var r = new Reward { Gold = b.Gold * (first && IsOrchardBoss(k) ? 3 : 1), Xp = OrchardXp(k) };
             if (first) r.Seed = 1;
             return r;
         }
+        public static int OrchardXp(int k) => StageRewards(OrchardKeyStage + 1 + Math.Max(0, Math.Min(OrchardStages - 1, k)), false).Xp;
         public static int OrchardFirstGear(int k) => IsOrchardBoss(k) ? 5 : 4;
 
         public VictoryResult CompleteOrchard(int k)

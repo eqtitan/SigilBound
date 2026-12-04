@@ -5,6 +5,16 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-03 | Best times and clearer results
+fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.
+new: Every win records your best time for that stage. The victory screen shows "Time 0:57 · Best 0:52" and a "New best!" tag.
+new: Best times show beside each cleared stage in the stage list and in the Ember Orchard.
+new: Victory hero cards show the XP each hero gained, with "Level Up!" or "Max level".
+fix: The first-clear line on the victory screen ("a Mythical Seed (10/100)") is no longer cut off.
+change: The Ember Orchard pays more XP the further you climb, starting above 14-6.
+fix: At the end of the campaign, the Climb Summary offers the Ember Orchard (or Back to map) instead of "Keep climbing".
+fix: The Titan screen: move details fit their panel, the crystal ridges note sits on a panel, rewards no longer cut off, and damage numbers use one style.
+
 ## 2026-12-03 | Clearer Home
 change: Home's main button points to the best next thing (the campaign, then the Ember Orchard until Ashmira wakes, then a Titan try, Hard mode or a dungeon run) on one line.
 change: Daily Quests fold to "All done" with the time to the reset; Done and Claimed are grey, so only Claim looks like a button.
