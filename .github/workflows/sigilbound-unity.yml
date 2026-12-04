@@ -101,7 +101,7 @@ jobs:
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
         run: dotnet run -c Release --project unity/Tests~
       - name: Release logic tests (auto-revert decisions and the art label; node --test tools/release)
-        run: node --test tools/release/
+        run: node --test tools/release/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
       - name: Hand the prepared models to the build jobs (prepared once per run; the bytes the APK budget measured)
         if: github.event_name != 'pull_request' && inputs.task != 'checks-only'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
