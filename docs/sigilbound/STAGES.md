@@ -12,8 +12,7 @@ Stage board for the phone (owner's private page, republish on every change): htt
 <!-- The work in progress now, in player words (no PR numbers needed). tools/works-board.mjs turns this section into the
      Friends "What's in the works" board (unity/Assets/Resources/WorksBoard.txt); prepare-models regenerates it and the CI
      checks job fails when it is out of date. Keep it current with every release. -->
-- **Battle layout:** teams face each other in two lines, slim bars over every head, a closer camera, brighter battles.
-- **Stage 11:** Ashmira, the first Mythical hero, with her forms and the Ember Orchard.
+- **Stage 12:** new battle view and clearer Home screens.
 - **Final stage:** Epic batch 4 re-rigs, Rare re-rigs, tool sweep.
 - **Stage 10:** retention: weekly quests, login calendar.
 
