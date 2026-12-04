@@ -45,6 +45,18 @@ static class PolyBandTests
             + $"bands and textures rise with rarity, exceptions name real heroes with a reason, mode {mode}"
             + (missing.Count > 0 ? " — no band: " + string.Join(", ", missing) : "") + (badExc.Count > 0 ? " — bad exceptions: " + string.Join(", ", badExc) : ""));
 
+        // ---- band-trimmed heroes need a passing in-game tear measure (tear_game.txt, tear_compare.mjs; L145) ----
+        // Offline tear lines miss what only moves in the game (capes, lying frames), so a hero ships trimmed only after a
+        // real build measured it trimmed within its accepted line.
+        var trimList = j.TryGetProperty("decimate", out var dl) ? dl.EnumerateArray().Select(e => e.GetString()).ToList() : new List<string>();
+        var recFile = Path.Combine(root, "..", "docs", "sigilbound", "art", "tear_game.txt");
+        var rec = File.Exists(recFile) ? File.ReadAllLines(recFile).Select(l => l.Split('#')[0].Trim()).Where(l => l.Length > 0).ToDictionary(l => l.Split(' ')[0], l => l) : new Dictionary<string, string>();
+        var unproven = trimList.Where(id => !rec.TryGetValue(id, out var l) || !l.Contains("verdict=ok") || !l.Contains("trimmed=yes")).ToList();
+        string trimMsg = $"poly bands: {trimList.Count - unproven.Count} of {trimList.Count} band-trimmed heroes have a passing in-game tear measure taken trimmed (docs/sigilbound/art/tear_game.txt)"
+            + (unproven.Count > 0 ? " — not yet: " + string.Join(", ", unproven.Take(8)) + (unproven.Count > 8 ? ", ..." : "") : "");
+        if (mode == "warn") { if (unproven.Count > 0) Console.WriteLine("WARN " + trimMsg + " (dispatch the batch build with clip_heroes, then tear_compare.mjs --record)"); check(true, "poly bands (warn mode): trimmed heroes' in-game tear record read"); }
+        else check(unproven.Count == 0, trimMsg);
+
         // ---- the shipped heroes ----
         string hd = Path.Combine(root, "Assets", "StreamingAssets", "Models", "heroes_hd");
         if (!File.Exists(Path.Combine(hd, "index.txt")))

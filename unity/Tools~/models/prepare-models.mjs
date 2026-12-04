@@ -29,6 +29,7 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
 import { SETTINGS as KTX_SETTINGS } from "./ktx-worker.mjs";
 import { weldDoc, CREASE_DEG } from "./weld-hd.mjs";
+import { decimateDoc, bandTarget } from "./band-decimate.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, "../../../public/game/models");
@@ -42,11 +43,14 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 // High-detail hero: positions snapped to a power-of-two step of about 1/16384 of the model's extent,
 // skin weights to multiples of 1/256 with the largest taking the remainder (sum exactly 1; vertices
 // with no weights are left alone). Types stay float32; gltf-transform rewrites the accessor min/max.
-async function snapDoc(doc, weld = false) {
+async function snapDoc(doc, weld = false, bandTris = null) {
   snapInPlace(doc);
   // After the snap, so positions that differ by less than the grid weld too. Only soups are changed (weld-hd.mjs).
   const welded = weld ? weldDoc(doc) : [];
-  return { bytes: Buffer.from(await io.writeBinary(doc)), welded };
+  // Rarity-band decimation (band-decimate.mjs) after the weld, so soups simplify too; LOD1/LOD2 are built from the result.
+  // A kit hero's LOD2 floor is set by its tiny UV islands (L116), so a trimmed kit hero can lose its LOD2 (L144).
+  const decimated = bandTris ? await decimateDoc(doc, bandTris) : null;
+  return { bytes: Buffer.from(await io.writeBinary(doc)), welded, decimated };
 }
 function snapInPlace(doc) {
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
@@ -117,13 +121,17 @@ function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX) {
 
 // Rarity triangle bands (MODEL_STANDARD section 5a, rarity_bands.json; full table: node poly_budget.mjs). One report line:
 // how many heroes' LOD0 sit in their rarity's band, and the ones outside it (approved exceptions apart).
+function loadBands() {
+  const bands = JSON.parse(fs.readFileSync(path.join(here, "rarity_bands.json"), "utf8"));
+  const gd = fs.readFileSync(path.join(here, "..", "..", "Assets", "Sigilbound", "Core", "GameData.cs"), "utf8");
+  const rar = {};
+  for (const m of gd.matchAll(/Id = "([a-z]+)", Name = "[^"]*", Rarity = Rarity\.(\w+)/g)) rar[m[1]] = m[2];
+  for (const m of gd.matchAll(/\bH\("([a-z]+)", "[^"]*", Rarity\.(\w+)/g)) rar[m[1]] = m[2];
+  return { bands, rar };
+}
 function bandLine(triOf) {
   try {
-    const bands = JSON.parse(fs.readFileSync(path.join(here, "rarity_bands.json"), "utf8"));
-    const gd = fs.readFileSync(path.join(here, "..", "..", "Assets", "Sigilbound", "Core", "GameData.cs"), "utf8");
-    const rar = {};
-    for (const m of gd.matchAll(/Id = "([a-z]+)", Name = "[^"]*", Rarity = Rarity\.(\w+)/g)) rar[m[1]] = m[2];
-    for (const m of gd.matchAll(/\bH\("([a-z]+)", "[^"]*", Rarity\.(\w+)/g)) rar[m[1]] = m[2];
+    const { bands, rar } = loadBands();
     let inBand = 0, over = 0, under = 0; const exc = [];
     for (const [id, t] of triOf) {
       const b = bands.bands[rar[id]]; if (!b) continue;
@@ -244,6 +252,8 @@ if (fs.existsSync(hdSrc)) {
   let titanId = "titan";
   try { titanId = JSON.parse(fs.readFileSync(path.join(hdSrc, "titan.json"), "utf8")).model || titanId; } catch { /* default */ }
   const triOf = new Map(); // shipped LOD0 triangles per hero, for the rarity-band line
+  let bandCfg = { bands: null, rar: {} }; try { bandCfg = loadBands(); } catch { /* no bands file: no decimation */ }
+  const decStat = [];
   const lod2 = [], lod2Stat = { tris: 0, hdTris: 0, bytes: 0, none: [] };
   const ids = [], lod1 = [], texOf = new Map(), lodStat = { tris: 0, hdTris: 0, bytes: 0, none: [] }, weldStat = { heroes: [], before: 0, after: 0 };
   // TitanSpec.GlowCut recolours whole triangles by their own vertices at load; welded vertices are shared with the
@@ -260,7 +270,8 @@ if (fs.existsSync(hdSrc)) {
     const m = /^SB_Hero_(.+)_HD\.glb$/.exec(f);
     if (m) {
       const doc = await io.read(path.join(hdSrc, f));
-      const snapped = await snapDoc(doc, !(m[1] === titanId && titanGlowCut));
+      const snapped = await snapDoc(doc, !(m[1] === titanId && titanGlowCut), m[1] === titanId ? null : bandTarget(bandCfg.bands, bandCfg.rar[m[1]], m[1]));
+      if (snapped.decimated) decStat.push(`${m[1]} ${snapped.decimated.why || `${snapped.decimated.before} -> ${snapped.decimated.after}`}`);
       fs.writeFileSync(path.join(hdOut, f), snapped.bytes);
       for (const r of snapped.welded) { weldStat.heroes.push(m[1]); weldStat.before += r.before; weldStat.after += r.after; }
       ids.push(m[1]);
@@ -270,12 +281,12 @@ if (fs.existsSync(hdSrc)) {
         if (lod) {
           fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD1.sbl`), lod.bytes); lod1.push(m[1]);
           lodStat.tris += lod.tris; lodStat.hdTris += lod.hdTris; lodStat.bytes += lod.bytes.length;
-        } else lodStat.none.push(m[1]);
+        } else { lodStat.none.push(m[1]); fs.rmSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD1.sbl`), { force: true }); } // no stale file from an earlier mesh
         const l2 = makeLod2(doc);
         if (l2) {
           fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD2.sbl`), l2.bytes); lod2.push(m[1]);
           lod2Stat.tris += l2.tris; lod2Stat.hdTris += l2.hdTris; lod2Stat.bytes += l2.bytes.length;
-        } else lod2Stat.none.push(m[1]);
+        } else { lod2Stat.none.push(m[1]); fs.rmSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD2.sbl`), { force: true }); }
       }
     } else fs.copyFileSync(path.join(hdSrc, f), path.join(hdOut, f));
   }
@@ -287,6 +298,7 @@ if (fs.existsSync(hdSrc)) {
   console.log(`Welded (smooth normals, crease ${CREASE_DEG} deg): ${weldStat.heroes.length} image-to-3D heroes, ${weldStat.before} -> ${weldStat.after} vertices: ${weldStat.heroes.join(", ") || "none"}`);
   console.log(`LOD1: ${lod1.length} heroes, ${(100 * lodStat.tris / Math.max(1, lodStat.hdTris)).toFixed(0)}% of their triangles, ${(lodStat.bytes / 1048576).toFixed(1)} MB; full mesh only: ${lodStat.none.join(", ") || "none"}`);
   console.log(`LOD2: ${lod2.length} heroes, ${(100 * lod2Stat.tris / Math.max(1, lod2Stat.hdTris)).toFixed(0)}% of their triangles, ${(lod2Stat.bytes / 1048576).toFixed(2)} MB (${(lod2Stat.bytes / 1024 / Math.max(1, lod2.length)).toFixed(0)} KB each); none: ${lod2Stat.none.join(", ") || "none"}`);
+  console.log(`Band decimation: ${decStat.length} heroes${decStat.length ? ": " + decStat.join(", ") : ""}`);
   console.log(bandLine(triOf));
   // Textures: one KTX2 per map. index_ktx.txt lists "<id> <maps>" (a albedo, n normal, m mask, o ambient occlusion) so the game asks for no missing file.
   const jobs = [], lines = [];

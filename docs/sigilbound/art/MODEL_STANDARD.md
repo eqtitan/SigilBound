@@ -71,7 +71,9 @@ LOD1 about 50% of LOD0, LOD2 about 20% (the 5 / section 9 ranges still apply).
 - **[audit]** `node poly_budget.mjs` (after prepare-models) writes the table (`docs/sigilbound/art/POLY_BUDGET_AUDIT.csv`);
   prepare-models prints one "Rarity bands" line; `Tests~/PolyBandTests.cs` fails a hero outside its band once
   `rarity_bands.json` says `"mode": "fail"` (it says `"warn"` until the fix batches in `POLY_BUDGET_AUDIT.md` land).
-- Over the band: decimate (meshoptimizer, seams kept, as LOD1 is built) to the band's top, then the sign-off sweep (rule 8).
+- Over the band: list the hero in `rarity_bands.json` "decimate"; prepare-models trims the shipped copy (`band-decimate.mjs`:
+  meshoptimizer, seams kept, face-rig vertices locked, every kept vertex exact) to the band's top x 0.98, then the sign-off
+  sweep (rule 8) in a real build (dispatch input `clip_heroes`). A trimmed kit hero may lose its LOD2 (L144).
   Under the band: regenerate or rebuild from the source; never subdivide to reach a number (no visible gain, L065).
 - \* Maps: every hero but Gloam ships 1024 today, from 1024 sources. 2048 for Epic and up adds about 62 MB to the APK
   (182.5 of 190 MB). Owner 2026-12-03: Mythical ships 2048 now; Epic, Legendary and the Titan stay 1024 until Play

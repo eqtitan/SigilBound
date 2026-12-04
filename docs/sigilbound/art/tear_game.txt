@@ -1,0 +1,23 @@
+# In-game tear measures per hero from real builds (tear_compare.mjs --record RUN SMOKE_DIR; L145). PolyBandTests:
+# a hero listed in rarity_bands.json "decimate" needs a verdict=ok line measured with trimmed=yes before it can ship trimmed.
+aelira area=646 verdict=ok run=47271299069 trimmed=no
+aldric area=565 verdict=ok run=47271299069 trimmed=yes
+azura area=355 verdict=ok run=47271299069 trimmed=yes
+brannoc area=12555 verdict=ok run=47271299069 trimmed=yes
+clemence area=599 verdict=ok run=47271299069 trimmed=no
+ilsabet area=345 verdict=ok run=47271299069 trimmed=no
+kaelith area=735 verdict=ok run=47271299069 trimmed=no
+leofric area=606 verdict=ok run=47271299069 trimmed=yes
+morwenna area=1743 verdict=ok run=47271299069 trimmed=yes
+nocturne area=345 verdict=ok run=47271299069 trimmed=yes
+ondessa area=159 verdict=ok run=47271299069 trimmed=yes
+perpetua area=1813 verdict=ok run=47271299069 trimmed=yes
+pyrrhus area=666 verdict=ok run=47271299069 trimmed=yes
+rook area=7779 verdict=ok run=47271299069 trimmed=yes
+seraphine area=2954 verdict=ok run=47271299069 trimmed=yes
+solenne area=429 verdict=ok run=47271299069 trimmed=yes
+stormbearer area=600 verdict=ok run=47271299069 trimmed=yes
+ulfgar area=583 verdict=ok run=47271299069 trimmed=yes
+vaelith area=294 verdict=ok run=47271299069 trimmed=yes
+wick area=498 verdict=ok run=47271299069 trimmed=yes
+zephyrine area=178 verdict=ok run=47271299069 trimmed=yes

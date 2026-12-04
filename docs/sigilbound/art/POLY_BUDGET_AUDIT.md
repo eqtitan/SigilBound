@@ -90,6 +90,20 @@ new LOD0 by prepare-models. Risk to watch: kit heroes' tiny UV islands (L116) ma
 | B5 | 10 Legendary + 6 Epic + 3 Rare + 1 Common under | regenerate via the art pipeline at the band floor, rarest first | needs generation and rigging; slow | +2.1 |
 | Flip | - | `rarity_bands.json` mode to `fail` | after B5, or after B4 with the under heroes listed as exceptions | - |
 
+**How a batch is applied:** add the heroes to `"decimate"` in `rarity_bands.json`. prepare-models trims each one's
+shipped copy after the weld (`band-decimate.mjs`, to the band top x 0.98; face-rig vertices locked), so the committed
+GLBs never change and taking a hero off the list restores it. `ModelPackTests` proves every shipped vertex is one of the
+source's. Dispatch the build with `clip_heroes` set to the batch (worst first) so the clip tour shoots and tear-checks them.
+
+**Status:** B1 in PR #93 (branch `aaa/bands-b1-trim`). First real build (run 47256606130): 17 of 21 passed the tear gate;
+aelira, clemence, ilsabet and kaelith failed against lines the game had never measured (L145; `tear_compare.mjs`). Re-run:
+run 47271299069 on c6fee8ea: the 17 with the hardened trim (open borders, small/thin pieces and spring cloth locked;
+holes exactly unchanged) all passed; the four untrimmed read the same as trimmed (aelira 646, kaelith 735, clemence 599,
+ilsabet 345: 1.4-5.7x their offline lines), so the gap was the measure, not the trim. The owner accepted their real-build lines
+after a frame review (2026-12-04; Kaelith skirt and Clemence cape queued as must-fix); they are trimmed in a later batch. Morwenna draws LOD1 on Low, like the other kit heroes (L144).
+Each batch build: `node tear_compare.mjs SMOKE_DIR --record RUN` after prepare-models; PolyBandTests needs a passing
+trimmed in-game record (`docs/sigilbound/art/tear_game.txt`) for every hero on the trim list.
+
 Near misses (caspian 14.5k Epic, 3% under) could go on the exception list instead of a regeneration: owner's call per hero.
 
 ## Per hero
