@@ -1610,6 +1610,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: for every What's New fix line, name the tour shot that proves it before dispatching. Spring fixes are proven in the cape tour, lighting fixes in a stop with that light; a hero named after the sixth gets no clip frames. Note: written as L142 beside PR #95's L142-L146; renumbered L159 at the stage 14 merge (#95's became L153-L157; L013).
 - Related: L004, L043, L128
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeHeroes, CapeLyingAround, NightHeroStop); run 47261165215 shots.log SBCLIPTOUR line
+- Update (stage 14 merge, 2026-12-04): a whole stage names 15 changed heroes (plus Ember, matched by the words "Ember Orchard" in a stage 12 line, and Ashmira). Newest first puts the LAST merges on top, so the six shot heroes are Kaelith, Aelira, Seraphine, Clemence, Odo and Rook; the heroes merged first (Bastian, Augustin, Solenne, Holt, Brega, Barley, Nettle) are measured only, and Ysabeau, Ulfgar (own stops) and Clemence (cape tour) have frames elsewhere. Before the candidate, list SBCLIPTOUR's order (emulate ClipTour on Changelog.txt) and tell the art gate which heroes have frames.
 
 ## L160 - A kit gown "stretched to a point" lying down was the body and bell sinking into the floor, not a stretch
 - Status: solved
@@ -1620,3 +1621,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before fixing a lying-pose "stretch", measure sunk % and look at the frame with an opaque floor: a shape under the floor is a ground problem (clamp), not a weight problem. Note: PR #95, #97 and #99 also use L160; whichever merges later renumbers (L013).
 - Related: L018, L043, L046
 - Evidence: unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs (LegacyGroundClamp); before: run 47271299069; after: run 47371024561 (sunk kaelith 19 -> 5, aelira 25 -> 11, seraphine 19 -> 12; the gowns lie whole above the floor in Death01 and Defeat, front and back for kaelith and aelira, front for seraphine)
+
+## L161 - Two PRs older than the tear detector merged clean into a stage, then tore in its candidate
+- Status: solved
+- Systems: process, character-td, hero-models, tests, ci
+- Symptom: stage 14 merged #80 (Epic batch 4) and #82 (Rare re-rigs), both 176 commits behind main and written before the tear detector and the What's New clip tour. Offline `tear_check.mjs` already put all six of their heroes over their accepted lines (Astrid area 5784 > 3246, Caspian 1101 > 379, Wenna 5058 > 2426, Marrow loose 85 > 0, Lune float/holes, Fennick holes) while the other changed heroes were within theirs; the candidate (run 47431487172) failed SBTEAR-HERO on the same six and the art gate found real tears. #82 also clamped Holt's shipped model after #99 had replaced it, and its `PREV_JOINTS.update(BATCH[...])` appended at the end of i3d_landmarks_portrait.py would have read the 12-03 remodel entries.
+- Cause: the tear lines were first written (2026-12-01) from main's shipped models after these branches were cut, so their re-rigs were never judged against a line. Git merges text, not meaning: an entry for a hero another PR remade and a Python block that reads dict entries later blocks rebind merge without a conflict marker.
+- Fix: the owner pulled #80 and #82 from stage 14 (HOLD); the stage was rebuilt as steps 1-6. Their branches already held their stage steps (7, 8: main plus steps 1-6 merged in), pushed before the gate; they stay on their PRs and need accepted lines or a redo.
+- Prevention: before a PR older than a gate joins a stage, run that gate's offline check on what it changes (`node tear_check.mjs HERO` for every GLB it touches) and leave it out of the stage when it is over; push an old PR's stage step only after its candidate passes. For a hero two PRs change, read the older PR's per-hero entries (clamps, PREV_JOINTS, FITS, colliders) against the newer model; in a file where later code reads earlier entries, place an old block before the newer redefinitions.
+- Related: L122, L137, L013, L128, L159
+- Evidence: candidate run 47431487172 (smoke FAIL: SBTEAR-HERO wenna, fennick, lune, marrow, astrid, caspian OVER); offline tear_check on stage 5af44d33 vs main 872d6aaf GLBs; #80 head d9e0c597, #82 head 5af44d33
