@@ -38,8 +38,9 @@ namespace Sigilbound.Core
 
         public VictoryResult CompleteHard(int idx)
         {
+            MigrateRetention(); // before hardCleared moves (Renown counts Hard stages once)
             bool first = idx == S.hardCleared;
-            if (first) S.hardCleared = idx + 1;
+            if (first) { S.hardCleared = idx + 1; AddRenown(Renown.HardClear); }
             var r = HardRewards(idx, first);
             Grant(r);
             var res = new VictoryResult { Reward = r, FirstClear = first };
@@ -78,7 +79,8 @@ namespace Sigilbound.Core
         {
             var a = Achievements.FirstOrDefault(x => x.Id == id);
             if (a == null || !AchReady(a)) return null;
-            S.ach.Add(a.Id); Grant(a.Reward);
+            MigrateRetention(); // before the claim is recorded (Renown counts claimed achievements once)
+            S.ach.Add(a.Id); Grant(a.Reward); AddRenown(Renown.Achievement);
             return a.Reward;
         }
 

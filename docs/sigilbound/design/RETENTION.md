@@ -1,6 +1,6 @@
 # Retention and economy layer: design (PLAN step 156)
 
-Status: **design; owner answered all 11 decisions on 2026-12-01 (all as recommended, section 9). Nothing built yet.** Owner chose "design doc first" on 2026-12-01 for four systems:
+Status: **design; owner answered all 11 decisions on 2026-12-01 (all as recommended, section 9). Stage R1 built (#75), stage R2 built on top of it (calendar and Renown; see PLAN step 156).** Owner chose "design doc first" on 2026-12-01 for four systems:
 weekly and monthly quests, a visible login calendar with milestone heroes, limited events (a hero chase), and account
 level rewards with a rotating market. This doc designs all four as one economy, in Sigilbound's own style, free to play.
 

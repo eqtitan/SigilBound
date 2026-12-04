@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using Sigilbound.Core;
 
-static class RetentionTests
+static partial class RetentionTests
 {
     static Game Reload(Game g, DateTime now) => new Game(SaveCodec.FromJson(SaveCodec.ToJson(g.S)), 1) { Now = () => now };
 
@@ -142,5 +142,7 @@ static class RetentionTests
         check(bg.PeriodProgress(Retention.Find("w_summon15")) == 0 && !bg.PeriodClaimed(Retention.Find("w_gear15")), "retention: a weekly block with no week key is treated as an old week and reset");
         var bs = SaveCodec.FromJson(bad);
         check(bs.retention.weekly.Get("win") == 0 && bs.retention.weekly.Get("summon") == 4 && bs.retention.weekly.claimed.Count == 1, "retention: malformed counts read as 0 and duplicate or non-text claims are dropped");
+
+        CalendarRenown(check); // stage R2 (RetentionCalendarTests.cs)
     }
 }

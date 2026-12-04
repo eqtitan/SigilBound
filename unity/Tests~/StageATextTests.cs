@@ -52,8 +52,12 @@ static class StageATextTests
         check(!beforeAll && HomeNext.QuestsAllDone(g3) && HomeNext.QuestsDoneLine(now) == "All done · resets in 5h", "daily quests: collapse to \"All done · resets in 5h\" only once every quest is claimed");
 
         var g4 = New(); var tomorrow = HomeNext.TomorrowReward(g4); g4.ClaimLogin();
-        check(HomeNext.TomorrowReward(g4).ToString() == GameData.LoginRewards[1 % GameData.LoginRewards.Length].ToString() && HomeNext.LoginWaitLine(g4, now).StartsWith("Tomorrow in 5h: "),
-              $"login: once claimed, a countdown and tomorrow's reward ({HomeNext.LoginWaitLine(g4, now)})");
+        check(tomorrow.ToString() == Calendar.CellReward(2).ToString() && HomeNext.TomorrowReward(g4).ToString() == Calendar.CellReward(2).ToString()
+              && HomeNext.LoginWaitLine(g4, now) == $"Tomorrow in 5h: {Calendar.CellReward(2)}",
+              $"login: once claimed, a countdown and tomorrow's calendar reward ({HomeNext.LoginWaitLine(g4, now)})");
+        var g4b = New(); g4b.S.loginDay = 6; g4b.S.loginLast = g4b.Today;   // day 6 claimed today: tomorrow is Selene's milestone day
+        check(HomeNext.TomorrowDay(g4b) == 7 && HomeNext.LoginWaitLine(g4b, now).EndsWith(GameData.Hero(Calendar.MilestoneOn(7).Hero).Name),
+              $"login: a milestone day tomorrow names its hero ({HomeNext.LoginWaitLine(g4b, now)})");
 
         var g5 = New(); g5.S.cleared = 18; g5.S.daily.titanTries = 3;
         check(HomeNext.TrialsClaimable(g5) == 0 && HomeNext.TrialsWaiting(g5), "trials tab: tries waiting are a neutral dot, not a red count");

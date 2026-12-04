@@ -114,6 +114,27 @@ The calendar counts days logged in, not a streak. Days below are "logged in on N
 | 75 | 80,475 | 268.25 | 370.32 |
 | 100 | 138,600 | 462 | 637.8 |
 
+## Build stages: before and after (per day, market and Hunts left out)
+
+Stage R2 (login calendar and Renown) against the build before it (R1: weekly and monthly quests on top of today). Calendar heroes come on top: Selene and Lucan in the first 30 login days, three Legendaries by day 120.
+
+| Player | Build | Gold | Essence | Worn | Mystic | Radiant | Tome | Power steps a session (scarce only) |
+|---|---|---|---|---|---|---|---|---|
+| Week 1 (day 1-7) | today (no retention) | 47,200 | 16 | 11.86 | 3.43 | 0.48 | 0 | 12.57 (2.49) |
+|  | before R2 (R1 built) | 52,915 | 16 | 12.71 | 4 | 0.48 | 0 | 14.06 (2.76) |
+|  | after R2 | 53,734 | 16 | 12.86 | 4.04 | 0.5 | 0.13 | 14.29 (2.82) |
+| | R2 change | +819.05 | +0 | +0.14 | +0.04 | +0.02 | +0.13 | Mystic 1.01x, Radiant 1.05x, Tome new |
+| Month 1 (day 30) | today (no retention) | 167,278 | 60 | 11.14 | 5.76 | 0.2 | 0.17 | 7.7 (3.12) |
+|  | before R2 (R1 built) | 178,945 | 65 | 12 | 7.06 | 0.27 | 0.72 | 8.64 (3.74) |
+|  | after R2 | 179,430 | 65 | 11.98 | 7.03 | 0.32 | 0.82 | 8.67 (3.76) |
+| | R2 change | +485.71 | +0 | -0.02 | -0.03 | +0.06 | +0.1 | Mystic 1x, Radiant 1.22x, Tome 1.14x |
+| Month 3 (day 90) | today (no retention) | 328,408 | 96 | 12.84 | 8.69 | 0.15 | 0.23 | 9.32 (4.26) |
+|  | before R2 (R1 built) | 340,074 | 101 | 13.7 | 9.99 | 0.22 | 0.78 | 10.12 (4.88) |
+|  | after R2 | 340,560 | 101 | 13.51 | 9.96 | 0.24 | 0.91 | 10.12 (4.87) |
+| | R2 change | +485.71 | +0 | -0.19 | -0.03 | +0.02 | +0.13 | Mystic 1x, Radiant 1.11x, Tome 1.17x |
+
+Pillar 4 check (after R2): PASS, every reference player affords at least one power step a session (Week 1 14.29, Month 1 8.67, Month 3 10.12); scarce-currency steps a session: 2.82 / 3.76 / 4.87.
+
 ## Pace check: scarce-currency income ratio (with retention / today)
 
 | Player | Mystic | Radiant | Tome | Fodder | Legendaries |

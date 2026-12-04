@@ -1600,3 +1600,53 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: never pass relative paths to [IO.File] in PowerShell; after any scripted edit run `git status` and expect only the files you meant; if dotnet dies silently, re-run prepare-models and the gates before pushing (L001).
 - Related: L001, L054
 - Evidence: PR #75 (retention R1) session, 2026-12-01
+
+## L159 - A value rebuilt from save fields is counted twice if the first action moves those fields before the rebuild
+- Status: solved
+- Systems: economy, tests
+- Symptom: building stage R2 (Renown), the migration seeds Renown from what an old save proves (cleared stages, Hard stages, claimed achievements, login days); a lazy migration triggered by the first Renown gain would have run after CompleteStage / ClaimAch / ClaimCalendar had already moved S.cleared, S.ach or S.loginDay, so that first stage, achievement or login was paid twice (once by the rebuild, once by the hook), and a day-60 login could grant Seraphine from both the migration and the claim.
+- Cause: the migration reads the same fields the hooks change, and "migrate on first use" runs at an unplanned point inside the hook.
+- Fix: Game.MigrateRetention runs at app load (App.Start, save import) and is also called first thing in every hook that moves a field it reads (CompleteStage, CompleteHard, ClaimAch, ClaimCalendar); milestone heroes are recorded in retention.calendar.milestones so no path grants one twice.
+- Prevention: RetentionCalendarTests claims an achievement and today's login on an unmigrated save and expects the proven Renown plus exactly one gain; any migration that derives a value from save fields gets the same "first action before migration" test.
+- Related: L113, L115
+- Evidence: unity/Assets/Sigilbound/Core/CalendarRenown.cs MigrateRetention; unity/Tests~/RetentionCalendarTests.cs (migration checks)
+
+## L160 - "Claimed today" checked with != let a clock toggled between two dates claim every time
+- Status: solved
+- Systems: economy
+- Symptom: LoginAvailable was `S.loginLast != Today`; setting the device clock to tomorrow, claiming, then back to today made today claimable again, so two dates could be alternated for unlimited claims. Harmless for 2,000 gold; not for a calendar that pays milestone Legendaries.
+- Cause: the daily check compared for inequality, not order; an offline game trusts the device clock (RETENTION.md section 3), so the save is the only memory of time.
+- Fix: stage R2: a claim needs a later UTC date than the last claim (ordinal compare of yyyy-MM-dd; a malformed date reads as never claimed). Moving the clock forward still works, as for every offline daily.
+- Prevention: RetentionCalendarTests moves the clock back after a claim and expects no claim; any new once-a-day or once-a-period reward compares dates by order and keeps the last date seen.
+- Related: L038
+- Evidence: unity/Assets/Sigilbound/Core/Game.cs LoginAvailable; unity/Tests~/RetentionCalendarTests.cs
+
+## L161 - Painted frames reach past their boxes: the box test passed while frames covered text and cells
+- Status: solved
+- Systems: ui, qa
+- Symptom: stage R2's calendar and Renown screens passed the layout test at all 13 shapes (no box overlaps, text fits), yet the real-build shots (run 46810313185) showed the hero panel's frame over the last row of cells in portrait, the small-card corner art over the day numbers and "Claimed", and the Renown strip cutting its first and last cards.
+- Cause: Ui.Card / Ui.SmallCard paint a 9-slice frame whose ornaments sit inside the box's corners and partly outside its edges; the test measured only the boxes. The strip also scrolled to centre a card, so cards at both ends were half shown.
+- Fix: small calendar cells use a plain rounded panel (Ui.Round) with the thick "today" frame drawn on top; a 16-unit PanelGap between the grid and the framed hero panel; the Renown strip shows exactly three whole cards, pages by three and clips with room for the frames; the Claim button is pinned when a screen is too short (4:3 tablet portrait).
+- Prevention: small cells (under about 80 units) never use the painted card frames; framed panels keep PanelGap from neighbours; a strip shows whole cards only (RetentionCalendarTests checks the three-card fit and the page starts). Look at the real-build shots of every new screen at the matrix before calling it done (L004, L109).
+- Related: L028, L108, L109, L004
+- Evidence: run 46810313185 matrix shots (07-matrix-calendar, 08-matrix-renown); unity/Assets/Sigilbound/Core/CalendarLayout.cs; unity/Assets/Sigilbound/Client/CalendarScreens.cs
+
+## L162 - Two branches redefined the daily login: the merged Home countdown still read the old 7-day table
+- Status: solved
+- Systems: economy, ui, docs
+- Symptom: merging retention R2 (#79, the login becomes a 30-day calendar with milestone heroes) onto stage 12's Home (#88, a claimed login card counts down to "tomorrow's reward") conflicted only on the card's lines. Taking either side's card left HomeNext.TomorrowReward reading GameData.LoginRewards[day % 7], so the countdown would have promised the web game's 7-day reward instead of tomorrow's calendar cell (or Selene on day 7). Every test passed both ways.
+- Cause: #88 wrote a helper against the login rules of its day; R2 changed what a login pays without knowing the helper existed (the branches were opened two days apart). Git conflicts only where both edit the same lines; a helper that reads the old data merges silently.
+- Fix: stage 13 step 5: HomeNext.TomorrowDay/TomorrowReward/TomorrowText read Calendar (a milestone day names its hero); the card keeps R2's calendar title and line, #88's countdown when claimed and the grey Claimed plate; StageATextTests checks the calendar reward and the milestone name.
+- Prevention: when a merge brings in a branch that changes a rule (what a login, quest or stage pays), grep main for every reader of the old data (here LoginRewards) and re-check each against the new rule; add the new rule to the reader's test.
+- Related: L013, L078, L160
+- Evidence: unity/Assets/Sigilbound/Core/HomeNext.cs; unity/Tests~/StageATextTests.cs; stage/13 step 5 (PR #79)
+
+## L163 - An old branch's "classify every file" list failed on files main added after it, and the stage worktree had to move
+- Status: solved
+- Systems: ci, tests, process
+- Symptom: merging #77 (balance sims in CI, opened 2026-12-02) into stage 13 failed CiWorkflowTests: balance-paths.txt did not list BattleLine.cs, BestTimes.cs, HomeNext.cs and Orchard.cs, which stages 11 and 12 had added to Core since; R1 and R2 then added Retention.cs, CalendarRenown.cs and CalendarLayout.cs. Separately, the release train's worktree under .claude/worktrees was refused by the session guard ("belongs to a different worktree") at the first Edit, after several shell edits had already gone through.
+- Cause: a completeness list is right only for the tree it was written on; every later step of a stage adds files the list's branch never saw. The guard checks the Edit and Write tools only, so shell edits slipped past a rule meant for every write.
+- Fix: balance-paths.txt classifies the seven files (+ Orchard, Retention, CalendarRenown: partial class Game; - BattleLine, BestTimes, HomeNext, CalendarLayout). The stage worktree moved to the session scratchpad (as stages 11 and 12 did) and the merge in progress was redone there.
+- Prevention: on a release train run the full Tests~ suite after every step, not only on the tip: a step that adds a Core file must classify it in balance-paths.txt. Make stage worktrees in the session scratchpad, never beside the session's own worktree, and do not use shell writes to get round a guard.
+- Related: L157, L029, L001
+- Evidence: stage/13 steps 3-5; unity/Tests~/fixtures/balance-paths.txt; .claude/skills/release-train/SKILL.md log 2026-12-04

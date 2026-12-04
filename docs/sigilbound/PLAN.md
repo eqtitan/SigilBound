@@ -919,6 +919,14 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     Achievements) and the Home card and Goals tab count weekly, monthly and achievement rewards; `Tests~/RetentionTests.cs`
     (27 checks). Waits for the real-build proof and the owner's stage.
   - [ ] Stage R2 Calendar and Renown.
+    Built on claude/retention-r2-calendar (2026-12-01, on top of R1 #75): `Core/CalendarRenown.cs` (30-day page, milestone
+    heroes Selene 7 / Lucan 30 / Seraphine 60 / Ulfgar 90 / Azura 120, Renown sources, the 30-wins-a-day cap and level
+    rewards), `Core/CalendarLayout.cs` (both screens at every display shape), `"calendar"` and `"renown"` under the
+    `"retention"` key, migration once (Renown from stages, Hard stages, achievements and login days; passed milestone heroes,
+    decision D2), the login claim only on a later UTC day than the last one; Calendar and Renown screens, the calendar opens
+    by itself once a day on Home (PopupQueue), Renown badge (portrait) and row (landscape) on Home;
+    `Tests~/RetentionCalendarTests.cs`; `retention-econ.mjs` before/after table and the pillar 4 check. Waits for the
+    real-build proof and the owner's stage.
   - [ ] Stage R3 Lantern Market.
   - [ ] Stage R4 Hunts (framework and the first Hunt).
   - Depends on step 148's real-build save fixture for the migration test (synthetic save until then).

@@ -34,7 +34,9 @@ namespace Sigilbound.Core
     [Serializable] public sealed class RetentionSave
     {
         public PeriodSave weekly = new PeriodSave(), monthly = new PeriodSave();
-        public bool IsDefault => weekly.IsEmpty && monthly.IsEmpty;
+        // Stage R2 (Core/CalendarRenown.cs): null until Game.MigrateRetention fills them (a save from before R2 has neither).
+        public CalendarSave calendar; public RenownSave renown;
+        public bool IsDefault => weekly.IsEmpty && monthly.IsEmpty && calendar == null && renown == null;
     }
 
     public static class Retention
@@ -135,6 +137,8 @@ namespace Sigilbound.Core
             if (q == null || !PeriodReady(q)) return null;
             PeriodOf(q.Period).claimed.Add(q.Id);
             Grant(q.Reward);
+            bool all = q.Counter == PeriodCounter.All;
+            AddRenown(q.Period == Period.Weekly ? (all ? Renown.WeeklyAll : Renown.WeeklyQuest) : (all ? Renown.MonthlyAll : Renown.MonthlyQuest));
             if (q.Period == Period.Weekly && q.Counter == PeriodCounter.All) BumpPeriodMonthOnly(PeriodCounter.WeeklyAll);
             return q.Reward;
         }

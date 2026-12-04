@@ -17,6 +17,7 @@
 + unity/Assets/Sigilbound/Core/Js.cs
 + unity/Assets/Sigilbound/Core/Orchard.cs
 + unity/Assets/Sigilbound/Core/Retention.cs
++ unity/Assets/Sigilbound/Core/CalendarRenown.cs
 
 # The sims themselves, the gate and this list
 + unity/Tests~/CombatStats.cs
@@ -38,6 +39,7 @@
 - unity/Assets/Sigilbound/Core/BestTimes.cs
 - unity/Assets/Sigilbound/Core/Biomes.cs
 - unity/Assets/Sigilbound/Core/CachePolicy.cs
+- unity/Assets/Sigilbound/Core/CalendarLayout.cs
 - unity/Assets/Sigilbound/Core/Changelog.cs
 - unity/Assets/Sigilbound/Core/DisplayShapes.cs
 - unity/Assets/Sigilbound/Core/FaceExpressions.cs
