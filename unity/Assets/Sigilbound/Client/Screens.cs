@@ -89,7 +89,7 @@ namespace Sigilbound.Client
                 Scroller.End();
                 if (content > view.height + 1) ScrollFade(view, _homeSheetScroll.y, content);
             }
-            else if (_homeTab >= 0) { if (_homeTab == 2) OpenQuests(); else ShowHomeCard(_homeTab); _homeTab = -1; } // no room under the team: a modal
+            else if (_homeTab >= 0) { if (_homeTab == 2) Go(ScreenId.Achievements); else ShowHomeCard(_homeTab); _homeTab = -1; } // no room under the team: a modal
             float ch = Mathf.Max(44, Ui.Tap);
             if (_homeTab < 0 && sheet.height >= ch) HomeChips(new Rect(sheet.x, sheet.yMax - ch, sheet.width, ch)); // Settings / How to play, low and out of the team's way
             HomeContinue(cta);
@@ -100,12 +100,13 @@ namespace Sigilbound.Client
         {
             int quests = 0, questsDone = 0;
             foreach (var q in DailyQuests) { if (G.QuestClaimed(q.Id)) questsDone++; else if (G.QuestProgress(q.Id) >= q.Goal) quests++; }
-            int ach = MoreQuestsReady;
+            quests += PeriodQuestsReady;   // one Quests entry: the dailies count on the tab, every reward waiting on its dot
+            int ach = G.AchReadyCount;
             var tabs = new (string label, int ready)[]
             {
                 (G.LoginAvailable ? "Login · Claim" : "Login · Done", G.LoginAvailable ? 1 : 0),
                 ($"Quests {questsDone}/{DailyQuests.Length}", quests),
-                ("Goals", ach),
+                ("Achievements", ach),
             };
             float g = 6, w = (r.width - g * (tabs.Length - 1)) / tabs.Length;
             for (int i = 0; i < tabs.Length; i++)
@@ -234,7 +235,8 @@ namespace Sigilbound.Client
         {
             Ui.Card(r);
             var inner = Ui.CardContent(r);
-            Ui.Banner(new Rect(r.center.x - 110, r.y + 6, 220, 26), "Daily Quests", 15);
+            Ui.Banner(new Rect(r.center.x - 110, r.y + 6, 220, 26), "Quests", 15);
+            QuestsHeaderLink(r);
             if (HomeNext.QuestsAllDone(G))
             {
                 // Everything claimed: one line and the time to the reset (owner's choices, 2026-12-02).
@@ -261,6 +263,17 @@ namespace Sigilbound.Client
                 qy += UiLayout.QuestRowH;
             }
             if (scroll) { Scroller.End(); ScrollFade(list, _questScroll.y, contentH); }
+        }
+
+        // The Quests card's title row is the one way into the Quests screen (owner 2026-12-04: one Quests entry point with
+        // Daily / Weekly / Monthly tabs): a chevron, and the weekly and monthly rewards waiting as its badge. No extra row,
+        // so the compact Home column still fits 800x600 (ux rule 12).
+        void QuestsHeaderLink(Rect r)
+        {
+            var hr = new Rect(r.x, r.y, r.width, 38);
+            Icons.Draw(new Rect(hr.xMax - 32, hr.center.y - 8, 16, 16), Icon.Next, Palette.Dim);
+            Ui.Badge(new Vector2(hr.xMax - 52, hr.center.y), PeriodQuestsReady);
+            if (Ui.Button(hr, "", Ui.Kind.Ghost)) OpenQuests();
         }
 
         // Reset save moved to Settings > Danger zone (UX review #17: it sat beside How to play).

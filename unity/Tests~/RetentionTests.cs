@@ -141,8 +141,26 @@ static partial class RetentionTests
         var bg = new Game(SaveCodec.FromJson(bad), 1) { Now = () => now };
         check(bg.PeriodProgress(Retention.Find("w_summon15")) == 0 && !bg.PeriodClaimed(Retention.Find("w_gear15")), "retention: a weekly block with no week key is treated as an old week and reset");
         var bs = SaveCodec.FromJson(bad);
+        NamingChecks(check);
         check(bs.retention.weekly.Get("win") == 0 && bs.retention.weekly.Get("summon") == 4 && bs.retention.weekly.claimed.Count == 1, "retention: malformed counts read as 0 and duplicate or non-text claims are dropped");
 
         CalendarRenown(check); // stage R2 (RetentionCalendarTests.cs)
+    }
+
+    // Owner 2026-12-04: one "Quests" entry point with Daily / Weekly / Monthly tabs; Achievements keep their own name and screen;
+    // no "Goals" tab and no "Weekly & Monthly Quests" card (Unity code cannot run here, so the client sources are read).
+    static void NamingChecks(Action<bool, string> check)
+    {
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !System.IO.Directory.Exists(System.IO.Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = System.IO.Path.GetDirectoryName(root);
+        if (root == null) { check(true, "retention naming: client sources not found here (skipped)"); return; }
+        string Src(string f) => System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Assets", "Sigilbound", "Client", f));
+        string extras = Src("ExtrasScreens.cs"), home = Src("Screens.cs"), app = Src("App.cs");
+        check(extras.Contains("QuestTabs = { \"Daily\", \"Weekly\", \"Monthly\" }") && extras.Contains("ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), \"Achievements\")")
+              && app.Contains("case ScreenId.Quests: DrawQuests(content)") && app.Contains("case ScreenId.Achievements: DrawAchievements(content)"),
+            "retention naming: Quests has Daily, Weekly and Monthly tabs; Achievements keep their own screen");
+        check(!home.Contains("\"Goals\"") && !extras.Contains("Weekly & Monthly Quests") && home.Contains("(\"Achievements\", ach)") && home.Contains("$\"Quests {questsDone}/{DailyQuests.Length}\"")
+              && home.Contains("\"Quests\", 15)") && home.Contains("OpenQuests();"),
+            "retention naming: Home has one Quests entry (dailies count on the tab, the card title opens the Quests screen) and an Achievements entry; no Goals");
     }
 }

@@ -915,8 +915,9 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     featured heroes stay in the pools, nothing paid, generosity as designed, no streak, build order R1-R4, names kept).
   - [ ] Stage R1 Quests: `"retention"` save key and migration, weekly and monthly quests, Quests screen with tabs.
     Built on claude/retention-r1-quests (2026-12-01): `Core/Retention.cs`, counters on `BumpQuest`, dungeon wins, arena starts
-    (quit rule), rank-ups and "finish all" claims; the achievements screen is now Quests (Daily · Weekly · Monthly ·
-    Achievements) and the Home card and Goals tab count weekly, monthly and achievement rewards; `Tests~/RetentionTests.cs`
+    (quit rule), rank-ups and "finish all" claims; one Quests screen (Daily · Weekly · Monthly; owner 2026-12-04: one
+    Quests entry point, Achievements keep their own screen and card), opened from the Home Quests card's title (chevron,
+    weekly and monthly rewards as its badge); the Home Quests tab shows the dailies count and every quest reward waiting; `Tests~/RetentionTests.cs`
     (27 checks). Waits for the real-build proof and the owner's stage.
   - [ ] Stage R2 Calendar and Renown.
     Built on claude/retention-r2-calendar (2026-12-01, on top of R1 #75): `Core/CalendarRenown.cs` (30-day page, milestone
