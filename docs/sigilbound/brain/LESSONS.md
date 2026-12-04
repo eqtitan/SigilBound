@@ -781,7 +781,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L016, L008, L071
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
 - Update (step 131, claude/beautiful-thompson-pzmc41): Aveline remodelled from a new concept (L098, L099); offline sweep of all 13 clips from front, back and both battle sides with the >3x edge-stretch share per frame (scratchpad tools, same RigExtras rule as glb_io): back to the shipped model's level (Idle 0.08%, Jog 0.37%, Death01 0.44%). Still open until the lead's editor check and a real CI build show her whole.
-
+- Update (step 136, claude/tear-detector-584d5a): the triangle-stretch metric is in the smoke tour (SBTEAR, Core/Rig/TearCheck.cs) with loose/still/float/holes/sunk beside it, judged per hero against tear_baseline.txt (L122). Aveline's re-rig (cbc8c5d3) and her older model (a37bf4f3) are over her remodel's line on stretch, float and holes; the remodel is the accepted line.
 ## L078 - A backdated What's New entry from a long-lived branch is never shown
 - Status: solved
 - Systems: docs, tests
@@ -1185,7 +1185,252 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L033, L081, L085, L073
 - Evidence: branch tool/face-rig (face-rig.mjs, weld-hd.mjs, Client/FaceRig.cs, Core/FaceExpressions.cs); run 46584265464 (face-* shots, SBFACE lines)
 
-## L118 - Human base-body weights do not suit a hard-surface image-to-3D hero; centre the joints first
+## L118 - One impact time per weapon family missed the blow by up to 21 frames
+- Status: solved
+- Systems: animation, tests
+- Symptom: animation-standard gap report (2026-12-01): heavy strikes showed their damage 0.35 s after the sword swing connected, blades 8 frames late, shield swings 10; ImpactTests (every family lands within one frame at 30/60/120 fps) passed.
+- Cause: `Impact.ImpactTime(family)` was a design number per family, never measured, while families rotate clips (daggers: jab, cross, sword; shield: cross, sword), so one number served clips that connect at different times; the heavy 0.52 of a 1.5 s Sword_Attack (0.78 s) was also cut by WaitNormalized's 0.6 s timeout. The test checked that the number was hit on time, not that the number was right.
+- Fix: `Impact.ClipImpact` holds each shared clip's measured contact (forward kinematics: the weapon hand's full extension after its fastest frame, `Tools~/models/clip_contacts.mjs`); `HeroModel.LastStrike` names the clip that plays and `ModelAttack` waits for its contact (`Impact.ImpactFor`), then snaps to it; melee ultimates' `HeroUlts.Impact` re-measured (ultfx.py too); Sword_Attack plays at 1.1x and Ult_DashStrike at 0.9x to land inside their windows.
+- Prevention: `Tests~/AnimStandardTests` re-measures every table entry from ubc_anims.glb (within one 60 fps frame), requires a measured contact for every clip a melee hero strikes with, and checks the windows (strikes 0.12-0.40 s, ultimates 0.30-0.80 s, recovery 0.20 s). A timing test must check the timing's source, not only that code hits it.
+- Related: L008, L049, L119
+- Evidence: docs/sigilbound/reviews/2026-12-01-animation-gap.md section 1.1; feat/anim-contact
+
+## L119 - Hit-stop delayed every hit cue it was meant to sell
+- Status: solved
+- Systems: animation, ci, tests
+- Symptom: gap report (2026-12-01): sound, sparks, the damage number and the target's reaction came 3-13 frames after the contact on every hit; only the slash trail was on time.
+- Cause: DoAct froze attacker and targets, then waited `stop`, and only then started ShowEvents, so the stop sat between the contact and its cues; the frozen target also could not start its reaction (HumanoidRig freezes clip weights). Nothing measured cue time against contact time in a real build.
+- Fix: the contact starts ShowEvents on its frame with the stop passed in; each damaging contact starts the holds and fires its cues in one frame (CharacterView.HitStop: the reaction clip runs 0.05 s, then holds; the knock-back waits for the stop), area hits land together, counters and the Titan's blows hold too; per-contact stop clamped to 0.04-0.14 s.
+- Prevention: ShotsMode.BeatTour records a seeded battle at a fixed 60 steps per game second (Time.captureFramerate, so the slow headless renderer cannot stretch it) and logs SBBEAT contact/cue/hold; tools/unity-smoke-check.sh fails a cue more than one frame after its contact. AnimStandardTests checks the source order. Any presentation timing claim gets a frame-exact measurement in the real build (L004).
+- Related: L004, L042, L118
+- Evidence: runs 46611912017 (before twin, cues 9-11 frames late, area targets 8 frames apart) and 46619467395 (after, 0 frames); docs/sigilbound/qa/evidence/anim-contact/. The first tour pair also caught a battle begun over a running one acting with two loops (Begin now stops the old loop).
+
+## L120 - A gown-safe cast clip given to a melee hero had no contact to measure
+- Status: solved
+- Systems: animation, tests
+- Symptom: after main merged into feat/anim-contact, CI checks failed "all 5 strike clips melee heroes play have a measured contact (Impact.ClipImpact) - missing Spell_Simple_Shoot". Solenne (hammer, melee family) had been given Spell_Simple_Shoot as her strike (#65) so her legs stay inside her gown.
+- Cause: the two branches each held a true rule: "every melee strike has a measured contact" (L118) and "a full-gown hero strikes with a clip that keeps the legs in" (owner 2026-12-01). The cast clip is a held pose (hands peak 0.7 m/s, Sword_Attack 22 m/s), so the hand measure returns noise (contact 0.05 s, outside the 0.12-0.40 s window). A measured number plus a play speed would have dressed noise up as a contact.
+- Fix: `Impact.ClipRelease` (Spell_Simple_Shoot 0.45, the caster release of MECHANICS.md 3.2): a melee hero striking with a cast-style clip lands on the cast's release, 0.225 s in, the same beat a caster gets; `ImpactFor` checks it after ClipImpact. Her gown clip choice is untouched.
+- Prevention: AnimStandardTests accepts a strike with a measured contact or a cast release, and fails a ClipRelease clip whose hand moves faster than 2 m/s (a real swing must be measured, not given a release). When a clip override changes what a hero plays, check the clip against every timing table (ClipImpact, ClipRelease, HeroUlts.Impact) before merge.
+- Related: L118, L099, L049
+- Evidence: feat/anim-contact after merge 0d8bfeff; `node clip_contacts.mjs ubc_anims.glb Spell_Simple_Shoot`
+
+## L121 - A tour that switched NoSave off ran every later smoke tour with saving on
+- Status: solved
+- Systems: ci, qa
+- Symptom: the stage 5 technical gate (build 500) found ShotsMode.BeatTour ending with `NoSave = false`, while screenshot mode sets NoSave = true for the whole run; Pilot, MoveChecks, Cape and Puzzle then ran with saving and its side effects (tester gift, What's New check) switched on. Every check still passed.
+- Cause: the tour restored the value it assumed (false, a normal game) instead of the value it found.
+- Fix: BeatTour keeps `keepNoSave = NoSave` and puts it back, the way PhoneCheckRun keeps realNoSave.
+- Prevention: a tour or harness that changes a shared global flag restores the value it found, never a constant; CiWorkflowTests fails if ShotsMode contains `NoSave = false`.
+- Related: L037, L113, L118
+- Evidence: stage/5 candidate run 46803556165 (technical gate ITERATE), ShotsMode.cs BeatTour finally block
+
+## L122 - One stretch limit for every hero flagged most of the roster; the known faults were loose, still and missing pieces, judged against each hero's own numbers
+- Status: solved
+- Systems: qa, ci, hero-models, character-td, tests
+- Symptom: step 136's first offline sweep (R23's "share of triangles stretched past 3x") put 120 of 159 shipped heroes over a 150 cm2 / 2% limit, idles included, and scored the fixed Maelis (1902 cm2) worse than the torn one (729 cm2). The fused robe between Vex's legs and the armpits of most image-to-3D heroes stretch in every clip and were accepted by eye.
+- Cause: the faults people found in clip-check frames were mostly not stretched skin: torn fragments on the wrong bone flying off (Obrecht's fists and pick), a pole on neutral_bone that never moves (Stormbearer, Ondessa), islands or a claw left apart in the bind pose (Maelis, Vex, Morvoren, Kharra) and holes (Corran's rejected re-rig). Stretch only separated bad from good on the same hero (Aveline 8393 -> 1999 cm2).
+- Fix: Core/Rig/TearCheck.cs measures six things per frame or per mesh (stretched area, loose, still, sunk, float, holes) and judges each hero against its own accepted line in docs/sigilbound/art/tear_baseline.txt (area x1.25 + 50 cm2, vertices + 8, sunk + 10 %, holes x1.1 + 20 cm); the smoke tour logs SBTEAR / SBTEAR-HERO for every hero the newest What's New entries name (ClipTour), and unity/Tools~/models/tear_check.mjs runs the same rules offline. Proof: 11 of 11 known-bad GLBs from history are over their fixed version's line; 0 of 95 benign GLB changes (the 85-hero face lock, cape chains, Aveline's wings, the piece fixes) are. move_baseline.txt now stores the accepted cm too (R42).
+- Prevention: judge any model change with `node tear_check.mjs HERO` (or the smoke tour's SBTEAR-HERO) against its line, and LOOK at what it flags (`tear_view.mjs`: torn red, loose orange, still blue, float purple) before calling it torn or fixed (L008). Lower a line after a fix; never raise one without looking at the frames. Offline posing does not run springs or the ground clamp, and nothing here sees a surface the generator never made (L087) or a fused arm facet already in the bind pose (L107).
+- Related: L077, L087, L097, L065, L107, L016, L008
+- Evidence: PR #71; real builds 46771771620 (first SBTEAR lines: image-to-3D heroes equal to the offline numbers, kit capes and build scale not), 46796856631 (green, 14 heroes); scratchpad proof (glb/*@bad.glb from a37bf4f3, df2b9aa7, 411e7896, cbc8c5d3, fc1ad096, 92f51b15)
+
+## L123 - The audit's 1 cm gap flags designed stand-offs: tucking them hid part of the piece, and pixel diffs of matched sweeps were all noise
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Epic batch 1 (AAA rollout): model_audit flagged Brann's belt buckle (1.1 cm), Cinder's scarf end (4.6 cm in front of the chest) and kit pauldron studs (1.0 cm) as floating. Tucking each into the piece under it (piece_fix.mjs) passed the audit, but the matched editor sweep showed the buckle partly behind the belt strap and the scarf end cut in half by the tunic; the studs showed no change. A per-frame pixel diff of the before/after runs marked every frame as changed (whole-body edge outlines and the animated sun shafts), so it could not pick out the real changes.
+- Cause: kit pieces stand off their surface on purpose (a buckle proud of the belt, a scarf hanging in front of the chest); the gap test measures the nearest vertex, not whether the piece reads as attached. Two editor runs at the same clip time still differ slightly (time-driven sky effects, sub-pixel pose differences).
+- Fix: kept only changes with a visible gain (Calder's 1.85 m neutral_bone pole through the floor removed); the rest are listed as exceptions in the PR. Review by eye on matched crops (same clip, moment and camera; ShotsMode -sbClipHeroes= (formerly -sbClipHeroes (formerly -sbShotsClipOnly)=, folded into the What's New clip tour at stage 6) <heroes>, wide framing so the head stays in shot), not by pixel diff.
+- Prevention: before tucking a flagged kit piece, look at it in the game; a piece that reads as attached at battle distance is an exception, not a fix. Look for neutral_bone pieces on every kit hero (a builder leftover pole is on about ten).
+- Related: L008, L091, L087, L065
+- Evidence: feat/aaa-epic-1; unity/Tools~/models/piece_fix.mjs (calder entry; the branch's JSON spec folded into main's table at stage 6); scratchpad b1_before / b1_after sweeps (845 shots each)
+
+## L124 - Editor review tours came out black at night and kept shooting the first heroes
+- Status: solved
+- Systems: character-td, tooling, sky
+- Symptom: Rare batch 1 (AAA rollout): the game's clip-check tour run inside the editor at 23:00 showed every hero as a dark blue silhouette (Brega read as torn shards in black), and the second tour shot the first tour's two heroes again although `ClipCheckHeroes` had been set to new ones by reflection (a read-back returned the new array).
+- Cause: (1) outside the shots mode (`-sbShots`) the arena is lit by the real sun and moon at the editor's clock and location (SkySun), so a review late at night is lit by the moon; the home arena was already built before the review script ran. (2) `ClipCheckHeroes` is `static readonly`: the JIT compiled `ClipCheckTour` with the array reference it saw on its first call, so later `FieldInfo.SetValue` calls changed the field but not the running code.
+- Fix: the review script sets `SkySun.FixedUtc/Lat/Lon` to `SkyClock.Fixed*` (the tour's midsummer noon) and calls `Arena.Build` again before shooting; every tour restarts Play mode (domain reload) and sets the hero list before the tour's first call.
+- Prevention: an editor review that is not started with `-sbShots` pins the tour sky and the High tier first; when changing a `static readonly` by reflection, do it before the method that reads it first runs, or restart Play mode. Judge a back-mounted piece from a true side view too: the tour's 55-degree camera hid most of Agathe's 3 cm gap.
+- Related: L004, L008, L056, L066
+- Evidence: aaa/rare-1; docs/sigilbound/art/aaa/rare-1/agathe_side_before_after.jpg
+
+## L125 - Two heroes that pass the model audit sank through the floor when they died: the audit does not look at lying clips
+- Status: solved
+- Systems: hero-models, character-td, rig-runtime
+- Symptom: Epic eye check (AAA rollout): Wystan and Crusk pass model_audit.mjs, but in the matched editor sweep Wystan sank to his feet through the floor in Death01 and Crusk lay out of sight under it (only the clip check's lying frames show it).
+- Cause: the shared clips lay a reference-girth body on the floor; these legacy-rig image-to-3D bodies (a round owl, a crab-shelled brute) put their trunk below it. The audit measures the bind pose only.
+- Fix: RigProfiles.LegacyGroundClamp gets wystan and crusk (BodyPhysics lifts the hips until the lowest trunk/head/arm collider sits on the floor); every other clip is unchanged frame for frame.
+- Prevention: the rule-8 sweep of an audit-passing hero still looks at Death01 and Defeat_Slump with the floor in shot; a hero whose lying frames show only feet, shards or an empty disc goes on the ground clamp (and gets its pelvis rest checked, L065).
+- Related: L046, L065, L043, L008
+- Evidence: feat/aaa-epic-2; scratchpad sw_p2 / sw_b7 (before) vs sw_gc (after) Death01 frames 2-5
+
+## L126 - Wing chains on the membrane alone left the spars behind: thin separate sticks stood out as loose lines
+- Status: solved
+- Systems: hero-models, character-td, rig-runtime, tooling
+- Symptom: Ysabeau's 2 m fan wings put on soft-wing chains (physics_rig "wing"): in the live editor sweep the gold spars stayed where they were while the membrane swung, so lines stuck out of the wings in Run and Hit_Kneel. The classifier never proposed the wings at all.
+- Cause: the wing is one low-poly island (109 welded vertices, under the classifier's 150 floor) and its eight spars are separate 20-vertex islands rigid on spine_03; the builder chained only the largest island in the part. Both wings are one island, so one chain from the root to the farthest tip would also have swung both sides as one.
+- Fix: physics_rig.py wing options in overrides.json: "box" (pick the wing when the classifier misses it), "min_span" (the wing island, not a tunic the box brushes), "split_x" (a chain per side of the anchor; the shared middle stays on the anchor), "spars" (thin islands inside the box ride the wing). ClipCheck's frozen poses cannot show springs, so ShotsMode -sbShotsLive plays each clip in game time with the solver live for the before/after.
+- Prevention: before chaining a part, list every island inside its box (count, span, dominant bone): sticks, rims and trims that belong to it must ride the same chain. Judge spring chains from live frames, never from posed frames.
+- Related: L091, L040, L039, L008
+- Evidence: feat/aaa-epic-3; scratchpad sw_ysb (before) / sw_ysa (spars left behind) / sw_ysa2 (after)
+
+## L127 - Cues on one contact frame made area hits print their numbers edge to edge
+- Status: solved
+- Systems: ui, qa
+- Symptom: in the stage 5 candidate (build 500) Bastian's Ground Pound printed "385" and "336" as "385336" through the whole rise (beats frames 834-850); both the art and QA gates saw it.
+- Cause: #64 moved every hit cue onto the contact frame, so an area hit places all its numbers at once; NumberLayout kept only 0.12 of a number's height between boxes, which stops overlaps but not digits reading as one number.
+- Fix: NumberLayout.GapX: numbers on one row keep half their height apart sideways (FreeOf pads x and y separately).
+- Prevention: BattleVisualsTests places two numbers 130 px apart on one frame and fails unless they keep the gap or take another row. After any change that makes things appear on the same frame, look at the area-attack shots.
+- Related: L118, L119
+- Evidence: stage/5 run 46803556165 beats/beat-0834.jpg; QA report B1, art gate nice-to-have 1
+
+## L128 - The What's New clip tour toured only the last merge of a stage
+- Status: solved
+- Systems: qa, ci, hero-models
+- Symptom: the stage 6 candidate (build 551) passed its tear check while measuring only Bastian, named in passing in #81's damage-number line; the eight heroes the stage changed (Ysabeau, Wystan, Crusk, Agathe, Calder, Hobb, Barley, Augustin) were never measured. The technical gate caught it.
+- Cause: ClipTour.Newest kept only entries dated like the top one; on a release train every merge keeps its own date, so the top date is the last merge.
+- Fix: ClipTour.Newest takes every entry within WindowDays (1) of the top date; ClipTourMax (24) still caps the heroes, newest mentions first.
+- Prevention: TearCheckTests tours a hero from the day before the top entry. When a gate passes, read what it measured (SBCLIPTOUR line), not only its verdict.
+- Related: L004, L122, L127
+- Evidence: run 46825860006 shots.log "SBCLIPTOUR changelog 2026-12-02 entries=1 heroes=1: bastian"; technical gate ITERATE
+
+## L129 - Common heroes' "floating" accessories came from kit rings that no longer fit the body; a pelvis-weighted hip item is swallowed by the thigh
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Common rollout (step 152, PRs #35-#54): hip lanterns, a spool, a pouch and a hook hung 1-4 cm in the air in front of the hips (hollis, clover, dulcie, mira, tilly), a jaw lantern floated beside hobb's cheek, back items stood off the back (morag's basket, ronan's barrel), and perrin's necklace ring ran half inside his chest. Tucking a hip item onto the hip alone made the thigh swallow it in the jog and Hit_Kneel; tucking tilly's four layered wing lobes 3.2 cm pushed a dark shape behind them through the middle of the wings.
+- Cause: kit_acc.hip_item and the necklace and head-gear builders place pieces on fixed rings round the waist or neck; the tunics and bodies grew since, so the pieces sit off (or inside) the surface. Hip items are 100% pelvis, while the cloth they touch moves with the thigh. Wings and other layered sheets hide whatever is behind them, so moving the whole sheet changes what they cover.
+- Fix: per piece, in the committed GLB (vertex order kept): slide it along a chosen direction until it touches the surface by point-to-triangle distance (3-4 mm overlap), lower hip items below the tunic hem and bind them 100% to the thigh they rest on, move a basket together with what sits in it, and drop the neutral_bone builder poles (L093). Wings wait for the physics_rig wing builder (PR #22), which sinks only the root 6 mm.
+- Prevention: before tucking, find out what the flagged piece is in a wide render (poppy's "petal" was a stray; hollis's in-game "floating lantern" hung from his halberd). Judge offline changes with a deterministic Blender render of before and after (same clip, moment and camera) and a per-pixel diff that lists only the changed frames, then confirm in the real build's clip check. The long-term fix is in the builders: seat kit accessories on the body surface (a ray to the surface), not on a fixed ring.
+- Related: L093, L091, L008, L034, L039
+- Evidence: PRs #35 #38 #41 #44 #48 #53 #54 (before/after sheets in docs/sigilbound/art/aaa/common-N); runs 46577640509 and 46580938723 (in-game clip check)
+
+## L130 - The art pipeline only ran in the cloud: on the owner's laptop there is no proxy to add the keys, and no Python
+- Status: solved
+- Systems: art-pipeline, tooling
+- Symptom: the new-hero job (Ashmira, 2 Dec 2026) stopped before the first concept image. On the laptop, `python3` was only the Microsoft Store alias, there was no bpy venv, and `gemini_image.py` sent the literal placeholder "Bearer proxy-injected". Child sessions can't move to or start cloud sessions, so the job couldn't be handed over to the cloud either.
+- Cause: the art pipeline was built for the cloud environment, whose network proxy injects the Gemini and fal.ai secrets and which has Python and bpy installed. Nothing set up the laptop, and `gemini_image.py` had no local key path (`fal_trellis.py` had FAL_KEY or a `.env`).
+- Fix: `tools/art-setup.ps1`, a self-healing setup run by the owner, or by a session with `-Unattended`, which never prompts. Each step checks itself, fixes what it can, checks again and logs to `%USERPROFILE%.sigilboundart-setup.log` (never any keys):
+  - Python 3.13: PATH, the py launcher and the default folders; otherwise winget, then winget with `--source winget` (skips the msstore source that gave 403 0x80190193), then a source reset, then the signed python.org installer. PATH is refreshed from the registry inside the same run.
+  - Node: installed with winget if missing.
+  - The `bpyenv` venv: deleted and rebuilt if it is broken or half-made. pip is upgraded, and installs use a 120 s timeout with 8 retries, then `--no-cache-dir`, then the next bpy version (5.2.4, then 5.2.5, 5.3.0, latest).
+  - Keys: entered as hidden input and saved to `~/.sigilbound/art-keys.env` (owner account only) and the user environment. A free check (`artgen/keycheck.py`) asks again for a rejected key when a console is open.
+  Both art scripts read keys through `artgen/localkeys.py`, which also loads the OS certificate store (truststore), because python.org Python on Windows rejected fal's CDN certificate chain. Windows paths: `accessory_attach.py` splits ITEM specs after `.glb:` (`C:/...` has its own colon), and shell scripts hand Windows Python `cygpath -m` paths, not `/c/...`. First unattended run on the laptop: Python 3.13.17 and bpy 5.2.4 installed with no help.
+- Prevention: before art work on a machine, run `pwsh -File toolsart-setup.ps1 -Check`. Never ask for keys in chat. Two things setup cannot fix or detect for free: an incomplete fal key (a fal key is `id:secret`; keycheck flags a key without a colon), and Gemini prepaid credit running out (listing models is free, so the key check passes but image calls return 402 RESOURCE_EXHAUSTED). On a 402, tell the owner to top up at AI Studio and do not retry. On Windows the venv Python is `bpyenvScriptspython.exe`.
+- Related: L009, L001
+- Evidence: branch aaa/new-hero-ashmira (art-setup.ps1, localkeys.py, keycheck.py); `-Check` run on the laptop: Python, venv and keys FAIL as expected before setup
+
+## L131 - TRELLIS's default mesh_simplify 0.95 leaves a hero body at about 5k triangles with a faceted face
+- Status: solved
+- Systems: art-pipeline, hero-models
+- Symptom: Ashmira's first body came back at 5,370 triangles. The face rig check showed a pinched, faceted face, and blinks moved no vertices (too few in the eye region).
+- Cause: `fal_trellis.py` sent `mesh_simplify: 0.95` (TRELLIS removes 95% of the triangles) with the default 12 sampling steps. Augustin's body, from an earlier setting, was 10.8k.
+- Fix: `fal_trellis.py --simplify 0.9 --steps 25` for hero bodies: 10,804 triangles, a smooth face, and blinks moving 103 vertices. The whole hero with cape, tail and props came to 22.7k, inside the 12-25k budget. Props stay small with `accessory_attach.py --tris ITEM=N`.
+- Prevention: generate hero bodies at simplify 0.9 and 25 steps. Check the body's triangle count after `i3d_prep` (aim for about 10k), and look at the face rig `--check` sheet before rigging the rest.
+- Related: L130, L048
+- Evidence: branch aaa/new-hero-ashmira (PR #85), `docs/sigilbound/art/concepts_new/ashmira/`; face checks before and after are in the session scratchpad
+
+## L132 - TRELLIS can lay a tall thin prop along its depth axis, so the hand socket sizes it by its thickness
+- Status: solved
+- Systems: art-pipeline, tooling
+- Symptom: Ashmira's seed-blade (asked for at 0.62 m) came out about 1.9 m long, lying sideways out of the fist.
+- Cause: the TRELLIS mesh had its long axis along Y (1.0 m) with Z only 0.2 m, and `accessory_attach.py` sizes hand items by their Z extent, so it scaled by 3.06.
+- Fix: `accessory_attach.py` stands a hand item's longest axis up first (when it is over 1.5x the Z extent), with the widest slice (guard, mace head) in the lower half. The blade was then scaled 0.621 and held tip-out.
+- Prevention: check every rigid accessory's printed scale. Anything far from about 1 for a generated item, or a preview with the prop as long as the hero, means the axis was wrong.
+- Related: L091, L050
+- Evidence: branch aaa/new-hero-ashmira, `rig_preview_2_forms.jpg` (giant blade) and `rig_preview_3_form2.jpg` (fixed)
+
+## L133 - Build tails in code on their own Tail chain; don't generate them
+- Status: solved
+- Systems: hero-models, physics, tooling
+- Symptom: image-to-3D tails fuse to a leg or the pelvis (CTD playbook: "Tail glued to a leg"), and a generated separate tail came back as an S-curve with no clear centreline to hang a chain on.
+- Cause: bone-heat weights carry leg weights into a fused tail, and a free-form generated tube has no ordered axis.
+- Fix: `accessory_attach.py --tail R,G,B` builds a tapered 8-sided tube with a flat two-sided spade tip along a back-and-down curve. It runs from the back of the pelvis on one Tail-kind chain `sb_30_0..N` (RigChains: 30-34). Weights tent along the chain, with only the first 5 cm blended into the pelvis. Its texture is a small shaded strip in a free atlas cell. Ashmira: 0.95 m, 7 nodes, `SpringRigs["ashmira:tail"]`.
+- Prevention: give a new tailed hero a code-built tail unless the tail is the character's main silhouette. Then check it in the game build, where the chain swings and collides with the hips and thighs.
+- Related: L039, L043
+- Evidence: branch aaa/new-hero-ashmira, `rig_preview_2_forms.jpg`; frame sweep sheets (Death01, Hit_Kneel) in the session scratchpad
+
+## L134 - A new top rarity had no classic peers: the balance yardstick fell back to a 1-v-1 duel and called a weak kit 100%
+- Status: solved
+- Systems: balance, tests
+- Symptom: the first run with Ashmira (Mythical) said "ashmira wins 100% against pell, wren, corvan, tamsin, sable, oriel, seraphine". Fixing the duel gave 71% against all seven Supports, yet against Seraphine, the only Legendary Support, she won 22%.
+- Cause: RosterTests.WinRate fills both teams with classic heroes of the hero's own rarity; there is no classic Mythical, so the fill was empty and every fight was one hero against one, where any healer wins. Peers fell back to every classic Support, mostly Commons and Rares, so the average hid that her kit was much weaker than the top-tier one.
+- Fix: for a rarity above Legendary, the fill and the peers use the classic Legendaries (the peer is raised to the hero's rarity, as before); her numbers were tuned with the new `-- ashmira` probe from 22-30% to 49%.
+- Prevention: a new rarity or a hero with no same-rarity classic peer gets its yardstick checked first: print the team sizes and the peer list before trusting a balance number. A rarity's edge is its multiplier; its kits are measured against the tier below at equal rarity.
+- Related: L020, L090
+- Evidence: unity/Tests~/RosterTests.cs (Peers, WinRate); unity/Tests~/AshmiraProbe.cs; docs/sigilbound/design/ASHMIRA_FORMS.md "As built"
+
+## L135 - A heal-plus-transform ultimate cast at full HP wasted itself, and the away form's cooldowns stood still
+- Status: solved
+- Systems: balance, tests
+- Symptom: in traced fights Ashmira cast Ripen on her first turn (nobody hurt), and after her three Ember Queen turns Ripen still showed its full 6-turn cooldown.
+- Cause: AiChoose scores ready skills by cooldown and drops a pure utility skill only when none of its effects would do anything; Revive and the form switch always "do something", so the heal was spent on a full team. Cooldowns tick only on the unit's current skill array, and the form switch had swapped Ripen's array away.
+- Fix: Battle.AiChoose holds a skill that heals and switches form until someone is below 65% HP; Battle.TurnStart also ticks AwayCds (rolled back by PreviewAction like the rest).
+- Prevention: a new mechanic that swaps a unit's skills or state gets a trace of real auto fights (who casts what, when) before tuning numbers, and a test that the AI waits for its trigger (AshmiraTests "the AI keeps Ripen for when someone is hurt").
+- Related: L134, L086
+- Evidence: unity/Assets/Sigilbound/Core/Battle.cs (AiChoose, TurnStart, PreviewAction); unity/Tests~/AshmiraTests.cs
+
+## L136 - An inline `node -e '...'` with a quote in its C# text made Git Bash run C# as shell, leaving a stray file Git could not remove by name
+- Status: solved
+- Systems: tooling
+- Symptom: after a scripted edit, `git status` showed a new empty file `Core/Template?.Base`; `git rm "Template?.Base"` said the pathspec matched nothing.
+- Cause: the C# being inserted contained an apostrophe ("form's"), which closed the single-quoted `node -e` script; bash then ran the rest line by line and `Template?.Base ?? Template;` became a redirect that created the file. Windows stores the "?" as a private-use character (U+F03F), so the typed name never matches.
+- Fix: removed it with `git ls-files -z` into a file and `git rm --cached --pathspec-from-file`; scripted edits since then live in .mjs files in the scratchpad (an exact-replace helper that fails unless each old text occurs once).
+- Prevention: never inline code that contains quotes in a shell one-liner: write the edit script to a file (L054 is the Python twin). After any scripted edit, check `git status --short` for files you did not mean to create before committing.
+- Related: L054
+- Evidence: commit 398a49f2 (the stray file removed); branch aaa/ashmira-systems
+
+## L137 - A tear line written out of the baseline file's header order broke the file's own rule
+- Status: solved
+- Systems: tests, character-td
+- Symptom: at stage 11 the stage agent found Ashmira's tear line in docs/sigilbound/art/tear_baseline.txt didn't follow the rule the file's header states (which build's numbers a line takes, area and sunk as the larger of the real build's and the offline ones).
+- Cause: the line was written by hand from one source (the first real build's area) without re-reading the header that says how every line is formed; nothing checks a new line against the header's rule.
+- Fix: the stage merge (886b8566) set Ashmira's line by the header's rule: area from her first real build (279), sunk the larger offline 27.
+- Prevention: before adding or changing a line in a file with a header of rules (tear_baseline.txt, clipcheck.txt, credits tables), read the header and write the line by it, and say in the commit which rule it follows.
+- Related: L122, L077
+- Evidence: commit 886b8566 (Stage 11 step 1); docs/sigilbound/art/tear_baseline.txt header
+
+## L138 - Long builds and test runs inside a subagent get cut off
+- Status: solved
+- Systems: process, ci, tests
+- Symptom: at stage 11 a long .NET or build run started from a subagent stopped part way, with no final "All checks passed." line and no clear error.
+- Cause: subagents run under the same sandbox time limits as the session, and a long run is killed when they are hit (the same reason CLAUDE.md makes CI `checks` the gate inside a session).
+- Fix: the stage relied on CI `checks` on the exact commit and the real build's logs for the full suite.
+- Prevention: never give a subagent a run longer than a few minutes (full suite, campaign 200, real builds): run it in the session in the foreground with a long timeout, or leave it to CI and read the log; a report without the last line "All checks passed." is not a pass (L001).
+- Related: L001, L041
+- Evidence: stage 11 notes (lead session); CLAUDE.md standing rules
+
+## L139 - A feature's new screens were shot only at desktop scale
+- Status: solved
+- Systems: qa, ci, ui
+- Symptom: the stage 11 smoke passed while the Orchard, the awakening pop-up and a Mythical hero page were never drawn at phone scale; the in-house gate found a covered portrait card (B2) and an off-screen current grove (B5) only by running the Windows build locally at 540x1200 and 1200x540 (`-sbShots -sbMobileScale`).
+- Cause: the phone tour (`PhoneShots`) and `-sbShotsMatrix` keep fixed screen lists; the new ScreenId was added to the desktop main tour only.
+- Fix: ShotsMode.OrchardScreens shoots the Orchard (87/100, so the opening scroll must reach Grove 9), the awakening pop-up and Ashmira's hero page in both the phone tour and every matrix shape.
+- Prevention: a new screen joins the phone tour and the matrix list in the same PR as the screen. Locally, the Windows artifact with `-sbShots -sbMobileScale -sbShotsNoBeats -sbShotsNoPilot -sbShotsNoCapes -sbShotsNoPuzzle` reaches the menu screens in about 2 minutes.
+- Related: L083, L109
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-03-36004c5.md 2c item 5; docs/sigilbound/qa/evidence/36004c5/
+
+## L140 - A new "never" rule protected the data but not the button
+- Status: solved
+- Systems: ui, qa
+- Symptom: Mythical heroes can't be released (Core), but Ashmira's hero page still offered Release, promised 6000 essence and toasted "+6000 essence · Undo" while nothing happened (the same for any hero in the current team).
+- Cause: the page asked only "locked / last hero" before confirming; the protection lives in the planner (PlanReleaseOne), which silently drops the hero, and the toast didn't look at the result.
+- Fix: Game.ReleaseBlock gives the same rules' reason; the hero page shows "Kept: Mythical" (or "In your team", "Locked") on a disabled button, and the confirm toasts only a release that happened (QA B1).
+- Prevention: when a rule forbids an action, search the UI for every entry point to that action and show the reason; a success message reads the result, never the request. AshmiraTests checks the page uses ReleaseBlock.
+- Related: L135
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-03-36004c5.md B1; unity/Assets/Sigilbound/Client/Screens.cs (DrawHero, AskRelease); unity/Assets/Sigilbound/Core/Roster.cs ReleaseBlock
+
+## L141 - A scroll-to fix hid the screen's own header and main button, and the tour only shot the scrolled view
+- Status: solved
+- Systems: ui, qa
+- Symptom: build 631's fix for "the current grove is off-screen" (B5) scrolled past the Orchard's title, intro and Seeds card on every phone shape, so the Awaken button was hidden at 100 Seeds (B7). The two other fixes on that card (B2, B4) appeared in none of the 33 Orchard shots.
+- Cause: the scroll target counted everything above the grove (header, intro, card, and every grove before it), and the new tour shots opened the screen only at its auto-scrolled position.
+- Fix: the current grove is drawn first, straight under the Seeds card; opening scrolls only enough to show it, never past the card's top, and not at all with 100 Seeds ready (Core/Orchard.cs OrchardLayout, tested at tap 48/56 and views 300-1000). The phone tour and every matrix shape also shoot "orchard-top" at scroll 0.
+- Prevention: an auto-scroll keeps the screen's header and primary action in view (scroll only as far as needed, or move the target up instead of scrolling to it). When a fix changes something near the top of a scrolling screen, the tour also shoots that screen at scroll 0, and the reviewer checks the fixed element is in a shot before marking it verified. Note: PR #87 (battle layout) also uses L137-L140; whichever merges second renumbers (L013).
+- Related: L139, L140
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md B7; docs/sigilbound/qa/evidence/4b60cd1/sheet-orchard-port.jpg
+
+## L142 - Human base-body weights do not suit a hard-surface image-to-3D hero; centre the joints first
 - Status: open
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: two independent Corran fixes (PR #32 on main: re-rig from the generated pose; closed PR #18: a hand and staff patch) both still showed loose boards, slivers and torn cloth, and the owner called both "horrible" (2026-12-01). Moving to the studio route (weights copied from the CC0 UBC base body fitted to the hero), the Benedict pilot (2026-12-02) stretched his rock golem about twice as much as his shipped rig (share of triangles > 2x their bind edge, 12 clips); sharpening the weights or keeping his own except where wrong was worse.
@@ -1194,3 +1439,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before re-rigging or re-weighting an image-to-3D hero, check the joints against loop cross-sections (rig_audit only checks the mid-line in x; depth was 13-19 cm off here) and compare against the shipped rig with a stretch metric over every clip before calling a new method better; do not apply human base-body weights to hard-surface heroes (golems, plate armour).
 - Related: L065, L071, L072, L008, L039
 - Evidence: branch pilot/benedict-base-body (blenderforge/base_body_weights.py, i3d_refit FITS.benedict, piece_fix benedict); closed PR #18; PR #32; real build 46532156283; matched sheets sent to the owner 2026-12-01 and 2026-12-02
+
+## L143 - A slab-centre depth check reads capes, shells and backpacks as joints off the body
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: sorting the 40 image-to-3D heroes (2026-12-04), joint depth measured as the midpoint of the vertices around each spine joint put Wenna's spine 45 cm off and Wystan's, Barley's and Holt's 25-35 cm off; their side sheets showed joints inside the body.
+- Cause: the slab around a spine joint includes everything at that height: a turtle shell, a fur cape or a backpack stretches the slab backwards, so its centre moves behind the body. The midpoint measures the outfit, not the trunk.
+- Fix: measure the gap from the joint to the FRONT surface of the slab (97th percentile of depth within 3 cm in height and 6 cm sideways); under 4 cm the joint is on the chest, negative means in front of the body. `blenderforge/i3d_group_audit.py` (gap column). It found Aurex (-30 cm), Brega (-14), Neve (-9) and Wystan (-2), all confirmed on side sheets with joints drawn.
+- Prevention: check any automatic body measure against a side sheet with the joints drawn before ranking heroes by it. Joint-to-nearest-vertex distance is also misleading (a thigh inside a thick skirt is far from every surface without floating); use it only where a sheet confirms.
+- Related: L142, L065, L008
+- Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 9; blenderforge/i3d_group_audit.py

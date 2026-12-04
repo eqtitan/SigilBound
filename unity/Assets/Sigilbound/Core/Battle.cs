@@ -26,6 +26,11 @@ namespace Sigilbound.Core
         // a new Unit is made for every battle, so replays and auto battles start closed).
         public bool Puzzle, PuzzleSpent;
         public int PuzzleOpened;   // times it opened in this battle (Relics.PuzzleTitanOpens on the Titan, else 1)
+        // Two-form heroes (HeroDef.FormSkills; Ashmira): which form the unit is in (1 or 2) and the other form's cooldowns,
+        // kept while that form is away. Template is the active form's battle definition (HeroDef.Form2 in form 2), so the AI,
+        // the intent preview, skill text and the skill buttons all read the active form's skills.
+        public int Form = 1; public int[] AwayCds;
+        public HeroDef Hero => Template?.Base ?? Template;   // the hero itself, whatever form it is in
         public Effect Shield { get { for (int i = 0; i < Effects.Count; i++) if (Effects[i].Type == FxType.Shield) return Effects[i]; return null; } }
     }
 
@@ -56,6 +61,41 @@ namespace Sigilbound.Core
 
     public sealed class Battle
     {
+        // ---------- two forms (ASHMIRA_FORMS.md) ----------
+        // The switch is a Form effect (FxType.Form) on the hero: it holds form 2 for its Turns of the hero's own turns (laid
+        // Fresh, so the turn that casts it doesn't count; a turn lost to Stun does). Entering swaps the skill set and the
+        // cooldowns (form 2's own start ready on the first switch), applies FormAtk/FormDef (AtkOf, DefOf) and adds FormTm
+        // turn meter. Leaving (the effect runs out at the end of her turn, or she falls) swaps everything back.
+        public static string FormText(HeroDef h) => $"{h.FormName}!";
+        public static string FormBackText(HeroDef h) => $"Back to {h.BaseFormName}";
+        void EnterForm(Unit u, int turns, List<BattleEvent> ev)
+        {
+            var h = u.Hero;
+            if (h == null || !h.HasForms || !u.Alive) return;
+            if (u.Form == 2)
+            {
+                var hold = u.Effects.FirstOrDefault(e => e.Type == FxType.Form);
+                if (hold != null) { hold.Turns = Math.Max(hold.Turns, turns); hold.Fresh = u == _current; }
+                return;
+            }
+            var away = u.AwayCds ?? new int[h.FormSkills.Length];
+            u.AwayCds = u.Cds; u.Cds = away; u.Template = h.Form2; u.Form = 2;
+            u.Effects.Add(new Effect { Type = FxType.Form, Turns = Math.Max(1, turns), Fresh = u == _current });
+            if (h.FormTm > 0) u.Tm += TmFull * h.FormTm;
+            ev?.Add(new BattleEvent { Type = EvType.Text, Unit = u, Text = FormText(h) });
+            ev?.Add(new BattleEvent { Type = EvType.Status, Unit = u, Source = u, Fx = FxType.Form });
+            if (h.FormTm > 0) ev?.Add(new BattleEvent { Type = EvType.Text, Unit = u, Text = TmText(h.FormTm, true) });
+        }
+        void LeaveForm(Unit u, List<BattleEvent> ev)
+        {
+            if (u.Form != 2) return;
+            var h = u.Hero;
+            var away = u.AwayCds ?? new int[h.Skills.Length];
+            u.AwayCds = u.Cds; u.Cds = away; u.Template = h; u.Form = 1;
+            u.Effects.RemoveAll(e => e.Type == FxType.Form);
+            if (u.Alive) ev?.Add(new BattleEvent { Type = EvType.Text, Unit = u, Text = FormBackText(h) });
+        }
+
         public const double TmFull = 1000;
         public const double ShieldScale = 0.8; // shields were the most applied effect by far (PLAN step 97)
         static int _n;
@@ -160,6 +200,8 @@ namespace Sigilbound.Core
             new Battle(g.Team.Select(h => FromHero(g, h)).ToList(), Game.HardWaves(idx).Select(w => w.Select(FromEnemy).ToList()).ToList(), g.Rng);
         public static Battle ForDungeon(Game g, DungeonKey key, int floor) =>
             new Battle(g.Team.Select(h => FromHero(g, h)).ToList(), Trials.DungeonWaves(key, floor, g.TodayElement).Select(w => w.Select(FromEnemy).ToList()).ToList(), g.Rng);
+        public static Battle ForOrchard(Game g, int k) =>
+            new Battle(g.Team.Select(h => FromHero(g, h)).ToList(), Game.OrchardWaves(k).Select(w => w.Select(FromEnemy).ToList()).ToList(), g.Rng);
         public static Battle ForArena(Game g, Rival rv) =>
             new Battle(g.Team.Select(h => FromHero(g, h)).ToList(), new List<List<Unit>> { Trials.RivalUnits(rv) }, g.Rng);
         public static Battle ForTitan(Game g)
@@ -177,8 +219,11 @@ namespace Sigilbound.Core
         // in the game (Tests~ "speed" measures it).
         public const double SpeedFx = 0.2;
         public double Speed(Unit u) => u.Spd * (1 + (u.Has(FxType.SpdUp) ? SpeedFx : 0) - (u.Has(FxType.Slow) ? SpeedFx : 0));
-        double AtkOf(Unit u) => u.Atk * (1 + (u.Has(FxType.AtkUp) ? 0.4 : 0) - (u.Has(FxType.AtkDown) ? 0.4 : 0));
-        double DefOf(Unit u) => u.Def * (1 + (u.Has(FxType.DefUp) ? 0.5 : 0) - (u.Has(FxType.DefDown) ? 0.5 : 0));
+        double AtkOf(Unit u) => u.Atk * FormAtkOf(u) * (1 + (u.Has(FxType.AtkUp) ? 0.4 : 0) - (u.Has(FxType.AtkDown) ? 0.4 : 0));
+        double DefOf(Unit u) => u.Def * FormDefOf(u) * (1 + (u.Has(FxType.DefUp) ? 0.5 : 0) - (u.Has(FxType.DefDown) ? 0.5 : 0));
+        // Form 2's stat changes (ASHMIRA_FORMS.md: ATK +30%, DEF -15% as the Ember Queen); 1 in form 1 and for everyone else.
+        public static double FormAtkOf(Unit u) => u.Form == 2 ? u.Hero.FormAtk : 1;
+        public static double FormDefOf(Unit u) => u.Form == 2 ? u.Hero.FormDef : 1;
         public List<int> Usable(Unit u) => Enumerable.Range(0, u.Cds.Length).Where(i => u.Cds[i] == 0).ToList();
 
         public List<Unit> ValidTargets(Unit u, int skillIdx)
@@ -285,6 +330,8 @@ namespace Sigilbound.Core
         bool TurnStart(Unit u, List<BattleEvent> ev)
         {
             for (int i = 0; i < u.Cds.Length; i++) u.Cds[i] = Math.Max(0, u.Cds[i] - 1);
+            // A two-form hero's other form's cooldowns count down too: Ripen's 6 runs on through her Ember Queen turns.
+            if (u.AwayCds != null) for (int i = 0; i < u.AwayCds.Length; i++) u.AwayCds[i] = Math.Max(0, u.AwayCds[i] - 1);
             foreach (var e in u.Effects.ToList())
             {
                 if (e.Type == FxType.Poison || e.Type == FxType.Burn)
@@ -298,7 +345,9 @@ namespace Sigilbound.Core
             return u.Alive && (u.Has(FxType.Stun) || u.Has(FxType.Broken));
         }
 
-        public BattleResult EndTurn(Unit u, out bool newWave)
+        public BattleResult EndTurn(Unit u, out bool newWave) => EndTurn(u, out newWave, null);
+        // ev (optional): what happened at the end of the turn (a two-form hero switching back), for the battle screen.
+        public BattleResult EndTurn(Unit u, out bool newWave, List<BattleEvent> ev)
         {
             newWave = false;
             foreach (var e in u.Effects) { if (e.Fresh) e.Fresh = false; else e.Turns--; }
@@ -307,6 +356,7 @@ namespace Sigilbound.Core
             if (u.BreakGuard > 0 && !skipped && !u.Has(FxType.Broken)) u.BreakGuard--;
             if (u == _current) _current = null;
             u.Effects.RemoveAll(e => e.Turns <= 0 || (e.Type == FxType.Shield && e.Val <= 0));
+            if (u.Form == 2 && !u.Has(FxType.Form)) LeaveForm(u, ev);   // form 2 held for its turns: back to form 1
             if (u.Titan) BossTurns++;
             _waveTurns++;
             var r = CheckEnd(out newWave);
@@ -349,6 +399,9 @@ namespace Sigilbound.Core
                 // (A heal with no one hurt only counts as useless when nothing else in the skill helps: Useful below.)
                 if (sk.Fx.Any(f => f.Type == FxType.Taunt && f.To == FxTo.Self) && u.Has(FxType.Taunt)) score -= 100;
                 if (sk.Mult == 0 && !Useful(u, sk, own, foes, hurt)) score -= 100; // a pure utility skill with nothing to do
+                // A form switch with a heal (Ashmira's Ripen) waits until someone is hurt: cast at full health it wastes the heal
+                // and the Revive runs out before anyone needs it.
+                if (hurt == 0 && sk.Fx.Any(f => f.Type == FxType.Form) && sk.Fx.Any(f => f.Type == FxType.Heal)) score -= 100;
                 if (score > bestScore) { bestScore = score; best = i; }
             }
             return (best, PickTarget(u, best));
@@ -372,7 +425,10 @@ namespace Sigilbound.Core
                 for (int i = 0; i < fv.Length; i++) { var e = x.Effects[i]; fv[i] = (e.Turns, e.Val, e.Stacks, e.Fresh); }
                 saved.Add((x, x.Hp, x.Alive, x.Break, new List<Effect>(x.Effects), fv));
             }
-            var cds = (int[])u.Cds.Clone(); long titanDmg = TitanDamage;
+            // A Poison or Burn tick can fell a two-form hero (back to form 1): its form, skills and cooldown arrays roll back too.
+            var forms = new List<(Unit u, HeroDef t, int form, int[] cds, int[] away)>(units.Count);
+            foreach (var x in units) forms.Add((x, x.Template, x.Form, x.Cds, x.AwayCds));
+            var cds = (int[])u.Cds.Clone(); var awayCds = (int[])u.AwayCds?.Clone(); long titanDmg = TitanDamage;
             try
             {
                 bool skips = TurnStart(u, new List<BattleEvent>());
@@ -392,7 +448,8 @@ namespace Sigilbound.Core
                     x.Effects.Clear(); x.Effects.AddRange(fx);
                     for (int i = 0; i < fv.Length; i++) { var e = fx[i]; (e.Turns, e.Val, e.Stacks, e.Fresh) = fv[i]; }
                 }
-                Array.Copy(cds, u.Cds, cds.Length); TitanDamage = titanDmg;
+                foreach (var (x, t, form, xc, away) in forms) { x.Template = t; x.Form = form; x.Cds = xc; x.AwayCds = away; }
+                Array.Copy(cds, u.Cds, cds.Length); if (awayCds != null) Array.Copy(awayCds, u.AwayCds, awayCds.Length); TitanDamage = titanDmg;
             }
         }
 
@@ -562,6 +619,7 @@ namespace Sigilbound.Core
             double stat = sk.Scale == Scale.Def ? DefOf(u) : sk.Scale == Scale.Hp ? u.MaxHp : AtkOf(u);
             double dmg = stat * sk.Mult * part * boost * ElementMultiplier(u.El, t.El) * (650 / (650 + DefOf(t))) * DmgEnrage * PaceHere;
             if (sk.Rage > 0) dmg *= 1 + sk.Rage * (1 - u.Hp / (double)u.MaxHp); // grows with the attacker's lost HP
+            if (sk.BurnBonus > 0) dmg *= 1 + sk.BurnBonus * BurnStacks(t);       // Heart of the Pyre: more per Burn stack on the target
             return dmg;
         }
 
@@ -598,6 +656,8 @@ namespace Sigilbound.Core
             u.Hp -= price;
             ev.Add(new BattleEvent { Type = EvType.Damage, Unit = u, Amount = price, Puzzle = PuzzleBeat.Price });
         }
+
+        public static int BurnStacks(Unit t) { foreach (var e in t.Effects) if (e.Type == FxType.Burn) return Math.Max(1, e.Stacks); return 0; }
 
         void AddBreak(Unit t, List<BattleEvent> ev)
         {
@@ -638,7 +698,7 @@ namespace Sigilbound.Core
                     ev.Add(new BattleEvent { Type = EvType.Heal, Unit = t, Amount = t.Hp });
                     return;
                 }
-                t.Hp = 0; t.Alive = false; t.Effects.Clear(); t.Break = 0;
+                t.Hp = 0; t.Alive = false; LeaveForm(t, null); t.Effects.Clear(); t.Break = 0;   // a fallen two-form hero is back in form 1
                 ev.Add(new BattleEvent { Type = EvType.Death, Unit = t });
                 // Last Light (HeroDef.FallHeal): living allies of the fallen unit with the passive heal their side.
                 var side = Allies.Contains(t) ? Allies : Enemies;
@@ -685,8 +745,9 @@ namespace Sigilbound.Core
                     ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = PullText(taken / TmFull) });
                     return;
                 }
+                case FxType.Form: EnterForm(r, f.Turns, ev); return;   // a two-form hero switches (only ever on itself: FxTo.Self)
                 case FxType.Cleanse:
-                    { int n = r.Effects.RemoveAll(e => !FxDef.IsBuff(e.Type)); if (n > 0) ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = CountText(n, "debuff", "cleansed") }); }
+                    { int n = r.Effects.RemoveAll(e => !FxDef.IsBuff(e.Type) && e.Type != FxType.Form); if (n > 0) ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = CountText(n, "debuff", "cleansed") }); }
                     return;
                 case FxType.Strip:
                     { int n = r.Effects.RemoveAll(e => FxDef.IsBuff(e.Type)); if (n > 0) ev.Add(new BattleEvent { Type = EvType.Text, Unit = r, Text = CountText(n, "buff", "removed") }); }

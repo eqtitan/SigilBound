@@ -172,10 +172,25 @@ class Builder:
         isl = self.body.isl_v; m = part["mask"]
         n_all = len(isl)   # the wing pieces are their own islands; the body island (which the mask brushes) is never a wing
         ids = [il for il, c in zip(*np.unique(isl[m], return_counts=True)) if c >= 40 and int((isl == il).sum()) < 0.3 * n_all]
-        ids = sorted(ids, key=lambda il: -int((isl == il).sum()))[:5]
+        if o.get("min_span"): ids = [il for il in ids if float(np.ptp(P[isl == il, 0])) >= o["min_span"]]   # the wing piece, not a tunic the box brushes
+        ids = sorted(ids, key=lambda il: -int((isl == il).sum()))[:o.get("islands", 5)]
+        groups = [np.nonzero(isl == il)[0] for il in ids]
+        if o.get("spars") and groups:
+            # thin separate sticks inside the box (Ysabeau's gold wing spars: 20-vertex islands rigid on the anchor) ride
+            # the wing they belong to, or they stay put while the membrane swings and stand out as loose lines
+            dom = self.body.dom; have = set(ids)
+            for il in np.unique(isl[m]):
+                if il < 0 or il in have: continue
+                vs = np.nonzero(isl == il)[0]
+                if len(vs) > 200 or m[vs].mean() < 0.9 or np.ptp(P[vs], axis=0).max() < o["spars"]: continue
+                if np.mean([d == anchor for d in dom[vs]]) < 0.9: continue
+                groups[0] = np.r_[groups[0], vs]
+        if o.get("split_x"):
+            # one piece that holds both wings (Ysabeau's fan, joined behind the spine): a chain per side of the anchor,
+            # each rooted at its own point nearest the anchor; the shared middle stays on the anchor (the root band)
+            groups = [h for g in groups for h in (g[P[g, 0] >= a[0]], g[P[g, 0] < a[0]]) if len(h) >= 20]
         total = 0
-        for n_, il in enumerate(ids):
-            vs = np.nonzero(isl == il)[0]
+        for n_, vs in enumerate(groups[:5]):
             d = np.linalg.norm(P[vs] - a, axis=1); root = P[vs[np.argmin(d)]]
             if o.get("tuck", True):
                 # hide the join (MODEL_STANDARD rule 3): move the whole wing so its root sinks 6 mm into the body surface
@@ -273,6 +288,13 @@ class Builder:
     def build(self, ov):
         kinds = ov.get("chains", [])
         total = self.boxes(ov); flap_k = 55
+        wo = ov.get("wing", {})
+        if "wing" in kinds and wo.get("box") and not any(p["kind"] == "wing" for p in self.parts):
+            # wings the classifier misses (a low-poly fan under its 150-vertex floor): picked by a box in glTF space
+            # [x0, x1, y0, y1, z0, z1], as "boxes" picks fused cloth panels (L040)
+            x0, x1, y0, y1, z0, z1 = wo["box"]; P = self.P
+            m = (P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1) & (P[:, 2] >= z0) & (P[:, 2] <= z1)
+            self.parts.append(dict(kind="wing", mask=m, anchor=wo.get("anchor", "spine_03"), bones=False))
         for p in self.parts:
             o = ov.get(p["kind"], {})
             if p["kind"] not in kinds: continue

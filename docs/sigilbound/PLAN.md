@@ -702,12 +702,13 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - Vessa colliders
 
   (R22, R41)
-- [ ] **136. Tear detector and changelog-driven clip tour.**
+- [x] **136. Tear detector and changelog-driven clip tour.**
   - Add a triangle-stretch metric to the smoke tour that fails on frames like R01's.
   - The clip-check covers every hero the newest changelog names.
   - `move_baseline` stores the accepted cm.
 
   (R12, R23, R42)
+  - Built 2026-12-01 (PR #71, L122): Core/Rig/TearCheck.cs measures stretched area, loose, still, sunk, float and holes; each hero against its own line in docs/sigilbound/art/tear_baseline.txt (one limit for all flagged 120 of 159 heroes). ClipCheckTour takes its heroes from the newest What's New entries (ClipTour; first six shot, the rest measured) and logs SBTEAR / SBTEAR-HERO; the smoke check judges them; move_baseline.txt stores the accepted cm. Offline: Tools~/models/tear_check.mjs (same numbers as the game for image-to-3D heroes) and tear_view.mjs. Proof: 11 of 11 known-bad GLBs from history caught against their fixes, 0 of 95 benign GLB changes flagged; real build 46796856631 green (14 heroes, 1200 measured frames, every SBTEAR-HERO within its line). Not seen by it: surfaces the generator never made (L087), Corran's fused-arm facet (L107).
 
 ### Phase 3: battle and menu readability (art-director with unity-ui; judged with step 130's phone pass)
 - [x] **137. Numbers off plates:**
@@ -744,7 +745,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     SBFLASH shown 1-2, fog the harbour orange); before/after at the owner's 2000x923 in `docs/sigilbound/qa/evidence/step138/`.
     The CI player draws the sans face in italics (the runner's font fallback for Unity's built-in font; phones are upright).
     Run 46587779547 (the last commit) proves the portrait number size: 13 shapes DONE, overlaps=0 everywhere, numbersOnPlates 0
-    on 20:9 and 21:9 portrait, up to 3 on 16:9 portrait in a team-wide buff (step 155).
+    on 20:9 and 21:9 portrait, up to 3 on 16:9 portrait in a team-wide buff (step 158).
     **Open: owner check on the S26+.**
 - [ ] **139. Titan views:** real-bounds framing, no hero on the camera line, intro camera outside the arm, plate
   backings. (R11)
@@ -826,6 +827,30 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - [x] Legendary batch 4 (aelira clemence ilsabet kharra morvoren, fix/legendary-models-4): torn fragments dropped on Morvoren and Kharra (a few body-attached bits remain on Kharra); Clemence helmet spike seat no visible gain; Aelira beads and Ilsabet pieces hidden.
   - [x] Legendary batch 5 + eye check (nocturne seraphine solenne vessa; kaelith morwenna vorgrim wick pass the audit): no model change; exceptions explained. Open for the owner: Solenne's legs pass through her kit gown in Sword_Attack (her strike), and the kit feather/bat wings of Vaelith and Kaelith stay rigid (springs showed no gain in frozen frames).
   - [x] Solenne (owner decision 2026-12-01): her strike (Sword_Attack) put both legs through her gown, so she now strikes with her cast clip (Spell_Simple_Shoot, `HeroAnim.HdOverrides`). Punch_Cross, Punch_Jab, Ult_Overhead and Ult_GroundPound were tried and still showed a knee or boot. Evidence: `docs/sigilbound/art/rollout/solenne-strike/`.
+  Common batch 1 (aaa/common-1): hobb (lantern tucked), barley (shards removed) fixed; merrit, abel, bram checked, exceptions in the PR.
+  - [ ] Epic: batch 1 (oswin augustin brann calder cinder) judged in a matched editor sweep, front and back: calder's floor
+    pole removed (`Tools~/models/piece_fix.mjs`), augustin face lock; the rest are explained exceptions (kit holes, halo,
+    bracers, sub-cm studs and buckle, augustin's cape hidden by mane and pauldrons).
+  Rare batch 1 (aaa/rare-1): agathe (reliquary seated on her back) fixed; silas, briar, dorian, gorrum checked front and back in
+  the editor at High, exceptions in the PR. Brega is torn in the game (shards, mace handle floating free): re-rig in a later batch.
+  - [ ] Epic: batch 2 swept every remaining kit Epic and the audit-passing ones front and back: wystan and crusk sank
+    through the floor in Death01 (ground clamp added); the kit flags are explained exceptions; lune, marrow, astrid,
+    caspian need rig repair and ysabeau soft-wing chains (next).
+  - [ ] Epic: batch 3: ysabeau's fan wings on soft-wing chains (physics_rig "wing" box, split_x, spars); soft wings collide
+    with the floor (owner 2026-12-01).
+  Common batch 2 (aaa/common-2): clover, dulcie, hollis hip items tucked onto the thigh, dace's floor stake (neutral_bone) removed; cole checked, exceptions in the PR.
+  Common batch 3 (aaa/common-3): isla floor pole removed, mira hook on the thigh, morag basket on her back; jory, kettle checked.
+  Rare batch 2 (aaa/rare-2): grimsby, kestrel (neutral_bone floor poles dropped) fixed; hask, ivo, linnet checked front and back.
+  Rare batch 3 (aaa/rare-3): lumen, marisol, nyx, pike, rhea checked front and back, no change (exceptions in the PR).
+  Rare batch 4 (aaa/rare-4): rhosyn, saoirse, sienna, sorrel, tamsin checked front and back, no change (exceptions in the PR).
+  Common batch 4 (aaa/common-4): odo, nettle, poppy shards removed, poppy face lock, perrin bead; nell checked.
+  Common batch 5 (aaa/common-5): rook shards, ronan barrel, tallow floor pole and belt item, tilly hip lantern; wren checked; tilly's wings wait for #22's wing builder.
+  Rare batch 5 (aaa/rare-5): tobias, vesper, ysolde, amber, ansel checked front and back, no change (exceptions in the PR).
+  Rare batch 6 (aaa/rare-6): ember (neutral_bone floor pole dropped) fixed; dunstan, edric, emeric, hale checked front and back.
+  Rare batch 7 (aaa/rare-7): quill (neutral_bone floor pole dropped) fixed; mabon, mungo, nerys, orla checked front and back.
+  Common batch 6 (aaa/common-6): brannoc boot shard removed; drift, greta, hettie, loam checked (kit head seams tucked).
+  Common batch 7 (aaa/common-7): tansy face lock; pernille, pell, sprig checked. With batches 1-6 every Common hero has been looked at.
+  Rare batch 8 (aaa/rare-8): wynn, corvan, corwin, jasper checked front and back, no change. Holt (passes the audit) is torn in the game like Brega: both go to an image-to-3D re-rig batch.
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel
@@ -849,9 +874,18 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   rebuild the kit heroes in one go with their in-place patches re-run, and prepare-models then gives every kit hero a LOD2
   with no other change. A lead decision on timing (it touches every kit hero, like the finger-seam note of the Legendary
   rollout).
+- [ ] **157. Animation and combat feel to the AAA standard (owner decision 2026-12-01, step 153's animation area).**
+  `docs/sigilbound/standards/ANIMATION_STANDARD.md`, measured in `reviews/2026-12-01-animation-gap.md`; character-mechanics
+  role, small PRs, each with its [test] rules in `unity/Tests~` and matched before/after GIFs from the beat tour
+  (`ShotsMode.BeatTour`, `Tools~/models/beat_gif.mjs`). Hero meshes and weights stay with step 152; the face rig is step 154 tool 2.
+  - [ ] A, contact: impact per clip (measured), cues on the contact frame, hit-stop 0.04-0.14 s on every damaging contact
+    (Titan, counters), ultimate anticipation 0.30-0.80 s (owner ruling); AnimStandardTests and the SBBEAT smoke gate.
+  - [ ] B, blends 0.10-0.25 s and an SBPOSE joint-speed gate. C, caster gather and release frames.
+  - [ ] D, planted feet, floor sink/float and headhit in SBMOVE at the standard's 1-2 cm. E, camera beats (ultimate push-in,
+    kill punch, shake budget, numbers on unscaled time). F, coverage (fidgets, Rare/Common ultimates, victories, knock-back).
 
   (R25)
-- [ ] **155. Layout and UI standard, the rest (after step 138; UI_LAYOUT.md, UI_STANDARD.md).**
+- [ ] **158. Layout and UI standard, the rest (after step 138; UI_LAYOUT.md, UI_STANDARD.md).**
   - Menu screens keep a 390-unit column on every landscape shape: on 20:9 and 21:9 most of the width is empty. Decide a
     wider column or two-column menus for wide shapes (owner call), then apply it through `Row`/`Ui.W`.
   - Make the Display matrix step a gate (fail on SBFIT cuts of named text, SBPLATES overlaps, a shape without DONE) once
@@ -884,14 +918,17 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - [ ] Stage R3 Lantern Market.
   - [ ] Stage R4 Hunts (framework and the first Hunt).
   - Depends on step 148's real-build save fixture for the migration test (synthetic save until then).
-- [ ] **157. Rebuilding the image-to-3D heroes (owner 2026-12-01/02; `docs/sigilbound/art/BASE_BODY_PLAN.md`).**
+- [ ] **159. Rebuilding the image-to-3D heroes (owner 2026-12-01/02; `docs/sigilbound/art/BASE_BODY_PLAN.md`).**
   The ~39 image-to-3D heroes are one fused TRELLIS shell skinned whole, so props and cloth tear in motion (both Corran fixes
   and PR #18's re-rigs still tore; PR #18 closed). Planned studio route: fit the CC0 UBC base body (skinned on our skeleton)
   and copy its weights onto the hero, props rigid on hand sockets.
   - [x] Pilot 1, Benedict (2026-12-02, branch `pilot/benedict-base-body`, not shipped): base-body weights made the sandstone
     golem stretch about twice as much as his shipped rig (sharpening or mixing them with his own weights was worse still).
     What helped: his joints moved to the centre of his body (the spine sat 13-19 cm in front of it, on the surface) and
-    a stray leg pole and a floating chip dropped: stretched triangles down 30-55% in most clips (L118).
-  - [ ] Paused by the owner to rethink. Next decision: sort the heroes into hard-surface (rigid blocks per bone, like a
-    mech), soft (base-body weights, untested: Corran), and source-mesh problems (regenerate in an A-pose with empty hands
-    and separate props: paid, owner approves each). Joint recentring and cleanup help every group.
+    a stray leg pole and a floating chip dropped: stretched triangles down 30-55% in most clips (L142).
+  - [x] Sort the heroes into groups (owner 2026-12-04; BASE_BODY_PLAN section 9, `blenderforge/i3d_group_audit.py`, L143):
+    10 hard-surface, 30 soft; source-mesh problems confirmed on Perpetua (right arm missing) and Benedict, suspected on
+    Hartwin, Brega, Obrecht and Corran. 12 heroes have a spine or neck joint on or in front of the chest (worst: Aurex,
+    Brega, Neve, Wystan). Wystan is the worst overall (his coat follows his arm bones).
+  - [ ] Next, owner's pick from section 9's order: recentre and clean up the 12; a soft pilot on Wystan; a hard-surface
+    pilot on Obrecht; regeneration prices for Perpetua and Benedict (paid; ask first).

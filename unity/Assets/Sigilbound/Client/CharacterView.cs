@@ -361,9 +361,15 @@ namespace Sigilbound.Client
         {
             if (_dead || Model == null) return;
             _model?.Tick();
-            // Legendary heroes carry a faint ambient aura of their signature motif (not at Low quality).
-            if (Unit.Template.Rarity == Rarity.Legendary && !Unit.Titan && SkillFx.I != null && (Quality.I == null || Quality.I.Tier > 0) && Time.time >= _auraAt)
-            { _auraAt = Time.time + 0.35f; SkillFx.I.Aura(transform.position, Unit.El, HeroSignatures.Of(Unit.Template.Id, Unit.El)); }
+            // Legendary and Mythical heroes carry a faint ambient aura of their signature motif (not at Low quality); Mythical
+            // heroes add a slow ember-orbit ring (MYTHICAL.md).
+            if (Unit.Template.Rarity >= Rarity.Legendary && !Unit.Titan && SkillFx.I != null && (Quality.I == null || Quality.I.Tier > 0) && Time.time >= _auraAt)
+            {
+                _auraAt = Time.time + 0.35f; SkillFx.I.Aura(transform.position, Unit.El, HeroSignatures.Of(Unit.Template.Id, Unit.El));
+                if (Unit.Template.Rarity == Rarity.Mythical) SkillFx.I.EmberOrbit(transform.position, Time.time);
+            }
+            FollowForm();
+            FormGlowTick();
             float t = Time.time + _phase;
             if (_animator == null && _model == null)
             {
@@ -478,7 +484,9 @@ namespace Sigilbound.Client
             // Signature ultimate (Legendary and Epic heroes, Core/Kit/HeroUlts): its own hand-made clip. Single-target
             // melee ultimates run in first when the clip travels; the rest play in place with a short step. The
             // action returns at the clip's impact time, so damage, numbers and effects land on the blow.
-            string uc = ult && !support ? HeroUlts.ClipFor(Unit.Template.Id) : ult && support && HeroUlts.ClipFor(Unit.Template.Id) == "Ult_Blessing" ? "Ult_Blessing" : null;
+            // A two-form hero's attack ultimate in form 2 has its own clip (HeroDef.FormUlt; Ashmira's Heart of the Pyre: Ult_Overhead).
+            string sig = Unit.Form == 2 && !support && Unit.Hero?.FormUlt != null ? Unit.Hero.FormUlt : HeroUlts.ClipFor(Unit.Template.Id);
+            string uc = ult && !support ? sig : ult && support && HeroUlts.ClipFor(Unit.Template.Id) == "Ult_Blessing" ? "Ult_Blessing" : null;
             if (uc != null && m.Has(uc))
             {
                 if (melee && HeroUlts.Travels.Contains(uc))
@@ -494,8 +502,9 @@ namespace Sigilbound.Client
                     for (float k = 0; k < 1; k += Time.deltaTime / 0.15f) { transform.position = Vector3.Lerp(_home, to, Ease(k)); yield return null; }
                 }
                 SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r"), Unit.El, 1.0f);
-                m.Play(uc, false, 0.1f);
+                m.Play(uc, false, 0.1f, (float)Impact.SpeedOf(uc));
                 yield return m.WaitNormalized((float)HeroUlts.Impact[uc], 2.5f);
+                m.SnapNormalized((float)HeroUlts.Impact[uc]);
                 _busy = false; yield break;
             }
             if (melee)
@@ -505,9 +514,13 @@ namespace Sigilbound.Client
                 for (float k = 0; k < 1; k += Time.deltaTime / 0.26f) { transform.position = Vector3.Lerp(_home, to, EaseIO(k)); yield return null; }
                 transform.position = to;
                 SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r") ?? BodyShaper.Find(m.Root.transform, "Hand.R"), Unit.El);
-                if (!m.HasSkill(skill)) m.Strike(); else m.Skill(skill);
-                // Contact at the family's impact time in the clip (MECHANICS.md 3.2), not a fixed wait.
-                yield return m.WaitNormalized((float)Impact.ImpactTime(Impact.FamilyOf(Unit.Template.Id)), 0.6f);
+                string strike = null;
+                if (!m.HasSkill(skill)) { m.Strike(); strike = m.LastStrike; } else m.Skill(skill);
+                // Contact at the measured contact frame of the clip that plays (ANIMATION_STANDARD.md 1), the family's
+                // time only for a clip with no measurement (a hero's own Skill_<n>).
+                float imp = (float)Impact.ImpactFor(strike, Impact.FamilyOf(Unit.Template.Id));
+                yield return m.WaitNormalized(imp, 0.6f);
+                m.SnapNormalized(imp);
             }
             else
             {
@@ -536,13 +549,35 @@ namespace Sigilbound.Client
             _home = home;
         }
 
-        // Hit-stop (MECHANICS.md 4.1): freezes this hero's pose for `seconds` of scaled time.
+        // Hit-stop (MECHANICS.md 4.1): freezes this hero's pose for `seconds` of scaled time. Holds that overlap (a multi-hit's
+        // short stops, a counter during a hold) extend one hold instead of ending each other's.
+        float _holdUntil; bool _holding;
+        public bool Holding => _holding || Time.time < _holdUntil;
         public IEnumerator FreezeFor(float seconds)
         {
             if (_model == null || seconds <= 0) yield break;
+            BattleController.Beat?.Invoke($"hold {Unit.Template.Id} {seconds:0.000}");
+            _holdUntil = Mathf.Max(_holdUntil, Time.time + seconds);
+            if (_holding) { while (_holding) yield return null; yield break; }
+            _holding = true;
             _model.SetFrozen(true);
-            yield return new WaitForSeconds(seconds);
+            while (Time.time < _holdUntil && this != null) yield return null;
+            if (this == null) yield break;
             _model.SetFrozen(false);
+            _holding = false;
+        }
+        // The target's side of a contact (ANIMATION_STANDARD.md 1): its reaction clip starts on the contact frame (Hit is called
+        // in the same frame), shows its first beat for ReactLead, then holds until the stop ends; the knock-back push waits for
+        // the end (MECHANICS.md 4.4). The whole stop is still `seconds`.
+        public const float ReactLead = 0.05f;
+        public IEnumerator HitStop(float seconds)
+        {
+            if (_model == null || seconds <= 0) yield break;
+            float end = Time.time + seconds, lead = Mathf.Min(ReactLead, seconds * 0.5f);
+            _holdUntil = Mathf.Max(_holdUntil, end);   // the knock-back waits from the contact frame on
+            yield return new WaitForSeconds(lead);
+            if (this == null) yield break;
+            yield return FreezeFor(end - Time.time);
         }
 
         public IEnumerator Recover()
@@ -590,6 +625,110 @@ namespace Sigilbound.Client
             if (_face != null) _face.Set(FaceExpression.Pain, FaceExpressions.PainSeconds);
         }
         Coroutine _hitCo; float _auraAt;
+
+        // Two forms (ASHMIRA_FORMS.md): the hand items follow the unit's form; a switch after the first frame gets the
+        // one-second transformation beat (a flame burst and a small rise). A model swapped in later (the HD model arriving
+        // after the stand-in) is set again.
+        int _shownForm; GameObject _formModel;
+        void FollowForm()
+        {
+            if (Unit == null || Unit.Hero == null || !Unit.Hero.HasForms) return;
+            var root = _model?.Root;
+            if (Unit.Form == _shownForm && root == _formModel) return;
+            bool beat = _shownForm != 0 && Unit.Form != _shownForm && !_dead;
+            _shownForm = Unit.Form; _formModel = root;
+            if (root != null) HeroForms.Show(root.transform, Unit.Form);
+            if (beat) { SkillFx.I?.FormBurst(transform.position, Unit.El); if (!_busy) StartCoroutine(FormRise()); }
+            _glowBones = null;   // the model or the form changed: find the glow bones again
+        }
+
+        // Form 2's glow while it holds (not at Low quality, and not once fallen): horn-tip and tail-tip flames, embers on the
+        // cape hem (SkillFx.FormGlow), from the model's own bones.
+        Transform _glowHead, _glowTail; Transform[] _glowBones; float _glowAt;
+        readonly Vector3[] _glowFlames = new Vector3[3], _glowHem = new Vector3[5];
+        // The Ember Queen's body glow (owner-approved fix after build 47038660394, where the flames alone didn't read at battle
+        // distance): a strong Flame-coloured rim and a faint ember emission on every renderer of her model (a property block,
+        // so the shared materials never change), and a warm point light at her chest (not at Low quality). It fades in over
+        // half a second with form 2 and out with form 1 or her fall.
+        static readonly Color QueenRim = new Color(1f, 0.38f, 0.1f) * 2.6f, QueenEmit = new Color(0.32f, 0.08f, 0.02f);
+        const float QueenRimStrength = 1.7f;
+        float _queenK; Light _queenLight; MaterialPropertyBlock _queenMpb; Renderer[] _queenRends; GameObject _queenRendsOf;
+        void QueenGlowTick()
+        {
+            if (Unit == null || Unit.Hero == null || !Unit.Hero.HasForms) return;
+            float want = Unit.Form == 2 && Unit.Alive && !_dead ? 1f : 0f;
+            if (Mathf.Approximately(_queenK, want) && _queenRendsOf == _model?.Root) return;
+            _queenK = Mathf.MoveTowards(_queenK, want, Time.deltaTime / 0.5f);
+            var root = _model?.Root;
+            if (root != null && _queenRendsOf != root) { _queenRends = root.GetComponentsInChildren<Renderer>(true); _queenRendsOf = root; }
+            if (_queenRends != null)
+            {
+                _queenMpb ??= new MaterialPropertyBlock();
+                foreach (var r in _queenRends)
+                {
+                    if (r == null || r is ParticleSystemRenderer) continue;
+                    var m = r.sharedMaterial; if (m == null) continue;
+                    r.GetPropertyBlock(_queenMpb);
+                    var baseRim = m.HasProperty("_RimColor") ? m.GetColor("_RimColor") : Color.white;
+                    float baseStrength = m.HasProperty("_Rim") ? m.GetFloat("_Rim") : 0.7f;
+                    _queenMpb.SetColor("_RimColor", Color.Lerp(baseRim, QueenRim, _queenK));
+                    _queenMpb.SetFloat("_Rim", Mathf.Lerp(baseStrength, QueenRimStrength, _queenK));
+                    if (m.HasProperty("_EmissionColor")) _queenMpb.SetColor("_EmissionColor", Color.Lerp(m.GetColor("_EmissionColor"), QueenEmit, _queenK));
+                    // Her glow mask (horns, cape hem): a faint ember in form 1 (HeroForms.Form1Glow), full fire as the Ember Queen.
+                    if (m.HasProperty("_GlowColor")) _queenMpb.SetColor("_GlowColor", Color.Lerp(m.GetColor("_GlowColor") * HeroForms.Form1Glow, QueenEmit * 3f, _queenK));
+                    r.SetPropertyBlock(_queenMpb);
+                }
+            }
+            bool lightOk = Quality.I == null || Quality.I.Tier > 0;
+            if (_queenK > 0 && lightOk && _queenLight == null)
+            {
+                var go = new GameObject("EmberQueenLight"); go.transform.SetParent(transform, false); go.transform.localPosition = new Vector3(0, 1.1f, 0.35f);
+                _queenLight = go.AddComponent<Light>(); _queenLight.type = LightType.Point; _queenLight.color = new Color(1f, 0.45f, 0.15f); _queenLight.range = 3.2f;
+                _queenLight.shadows = LightShadows.None;
+            }
+            if (_queenLight != null) { _queenLight.intensity = 2.4f * _queenK * (1f + 0.12f * Mathf.Sin(Time.time * 9f)); _queenLight.enabled = _queenK > 0 && lightOk; }
+        }
+
+        void FormGlowTick()
+        {
+            QueenGlowTick();
+            if (Unit == null || Unit.Form != 2 || _dead || !Unit.Alive || SkillFx.I == null || _model?.Root == null) return;
+            if (Quality.I != null && Quality.I.Tier == 0) return;
+            if (Time.time < _glowAt) return;
+            _glowAt = Time.time + 0.12f;
+            if (_glowBones == null)
+            {
+                var root = _model.Root.transform;
+                _glowHead = BodyShaper.Find(root, "Head") ?? BodyShaper.Find(root, "head");
+                _glowTail = BodyShaper.Find(root, "sb_30_6");
+                _glowBones = new Transform[5];
+                for (int i = 0; i < 5; i++) _glowBones[i] = BodyShaper.Find(root, $"sb_2{i}_4");
+            }
+            int nf = 0, nh = 0;
+            if (_glowHead != null)
+            {
+                // On each horn's crest, the top of its curl (measured on the shipped GLB from the Head bone: up 0.28-0.29, side
+                // 0.12); the tips curl forward beside her cheeks, where a flame would cover her face.
+                float s = Model != null ? Model.localScale.x : 1f;
+                var up = _glowHead.up * 0.28f * s; var side = transform.right * 0.12f * s;
+                _glowFlames[nf++] = _glowHead.position + up + side;
+                _glowFlames[nf++] = _glowHead.position + up - side;
+            }
+            if (_glowTail != null) _glowFlames[nf++] = _glowTail.position;
+            foreach (var b in _glowBones) if (b != null) _glowHem[nh++] = b.position;
+            SkillFx.I.FormGlow(_glowFlames, nf, _glowHem, nh);
+        }
+        IEnumerator FormRise()
+        {
+            if (Model == null) yield break;
+            var baseY = Model.localPosition.y;
+            for (float k = 0; k < 1 && Model != null; k += Time.deltaTime / 0.8f)
+            {
+                var p = Model.localPosition; p.y = baseY + Mathf.Sin(k * Mathf.PI) * 0.25f; Model.localPosition = p;
+                yield return null;
+            }
+            if (Model != null) { var p = Model.localPosition; p.y = baseY; Model.localPosition = p; }
+        }
         FaceRig _face;
         public void Win() { if (!_dead && _model != null) { _busy = true; _model.Win(); if (_face != null) _face.Set(FaceExpression.Cheer); } }
         // "Revived!": the Revive effect saved this hero from falling. Buckle toward the ground (the death
@@ -667,7 +806,16 @@ namespace Sigilbound.Client
 
         // Counter (MECHANICS.md 3.1): the "Counter!" event. Turn toward the attacker in 0.10 s and strike
         // in place at 1.3x, then face home again. Busy heroes (mid-action) skip the clip, not the hit.
-        public void Counter(Vector3 attacker) { if (!_dead && _model != null && !Unit.Titan && !_busy) StartCoroutine(CounterRoutine(attacker)); }
+        // Returns the scaled seconds until the counter's blow lands (the turn, then the strike's contact frame), or -1 when
+        // no clip plays; the battle shows the counter's damage at that moment.
+        public float Counter(Vector3 attacker)
+        {
+            if (_dead || _model == null || Unit.Titan || _busy) return -1f;
+            var clip = _model.PeekStrike();
+            float len = _model.Length(clip), speed = 1.3f * (float)Impact.SpeedOf(clip);
+            StartCoroutine(CounterRoutine(attacker));
+            return 0.10f + (float)Impact.ImpactFor(clip, Impact.FamilyOf(Unit.Template.Id)) * len / speed;
+        }
         IEnumerator CounterRoutine(Vector3 attacker)
         {
             _busy = true;
@@ -708,6 +856,7 @@ namespace Sigilbound.Client
             // Knockback (MECHANICS.md 4.4): out in 0.08 s (ease-out), hold 0.05 s, back in 0.30 s (ease-in-out).
             // HP heroes shrug hits off (smaller push).
             Vector3 back = -transform.forward * (big ? 0.34f : 0.2f) * (Unit.Template.Role == Role.Hp ? 0.8f : 1f);
+            while (Holding) yield return null;   // the push starts when hit-stop ends (MECHANICS.md 4.4)
             for (float t = 0; t < 0.08f; t += Time.deltaTime) { float k = t / 0.08f; transform.position = _home + back * (1 - (1 - k) * (1 - k)); yield return null; }
             transform.position = _home + back;
             yield return new WaitForSeconds(0.05f);

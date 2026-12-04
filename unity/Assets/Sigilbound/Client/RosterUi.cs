@@ -184,6 +184,6 @@ namespace Sigilbound.Client
             return _ready;
         }
 
-        static string RarityShort(Rarity r) => r == Rarity.Legendary ? "Legend." : r.ToString();
+        static string RarityShort(Rarity r) => GameData.RarityShort(r);   // Legend. / Myth.
     }
 }

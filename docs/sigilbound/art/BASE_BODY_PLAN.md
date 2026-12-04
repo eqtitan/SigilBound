@@ -1,6 +1,6 @@
 # Plan: image-to-3D heroes on a shared base body (2026-12-01)
 
-Status: **paused by the owner 2026-12-02 to rethink, after pilot 1 (Benedict; section 8). PLAN step 157, lesson L118.** Owner question (2026-12-01, after the Corran comparison): "How would a AAA
+Status: **paused by the owner 2026-12-02 to rethink, after pilot 1 (Benedict; section 8). PLAN step 159, lesson L142. Section 9 (2026-12-04) sorts all 40 heroes into groups for the owner to pick from.** Owner question (2026-12-01, after the Corran comparison): "How would a AAA
 studio or indie do this? 1 skeleton. 1 base model from which male and female models are made."
 
 ## 1. How studios build characters
@@ -89,8 +89,9 @@ The generated mesh keeps supplying the **look** (silhouette, clothes, colours, f
 
 1. Both pilots approved (Benedict, then Corran), no paid generation.
 2. PR #18 closed; the pilots replace its re-rigs.
-3. This plan committed as PLAN step 157.
+3. This plan committed as PLAN step 157 (renumbered 159 after main took 157 and 158).
 4. After pilot 1 (section 8): paused to rethink before any more pilots.
+5. 2026-12-04: sort the heroes into groups first (section 9), before any more rigging.
 
 ## 8. Pilot 1 result: Benedict (2026-12-02)
 
@@ -116,3 +117,69 @@ Groups to decide between (owner):
    props; paid, approved per hero with its price.
 
 Joint centring and cleanup help every group.
+
+## 9. All 40 heroes sorted into groups (2026-12-04)
+
+Measured with `blenderforge/i3d_group_audit.py` (every hero with the `rest_fit` marker, about 45 s), plus front, side and
+bone-coloured sheets of each. Columns:
+- **Stretch:** share of triangles stretched past 2x, mean over 7 battle clips (Sword_Idle, Jog, Sword_Attack,
+  Spell_Simple_Shoot, Hit_Chest, Death01, Ult_Whirlwind), and the worst clip. Lower is better; Benedict's shipped rig is
+  0.94.
+- **Gap:** the smallest depth from a spine or neck joint to the front of the chest. Under 4 cm means the joint sits on the
+  surface (Benedict's fault); negative means it sits in front of the body.
+
+**Hard-surface** (armour plates or stone; blocks should move with one bone each, like a mech):
+
+| Hero | Stretch % (worst) | Gap cm | What the sheets show |
+|---|---|---|---|
+| obrecht | 2.35 (3.71) | 6.3 | Stone golem; a bar across both shoulders spans both arms (check whether it is a fused prop); loose chips |
+| aurex | 2.35 (3.63) | **-30.1** | spine_01 sits in front of the body; blades hang on one bone each (fine) |
+| vorgrim | 1.96 (2.83) | 8.9 | Dark plate with cape and tail; 58 loose pieces |
+| hartwin | 1.65 (2.66) | 12.7 | White plate; cape shreds fused along both arms |
+| maelis | 1.36 (2.24) | 12.3 | Sleek armour; trident on one bone (fine) |
+| crusk | 1.28 (2.00) | 6.1 | Armoured bear, one closed shell |
+| titan | 1.28 (2.42) | 6.0 | Rock giant; back spikes on one bone |
+| benedict | 0.94 (1.82) | **2.0** | Pilot 1 (section 8): shoulder holes, mace fused into his fist, left arm inside the shield |
+| brega | 0.54 (1.11) | **-13.8** | Mossy plate; spine in front of the body, arms in fragments, 162 loose pieces |
+| augustin | 0.24 (0.47) | 15.6 | Plate and cape (cape on chains); fine |
+
+**Soft** (cloth, fur, skin; smooth weights, or base-body weights where a garment follows the wrong bone):
+
+| Hero | Stretch % (worst) | Gap cm | What the sheets show |
+|---|---|---|---|
+| wystan | **3.73 (4.96)** | **-1.8** | Worst of all 40: his long coat is owned by the upper-arm bones down to the knees, so it swings with his arms |
+| corran | 3.25 (4.28) | 3.9 | Goat legs are solved at runtime, so offline numbers read high; staff and a dark mass fused at the right hand |
+| neve | 3.19 (4.24) | **-8.8** | spine_03 in front of the body; a big hair mass on the back |
+| vex | 2.28 (3.95) | 11.1 | Long robe |
+| barley | 2.25 (3.23) | 7.0 | Fur cape; 220 loose pieces |
+| brannoc | 2.01 (3.00) | 12.7 | Fur cape |
+| lazlo | 1.93 (3.74) | 16.0 | Long coat, weights very soft (10% of vertices on one bone) |
+| saskia | 1.93 (2.81) | **2.9** | Leaf dress; loose splinters (28% of triangles outside the body) |
+| lune | 1.81 (3.10) | **1.5** | Big cloak; spine on the chest surface |
+| odo | 1.67 (2.32) | **3.3** (neck) | 153 loose pieces |
+| nettle | 1.51 (1.99) | 10.6 | Backpack and tail; 150 loose pieces |
+| fennick | 1.43 (1.82) | 6.9 | Rocket backpack on one bone (fine) |
+| holt | 1.43 (2.62) | 6.3 | Pot helmet (rigid); 114 loose pieces |
+| rook | 1.40 (2.55) | 14.1 | Feather cloak; 186 loose pieces |
+| gloam | 1.23 (1.67) | 25.2 | Heavy pauldrons (rigid) over a robe; a pet on its own bone |
+| aveline, morvoren, astrid, poppy, jasper, tansy, kharra, ashmira, marrow, caspian, nyssa | 0.19-0.83 | 2.8-16.9 | Low stretch. Poppy (gap 2.8) is the only one with a surface joint |
+| perpetua | 0.68 (1.25) | 7.1 | **Her right arm is not in the mesh**: its joints hang in the air |
+| wenna | 0.34 (0.51) | 6.2 | Turtle shell on one bone (rigid, fine) |
+| nell | 0.22 (0.43) | **3.0** | Prop arc on one hand bone; 108 loose pieces |
+| talvo | 0.17 (0.32) | **1.7** (neck) | Tail on a chain; fine apart from the neck joint |
+
+**Source-mesh problems** (no rig fixes these; regenerating is paid, and the owner approves each one with its price):
+- Confirmed: **perpetua** (arm missing), **benedict** (arm inside the shield, mace fused, shoulder holes).
+- Suspected from the sheets; to check close up before deciding: hartwin (cape shreds on the arms), brega (arms in
+  fragments), obrecht (bar across both arms), corran (mass at the staff hand).
+
+### Recommended order (all free, each hero measured before and after with the tool and checked on matched sheets)
+
+1. **Recentre the joints, drop stray pieces** (the pass that helped Benedict) on the 12 with a joint on or in front of the
+   chest: aurex, brega, neve and wystan first (in front of the body), then lune, talvo, benedict, poppy, saskia, nell,
+   odo, corran. Also the splinter-heavy heroes (barley, rook, odo, nettle, holt, nell).
+2. **Soft pilot on Wystan instead of Corran:** the worst stretch, a garment plainly on the wrong bone, and a plain biped.
+   Corran's runtime goat legs make his offline numbers unreliable.
+3. **Hard-surface pilot on Obrecht:** rigid blocks per bone, compared against his current rig.
+4. **Source-mesh:** price a regeneration for Perpetua and Benedict only when the owner asks.
+5. **Leave alone:** nyssa, caspian, marrow, wenna, ashmira, kharra and augustin (low stretch, joints inside the body).

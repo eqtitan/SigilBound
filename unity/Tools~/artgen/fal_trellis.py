@@ -9,12 +9,16 @@ submit is a new billable job): rerunning resumes polling that request.
 """
 import argparse, base64, json, mimetypes, os, sys, time, urllib.request, urllib.error
 from urllib.parse import urlparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import localkeys  # noqa: E402  OS certificate store + local keys (L130)
 
 ENDPOINT = "fal-ai/trellis"
 QUEUE = "https://queue.fal.run"
 
 def key():
-    k = os.environ.get("FAL_KEY")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import localkeys  # env var, then ~/.sigilbound/art-keys.env (tools/art-setup.ps1)
+    k = localkeys.get("FAL_KEY", None)
     if not k:
         env = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
         if os.path.exists(env):
@@ -39,6 +43,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("image"); ap.add_argument("out")
     ap.add_argument("--seed", type=int); ap.add_argument("--texture", default="2048", choices=["512", "1024", "2048"])
+    # mesh_simplify is the share of triangles TRELLIS removes (0.9-0.98); 0.95 left Ashmira's body at 5.4k tris with a
+    # faceted face, 0.9 doubles it. More sampling steps (default 12) give crisper detail at no extra cost.
+    ap.add_argument("--simplify", type=float, default=0.95); ap.add_argument("--steps", type=int, default=0)
     a = ap.parse_args()
     rid_file = a.out + ".request"
     if os.path.exists(rid_file):
@@ -46,7 +53,8 @@ def main():
     else:
         mime = mimetypes.guess_type(a.image)[0] or "image/png"
         uri = f"data:{mime};base64," + base64.b64encode(open(a.image, "rb").read()).decode()
-        args = {"image_url": uri, "texture_size": int(a.texture), "mesh_simplify": 0.95}
+        args = {"image_url": uri, "texture_size": int(a.texture), "mesh_simplify": a.simplify}
+        if a.steps: args.update(ss_sampling_steps=a.steps, slat_sampling_steps=a.steps)
         if a.seed is not None: args["seed"] = a.seed
         sub = call(f"{QUEUE}/{ENDPOINT}", args)
         json.dump({k: sub.get(k) for k in ("request_id", "status_url", "response_url")}, open(rid_file, "w"))

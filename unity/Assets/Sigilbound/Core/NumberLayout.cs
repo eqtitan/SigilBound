@@ -19,12 +19,16 @@ namespace Sigilbound.Core
         public NumBox(double x, double y, double w, double h) { X = x; Y = y; W = w; H = h; }
         public bool Overlaps(NumBox o, double pad = 0) =>
             Math.Abs(X - o.X) * 2 < W + o.W + pad * 2 && Math.Abs(Y - o.Y) * 2 < H + o.H + pad * 2;
+        public bool Overlaps(NumBox o, double padX, double padY) =>
+            Math.Abs(X - o.X) * 2 < W + o.W + padX * 2 && Math.Abs(Y - o.Y) * 2 < H + o.H + padY * 2;
     }
 
     public static class NumberLayout
     {
         public const double AboveTag = 1.15;   // start this many of its own heights above the tag point (clears the name, bars and icons)
         public const double Spread = 0.9;      // random sideways spread: up to this many heights each way
+        public const double GapX = 0.5;       // sideways gap between two numbers on one row (heights): "385" and "336" printed nearly
+                                              // edge to edge read as "385336" (stage 5 gates, build 500: AoE numbers now land on one frame)
         public const double Pad = 0.12;        // gap between stacked numbers (heights)
         public const double Rise = 1.1;        // how far it floats up over its life (heights); 0 with Reduce motion
         public const double Margin = 8;        // pixels kept clear of the screen's left, right and bottom edges
@@ -103,7 +107,7 @@ namespace Sigilbound.Core
         static bool FreeOf(NumBox b, IList<NumBox> boxes, double h)
         {
             if (boxes == null) return true;
-            foreach (var o in boxes) if (b.Overlaps(o, Pad * h * 0.5)) return false;
+            foreach (var o in boxes) if (b.Overlaps(o, GapX * h, Pad * h * 0.5)) return false;   // a full GapX of clear space sideways
             return true;
         }
         // How many of these boxes start on one of the plates (the smoke tour's SBPLATES line).

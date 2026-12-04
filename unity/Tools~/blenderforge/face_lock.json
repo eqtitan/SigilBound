@@ -7,6 +7,13 @@
   "ry": 0.08,
   "mode": "avg"
  },
+ "augustin": {
+  "cx": 0.0,
+  "cy": 0.05,
+  "rx": 0.07,
+  "ry": 0.09,
+  "mode": "avg"
+ },
  "aurex": {
   "cx": -0.01,
   "cy": 0.035,
@@ -166,11 +173,27 @@
   "auto_cx": false,
   "mode": "avg"
  },
+ "poppy": {
+  "cx": -0.12,
+  "cy": 0.11,
+  "rx": 0.09,
+  "ry": 0.1,
+  "auto_cx": false,
+  "mode": "avg"
+ },
  "rook": {
   "cx": -0.01,
   "cy": 0.1,
   "rx": 0.07,
   "ry": 0.07,
+  "mode": "avg"
+ },
+ "tansy": {
+  "cx": 0.035,
+  "cy": -0.045,
+  "rx": 0.08,
+  "ry": 0.07,
+  "auto_cx": false,
   "mode": "avg"
  },
  "talvo": {

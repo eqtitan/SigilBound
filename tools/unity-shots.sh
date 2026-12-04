@@ -21,7 +21,7 @@ BIN="$(find "$WORK" -name 'Sigilbound.x86_64' | head -n 1)"
 chmod +x "$BIN"
 
 rm -rf "$OUT" && mkdir -p "$OUT"
-LIMIT=1500; [ -n "${SB_SHOTS_SCENES:-}" ] && LIMIT=3000
+LIMIT=2100; [ -n "${SB_SHOTS_SCENES:-}" ] && LIMIT=3000
 echo "== running the screenshot mode (${W}x${H})"
 # Software GL (llvmpipe) is slow but enough for screenshots. -force-glcore avoids Vulkan.
 # unity-run-watched.sh: timeout LIMIT, but a hung player (SBSTALL) stops early with native stacks in $OUT/stacks.txt.

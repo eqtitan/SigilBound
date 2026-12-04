@@ -19,6 +19,8 @@ const FIXES = {
   // legs in every upright clip and straight up out of the floor through his body in Death01 and Defeat_Slump (editor, High)
   stormbearer: [{ drop: { bone: "neutral_bone" } }],
   ondessa: [{ drop: { bone: "neutral_bone" } }],
+  // the same kit pole in front of Calder in every clip (Epic batch 1, PR #36; its GLB is already fixed)
+  calder: [{ drop: { bone: "neutral_bone" } }],
   // a claw torn off the right hand by the rig's T-pose step, left hanging at hip height on the pelvis, 55 cm to his right
   vex: [{ dropNear: { at: [-0.551, 1.082, 0.101] } }],
   // torn fragments that drift off the body as chips in Run, Hit_Kneel, Walk and the falls; held props stay

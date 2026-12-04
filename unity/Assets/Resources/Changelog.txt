@@ -5,6 +5,59 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-03 | Ashmira and the Ember Orchard
+new: Mythical, a new rarity above Legendary. Mythical heroes are earned, never summoned.
+new: Win 14-6 to find the Ember Orchard, a secret part of the map with 100 stages. Each first win gives a Mythical Seed.
+new: Gather 100 Mythical Seeds to awaken Ashmira Emberseed, the first Mythical hero.
+new: Ashmira has two forms. Her ultimate, Ripen, heals your team, guards them with Revive and turns her into the Ember Queen, flaming seed-blade in hand, for 3 of her turns.
+
+## 2026-12-02 | Brannoc tidied
+fix: The loose shard that floated beside Brannoc's boot is gone.
+
+## 2026-12-02 | Rare heroes, part 4
+fix: The thin pole that stood between Quill's feet (and stayed upright when he fell) is gone.
+
+## 2026-12-02 | Rare heroes, part 3
+fix: The thin pole that stood inside Ember's gown (and stayed upright when she fell) is gone.
+
+## 2026-12-02 | Tidier Rook, Ronan, Tallow and Tilly
+fix: The loose feathers floating around Rook and the stray pole under Tallow are gone, Ronan's barrel sits on his back, and Tilly's lantern hangs at her hip.
+
+## 2026-12-02 | Cleaner Odo, Nettle and Poppy
+fix: The loose shards floating around Odo and Nettle and the stray petals beside Poppy's head are gone, and the big bead of Perrin's necklace sits on his chest.
+
+## 2026-12-02 | Rare heroes, part 2
+fix: The thin pole that stood between Grimsby's and Kestrel's feet (and stayed upright when they fell) is gone.
+
+## 2026-12-02 | No more stray poles
+fix: The stray pole that stood in the ground under Isla is gone and she holds her bell pole like a staff instead of through her hips, Morag's basket sits on her back, and Mira's hook hangs at her hip.
+
+## 2026-12-02 | Pouches that stay put
+fix: Clover's spool, Dulcie's pouch and Hollis's lanterns now sit on their hips instead of floating in the air beside them.
+fix: The stray wooden stake that stood in the ground in front of Dace is gone.
+
+## 2026-12-02 | Clearer damage numbers
+fix: Damage numbers on enemies standing side by side, like the targets of Bastian's Ground Pound, no longer run together into one long number.
+
+## 2026-12-01 | Epic heroes checked, part 3
+change: Ysabeau's wings now sway and fold with her movement instead of staying stiff.
+
+## 2026-12-01 | Epic heroes checked, part 2
+fix: Wystan and Crusk no longer sink through the floor when they fall in battle.
+
+## 2026-12-01 | Rare heroes checked
+fix: Mother Agathe's reliquary now sits on her back instead of hanging in the air behind her.
+
+## 2026-12-01 | Epic heroes checked, part 1
+fix: Calder no longer has a stray pole standing through the floor in front of him.
+
+## 2026-12-01 | Tidier common heroes
+fix: Hobb's jaw lantern sits on his helm strap instead of floating beside his face, and the loose shards around Barley are gone.
+
+## 2026-12-01 | Hits land when they connect
+fix: Damage numbers, hit sounds and sparks now appear the moment a blow connects, not a beat later.
+change: Heavy weapons, swords and shield bashes deal their damage when the swing lands, and every hit pauses briefly for impact, including the Titan's blows and counter-attacks.
+
 ## 2026-12-01 | Credits, licences and Titan rewards
 new: Settings > Credits > Licences lists everyone whose art, sound, fonts and code are in the game, with the full licence texts.
 balance: The Titan's top two reward tiers now start at 125,000 and 180,000 damage (were 140,000 and 220,000).

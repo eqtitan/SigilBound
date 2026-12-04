@@ -104,6 +104,7 @@ namespace Sigilbound.Client
             }
             return true;
         }
+        public string Current => _current;   // the clip last started with Play (the beat tour logs it)
         string _current; bool _frozen; readonly Dictionary<AnimationState, float> _frozenSpeeds = new Dictionary<AnimationState, float>();
 
         // Normalized time of the clip last started with Play (time-based: identical at any frame rate).
@@ -125,6 +126,15 @@ namespace Sigilbound.Client
             for (float w = 0; w < maxSeconds && CurrentNormalized < t; w += Time.deltaTime) yield return null;
         }
 
+        // Hit-stop starts on the exact contact time (MECHANICS.md 4.1): the clip last started is set to normalized t, so the
+        // held pose is the same at 30, 60 and 120 fps (WaitNormalized returns up to one frame past it).
+        public void SnapNormalized(float t)
+        {
+            if (_current == null || !Has(_current)) return;
+            if (_hr != null) { if (_hr.Normalized < 1f) _hr.SetNormalized(Mathf.Clamp(t, 0f, 0.999f)); return; }
+            if (_animator != null || Anim == null) return;
+            var st = Anim[_names[_current]]; if (st != null && st.enabled) st.time = Mathf.Clamp01(t) * st.length;
+        }
         // Hit-stop: holds the pose (every playing clip at speed 0), then resumes at the speeds it had.
         public void SetFrozen(bool on)
         {
@@ -195,10 +205,16 @@ namespace Sigilbound.Client
         public bool Block() => Style.Block != null && Has(Style.Block) && Play(Style.Block, false, 0.06f, 1.4f);
         // The losing side's survivors (held pose or slow loop).
         public void Defeat() { if (Style.Defeat != null && Has(Style.Defeat)) Play(Style.Defeat, Style.Defeat.EndsWith("_Loop"), 0.3f, Style.DefeatSpeed, !Style.Defeat.EndsWith("_Loop")); else Idle(0.3f); }
+        // The strike clips rotate; each plays at its own pace (Impact.ClipSpeed) and LastStrike names the one that plays,
+        // so the attack waits for that clip's contact frame (Impact.ImpactFor), not a family guess.
+        public string LastStrike { get; private set; }
+        public string PeekStrike() { var list = Style.Strike.Where(Has).ToArray(); return list.Length > 0 ? list[_strikeN % list.Length] : "Sword_Slash"; }
         public float Strike(float speed = 1f)
         {
             var list = Style.Strike.Where(Has).ToArray();
             var n = list.Length > 0 ? list[_strikeN++ % list.Length] : "Sword_Slash";
+            LastStrike = n;
+            speed *= (float)Impact.SpeedOf(n);
             Play(n, false, 0.1f, speed); return Length(n) / Mathf.Max(0.1f, speed);
         }
         // ult: the third skill or an all-enemies skill; plays the hero's ultimate cast if it has one.
@@ -1460,6 +1476,7 @@ namespace Sigilbound.Client
         {
             if (holder == null) return m;
             m?.SampleNow();
+            HeroForms.Show(holder, 1);   // a two-form hero starts in form 1 (the pomegranate; the seed-blade's bone at zero)
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;
             return m;
         }

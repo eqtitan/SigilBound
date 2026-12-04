@@ -1,5 +1,9 @@
 # Sigilbound - instructions for every Claude session and agent
 
+**Studio (mandatory):** run all non-trivial work through `ORG.md`, which adapts the global `~/.claude/ORG.md`
+(approved sheet: `KICKOFF.md`). The one **lead** session takes the **Studio Director** role (`.claude/agents/studio-director.md`): brief, route to
+departments, gate the stage candidate, ship in stages, end each finished task with a why-note. Lane sessions are ICs.
+
 ## The project brain (read first, write last)
 `docs/sigilbound/brain/` is the shared memory of mistakes and solutions.
 1. **Before starting:** read `docs/sigilbound/brain/MAP.md`, then every lesson in `LESSONS.md` linked from the
@@ -12,7 +16,9 @@
 - Every change meets the AAA standard for its area: `docs/sigilbound/standards/README.md` (models, animation, UI, performance/QA; owner decision 2026-12-01).
 - Before tests: `cd unity/Tools~/models && node prepare-models.mjs`. Push only when the LAST line of
   `cd unity/Tests~ && dotnet run -c Release` is "All checks passed." and CompileCheck has 0 errors (L001).
-- Agents push their own branch only; the lead merges to main after owner approval (L014).
+- Agents push their own branch only; the lead merges to main after owner approval (L014). No merge and no build
+  dispatch until CI `checks` is green on that exact commit. Inside a Claude session long .NET runs are cut off by the
+  sandbox, so CI `checks` is the gate there; the owner can run `tools/run-gates.ps1` locally.
 - Merges go in stages (`.claude/skills/release-train/SKILL.md`): a few PRs per stage, one APK per stage, and `docs/sigilbound/STAGES.md` says which build has what. Name work by what it fixes, never by an old build number.
 - Visual changes are proven in a real build (workflow_dispatch + smoke artifact), not only offline previews (L004).
   Dispatch once and wait - the CI queue keeps one pending run (L005).

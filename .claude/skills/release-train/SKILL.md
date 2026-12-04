@@ -36,14 +36,18 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
    - **Reserve lesson ids** for each PR from main's last id (`grep '^## L' docs/sigilbound/brain/LESSONS.md | tail -1`),
      write them in "Next stage", and tell each PR's session its ids. This ends the renumber-on-merge loop (L013).
    - Ask the owner with AskUserQuestion: "Stage S: #a, #b, #c. Merge as one stage?" (recommended first).
-2. **Bring each PR up to main** in order: its own session if one is open (it has the context), otherwise the lead in a
-   temporary worktree. Changelog: keep main's entries, the PR's on top. Then the gates: `prepare-models`, Tests~ ends
-   "All checks passed.", CompileCheck Editor and SB_STORE 0 errors (L001). Visual PRs carry their real-build proof (L004).
-3. **Merge the stage** back to back once each PR's checks pass, `--match-head-commit` on the tested SHA. Merge order =
-   plan order; re-merge main into the next PR only if a merge made it conflict.
-4. **One build per stage.** Every main push starts a CI run, and the concurrency group keeps one running and one pending,
-   so merging the stage within a few minutes leaves exactly one build for the stage's last commit (earlier pending runs show
-   "cancelled"; that is expected). Do not dispatch extra main builds (L005).
+2. **Build the stage candidate** (owner decision 2026-12-02: test before testers get it). The lead combines the stage
+   on a branch `stage/S` from main: merge each PR in plan order, resolve conflicts (Changelog: main's entries, the
+   PR's on top; renumber lesson ids to the reservation). Each step is a commit, so each PR can later merge at its own
+   step. Push the steps to the PR branches (each PR's head becomes its step).
+3. **Gate the candidate.** CI `checks` must be green on every step's exact commit (inside a Claude session that is the
+   test gate; the owner can also run `tools/run-gates.ps1 -Ref <sha>`). Then one real build (workflow_dispatch) on the
+   last step with the smoke tour (L004, L005: dispatch once and wait). Directors inspect that exact build: art,
+   technical, creative, legal as the stage needs, and inhouse-tester GO / NO-GO. Any BLOCKED or NO-GO: fix on the stage
+   branch, re-gate.
+4. **Owner OK, then merge** back to back with `--match-head-commit` on each gated step. Merging within a few minutes
+   leaves exactly one main build for the stage's last commit (earlier pending runs show "cancelled"; that is expected).
+   Do not dispatch extra main builds (L005).
 5. **Ship**: when that run publishes, check the release body names the stage's last commit, then:
    - move the stage to "Shipped stages" with its build number, update "Now";
    - give the owner the APK link and a 3-6 line "what's in build N" (from the stage's What's New lines);

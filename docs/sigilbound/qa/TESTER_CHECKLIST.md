@@ -3,7 +3,7 @@
 Install or update from the usual link:
 https://github.com/eqtitan/SigilBound/releases/download/unity-latest/Sigilbound-Unity.apk
 (Android may ask to allow installs from this source. After the first install the game offers updates itself.)
-This checklist is for **build 278** (v0.21.1). The version number hasn't changed for a while, so please quote the build number.
+This checklist is for **the build after 631** (v0.22.0): the stage 11 candidate with the Orchard layout fix. Quote the build number from Settings. The version number hasn't changed for a while, so please quote the build number.
 
 Please send back: your phone model, what you tried, and anything that looked wrong, felt slow or sounded off.
 A screenshot helps a lot. Settings → Send feedback also copies a report with your device and recent errors.
@@ -15,66 +15,25 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 > tapping Load: it REPLACES the Unity app's progress. Then uninstall the old app. If your Unity app is further along,
 > just uninstall the old app.
 
-## 1. New since build 207 (please check these first)
-Some of these changes are not in the game's What's New screen, so this list is the full picture.
-
-> **Known issue, please don't report it:** Aveline Skyloom's body comes apart when she casts and when she falls. A fix
-> is on the way. The What's New screen in build 278 says she's fixed; that is wrong. Do tell us if any OTHER hero looks
-> torn like that.
-
-**The new battle view**
-- [ ] Battles have a new camera: your team stands near you and the enemies stand further back, each side along a
-      straighter line. Can you read every hero's name and health bar on your phone?
-- [ ] When damage numbers or words like "Regen" pop up, do they cover the names or health bars? How often?
-- [ ] Does one hero ever hide another completely?
-- [ ] The **Round** pill under the turn bar turns red with **Enrage** from round 10. Can you read all of it, or is it
-      cut off at the ends?
-
-**Gloam Barrowgate (new hero)**
-- [ ] If you have Gloam: open his hero page. Does it show his dedication to Sam Kieth? Is it in Settings > Credits too?
-- [ ] Watch him fight: claws, shield-and-taunt, lantern flare. Anything floating or poking through his armour?
-
-**Capes, hats and faces**
-- [ ] Sixteen heroes' capes now swing as they move (Wick, Nocturne, Imogen, Sprig, Aurelia, Tallow, Dunstan, Kaija,
-      Hilde, Bastian, Clemence, Ottavia, Ilsabet, Aldric, Dorian, Lucan). Does the cape swing, and stay out of the legs?
-      Does it ever sink through the floor when they fall?
-- [ ] On Low graphics the capes should hang still but still stay off the legs.
-- [ ] Hats, helms, crowns and circlets: does each sit on the head, with no hair poking through the top?
-- [ ] Do any faces stretch or warp during attacks?
-
-**Heroes that were fixed** (watch each one attack, get hit and fall)
-- [ ] **Maelis Deepcurrent:** both arms on, trident upright in his hand, no floating bits, no sinking through the
-      floor when he falls. You meet a Hollow Maelis as an enemy in stage 1-2.
-- [ ] **Obrecht:** forearms and stone fists on his arms, his pick whole and in his hand.
-- [ ] **Benedict, Marrow, Saskia:** do they fall onto the floor, not through it?
-- [ ] **Lazlo Swordbill:** do his arms swing his rapier from his coat sleeves? Any bits floating near his wrists?
-      Does his coat look torn when he falls?
-- [ ] **Aveline:** known broken in her cast and fall, and being fixed (see the note above). Her hoop should stay in her hand.
-
-**Lighter models and colours**
-- [ ] On Low or Medium graphics (Settings), heroes and Hollow enemies use lighter models. Do battles feel smoother
-      than before on your phone?
-- [ ] Do heroes keep their proper colours (no washed-out, blotchy or wrong-coloured skin or clothes)? Compare Low and
-      High if you can. Look at Ysolde's forearms and hands especially.
-- [ ] Do thin weapons (Pell's spear, Ysolde's whip) look whole or broken up?
-- [ ] Browse the hero list and the team screen for a few minutes. Does the game ever close or stutter badly?
-
-**The Titan camera**
-- [ ] In the Titan fight (Trials tab), is any of your heroes cut off at the screen edge or standing right in front of
-      the camera?
-- [ ] Can you read every hero's name over the Titan's glowing body?
-- [ ] During the Titan's arrival, does the camera ever end up inside the Titan?
-
-**The real sun**
-- [ ] The sun or moon in the arena's sky (and the direction of the shadows) should match your real sky right now. Does
-      it? Tell us your rough area and the time.
-- [ ] At midday, does the sky look like daytime or like evening? At night, can you still see your heroes?
-- [ ] After a few stages the game asks to use your approximate location. Was its explanation clear before the system
-      prompt? (Settings > Sky turns it off or asks again.)
-
-**Hell's Puzzle** (the full list is in section 9)
-- [ ] Did the thank-you pop-up show once? Give the puzzle to a hero and fight a boss stage (stage 6). Does the box
-      unfold, chain the boss and hit hard, once per battle?
+## 1. New in this build: Ashmira and the Ember Orchard (please check these first)
+- [ ] If you have won **14-6**: does a "A secret path opens" pop-up appear once, and is there an **Ember Orchard** card on the
+      campaign (a card above the chapter list in portrait, lower-left corner of the map in landscape)? If you haven't reached
+      14-6, the card should NOT be there.
+- [ ] Open the Orchard. Can you see the title and your Seeds count straight away, with the grove you are on just below them?
+      Can you read everything? Do the groves open and close with a tap,
+      and are the stage buttons easy to hit?
+- [ ] Win an Orchard stage: does the result say "First clear: a Mythical Seed (n/100)"? Replaying it should give gold and XP
+      but no Seed. Your first win of each stage always gives a piece of gear (and a boss's first win triple gold); replays
+      sometimes give gear.
+- [ ] Lose or retreat from an Orchard stage: nothing should be used up, and you should land back on the Orchard.
+- [ ] Summon a lot if you can: you should **never** get a Mythical hero from shards.
+- [ ] If anyone reaches 100 Seeds: does "Awaken Ashmira" give her at 5 stars with a "MYTHICAL!" pop-up, and only once?
+- [ ] With Ashmira (anyone with a save code from us): watch her cast **Ripen**. Does she heal, become the Ember Queen with the
+      blade, glow at the horns and cape hem, and switch back after 3 of her turns? Does her plate show a flame dot with the
+      turns left?
+- [ ] Ashmira's page shows "Kept: Mythical" instead of Release (she can never be released). Heroes in your team show
+      "Kept: In your team".
+- [ ] Mythical shows in crimson, with an **M** in colour-blind mode.
 
 ## 2. Fairer campaign and clearer battles
 - [ ] Light and Shadow chapters, stage 10-1 and the end of Act II should be beatable with a decent team.
@@ -109,7 +68,7 @@ Some of these changes are not in the game's What's New screen, so this list is t
 - [ ] **Pressing a button** should make it dip slightly and click. Do all buttons react?
 - [ ] **Greyed-out buttons** and the selected option in Settings: can you read them?
 - [ ] **Colour-blind check:** enemies and allies in the turn bar show a skull or a shield, elements show icons,
-      and rarity frames show a letter (C / R / E / L). Damage numbers say WEAK! or RESIST.
+      and rarity frames show a letter (C / R / E / L / M). Damage numbers say WEAK! or RESIST.
 - [ ] Tablet or a small window: anything overlapping on Home, team setup, the stage list or results?
 - [ ] Rounded screen corners or a notch: does anything sit under them?
 
@@ -131,7 +90,7 @@ Some of these changes are not in the game's What's New screen, so this list is t
 
 ## 8. Heroes
 - [ ] Any hero whose portrait or 3D model looks wrong (floating hair, odd blocks, stretched or torn parts, a weapon in
-      pieces)? Tell us the name. Known and being worked on: Aveline (torn), Corran's staff, Odo looking blocky.
+      pieces)? Tell us the name.
 - [ ] On the hero screen, can you see the "Drag to spin" hint, and does dragging spin the hero?
 
 ## 9. Hell's Puzzle (a thank-you for testing)

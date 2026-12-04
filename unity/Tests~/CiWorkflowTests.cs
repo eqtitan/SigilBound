@@ -58,6 +58,8 @@ static class CiWorkflowTests
         check(start > 0 && shots.IndexOf("PinTier(TierArg(\"High\"), \"main tour\")", start, StringComparison.Ordinal) > start
             && shots.Contains("SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName"),
             "ci workflow: the smoke tour pins the game tier and SBBUDGET logs the game tier, not Unity's level name (L076)");
+        // Screenshot mode keeps NoSave on for the whole run; a tour that ends with NoSave = false runs every later tour with saving on (L121).
+        check(!shots.Contains("NoSave = false"), "ci workflow: tours put NoSave back to the value they found, never switch it off (L121)");
         string smoke = File.ReadAllText(Path.Combine(repo, "tools", "unity-smoke-check.sh"));
         check(smoke.Contains("pinned \\(main tour"), "ci workflow: the smoke check fails a tour that did not pin its tier");
         string ui = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "Ui.cs"));

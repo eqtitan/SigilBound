@@ -10,13 +10,14 @@ using static Sigilbound.Core.GameData;
 
 namespace Sigilbound.Client
 {
-    public enum BattleMode { Stage, Titan, Dungeon, Arena, Hard }
+    public enum BattleMode { Stage, Titan, Dungeon, Arena, Hard, Orchard }
 
     public sealed class BattleSpec
     {
         public BattleMode Mode; public int Stage; public DungeonKey Dungeon; public int Floor; public Rival Rival; public bool Practice;
         public static BattleSpec ForStage(int idx) => new BattleSpec { Mode = BattleMode.Stage, Stage = idx };
         public static BattleSpec ForHard(int idx) => new BattleSpec { Mode = BattleMode.Hard, Stage = idx };
+        public static BattleSpec ForOrchard(int k) => new BattleSpec { Mode = BattleMode.Orchard, Stage = k };   // Stage = the Orchard stage (0-99)
         public static BattleSpec Titan() => new BattleSpec { Mode = BattleMode.Titan };
         public static BattleSpec TitanPractice() => new BattleSpec { Mode = BattleMode.Titan, Practice = true }; // no rewards, no try used
         public static BattleSpec ForDungeon(DungeonKey k, int floor) => new BattleSpec { Mode = BattleMode.Dungeon, Dungeon = k, Floor = floor };
@@ -28,6 +29,9 @@ namespace Sigilbound.Client
         public App App;
         Battle _b; BattleSpec _spec;
         public Battle Engine => _b; // the screenshot tour stages UI states with it
+        public IEnumerable<CharacterView> Views => _views.Values;   // the beat tour waits for their models
+        // The beat tour's log (ShotsMode.BeatTour): contacts, cues and holds as they happen, null outside the tour.
+        public static System.Action<string> Beat;
         readonly Dictionary<Unit, CharacterView> _views = new Dictionary<Unit, CharacterView>();
         Unit _actor; int _sel; bool _awaiting; string _banner = ""; bool _finished;
         Coroutine _loop;
@@ -51,6 +55,7 @@ namespace Sigilbound.Client
             if (spec.Mode == BattleMode.Arena && G.S.daily.arenaTries <= 0) { App.Toast("No arena fights left today."); return; }
             if (spec.Mode == BattleMode.Titan && !spec.Practice && G.S.daily.titanTries <= 0) { App.Toast("No Titan tries left today."); return; }
             if (spec.Mode == BattleMode.Hard && !G.HardOpen(spec.Stage)) { App.Toast("Clear the previous Hard stage first."); return; }
+            if (spec.Mode == BattleMode.Orchard && !G.OrchardStageOpen(spec.Stage)) { App.Toast("Clear the previous Orchard stage first."); return; }
             // Quit rule (owner decision 2026-11-27): a Titan try and an arena fight count from the start, saved
             // at once, so leaving or closing the game mid-fight is no free retry. Practice and the campaign are free.
             if (spec.Mode == BattleMode.Titan && !spec.Practice) { G.StartTitan(); App.Save(); }
@@ -67,6 +72,7 @@ namespace Sigilbound.Client
                 BattleMode.Dungeon => Core.Battle.ForDungeon(G, spec.Dungeon, spec.Floor),
                 BattleMode.Arena => Core.Battle.ForArena(G, spec.Rival),
                 BattleMode.Hard => Core.Battle.ForHard(G, spec.Stage),
+                BattleMode.Orchard => Core.Battle.ForOrchard(G, spec.Stage),
                 _ => Core.Battle.ForStage(G, spec.Stage),
             };
             // Scenery: as battleScene() in modes.js.
@@ -75,6 +81,7 @@ namespace Sigilbound.Client
                 BattleMode.Titan => 9,
                 BattleMode.Dungeon => Trials.Dungeon(spec.Dungeon).Chapter,
                 BattleMode.Arena => 4 + spec.Rival.Ids.Count % 5,
+                BattleMode.Orchard => Game.ChapterOf(Game.OrchardKeyStage),   // the Ember Groves' scenery
                 _ => Game.ChapterOf(spec.Stage),
             };
             // Boss stages of the campaign (normal and Hard) and the Titan get the interactive backdrop.
@@ -97,6 +104,7 @@ namespace Sigilbound.Client
             Sound.I?.StartMusic(IsTitan ? "titan" : _bossMusic ? null : campaign && chapter >= ClassicChapters ? "act2" : "battle");
             Sound.I?.Ambience(GameData.ThemeOf(Mathf.Min(chapter, Chapters.Length - 1)), IsTitan);   // a quiet bed of the arena's weather
             Time.timeScale = Mathf.Clamp(G.S.settings.speed, 1, 3);
+            if (_loop != null) StopCoroutine(_loop);   // a battle begun over a running one: one loop only (two acted at once)
             _loop = StartCoroutine(Loop());
         }
 
@@ -157,7 +165,9 @@ namespace Sigilbound.Client
         // Where "Back"/"Continue" leaves a battle for (resultBack in the web game).
         ScreenId BackScreen => _spec.Mode switch
         {
-            BattleMode.Titan => ScreenId.Titan, BattleMode.Dungeon => ScreenId.Dungeon, BattleMode.Arena => ScreenId.ArenaPvp, _ => ScreenId.Campaign,
+            BattleMode.Titan => ScreenId.Titan, BattleMode.Dungeon => ScreenId.Dungeon, BattleMode.Arena => ScreenId.ArenaPvp,
+            BattleMode.Orchard => ScreenId.Orchard,   // QA B3: retreat and Android Back from an Orchard fight
+            _ => ScreenId.Campaign,
         };
 
         // Android Back: asks to retreat mid-battle; on a result popup it leaves the battle (0.19.2).
@@ -670,7 +680,9 @@ namespace Sigilbound.Client
                     yield return DoAct(u, skill, target);
                 }
                 else yield return new WaitForSeconds(0.35f);
-                _b.EndTurn(u, out bool newWave);
+                _endEv.Clear();
+                _b.EndTurn(u, out bool newWave, _endEv);
+                if (_endEv.Count > 0) { _banner = _endEv[0].Text; yield return ShowEvents(new List<BattleEvent>(_endEv), Palette.Rarity(u.Template.Rarity)); }
                 if (newWave)
                 {
                     foreach (var dead in _views.Where(kv => !kv.Key.Ally).Select(kv => kv.Value).ToList()) if (dead) Destroy(dead.gameObject, 1.5f);
@@ -686,6 +698,7 @@ namespace Sigilbound.Client
         }
 
         Unit _chosen;
+        readonly List<BattleEvent> _endEv = new List<BattleEvent>();
 
         IEnumerator DoAct(Unit u, int skillIdx, Unit target)
         {
@@ -694,14 +707,16 @@ namespace Sigilbound.Client
             // The Titan's moves show their numbers at the impact (impact / reached), not after the cinematic.
             Coroutine shownCo = null; bool shown = false; var early = new List<Coroutine>(); var reachedUnits = new HashSet<Unit>();
             yield return new WaitForSeconds(0.2f);
+            int formBefore = u.Form;
             var events = _b.Act(u, skillIdx, target);
+            if (u.Form != formBefore && u.Form == 2) _banner = $"{sk.Name} · {Core.Battle.FormText(u.Hero)}";
             var color = Palette.Element(u.El);
             var view = _views.TryGetValue(u, out var v) ? v : null;
             // Hell's Puzzle (BattleController.Puzzle.cs): its cinematic first, then the attack with the rest of the events.
             var pzOpen = events.FirstOrDefault(e => e.Puzzle == PuzzleBeat.Open);
             if (pzOpen != null) { var left = events; yield return PuzzleShow(u, view, pzOpen.Source, events, l => left = l); events = left; }
             var hit = events.Where(e => e.Type == EvType.Damage && e.Unit != u).Select(e => e.Unit).Distinct().ToList();
-            bool melee = sk.Mult > 0 && !u.Titan && !Looks.IsCaster(u.Template.Id) && sk.Target == Target.Enemy;
+            bool melee = sk.Mult > 0 && !u.Titan && (formBefore == 2 || !Looks.IsCaster(u.Template.Id)) && sk.Target == Target.Enemy;
             // As ui.js: ult = the third skill or an all-enemies skill; support = no damage; single = one target.
             bool ult = skillIdx == 2 || sk.Target == Target.AllEnemies, support = sk.Mult == 0, single = sk.Target == Target.Enemy;
             _lastEl = u.El;
@@ -742,8 +757,12 @@ namespace Sigilbound.Client
                 fists = hdTitan && !finale && skillIdx == 0;
                 torrent = hdTitan && !finale && skillIdx == 2;
                 var showColor = color; bool multi = sk.Hits > 1;
-                System.Action impact = () => { if (!shown) { shown = true; shownCo = StartCoroutine(ShowEvents(events, showColor, multi)); } };
-                System.Action<Unit> reached = t => { if (reachedUnits.Add(t)) early.Add(StartCoroutine(ShowEvents(events.Where(e => e.Unit == t).ToList(), showColor, multi))); };
+                // Hit-stop for every damaging contact (ANIMATION_STANDARD.md 1): the Titan's blows too (targets hold; its own
+                // choreography keeps time), heroes' strikes hold the attacker as well (melee).
+                float stop = support || hit.Count == 0 ? 0f : (float)Impact.HitStop(u.Titan ? WeaponFamily.Heavy : Impact.FamilyOf(u.Template.Id),
+                    events.Any(e => e.Type == EvType.Damage && e.Crit), events.Any(e => e.Type == EvType.Death), ult || finale, G.S.settings.speed);
+                System.Action impact = () => { if (!shown) { shown = true; shownCo = StartCoroutine(ShowEvents(events, showColor, multi, stop, null, u)); } };
+                System.Action<Unit> reached = t => { if (reachedUnits.Add(t)) early.Add(StartCoroutine(ShowEvents(events.Where(e => e.Unit == t).ToList(), showColor, multi, stop, null, u))); };
                 if (u.Titan) { App.Arena.BreathFocus = view.HeadTop ? view.HeadTop.position : view.transform.position + Vector3.up * 5f; App.Arena.BreathTarget = 1; }
                 if (finale) yield return Earthsplitter(u, view, impact);
                 else if (leap) yield return FaultlineLeap(u, view, impact);
@@ -770,17 +789,13 @@ namespace Sigilbound.Client
                         : ult && single && !support ? fx.Beam(from, _views[h].Center, u.El) : fx.Projectile(from, _views[h].Center, u.El, kind))).ToList();
                     foreach (var f in flights) yield return f;
                 }
+                if (!support && hit.Count > 0) Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee={(melee ? 1 : 0)} ult={(ult ? 1 : 0)} targets={hit.Count}");
                 if (melee) foreach (var h in hit) if (_views.ContainsKey(h)) { if (fx != null) fx.Slash(_views[h].Center, u.El, _views[h].transform.position - view.transform.position); else Vfx.I.Slash(_views[h].Center, color); }
-                // Hit-stop at the impact: attacker and targets (melee) or targets only (ranged) hold their
-                // poses briefly, so the hit has weight; time-based, the same at 30/60/120 fps.
-                if (!support && hit.Count > 0 && !u.Titan)
-                {
-                    bool crit = events.Any(e => e.Type == EvType.Damage && e.Crit), kill = events.Any(e => e.Type == EvType.Death);
-                    float stop = (float)Impact.HitStop(Impact.FamilyOf(u.Template.Id), crit, kill, ult, G.S.settings.speed);
-                    if (melee) StartCoroutine(view.FreezeFor(stop));
-                    foreach (var h in hit) if (_views.TryGetValue(h, out var hv) && hv != null) StartCoroutine(hv.FreezeFor(stop));
-                    yield return new WaitForSeconds(stop);
-                }
+                // The contact (ANIMATION_STANDARD.md 1): the hit cues (sound, sparks, number, flash, shake) and the target's
+                // reaction fire on this frame, and the hit-stop holds attacker (melee) and targets over them; ShowEvents waits
+                // the stop out before the next beat. Before 2026-12-01 every cue waited for the stop to end (3-13 frames late).
+                if (!support && hit.Count > 0 && !u.Titan && !shown)
+                { shown = true; shownCo = StartCoroutine(ShowEvents(events, color, multi, stop, melee ? view : null, u)); }
             }
             _ultBy = ult && !support ? u : null;
             // The scenery answers ultimates and boss blows (ArenaReactor on boss stages; presentation only).
@@ -801,8 +816,14 @@ namespace Sigilbound.Client
         }
 
         long _titanShown;   // damage on the Titan shown so far this fight (its health bar and crystal ridges follow it)
-        IEnumerator ShowEvents(List<BattleEvent> events, Color color, bool multiHit = false)
+        // stop: the contact's hit-stop (scaled seconds; 0 = no holds, e.g. turn-start ticks). attacker: the view that holds with
+        // the targets (melee), null for ranged and the Titan. by: the acting unit, whose damage events are the contact.
+        IEnumerator ShowEvents(List<BattleEvent> events, Color color, bool multiHit = false, float stop = 0f, CharacterView attacker = null, Unit by = null)
         {
+            float owed = 0f;                            // hit-stop still to wait out before the next beat
+            var struck = new HashSet<Unit>();           // units already hit in this contact
+            Unit counterBy = null; CharacterView counterView = null;
+            float spd = G.S.settings.speed;
             // Multi-hit skills: each hit on a target lands on its own beat with a short stop between.
             var hitsLeft = new Dictionary<Unit, int>();
             if (multiHit) foreach (var e in events) if (e.Type == EvType.Damage && !e.Dot && e.Unit != null && e.Amount > 0) hitsLeft[e.Unit] = (hitsLeft.TryGetValue(e.Unit, out var n) ? n : 0) + 1;
@@ -827,6 +848,20 @@ namespace Sigilbound.Client
                         if (e.Amount <= 0) { v.Hit(false, true); break; } // fully absorbed by a shield: the "Shield" number says it (no "CRIT 0"); only now may it dodge
                         // weapon x armour: the attacker's weapon landing and the defender's armour answering (plate clangs,
                         // mail jingles, leather slaps, cloth thuds), heard from where the blow lands; the Titan is plate.
+                        // Holds start with the cues, on the same frame: the contact's stop for the actor's blows (a multi-hit's
+                        // earlier hits the short stop, its last the family's), a counter's own stop for a counter's blow.
+                        bool contact = stop > 0f && by != null && e.Source == by;
+                        bool counterHit = counterBy != null && e.Source == counterBy;
+                        float holdNow = contact ? (multiHit && hitsLeft.TryGetValue(e.Unit, out var hl0) && hl0 > 1 ? (float)Impact.MultiStop(spd) : stop)
+                            : counterHit ? (float)Impact.HitStop(Impact.FamilyOf(e.Source.Template.Id), e.Crit, false, false, spd) : 0f;
+                        if (holdNow > 0f)
+                        {
+                            StartCoroutine(v.HitStop(holdNow));
+                            var holder = counterHit ? counterView : attacker;
+                            if (holder != null) StartCoroutine(holder.FreezeFor(holdNow));
+                            owed = Mathf.Max(owed, holdNow);
+                        }
+                        Beat?.Invoke($"cue {e.Unit.Template.Id} from={e.Source?.Template.Id ?? "-"} crit={(e.Crit ? 1 : 0)}");
                         float hpan = Sound.PanOf(c);
                         if (e.Source != null && !e.Source.Titan) Sound.I?.Hit(Impact.FamilyOf(e.Source.Template.Id), e.Crit, Sound.ArmourOf(e.Unit), hpan, e.Unit.Titan ? 0.8f : 1f);
                         else if (e.Source != null) Sound.I?.Hit(WeaponFamily.Heavy, e.Crit, Sound.ArmourOf(e.Unit), hpan, 0.75f);
@@ -847,11 +882,23 @@ namespace Sigilbound.Client
                         if (multiHit && hitsLeft.TryGetValue(e.Unit, out var left) && left > 1)
                         {
                             hitsLeft[e.Unit] = left - 1;
-                            StartCoroutine(v.FreezeFor((float)Impact.MultiHitStop));
-                            if (e.Source != null && _views.TryGetValue(e.Source, out var sv) && sv != null) StartCoroutine(sv.FreezeFor((float)Impact.MultiHitStop));
-                            yield return new WaitForSeconds((float)Impact.MultiHitGap);
+                            if (holdNow <= 0f)   // no contact stop given (no attacker view): the old short holds
+                            {
+                                StartCoroutine(v.FreezeFor((float)Impact.MultiHitStop));
+                                if (e.Source != null && _views.TryGetValue(e.Source, out var sv) && sv != null) StartCoroutine(sv.FreezeFor((float)Impact.MultiHitStop));
+                            }
+                            yield return new WaitForSeconds(Mathf.Max((float)Impact.MultiHitGap, owed)); owed = 0f;
                         }
-                        else yield return new WaitForSeconds(0.12f);
+                        else
+                        {
+                            if (counterHit) { counterBy = null; counterView = null; }
+                            // An area blow lands on every target at once: the next target's first hit shows on the same frame.
+                            int at = events.IndexOf(e);
+                            var next = events.Skip(at + 1).FirstOrDefault(x => x.Type == EvType.Damage && !x.Dot);
+                            bool batch = contact && !multiHit && next != null && next.Source == by && next.Unit != null && next.Unit != e.Unit && !struck.Contains(next.Unit);
+                            if (!batch) { yield return new WaitForSeconds(owed + 0.12f); owed = 0f; }
+                        }
+                        struck.Add(e.Unit);
                         break;
                     case EvType.Heal: Sound.I?.PlayAt("heal", c, 0.5f); if (SkillFx.I != null) SkillFx.I.Heal(v.transform.position); else Vfx.I.Heal(v.transform.position); Vfx.I.Number(NumberAnchor(e.Unit, v), "+" + Ui.Fmt(e.Amount), new Color(0.45f, 1f, 0.5f)); break;
                     case EvType.Absorb: Vfx.I.Number(NumberAnchor(e.Unit, v), "Shield " + Ui.Fmt(e.Amount), new Color(0.6f, 0.85f, 1f), 0.6f); break;
@@ -881,12 +928,18 @@ namespace Sigilbound.Client
                         {
                             // The counter's own hit follows: face whoever it lands on.
                             var hitEv = events.Skip(events.IndexOf(e) + 1).FirstOrDefault(x => x.Type == EvType.Damage && x.Source == e.Unit);
-                            if (hitEv?.Unit != null && _views.TryGetValue(hitEv.Unit, out var av) && av != null) v.Counter(av.transform.position);
+                            // its blow lands at the counter clip's contact frame, with its own hit-stop
+                            if (hitEv?.Unit != null && _views.TryGetValue(hitEv.Unit, out var av) && av != null)
+                            {
+                                float until = v.Counter(av.transform.position);
+                                if (until > 0f) { counterBy = e.Unit; counterView = v; yield return new WaitForSeconds(until); }
+                            }
                         }
                         break;
                     case EvType.Death: Sound.I?.PlayAt(e.Unit.Ally ? "downed" : "kill", c, 0.9f); ArenaEvents.RaiseKill(v.transform.position); v.Die(); if (SkillFx.I != null) SkillFx.I.DeathFade(v.transform.position, e.Unit.El); else Vfx.I.Dissolve(v.transform.position + Vector3.up * 0.8f); break;
                 }
             }
+            if (owed > 0f) yield return new WaitForSeconds(owed);
             yield return new WaitForSeconds(0.2f);
         }
 
@@ -976,6 +1029,7 @@ namespace Sigilbound.Client
                 case BattleMode.Dungeon: FinishDungeon(); return;
                 case BattleMode.Arena: FinishArena(); return;
                 case BattleMode.Hard: FinishHard(); return;
+                case BattleMode.Orchard: FinishOrchard(); return;
             }
             if (_b.Result == BattleResult.Victory)
             {
@@ -1026,6 +1080,31 @@ namespace Sigilbound.Client
         }
 
         AutoRun _auto;
+
+        // Ember Orchard result (Core/Orchard.cs): a Mythical Seed on a first clear; Next walks the 100 stages.
+        void FinishOrchard()
+        {
+            int k = _spec.Stage;
+            string where = Game.OrchardLabel(k);
+            if (_b.Result != BattleResult.Victory)
+            {
+                ShowResults(Words.Defeat, new ResultsSpec { Where = where, LoseText = "The Orchard's fire runs hot. Level up, upgrade gear and try again." }
+                    .Add(Words.BackTo("Orchard"), UiRole.Secondary, () => End(ScreenId.Orchard))
+                    .Add(Words.Retry, UiRole.Primary, () => { App.CloseModal(); Begin(BattleSpec.ForOrchard(k)); }));
+                return;
+            }
+            var res = G.CompleteOrchard(k); App.Save();
+            if (res == null) { End(ScreenId.Orchard); return; }
+            App.PushProfile();
+            int next = k + 1; bool canNext = G.OrchardStageOpen(next);
+            var spec = new ResultsSpec { Win = true, Mvp = true, Where = where, Reward = res.Reward, First = res.FirstClear,
+                FirstText = G.CanBuildMythical ? "100 Mythical Seeds! Awaken her in the Orchard." : $"First clear: a Mythical Seed ({G.Orchard.seeds}/{Game.SeedsToBuild})", Ups = UpsOf(res.LevelUps) };
+            if (res.Gear != null) spec.Gear.Add(res.Gear);
+            spec.Add(Words.BackTo("Orchard"), canNext ? UiRole.Secondary : UiRole.Primary, () => End(ScreenId.Orchard))
+                .Add(Words.Again, UiRole.Secondary, () => { App.CloseModal(); Begin(BattleSpec.ForOrchard(k)); });
+            if (canNext) spec.Add(Words.Next + " \u25B6", UiRole.Primary, () => { App.CloseModal(); Begin(BattleSpec.ForOrchard(next)); });
+            ShowResults(Words.Victory, spec);
+        }
 
         // Hard campaign result (MODES.hard.finish in extras.js): the campaign's results, Hard's own actions.
         void FinishHard()
@@ -1167,6 +1246,15 @@ namespace Sigilbound.Client
             var bd = Ui.ToRect(r.Badge);
             Ui.Round(bd, u.Ally ? Palette.Hex("#1f3326") : Palette.Hex("#3a1c1c"), Palette.Element(u.El), 4);
             Ui.Text(bd, NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            // A two-form hero's form icon on her level badge's corner (ASHMIRA_FORMS.md): a green leaf dot in form 1, a flame
+            // dot with the turns left in form 2.
+            if (u.Hero != null && u.Hero.HasForms)
+            {
+                var fe = u.Effects.Find(e => e.Type == FxType.Form);
+                var dot = new Rect(bd.xMax - 7, bd.y - 7, 12, 12);
+                Ui.Round(dot, u.Form == 2 ? Palette.Hex("#ff5a2a") : Palette.Hex("#5fcf6a"), Color.white, 6);
+                if (fe != null) Ui.Text(new Rect(dot.x - 3, dot.y - 1, dot.width + 6, dot.height + 2), NumText.Of(fe.Turns), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
             var hp = Ui.ToRect(r.Hp);
             float frac = u.Titan ? (float)TitanSpec.Health(_titanShown) : u.Hp / (float)u.MaxHp;
             Ui.Bar(hp, frac, rim);
@@ -1375,6 +1463,7 @@ namespace Sigilbound.Client
                 BattleMode.Dungeon => $"{Trials.Dungeon(_spec.Dungeon).Name} · F{_spec.Floor + 1} · W{_b.Wave + 1}/{_b.Waves.Count}",
                 BattleMode.Arena => $"Arena · vs {_spec.Rival.Name}",
                 BattleMode.Hard => $"Hard {Game.StageLabel(_spec.Stage)} · Wave {_b.Wave + 1}/{_b.Waves.Count}",
+                BattleMode.Orchard => $"{Game.OrchardLabel(_spec.Stage)} · Wave {_b.Wave + 1}/{_b.Waves.Count}",
                 _ => $"Stage {Game.StageLabel(_spec.Stage)} · Wave {_b.Wave + 1}/{_b.Waves.Count}",
             };
             // The same buttons in the same order as landscape (HudOrder); the ones that don't fit beside Leave
@@ -1545,6 +1634,7 @@ namespace Sigilbound.Client
                 BattleMode.Dungeon => $"{Trials.Dungeon(_spec.Dungeon).Name} · Floor {_spec.Floor + 1}",
                 BattleMode.Arena => $"Arena · vs {_spec.Rival.Name}",
                 BattleMode.Hard => $"Hard {Game.StageLabel(_spec.Stage)}",
+                BattleMode.Orchard => Game.OrchardLabel(_spec.Stage),
                 _ => $"Stage {Game.StageLabel(_spec.Stage)}",
             };
             string round = _spec.Mode == BattleMode.Titan ? $"{Ui.Fmt(_b.TitanDamage)} damage" : _spec.Mode == BattleMode.Arena ? "" : $"Wave {_b.Wave + 1} of {_b.Waves.Count}";

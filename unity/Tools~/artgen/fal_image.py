@@ -10,6 +10,7 @@ OUT_PREFIX.request so an unclear submit is resumed, not billed twice.
 """
 import argparse, base64, json, mimetypes, os, sys, time, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import localkeys  # noqa: F401  (OS certificate store for the CDN download, local keys)
 from fal_trellis import call, QUEUE
 
 

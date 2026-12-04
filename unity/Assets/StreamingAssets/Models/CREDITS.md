@@ -70,7 +70,7 @@ Titan_Roar, Titan_Hit, Titan_HitBig, Titan_Collapse; `heroes_hd/titan_clips.json
 
 ## Generated hero data (project-made)
 
-`heroes_hd/index*.txt`, `body.json`, `titan.json` and the low-detail meshes `*_LOD1.sbl` are written by
+`heroes_hd/index*.txt`, `body.json`, `titan.json` and the low-detail meshes `*_LOD1.sbl` and `*_LOD2.sbl` are written by
 `unity/Tools~/models/prepare-models.mjs` (meshoptimizer simplification, MIT, as a build tool) from the heroes' own
 meshes. They carry the licence of the hero they were made from.
 
@@ -99,6 +99,17 @@ model through fal.ai's hosted **`fal-ai/nano-banana`** endpoint (owner-approved 
 reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same terms. Wing, braid and gown-back texels
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
+
+## Ashmira Emberseed (original hero, 2026-12-02)
+
+Ashmira was designed from owner-supplied mood references, used as plain-word design notes only: no reference image went
+into any generator. Her concept (owner pick D of four) was generated with Google Gemini from an owner-approved prompt.
+Her body, cape, pomegranate and seed-blade images were generated with Google's Gemini image model through fal.ai's hosted
+**`fal-ai/nano-banana`** endpoint, with her own concept as the reference, and turned into meshes with fal.ai
+**`fal-ai/trellis`** (TRELLIS, Microsoft, **MIT licence**), same terms as above. Rigged and assembled in Blender
+(`unity/Tools~/blenderforge/build_ashmira.sh`). The tail is built in code. Prompts are in
+`docs/sigilbound/art/concepts_new/ashmira/`; cut-outs and raw meshes are in `unity/Tools~/artgen/sources/ashmira/`.
+The model is the project's own art.
 
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
@@ -181,6 +192,7 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/heroes_hd/SB_Hero_*.glb*` | Image-to-3D hero meshes (new heroes, 2026-11-27) | Hero and Titan meshes made with TRELLIS by Microsoft (MIT licence) from the project's own art |
 | `StreamingAssets/Models/heroes_hd/SB_Hero_*.ktx2` | Hero texture compression (code, 2026-11-28) | KTX for Unity, libktx and Basis Universal (Apache License 2.0) |
 | `StreamingAssets/Models/heroes_hd/*_LOD1.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
+| `StreamingAssets/Models/heroes_hd/*_LOD2.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/index*.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/body.json` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/titan.json` | Generated hero data (project-made) | Sigilbound (project art) |
