@@ -31,6 +31,11 @@
 # the rest of the area is his back skin in the overhead swing, no shards in any frame looked at. Proof build run 47364382958: 2227
 # in game, shards gone, one skin strip from the left flank to the raised arm in Sword_Attack 1-2: the armpit weights smoothed
 # across the arm seam (weight_smooth.json), offline 2282 -> 1153 (prepared 1138). Re-measured in the next proof build.
+# ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
+# sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
+# with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
+# docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
+# and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -38,11 +43,6 @@ aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575
 ambrose area=538 loose=0 still=49 sunk=16 float=128 holes=3106
 ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
-# ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
-# sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
-# with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
-# docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
-# and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
 ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
 astrid area=3246 loose=27 still=0 sunk=78 float=174 holes=1806
 augustin area=2910 loose=0 still=0 sunk=74 float=44 holes=86
@@ -88,7 +88,7 @@ greta area=96 loose=0 still=62 sunk=15 float=0 holes=3305
 grimsby area=560 loose=0 still=61 sunk=20 float=100 holes=3127
 hale area=454 loose=0 still=44 sunk=15 float=0 holes=2965
 hartwin area=12478 loose=0 still=0 sunk=80 float=869 holes=2685
-hask area=464 loose=0 still=0 sunk=11 float=16 holes=8062
+hask area=1052 loose=13 still=0 sunk=60 float=21 holes=1025
 hendrick area=442 loose=0 still=0 sunk=20 float=43 holes=15760
 hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=126 loose=0 still=0 sunk=25 float=40 holes=9470
@@ -108,7 +108,7 @@ kaija area=122 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=122 loose=0 still=20 sunk=23 float=83 holes=10316
-kettle area=626 loose=0 still=41 sunk=14 float=0 holes=6411
+kettle area=185 loose=0 still=0 sunk=33 float=277 holes=1164
 kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
@@ -125,7 +125,7 @@ malachar area=522 loose=0 still=0 sunk=11 float=128 holes=5697
 marisol area=120 loose=0 still=0 sunk=17 float=0 holes=4207
 marrow area=674 loose=0 still=0 sunk=42 float=1812 holes=2383
 merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
-mira area=30 loose=19 still=289 sunk=19 float=88 holes=13948
+mira area=254 loose=0 still=0 sunk=43 float=858 holes=381
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
 morvoren area=2845 loose=229 still=0 sunk=68 float=332 holes=1800
 morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
@@ -144,7 +144,7 @@ oriel area=425 loose=0 still=0 sunk=16 float=144 holes=6359
 orla area=935 loose=0 still=0 sunk=20 float=0 holes=6148
 oswin area=464 loose=0 still=0 sunk=11 float=0 holes=6964
 ottavia area=123 loose=0 still=0 sunk=22 float=0 holes=3475
-pell area=559 loose=0 still=41 sunk=17 float=38 holes=3349
+pell area=37 loose=0 still=0 sunk=86 float=0 holes=33
 pernille area=96 loose=0 still=0 sunk=13 float=0 holes=3154
 perpetua area=1792 loose=511 still=0 sunk=71 float=296 holes=997
 perrin area=383 loose=0 still=51 sunk=12 float=0 holes=8904
@@ -189,10 +189,10 @@ vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
 wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
 wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
-wren area=940 loose=0 still=0 sunk=15 float=0 holes=6755
+wren area=673 loose=0 still=0 sunk=25 float=9 holes=621
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
 wystan area=23595 loose=0 still=0 sunk=99 float=0 holes=343
 ysabeau area=143 loose=0 still=0 sunk=17 float=0 holes=7494
-ysolde area=126 loose=0 still=0 sunk=17 float=64 holes=8766
+ysolde area=420 loose=0 still=0 sunk=42 float=1199 holes=426
 ysra area=72 loose=0 still=226 sunk=18 float=0 holes=11861
 zephyrine area=120 loose=57 still=0 sunk=18 float=0 holes=3740

@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Six heroes remade from their portraits
+new: Hask, Pell, Ysolde, Wren, Kettle and Mira are rebuilt from their portraits with far more detail, and their faces blink.
+change: Ysolde fights with two chain flails, Kettle with two grave hooks and Mira with her scallop shield, as on their cards.
+fix: Their weapons and shields stay in their hands, and Kettle's and Mira's long coats no longer tear between their legs.
+
 ## 2026-12-04 | Holt remade
 fix: Holt is rebuilt from his portrait: his fur mantle stays on his shoulders instead of tearing into shards when he swings.
 fix: Holt hangs his coal cauldron from his fist and swings his ladle.

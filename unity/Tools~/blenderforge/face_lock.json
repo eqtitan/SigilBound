@@ -1,5 +1,10 @@
 {
  "_doc": "face_lock.py table: the heroes that shipped the face-only lock (character TD faces pass 2026-11-28). cx = model x of the face midline (m), cy = face centre above the Head joint (m), rx/ry = mask radii (m), core = full-strength share of the radius, mode head|avg. Entries {} use the defaults (Head 100%, mask centred on the Head joint).",
+ "_wave1": "remodel wave 1 (2026-12-04): new separate-parts bodies, faces measured on the new heads",
+ "hask": {"cx": 0, "cy": 0.06, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "head"},
+ "pell": {"cx": 0, "cy": 0.06, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
+ "ysolde": {"cx": 0, "cy": 0.07, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
+ "kettle": {"cx": 0, "cy": 0.05, "rx": 0.06, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "astrid": {
   "cx": -0.01,
   "cy": 0.09,
@@ -260,7 +265,7 @@
  "liora": {},
  "lyra": {},
  "marisol": {},
- "mira": {},
+ "mira": {"cx": 0, "cy": 0.07, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "morag": {},
  "morwenna": {},
  "nerys": {},
@@ -286,7 +291,7 @@
  "umbra": {},
  "velka": {},
  "vesper": {},
- "wren": {},
+ "wren": {"cx": 0, "cy": 0.06, "rx": 0.06, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "ysabeau": {},
  "ysra": {},
  "zephyrine": {}

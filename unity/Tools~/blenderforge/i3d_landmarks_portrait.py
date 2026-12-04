@@ -596,3 +596,74 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
               ("spine_03", lambda p: 1.30 < p.z < 1.48 and abs(p.x) > 0.24)],
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
+# ---- Remodel wave 1 (2026-12-04, owner picks: Hask B, Pell A, Ysolde A, Wren A, Kettle A, Mira A; REMODEL_PROGRAMME.md),
+# separate-parts builds like the 12-03 remodels. Joints read off i3d_xsec.py cross-sections of the cleaned bodies (front = -y).
+BATCH["hask"] = {**_STD, "max_tris": 10500, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.86, 0.98, 1.10, 1.24, 1.50, 1.60, 1.85), 0.0),
+               **_limbs((0.28, 1.38), (0.40, 1.04), (0.41, 0.88), (0.41, 0.74),
+                        (0.13, 0.82), (0.19, 0.46), (0.23, 0.12), (0.28, -0.16, 0.03))},
+    "rigid": [("Head", lambda p: p.z > 1.58 and abs(p.x) < 0.2),   # the great helm with the face inside it
+              # the gauntlets rest on the hip plates in the generated pose (one surface there): bone heat stretched the
+              # plates up with the arm in Sword_Attack / Hit_Kneel / Interact, so the hands and wrists go 100% to their bones
+              ("hand_l", lambda p: p.x > 0.33 and 0.70 < p.z < 0.90), ("hand_r", lambda p: p.x < -0.33 and 0.70 < p.z < 0.90),
+              ("lowerarm_l", lambda p: p.x > 0.31 and 0.90 <= p.z < 1.00), ("lowerarm_r", lambda p: p.x < -0.31 and 0.90 <= p.z < 1.00)],
+    "glow_hue": (400, 400)}
+BATCH["pell"] = {**_STD, "max_tris": 9500, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.70, 0.82, 0.98, 1.16, 1.44, 1.52, 1.85), 0.0),
+               **_limbs((0.17, 1.40), (0.30, 1.08), (0.38, 0.86), (0.42, 0.72),
+                        (0.11, 0.66), (0.15, 0.36), (0.18, 0.12), (0.23, -0.23, 0.03))},
+    "rigid": [("Head", lambda p: p.z > 1.66)],   # the candle crown
+    "glow_hue": (25, 55), "glow_sv": (110, 215)}   # the candle flames
+# Ysolde's TRELLIS body faced +Y: i3d_prep turns it 180 degrees (I3D_TURN, build_remodels_w1.sh; L048); joints read after the turn
+BATCH["ysolde"] = {**_STD, "max_tris": 11000, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.92, 1.02, 1.14, 1.28, 1.54, 1.60, 1.85), -0.03),
+               **_limbs((0.17, 1.40), (0.29, 1.10), (0.355, 0.94), (0.35, 0.82),
+                        (0.11, 0.86), (0.19, 0.46), (0.25, 0.08, 0.12), (0.30, -0.10, 0.03))},
+    # bone heat gave the jaw, chin and the ends of her bob to the clavicles (74% of 1.45-1.62 m): the face stayed with the
+    # shoulders and her head read tipped back in every idle. Head and hair above the chin go 100% to Head
+    "rigid": [("Head", lambda p: p.z > 1.58 and abs(p.x) < 0.2),
+              # the two skirt tails behind her are loose sheets (separate pieces at y +0.2): bone heat put them on the hands and
+              # they flew round her as dark shards; they ride the pelvis
+              ("pelvis", lambda p: 0.36 < p.z < 0.60 and abs(p.x) < 0.12 and p.y > 0.12),
+              # the skirt's side edges (0.56-0.80 m) were nearest the hand bones: bone heat gave them to the hands and they rode
+              # the fists as floating shards (309 and 150 vertices); the skirt sides go to the pelvis
+              ("pelvis", lambda p: 0.56 < p.z < 0.80 and 0.18 < abs(p.x) < 0.32)],
+    # her bodice front and back were 43% on the clavicles: the idles roll the shoulders back and pulled the chest with them
+    # (an arched back). The chest goes 70% to spine_03, graded in from the waist; the jaw and bob ends below the rigid head
+    # are graded onto Head (hard edges at 1.18 and 1.55 m stretched into bands in Sword_Attack, 1558 cm2)
+    "blend": [("spine_03", (lambda p: 0.7 * min(1.0, max(0.0, (p.z - 1.08) / 0.16))), lambda p: 1.08 < p.z < 1.44 and abs(p.x) < 0.14),
+              ("Head", (lambda p: min(1.0, max(0.0, (p.z - 1.48) / 0.10))), lambda p: 1.48 < p.z <= 1.58 and abs(p.x) < 0.2)],
+    "glow_hue": (400, 400)}
+BATCH["wren"] = {**_STD, "max_tris": 9000, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.94, 1.04, 1.16, 1.30, 1.50, 1.58, 1.85), 0.0),
+               **_limbs((0.19, 1.40), (0.33, 1.10), (0.43, 0.90), (0.46, 0.79),
+                        (0.11, 0.88), (0.17, 0.48), (0.23, 0.12), (0.28, -0.22, 0.03))},
+    # the habit hangs from the hips to mid-calf: half its weight on the pelvis so it does not split with the legs
+    "blend": [("pelvis", 0.6, lambda p: 0.26 < p.z < 0.88 and abs(p.x) < 0.33)],
+    # the hem underside joins the boot tops (one surface): it stretched into a sheet from the hem to the forward boot in
+    # Jog_Fwd_Loop, so the downward faces there are dropped and the habit hangs free of the boots
+    # the face and veil front on the clavicles the same way (65%): the face goes 100% to Head; the hood falling over the
+    # shoulders stays with them
+    "rigid": [("Head", lambda p: (p.z > 1.62) or (p.z > 1.50 and abs(p.x) < 0.11 and p.y < -0.02))],
+    "trim_faces": [lambda c, n: 0.18 < c.z < 0.32 and n.z < -0.4],
+    "glow_hue": (400, 400)}
+BATCH["kettle"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.94, 1.04, 1.16, 1.30, 1.46, 1.53, 1.85), 0.03),
+               **_limbs((0.18, 1.40), (0.25, 1.12), (0.29, 0.90), (0.31, 0.76),
+                        (0.12, 0.86), (0.17, 0.48), (0.19, 0.12), (0.24, -0.16, 0.03))},
+    "rigid": [("Head", lambda p: p.z > 1.62 and abs(p.x) < 0.25)],   # the top hat (tilted to his left)
+    # the coat tails front and back share weight with the pelvis (the legs stay on the legs)
+    # the long coat is one surface from the hips to the knees, bridging both thighs: a share on the pelvis graded from 0.75 at
+    # the hips to 0 at the hem (constant shares tore 2600 cm2 in Jog / Hit_Kneel / Death01; graded: 169)
+    "blend": [("pelvis", (lambda p: 0.75 * min(1.0, max(0.0, (p.z - 0.46) / 0.30))), lambda p: 0.46 < p.z < 0.90 and abs(p.x) < 0.33)],
+    "trim_faces": [lambda c, n: 0.40 < c.z < 0.56 and n.z < -0.4],   # the coat hem underside joined to the trousers
+    "glow_hue": (400, 400)}
+BATCH["mira"] = {**_STD, "max_tris": 9000, "fill_max": 3.0, "fan_fill": True,
+    "joints": {**_libspine((0.92, 1.02, 1.14, 1.28, 1.52, 1.58, 1.85), -0.03),
+               **_limbs((0.17, 1.40), (0.31, 1.12), (0.37, 0.94), (0.38, 0.81),
+                        (0.11, 0.86), (0.20, 0.46), (0.24, 0.12), (0.30, -0.24, 0.03))},
+    # the coat skirt the same way as Kettle's (graded 0.6 -> 0 toward the hem; front/back panels alone tore 1300 cm2 at the knee)
+    "blend": [("pelvis", (lambda p: 0.6 * min(1.0, max(0.0, (p.z - 0.44) / 0.30))), lambda p: 0.44 < p.z < 0.88 and abs(p.x) < 0.36)],
+    "trim_faces": [lambda c, n: 0.42 < c.z < 0.54 and n.z < -0.4],   # the coat hem underside joined to the trousers
+    "glow_hue": (400, 400)}
+LANDMARKS.update(BATCH)

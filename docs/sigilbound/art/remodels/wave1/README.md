@@ -17,13 +17,34 @@ shipped 3D model where the portrait differs**, or changes a detail that rigs bet
 | Kettle | portrait: a grave hook in each hand, long tattered coat | one big hook, knee-length coat, shovel strap | **A**: two hooks are his portrait; the coat tails go on chains |
 | Mira | portrait: brown ponytail, dark teal-blue coat | the shipped model's teal ponytail, sea-blue coat, white sash | **A**: matches her portrait (the shipped kit model invented the teal hair) |
 
-After the pick: base body without accessories + one image per accessory (helms, hat, shields, weapons, the candle
-crown, the lantern; Ysolde's chains and Kettle's coat tails are built in code), TRELLIS, rig, physics, maps, face rig,
-every clip frame by frame, before/after sheets for the owner, then a real build.
+Owner pick (2026-12-04): **Hask B, Pell A, Ysolde A, Wren A, Kettle A, Mira A**.
+
+## Build (2026-12-04, branch aaa/remodel-wave1)
+
+Rebuild: `cd unity/Tools~/blenderforge && bash build_remodels_w1.sh WORK_DIR` (sources in `unity/Tools~/artgen/sources/<id>/`).
+Offline "after" sheets (game posing, not yet the real build): `after/<id>_after.jpg`. The owner's before/after sheets (hero
+page and battle, front and back) come from the real proof build.
+
+| Hero | Rarity, band | LOD0 now (was) | Parts | Offline tear area (old line) | Notes |
+|---|---|--:|---|--:|---|
+| Hask | Rare 12-15k | 12.8k (20.0k) | body + kite shield (shield arm) + sword | 1052 (464) | shoulder and helm seams in Sword_Attack / Interact; no face rig (the helm shades the eyes); metal map only 4.4% |
+| Pell | Common 8-12k | 9.9k (18.0k) | body (candle crown, bedroll) + taper | 37 (559) | candle flames on the glow map |
+| Ysolde | Rare 12-15k | 12.9k (18.0k) | body + 2 flail handles, 2 x 10-link chains on springs | 420 (126) | body turned 180 degrees (L048); jaw, chest and skirt weights fixed (L163, L164); the chains only swing in game; her bob hides much of her face when her head dips |
+| Wren | Common 8-12k | 10.4k (17.0k) | body + crook + lantern hanging from her fist | 673 (940) | hood and habit back repainted (L154); habit hem freed from the boots |
+| Kettle | Common 8-12k | 10.9k (21.0k) | body (top hat) + 2 grave hooks | 185 (626) | coat on a graded pelvis share (L163) |
+| Mira | Common 8-12k | 11.1k (17.5k) | body + scallop shield + sword | 254 (30) | coat graded the same way |
+
+Every hero: library skeleton, rig audit in range, pelvis rest set to the library's, colliders re-measured
+(BodyColliderData), physics classified (overrides.json: no cloth chains on the fused coats, L018/L040), face lock, face rig
+(Blink, JawOpen, Smile, Frown) except Hask, AO and normal maps, metal/smoothness map. "Sunk" in lying frames is offline
+only (no ground handling), as for Brega, Barley, Odo and Holt; the real build measures it. After merge: take the six out of
+rarity_bands.json "overUntilRemodel" (the file arrives with poly-audit's PRs #98 and #102) and record their in-game tear lines.
 
 ## Spend
 
 | Date | What | Calls | Cost |
 |---|---|--:|--:|
 | 2026-12-04 | wave 1 concepts, 2 per hero, nano-banana edit with the portrait | 12 images | 48 c |
-| | **Total** | | **48 c** |
+| 2026-12-04 | base bodies (2 per hero) and 9 accessory images | 21 images | 84 c |
+| 2026-12-04 | TRELLIS: 6 bodies + 9 items, then 2 extra Ysolde seeds (face check) | 17 models | 34 c |
+| | **Total** | | **$1.66** |

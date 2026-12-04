@@ -32,6 +32,9 @@ to Blender's: x_b = -x, y_b = -z, z_b = y):
                     turned by --yaw (default: its front toward the outside of that hip, 45 deg forward). Iron oval links
                     are added, each bound 100% to its chain bone. The item keeps its native size (no --size). Its clips
                     stay in its own GLB (the game plays them on the same bone names).
+  hand_r:lash / hand_l:lash  a chain weapon (Ysolde's flails): the handle is a rigid hand item, and --lash-links iron links of
+                    --lash-pitch metres hang from its far end on a Chain-kind spring chain (sb_<k>, k from 64) under the hand.
+  --along ITEM      a hand item hangs along the hand bone from its top (grip near 1: a lantern) instead of pointing forward.
 Every rigid item is bound 100% to its bone, so it can never follow the legs (the fused-shell failure this replaces).
 """
 import bpy, bmesh, sys, os, math, argparse
@@ -59,14 +62,18 @@ def args():
     ap.add_argument("--flare", type=float, default=0.0, help="cape hem width added, as a fraction of the shoulder width")
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
+    ap.add_argument("--lash-links", type=int, default=10, help=":lash chain: number of links (one spring bone each)")
+    ap.add_argument("--lash-pitch", type=float, default=0.055, help=":lash chain: length of one link in metres")
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
+    ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd)
+    a.along = set(a.along)
     return a
 
 
@@ -266,6 +273,47 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3):
     return side
 
 
+def add_lash(a, o, arm, bname, key, groups, head):
+    """A chain hanging from the far end of a rigid hand item (o, already placed in world space and bound to bname):
+    a.lash_links oval iron links of a.lash_pitch, one per bone of a Chain-kind spring chain sb_<k>_0..N (k from 64,
+    Core/Rig/RigChains.cs: collides with the hips, thighs and ground), the chain's root parented to the hand bone.
+    Each link is bound 100% to its bone; its UVs come from the item's own faces nearest the tip (the same iron)."""
+    N, PITCH = a.lash_links, a.lash_pitch
+    RMAJ, RMIN = PITCH * 0.29, PITCH * 0.09
+    palm = head(bname)
+    P = [v.co.copy() for v in o.data.vertices]
+    tip = max(P, key=lambda p: (p - palm).length)
+    axis = Vector((0, 0, -1))
+    ruv = o.data.uv_layers.active
+    near = set(sorted(range(len(P)), key=lambda i: (P[i] - tip).length)[:40])
+    pool = [ruv.data[li].uv.copy() for p in o.data.polygons for li in p.loop_indices if o.data.loops[li].vertex_index in near] or [Vector((0.9, 0.9))]
+    base = max([64] + [int(b.name.split("_")[1]) + 1 for b in arm.data.bones if b.name.startswith("sb_") and b.name.count("_") == 2 and int(b.name.split("_")[1]) >= 64])
+    bm = bmesh.new(); bm.from_mesh(o.data); uvb = bm.loops.layers.uv.active
+    n0 = len(bm.verts)
+    for j, (vs, fs) in enumerate(oval_links(N, PITCH, tip, RMAJ, RMIN, seg=8, sid=4, axis=axis)):
+        bv = [bm.verts.new(v) for v in vs]
+        groups[f"sb_{base}_{j}"] = [(n0 + i, 1.0) for i in range(len(bv))]
+        n0 += len(bv)
+        for q, f in enumerate(fs):
+            face = bm.faces.new([bv[i] for i in f])
+            for t_, l in enumerate(face.loops): l[uvb].uv = pool[(q * 4 + t_) % len(pool)]
+    bm.normal_update(); bm.to_mesh(o.data); bm.free()
+    mw = arm.matrix_world
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones; inv = mw.inverted(); names = []
+    for j in range(N + 1):
+        nm = f"sb_{base}_{j}"; b = eb.new(nm)
+        h = tip + axis * (j * PITCH); t = h + axis * (PITCH if j < N else PITCH * 0.5)
+        b.head, b.tail = inv @ h, inv @ t
+        b.parent = eb[bname] if j == 0 else eb[names[-1]]
+        b.use_connect = j > 0; b.use_deform = j < N
+        names.append(nm)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    print(f"[acc] {key}: lash of {N} links ({N * PITCH:.2f} m) on chain sb_{base}_0..{N} from the item's tip {tuple(round(x, 3) for x in tip)}, root on {bname}")
+
+
 def verts_w(o): return [o.matrix_world @ v.co for v in o.data.vertices]
 
 
@@ -395,6 +443,9 @@ def main():
         _pre, _, _post = spec.partition(".glb:"); path = _pre + ".glb"
         parts = [path] + _post.split(":"); sock = parts[1]; chain = len(parts) > 2 and parts[2] == "chain"
         hang = len(parts) > 2 and parts[2] == "hang"
+        # :lash - a chain weapon (Ysolde's flails, wave 1 2026-12-04): the handle is a rigid hand item as usual, and a
+        # procedural iron chain hangs from its tip on a Chain-kind spring chain (image-to-3D fuses chain links, L050)
+        lash = len(parts) > 2 and parts[2] == "lash"
         # :form1 / :form2 - a hand item of a two-form hero: bound to its own swap bone (acc_form1/2 under the hand),
         # which the game scales to 0 to hide the item of the inactive form (docs/sigilbound/design/ASHMIRA_FORMS.md)
         form = parts[2] if len(parts) > 2 and parts[2] in ("form1", "form2") else None
@@ -670,6 +721,10 @@ def main():
                 d = (head(bname) - head("lowerarm" + bname[4:])).normalized()
                 palm = head(bname) + d * 0.06 + Vector((0, 0, -0.015))
                 R = Matrix.Rotation(math.radians(90), 4, "X")   # up (+Z) -> forward (-Y)
+                if key in a.along:
+                    # --along (Wren's lantern, wave 1): up (+Z) -> back toward the wrist (-d), so the item hangs below the fist
+                    # from its top (grip near 1) when the arm hangs; pointed forward it stuck out level in Idle_Loop
+                    R = Vector((0, 0, 1)).rotation_difference(-d).to_matrix().to_4x4()
                 M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(Vector((-gx, -gy, -gz)))
             elif sock == "shield_arm":
                 L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2
@@ -714,6 +769,8 @@ def main():
             else:
                 groups[bname] = [(v.index, 1.0) for v in o.data.vertices]
                 print(f"[acc] {key}: rigid on {bname} ({sock}), {len(o.data.vertices)} verts, scale {k:.3f}")
+            if lash:
+                add_lash(a, o, arm, bname, key, groups, head)
         if not hang: o.vertex_groups.clear()
         for n, lst in groups.items():
             vg = o.vertex_groups.new(name=n)
