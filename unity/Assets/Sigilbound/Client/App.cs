@@ -620,7 +620,7 @@ namespace Sigilbound.Client
         {
             int n = G.LoginAvailable ? 1 : 0;
             foreach (var q in GameData.DailyQuests) if (!G.QuestClaimed(q.Id) && G.QuestProgress(q.Id) >= q.Goal) n++;
-            return n + G.AchReadyCount; // + achievements ready to claim (extras.js homeBadge)
+            return n + MoreQuestsReady; // + weekly, monthly and achievements ready to claim (extras.js homeBadge)
         }
 
         void DrawModalAndToasts()

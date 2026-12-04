@@ -16,6 +16,7 @@
 + unity/Assets/Sigilbound/Core/Promo.cs
 + unity/Assets/Sigilbound/Core/Js.cs
 + unity/Assets/Sigilbound/Core/Orchard.cs
++ unity/Assets/Sigilbound/Core/Retention.cs
 
 # The sims themselves, the gate and this list
 + unity/Tests~/CombatStats.cs

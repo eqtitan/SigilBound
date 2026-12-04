@@ -129,55 +129,109 @@ namespace Sigilbound.Client
             return y;
         }
 
-        // ---------- achievements ----------
+        // ---------- quests: Daily · Weekly · Monthly · Achievements (PLAN step 156 stage R1) ----------
+        // The achievements screen became the Quests screen (RETENTION.md section 6.1): one tab per period, the "finish all"
+        // goal first, the reset time under the tabs, and every row's state as a word on its button (Claim, Done, 3/5, Locked).
+        int _questsTab = 1; // 0 daily, 1 weekly, 2 monthly, 3 achievements
+
+        // Opens the Quests screen on the first tab with something to claim (weekly when nothing is ready).
+        void OpenQuests()
+        {
+            _questsTab = G.PeriodReadyCount(Period.Weekly) > 0 ? 1 : G.PeriodReadyCount(Period.Monthly) > 0 ? 2 : G.AchReadyCount > 0 ? 3 : 1;
+            Go(ScreenId.Achievements);
+        }
+        int DailyReadyCount() { int n = 0; foreach (var q in DailyQuests) if (!G.QuestClaimed(q.Id) && G.QuestProgress(q.Id) >= q.Goal) n++; return n; }
+
+        // One quest row: name and detail, a bar, "progress · reward", and the button (enabled only when ready).
+        bool QuestRow(ref float y, float rh, string name, string detail, long v, long goal, string reward, bool claimed, bool ready, string lockText)
+        {
+            float tap = Mathf.Max(44, Ui.Tap);
+            var r = Row(ref y, rh, 6);
+            bool locked = lockText != null;
+            Ui.SmallCard(r, Palette.Panel, claimed ? Palette.Gold : Palette.Line, 10);
+            // Text and the button inside the frame's content columns (step 138, UI_LAYOUT.md rule 3).
+            var inner = Skin.Tex("card_small") != null ? Ui.ToRect(UiLayout.FrameInner(Ui.ToBox(r), Skin.Border9("card_small"), 0.3f)) : new Rect(r.x + 8, r.y, r.width - 16, r.height);
+            // Text starts clear of the frame's corner ornament (the real-build shots of run 46780181726 had the first letters on it).
+            float bw = 84, bx = inner.xMax - bw, tx = Mathf.Max(inner.x + 6, r.x + 22), tw = bx - 8 - tx, ty = r.center.y - 24;
+            string title = string.IsNullOrEmpty(detail) ? $"<b>{name}</b>" : $"<b>{name}</b> · {Ui.ColorTag(detail, Palette.Dim)}";
+            Ui.Text(new Rect(tx, ty, tw, 18), title, 12, locked ? Palette.Dim : Palette.Text);
+            Ui.Bar(new Rect(tx, ty + 21, tw, 5), goal > 0 ? Mathf.Min(1f, v / (float)goal) : 0, Palette.Gold);
+            long shown = System.Math.Min(v, goal);
+            string prog = goal >= 10000 ? $"{Ui.Fmt(shown)}/{Ui.Fmt(goal)}" : $"{shown}/{goal}";
+            if (locked)
+            {
+                Icons.Draw(new Rect(tx, ty + 30, 14, 14), Icon.Lock, Palette.Dim);
+                Ui.Text(new Rect(tx + 18, ty + 29, tw - 18, 18), $"{lockText} · {reward}", 12, Palette.Dim);
+            }
+            // The button already shows "3/5"; the line repeats the count only where the button shows a percentage.
+            else Ui.Text(new Rect(tx, ty + 29, tw, 18), goal >= 1000 ? $"{prog} · {reward}" : reward, 12, Palette.Dim);
+            // A disabled button names its state (rule 5).
+            string shortProg = goal >= 1000 ? $"{Mathf.FloorToInt(100f * Mathf.Min(1f, v / (float)goal))}%" : $"{shown}/{goal}";
+            string label = locked ? "Locked" : claimed ? "Done" : ready ? "Claim" : shortProg;
+            float bh = Mathf.Min(tap, r.height - 8);
+            return Ui.Button(new Rect(bx, r.center.y - bh / 2, bw, bh), label, Ui.Kind.Primary, 13, ready && !locked);
+        }
+
         void DrawAchievements(Rect area)
         {
-            var list = Game.Achievements;
             float tap = Mathf.Max(44, Ui.Tap);
-            float rh = Mathf.Max(58, tap + 8);   // the button (48 dp) fits inside its row
-            float content = 60 + tap + list.Length * (rh + 6) + 20;
+            float rh = Mathf.Max(64, tap + 12);  // the button (48 dp) fits inside its row; the three text lines sit between the frame's bands
+            int rows = _questsTab == 0 ? DailyQuests.Length : _questsTab == 1 ? Retention.Weekly.Length : _questsTab == 2 ? Retention.Monthly.Length : Game.Achievements.Length;
+            float content = 60 + tap + Mathf.Max(48, tap) + 40 + rows * (rh + 6) + 20;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
-            // The shared sub-screen header; the claimed count on a dark pill under it (it sat on the 3D scene).
-            if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "Achievements")) GoBack();
+            if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "Quests")) GoBack();
             y += tap + 6;
-            Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{list.Count(G.AchClaimed)}/{list.Length} claimed", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
+            // The four tabs, each with a red count of rewards ready to claim (a number, never a bare dot).
+            var seg = new Rect(Pad, y, Ui.W - Pad * 2, Mathf.Max(48, tap));
+            int[] ready = { DailyReadyCount(), G.PeriodReadyCount(Period.Weekly), G.PeriodReadyCount(Period.Monthly), G.AchReadyCount };
+            int hit = Ui.Segmented(seg, new[] { "Daily", "Weekly", "Monthly", "Achievements" }, _questsTab, null, 12);
+            float sw = (seg.width - 6) / 4;
+            for (int i = 0; i < 4; i++) Ui.Badge(new Vector2(seg.x + 3 + (i + 1) * sw - 12, seg.y + 2), ready[i]);
+            if (hit >= 0 && hit != _questsTab) { _questsTab = hit; _scroll = Vector2.zero; }
+            y += seg.height + 8;
+            var now = G.Now();
+            string sub = _questsTab == 0 ? $"{DailyQuests.Count(q => G.QuestClaimed(q.Id))}/{DailyQuests.Length} claimed · resets daily at 00:00 UTC"
+                : _questsTab == 1 ? $"{G.PeriodClaimedCount(Period.Weekly)}/{Retention.Weekly.Length} claimed · resets Monday 00:00 UTC · {Retention.ResetIn(Period.Weekly, now)}"
+                : _questsTab == 2 ? $"{G.PeriodClaimedCount(Period.Monthly)}/{Retention.Monthly.Length} claimed · resets on the 1st, 00:00 UTC · {Retention.ResetIn(Period.Monthly, now)}"
+                : $"{Game.Achievements.Count(G.AchClaimed)}/{Game.Achievements.Length} claimed · rewards for milestones";
+            Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - Pad * 2 - 16, 20), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             y += 28;
-            foreach (var a in list)
-            {
-                var r = Row(ref y, rh, 6);
-                Ui.SmallCard(r, Palette.Panel, G.AchClaimed(a) ? Palette.Gold : Palette.Line, 10);
-                // Text and the button inside the frame's content columns (step 138, review R15: the button sat on the
-                // frame's edge; UI_LAYOUT.md rule 3).
-                var inner = Skin.Tex("card_small") != null ? Ui.ToRect(UiLayout.FrameInner(Ui.ToBox(r), Skin.Border9("card_small"), 0.3f)) : new Rect(r.x + 8, r.y, r.width - 16, r.height);
-                float bx = inner.xMax - 80, tw = bx - 8 - (r.x + 12), ty = r.center.y - 25;
-                long v = G.AchProgress(a); bool claimed = G.AchClaimed(a), ready = G.AchReady(a);
-                Ui.Text(new Rect(r.x + 12, ty, tw, 18), $"<b>{a.Name}</b> · {Ui.ColorTag(a.Desc, Palette.Dim)}", 12, Palette.Text);
-                Ui.Bar(new Rect(r.x + 12, ty + 21, tw, 5), v / (float)a.Goal, Palette.Gold);
-                string prog = a.Goal >= 10000 ? $"{Ui.Fmt(v)}/{Ui.Fmt(a.Goal)}" : $"{v}/{a.Goal}";
-                Ui.Text(new Rect(r.x + 12, ty + 29, tw, 18), $"{prog} · {a.Reward}", 11, Palette.Dim);
-                // A disabled button names its state (rule 5): the progress, as on the Home quests.
-                string shortProg = a.Goal >= 1000 ? $"{Mathf.FloorToInt(100f * Mathf.Min(1f, v / (float)a.Goal))}%" : $"{Mathf.Min(v, a.Goal)}/{a.Goal}";
-                if (Ui.Button(new Rect(bx, r.center.y - Mathf.Min(tap, r.height - 8) / 2, 80, Mathf.Min(tap, r.height - 8)), claimed ? "Done" : ready ? "Claim" : shortProg, Ui.Kind.Primary, 13, ready))
+            if (_questsTab == 0)
+                foreach (var q in DailyQuests.OrderBy(q => q.Id == "all" ? 0 : 1))
                 {
-                    var rw = G.ClaimAch(a.Id);
-                    if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{a.Name}: {rw}"); }
+                    int p = G.QuestProgress(q.Id); bool claimed = G.QuestClaimed(q.Id), done = p >= q.Goal;
+                    if (QuestRow(ref y, rh, q.Name, null, p, q.Goal, q.Reward.ToString(), claimed, done && !claimed, null))
+                    { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast("Quest complete: " + rw); } }
                 }
-            }
+            else if (_questsTab <= 2)
+                foreach (var q in Retention.Of(_questsTab == 1 ? Period.Weekly : Period.Monthly).OrderBy(q => q.Counter == PeriodCounter.All ? 0 : 1))
+                {
+                    string lockText = G.PeriodUnlocked(q) ? null : Words.Unlock(Game.StageLabel(q.UnlockStage - 1));
+                    if (QuestRow(ref y, rh, q.Name, null, G.PeriodProgress(q), G.PeriodGoal(q), q.Reward.ToString(), G.PeriodClaimed(q), G.PeriodReady(q), lockText))
+                    { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{q.Name}: {rw}"); } }
+                }
+            else
+                foreach (var a in Game.Achievements)
+                {
+                    if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward.ToString(), G.AchClaimed(a), G.AchReady(a), null))
+                    { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{a.Name}: {rw}"); } }
+                }
             Scroller.End();
         }
 
-        // Home card (with a ready count), under Daily Quests.
+        // Home card (with a ready count), under Daily Quests: weekly, monthly and achievements in one card.
+        int MoreQuestsReady => G.PeriodReadyCount(Period.Weekly) + G.PeriodReadyCount(Period.Monthly) + G.AchReadyCount;
         float AchievementsCard(float y) { AchievementsCard(Row(ref y, 58)); return y; }
         void AchievementsCard(Rect r)
         {
             Ui.Card(r);
-            int n = G.AchReadyCount;
-            Ui.Text(new Rect(r.x + 14, r.y + 6, 220, 24), "Achievements", 16, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-            Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 120, 20), $"{Game.Achievements.Count(G.AchClaimed)}/{Game.Achievements.Length} claimed · rewards for milestones", 11, Palette.Dim);
+            Ui.Text(new Rect(r.x + 14, r.y + 6, r.width - 80, 24), "Weekly & Monthly Quests", 16, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
+            Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 80, 20),
+                $"Week {G.PeriodClaimedCount(Period.Weekly)}/{Retention.Weekly.Length} · Month {G.PeriodClaimedCount(Period.Monthly)}/{Retention.Monthly.Length} · Achievements {Game.Achievements.Count(G.AchClaimed)}/{Game.Achievements.Length}", 12, Palette.Dim);
             Icons.Draw(new Rect(r.xMax - 32, r.center.y - 8, 16, 16), Icon.Next, Palette.Dim);
-            Ui.Badge(new Vector2(r.xMax - 52, r.center.y), n); // the one red "something to collect" badge
-            if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Achievements);
+            Ui.Badge(new Vector2(r.xMax - 52, r.center.y), MoreQuestsReady); // the one red "something to collect" badge
+            if (Ui.Button(r, "", Ui.Kind.Ghost)) OpenQuests();
         }
 
         // ---------- hero codex ----------

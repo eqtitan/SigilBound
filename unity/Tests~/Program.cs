@@ -208,6 +208,7 @@ static class Program
         StoreBuildTests.Run(Check);
         FrameRateTests.Run(Check);
         QuitRuleTests.Run(Check);
+        RetentionTests.Run(Check);
         UxTests.Run(Check);
         UxRulesTests.Run(Check);
         LayoutStandardTests.Run(Check);

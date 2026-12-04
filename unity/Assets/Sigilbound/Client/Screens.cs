@@ -88,7 +88,7 @@ namespace Sigilbound.Client
                 Scroller.End();
                 if (content > view.height + 1) ScrollFade(view, _homeSheetScroll.y, content);
             }
-            else if (_homeTab >= 0) { if (_homeTab == 2) Go(ScreenId.Achievements); else ShowHomeCard(_homeTab); _homeTab = -1; } // no room under the team: a modal
+            else if (_homeTab >= 0) { if (_homeTab == 2) OpenQuests(); else ShowHomeCard(_homeTab); _homeTab = -1; } // no room under the team: a modal
             float ch = Mathf.Max(44, Ui.Tap);
             if (_homeTab < 0 && sheet.height >= ch) HomeChips(new Rect(sheet.x, sheet.yMax - ch, sheet.width, ch)); // Settings / How to play, low and out of the team's way
             HomeContinue(cta);
@@ -99,12 +99,12 @@ namespace Sigilbound.Client
         {
             int quests = 0, questsDone = 0;
             foreach (var q in DailyQuests) { if (G.QuestClaimed(q.Id)) questsDone++; else if (G.QuestProgress(q.Id) >= q.Goal) quests++; }
-            int ach = G.AchReadyCount;
+            int ach = MoreQuestsReady;
             var tabs = new (string label, int ready)[]
             {
                 (G.LoginAvailable ? "Login · Claim" : "Login · Done", G.LoginAvailable ? 1 : 0),
                 ($"Quests {questsDone}/{DailyQuests.Length}", quests),
-                ("Achievements", ach),
+                ("Goals", ach),
             };
             float g = 6, w = (r.width - g * (tabs.Length - 1)) / tabs.Length;
             for (int i = 0; i < tabs.Length; i++)

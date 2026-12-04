@@ -95,6 +95,8 @@ namespace Sigilbound.Core
         public OrchardSave orchard = new OrchardSave();
         // Best battle times per stage key (Core/BestTimes.cs; optional "best" key, save version 2).
         public System.Collections.Generic.Dictionary<string, BestTime> best = new System.Collections.Generic.Dictionary<string, BestTime>();
+        // Weekly and monthly quests (Core/Retention.cs, optional "retention" key; PLAN step 156 stage R1).
+        public RetentionSave retention = new RetentionSave();
         // The JSON this save was read from. Fields the Unity app doesn't use (sound volumes,
         // the web's 2D toggle, online profile...) are kept from it when the save is written back.
         public string sourceJson = "";

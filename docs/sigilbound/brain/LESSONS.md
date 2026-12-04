@@ -1590,3 +1590,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: CiWorkflowTests fails when a Core file or folder is not classified in balance-paths.txt, when a listed path is gone, or when the job stops running the probes, SimGate or the 30-minute limit; SimGateTests proves each band fails on a bad number and ties the Titan bands to GameData.TitanTiers; CiWorkflowTests also checks the titandmg clock pin. A probe that feeds a gate must not read the wall clock (L038). A deliberate retune that leaves a band changes the band in SimGate.cs in the same PR, with the owner's decision quoted.
 - Related: L006, L020, L038, L090, L115
 - Evidence: unity/Tests~/SimGate.cs, unity/Tests~/fixtures/balance-paths.txt, .github/workflows/sigilbound-unity.yml (sims-scope, sims); branch claude/sims-ci-9c9fa6 PR description (pass and deliberate-fail runs)
+
+## L158 - PowerShell's [IO.File] calls ignore Set-Location: an edit script wrote an empty file at the repo root
+- Status: solved
+- Systems: tooling
+- Symptom: an edit script did Set-Location into Client/ and then [IO.File]::ReadAllText("ExtrasScreens.cs"); the read failed, every replace failed, and WriteAllText created an empty ExtrasScreens.cs in the worktree root (the real file was untouched). Same session: local `dotnet` died silently (exit 127 in Bash, -1 in PowerShell, no event log entry) for about an hour, then worked again with no change.
+- Cause: .NET's current directory is the process start folder, not PowerShell's location; relative paths in [IO.File] resolve there. The dotnet failure had no cause found (not disk, memory, build servers or a crash).
+- Fix: use absolute paths (or the Edit tool) for file edits; deleted the stray file after checking it was empty and untracked. For dotnet: `dotnet build-server shutdown`, then retry later; never disable the sandbox to get round it.
+- Prevention: never pass relative paths to [IO.File] in PowerShell; after any scripted edit run `git status` and expect only the files you meant; if dotnet dies silently, re-run prepare-models and the gates before pushing (L001).
+- Related: L001, L054
+- Evidence: PR #75 (retention R1) session, 2026-12-01
