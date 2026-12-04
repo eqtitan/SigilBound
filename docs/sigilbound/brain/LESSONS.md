@@ -1541,7 +1541,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
 
-## L161 - A hero's three identity sources disagree: the portrait, the hero sheet and the shipped model
+## L153 - A hero's three identity sources disagree: the portrait, the hero sheet and the shipped model
 - Status: decision
 - Systems: art-pipeline, hero-models
 - Symptom: preparing remodel wave 1, Mira's portrait shows brown hair and a big scallop-shell shield, her hero sheet (`art/heroes/mira.md`) says a teal ponytail and a round shell-studded shield, and the shipped kit model has teal hair, a small round shield and a long stick. Pell (brown hair vs copper), Ysolde (short brown bob and two chain flails vs long crimson hair and a whip), Hask (no emblem vs a stag-antler emblem) and Kettle (two hooks vs one) differ the same way.
@@ -1551,7 +1551,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L009, L154
 - Evidence: docs/sigilbound/art/remodels/wave1/*_options.jpg; docs/sigilbound/art/aaa/common-3/mira_all_front.jpg (shipped Mira)
 
-## L162 - Every new worktree fails the art setup check: the bpy venv lives in the worktree, and system Python has no Pillow
+## L154 - Every new worktree fails the art setup check: the bpy venv lives in the worktree, and system Python has no Pillow
 - Status: solved
 - Systems: art-pipeline, tooling
 - Symptom: `tools/art-setup.ps1 -Unattended -Check` failed "venv missing" in a fresh worktree although the laptop had passed before, and `sheet.py` failed with "No module named PIL" under the system Python 3.13.
