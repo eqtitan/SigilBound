@@ -29,14 +29,14 @@ static class StageATextTests
         int longest = new[] { b1, b2, b3, b4 }.Max(b => b.label.Length);
         check(longest <= 26, $"home button: labels stay short enough for one line (longest {longest} characters; the button also shrinks its text)");
 
-        // Owner (2026-12-03): the Ember Orchard first once 14-6 is cleared, until Ashmira is awakened.
-        var g6 = New(); g6.S.cleared = Game.OrchardKeyStage;   // 14-6 not cleared yet
-        check(HomeNext.Best(g6).kind == NextKind.Campaign, "home button: no Orchard before 14-6 is cleared");
-        g6.S.cleared = Game.OrchardKeyStage + 1; g6.Orchard.cleared = 36;
-        var o1 = HomeNext.Best(g6);
-        check(o1.kind == NextKind.Orchard && o1.stage == 36 && o1.label == "Continue · Orchard 37", $"home button: once 14-6 is cleared, the next Orchard stage comes first, even before the rest of the campaign ({o1.label})");
+        // Owner (2026-12-03): the campaign first; once it is done the Ember Orchard leads until Ashmira is awakened.
+        var g6 = New(); g6.S.cleared = Game.OrchardKeyStage + 1; g6.Orchard.cleared = 36;   // 14-6 won, 15-1 to 15-6 still open
+        var c1 = HomeNext.Best(g6);
+        check(GameData.TotalStages > Game.OrchardKeyStage + 1 && c1.kind == NextKind.Campaign && c1.label == "Continue · Stage 15-1",
+              $"home button: the campaign before the Orchard while any stage up to 15-6 is uncleared ({c1.label})");
         g6.S.cleared = GameData.TotalStages; g6.S.daily.titanTries = 3;
-        check(HomeNext.Best(g6).kind == NextKind.Orchard, "home button: the Orchard still comes before a Titan try");
+        var o1 = HomeNext.Best(g6);
+        check(o1.kind == NextKind.Orchard && o1.stage == 36 && o1.label == "Continue · Orchard 37", $"home button: campaign done, the next Orchard stage leads, before a Titan try ({o1.label})");
         g6.Orchard.cleared = Game.OrchardStages; g6.Orchard.seeds = Game.SeedsToBuild;
         var o2 = HomeNext.Best(g6);
         check(o2.kind == NextKind.Orchard && o2.label == "Awaken Ashmira", $"home button: with 100 seeds, awaken Ashmira ({o2.label})");

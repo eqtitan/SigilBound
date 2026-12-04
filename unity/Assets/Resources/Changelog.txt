@@ -6,7 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-03 | Clearer Home
-change: Home's main button points to the best next thing (the Ember Orchard until Ashmira wakes, the campaign, a Titan try, Hard mode or a dungeon run) on one line.
+change: Home's main button points to the best next thing (the campaign, then the Ember Orchard until Ashmira wakes, then a Titan try, Hard mode or a dungeon run) on one line.
 change: Daily Quests fold to "All done" with the time to the reset; Done and Claimed are grey, so only Claim looks like a button.
 new: After claiming your login reward, the card counts down to tomorrow's reward and shows what it is.
 new: Tap a currency to see what it is and where to get more. Skill Tomes have their own chip.
