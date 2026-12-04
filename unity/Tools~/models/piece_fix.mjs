@@ -22,7 +22,12 @@ const FIXES = {
   // the same kit pole in front of Calder in every clip (Epic batch 1, PR #36; its GLB is already fixed)
   calder: [{ drop: { bone: "neutral_bone" } }],
   // a claw torn off the right hand by the rig's T-pose step, left hanging at hip height on the pelvis, 55 cm to his right
-  vex: [{ dropNear: { at: [-0.551, 1.082, 0.101] } }],
+  // model-finish list (owner, 2026-12-04): dark shards under the outstretched sleeve = a 31 cm web triangle from the right
+  // upper arm to the thigh (stretches into a spike with every arm move) and tatter cards hanging below both sleeves on the
+  // arm bones (they swing out with the arm, apart from the robe)
+  vex: [{ dropNear: { at: [-0.551, 1.082, 0.101] } },
+    { dropCross: { a: ["upperarm", "lowerarm", "hand"], b: ["thigh", "calf", "foot", "pelvis"] } },
+    { dropHang: { bones: ["upperarm", "lowerarm", "hand"], belowY: 1.31 } }],
   // torn fragments that drift off the body as chips in Run, Hit_Kneel, Walk and the falls; held props stay
   morvoren: [{ dropSmall: { max: 160 } }],
   kharra: [{ dropSmall: { max: 360 } }],
@@ -53,6 +58,25 @@ for (const op of FIXES[hero]) {
     }
     I.setArray(new idx.constructor(keep));
     console.log(`${hero}: dropped ${dropped} triangles on ${op.drop.bone}`);
+  }
+  if (op.dropCross || op.dropHang) {
+    // dropCross: triangles with one corner dominated by an `a` bone and another by a `b` bone (a web from an arm to a leg:
+    // it stretches across the body in every move). dropHang: triangles whose three corners are dominated by `bones` and lie
+    // below `belowY` (cloth cards hanging under a sleeve on the arm bones swing out with the arm). Vertices stay (unused),
+    // so vertex-index tools (face_lock.json, i3d_refit selections) still fit.
+    const pre = (list) => new Set(jn.map((n, i) => (list.some((p) => n.startsWith(p)) ? i : -1)).filter((i) => i >= 0));
+    const idx = I.getArray(), keep = []; let dropped = 0;
+    const A = op.dropCross && pre(op.dropCross.a), B = op.dropCross && pre(op.dropCross.b), H = op.dropHang && pre(op.dropHang.bones);
+    for (let t = 0; t < idx.length; t += 3) {
+      const v = [idx[t], idx[t + 1], idx[t + 2]];
+      let drop = false;
+      if (A) drop = v.some((i) => A.has(dom[i])) && v.some((i) => B.has(dom[i]));
+      if (H && !drop) drop = v.every((i) => { P.getElement(i, el); return H.has(dom[i]) && el[1] < op.dropHang.belowY; });
+      if (drop) { dropped++; continue; }
+      keep.push(...v);
+    }
+    I.setArray(new idx.constructor(keep));
+    console.log(`${hero}: dropped ${dropped} triangles (${op.dropCross ? "arm-to-leg webs" : `hanging below ${op.dropHang.belowY} m on the arm`})`);
   }
   if (op.rigid || op.dropNear || op.dropSmall) {
     // welded components of the main primitive, largest = the body (never touched)
@@ -99,7 +123,7 @@ for (const op of FIXES[hero]) {
       let best = 0.05, bp = null;
       for (const p of pieces) { const c = [0, 0, 0]; for (const i of p) for (let a = 0; a < 3; a++) c[a] += pos[i * 3 + a] / p.length;
         const d = Math.hypot(c[0] - op.dropNear.at[0], c[1] - op.dropNear.at[1], c[2] - op.dropNear.at[2]); if (d < best) { best = d; bp = p; } }
-      if (!bp) throw new Error(`${hero}: no piece near ${op.dropNear.at}`);
+      if (!bp) { console.log(`${hero}: no piece near [${op.dropNear.at}] (already dropped)`); continue; }
       const s = new Set(bp), keep = []; let dropped = 0;
       for (let t = 0; t < idx.length; t += 3) { if (s.has(idx[t]) && s.has(idx[t + 1]) && s.has(idx[t + 2])) { dropped++; continue; } keep.push(idx[t], idx[t + 1], idx[t + 2]); }
       I.setArray(new idx.constructor(keep));
