@@ -9,6 +9,10 @@ Every change to the game meets the standard for its area; the area's sessions an
 | Animation and combat feel | `ANIMATION_STANDARD.md` | SBMOVE / SBPOSE lines, clip and timing tests, before/after GIFs |
 | UI, UX and accessibility | `UI_STANDARD.md` (layout mechanics in `docs/sigilbound/art/UI_LAYOUT.md`) | UxRules tests at the display matrix, smoke phone passes |
 | Performance, QA and release | `PERF_QA_STANDARD.md` | phone check, SBPERF / SBBUDGET, CI gates, in-house gate |
+| Audio | `AUDIO_STANDARD.md` (baseline `audits/AUDIO_AUDIT.md`) | SoundTests (coverage), `audits/loudness.py` or ffmpeg `ebur128` per bus (LUFS, dBTP), impact-event timing, the owner's ear in the phone check |
+| Economy | `ECONOMY_STANDARD.md` (baseline `audits/ECONOMY_AUDIT.md`) | `docs/sigilbound/design/retention-econ.mjs` (pace, power step per session), `-- campaign`, `-- roles`, `-- titandmg` per change type |
+| Save data | `SAVE_STANDARD.md` (baseline `audits/SAVE_AUDIT.md`) | SaveFixtureTests over every real-build fixture, SaveSafetyTests, ReleaseTests web save |
+| Store and compliance | `STORE_STANDARD.md` (baseline `audits/STORE_AUDIT.md`) | `docs/sigilbound/store/READINESS.md` per release candidate, StoreBuildTests, CreditsTests, `bundletool dump manifest` on the AAB |
 
 Rules every area shares:
 - **Look at the real thing.** Judge in the real build, every frame or screen that changed (L004, L008).
