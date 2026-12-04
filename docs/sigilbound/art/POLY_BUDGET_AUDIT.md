@@ -95,8 +95,12 @@ shipped copy after the weld (`band-decimate.mjs`, to the band top x 0.98; face-r
 GLBs never change and taking a hero off the list restores it. `ModelPackTests` proves every shipped vertex is one of the
 source's. Dispatch the build with `clip_heroes` set to the batch (worst first) so the clip tour shoots and tear-checks them.
 
-**Status:** B1 in PR (branch `aaa/bands-b1-trim`): 21 heroes trimmed, offline tear lines all ok and within a few
-percent of before. Aelira and Morwenna lose their LOD2 and draw LOD1 on Low, like the other kit heroes (L144).
+**Status:** B1 in PR #93 (branch `aaa/bands-b1-trim`). First real build (run 47256606130): 17 of 21 passed the tear gate;
+aelira, clemence, ilsabet and kaelith failed against lines the game had never measured (L145; `tear_compare.mjs`). Re-run:
+the 17 with the hardened trim (open borders, small/thin pieces and spring cloth locked; holes exactly unchanged) and the
+four untrimmed, to get their in-game lines before they are trimmed. Morwenna draws LOD1 on Low, like the other kit heroes (L144).
+Each batch build: `node tear_compare.mjs SMOKE_DIR --record RUN` after prepare-models; PolyBandTests needs a passing
+trimmed in-game record (`docs/sigilbound/art/tear_game.txt`) for every hero on the trim list.
 
 Near misses (caspian 14.5k Epic, 3% under) could go on the exception list instead of a regeneration: owner's call per hero.
 

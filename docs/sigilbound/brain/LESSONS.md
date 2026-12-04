@@ -1459,3 +1459,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before a decimation batch, compare each hero's LOD2 triangles with 25% of the target LOD0 (poly_budget.mjs CSV: lod2_tris vs band max x 0.98 x 0.25) and name the heroes that will lose it in the PR. Deeper cuts (Rare, Common) lose more kit LOD2s; image-to-3D heroes keep theirs.
 - Related: L116, L142
 - Evidence: prepare-models "LOD2: 43 heroes" (was 45) on aaa/bands-b1-trim; docs/sigilbound/art/POLY_BUDGET_AUDIT.md (Status)
+
+## L145 - An offline tear line is not an in-game gate: four trimmed heroes "failed" against lines the game had never measured
+- Status: solved
+- Systems: tests, hero-models, character-td
+- Symptom: rarity-band batch 1's real build (run 47256606130) failed the smoke tear gate on aelira (641 > 461), clemence (589 > 105), ilsabet (335 > 123) and kaelith (737 > 454); the offline sweep of the same shipped meshes said "ok" for all 21, with stretched area unchanged before vs after the trim.
+- Cause: tear_check.mjs poses without springs or the game's ground handling, so the game reads about 1.3-1.6x the offline area on kit heroes and far more on spring capes (Clemence idle: 369 in game, 1 offline). Those four lines were written offline and never replaced by a real-build number. The seven trimmed heroes whose lines came from an earlier untrimmed real build measured within 3% of them trimmed (rook, leofric, pyrrhus, solenne, ulfgar, ondessa, stormbearer). The trim added no cape/body bridging triangles and left loose/still/float unchanged.
+- Fix: tear_compare.mjs reads a smoke artifact and names the cause per hero ("OVER line-offline" vs a real "OVER"), recording the in-game number in docs/sigilbound/art/tear_game.txt. PolyBandTests requires a passing in-game measure taken trimmed before a hero ships band-trimmed. band-decimate.mjs now also locks open borders (holes exactly unchanged), small/thin pieces and spring-chain cloth, and skips a hero it can't trim under those locks. The four were taken off the trim list so the re-run measures them untrimmed.
+- Prevention: never judge an in-game tear failure against a line written offline. First run tear_compare.mjs; if the line is offline-only, measure the hero unchanged in a real build before blaming the change. Before a mesh batch, list the heroes whose lines are offline-only and put them first in clip_heroes so they are shot.
+- Related: L122, L137, L144
+- Evidence: run 47256606130 player.log SBTEAR lines; docs/sigilbound/art/tear_game.txt; unity/Tools~/models/tear_compare.mjs
