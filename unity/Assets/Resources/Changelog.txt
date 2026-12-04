@@ -7,7 +7,8 @@
 
 ## 2026-12-04 | Ulfgar and Morwenna repainted
 fix: Ulfgar wears slate-blue plate and a storm-blue cape, as in his portrait, instead of black plate and a blank white cape.
-fix: Morwenna's hair now covers the back of her head instead of leaving it bare.
+fix: Ulfgar's cape hangs clear of his back armour instead of passing into it.
+fix: Morwenna's hair now comes down round her ears and covers the back of her head.
 
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.

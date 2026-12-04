@@ -817,6 +817,7 @@ namespace Sigilbound.Client
             ("leofric", null, null, false),        // Legendary batch 1 (step 152): capes on chains, as Aldric
             ("pyrrhus", null, null, false),
             ("stormbearer", null, null, false),
+            ("ulfgar", "Sword_Attack", null, true),   // owner 2026-12-04: the cape passed into his back plate (cape_clear.py + inflate)
         };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view

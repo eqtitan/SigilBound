@@ -15,7 +15,7 @@ picks it. Texels in UV padding next to a picked triangle are dilated by "pad" px
 After it: python hd_materials.py ../models/heroes_hd HERO (steel is picked by colour) and, in Tools~/models,
 python compress-textures.py heroes_hd (the apk size test wants its "sb-tex-v1" mark on every albedo).
 """
-import sys, json, argparse, colorsys
+import sys, os, json, argparse, colorsys
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -27,11 +27,13 @@ def hexrgb(h):
     h = h.lstrip("#"); return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
 
 
-def raster_tris(uv, F, sel, W, H):
-    """Boolean (H, W) coverage of the selected triangles in UV space (texel centres, conservative by half a texel)."""
-    m = np.zeros((H, W), bool)
+def raster_tris(uv, F, sel, W, H, V=None):
+    """Boolean (H, W) coverage of the selected triangles in UV space (texel centres, conservative by half a texel).
+    With V: also the model-space position of each covered texel (barycentric), (H, W, 3), for per-texel 3D rules."""
+    m = np.zeros((H, W), bool); P = np.full((H, W, 3), np.nan) if V is not None else None
     T = uv[F[sel]] * [W, H]  # (n,3,2) in pixels, v down (glTF UV origin is top-left)
-    for t in T:
+    TV = V[F[sel]] if V is not None else None
+    for ti, t in enumerate(T):
         x0, y0 = np.floor(t.min(0) - 0.5).astype(int); x1, y1 = np.ceil(t.max(0) + 0.5).astype(int)
         x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, W - 1), min(y1, H - 1)
         if x1 < x0 or y1 < y0: continue
@@ -44,8 +46,12 @@ def raster_tris(uv, F, sel, W, H):
         l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
         l3 = 1 - l1 - l2
         e = 0.7 / max(abs(d) ** 0.5, 1)  # half-texel slack in barycentric units
-        m[y0:y1 + 1, x0:x1 + 1] |= (l1 >= -e) & (l2 >= -e) & (l3 >= -e)
-    return m
+        ins = (l1 >= -e) & (l2 >= -e) & (l3 >= -e)
+        m[y0:y1 + 1, x0:x1 + 1] |= ins
+        if P is not None and ins.any():
+            pv = l1[..., None] * TV[ti, 0] + l2[..., None] * TV[ti, 1] + l3[..., None] * TV[ti, 2]
+            blk = P[y0:y1 + 1, x0:x1 + 1]; blk[ins] = pv[ins]
+    return (m, P) if V is not None else m
 
 
 def dilate(m, px):
@@ -70,6 +76,13 @@ def main():
     out = A.copy(); done = np.zeros((H, W), bool)
     for r in rules:
         sel = np.ones(len(h.F), bool)
+        if r.get("hairline"):  # the scalp above the hero's hairline in models/hair_cap.json (the hair cap's own texels)
+            hc = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models", "hair_cap.json")))[r["hairline"]]
+            Lz = np.array([p[0] for p in hc["line"]]); Ly = np.array([p[1] for p in hc["line"]])
+            sel &= (C[:, 2] <= hc["maxZ"] + 0.03) & (C[:, 1] >= Ly.min() - 0.05)   # near the scalp band; texels decide below
+        if r.get("chainIsland"):  # the whole welded island carrying spring-chain (sb_*) weights: a cape whose top is on the spine
+            wid = G.weld(h.V); comp = G.components(h.F, wid); sbf = np.array([b.startswith("sb_") for b in fbone])
+            sel &= comp == np.bincount(comp[sbf]).argmax()
         if r.get("bones"): sel &= np.array([any(b.startswith(p) for p in r["bones"]) for b in fbone])
         if r.get("notBones"): sel &= ~np.array([any(b.startswith(p) for p in r["notBones"]) for b in fbone])
         if r.get("notProps"):  # weapons and shields (prop_rigid.props, as hd_materials picks them): keep their own metal
@@ -80,7 +93,19 @@ def main():
         if r.get("box"):
             x0, x1, y0, y1, z0, z1 = r["box"]
             sel &= (C[:, 0] >= x0) & (C[:, 0] <= x1) & (C[:, 1] >= y0) & (C[:, 1] <= y1) & (C[:, 2] >= z0) & (C[:, 2] <= z1)
-        cov = dilate(raster_tris(h.UV, h.F, sel, W, H), r.get("pad", 2))
+        if r.get("hairline"):
+            # per texel: its own 3D point above the line, under the shell top, in front limit, outside the ear ellipsoid
+            cov0, TP = raster_tris(h.UV, h.F, sel, W, H, h.V)
+            ok = cov0.copy(); q = TP[cov0]
+            ex, ey, ez, rx, ry, rz = hc["ear"]
+            inEar = ((np.abs(q[:, 0]) - ex) / rx) ** 2 + ((q[:, 1] - ey) / ry) ** 2 + ((q[:, 2] - ez) / rz) ** 2 < 1
+            dl = q[:, 1] - np.interp(q[:, 2], Lz, Ly)   # metres above the line
+            ok[cov0] = (dl >= -0.004) & (q[:, 1] <= hc["top"]) & (q[:, 2] <= hc["maxZ"]) & ~inEar
+            # feather across the line (texels here are ~3 mm: a hard cut shows as steps): 0 at 4 mm below, 1 at 3 mm above
+            soft = np.zeros((H, W)); t = np.clip((dl + 0.004) / 0.007, 0, 1); soft[cov0] = t * t * (3 - 2 * t)
+            cov = dilate(ok, r.get("pad", 1)) & cov0
+        else:
+            cov = dilate(raster_tris(h.UV, h.F, sel, W, H), r.get("pad", 2))
         pick = cov & ~done
         pick &= (L >= r.get("lumMin", 0)) & (L <= r.get("lumMax", 1)) & (S >= r.get("satMin", 0)) & (S <= r.get("satMax", 1))
         pick &= (mx - mn) <= r.get("chromaMax", 1)
@@ -98,6 +123,7 @@ def main():
             k = np.clip((Ls + c) / max(ref + c, 1e-3), lo, hi)[..., None]
             new = np.clip(tgt * k, 0, 1)
             wgt = pick.astype(float)
+            if r.get("hairline"): wgt = wgt * soft
         else:
             new = np.broadcast_to(tgt, A.shape)
             f = r.get("feather", 0)

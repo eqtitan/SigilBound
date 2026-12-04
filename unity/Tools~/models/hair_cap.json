@@ -1,0 +1,22 @@
+{
+  "_doc": "hair_cap.mjs and albedo_recolor.py (rule \"hairline\"): a hairline per hero, model space (glTF: +y up, -z the back). line = [z, y] points, linear between them: the cap covers the scalp ABOVE y(z). ear = [|x|, y, z, rx, ry, rz]: an ellipsoid round the ear that stays bare (paint per texel; the cap lies flat there). top: no cap above this (under the hair shell). offset: cap thickness at full (m), reached `fade` m above the line (smoothstep), 0 at the line, so the edge lies flat on the scalp.",
+  "morwenna": {
+    "note": "owner 2026-12-04: 'look at the gap in the hair right where an ear should fit'. The kit hair shell ends at 1.66-1.78 m with a notch of bare scalp above and behind the ear; the cap takes the hair down over the ear to a nape line, with a clean temple line.",
+    "line": [
+      [-0.2, 1.59],
+      [-0.09, 1.59],
+      [-0.075, 1.598],
+      [-0.066, 1.61],
+      [-0.06, 1.66],
+      [-0.052, 1.682],
+      [0, 1.684],
+      [0.03, 1.71],
+      [0.07, 1.725]
+    ],
+    "ear": [0.088, 1.638, -0.036, 0.02, 0.044, 0.026],
+    "maxZ": 0.04,
+    "top": 1.785,
+    "offset": 0.007,
+    "fade": 0.015
+  }
+}
