@@ -22,8 +22,8 @@ see, or a canon conflict between two hero stories · S3 an inconsistency a caref
 | Severity | Found | Fixed here | Proposals |
 |---|---|---|---|
 | S1 | 0 | 0 | 0 |
-| S2 | 11 | 8 | 3 |
-| S3 | 17 | 0 | 17 |
+| S2 | 12 | 8 | 4 |
+| S3 | 18 | 0 | 18 |
 | S4 | 11 | 0 | 11 |
 
 No S1: nothing breaks the story outright. The biggest problems were the **summonable villain** (Vex Hollowking was "the
@@ -50,12 +50,14 @@ Black Fens).
 |---|---|---|---|
 | C-07 | Achievement `ch10` "Sigil Restored", "Clear the whole campaign" (`Core/Extras.cs`, mirrored from the web game) | Act II opens with "the Sigil did not mend", and the campaign has 90 stages, not 60. | Unity-only text: **"End of Act I"**, "Clear Act I (chapter 10)". ExtrasTests pins these strings to the web game's fixture, so the web copy or the parity check must change too. |
 | C-08 | Achievement `codex24` "Discover all 24 heroes" | The Codex has 159 heroes; 24 is the web game's count (the goal counts any 24 distinct heroes). | "Discover 24 heroes" (same parity note as C-07). |
+| M-07 | Titan screen, "Its moves" (`Client/Screens.cs`, the effect line under each move is `SkillText.Describe`) | Build 638 (owner screenshot): Heartfire Torrent reads "pours a torrent of molten fire across your team" and then "Hits all enemies for 100% ATK · 50% Poison". Faultline Leap reads the same way ("lands among your whole team", then "all enemies"). The effect line describes the move from the Titan's side, so "enemies" means your heroes. | Describe the Titan's moves from the player's side: a `SkillText.Describe` option (or a Titan-only wrapper) that writes "your team" / "one hero" for the Titan's targets. Result: "Hits your team for 100% ATK · 50% Poison". Display only; the numbers don't change. A small client PR with a What's New "fix:" line. |
 | N-01 | Vesper Gloam (Rare Shadow) vs Gloam Barrowgate (Legendary Shadow, dedicated to Sam Kieth) | Two Shadow heroes share "Gloam"; the dedicated hero should own it. | Rename Vesper Gloam to **Vesper Nightrook** (short name Vesper is unchanged). |
 
 ## 4. Proposals: S3
 
 | Id | Location | Finding | Proposed fix |
 |---|---|---|---|
+| M-08 | Titan's Heartfire Torrent (`GameData.Titan`, skill 3): Poison 2 turns at 50% and DEF Down 2 turns at 40% | Molten fire that poisons doesn't fit the element: Flame's own damage-over-time is Burn (Ysolde, Pell, Ashmira). | **For the economy designer and the mechanics owner, not a text change:** swap Poison for Burn (same turns and chance). Burn and Poison don't behave the same (stacking, BurnBonus, Spread), and Tests~ `titandmg` pins the Titan's effects, so it needs a titandmg run and a Titan-tier check before it ships. If the mechanics stay, the move line could say "a torrent of molten, choking fumes" so that Poison reads as fumes. |
 | C-09 | Bellspire: chapter 5 ("has not rung in a hundred years", "Ruins") vs stories of a living town (Abel's bakery, Augustin's festival wrestling, Hale's smithy, the Bellspire order) | Ruin or town? | Canon (bible): a living market town under the ruined bell abbey. No text change needed; future text says "the abbey" for the ruin. |
 | C-10 | Stormcrown: Ulfgar "King of the High Passes", Faelan "the Stormcrown Chieftain", Corwin "exiled from the Stormcrown court" | Three rulers of one region. | Canon (bible): Ulfgar is high king, Faelan a clan chieftain under him, the court is Ulfgar's hall. |
 | C-11 | Chapter 14 "The ember groves never stop burning" vs Saskia "when a Light shard fell among the groves and set them alight" | Always burning, or since the shard? | Canon: ember trees always smoulder (hence the charcoal country); the shard turned the smoulder to open flame. Saskia's story: "...fell among the groves and set the smouldering trees ablaze". |
