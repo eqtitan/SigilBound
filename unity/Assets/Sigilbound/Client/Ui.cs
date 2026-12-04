@@ -76,6 +76,7 @@ namespace Sigilbound.Client
         public static bool Compact => Landscape && UiLayout.Compact(FullW);
         public static Box ToBox(Rect r) => new Box(r.x, r.y, r.width, r.height);
         public static Rect ToRect(Box b) => new Rect(b.X, b.Y, b.W, b.H);
+        public static Rect ToRect(PlateBox b) => new Rect(b.X, b.Y, b.W, b.H);
 
         // The one Back button (design rule 2): Tap tall, a drawn arrow and the word Back (no "‹" glyph), the
         // Secondary plate. It returns to where the player came from (App.GoBack keeps the trail).

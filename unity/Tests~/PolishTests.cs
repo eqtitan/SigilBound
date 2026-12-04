@@ -159,9 +159,9 @@ static class PolishTests
             trials = Src("TrialsScreens.cs"), map = Src("WorldMap.cs"), upd = Src("Updater.cs"), wn = Src("WhatsNew.cs");
 
         check(!bc.Contains("$\"A{i + 1}\"") && bc.Contains("ShortNames(_actor.Template)"), "skill buttons: named with the skill, not A1/A2/A3");
-        check(bc.Contains("MatchupBadge(Ui.ToRect(UnitFrame.MatchBadge(r))") && bc.Contains("UnitFrames(false, cam") && bc.Contains("UnitFrames(true, cam"), "targets: Weak/Resist badges in both battle layouts (one shared unit-frame path, step 138)");
-        check(System.Text.RegularExpressions.Regex.Matches(bc, "RoundButton\\([^;]*Icon\\.Info, \"Status\"").Count >= 1 && bc.Contains("case HudBtn.Status:") && System.Text.RegularExpressions.Regex.Matches(bc, "DrawHudButtons\\(right, top,").Count >= 2,
-            "status legend: a Status button opens it on any turn (both layouts draw it from the one corner-button list, 48 dp round buttons)");
+        check(Src("BattleController.Bars.cs").Contains("Core.Battle.Matchup(_actor, _actor.Template.Skills[_sel], u)") && Src("BattleController.Bars.cs").Contains("\"▲ WEAK\" : \"▼ RESIST\"") && bc.Contains("UnitBars(cam, manual, targets, hudBottom)"), "targets: Weak/Resist tags on the targets' bars in both orientations (one slim-bar path)");
+        check(bc.Contains("\"Status effects\", Ui.Kind.Secondary, 14)) StatusIcons.ShowLegend(App)") && Src("BattleController.Bars.cs").Contains("StatusIcons.ShowLegend(App)"),
+            "status legend: on any turn from the pause panel, and a tap on a bar's status icons opens it");
         check(!bc.Contains("\"Loop\"") && !bc.Contains("\"Cam\"") && !set.Contains("with Cam"), "wording: \"Replay\" (auto-replay) and \"View\" everywhere, no Loop or Cam");
         check(!prep.Contains("next ? \"Battle\" : clear ? \"Replay\"") && prep.Contains("\"Team \\u25B6\""), "wording: the stage row's button says it opens team setup");
         check(!home.Contains("\"Reset save\"") && set.Contains("\"Reset save…\"") && set.Contains("void AskResetSave()") && set.Contains("Store?.AcceptFresh()"), "reset save: moved from Home to Settings > Danger zone, behind a confirm");

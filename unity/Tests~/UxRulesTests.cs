@@ -157,10 +157,13 @@ static class UxRulesTests
             "ux rule 7: the Replay summary uses the Climb Summary layout, and its Edit Team opens team setup for the arena too");
 
         // ---------- rule 8: orientation parity ----------
-        var hudTall = Method(bc, "public void DrawHud()"); var hudWide = Method(bc, "void DrawHudWide()");
-        check(Regex.Matches(bc, @"static readonly HudBtn\[\] HudOrder").Count == 1 && hudTall.Contains("DrawHudButtons(") && hudWide.Contains("DrawHudButtons(") && !hudTall.Contains("Icon.Loop") && !hudWide.Contains("Icon.Loop"),
-            "ux rule 8: the battle corner buttons come from one list (HudOrder), drawn the same way in both orientations");
-        check(hudTall.Contains("CooldownText(cd)") && hudWide.Contains("\"turns\"") && !bc.Contains("ready in") && hudTall.Contains("SkillIcon(") && hudWide.Contains("SkillIcon(") && hudTall.Contains("ShortNames("),
+        // The owner-approved battle layout (2026-12-03): ONE slim HUD for both orientations (DrawSlimHud: Pause, round and
+        // timer, Auto and speed); Status, Replay, Auto Climb, the Titan view and Leave on the pause panel.
+        var hudSlim = Method(bc, "void DrawSlimHud()"); var pausePanel = Method(bc, "void DrawPausePanel()");
+        check(Method(bc, "public void DrawHud()").Contains("DrawSlimHud();") && !bc.Contains("void DrawHudWide()") && hudSlim.Contains("DrawPausePanel()") && pausePanel.Contains("StatusIcons.ShowLegend(App)")
+              && pausePanel.Contains("ToggleAutoReplay()") && pausePanel.Contains("ToggleClimb()") && pausePanel.Contains("AskRetreat()") && !hudSlim.Contains("Icon.Loop"),
+            "ux rule 8: one battle HUD for both orientations; Status, Replay, Auto Climb and Leave on the pause panel");
+        check(hudSlim.Contains("CooldownText(cd)") && !bc.Contains("ready in") && hudSlim.Contains("SkillIcon(") && hudSlim.Contains("ShortNames("),
             "ux rule 8: skill buttons show the same icon, short name and \"N turns\" in both orientations");
         var tallPrep = Method(screens, "void DrawPrep(Rect area)");
         check(tallPrep.Contains("EnemyChip(") && tallPrep.Contains("_prepFilter") && tallPrep.Contains("strong") && prep.Contains("OpenArenaPrep(") && trials.Contains("OpenArenaPrep(rv)") && !trials.Contains("Battle.Begin(BattleSpec.ForArena"),
@@ -182,7 +185,7 @@ static class UxRulesTests
             }
             check(errs.Count == 0, $"ux rule 1/8: portrait battle corner buttons at {bsz:0} units (390 wide) never overlap Leave or each other (they wrap){(errs.Count > 0 ? "; " + errs[0] : "")}");
         }
-        check(Method(bc, "(int rows, float lastX) DrawHudButtons(").Contains("UiLayout.HudButtons("), "ux rule 8: the HUD draws its corner buttons from that UiLayout arithmetic");
+        check(Method(bc, "bool RoundButton(").Contains("Ui.Tap - r.width"), "ux rule 1: a battle button drawn smaller than 48 dp still taps at 48 dp");
         // Bottom nav labels fit their cell at any text size (Extra large ran "HEROESSUMMON" together).
         var fit = Method(ui, "public static void FitText(");
         check(Method(app, "void DrawNav(Rect r)").Contains("Ui.FitText(") && fit.Contains("px > MinText") && fit.Contains("sf = false"),

@@ -77,6 +77,7 @@ namespace Sigilbound.Client
         public Quaternion PoseRotation => _poseRot;
 
         public float MenuShift; float _menuShift; // metres, x right
+        public (Vector3 eye, Vector3 target, float fov)? TeamView;   // Home / Friends team camera (null = the usual menu view)
         void ComposeCamera()
         {
             // Breathing tilt: eases toward the target in ~0.35 s (time-based, frame-rate independent).
@@ -92,6 +93,9 @@ namespace Sigilbound.Client
             pos += Vector3.right * _menuShift;
             var rot = b > 0 && BreathFocus != Vector3.zero ? Quaternion.Slerp(_poseRot, Quaternion.LookRotation(BreathFocus - pos), 0.3f * b) : _poseRot;
             float fov = _poseFov;
+            // Home and Friends: the closer, lower team camera fitted between the side panels (App.TeamCamera.cs sets it).
+            if (!_framedBattle && !_framedTitan && TeamView.HasValue)
+            { pos = TeamView.Value.eye; rot = Quaternion.LookRotation(TeamView.Value.target - pos); fov = TeamView.Value.fov; }
             if (Access.ReduceMotion) ReducedOverride(ref pos, ref rot, ref fov);
             else if (_ovW > 0) { pos = Vector3.Lerp(pos, _ovPos, _ovW); rot = Quaternion.Slerp(rot, _ovRot, _ovW); fov = Mathf.Lerp(fov, _ovFov, _ovW); }
             // Titan cinematics keep the ground in frame (Faultline Leap, the final blow, Bedrock Hammer's low shot):
@@ -147,11 +151,59 @@ namespace Sigilbound.Client
             _ovW = 0; BreathTarget = 0; // no cinematic override left over from the last fight (code review M4)
             _framedAspect = Cam.aspect;
             double aspect = Mathf.Max(0.2f, Cam.aspect);
-            // the usual presets, or a Titan-only view; campaign boss stages tilt up to show the lair (BattleLayout.BossView)
-            var v = BattleLayout.View(camKey, aspect, titan, BossTilt && !titan);
-            SetPose(ToUnity(v.Eye), ToUnity(v.Target), (float)v.Fov);
-            _viewTarget = ToUnity(v.Target);
+            if (LineViewFor != null)
+            {
+                // The battle line's camera (BattleController.Bars.cs, Core BattleLine): fitted to the line-up, or the
+                // shipped Titan view backed off for the team.
+                var lv = LineViewFor((float)aspect);
+                SetPose(lv.eye, lv.target, lv.fov);
+                _viewTarget = lv.target;
+            }
+            else
+            {
+                // the usual presets, or a Titan-only view; campaign boss stages tilt up to show the lair (BattleLayout.BossView)
+                var v = BattleLayout.View(camKey, aspect, titan, BossTilt && !titan);
+                SetPose(ToUnity(v.Eye), ToUnity(v.Target), (float)v.Fov);
+                _viewTarget = ToUnity(v.Target);
+            }
+            if (_ring != null) _ring.gameObject.SetActive(false);   // no rune ring under a battle (owner-approved battle layout)
             HideOccluders();
+        }
+        // The battle's camera for an aspect (set by the battle while it runs, null in the menus).
+        public System.Func<float, (Vector3 eye, Vector3 target, float fov)> LineViewFor;
+        // The battle line's camera again (after it backed off for a model at the screen edge), without re-hiding scenery.
+        public void Reframe()
+        {
+            if (!_framedBattle || LineViewFor == null) return;
+            var lv = LineViewFor(Mathf.Max(0.2f, Cam.aspect));
+            SetPose(lv.eye, lv.target, lv.fov);
+        }
+
+        // Battles read by light, not glow (owner's reference, battle-reference-analysis.md): a stronger key light from the
+        // upper left of the battle camera and a brighter ambient that lifts the floor. The Titan's arena keeps its own
+        // light. RestoreLight puts the arena's light back when the battle ends.
+        Color _battleAmb; float _battleSun = -1; Quaternion _battleSunRot;
+        public const float BattleAmbientK = 1.7f, BattleAmbientAdd = 0.06f, BattleSunK = 1.5f, BattleSunMin = 1.15f;
+        public void BrightenBattle(bool titan)
+        {
+            _battleSun = -1;   // the arena was just built with its own light: nothing to put back from the last battle
+            if (titan) return;
+            _battleAmb = RenderSettings.ambientLight;
+            RenderSettings.ambientLight = new Color(Mathf.Min(1, _battleAmb.r * BattleAmbientK + BattleAmbientAdd), Mathf.Min(1, _battleAmb.g * BattleAmbientK + BattleAmbientAdd), Mathf.Min(1, _battleAmb.b * BattleAmbientK + BattleAmbientAdd));
+            _battleSun = Sun != null ? Sun.intensity : 0;
+            if (Sun != null)
+            {
+                _battleSunRot = Sun.transform.rotation;
+                Sun.intensity = Mathf.Max(_battleSun * BattleSunK, BattleSunMin);
+                Sun.transform.rotation = Quaternion.Euler(48f, 35f, 0);   // from the upper left of the battle camera
+            }
+        }
+        public void RestoreLight()
+        {
+            if (_battleSun < 0) return;
+            RenderSettings.ambientLight = _battleAmb;
+            if (Sun != null) { Sun.intensity = _battleSun; Sun.transform.rotation = _battleSunRot; }
+            _battleSun = -1;
         }
 
         // Scenery that would block the battle from this camera (low presets such as Cinematic can sit
@@ -159,6 +211,7 @@ namespace Sigilbound.Client
         // sight line from the camera to the battle circle (its centre, its left/right/front edges and
         // head height). Restored when the camera changes. Ground, sky, water and the rune circle stay.
         readonly List<Renderer> _hidden = new List<Renderer>(); Vector3 _viewTarget;
+        static readonly float[] OccluderRings = { 0.55f, 1.12f, 1.5f };   // the battle line reaches past the old ring (6 m lane)
         void HideOccluders()
         {
             foreach (var r in _hidden) if (r) r.enabled = true;
@@ -171,7 +224,7 @@ namespace Sigilbound.Client
             // name tags above them): centre, two rings of points, at foot, chest and tag height.
             var targets = new List<Vector3> { c };
             var ctr = ToUnity(BattleLayout.Centre);
-            foreach (float k in new[] { 0.55f, 1.12f })
+            foreach (float k in OccluderRings)
                 for (int a = 0; a < 16; a++)
                 {
                     float ang = a * Mathf.PI / 8f;
@@ -354,6 +407,7 @@ namespace Sigilbound.Client
                 Sky = _menuSky; if (Sky != null) Sky.Follow(Cam);
                 _ring = _menuRing; _shafts = _menuShafts; _shaftMats.Clear(); _shaftMats.AddRange(_menuShaftMats);
                 SetRing((float)BattleLayout.Ring);
+                _ring.gameObject.SetActive(false);   // no rune ring (owner-approved battle layout)
                 HideOccluders();
                 Debug.Log($"SBPERF arena menu ch{chapter}: kept scenery shown again, {PerfLog.Ms(t0):0.0} ms");
                 return;
@@ -386,6 +440,7 @@ namespace Sigilbound.Client
             RuneRing(1.0f, 0.06f, new Color(1f, 0.81f, 0.42f, 0.55f));
             RuneRing(0.82f, 0.03f, new Color(1f, 0.85f, 0.5f, 0.3f));
             SetRing((float)BattleLayout.Ring);
+            _ring.gameObject.SetActive(false);   // no rune ring (owner-approved battle layout): heroes stand on the arena floor
             HideOccluders(); // a re-built arena under an already framed camera
             Shafts(titan ? Palette.Hex("#ff9a5a") : Color.Lerp(bottom, new Color(1f, 0.95f, 0.8f), 0.7f));
             if (menuKey != null)
