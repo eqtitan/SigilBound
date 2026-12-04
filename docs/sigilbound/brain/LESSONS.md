@@ -1541,7 +1541,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
 
-## L153 - The 0.25 s per-action hit-stop cap was a constant nothing enforced
+## L156 - The 0.25 s per-action hit-stop cap was a constant nothing enforced
 - Status: solved
 - Systems: animation, tests
 - Symptom: motion audit 2026-12-04: a 4-hit daggers flurry with a crit kill held 0.26 s, a 5-hit one 0.30 s, and a counter landing during an action added its own stop on top; the test "hit-stop: capped at 0.25 s" passed throughout.
@@ -1551,7 +1551,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L118, L119
 - Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Impact.cs StopBudget; fix/motion-gates
 
-## L154 - The beat tour measured whatever its 20 seconds happened to contain: only ultimates
+## L157 - The beat tour measured whatever its 20 seconds happened to contain: only ultimates
 - Status: solved
 - Systems: animation, ci, qa
 - Symptom: the stage 12 beat tour (run 47398702070) logged 5 contacts, all ultimates (frames 181-830); no basic strike, counter, Solenne or Titan blow had ever been measured, yet the gate said "ok: every hit cue within one frame".
