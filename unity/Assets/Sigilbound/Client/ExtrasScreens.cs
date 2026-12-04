@@ -190,7 +190,7 @@ namespace Sigilbound.Client
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             y = HeroTabs(y, owned.Count);
-            Ui.Text(new Rect(Pad, y, Ui.W - Pad * 2, 36), "Every hero in Sigilbound. Undiscovered heroes can be summoned with shards.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(Pad, y, Ui.W - Pad * 2, 36), "Every hero in Sigilbound. Summon undiscovered heroes with shards; Mythical heroes are earned.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y += 40;
             foreach (var (rar, list) in groups)
             {

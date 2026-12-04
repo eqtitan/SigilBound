@@ -5,6 +5,12 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-03 | Story fixes
+fix: Heroes with a title show their own name in battle and the Codex, so Sister Wren is Wren and Saint Wick is Wick.
+fix: Tallow Firth is now Firth Lowwick, so he is no longer mixed up with Ember Tallow.
+fix: The Act II story agrees with itself: the shards scattered along the coast around Saltreach, and the Hollow follow a new king.
+fix: The battle tip now explains skill cooldowns as the game shows them, and the Codex says Mythical heroes are earned, not summoned.
+
 ## 2026-12-03 | Ashmira and the Ember Orchard
 new: Mythical, a new rarity above Legendary. Mythical heroes are earned, never summoned.
 new: Win 14-6 to find the Ember Orchard, a secret part of the map with 100 stages. Each first win gives a Mythical Seed.

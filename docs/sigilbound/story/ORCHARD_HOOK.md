@@ -1,0 +1,68 @@
+# The Ember Orchard and the Mythical tier: story hook (proposal for the owner)
+
+Status: **proposal, 2026-12-03.** Nothing here is in the game yet. It answers two questions the game leaves open: why
+the Orchard is secret, and who Ashmira is. It also gives the Mythical tier a meaning that is Sigilbound's own (owner
+decision 2026-12-03: keep the tier name and the two forms, and own them through the story; audit O-01).
+Canon it builds on: [LORE_BIBLE.md](LORE_BIBLE.md) sections 2, 4 and 6.
+
+## What the game already says
+- Chapter 14: "The ember groves never stop burning. A Light shard fell among the trees, and the fire answered it."
+- Winning 14-6 opens "a secret path": "Past the Ember Groves the fire has made an orchard of its own."
+- 100 stages in ten groves; each first win gives a **Mythical Seed**; 100 Seeds awaken **Ashmira Emberseed**, Flame,
+  with two forms: **Orchard Warden** (heals, Pomegranate Grace) and **Ember Queen** (seed-blade, Heart of the Pyre),
+  switched by her ultimate, **Ripen**. She has horns, a tail and an ember-orbit aura.
+- The Hollow are people **emptied of their names**; a Hollow who remembers its name can turn (bible section 4).
+
+## Recommended hook (A): the Orchard keeps the names the Hollow took
+
+**Who she is.** Ashmira was the Orchard's warden in the first Sigil war. The ember trees burn without consuming:
+their slow fire ripens fruit instead of ash, and a pomegranate of the Orchard holds one thing the fire would not let
+go of, a name. Each time the Hollow emptied someone, the Orchard caught the name as it fell and kept it as a seed.
+When the Hollow came for the Orchard itself, Ashmira gave up the only name she could spare, her own, to hide it. The
+fire closed over her and the trees, and the world forgot both.
+
+**Why it is secret.** The Hollow can't see anything that still has its name, and the Orchard is made of names. It has
+been hiding in plain sight inside the groves for centuries; the dawn watch (Ottavia) has guarded it for three hundred
+years without knowing what it guards, and Saskia's oldest ember tree is its gate. When the Light shard fell and the
+groves blazed (chapter 14), the fire's wall thinned. Beating 14-6 breaks the Hollow siege at its gate, and the path
+opens, to you only.
+
+**Why 100 Seeds.** Every first win frees a seed the Orchard has been keeping. Gather a hundred and there is enough
+remembered to grow back the one who gave her name away. That is what **Mythical** means in Sigilbound: a hero no shard
+can summon because they are not out there to be called. They have to be **grown** back from what the world kept of them.
+
+**Her two forms.** Orchard Warden is the ember tree's slow fire: it heals and cleanses (Pomegranate Grace). **Ripen**
+is the fruit splitting open: the Revive she lays is a name held for an ally, and for three turns she is the **Ember
+Queen**, the same fire as open blaze. She can't stay that way: a blaze consumes, and the Orchard's fire is the kind
+that keeps.
+
+**Why the Orchard's enemies are Flame.** Half of them are the Orchard's own fire testing whoever walks in; the rest
+are Hollow drawn to the opening. After she awakens, the Orchard "stays open for gold and XP" because the fire knows you.
+
+**Threads it opens (later content, not promised):** the seeds of named heroes (a Hollow hero who finds their seed
+here, such as Malachar or Nocturne); the Usurper wanting the Orchard, since a king of the Hollow would pay anything for
+a store of names; the next Mythical hero grown from another kept place.
+
+**Why this hook:** it reuses rules the world already has (the Hollow take names, the ember trees always burn, the Light
+shard fell in the groves), it explains every mechanic (secret path, Seeds, never summoned, two forms, Revive) without
+new systems, and the idea of a fire that keeps instead of consuming is ours.
+
+## Alternative hook (B): the Titan's lost ember
+Ashmira is the spark that flew from Kharvok's heart when the Titan first erupted (the same eruption Cinder Vale and
+Ilsabet survived). It landed far west among the ember trees, took root and grew into the Orchard, with Ashmira asleep
+at its heart; the horns and tail are the Titan's mark. The Orchard is secret because the Titan is searching for it.
+**Pros:** ties the daily Titan to the story. **Cons:** makes the Titan a villain with a purpose (today it is a force
+of nature), and the Seeds and "never summoned" are less clearly explained.
+
+## Text proposals (house style; only if the owner approves hook A)
+| Where | Today | Proposal |
+|---|---|---|
+| "A secret path opens" pop-up (`OrchardScreen.cs`) | "Past the Ember Groves the fire has made an orchard of its own. Win its 100 stages: each first win gives a Mythical Seed, and 100 Seeds awaken a hero no shard can summon." | "Past the Ember Groves, a fire that never consumes has hidden an orchard. Win its 100 stages: each first win frees a Mythical Seed, and 100 Seeds grow back a hero no shard can summon." |
+| Orchard header (`OrchardScreen.cs`) | "A secret grove past the Ember Groves. Each stage's first win gives a Mythical Seed; 100 Seeds awaken Ashmira Emberseed, a Mythical hero no shard can summon." | "The Orchard keeps the names the Hollow took. Each stage's first win frees a Mythical Seed; 100 Seeds awaken Ashmira Emberseed, its lost warden." |
+| Ashmira's story (concept data, future hero page) | none | "The Orchard's warden gave her own name to hide it from the Hollow. A hundred kept seeds remember her back." |
+| Mythical tier, one line (Codex popup) | "Earned in the Ember Orchard, never summoned." | Keep (it already says the rule); hook A gives it its reason. |
+
+## Decisions for the owner
+1. Hook A (recommended), hook B, or neither for now.
+2. If A: approve the three text lines above (a small PR with a What's New "change:" line), or keep today's text.
+3. Whether the next Mythical hero, when there is one, follows the same rule (grown from a kept place, never summoned).
