@@ -53,7 +53,7 @@ X = [
 (3,"quill","Quill Inkwell",R,Li,Su,a,"circlet, book","Strip on hit and a big Strip; team AtkUp and Heal","Royal archivist who writes the Sigil's history."),
 (3,"drift","Drift Coldfoot",C,T,A,a,"bandana, daggers","Slow; double hit","Ice skater of the frozen mill pond."),
 (3,"sprig","Sprig Mosslight",C,G,Su,h,"braid, bell","Heal; SpdUp","Child druid of the Thornwick wood."),
-(3,"tallow","Tallow Firth",C,F,D,m,"helm, shield","Burn on hit (small chance); team DefUp","Ashgrave watchman."),
+(3,"tallow","Firth Lowwick",C,F,D,m,"helm, shield","Burn on hit (small chance); team DefUp","Ashgrave watchman."),
 (3,"hollis","Hollis Shade",C,S,H,h,"club (hood kept)","Shield, Regen and Taunt on self","Gravedigger of Hollow Deep."),
 (3,"auren","Auren Halewind",E,G,Su,h,"long_hair, fan*, robe","Cleanse, SpdUp and Heal for all allies; team AtkUp and Turn Meter","Wind-singer of Stormcrown."),
 (3,"cinder","Cinder Vale",E,F,A,a,"spiky_hair, sword, runes","Burn on hit; AoE AtkDown; a big hit that may Burn","Survivor of the Titan's first eruption."),
@@ -86,7 +86,7 @@ X = [
 (4,"kaelith","Kaelith Shadowborne",L,S,H,h,"veil, crown, orb, robe, cape","TmDrain on hit; Taunt and Regen on self; AoE TmDrain and DefDown","Bearer of the Shadow shard."),
 (4,"aurex","Aurex Lightsworn",L,Li,A,a,"halo, sword, cape","AtkDown on hit; AoE that may Strip; a big hit that raises his ATK","Bearer of the Light shard."),
 (4,"stormbearer","Gale Stormbearer",L,G,D,m,"helm, shield, spear, cape","Slow on hit; team Shield, DefUp and SpdUp while he Taunts; AoE DefDown","Bearer of the Gale shard."),
-(4,"vex","Vex Hollowking",L,S,Su,m,"long_hair, horns, orb, cape","DefDown on hit; big team Heal with Shield, Cleanse, Turn Meter and AtkUp; AoE Stun and Strip","The Hollow's king, an uneasy ally at the end."),
+(4,"vex","Vex Hollowking",L,S,Su,m,"long_hair, horns, orb, cape","DefDown on hit; big team Heal with Shield, Cleanse, Turn Meter and AtkUp; AoE Stun and Strip","The Hollow's true king, thrown down by the usurper; an uneasy ally at the end."),
 (3,"briar","Briar Wildroot",R,G,A,h,"braid, whip","Two Poison hits; a big Slowing whip; AoE Poison","Thorn-witch of the deep wood."),
 ]
 cur = dict(rar=collections.Counter({C:6,R:8,E:6,L:4}), el=collections.Counter({F:5,G:6,T:4,Li:5,S:4}), role=collections.Counter({A:9,D:5,H:4,Su:6}))

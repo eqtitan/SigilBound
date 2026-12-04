@@ -838,7 +838,7 @@ A tiny druid child in a leaf cloak holding a forked twig with a nest. Holding th
 - **Props:** forked twig wand sprouting leaves with a tiny bird nest; leaf cloak; blossoms
 - **Signature:** A twig wand with a tiny bird nest in its fork.
 
-#### Tallow Firth, the Night Watchman
+#### Firth Lowwick, the Night Watchman
 
 *Common · Flame · Defense · male* · Skills: Torch Bash, Watch Fire
 
@@ -1240,7 +1240,7 @@ A storm knight with a spinning windmill shield and a little storm cloud hovering
 
 *Legendary · Shadow · Support · male* · Skills: Hollow Decree, King's Command, Crown of Ruin
 
-A tall Hollow king with curling horns through a broken crown and a towering throne-back collar. Orb swinging slowly from its chain, other hand open in command. The Hollow's king, an uneasy ally at the end. In battle: King's Command: the orb pulses red-violet and heals and shields allies; Crown of Ruin cracks the crown's light down on enemies (stun, strip).
+A tall Hollow king with curling horns through a broken crown and a towering throne-back collar. Orb swinging slowly from its chain, other hand open in command. The Hollow's true king, thrown down by the usurper who now leads them. An uneasy ally who wants his crown back. In battle: King's Command: the orb pulses red-violet and heals and shields allies; Crown of Ruin cracks the crown's light down on enemies (stun, strip).
 
 - **Palette:** `#24202c` main, `#c8c0d0` secondary, `#ff4a6a` accent, `#6a6070` metal, `#9a5ae8` glow
 - **Body:** male, height 1.12, bulk 1.1, head 1.0; skin ash; hair custom:long black hair `#2a2a34`; facial hair none

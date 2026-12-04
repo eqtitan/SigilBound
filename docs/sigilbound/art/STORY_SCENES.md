@@ -505,8 +505,8 @@ wagon bed.
 
 ### 15. The Storm Coast — storm coast (act 2)
 
-> *On the storm coast the last bearer waits, and so does the Hollow King. The Gale shard screams in the
-> lightning. End it here.*
+> *On the storm coast the last bearer waits, and so does the usurper who wears the Hollow crown. The Gale shard
+> screams in the lightning. End it here.*
 
 **Route** (mocked in full)
 

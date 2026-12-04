@@ -111,7 +111,7 @@ revive effect, a heal when an ally falls, and damage that grows with HP lost.
 | `quill` | Quill Inkwell | Rare | Light | Support | adventurer | circlet, book | Strip on hit and a big Strip; team AtkUp and Heal | Royal archivist who writes the Sigil's history. |
 | `drift` | Drift Coldfoot | Common | Tide | Attack | adventurer | bandana, daggers | Slow; double hit | Ice skater of the frozen mill pond. |
 | `sprig` | Sprig Mosslight | Common | Gale | Support | hooded | braid, bell | Heal; SpdUp | Child druid of the Thornwick wood. |
-| `tallow` | Tallow Firth | Common | Flame | Defense | monarch | helm, shield | Burn on hit (small chance); team DefUp | Ashgrave watchman. |
+| `tallow` | Firth Lowwick | Common | Flame | Defense | monarch | helm, shield | Burn on hit (small chance); team DefUp | Ashgrave watchman. |
 | `hollis` | Hollis Shade | Common | Shadow | Hp | hooded | club (hood kept) | Shield, Regen and Taunt on self | Gravedigger of Hollow Deep. |
 | `auren` | Auren Halewind | Epic | Gale | Support | hooded | long_hair, fan*, robe | Cleanse, SpdUp and Heal for all allies; team AtkUp and Turn Meter | Wind-singer of Stormcrown. |
 | `cinder` | Cinder Vale | Epic | Flame | Attack | adventurer | spiky_hair, sword, runes | Burn on hit; AoE AtkDown; a big hit that may Burn | Survivor of the Titan's first eruption. |
@@ -153,7 +153,7 @@ final ally. This phase needs the new chapters first (a separate campaign step).
 | `kaelith` | Kaelith Shadowborne | Legendary | Shadow | Hp | hooded | veil, crown, orb, robe, cape | TmDrain on hit; Taunt and Regen on self; AoE TmDrain and DefDown | Bearer of the Shadow shard. |
 | `aurex` | Aurex Lightsworn | Legendary | Light | Attack | adventurer | halo, sword, cape | AtkDown on hit; AoE that may Strip; a big hit that raises his ATK | Bearer of the Light shard. |
 | `stormbearer` | Gale Stormbearer | Legendary | Gale | Defense | monarch | helm, shield, spear, cape | Slow on hit; team Shield, DefUp and SpdUp while he Taunts; AoE DefDown | Bearer of the Gale shard. |
-| `vex` | Vex Hollowking | Legendary | Shadow | Support | monarch | long_hair, horns, orb, cape | DefDown on hit; big team Heal with Shield, Cleanse, Turn Meter and AtkUp; AoE Stun and Strip | The Hollow's king, an uneasy ally at the end. |
+| `vex` | Vex Hollowking | Legendary | Shadow | Support | monarch | long_hair, horns, orb, cape | DefDown on hit; big team Heal with Shield, Cleanse, Turn Meter and AtkUp; AoE Stun and Strip | The Hollow's true king, thrown down by the usurper; an uneasy ally at the end. |
 
 ## 4. New mechanics (engine work, before the heroes that use them)
 
@@ -261,11 +261,11 @@ Designs: `docs/sigilbound/concepts/new_heroes.json` and `NEW_HEROES.md`. Brought
 | `perpetua` | Lady Perpetua Nightshade | Rare | Shadow | Defense | cat-folk | A black-furred cat-folk shipping heiress of Saltreach who refuses to run from anything, the Hollow included. |
 | `jasper` | Jasper Blackcard | Rare | Shadow | Attack | fox-folk | A dusk-furred fox-folk who ran card tables on the fen barges until the Hollow sank them. |
 | `mabon` | Mabon Sandglass | Rare | Shadow | Support | human | Hollow Deep's clock-keeper counted the hours for miners who never saw the sun. |
-| `tindra` | Tindra Mirefang | Epic | Shadow | Attack | human | Something walks in the Black Fens, and she has hunted it for ten years. |
+| `tindra` | Tindra Mirefang | Epic | Shadow | Attack | human | Since the night the Sigil broke, something drowned has walked the Black Fens, and she has hunted it ever since. |
 | `ambrose` | Ambrose Keywarden | Epic | Shadow | Hp | human | He kept the gates of the Wraithmoor barrows for forty years. |
 | `lune` | Lune Duskfeather | Epic | Shadow | Support | owl-folk | An owl-folk night nurse of Hollow Deep's infirmary who moves without a sound. |
 | `aldric` | Sir Aldric Twinshade | Legendary | Shadow | Defense | human | In Wraithmoor he fought a Hollow knight for a night and a day, until his shadow rose to help him. |
-| `ondessa` | Ondessa Mirebloom | Legendary | Shadow | Hp | fen dryad (living plant) | The fen-folk whisper of a drowned thing that learned to walk. |
+| `ondessa` | Ondessa Mirebloom | Legendary | Shadow | Hp | fen dryad (living plant) | When the drowned thing learned to walk, the Black Fens woke too. |
 | `vorgrim` | Vorgrim Ashscale | Legendary | Flame | Attack | drake-folk (dragonborn) | The last of the drake-lords of Ashgrave, Vorgrim slept under the pass for a hundred years. |
 | `talvo` | Talvo Brassfang | Epic | Flame | Attack | drake-folk (dragonkin) | Talvo keeps the Saltreach docks honest the old way: a challenge, a bow, and a blade that leaves the loser's coat smouldering. |
 | `wystan` | Wystan Quillmere | Epic | Gale | Support | owl-folk | Wystan has catalogued every scroll in the Thornwick archive twice. |

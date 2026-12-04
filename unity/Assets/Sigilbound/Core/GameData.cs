@@ -63,7 +63,17 @@ namespace Sigilbound.Core
         };
         public HeroDef Base;      // set on a Form2 template: the hero's own (form 1) definition
         public bool IsForm2 => Base != null;
-        public string ShortName => Name.Split(' ', ',')[0];
+        // The name players see on cards, in battle and in the Codex: the first word that is not a title, so "Sister Wren" is
+        // "Wren" and "Saint Wick of the Lamps" is "Wick", not "Sister" and "Saint" (story audit 2026-12-03, CONSISTENCY_AUDIT.md C-01).
+        public static readonly HashSet<string> Titles = new HashSet<string> { "Sister", "Brother", "Sir", "Lady", "Mother", "Father", "Saint", "Captain", "Magister" };
+        string _short;
+        public string ShortName => _short ??= MakeShort(Name);
+        public static string MakeShort(string name)
+        {
+            var words = name.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var w in words) if (!Titles.Contains(w)) return w;
+            return words.Length > 0 ? words[0] : name;
+        }
     }
 
     public static class GameData
@@ -208,7 +218,7 @@ namespace Sigilbound.Core
             // Step 33:
             H("drift", "Drift Coldfoot", Rarity.Common, Element.Tide, Role.Attack, S("Skate Cut", E, 0.452, 0, 2, Scale.Atk, F(FxType.Slow, 2, 0.2)), S("Frost Glide", E, 1.3057, 3, F(FxType.Slow, 2, 0.5))),
             H("sprig", "Sprig Mosslight", Rarity.Common, Element.Gale, Role.Support, S("Twig Poke", E, 1.0296, 0), S("Bloom Song", AA, 0.0, 4, Heal(0.0721), F(FxType.SpdUp, 2))),
-            H("tallow", "Tallow Firth", Rarity.Common, Element.Flame, Role.Defense, S("Torch Bash", E, 0.85, 0, 1, Scale.Def, F(FxType.Burn, 2, 0.1)), S("Watch Fire", AA, 0, 4, F(FxType.DefUp, 2))),
+            H("tallow", "Firth Lowwick", Rarity.Common, Element.Flame, Role.Defense, S("Torch Bash", E, 0.85, 0, 1, Scale.Def, F(FxType.Burn, 2, 0.1)), S("Watch Fire", AA, 0, 4, F(FxType.DefUp, 2))),
             H("hollis", "Hollis Shade", Rarity.Common, Element.Shadow, Role.Hp, S("Grave Thump", E, 0.0626, 0, 1, Scale.Hp), S("Gravedigger's Rest", SELF, 0.0, 4, Shield(0.1565), F(FxType.Regen, 2), F(FxType.Taunt, 2))),
             // Step 35:
             H("auren", "Auren Halewind", Rarity.Epic, Element.Gale, Role.Support, S("Gust Fan", E, 0.8404, 0, F(FxType.Slow, 2, 0.3)), S("Clearing Wind", AA, 0.0, 4, Cleanse(), F(FxType.SpdUp, 2), Heal(0.1681)), S("Skysong", AA, 0.0, 5, F(FxType.AtkUp, 2), TmUp(0.2))),
@@ -459,8 +469,8 @@ namespace Sigilbound.Core
         public const string Act2Title = "Act II · The Sigil Bearers";
         public const string Act2Intro =
             "The Last Pyre is quiet, but the Sigil did not mend. Its five shards fled west on the storm, " +
-            "to the harbour city of Saltreach, and each has chosen a bearer. The Hollow follow them, and so do you. " +
-            "Find the bearers before the Hollow King does.";
+            "to the harbour city of Saltreach and the wild coast around it, and each has chosen a bearer. The Hollow follow them, and so do you. " +
+            "Find the bearers before the new Hollow King does.";
         public static readonly string[] ChapterStory =
         {
             // act 1 (owner-approved drafts, STORY_SCENES.md)
@@ -478,7 +488,7 @@ namespace Sigilbound.Core
             "Beyond the city walls the fens are black and still. Something drowned here has learned to walk, and it carries the Shadow shard's chill.",
             "The barrows of Wraithmoor hum at night. The dead kings beneath them are restless, and the Tide shard sings under the stones.",
             "The ember groves never stop burning. A Light shard fell among the trees, and the fire answered it.",
-            "On the storm coast the last bearer waits, and so does the Hollow King. The Gale shard screams in the lightning. End it here.",
+            "On the storm coast the last bearer waits, and so does the usurper who wears the Hollow crown. The Gale shard screams in the lightning. End it here.",
         };
         public static string StoryOf(int chapter) => chapter >= 0 && chapter < ChapterStory.Length ? ChapterStory[chapter] : null;
         // Enemy stat multiplier curve, tuned with the progression sim (see tools/sigilbound-balance-sim.cjs).

@@ -3629,7 +3629,7 @@
  },
  {
   "id": "tallow",
-  "name": "Tallow Firth",
+  "name": "Firth Lowwick",
   "title": "the Night Watchman",
   "element": "Flame",
   "role": "Defense",
@@ -5512,7 +5512,7 @@
   "signature": "A horned broken crown and a chained orb.",
   "pose": "Orb swinging slowly from its chain, other hand open in command.",
   "fx": "King's Command: the orb pulses red-violet and heals and shields allies; Crown of Ruin cracks the crown's light down on enemies (stun, strip).",
-  "story": "The Hollow's king, an uneasy ally at the end.",
+  "story": "The Hollow's true king, thrown down by the usurper who now leads them. An uneasy ally who wants his crown back.",
   "notes_for_3d": "Legendary: horns + crown + collar + aura. Red-violet accent marks his Hollow origin."
  }
 ]
