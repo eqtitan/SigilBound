@@ -851,6 +851,7 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   Common batch 6 (aaa/common-6): brannoc boot shard removed; drift, greta, hettie, loam checked (kit head seams tucked).
   Common batch 7 (aaa/common-7): tansy face lock; pernille, pell, sprig checked. With batches 1-6 every Common hero has been looked at.
   Rare batch 8 (aaa/rare-8): wynn, corvan, corwin, jasper checked front and back, no change. Holt (passes the audit) is torn in the game like Brega: both go to an image-to-3D re-rig batch.
+  - [x] Epic batch 4 (lune marrow astrid caspian, feat/aaa-epic-4): all four re-rigged from their shipped GLBs (i3d_unpose + new landmarks, as Lazlo and Corran); Lune's hand back on her arm, staff upright (grip turn) and Death01 on the floor; Marrow's arm shards gone; Astrid's spear and Caspian's harpoon gun one rigid part in the hand; Astrid's fused glider wings on four soft-wing chains (physics_rig boxes); colliders re-measured; maps left to the stage 9 tool sweep (L161-L163).
 - [ ] **153. AAA standards across the game (owner decision 2026-12-01: "match or exceed AAA studio standards").**
   `docs/sigilbound/standards/`: models (MODEL_STANDARD.md with the AAA+ targets: topology, triangle and LOD2 budgets, UVs,
   normal and mask maps, face rig, secondary motion on every loose part, audit as a CI gate), animation and combat feel

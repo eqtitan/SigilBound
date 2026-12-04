@@ -1540,3 +1540,144 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - An upright neck rest pitched Nettle's head into his chest in every shared clip
+- Status: solved
+- Systems: hero-models, rig-runtime, character-td
+- Symptom: Nettle's re-rig (arms fixed) showed his head bowed down with the snout hidden and the cheek fur stretched into a sheet in Sword_Attack, Crouch_Idle and Sword_Idle; the shipped model's head was rolled sideways in the same frames.
+- Cause: i3d_rig lays the trunk bones from joint to joint, so each bone's rest lean is whatever the landmarks happen to give. RigExtras re-expresses every clip rotation about the bone's own rest (D * q), so a neck whose rest stands upright (tilt -7 deg) where the clip library's leans 17 deg forward bends the whole chain differently from the clip; the shipped rig's 2D landmarks had produced -58/+66 deg spine and neck leans. Nearest-bone filling (bone heat failed on most of the mesh) also gave the white chin ruff to the clavicles.
+- Fix: `_libspine()` in i3d_landmarks_portrait.py lays pelvis..head_top so each bone leans as in ubc_anims.glb (spine_01 5.8, spine_02 1.3, spine_03 -13, neck 16.8, head 1.7 deg); the ruff blends chest-to-head over 14 cm instead of riding the clavicles. Matched before/after renders: the face reads in every clip.
+- Prevention: on every i3d rig, compare the trunk bone leans with the library's (scratchpad dirs.mjs in the PR notes; tilt per bone) and lay trunk joints in 3D, never from ray depths alone. When bone heat reports large "heat-filled" counts, check which bone each region went to before trusting the weights (L065).
+- Related: L065, L071, L072, L019, L033
+- Evidence: branch aaa/nettle-rerig (commit 9f679a04), run 47250843820; i3d_landmarks_portrait.py BATCH["nettle"], _libspine
+
+## L154 - Image-to-3D bodies came back with their hidden side guessed pale or black
+- Status: solved
+- Systems: art-pipeline, hero-models
+- Symptom: from behind, remodelled Holt's whole right side and pelt back were pale grey, Odo's frog hood back and bare back near-black and Barley's fleece back grey; at battle distance they read as a different costume from the front.
+- Cause: TRELLIS paints what the front image cannot show from its prior (L098 saw the same on Aveline's wings); the separate-parts body prompt does not change that.
+- Fix: `blenderforge/i3d_repaint_pale.py` (between i3d_prep and i3d_rig): faces in chosen boxes get their pale (or, with --dark, near-black) texels recoloured to the median of a reference region seen in the front image (--green / --ref-all pick the reference texels), shading kept, the mask grown 3 texels so island rims don't bleed. Commands per hero in `build_remodels_1203.sh`.
+- Prevention: render every prepped body front, back and both sides with its texture before rigging (rblend.py in the notes); any side whose colours differ from the concept gets a repaint pass recorded in the build script.
+- Related: L098, L104
+- Evidence: branch aaa/remodels-4 (commit 3570ad46), run 47257375069; docs/sigilbound/art/aaa/remodels-1203/
+
+## L155 - Steel glared white at night: the metal reflection used a fixed daylight studio
+- Status: solved
+- Systems: hero-models, sky
+- Symptom: owner report: Ulfgar's blade turns white at night.
+- Cause: CharacterPainted's metal terms (ambient metal and the reflection "sky") are constant warm studio colours times _EnvStrength 2.2, independent of the scene; on a night stop everything else darkens and metal masks (steel blades, shield rims) keep reflecting a bright white sky.
+- Fix: global `_SigilEnvNight` (NightLights.Build sets 1 on night stops, 0 otherwise) blends both metal terms to a faint moonlit blue (0.16, 0.19, 0.27).
+- Prevention: any shader term that is not driven by a scene light needs a night value; check a night stop shot of a hero with a metal map when changing hero shading.
+- Related: L104, L060, L023
+- Evidence: branch aaa/small-fixes-7 (commit 65c1da93), run 47261165215
+
+## L156 - Pieces bound to a bone they don't sit on: a spearhead on the other hand, studs on the chest, fingertips on the thighs
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Rook's spare spearhead floated a metre from him in every clip; Bastian's shoulder-band studs hung in the air when he swung; remodelled Holt's claw tips and Odo's fingertips stayed at the hips; Nettle's left fist and grip rode the pelvis and thigh.
+- Cause: rigid overrides and bone heat assign by rule or proximity in the generated pose: Rook's spearhead (hanging at his right hip) was 100% hand_l, kit studs were 70% spine_03 wherever they sat, and fingers hanging beside the thighs took thigh weight.
+- Fix: piece_seat.mjs `rigid` (Rook: thigh_r), new `adopt` (each stud takes the weights of the surface under it, never a spring-chain vertex), new `bone` selection filter; rig-time hand-zone rigid rules (Holt, Odo, Nettle) bounded in height so boot tips are not caught.
+- Prevention: list every piece's dominant bone against the nearest surface's in the bind pose and how far it travels from that bone in a few clips (scratchpad piecepose.mjs / pieces.mjs in the notes); a piece more than a few cm from the body it belongs to is a binding bug, not a stand-off (L123 is the opposite case).
+- Related: L129, L123, L065, L091
+- Evidence: branches aaa/nettle-rerig, aaa/remodels-4, aaa/small-fixes-7; piece_seat.json rook/bastian
+
+## L157 - Trimming heroes into their rarity bands: LOD1 hits a floor of tiny pieces, and image-to-3D soups don't simplify
+- Status: open
+- Systems: hero-models, build-pipeline, tooling
+- Symptom: after decimate-hd.mjs trimmed Bastian 25.0k -> 18.8k, his LOD1 stayed at ~11.6k triangles = 62% of LOD0 (the LOD1 test allows 30-60%); Augustin would not go under 24.4k at any error.
+- Cause: meshopt can't shrink ~100 tiny separate kit pieces (studs, rivets), so LOD1 has the same absolute floor before and after the LOD0 trim. Augustin's body is a committed image-to-3D triangle soup (welded only at build time, L085): with no shared vertices nothing can collapse.
+- Fix: prepare-models makeLod1 steps up the error with meshopt's Prune flag only when the first pass is over 60% (every other hero's LOD1 is byte-identical). Augustin left at 24.4k (Epic band 15-19k) for a weld-aware trim or a parts rebuild.
+- Prevention: after any LOD0 trim, run prepare-models and the LOD1 check before calling it done; trim image-to-3D heroes on a welded copy (weld-hd) or at rig time (i3d_rig max_tris), never the committed soup.
+- Related: L085, L116, L074
+- Evidence: branch aaa/small-fixes-7 (decimate-hd.mjs, prepare-models makeLod1)
+
+## L158 - A fur mantle fused into an image-to-3D body tears in overhead swings, and no weight rule fixes it
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: Holt's remodel (aaa/remodels-4) passed offline review with a note, but in two real builds (runs 47257375069 and 47268870062) his shoulder pelt stretched into floating shards in Sword_Attack frames 2-3, front and back (area 3024).
+- Cause: the pelt was part of the TRELLIS body, so bone heat spread it (and the back under it) over the clavicles, spine_02 and spine_03, which move far apart when the arm swings overhead. Five weight rules (one smooth field over the pelt, extending it down the back, grading it to spine_02, dropping the clavicle share below the shoulders, Laplacian smoothing) each moved the tear to a new seam, and some tore even in idle.
+- Fix: the body was generated again without the mantle (nano-banana edit of the body image, the concept as reference) and the mantle generated alone as a ring with an open neck hole; accessory_attach.py's new `mantle` socket puts it round the neck, rigid on spine_03 (--size 1.1, --fwd 0.05, --lift 0.06); i3d_refit drops chips under 300 vertices on Holt. Sword_Attack 3028 -> 2282 offline with no shards in any frame; Holt was taken out of #96 meanwhile (owner, 2026-12-04).
+- Prevention: generate every collar, mantle, pauldron or hood that stands off the body as its own item (art pipeline 1b), even when it looks like part of the outfit. When the first weight rule only moves a tear, stop tuning and rebuild the part separately. A mantle narrower than the shoulders hides inside the body: size it from the shoulder cross-section, not the shoulder joints.
+- Related: L131, L039, L008
+- Evidence: docs/sigilbound/art/aaa/remodels-1203/holt_before_after.jpg; unity/Tools~/blenderforge/accessory_attach.py (mantle); unity/Tools~/blenderforge/build_remodels_1203.sh; side-session-notes holt-pelt-2026-12-04.md. Note: PR #95 and #97 also use L158; whichever merges later renumbers (L013).
+
+## L159 - A What's New fix line had no frames because the clip tour shoots only its first six heroes
+- Status: solved
+- Systems: qa, character-td, ci
+- Symptom: build of 65c1da93 (run 47261165215) named seven heroes in "Seven hero fixes"; Ysabeau's wing fix and Ulfgar's night-metal fix had no frames, so two What's New lines were unproven.
+- Cause: the clip tour shoots only the first `ClipShotHeroes` (6) heroes named, in order of mention, and measures the rest without screenshots; Ysabeau was seventh. Its frames are frozen poses (HeroModel.Pose), so a spring-only fix would not show there anyway. No tour stop put Ulfgar in a night battle.
+- Fix: Ysabeau joined the cape tour (live solver) with `CapeLyingAround` front and back frames at the end of Death01 and Defeat; `NightHeroStop` after the sky tour puts Ulfgar in a 22:00 battle and shoots the battle view and a close view with his blade (SBNIGHTHERO line).
+- Prevention: for every What's New fix line, name the tour shot that proves it before dispatching. Spring fixes are proven in the cape tour, lighting fixes in a stop with that light; a hero named after the sixth gets no clip frames. Note: written as L142 beside PR #95's L142-L146; renumbered L159 at the stage 14 merge (#95's became L153-L157; L013).
+- Related: L004, L043, L128
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeHeroes, CapeLyingAround, NightHeroStop); run 47261165215 shots.log SBCLIPTOUR line
+
+## L160 - A kit gown "stretched to a point" lying down was the body and bell sinking into the floor, not a stretch
+- Status: solved
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: run 47271299069: Kaelith lying in Death01 showed a skirt panel running past her feet to a point; Aelira and Seraphine (also kit gowns) looked the same. The tear checker saw no stretch there.
+- Cause: a kit gown is a stiff bell, its hem about half pelvis and half thighs. Lying on her back the bell lies round her legs and, with the body, 15-22% of the mesh goes under the floor; the rim left above the floor reads as a pointed panel. Re-weighting the hem to the thighs can't change that (the bell sinks round the thighs too). A kinematic ring of gown chains with a floor band (offline replay of Core SpringSolver's kinematic step) flattened the underside but let the boots and legs show through the hem, the same failure as the 2026-11-28 gown chains (L018).
+- Fix: kaelith, aelira and seraphine on RigProfiles.LegacyGroundClamp (as aveline, whose gown sank the same way): offline the clamp brings Death01 to 4-10% under the floor. An explicit short clip_heroes list (up to 3) is now shot from both sides, for the Death01 front/back proof.
+- Prevention: before fixing a lying-pose "stretch", measure sunk % and look at the frame with an opaque floor: a shape under the floor is a ground problem (clamp), not a weight problem. Note: PR #95, #97 and #99 also use L160; whichever merges later renumbers (L013).
+- Related: L018, L043, L046
+- Evidence: unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs (LegacyGroundClamp); before: run 47271299069; after: run 47371024561 (sunk kaelith 19 -> 5, aelira 25 -> 11, seraphine 19 -> 12; the gowns lie whole above the floor in Death01 and Defeat, front and back for kaelith and aelira, front for seraphine)
+
+## L161 - Bone heat gave an image-to-3D hero no weights at all: the trunk joints took their depth from an open robe
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td, tooling
+- Symptom: re-rigging Lune (AAA Epic batch 4), i3d_rig.py printed "heat-filled 6730": 6,730 of 8,923 vertices got the nearest bone at 100%, and Blender warned "Bone Heat Weighting: failed to find solution for one or more bones". Cleaning the mesh (merged points, duplicate, needle and long faces), a 1.2 cm voxel proxy and even her old joints all failed the same way, while Marrow, rigged the same way, filled 0.
+- Cause: 2D landmarks take their depth from a ray shot from the front, which stops on the first solid layer. On Lune that is the open front of her robe, 20 cm before her body, so the pelvis, spine, hips and knees sat in the gap between robe and body, outside every closed part of the mesh, and the heat solve failed for every bone at once (a vertex-group count right after parent_set showed all 22 deform groups empty).
+- Fix: give the trunk and leg joints explicit depths (x, y, z) measured on cross-sections of the rebuilt mesh. Heat then filled 11 vertices; the voxel-proxy option was taken back out of i3d_rig.py.
+- Prevention: when heat-filled is more than a few hundred, count the vertex groups after parent_set before changing the mesh; print the A2 bone heads and check every trunk bone lies inside the body. A robe, cape, cloak front or held prop in front of the body needs 3D landmarks.
+- Related: L071, L072, L065, L099
+- Evidence: feat/aaa-epic-4; i3d_landmarks_portrait.py BATCH["lune"] (re-rig 2026-12-01); scratchpad t/heatdiag.py (groups and bone heads at parent_set)
+
+## L162 - Re-rigging from the shipped GLB carries the old setup's misses: the auto shift and the old boxes
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: AAA Epic batch 4 re-rigs. i3d_unpose.py's automatic --dx left Marrow 13 cm to his left (the pillar beside him), moved Astrid 11 cm the wrong way (the spear and wing tips) and Caspian 32 cm (the gun and hose loop). With the old rigid rules kept, the first rigs tore again: Lune's cloak rule ("behind the body -> spine_02") took her left hand, which rests at her back-left hip; Caspian's "air tank" rule took the backs of his thighs and his left glove, and his old weapon line looked for the harpoon gun in front of him while it runs from behind his hip to his front boot; Astrid's wing rule took the backs of her boots, and her straight spear line missed the bent shaft by 9 cm.
+- Cause: the auto shift takes the median x of everything at leg height, which a prop or a wing tip beside the body moves; the old rules were boxes written for the old (wrong) landmarks and never checked against the body, so the same misses that tore the shipped rig came back.
+- Fix: --dx from cross-sections (legs, torso and head centres; Marrow -0.156, Astrid 0, Caspian 0 with --dz 0); every old box re-derived on the rebuilt mesh, with the body part it brushed excluded; the props found on a textured render of the rebuilt mesh and selected by a polyline or a box; the bind pose coloured by dominant bone after every rig (L099) until no part sat on a wrong bone.
+- Prevention: before rigging, slice the rebuilt mesh at 10 cm steps and check the body is on x 0; render it with its texture to see what each prop really is; treat every rule in an old BATCH entry as unverified. After the rig: the piece list (bone per piece) and the bone-coloured bind, then the matched before/after in the game.
+- Related: L065, L071, L072, L099, L105, L161
+- Evidence: feat/aaa-epic-4; docs/sigilbound/qa/evidence/aaa-epic-4/*.jpg; i3d_landmarks_portrait.py re-rig entries for lune, marrow, astrid, caspian
+
+## L163 - Arm reach and arms against the body: a brute's forearms tore, a slim forearm at the hip lost to the thigh
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: Marrow's first re-rig had thin strands for forearms and his left claw floating 15 cm off his hand; Astrid's right forearm came out a sliver and her hand stuck at her hip.
+- Cause: arm_reach (default 0.14 m) cuts arm weight from vertices farther than that from the arm line; Marrow's forearms are 25 cm thick, so their outer half kept torso weight and the T-pose tear dropped 581 faces. His fists rested against his thighs in the generated pose and Astrid's right hand and forearm against her hip, so bone heat gave them to the thigh and pelvis.
+- Fix: arm_reach 0.24 for Marrow (tear 581 -> 277 faces) and 0.10 for Astrid; rigid boxes for each of Marrow's fists and for Astrid's right hand and forearm.
+- Prevention: set arm_reach from the limb's measured radius (about twice it); for any hand that touches the body in the generated pose, add a rigid hand box. Tooling note: Blender 4.2's bundled Python has no Pillow; i3d_rig.py uses it only to re-save the albedo and derive a glow mask, so a re-rig that keeps the shipped textures can run with a do-nothing PIL stand-in on PYTHONPATH (blender --python-use-system-env).
+- Related: L071, L099, L161
+- Evidence: feat/aaa-epic-4; i3d_landmarks_portrait.py BATCH["marrow"] arm_reach, BATCH["astrid"] hand_r/lowerarm_r boxes
+
+## L164 - Undoing an image-to-3D rig: take the old landmarks from the bind, not from rays on the T-posed mesh
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: i3d_unpose.py rebuilt Brega's generated pose with a sheet of faces blown 3.8 m across the floor and Wenna's club flung out with her right arm; Holt, Wenna and Brega also came back 10-15 cm off centre although `--dx auto` reported a shift.
+- Cause: the unpose re-casts i3d_rig's depth rays on the shipped (T-posed) mesh, but there the props have moved: Brega's left hip ray (and the original rig's) hit his shield 37 cm in front of him, Wenna's shoulder ray her shell; the elbow length-solve then started from those wrong shoulders. Leg depths came from rays alone, so a foot could be aimed backwards (ankle in front of the toe), which flips the foot bone and makes blended calf/foot vertices singular. `--dx auto` takes the median of all leg vertices, which lands inside the denser leg (or the mace / cauldron beside it), not between the legs.
+- Fix: `i3d_unpose.py --bind-joints`: i3d_rig put A1's shoulder and hip heads exactly on their landmarks (ray depth included) and made every limb bone as long as its landmark distance, so shoulders/hips come from the bind and each 2D elbow/knee + wrist/ankle pair is solved from both bone lengths (nearest the ray where it hit, else the shoulder / pelvis depth; the ankle stays behind the toe). Residuals 1e-5..1e-9. `--depth k=v` overrides one joint where the solutions are ambiguous (Brega's right elbow: the portrait has the mace in front). Recentre with `--dx` on the shin midpoint (feet.py: two shin clusters at z 0.15-0.25); new landmarks all 3D so no ray can hit a prop again. The npz now carries the undone landmarks.
+- Prevention: after any unpose, render front/side/back and check the bbox (feet at z 0, nothing below the floor, nothing metres away) before measuring; never trust `--dx auto` on a hero holding a low prop.
+- Related: L071, L072, L065, L105
+- Evidence: claude/rare-rerigs-71b28a; i3d_unpose.py; scratchpad rr/*_g*.png (gen vs gen3), chk_len.py (landmark vs bind lengths per limb)
+
+## L165 - A prop rigid on the hand leaves the T-pose at an angle no clip asked for
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: after the re-rig, Wenna's club and Holt's cauldron vanished in Sword_Idle and Fennick's staff was gone from his battle idle (inside the body or out of frame); the old long-axis turn (Corran) would also have flipped a mace or a cauldron that hangs head-down.
+- Cause: i3d_rig aims each arm bone from the T-pose at its landmark with minimal rotations, so the hand's twist and the prop with it are arbitrary; the clips then rotate the hand from that T-pose. i3d_refit's turn only aligns a prop's long axis with an "up" and assumes the head end is up in bind space.
+- Fix: i3d_refit turn `rot` (+ `pivot`, `fist`; a list for two hands): rot = D^T X, D = the hand's idle rotation from ubc_anims.glb (models/hand_idle_rot.mjs, bind "rest"), X = i3d_rig's own aim of that bone recomputed from the landmarks (blenderforge/i3d_proprot.py). In that idle the prop shows exactly its generated-pose world orientation, whatever its shape. Wenna 83.6 deg, Fennick 34.7 deg.
+- Prevention: look at every held prop in the battle idle AND the menu idle after a rig; a fixed prop angle can't suit every clip (Fennick's best all-clip staff axis is still 64 deg off vertical on average), so pick the battle idle and name the clips where it swings out.
+- Related: L105, L065, L071, L008
+- Evidence: claude/rare-rerigs-71b28a; editor clip tours ct/wb1-wb2 (main) vs ct/f1 (final), sheets wenna-*, fennick-*
+
+## L166 - Brega and Holt: a re-rig can't fix a shredded fused mesh, and the arm reach and inner shells need checking per hero
+- Status: open
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: re-rigged from their rebuilt generated poses, Brega still shed shards in every walk/run/strike frame (front and back) and Holt's apron still split with the legs in Run and Sword_Attack, his ladle bowl floating 30 cm above the fist; matched editor tours showed no visible gain, so both kept their shipped models. On the way: the default 14 cm arm reach cut most of Holt's and Wenna's thick arms (and Brega's pauldrons) off the arm bones, and Wenna's shell striped once only the dome was rigid.
+- Cause: Brega's shipped GLB (the only source) is plate armour joined by thin skin, with faces the original tear step dropped; any motion shears the bridges, whatever the weights (segment-rigid plates, smooth inverse-distance weights: both tried). Holt's ladle shaft between fist and bowl was never in the mesh, and his apron is fused to the legs. arm_reach measures from the arm line, so bulky arms lose their outer half; Wenna's shell is a dome plus an inner layer facing her back, and the inner layer on other bones pushed through the dome in bands.
+- Fix: not fixed for Brega and Holt (remodel from the portrait = the owner's pick); Holt got the ground clamp (Death01). For thick arms arm_reach 0.20-0.24; for a shell, make the inner layer rigid with the dome (Wenna, y > 0.02 minus the arms and the backs of the thighs).
+- Prevention: before a re-rig, look at the shipped bind pose for missing faces and joined plates (bindview.py); a fused mesh that is already shredded needs a remodel. Check the T-pose bind render for arm flesh left at the hips (raise arm_reach) and for layered shells/armour (rigid as one).
+- Related: L071, L107, L018, L040, L065
+- Evidence: claude/rare-rerigs-71b28a; scratchpad rig/brega2-5, holt1-3, wenna1-4 check.jpg; sheets brega-*, holt-* (wb vs wa3/wa4); tried entries in the shared notes rare-rerigs/
+- Update (stage 14 merge, 2026-12-04): Brega and Holt were remodelled from their portraits instead (#96, #99; L154, L158). The ground clamp this PR gave Holt's shipped model was left out: #99's remodel replaced that model and its accepted tear line was measured without the clamp (check his Death01 frames in the stage candidate).
