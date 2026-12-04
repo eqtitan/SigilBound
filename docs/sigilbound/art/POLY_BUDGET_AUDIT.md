@@ -127,7 +127,11 @@ under the hardened locks at 12.3-18.5k and the 4 that reach it (clover, hettie, 
 partial trims the B2 way (lowest count with LOD1 at or under 58% and no offline tear measure worse than untrimmed), listed in
 "overUntilRemodel": clover, hettie, isla, pernille 13k; greta, tilly 15.0k; dulcie, morag, sprig 15k; wren 17k; mira 17.5k;
 pell, tallow 18k; abel, hobb 19k; drift, merrit, perrin 20k; bram, dace, hollis, jory, kettle, loam, ronan 21k; cole 22k.
-Offline: ok for all 26. Same two builds as B2: untrimmed measuring build on #98 with the 26 in clip_heroes, then this branch.
+Offline: ok for all 26. Same two builds as B2: untrimmed measuring build on #98 with the 26 in clip_heroes (run 47394524887;
+its numbers are now their tear_baseline lines; abel, bram and sprig read over their old offline lines and were owner-accepted,
+sprig after frames), then the trimmed build on this branch (run 47411113349, smoke passed). Trimmed vs untrimmed: no still,
+loose or area rise; clover, pernille, hobb and merrit rise in sunk only (within their lines, run noise; clover's and pernille's
+worst-sunk frame, the lying Defeat_Slump pose, looks the same), so all 26 Commons ship trimmed. Sheet: docs/sigilbound/art/rollout/bands-b3/.
 
 Near misses (caspian 14.5k Epic, 3% under) could go on the exception list instead of a regeneration: owner's call per hero.
 
