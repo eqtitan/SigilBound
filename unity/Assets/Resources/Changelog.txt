@@ -8,6 +8,7 @@
 ## 2026-12-04 | Weightier hits
 fix: A flurry of many blows no longer stalls the fight: one attack pauses on its hits for at most a quarter second in all.
 fix: Heroes who land an ultimate where they stand (Ground Pound, Whirlwind, Overhead) now hold on the blow together with their target.
+fix: Melee heroes run in with their feet on the ground instead of skating, back away facing the foe, and turn smoothly instead of snapping round.
 
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.
