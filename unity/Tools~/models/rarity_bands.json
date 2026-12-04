@@ -16,12 +16,8 @@
   },
   "trim": 0.98,
   "decimate": [
-    
     "aldric",
     "azura",
-    
-    
-    
     "vaelith",
     "zephyrine",
     "leofric",
@@ -36,6 +32,14 @@
     "stormbearer",
     "rook",
     "brannoc",
-    "perpetua"
+    "perpetua",
+    "agathe",
+    "benedict",
+    "corvan",
+    "ember",
+    "juno",
+    "lazlo",
+    "nerys",
+    "quill"
   ]
 }

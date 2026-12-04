@@ -104,6 +104,16 @@ after a frame review (2026-12-04; Kaelith skirt and Clemence cape queued as must
 Each batch build: `node tear_compare.mjs SMOKE_DIR --record RUN` after prepare-models; PolyBandTests needs a passing
 trimmed in-game record (`docs/sigilbound/art/tear_game.txt`) for every hero on the trim list.
 
+**B2 (Rares), branch `aaa/bands-b2-rares`, stacked on #93:** 8 of the 42 eligible Rares are trimmed to 14.7k (agathe,
+benedict, corvan, ember, juno, lazlo, nerys, quill); offline every tear measure is level or lower and LOD1/LOD2 keep their
+ratios. Brega, holt, wenna and fennick are skipped (must-fix list and #82). The other 34 wait for an owner decision (L146):
+- 26 can't reach 15k under the hardened trim's locks (seams, open borders, small pieces, spring cloth): amber, briar, dorian,
+  dunstan, edric, emeric, gorrum, grimsby, hale, hask, ivo, kestrel, linnet, marisol, nyx, pike, rhosyn, saoirse, sienna, silas,
+  sorrel, tamsin, tobias, vesper, wynn, ysolde (they stop at 15.2-18.1k);
+- 5 reach it but their LOD1 can't get under 60% of the trimmed mesh (snap-merged seams): ansel, corwin, lumen, mabon, mungo;
+- 3 trim but read worse offline: orla (area 935 -> 1358) and velka (1695 -> 2346), both also losing their LOD2, and rhea (float 24 -> 72).
+All 8 have offline-only tear lines (L145), so a trimmed build alone can't judge them: measure them untrimmed in a real build first.
+
 Near misses (caspian 14.5k Epic, 3% under) could go on the exception list instead of a regeneration: owner's call per hero.
 
 ## Per hero

@@ -1469,3 +1469,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: never judge an in-game tear failure against a line written offline. First run tear_compare.mjs; if the line is offline-only, measure the hero unchanged in a real build before blaming the change. Before a mesh batch, list the heroes whose lines are offline-only and put them first in clip_heroes so they are shot.
 - Related: L122, L137, L144
 - Evidence: run 47256606130 player.log SBTEAR lines; re-run 47271299069 (the four measured untrimmed: 646/735/599/345, within 3% of their trimmed numbers; the 17 hardened-trim heroes all ok); docs/sigilbound/art/tear_game.txt; unity/Tools~/models/tear_compare.mjs
+
+## L146 - A 41% band trim is not a 4% trim: 34 of 42 Rares failed a rule the 4% trim never touched
+- Status: open (owner decision on the 34)
+- Systems: hero-models, tests
+- Symptom: rarity-band batch 2 put 42 Rares (most at 25k) on the trim list for 14.7k. 26 were skipped by band-decimate.mjs (stuck at 15.2-18.1k at error 0.02 under the locks); ansel, corwin, lumen, mabon and mungo trimmed but failed HeroTextureLodTests (LOD1 kept 63-77%, limit 60%); orla and velka read 38-45% more stretched area offline and lost their LOD2; rhea's floating vertices went 24 -> 72. The LOD1 test lists only its first 4 failures, so mungo showed up a run later.
+- Cause: the deep cut runs into what a 4% trim never reaches. Locked seams, borders and small pieces can be most of a 15k mesh. prepare-models snaps positions to a 1/16384 grid, which makes the split copies of a UV seam share one position, and meshopt keeps every such seam, so LOD1 can't halve the trimmed mesh at any error (a probe on the unsnapped GLB reached 42% and fooled me; stepping LOD1's error up to 0.04 changed nothing). With fewer triangles left, the remaining ones stretch more in the offline pose.
+- Fix: batch 2 ships only the 8 Rares that pass every rule (agathe, benedict, corvan, ember, juno, lazlo, nerys, quill); the 34 are listed in POLY_BUDGET_AUDIT.md for an owner decision (exception, a partial trim to what the locks allow, a regeneration, or a wider LOD1 rule for trimmed heroes).
+- Prevention: for a deep batch, run prepare-models with the whole candidate list first and read three things before choosing heroes: the "skipped" entries, HeroTextureLodTests' LOD1 ratios (read the SBL1 headers: the test's list is cut at 4), and an offline tear compare of an untrimmed copy against the trimmed one on every key. Probe LOD reach on the prepared (snapped) mesh, never the source GLB.
+- Related: L116, L144, L145
+- Evidence: rarity_bands.json on aaa/bands-b2-rares; prepare-models band line; SBL1 headers (ansel 0.633, corwin 0.631, lumen 0.658, mungo 0.767); offline compare orla/velka/rhea
