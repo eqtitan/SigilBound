@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
       - name: Release logic tests (node --test tools/release)
-        run: node --test tools/release/
+        run: node --test tools/release/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
       - name: Label the PR by what it changes
         env:
           GH_TOKEN: ${{ github.token }}
