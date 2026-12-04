@@ -24,14 +24,15 @@
 # Rarity bands batch 3 (2026-12-04): 23 of the 26 trimmed Commons take their UNTRIMMED real-build measures from run
 # 47394524887 (aaa/bands-b2-rares 04ea03b1, clip_heroes list of the 26), each key the larger of the game number and the old
 # line (old lines were offline only, L145; they passed in game only on the margin): real-build values, lead 2026-12-04.
-# abel, bram and sprig read over their old area lines untrimmed (842>614, 855>628, 293>96) and keep their old lines until
-# the owner decides.
+# abel, bram and sprig read over their old area lines untrimmed (842>614, 855>628, 293>96) and take the same real-build
+# values: sprig accepted by owner 2026-12-04 after frames (one Death01 frame lying down, no visible tear), abel and bram
+# accepted by owner 2026-12-04 without frames, untrimmed run 47394524887.
 # Rarity bands batch 2 (2026-12-04): the 39 trimmed Rares take their UNTRIMMED real-build measures from run 47358146078
 # (aaa/bands-b1-trim 57823684, clip_heroes list of the 39), each key the larger of the game number and the old line (old lines
 # were offline only, L145; most passed in game only on the margin). dunstan, gorrum, ivo, linnet, mungo, nyx, rhosyn, sorrel and
 # ysolde read over their old lines untrimmed: accepted by owner 2026-12-04 without frames, untrimmed run 47358146078 (unchanged
 # shipped meshes; the trimmed build is judged as "no worse than untrimmed"). The other 30: real-build values, owner 2026-12-04.
-abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
+abel area=842 loose=0 still=56 sunk=26 float=62 holes=2405
 aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=153 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
@@ -57,7 +58,7 @@ azura area=445 loose=0 still=0 sunk=23 float=20 holes=12108
 barley area=23881 loose=0 still=0 sunk=45 float=40 holes=3644
 bastian area=1020 loose=63 still=51 sunk=24 float=256 holes=7819
 benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
-bram area=628 loose=0 still=44 sunk=15 float=24 holes=8009
+bram area=855 loose=0 still=44 sunk=22 float=24 holes=8009
 brann area=614 loose=0 still=196 sunk=16 float=22 holes=2648
 brannoc area=12625 loose=0 still=0 sunk=67 float=27 holes=1016
 brega area=5902 loose=0 still=0 sunk=64 float=115 holes=2716
@@ -169,7 +170,7 @@ sienna area=153 loose=0 still=232 sunk=18 float=48 holes=11186
 silas area=429 loose=0 still=95 sunk=12 float=84 holes=6331
 solenne area=520 loose=0 still=0 sunk=22 float=0 holes=10321
 sorrel area=851 loose=0 still=44 sunk=16 float=0 holes=7773
-sprig area=96 loose=0 still=0 sunk=20 float=0 holes=4542
+sprig area=293 loose=0 still=0 sunk=20 float=0 holes=4542
 stormbearer area=599 loose=0 still=0 sunk=11 float=0 holes=10350
 tallow area=588 loose=90 still=241 sunk=13 float=0 holes=5150
 talvo area=118 loose=0 still=0 sunk=62 float=0 holes=210
