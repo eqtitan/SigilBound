@@ -811,13 +811,17 @@ namespace Sigilbound.Client
             ("kaija", "Ult_Uppercut", null, false),          // 4-bone chains: 3 let the knee through the hem at the end of this clip
             ("wick", null, null, false),
             ("nocturne", null, null, false),
-            ("clemence", "Ult_DashStrike", new[] { 0.45f, 0.6f, 0.75f }, true),  // note: f18 back, wide stance, cape arches round the leg
+            ("clemence", "Sword_Attack", null, true),   // the lunge where her cape jutted out as a stiff sheet over her leg (run 47271299069; clemence:cape, 2026-12-04)
             ("ottavia", "Spear_Thrust", new[] { 0.7f, 0.87f, 1.0f }, false),     // note: f26 soft crease at the hem (side)
             ("aurelia", null, null, false),
             ("leofric", null, null, false),        // Legendary batch 1 (step 152): capes on chains, as Aldric
             ("pyrrhus", null, null, false),
             ("stormbearer", null, null, false),
+            ("ysabeau", null, null, false),        // wings on chains: lying flat in Death01 / Defeat (FloorBand 0.25, 2026-12-03)
         };
+        // Heroes whose lying pose is also shot from the front and from behind at the battle camera's height (33 degrees), at
+        // the end of Death01 and of Defeat: a wing or cape propping the body up reads from the side the camera sees in battle.
+        static readonly System.Collections.Generic.HashSet<string> CapeLyingAround = new System.Collections.Generic.HashSet<string> { "ysabeau" };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
 
@@ -926,6 +930,14 @@ namespace Sigilbound.Client
                     // lying still: the same pose from high above (70 degrees) - from the battle camera's 33 degrees a cape
                     // flat under the body and a cape missing look the same (L043)
                     el = 70f * Mathf.Deg2Rad; yield return Frame("death-2-top", true); el = 33f * Mathf.Deg2Rad;
+                    if (CapeLyingAround.Contains(id)) { az = 0f; yield return Frame("death-2-front", true); az = 180f; yield return Frame("death-2-back", true); az = 90f; }
+                }
+                // Defeat (the battle-lost fall): its end frame from the front and from behind
+                if (CapeLyingAround.Contains(id) && Begin(m.Style.Defeat, false, true))
+                {
+                    float len = m.Length(m.Style.Defeat);
+                    yield return Advance(len * 0.95f);
+                    az = 0f; yield return Frame("defeat-end-front", true); az = 180f; yield return Frame("defeat-end-back", true); az = 90f;
                 }
                 ShotLog($"capes {id}: done in {Time.realtimeSinceStartup - t0:0.0} s");
                 Arena.ClearOverride();
@@ -1852,8 +1864,45 @@ namespace Sigilbound.Client
                 }
                 Battle.End(ScreenId.Home);
             }
+            yield return NightHeroStop();
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
+        }
+
+        // Night metal (CharacterPainted _SigilEnvNight, 2026-12-03): a night battle stop with Ulfgar in the team, shot from
+        // the battle camera and close on him with his blade in frame - his steel must read as dim moonlit metal, not white.
+        // Logged as "SBNIGHTHERO <hero> night <bool> envNight <0|1> found <bool>". A throwaway hero in the throwaway save;
+        // the team is put back afterwards.
+        static readonly string[] NightHeroes = { "ulfgar" };
+        IEnumerator NightHeroStop()
+        {
+            var keepTeam = new System.Collections.Generic.List<int>(G.S.team);
+            G.S.team.Clear();
+            foreach (var id in NightHeroes) { var h = G.AddHero(id); h.stars = 5; h.level = GameData.MaxLevelFor(5); G.S.team.Add(h.uid); }
+            foreach (var uid in keepTeam) if (G.S.team.Count < 4 && !G.S.team.Contains(uid)) G.S.team.Add(uid);
+            _lineupKey = "";
+            SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-hero";
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+            Battle.Begin(BattleSpec.ForStage(1));
+            float wait = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(x => x == null || x.Hero != null))) yield return null;
+            yield return new WaitForSecondsRealtime(2.5f);
+            foreach (var id in NightHeroes)
+            {
+                var v = Battle.Views.FirstOrDefault(x => x != null && x.Unit != null && x.Unit.Ally && x.Unit.Template != null && x.Unit.Template.Id == id);
+                ShotLog($"SBNIGHTHERO {id} night {(Arena.Light != null && Arena.Light.Night ? "true" : "false")} envNight {Shader.GetGlobalFloat("_SigilEnvNight"):0} found {(v != null && v.Hero != null ? "true" : "false")}");
+                yield return Shot($"night-{id}-battle");
+                if (v == null) continue;
+                // close: chest height, three-quarter front from the side the hero faces, wide enough for a raised blade
+                var p = v.transform.position; var fwd = v.transform.forward; fwd.y = 0; fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+                var side = Vector3.Cross(Vector3.up, fwd);
+                var look = p + Vector3.up * 1.0f;
+                for (int f = 0; f < 3; f++) { Arena.Override(look + (fwd * 0.82f + side * 0.57f) * 3.6f + Vector3.up * 1.3f, look, 34f, 1f); yield return null; }
+                yield return Shot($"night-{id}-close");
+                Arena.ClearOverride();
+            }
+            Battle.End(ScreenId.Home);
+            G.S.team.Clear(); G.S.team.AddRange(keepTeam); _lineupKey = "";
         }
 
         // Scene budget probe (PLAN step 81): what the current frame asks of a phone. Logged as

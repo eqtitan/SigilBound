@@ -1,0 +1,11 @@
+{
+ "_doc": "Per-hero weight fixes for weight_smooth.mjs (run once on the built GLB; build_remodels_1203.sh runs Holt's). Boxes in glTF metres (+x hero's left, +y up, +z front); exclude = bone-name prefixes whose vertices are left alone; drop = bones whose share is removed in the box first.",
+ "holt": [
+  { "note": "left armpit and back flank under the raised cauldron arm: a hard seam between arm and torso weights (the rig's arm-reach cut) plus stray thigh_l/pelvis shares at chest height stretched into a strip up to the arm in Sword_Attack 1-2 (run 47364382958); smoothed across the seam, upper arm included",
+    "box": { "x": [0.04, 0.42], "y": [1.06, 1.52], "z": [-0.32, 0.08] }, "fade": 0.05, "iters": 10,
+    "drop": ["thigh_l", "pelvis"], "exclude": ["lowerarm", "hand", "Head", "neck"] },
+  { "note": "the same on the right (ladle arm), mirrored",
+    "box": { "x": [-0.42, -0.04], "y": [1.06, 1.52], "z": [-0.32, 0.08] }, "fade": 0.05, "iters": 10,
+    "drop": ["thigh_r", "pelvis"], "exclude": ["lowerarm", "hand", "Head", "neck"] }
+ ]
+}
