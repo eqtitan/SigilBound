@@ -9,3 +9,6 @@ Appended by the Studio Director at the end of each finished task (ORG.md §5). T
   each passed alone and failed together. That is why studios test the combined candidate, not each change in isolation.
 - 2026-12-02 · test gate · **Fix the loop, not the symptom.** When local tests were cut off inside sessions, the answer
   was a script that runs the full gate outside the sandbox and CI as the gate inside it, not skipping the tests.
+- 2026-12-03 · hero must-fixes · **Fix the binding, not the symptom.** Nettle's torn arms, Rook's floating spearhead and Bastian's
+  floating studs were all pieces weighted to bones they do not sit on. Studios check what each piece is skinned to before touching
+  weights by hand, and prove a rig against the shared animation library's own rest pose, because every clip is authored for it.
