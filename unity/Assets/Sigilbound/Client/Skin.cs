@@ -61,6 +61,7 @@ namespace Sigilbound.Client
         // stay inside their own rect and never overlap the next row.
         public static bool DrawFrame(Rect r, string name, float maxK, bool around)
         {
+            Ui.Solid(r);   // the 3D view's taps skip it (TapProps)
             var t = Tex(name); if (t == null) return false;
             if (Event.current.type != EventType.Repaint) return true;
             var b = Border(name, 24);
@@ -95,6 +96,7 @@ namespace Sigilbound.Client
         }
         public static bool DrawButton(Rect r, string name, bool pressed)
         {
+            Ui.Solid(r);
             var t = Tex(name); if (t == null) return false;
             var vn = Variants(name);
             var tp = pressed ? Tex(vn.pressed) : null;

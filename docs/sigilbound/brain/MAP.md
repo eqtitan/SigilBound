@@ -14,7 +14,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 L152 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 L128 L142 L148 L151 L152 |
 | qa | in-house tester, checklists | L139 L140 L141 L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 L128 L142 L148 L149 L151 |
-| scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 |
+| scenes | campaign scenery, cameras; battle light (Core/BattleLight), the forge floor, tappable props (Client/TapProps) | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 L153 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 |
 | campaign | stages, waves, eases | L006 L090 |
 | economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs) | L115 L147 |
@@ -171,6 +171,7 @@ graph LR
   L095 --> L096
   L037 --> L103[L103 tour on a fresh save shot the home screen]
   L060 --> L104[L104 light cannot lift near-black outfits]
+  L104 --> L153[L153 brighter battle light flattened shadows]
   L072 --> L105[L105 fused prop turned about the grip]
   L105 --> L106[L106 Blender 4.2 action names baked nothing]
   L087 --> L107[L107 fused arm tears the back at the T-pose]

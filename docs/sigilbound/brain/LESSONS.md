@@ -1540,3 +1540,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - A "brighter battle" light that also raised the ambient flattened every shadow, and the key matched the old one at a day sun
+- Status: open
+- Systems: scenes, sky, arena, tests
+- Symptom: stages D/F asked for the owner's reference look (bright warm key, lighter floor, real shadows). The battle light already took the sun x1.5 and the ambient x1.7 + 0.06, so heroes and floor were brighter but the shadow side and the cast shadows washed out; Medium's 16 m shadow distance stopped short of the far enemies at #87's ~20 m camera. The first new key (x1.5, floor 1.45) came out exactly as bright as the old one at a typical day sun 1.15 (1.73 = 1.73): only the new BattleLightTests check caught it.
+- Cause: a shadow reads by the key/ambient ratio, not by brightness; raising both keeps the ratio. A minimum (KeyMin) only bites below it, so changing it changes nothing at an ordinary sun. The shadow distance is a quality-tier number set for the old, closer camera.
+- Fix: Core/BattleLight: warm key x1.65 (min 1.45, max 2.1) from 44 degrees, ambient x1.35 + 0.05 (contrast 2.78 -> 3.83), shadow strength 0.82, battle shadow distance = camera distance + 9 m on Medium and up, the floor's base colour x1.28 (the field and the forge patch). Dark heroes: a key-side edge light by mood and a lift of albedo under 0.25 luma inside both character shaders (L104: separation, not light). Branch aaa/battle-lighting.
+- Prevention: when asked for more contrast, test the ratio (key over ambient) and test at a typical value, not only at the limits; tie shadow distance to the camera's distance, not the tier alone; measure the darkest heroes' screen luma before and after (the lighting tour logs SBLIGHT luma per hero).
+- Related: L104, L060, L110
+- Evidence: unity/Tests~/BattleLightTests.cs; unity/Assets/Sigilbound/Core/BattleLight.cs; the lighting tour (-sbShotsNight, SBLIGHT lines)
+
