@@ -1630,3 +1630,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when UI leaves room for something drawn in 3D, fit the camera to that room (NDC box). Don't trust a fixed gap to line up with a fixed camera at every shape.
 - Related: L143, L142
 - Evidence: Client/Screens.cs DrawHero; Client/App.TeamCamera.cs FitHeroCamera
+
+## L162 - `node --test tools/release/` passed on the laptop and failed every CI checks job: Node 22 reads a folder as a module
+- Status: solved
+- Systems: ci, tests
+- Symptom: PR #110 (rollback) was red from its first push (run 47433073680), and once stage 15 merged it, every step's checks job failed too (runs 47436354877, 47436356220, 47436353352), as did each PR's stage-labels run: "Cannot find module '.../tools/release'". Locally the same command passed 17 tests.
+- Cause: the laptop runs Node 26, where `node --test <folder>` runs the tests inside it; the workflows pin Node 22 (setup-node), which treats the argument as a module path. The PR was opened without a green checks run, and the release train merged it into the stage before reading its own CI.
+- Fix: both workflows run `node --test tools/release/*.test.mjs` (the shell expands the files; works on every Node version); stage 15 step 1 commit 6f2761a, carried into steps 2 and 3 by merges.
+- Prevention: the release train reads each PR's latest checks conclusion before cutting a stage, and a red PR is fixed on its own step first. New CI commands are tried on the runner's Node version (the setup-node line), not only on the laptop's.
+- Related: L001, L005
+- Evidence: runs 47433073680, 47436354877, 47436354982; .github/workflows/sigilbound-unity.yml checks job; .github/workflows/sigilbound-pr-labels.yml
