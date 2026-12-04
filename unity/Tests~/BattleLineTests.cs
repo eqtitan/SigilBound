@@ -246,12 +246,12 @@ static class BattleLineTests
     // ---------- numbers: deterministic off the bars (stage 15 gate, run 47433832882, L163) ----------
     // The gate logged numbersOnBars=1 at 21:9 (2520x1080) and 4:3 (2048x1536) in one build and not in the next: the shrink
     // fallback returned the full-size spot ON a bar when every shrunk spot was taken, and a bar that moved after a number was
-    // placed (the camera backing off at the start) landed on it. Here: those two shapes, every line-up plus a dense 7-unit
+    // placed (the camera backing off at the start) landed on it; three more builds failed at 2400x1080 and 2000x923 too. Here: those four shapes, every line-up plus a dense 7-unit
     // one, three hits per unit at once (a multi-hit on every foe, a heal and a status word on every ally), 40 random
     // spreads each; then every bar moves (a camera pull-back) and each number is reflowed.
     static void NumbersDense(Action<bool, string> check)
     {
-        var shapes = DisplayShapes.Matrix.Where(x => (x.PxW == 2520 && x.PxH == 1080) || (x.PxW == 2048 && x.PxH == 1536)).ToList();
+        var shapes = DisplayShapes.Matrix.Where(x => new[] { (2520, 1080), (2048, 1536), (2400, 1080), (2000, 923) }.Contains((x.PxW, x.PxH))).ToList();
         var cases = Cases.Concat(new[] { ("4v3 dense", Enumerable.Range(0, 4).Select(i => new LineUnit(i % 2 == 1, false, 1.5)).ToArray(),
                                                      Enumerable.Range(0, 3).Select(i => new LineUnit(i % 2 == 0, false, 1.5)).ToArray()) }).ToList();
         int total = 0, shown = 0, onBars = 0, orphans = 0, movedOn = 0, reflowed = 0, gone = 0; string firstBad = null;
@@ -314,8 +314,8 @@ static class BattleLineTests
                 }
             }
         }
-        check(onBars == 0, $"numbers never on a bar at 21:9 and 4:3, dense line-ups, 40 spreads, after the camera backs off too ({total} numbers, {shown} drawn, {movedOn} covered by a moved bar: {reflowed} reflowed, {gone} gone){(firstBad != null ? "; first: " + firstBad : "")}");
-        check(orphans == 0, $"numbers drawn at 21:9 and 4:3 stay with their unit ({shown} drawn)");
+        check(onBars == 0, $"numbers never on a bar at 21:9, 20:9, the S26+ and 4:3, dense line-ups, 40 spreads, after the camera backs off too ({total} numbers, {shown} drawn, {movedOn} covered by a moved bar: {reflowed} reflowed, {gone} gone){(firstBad != null ? "; first: " + firstBad : "")}");
+        check(orphans == 0, $"numbers drawn at 21:9, 20:9, the S26+ and 4:3 stay with their unit ({shown} drawn)");
         check(shown >= total * 0.9, $"numbers: the off-the-bars rule drops at most 1 in 10 even three-deep on every unit ({shown} of {total} drawn)");
         // A number boxed in by bars on every side is not drawn on one: it goes above the bar row or is skipped.
         var cage = new List<NumBox> { new NumBox(500, 500, 400, 40), new NumBox(500, 560, 400, 40), new NumBox(500, 620, 400, 40), new NumBox(500, 680, 400, 40), new NumBox(500, 740, 400, 40), new NumBox(500, 800, 400, 40), new NumBox(500, 860, 400, 40) };
