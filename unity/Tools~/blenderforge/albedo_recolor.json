@@ -4,7 +4,8 @@
     "note": "brief: slate-blue plate #8a9aac, storm-blue cape #2a3a52 (the shipped bake had near-black plate and a pale unpainted cape on both sides)",
     "rules": [
       { "name": "cape", "chainIsland": true, "target": "#2a3a52", "mode": "tint", "range": [0.7, 1.3], "pad": 3 },
-      { "name": "plate", "notBones": ["sb_"], "notProps": true, "lumMax": 0.42, "chromaMax": 0.035, "target": "#8a9aac", "mode": "tint", "soft": 0.1, "range": [0.55, 1.3], "pad": 2 }
+      { "name": "plate", "notBones": ["sb_"], "notProps": true, "lumMax": 0.42, "chromaMax": 0.035, "target": "#8a9aac", "mode": "tint", "soft": 0.1, "range": [0.55, 1.3], "pad": 2 },
+      { "name": "plate specks", "notBones": ["sb_"], "notProps": true, "lumMax": 0.25, "chromaMax": 0.09, "hue": [0.3, 0.9], "target": "#8a9aac", "mode": "tint", "soft": 0.1, "range": [0.55, 1.3], "pad": 1 }
     ]
   },
   "morwenna": {

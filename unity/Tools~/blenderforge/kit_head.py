@@ -372,6 +372,56 @@ def tails(X, mat, z, long_=False):
     return out
 
 
+# ---------- beards and long hair the pack parts lack (model-finish list, owner 2026-12-04: Ulfgar option A) ----------
+
+def _chest_blend(X, z_head, z_chest):
+    """Weights for hair that hangs off the head: Head above z_head, spine_03 below z_chest, a smooth blend between,
+    so a long beard or long hair follows the head but does not swing through the chest plate when the head turns."""
+    def w(p):
+        t = min(1.0, max(0.0, (z_head - p.z) / max(1e-4, z_head - z_chest))); t = t * t * (3 - 2 * t)
+        return {"Head": 1.0 - t, "spine_03": t} if t > 0.001 else {"Head": 1.0}
+    return w
+
+
+def beard_braids(X, text):
+    """A full beard falling to two braids with metal beads (Ulfgar's portrait): a beard mass from jaw to chin and two
+    tapered, ridged braids from under the chin down onto the chest, kept forward of the chest plate."""
+    hm = X.mat((X.c.get("hair") or {}).get("colour", "#c8ccd0"), "fur")
+    bead = X.mat(X.pal.get("accent") or "#bfe8ff", "metal")
+    L = 0.19 if has(text, "long") else 0.15
+    chin = Vector((X.cx, X.front + 0.018, X.base + 0.012))
+    # a beard wedge along the jaw and chin (flattened against the face) and a moustache over the upper lip
+    parts = [G.sphere(chin + Vector((0, 0.008, -0.004)), 0.046, hm, segs=18, scale=(1.0, 0.48, 1.15)),
+             G.sphere(Vector((X.cx, X.front + 0.006, X.base + 0.045)), 0.03, hm, segs=14, scale=(1.25, 0.4, 0.38))]
+    for sx in (-1, 1):
+        p0 = chin + Vector((sx * 0.022, -0.006, -0.02))
+        pts = G.bezier(p0, p0 + Vector((sx * 0.006, -0.03, -L * 0.3)), p0 + Vector((sx * 0.004, -0.05, -L * 0.7)), p0 + Vector((sx * 0.002, -0.055, -L)), n=14)
+        parts.append(G.sweep(pts, G.taper(len(pts), 0.014, 0.006), hm, segs=8, ridge=0.28, ridges=11, cap=True))
+        for t in (0.55, 0.82):
+            q = pts[int(t * (len(pts) - 1))]; d = (pts[int(t * (len(pts) - 1)) + 1] - q).normalized()
+            parts.append(G.lathe([(0.0, 0.0), (0.011, 0.0), (0.013, 0.005), (0.011, 0.01), (0.0, 0.01)], bead, center=q - d * 0.005, segs=12, M=G.frame(d)))
+    z_head = X.base + 0.01; z_chest = X.base - L * 0.9
+    return X.add(G.join(parts), _chest_blend(X, z_head, z_chest), piece="beard:braids")
+
+
+def back_hair(X, text):
+    """Long hair falling from under a helm rim at the back of the head to the shoulders: a fan of flat strands."""
+    hm = X.mat((X.c.get("hair") or {}).get("colour", "#c8ccd0"), "fur")
+    z0 = X.brow - 0.03; z1 = X.base - (0.12 if has(text, "very long") else 0.07)
+    parts = []
+    n = 15
+    for k in range(n):
+        a = math.radians(42 + k * (96 / (n - 1)))         # the back of the head only (0 = +x, 90 = the back, +y): never over the ears
+        rx = X.hw + 0.004; ry = (X.back - X.cy) + 0.004
+        p0 = Vector((X.cx + math.cos(a) * rx * 0.98, X.cy + math.sin(a) * ry * 0.98, z0))
+        out = Vector((math.cos(a), math.sin(a), 0))
+        p3 = Vector((X.cx + math.cos(a) * (rx + 0.03), X.cy + math.sin(a) * (ry + 0.035), z1 + 0.018 * math.sin(k * 2.3)))
+        pts = G.bezier(p0, p0 + out * 0.015 + Vector((0, 0, -0.04)), p3 + Vector((0, 0, 0.05)) + out * 0.01, p3, n=12)
+        # flat, overlapping locks (a curtain, not tubes): wide across, thin through, tapering to a point
+        parts.append(G.sweep(pts, [(0.024, 0.0035)] * 4 + [(0.022, 0.0035)] * 5 + [(0.012, 0.003), (0.007, 0.0025), (0.003, 0.002), (0.0, 0.0)], hm, segs=6, side=Vector((-math.sin(a), math.cos(a), 0)), cap=True))
+    return X.add(G.join(parts), _chest_blend(X, X.base + 0.02, z1 - 0.02), piece="hair:long back")
+
+
 # ---------- halos ----------
 
 def halo(X, text):
@@ -1424,6 +1474,10 @@ def head(c, arm, mats, U):
             horns(X, "thorn antler", "antler")
         if has(h, "porcelain", "mask") and once("mask"):
             mask(X, h)
+    # design fields the pack parts cannot make (owner 2026-12-04, Ulfgar option A): "beard": "... braids ...", long hair under a helm
+    if has(str(c.get("beard", "")).lower(), "braid") and once("beard-braids"): beard_braids(X, str(c.get("beard", "")).lower())
+    hs_ = str((c.get("hair") or {}).get("style", "")).lower()
+    if c.get("sex", "male") == "male" and has(hs_, "long") and has(h, "helm", "helmet") and once("back-hair"): back_hair(X, hs_)
     # crowns, circlets, halos (head slot or kit)
     if has(allt, "crown") and not str(o.get("head", "")).startswith("Noble_Head_Crown") and not has(allt, "coral crown welded") and once("crown"):
         txt = h if has(h, "crown") else next((k for k in c.get("kit", []) if "crown" in str(k).lower()), allt)
