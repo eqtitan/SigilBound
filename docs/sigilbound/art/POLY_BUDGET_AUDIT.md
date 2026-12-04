@@ -97,8 +97,10 @@ source's. Dispatch the build with `clip_heroes` set to the batch (worst first) s
 
 **Status:** B1 in PR #93 (branch `aaa/bands-b1-trim`). First real build (run 47256606130): 17 of 21 passed the tear gate;
 aelira, clemence, ilsabet and kaelith failed against lines the game had never measured (L145; `tear_compare.mjs`). Re-run:
-the 17 with the hardened trim (open borders, small/thin pieces and spring cloth locked; holes exactly unchanged) and the
-four untrimmed, to get their in-game lines before they are trimmed. Morwenna draws LOD1 on Low, like the other kit heroes (L144).
+run 47271299069 on c6fee8ea: the 17 with the hardened trim (open borders, small/thin pieces and spring cloth locked;
+holes exactly unchanged) all passed; the four untrimmed read the same as trimmed (aelira 646, kaelith 735, clemence 599,
+ilsabet 345: 1.4-5.7x their offline lines), so the gap was the measure, not the trim. Their real-build lines wait for the
+owner after a look at the frames; they are trimmed in a later batch. Morwenna draws LOD1 on Low, like the other kit heroes (L144).
 Each batch build: `node tear_compare.mjs SMOKE_DIR --record RUN` after prepare-models; PolyBandTests needs a passing
 trimmed in-game record (`docs/sigilbound/art/tear_game.txt`) for every hero on the trim list.
 
