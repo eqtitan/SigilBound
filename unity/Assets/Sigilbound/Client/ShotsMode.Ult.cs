@@ -3,7 +3,8 @@
 // and effects) and then with the new look, from the same seed at a fixed 30 steps per game second, so the two recordings are
 // frame-matched before/after (L096). Throwaway saves, nothing written.
 //   - each hero below leads a solo team into stage 1-2 (Hollow enemies) and casts its ultimate on its first ready turn
-//     (BattleController.ForceUlt); frames from that turn to 3.4 s later: ults/<hero>-<look>/f-<n>.jpg (640x360), and full-size
+//     (BattleController.ForceUlt). The fight runs at 3x until that turn starts, then at 1x (the same in both looks, so the
+//     frames still match); every 2nd frame from that turn to 2.6 s later: ults/<hero>-<look>/f-<n>.jpg (640x360), and full-size
 //     ults/<hero>-<look>-start.jpg (the Hollows before the cast), -contact.jpg (3 frames after the contact) and -late.jpg
 //     (36 frames after: the death fade, and nothing left lying about)
 //   - the Titan practice fight shot 6 s in, both looks: ults/titan-<look>.jpg (the molten cracks)
@@ -39,7 +40,7 @@ namespace Sigilbound.Client
                 g.StartWith(GameData.Starters[0]);
                 g.S.team.Clear();
                 var h = g.AddHero(hero); h.level = 40; h.stars = 4; g.S.team.Add(h.uid);
-                g.S.settings.auto = true; g.S.settings.speed = 1; g.S.settings.autoReplay = false;
+                g.S.settings.auto = true; g.S.settings.speed = 3; g.S.settings.autoReplay = false;   // 3x until the ultimate's turn
                 return g;
             }
             NoSave = true; _shotLineup = null; _shotNoUi = false;
@@ -65,7 +66,7 @@ namespace Sigilbound.Client
                             var w = s.Split(' ');
                             if (w.Length > 1 && w[1] == hero)
                             {
-                                if (w[0] == "act" && act < 0 && s.Contains("skill=2")) act = f;
+                                if (w[0] == "act" && act < 0 && s.Contains("skill=2")) { act = f; G.S.settings.speed = 1; Time.timeScale = 1; }   // the cast at 1x
                                 else if (w[0] == "contact" && contact < 0 && act >= 0) contact = f;
                             }
                             if (w[0] == "ultfx" && s.Contains("from=" + hero)) { nFx++; if (firstFx < 0) firstFx = f; }
@@ -81,14 +82,15 @@ namespace Sigilbound.Client
                         else
                         {
                             var shotAt = new Dictionary<int, string>();
-                            for (int f = 0; f < UltFps * 34 / 10 && Battle.InProgress; f++)
+                            for (int f = 0; f < UltFps * 26 / 10 && Battle.InProgress; f++)
                             {
                                 yield return new WaitForEndOfFrame();
                                 int now = Time.frameCount - frame0;
+                                string full = f == 0 ? "start" : contact >= 0 && now == contact + 3 ? "contact" : contact >= 0 && now == contact + 36 ? "late" : null;
+                                if (full == null && f % 2 == 1) { yield return null; continue; }   // every 2nd frame (15 a second) plus the three stills
                                 var tex = ScreenCapture.CaptureScreenshotAsTexture();
                                 try
                                 {
-                                    string full = f == 0 ? "start" : contact >= 0 && now == contact + 3 ? "contact" : contact >= 0 && now == contact + 36 ? "late" : null;
                                     if (full != null) File.WriteAllBytes(Path.Combine(dir, $"{tag}-{full}.jpg"), tex.EncodeToJPG(90));
                                     var rt = RenderTexture.GetTemporary(640, 360, 0);
                                     Graphics.Blit(tex, rt);
