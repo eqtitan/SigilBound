@@ -125,3 +125,19 @@ The current grove (the one with the next stage, "Grove N · next stage") is draw
 groves in order. On opening, the screen scrolls only as far as that grove needs to show whole, never past the Seeds card's top, and not
 at all when 100 Seeds are ready (Awaken is on the card). `Core/Orchard.cs OrchardLayout` holds the numbers; AshmiraTests checks the rule
 for tap heights 48 and 56 and view heights 300-1000. The tours shoot both the opened view ("orchard") and scroll 0 ("orchard-top").
+
+## Orchard XP (owner, build 638, 3 Dec 2026)
+Stages 1, 2 and 10 all paid 16,675 XP each (14-6's replay XP), so climbing the Orchard felt like it gave nothing more. The owner asked
+for XP that rises with the stage. As built (`Game.OrchardXp`): the campaign's own reward curve carried on past 14-6, so Orchard stage
+k pays what campaign stage 14-6 + k + 1 would: the level-60 base (60 + 60² x 3.2 = 11,580) times 1 + 2% per stage past the reward cap
+(`Curve.Act2RewardPerStage`, `RewardCapIdx` 61). The same XP on a first clear and a replay; gold and gear keep the owner's rules above.
+
+| Orchard stage | 1 | 2 | 10 | 25 | 50 | 75 | 100 |
+|---|---|---|---|---|---|---|---|
+| XP each (was 16,675) | 16,907 | 17,138 | 18,991 | 22,465 | 28,255 | 34,045 | 39,835 |
+
+Economy check: the 100 first clears pay about 2.84 million XP per hero (flat 16,675 paid 1,667,500); taking a 6-star hero from level 50 to 60 needs
+357,920, so the first clears carry about eight heroes through Act II's last levels, and heroes at their cap gain nothing either way. A
+replay of Orchard 100 pays 2.4x a 14-6 replay, the best XP farm in the game, but at level 70 foes that only a strong team clears
+(`-- orchard 60`, unchanged by this: strong 88% at stage 100, a mid team 0%). Gold per stage is unchanged (5,472, bosses 16,416 on the first
+clear), so the gold economy and the gear rules the owner set stay as they were.

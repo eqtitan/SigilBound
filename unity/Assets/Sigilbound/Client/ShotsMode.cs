@@ -1764,6 +1764,41 @@ namespace Sigilbound.Client
                 yield return LayoutQuiet(10f);
                 yield return Shot("titan-2"); LogLayout("titan-2");
                 Battle.End(ScreenId.Home);
+                // Results and timers (owner, build 638): an Orchard win with a best time to beat (a staged slower best, so the
+                // "New best!" tag shows; one hero at its level cap for "Max level"), the Climb Summary as a campaign climb that
+                // reached 15-6, the Titan info screen top and rewards, and the stage list and Orchard grid with best times.
+                G.S.cleared = GameData.TotalStages; G.S.orchard = new OrchardSave { cleared = 9, seeds = 9 };
+                G.S.best[BestTimes.Orchard(9)] = new BestTime { t = 3000, day = "2026-12-01", power = 1, team = "staged" };
+                for (int s = 0; s < 6; s++) G.S.best[BestTimes.Stage(GameData.TotalStages - 6 + s)] = new BestTime { t = 520 + 37 * s, day = "2026-12-02", team = "staged" };
+                foreach (var h in G.Team) if (h.id == "vex") h.level = GameData.MaxLevelFor(h.stars);
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+                G.S.settings.speed = 3;
+                Battle.Begin(BattleSpec.ForOrchard(9));
+                yield return new WaitForSecondsRealtime(2f);
+                var ocore = Battle.Engine;
+                float ountil = Time.realtimeSinceStartup + 150f;
+                while (ocore != null && Battle.InProgress && Time.realtimeSinceStartup < ountil)
+                {
+                    foreach (var e in ocore.Enemies) if (e.Alive && e.Hp > 1) e.Hp = 1;   // hurry to the win (nothing is saved)
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+                G.S.settings.speed = 1;
+                yield return new WaitForSecondsRealtime(4f);   // the victory pose, then the results
+                var ob = G.BestOf(BestTimes.Orchard(9));
+                ShotLog($"SBRESULTS orchard-10 won={(ocore != null && ocore.Result == BattleResult.Victory)} best={(ob != null ? BestTimes.Clock(ob.Seconds) : "none")} v={G.S.v} modal={ModalOpen}");
+                yield return Shot("results-orchard");
+                Battle.StageClimbEnd(); yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("climb-summary-end");
+                Battle.End(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+                CloseModal(); Go(ScreenId.Trials); Go(ScreenId.Titan); _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("titan-info");
+                _scroll.y = 520; yield return new WaitForSecondsRealtime(0.5f); yield return Shot("titan-info-moves");
+                _scroll.y = 5000; yield return new WaitForSecondsRealtime(0.5f); yield return Shot("titan-info-rewards");
+                _scroll = Vector2.zero;
+                _hardTab = false; _act = 2; Go(ScreenId.Campaign); _chapterOpen = GameData.TotalStages / GameData.StagesPerChapter - 1; yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("stage-list"); _chapterOpen = -1; _act = 0;
+                _groveOpen = 0; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("orchard-grid"); _groveOpen = -1;
             }
             finally
             {

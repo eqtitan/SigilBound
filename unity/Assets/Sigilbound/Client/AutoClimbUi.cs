@@ -144,6 +144,14 @@ namespace Sigilbound.Client
             return open ? SpecFor(area, at, log.Dungeon) : null;
         }
 
+        // The screenshot tour: the Climb Summary as a campaign climb that reached the end (15-6) shows it.
+        public void StageClimbEnd()
+        {
+            var log = new ClimbLog(ClimbArea.Normal); log.Fights = 1; log.Cleared = 1; log.Gold = 5928; log.Xp = 18065; log.Gear = 1;
+            log.First = log.Last = $"Stage {Game.StageLabel(TotalStages - 1)}";
+            _climb = log; StopClimb(ClimbStop.ReachedEnd, log.Last);
+        }
+
         // ---------- Climb Summary ----------
         void ShowClimbSummary()
         {
@@ -226,11 +234,18 @@ namespace Sigilbound.Client
             var back = log.Area == ClimbArea.Arena ? ScreenId.ArenaPvp : log.Area == ClimbArea.Dungeon ? ScreenId.Dungeon : ScreenId.Campaign;
             string place = log.Area == ClimbArea.Arena ? "Arena" : log.Area == ClimbArea.Dungeon ? "Dungeons" : "Map";
             float bh = Mathf.Max(44, Ui.Tap), rowH = Ui.ButtonRowHeight(r.width, 3);
-            var row = new[] { (Words.BackTo(place), UiRole.Secondary, true), (Words.EditTeam, UiRole.Secondary, true), replay ? (Words.Again, UiRole.Primary, true) : ("Keep climbing", UiRole.Primary, resume != null) };
+            // Nothing left to climb (owner, build 638: "Keep climbing" stayed the main button at 15-6): the Ember Orchard when
+            // it is open and Ashmira still sleeps, otherwise no third button and Back to <place> is the main one.
+            bool orchard = !replay && resume == null && log.Area == ClimbArea.Normal && HomeNext.OrchardLeads(G);
+            bool third = replay || resume != null || orchard;
+            var row = third
+                ? new[] { (Words.BackTo(place), UiRole.Secondary, true), (Words.EditTeam, UiRole.Secondary, true), replay ? (Words.Again, UiRole.Primary, true) : orchard ? ("To the Ember Orchard", UiRole.Primary, true) : ("Keep climbing", UiRole.Primary, true) }
+                : new[] { (Words.EditTeam, UiRole.Secondary, true), (Words.BackTo(place), UiRole.Primary, true) };
             int hit = Ui.ButtonRow(new Rect(r.x, r.yMax - rowH, r.width, rowH), row);
+            if (!third) { if (hit == 0) EditTeam(); else if (hit == 1) End(back); return; }
             if (hit == 0) End(back);
             else if (hit == 1) EditTeam();
-            else if (hit == 2) { if (replay) { App.CloseModal(); Begin(spec); } else Keep(); }
+            else if (hit == 2) { if (replay) { App.CloseModal(); Begin(spec); } else if (orchard) End(ScreenId.Orchard); else Keep(); }
         }
 
         // ---------- the switches on the results screens ----------

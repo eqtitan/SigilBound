@@ -1,0 +1,79 @@
+// Results and timers (owner, build 638): the battle clock stops at the last blow and a best time is saved per stage
+// (Core/BestTimes.cs, save version 2), the results fit their lines and show XP per hero, the Climb Summary at the
+// campaign's end points to the Ember Orchard, the Titan info screen fits and uses one number style, and Orchard XP rises
+// with the stage.
+using System;
+using System.IO;
+using System.Linq;
+using Sigilbound.Core;
+
+static class ResultsTimersTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var now = new DateTime(2026, 12, 3, 19, 0, 0, DateTimeKind.Utc);
+        var g = new Game(new SaveData()) { Now = () => now };
+        g.StartWith(GameData.Starters[0]);
+
+        // ---------- best times ----------
+        string key = BestTimes.Orchard(9);
+        var a = g.RecordTime(key, 92.04, 16187, "ulfgar,morwenna");
+        var b = g.RecordTime(key, 114.0, 16187, "ulfgar,morwenna");
+        var c = g.RecordTime(key, 57.36, 17000, "ulfgar,vex");
+        var best = g.BestOf(key);
+        check(a.newBest && a.before == null && !b.newBest && c.newBest && c.before.t == 920 && best.t == 574 && best.team == "ulfgar,vex" && best.power == 17000 && best.day == "2026-12-03",
+              $"best times: the first win sets it, a slower one keeps it, a faster one replaces it (t={best.t} tenths, set {best.day})");
+        check(BestTimes.Clock(57.36) == "0:57" && BestTimes.Clock(92.04) == "1:32" && BestTimes.Clock(0) == "0:00",
+              "best times: shown as the battle clock shows them (0:57, 1:32)");
+        check(BestTimes.Stage(12) == "stage:12" && BestTimes.Hard(12) == "hard:12" && BestTimes.Orchard(36) == "orchard:36" && BestTimes.Dungeon(DungeonKey.Vault, 3) == "dungeon:vault:3",
+              "best times: one key per stage (campaign, Hard, Orchard, dungeon floors), ready for a leaderboard per key");
+
+        // ---------- save round trip and version step ----------
+        g.RecordTime(BestTimes.Dungeon(DungeonKey.Forge, 9), 71.2, 15000, "azura");
+        var json = SaveCodec.ToJson(g.S);
+        var back = SaveCodec.FromJson(json);
+        check(Json.Int(Json.Parse(json), "v") == BestTimes.SaveVersion && back != null && back.best.Count == 2 && back.best[key].t == 574 && back.best[key].team == "ulfgar,vex"
+              && back.best[key].power == 17000 && back.best["dungeon:forge:9"].t == 712,
+              "save: best times round-trip (\"best\" key, tenths, day, power, team) and make the save version 2");
+        var plain = new SaveData(); var pj = SaveCodec.ToJson(plain); var pb = SaveCodec.FromJson(pj);
+        check(!pj.Contains("\"best\"") && Json.Int(Json.Parse(pj), "v") == 1 && pb.best.Count == 0, "save: a save with no best time stays version 1 with no \"best\" key (web saves load unchanged)");
+        var bad = SaveCodec.FromJson(pj.Replace("\"v\":1", "\"v\":2,\"best\":{\"stage:1\":{\"t\":-5},\"stage:2\":7,\"stage:3\":{\"t\":123}}"));
+        check(bad != null && bad.best.Count == 1 && bad.best["stage:3"].t == 123, "save: malformed best entries are dropped, good ones kept");
+
+        // ---------- Orchard XP ----------
+        var xs = Enumerable.Range(0, Game.OrchardStages).Select(Game.OrchardXp).ToList();
+        bool rising = xs.Zip(xs.Skip(1), (p, q) => q > p).All(x => x);
+        int xp14 = Game.StageRewards(Game.OrchardKeyStage, false).Xp;
+        check(rising && xs[0] > xp14 && xs[0] == 16907 && xs[1] == 17138 && xs[9] == 18991 && xs[49] == 28255 && xs[99] == 39835 && Game.OrchardRewards(9, true).Xp == xs[9] && Game.OrchardRewards(9, false).Xp == xs[9],
+              $"orchard XP: rises every stage from 14-6's {xp14:N0} (Orchard 1 {xs[0]:N0}, 10 {xs[9]:N0}, 100 {xs[99]:N0}), first clear and replay alike (MYTHICAL.md table)");
+
+        // ---------- the Climb Summary's end ----------
+        var e = new Game(new SaveData()) { Now = () => now }; e.StartWith(GameData.Starters[0]); e.S.cleared = GameData.TotalStages;
+        bool leads = HomeNext.OrchardLeads(e); e.Orchard.built = true;
+        check(leads && !HomeNext.OrchardLeads(e), "climb summary: at the campaign's end the Orchard leads until Ashmira is awakened");
+
+        // ---------- client wiring ----------
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
+        if (root == null) { check(true, "results and timers: client sources not found here (skipped)"); return; }
+        string Src(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
+        string bc = Src("BattleController.cs"), times = Src("BattleController.Times.cs"), climb = Src("AutoClimbUi.cs"), screens = Src("Screens.cs"), prep = Src("PrepScreens.cs"), orch = Src("OrchardScreen.cs");
+        int fin = bc.IndexOf("void Finish()", StringComparison.Ordinal);
+        string finish = fin >= 0 ? bc.Substring(fin, 600) : "";
+        check(finish.Contains("_battleSecs = Time.time - _tGame0;") && finish.IndexOf("_battleSecs =", StringComparison.Ordinal) < finish.IndexOf("Time.timeScale = 1", StringComparison.Ordinal)
+              && finish.Contains("RecordBattleTime()") && bc.Contains("Mathf.FloorToInt(BattleSecs)") && times.Contains("G.RecordTime(_timeKey"),
+              "battle clock: stops at the last blow (game time, before the speed is reset), the HUD shows it, a win records the best time");
+        check(bc.Contains("{TimeLine()}") && times.Contains("\" · Best \"") == false && times.Contains("Best {BestTimes.Clock(best.Seconds)}") && bc.Contains("\"New best!\""),
+              "results: \"Time 0:57 · Best 0:52\" and a \"New best!\" tag");
+        check(!bc.Contains("new Rect(strip.xMax - 180, strip.y - 16, 176, 14), spec.FirstText") && bc.Contains("Ui.Text(new Rect(r.x, r.y + 6, r.width, 18), tags,"),
+              "results: the first-clear line gets the full width (\"First clear: a Mythical Seed (1…\" was cut)");
+        check(bc.Contains("XpGained(u, reward.Xp)") && bc.Contains("\"Rank up to raise the cap\"") && bc.Contains("Level Up!") && bc.Contains("\"Max level\""),
+              "results: each hero card shows the XP gained with its bar, Level Up! or Max level");
+        check(climb.Contains("\"To the Ember Orchard\"") && climb.Contains("HomeNext.OrchardLeads(G)") && climb.Contains("(Words.BackTo(place), UiRole.Primary, true)"),
+              "climb summary: nothing left to climb shows To the Ember Orchard, or Back to map as the main button");
+        check(screens.Contains("TitanMovesHeight(") && screens.Contains("Ui.Round(note,") && screens.Contains("NumText.Full(t.Dmg)") && !screens.Contains("Ui.Fmt(t.Dmg)") && screens.Contains("t.Reward.ToString(), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true"),
+              "titan info: moves measured to fit, the ridges note on a plate, rewards wrap, one number style (125,000+)");
+        check(prep.Contains("G.BestOf(hard ? BestTimes.Hard(idx) : BestTimes.Stage(idx))") && orch.Contains("G.BestOf(BestTimes.Orchard(k))"),
+              "best times: shown beside each cleared stage in the stage list and the Orchard grid");
+    }
+}
