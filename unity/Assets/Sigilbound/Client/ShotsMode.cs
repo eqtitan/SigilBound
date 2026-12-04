@@ -337,6 +337,7 @@ namespace Sigilbound.Client
             for (int i = 1; i <= 6 && Battle.InProgress; i++) { yield return Shot($"titan-{i}"); LogBudget($"titan-{i}"); LogTitanBounds($"titan-{i}"); yield return new WaitForSecondsRealtime(3.2f); }
 
             if (!NoBeatsArg()) yield return BeatTour();
+            if (!NoUltArg()) yield return UltTour();   // stage C/F: every case before/after in this build
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();

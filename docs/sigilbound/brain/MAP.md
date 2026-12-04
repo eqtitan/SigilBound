@@ -19,7 +19,8 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | campaign | stages, waves, eases | L006 L090 |
 | economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs) | L115 |
 | ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 |
-| arena | ArenaReactor, effects | L015 L055 L110 |
+| arena | ArenaReactor, effects | L015 L055 L110 L143 |
+| vfx | skill effects (Client/SkillFx.cs, SkillFx.Ult.cs, FxPillar), Hollow look (HollowLook, SigilHollowOutline.shader, _Hollow / _Dissolve in the character shaders), Titan molten seams (_Molten), the ultimates tour (ShotsMode.Ult.cs, SBULT) | L102 L104 L110 L119 L127 L142 L143 L144 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 |
 | licensing | credits, licences | L007 L075 L112 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 |
@@ -58,6 +59,9 @@ graph LR
   L109 --> L139[L139 new screens shot only at desktop scale]
   L135 --> L140[L140 rule protected the data, not the button]
   L139 --> L141[L141 scroll-to fix hid the header and main button]
+  L104 --> L142[L142 per-piece hulls: Hollows as wireframe scribbles]
+  L110 --> L143[L143 HDR effect colours went grey under ACES and Low]
+  L119 --> L144[L144 ultimate effects tiny and fired at the cast]
   L018 --> L039[L039 physics standard]
   L036 --> L039
   L039 --> L040[L040 classifier limits]

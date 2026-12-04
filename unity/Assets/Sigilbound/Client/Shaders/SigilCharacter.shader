@@ -12,6 +12,8 @@
 //     contour is drawn at constant width, pulsing), used by the Titan and forge heroes.
 // The web tags each merged vertex with a shading role; here every role (skin, cloth, metal...) is
 // its own material (one submesh each), so the role lives in the material's properties instead.
+// Hollow death fade (HollowLook.FadeOut, owner review 2026-12-02): _Dissolve 0..1 crumbles the piece away in rest-pose noise
+// with a hot edge in _DissolveColor; its shadow and depth go out halfway through. 0 on every living unit (a uniform branch).
 // Passes: UniversalForward, ShadowCaster, DepthOnly. SRP-batcher compatible (one UnityPerMaterial).
 // If this shader fails on a device, Client/Materials.cs falls back to URP Lit automatically.
 Shader "Sigilbound/Character"
@@ -33,6 +35,8 @@ Shader "Sigilbound/Character"
         [HDR] _CrackColor ("Crack seam colour", Color) = (0, 0, 0, 1)
         _CrackScale ("Crack scale", Float) = 3.2
         _CrackPulse ("Crack pulse (0 = off)", Float) = 0
+        _Dissolve ("Death fade (0 whole, 1 gone)", Range(0, 1)) = 0
+        [HDR] _DissolveColor ("Death fade edge colour", Color) = (1.6, 0.25, 0.45, 1)
     }
 
     SubShader
@@ -58,6 +62,8 @@ Shader "Sigilbound/Character"
             float4 _CrackColor;
             float _CrackScale;
             float _CrackPulse;
+            float _Dissolve;
+            float4 _DissolveColor;
         CBUFFER_END
         ENDHLSL
 
@@ -150,6 +156,9 @@ Shader "Sigilbound/Character"
             {
                 float3 n = normalize(i.normalWS);
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                // Death fade: flakes about 11 cm across in the rest pose (they do not swim with the clip).
+                float dn = _Dissolve > 0.0 ? CN2(i.restOS * 9.0) : 1.0;
+                if (_Dissolve > 0.0) clip(dn - _Dissolve * 1.05);
 
                 float2 det = Detail(i.restOS, normalize(i.restN));
                 // R is materials.mjs's albedo band (about 0.8-0.95), G the normalized height: tint the
@@ -210,6 +219,7 @@ Shader "Sigilbound/Character"
                 col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
 
                 col += emission;
+                if (_Dissolve > 0.0) col += _DissolveColor.rgb * (1.0 - saturate((dn - _Dissolve * 1.05) / 0.08));
                 col = MixFog(col, i.fogFactor);
                 return half4(col, 1.0);
             }
@@ -246,7 +256,7 @@ Shader "Sigilbound/Character"
                 o.positionCS = positionCS;
                 return o;
             }
-            half4 ShadowFrag(ShadowVaryings i) : SV_Target { return 0; }
+            half4 ShadowFrag(ShadowVaryings i) : SV_Target { clip(0.5 - _Dissolve); return 0; }
             ENDHLSL
         }
 
@@ -263,7 +273,7 @@ Shader "Sigilbound/Character"
             struct DepthAttributes { float4 positionOS : POSITION; };
             struct DepthVaryings { float4 positionCS : SV_POSITION; };
             DepthVaryings DepthVert(DepthAttributes input) { DepthVaryings o; o.positionCS = TransformObjectToHClip(input.positionOS.xyz); return o; }
-            half4 DepthFrag(DepthVaryings i) : SV_Target { return i.positionCS.z; }
+            half4 DepthFrag(DepthVaryings i) : SV_Target { clip(0.5 - _Dissolve); return i.positionCS.z; }
             ENDHLSL
         }
     }

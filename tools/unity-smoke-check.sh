@@ -121,6 +121,20 @@ if [ -f "$SHOTS" ] && grep -q '^SBBEAT-START' "$SHOTS"; then
   else echo "ok: $npair contacts, every hit cue within one frame (SBBEAT)"; fi
 fi
 
+# Ultimates tour (ShotsMode.UltTour, stage C/F, owner review 2026-12-02: four ultimates showed nothing visible). Every "after"
+# case casts its ultimate, and its element burst (SkillFx.UltHit, "ultfx") lands within one frame of the contact (30 steps per
+# game second); a support ultimate (no contact) still shows a burst on the allies it reaches.
+if [ -f "$SHOTS" ] && grep -q '^SBULT-CASE' "$SHOTS"; then
+  ultbad=$(awk '$1=="SBULT-CASE" && $3=="look=after" {
+      h=$2; if ($0 ~ /no ultimate cast/) { print h " cast no ultimate"; next }
+      for (i=4; i<=NF; i++) { split($i, kv, "="); v[kv[1]]=kv[2] }
+      if (v["ultfx"]+0 < 1) print h " showed no ultimate burst"
+      else if (v["contact"]+0 >= 0 && v["first"] - v["contact"] > 1) print h " burst " (v["first"] - v["contact"]) " frames after its contact" }' "$SHOTS")
+  nult=$(grep -c '^SBULT-CASE .* look=after' "$SHOTS" || true)
+  if [ -n "$ultbad" ]; then bad "ultimates without a visible burst on contact (SBULT):"; sed 's/^/    /' <<<"$ultbad"
+  else echo "ok: $nult ultimates, each burst within one frame of its contact (SBULT)"; fi
+fi
+
 # Tear detector (PLAN step 136, Core/Rig/TearCheck.cs): each clip-check hero's SBTEAR-HERO line (the worst frame of each
 # measure) against its accepted line in docs/sigilbound/art/tear_baseline.txt (no line = zeros), with TearCheck.Over's
 # margins: area x1.25 + 50 cm2, loose/still/float + 8 vertices, sunk + 10 %, holes x1.1 + 20 cm. A hero whose model did

@@ -17,6 +17,7 @@ static class BattleVisualsTests
         Numbers(check);
         Effects(check);
         Hollow(check);
+        FxColours(check);
         Sources(check);
     }
 
@@ -214,6 +215,53 @@ static class BattleVisualsTests
         var fails = grounds.Where(hex => !BattleFx.RedReads(Lin(hex, 0.46))).ToList();
         check(fails.Count == 0, $"the Hollow red reads against all {grounds.Length} biome grounds{(fails.Count > 0 ? " (not: " + string.Join(", ", fails) + ")" : "")}");
         check(BattleFx.OutlineGain(0) * BattleFx.HollowRed[0] < 1.0 + 1e-9 && BattleFx.OutlineGain(2) > 1, "the outline is HDR (bloom) on High and Ultra, plain on Low");
+        // Stage C (owner review 2026-12-02): a deep crimson line that only just blooms, not the old 1.6x hot pink.
+        check(BattleFx.OutlineGain(3) * BattleFx.HollowRed[0] <= 1.2 && BattleFx.HollowRed[1] < 0.1, $"the outline is a deep crimson, at most 1.2 bright on High/Ultra ({BattleFx.OutlineGain(3) * BattleFx.HollowRed[0]:0.##})");
+        // Eyes readable at 70 px tall (ART_DIRECTION pillar 2): each dot at least 3.5 px; not a blob at the close camera.
+        check(BattleFx.EyePx(70) >= 3.5 && BattleFx.EyePx(400) <= 40, $"Hollow eyes: {BattleFx.EyePx(70):0.#} px at a 70 px figure, {BattleFx.EyePx(400):0.#} px at 400 px");
+        // Owner choice 2026-12-04 ("bigger glowing eyes first"), at #87's battle camera on the S26+ (2000x923): a foe at
+        // least 20% of the screen height (BattleLine MinHeroRule) is 185 px tall; each eye a 12 px+ hot core in a soft halo.
+        double foePx = 0.20 * 923;
+        check(BattleFx.EyePx(foePx) >= 12 && BattleFx.EyeHaloPx(foePx) >= 2 * BattleFx.EyePx(foePx) && BattleFx.EyeHaloPx(foePx) <= 60,
+            $"Hollow eyes at the phone battle camera: core {BattleFx.EyePx(foePx):0.#} px, halo {BattleFx.EyeHaloPx(foePx):0.#} px on a {foePx:0} px foe");
+        bool eyeRed = Enumerable.Range(0, 4).All(tier => { var c = BattleFx.EyeCoreColour(tier); var h = BattleFx.EyeHaloColour(tier);
+            return c[0] > 3 * c[1] && c[0] > 3 * c[2] && h[0] > 5 * h[1] && Math.Max(c[0], Math.Max(c[1], c[2])) <= BattleFx.FxCap(tier) + 1e-9; });
+        check(eyeRed && BattleFx.EyeCoreColour(2)[0] > 1.5 && BattleFx.EyeCoreColour(0)[0] <= 1 + 1e-9,
+            $"Hollow eyes stay red on every tier, HDR (bloom) on High ({BattleFx.EyeCoreColour(2)[0]:0.##}), capped on Low");
+        check(Math.Abs(BattleFx.EyeFade(1) - 1) < 1e-9 && Math.Abs(BattleFx.EyeFade(0.7) - 1) < 1e-9 && BattleFx.EyeFade(0) > 0.5 && BattleFx.EyeFade(-0.5) == 0 && BattleFx.EyeFade(-1) == 0,
+            $"Hollow eyes: full facing and three-quarter, {BattleFx.EyeFade(0):0.##} in profile, gone for a head turned away");
+        // Dead Hollows go: the fade starts after the death clip and is over within 2.5 s of the blow.
+        check(BattleFx.FadeAfter >= 0.8 && BattleFx.FadeAfter + BattleFx.FadeTime <= 2.5, $"Hollow death fade: starts {BattleFx.FadeAfter} s after death, gone by {BattleFx.FadeAfter + BattleFx.FadeTime} s");
+    }
+
+    // ---------- stage F: effect colours keep their element ----------
+    static void FxColours(Action<bool, string> check)
+    {
+        // The vfx.mjs palettes' cores and mains (linear HDR), as SkillFx.Palettes.
+        var pal = new Dictionary<string, double[][]>
+        {
+            ["flame"] = new[] { new[] { 4.2, 2.3, 0.8 }, new[] { 3.4, 0.85, 0.16 } },
+            ["gale"] = new[] { new[] { 1.9, 3.6, 2.2 }, new[] { 0.45, 2.6, 1.1 } },
+            ["tide"] = new[] { new[] { 1.9, 3.0, 4.0 }, new[] { 0.3, 1.3, 3.6 } },
+            ["light"] = new[] { new[] { 4.2, 3.8, 2.6 }, new[] { 3.6, 2.5, 0.65 } },
+            ["shadow"] = new[] { new[] { 2.6, 1.1, 4.0 }, new[] { 1.4, 0.35, 3.0 } },
+        };
+        int bad = 0; string first = null;
+        foreach (var kv in pal) foreach (var c in kv.Value) for (int tier = 0; tier < 4; tier++) foreach (var k in new[] { 0.6, 1.0, 2.2 })
+        {
+            var o = BattleFx.KeepHue(c[0], c[1], c[2], k, tier);
+            double m = Math.Max(o[0], Math.Max(o[1], o[2])), m0 = Math.Max(c[0], Math.Max(c[1], c[2]));
+            bool hue = Enumerable.Range(0, 3).All(i => Math.Abs(o[i] / m - c[i] / m0) < 1e-9);   // same ratios: same hue and saturation
+            if (m > BattleFx.FxCap(tier) + 1e-9 || !hue) { bad++; first ??= $"{kv.Key} tier {tier} k {k}"; }
+        }
+        check(bad == 0 && BattleFx.FxCap(0) <= 1.0, $"effect colours keep their hue under the tier cap, Low never clips a channel{(first != null ? " (first bad: " + first + ")" : "")}");
+        var sh = BattleFx.KeepHue(2.6, 1.1, 4.0, 1.2, 2);
+        check(sh[2] > sh[0] && sh[0] > sh[1] * 2, $"Shadow's core stays violet on High ({sh[0]:0.##}, {sh[1]:0.##}, {sh[2]:0.##}), not white or grey");
+        check(BattleFx.MinSpark >= 0.06, "sparks and motes are at least 6 cm (a readable size at phone scale)");
+        check(BattleFx.UltRing >= 2 && BattleFx.UltFlash >= 2 && BattleFx.UltColumn >= 2 && BattleFx.UltLife <= BattleFx.MaxLifeOnTarget,
+            $"ultimate burst sized in metres for the phone (ring {BattleFx.UltRing}, flash {BattleFx.UltFlash}, column {BattleFx.UltColumn}) and gone within {BattleFx.MaxLifeOnTarget} s");
+        var centre = BattleFx.AreaCentre(new List<(double x, double z)> { (4, 6), (6, 6), (5, 9) });
+        check(Math.Abs(centre.x - 5) < 1e-9 && Math.Abs(centre.z - 7) < 1e-9, "an area ultimate's ground layer sits on its targets' centre");
     }
     static double[] Lin(string hex, double k)
     {
@@ -232,10 +280,32 @@ static class BattleVisualsTests
         var pillar = Read("Client/Shaders/SigilFxPillar.shader"); var outline = Read("Client/Shaders/SigilHollowOutline.shader");
         check(pillar.Contains("Blend One One") && pillar.Contains("ZWrite Off") && pillar.Contains("_Opacity") && pillar.Contains("pow(saturate(1.0 - facing)") && !pillar.Contains("multi_compile _"),
             "FxPillar shader: additive, no depth write, opacity cap and fresnel falloff, no keyword variants");
-        check(outline.Contains("Cull Front") && outline.Contains("_ScreenParams") && !outline.Contains("TEXTURE2D"), "HollowOutline shader: inverted hull, constant pixel width, no textures");
+        check(outline.Contains("Cull [_Cull]") && outline.Contains("_ScreenParams") && !outline.Contains("TEXTURE2D"), "HollowOutline shader: inverted hull, constant pixel width, no textures");
+        // Stage C: one outline round the whole silhouette: the hull is drawn only where the enemy's own stencil mask is not.
+        var hollow = Read("Client/HollowLook.cs");
+        check(outline.Contains("Stencil") && outline.Contains("Comp [_StencilComp]") && outline.Contains("ColorMask [_ColorMask]")
+              && hollow.Contains("CompareFunction.NotEqual") && hollow.Contains("StencilOp.Replace") && hollow.Contains("MaskQueue = 2465, OutlineQueue = 2470")
+              && hollow.Contains("new[] { Mask(), Outline() }"),
+            "Hollow outline: a stencil mask of the enemy's own surface first, the hull only outside it (one silhouette line, not one per piece)");
+        var painted = Read("Client/Shaders/SigilCharacterPainted.shader"); var character = Read("Client/Shaders/SigilCharacter.shader");
+        check(painted.Split("DissolveClip(i.uv)").Length - 1 >= 3 && character.Contains("clip(0.5 - _Dissolve)") && hollow.Contains("_Dissolve"),
+            "the Hollow death fade clips the colour, shadow and depth passes in both character shaders");
+        check(painted.Contains("_Molten > 0.5") && painted.Contains("SAMPLE_TEXTURE2D_BIAS(_MaskMap") && Read("Client/HeroModels.cs").Contains("SetFloat(\"_Molten\", 1f)"),
+            "the Titan's seams are molten (core, edge, halo and pulse in the shader, switched on for the Titan only)");
+        var eye = Read("Client/Shaders/SigilHollowEye.shader");
+        check(eye.Contains("Shader \"Sigilbound/HollowEye\"") && eye.Contains("Blend One One") && eye.Contains("ZWrite Off") && eye.Contains("ZTest LEqual") && eye.Contains("_Pull") && eye.Contains("_Fade")
+              && !eye.Contains("multi_compile") && hollow.Contains("Shader.Find(\"Sigilbound/HollowEye\")") && hollow.Contains("BattleFx.EyeFade(facing)") && hollow.Contains("BattleFx.EyeHalo"),
+            "Hollow eye shader: additive HDR core and halo, pulled toward the camera, faded for a head turned away, no keyword variants");
         var urp = Read("Editor/UrpSetup.cs");
-        check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\""), "both shaders are in Always Included Shaders (found by name at runtime)");
+        check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\"") && urp.Contains("\"Sigilbound/HollowEye\""), "the effect shaders are in Always Included Shaders (found by name at runtime)");
         var fx = Read("Client/SkillFx.cs");
+        var bc = Read("Client/BattleController.cs"); int showAt = bc.IndexOf("IEnumerator ShowEvents(");
+        check(fx.Contains("BattleFx.FxCap(tier)") && fx.Contains("BattleFx.MinSpark") && fx.Contains("Smoke(p, N(3 * s), Ink,") && Read("Client/SkillFx.Ult.cs").Contains("public void UltHit(")
+              && showAt > 0 && bc.IndexOf("SkillFx.I.UltHit(", showAt) > showAt,
+            "effects keep their hue per tier, sparks have a readable size, Shadow smoke is violet, and each ultimate's burst lands in ShowEvents (the contact frame)");
+        // Build 47252136329: Seraphine's support ultimate, cast alone, reached only herself and showed no burst.
+        check(bc.Contains("(e.Unit != _ultFx || _ultSupport)") && bc.Contains("e.Source == null && (e.Type == EvType.Text"),
+            "a support ultimate's burst includes its caster, and source-less turn-meter or cleanse lines count as reached");
         check(!fx.Contains("Take(_walls, PrimitiveType.Cylinder, \"Wall\", _add)") && fx.Contains("LifeOnTarget"), "SkillFx walls use the open tube and FxPillar (no capped opaque cylinders) and short lives on targets");
         var vfx = Read("Client/Vfx.cs");
         check(vfx.Contains("NumberLayout.Place") && vfx.Contains("Access.ReduceMotion"), "Vfx numbers use NumberLayout and respect Reduce motion");

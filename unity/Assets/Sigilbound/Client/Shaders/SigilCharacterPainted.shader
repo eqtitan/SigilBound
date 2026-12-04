@@ -10,6 +10,10 @@
 //   _Hollow   1 for Hollow enemy copies of high-detail heroes: the albedo half desaturated and pulled halfway
 //             toward deep violet (#2e1f33), in sRGB as the old CPU tint did (HeroModels.HdMaterial)
 //   _Cutoff   alpha clip for hair cards, feathers and fringes (0 = opaque)
+//   _Dissolve 0..1: the Hollow death fade (HollowLook.FadeOut): the body crumbles away in UV-space noise with a hot
+//             edge in _DissolveColor; also clips the shadow and depth passes, so nothing is left on the floor
+//   _Molten   1 on the Titan (HeroModels.HdMaterial): its glow-mask seams read as molten cracks (white-hot core, a deep
+//             edge in the day's seam colour, a soft halo on the rock and a slow pulse) instead of flat stripes
 // No keywords: every map is always sampled, so one variant serves every hero (cheap to warm up).
 // Materials are made by Editor/Art/HeroImportPipeline. Falls back to URP Lit.
 Shader "Sigilbound/CharacterPainted"
@@ -41,6 +45,9 @@ Shader "Sigilbound/CharacterPainted"
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
         _Cutoff ("Alpha clip", Range(0, 1)) = 0
         _Hollow ("Hollow tint", Range(0, 1)) = 0
+        _Dissolve ("Death fade (0 whole, 1 gone)", Range(0, 1)) = 0
+        [HDR] _DissolveColor ("Death fade edge colour", Color) = (1.6, 0.25, 0.45, 1)
+        _Molten ("Molten seams (Titan)", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -73,9 +80,25 @@ Shader "Sigilbound/CharacterPainted"
             float _Cutoff;
             float _Cull;
             float _Hollow;
+            float _Dissolve;
+            float4 _DissolveColor;
+            float _Molten;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+
+        // The death fade's noise: two octaves of value noise over the UVs (cells of about 1/40 of the atlas), so the body
+        // breaks up in small flakes rather than one sweeping edge. 0..1.
+        static const float DissolveCells = 40.0;
+        float DHash(float2 p) { p = frac(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x); }
+        float DNoise(float2 x)
+        {
+            float2 i = floor(x), f = frac(x); f = f * f * (3.0 - 2.0 * f);
+            return lerp(lerp(DHash(i), DHash(i + float2(1, 0)), f.x), lerp(DHash(i + float2(0, 1)), DHash(i + float2(1, 1)), f.x), f.y);
+        }
+        float DissolveNoise(float2 uv) { return DNoise(uv * DissolveCells) * 0.7 + DNoise(uv * DissolveCells * 2.3 + 7.1) * 0.3; }
+        // Clip where the fade has passed. A uniform branch: nothing runs while _Dissolve is 0 (every living unit).
+        void DissolveClip(float2 uv) { if (_Dissolve > 0.0) clip(DissolveNoise(uv) - _Dissolve * 1.05); }
         ENDHLSL
 
         Pass
@@ -108,6 +131,16 @@ Shader "Sigilbound/CharacterPainted"
             // Smoke-tour A/B only (ShotsMode MapsTour): 1 draws the pre-step-154 look (the mesh's constant tangent, no AO map)
             // so one build shoots matched before/after frames. 0 in play: Shader.SetGlobalFloat is never called outside the tour.
             float _SigilPre154;
+            // Smoke-tour A/B only (ShotsMode UltTour, Client/FxLook): 1 draws the pre-stage-C Hollow body (half desaturated,
+            // then halved toward deep violet) so one build shoots matched before/after frames. 0 in play.
+            float _SigilFxBefore;
+            // The Hollow body (owner review 2026-12-02, stage C): a readable dark copy of the hero. Keep 30% of the hero's
+            // own colour (enough to tell Tamsin from Kaito), tint toward a cool violet, then lift the darks so a near-black
+            // outfit still shows its forms (L104: light cannot lift near-black, so the lift is in the albedo). Gamma space.
+            static const float HollowChroma = 0.30;
+            static const float3 HollowTint = float3(0.80, 0.66, 0.98);
+            static const float3 HollowLift = float3(0.075, 0.05, 0.10);
+            static const float HollowKeep = 0.82;
 
             struct Attributes
             {
@@ -148,6 +181,7 @@ Shader "Sigilbound/CharacterPainted"
             {
                 float4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 clip(base.a - _Cutoff);
+                DissolveClip(i.uv);
                 float4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
                 float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv), _BumpScale);
                 float3 n0 = normalize(i.normalWS);
@@ -171,7 +205,9 @@ Shader "Sigilbound/CharacterPainted"
                 {
                     float3 s = pow(max(base.rgb, 0.0), 1.0 / 2.2); // to gamma (close to sRGB) and back
                     float g = dot(s, float3(0.3, 0.6, 0.1));
-                    base.rgb = pow(((s + g) * 0.5 + float3(0.180, 0.122, 0.2)) * 0.5, 2.2);
+                    float3 before = ((s + g) * 0.5 + float3(0.180, 0.122, 0.2)) * 0.5;
+                    float3 after = HollowLift + lerp(g.xxx, s, HollowChroma) * HollowTint * HollowKeep;
+                    base.rgb = pow(lerp(after, before, saturate(_SigilFxBefore)), 2.2);
                 }
                 float3 albedo = base.rgb * _Tint.rgb;
                 float metal = mask.r * _Metallic;
@@ -222,7 +258,31 @@ Shader "Sigilbound/CharacterPainted"
                 col += _RimColor.rgb * _Rim * rim;
                 col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
 
-                col += _GlowColor.rgb * mask.b;
+                if (_Molten > 0.5 && _SigilFxBefore < 0.5)
+                {
+                    // Molten seams (owner review 2026-12-02, stage F): `soft` is the glow mask blurred by its mip chain (about
+                    // 8 texels round each seam). Where the neighbours glow too we are inside a seam: a white-hot core. The
+                    // seam's own pixels outside that core take the deep seam colour (the hue squared, so Light's yellow edge
+                    // goes orange and Flame's goes red); the blur also lays a faint halo on the rock beside the crack, which
+                    // the bloom softens on High and Ultra. A slow pulse travels across the body. One extra sample, Titan only.
+                    float g = mask.b;
+                    float soft = SAMPLE_TEXTURE2D_BIAS(_MaskMap, sampler_MaskMap, i.uv, 3.0).b;
+                    float3 seam = _GlowColor.rgb;
+                    float peak = max(max(seam.r, seam.g), max(seam.b, 1e-4));
+                    float3 hue = seam / peak, deep = hue * hue;
+                    float pulse = 0.82 + 0.18 * sin(_Time.y * 1.7 + dot(i.positionWS, float3(0.9, 0.5, 0.7)));
+                    float core = g * smoothstep(0.35, 0.9, soft);
+                    float edge = saturate(g - core);
+                    float halo = saturate(soft * 1.6) * (1.0 - g);
+                    col += peak * pulse * (lerp(hue, float3(1, 1, 1), 0.7) * core * 1.35 + deep * edge * 0.95 + deep * halo * 0.35);
+                }
+                else col += _GlowColor.rgb * mask.b;
+                if (_Dissolve > 0.0)
+                {
+                    // The death fade's edge: a thin hot band just ahead of the crumbling.
+                    float edgeBand = 1.0 - saturate((DissolveNoise(i.uv) - _Dissolve * 1.05) / 0.08);
+                    col += _DissolveColor.rgb * edgeBand;
+                }
                 col += _RidgeColor.rgb * mask.r;   // the Titan's crystal ridges (black on every other hero: their mask R is 0)
                 col = MixFog(col, i.fogFactor);
                 return half4(col, 1.0);
@@ -264,6 +324,7 @@ Shader "Sigilbound/CharacterPainted"
             half4 ShadowFrag(ShadowVaryings i) : SV_Target
             {
                 clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                DissolveClip(i.uv);
                 return 0;
             }
             ENDHLSL
@@ -285,6 +346,7 @@ Shader "Sigilbound/CharacterPainted"
             half4 DepthFrag(DepthVaryings i) : SV_Target
             {
                 clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                DissolveClip(i.uv);
                 return i.positionCS.z;
             }
             ENDHLSL
