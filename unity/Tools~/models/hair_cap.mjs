@@ -39,6 +39,8 @@ const dom = (i) => { let k = 0; for (let q = 1; q < 4; q++) if (W[4 * i + q] > W
 const lineY = (z) => { const L = cfg.line; if (z <= L[0][0]) return L[0][1]; for (let k = 1; k < L.length; k++) if (z <= L[k][0]) { const t = (z - L[k - 1][0]) / (L[k][0] - L[k - 1][0]); return L[k - 1][1] + t * (L[k][1] - L[k - 1][1]); } return L[L.length - 1][1]; };
 const [eax, eay, eaz, rx, ry, rz] = cfg.ear;   // ellipsoid round the ear (|x|, y, z centre and radii)
 const earD = (p) => ((Math.abs(p[0]) - eax) / rx) ** 2 + ((p[1] - eay) / ry) ** 2 + ((p[2] - eaz) / rz) ** 2;
+const earV = []; for (let i = 0; i < nv0; i++) { const p = pos(i); if (cfg.earX && Math.abs(p[0]) > cfg.earX && earD(p) < 1) earV.push(p); }
+const nearEar = (p, m) => cfg.earX ? earV.some((e) => (e[0] - p[0]) ** 2 + (e[1] - p[1]) ** 2 + (e[2] - p[2]) ** 2 < m * m) : earD(p) < 1.3;
 // the scalp: the largest welded island among Head-dominated triangles (the skin; hair, brows, eyes are their own islands)
 const key = (i) => `${Math.round(P[3 * i] * 1e4)},${Math.round(P[3 * i + 1] * 1e4)},${Math.round(P[3 * i + 2] * 1e4)}`;
 const rep = new Map(), r = new Int32Array(nv0); for (let i = 0; i < nv0; i++) { const k = key(i); if (!rep.has(k)) rep.set(k, i); r[i] = rep.get(k); }
@@ -59,8 +61,9 @@ for (let t = 0; t < nt; t++) {
   const c = [0, 1, 2].map((a) => (P[3 * v[0] + a] + P[3 * v[1] + a] + P[3 * v[2] + a]) / 3);
   if (!v.every((i) => dom(i) === head)) continue;
   // every triangle that reaches above the line (the part below it gets no offset: same texels, same place, unseen)
-  if (c[2] > cfg.maxZ || c[1] > cfg.top || !v.some((i) => P[3 * i + 1] >= lineY(P[3 * i + 2]))) continue;
-  if (v.every((i) => earD(pos(i)) < 1)) continue;
+  const front = c[2] > (Math.abs(c[0]) > (cfg.sideX ?? 9) ? (cfg.sideZ ?? cfg.maxZ) : cfg.maxZ);   // temples at the sides, never the forehead
+  if (front || c[1] > cfg.top || !v.some((i) => P[3 * i + 1] >= lineY(P[3 * i + 2]))) continue;
+  if (v.some((i) => nearEar(pos(i), 0.01))) continue;   // never over the ear: a big scalp triangle running under it would lift over it
   sel.push(v);
 }
 const map = new Map();
@@ -68,7 +71,7 @@ const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const add = (i) => {
   if (map.has(i)) return map.get(i);
   const p = pos(i), s = sn.get(key(i)), l = Math.hypot(...s) || 1, n = s.map((x) => x / l);
-  const off = cfg.offset * smooth((p[1] - lineY(p[2])) / cfg.fade) * smooth((earD(p) - 1) / 0.6);   // flat on the scalp at the line and round the ear
+  const off = cfg.offset * smooth((p[1] - lineY(p[2])) / cfg.fade) * (cfg.earX ? (nearEar(p, 0.012) ? 0 : 1) : smooth((earD(p) - 1) / 0.6));   // flat on the scalp at the line and round the ear
   const v = P.length / 3;
   P.push(p[0] + n[0] * off, p[1] + n[1] * off, p[2] + n[2] * off); N.push(...n); UV.push(UV[2 * i], UV[2 * i + 1]);
   for (let q = 0; q < 4; q++) { J.push(J[4 * i + q]); W.push(W[4 * i + q]); }

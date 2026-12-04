@@ -1,22 +1,27 @@
 {
-  "_doc": "hair_cap.mjs and albedo_recolor.py (rule \"hairline\"): a hairline per hero, model space (glTF: +y up, -z the back). line = [z, y] points, linear between them: the cap covers the scalp ABOVE y(z). ear = [|x|, y, z, rx, ry, rz]: an ellipsoid round the ear that stays bare (paint per texel; the cap lies flat there). top: no cap above this (under the hair shell). offset: cap thickness at full (m), reached `fade` m above the line (smoothstep), 0 at the line, so the edge lies flat on the scalp.",
+  "_doc": "hair_cap.mjs and albedo_recolor.py (rule \"hairline\"): a hairline per hero, model space (glTF: +y up, -z the back). line = [z, y] points, linear between them: the cap covers the scalp ABOVE y(z). ear = [|x|, y, z, rx, ry, rz]: an ellipsoid round the ear; with earX the ear is the vertices in it standing out past the skull (|x| > earX) and stays bare within earMargin of them (a thin rim), else the whole ellipsoid stays bare. maxZ: no cap in front of this z, except at the sides (|x| > sideX) up to sideZ (temples in front of the ear, not the forehead). top: no cap above this (under the hair shell). offset: cap thickness at full (m), reached `fade` m above the line (smoothstep), 0 at the line, so the edge lies flat on the scalp.",
   "morwenna": {
-    "note": "owner 2026-12-04: 'look at the gap in the hair right where an ear should fit'. The kit hair shell ends at 1.66-1.78 m with a notch of bare scalp above and behind the ear; the cap takes the hair down over the ear to a nape line, with a clean temple line.",
+    "note": "owner 2026-12-04: 'hair is not on correctly ... look at the gap in the hair right where an ear should fit' and 'see my image where hair should be on every model': the hair must cover the whole scalp down to a natural hairline (forehead, temple, round the top of the ear, behind it, the nape), with volume. Round 5 (owner reference): a short sideburn comes down in front of the ear, the hair hugs the ear top with a thin margin, and carries on behind the ear to the nape.",
     "line": [
       [-0.2, 1.59],
       [-0.09, 1.59],
       [-0.075, 1.598],
-      [-0.066, 1.61],
-      [-0.06, 1.66],
-      [-0.052, 1.682],
-      [0, 1.684],
-      [0.03, 1.71],
-      [0.07, 1.725]
+      [-0.068, 1.606],
+      [-0.062, 1.612],
+      [-0.01, 1.616],
+      [0.012, 1.62],
+      [0.025, 1.665],
+      [0.045, 1.705],
+      [0.07, 1.732],
+      [0.1, 1.748],
+      [0.2, 1.75]
     ],
-    "ear": [0.088, 1.638, -0.036, 0.02, 0.044, 0.026],
-    "maxZ": 0.04,
-    "top": 1.785,
-    "offset": 0.007,
-    "fade": 0.015
+    "ear": [0.086, 1.64, -0.033, 0.03, 0.05, 0.035],
+    "maxZ": 0.2,
+    "top": 1.86,
+    "offset": 0.012,
+    "fade": 0.02,
+    "earX": 0.076,
+    "earMargin": 0.003
   }
 }
