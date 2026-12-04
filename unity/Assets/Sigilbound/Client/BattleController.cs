@@ -723,7 +723,7 @@ namespace Sigilbound.Client
             // As ui.js: ult = the third skill or an all-enemies skill; support = no damage; single = one target.
             bool ult = skillIdx == 2 || sk.Target == Target.AllEnemies, support = sk.Mult == 0, single = sk.Target == Target.Enemy;
             // Stage F: an ultimate's burst lands on each unit it reaches on that unit's contact frame (ShowEvents, UltHit).
-            _ultFx = ult && !u.Titan && !FxLook.Before ? u : null; _ultShown.Clear();
+            _ultFx = ult && !u.Titan && !FxLook.Before ? u : null; _ultSupport = support; _ultShown.Clear();
             Beat?.Invoke($"act {u.Template.Id} skill={skillIdx} ult={(ult ? 1 : 0)} support={(support ? 1 : 0)}");
             _lastEl = u.El;
             var fx = SkillFx.I;
@@ -854,9 +854,11 @@ namespace Sigilbound.Client
                 if (e.Type == EvType.Heal && e.Source != null && e.Amount > 0) _healed[e.Source] = (_healed.TryGetValue(e.Source, out var hl) ? hl : 0) + e.Amount;
                 if (e.Unit == null || !_views.TryGetValue(e.Unit, out var v) || v == null) continue;
                 var c = v.Center;
-                // Stage F: the ultimate's burst on the first thing it does to each unit (a hit, heal, shield or status), with
-                // that unit's other cues on this frame.
-                if (_ultFx != null && e.Source == _ultFx && e.Unit != _ultFx && SkillFx.I != null && (e.Type == EvType.Damage || e.Type == EvType.Heal || e.Type == EvType.Status) && _ultShown.Add(e.Unit))
+                // Stage F: the ultimate's burst on the first thing it does to each unit (a hit, heal, shield, status or a turn-meter
+                // or cleanse line), with that unit's other cues on this frame. Text lines carry no Source, so any during the
+                // ultimate's own events count. A support ultimate includes its caster (build 47252136329: Seraphine's Requiem,
+                // cast alone, reached only herself and showed no burst); an attack ultimate's own drain or self-buff does not.
+                if (_ultFx != null && SkillFx.I != null && _ultShown.Count < 64 && UltReaches(e) && _ultShown.Add(e.Unit))
                 {
                     SkillFx.I.UltHit(c, v.transform.position, _ultFx.El, HeroSignatures.Of(_ultFx.Template.Id, _ultFx.El), e.Unit.Ally != _ultFx.Ally);
                     Beat?.Invoke($"ultfx {e.Unit.Template.Id} from={_ultFx.Template.Id} el={_ultFx.El}");
@@ -1000,7 +1002,13 @@ namespace Sigilbound.Client
         Element _lastEl;
         // A stun from a heavy-family weapon, the Titan or an ultimate knocks the target down (MECHANICS.md 3.1).
         Unit _ultBy; // the unit whose ultimate's events are being shown
-        Unit _ultFx; readonly HashSet<Unit> _ultShown = new HashSet<Unit>();   // stage F: the ultimate whose burst lands per unit, and who has had it
+        Unit _ultFx; bool _ultSupport; readonly HashSet<Unit> _ultShown = new HashSet<Unit>();   // stage F: the ultimate whose burst lands per unit, and who has had it
+        bool UltReaches(BattleEvent e)
+        {
+            bool kind = e.Type == EvType.Damage || e.Type == EvType.Heal || e.Type == EvType.Status || e.Type == EvType.Text || e.Type == EvType.Absorb;
+            bool from = e.Source == _ultFx || (e.Source == null && (e.Type == EvType.Text || e.Type == EvType.Heal));
+            return kind && from && (e.Unit != _ultFx || _ultSupport);
+        }
         bool KnocksDown(BattleEvent e)
         {
             if (e.Source == null || e.Source.Ally == e.Unit.Ally) return false;

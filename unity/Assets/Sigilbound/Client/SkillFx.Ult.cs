@@ -29,8 +29,10 @@ namespace Sigilbound.Client
             {
                 GroundFx(_shock, g, 0.5f, ring, P.Main, 1.0f, life * 0.75f);
                 GroundFx(_shock, g, 0.3f, ring * 0.7f, P.Core, 0.6f, life * 0.6f);
-                GroundFx(_flare, chest, flash * 0.5f, flash, P.Core, 0.85f * fl, 0.28f, 0, 0, true, true);
-                GroundFx(_burst, chest, 0.8f, flash * 0.65f, P.Core, 0.75f * fl, 0.3f, 0, 0, true);
+                // The flash and burst take the element's MAIN colour: its core is near white for Tide and Light, and Azura's
+                // Abyssal Spear read icy white rather than blue in build 47252136329.
+                GroundFx(_flare, chest, flash * 0.5f, flash, P.Main, 0.9f * fl, 0.28f, 0, 0, true, true);
+                GroundFx(_burst, chest, 0.8f, flash * 0.65f, P.Main, 0.8f * fl, 0.3f, 0, 0, true);
             }
             else GroundFx(_ring, g, 0.6f, ring * 0.7f, P.Core, 0.7f, life);
             int n = N(16);

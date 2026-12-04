@@ -4,10 +4,13 @@
 // frame-matched before/after (L096). Throwaway saves, nothing written.
 //   - each hero below leads a solo team into stage 1-2 (Hollow enemies) and casts its ultimate on its first ready turn
 //     (BattleController.ForceUlt). The fight runs at 3x until that turn starts, then at 1x (the same in both looks, so the
-//     frames still match); every 2nd frame from that turn to 2.6 s later: ults/<hero>-<look>/f-<n>.jpg (640x360), and full-size
-//     ults/<hero>-<look>-start.jpg (the Hollows before the cast), -contact.jpg (3 frames after the contact) and -late.jpg
-//     (36 frames after: the death fade, and nothing left lying about)
-//   - the Titan practice fight shot 6 s in, both looks: ults/titan-<look>.jpg (the molten cracks)
+//     frames still match); every 3rd frame from that turn to 3.4 s later: ults/<hero>-<look>/f-<n>.jpg (640x360), and full-size
+//     ults/<hero>-<look>-start.jpg (the Hollows before the cast), -contact.jpg (3 frames after the contact), -late.jpg (36
+//     frames after: the burst gone) and -gone.jpg (66 frames after: a killed Hollow has faded away, nothing lying about)
+//   - two warm-up fights first (all the cases' heroes, ultimates cast, not recorded): build 47252136329's "before" runs came
+//     first for each hero and its ultimate clip was not loaded yet (it played Spell_Simple_Idle_Loop), so the pair's frames
+//     did not match; now both looks play the same clips
+//   - the Titan practice fight at the same 30 steps per game second, shot 180 frames in, both looks: ults/titan-<look>.jpg
 // Log lines: "SBULT <frame> act|contact|ultfx|cue ..." (BattleController.Beat) and "SBULT-CASE hero=.. look=.. el=.. act=..
 // contact=.. ultfx=.. first=.." per case; tools/unity-smoke-check.sh fails an "after" case whose burst lands more than one
 // frame after its contact, or that shows no burst at all.
@@ -51,6 +54,22 @@ namespace Sigilbound.Client
             var small = new Texture2D(640, 360, TextureFormat.RGB24, false);
             try
             {
+                // Warm-up: every case hero fights once with its ultimate (AiChoose casts it first), so models and clips are cached.
+                for (int b = 0; b < UltCases.Length; b += 4)
+                {
+                    var g = Fresh(UltCases[b]); g.S.team.Clear();
+                    foreach (var id in UltCases.Skip(b).Take(4)) { var h = g.AddHero(id); h.level = 40; h.stars = 4; g.S.team.Add(h.uid); }
+                    G = g; _lineupKey = ""; CloseModal(); Go(ScreenId.Home);
+                    yield return null;
+                    Battle.Begin(BattleSpec.ForStage(stage));
+                    float until = Time.realtimeSinceStartup + 40f;
+                    while (Time.realtimeSinceStartup < until && !(Battle.Views.Any() && Battle.Views.All(v => v == null || v.Hero != null))) yield return null;
+                    until = Time.realtimeSinceStartup + 8f;
+                    while (Time.realtimeSinceStartup < until && Battle.InProgress) yield return null;
+                    if (Battle.InProgress) Battle.End(ScreenId.Home);
+                    yield return null;
+                }
+                ShotLog("SBULT warm-up done");
                 foreach (var hero in UltCases)
                     foreach (bool before in new[] { true, false })
                     {
@@ -81,13 +100,12 @@ namespace Sigilbound.Client
                         if (act < 0) ShotLog($"SBULT-CASE hero={hero} look={look} no ultimate cast (battle {(Battle.InProgress ? "running" : "over")})");
                         else
                         {
-                            var shotAt = new Dictionary<int, string>();
-                            for (int f = 0; f < UltFps * 26 / 10 && Battle.InProgress; f++)
+                            for (int f = 0; f < UltFps * 34 / 10 && Battle.InProgress; f++)
                             {
                                 yield return new WaitForEndOfFrame();
                                 int now = Time.frameCount - frame0;
-                                string full = f == 0 ? "start" : contact >= 0 && now == contact + 3 ? "contact" : contact >= 0 && now == contact + 36 ? "late" : null;
-                                if (full == null && f % 2 == 1) { yield return null; continue; }   // every 2nd frame (15 a second) plus the three stills
+                                string full = f == 0 ? "start" : contact < 0 ? null : now == contact + 3 ? "contact" : now == contact + 36 ? "late" : now == contact + 66 ? "gone" : null;
+                                if (full == null && f % 3 != 0) { yield return null; continue; }   // every 3rd frame (10 a second) plus the four stills
                                 var tex = ScreenCapture.CaptureScreenshotAsTexture();
                                 try
                                 {
@@ -115,9 +133,11 @@ namespace Sigilbound.Client
                     FxLook.Set(before);
                     G = Fresh(UltCases[0]); _lineupKey = ""; CloseModal(); Go(ScreenId.Home);
                     yield return new WaitForSecondsRealtime(1f);
+                    UnityEngine.Random.InitState(UltSeed); Time.captureFramerate = UltFps;
                     Battle.Begin(BattleSpec.TitanPractice());
-                    yield return new WaitForSecondsRealtime(6f);
+                    for (int f = 0; f < UltFps * 6; f++) yield return null;   // 6 game seconds: the same moment in both looks
                     yield return new WaitForEndOfFrame();
+                    Time.captureFramerate = 0;
                     var tex = ScreenCapture.CaptureScreenshotAsTexture();
                     try { File.WriteAllBytes(Path.Combine(dir, $"titan-{(before ? "before" : "after")}.jpg"), tex.EncodeToJPG(90)); } finally { Destroy(tex); }
                     ShotLog($"SBULT titan {(before ? "before" : "after")} shot");

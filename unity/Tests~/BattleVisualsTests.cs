@@ -288,6 +288,9 @@ static class BattleVisualsTests
         check(fx.Contains("BattleFx.FxCap(tier)") && fx.Contains("BattleFx.MinSpark") && fx.Contains("Smoke(p, N(3 * s), Ink,") && Read("Client/SkillFx.Ult.cs").Contains("public void UltHit(")
               && showAt > 0 && bc.IndexOf("SkillFx.I.UltHit(", showAt) > showAt,
             "effects keep their hue per tier, sparks have a readable size, Shadow smoke is violet, and each ultimate's burst lands in ShowEvents (the contact frame)");
+        // Build 47252136329: Seraphine's support ultimate, cast alone, reached only herself and showed no burst.
+        check(bc.Contains("(e.Unit != _ultFx || _ultSupport)") && bc.Contains("e.Source == null && (e.Type == EvType.Text"),
+            "a support ultimate's burst includes its caster, and source-less turn-meter or cleanse lines count as reached");
         check(!fx.Contains("Take(_walls, PrimitiveType.Cylinder, \"Wall\", _add)") && fx.Contains("LifeOnTarget"), "SkillFx walls use the open tube and FxPillar (no capped opaque cylinders) and short lives on targets");
         var vfx = Read("Client/Vfx.cs");
         check(vfx.Contains("NumberLayout.Place") && vfx.Contains("Access.ReduceMotion"), "Vfx numbers use NumberLayout and respect Reduce motion");

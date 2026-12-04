@@ -197,6 +197,7 @@ namespace Sigilbound.Client
                 {
                     float d = Vector2.Distance(new Vector2(x, y), new Vector2(n / 2f - 0.5f, n / 2f - 0.5f)) / (n / 2f);
                     float a = Mathf.Clamp01(1 - d); a = a * a * (0.6f + 0.4f * Mathf.Clamp01(1 - d * 2.2f)); // bright core, soft halo
+                    a = Mathf.Max(a, Mathf.Clamp01(1 - d * 2.6f));   // a solid hot core over the middle 40%, so the dot survives the downscale
                     _dot.SetPixel(x, y, new Color(1, 1, 1, a));
                 }
                 _dot.Apply(false, true);

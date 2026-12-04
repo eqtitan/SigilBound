@@ -44,9 +44,10 @@ namespace Sigilbound.Core
         // Glowing eyes: two soft dots on the face, sized by the head (the head bone to the head top). Stage C: readable at
         // 70 px tall (ART_DIRECTION pillar 2), where a 1.85 m figure gives ~38 px a metre: each dot is ~0.1 m (4 px of hot
         // core inside a soft halo) instead of 0.05 m (2 px, invisible on the phone).
-        public const double EyeUp = 0.38, EyeForward = 0.55, EyeApart = 0.21, EyeSize = 0.42; // x the head's span
+        public const double EyeUp = 0.38, EyeForward = 0.55, EyeApart = 0.21, EyeSize = 0.5; // x the head's span
         public const double EyeSizeBefore = 0.22;
-        public static double EyeGain(int tier) => tier >= 2 ? 2.6 : 1.5;
+        // Build 47252136329: at 0.42 / 2.6 the eyes were a faint dot on a ~110 px figure; bigger and hotter.
+        public static double EyeGain(int tier) => tier >= 2 ? 3.6 : 2.0;
         // The eye dot's pixels at a given figure height on screen (span 0.24 m on a 1.85 m figure).
         public static double EyePx(double figurePx) => EyeSize * 0.24 * figurePx / 1.85;
         // Death fade (owner review: dead Hollows stayed on the floor as glowing scribbles): the death clip lands, the outline
