@@ -1540,3 +1540,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - Repainting a near-black kit bake by luminance ratio turned the plate into camouflage and repainted the weapons
+- Status: open
+- Systems: character-td, art-pipeline
+- Symptom: model-finish list (owner, 2026-12-04): Ulfgar's plate had to become slate blue (#8a9aac, his brief) and his pale cape storm blue. The first texture pass (out = target * L / median L) gave blotchy white-and-black camouflage on the plate, left black squares where dark texels had noisy saturation, and dropped his metal map from 0.18% to 0.08% of the atlas.
+- Cause: the baked plate is near black (median luminance 0.06), so tiny differences between texels became 2-3x brightness swings; saturation (chroma / max) is noise on near-black texels; and the plate rule picked every non-cape triangle, including the axe head and shield boss, which hd_materials.py then no longer read as steel.
+- Fix: unity/Tools~/blenderforge/albedo_recolor.py with per-hero rules in albedo_recolor.json: pick by chroma (max - min, not saturation), damp the shading with k = (L + soft) / (ref + soft), leave props out (notProps, the same prop_rigid.props pick hd_materials uses), then re-run hd_materials.py for the hero. Ulfgar: cape on its sb_2x chains, plate chroma <= 0.035 (the brown leather stays). Morwenna: the bare skull behind the ears painted as close-cropped hair. Only texels change, so tear lines, face locks and colliders stay valid.
+- Prevention: to recolour a dark bake, check the median luminance of the pick first and damp the ratio; pick by chroma, not saturation; compare the metal-map share before and after any albedo change (hd_materials picks steel by colour).
+- Related: L023, L034
+- Evidence: branch aaa/paint-ulfgar-morwenna; offline sheets in the PR
+

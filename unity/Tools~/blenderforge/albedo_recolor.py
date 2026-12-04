@@ -1,0 +1,115 @@
+"""Repaint parts of a hero's baked albedo atlas from rules (model-finish list 2026-12-04: Ulfgar's slate plate and
+storm-blue cape, Morwenna's painted nape).
+
+    bpyenv/Scripts/python albedo_recolor.py albedo_recolor.json HERO GLB ALBEDO_IN ALBEDO_OUT [--mask MASK.png]
+
+The mesh, UVs and skin are untouched: only texels change, so tear lines, face locks and colliders stay valid.
+Each rule picks triangles (by dominant bone name prefix and an optional model-space box on the triangle centre,
+glTF axes: +y up, -z the back), rasterises them in UV space, then picks texels inside them by colour (luminance and
+saturation range) and recolours them:
+  "tint": out = target * clamp(L / ref, lo, hi), ref = the median luminance of the picked texels, so the painted
+          shading and detail of the bake carry over in the new colour;
+  "fill": out = target (flat), feathered by "feather" px at the edge of the picked area.
+"blend" (0-1) mixes the result with the original. Rules apply in order; a texel is changed by the first rule that
+picks it. Texels in UV padding next to a picked triangle are dilated by "pad" px so mip seams take the new colour.
+After it: python hd_materials.py ../models/heroes_hd HERO (steel is picked by colour) and, in Tools~/models,
+python compress-textures.py heroes_hd (the apk size test wants its "sb-tex-v1" mark on every albedo).
+"""
+import sys, json, argparse, colorsys
+import numpy as np
+from PIL import Image, ImageFilter
+
+sys.path.insert(0, __file__.rsplit("\\", 1)[0].rsplit("/", 1)[0])
+import glb_io as G  # noqa: E402
+
+
+def hexrgb(h):
+    h = h.lstrip("#"); return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
+
+
+def raster_tris(uv, F, sel, W, H):
+    """Boolean (H, W) coverage of the selected triangles in UV space (texel centres, conservative by half a texel)."""
+    m = np.zeros((H, W), bool)
+    T = uv[F[sel]] * [W, H]  # (n,3,2) in pixels, v down (glTF UV origin is top-left)
+    for t in T:
+        x0, y0 = np.floor(t.min(0) - 0.5).astype(int); x1, y1 = np.ceil(t.max(0) + 0.5).astype(int)
+        x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, W - 1), min(y1, H - 1)
+        if x1 < x0 or y1 < y0: continue
+        xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        a, b, c = t
+        d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(d) < 1e-12:
+            m[y0:y1 + 1, x0:x1 + 1] |= False; continue
+        l1 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / d
+        l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
+        l3 = 1 - l1 - l2
+        e = 0.7 / max(abs(d) ** 0.5, 1)  # half-texel slack in barycentric units
+        m[y0:y1 + 1, x0:x1 + 1] |= (l1 >= -e) & (l2 >= -e) & (l3 >= -e)
+    return m
+
+
+def dilate(m, px):
+    if px <= 0: return m
+    im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(2 * px + 1))
+    return np.asarray(im) > 127
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("rules"); ap.add_argument("hero"); ap.add_argument("glb"); ap.add_argument("src"); ap.add_argument("dst")
+    ap.add_argument("--mask", help="write the changed-texel mask here (review)")
+    a = ap.parse_args()
+    rules = json.load(open(a.rules))[a.hero]["rules"]
+    h = G.Hero(a.glb)
+    img = Image.open(a.src).convert("RGB"); A = np.asarray(img).astype(float) / 255; H, W = A.shape[:2]
+    L = A @ [0.299, 0.587, 0.114]
+    mx, mn = A.max(2), A.min(2); S = np.where(mx > 1e-6, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    dom = h.J[np.arange(len(h.V)), h.W.argmax(1)]
+    fbone = np.array([h.jnames[dom[f[0]]] for f in h.F])
+    C = h.V[h.F].mean(1)
+    out = A.copy(); done = np.zeros((H, W), bool)
+    for r in rules:
+        sel = np.ones(len(h.F), bool)
+        if r.get("bones"): sel &= np.array([any(b.startswith(p) for p in r["bones"]) for b in fbone])
+        if r.get("notBones"): sel &= ~np.array([any(b.startswith(p) for p in r["notBones"]) for b in fbone])
+        if r.get("notProps"):  # weapons and shields (prop_rigid.props, as hd_materials picks them): keep their own metal
+            from prop_rigid import props
+            pv = np.zeros(len(h.V), bool)
+            for _, s in props(h, h.V, h.F): pv |= s
+            sel &= ~pv[h.F].any(1)
+        if r.get("box"):
+            x0, x1, y0, y1, z0, z1 = r["box"]
+            sel &= (C[:, 0] >= x0) & (C[:, 0] <= x1) & (C[:, 1] >= y0) & (C[:, 1] <= y1) & (C[:, 2] >= z0) & (C[:, 2] <= z1)
+        cov = dilate(raster_tris(h.UV, h.F, sel, W, H), r.get("pad", 2))
+        pick = cov & ~done
+        pick &= (L >= r.get("lumMin", 0)) & (L <= r.get("lumMax", 1)) & (S >= r.get("satMin", 0)) & (S <= r.get("satMax", 1))
+        pick &= (mx - mn) <= r.get("chromaMax", 1)
+        if r.get("hue"):
+            hh = np.vectorize(lambda r_, g_, b_: colorsys.rgb_to_hsv(r_, g_, b_)[0])(A[..., 0][pick], A[..., 1][pick], A[..., 2][pick])
+            lo, hi = r["hue"]; ok = (hh >= lo) & (hh <= hi) if lo <= hi else (hh >= lo) | (hh <= hi)
+            p2 = np.zeros_like(pick); p2[pick] = ok; pick = p2
+        n = int(pick.sum())
+        tgt = hexrgb(r["target"])
+        if r.get("mode", "tint") == "tint":
+            ref = float(np.median(L[pick])) if n else 1
+            lo, hi = r.get("range", [0.55, 1.35])
+            c = r.get("soft", 0.0)  # damps the shading: k = (L + c) / (ref + c)
+            Ls = L if not r.get("smooth") else np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r["smooth"]))).astype(float) / 255
+            k = np.clip((Ls + c) / max(ref + c, 1e-3), lo, hi)[..., None]
+            new = np.clip(tgt * k, 0, 1)
+            wgt = pick.astype(float)
+        else:
+            new = np.broadcast_to(tgt, A.shape)
+            f = r.get("feather", 0)
+            wgt = np.asarray(Image.fromarray((pick * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(f))).astype(float) / 255 if f else pick.astype(float)
+            wgt = np.where(cov, wgt, 0)
+        wgt = wgt * r.get("blend", 1.0)
+        out = out * (1 - wgt[..., None]) + new * wgt[..., None]
+        done |= pick
+        print(f"{r.get('name', '?'):18s} tris {int(sel.sum()):6d}  texels {n:7d}" + (f"  ref L {ref:.3f}" if r.get("mode", "tint") == "tint" and n else ""))
+    Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)).save(a.dst, quality=90)
+    if a.mask: Image.fromarray((done * 255).astype(np.uint8)).save(a.mask)
+
+
+if __name__ == "__main__":
+    main()
