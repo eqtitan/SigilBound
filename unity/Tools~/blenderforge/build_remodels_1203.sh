@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Rebuilds the 2026-12-03 remodels (owner picks from their portraits: Brega B, Holt B, Barley A, Odo A) from the raw TRELLIS
+# Rebuilds the 2026-12-03 remodels (owner picks from their portraits: Brega B, Barley A, Odo A; Holt is redone on its own branch) from the raw TRELLIS
 # parts in ../artgen/sources/<id>/ (base body at simplify 0.9 / 25 steps, separate accessory meshes).
-#   bash build_remodels_1203.sh [brega holt barley odo]      (run from unity/Tools~/blenderforge; work dir outside the repo)
-# Steps per hero: i3d_prep -> i3d_repaint_pale (the sides TRELLIS guessed: Holt's pale right side and pelt back, Odo's black
+#   bash build_remodels_1203.sh [brega barley odo]      (run from unity/Tools~/blenderforge; work dir outside the repo)
+# Steps per hero: i3d_prep -> i3d_repaint_pale (the sides TRELLIS guessed: Odo's black
 # hood back and bare back, Barley's grey fleece back; L098) -> i3d_rig (BATCH[<id>]) -> i3d_refit (pelvis rest = library)
 # -> accessory_attach -> compress-hd -> lift_dark (Brega, Odo; L104) -> compress-textures -> heroes_hd -> hd_materials
 # -> face_lock -> bake-maps -> face-rig. Colliders: physics_classify.py per hero into Core/Rig/BodyColliderData.cs.
@@ -13,15 +13,12 @@ PY="$HERE/bpyenv/bin/python"; [ -x "$PY" ] || PY="$HERE/bpyenv/Scripts/python.ex
 # the bpy module needs `import bpy` before mathutils (i3d_landmarks_portrait imports mathutils lazily)
 run() { "$PY" -c "import bpy, runpy, sys; sys.argv = sys.argv[1:]; sys.path.insert(0, '$HERE'); runpy.run_path(sys.argv[0], run_name='__main__')" "$@"; }
 W="$(wp "$(mktemp -d)")"
-for H in "${@:-brega holt barley odo}"; do
+for H in "${@:-brega barley odo}"; do
   for H1 in $H; do
   P="$SRC/$H1"; mkdir -p "$W/$H1/prep" "$W/$H1/rig" "$W/$H1/fit" "$W/$H1/acc"
   run "$HERE/i3d_prep.py" -- "$P/${H1}_body.glb" "$H1" "$W/$H1/prep" | grep '^\[prep\] tris'
   C="$W/$H1/prep/${H1}_clean.blend"
   case $H1 in
-    holt) run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box -1 1 -1 1 1.05 1.63 --box -1 -0.3 -1 1 0.55 1.05 --box 0.3 1 -1 1 0.55 1.05 \
-            --keep -0.13 0.13 -1 -0.08 1.42 1.63 --keep -0.36 0.36 -1 1 0.88 1.07 --keep 0.38 0.7 -1 1 0.84 1.16 \
-            --ref -0.22 0.22 -1 -0.1 1.15 1.42 --vmin 0.18 --smax 0.42 ;;
     odo) run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box -1 1 0.04 1 1.12 1.9 --ref -0.45 0.45 -1 -0.1 1.2 1.85 --green --dark 0.22
          run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box -0.42 0.42 0.06 1 0.86 1.14 --keep -1 1 -1 1 0.72 0.88 --ref -0.2 0.2 -1 -0.2 0.9 1.1 --ref-all --dark 0.2
          run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box 0.36 0.7 0.0 1 1.04 1.3 --box -0.7 -0.36 0.0 1 1.04 1.3 --ref -0.2 0.2 -1 -0.2 0.9 1.1 --ref-all --dark 0.2 ;;
@@ -33,8 +30,6 @@ for H in "${@:-brega holt barley odo}"; do
   cp "$W/$H1/rig/SB_Hero_${H1}_HD_albedo.jpg" "$W/$H1/fit/"
   case $H1 in
     brega) ITEMS=("$P/brega_shield.glb:shield_arm" "$P/brega_hammer.glb:hand_r"); OPTS=(--size brega_shield=0.72 --size brega_hammer=0.75 --grip brega_hammer=0.15 --tris brega_shield=2200 --tris brega_hammer=1000) ;;
-    # the cauldron is turned (holt_cauldron_hang.glb: top toward the world-up of his left forearm in Sword_Idle) so it hangs upright from the fist
-    holt) ITEMS=("$P/holt_cauldron_hang.glb:shield_arm" "$P/holt_ladle.glb:hand_r"); OPTS=(--size holt_cauldron_hang=0.55 --size holt_ladle=0.85 --grip holt_ladle=0.15 --tris holt_cauldron_hang=2000 --tris holt_ladle=800) ;;
     barley) ITEMS=("$P/barley_shears.glb:hand_r"); OPTS=(--size barley_shears=0.6 --grip barley_shears=0.15 --tris barley_shears=1000) ;;
     odo) ITEMS=("$P/odo_club.glb:hand_r"); OPTS=(--size odo_club=0.85 --grip odo_club=0.12 --tris odo_club=1000) ;;
   esac

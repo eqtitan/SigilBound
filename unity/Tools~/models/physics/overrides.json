@@ -12,11 +12,6 @@
   "verdict": "no chains (classified 2026-12-03)",
   "note": "remodel 2026-12-03 (separate parts): plate armour, wheel shield on lowerarm_l and hammer on hand_r are rigid; classifier finds no hanging cloth."
  },
- "holt": {
-  "chains": [],
-  "verdict": "no chains (classified 2026-12-03)",
-  "note": "remodel 2026-12-03 (separate parts, no apron): fur pelt and trousers only; cauldron on lowerarm_l and ladle on hand_r rigid. Classifier 'skirt'/'flap' = trouser hems and a strap: no chains."
- },
  "barley": {
   "chains": [],
   "verdict": "no chains (classified 2026-12-03)",
