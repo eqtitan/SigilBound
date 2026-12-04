@@ -1429,3 +1429,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: an auto-scroll keeps the screen's header and primary action in view (scroll only as far as needed, or move the target up instead of scrolling to it). When a fix changes something near the top of a scrolling screen, the tour also shoots that screen at scroll 0, and the reviewer checks the fixed element is in a shot before marking it verified. Note: PR #87 (battle layout) also uses L137-L140; whichever merges second renumbers (L013).
 - Related: L139, L140
 - Evidence: docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md B7; docs/sigilbound/qa/evidence/4b60cd1/sheet-orchard-port.jpg
+
+## L142 - One inverted hull per piece outlined every piece: the Hollows read as pink wireframe scribbles
+- Status: open
+- Systems: vfx, hero-models
+- Symptom: owner S26+ screenshots (build 631): Hollow enemies were pink wireframe ghosts; nobody could tell they were Tamsin, Kaito and Lumen; dead ones lay on the floor as glowing scribbles.
+- Cause: HollowLook added the inverted-hull outline material to EVERY renderer, and the hull is drawn wherever it is in front of what is behind it, so each piece outlined the pieces in front of it (arm over chest, kit over body), and the flat-shaded image-to-3D meshes (no shared vertices) pushed every facet out on its own normal, outlining facet edges across the body. A 1.6x HDR red bloomed it pink. The body itself was near-black (half desaturated, then halved), so the outline was all that read. Nothing removed the outline on death.
+- Fix: two materials of the same shader per renderer: a stencil MASK of the enemy’s own visible surface (queue 2465, ColorMask 0, Cull Off, Offset -1) before any OUTLINE (queue 2470, Comp NotEqual): one line outside the whole silhouette. Deep crimson at 1.12x. Body: 30% of the hero’s colour, violet tint, lifted darks. Eyes about 4 px at a 70 px figure. Death: HollowLook.FadeOut takes the outline and eyes off, then _Dissolve (both character shaders, shadow and depth too) crumbles the body (aaa/hollow-ult-vfx).
+- Prevention: an outline that must follow a silhouette needs a mask of that silhouette (stencil), never per-piece hulls; BattleVisualsTests checks the mask/outline wiring, eye pixels at 70 px and the fade timing. Judge enemies by whether you can name the hero they copy at phone size.
+- Related: L104, L073, L004
+- Evidence: laptop_review/screenshot-review-2026-12-02.md items 3, 4, 6; PR #91; unity/Assets/Sigilbound/Client/HollowLook.cs, Shaders/SigilHollowOutline.shader
+
+## L143 - HDR effect colours lost their element under ACES and Low’s clip: Shadow showed as grey
+- Status: open
+- Systems: vfx, arena
+- Symptom: owner screenshot 7: Morwenna’s "Drown in Dark" was grey lightning with black blobs; other effects read white rather than their element.
+- Cause: the vfx.mjs palettes are linear HDR (cores up to 4.2) and additive particles stack them higher. ACES tone mapping (Medium and up) pushes a bright saturated colour toward white, and Low (no post) clips each channel at 1, so (2.6, 1.1, 4.0) became white or pale grey. Shadow detail and trails also used near-black alpha ink (INK), the "black blobs"; Morwenna’s motif is Water, drawn in fixed sea blue.
+- Fix: SkillFx.Hdr keeps the hue: the colour is scaled so its brightest channel is at most BattleFx.FxCap(tier) (Low 1, Medium 1.6, High/Ultra 2.2, still over the 0.88 bloom threshold). Shadow ink is a deep violet; an ultimate’s motif takes the hero’s element palette.
+- Prevention: when an effect colour is HDR, check what reaches the screen on each tier (tone map and clip), not the palette value; BattleVisualsTests checks every palette core and main keeps its ratios under the cap and Shadow stays violet.
+- Related: L110, L062
+- Evidence: PR #91; Core/BattleFx.cs FxCap/KeepHue; Client/SkillFx.cs Hdr; Client/PostFx.cs (ACES)
+
+## L144 - Ultimate effects were a few pixels big and fired at the cast, not at the contact
+- Status: open
+- Systems: vfx, animation, ci
+- Symptom: owner review: Dawnbreak, Crown of Ruin, Avalanche and Drown in Dark showed no visible effect; the banner played over an unchanged battle.
+- Cause: an ultimate’s only extra cue was HeroSignatures’ motif at scale 1.4 on the caster and 1.0 on targets: 20 or so sparks of 5-14 cm, which are 2-5 px at the battle camera on a phone (Form 2’s embers had the same problem, build 47038660394). The target bursts fired when the caster’s clip returned, before any projectile or beam had landed, so they were already fading at the contact. Nothing in a real build measured whether an ultimate showed anything.
+- Fix: SkillFx.UltHit, fired from ShowEvents on the first event an ultimate does to each unit (its contact frame): ground ring and glow, an upright flash and burst, a FxPillar column, big motes, the element detail and the motif in element colours, sized in metres (BattleFx.UltRing/UltFlash/UltColumn) and gone within MaxLifeOnTarget. Sparks have a floor size (BattleFx.MinSpark).
+- Prevention: size effects in metres against the pixels they make at the battle camera on the phone, never by eye in the editor; time cues off the contact, not the clip. ShotsMode.UltTour records every ultimate before/after in one build and unity-smoke-check fails an "after" ultimate without a burst within one frame of its contact (SBULT).
+- Related: L119, L118, L004, L096
+- Evidence: PR #91; Client/SkillFx.Ult.cs; Client/ShotsMode.Ult.cs; tools/unity-smoke-check.sh SBULT block. Open until the UltTour run of a real build and a phone confirm it (L142-L144). Note: PR #87 (battle layout) also uses L142-L145; whichever merges second renumbers (L013).
