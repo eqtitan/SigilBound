@@ -163,6 +163,16 @@ static class UxRulesTests
         check(Method(bc, "public void DrawHud()").Contains("DrawSlimHud();") && !bc.Contains("void DrawHudWide()") && hudSlim.Contains("DrawPausePanel()") && pausePanel.Contains("StatusIcons.ShowLegend(App)")
               && pausePanel.Contains("ToggleAutoReplay()") && pausePanel.Contains("ToggleClimb()") && pausePanel.Contains("AskRetreat()") && !hudSlim.Contains("Icon.Loop"),
             "ux rule 8: one battle HUD for both orientations; Status, Replay, Auto Climb and Leave on the pause panel");
+        // A modal blocks what is behind it, and a timed battle stands still under one (stage 12 gate: Android Back's Retreat?
+        // ran the clock; L153). Opened from live play it pauses and resumes on Stay; opened from the pause panel it stays paused.
+        var retreat = Method(bc, "public void AskRetreat()");
+        check(retreat.Contains("if (!_paused) { _paused = true; Time.timeScale = 0; _retreatHold = true; }") && Method(bc, "public void DrawHud()").Contains("ResumeAfterRetreat();")
+              && Method(bc, "void ResumeAfterRetreat()").Contains("App.ModalOpen") && bc.Contains("_paused = false; _retreatHold = false;"),
+            "ux rule 9: the Retreat? dialog pauses the battle (and its clock) while open, from Back too, and resumes on Stay");
+        // A button that can never be pressed isn't shown (B6: every 6-star hero had a disabled "Rank Up to 7★").
+        var heroPage = Method(screens, "void DrawHero(Rect area)");
+        check(heroPage.Contains("bool maxed = atCap && h.stars >= MaxStars;") && heroPage.Contains("if (!maxed && Ui.Button(") && heroPage.Contains("_heroBox = Ui.Landscape ?"),
+            "ux rule 9: a 6-star hero shows no Rank Up button; portrait fits the hero into the stage above the Level panel (B8)");
         check(hudSlim.Contains("CooldownText(cd)") && !bc.Contains("ready in") && hudSlim.Contains("SkillIcon(") && hudSlim.Contains("ShortNames("),
             "ux rule 8: skill buttons show the same icon, short name and \"N turns\" in both orientations");
         var tallPrep = Method(screens, "void DrawPrep(Rect area)");

@@ -65,6 +65,10 @@ on:
         description: "Smoke tour also shoots every campaign scene (stops 1, 3, 6 and the lair reveal of each chapter; adds several minutes)"
         type: boolean
         default: false
+      clip_heroes:
+        description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 6 are shot, all are tear-checked)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -438,6 +442,7 @@ jobs:
         timeout-minutes: 55
         env:
           SCENES: ${{ github.event_name == 'workflow_dispatch' && inputs.scenes && 'yes' || '' }}
+          CLIP_HEROES: ${{ github.event_name == 'workflow_dispatch' && inputs.clip_heroes || '' }}
         run: |
           export NODE_PATH="$RUNNER_TEMP/imgjs/node_modules"
           OUT="$PWD/unity-smoke"; rm -rf "$OUT" && mkdir -p "$OUT"
@@ -446,6 +451,10 @@ jobs:
           # 35 min: the clip tour measures a whole stage of heroes (up to 24, L128); 25 min cut stage 7 off mid-tour
           EXTRA=(); LIMIT=2100
           if [ -n "$SCENES" ]; then EXTRA=(-sbShotsScenes); LIMIT=3000; echo "Scene tour on"; fi
+          # Hero ids only (lower-case letters and commas): the value is passed to the player as one argument, never run.
+          if [ -n "$CLIP_HEROES" ]; then
+            if [[ "$CLIP_HEROES" =~ ^[a-z]+(,[a-z]+)*$ ]]; then EXTRA+=("-sbClipHeroes=$CLIP_HEROES"); echo "Clip tour heroes: $CLIP_HEROES"; else echo "::error::clip_heroes must be comma-separated lower-case hero ids"; exit 1; fi
+          fi
           # Software GL (llvmpipe) is slow but enough for the tour. -force-glcore avoids Vulkan.
           # unity-run-watched.sh = timeout LIMIT, plus: a player whose main thread stopped (ShotsMode's SBSTALL lines) is
           # stopped after 4 minutes, not 25, with every thread's native stack in unity-smoke/stacks.txt (L045, build 229);

@@ -1540,3 +1540,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - Android Back's "Retreat?" dialog left the battle running, so the best-time clock ran under it
+- Status: solved
+- Systems: runtime, ui
+- Symptom: stage 12 gate (inhouse-2026-12-04-49bd567.md part 2c item 2): Back opened "Retreat?" but the fight and its clock went on behind it. "Leave battle" on the pause panel didn't have the problem, because the game was already paused.
+- Cause: the dialog had two ways in. The pause panel's way was already paused; `BackPressed` opened the same modal straight from live play and nothing paused it.
+- Fix: `AskRetreat` pauses when it isn't paused already and remembers that it did (`_retreatHold`). `DrawHud` resumes at the battle speed once the dialog closes without a retreat (Stay, or Back again). Opened from the pause panel, it stays paused.
+- Prevention: anything that interrupts a timed battle (dialogs, Back, app focus) goes through one pause path. When a time is compared, list every way into a dialog, not only the button path.
+- Related: L146, L150
+- Evidence: Client/BattleController.cs AskRetreat, ResumeAfterRetreat
+
+## L154 - An HD model that loaded fine earlier was evicted while its figure waited to build ("SBMODEL hd corvan: FAILED")
+- Status: solved
+- Systems: runtime, hero-models
+- Symptom: Corvan's HD model loaded fine, then later in the same run one figure logged "hd corvan: FAILED, falling back" and showed the stand-in.
+- Cause: `BuildHd` finds the cached model, then waits for a heavy-work frame (`HeavySlot`, step 149) before it counts itself in `Live`. In that wait the entry is idle, with the old `Used` time from when it was last shown. The battle start's `TrimSoon` (or another model finishing its load) ran `EvictIdle`, which frees the least recently used idle entries first, so Corvan went. The second lookup failed and the figure fell back.
+- Fix: a figure claims the entry before waiting (`HdEntry.Claimed`, and `Used` refreshed). `CachePolicy.Holding` counts a claim within 10 s as one user, so eviction skips it. A fresh load is claimed too. The early exits now trace why ("evicted while waiting to build", "its figure was removed").
+- Prevention: a cache entry is marked in use from the moment a consumer gets it, not after its first yield. CachePolicyTests has the case: an old, claimed model survives a trim.
+- Related: L032, L102
+- Evidence: Client/HeroModels.cs BuildHd, EvictIdle; Core/CachePolicy.cs Holding; Tests~/CachePolicyTests.cs
+
+## L155 - The clip tour guessed heroes from any "own" capitalized word: shared words hid heroes, place words added them
+- Status: solved
+- Systems: tests, ci
+- Symptom: "Tallow" (Ember Tallow and Tallow Firth) toured neither hero by that word, and a What's New line about "the Ember Orchard" would tour the Orchard Warden. "Gale heroes" toured Gale Stormbearer.
+- Cause: `ClipTour.HeroesNamed` treated any capitalized word that appears in only one hero's name as that hero's name. That holds for no fixed set of words: places, elements and modes share them.
+- Fix: a hero is named by its full name, or by a word in the kept `ClipTour.Aliases` list (first names that are only names), and only when that word is in exactly one hero's name. The workflow's `clip_heroes` input (from PR #93) can name any batch by hand.
+- Prevention: TearCheckTests: two heroes sharing a word are both toured when named in full, place and element words tour nobody, and every alias is a word of exactly one hero's name. When matching names in free text, use an explicit list, not a uniqueness guess.
+- Related: L128
+- Evidence: Core/Rig/TearCheck.cs ClipTour.HeroesNamed, Aliases; Tests~/TearCheckTests.cs
+
+## L156 - The hero page sized its 3D stage in UI units while the camera framed the hero by screen fraction
+- Status: solved
+- Systems: ui
+- Symptom: B8 (stage 11 and 12 gates): on phone portrait the Level panel covered the hero below the shoulders, and the "Drag to spin" hint sat on their legs under the panel.
+- Cause: DrawHero left a fixed 230-unit gap, while the menu camera (fixed vertical FOV) put the hero at the same fraction of the screen height. A tall portrait screen has more units, so the panel started higher on the hero.
+- Fix: in portrait the stage is 42% of the content height, and the camera is fitted to the whole hero, turned any way, inside that band (`App.FitHeroCamera`, the same `BattleLine.Fit` the Home team camera uses). The hint sits under the feet. A 6-star hero shows "Fully ascended!" and no disabled "Rank Up to 7★" (B6).
+- Prevention: when UI leaves room for something drawn in 3D, fit the camera to that room (NDC box). Don't trust a fixed gap to line up with a fixed camera at every shape.
+- Related: L143, L142
+- Evidence: Client/Screens.cs DrawHero; Client/App.TeamCamera.cs FitHeroCamera
