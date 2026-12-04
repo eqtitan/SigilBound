@@ -80,6 +80,10 @@ def main():
             hc = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models", "hair_cap.json")))[r["hairline"]]
             Lz = np.array([p[0] for p in hc["line"]]); Ly = np.array([p[1] for p in hc["line"]])
             sel &= (C[:, 2] <= hc.get("sideZ", hc["maxZ"]) + 0.03) & (C[:, 1] >= Ly.min() - 0.05)   # near the scalp band; texels decide below
+            # the scalp only: the largest welded island of Head triangles (the skin). The crown, the hair shell, brows and eyes
+            # are their own islands and keep their colours (the hair cap shares the scalp's texels)
+            wid_ = G.weld(h.V); comp_ = G.components(h.F, wid_); hf = fbone == "Head"
+            sel &= comp_ == np.bincount(comp_[hf]).argmax()
         if r.get("chainIsland"):  # the whole welded island carrying spring-chain (sb_*) weights: a cape whose top is on the spine
             wid = G.weld(h.V); comp = G.components(h.F, wid); sbf = np.array([b.startswith("sb_") for b in fbone])
             sel &= comp == np.bincount(comp[sbf]).argmax()
