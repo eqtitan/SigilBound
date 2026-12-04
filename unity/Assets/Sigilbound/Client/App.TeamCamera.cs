@@ -17,11 +17,13 @@ namespace Sigilbound.Client
         // The NDC box the team (and the wall) must fit in, set by the screen while drawing (x0, x1, y0, y1; y up).
         Vector4? _teamBox; string _teamFitKey = "";
         GameObject _worksWall;
-        static readonly Vector3 WallPos = new Vector3(1.7f, 0, 4.6f);   // behind and right of the team: they turn to read it
+        static readonly Vector3 WallPos = new Vector3(2.4f, 0, 5.0f);   // behind and right of the team: they turn to read it (moved right: the team hid its words, stage 12 art gate)
         const float WallYaw = 14f;   // the board's face (local -Z) turned toward the camera and the team
         public const float TeamPitch = 11f, TeamFov = 30f;
+        const float PortraitTeamTop = 130f, PortraitTeamBottom = 130f;   // units under the top bar / above the nav kept for the title, chips and the two buttons
 
-        bool TeamScreen => Ui.Landscape && !_shotNoUi && _shotLineup == null && (Screen == ScreenId.Home || (Screen == ScreenId.Friends && FriendsSoonShown));
+        // Portrait Home too (B11, build 669: at 19.5:9 to 21:9 portrait the outer heroes were half off the sides).
+        bool TeamScreen => !_shotNoUi && _shotLineup == null && (Screen == ScreenId.Home || (Ui.Landscape && Screen == ScreenId.Friends && FriendsSoonShown));
 
         // Two rows, the front pair and the back pair staggered, about 60% of the usual spread; Friends: moved left so the
         // wall fits on the right.
@@ -29,7 +31,7 @@ namespace Sigilbound.Client
         {
             float x = ids.Count <= 1 ? 0 : (float)Creatures.LineupXs(ids)[i] * 0.6f;
             var p = new Vector3(x, 0, 0.25f + (i % 2) * 0.85f);
-            if (Screen == ScreenId.Friends) p += new Vector3(-1.5f, 0, 0.1f);
+            if (Screen == ScreenId.Friends) p += new Vector3(-2.4f, 0, -0.4f);   // left and forward of the board, so no hero stands in front of its words
             return p;
         }
 
@@ -52,6 +54,8 @@ namespace Sigilbound.Client
             // The team reads the board.
             if (friends && TeamScreen) foreach (var v in _lineup) if (v) v.Face(WallPos + Vector3.up * 1.6f);
             if (Screen != ScreenId.Dungeon) _dungeonOpenKey = "";   // the floor list opens at the highest floor again next time
+            // Portrait Home: the band between the title and chips and the two bottom buttons, inside the safe sides.
+            if (TeamScreen && !Ui.Landscape && Screen == ScreenId.Home) { var sf = Ui.Safe; _teamBox = NdcBox(sf.x + 8, sf.y + 44 + PortraitTeamTop, sf.xMax - 8, sf.yMax - 64 - PortraitTeamBottom); }
             if (!TeamScreen || _teamBox == null || _lineup.Count == 0) { Arena.TeamView = null; _teamFitKey = ""; return; }
             var b = _teamBox.Value;
             float aspect = Arena.Cam.aspect;

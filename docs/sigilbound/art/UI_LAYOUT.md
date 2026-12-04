@@ -93,9 +93,9 @@ matters.
   (10 units sideways, 8 up, up costs 1.6x) clear of every other unit's body and every placed bar, with 3 units round
   each bar and 6 round a boss's or the Titan's (`UnitBar.Resolve`). The Titan's body behind the team is not an obstacle
   for the heroes' bars. The rules (`Core/LayoutRules`) are measured between units standing at their spots.
-- **Nobody at the screen's sides or top.** The battle camera fits the line-up to 94% of the width (`BattleLine.View`)
-  and backs off a little at a time while a real model (a raised weapon, wings) still touches the sides or top; the
-  nearest feet may crop at the bottom, heads and bars never. Heroes stand at least 20% of the screen height at 2000x923.
+- **Nobody at any screen edge, feet included** (stage 12 gate, B9). The battle camera fits the line-up, whole bodies and
+  0.68 of each unit's width either side, to 94% of the width (`BattleLine.View`) and backs off while a real model still
+  touches any edge. Heroes stand at least 18% of the height on landscape phones, 15% on other landscape shapes, 8% in portrait (`LayoutReport.MinHeroFor`); the real build checks it at every matrix shape. In Titan fights the shipped worm view crops the team at the waist by design, so there only the sides and top count. Portrait bars are 0.68 as wide (`UnitBar.CompactK`) and a portrait boss shows its BOSS badge without the crown plate. Bars keep 2 units clear of every other body (`UnitBar.BodyGap`).
 - No turn strip: the soft ring under the unit whose turn it is is the only turn cue (no rune disc, no element discs).
 - Floating numbers rise from the hit unit itself (its upper body, under its bar) with a dark outline; they stay with
   their unit (`NumberLayout.Orphan`: within 2 of their heights sideways, a few rows up or down) and never sit on a bar
@@ -103,8 +103,9 @@ matters.
   damage number; WEAK / RESIST is a tag beside the number; identical status words in one instant are one line over the
   group; shields show on the bars, not as floating text. Combat text says what changed and by how much: every effect
   word carries its value ("Turn Meter -30%", "Pulled: Turn Meter -20%", "2 debuffs cleansed").
-- Portrait looks straight across the lane from behind the allies (allies at the bottom, foes at the top) with a wider
-  lens; the same bar and number rules hold, figures are smaller (the row runs across the narrow side).- Map labels take the first free spot round their medallion, clear of every medallion, label, the title ribbon and the
+- Portrait looks straight across the lane from behind the allies, each row in two staggered ranks (`BattleLine.PortraitSlots`; allies at the bottom, foes at the top) with a wider
+  lens; the same bar and number rules hold, figures are smaller (the row runs across the narrow side).
+- Map labels take the first free spot round their medallion, clear of every medallion, label, the title ribbon and the
   counter, inside the map (`MapLayout.Labels`); medallions are sized from the painting's height (`MapLayout.MedalSize`).
 - Check layouts by measured boxes (`SBLAYOUT`, `SBPLATES`, the rule tests) and by looking at the frames; metrics alone
   have missed a plate on its own unit's head (L068). The battle rules run offline (`Tests~/BattleLineTests`, every shape)

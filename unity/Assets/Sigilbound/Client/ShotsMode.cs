@@ -529,12 +529,18 @@ namespace Sigilbound.Client
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
                 SkillFx.FlashesShown = SkillFx.FlashesSkipped = 0;
                 Battle.Begin(BattleSpec.ForStage(idx));
+                // The battle layout rules at this shape too (B9, build 669: they ran only at 2000x923): SBLAYOUT per battle shot,
+                // measured every frame, after the models load and the camera has backed off for them; the CI matrix step fails
+                // on a BROKEN line.
+                bool keepMeasure = BattleController.MeasureEveryFrame; BattleController.MeasureEveryFrame = true;
                 yield return new WaitForSecondsRealtime(2.5f);
-                yield return Snap($"battle-{label}-start"); LogBudget($"matrix-battle-{label}-start"); LogFlash($"battle-{label}-start");
+                yield return LayoutQuiet(8f); yield return new WaitForSecondsRealtime(1f);
+                yield return Snap($"battle-{label}-start"); LogLayout($"matrix-battle-{label}-start"); LogFlash($"battle-{label}-start");
                 yield return new WaitForSecondsRealtime(5f);
-                yield return Snap($"battle-{label}-mid"); LogBudget($"matrix-battle-{label}-mid"); LogFlash($"battle-{label}-mid");
+                yield return Snap($"battle-{label}-mid"); LogLayout($"matrix-battle-{label}-mid"); LogFlash($"battle-{label}-mid");
                 yield return new WaitForSecondsRealtime(5f);
-                yield return Snap($"battle-{label}-late"); LogBudget($"matrix-battle-{label}-late"); LogFlash($"battle-{label}-late");
+                yield return Snap($"battle-{label}-late"); LogLayout($"matrix-battle-{label}-late"); LogFlash($"battle-{label}-late");
+                BattleController.MeasureEveryFrame = keepMeasure;
                 if (label == "10-6") { bool keepNames = Access.ShowNames; Access.ShowNames = true; yield return new WaitForSecondsRealtime(0.3f); yield return Snap("battle-10-6-names"); Access.ShowNames = keepNames; }   // Settings > Show names
                 Battle.End(ScreenId.Home);
             }
@@ -1618,6 +1624,8 @@ namespace Sigilbound.Client
         void LogLayout(string name)
         {
             var b = Battle; var r = b.Layout;
+            // A cinematic frame (Titan moves: no HUD, its own camera) or a stale measure is logged as hud=off and never fails.
+            r.HudShown = !b.InCinematic && Time.frameCount - b.LayoutFrame <= 3;
             ShotLog($"SBLAYOUT {name} inProgress={b.InProgress} settled={b.LayoutSettled} {r.Line} pulled={b.Pulled:0.00}m liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)} {UnityEngine.Screen.width}x{UnityEngine.Screen.height} ui={(Ui.MobileScale ? "phone" : "desktop")}");
             LogBudget(name);
         }
@@ -1764,6 +1772,41 @@ namespace Sigilbound.Client
                 yield return LayoutQuiet(10f);
                 yield return Shot("titan-2"); LogLayout("titan-2");
                 Battle.End(ScreenId.Home);
+                // Results and timers (owner, build 638): an Orchard win with a best time to beat (a staged slower best, so the
+                // "New best!" tag shows; one hero at its level cap for "Max level"), the Climb Summary as a campaign climb that
+                // reached 15-6, the Titan info screen top and rewards, and the stage list and Orchard grid with best times.
+                G.S.cleared = GameData.TotalStages; G.S.orchard = new OrchardSave { cleared = 9, seeds = 9 };
+                G.S.best[BestTimes.Orchard(9)] = new BestTime { t = 3000, day = "2026-12-01", power = 1, team = "staged" };
+                for (int s = 0; s < 6; s++) G.S.best[BestTimes.Stage(GameData.TotalStages - 6 + s)] = new BestTime { t = 520 + 37 * s, day = "2026-12-02", team = "staged" };
+                foreach (var h in G.Team) if (h.id == "vex") h.level = GameData.MaxLevelFor(h.stars);
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+                G.S.settings.speed = 3;
+                Battle.Begin(BattleSpec.ForOrchard(9));
+                yield return new WaitForSecondsRealtime(2f);
+                var ocore = Battle.Engine;
+                float ountil = Time.realtimeSinceStartup + 150f;
+                while (ocore != null && Battle.InProgress && Time.realtimeSinceStartup < ountil)
+                {
+                    foreach (var e in ocore.Enemies) if (e.Alive && e.Hp > 1) e.Hp = 1;   // hurry to the win (nothing is saved)
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+                G.S.settings.speed = 1;
+                yield return new WaitForSecondsRealtime(4f);   // the victory pose, then the results
+                var ob = G.BestOf(BestTimes.Orchard(9));
+                ShotLog($"SBRESULTS orchard-10 won={(ocore != null && ocore.Result == BattleResult.Victory)} best={(ob != null ? BestTimes.Clock(ob.Seconds) : "none")} v={G.S.v} modal={ModalOpen}");
+                yield return Shot("results-orchard");
+                Battle.StageClimbEnd(); yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("climb-summary-end");
+                Battle.End(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+                CloseModal(); Go(ScreenId.Trials); Go(ScreenId.Titan); _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("titan-info");
+                _scroll.y = 520; yield return new WaitForSecondsRealtime(0.5f); yield return Shot("titan-info-moves");
+                _scroll.y = 5000; yield return new WaitForSecondsRealtime(0.5f); yield return Shot("titan-info-rewards");
+                _scroll = Vector2.zero;
+                _hardTab = false; _act = 2; Go(ScreenId.Campaign); _chapterOpen = GameData.TotalStages / GameData.StagesPerChapter - 1; yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("stage-list"); _chapterOpen = -1; _act = 0;
+                _groveOpen = 0; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(1f); _scroll.y = 330; yield return new WaitForSecondsRealtime(0.5f);   // grove 1 (with stage 10's best) sits under the current grove
+                yield return Shot("orchard-grid"); _groveOpen = -1;
             }
             finally
             {

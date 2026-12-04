@@ -367,6 +367,9 @@ namespace Sigilbound.Client
                         : fr.profile.heroes.Where(x => GameData.Hero(x.id) != null).Take(4).Select(x => (GameData.Hero(x.id), GameData.Hero(x.id).Element)).ToList();
                     break;
 #endif
+                // Long list screens with cards edge to edge: no team behind them (it showed through the gaps between the cards
+                // and the dungeon's pinned header: stage 12 art gate).
+                case ScreenId.Dungeon: case ScreenId.Orchard:
                 case ScreenId.Chat: case ScreenId.Blocked:
                     want = new List<(HeroDef, Element)>(); break;
                 case ScreenId.Intro:

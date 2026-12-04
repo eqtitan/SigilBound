@@ -1,0 +1,61 @@
+using System; using System.IO; using System.Linq; using System.Collections.Generic; using Sigilbound.Core;
+static class P {
+  static int fails=0; static void C(bool ok,string m){ Console.WriteLine((ok?"PASS ":"FAIL ")+m); if(!ok) fails++; }
+  static Dictionary<string,object> R(string j)=> Json.Parse(j) as Dictionary<string,object>;
+  static void Main(string[] a) {
+    string dir=a[0];
+    // 1. old saves: load, round-trip, stay v1
+    foreach (var f in new[]{"new/unity/Tests~/fixtures/save-realbuild-0.22.0-run46769317808.json","new/unity/Tests~/fixtures/save-web-roster.json","save-realbuild-669.json"}) {
+      var j=File.ReadAllText(Path.Combine(dir,f)); var s=SaveCodec.FromJson(j); var o1=SaveCodec.ToJson(s); var s2=SaveCodec.FromJson(o1); var o2=SaveCodec.ToJson(s2);
+      int v0=Json.Int(R(j),"v",1);
+      C(s!=null && Json.Int(R(o1),"v",-1)==v0 && !R(o1).ContainsKey("best") && o1==o2 && s2.heroes.Count==s.heroes.Count && s2.cleared==s.cleared, $"{Path.GetFileName(f)}: loads, re-saves stable, stays v{v0}, no best key (heroes {s.heroes.Count}, cleared {s.cleared})");
+      // keys kept
+      var lost = R(j).Keys.Where(k=>!R(o1).ContainsKey(k)).ToList();
+      C(lost.Count==0, $"{Path.GetFileName(f)}: every top-level key kept (lost: {string.Join(",",lost)})");
+      // play a win: becomes v2
+      var g=new Game(s){ Now=()=>new DateTime(2026,12,4,12,0,0,DateTimeKind.Utc) };
+      var r=g.RecordTime(BestTimes.Stage(3), 57.36, 12345, "a,b");
+      var o3=SaveCodec.ToJson(g.S); var s3=SaveCodec.FromJson(o3); var o4=SaveCodec.ToJson(s3);
+      C(r.newBest && Json.Int(R(o3),"v",-1)==2 && s3.best["stage:3"].t==574 && o3==o4 && s3.heroes.Count==s.heroes.Count, $"{Path.GetFileName(f)}: after a timed win it is v2, the time round-trips, stable");
+      if (f.Contains("0.22.0")) File.WriteAllText(Path.Combine(dir,"v2.json"), o3);
+    }
+    // old build wrote it back -> new build reads it
+    if (File.Exists(Path.Combine(dir,"v2-via-old.json"))) { var s=SaveCodec.FromJson(File.ReadAllText(Path.Combine(dir,"v2-via-old.json"))); C(s!=null && s.best.ContainsKey("stage:3") && s.best["stage:3"].t==574, "a v2 save re-saved by the previous build (main) still has its best time in this build"); }
+    // 2. malformed best
+    var plain=SaveCodec.ToJson(new SaveData());
+    foreach (var bad in new[]{"[]","\"x\"","null","{\"\":{\"t\":5}}","{\"stage:1\":{\"t\":99999999999}}","{\"stage:1\":{\"t\":1.5,\"power\":\"x\",\"team\":7}}","{\"stage:1\":{}}"}) {
+      SaveData s=null; Exception ex=null; try{ s=SaveCodec.FromJson(plain.Replace("\"v\":1","\"v\":2,\"best\":"+bad)); if(s!=null) SaveCodec.ToJson(s);}catch(Exception e){ex=e;}
+      C(ex==null, $"malformed best {bad}: no throw (loaded={(s!=null)}, entries={(s?.best?.Count)}{(ex!=null?" "+ex.GetType().Name+": "+ex.Message:"")})");
+    }
+    // 3. ties and display
+    { var g=new Game(new SaveData()); g.StartWith(GameData.Starters[0]);
+      var a1=g.RecordTime("k",52.04,1,"x"); var a2=g.RecordTime("k",52.04,1,"x"); var a3=g.RecordTime("k",51.96,1,"x");
+      C(a1.newBest && !a2.newBest && a3.newBest, $"ties are not a new best; 52.0 -> 52.0 (tenths) then 51.96 rounds to 520: newBest={a3.newBest} t={g.BestOf("k").t}");
+      Console.WriteLine($"INFO Clock(52.04)={BestTimes.Clock(52.04)} Clock(51.96)={BestTimes.Clock(51.96)} best shown as Clock(best.t/10)={BestTimes.Clock(g.BestOf("k").Seconds)}");
+      // run time 59.97 -> HUD shows 0:59; best stored 600 tenths -> shows 1:00
+      var g2=new Game(new SaveData()); g2.StartWith(GameData.Starters[0]); g2.RecordTime("m",59.97,1,"x");
+      Console.WriteLine($"INFO a 59.97 s run: results 'Time {BestTimes.Clock(59.97)} · Best {BestTimes.Clock(g2.BestOf("m").Seconds)}'");
+      double nan=double.NaN; int tn=BestTimes.Tenths(nan); Console.WriteLine($"INFO Tenths(NaN)={tn} Tenths(1e9)={BestTimes.Tenths(1e9)}");
+    }
+    // 4. orchard XP
+    C(Game.OrchardXp(0)==16907 && Game.OrchardXp(99)==39835 && Game.OrchardXp(-5)==16907 && Game.OrchardXp(500)==39835, $"orchard XP 1={Game.OrchardXp(0)} 50={Game.OrchardXp(49)} 100={Game.OrchardXp(99)}, clamps out of range");
+    C(Enumerable.Range(0,99).All(k=>Game.OrchardRewards(k+1,false).Xp>Game.OrchardRewards(k,true).Xp), "orchard XP rises every stage, first clear and replay the same");
+    // 5. home next order
+    { var now=new DateTime(2026,12,4,19,0,0,DateTimeKind.Utc);
+      Game NG(){ var g=new Game(new SaveData()){Now=()=>now}; g.StartWith(GameData.Starters[0]); return g; }
+      var g=NG(); C(HomeNext.Best(g).kind==NextKind.Campaign, "home: fresh -> "+HomeNext.Best(g).label);
+      g=NG(); g.S.cleared=GameData.TotalStages-1; g.Orchard.seeds=100; g.Orchard.cleared=100; C(HomeNext.Best(g).kind==NextKind.Campaign, "home: 100 seeds but campaign unfinished -> "+HomeNext.Best(g).label);
+      g=NG(); g.S.cleared=GameData.TotalStages; C(HomeNext.Best(g).kind==NextKind.Orchard, "home: campaign done -> "+HomeNext.Best(g).label);
+      g=NG(); g.S.cleared=GameData.TotalStages; g.Orchard.cleared=100; g.Orchard.seeds=100; C(HomeNext.Best(g).label=="Awaken Ashmira", "home: 100 seeds -> "+HomeNext.Best(g).label);
+      g=NG(); g.S.cleared=GameData.TotalStages; g.Orchard.cleared=100; g.Orchard.seeds=100; g.Orchard.built=true; var b=HomeNext.Best(g); C(b.kind==NextKind.Titan, "home: awakened -> "+b.label);
+      g.S.daily.titanTries=0; b=HomeNext.Best(g); C(b.kind==NextKind.Hard, "home: no titan tries -> "+b.label);
+      g.S.hardCleared=GameData.TotalStages; b=HomeNext.Best(g); Console.WriteLine("INFO hard done -> "+b.label);
+      // orchard all cleared, seeds spent? seeds<100 and cleared 100 (impossible normally) -> falls through
+      g=NG(); g.S.cleared=GameData.TotalStages; g.Orchard.cleared=100; g.Orchard.seeds=99; b=HomeNext.Best(g); Console.WriteLine("INFO orchard all cleared, 99 seeds, not built -> "+b.label);
+      // login: tomorrow == what tomorrow gives
+      g=NG(); g.ClaimLogin(); var pred=HomeNext.TomorrowReward(g).ToString(); var line=HomeNext.LoginWaitLine(g,now); now=now.AddDays(1); var got=g.ClaimLogin(); C(got!=null && got.ToString()==pred, $"login: '{line}' and tomorrow's claim gives {got}");
+      foreach (var t in new[]{"23:59:30","00:00:00","23:00:00","22:59:59","23:00:30","18:00:01","00:30:00"}) { var tt=TimeSpan.Parse(t); Console.WriteLine($"INFO countdown at {t} UTC: {HomeNext.Countdown(new DateTime(2026,12,4,0,0,0,DateTimeKind.Utc)+tt)}"); }
+    }
+    Console.WriteLine(fails==0? "SCRATCH ALL PASS": $"SCRATCH FAILS {fails}");
+  }
+}

@@ -93,6 +93,8 @@ namespace Sigilbound.Core
         public bool puzzleOwned; public int puzzleHolder; public bool puzzleThanked;
         // The Ember Orchard (Core/Orchard.cs, optional "orchard" key): stages cleared, Mythical Seeds held, Mythical hero built.
         public OrchardSave orchard = new OrchardSave();
+        // Best battle times per stage key (Core/BestTimes.cs; optional "best" key, save version 2).
+        public System.Collections.Generic.Dictionary<string, BestTime> best = new System.Collections.Generic.Dictionary<string, BestTime>();
         // The JSON this save was read from. Fields the Unity app doesn't use (sound volumes,
         // the web's 2D toggle, online profile...) are kept from it when the save is written back.
         public string sourceJson = "";
