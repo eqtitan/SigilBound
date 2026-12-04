@@ -218,7 +218,18 @@ static class BattleVisualsTests
         // Stage C (owner review 2026-12-02): a deep crimson line that only just blooms, not the old 1.6x hot pink.
         check(BattleFx.OutlineGain(3) * BattleFx.HollowRed[0] <= 1.2 && BattleFx.HollowRed[1] < 0.1, $"the outline is a deep crimson, at most 1.2 bright on High/Ultra ({BattleFx.OutlineGain(3) * BattleFx.HollowRed[0]:0.##})");
         // Eyes readable at 70 px tall (ART_DIRECTION pillar 2): each dot at least 3.5 px; not a blob at the close camera.
-        check(BattleFx.EyePx(70) >= 3.5 && BattleFx.EyePx(400) <= 30, $"Hollow eyes: {BattleFx.EyePx(70):0.#} px at a 70 px figure, {BattleFx.EyePx(400):0.#} px at 400 px");
+        check(BattleFx.EyePx(70) >= 3.5 && BattleFx.EyePx(400) <= 40, $"Hollow eyes: {BattleFx.EyePx(70):0.#} px at a 70 px figure, {BattleFx.EyePx(400):0.#} px at 400 px");
+        // Owner choice 2026-12-04 ("bigger glowing eyes first"), at #87's battle camera on the S26+ (2000x923): a foe at
+        // least 20% of the screen height (BattleLine MinHeroRule) is 185 px tall; each eye a 12 px+ hot core in a soft halo.
+        double foePx = 0.20 * 923;
+        check(BattleFx.EyePx(foePx) >= 12 && BattleFx.EyeHaloPx(foePx) >= 2 * BattleFx.EyePx(foePx) && BattleFx.EyeHaloPx(foePx) <= 60,
+            $"Hollow eyes at the phone battle camera: core {BattleFx.EyePx(foePx):0.#} px, halo {BattleFx.EyeHaloPx(foePx):0.#} px on a {foePx:0} px foe");
+        bool eyeRed = Enumerable.Range(0, 4).All(tier => { var c = BattleFx.EyeCoreColour(tier); var h = BattleFx.EyeHaloColour(tier);
+            return c[0] > 3 * c[1] && c[0] > 3 * c[2] && h[0] > 5 * h[1] && Math.Max(c[0], Math.Max(c[1], c[2])) <= BattleFx.FxCap(tier) + 1e-9; });
+        check(eyeRed && BattleFx.EyeCoreColour(2)[0] > 1.5 && BattleFx.EyeCoreColour(0)[0] <= 1 + 1e-9,
+            $"Hollow eyes stay red on every tier, HDR (bloom) on High ({BattleFx.EyeCoreColour(2)[0]:0.##}), capped on Low");
+        check(Math.Abs(BattleFx.EyeFade(1) - 1) < 1e-9 && Math.Abs(BattleFx.EyeFade(0.7) - 1) < 1e-9 && BattleFx.EyeFade(0) > 0.5 && BattleFx.EyeFade(-0.5) == 0 && BattleFx.EyeFade(-1) == 0,
+            $"Hollow eyes: full facing and three-quarter, {BattleFx.EyeFade(0):0.##} in profile, gone for a head turned away");
         // Dead Hollows go: the fade starts after the death clip and is over within 2.5 s of the blow.
         check(BattleFx.FadeAfter >= 0.8 && BattleFx.FadeAfter + BattleFx.FadeTime <= 2.5, $"Hollow death fade: starts {BattleFx.FadeAfter} s after death, gone by {BattleFx.FadeAfter + BattleFx.FadeTime} s");
     }
@@ -281,8 +292,12 @@ static class BattleVisualsTests
             "the Hollow death fade clips the colour, shadow and depth passes in both character shaders");
         check(painted.Contains("_Molten > 0.5") && painted.Contains("SAMPLE_TEXTURE2D_BIAS(_MaskMap") && Read("Client/HeroModels.cs").Contains("SetFloat(\"_Molten\", 1f)"),
             "the Titan's seams are molten (core, edge, halo and pulse in the shader, switched on for the Titan only)");
+        var eye = Read("Client/Shaders/SigilHollowEye.shader");
+        check(eye.Contains("Shader \"Sigilbound/HollowEye\"") && eye.Contains("Blend One One") && eye.Contains("ZWrite Off") && eye.Contains("ZTest LEqual") && eye.Contains("_Pull") && eye.Contains("_Fade")
+              && !eye.Contains("multi_compile") && hollow.Contains("Shader.Find(\"Sigilbound/HollowEye\")") && hollow.Contains("BattleFx.EyeFade(facing)") && hollow.Contains("BattleFx.EyeHalo"),
+            "Hollow eye shader: additive HDR core and halo, pulled toward the camera, faded for a head turned away, no keyword variants");
         var urp = Read("Editor/UrpSetup.cs");
-        check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\""), "both shaders are in Always Included Shaders (found by name at runtime)");
+        check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\"") && urp.Contains("\"Sigilbound/HollowEye\""), "the effect shaders are in Always Included Shaders (found by name at runtime)");
         var fx = Read("Client/SkillFx.cs");
         var bc = Read("Client/BattleController.cs"); int showAt = bc.IndexOf("IEnumerator ShowEvents(");
         check(fx.Contains("BattleFx.FxCap(tier)") && fx.Contains("BattleFx.MinSpark") && fx.Contains("Smoke(p, N(3 * s), Ink,") && Read("Client/SkillFx.Ult.cs").Contains("public void UltHit(")

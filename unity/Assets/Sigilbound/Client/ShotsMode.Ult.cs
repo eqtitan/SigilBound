@@ -10,7 +10,10 @@
 //   - two warm-up fights first (all the cases' heroes, ultimates cast, not recorded): build 47252136329's "before" runs came
 //     first for each hero and its ultimate clip was not loaded yet (it played Spell_Simple_Idle_Loop), so the pair's frames
 //     did not match; now both looks play the same clips
-//   - the Titan practice fight at the same 30 steps per game second, shot 180 frames in, both looks: ults/titan-<look>.jpg
+//   - the Titan practice fight at the same 30 steps per game second, both looks: ults/titan-<look>.jpg, shot TitanShotAfter
+//     game frames after the fight's first turn starts. Build 47267153080 shot 180 frames after Begin, but the Titan's intro
+//     cinematic runs on real time (unscaledDeltaTime), so the two looks were at different camera moments (the face in one,
+//     the sky in the other). The first turn only starts once the intro is over, so from there the frames match.
 // Log lines: "SBULT <frame> act|contact|ultfx|cue ..." (BattleController.Beat) and "SBULT-CASE hero=.. look=.. el=.. act=..
 // contact=.. ultfx=.. first=.." per case; tools/unity-smoke-check.sh fails an "after" case whose burst lands more than one
 // frame after its contact, or that shows no burst at all.
@@ -26,7 +29,7 @@ namespace Sigilbound.Client
 {
     public sealed partial class App
     {
-        public const int UltFps = 30, UltSeed = 20261203;
+        public const int UltFps = 30, UltSeed = 20261203, TitanShotAfter = 20;
         // The four ultimates the owner saw nothing of, one more per element, and a support ultimate (no contact, onFoe off).
         public static readonly string[] UltCases = { "lumen", "vex", "ulfgar", "morwenna", "ignis", "azura", "seraphine" };
         static bool NoUltArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoUlt");
@@ -134,8 +137,15 @@ namespace Sigilbound.Client
                     G = Fresh(UltCases[0]); _lineupKey = ""; CloseModal(); Go(ScreenId.Home);
                     yield return new WaitForSecondsRealtime(1f);
                     UnityEngine.Random.InitState(UltSeed); Time.captureFramerate = UltFps;
+                    int turn = -1, tf0 = Time.frameCount;
+                    BattleController.Beat = s => { if (turn < 0 && s.StartsWith("act ")) turn = Time.frameCount; };
                     Battle.Begin(BattleSpec.TitanPractice());
-                    for (int f = 0; f < UltFps * 6; f++) yield return null;   // 6 game seconds: the same moment in both looks
+                    // the intro (real time) is over when the first turn starts; then the same game frame in both looks
+                    float until = Time.realtimeSinceStartup + 40f;
+                    while (turn < 0 && Battle.InProgress && Time.realtimeSinceStartup < until) yield return null;
+                    for (int f = 0; f < TitanShotAfter && Battle.InProgress; f++) yield return null;
+                    BattleController.Beat = null;
+                    ShotLog($"SBULT titan {(before ? "before" : "after")} turn={(turn < 0 ? -1 : turn - tf0)} shot={Time.frameCount - tf0}");
                     yield return new WaitForEndOfFrame();
                     Time.captureFramerate = 0;
                     var tex = ScreenCapture.CaptureScreenshotAsTexture();

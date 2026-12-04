@@ -44,12 +44,28 @@ namespace Sigilbound.Core
         // Glowing eyes: two soft dots on the face, sized by the head (the head bone to the head top). Stage C: readable at
         // 70 px tall (ART_DIRECTION pillar 2), where a 1.85 m figure gives ~38 px a metre: each dot is ~0.1 m (4 px of hot
         // core inside a soft halo) instead of 0.05 m (2 px, invisible on the phone).
-        public const double EyeUp = 0.38, EyeForward = 0.55, EyeApart = 0.21, EyeSize = 0.5; // x the head's span
+        public const double EyeUp = 0.38, EyeForward = 0.55, EyeApart = 0.21; // x the head's span
         public const double EyeSizeBefore = 0.22;
-        // Build 47252136329: at 0.42 / 2.6 the eyes were a faint dot on a ~110 px figure; bigger and hotter.
-        public static double EyeGain(int tier) => tier >= 2 ? 3.6 : 2.0;
-        // The eye dot's pixels at a given figure height on screen (span 0.24 m on a 1.85 m figure).
+        // Owner choice 2026-12-04 ("bigger glowing eyes first"; build 47267153080 still showed a faint dot, none on a head
+        // turned three-quarter): each eye is a hot core quad and a soft halo quad (Shaders/SigilHollowEye), pulled
+        // EyePull metres toward the camera so the head's own surface never hides it, and faded out only for a head turned
+        // away (EyeFade). Sizes are x the head's span.
+        public const double EyeSize = 0.62, EyeHalo = 2.4;   // core quad; halo quad = core x EyeHalo
+        public const double EyePull = 0.14;                  // metres on a 1.85 m figure, scaled with it
+        public static readonly double[] EyeCore = { 1.0, 0.2, 0.12 };     // a red that whitens a little at the centre
+        public static readonly double[] EyeHaloRed = { 0.95, 0.05, 0.08 };
+        // HDR gain: over the bloom threshold on High and Ultra (the bloom adds a glow); capped to the tier's range with the
+        // hue kept (KeepHue), so Low shows a red dot, not a salmon one.
+        public static double EyeGain(int tier) => tier >= 2 ? 4.5 : 2.6;
+        public const double EyeHaloGain = 0.75;
+        public static double[] EyeCoreColour(int tier) => KeepHue(EyeCore[0], EyeCore[1], EyeCore[2], EyeGain(tier), tier);
+        public static double[] EyeHaloColour(int tier) => KeepHue(EyeHaloRed[0], EyeHaloRed[1], EyeHaloRed[2], EyeHaloGain, tier);
+        // facing: the face's forward against the direction to the camera, on the ground plane (1 facing, 0.7 three-quarter,
+        // 0 profile, -1 away). Full from three-quarter round to the front, gone by the time the head faces away.
+        public static double EyeFade(double facing) { double x = Math.Min(1, Math.Max(0, (facing + 0.35) / 0.45)); return x * x * (3 - 2 * x); }
+        // The eye's core and halo quads in pixels at a given figure height on screen (span 0.24 m on a 1.85 m figure).
         public static double EyePx(double figurePx) => EyeSize * 0.24 * figurePx / 1.85;
+        public static double EyeHaloPx(double figurePx) => EyePx(figurePx) * EyeHalo;
         // Death fade (owner review: dead Hollows stayed on the floor as glowing scribbles): the death clip lands, the outline
         // and eyes go out, then the body crumbles away in violet-red embers and is hidden. Seconds.
         public const double FadeAfter = 1.0, FadeTime = 0.9;

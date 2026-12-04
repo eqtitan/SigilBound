@@ -7,8 +7,10 @@
 //     silhouette, however many pieces it is made of (before stage C every piece outlined the pieces in front of it, and the
 //     flat-shaded meshes outlined every facet: the owner's "pink wireframe ghosts"). Constant pixel width by tier
 //     (Core BattleFx.OutlineWidth); deep crimson, just over the bloom threshold on High and Ultra.
-//   - eyes: two soft additive dots on the face, parented to the head bone so they follow every clip, sized to read at 70 px
-//     (BattleFx.EyeSize). Steady (no flicker or pulse, so Settings > Flash effects has nothing to dim).
+//   - eyes: per eye a hot HDR core and a soft red halo (Shaders/SigilHollowEye, additive), parented to the head bone so they
+//     follow every clip, pulled toward the camera so the head never hides them, faded out only for a head turned away
+//     (BattleFx.EyeSize / EyeHalo / EyePull / EyeFade). Steady (no flicker or pulse, so Settings > Flash effects has
+//     nothing to dim).
 //   - death: FadeOut, after the death clip lands: the outline and eyes go out, then the body crumbles away (_Dissolve in both
 //     character shaders) with violet-red embers, and is hidden. Dead Hollows no longer lie glowing on the floor.
 // FxLook.Before (the smoke tour's matched before/after frames only) dresses enemies the pre-stage-C way.
@@ -20,7 +22,7 @@ namespace Sigilbound.Client
 {
     public static class HollowLook
     {
-        static Material _outline, _mask, _outlineBefore, _eyes, _eyesBefore; static int _outlineFor = -1, _beforeFor = -1; static Texture2D _dot;
+        static Material _outline, _mask, _outlineBefore, _eyes, _eyesBefore, _eyeCore, _eyeHalo; static int _outlineFor = -1, _beforeFor = -1, _eyeFor = -1; static Texture2D _dot, _halo;
         static int TierNow => Quality.I != null ? Quality.I.Tier : 2;
         public const int MaskQueue = 2465, OutlineQueue = 2470;   // after every opaque and alpha-tested body piece (2000-2450)
 
@@ -172,37 +174,89 @@ namespace Sigilbound.Client
             root.SetParent(head, true);
             root.position = mid;
             var eyes = root.gameObject.AddComponent<FaceCamera>();
+            eyes.FaceLocal = head.InverseTransformDirection(fwd);   // the face's forward in the head bone's space
+            bool glow = !before && EyeMaterials();
+            eyes.Pull = glow ? (float)BattleFx.EyePull * bodyScale : 0;
             float size = (float)(before ? BattleFx.EyeSizeBefore : BattleFx.EyeSize);
             for (int s = -1; s <= 1; s += 2)
             {
-                var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.Destroy(q.GetComponent<Collider>());
-                q.name = "Eye"; q.transform.SetParent(root, true);
-                q.transform.position = mid + right * (s * (float)BattleFx.EyeApart * span);
-                q.transform.localScale = Vector3.one * (size * span) / Mathf.Max(1e-3f, root.lossyScale.x);
-                var r = q.GetComponent<Renderer>(); r.sharedMaterial = EyeMaterial(before);
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
-                eyes.Quads.Add(q.transform);
+                var at = mid + right * (s * (float)BattleFx.EyeApart * span);
+                if (glow)
+                {
+                    // the halo first (drawn under the core: both additive, so the order only matters for sorting ties)
+                    eyes.Quads.Add(EyeQuad(root, at, size * span * (float)BattleFx.EyeHalo, _eyeHalo));
+                    eyes.Quads.Add(EyeQuad(root, at, size * span, _eyeCore));
+                }
+                else eyes.Quads.Add(EyeQuad(root, at, size * span, EyeMaterial(before)));
             }
         }
 
+        static Transform EyeQuad(Transform root, Vector3 at, float metres, Material mat)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.Destroy(q.GetComponent<Collider>());
+            q.name = "Eye"; q.transform.SetParent(root, true);   // "Eye": Apply never outlines it
+            q.transform.position = at;
+            q.transform.localScale = Vector3.one * metres / Mathf.Max(1e-3f, root.lossyScale.x);
+            var r = q.GetComponent<Renderer>(); r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            return q.transform;
+        }
+
+        // The glowing eye materials (core and halo), re-coloured when the tier changes. False when the shader is missing
+        // (then the eyes fall back to the plain additive dots).
+        static bool EyeMaterials()
+        {
+            var sh = Shader.Find("Sigilbound/HollowEye");
+            if (sh == null || !sh.isSupported) return false;
+            if (_eyeCore == null)
+            {
+                Dot();
+                if (_halo == null)
+                {
+                    const int n = 64; _halo = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "EyeHalo" };
+                    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+                    {
+                        float d = Vector2.Distance(new Vector2(x, y), new Vector2(n / 2f - 0.5f, n / 2f - 0.5f)) / (n / 2f);
+                        float a = Mathf.Exp(-d * d * 5f) * Mathf.Clamp01((1 - d) * 4f);   // a soft gaussian glow, zero at the edge
+                        _halo.SetPixel(x, y, new Color(1, 1, 1, a));
+                    }
+                    _halo.Apply(false, true);
+                }
+                _eyeCore = new Material(sh) { name = "HollowEyeCore", mainTexture = _dot };
+                _eyeHalo = new Material(sh) { name = "HollowEyeHalo", mainTexture = _halo, renderQueue = sh.renderQueue - 1 };
+            }
+            int tier = TierNow;
+            if (_eyeFor != tier)
+            {
+                _eyeFor = tier;
+                var c = BattleFx.EyeCoreColour(tier); var h = BattleFx.EyeHaloColour(tier);
+                _eyeCore.SetColor("_Color", new Color((float)c[0], (float)c[1], (float)c[2], 1));
+                _eyeHalo.SetColor("_Color", new Color((float)h[0], (float)h[1], (float)h[2], 1));
+            }
+            return true;
+        }
+
+        static Texture2D Dot()
+        {
+            if (_dot != null) return _dot;
+            const int n = 32; _dot = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "EyeDot" };
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x, y), new Vector2(n / 2f - 0.5f, n / 2f - 0.5f)) / (n / 2f);
+                float a = Mathf.Clamp01(1 - d); a = a * a * (0.6f + 0.4f * Mathf.Clamp01(1 - d * 2.2f)); // bright core, soft halo
+                a = Mathf.Max(a, Mathf.Clamp01(1 - d * 2.6f));   // a solid hot core over the middle 40%, so the dot survives the downscale
+                _dot.SetPixel(x, y, new Color(1, 1, 1, a));
+            }
+            _dot.Apply(false, true);
+            return _dot;
+        }
+
+        // The plain additive dots: the tour's "before" look, or the fallback when the eye shader is missing.
         static Material EyeMaterial(bool before)
         {
             if (before ? _eyesBefore != null : _eyes != null) return before ? _eyesBefore : _eyes;
             var add = Shader.Find("Legacy Shaders/Particles/Additive") ?? Shader.Find("Sprites/Default");
-            var mat = new Material(add) { name = before ? "HollowEyesBefore" : "HollowEyes" };
-            if (_dot == null)
-            {
-                const int n = 32; _dot = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "EyeDot" };
-                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
-                {
-                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(n / 2f - 0.5f, n / 2f - 0.5f)) / (n / 2f);
-                    float a = Mathf.Clamp01(1 - d); a = a * a * (0.6f + 0.4f * Mathf.Clamp01(1 - d * 2.2f)); // bright core, soft halo
-                    a = Mathf.Max(a, Mathf.Clamp01(1 - d * 2.6f));   // a solid hot core over the middle 40%, so the dot survives the downscale
-                    _dot.SetPixel(x, y, new Color(1, 1, 1, a));
-                }
-                _dot.Apply(false, true);
-            }
-            mat.mainTexture = _dot;
+            var mat = new Material(add) { name = before ? "HollowEyesBefore" : "HollowEyes", mainTexture = Dot() };
             // Legacy additive doubles; a hot core (the green and blue lift it toward orange-white in the middle).
             Color c;
             if (before) { c = Red(BattleFx.HollowRedBefore, (float)(TierNow >= 2 ? 2.2 : 1.2) * 0.5f); c.g += 0.12f; c.b += 0.08f; }
@@ -212,15 +266,33 @@ namespace Sigilbound.Client
             return mat;
         }
 
-        // Keeps the eye dots turned to the camera.
+        // Keeps the eye quads turned to the camera, and (glowing eyes) sets each one's pull and its fade for the way the
+        // face is turned (BattleFx.EyeFade): full from the front round to three-quarter, gone for a head turned away.
         sealed class FaceCamera : MonoBehaviour
         {
             public readonly System.Collections.Generic.List<Transform> Quads = new System.Collections.Generic.List<Transform>();
+            public Vector3 FaceLocal = Vector3.forward; public float Pull;
+            MaterialPropertyBlock _mpb; Renderer[] _rends; float _lastFade = -1;
             void LateUpdate()
             {
                 var cam = Camera.main; if (cam == null) return;
                 var rot = cam.transform.rotation;
                 foreach (var q in Quads) if (q != null) q.rotation = rot;
+                if (Pull <= 0) return;
+                var face = transform.parent != null ? transform.parent.TransformDirection(FaceLocal) : FaceLocal;
+                var toCam = cam.transform.position - transform.position;
+                face.y = 0; toCam.y = 0;
+                float facing = face.sqrMagnitude > 1e-6f && toCam.sqrMagnitude > 1e-6f ? Vector3.Dot(face.normalized, toCam.normalized) : 1f;
+                float fade = (float)BattleFx.EyeFade(facing);
+                if (Mathf.Abs(fade - _lastFade) < 0.01f) return;
+                _lastFade = fade;
+                if (_mpb == null) { _mpb = new MaterialPropertyBlock(); _rends = new Renderer[Quads.Count]; for (int i = 0; i < Quads.Count; i++) _rends[i] = Quads[i] != null ? Quads[i].GetComponent<Renderer>() : null; }
+                foreach (var r in _rends)
+                {
+                    if (r == null) continue;
+                    r.GetPropertyBlock(_mpb); _mpb.SetFloat("_Fade", fade); _mpb.SetFloat("_Pull", Pull); r.SetPropertyBlock(_mpb);
+                    r.enabled = fade > 0.001f;
+                }
             }
         }
     }
