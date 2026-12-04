@@ -1429,3 +1429,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: an auto-scroll keeps the screen's header and primary action in view (scroll only as far as needed, or move the target up instead of scrolling to it). When a fix changes something near the top of a scrolling screen, the tour also shoots that screen at scroll 0, and the reviewer checks the fixed element is in a shot before marking it verified. Note: PR #87 (battle layout) also uses L137-L140; whichever merges second renumbers (L013).
 - Related: L139, L140
 - Evidence: docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md B7; docs/sigilbound/qa/evidence/4b60cd1/sheet-orchard-port.jpg
+
+## L147 - A What's New fix line had no frames because the clip tour shoots only its first six heroes
+- Status: solved
+- Systems: qa, rig, physics, lighting
+- Symptom: build of 65c1da93 (run 47261165215) named seven heroes in "Seven hero fixes"; Ysabeau's wing fix and Ulfgar's night-metal fix had no frames, so two What's New lines were unproven.
+- Cause: the clip tour shoots only the first `ClipShotHeroes` (6) heroes named, in order of mention, and measures the rest without screenshots; Ysabeau was seventh. Its frames are frozen poses (HeroModel.Pose), so a spring-only fix would not show there anyway. No tour stop put Ulfgar in a night battle.
+- Fix: Ysabeau joined the cape tour (live solver) with `CapeLyingAround` front and back frames at the end of Death01 and Defeat; `NightHeroStop` after the sky tour puts Ulfgar in a 22:00 battle and shoots the battle view and a close view with his blade (SBNIGHTHERO line).
+- Prevention: for every What's New fix line, name the tour shot that proves it before dispatching. Spring fixes are proven in the cape tour, lighting fixes in a stop with that light; a hero named after the sixth gets no clip frames. Note: PR #95 uses L142-L146; whichever merges second renumbers (L013).
+- Related: L004, L043, L128
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeHeroes, CapeLyingAround, NightHeroStop); run 47261165215 shots.log SBCLIPTOUR line
