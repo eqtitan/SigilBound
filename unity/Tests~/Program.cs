@@ -218,6 +218,7 @@ static class Program
         BrainTests.Run(Check);
         BattleVisualsTests.Run(Check);
         BattleLineTests.Run(Check);
+        StageATextTests.Run(Check);
         StallWatchTests.Run(Check);
         CiWorkflowTests.Run(Check);
         FakeNullTests.Run(Check);

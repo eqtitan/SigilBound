@@ -148,6 +148,36 @@ namespace Sigilbound.Client
             Text(b, t, 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
 
+        // A neutral dot (not red): something is waiting there (the Trials tab's tries and runs), nothing to claim.
+        public static void NeutralDot(Vector2 centre)
+        {
+            var b = new Rect(centre.x - 5, centre.y - 5, 10, 10);
+            Round(b, Palette.Hex("#d8ccb6"), Palette.Hex("#2a2620"), 5);
+        }
+
+        // Press and hold an icon, chip or badge to see what it is (owner's choices, 2026-12-02): after HoldTime the text
+        // goes to OnHint (App shows it as a toast). Call it before any button drawn over the same rect.
+        public static System.Action<string> OnHint;
+        public const float HoldTime = 0.45f;
+        static string _holdText; static float _holdAt = -1; static bool _holdFired;
+        public static void Hint(Rect r, string text)
+        {
+            if (string.IsNullOrEmpty(text) || !GUI.enabled) return;
+            var e = Event.current;
+            if (e.type == EventType.MouseDown && r.Contains(e.mousePosition)) { _holdText = text; _holdAt = Time.unscaledTime; _holdFired = false; }
+            else if (e.type == EventType.Repaint && _holdAt >= 0 && !_holdFired && _holdText == text)
+            {
+                if (!Input.GetMouseButton(0)) { _holdAt = -1; return; }
+                if (!r.Contains(e.mousePosition)) return;
+                if (Time.unscaledTime - _holdAt >= HoldTime) { _holdFired = true; OnHint?.Invoke(text); }
+            }
+        }
+        public static string ElementHint(Sigilbound.Core.Element e)
+        {
+            var beats = Sigilbound.Core.GameData.Strong(e); string weak = "";
+            foreach (var x in Sigilbound.Core.GameData.Elements) if (Sigilbound.Core.GameData.Strong(x) == e) weak = x.ToString();
+            return $"{e}: strong against {beats}, weak to {weak}";
+        }
         // Readable text (UX review #11, art review H5; WCAG contrast 4.5:1 for text): disabled controls keep a
         // grey plate with light grey text instead of fading everything to 40%.
         public static readonly Color DisabledText = Palette.Hex("#d2ccc0");
@@ -196,6 +226,7 @@ namespace Sigilbound.Client
         public static void ElementBadge(Rect r, Sigilbound.Core.Element e, Color? ring = null)
         {
             int rad = Mathf.RoundToInt(Mathf.Min(r.width, r.height) / 2);
+            Hint(r, ElementHint(e));   // hold to see what the element beats
             Round(r, Color.Lerp(Palette.Element(e), Color.black, 0.6f), ring ?? Palette.Element(e), rad);
             if (Icons.PaintedElement(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), e)) return; // element ring stays visible
             float k = Mathf.Min(r.width, r.height) * 0.64f;
