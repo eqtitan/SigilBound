@@ -135,14 +135,33 @@ namespace Sigilbound.Core
         // rise (it fades in place) off the bars themselves. bars: the bars in pixels, y up. riseUsed: the rise to animate.
         public static NumBox PlaceBattle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
                                          double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed)
+            => PlaceBattle(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, bars, out riseUsed, out _);
+        // scale: when no spot near the unit is clear of the bars at full size, the number is drawn smaller (ShrinkSteps) so it
+        // still fits between them (candidate 3: a number landed on a bar at 21:9, where the units and the gaps are small).
+        public static readonly double[] ShrinkSteps = { 1.0, 0.8, 0.65 };
+        public static NumBox PlaceBattle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
+                                         double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed, out double scale)
+        {
+            NumBox first = default; double firstRise = rise;
+            foreach (var k in ShrinkSteps)
+            {
+                var b = PlaceOne(ax, ay, w * k, h * k, live, screenW, screenH, top, rise * k, rnd, bars, out riseUsed, out bool clear);
+                if (k == ShrinkSteps[0]) { first = b; firstRise = riseUsed; }
+                if (clear) { scale = k; return b; }
+            }
+            scale = 1; riseUsed = firstRise; return first;
+        }
+        static NumBox PlaceOne(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
+                               double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed, out bool clear)
         {
             var swept = new List<NumBox>(bars?.Count ?? 0);
             if (bars != null) foreach (var p in bars) swept.Add(new NumBox(p.X, p.Y - rise / 2, p.W, p.H + rise));
             var b = Place(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, swept, true);
-            riseUsed = rise;
-            if (FreeOf(b, swept, 0) || rise <= 0) return b;
+            riseUsed = rise; clear = true;
+            if (FreeOf(b, swept, 0) || (rise <= 0 && FreeOf(b, bars, 0))) return b;
             var still = Place(ax, ay, w, h, live, screenW, screenH, top, 0, rnd, bars, true);
             if (FreeOf(still, bars, 0)) { riseUsed = 0; return still; }
+            clear = false;
             return b;
         }
 

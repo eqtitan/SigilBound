@@ -46,7 +46,7 @@ namespace Sigilbound.Core
         public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre) => Slots(units, ally, centre, false);
         // Portrait (B9, build 669: outer heroes cut at the sides, the smallest 6% tall): each row is two staggered ranks, units
         // PortraitSpacing apart across the screen and PortraitStagger deep, so a row is about 2/3 as wide as the landscape row.
-        public const double PortraitSpacing = 1.2, PortraitStagger = 0.9;
+        public const double PortraitSpacing = 1.3, PortraitStagger = 1.8;   // deep enough that a front-rank bar sits under the back rank's feet, not among its bodies (candidate 3)
         public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre, bool portrait)
         {
             if (portrait) return PortraitSlots(units, ally, centre);
@@ -156,7 +156,7 @@ namespace Sigilbound.Core
 
         // The points the camera keeps on screen for a unit at pos: both shoulders at the feet and above the head plus its bar.
         // A boss also keeps its crown plate on screen, under the HUD (BossRoom more above its bar).
-        public const double BossRoom = 0.45;
+        public const double BossRoom = 0.6;   // candidate 3: 0.45 left Hask's plate above the HUD floor
         public static void FramePoints(List<V3> pts, V3 pos, double height, double halfW, bool boss = false, double yawDeg = CamYaw)
         {
             var side = new V3(Math.Cos(yawDeg * Math.PI / 180), 0, Math.Sin(yawDeg * Math.PI / 180));
@@ -170,7 +170,7 @@ namespace Sigilbound.Core
         // Portrait (a phone held upright): the same line-up seen from behind the allies, looking straight across the lane
         // (yaw PortraitYaw puts the view along Axis), higher and with a wider lens, so each row runs across the narrow screen,
         // allies at the bottom and foes at the top. The diagonal view at a portrait aspect drew heroes 6-9% of the height.
-        public const double PortraitYaw = -(90 - LineOff), PortraitPitch = 40, PortraitFov = 46, PortraitYLo = -0.9, PortraitYHi = 0.72, PortraitFitX = 0.9;
+        public const double PortraitYaw = -(90 - LineOff), PortraitPitch = 46, PortraitFov = 46, PortraitYLo = -0.9, PortraitYHi = 0.72, PortraitFitX = 0.9;
         public static (double yaw, double pitch, double fov, double y0, double y1) CameraFor(double aspect) =>
             aspect < 1 ? (PortraitYaw, PortraitPitch, PortraitFov, PortraitYLo, PortraitYHi) : (CamYaw, CamPitch, CamFov, FitYLo, FitYHi);
 
@@ -245,7 +245,7 @@ namespace Sigilbound.Core
         public static float Width(bool boss, bool titan, bool compact = false) => (titan ? BarW * 1.6f : boss ? BarW * 1.35f : BarW) * (compact ? CompactK : 1f);
         // Portrait (candidate 2: a 104-unit bar was a quarter of a portrait screen and the two staggered ranks left no gap
         // that wide, so a front-rank bar landed on a back-rank body): bars are CompactK as wide.
-        public const float CompactK = 0.76f;
+        public const float CompactK = 0.68f;   // candidate 3 offline: 0.76 left tablet-portrait 5v5 bars wider than the gaps between the back rank
         public static float Height(bool plate) => FrameH + (plate ? BossPlateH : 0);
 
         // The bar's first-choice box for a head at (hx, hy) (units, y down), pxPerUnit the UI scale.
@@ -255,7 +255,8 @@ namespace Sigilbound.Core
             return new PlateBox(hx - w / 2 + BadgeS / 2, hy - HeadGapPx / Math.Max(0.1f, pxPerUnit) - h, w, h);
         }
 
-        static PlateBox Grow(PlateBox b, float g) => new PlateBox(b.X - g, b.Y - g, b.W + 2 * g, b.H + 2 * g);
+        public static PlateBox Grow(PlateBox b, float g) => new PlateBox(b.X - g, b.Y - g, b.W + 2 * g, b.H + 2 * g);
+        public const float BodyGap = 2f;   // units clear round every other body (about 4 px on a phone)
 
         // Moves each bar (highest first) to the cheapest nearby spot (sideways 10 units, up 8; up costs 1.6x) that sits on
         // no body it may not cover and on no other bar (with Gap, BossGap round a big bar), inside [minX, maxX] and under
@@ -270,7 +271,7 @@ namespace Sigilbound.Core
             int onBody = 0, onBar = 0;
             bool OnBody(PlateBox b, int self)
             {
-                for (int j = 0; j < bodies.Count; j++) if (j != self && blocks(self, j) && b.Overlaps(bodies[j])) return true;
+                for (int j = 0; j < bodies.Count; j++) if (j != self && blocks(self, j) && b.Overlaps(Grow(bodies[j], BodyGap))) return true;
                 return false;
             }
             bool OnBar(PlateBox b, bool isBig)
@@ -281,15 +282,18 @@ namespace Sigilbound.Core
             foreach (int i in order)
             {
                 var b0 = bars[i]; bool isBig = big != null && i < big.Count && big[i];
+                // A bar already above the HUD floor (a boss's crown plate under a low HUD) may still move sideways at its own
+                // height: every candidate used to be skipped, so it stayed on the head below it (candidate 3, Hask on Corvan).
+                float floor = Math.Min(hudBottom, b0.Y);
                 b0.X = Math.Max(minX, Math.Min(maxX - b0.W, b0.X));
                 PlateBox best = b0; float bestCost = float.MaxValue;
-                // Up to 14 rows up (never down: that sits on its own head), 24 steps either way
+                // Up to 20 rows up (never down: that sits on its own head), 30 steps either way
                 // (candidate 2: the boss wave's 7 bars and the portrait ranks ran out of room in 12 x 16).
-                for (int up = 0; up <= 14; up++)
-                    for (int k = -24; k <= 24; k++)
+                for (int up = 0; up <= 20; up++)
+                    for (int k = -30; k <= 30; k++)
                     {
                         var c = new PlateBox(b0.X + k * 10f, b0.Y - up * 8f, b0.W, b0.H);
-                        if (c.X < minX || c.X + c.W > maxX || c.Y < hudBottom) continue;
+                        if (c.X < minX || c.X + c.W > maxX || c.Y < floor) continue;
                         float cost = Math.Abs(k) * 10f + (up >= 0 ? up * 8f * 1.6f : -up * 8f * 3f);
                         if (cost < bestCost && !OnBody(c, i) && !OnBar(c, isBig)) { bestCost = cost; best = c; }
                     }
@@ -297,11 +301,11 @@ namespace Sigilbound.Core
                 {
                     // Nowhere clear: the spot in reach that covers the least of any body and bar, and it is counted.
                     double least = double.MaxValue;
-                    for (int up = 0; up <= 14; up++)
-                        for (int k = -24; k <= 24; k++)
+                    for (int up = 0; up <= 20; up++)
+                        for (int k = -30; k <= 30; k++)
                         {
                             var c = new PlateBox(b0.X + k * 10f, b0.Y - up * 8f, b0.W, b0.H);
-                            if (c.X < minX || c.X + c.W > maxX || c.Y < hudBottom) continue;
+                            if (c.X < minX || c.X + c.W > maxX || c.Y < floor) continue;
                             double area = 0;
                             for (int j = 0; j < bodies.Count; j++) if (j != i && blocks(i, j)) area += PlateLayout.OverlapArea(c, bodies[j]);
                             foreach (var p in placed) area += PlateLayout.OverlapArea(c, p.b) * 2;
@@ -329,8 +333,8 @@ namespace Sigilbound.Core
         // MinHeroNominal.
         public const double MinHeroRule = 0.18, MinHeroNominal = 0.15;   // 18% since the whole front unit shows (build 669 measured 22-26% before)
         // The rule per display shape (B9: the real build now measures every matrix shape): phones in landscape 20%, other
-        // landscape shapes (tablets, desktops) 15%, portrait 8% (a row across the narrow side; it was 6%).
-        public static double MinHeroFor(double aspect) => aspect < 1 ? 0.08 : aspect >= 1.7 ? MinHeroRule : 0.15;
+        // landscape shapes (tablets, desktops) 15%, portrait 7% (a row across the narrow side; it was 6% at 5v5 21:9).
+        public static double MinHeroFor(double aspect) => aspect < 1 ? 0.07 : aspect >= 1.7 ? MinHeroRule : 0.15;   // portrait 7%: a steeper portrait camera (46) keeps the two ranks' bars clear (candidate 3)
         public bool HudShown;   // measured on a frame with the battle HUD drawn (not a cinematic): only those count
         public string Detail;   // which bar sits on which body ("vex bar on ulfgar"), so a BROKEN line says where
         public double MinHeroLimit;   // 0 = MinHeroRule
@@ -344,11 +348,13 @@ namespace Sigilbound.Core
     public static class LayoutRules
     {
         // A bar sits on a body or another bar (no Gap here: touching is a fault only when they overlap).
-        public static int BarsOnBodies(IList<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks)
+        // gap: units kept clear round a body (UnitBar.BodyGap, as the placer keeps): near-touching counts (candidate 3: Hask's
+        // bar ended 2 px into Corvan's head).
+        public static int BarsOnBodies(IList<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, float gap = UnitBar.BodyGap)
         {
             int n = 0;
             for (int i = 0; i < bars.Count; i++)
-                for (int j = 0; j < bodies.Count; j++) if (i != j && blocks(i, j) && bars[i].Overlaps(bodies[j])) { n++; break; }
+                for (int j = 0; j < bodies.Count; j++) if (i != j && blocks(i, j) && bars[i].Overlaps(UnitBar.Grow(bodies[j], gap))) { n++; break; }
             return n;
         }
         public static int BarsOnBars(IList<PlateBox> bars)

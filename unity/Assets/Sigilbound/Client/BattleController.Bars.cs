@@ -203,7 +203,9 @@ namespace Sigilbound.Client
                 float hx = head.x / s - Ui.Offset, hy = (Screen.height - head.y) / s;
                 bool boss = u.Boss && !u.Ally;
                 _barUnits.Add((u, v)); _bodies.Add(body); _headY.Add(hy); _bigBar.Add(boss || u.Titan);
-                _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss, s, !Ui.Landscape));   // portrait: compact bars
+                // Portrait: compact bars, and the boss keeps its BOSS badge but not the crown plate above (no room between the
+                // packed foe row's bars on a portrait tablet, candidate 3 offline).
+                _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss && Ui.Landscape, s, !Ui.Landscape));
             }
             float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
             UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
@@ -237,7 +239,7 @@ namespace Sigilbound.Client
                 var sb = new System.Text.StringBuilder();
                 for (int i = 0; i < _bars.Count; i++)
                     for (int j = 0; j < _bodies.Count; j++)
-                        if (i != j && _ruleBlocks(i, j) && _bars[i].Overlaps(_bodies[j]))
+                        if (i != j && _ruleBlocks(i, j) && _bars[i].Overlaps(UnitBar.Grow(_bodies[j], UnitBar.BodyGap)))
                         {
                             if (sb.Length > 0) sb.Append("; ");
                             sb.Append(_barUnits[i].u.Template.Id).Append(" bar on ").Append(_barUnits[j].u.Template.Id)
@@ -290,7 +292,7 @@ namespace Sigilbound.Client
         void DrawBar(Unit u, CharacterView v, Rect r, bool manual, bool target, Camera cam)
         {
             bool boss = u.Boss && !u.Ally;
-            if (boss)
+            if (boss && Ui.Landscape)   // portrait: the BOSS badge only (its bar has no room for the plate, see UnitBars)
             {
                 // The boss reads as the boss: its name on a gold-rimmed crown plate above the bar, a BOSS badge on the bar.
                 _gc.text = u.Name;

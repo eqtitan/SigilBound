@@ -84,7 +84,7 @@ static class BattleLineTests
             L.Bodies.Add(new PlateBox(x0, y0, x1 - x0, y1 - y0));
             var head = Units(v, s, f.Feet + new V3(0, f.H + 0.04, 0));
             L.Heads.Add(head);
-            L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, f.Boss && !f.Ally, s.Scale, !s.Landscape));   // portrait: compact bars, as the client
+            L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, f.Boss && !f.Ally && s.Landscape, s.Scale, !s.Landscape));   // portrait: compact bars and no crown plate, as the client   // portrait: compact bars, as the client
         }
         blocks ??= (i, j) => true;
         UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4);
@@ -132,7 +132,7 @@ static class BattleLineTests
                 var L = Lay(s, c.allies, c.foes);
                 if (s.Landscape) minLand = Math.Min(minLand, L.R.MinHero); else minPort = Math.Min(minPort, L.R.MinHero); if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") Console.WriteLine($"  {s.Name} {c.name}: {L.R.Line}");
                 bool ok = L.R.BarOnBody == 0 && L.R.BarOnBar == 0 && L.R.AtEdge == 0 && L.R.MinHero >= LayoutReport.MinHeroFor(aspectOf(s)) * 0.85;   // nominal boxes read ~15-20% under the real models
-                if (!ok) { bad++; first ??= $"{s.Name} {c.name}: {L.R.Line}"; if (bad == 1) Dump(L); }
+                if (!ok) { bad++; first ??= $"{s.Name} {c.name}: {L.R.Line}"; if (bad == 1 && Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") Dump(L); }
             }
         check(bad == 0, $"battle layout at all {DisplayShapes.Matrix.Length} display shapes: no bar on a body or a bar, nobody at any edge (the bottom too), heroes at least the shape's rule (smallest hero: landscape {minLand * 100:0}%, portrait {minPort * 100:0}%){(first != null ? "; first: " + first : "")}");
         // The boss bar keeps a few units clear of its neighbours' bars.
@@ -142,7 +142,15 @@ static class BattleLineTests
         for (int i = 0; i < bossFight.Bars.Count; i++)
             if (i != bi) clear = Math.Min(clear, Gap(bossFight.Bars[bi], bossFight.Bars[i]));
         check(clear >= UnitBar.BossGap - 0.01, $"boss bar: at least {UnitBar.BossGap} units clear of every other bar (closest {clear:0.0})");
-        // Bars sit just above the heads: within the search's reach, never under the head line.
+        // Candidate 3: Hask's bar (first choice already above the HUD floor) stayed 2 px into Corvan's head; it must move
+        // sideways at its own height, keeping UnitBar.BodyGap, and the rule counts near-touching.
+        var hb = new List<PlateBox> { new PlateBox(552, 55, 140, 47), new PlateBox(500, 70, 104, 27) };
+        var hbodies = new List<PlateBox> { new PlateBox(600, 110, 90, 160), new PlateBox(539, 100, 46, 99) };
+        var hres = UnitBar.Resolve(hb, hbodies, (i, j) => true, new[] { true, false }, 58, 4, 1036);
+        check(hres.onBody == 0 && LayoutRules.BarsOnBodies(hb, hbodies, (i, j) => true) == 0 && !hb[0].Overlaps(UnitBar.Grow(hbodies[1], UnitBar.BodyGap)),
+              $"bars: a boss bar already above the HUD floor still moves off the head below it, {UnitBar.BodyGap} units clear (now at {hb[0].X:0},{hb[0].Y:0})");
+        check(LayoutRules.BarsOnBodies(new[] { new PlateBox(0, 0, 50, 99) }, new[] { new PlateBox(0, 0, 1, 1), new PlateBox(10, 100, 40, 40) }, (i, j) => true) == 1,
+              "bars: a bar ending 1 unit above a head counts as on it (the 2-unit body gap)");        // Bars sit just above the heads: within the search's reach, never under the head line.
         var L0 = Lay(s26, Team(4), Team(4)); bool above = true; double maxLift = 0;
         for (int i = 0; i < L0.Bars.Count; i++) { double lift = L0.Heads[i].y - (L0.Bars[i].Y + L0.Bars[i].H); above &= lift > 0; maxLift = Math.Max(maxLift, lift); }
         check(above && maxLift < 120, $"slim bars sit above their own heads, never on them (largest lift {maxLift:0} units)");
@@ -186,8 +194,9 @@ static class BattleLineTests
     // ---------- numbers ----------
     static void Numbers(Action<bool, string> check)
     {
-        var s = DisplayShapes.Find("phone-s26-land").Value;
         int orphans = 0, onBars = 0, total = 0; string firstBad = null;
+        // Every landscape shape (candidate 3: a number landed on a bar at 21:9 2520x1080), the owner's S26+ first.
+        foreach (var s in DisplayShapes.Matrix.Where(x => x.Landscape).OrderBy(x => x.Name == "phone-s26-land" ? 0 : 1))
         foreach (var c in Cases)
         {
             var L = Lay(s, c.allies, c.foes);
@@ -207,8 +216,8 @@ static class BattleLineTests
                 double w = (NumberLayout.Width(text, hh) + (f.Ally ? 0 : hh * 0.25 + NumberLayout.Width("WEAK", hh * 0.5))) * 1.08;
                 var a = Units(L.View, s, f.Feet + new V3(0, f.H * 0.42, 0));
                 double ax = a.x * s.Scale, ay = s.PxH - a.y * s.Scale;
-                var box = NumberLayout.PlaceBattle(ax, ay, w, hh * 1.3, live.Select(x => x.box).ToList(), s.PxW, s.PxH, top, NumberLayout.Rise * hh, rnd.NextDouble() * 2 - 1, bars, out var riseUsed);
-                live.Add((box, ax, ay, hh * 1.3, riseUsed));
+                var box = NumberLayout.PlaceBattle(ax, ay, w, hh * 1.3, live.Select(x => x.box).ToList(), s.PxW, s.PxH, top, NumberLayout.Rise * hh, rnd.NextDouble() * 2 - 1, bars, out var riseUsed, out var shrink);
+                live.Add((box, ax, ay, hh * 1.3 * shrink, riseUsed));
             }
             foreach (var n in live)
             {
@@ -219,12 +228,12 @@ static class BattleLineTests
                     var now = new NumBox(n.box.X, n.box.Y + up, n.box.W, n.box.H);
                     bool orphan = NumberLayout.Orphan(now, n.ax, n.ay, n.h), onBar = NumberLayout.OnPlates(new[] { now }, bars) > 0;
                     if (orphan) orphans++; if (onBar) onBars++;
-                    if ((orphan || onBar) && firstBad == null) { firstBad = $"{c.name}: number at ({n.box.X:0},{n.box.Y + up:0} {n.box.W:0}x{n.box.H:0}) up {up:0} anchor ({n.ax:0},{n.ay:0}) {(orphan ? "orphan" : "on a bar")}"; if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") foreach (var p in bars) Console.WriteLine($"  bar px ({p.X:0},{p.Y:0} {p.W:0}x{p.H:0})"); }
+                    if ((orphan || onBar) && firstBad == null) { firstBad = $"{s.Name} {c.name}: number at ({n.box.X:0},{n.box.Y + up:0} {n.box.W:0}x{n.box.H:0}) up {up:0} anchor ({n.ax:0},{n.ay:0}) {(orphan ? "orphan" : "on a bar")}"; if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") foreach (var p in bars) Console.WriteLine($"  bar px ({p.X:0},{p.Y:0} {p.W:0}x{p.H:0})"); }
                     if (orphan || onBar) break;
                 }
             }
         }
-        check(orphans == 0, $"numbers stay with their unit: an area hit plus a team heal on every unit at once, {total} numbers, none far from its anchor{(firstBad != null ? "; first: " + firstBad : "")}");
+        check(orphans == 0, $"numbers stay with their unit at every landscape shape: an area hit plus a team heal on every unit at once, {total} numbers, none far from its anchor{(firstBad != null ? "; first: " + firstBad : "")}");
         check(onBars == 0, $"numbers never on a bar, from their start to the top of their rise ({total} numbers)");
         // Orphan catches a number over nobody (the owner's "Turn Meter -15%" on the far left).
         check(NumberLayout.Orphan(new NumBox(100, 500, 200, 60), 900, 400, 60) && !NumberLayout.Orphan(new NumBox(900, 400 + NumberLayout.AboveTag * 60, 200, 60), 900, 400, 60),
@@ -256,5 +265,7 @@ static class BattleLineTests
         var titanBody = new PlateBox(100, 300, 80, 700);
         check(LayoutRules.AtEdge(titanBody, 0, 1040, 923) && !LayoutRules.AtEdge(titanBody, 0, 1040, 923, false) && LayoutRules.AtEdge(new PlateBox(-5, 300, 80, 200), 0, 1040, 923, false),
               "edge rule: the bottom counts except in the Titan's worm view; the sides always count");
+        check(bars.Contains("boss && Ui.Landscape, s, !Ui.Landscape)") && bars.Contains("if (boss && Ui.Landscape)") && vfx.Contains("out double shrink") && Src("unity/Assets/Sigilbound/Core/BattleLine.cs").Contains("float floor = Math.Min(hudBottom, b0.Y);"),
+              "candidate 3: portrait bosses drop the crown plate, a number with no clear spot shrinks, the placer starts from the bar's own height");
     }
 }

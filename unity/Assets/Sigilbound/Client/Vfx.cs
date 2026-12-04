@@ -204,7 +204,8 @@ namespace Sigilbound.Client
                 return;
             }
             _live.Clear(); foreach (var n in _nums) _live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H)); // where each is now
-            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y, w, boxH, _live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates, out double riseUsed);
+            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y, w, boxH, _live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates, out double riseUsed, out double shrink);
+            if (shrink < 1) { float k = (float)shrink; h *= k; th *= k; mainW *= k; tagW *= k; }   // drawn smaller to fit between the bars (candidate 3)
 
             var go = new GameObject("num");
             var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = (float)riseUsed, Life = 0.95f, C = color, TagC = tagColor ?? color,

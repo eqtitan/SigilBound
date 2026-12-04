@@ -95,7 +95,7 @@ matters.
   for the heroes' bars. The rules (`Core/LayoutRules`) are measured between units standing at their spots.
 - **Nobody at any screen edge, feet included** (stage 12 gate, B9). The battle camera fits the line-up, whole bodies and
   0.68 of each unit's width either side, to 94% of the width (`BattleLine.View`) and backs off while a real model still
-  touches any edge. Heroes stand at least 18% of the height on landscape phones, 15% on other landscape shapes, 8% in portrait (`LayoutReport.MinHeroFor`); the real build checks it at every matrix shape. In Titan fights the shipped worm view crops the team at the waist by design, so there only the sides and top count. Portrait bars are 0.76 as wide (`UnitBar.CompactK`).
+  touches any edge. Heroes stand at least 18% of the height on landscape phones, 15% on other landscape shapes, 8% in portrait (`LayoutReport.MinHeroFor`); the real build checks it at every matrix shape. In Titan fights the shipped worm view crops the team at the waist by design, so there only the sides and top count. Portrait bars are 0.68 as wide (`UnitBar.CompactK`) and a portrait boss shows its BOSS badge without the crown plate. Bars keep 2 units clear of every other body (`UnitBar.BodyGap`).
 - No turn strip: the soft ring under the unit whose turn it is is the only turn cue (no rune disc, no element discs).
 - Floating numbers rise from the hit unit itself (its upper body, under its bar) with a dark outline; they stay with
   their unit (`NumberLayout.Orphan`: within 2 of their heights sideways, a few rows up or down) and never sit on a bar
