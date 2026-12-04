@@ -132,14 +132,15 @@ function loadBands() {
 function bandLine(triOf) {
   try {
     const { bands, rar } = loadBands();
-    let inBand = 0, over = 0, under = 0; const exc = [];
+    let inBand = 0, over = 0, under = 0, remodel = 0; const exc = [];
     for (const [id, t] of triOf) {
       const b = bands.bands[rar[id]]; if (!b) continue;
       if (t >= b.min && t <= b.max) inBand++;
       else if (bands.exceptions && bands.exceptions[id]) exc.push(`${id} ${(t / 1000).toFixed(1)}k`);
+      else if (bands.overUntilRemodel && bands.overUntilRemodel[id]) remodel++;
       else if (t > b.max) over++; else under++;
     }
-    return `Rarity bands (${bands.mode} mode): ${inBand} heroes in band, ${over} over (decimate), ${under} under (regenerate), exceptions: ${exc.join(", ") || "none"}; table: node poly_budget.mjs`;
+    return `Rarity bands (${bands.mode} mode): ${inBand} heroes in band, ${over} over (decimate), ${remodel} over until remodel, ${under} under (regenerate), exceptions: ${exc.join(", ") || "none"}; table: node poly_budget.mjs`;
   } catch (e) { return `Rarity bands: not measured (${e.message})`; }
 }
 

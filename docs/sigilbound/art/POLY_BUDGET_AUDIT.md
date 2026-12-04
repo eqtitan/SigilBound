@@ -106,13 +106,17 @@ trimmed in-game record (`docs/sigilbound/art/tear_game.txt`) for every hero on t
 
 **B2 (Rares), branch `aaa/bands-b2-rares`, stacked on #93:** 8 of the 42 eligible Rares are trimmed to 14.7k (agathe,
 benedict, corvan, ember, juno, lazlo, nerys, quill); offline every tear measure is level or lower and LOD1/LOD2 keep their
-ratios. Brega, holt, wenna and fennick are skipped (must-fix list and #82). The other 34 wait for an owner decision (L146):
+ratios. Brega, holt, wenna and fennick are skipped (must-fix list and #82). The owner's decision for the other 34 (2026-12-04):
+**trim as far as safe, regenerate later.** 31 are trimmed partway, 25k -> 17-22k (the lowest count where LOD1 stays at or under
+58% and no offline tear measure gets worse); orla, velka and rhea stay whole. All 34 are listed in rarity_bands.json
+"overUntilRemodel" with the count they ship at, and are regenerated at the band later. Why each one stopped where it did (L146):
 - 26 can't reach 15k under the hardened trim's locks (seams, open borders, small pieces, spring cloth): amber, briar, dorian,
   dunstan, edric, emeric, gorrum, grimsby, hale, hask, ivo, kestrel, linnet, marisol, nyx, pike, rhosyn, saoirse, sienna, silas,
   sorrel, tamsin, tobias, vesper, wynn, ysolde (they stop at 15.2-18.1k);
 - 5 reach it but their LOD1 can't get under 60% of the trimmed mesh (snap-merged seams): ansel, corwin, lumen, mabon, mungo;
 - 3 trim but read worse offline: orla (area 935 -> 1358) and velka (1695 -> 2346), both also losing their LOD2, and rhea (float 24 -> 72).
-All 8 have offline-only tear lines (L145), so a trimmed build alone can't judge them: measure them untrimmed in a real build first.
+All 39 trimmed Rares have offline-only tear lines (L145), so two builds: an untrimmed measuring build on #93 with the 39 in
+clip_heroes, then the trimmed batch build on #98 with the same list.
 
 Near misses (caspian 14.5k Epic, 3% under) could go on the exception list instead of a regeneration: owner's call per hero.
 

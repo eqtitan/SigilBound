@@ -1,17 +1,211 @@
 {
-  "_doc": "Per-rarity LOD0 triangle bands and texture sizes (owner decision 2026-12-03, MODEL_STANDARD section 5a). LOD1 is about 50% and LOD2 about 20% of LOD0. Read by poly_budget.mjs and Tests~/PolyBandTests.cs. mode: warn until the fix batches land, then fail. decimate: heroes whose shipped copy prepare-models decimates to the band top x trim (band-decimate.mjs; committed GLBs unchanged), added batch by batch (POLY_BUDGET_AUDIT.md).",
+  "_doc": "Per-rarity LOD0 triangle bands and texture sizes (owner decision 2026-12-03, MODEL_STANDARD section 5a). LOD1 is about 50% and LOD2 about 20% of LOD0. Read by poly_budget.mjs and Tests~/PolyBandTests.cs. mode: warn until the fix batches land, then fail. decimate: heroes whose shipped copy prepare-models decimates to the band top x trim (band-decimate.mjs; committed GLBs unchanged), added batch by batch (POLY_BUDGET_AUDIT.md). overUntilRemodel: heroes over their band until they are remodelled (owner 2026-12-04): tris is the LOD0 they ship at; target, when given, is the trim target prepare-models uses instead of the band top (the count that keeps LOD1 under 60% and offline tears level, POLY_BUDGET_AUDIT.md B2).",
   "mode": "warn",
   "bands": {
-    "Common": { "min": 8000, "max": 12000, "texture": 1024 },
-    "Rare": { "min": 12000, "max": 15000, "texture": 1024 },
-    "Epic": { "min": 15000, "max": 19000, "texture": 2048 },
-    "Legendary": { "min": 19000, "max": 24000, "texture": 2048 },
-    "Mythical": { "min": 24000, "max": 30000, "texture": 2048, "emissiveMask": true },
-    "Titan": { "min": 0, "max": 40000, "texture": 2048 }
+    "Common": {
+      "min": 8000,
+      "max": 12000,
+      "texture": 1024
+    },
+    "Rare": {
+      "min": 12000,
+      "max": 15000,
+      "texture": 1024
+    },
+    "Epic": {
+      "min": 15000,
+      "max": 19000,
+      "texture": 2048
+    },
+    "Legendary": {
+      "min": 19000,
+      "max": 24000,
+      "texture": 2048
+    },
+    "Mythical": {
+      "min": 24000,
+      "max": 30000,
+      "texture": 2048,
+      "emissiveMask": true
+    },
+    "Titan": {
+      "min": 0,
+      "max": 40000,
+      "texture": 2048
+    }
   },
   "exceptions": {
     "ashmira": {
       "why": "Mythical at 22.7k, under the 24k floor; approved by the owner with the band brief (2026-12-03)"
+    }
+  },
+  "overUntilRemodel": {
+    "amber": {
+      "target": 18000,
+      "tris": 17999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "briar": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "dorian": {
+      "target": 18000,
+      "tris": 17999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "dunstan": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "edric": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "emeric": {
+      "target": 22000,
+      "tris": 21999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "gorrum": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "grimsby": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "hale": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "hask": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "ivo": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "kestrel": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "linnet": {
+      "target": 19000,
+      "tris": 18999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "marisol": {
+      "target": 18000,
+      "tris": 17999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "nyx": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "pike": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "rhosyn": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "saoirse": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "sienna": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "silas": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "sorrel": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "tamsin": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "tobias": {
+      "target": 22000,
+      "tris": 21999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "vesper": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "wynn": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "ysolde": {
+      "target": 18000,
+      "tris": 18000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+    },
+    "ansel": {
+      "target": 17000,
+      "tris": 16999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "corwin": {
+      "target": 17000,
+      "tris": 16999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "lumen": {
+      "target": 17000,
+      "tris": 17000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "mabon": {
+      "target": 17000,
+      "tris": 16999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "mungo": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "orla": {
+      "tris": 25000,
+      "why": "owner 2026-12-04: left whole until remodel; a trim to the band stretches it offline (area 935 -> 1358) and drops its LOD2 (L146)"
+    },
+    "velka": {
+      "tris": 25000,
+      "why": "owner 2026-12-04: left whole until remodel; a trim to the band stretches it offline (area 1695 -> 2346) and drops its LOD2 (L146)"
+    },
+    "rhea": {
+      "tris": 25000,
+      "why": "owner 2026-12-04: left whole until remodel; a trim to the band floats more vertices offline (24 -> 72) (L146)"
     }
   },
   "trim": 0.98,
@@ -40,6 +234,37 @@
     "juno",
     "lazlo",
     "nerys",
-    "quill"
+    "quill",
+    "amber",
+    "briar",
+    "dorian",
+    "dunstan",
+    "edric",
+    "emeric",
+    "gorrum",
+    "grimsby",
+    "hale",
+    "hask",
+    "ivo",
+    "kestrel",
+    "linnet",
+    "marisol",
+    "nyx",
+    "pike",
+    "rhosyn",
+    "saoirse",
+    "sienna",
+    "silas",
+    "sorrel",
+    "tamsin",
+    "tobias",
+    "vesper",
+    "wynn",
+    "ysolde",
+    "ansel",
+    "corwin",
+    "lumen",
+    "mabon",
+    "mungo"
   ]
 }
