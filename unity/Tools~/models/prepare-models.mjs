@@ -88,18 +88,29 @@ const LOD_RATIO = 0.42, LOD_ERROR = 0.01, LOD_MAX = 0.8;
 // 25% (meshopt stops at the error bound before the target on detailed meshes). A hero it can't bring under 25% gets none
 // and falls back to its LOD1 (Core.HdLodRule).
 const LOD2_RATIO = 0.2, LOD2_MAX = 0.25, LOD2_ERRORS = [0.02, 0.04, 0.08];
+// LOD1 for a hero already trimmed to its rarity band (decimate-hd.mjs, 2026-12-03): at LOD_ERROR the simplifier stops at
+// the same absolute floor as on the untrimmed mesh (Bastian: ~11.6k triangles = 62% of his 18.8k band LOD0), over the
+// 60% LOD1 ceiling, because ~100 tiny separate pieces (studs, rivets) can't shrink. Only then does the error step up with
+// meshopt's Prune (tiny disconnected pieces may vanish at LOD1 distance); a hero whose first pass is at or under 60% keeps
+// exactly its old LOD1.
+const LOD1_CEIL = 0.6, LOD1_ERRORS = [0.01, 0.02, 0.04];
+function makeLod1(doc) {
+  const l = makeLod(doc, LOD_RATIO, LOD_ERROR, LOD1_CEIL); if (l) return l;
+  for (const err of LOD1_ERRORS) { const m = makeLod(doc, LOD_RATIO, err, LOD1_CEIL, ["Prune"]); if (m) return m; }
+  return makeLod(doc);
+}
 function makeLod2(doc) {
   for (const err of LOD2_ERRORS) { const l = makeLod(doc, LOD2_RATIO, err, LOD2_MAX); if (l) return l; }
   return null;
 }
-function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX) {
+function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX, flags = []) {
   const meshes = doc.getRoot().listMeshes();
   if (meshes.length !== 1 || meshes[0].listPrimitives().length !== 1) return null;
   const prim = meshes[0].listPrimitives()[0], pos = prim.getAttribute("POSITION"), ind = prim.getIndices();
   if (prim.getMode() !== 4 || !pos || !ind || !prim.getAttribute("JOINTS_0") || pos.getComponentType() !== 5126) return null;
   const p = pos.getArray(), idx = new Uint32Array(ind.getArray()), nv = pos.getCount();
   const target = Math.floor(idx.length / 3 * ratio) * 3;
-  const [out] = MeshoptSimplifier.simplify(idx, p, 3, target, error, []);
+  const [out] = MeshoptSimplifier.simplify(idx, p, 3, target, error, flags);
   if (out.length > idx.length * max || out.length < 3) return null;
   const used = new Uint8Array(nv); for (const i of out) used[i] = 1;
   const keep = []; for (let i = 0; i < nv; i++) if (used[i]) keep.push(i);
@@ -244,7 +255,7 @@ if (fs.existsSync(hdSrc)) {
       for (const r of snapped.welded) { weldStat.heroes.push(m[1]); weldStat.before += r.before; weldStat.after += r.after; }
       ids.push(m[1]);
       if (m[1] !== titanId) { // the Titan is one big boss on screen: always the full mesh
-        const lod = makeLod(doc);
+        const lod = makeLod1(doc);
         if (lod) {
           fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD1.sbl`), lod.bytes); lod1.push(m[1]);
           lodStat.tris += lod.tris; lodStat.hdTris += lod.hdTris; lodStat.bytes += lod.bytes.length;
