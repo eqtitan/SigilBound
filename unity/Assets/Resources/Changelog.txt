@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Clearer shards and enemy signs
+change: Worn, Mystic and Radiant shards look different, not only in colour: Mystic carries a diamond mark and Radiant a sparkle.
+new: When you spend shards, their chip flashes and the amount you spent drops away under it.
+change: An enemy's "attacks next" sign is an upright sword, so it no longer looks crossed out. Attacks on your whole team show a lightning bolt.
+
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.
 new: Every win records your best time for that stage. The victory screen shows "Time 0:57 · Best 0:52" and a "New best!" tag.
