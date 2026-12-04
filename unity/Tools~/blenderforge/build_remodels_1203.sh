@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Rebuilds the 2026-12-03 remodels (owner picks from their portraits: Brega B, Barley A, Odo A; Holt is redone on its own branch) from the raw TRELLIS
+# parts in ../artgen/sources/<id>/ (base body at simplify 0.9 / 25 steps, separate accessory meshes).
+#   bash build_remodels_1203.sh [brega barley odo]      (run from unity/Tools~/blenderforge; work dir outside the repo)
+# Steps per hero: i3d_prep -> i3d_repaint_pale (the sides TRELLIS guessed: Odo's black
+# hood back and bare back, Barley's grey fleece back; L098) -> i3d_rig (BATCH[<id>]) -> i3d_refit (pelvis rest = library)
+# -> accessory_attach -> compress-hd -> lift_dark (Brega, Odo; L104) -> compress-textures -> heroes_hd -> hd_materials
+# -> face_lock -> bake-maps -> face-rig. Colliders: physics_classify.py per hero into Core/Rig/BodyColliderData.cs.
+set -euo pipefail
+wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"; SRC="$HERE/../artgen/sources"
+PY="$HERE/bpyenv/bin/python"; [ -x "$PY" ] || PY="$HERE/bpyenv/Scripts/python.exe"
+# the bpy module needs `import bpy` before mathutils (i3d_landmarks_portrait imports mathutils lazily)
+run() { "$PY" -c "import bpy, runpy, sys; sys.argv = sys.argv[1:]; sys.path.insert(0, '$HERE'); runpy.run_path(sys.argv[0], run_name='__main__')" "$@"; }
+W="$(wp "$(mktemp -d)")"
+for H in "${@:-brega barley odo}"; do
+  for H1 in $H; do
+  P="$SRC/$H1"; mkdir -p "$W/$H1/prep" "$W/$H1/rig" "$W/$H1/fit" "$W/$H1/acc"
+  run "$HERE/i3d_prep.py" -- "$P/${H1}_body.glb" "$H1" "$W/$H1/prep" | grep '^\[prep\] tris'
+  C="$W/$H1/prep/${H1}_clean.blend"
+  case $H1 in
+    odo) run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box -1 1 0.04 1 1.12 1.9 --ref -0.45 0.45 -1 -0.1 1.2 1.85 --green --dark 0.22
+         run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box -0.42 0.42 0.06 1 0.86 1.14 --keep -1 1 -1 1 0.72 0.88 --ref -0.2 0.2 -1 -0.2 0.9 1.1 --ref-all --dark 0.2
+         run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box 0.36 0.7 0.0 1 1.04 1.3 --box -0.7 -0.36 0.0 1 1.04 1.3 --ref -0.2 0.2 -1 -0.2 0.9 1.1 --ref-all --dark 0.2 ;;
+    barley) run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box -1 1 0.02 1 1.22 1.75 --keep -0.13 0.13 -1 1 1.56 1.9 \
+              --ref -0.42 -0.18 -1 -0.12 1.38 1.62 --ref-all --vmin 0.12 --smax 0.3 ;;
+  esac
+  run "$HERE/i3d_rig.py" -- --hero "$H1" --clean "$C" --out "$W/$H1/rig" | grep '^\[i3d\]'
+  (cd "$HERE/../models" && node i3d_refit.mjs "$H1" "$W/$H1/rig/SB_Hero_${H1}_HD.glb" "$W/$H1/fit/SB_Hero_${H1}_HD.glb" | grep pelvis)
+  cp "$W/$H1/rig/SB_Hero_${H1}_HD_albedo.jpg" "$W/$H1/fit/"
+  case $H1 in
+    brega) ITEMS=("$P/brega_shield.glb:shield_arm" "$P/brega_hammer.glb:hand_r"); OPTS=(--size brega_shield=0.72 --size brega_hammer=0.75 --grip brega_hammer=0.15 --tris brega_shield=2200 --tris brega_hammer=1000) ;;
+    barley) ITEMS=("$P/barley_shears.glb:hand_r"); OPTS=(--size barley_shears=0.6 --grip barley_shears=0.15 --tris barley_shears=1000) ;;
+    odo) ITEMS=("$P/odo_club.glb:hand_r"); OPTS=(--size odo_club=0.85 --grip odo_club=0.12 --tris odo_club=1000) ;;
+  esac
+  run "$HERE/accessory_attach.py" -- "$W/$H1/fit/SB_Hero_${H1}_HD.glb" "$W/$H1/acc" "$H1" "${ITEMS[@]}" "${OPTS[@]}" | grep '^\[acc\]'
+  cd "$HERE/../models"
+  node compress-hd.mjs "$W/$H1/acc" | tail -1
+  case $H1 in brega) "$PY" "$HERE/lift_dark.py" "$W/$H1/acc/SB_Hero_${H1}_HD_albedo.jpg" ;; odo) "$PY" "$HERE/lift_dark.py" "$W/$H1/acc/SB_Hero_${H1}_HD_albedo.jpg" --knee 0.22 --gain 0.6 ;; esac
+  "$PY" compress-textures.py "$W/$H1/acc" | tail -1
+  rm -f heroes_hd/SB_Hero_${H1}_HD_*
+  cp "$W/$H1/acc/SB_Hero_${H1}_HD.glb" "$W/$H1/acc/SB_Hero_${H1}_HD_albedo.jpg" heroes_hd/
+  "$PY" "$HERE/hd_materials.py" heroes_hd "$H1"
+  # hd_materials rewrites index_mat.txt only when run for every hero: keep this hero's line in step with its map
+  node -e "const f=require('fs'),p='heroes_hd/index_mat.txt';let l=f.readFileSync(p,'utf8').split(/\r?\n/).filter(x=>x&&x!=='${H1}');if(f.existsSync('heroes_hd/SB_Hero_${H1}_HD_mat.png'))l.push('${H1}');l.sort();f.writeFileSync(p,l.join('\n')+'\n')"
+  mkdir -p "$W/$H1/fl"; "$PY" "$HERE/face_lock.py" "$HERE/face_lock.json" heroes_hd "$W/$H1/fl" "$H1" && cp "$W/$H1/fl/SB_Hero_${H1}_HD.glb" heroes_hd/
+  node bake-maps.mjs "$H1" --force | tail -1
+  node face-rig.mjs "$H1" | tail -1
+  cd "$HERE"
+  done
+done

@@ -24,9 +24,10 @@
  "aveline": {"cx": -0.014, "cy": 0.045, "rx": 0.045, "ry": 0.055, "auto_cx": false, "mode": "avg"},
  "barley": {
   "cx": 0.0,
-  "cy": 0.05,
+  "cy": 0.12,
   "rx": 0.075,
   "ry": 0.09,
+  "auto_cx": false,
   "mode": "avg"
  },
  "benedict": {
@@ -46,11 +47,12 @@
   "mode": "avg"
  },
  "brega": {
-  "cx": -0.01,
-  "cy": 0.03,
-  "rx": 0.06,
-  "ry": 0.05,
-  "mode": "avg"
+  "cx": 0.0,
+  "cy": 0.08,
+  "rx": 0.09,
+  "ry": 0.08,
+  "auto_cx": false,
+  "mode": "head"
  },
  "caspian": {
   "cx": -0.03,
@@ -157,10 +159,10 @@
   "mode": "avg"
  },
  "odo": {
-  "cx": -0.029,
-  "cy": 0.12,
-  "rx": 0.06,
-  "ry": 0.07,
+  "cx": 0.0,
+  "cy": 0.055,
+  "rx": 0.08,
+  "ry": 0.08,
   "auto_cx": false,
   "mode": "avg",
   "core": 0.5
