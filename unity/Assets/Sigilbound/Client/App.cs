@@ -502,6 +502,32 @@ namespace Sigilbound.Client
             DrawModalAndToasts();
         }
 
+        // Shards spent (owner's screenshot plan, 2026-12-02): when a shard count drops (a summon), its chip flashes and the
+        // spent amount drops out under it with the shard's picture, fading over SpentSecs. Display only.
+        readonly Dictionary<string, long> _shardSeen = new Dictionary<string, long>();
+        readonly Dictionary<string, (long n, float at)> _shardSpent = new Dictionary<string, (long, float)>();
+        const float SpentSecs = 1.2f;
+        void ShardsSpent(Rect chip, Icons.Cur cur, long amount, string key)
+        {
+            float now = Time.unscaledTime;
+            if (_shardSeen.TryGetValue(key, out var was) && amount < was)
+            {
+                long more = _shardSpent.TryGetValue(key, out var sp) && now - sp.at < SpentSecs ? sp.n : 0;   // a quick second summon adds up
+                _shardSpent[key] = (more + was - amount, now);
+            }
+            _shardSeen[key] = amount;
+            if (!_shardSpent.TryGetValue(key, out var s) || Event.current.type != EventType.Repaint) return;
+            float t = (now - s.at) / SpentSecs;
+            if (t >= 1) { _shardSpent.Remove(key); return; }
+            float a = 1 - t * t;
+            Ui.Round(new Rect(chip.x - 2, chip.y - 2, chip.width + 4, chip.height + 4), new Color(0, 0, 0, 0), new Color(1f, 0.9f, 0.6f, 0.9f * (1 - t)), 15);
+            float y = chip.yMax + 2 + 16 * Mathf.SmoothStep(0, 1, t);
+            var keep = GUI.color; GUI.color = new Color(keep.r, keep.g, keep.b, keep.a * a);
+            Icons.Currency(new Rect(chip.x + 6, y + 2, 14, 14), cur);
+            Ui.Text(new Rect(chip.x + 22, y, Mathf.Max(40, chip.width), 18), "−" + Ui.Fmt(s.n), 12, new Color(Icons.CurColor(cur).r, Icons.CurColor(cur).g, Icons.CurColor(cur).b, a), FontStyle.Bold, TextAnchor.MiddleLeft);
+            GUI.color = keep;
+        }
+
         // Carved top bar with a gold rule: currencies and the settings button.
         void DrawTopBar(Rect r)
         {
@@ -526,6 +552,7 @@ namespace Sigilbound.Client
                 Icons.Currency(new Rect(x + 7, r.y + 14, 16, 16), cur);
                 Ui.Text(new Rect(x + 24, r.y + 8, w - 30, 28), text, 12, c, FontStyle.Bold, TextAnchor.MiddleCenter);
                 if (Ui.Button(new Rect(cr.x, r.y, cr.width, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
+                if (cur == Icons.Cur.WornShard || cur == Icons.Cur.MysticShard || cur == Icons.Cur.RadiantShard) ShardsSpent(cr, cur, amount, key);
                 x += w + 5;
             }
             Chip(Icons.Cur.Gold, G.S.gold, "gold");
