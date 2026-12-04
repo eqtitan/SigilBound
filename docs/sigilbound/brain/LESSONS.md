@@ -1540,3 +1540,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - "Access token is unavailable" is printed by green Unity runs too; the licence flake's real line is "assigned no seat"
+- Status: solved
+- Systems: ci
+- Symptom: the week of 2026-12-01 Unity jobs failed with what looked like licence trouble ("Access token is unavailable", "assigned no seat"); the APK job's retry covered only Maven's 429, linux-preview and windows had no retry at all, and a failed job meant a whole re-run by hand.
+- Cause: two different lines. "[Licensing::Module] Error: Access token is unavailable; failed to update" appears in every run, green ones included (run 47414855830 linux-preview, build 713), before the client refreshes its token, so it explains nothing; the six failures that showed it (e.g. run 47394524887) were smoke failures. The real flake is game-ci's "Unity processed the activation request but assigned no seat" / "did not grant a Personal seat" (run 47268870062 attempt 1, android): activation fails before Unity starts, so BuildScript never writes unity/Builds/build-errors.txt. A re-run (attempt 2) passed.
+- Fix: tools/ci/unity-build-why.sh, used after the first build step of android, linux-preview and windows (continue-on-error): no build-errors.txt = Unity stopped before the build script (licence, image, start-up) -> one retry after 2 minutes; a 429 in the file -> one retry after 3 minutes; any other error fails at once. The auto-revert re-runs a failed main run once when a job log has the seat line, a Maven 429 or a smoke tour that only hung (tools/release/rollback-core.mjs FLAKES), and never reverts for it.
+- Prevention: match a flake on the line that only failing runs print; check it against a green run's log first. CiWorkflowTests require the retry in all three Unity jobs; rollback-core.test.mjs pins the signatures, including that "Access token is unavailable" alone is not one.
+- Related: L005, L045, L024
+- Evidence: runs 47268870062 (attempt 1 seat failure), 47414855830 and 47394524887 (token line in green and smoke-failed runs); tools/ci/unity-build-why.sh
+
+## L154 - Reverting a stage merge by merge conflicts on shared docs; restore the files to the good build instead
+- Status: solved
+- Systems: ci, tests
+- Symptom: the first auto-revert dry run against build 591 (four merges after build 590) stopped with a conflict: `git revert -m 1` of the newest merge applied, the next one conflicted, first on today's main and then even on the failing commit itself.
+- Cause: (1) reverting on top of main reverted against two days of later work; (2) the stage's merges and a docs-only merge between them edited the same docs (LESSONS.md and the like), so undoing them one by one, skipping the docs merge, has no clean order.
+- Fix: one commit on the failing commit that puts every file the undone merges changed back to the tagged good build (git checkout <good> -- <files>; deleted when the good build lacked it), except files a kept docs commit also changed, which keep main's version (rollback-core.mjs revertPlan). Kept commits touch no build path by definition, so every build file is restored exactly: the build 577 replay (7 merges) gave build paths byte-identical to build 570.
+- Prevention: rollback-core.test.mjs covers revertPlan; ROLLBACK.md tells people to revert by restoring files from the build-NNN tag. Prove a revert tool on real history with --dry-run --as-of-run before trusting it.
+- Related: L013, L079
+- Evidence: side-session-notes rollback-dryruns A-591.txt and C-577.txt; tools/release/auto-revert.mjs makeRevertBranch
+
+## L155 - What the workflow token does starts no workflow: a bot's revert PR gets no checks and its merge no build
+- Status: decision
+- Systems: ci
+- Symptom: design check for the auto-revert (2026-12-04): a revert PR opened and merged with GITHUB_TOKEN would sit with no checks forever, and its merge to main would publish nothing.
+- Cause: GitHub's rule: events caused by GITHUB_TOKEN (push, pull_request, merge, tag) start no new workflow runs, except workflow_dispatch and repository_dispatch; workflow_run chains are also limited in depth.
+- Fix: the auto-revert dispatches the Unity workflow itself: task checks-only (new: the checks job alone, no Unity licence) on the revert branch, and task build-apk on main after the merge; a half-hourly schedule moves a revert along if a workflow_run event never arrives. No personal token or app needed.
+- Prevention: any automation that pushes or merges with the workflow token must dispatch the builds it needs and have a scheduled fallback; ROLLBACK.md explains it.
+- Related: L005, L079, L154
+- Evidence: .github/workflows/sigilbound-rollback.yml, sigilbound-unity.yml task checks-only, tools/release/auto-revert.mjs act()
