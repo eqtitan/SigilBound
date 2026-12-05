@@ -370,14 +370,14 @@ namespace Sigilbound.Core
             Cells(x, z, 1.8f, 705, 0.85f, out float f1, out float f2, out int ix, out int iz, out float px, out float pz);
             float h = Hash(ix, iz, 707), edge = (f2 - f1) * 0.5f + (Fbm(x * 3f, z * 3f, 711, 2) - 0.5f) * 0.08f;
             float inset = 0.16f + 0.14f * Hash(ix, iz, 709);
-            if (h > 0.62f && edge > inset - 0.12f)
+            if (h > 0.7f && edge > inset - 0.12f)
             {
                 // a fused sheet: the cell's shape inset, sand seen through a pale green-blue, crazed, a soft sheen across
                 float a = Smooth(inset - 0.12f, inset, edge);
                 float ang = Hash(ix, iz, 719) * 3.14159f, along = (x - px) * MathF.Cos(ang) + (z - pz) * MathF.Sin(ang);
-                FloorRgb g = FloorRgb.Lerp(sand * 0.78f, glass, 0.38f) * (0.9f + 0.16f * Fbm(x * 4f, z * 4f, 713, 2));
-                g = g * (1 + 0.18f * Smooth(0.5f, 0f, MathF.Abs(along - 0.1f)));                                        // the sheen
-                g = FloorRgb.Lerp(g, dark * 0.8f, Crackle(x, z, 715, 3.2f, 0.007f) * 0.75f);                             // crazed
+                FloorRgb g = FloorRgb.Lerp(sand * 0.9f, glass * 1.3f, 0.62f) * (0.9f + 0.16f * Fbm(x * 4f, z * 4f, 713, 2));   // build 47508590953: the 38% mix read as grey flagstones in the game light
+                g = g * (1 + 0.4f * Smooth(0.45f, 0f, MathF.Abs(along - 0.1f)));                                        // the sheen
+                g = FloorRgb.Lerp(g, glass * 1.7f, Crackle(x, z, 715, 3.2f, 0.007f) * 0.7f);                             // crazed: bright fracture lines catch the light
                 g = FloorRgb.Lerp(dark * 1.1f, g, Smooth(inset - 0.12f, inset - 0.05f, edge));                            // the fused rim
                 c = FloorRgb.Lerp(c, g, a + (1 - a) * Smooth(inset - 0.12f, inset - 0.09f, edge));
             }
