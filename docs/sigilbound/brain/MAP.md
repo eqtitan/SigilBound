@@ -4,7 +4,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L168 L170 L171 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L168 L170 L171 L172 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 |
 | rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 L114 |
@@ -48,6 +48,7 @@ graph LR
   L008 --> L169[L169 offline tear lines fail on the first real-build measure]
   L168 --> L170[L170 neck seam = split normals, not texture]
   L093 --> L171[L171 single-layer shells see-through: two-sided by material]
+  L168 --> L172[L172 runtime hair tile unloaded: held only by a shader global]
   L142 --> L148[L148 edge check missed the bottom and real shapes]
   L011 --> L149[L149 panel on top did not block taps]
   L146 --> L150[L150 clock counted thinking at the speed]

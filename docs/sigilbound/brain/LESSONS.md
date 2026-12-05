@@ -1748,3 +1748,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: for a front-only sheet, prefer the material's cull state with a flipped normal over duplicating triangles; never turn culling off for the Titan (its glow seams are single-sided on purpose).
 - Related: L093
 - Evidence: Client/TwoSided.cs; Client/Shaders/SigilCharacterPainted.shader Frag; Tests~/TwoSidedTests.cs
+
+## L172 - The fine-hair tile was unloaded behind the shader's back: a runtime texture held only by a global shader property
+- Status: open
+- Systems: hero-models, rendering
+- Symptom: in every real build the fine hair fade drew as a flat patch with a hard straight edge on the nape and no single hairs, even in close-ups at 0.1 mm a pixel (Kasimir, Corwin, Lumen, build 47524031859; reviewer FAIL), while the offline mock-ups and the mesh data (hair UV, fade, flag: checked in the build's own model) were right. Three earlier fixes (tile size, tile strands, tints) changed nothing that could be seen.
+- Cause: Client/HairFade.cs made the tile with new Texture2D at runtime and handed it only to Shader.SetGlobalTexture. A global shader property is not a root for Resources.UnloadUnusedAssets (HeroModels.TickUnload, about 30 times a smoke tour), so the tile was destroyed soon after the first hero loaded and the shader sampled the default texture: one coverage and one threshold everywhere. Not yet proven in a build: the next real build's hairfade shots decide.
+- Fix: HairFade keeps the tile in a static field with HideAndDontSave and loads it again (with an SBHAIR warning in the log) if it is ever found gone.
+- Prevention: any texture or mesh made at runtime and given only to a shader global or a material property block must also be held by a static or a live component. When a real build disagrees with a correct offline preview three times, stop tuning the art and check that the runtime inputs are alive (log them) before the next change.
+- Related: L168, L167, L004
+- Evidence: aaa/hair-short Client/HairFade.cs; build 47524031859 frames hairfade-kasimir-back, hairfade-corwin-side-near
+
