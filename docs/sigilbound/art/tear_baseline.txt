@@ -99,7 +99,10 @@ ignis area=3185 loose=0 still=0 sunk=18 float=0 holes=6344
 ilsabet area=123 loose=0 still=38 sunk=25 float=294 holes=4393
 imogen area=348 loose=0 still=0 sunk=23 float=25 holes=8492
 isla area=96 loose=160 still=160 sunk=17 float=0 holes=3180
-ivo area=577 loose=0 still=44 sunk=9 float=114 holes=5458
+# ivo: real-build measure 2026-12-05 (fine-fade proof run 47502663258 on #130 53c1af0a; offline 569 on main and on the branch): the game
+# reads his Sword_Attack-2 lunge higher (949; Sword_Attack-3 600, Death01-2 609), as for Abel. Frames looked at, independent review
+# PASS: an ordinary lunge and fall, nothing torn, in slivers or floating.
+ivo area=949 loose=0 still=44 sunk=9 float=114 holes=5458
 jasper area=781 loose=0 still=0 sunk=52 float=0 holes=553
 jory area=626 loose=0 still=44 sunk=13 float=20 holes=7575
 juno area=376 loose=0 still=0 sunk=15 float=0 holes=6479

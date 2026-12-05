@@ -2,7 +2,7 @@
 // layer from hair_cap.mjs (the last `hairCap` triangles of the hero's primitive, extras) is drawn by the hero shader with
 // the shared tile unity/Assets/Resources/HairFadeTile.png, tinted per hero from unity/Assets/Resources/HairTint.txt.
 // Data layout agreed with the hero-shading session (2026-12-05); every vertex carries it, zeros off the layer:
-//   TEXCOORD_1 float2  tiled hair UV, 1.0 = one tile = 2 cm of scalp: u round the head (cylindrical about the layer's
+//   TEXCOORD_1 float2  tiled hair UV, 1.0 = one tile = 8 cm of scalp (stylised ~1 mm strands, visible up close): u round the head (cylindrical about the layer's
 //                      axis; the seam is at the front of the crown, under the hair shell), v down the head (the tile's
 //                      hairs point down);
 //   COLOR_0    unorm8  R = local fade over the 15 mm above the hairline (hair_cap.json line; 0 at the line, 1 above),
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 
-const TILE_M = 0.02, FADE_M = 0.015;
+const TILE_M = 0.08, FADE_M = 0.015;   // 8 cm a tile (was 2 cm: 8.5 tile texels per pixel even in the face close-up, so the shader always took its far fallback; L168)
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const [hero, inArg, outArg] = process.argv.slice(2);
 const cfg = JSON.parse(fs.readFileSync(path.join(HERE, "hair_cap.json"), "utf8"))[hero];
@@ -37,7 +37,11 @@ const rs = [...cap].map((i) => { const p = pos(i); return Math.hypot(p[0] - cx, 
 // (hair_cap maxZ/sideZ) and a full-density edge there read as a hard vertical line (Abel, Ivo preview)
 const key = (i) => { const p = pos(i); return `${Math.round(p[0] * 1e4)},${Math.round(p[1] * 1e4)},${Math.round(p[2] * 1e4)}`; };
 const ec = new Map(); for (let t = nt - ncap; t < nt; t++) for (let k = 0; k < 3; k++) { const a = key(idx[3 * t + k]), b = key(idx[3 * t + (k + 1) % 3]), kk = a < b ? a + "|" + b : b + "|" + a; ec.set(kk, (ec.get(kk) || 0) + 1); }
-const edgePts = []; for (const [kk, n] of ec) if (n === 1) for (const s of kk.split("|")) edgePts.push(s.split(",").map((v) => +v / 1e4));
+// only the FRONT limit thins out (the cut at hair_cap maxZ / sideZ by the temples). The layer's top edge runs under the hair shell:
+// thinning from it too left the strip between shell and hairline at half density at best, so skin showed through up close
+// (real build 47512841748, hairfade-abel-back: brown nape under white hair). The hairline itself fades by lineY below.
+const frontLimit = (p) => p[2] >= (Math.abs(p[0]) > (cfg.sideX ?? 9) ? (cfg.sideZ ?? cfg.maxZ) : cfg.maxZ) - 0.015;
+const edgePts = []; for (const [kk, n] of ec) if (n === 1) for (const s of kk.split("|")) { const q = s.split(",").map((v) => +v / 1e4); if (frontLimit(q)) edgePts.push(q); }
 const edgeD = (p) => { let m = 9; for (const q of edgePts) m = Math.min(m, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); return m; };
 const EDGE_M = 0.012;
 const uv1 = new Float32Array(nv * 2), col = new Uint8Array(nv * 4);

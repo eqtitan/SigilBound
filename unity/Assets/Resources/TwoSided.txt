@@ -1,0 +1,23 @@
+# Two-sided heroes: one hero id per line. Listed heroes draw both faces of their mesh (single-layer capes, hems,
+# half-shell legs), with back faces lit as the inside. Owned by the hero-solids lane; see Client/TwoSided.cs.
+odo
+kharra
+marrow
+obrecht
+maelis
+nettle
+# Short-hair kit heads (fine-fade review 2026-12-05, character TD): the kit cut the skull away under the hair shell, a single-sided
+# sheet, so sky showed between the fringe and the forehead in close-ups (Abel, Ivo; on main too).
+abel
+ivo
+lumen
+emeric
+vaelith
+faelan
+merrit
+wick
+ansel
+bastian
+oswin
+amber
+aurelia

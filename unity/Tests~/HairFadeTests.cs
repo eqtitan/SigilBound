@@ -13,8 +13,8 @@ static class HairFadeTests
     public static void Run(Action<bool, string> check)
     {
         var errs = new List<string>();
-        var t = HairTint.Parse("# comment\nkasimir 3a2f28\r\n  corwin\t1A1410  # trailing\nbad line here\nkaito zz0000\nkasimir 000000\n\n", errs);
-        check(t.Count == 2 && Math.Abs(t["kasimir"].r - 0x3a / 255f) < 1e-6 && Math.Abs(t["corwin"].g - 0x14 / 255f) < 1e-6 && errs.Count == 3,
+        var t = HairTint.Parse("# comment\nkasimir 3a2f28\r\n  corwin\t1A1410 0.6 # trailing\nbad line here extra\nkaito zz0000\nkasimir 000000\nlumen a0a0a0 1.5\n\n", errs);
+        check(t.Count == 2 && Math.Abs(t["kasimir"].r - 0x3a / 255f) < 1e-6 && t["kasimir"].ao < 0f && Math.Abs(t["corwin"].g - 0x14 / 255f) < 1e-6 && Math.Abs(t["corwin"].ao - 0.6f) < 1e-6 && errs.Count == 4,
             $"hair fade: the tint table parses ids and hex colours, skips comments, and reports bad and repeated lines ({t.Count} tints, {errs.Count} errors)");
 
         string root = FindUp();
@@ -25,11 +25,13 @@ static class HairFadeTests
         string loader = File.ReadAllText(Path.Combine(client, "HairFade.cs"));
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
         check(sh.Contains("#include \"SigilHairFade.hlsl\"") && sh.Contains("float2 uvHair : TEXCOORD1;") && sh.Contains("float4 color : COLOR;")
-              && sh.Contains("float _HairFade; float4 _HairTint;") && sh.Contains("SigilHairFade(i.hair,"),
+              && sh.Contains("float _HairFade; float4 _HairTint; float _HairAo;") && sh.Contains("SigilHairFade(i.hair,") && sh.Contains("ao = SigilHairAo(i.hair, ao);") && inc.Contains("return lerp(ao, _HairAo, on);"),
             "hair fade: the hero shader reads the hair UV and fade per vertex, keeps the switch and tint in the per-material buffer, and calls the include");
         int ddx = inc.IndexOf("ddx(hair.xy)"), branch = inc.IndexOf("if (_HairFade");
         check(ddx >= 0 && branch > ddx && inc.Contains("SAMPLE_TEXTURE2D_GRAD(_SigilHairTile") && !inc.Contains("SAMPLE_TEXTURE2D(_SigilHairTile"),
             "hair fade: the tile's UV derivatives are taken before the branch and it is sampled with explicit gradients");
+        check(inc.Contains("threshold = lerp(t.g, ign, far)") && inc.Contains("kHairFarFrom") && sh.Contains("SigilHairFade(i.hair, base.rgb * _Tint.rgb, i.positionCS.xy)"),
+            "hair fade: from afar the hairline is a still screen-space dither, not a cut along the fade contour (run 47490408646)");
         check(loader.Contains("HasVertexAttribute(VertexAttribute.TexCoord1)") && loader.Contains("HasVertexAttribute(VertexAttribute.Color)")
               && loader.Contains("new Texture2D(2, 2, TextureFormat.RGBA32, true, true)") && models.Contains("HairFade.Apply(e.Mat, id,"),
             "hair fade: a hero gets the fade only when its mesh has the hair UV and vertex colours; the tile loads linear; every HD hero material goes through HairFade.Apply");
@@ -39,6 +41,10 @@ static class HairFadeTests
         var sc = File.ReadAllText(Path.Combine(root, "Tools~", "shadercheck", "shadercheck.py"));
         check(sc.Contains("sdir = os.path.dirname(os.path.abspath(shader))") && sc.Contains("\"-I\", sdir"),
             "hair fade: the CI shader check passes the shader's own folder to DXC as an include path (relative #include)");
+
+        string shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs"));
+        check(shots.Contains("yield return HairFadeTour();") && shots.Contains("hairfade-{id}-side-near"),
+            "hair fade: the smoke tour shoots the hairline from the side and from behind, close enough for single hairs");
 
         string res = Path.Combine(root, "Assets", "Resources");
         string tintPath = Path.Combine(res, "HairTint.txt"), tilePath = Path.Combine(res, "HairFadeTile.bytes");
