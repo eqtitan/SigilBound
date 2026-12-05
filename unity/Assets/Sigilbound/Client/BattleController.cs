@@ -528,7 +528,9 @@ namespace Sigilbound.Client
             string walk = TClip(m, "walk", "Walk_Loop"); bool ownWalk = walk == TS.ClipOf("walk", null);
             if (m.Has(walk)) m.Play(walk, true, 0.15f, 0.8f);
             _plantPrev = -1;
-            var wA = Shot(ShotKind.Side, T0, H, 1); var wB = Shot(ShotKind.Side, dest, H, 1);
+            // one side-on shot holding the whole walk, start and stop (v9, build ec282be6: easing from a Side at its start to a Side at
+            // its stop swung the view past the ridges' end mid-way, 21 frames counted as the edge)
+            var wA = Shot(ShotKind.Side, T0, H, 1, null, dest); var wB = wA;
             for (float t = 0; t < 1.5f; t += Time.deltaTime)
             {
                 float k = Ease(t / 1.5f); v.transform.position = Vector3.Lerp(T0, dest, k);

@@ -185,8 +185,14 @@ static class HomeCineTests
             foreach (var tp in heroes)
             {
                 var dir = new V3(T0.X - tp.X, 0, T0.Z - tp.Z).Normalized; var dest = tp + dir * TitanSpec.Current.Reach;
-                var wA = S(ShotKind.Side, T0, 1); var wB = S(ShotKind.Side, dest, 1);
-                for (int i = 0; i <= N; i++) { double k = Ease(i / (double)N); At("fists", Lerp(wA.Eye, wB.Eye, k), Lerp(T0, dest, k)); }
+                var wA = TitanShots.Solve(ShotKind.Side, T0, H, heroes, asp, 1, new List<V3> { dest });   // one held shot over the whole walk
+                bool walkClear = TitanShots.EdgeClear(wA, asp), walkWhole = true;
+                for (int i = 0; i <= N; i++)
+                {
+                    double k = Ease(i / (double)N); var p = Lerp(T0, dest, k); At("fists", wA.Eye, p);
+                    walkWhole &= TitanShots.TitanPoints(p, H).All(q => { var s2 = BattleLayout.ProjectTo(wA.Eye, wA.Target, wA.Fov, asp, q); return s2 != null && Math.Abs(s2.Value.x) <= 1 && Math.Abs(s2.Value.y) <= 1; });
+                }
+                check(walkClear && walkWhole, $"titan paths: the knuckle-walk at {asp:0.00} is one held side-on shot inside the arena with the whole Titan in frame (v9's eased pair swung past the ridges)");
                 var side = new V3(0, 1, 0).Cross(dir).Normalized;
                 int outward = side.Dot(tp - BattleLayout.TeamCentre) >= 0 ? 1 : -1;
                 // the slam, side-on, holding the Titan bent toward its target (SlamLean)
