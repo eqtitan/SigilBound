@@ -219,7 +219,7 @@ namespace Sigilbound.Core
         // under the floor and the rim left above it read as a panel stretched to a point past the feet (run 47271299069); the
         // clamp lifts the body onto its colliders (offline 4-10%). Gown chains were tried again and let the legs out (L018).
         // holt (from #82, 2026-12-05): Holt (shipped model) lay under the floor in Death01.
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt" };
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "nettle" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =

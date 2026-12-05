@@ -2,7 +2,7 @@
 (Holt remodel 2026-12-03: TRELLIS painted his hidden right side and the back of his fur pelt pale grey, L098).
 
     python i3d_repaint_pale.py CLEAN.blend OUT.blend --box X0 X1 Y0 Y1 Z0 Z1 [--box ...] [--keep X0 X1 Y0 Y1 Z0 Z1 ...]
-        [--vmin 0.5] [--smax 0.25] [--ref X0 X1 Y0 Y1 Z0 Z1] [--ref-all] [--dark VMAX]
+        [--vmin 0.5] [--smax 0.25] [--ref X0 X1 Y0 Y1 Z0 Z1] [--ref-all] [--dark VMAX] [--all] [--flat 0..1]
     --dark VMAX repaints the near-black guess instead (Odo's hood back); --ref-all takes the target from every ref texel
     (a pale target such as Barley's cream fleece, which the saturation filter would otherwise drop).
 
@@ -34,6 +34,8 @@ def main():
     ap.add_argument("--ref", nargs=6, required=True); ap.add_argument("--vmin", type=float, default=0.5); ap.add_argument("--smax", type=float, default=0.25)
     ap.add_argument("--dark", type=float, default=None, help="dark mode: repaint texels with value <= DARK instead (a back guessed near-black)")
     ap.add_argument("--green", action="store_true", help="target = median of the ref texels whose green beats red and blue (a green hood among skin and straps)")
+    ap.add_argument("--all", action="store_true", help="repaint every texel of the masked faces, not only the pale ones (a back the generator painted blotchy)")
+    ap.add_argument("--flat", type=float, default=1.0, help="how much of the texels' own light/dark variation to keep (1 = all, 0 = flat)")
     ap.add_argument("--ref-all", action="store_true", help="target = median of every --ref texel (a pale target colour such as cream fleece)")
     a = ap.parse_args(argv)
     bx = [tuple(map(float, b)) for b in a.box]; kp = [tuple(map(float, b)) for b in a.keep]; rf = tuple(map(float, a.ref))
@@ -56,12 +58,13 @@ def main():
     m = np.asarray(mk.filter(ImageFilter.MaxFilter(7))) > 0; r = np.asarray(ref) > 0
     rgb = px[:, :, :3]
     mx = rgb.max(2); mn = rgb.min(2); sat = np.where(mx > 1e-6, (mx - mn) / np.maximum(mx, 1e-6), 0)
-    pale = (m & (mx <= a.dark)) if a.dark is not None else (m & (mx >= a.vmin) & (sat <= a.smax))
+    pale = m.copy() if a.all else (m & (mx <= a.dark)) if a.dark is not None else (m & (mx >= a.vmin) & (sat <= a.smax))
     if not r.any() or not pale.any(): sys.exit(f"nothing to do: ref texels {int(r.sum())}, pale texels {int(pale.sum())}")
     good = r if a.ref_all else (r & (sat > a.smax))
     if a.green: good = r & (rgb[:, :, 1] > rgb[:, :, 0] * 1.05) & (rgb[:, :, 1] > rgb[:, :, 2] * 1.05)
     tgt = np.median(rgb[good], axis=0); tv = float(tgt.max()); pv = float(np.median(mx[pale]))
     k = (mx[pale] / pv)[:, None]
+    k = 1.0 + (k - 1.0) * a.flat
     if a.dark is not None: k = np.clip(0.75 + 0.5 * (mx[pale] / max(pv, 1e-6) - 1.0), 0.5, 1.2)[:, None]   # keep strokes, lift to the front's level
     rgb[pale] = np.clip(tgt[None, :] * k * min(1.0, 0.9 * tv / max(tv, 1e-6)), 0, 1)
     px[:, :, :3] = rgb

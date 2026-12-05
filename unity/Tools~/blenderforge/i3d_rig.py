@@ -287,6 +287,45 @@ def main():
         if tgt is not None:
             for gi in [g.group for g in v.groups]: body.vertex_groups[gi].remove([v.index])
             vg[tgt].add([v.index], 1.0, "REPLACE")
+    # arm claim (Holt, stage 17, lesson L226): where a thick arm lies against the flank in the generated pose, bone heat
+    # gives the arm's INNER skin to the torso. Going to the T-pose that half stays on the flank as shards, the faces
+    # between tear, and the arm is left an open sheet (its top half only): "the arm thins to a thread" in Sword_Attack.
+    # A vertex within arm_claim metres of the arm's bone line whose normal faces AWAY from that line is the arm's own
+    # skin (the flank beside it faces toward the arm): it gets the arm bones by its place along the arm, tent-blended
+    # across elbow and wrist, and eased in over the first quarter of the upper arm so the shoulder keeps its heat blend.
+    claim_r = L.get("arm_claim"); claimed = 0
+    if claim_r:
+        nm = mw.to_3x3().inverted().transposed()
+        for s in ("l", "r"):
+            pts_ = [J["shoulder_" + s], J["elbow_" + s], J["wrist_" + s], J["handend_" + s]]; bn_ = ["upperarm_" + s, "lowerarm_" + s, "hand_" + s]
+            if not all(n_ in body.vertex_groups for n_ in bn_): continue
+            gids = {body.vertex_groups[n_].index for n_ in bn_}
+            for v in body.data.vertices:
+                p = mw @ v.co
+                if any(t_(p) for _, t_ in over): continue
+                best = None
+                for k_ in range(3):
+                    a_, b_ = pts_[k_], pts_[k_ + 1]; ab = b_ - a_; u = (p - a_).dot(ab) / max(ab.length_squared, 1e-9); uc = max(0.0, min(1.0, u))
+                    q = a_ + ab * uc; d_ = (p - q).length
+                    if best is None or d_ < best[0]: best = (d_, k_, uc, q)
+                d_, k_, u, q = best
+                if d_ > claim_r or d_ < 1e-6 or (k_ == 0 and u < 0.10): continue
+                if (nm @ v.normal).normalized().dot((p - q) / d_) < 0.25: continue
+                have = sum(g.weight for g in v.groups if g.group in gids); tot = sum(g.weight for g in v.groups) or 1.0
+                if have / tot > 0.85: continue
+                ws_ = {bn_[k_]: 1.0}
+                if u > 0.85 and k_ < 2: ws_ = {bn_[k_]: 1 - (u - 0.85) / 0.3, bn_[k_ + 1]: (u - 0.85) / 0.3}
+                elif u < 0.15 and k_ > 0: ws_ = {bn_[k_]: 0.5 + u / 0.3, bn_[k_ - 1]: 0.5 - u / 0.3}
+                ease = min(1.0, (u - 0.10) / 0.15) if k_ == 0 else 1.0          # shoulder: keep part of the heat weights
+                old = [(body.vertex_groups[g.group].name, g.weight / tot) for g in v.groups]
+                for gi in [g.group for g in v.groups]: body.vertex_groups[gi].remove([v.index])
+                acc_ = {}
+                for n_, w_ in old: acc_[n_] = acc_.get(n_, 0) + w_ * (1 - ease)
+                for n_, w_ in ws_.items(): acc_[n_] = acc_.get(n_, 0) + w_ * ease
+                for n_, w_ in acc_.items():
+                    if w_ > 1e-4: vg[n_].add([v.index], w_, "REPLACE")
+                claimed += 1
+        print(f"[i3d] {a.hero}: arm claim gave {claimed} inner-arm vertices to the arm bones")
     # arm reach: arm-bone weight only within this distance of the arm in the mesh's pose, so bone heat can't drag
     # torso skin out with an arm folded against it into a curtain when the arm goes to the T-pose
     reach = L.get("arm_reach"); cut = 0
@@ -302,6 +341,15 @@ def main():
                 p = mw @ v.co
                 if any(t_(p) for _, t_ in over): continue
                 if min(segd(p, a_, b_) for a_, b_ in zip(chain_, chain_[1:])) <= reach: continue
+                if claim_r:
+                    # a thick arm (Holt: 14 cm reach, arm radius up to 20 cm): skin beyond the reach whose normal faces away
+                    # from the arm's bone line is still the arm's own, not torso skin dragged out. Cutting it left over a
+                    # thousand arm vertices on the torso (lesson L226).
+                    bq = None
+                    for a_, b_ in zip(chain_, chain_[1:]):
+                        ab = b_ - a_; u_ = max(0.0, min(1.0, (p - a_).dot(ab) / max(ab.length_squared, 1e-9))); q_ = a_ + ab * u_
+                        if bq is None or (p - q_).length < bq[0]: bq = ((p - q_).length, q_)
+                    if bq[0] <= claim_r * 1.15 and (nm @ v.normal).normalized().dot((p - bq[1]) / max(bq[0], 1e-6)) > 0.25: continue
                 for gi in gids: body.vertex_groups[gi].remove([v.index])
                 if sum(g.weight for g in v.groups) < 1e-3:
                     tgt = min((n_ for n_ in segs if n_ not in extra and not any(n_.startswith(k) for k in ("upperarm", "lowerarm", "hand"))),

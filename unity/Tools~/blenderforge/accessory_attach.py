@@ -18,7 +18,13 @@ to Blender's: x_b = -x, y_b = -z, z_b = y):
   head_top          rigid on Head, resting on the top of the head mesh. --size = width (default 0.45 m).
   mantle            a ring-shaped shoulder mantle, rigid on spine_03: its opening round the neck, --size = width
                     (default 1.35 x the shoulder span), --lift ITEM=m its top above the neck joint, --fwd ITEM=m back.
-  back / hip_l / hip_r  rigid on spine_03 / pelvis, touching the body surface there. --size = length (default 0.7 m).
+  back / hip_l / hip_r  rigid on spine_03 / pelvis, centred at the socket. --size = length (default 0.7 m). --yaw ITEM=deg
+                    turns it about the vertical (a pack generated facing the camera: 180 puts its pockets outward),
+                    --fwd ITEM=m moves it back (+) and --lift ITEM=m up.
+  tail              a generated tail (hanging, base at the top), rigid on the pelvis: its base sits on the lower back just
+                    under the pelvis joint, tilted back by --tilt ITEM=deg (default 30) so it hangs clear of the legs;
+                    --size = length (default 0.8 m), --yaw turns it. physics_rig.py turns it into the Tail chain (Nettle,
+                    2026-12-05).
   back:chain        cloth (capes): generated seen from behind, laid flat. Scaled from the shoulders to the knees and
                     the shoulder width, hung just off the back (pushed out of the body where they meet), and weighted
                     to K spring chains of J bones (nodes sb_<k>_<j>, k from 20 = the cape kind, the last node the tip, parented to spine_03),
@@ -41,9 +47,9 @@ from mathutils.bvhtree import BVHTree
 SOCKETS = {  # name: (bone, glTFast offset)
     "hand_r": ("hand_r", (0, 0, 0)), "hand_l": ("hand_l", (0, 0, 0)), "back": ("spine_03", (0, 0.05, -0.16)),
     "hip_l": ("pelvis", (-0.17, 0, 0)), "hip_r": ("pelvis", (0.17, 0, 0)), "shield_arm": ("lowerarm_l", (0, 0.12, 0)),
-    "head_top": ("Head", (0, 0.2, 0)), "mantle": ("spine_03", (0, 0, 0)),
+    "head_top": ("Head", (0, 0.2, 0)), "mantle": ("spine_03", (0, 0, 0)), "tail": ("pelvis", (0, 0, 0)),
 }
-DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7}
+DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7, "tail": 0.8}
 MAX_TRIS = {"chain": 10 ** 9, "rigid": 3500}   # cloth is resampled as a grid sheet (cloth_shell), so sample the full mesh
 
 
@@ -63,10 +69,11 @@ def args():
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
-    ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
+    ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle, back, hip, tail: moved along -Y (Blender front) by -M; positive = back")
+    ap.add_argument("--tilt", action="append", default=[], help="ITEM=DEG tail: tilted back from hanging straight down (default 30)")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
-    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd)
+    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.tilt = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.tilt)
     return a
 
 
@@ -692,13 +699,60 @@ def main():
                 hp = head(bname) + b_off(off) * 0.0
                 top = max(p.z for p in BP if (Vector((p.x, p.y)) - Vector((hp.x, hp.y))).length < 0.12)
                 M = Matrix.Translation(Vector((hp.x, hp.y, top - 0.03))) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+            elif sock == "tail":
+                # base (centre of the top band) on the lower back, a little under the pelvis joint; hung down and tilted back
+                L = hi.z - lo.z; k = size / L
+                tb = [p for p in P if p.z > hi.z - 0.08 * L]
+                c = Vector((sum(p.x for p in tb) / len(tb), sum(p.y for p in tb) / len(tb), hi.z))
+                pz = head("pelvis")
+                band = [p for p in BP if abs(p.x - pz.x) < 0.06 and pz.z - 0.14 < p.z < pz.z - 0.02 and p.y > pz.y]
+                anc = Vector((pz.x, (max(p.y for p in band) if band else pz.y + 0.12) - 0.02 + a.fwd.get(key, 0.0), pz.z - 0.08 + a.lift.get(key, 0.0)))
+                R = Matrix.Rotation(math.radians(a.tilt.get(key, 30.0)), 4, "X") @ Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z")
+                M = Matrix.Translation(anc) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                print(f"[acc] {key}: tail base at {tuple(round(x, 3) for x in anc)}, length {size:.2f}, tilt {a.tilt.get(key, 30.0):.0f}")
             else:
                 L = max(hi - lo); k = size / L; c = (lo + hi) / 2
-                M = Matrix.Translation(head(bname) + b_off(off)) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                R = Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z")
+                M = Matrix.Translation(head(bname) + b_off(off) + Vector((0, a.fwd.get(key, 0.0), a.lift.get(key, 0.0)))) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
             o.matrix_world = M @ o.matrix_world
             bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-            if form:
+            if sock == "tail":
+                # a generated tail swings on its own Tail-kind chain sb_30_0..N under the pelvis, like the procedural one: a
+                # rigid tail is not a chain (physics_rig skips rigid parts) and the tear check calls it loose when the
+                # tunic over it moves away (Nettle, 2026-12-05). Centreline: centroids of the tail's vertices binned by
+                # their distance from the base (monotonic along a hanging, gently curved tail).
+                import numpy as np
+                N = 5; PV = np.array([tuple(v.co) for v in o.data.vertices]); a0 = np.array(tuple(anc))
+                dist = np.linalg.norm(PV - a0, axis=1); nb = 3 * N; edges = np.linspace(0, dist.max() + 1e-6, nb + 1)
+                cl = [a0] + [PV[(dist >= edges[i]) & (dist < edges[i + 1])].mean(0) for i in range(nb) if ((dist >= edges[i]) & (dist < edges[i + 1])).any()]
+                cl = np.array(cl); seg = np.linalg.norm(np.diff(cl, axis=0), axis=1); cum = np.concatenate([[0], np.cumsum(seg)]); Lc = cum[-1]
+                def at(t):
+                    d = t * Lc; i = min(int(np.searchsorted(cum, d, side="right")) - 1, len(seg) - 1); f = (d - cum[i]) / max(seg[i], 1e-9)
+                    return Vector(tuple(cl[i] + (cl[i + 1] - cl[i]) * min(max(f, 0.0), 1.0)))
+                # each vertex's place along the line: the nearest segment's arc length
+                def param(q):
+                    best = (1e9, 0.0)
+                    for i in range(len(seg)):
+                        ab = cl[i + 1] - cl[i]; u = float(np.clip(np.dot(q - cl[i], ab) / max(np.dot(ab, ab), 1e-12), 0, 1)); d = np.linalg.norm(q - (cl[i] + ab * u))
+                        if d < best[0]: best = (d, (cum[i] + u * seg[i]) / Lc)
+                    return best[1]
+                bpy.context.view_layer.objects.active = arm; bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)
+                bpy.ops.object.mode_set(mode="EDIT"); eb = arm.data.edit_bones; inv = mw.inverted(); names = []
+                tipd = (at(1.0) - at(0.9)).normalized()
+                for j in range(N + 1):
+                    nm = f"sb_30_{j}"; b_ = eb.new(nm); h_ = at(j / N); t_ = at((j + 1) / N) if j < N else h_ + tipd * 0.08
+                    b_.head, b_.tail = inv @ h_, inv @ t_; b_.parent = eb["pelvis"] if j == 0 else eb[names[-1]]
+                    b_.use_connect = j > 0; b_.use_deform = j < N; names.append(nm)
+                bpy.ops.object.mode_set(mode="OBJECT")
+                for v in o.data.vertices:
+                    t = param(np.array(tuple(v.co))); g = min(max(t * N - 0.5, 0), N - 1); j0 = min(int(g), N - 2); f = g - j0
+                    w = {names[j0]: 1 - f, names[j0 + 1]: f}; pel = max(0.0, 1 - t * Lc / 0.06)
+                    if pel > 0: w = {n: x * (1 - pel) for n, x in w.items()}; w["pelvis"] = pel
+                    for n, x in w.items():
+                        if x > 0: groups.setdefault(n, []).append((v.index, x))
+                print(f"[acc] {key}: tail on chain sb_30_0..{N} under the pelvis, {Lc:.2f} m along its centreline, {len(o.data.vertices)} verts")
+            elif form:
                 swap = "acc_" + form
                 bpy.context.view_layer.objects.active = arm
                 bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)

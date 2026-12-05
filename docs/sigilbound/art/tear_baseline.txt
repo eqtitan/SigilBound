@@ -26,6 +26,14 @@
 # looked at: strikes and Death01 front and back): brega and barley as offline (area/sunk the larger: barley sunk 57 from the game, it lies
 # a little deeper than the old fleece blob); odo was then re-rigged for his capelet (offline --prepared lines here,
 # re-measured in the proof build). The old lines recorded the torn shells (brega 5902, barley 23881, odo 12411 cm2).
+# holt 2026-12-05 (fix/holt-nettle-attack-arms, lesson L226): rebuilt with the rig's arm claim - his arms are closed again (holes 974 -> 2);
+# area 1153 -> 1274 offline, worst frame Sword_Attack-2: the skin is connected now instead of torn, so the lower back under the mantle and the
+# armpits stretch a little more in the wind-up; reviewer looked at it culled and textured from the build's angles: intact, no worse than before.
+# 1274 -> 1340 with forearm twist bones (forearm_twist.mjs; Client/ForearmTwist.cs, emulated here): the clip's forearm roll now turns the
+# forearm skin gradually from elbow to wrist instead of all at the elbow.
+# brega 2026-12-05 (fix/holt-nettle-attack-arms, lesson L226): forearm twist bones, as Holt. Sword_Attack-2 449 -> 594 (-1 20 -> 203,
+# -3 299 -> 463): the new stretch is the right wrist under his hammer grip (tear_view), hidden by the haft; culled close-ups of the wrist
+# match before, and the elbow no longer pinches (narrowest elbow section 10 -> 24 cm). The wheel shield (lowerarm_roll_l) stays in his hand.
 # holt: remodelled 2026-12-04 (aaa/holt-mantle): the body generated without his fur mantle, the mantle its own mesh rigid on spine_03
 # (the fused pelt tore into shards in Sword_Attack: 3024 in run 47268870062). Offline lines (source and --prepared, the larger);
 # the rest of the area is his back skin in the overhead swing, no shards in any frame looked at. Proof build run 47364382958: 2227
@@ -72,7 +80,7 @@ benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
 bram area=628 loose=0 still=44 sunk=15 float=24 holes=8009
 brann area=614 loose=0 still=196 sunk=16 float=22 holes=2648
 brannoc area=12625 loose=0 still=0 sunk=67 float=27 holes=1016
-brega area=464 loose=0 still=0 sunk=60 float=44 holes=34
+brega area=594 loose=0 still=0 sunk=60 float=44 holes=34
 briar area=72 loose=0 still=228 sunk=19 float=0 holes=12456
 calder area=567 loose=0 still=64 sunk=13 float=20 holes=7057
 caspian area=379 loose=0 still=0 sunk=70 float=178 holes=2381
@@ -112,7 +120,7 @@ hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=126 loose=0 still=0 sunk=25 float=40 holes=9470
 hobb area=312 loose=0 still=49 sunk=12 float=0 holes=4577
 hollis area=1029 loose=0 still=44 sunk=13 float=44 holes=7247
-holt area=1153 loose=0 still=0 sunk=55 float=0 holes=974
+holt area=1340 loose=0 still=0 sunk=53 float=0 holes=2
 ignis area=3185 loose=0 still=0 sunk=18 float=0 holes=6344
 ilsabet area=123 loose=0 still=38 sunk=25 float=294 holes=4393
 imogen area=348 loose=0 still=0 sunk=23 float=25 holes=8492
@@ -150,7 +158,10 @@ morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
 mungo area=614 loose=0 still=56 sunk=15 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
-nettle area=7042 loose=0 still=0 sunk=38 float=24 holes=3341
+# nettle 2026-12-05 (fix/holt-nettle-attack-arms, lesson L226): regenerated from his portrait (new body, pack, daggers and tail as separate
+# parts, the tail on Tail chain sb_30): area 7042 -> 79 (connected skin, nothing visible), holes 3341 -> 0. sunk 38 -> 72 lying in Death01 (the pack and the tail under him, no
+# springs offline; the old model read 24 in the real build at an offline 38): he joins LegacyGroundClamp, so sunk is not judged.
+nettle area=79 loose=0 still=0 sunk=72 float=0 holes=0
 neve area=16161 loose=0 still=0 sunk=17 float=187 holes=885
 nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
 nyssa area=1775 loose=0 still=0 sunk=50 float=43 holes=955
