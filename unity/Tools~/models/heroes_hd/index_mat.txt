@@ -32,7 +32,6 @@ lazlo
 liora
 lucan
 lumen
-lune
 lyra
 maelis
 marisol
@@ -64,7 +63,6 @@ ulfgar
 vaelith
 velka
 wendel
-wenna
 wren
 ysolde
 zephyrine
