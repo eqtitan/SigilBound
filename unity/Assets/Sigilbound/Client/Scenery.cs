@@ -90,15 +90,17 @@ namespace Sigilbound.Client
                 if (layout != null) { path = new float[layout.Path.Count * 2]; for (int i = 0; i < layout.Path.Count; i++) { path[i * 2] = layout.Path[i].x; path[i * 2 + 1] = layout.Path[i].z; } }
                 // leaf litter, ash or shingle blotches in the biome's colour, seeded per stage
                 Color spots = th.Leaves != null ? D(th.Leaves[th.Leaves.Length - 1], AG) : D(th.Rock, AG); spots.a = layout != null ? 0.35f : 0f;
+                // the battle floor (Core/FloorPaint): its colours at the ground's albedo scale
+                Color fa = th.FloorA != null ? D(th.FloorA, AG * 0.9f) : default, fb = th.FloorB != null ? D(th.FloorB, AG * 0.9f) : default, fc = th.FloorC != null ? D(th.FloorC, AG * 0.9f) : default;
                 var groundTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
-                                                         path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge));
-                // The forge floor's sharp patch under the battle: the same world-space paint at 512 px over 14 m (3 cm a texel,
-                // the field is 35 cm), so the stones, joints and cracks read at the battle camera and its edge matches the field.
+                                                         path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, floor: th.Floor, fa: fa, fb: fb, fc: fc));
+                // The battle floor's sharp patch (every biome with a floor): the same world-space paint at 512 px over 14 m (3 cm a texel,
+                // the field is 35 cm), so stones, joints and cracks read at the battle camera; the floor fades out before its edge.
                 _arenaFloorMat = null;
-                if (th.Forge)
+                if (th.Floor != FloorKind.None)
                 {
                     var floorTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
-                                                             n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: true));
+                                                             n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, floor: th.Floor, fa: fa, fb: fb, fc: fc));
                     _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
                     if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", floorTex);
                 }

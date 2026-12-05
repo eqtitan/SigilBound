@@ -1561,3 +1561,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a tour case that starts a mode must open that mode on its save and assert the battle really started (camera or screen, not a flag that can be stale); read the SBTAP/SBLIGHT counts (bowls=0, empty luma) before building a sheet; place props by what the scene's camera actually shows; judge an effect's strength from a real-build frame, not its numbers.
 - Related: L153, L004, L005
 - Evidence: docs/sigilbound/qa/evidence/battle-lighting-47433832882/README.md; unity/Assets/Sigilbound/Client/ShotsMode.cs (NightTour); unity/Assets/Sigilbound/Client/TapProps.cs
+## L155 - Painting the battle floors: a lighter floor broke the hero-contrast rule, a Core type name clashed, and Blender re-exports moved props nobody touched
+- Status: open
+- Systems: scenes, tests, scenery kit
+- Symptom: biome floors batch 1 (stacked on PR #111). The first lighter crag and shingle floors failed `scenes: the lane reads on every stage` (7-1 L*51 against a hero mid-tone of 59, 15-1 L*48/59). `Rgb` in the new Core/FloorPaint did not build: Core/SolarClock already has an `Rgb`. A fresh make_props.py export changed dead0, dead1 and oak2 (bounds and triangle counts) although only the crate and posts were edited.
+- Cause: the readability rule wants 12+ L* between the lit floor and a hero's mid-tone in either direction, so a floor made "lighter for dark heroes" can land in the mid-tone band and read worse for average heroes. Core is one namespace compiled together in Tests~ and Unity, so a short type name collides. Blender's skin modifier and decimation are not bit-stable between runs.
+- Fix: crag #a0a29e and shingle #9e9a90 (below the band by day; the dusk/night minimum, FloorPaint.MinLitDark, lifts them at night). The type is `FloorRgb`. Only post0, post1 and crate were swapped into props.bytes (merge_sbp.mjs, as the ruins work did), then mesh_bounds.py.
+- Prevention: pick floor values against SceneGen.LaneValues (both sides of the hero mid-tone), not by eye; grep Core for a type name before adding one; after a kit re-export, swap in only the meshes you edited and check the SceneMeshes diff touches only them. Floors are painted from Core (FloorPaint) so `-- floors DIR` previews the shipped code; a real build is still the verdict (L004).
+- Related: L153, L154, L004
+- Evidence: unity/Assets/Sigilbound/Core/FloorPaint.cs; unity/Tests~/FloorTests.cs; unity/Tools~/scenery/make_props.py (post, crate)
