@@ -100,3 +100,7 @@ echo "built $W/final/SB_Hero_wynn_HD.glb"
 #   node project_paint.mjs render wynn OUT face=0,0,0,1.70,0.02,0.14
 #   node project_paint.mjs bake wynn OUT face=<sources>/closeup/face_paint.png@3@Head,neck_01 --radius 16 --size 2048
 #   then OUT/SB_Hero_wynn_HD_albedo.jpg through compress-textures.py (q82 + sb-tex-v1) into heroes_hd, bake-maps --force.
+# Then the grey strips in the tunic side slits on the final atlas (the round-3 review found the slit lining still grey;
+# texels located by rendering side_l/side_r with triangle ids):
+#   python models/seed_repaint.py heroes_hd/SB_Hero_wynn_HD_albedo.jpg 0.483,0.476 0.475,0.448 0.474,0.438 0.477,0.430 0.542,0.219
+#   then compress-textures.py and bake-maps --force.
