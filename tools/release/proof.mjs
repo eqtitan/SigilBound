@@ -12,6 +12,8 @@
 //   node tools/release/proof.mjs drop <id>                     take a request back
 // Release Captain:
 //   node tools/release/proof.mjs batch [--dry-run] [--max-heroes 6] [--max-branches 4] [--runner auto|hosted|laptop]
+//                                                              refuses while a stage candidate or main build is pending
+//                                                              on GitHub's runners (L005); --runner laptop goes ahead
 //   node tools/release/proof.mjs status                        marks finished batches done/failed, prints a report each
 //   node tools/release/proof.mjs cleanup [--days 7]            deletes finished proof/batch-* branches older than that
 //
@@ -23,7 +25,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { fold, heroList, pickBatch, takeOursOk, batchName, requestProblems, batchReport, SHOT_HEROES } from "./proof-core.mjs";
+import { fold, heroList, pickBatch, takeOursOk, batchName, requestProblems, batchReport, blockingBuilds, SHOT_HEROES } from "./proof-core.mjs";
+import { isBuildDispatch } from "./rollback-core.mjs";
 
 const args = process.argv.slice(2);
 const cmd = args[0];
@@ -110,6 +113,20 @@ function batch() {
   if (!picked.length) { console.log("Nothing waiting."); return; }
   const name = batchName();
   console.log(`${dry ? "DRY RUN: would make" : "Making"} ${name} from origin/main with:\n` + picked.map((r) => "  " + show(r)).join("\n"));
+  // L005: never on GitHub's runners while a stage candidate or main build is pending; the laptop runner may go ahead.
+  if (runner !== "laptop") {
+    const runs = JSON.parse(gh("run", "list", "--workflow", WF, "--limit", "40", "--json", "databaseId,headBranch,event,status"))
+      .map((r) => ({ id: r.databaseId, branch: r.headBranch, event: r.event, status: r.status }));
+    for (const r of runs) if (r.event === "workflow_dispatch" && blockingBuilds([r]).length)
+      r.isBuild = isBuildDispatch(JSON.parse(gh("run", "view", String(r.id), "--json", "jobs")).jobs);
+    const busy = blockingBuilds(runs);
+    if (busy.length) {
+      console.log(`Not dispatched: ${busy.map((r) => `${r.branch} run ${r.id} (${r.status})`).join(", ")} is pending on GitHub's runners (L005).` +
+        "\nWait for it, or send the batch to the laptop: --runner laptop.");
+      if (!dry) process.exitCode = 1;
+      return;
+    }
+  }
   if (dry) return;
   git("fetch", "-q", "origin", "main", ...picked.map((r) => `+refs/heads/${r.branch}:refs/remotes/origin/${r.branch}`));
   const wt = mkdtempSync(join(tmpdir(), "proof-batch-"));

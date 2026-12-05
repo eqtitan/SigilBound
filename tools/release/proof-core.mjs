@@ -74,3 +74,10 @@ export function batchReport(batch, run, requests) {
     (lp ? ` (linux-preview ${lp.conclusion || lp.status})` : "");
   return [head, ...mine.map((r) => `  ${r.id} ${r.branch} heroes=${(r.heroes || []).join(",") || "-"} by ${r.by || "?"}`)].join("\n");
 }
+
+// L005 (Release Captain's rule): a batch must not take GitHub's runners while a stage candidate or a main build is queued
+// or running; on the laptop runner it may go ahead. runs = recent "Sigilbound Unity" runs {id, branch, event, status,
+// isBuild}; isBuild is rollback-core's isBuildDispatch for a dispatch (false for a proof or checks-only run).
+export const ACTIVE = ["queued", "in_progress", "waiting", "pending", "requested"];
+export const blockingBuilds = (runs) => runs.filter((r) => ACTIVE.includes(r.status) && (r.branch === "main" || /^stage\//.test(r.branch || ""))
+  && (r.event === "push" || (r.event === "workflow_dispatch" && r.isBuild !== false)));

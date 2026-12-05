@@ -19,7 +19,7 @@ Release Captain runs the batches.
 
 - The shots and logs are the `sigilbound-unity-smoke` artifact of the run, as before. Nothing is published, nothing is
   tagged, and a proof on main never counts as a build for the auto-revert (`proof-run` job; `isBuildDispatch`).
-- **Time:** about **59 minutes** instead of 87 (the median jobs it skips: android 13.4, windows 5.7, night 4.8 and perf
+- **Time:** about **58 minutes** instead of 87 (run 47499433458: 57.8) (the median jobs it skips: android 13.4, windows 5.7, night 4.8 and perf
   3.4 minutes; see L165 for the measured run). One Unity licence activation instead of three, so fewer seat flakes (L153).
 - `clip_heroes`: comma-separated hero ids. The first 6 are shot, all of them are tear-checked.
 - `runner`: `auto` (default) uses the owner's laptop when it is online and idle, else GitHub's runners
@@ -54,8 +54,12 @@ The queue lives in the main checkout's `.git/sigilbound-proofs/` (shared by ever
 committed). `list` shows it, `drop <id>` takes a request back.
 
 ## The Release Captain's steps (cadence agreed with the captain)
-- **Four batches a day, Eastern:** 08:00, 11:00 (so results are in before the noon train), 15:00 and 19:00, plus one
-  whenever 6 heroes are waiting.
+- **Four batches a day, Eastern:** 08:00, 10:45 (a proof takes about 58 minutes, so it ends before the noon cut-off),
+  15:00 and 19:00, plus one whenever 6 heroes are waiting. The noon train runs `proof.mjs status` first, so the 10:45
+  batch counts for that day.
+- **Candidates and main builds come first (L005).** `batch` refuses to dispatch while a stage candidate (`stage/*`
+  build-apk) or a main build is queued or running on GitHub's runners. `--runner laptop` goes ahead: the laptop takes
+  proofs, GitHub's runners keep candidates and main builds.
   ```
   node tools/release/proof.mjs batch --dry-run      # see what goes in
   node tools/release/proof.mjs batch                # repeat while requests wait: each batch is its own run, in parallel
