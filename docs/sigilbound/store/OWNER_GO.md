@@ -21,6 +21,8 @@ line: `LAUNCH_PLAN.md`, `LISTING.md`, `READINESS.md`, `PLAY_SPECS.md`._
 
 ## Part 2: what only you can do (Play Console, legal, payments)
 
+The click-by-click version, one step per line with what to paste: `PLAY_WALKTHROUGH.md`.
+
 Claude never signs in, pays, accepts terms, holds keys or presses release buttons. In order:
 
 1. **Create a personal Google Play developer account** (play.google.com/console): pay the US$25 fee (this sets up

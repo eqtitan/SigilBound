@@ -2,7 +2,7 @@
 
 _Written 2026-12-05 by the store launch producer against `main` 7b8c148f (v0.22.0). Rules:
 `docs/sigilbound/store/PLAY_SPECS.md` (with the store standard `standards/STORE_STANDARD.md`, PR #78). Evidence for each item: `READINESS.md` (item numbers below).
-Listing copy, shot list and trailer plan: `LISTING.md`. Console click-paths: `PLAY_CONSOLE.md`._
+Listing copy and shot list: `LISTING.md`; trailer storyboard: `TRAILER.md`. The owner's step-by-step console walkthrough: `PLAY_WALKTHROUGH.md`._
 
 **Status key:** ✅ done · 🔧 to do (engineering or art, Claude sessions can do it) · 👤 owner action (only the
 owner can do it: accounts, money, identity, keys, forms, terms, release buttons).
@@ -67,11 +67,11 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 |---|---|---|---|
 | C1 | Name, short and full description, category, tags | ✅ draft, 👤 approve | LISTING.md (refreshed 12-05: 150+ heroes, Ember Orchard, Mythical, best times, accessibility). |
 | C2 | Icon 512x512 | ✅ meets spec; 🔧 AAA redo proposed | LISTING.md "Icon". Owner decides whether to redo before production. |
-| C3 | Feature graphic 1024x500 | 🔧 redo from game key art, 👤 approve | LISTING.md brief. |
+| C3 | Feature graphic 1024x500 | 🔧 layout + generator done 12-05 (`tools/feature-graphic.py`, mockup in shared notes); final frame after the art stage, 👤 approve | LISTING.md brief. |
 | C4 | Store-frames tour (SB_STORE nav, seeded late-game save, real GPU, 1920x1080 and 1920x1200) | ✅ code 12-05 | `tools/store-shots.ps1` + `Client/ShotsMode.Store.cs` + `BuildScript.WindowsStoreLook`. Run on the laptop; the art review picks frames, approved heroes only. |
 | C5 | 8 phone screenshots 1920x1080 | 🔧 after C4, 👤 approve | Shot list in LISTING.md; approved heroes only. |
 | C6 | 4 + 4 tablet screenshots (7" and 10") 1920x1200 | 🔧 after C4, 👤 approve | |
-| C7 | 30 s trailer | 🔧 capture and cut, 👤 upload to YouTube and approve | Plan in LISTING.md. Optional for internal and closed testing; wanted for production. |
+| C7 | 30 s trailer | 🔧 storyboard + clip capture done 12-05 (`TRAILER.md`, `tools/store-shots.ps1 -Trailer`); final cut after the art stage, 👤 upload to YouTube and approve | Optional for internal and closed testing; wanted for production. |
 | C8 | Old 11-27 screenshots in `screenshots/` | 🔧 | Replace with C5; they show the old Titan. |
 
 ### D. Quality before each track

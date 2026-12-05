@@ -112,6 +112,11 @@ static class StoreBuildTests
               && Src("Client/BattleController.cs").Contains("_skippable && !App.ShotNoHints") && Src("Client/Screens.cs").Contains("if (!ShotNoHints) Ui.Text(")
               && Src("Client/ShotsMode.cs").Contains("if (StoreArg()) { yield return StoreTour(); yield break; }"),
             "store: the store tour (-sbShotsStore) hides the hint text, is reachable from RunShots and only adds known hero ids");
+        var trailer = Src("Client/ShotsMode.Trailer.cs");
+        check(trailer.Contains("Time.captureFramerate = TrailerFps;") && trailer.Contains("Time.captureFramerate = keepCapture;") && trailer.Contains("StoreSetup()")
+              && Src("Client/ShotsMode.cs").Contains("if (TrailerArg()) { yield return TrailerTour(); yield break; }")
+              && new[] { "T2-lair", "T3-battle", "T4-summon", "T5-titan", "T6-night", "T7-victory" }.All(c => trailer.Contains("\"" + c)),
+            "store: the trailer tour (-sbShotsTrailer) records the storyboard's clips T2-T7 at a fixed frame rate and puts captureFramerate back");
 
         // Data safety "no data collected" (READINESS items 7 and 19): Unity's own services stay off in every build,
         // and Settings links the public privacy policy.

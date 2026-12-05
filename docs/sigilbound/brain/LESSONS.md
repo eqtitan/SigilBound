@@ -1660,3 +1660,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: re-run the readiness review (re-measure, not re-read) before every store upload and whenever a stage adds heroes, costumes, permissions, SDKs or nav changes; every status line carries the commit and date it was checked. Before writing a standard or doc a brief names, search open PR branches too (`git log --all -- <path>`), not only main. Store screenshots come only from a store-frames tour (SB_STORE UI, seeded save, real GPU), never from the smoke tour.
 - Related: L031, L057, L004
 - Evidence: docs/sigilbound/store/READINESS.md, docs/sigilbound/store/LAUNCH_PLAN.md, CI run 47474305681 ("APK: 182581270 bytes"), smoke frames 07-summon / 72-battle-mid of that run
+
+## L165 - After a local Unity build in a worktree, Tests~ failed "every shipped file has a credit row" on files nobody committed
+- Status: solved
+- Systems: tests, tooling, store
+- Symptom: the store-look Windows build (tools/store-shots.ps1) ran fine, then `dotnet run` in Tests~ failed the credits check on 75 files: Resources/BuildInfo.txt, Resources/HumanoidClips/biped/*.anim and Resources/SigilMaterials/*.mat. git status also showed ProjectVersion.txt modified and ~700 untracked ProjectSettings/meta files.
+- Cause: a local editor build runs ProjectSetup.Apply and HumanoidClipBaker, which write generated assets into Assets/Resources (some git-ignored, some untracked), and the Hub editor rewrites ProjectVersion.txt. CreditsTests scans the working tree, not the git index, so the generated files count as "shipped". CI never sees them because it starts from a clean checkout.
+- Fix: committed only the real changes by name; restored ProjectVersion.txt; proved the gate by moving the three generated folders/files aside, running Tests~ ("All checks passed."), and moving them back so the next local build stays fast.
+- Prevention: after any local Unity build, never `git add -A` under unity/; `git checkout -- unity/ProjectSettings/ProjectVersion.txt`; run Tests~ with Resources/HumanoidClips, Resources/SigilMaterials and Resources/BuildInfo.txt moved aside (or in a clean worktree). Never `git clean` a worktree with uncommitted new source files.
+- Related: L001, L007
+- Evidence: branch claude/store-launch-b7554f (store-shots builds 2026-12-05), Tests~ CreditsTests output

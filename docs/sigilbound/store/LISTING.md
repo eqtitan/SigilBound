@@ -44,7 +44,7 @@ sigil and sword) that says nothing about the game, and a five-pointed star insid
 from an approved portrait, on the purple ground, readable at 48 px. Not a blocker for internal testing.
 
 ### Feature graphic (1024x500)
-`feature_1024x500.png` meets the size spec but is the same flat sigil with text. Play shows it above the listing
+`feature_1024x500.png` meets the size spec but is the same flat sigil with text. **Generator:** `tools/feature-graphic.py FRAME OUT.png` builds the new layout from a store-tour Titan frame (mockup made 12-05 from the default team: shared notes `store-frames-2026-12-05/feature-mockup.png`; final after the art stage). Play shows it above the listing
 and as the trailer's cover, so it is the most-seen art. **Brief:** key art built from a real-GPU store-tour frame:
 the Titan (left two-thirds, crown glowing) facing three approved heroes in the foreground, the SIGILBOUND
 wordmark on the right third, no small text, nothing important within 15% of the edges. 24-bit PNG or JPEG, no alpha.
@@ -79,21 +79,8 @@ Same tour at 1920x1200 (the largest the laptop's display shows; Play accepts 16:
 the game to be offered as tablet-ready and featured on tablets.
 
 ### Trailer: 30 seconds, YouTube (owner's channel, public or unlisted, ads off)
-Captured from the same store-frames build on a real GPU at 1920x1080, 60 fps; edited only by cutting, no invented
-scenes. Music: the game's own battle and boss themes (check their licences in CREDITS.md allow promotional use).
-
-| Time | Shot | On-screen text |
-|---|---|---|
-| 0-3 s | Black, sigil shatters into the title (intro screen) | SIGILBOUND |
-| 3-8 s | A lair reveal fly-in (Bell Tower) cutting to the team's arrival | The Sigil has shattered |
-| 8-14 s | Three fast battle beats: element hit with WEAK, a Break, an ultimate with VFX | Master five elements |
-| 14-17 s | Summon: shard flies, the reveal of a Legendary | Summon 150+ heroes |
-| 17-25 s | The Titan: knuckle-walk entrance, Bedrock Hammer slam, Heartfire Torrent | Topple the Titan |
-| 25-28 s | Victory screen with "New best!" | |
-| 28-30 s | Logo card (no store badges or prices in the video) | SIGILBOUND · Play offline. No ads. |
-
-Needs: a scripted camera path or the tour's existing cinematic moments, a capture tool on the laptop (OBS or
-ffmpeg), and one editing pass. The owner uploads to YouTube and pastes the URL into Play Console.
+The shot-by-shot storyboard, music cues and assembly steps are in `TRAILER.md`. The clips come from the trailer tour
+(`tools/store-shots.ps1 -Trailer`), which captures each shot as a 30 fps 1920x1080 sequence on the laptop GPU.
 
 ## Content rating (IARC questionnaire answers)
 - Violence: fantasy violence against fantasy characters, no blood or gore.

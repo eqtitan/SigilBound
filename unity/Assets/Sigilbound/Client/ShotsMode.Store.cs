@@ -37,29 +37,7 @@ namespace Sigilbound.Client
         IEnumerator StoreTour()
         {
             PinTier(TierArg("Ultra"), "store tour");
-            ShotNoHints = true;
-            G = new Game(new SaveData());
-            G.EnsureDaily();
-            _tipAt = float.MaxValue;
-            CloseModal();
-            G.StartWith(GameData.Starters[0]);
-            // A late-game save: Act II nearly done, Hard mode open, the Orchard part-climbed, shards to summon with.
-            G.S.cleared = GameData.TotalStages - 3; G.S.hardCleared = HardNightStage + 1;   // HardOpen needs idx <= hardCleared
-            G.S.wins = 1240; G.S.summons = 312; G.S.loginLast = G.Today; G.S.loginDay = 12;   // no "Claim Day 1" on Home
-            G.S.gold = 486_250; G.S.shardCommon = 34; G.S.shardMystic = 12; G.S.shardRadiant = 3; G.S.tomes = 18;
-            G.S.pityMystic = 41; G.S.pityRadiant = 6;
-            G.S.orchard = new OrchardSave { cleared = 62, seeds = 62 };
-            PlayerPrefs.SetInt("sb.act2Intro", 1);
-            if (!G.S.modes.tips.Contains(OrchardTip)) G.S.modes.tips.Add(OrchardTip);
-            var team = StoreTeam(ArgValue("-sbStoreTeam="), id => GameData.Heroes.Any(h => h.Id == id));
-            ShotLog($"SBSTORE team {string.Join(",", team)}");
-            G.S.team.Clear();
-            foreach (var id in team) { var h = G.AddHero(id); h.stars = 6; h.level = GameData.MaxLevelFor(6); G.S.team.Add(h.uid); }
-            // A deeper roster behind them for the Heroes list (the same approved ids, plus the starters).
-            foreach (var id in GameData.Starters.Where(s => !team.Contains(s))) { var h = G.AddHero(id); h.stars = 4; h.level = GameData.MaxLevelFor(4); }
-            G.S.best ??= new System.Collections.Generic.Dictionary<string, BestTime>();
-            G.S.best[BestTimes.Stage(0)] = new BestTime { t = 999, day = "2026-12-01", power = 1, team = "" };
-            _lineupKey = "";
+            var team = StoreSetup();
 
             Go(ScreenId.Intro);
             yield return new WaitForSecondsRealtime(8f);   // models, arena and fonts settle
@@ -124,6 +102,36 @@ namespace Sigilbound.Client
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);
+        }
+
+        // The seeded late-game save both store tours use (nothing is saved in this mode). Returns the team's hero ids.
+        string[] StoreSetup()
+        {
+            ShotNoHints = true;
+            string[] team;
+            G = new Game(new SaveData());
+            G.EnsureDaily();
+            _tipAt = float.MaxValue;
+            CloseModal();
+            G.StartWith(GameData.Starters[0]);
+            // A late-game save: Act II nearly done, Hard mode open, the Orchard part-climbed, shards to summon with.
+            G.S.cleared = GameData.TotalStages - 3; G.S.hardCleared = HardNightStage + 1;   // HardOpen needs idx <= hardCleared
+            G.S.wins = 1240; G.S.summons = 312; G.S.loginLast = G.Today; G.S.loginDay = 12;   // no "Claim Day 1" on Home
+            G.S.gold = 486_250; G.S.shardCommon = 34; G.S.shardMystic = 12; G.S.shardRadiant = 3; G.S.tomes = 18;
+            G.S.pityMystic = 41; G.S.pityRadiant = 6;
+            G.S.orchard = new OrchardSave { cleared = 62, seeds = 62 };
+            PlayerPrefs.SetInt("sb.act2Intro", 1);
+            if (!G.S.modes.tips.Contains(OrchardTip)) G.S.modes.tips.Add(OrchardTip);
+            team = StoreTeam(ArgValue("-sbStoreTeam="), id => GameData.Heroes.Any(h => h.Id == id));
+            ShotLog($"SBSTORE team {string.Join(",", team)}");
+            G.S.team.Clear();
+            foreach (var id in team) { var h = G.AddHero(id); h.stars = 6; h.level = GameData.MaxLevelFor(6); G.S.team.Add(h.uid); }
+            // A deeper roster behind them for the Heroes list (the same approved ids, plus the starters).
+            foreach (var id in GameData.Starters.Where(s => !team.Contains(s))) { var h = G.AddHero(id); h.stars = 4; h.level = GameData.MaxLevelFor(4); }
+            G.S.best ??= new System.Collections.Generic.Dictionary<string, BestTime>();
+            G.S.best[BestTimes.Stage(0)] = new BestTime { t = 999, day = "2026-12-01", power = 1, team = "" };
+            _lineupKey = "";
+            return team;
         }
 
         IEnumerator StoreBattle(BattleSpec spec, string name, float firstWait, int frames, float gap)
