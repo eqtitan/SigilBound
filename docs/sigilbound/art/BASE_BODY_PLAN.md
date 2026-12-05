@@ -237,6 +237,8 @@ hips now 0.25-0.30 m: measured from the body's middle); tear_baseline line lower
 
 Left as they were: the coat front and sides (the coat is fused to his legs, a weight fix cannot free it: L018); in the
 lying ends of Death01 the coat under him still stretches (as before) and a small sliver shows on his white bib.
+Measure any weight change with `blenderforge/visible_tear.py HERO OLD NEW --sheet` (this table's numbers). Sheets:
+`docs/sigilbound/art/soft_pilot/` (every clip both battle sides and back, most changed views with torn faces red, Death01 re-framed).
 Rebuild: `node i3d_refit.mjs recentre:wystan SHIPPED OUT`, `node compress-hd.mjs DIR`, `python3 blenderforge/i3d_soft.py OUT OUT wystan`.
 
 Lesson for the other soft heroes: recentre first when the spine sits on the chest, then move the chest and back off the
