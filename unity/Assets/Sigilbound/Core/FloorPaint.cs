@@ -464,6 +464,7 @@ namespace Sigilbound.Core
             FloorRgb joint = FloorRgb.Lerp(dark * 0.6f, crystal, Hash((int)MathF.Floor(x * 20f), (int)MathF.Floor(z * 20f), 871) > 0.86f ? 0.85f : 0f);   // crystal grit
             return Place(c, joint, seam, px, pz, Hash(ix, iz, 873), ground);
         }
+        static float moss0(float x, float z) => Smooth(0.52f, 0.64f, Fbm(x * 0.9f, z * 0.9f, 889, 3));
         // The Sunken Cathedral (glow marsh): the nave's big flags under a skin of water, a knotwork border, glowing moss in the joints.
         static FloorRgb Nave(float x, float z, FloorRgb ground, FloorRgb stone, FloorRgb dark, FloorRgb glow)
         {
@@ -474,11 +475,14 @@ namespace Sigilbound.Core
             FloorRgb c = stone * (light ? 1.12f : 0.78f) * (0.88f + 0.2f * Fbm(x * 1.5f, z * 1.5f, 883, 3));
             c = FloorRgb.Lerp(c, dark * 0.6f, Crackle(x, z, 885, 1.1f, 0.01f) * 0.6f);
             float wet = Smooth(0.38f, 0.52f, Fbm(x * 0.35f, z * 0.35f, 887, 3));                                          // a skin of water over most of the nave
-            c = FloorRgb.Lerp(c, c * 0.62f + new FloorRgb(0.03f, 0.08f, 0.1f), wet * 0.75f);
-            float ripple = MathF.Pow(Clamp01(MathF.Sin((x * 0.7f + z * 0.4f) * 3f + Fbm(x * 0.6f, z * 0.6f, 893, 3) * 4f) * 0.5f + 0.5f), 6f);
-            c = c + new FloorRgb(0.045f, 0.065f, 0.075f) * ripple * wet;                                                    // light on the ripples (reviewer: it did not read as water)
-            float joint = 1 - Smooth(0.02f, 0.05f, edge);
-            FloorRgb jc = FloorRgb.Lerp(dark * 0.5f, glow * 1.15f, Smooth(0.4f, 0.52f, Fbm(x * 0.9f, z * 0.9f, 889, 3)));   // glowing moss in most joints, bright enough to see from the battle camera
+            c = FloorRgb.Lerp(c, c * 0.45f + new FloorRgb(0.03f, 0.07f, 0.08f), wet * 0.85f);                             // murky water over the flags
+            float r1 = MathF.Pow(Clamp01(MathF.Sin((x * 0.7f + z * 0.4f) * 3f + Fbm(x * 0.6f, z * 0.6f, 893, 3) * 4f) * 0.5f + 0.5f), 8f);
+            float r2 = MathF.Pow(Clamp01(MathF.Sin((x * -0.5f + z * 0.8f) * 3.6f + Fbm(x * 0.5f + 7f, z * 0.5f, 895, 3) * 4f) * 0.5f + 0.5f), 8f);
+            c = c + new FloorRgb(0.06f, 0.085f, 0.095f) * (r1 + r2 * 0.8f) * wet;                                        // crossing ripples catching the sky
+            c = c + new FloorRgb(0.05f, 0.06f, 0.06f) * Smooth(0.4f, 0.36f, MathF.Abs(Fbm(x * 0.35f, z * 0.35f, 887, 3) - 0.38f) * 10f) * 0.6f;   // the wet edge where dry flags break the surface                                                    // light on the ripples (reviewer: it did not read as water)
+            float joint = 1 - Smooth(0.02f, 0.05f + 0.04f * moss0(x, z), edge);                                        // moss tufts spill a little onto the flags
+            float moss = Smooth(0.52f, 0.64f, Fbm(x * 0.9f, z * 0.9f, 889, 3)) * Smooth(0.3f, 0.5f, Fbm(x * 3.5f, z * 3.5f, 897, 2));   // patchy, broken lengths
+            FloorRgb jc = FloorRgb.Lerp(dark * 0.5f, glow * new FloorRgb(0.6f, 0.95f, 0.75f) * 0.95f, moss);   // green-teal moss in about half the joints (an even cyan grid read as sci-fi)
             return Place(c, jc, joint, (cx + 0.5f - 0.5f) * S, (cz + 0.5f - 0.5f) * S + 0.6f, Hash((int)cx, (int)cz, 891), ground);
         }
 
