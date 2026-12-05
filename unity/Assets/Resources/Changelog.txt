@@ -10,6 +10,13 @@ change: Your Home team stands in one row with room for everyone, holds weapons u
 new: Tap a hero on Home to see them show off.
 change: The Titan's cinematics use fewer, higher camera angles that keep the Titan and your heroes in view, with no shot filled by its shoulder and no glimpse of the arena's edge.
 
+## 2026-12-04 | Smaller fixes
+fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
+fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
+fix: On a phone held upright, the hero page shows the whole hero above the Level panel, with "Drag to spin" under their feet.
+fix: A hero's detailed model no longer sometimes turns into a plain stand-in later in a session.
+fix: Damage numbers no longer land on a health bar on wide phones and tablets.
+
 ## 2026-12-04 | Weightier hits
 fix: A flurry of many blows no longer stalls the fight: one attack pauses on its hits for at most a quarter second in all.
 fix: Heroes who land an ultimate where they stand (Ground Pound, Whirlwind, Overhead) now hold on the blow together with their target.

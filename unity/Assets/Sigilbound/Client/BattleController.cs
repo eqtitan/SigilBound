@@ -103,7 +103,7 @@ namespace Sigilbound.Client
             HangPuzzles(); // Hell's Puzzle on its holder's hip (BattleController.Puzzle.cs)
             _finished = false; _awaiting = false; _banner = ""; _actor = null;
             ResetCinema(); // a cinematic cut short by leaving the last battle
-            _t0 = Time.unscaledTime; _paused = false; _taken.Clear(); _healed.Clear();
+            _t0 = Time.unscaledTime; _paused = false; _retreatHold = false; _taken.Clear(); _healed.Clear();
             _tGame0 = Time.time; _waitGame = _waitReal = 0; _battleSecs = -1; _timeKey = null; _timeNew = false; _timeBefore = null;   // the battle clock (game time)
             SnapshotXp();   // each hero's XP room before the fight (the results' "+N XP")
             App.Go(ScreenId.Battle);
@@ -153,7 +153,7 @@ namespace Sigilbound.Client
             App.Arena.RestoreLight();       // the menus get their own light back
             App.Arena.LineViewFor = null;   // the menus' camera
             if (_loop != null) StopCoroutine(_loop);
-            Time.timeScale = 1; _paused = false;
+            Time.timeScale = 1; _paused = false; _retreatHold = false;
             _auto = null;
             _climb = null; _climbPending = false; // leaving the battle ends any climb (its summary has shown)
             Clear();
@@ -1052,7 +1052,7 @@ namespace Sigilbound.Client
             if (_finished) return;
             _finished = true;
             _battleSecs = ClockNow();   // the clock stops at the last blow (owner, build 638: it ran on under the results); thinking counts once (B15)
-            Time.timeScale = 1; _paused = false;
+            Time.timeScale = 1; _paused = false; _retreatHold = false;
             if (_b.Result == BattleResult.Victory) RecordBattleTime();
             if (_b.Result == BattleResult.None)
             {
@@ -1283,6 +1283,9 @@ namespace Sigilbound.Client
         public void AskRetreat()
         {
             if (_finished) return;
+            // The dialog pauses the fight while it is open (QA, build 669: the clock ran under it). Opened from the pause panel
+            // it is already paused and stays so; opened by Android Back it pauses here, and Stay (or Back again) resumes.
+            if (!_paused) { _paused = true; Time.timeScale = 0; _retreatHold = true; }
             string why = IsTitan ? (_spec.Practice ? "Practice: nothing is used." : "Damage so far still counts. The try was used when the fight started.") : _spec.Mode == BattleMode.Arena ? "Retreating counts as a loss." : "You get no rewards for this battle.";
             App.Modal("Retreat?", 200, r =>
             {
@@ -1318,6 +1321,7 @@ namespace Sigilbound.Client
         // both orientations (portrait puts the banner on its own row under the top row).
         public void DrawHud()
         {
+            ResumeAfterRetreat();
             if (_b == null) return;
             if (_cinema)
             {
@@ -1479,6 +1483,15 @@ namespace Sigilbound.Client
         {
             if (Climbing) { App.Toast("Auto stays on while Auto Climb is on"); return; }
             G.S.settings.auto = !G.S.settings.auto; App.Save();
+        }
+
+        // The Retreat? dialog paused the fight itself: once it closes without a retreat, play resumes at the battle speed.
+        bool _retreatHold;
+        void ResumeAfterRetreat()
+        {
+            if (!_retreatHold || App.ModalOpen) return;
+            _retreatHold = false;
+            if (_paused) { if (_finished) _paused = false; else TogglePause(); }
         }
 
         void TogglePause()

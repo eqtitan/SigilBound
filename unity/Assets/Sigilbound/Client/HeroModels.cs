@@ -689,11 +689,15 @@ namespace Sigilbound.Client
             public readonly List<Texture2D> Tex = new List<Texture2D>();
             public Mesh Full, Lod; // the LOD1 mesh (HdLod) put on each figure in place of the full one
             public int Live; public float Used;
+            // When a figure last claimed it and has not yet counted itself in Live (BuildHd waits for a heavy-work frame
+            // first): a claimed entry is never evicted for HdClaimSeconds (SBMODEL "hd corvan: FAILED", stage 12 gate).
+            public float Claimed = -1000f;
         }
         static readonly Dictionary<string, HdEntry> _hdLibs = new Dictionary<string, HdEntry>();
         public const int HdIdleCap = 8;    // unused models kept for quick reuse (menu lineup, the next battle)
         const int HdIdleHardCap = 16;      // ...or this many when they were all used or preloaded just now
         const float HdRecentSeconds = 30f; // a preloaded model waits this long for its battle before it may go
+        const float HdClaimSeconds = 10f;  // a model a figure is about to build from stays this long (CachePolicy.Holding)
         public static int HdCached => _hdLibs.Count;
         static float _lastUnload = -100f;
 
@@ -765,13 +769,15 @@ namespace Sigilbound.Client
         }
         static void EvictIdle()
         {
-            var entries = _hdLibs.Select(kv => new CachePolicy.Entry(kv.Key, kv.Value.Live, kv.Value.Used)).ToList();
+            float now = Time.unscaledTime;
+            var entries = _hdLibs.Select(kv => new CachePolicy.Entry(kv.Key, CachePolicy.Holding(kv.Value.Live, kv.Value.Claimed, now, HdClaimSeconds), kv.Value.Used)).ToList();
             foreach (var key in CachePolicy.Evict(entries, Time.unscaledTime, HdIdleCap, HdIdleHardCap, HdRecentSeconds)) EvictHd(key);
         }
         // Every cached model no figure shows (the perf tour, between its passes, so each pass loads its heroes again).
         public static int EvictAllIdle()
         {
-            var idle = _hdLibs.Where(kv => kv.Value.Live == 0).Select(kv => kv.Key).ToList();
+            float now = Time.unscaledTime;
+            var idle = _hdLibs.Where(kv => CachePolicy.Holding(kv.Value.Live, kv.Value.Claimed, now, HdClaimSeconds) == 0).Select(kv => kv.Key).ToList();
             foreach (var key in idle) EvictHd(key);
             return idle.Count;
         }
@@ -1105,7 +1111,7 @@ namespace Sigilbound.Client
                     if (lodMesh != null) UnityEngine.Object.Destroy(lodMesh);
                     yield break;
                 }
-                var e = new HdEntry { Gltf = gltf, Used = Time.unscaledTime, Full = lodMesh != null ? full : null, Lod = lodMesh };
+                var e = new HdEntry { Gltf = gltf, Used = Time.unscaledTime, Claimed = Time.unscaledTime, Full = lodMesh != null ? full : null, Lod = lodMesh };
                 e.Mat = HdMaterial(id, albTex, nrmTex, maskTex, el, hollow, cacheKey.StartsWith("titan|"), aoTex);
                 e.Tex.Add(albTex); e.Tex.Add(nrmTex); e.Tex.Add(maskTex); e.Tex.Add(aoTex);
                 _hdLibs[cacheKey] = e;
@@ -1321,12 +1327,16 @@ namespace Sigilbound.Client
             if (lib == null || lib.Failed || parent == null) { done(null); yield break; }
             yield return Shared("hd:" + cacheKey, () => LoadHd(id, cacheKey, unit.El, hollow));
             if (!_hdLibs.TryGetValue(cacheKey, out var bk)) { ForgetHdJobs(cacheKey); done(null); yield break; }
+            // Claim it before waiting for a heavy-work frame: an idle model loaded earlier in the run has an old Used time, and
+            // the battle start's trim (or another model's load) evicted it during that wait, so the figure fell back to the
+            // block stand-in ("SBMODEL hd corvan: FAILED, falling back" after Corvan loaded fine earlier in the same run).
+            bk.Claimed = bk.Used = Time.unscaledTime;
             // Step 149: one figure's instantiate per frame, and its set-up in a frame of its own (HeavySlot, shared with the
             // texture uploads). A battle's figures used to arrive from the cache together and all build in the same frame
             // (the owner's S26+ check, build 299: 100 ms at battle start, 133 ms at the Titan's arrival).
-            if (PerfLog.Spread) { yield return HeavySlot(); if (!_hdLibs.TryGetValue(cacheKey, out bk)) { ForgetHdJobs(cacheKey); done(null); yield break; } }
+            if (PerfLog.Spread) { yield return HeavySlot(); if (!_hdLibs.TryGetValue(cacheKey, out bk)) { Trace($"hd {cacheKey}: evicted while waiting to build"); ForgetHdJobs(cacheKey); done(null); yield break; } }
             PerfLog.Loading();
-            if (parent == null) { done(null); yield break; }
+            if (parent == null) { Trace($"hd {cacheKey}: its figure was removed before it built"); done(null); yield break; }
             var holder = new GameObject("Model").transform;
             holder.SetParent(parent, false);
             bk.Live++; bk.Used = Time.unscaledTime;

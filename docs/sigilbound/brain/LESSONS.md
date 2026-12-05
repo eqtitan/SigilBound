@@ -1591,7 +1591,67 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L119, L128
 - Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Client/ShotsMode.cs BeatSegment; tools/unity-smoke-check.sh beat block
 
-## L158 - A fixed-time run-in skated and a forward jog carried heroes home backwards, unseen until the close camera
+## L158 - Android Back's "Retreat?" dialog left the battle running, so the best-time clock ran under it
+- Status: solved
+- Systems: runtime, ui
+- Symptom: stage 12 gate (inhouse-2026-12-04-49bd567.md part 2c item 2): Back opened "Retreat?" but the fight and its clock went on behind it. "Leave battle" on the pause panel didn't have the problem, because the game was already paused.
+- Cause: the dialog had two ways in. The pause panel's way was already paused; `BackPressed` opened the same modal straight from live play and nothing paused it.
+- Fix: `AskRetreat` pauses when it isn't paused already and remembers that it did (`_retreatHold`). `DrawHud` resumes at the battle speed once the dialog closes without a retreat (Stay, or Back again). Opened from the pause panel, it stays paused.
+- Prevention: anything that interrupts a timed battle (dialogs, Back, app focus) goes through one pause path. When a time is compared, list every way into a dialog, not only the button path.
+- Related: L146, L150
+- Evidence: Client/BattleController.cs AskRetreat, ResumeAfterRetreat
+
+## L159 - An HD model that loaded fine earlier was evicted while its figure waited to build ("SBMODEL hd corvan: FAILED")
+- Status: solved
+- Systems: runtime, hero-models
+- Symptom: Corvan's HD model loaded fine, then later in the same run one figure logged "hd corvan: FAILED, falling back" and showed the stand-in.
+- Cause: `BuildHd` finds the cached model, then waits for a heavy-work frame (`HeavySlot`, step 149) before it counts itself in `Live`. In that wait the entry is idle, with the old `Used` time from when it was last shown. The battle start's `TrimSoon` (or another model finishing its load) ran `EvictIdle`, which frees the least recently used idle entries first, so Corvan went. The second lookup failed and the figure fell back.
+- Fix: a figure claims the entry before waiting (`HdEntry.Claimed`, and `Used` refreshed). `CachePolicy.Holding` counts a claim within 10 s as one user, so eviction skips it. A fresh load is claimed too. The early exits now trace why ("evicted while waiting to build", "its figure was removed").
+- Prevention: a cache entry is marked in use from the moment a consumer gets it, not after its first yield. CachePolicyTests has the case: an old, claimed model survives a trim.
+- Related: L032, L102
+- Evidence: Client/HeroModels.cs BuildHd, EvictIdle; Core/CachePolicy.cs Holding; Tests~/CachePolicyTests.cs
+
+## L160 - The clip tour guessed heroes from any "own" capitalized word: shared words hid heroes, place words added them
+- Status: solved
+- Systems: tests, ci
+- Symptom: "Tallow" (Ember Tallow and Tallow Firth) toured neither hero by that word, and a What's New line about "the Ember Orchard" would tour the Orchard Warden. "Gale heroes" toured Gale Stormbearer.
+- Cause: `ClipTour.HeroesNamed` treated any capitalized word that appears in only one hero's name as that hero's name. That holds for no fixed set of words: places, elements and modes share them.
+- Fix: a hero is named by its full name, or by a word in the kept `ClipTour.Aliases` list (first names that are only names), and only when that word is in exactly one hero's name. The workflow's `clip_heroes` input (from PR #93) can name any batch by hand.
+- Prevention: TearCheckTests: two heroes sharing a word are both toured when named in full, place and element words tour nobody, and every alias is a word of exactly one hero's name. When matching names in free text, use an explicit list, not a uniqueness guess.
+- Related: L128
+- Evidence: Core/Rig/TearCheck.cs ClipTour.HeroesNamed, Aliases; Tests~/TearCheckTests.cs
+
+## L161 - The hero page sized its 3D stage in UI units while the camera framed the hero by screen fraction
+- Status: solved
+- Systems: ui
+- Symptom: B8 (stage 11 and 12 gates): on phone portrait the Level panel covered the hero below the shoulders, and the "Drag to spin" hint sat on their legs under the panel.
+- Cause: DrawHero left a fixed 230-unit gap, while the menu camera (fixed vertical FOV) put the hero at the same fraction of the screen height. A tall portrait screen has more units, so the panel started higher on the hero.
+- Fix: in portrait the stage is 42% of the content height, and the camera is fitted to the whole hero, turned any way, inside that band (`App.FitHeroCamera`, the same `BattleLine.Fit` the Home team camera uses). The hint sits under the feet. A 6-star hero shows "Fully ascended!" and no disabled "Rank Up to 7★" (B6).
+- Prevention: when UI leaves room for something drawn in 3D, fit the camera to that room (NDC box). Don't trust a fixed gap to line up with a fixed camera at every shape.
+- Related: L143, L142
+- Evidence: Client/Screens.cs DrawHero; Client/App.TeamCamera.cs FitHeroCamera
+
+## L162 - `node --test tools/release/` passed on the laptop and failed every CI checks job: Node 22 reads a folder as a module
+- Status: solved
+- Systems: ci, tests
+- Symptom: PR #110 (rollback) was red from its first push (run 47433073680), and once stage 15 merged it, every step's checks job failed too (runs 47436354877, 47436356220, 47436353352), as did each PR's stage-labels run: "Cannot find module '.../tools/release'". Locally the same command passed 17 tests.
+- Cause: the laptop runs Node 26, where `node --test <folder>` runs the tests inside it; the workflows pin Node 22 (setup-node), which treats the argument as a module path. The PR was opened without a green checks run, and the release train merged it into the stage before reading its own CI.
+- Fix: both workflows run `node --test tools/release/*.test.mjs` (the shell expands the files; works on every Node version); stage 15 step 1 commit 6f2761a, carried into steps 2 and 3 by merges.
+- Prevention: the release train reads each PR's latest checks conclusion before cutting a stage, and a red PR is fixed on its own step first. New CI commands are tried on the runner's Node version (the setup-node line), not only on the laptop's.
+- Related: L001, L005
+- Evidence: runs 47433073680, 47436354877, 47436354982; .github/workflows/sigilbound-unity.yml checks job; .github/workflows/sigilbound-pr-labels.yml
+
+## L163 - A layout gate that failed in one build and passed in the next: the placer could still return a spot on a bar
+- Status: solved
+- Systems: ui, runtime, tests
+- Symptom: the stage 15 layout gate logged "matrix-battle-10-6-start numbersOnBars=1 BROKEN" at 2520x1080 and 2048x1536 (run 47433832882, PR #111); main's own build passed the same shapes, and the offline number test passed throughout.
+- Cause: two timing holes. (1) NumberLayout.PlaceBattle's last resort, when every shrunk spot was taken, returned the full-size spot ON a bar, so a random spread or one extra live number decided the count. (2) Numbers are placed once, in screen pixels; at a battle's start the camera backs off and bars find new room as models load, so a bar could move onto a number already floating, and the count ran in the same frame.
+- Fix: bars (with the intent chips inside them) are hard obstacles: PlaceBattle tries each size with the other numbers, then each size ignoring the numbers, then just above the bar row over the unit (if still not an Orphan), else show=false and Vfx does not draw it. Vfx.KeepOffBars, called by BattleController right after it sets the bars and before it counts, reflows any live number a bar now covers from its re-projected anchor (NumberLayout.Reflow) or removes it.
+- Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
+- Related: L127, L001
+- Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - A fixed-time run-in skated and a forward jog carried heroes home backwards, unseen until the close camera
 - Status: solved
 - Systems: animation, character-td
 - Symptom: stage 12 beat frames (run 47398702070, frames 128-134 and 210-226): Nyssa crossed the lane in about 8 frames on a jog cycle, slid home backwards while jogging forwards, then turned 150 degrees in one frame.
@@ -1601,17 +1661,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L118, L143, L157
 - Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Travel.cs; scratchpad before sheets (nyssa_in.jpg, nyssa_back.jpg)
 
-## L159 - A calmer idle clip did not lower the weapons: image-to-3D heroes carry them inside the mesh, at the hand's own angle
+## L165 - A calmer idle clip did not lower the weapons: image-to-3D heroes carry them inside the mesh, at the hand's own angle
 - Status: open
 - Systems: animation, character-td, hero-models, ui
 - Symptom: owner review of build 715 (Home): Ulfgar's axe and spear-holders' weapons poked sideways into the Home panels; offline renders (tear_view.mjs) showed the axe still horizontal in Idle_Loop and upright only by chance in one Idle_Talking_Loop frame.
 - Cause: the weapon is skinned to hand_r/hand_l inside the body mesh at whatever angle the generator gave it, so no shared clip holds it upright; the battle stances (Sword_Idle) point it forward-out, which at the Home camera reads as sideways.
 - Fix: art/home-titan (owner approval pending): weapon_rest.mjs measures each hero's held piece from the skin (vertices whose strongest joint is the hand or a finger, past 22 cm; main axis toward the farthest vertex, in the hand frame, glTF x mirrored for Unity) into WeaponRest.Generated.cs; HomeLife turns the hand after the animation each frame so the axis points up (polearms, staffs, long heavy weapons) or down beside the leg with the tip off the ground (blades). Proven offline first with a skinned triangle render of the same turn.
 - Prevention: HomeCineTests fails when a model file changed and the table did not (byte length per entry). Before choosing clips to fix a held prop, render the prop in that clip offline; a prop in the mesh follows the hand, not the clip's intent.
-- Related: L008, L158
+- Related: L008, L164
 - Evidence: unity/Tools~/models/weapon_rest.mjs; Core/Kit/WeaponRest.cs; Client/HomeLife.cs; home-life/ recordings of the before/after builds
 
-## L160 - Hand-placed low Titan cameras showed the arena's edge and a shoulder wall; solve each shot with a fit and an edge rule
+## L166 - Hand-placed low Titan cameras showed the arena's edge and a shoulder wall; solve each shot with a fit and an edge rule
 - Status: open
 - Systems: titan, scenes, animation
 - Symptom: owner review of build 715: a Titan cinematic filled half the screen with its shoulder while the heroes were tiny and the far ground's end and the sky showed.
@@ -1621,12 +1681,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L068, L143
 - Evidence: Core/TitanShots.cs; Tests~/HomeCineTests.cs; cine/ recordings of the before/after builds (SBCINE edge=)
 
-## L161 - A smoke tour that plays today's element only tested one element: the Gale Titan's leap camera sat inside its arm unseen
+## L167 - A smoke tour that plays today's element only tested one element: the Gale Titan's leap camera sat inside its arm unseen
 - Status: open
 - Systems: titan, scenes, ci
 - Symptom: stage 15's art gate (2026-12-04): on a Gale day the Faultline Leap cinematic put the camera inside the Titan's arm (phone-portrait/18-phone-titan-1.png, run 47463393387). Main's builds had all run on Flame days, so no frame had ever shown it.
 - Cause: the Titan's element follows the UTC weekday (GameData.TitanElement), and every tour and smoke run took today's. The element changes who the Titan goes for and so which moves and targets play, so a run proves only one element's fight. The old leap camera never moved while the Titan flew past it, and nothing checked the eye against the moving body.
 - Fix: art/home-titan: TitanShots.BodyGap (the Titan's body box moved with it); HomeCineTests walks every move's camera path as BattleController plays it (the arrival, Earthsplitter, torrent, the leap's arc, the hammer walk and Over shot at each of the four heroes, the battle camera while it goes home) at three aspects, and the eye must stay TitanClear (2 m) outside. The cine tour forces the element (ShotsMode.TitanDay): everything under Gale, then the leap under each other element, and logs gap= per frame and closest= per element.
 - Prevention: anything that depends on the date (Titan element, today's dungeon element, daily rotations) is forced in tours and tests and covered for every value, never left to the day the build runs. Camera paths are checked against moving bodies, not only against the Titan at its slot.
-- Related: L160, L005
+- Related: L166, L005
 - Evidence: Core/TitanShots.cs BodyGap; Tests~/HomeCineTests.cs Paths; Client/ShotsMode.cs CineTour (SBCINE-DONE inside= closest= elements=)
