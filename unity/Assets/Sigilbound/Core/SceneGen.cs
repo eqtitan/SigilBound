@@ -572,7 +572,7 @@ namespace Sigilbound.Core
         {
             if (L.Relief <= 0) return 0;
             double e = Math.Sqrt(Math.Pow(x / 6.2, 2) + Math.Pow((z - 0.6) / 5.6, 2));
-            double mask = Smooth(1.5, 2.6, e);   // flat a little further out (from 1.15): ground skill effects near the lane were cut by the rising relief (reviewer)
+            double mask = Smooth(1.15, 2.3, e);
             if (z < -4) mask *= 0.35;                                       // the camera side stays low
             if (L.WaterZ > 0) mask *= Smooth(L.WaterZ - 0.5, L.WaterZ - 4.5, z);
             if (L.Path.Count > 1) mask *= Smooth(0.9, 3.2, PathDistance(L, x, z));
