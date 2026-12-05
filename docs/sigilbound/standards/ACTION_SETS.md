@@ -54,7 +54,8 @@ ultimate camera).
 
 ## 3. How it is checked
 
-- **The per-hero data is `Core/Kit/HeroActions.cs`** (the action-sets builder lane): each hero's set, form sets and timings.
+- **The per-hero data is `Core/Kit/HeroActions.cs`** (the action-sets builder lane): each hero's set, form sets and timings, applied at
+  the end of `AnimStyle.Hd(id, form)`; kept apart from `HeroAnim.HdOverrides`, which holds model-safety clip swaps (gowns).
   **`Tests~/HeroActionTests.cs`** checks that every built hero's set holds what its tier requires here and that the game plays it.
 
 - **ActionSetTests** (Tests~), roster-wide, reads the computed action set of every hero and counts the rules in the table: Rare touches, Epic and
@@ -71,7 +72,7 @@ ultimate camera).
 | Need | Tool | Status |
 |---|---|---|
 | Shared base clips | Quaternius **Universal Animation Library**, free tier, **CC0** (`public/game/models/CREDITS.md`), retargeted onto the HD rig (`ubc_anims.glb`; `tools/anim-retarget` for the older rig) | in use |
-| Hand-authored clips | `unity/Tools~/blenderforge/make_clips.py`: poses built in world space by aiming bones (rig-independent), 30 fps, events (impact) written with the clip | in use: 11 ultimates, Spear_Thrust, Hit_Kneel, Defeat_Slump |
+| Hand-authored clips | `unity/Tools~/blenderforge/make_clips.py` (shared clips: 11 ultimates, Spear_Thrust, Hit_Kneel, Defeat_Slump) and `make_hero_clips.py` (per-hero sets; the same world-space pose builder plus a two-bone leg solver for planted feet), merged into `ubc_anims.glb` by `unity/Tools~/models/merge_clips.mjs`, which keeps the shared clips byte-exact (a Blender re-export moved Ult_Whirlwind's contact by 2 frames and renamed the clips). Impact times in `HeroUlts.Impact` / `Impact.ClipImpact`, re-measured by AnimStandardTests | in use |
 | Bearing and idle life | runtime layers after the animation: `StanceLayer` (HeroStance; art/maelis-stance), `HomeLife` (Home; art/home-titan), `Travel` (foot-locked travel; art/motion-feel), `HandGrip`, body physics and springs | in use or in review |
 | Strike variants for Rares | a **procedural strike layer**: per-hero timing warp of the family strike (anticipation longer or shorter, a held contact) plus added poses keyed to the clip's events | to build (rollout step 3) |
 | More base and signature clips | UAL paid tier (more clips, same author; **check its licence text before buying**); more hand-authored clips in make_clips.py | to source |
