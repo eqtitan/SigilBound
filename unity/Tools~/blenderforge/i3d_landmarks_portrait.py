@@ -496,13 +496,14 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
 # arm_reach (it strips thick arms onto the clavicle: armpits then stretch into sheets in motion).
 BATCH["odo"] = {**_STD,
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
-    "joints": _hum(((0.06, 0.70), (0.07, 0.83), (0.08, 0.98), (0.08, 1.13), (0.08, 1.39), (0.06, 1.46), (0.06, 1.80)), (0.46, 1.26),
-                   ((0.56, 0.08, 1.00), (0.56, 0.06, 0.72), (0.55, 0.04, 0.57)), ((-0.56, 0.08, 1.00), (-0.56, 0.06, 0.72), (-0.55, 0.04, 0.57)),
-                   (0.17, 0.62), ((0.25, 0.03, 0.36), (-0.25, 0.03, 0.36)), ((0.25, 0.04, 0.12), (-0.25, 0.04, 0.12)),
-                   ((0.27, -0.20, 0.02), (-0.27, -0.20, 0.02))),
+    # body v3 (2026-12-05): hood off the brow, round feet, flat strap (second review of the regenerated model)
+    "joints": _hum(((0.06, 0.74), (0.07, 0.86), (0.08, 1.00), (0.08, 1.14), (0.08, 1.40), (0.06, 1.47), (0.06, 1.80)), (0.375, 1.22),
+                   ((0.50, 0.08, 0.95), (0.51, 0.06, 0.74), (0.52, 0.04, 0.56)), ((-0.50, 0.08, 0.95), (-0.51, 0.06, 0.74), (-0.52, 0.04, 0.56)),
+                   (0.16, 0.64), ((0.24, 0.03, 0.34), (-0.24, 0.03, 0.34)), ((0.24, 0.04, 0.11), (-0.24, 0.04, 0.11)),
+                   ((0.26, -0.20, 0.02), (-0.26, -0.20, 0.02))),
     # the big belly follows the spine, not the thighs: without this it crumpled into shards in Hit_Kneel and
     # Defeat_Slump (first review of the regenerated model). Shares ramp with height so there is no hard edge (L099).
-    "blend": [("spine_01", lambda p: max(0.0, min(0.85, (p.z - 0.62) / 0.12)) if p.y < 0.02 and 0.62 < p.z <= 0.92 and abs(p.x) < 0.36 else 0.0, lambda p: p.y < 0.02 and 0.62 < p.z <= 0.92 and abs(p.x) < 0.36),
-              ("spine_02", 0.85, lambda p: p.y < 0.02 and 0.92 < p.z < 1.12 and abs(p.x) < 0.36)],
+    "blend": [("spine_01", lambda p: max(0.0, min(0.85, (p.z - 0.66) / 0.12)) if p.y < 0.02 and 0.66 < p.z <= 0.94 and abs(p.x) < 0.34 else 0.0, lambda p: p.y < 0.02 and 0.66 < p.z <= 0.94 and abs(p.x) < 0.34),
+              ("spine_02", 0.85, lambda p: p.y < 0.02 and 0.94 < p.z < 1.12 and abs(p.x) < 0.34)],
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
