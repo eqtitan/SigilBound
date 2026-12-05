@@ -9,14 +9,15 @@
 //
 // What it does: gives the branch's NEW lessons the next free ids after the current branch's last lesson, writes the merged
 // docs/sigilbound/brain/LESSONS.md and MAP.md and stages them, then rewrites those ids in the other text files the branch
-// changed, only on the lines the branch added. Other conflicts are left for you. Prints the id map: put it in the stage
+// changed, only on the lines the branch added. It also moves the branch's new What's New entries to the top of
+// Changelog.txt with the merge date (--no-changelog skips, --date YYYY-MM-DD sets it). Other conflicts are left for you. Prints the id map: put it in the stage
 // notes and tell the PR's session. Logic and tests: lessons-core.mjs, lessons-core.test.mjs.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { mergeLessons, mergeMap, remapAddedLines, verify } from "./lessons-core.mjs";
+import { mergeLessons, mergeMap, mergeChangelog, remapAddedLines, verify } from "./lessons-core.mjs";
 
-const LESSONS = "docs/sigilbound/brain/LESSONS.md", MAP = "docs/sigilbound/brain/MAP.md";
+const LESSONS = "docs/sigilbound/brain/LESSONS.md", MAP = "docs/sigilbound/brain/MAP.md", CHANGELOG = "unity/Assets/Resources/Changelog.txt";
 const TEXT = /\.(cs|md|mjs|js|json|sh|ps1|py|yml|yaml|txt|hlsl|shader|html|csproj|toml)$/i;
 const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 const tryGit = (...a) => { try { return git(...a); } catch { return null; } };
@@ -25,7 +26,7 @@ const args = process.argv.slice(2), dry = args.includes("--dry-run");
 const top = git("rev-parse", "--show-toplevel").trim();
 process.chdir(top);
 const merging = tryGit("rev-parse", "-q", "--verify", "MERGE_HEAD")?.trim();
-const theirs = args.find((a) => !a.startsWith("--")) ?? merging;
+const theirs = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--date") ?? merging;
 if (!theirs) { console.error("usage: lessons-merge.mjs [<ref>] [--dry-run]   (no <ref>: the branch being merged, MERGE_HEAD)"); process.exit(2); }
 if (!dry && !merging) { console.error("No merge in progress. Start one (git merge --no-ff --no-commit <ref>) or add --dry-run."); process.exit(2); }
 const base = git("merge-base", "HEAD", theirs).trim();
@@ -63,5 +64,12 @@ if (dry) { console.log(`  dry run: LESSONS.md would end at ${r.added.at(-1) ?? "
 fs.mkdirSync(path.dirname(LESSONS), { recursive: true });
 fs.writeFileSync(LESSONS, r.text); fs.writeFileSync(MAP, map);
 git("add", "--", LESSONS, MAP);
+// What's New: the branch's new entries go on top with the merge date (the file's own rule; --no-changelog skips this,
+// --date YYYY-MM-DD sets the date; default today, local time).
+if (!args.includes("--no-changelog") && show(theirs, CHANGELOG) && show(base, CHANGELOG) !== show(theirs, CHANGELOG)) {
+  const d = new Date(), today = args.includes("--date") ? args[args.indexOf("--date") + 1] : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const c = mergeChangelog(show(base, CHANGELOG), show("HEAD", CHANGELOG), show(theirs, CHANGELOG), today);
+  if (c.moved.length) { fs.writeFileSync(CHANGELOG, c.text); git("add", "--", CHANGELOG); console.log(`  Changelog.txt: ${c.moved.length} entr${c.moved.length === 1 ? "y" : "ies"} on top, dated ${today}: ${c.moved.join("; ")}`); }
+}
 const left = (tryGit("diff", "--name-only", "--diff-filter=U") ?? "").split("\n").filter(Boolean);
 console.log(`  LESSONS.md and MAP.md merged and staged${left.length ? `; still in conflict: ${left.join(", ")}` : "; no conflicts left: git commit"}`);

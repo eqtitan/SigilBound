@@ -1,7 +1,7 @@
 // Brain merges without hand renumbering (node --test tools/release/*.test.mjs; lesson L164)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseLessons, mergeLessons, mergeMap, remap, remapAddedLines, verify, planIds, idOf } from "./lessons-core.mjs";
+import { parseLessons, mergeLessons, mergeMap, mergeChangelog, parseChangelog, remap, remapAddedLines, verify, planIds, idOf } from "./lessons-core.mjs";
 
 const L = (n, title, extra = "") => `## ${idOf(n)} - ${title}\n- Status: solved\n- Systems: ci\n- Related: ${extra || "L001"}\n- Evidence: x`;
 const file = (...entries) => "# Lessons\n\nIntro.\n\n" + entries.join("\n\n") + "\n";
@@ -102,3 +102,25 @@ test("verify catches a repeated id, a gap and a lesson missing from the map", ()
   assert.ok(verify(file(L(1, "one"), L(2, "two"), L(2, "again")), mapBase).length > 0);
   assert.ok(verify(file(L(1, "one"), L(3, "three")), mapBase).length > 0);
 });
+
+test("Changelog: the branch's new entries go on top with the merge date; the target's entries keep their place", () => {
+  const head = "# What's new (newest first).\n# rules\n";
+  const E = (d, t, ...items) => "## " + d + " | " + t + "\n" + items.join("\n");
+  const base = head + "\n" + E("2026-12-01", "Released", "fix: old") + "\n";
+  const ours = head + "\n" + E("2026-12-04", "Main's newer", "new: main") + "\n\n" + E("2026-12-01", "Released", "fix: old") + "\n";
+  const theirs = head + "\n" + E("2026-12-02", "Branch B | tester", "fix: b1", "fix: b2") + "\n\n" + E("2026-12-02", "Branch A", "new: a") + "\n\n" + E("2026-12-01", "Released", "fix: old") + "\n";
+  const m = mergeChangelog(base, ours, theirs, "2026-12-05");
+  assert.deepEqual(m.moved, ["Branch B", "Branch A"]);
+  assert.deepEqual(parseChangelog(m.text).entries.map((e) => e.date + " " + e.rest), ["2026-12-05 Branch B | tester", "2026-12-05 Branch A", "2026-12-04 Main's newer", "2026-12-01 Released"]);
+  assert.ok(m.text.startsWith(head + "\n## 2026-12-05 | Branch B | tester\nfix: b1\nfix: b2\n\n## 2026-12-05 | Branch A\n"));
+  // A union merge already put the branch's entries in, below main's newer one: they are lifted, not doubled.
+  const union = head + "\n" + E("2026-12-04", "Main's newer", "new: main") + "\n\n" + E("2026-12-02", "Branch B | tester", "fix: b1", "fix: b2") + "\n\n" + E("2026-12-02", "Branch A", "new: a") + "\n\n" + E("2026-12-01", "Released", "fix: old") + "\n";
+  const u = mergeChangelog(base, union, theirs, "2026-12-05");
+  assert.equal(u.text, m.text);
+  // Merging again moves nothing twice (the entries are the target's own now... and still the branch's: same result).
+  assert.equal(mergeChangelog(base, m.text, theirs, "2026-12-05").text, m.text);
+  // A branch with no new entry changes nothing.
+  assert.deepEqual(mergeChangelog(base, ours, base, "2026-12-05").moved, []);
+  assert.equal(mergeChangelog(base, ours, base, "2026-12-05").text, ours);
+});
+
