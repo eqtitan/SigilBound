@@ -63,6 +63,17 @@ const FIXES = {
   greta: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
   nerys: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, rings: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
   marisol: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, rings: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  // hair batch D (same rules as C; shells 4.9-5.0 cm high): ponytails ride (tails), circlets on the brow, hats seated
+  ilsabet: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  zephyrine: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, rings: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  thessaly: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  tilly: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  ember: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  hilde: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  mira: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  briar: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, rings: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  elowen: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  tamsin: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
