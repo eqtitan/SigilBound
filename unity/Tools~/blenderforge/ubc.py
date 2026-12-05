@@ -233,7 +233,7 @@ def body_bvh(include=()):
         o.evaluated_get(dg).to_mesh_clear()
     return BVHTree.FromPolygons(verts, polys)
 
-def make_cape(arm, mat, clasp_mat, long_=True, train=False, ember=None, ragged=False, yoke_fwd=1.0, wrap=1.0):
+def make_cape(arm, mat, clasp_mat, long_=True, train=False, ember=None, ragged=False, yoke_fwd=1.0, wrap=1.0, edge_mat=None, gap=0.035):
     """A cape fitted to this body: the top drapes OVER the shoulders and fastens with two clasps at the
     collarbones; the sheet follows the back's curve (ray-cast onto the dressed body), keeps clear of
     the shoulder blades, hips and calves, and flares toward an open front. Weights: the top row follows
@@ -248,7 +248,6 @@ def make_cape(arm, mat, clasp_mat, long_=True, train=False, ember=None, ragged=F
     hem_z = 0.05 if train else (kl.z - 0.12) if long_ else (ph.z + 0.02)
     half_top = abs(ul.x - ur.x) * 0.5 * 0.92
     rows, cols = 22, 17
-    gap = 0.035
     verts, weights = [], []
     def surface_y(x, z):
         """How far back the body reaches at (x, z): the first hit of a ray cast from behind."""
@@ -296,6 +295,11 @@ def make_cape(arm, mat, clasp_mat, long_=True, train=False, ember=None, ragged=F
     me = bpy.data.meshes.new("Kit_Cape"); me.from_pydata(flat_v, [], faces); me.update()
     o = bpy.data.objects.new("Kit_Cape", me); bpy.context.scene.collection.objects.link(o)
     o.data.materials.append(mat)
+    if edge_mat is not None:   # a border in a second colour (Lucan's gold-edged cape): the hem rows and the outer columns, same sheet
+        o.data.materials.append(edge_mat); nr = len(verts) - 1
+        for i, pl in enumerate(o.data.polygons):
+            r, c = divmod(i, cols)
+            if r >= nr - 2 or (r >= 1 and (c <= 1 or c >= cols - 2)): pl.material_index = 1
     for x in bpy.context.selected_objects: x.select_set(False)
     o.select_set(True); bpy.context.view_layer.objects.active = o
     sol = o.modifiers.new("S", "SOLIDIFY"); sol.thickness = 0.012; sol.offset = 0
@@ -378,11 +382,15 @@ def kit(c, arm):
     if has(text, "cape", "cloak", "mantle"):
         out += make_cape(arm, mats["second"] if has(text, "crimson cape", "red cape") else mats["main"], mats["metal"], long_=not has(text, "short cape", "half cape", "shoulder cape", "mantle", "half-cape", "capelet"),
                          train=has(text, "train"), ember=mats["glow"] if has(text, "ember edge", "burning edge", "burning ember") else None,
-                         ragged=has(text, "ragged cape", "tattered cape", "ragged black cape", "torn cape"), yoke_fwd=c.get("cape_yoke_fwd", 1.0), wrap=c.get("cape_wrap", 1.0))
+                         ragged=has(text, "ragged cape", "tattered cape", "ragged black cape", "torn cape"), yoke_fwd=c.get("cape_yoke_fwd", 1.0), wrap=c.get("cape_wrap", 1.0), gap=c.get("cape_gap", 0.035),
+                         edge_mat=P.flat("K_CapeEdge", P.hexc(c["cape_edge"]), rough=0.5) if c.get("cape_edge") else None)
     out += KC.make_wings(c, arm, mats, bind, hb)
     out += KH.species(c, arm, mats, sys.modules[__name__])   # ears, beaks, tails, shells, golem stone (kit_head.py)
     out += KA.accessories(c, arm, mats, sys.modules[__name__])   # belts, sashes, pauldrons, back items... (kit_acc.py)
     out += KT.plate_trim(c, arm, sys.modules[__name__])   # metal rims along the plate edges (design "trim", kit_trim.py)
+    if c.get("keep_shield"):   # a signature shield of small glass panes (Lucan's rose window): the whole-mesh decimation smeared it
+        for o_ in out:
+            if o_.name.startswith("Kit_Shield"): KT._keep(o_)
     out += KT.emblems(c, arm, sys.modules[__name__])   # gold medallions and chest emblem (design "emblems", kit_trim.py)
     return out
 

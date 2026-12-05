@@ -48,6 +48,11 @@ namespace Sigilbound.Core
             // ~2.3 cm proud of his measured chest girth: the mesh sits 2 cm off it (blenderforge/cape_clear.py) and the chains keep
             // 0.5 cm more off every body collider than the cape kind (0.065 put sb_22_1 inside the spine collider at rest)
             ["ulfgar:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f },
+            // Lucan's cape (portrait match, 2026-12-05): with gravity 0 a cape keeps the angle of the leaning spine, so in the battle
+            // idle it stuck out 40 degrees behind him as a plank and stood up as a ramp when he lay face down (Defeat_Slump).
+            // Gravity 2 (about the pull of the stiffness) with a 20-degree limit per joint lets its 4-bone chains hang and lie down;
+            // the inflated body colliders keep it out of the legs (L039's gravity fault was bare colliders)
+            ["lucan:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, CalfR = 0.12f, FootR = 0.1f },   // calf and foot: kneeling (Hit_Kneel) the trailing greave and sabaton came through the hem
             ["gloam:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, ThighR = 0.19f, CalfR = 0.16f },
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies

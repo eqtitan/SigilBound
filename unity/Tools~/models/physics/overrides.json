@@ -142,9 +142,13 @@
   "chains": [
    "cape"
   ],
-  "batch": 2,
-  "verdict": "SHIP",
-  "note": "Death01 cape lag as accepted for batch 1"
+  "cape": {
+   "K": 6,
+   "J": 4
+  },
+  "batch": "portrait-match 2026-12-05",
+  "verdict": "offline sweep (aaa/lucan-portrait); real build pending",
+  "note": "rebuilt kit cape (yoke on the shoulders, edges behind the arms); 4 bones per chain as the standard asks"
  },
  "pell": {
   "chains": [],

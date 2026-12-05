@@ -88,17 +88,17 @@ def ribbon(pts, nrm, w, th, mat, closed, segs=6, name="Kit_Trim"):
         t = (b - a); t = t.normalized() if t.length > 1e-9 else Vector((0, 0, 1))
         n = (n - t * n.dot(t)); n = n.normalized() if n.length > 1e-9 else Vector((0, 0, 1))
         bi = t.cross(n)
-        if segs == 3:   # open band: edge, raised middle, edge (4 triangles a step; it lies on the plate, no underside)
+        if segs == 3:   # edge, raised middle, edge (6 triangles a step, closed underneath)
             rings.append([bm.verts.new(p - bi * w - n * th), bm.verts.new(p + n * th), bm.verts.new(p + bi * w - n * th)])
         else:
             rings.append([bm.verts.new(p + n * th * math.sin(k / segs * 2 * math.pi) + bi * w * math.cos(k / segs * 2 * math.pi)) for k in range(segs)])
     for i in range(L if closed else L - 1):
         A, B = rings[i], rings[(i + 1) % L]
-        for k in range(segs if segs != 3 else 2):
+        for k in range(segs):   # segs 3 = a closed triangular prism: edge, raised middle, edge, and a flat underside (closed pieces: MODEL_STANDARD)
             q = (A[k], A[(k + 1) % segs], B[(k + 1) % segs], B[k])
             bm.faces.new(q if segs != 3 else q[::-1])
-    if not closed and segs != 3:
-        for R in (rings[0], rings[-1][::-1]): bm.faces.new(R[::-1])
+    if not closed:
+        for R in (rings[0], rings[-1][::-1]): bm.faces.new(R[::-1] if segs != 3 else R)
     bm.normal_update()
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); me.materials.append(mat)
@@ -197,7 +197,7 @@ def plate_trim(c, arm, U):
                 pts = [p + n * out_off for p, n in zip(pts, nrm)]
             pts, nrm, L = _resample_n(pts, nrm, closed, step)
             if L < min_len or len(pts) < 3: continue
-            pts = _smooth(pts, closed); nrm = [n.normalized() for n in _smooth(nrm, closed)]
+            pts = _smooth(pts, closed, it=spec.get("smooth", 2)); nrm = [n.normalized() for n in _smooth(nrm, closed)]
             if spec.get("shape", "band") == "band":
                 tubes.append(ribbon(pts, nrm, spec.get("w", 0.007), spec.get("th", 0.0025), mat, closed, segs=spec.get("segs", 6)))
             else:

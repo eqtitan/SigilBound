@@ -503,7 +503,7 @@ def w_club(m, o):
 
 def w_mace(m, o):
     out = [shaft(m, -0.18, 0.5, r=0.017, mat=m["metal"] if o.get("silver") else m["iron"]), grip(m, -0.18, 0.06, r=0.019)]
-    if o.get("silver"): out += bands(m, [0.07, 0.44, -0.17], r=0.021)
+    if o.get("silver"): out += bands(m, [0.07, 0.44, -0.17], r=0.0185)
     k = o.get("kind", "flanged"); zc = 0.55
     if k == "flanged":
         out.append(lathe([(0, zc - 0.07), (0.03, zc - 0.06), (0.04, zc), (0.03, zc + 0.06), (0, zc + 0.08)], m["metal"], segs=12))

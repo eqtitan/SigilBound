@@ -105,7 +105,10 @@ leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
 linnet area=89 loose=0 still=244 sunk=16 float=0 holes=10290
 liora area=3066 loose=0 still=0 sunk=17 float=0 holes=5709
 loam area=614 loose=0 still=44 sunk=16 float=22 holes=2521
-lucan area=441 loose=0 still=0 sunk=14 float=0 holes=9487
+# lucan (2026-12-05, portrait match, aaa/lucan-portrait): offline --prepared measure of the rebuilt kit model; frames looked at
+# (tear_view Sword_Attack-2, Death01-2, Punch_Cross-3 front and back): the area is small stretches at knees, groin and armpits of the
+# kit joints; float 23 = the gold bands on the mace shaft; holes = the kit plates' open seams. Re-measure on the first real build.
+lucan area=902 loose=0 still=0 sunk=20 float=23 holes=16677
 lumen area=724 loose=0 still=0 sunk=11 float=16 holes=5199
 lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
