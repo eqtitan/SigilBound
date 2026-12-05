@@ -281,7 +281,9 @@ def emblems(c, arm, U):
                 Rm = R * spec.get("boss_scale", 1.0)   # bigger than the knob: covers the peg beside it (review 4) and nearer the portrait
                 cap = G.lathe([(0.0, Rm * 0.4), (Rm * 0.5, Rm * 0.35), (Rm * 0.84, Rm * 0.19), (Rm * 0.98, Rm * 0.02), (Rm * 0.98, -R * 0.25), (0.0, -R * 0.25)], gold, center=cen + out * R * 0.78, segs=14, M=M)
                 ring = G.lathe([(Rm * 0.98, -R * 0.08), (Rm * 1.12, 0.0), (Rm * 1.12, R * 0.1), (Rm * 0.98, R * 0.12)], gold, center=cen + out * R * 0.72, segs=14, M=M)
-                b = G.join([cap, ring], "Kit_Emblem"); U.bind(b, arm, weights); _keep(b); b["sb_piece"] = "emblem:boss"; made.append(b); n += 1   # no petals: decimation crumpled them (review 2)
+                b = G.join([cap, ring], "Kit_Emblem"); U.bind(b, arm, weights(cen)); _keep(b); b["sb_piece"] = "emblem:boss"; made.append(b); n += 1
+                # ONE weight set (the plate under its centre): per-vertex weights from arm and chest plates folded the disc in poses
+                # (review 5); no petals: decimation crumpled them (review 2)
             bm.free()
             if kill:
                 kp = [p for ps in kill for p in ps]; kk = KDTree(len(kp))
@@ -332,6 +334,6 @@ def emblems(c, arm, U):
         me = bpy.data.meshes.new("Kit_Emblem"); bm.to_mesh(me); bm.free()
         so = bpy.data.objects.new("Kit_Emblem", me); bpy.context.scene.collection.objects.link(so); me.materials.append(gold)
         disc = G.lathe([(0.0, 0.0), (0.016, 0.0), (0.016, 0.004), (0.011, 0.007), (0.0, 0.008)], gold, center=proj(0, 0, th), segs=16, M=G.frame(Vector((0, -1, 0))))
-        s = G.join([so, disc], "Kit_Emblem"); U.bind(s, arm, weights); _keep(s); s["sb_piece"] = "emblem:chest star"; made.append(s)
+        s = G.join([so, disc], "Kit_Emblem"); U.bind(s, arm, weights(proj(0, 0, th))); _keep(s); s["sb_piece"] = "emblem:chest star"; made.append(s)   # rigid: one weight set
         print(f"[emblem] {c['id']}: chest star at z {zc:.3f}")
     return made
