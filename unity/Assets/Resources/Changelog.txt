@@ -5,6 +5,14 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Softer, richer scene sound
+change: Music and ambience are levelled and less harsh; the battle theme is no longer louder than everything else.
+new: Every land has its own ambience now: harbour creaks, singing glass, crystal caves, moors, fens and mountain wind.
+new: Home follows your time of day: a day camp, dusk, and a warm firelit camp at night. Forests and meadows have night sounds.
+new: Fire bowls, braziers, torches and the shoreline sound where they stand.
+change: Music fades smoothly between screens, steps back for ultimates, and the menu theme waits for the victory tune.
+fix: The Titan theme no longer ticks on every note, and the fire ambience no longer clicks every 24 seconds.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
