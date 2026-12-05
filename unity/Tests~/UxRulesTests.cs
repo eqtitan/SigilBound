@@ -129,6 +129,12 @@ static class UxRulesTests
                 "style guide 2: sub-screen titles use the Cinzel display face, as banners, modal titles and buttons do");
         }
 
+        // ---------- style guide batch 2: list rows keep their words (A6, O7) ----------
+        check(screens.Contains("TeamChip(new Rect(right.xMax - chipW") && !screens.Contains("$\"In team #{ti + 1}\"") && screens.Contains("Ui.MeasureText(full, 12) <= name.width")
+              && extras.Contains("QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true)") && extras.Contains("Mathf.Max(64, tap + 12) + DetailLineExtra")
+              && extras.Contains("FirstFit(r.width - 80, 11, got + \" · rewards for milestones\", got)"),
+            "style guide 9: hero rows mark the team with a compact chip and drop the rarity word before cutting; achievement descriptions have their own line; the Home card shortens its line");
+
         // ---------- rule 5: disabled and locked ----------
         // LoadingPlaceholder's light sweep is a decorative band over a picture (no text), so it may be faint.
         check(!code.Where(kv => kv.Key != "LoadingPlaceholder.cs").Any(kv => Regex.IsMatch(kv.Value, @"GUI\.color = new Color\(1, 1, 1, 0\.[0-7]")), "ux rule 5: nothing fades its text with GUI.color alpha under 0.8");
