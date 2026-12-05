@@ -1660,3 +1660,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a tour that needs only the built player runs in its own job fed by the build artifact, not as a later step of the build job. CiWorkflowTests checks the hand-over comes before the smoke tour, the matrix does not need linux-preview, and the publish still waits for the layout gate.
 - Related: L005, L096
 - Evidence: run 47499433458 timings (ci-speed session); .github/workflows/sigilbound-unity.yml display-matrix; unity/Tests~/CiWorkflowTests.cs
+
+## L165 - A proof paid for the whole smoke tour to look at a few heroes
+- Status: solved
+- Systems: ci, process
+- Symptom: with android, windows and the display matrix out of a proof's way (task=proof, L164), a proof still took 37 minutes, 33 of them the main smoke tour: every screen, a 159-hero gallery, story stops, lairs, skies, the Titan, and the beat, pilot, cape, puzzle, form, maps, LOD, face and low-tier passes. An agent proving two heroes read a handful of those shots.
+- Cause: one tour served two readers. A stage candidate needs all of it; a proof needs its heroes and enough of the game around them to trust the build. The battle layout and phone tours also still ran one after the other at the end of the smoke step.
+- Fix: `-sbShotsProof` (ShotsMode.ProofTour): Home, one hero page, one battle with its budget line, the proof's heroes on the Home line-up with their pose check, then the clip check (hero page, every clip frame, tear lines). The workflow passes it only for a proof dispatch without `full_tour` or `scenes`; tools/unity-smoke-check.sh judges a tour that logged "proof tour on" on its own lines (no Titan). The battle layout tour (still a publish gate, `layout-tours.outputs.battle`) and the phone tour run in their own job beside the smoke tour.
+- Prevention: CiWorkflowTests: the short tour is passed only for a proof dispatch, push/build-apk/candidate runs always run the whole tour, the proof tour keeps the tier pin, the budget line, the pose check and the clip check, and nothing is published unless the battle layout tour of the same run passed. A proof with the short tour never replaces the stage candidate build (release train step 3).
+- Related: L004, L016, L128, L164
+- Evidence: .github/workflows/sigilbound-unity.yml (PROOF_SHORT, layout-tours); Client/ShotsMode.cs ProofTour; tools/unity-smoke-check.sh
