@@ -23,7 +23,7 @@ namespace Sigilbound.Client
         static float _flourishUntil;   // one flourish at a time across the team
 
         CharacterView _v; HeroModel _m; System.Random _rng;
-        Transform _hand; Vector3 _axis; bool _upright, _right; float _reach; bool _grip;
+        Transform _hand; Vector3 _axis; bool _upright, _right; float _reach, _back; bool _grip;
         float _w = 1f, _wTarget = 1f, _nextShift, _shiftEnd = -1f, _nextFlourish, _poseEnd = -1f;
 
         public static HomeLife Attach(CharacterView v)
@@ -54,7 +54,7 @@ namespace Sigilbound.Client
             {
                 _hand = BodyShaper.Find(_m.Root.transform, e.Side == 'l' ? "hand_l" : "hand_r");
                 _axis = new Vector3(e.X, e.Y, e.Z).normalized; _right = e.Side != 'l';
-                _reach = e.Reach; _upright = WeaponRest.Upright(id, e.Reach);
+                _reach = e.Reach; _back = e.Back; _upright = WeaponRest.Upright(id, e.Reach);
                 _grip = _hand != null && _axis.sqrMagnitude > 0.5f;
             }
         }
@@ -118,7 +118,7 @@ namespace Sigilbound.Client
             var root = transform;
             float handY = _hand.position.y - root.position.y;
             float scale = _m.Root.transform.lossyScale.y;
-            var local = WeaponRest.Target(_upright, _right, _reach * scale, handY);
+            var local = WeaponRest.Target(_upright, _right, _reach * scale, handY, _back * scale);
             var target = (root.right * (float)local.X + Vector3.up * (float)local.Y + root.forward * (float)local.Z).normalized;
             var cur = _hand.rotation * _axis;
             var turn = Quaternion.FromToRotation(cur, target);

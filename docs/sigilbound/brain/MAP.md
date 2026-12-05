@@ -1,4 +1,7 @@
-# Systems map
+# L168 |
+L168 |
+L168 |
+Systems map
 
 Which lessons belong to which system, and how systems connect. Read the rows for what you are about to touch.
 
@@ -191,6 +194,7 @@ graph LR
   L128 --> L157[L157 beat tour toured only ultimates]
   L143 --> L164[L164 fixed-time run-in skated at the close camera]
   L164 --> L165[L165 weapons in the mesh ignore the idle clip]
+  L165 --> L168[L168 farthest vertex pointed mid-shaft weapons at their butt]
   L143 --> L166[L166 Titan cams looked out the open side; distance rule went top-down]
   L166 --> L167[L167 tours played one element only]
   L122 --> L128[L128 clip tour toured only the last merge]

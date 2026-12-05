@@ -1690,3 +1690,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything that depends on the date (Titan element, today's dungeon element, daily rotations) is forced in tours and tests and covered for every value, never left to the day the build runs. Camera paths are checked against moving bodies, not only against the Titan at its slot.
 - Related: L166, L005
 - Evidence: Core/TitanShots.cs BodyGap; Tests~/HomeCineTests.cs Paths; Client/ShotsMode.cs CineTour (SBCINE-DONE inside= closest= elements=)
+
+## L168 - "Toward the farthest vertex" pointed twelve weapons at their butt: a weapon held mid-shaft has its head at the wider end
+- Status: open
+- Systems: hero-models, animation, character-td
+- Symptom: the offline render of Maelis's stance (2026-12-05) stood her trident upright with the forks at her feet; a scan of every HD hero found twelve held mid-shaft (Maelis, Nell, Astrid, Barley, Benedict, Bram, Brannoc, Brega, Hollis, Mabon, Saskia, Tobias) whose Home rest pose (L165) held the weapon head-down.
+- Cause: weapon_rest.mjs signed the weapon's main axis toward the vertex farthest from the hand joint. For a trident, staff or scythe gripped near its middle the butt can be the farthest point. The Home team the owner approved (Ulfgar, Azura, Vaelith) all hold theirs near the butt, so the GIFs never showed it.
+- Fix: art/maelis-stance: when the shaft runs past the grip both ways (behind > half the front) and the other end spreads clearly wider across the axis (1.25x, the outer quarter), the axis points there; the table is regenerated (only those twelve changed). Upright weapons are planted (WeaponRest.PlantDepth): the butt may sink 5 cm, then the weapon leans out only as needed.
+- Prevention: check a direction rule on the heroes it was not tuned on: scan the whole roster for the cases that disagree (both ends long), and render one of them before trusting it. StanceTests pins Maelis's and Nell's axes.
+- Related: L165, L008
+- Evidence: unity/Tools~/models/weapon_rest.mjs; Core/Kit/WeaponRest.Generated.cs; scratchpad stance_view renders (maelis_stance2 vs maelis_stance3)

@@ -2,7 +2,8 @@
 // sideways into the UI"). The image-to-3D heroes carry their weapon inside the body mesh, skinned to the hand, so a relaxed
 // idle still held Ulfgar's axe out sideways. This measures, per HD hero and hand, the piece the hand carries: vertices whose
 // strongest joint is the hand or one of its fingers, more than MIN_FAR from the hand joint in the bind pose. Their main axis
-// (power iteration on the covariance), signed toward the farthest vertex (the weapon's head or tip), is written in the
+// (power iteration on the covariance), signed toward the weapon's head (the farthest vertex, or for a weapon held mid-shaft
+// the wider end), is written in the
 // hand's own frame, in Unity's axes (glTFast mirrors x), with its reach. Client/HomeLife.cs turns the wrist at rest so that
 // axis points up (long weapons) or down beside the leg (short ones).
 //
@@ -17,7 +18,7 @@ import { loadHero } from "./tear_check.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HD = path.join(HERE, "heroes_hd");
 const OUT = path.resolve(HERE, "../../Assets/Sigilbound/Core/Kit/WeaponRest.Generated.cs");
-const MIN_FAR = 0.22, MIN_VERTS = 40;
+const MIN_FAR = 0.22, MIN_VERTS = 40, HEAD_SHAFT = 0.5, HEAD_WIDER = 1.25;
 const FINGER = /^(index|middle|ring|pinky|thumb)_0[123]_([lr])$/;
 
 function measure(file) {
@@ -46,11 +47,19 @@ function measure(file) {
     let e = far.map((x) => x / farL);
     for (let it = 0; it < 60; it++) { const n = [0, 1, 2].map((a) => C[a * 3] * e[0] + C[a * 3 + 1] * e[1] + C[a * 3 + 2] * e[2]); const L = Math.hypot(...n) || 1; e = n.map((x) => x / L); }
     if (e[0] * far[0] + e[1] * far[1] + e[2] * far[2] < 0) e = e.map((x) => -x);
-    let back = 0; for (const d of pts) back = Math.max(back, -(d[0] * e[0] + d[1] * e[1] + d[2] * e[2]));
+    const along = (d) => d[0] * e[0] + d[1] * e[1] + d[2] * e[2];
+    let fwd = 0, back = 0; for (const d of pts) { fwd = Math.max(fwd, along(d)); back = Math.max(back, -along(d)); }
+    // A weapon held by the middle of its shaft (Maelis's trident, Nell's scythe): the farthest vertex may be the butt. The head
+    // (forks, blade, axe) is the wider end: when the shaft runs well past the grip both ways and the other end spreads clearly
+    // wider, point the axis there (2026-12-05; before, those twelve heroes held their weapon head-down at rest).
+    let flipped = false;
+    const spread = (sgn, L) => { let m = 0; for (const d of pts) { const t = along(d); if (t * sgn < L * 0.75) continue; m = Math.max(m, Math.hypot(d[0] - e[0] * t, d[1] - e[1] * t, d[2] - e[2] * t)); } return m; };
+    if (back > HEAD_SHAFT * fwd && back > MIN_FAR && spread(-1, back) > HEAD_WIDER * spread(1, fwd)) { e = e.map((x) => -x); [fwd, back] = [back, fwd]; flipped = true; }
+    const reach = flipped ? fwd : farL;   // unflipped: the farthest vertex, as before
     // into the hand's frame: the inverse bind's rotation part, normalized (bones may carry scale)
     let l = [R[0] * e[0] + R[3] * e[1] + R[6] * e[2], R[1] * e[0] + R[4] * e[1] + R[7] * e[2], R[2] * e[0] + R[5] * e[1] + R[8] * e[2]];
     const ll = Math.hypot(...l) || 1; l = l.map((x) => x / ll);
-    best.push({ side, n: pts.length, reach: farL, back, axis: [-l[0], l[1], l[2]] });   // glTF -> Unity: mirror x
+    best.push({ side, n: pts.length, reach, back, axis: [-l[0], l[1], l[2]] });   // glTF -> Unity: mirror x
   }
   best.sort((a, b) => b.reach - a.reach);
   return best[0] || null;

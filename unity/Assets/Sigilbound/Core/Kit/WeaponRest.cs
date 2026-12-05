@@ -14,7 +14,7 @@ namespace Sigilbound.Core
     {
         public const double MinReach = 0.4;          // shorter pieces (daggers, orbs, bells) stay as the clip holds them
         public const double UprightMinReach = 0.85;  // heavy weapons this long stand upright (Ulfgar's axe), shorter ones hang
-        public const double UpOut = 8, UpForward = 6, LowOut = 12, LowForward = 25, TipClear = 0.06;
+        public const double UpOut = 8, UpForward = 6, UpMaxLean = 35, PlantDepth = 0.05, LowOut = 12, LowForward = 25, TipClear = 0.06;
 
         public static bool TryGet(string heroId, out Entry e) => Table.TryGetValue(heroId ?? "", out e) && e.Side != '-' && e.Reach >= MinReach;
 
@@ -29,12 +29,18 @@ namespace Sigilbound.Core
         }
 
         // The direction the weapon's head (or tip) points at rest, in the hero's frame. handY: the grip's height over the
-        // feet (metres, the hero's scale), reach: the weapon's length past the grip at that scale.
-        public static V3 Target(bool upright, bool rightHand, double reach, double handY)
+        // feet (metres, the hero's scale), reach: the weapon's length past the grip at that scale, back: its length behind the
+        // grip (an upright weapon held mid-shaft, Maelis's trident, is planted: its butt may sink PlantDepth into the ground, and
+        // it leans out only as far as needed beyond that).
+        public static V3 Target(bool upright, bool rightHand, double reach, double handY, double back = 0)
         {
             double o = rightHand ? 1 : -1;
             if (upright)
-                return new V3(o * Math.Sin(UpOut * Math.PI / 180), 1, Math.Sin(UpForward * Math.PI / 180)).Normalized;
+            {
+                double reachDown = Math.Max(0.05, handY + PlantDepth), tilt = back > reachDown ? Math.Acos(reachDown / back) : 0;
+                double lean = Math.Max(UpOut * Math.PI / 180, Math.Min(tilt, UpMaxLean * Math.PI / 180));
+                return new V3(o * Math.Sin(lean), Math.Cos(lean), Math.Sin(UpForward * Math.PI / 180)).Normalized;
+            }
             // lowered: at least LowForward from straight down, more when the tip would touch the ground
             double clear = Math.Max(0.05, handY - TipClear), need = reach > clear ? Math.Acos(clear / reach) : 0;
             double a = Math.Max(LowForward * Math.PI / 180, Math.Min(need, 80 * Math.PI / 180));

@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Maelis stands tall
+change: Maelis Deepcurrent stands tall at rest, chest up and head level, her trident planted upright beside her, on the hero page, in battle and on Home.
+fix: Heroes who hold a long weapon by the middle of its shaft, like Nell's scythe, no longer hold it head-down on Home.
+
 ## 2026-12-04 | A livelier Home and the Titan up close
 change: Your Home team stands in one row with room for everyone, holds weapons upright or lowered at rest, and breathes, shifts its weight and now and then gives a flourish.
 new: Tap a hero on Home to see them show off.

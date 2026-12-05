@@ -52,6 +52,9 @@ namespace Sigilbound.Core
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
+            // Maelis (owner, 2026-12-05: "a stance of confidence"): the polearm idle (Sword_Idle) crouched her low with the head
+            // pushed forward; she stands (HeroStance adds chest up, shoulders back, head level and the trident planted upright)
+            ["maelis"] = new ClipOverride { Idle = "Idle_Loop" },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {

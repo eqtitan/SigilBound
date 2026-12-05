@@ -337,7 +337,7 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(4f);
             for (int i = 1; i <= 6 && Battle.InProgress; i++) { yield return Shot($"titan-{i}"); LogBudget($"titan-{i}"); LogTitanBounds($"titan-{i}"); yield return new WaitForSecondsRealtime(3.2f); }
 
-            if (!NoBeatsArg()) { yield return BeatTour(); yield return HomeTour(); yield return CineTour(); }
+            if (!NoBeatsArg()) { yield return BeatTour(); yield return HomeTour(); yield return CineTour(); yield return StanceTour(); }
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
@@ -781,6 +781,49 @@ namespace Sigilbound.Client
                 if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
             }
             return any ? b : (Bounds?)null;
+        }
+
+        // A hero's bearing (HeroStance, owner review 2026-12-05: "Maelis needs a stance of confidence"): Maelis on the hero page (two
+        // stills a breath apart, then 4 s recorded at HomeFps into stance/), then a Titan practice fight held after the arrival so
+        // the whole team idles in the battle view (stance-battle). Throwaway save, nothing written.
+        public static readonly string[] StanceTeam = { "maelis", "aldric", "azura", "vaelith" };
+        IEnumerator StanceTour()
+        {
+            ShotLog("stance tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            var real = G; bool keepNoSave = NoSave;
+            string dir = Path.Combine(_shotDir, "stance"); Directory.CreateDirectory(dir);
+            try
+            {
+                G = TourGame(StanceTeam); NoSave = true; _lineupKey = ""; _shotLineup = null; _shotNoUi = false;
+                var mae = G.S.heroes.FirstOrDefault(h => h.id == "maelis");
+                if (mae != null)
+                {
+                    CloseModal(); _heroUid = mae.uid; Go(ScreenId.Hero);
+                    float wait = Time.realtimeSinceStartup + 30f;
+                    while (Time.realtimeSinceStartup < wait && !(_lineup.Count == 1 && _lineup[0] != null && _lineup[0].Hero != null)) yield return null;
+                    yield return new WaitForSecondsRealtime(2.5f); yield return Shot("stance-hero-1");
+                    yield return new WaitForSecondsRealtime(1.6f); yield return Shot("stance-hero-2");
+                    var small = new Texture2D(640, 360, TextureFormat.RGB24, false);
+                    Time.captureFramerate = HomeFps;
+                    try { for (int f = 0; f < HomeFps * 4; f++) { yield return new WaitForEndOfFrame(); GrabFrame(small, Path.Combine(dir, $"beat-{f:0000}.jpg")); } }
+                    finally { Time.captureFramerate = 0; Destroy(small); }
+                    var lay = _lineup.Count == 1 && _lineup[0] != null ? _lineup[0].GetComponent<StanceLayer>() : null;
+                    ShotLog($"SBSTANCE hero layer={(lay != null ? "on" : "MISSING")} idle={_lineup[0]?.Hero?.Idling}");
+                }
+                CloseModal(); Go(ScreenId.Home);
+                G = TourGame(StanceTeam); _lineupKey = "";
+                Battle.Begin(BattleSpec.TitanPractice()); Battle.HoldTurns = true;
+                float w2 = Time.realtimeSinceStartup + 60f;
+                while (Time.realtimeSinceStartup < w2 && Battle.InProgress && !Battle.TurnsHeld) yield return null;
+                yield return new WaitForSecondsRealtime(1.5f); yield return Shot("stance-battle");
+            }
+            finally
+            {
+                if (Battle.InProgress) { Battle.HoldTurns = false; Battle.End(ScreenId.Home); }
+                G = real; NoSave = keepNoSave; _lineupKey = ""; CloseModal(); Go(ScreenId.Home);
+            }
+            ShotLog("SBSTANCE-DONE");
         }
 
         IEnumerator HomeTour()

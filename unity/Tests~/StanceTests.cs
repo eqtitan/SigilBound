@@ -1,0 +1,56 @@
+// A hero's bearing at rest (owner review of the hero page sheet, 2026-12-05: "Maelis needs a stance of confidence").
+//   - Maelis idles standing (HeroAnim.HdOverrides) with a posture layer (HeroStance, Client/StanceLayer): chest up, head level,
+//     the trident planted upright, its butt on the ground (the weapon hand rises to reach it).
+//   - The weapon axis points at the weapon's head: for a weapon held mid-shaft, the wider end (weapon_rest.mjs); before, twelve
+//     heroes (Maelis's trident, Nell's scythe...) held theirs head-down at rest.
+// `dotnet run -c Release -- stance` runs only these.
+using System;
+using System.IO;
+using Sigilbound.Core;
+
+static class StanceTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
+
+        // the trident points at its forks: 0.81 m from the grip to the forks, 1.04 m of shaft behind the grip
+        check(WeaponRest.TryGet("maelis", out var e) && Math.Abs(e.Reach - 0.81) < 0.03 && Math.Abs(e.Back - 1.04) < 0.03,
+            $"stance: Maelis's trident axis points at its forks, the wider end (reach {e.Reach:0.00}, back {e.Back:0.00})");
+        check(WeaponRest.TryGet("nell", out var n) && n.Back > n.Reach * 0.5, "stance: Nell's scythe points at its blade (held mid-shaft too)");
+        check(WeaponRest.TryGet("azura", out var az) && az.Reach > 1.6, "stance: Azura's spear keeps its tip (Home, owner-approved)");
+
+        // the stance and the standing idle
+        check(HeroStance.TryGet("maelis", out var s), "stance: Maelis has a stance");
+        if (s != null)
+        {
+            check(s.Chest > 0 && s.Chest <= HeroStance.MaxChest && s.HeadLean >= 0 && s.HeadLean <= 10 && s.Weapon, "stance: Maelis stands chest up, head level, weapon held");
+            check(s.Shoulders == 0, "stance: Maelis's shoulders stay as the clip has them (the clavicle turn stretched her pauldrons)");
+        }
+        check(AnimStyle.Hd("maelis").Idle == "Idle_Loop", "stance: Maelis idles standing (not the polearm crouch)");
+        check(WeaponRest.Upright("maelis", 0.81), "stance: Maelis's trident stands upright at rest");
+
+        // planted: with the grip high enough the trident stands near vertical; lower, it leans just enough that the butt sinks
+        // no more than PlantDepth
+        var up = WeaponRest.Target(true, false, 0.81, 1.0, 1.04);
+        check(up.Y > 0.98, $"stance: with the grip raised the trident stands near vertical (y {up.Y:0.000})");
+        for (double hy = 0.6; hy <= 1.2; hy += 0.05)
+            for (double back = 0.2; back <= 1.4; back += 0.1)
+            {
+                var t = WeaponRest.Target(true, true, 1.0, hy, back);
+                double lean = Math.Acos(Math.Max(-1, Math.Min(1, t.Y / Math.Sqrt(t.X * t.X + t.Y * t.Y))));   // in the side plane
+                double butt = hy - back * Math.Cos(lean);
+                bool capped = lean >= WeaponRest.UpMaxLean * Math.PI / 180 - 1e-6;
+                if (!capped) check(butt >= -WeaponRest.PlantDepth - 0.01, $"stance: a planted butt sinks at most {WeaponRest.PlantDepth} m (grip {hy:0.00}, back {back:0.0}: {butt:0.000})");
+            }
+
+        // wiring
+        if (root == null) { check(false, "stance sources: Assets not found"); return; }
+        string Read(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
+        string cv = Read("CharacterView.cs"), sl = Read("StanceLayer.cs"), hm = Read("HeroModels.cs");
+        check(cv.Contains("StanceLayer.Attach(view);"), "stance: every view of a hero with a stance gets the layer (hero page, battle, Home)");
+        check(sl.Contains("bool idle = _m.Idling;") && hm.Contains("public bool Idling"), "stance: the layer holds only while the idle plays (also after a strike hands back to it)");
+        check(sl.Contains("GetComponent<HomeLife>() == null"), "stance: on Home the weapon stays HomeLife's");
+    }
+}

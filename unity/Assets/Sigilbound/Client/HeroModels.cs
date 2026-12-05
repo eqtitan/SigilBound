@@ -70,7 +70,7 @@ namespace Sigilbound.Client
         // Home (HomeLife): a relaxed idle in place of the battle stance while the hero stands on Home; HomeLife clears it when
         // the Home view goes (the model is cached and may fight next).
         public string IdleOverride;
-        string IdleName => IdleOverride != null && Has(IdleOverride) ? IdleOverride : Has(Style.Idle) ? Style.Idle : _names.Keys.FirstOrDefault(n => n.StartsWith("Idle", StringComparison.Ordinal));
+        public string IdleName => IdleOverride != null && Has(IdleOverride) ? IdleOverride : Has(Style.Idle) ? Style.Idle : _names.Keys.FirstOrDefault(n => n.StartsWith("Idle", StringComparison.Ordinal));
         public float Length(string name) => !Has(name) ? 0 : _hr != null ? _hr.Length(_names[name]) : _animator != null ? (_lengths.TryGetValue(name, out var l) ? l : 0.6f) : Anim[_names[name]].length;
 
         // Crossfade to `name`: loops when loop; otherwise plays once and returns to idle (or holds
@@ -108,6 +108,18 @@ namespace Sigilbound.Client
             return true;
         }
         public string Current => _current;   // the clip last started with Play (the beat tour logs it)
+        // True while the idle loop is what plays: also after a one-shot handed over to its queued idle, which Play does not record
+        // in Current (StanceLayer holds a hero's bearing only then).
+        public bool Idling
+        {
+            get
+            {
+                string idle = IdleName; if (idle == null || !_names.TryGetValue(idle, out var clip)) return false;
+                if (_hr != null) return _hr.Current == clip;
+                if (Anim != null) return Anim.IsPlaying(clip) && (_current == idle || _current == null || !_names.TryGetValue(_current, out var cur) || !Anim.IsPlaying(cur));
+                return _current == idle;
+            }
+        }
         string _current; bool _frozen; readonly Dictionary<AnimationState, float> _frozenSpeeds = new Dictionary<AnimationState, float>();
 
         // Normalized time of the clip last started with Play (time-based: identical at any frame rate).

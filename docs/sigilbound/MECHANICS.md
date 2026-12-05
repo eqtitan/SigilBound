@@ -101,13 +101,23 @@ The free CC0 Universal Animation Library (Standard tier, 46 clips), retargeted o
 
 Canonical state names follow `Core/Art/ArtSpec.cs HeroClips`. New states are marked **new**.
 
-**Home (owner review of build 715, 2026-12-04; `Client/HomeLife.cs`, ART, owner approval pending):** on Home the team does not
+**Home (owner review of build 715, 2026-12-04; `Client/HomeLife.cs`, ART, owner approved 2026-12-05):** on Home the team does not
 take its battle stance. It rests in `Idle_Loop` (desynced per hero), shifts its weight into `Idle_Talking_Loop` for 2.5-4 s every
 6-11 s, and one hero at a time gives a flourish every 14-24 s (`Interact`; casters `Spell_Simple_Enter`). Held weapons point up
 beside the body (polearms, staffs, heavy weapons 0.85 m or longer) or hang beside the leg with the tip off the ground (blades),
 by turning the weapon hand after the animation each frame (`Core/Kit/WeaponRest.cs`, axes measured from the models by
 `unity/Tools~/models/weapon_rest.mjs`). A tap plays the hero's in-place signature ultimate, else its victory pose, with its
 sound and motif; the weapon swings free during it.
+
+**Bearing (owner review of the hero page sheet, 2026-12-05; `Core/Kit/HeroStance.cs`, `Client/StanceLayer.cs`, ART, owner approval
+pending):** a hero with a stance holds it on every view (hero page, battle idle, Home) while its idle plays, eased in and out over
+0.25 s so strikes, casts and hits play as authored. Maelis ("a stance of confidence"): she idles standing (`Idle_Loop`, not the
+polearm crouch `Sword_Idle`, which pushed her head 15 degrees forward); the upper spine pitches back 8 degrees, the head levels
+to 3 degrees of upright, and her trident stands planted beside her: the grip rises out and forward of the shoulder (a two-joint
+reach) until the butt rests on the ground, sinking at most 5 cm (`WeaponRest.PlantDepth`). Her shoulders keep the clip's set:
+turning the clavicles back stretched her shell pauldrons. Weapon axes point at the weapon's head; one held by the middle of its
+shaft points at its wider end (forks, blade, axe head), so twelve heroes (Maelis, Nell, Astrid, Benedict, Brega...) no longer
+hold theirs head-down at rest.
 
 Event times are normalized: `impact` is the moment of contact, `release` is when a projectile leaves the hand.
 
