@@ -248,6 +248,13 @@ static class TelemetryTests
               "feedback: Settings closes first, the screen is captured at the end of the frame, scaled and saved as JPEG");
         check(fb.Contains("FeedbackStore.Prune(ListFolders())") && fb.Contains("systemCopyBuffer = text") && fb.Contains("android.intent.action.SEND") && fb.Contains("createChooser"),
               "feedback: newest reports kept, the text copied, and Share opens the system chooser (the tester picks the app)");
+        // No new permission (minSdk 24): the picture goes through MediaStore only on Android 10+ (API 29), which needs none;
+        // below that the share is text only. Nothing in the client or editor asks for storage access or adds a FileProvider.
+        var permHits = Directory.GetFiles(Path.Combine(root, "Assets", "Sigilbound"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => { var t = File.ReadAllText(f); return t.Contains("WRITE_EXTERNAL_STORAGE") || t.Contains("READ_EXTERNAL_STORAGE") || t.Contains("READ_MEDIA_IMAGES") || t.Contains("FileProvider"); })
+            .Select(Path.GetFileName).ToList();
+        check(fb.Contains("GetStatic<int>(\"SDK_INT\") < 29) return null;") && fb.Contains("\"relative_path\", \"Pictures/Sigilbound\"") && permHits.Count == 0,
+              "feedback: sharing the picture adds no Android permission (MediaStore on Android 10+, text only below) " + string.Join(", ", permHits));
         check(set.Contains("FeedbackStore.CategoryLabels") && set.Contains("\"Attach this screenshot\"") && set.Contains("\"Attach my play log\"") && set.Contains("DropFeedbackShot()"),
               "feedback: the dialog has a kind, picture, error, phone check and play log choices, and frees the picture");
     }

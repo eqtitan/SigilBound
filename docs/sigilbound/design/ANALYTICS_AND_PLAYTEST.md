@@ -226,5 +226,5 @@ What changed: [one line per change, from STAGES.md]
 - `unity/Assets/Sigilbound/Client/Feedback.cs`: screenshot, saved reports, share sheet.
 - `unity/Assets/Sigilbound/Client/ConsentScreen.cs`: the consent dialog. `SettingsScreen.cs`: feedback dialog, Play log, Privacy.
 - Hooks in `App.cs` (session, pause, quit, first use, tier poll), `BattleController.cs` (start, win/lose, quit), `Screens.cs` (summon).
-- `unity/Tests~/TelemetryTests.cs` (48 checks); `-- playtest` subcommand in `Program.cs`.
+- `unity/Tests~/TelemetryTests.cs` (49 checks); `-- playtest` subcommand in `Program.cs`.
 - Mockups: `docs/sigilbound/design/mockups/consent.html`.
