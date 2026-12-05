@@ -1801,3 +1801,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: StageGateUiTests simulates groups and scroll views at scale 2.25 (also with a mis-scaled offset) and requires under 1 px movement; never round-trip through ScreenToGUIPoint for drawing. A change to a shared painter (Skin, Ui) is reviewed on every screen against the previous candidate, not only on the screen it was made for.
 - Related: L176, L172, L028, L004, L148
 - Evidence: scratchpad gates/stage13-art-r2.md and gates/s13r2/ev; unity/Assets/Sigilbound/Core/PixelSnap.cs; unity/Assets/Sigilbound/Client/Skin.cs; unity/Tests~/StageGateUiTests.cs
+
+## L179 - Pale specks on a dark glove were the texture, not a layer poking through; and the pale skin was grey, not warm
+- Status: solved
+- Systems: hero-models
+- Symptom: rover L2 sheet (builds 47545208812 / 47545211796): Morwenna's raised left hand shows a black glove speckled with pale skin, in both builds; the right glove has the same.
+- Cause: the glove is one mesh piece and nothing pokes through it; kit atlases give every triangle its own small chart, and about 300 of each glove's charts were painted from her hand's skin. Her skin is pale and nearly grey (saturation under 0.1), so a warm-skin colour test found nothing, and judging a triangle by its mean colour missed specks that fill only part of a chart; the same glove piece runs on up the arm as her grey sleeve, so repainting the whole piece darkened the sleeve (tried, reverted).
+- Fix: blenderforge/glove_skin_fix.py: per hand, in a dark glove piece, only the hand's own faces and the cuff within 6 cm of the wrist; every texel that is skin-coloured (warm, or pale with saturation under 0.25) takes the glove's median colour, with about 1.5 texels of padding round each tiny chart. Morwenna: about 700 triangles, both gloves clean, sleeves and face unchanged.
+- Prevention: before repainting a fault, measure the colour of the hero's own skin (pale heroes are grey) and judge per texel; limit a repaint to the faces of the part, not the whole mesh piece, since a kit piece can span several parts.
+- Related: L008
+- Evidence: fix/morwenna-glove; docs/sigilbound/art/rollout/model-finish/morwenna-glove/glove_before_after_offline.jpg
