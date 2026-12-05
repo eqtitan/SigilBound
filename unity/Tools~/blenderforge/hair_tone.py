@@ -12,6 +12,9 @@ lightness inside a narrow band, so strand shading stays and the streaks go.
       --bones A,B   vertex groups the faces must be bound to (default Head; "any" = no bone filter)
       --colour R,G,B  target colour instead of the median
       --minr R      only faces at least R from the vertical axis x=0, z=0 (a crown's band, not the hair inside it)
+      --own-median 1 relative lightness against the patch's own median value (a dark patch keeps its shading at the
+                     target colour's brightness); default: against the target colour
+      --keep-gold 1  never change bright saturated warm texels (gold trim) inside the boxes
       --dull SAT    only texels with saturation under SAT change (grey generator strips on coloured cloth, e.g. Wynn's
                     tunic slits); the median then comes from the coloured texels of the mask
 """
@@ -63,6 +66,9 @@ m = np.array(mask) > 0
 a = np.array(im).astype(np.float32) / 255
 val = a.max(-1)
 sat = (val - a.min(-1)) / np.maximum(val, 1e-3)
+if "keep-gold" in opt:   # --keep-gold 1: bright saturated warm texels (gold trim) are never changed
+    r_, g_, b_ = a[..., 0], a[..., 1], a[..., 2]
+    m = m & ~((sat > 0.38) & (val > 0.5) & (r_ > b_ * 1.5) & (g_ > b_ * 1.15))
 if "dull" in opt:
     # mid greys only (dark trousers seen through a slit stay); the median from the bright coloured cloth round them
     vlo, vhi = float(opt.get("vlo", 0.28)), float(opt.get("vhi", 0.8))
@@ -75,6 +81,8 @@ if "colour" in opt:   # --colour R,G,B: the target colour instead of a median (a
 elif med is None:
     med = np.median(a[m], axis=0)
 vmed = med.max()
+if "own-median" in opt and m.any():   # --own-median 1: lightness relative to the patch's own median, not the target's (a dark
+    vmed = float(np.median(val[m]))      # patch then keeps its shading at the target's brightness instead of turning grey)
 rel = np.clip(val / max(vmed, 1e-3), lo, hi)
 b = a.copy()
 b[m] = (med[None, :] * rel[m][:, None])

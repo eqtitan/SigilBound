@@ -28,7 +28,7 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_seraphine_HD.glb" "$W/acc" seraphine \
   "$W/p0/seraphine_staff.glb:hand_r" "$W/p0/seraphine_halo.glb:head_top" \
   --size seraphine_staff=0.85 --grip seraphine_staff=0.3 --tris seraphine_staff=3200 --size seraphine_halo=0.40 --tris seraphine_halo=6000 \
-  --skirt "$P/seraphine_skirt_swatch.png" --skirt-top 1.19 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 --skirt-back 0.08 \
+  --skirt "$P/seraphine_skirt_swatch.png" --skirt-top 1.19 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 \
   --skirt-tint 222,212,190 --skirt-trim 205,160,60 --skirt-k 8 --skirt-j 4 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_seraphine_HD_albedo.jpg" "$W/final/"

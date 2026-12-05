@@ -32,6 +32,9 @@ for (const v of views) {
       if ((xx - x) ** 2 + (yy - y) ** 2 <= rad * rad && r.id[yy * W + xx] >= 0) tris.add(r.id[yy * W + xx]); }
 }
 const cmax = Math.max(...col); let n = 0;
+// --own-median: lightness relative to the median value of the picked texels themselves (soft shading kept on a dark patch)
+const own = argv.includes("--own-median"); let ownMed = cmax;
+if (own) { const vs = []; for (const t of tris) { const v0 = h.I[t * 3], o = (Math.min(alb.h - 1, Math.floor(h.UV[v0*2+1] * alb.h)) * alb.w + Math.min(alb.w - 1, Math.floor(h.UV[v0*2] * alb.w))) * 4; vs.push(Math.max(alb.d[o], alb.d[o+1], alb.d[o+2])); } vs.sort((x, y) => x - y); ownMed = vs[vs.length >> 1] || cmax; }
 for (const t of tris) {
   const [A, B, C] = [h.I[t * 3], h.I[t * 3 + 1], h.I[t * 3 + 2]];
   const u = [A, B, C].map((v) => [h.UV[v * 2] * alb.w, h.UV[v * 2 + 1] * alb.h]);
@@ -46,7 +49,7 @@ for (const t of tris) {
     if (only === "pale" && v <= cmax * 1.25) continue;
     if (only === "dark" && v >= cmax * 0.7) continue;
     if (only === "skin" && !(R > Bl * 1.35 && v > 110)) continue;
-    const rel = Math.min(hi, Math.max(lo, v / cmax));
+    const rel = Math.min(hi, Math.max(lo, v / (own ? ownMed : cmax)));
     for (let k = 0; k < 3; k++) alb.d[o + k] = Math.max(0, Math.min(255, Math.round(col[k] * rel)));
     n++;
   }
