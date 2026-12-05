@@ -27,15 +27,17 @@ namespace Sigilbound.Client
         // The hero page's Train row, in screen pixels (it lives inside a scroll view), and the frame it was drawn on: step 4
         // rings it so a new player spends the starting gold on levels (FTUE_AND_PACING.md change A).
         static Vector2 _trainMin, _trainMax; static int _trainFrame = -10, _trainHero, _trainLevelAt = -1;
-        public static void NoteTrain(Vector2 screenMin, Vector2 screenMax, int heroUid)
+        static bool _trainVisible;
+        public static void NoteTrain(Vector2 screenMin, Vector2 screenMax, int heroUid, bool visible)
         {
             if (!Active) return;
+            _trainVisible = visible;
             if (heroUid != _trainHero) _trainLevelAt = -1;
             _trainMin = screenMin; _trainMax = screenMax; _trainFrame = Time.frameCount; _trainHero = heroUid;
         }
         static Rect TrainRect()
         {
-            if (Time.frameCount - _trainFrame > 2) return Rect.zero;
+            if (Time.frameCount - _trainFrame > 2 || !_trainVisible) return Rect.zero;   // scrolled out of view: the page brings it back
             Vector2 a = GUIUtility.ScreenToGUIPoint(_trainMin), b = GUIUtility.ScreenToGUIPoint(_trainMax);
             return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
         }
@@ -63,7 +65,6 @@ namespace Sigilbound.Client
                     if (app.Screen != ScreenId.Heroes && app.Screen != ScreenId.Hero) { Step = 5; break; }
                     // On a hero's page: ring Train until a level is bought (gold buys levels: the 5,000 starting gold).
                     var train = app.Screen == ScreenId.Hero ? TrainRect() : Rect.zero;
-                    if (train.width > 0 && (train.yMax > navTop || train.y < 0)) train = Rect.zero;   // scrolled out of view: the page scrolls it back next frame
                     var th = G.HeroByUid(_trainHero);
                     if (train.width > 0 && th != null)
                     {
