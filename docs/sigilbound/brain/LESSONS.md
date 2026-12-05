@@ -1650,3 +1650,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - A shared hero shader reading optional per-vertex data and a data texture: two silent traps
+- Status: decision
+- Systems: hero-models, build-pipeline
+- Symptom: planning the fine hair fade (owner-approved mock-up hair-batch-e/kasimir_fine_fade_mockup.png): one shader draws every hero, but only a few short-haired heroes carry the hair UV (TEXCOORD_1) and fade/flag (COLOR_0), and the hair tile holds data (coverage, per-hair threshold, root-to-tip), not colour.
+- Cause: (1) a mesh without vertex colours does not read black in the shader: Unity binds a default (white on most platforms), so a flag in COLOR.g would mark every vertex of every other hero as hair; (2) a PNG imported from Resources is an sRGB colour texture by default, which bends thresholds and gradients stored in its channels.
+- Fix: art/hair-fine-fade: the material switch _HairFade is set to 1 only when the mesh really has both attributes (Mesh.HasVertexAttribute TexCoord1 and Color) and the tint table lists the hero (Client/HairFade.cs, with an SBHAIR log line either way); the tile ships as PNG bytes (Resources/HairFadeTile.bytes) decoded into a linear, mip-mapped, repeating texture at load. The tile is sampled with explicit gradients taken before the branch (derivatives never inside flow control). HairFadeTests checks the wiring.
+- Prevention: gate any optional vertex stream behind a per-material switch decided from the mesh, never by the stream's own value; ship data textures so their colour space is set in code (or a committed importer setting), and test it.
+- Related: L093, L073
+- Evidence: Client/HairFade.cs; Client/Shaders/SigilHairFade.hlsl; Tests~/HairFadeTests.cs
