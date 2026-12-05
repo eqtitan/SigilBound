@@ -21,6 +21,18 @@
 # him no worse. Line records him as he ships; on the owner's must-fix list 2026-12-02.
 # ronan: first real-build measure 2026-12-02 (stage 8 candidate run 46825867468): Sword_Attack-2 lunge stretch, barrel and cask
 # in place; frame looked at (front Sword_Attack-2).
+# ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
+# sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
+# with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
+# docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
+# and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
+# wynn, azura: REGENERATED 2026-12-05 (hero pipeline route b, claude/regen-a-5be3d7); the old lines were their kit models'.
+# First real build (run 47520711684) flagged both against those; frames looked at (tear_view Death01 3-5, Sword_Attack 0-3,
+# battle camera and back). wynn: nothing torn (area 76); sunk 34 (game 35) is Death01 lying on his back, with the quiver
+# and falcon on his back under the floor line. azura: area 1201 (game 1109) is the rows blended between her skirt / cape
+# chains and the body (waistband, cape root) in Sword_Attack and Death01, the Leofric case above; sunk 42 offline is the
+# unsimulated cape and skirt lying in Death01 (game 20). Float 2162 in that build was the old spear; the modelled spear's
+# bands now share vertices with its shaft (float 0).
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -28,11 +40,6 @@ aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575
 ambrose area=538 loose=0 still=49 sunk=16 float=128 holes=3106
 ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
-# ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
-# sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
-# with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
-# docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
-# and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
 ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
 astrid area=3246 loose=27 still=0 sunk=78 float=174 holes=1806
 augustin area=2910 loose=0 still=0 sunk=74 float=44 holes=86
@@ -40,7 +47,7 @@ aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
-azura area=445 loose=0 still=0 sunk=23 float=20 holes=12108
+azura area=1201 loose=0 still=0 sunk=42 float=0 holes=0
 barley area=23881 loose=0 still=0 sunk=45 float=40 holes=3644
 bastian area=1020 loose=63 still=51 sunk=24 float=256 holes=7819
 benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
@@ -180,7 +187,7 @@ wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
 wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=940 loose=0 still=0 sunk=15 float=0 holes=6755
-wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
+wynn area=76 loose=0 still=0 sunk=34 float=0 holes=1
 wystan area=23595 loose=0 still=0 sunk=99 float=0 holes=343
 ysabeau area=143 loose=0 still=0 sunk=17 float=0 holes=7494
 ysolde area=126 loose=0 still=0 sunk=17 float=64 holes=8766

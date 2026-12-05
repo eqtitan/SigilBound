@@ -84,9 +84,12 @@ def diamond(cx, cz, w, th, cy=0.0):
 
 R = 0.0095
 # shaft and butt
-lathe([(-0.50, 0.0005), (-0.47, 0.011), (-0.462, 0.011), (-0.455, R), (0.27, R)], STEEL)
+BANDS = (0.081, -0.050, -0.167, -0.270, -0.360)
+# the shaft has a ring under each gold band: tear_check counts a piece as attached when its vertices touch the body's,
+# and bands round a shaft with no vertices there measured as 232 floating vertices (SBTEAR float, run 47520711684 rule)
+lathe([(-0.50, 0.0005), (-0.47, 0.011), (-0.462, 0.011), (-0.455, R)] + [(zc + d, R) for zc in sorted(BANDS) for d in (-0.006, 0.006)] + [(0.27, R)], STEEL)
 # gold bands (concept rows 500, 645, 775, 890, 990 of 40..1150) and the collar under the blade
-for zc in (0.081, -0.050, -0.167, -0.270, -0.360):
+for zc in BANDS:
     lathe([(zc - 0.006, R + 0.0001), (zc - 0.005, R + 0.0028), (zc + 0.005, R + 0.0028), (zc + 0.006, R + 0.0001)], GOLD)
 lathe([(-0.468, 0.0112), (-0.467, 0.0135), (-0.459, 0.0135), (-0.458, 0.0112)], GOLD)
 lathe([(0.255, R), (0.257, 0.0135), (0.272, 0.0135), (0.275, 0.011)], GOLD)
