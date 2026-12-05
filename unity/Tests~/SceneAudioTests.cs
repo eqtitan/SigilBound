@@ -59,10 +59,10 @@ static class SceneAudioTests
         }
         check(bad.Count == 0, "scene audio: music -16 LUFS +-1 and <= -1 dBTP, beds and positional loops -24 +-2 and <= -3 dBTP, the sting's loudest 400 ms -11 +-2, nothing clipped (AUDIO_STANDARD 2)" + (bad.Count > 0 ? " - " + string.Join("; ", bad) : ""));
 
-        // loops meet themselves: no step at the wrap, no change of texture (a 2.5x / 3.5x jump over the file's own changes)
+        // loops meet themselves: no step at the wrap, no change of texture (at most 2.5x the file's own window-to-window change; act 2 was 3.4x until its loop point was re-arranged, L157)
         var seams = files.Where(rows.ContainsKey).Where(f => f != "music_victory.ogg").Where(f =>
-            V(rows[f], "seam_jump") > 4 || V(rows[f], "seam_spec") > (f.StartsWith("music_") ? 3.5 : 2.5)).ToList();
-        check(seams.Count == 0, "scene audio: every loop is seamless (wrap step <= 4x the sample-to-sample RMS; texture change <= 2.5x beds, 3.5x music)" + (seams.Count > 0 ? " - " + string.Join(", ", seams) : ""));
+            V(rows[f], "seam_jump") > 4 || V(rows[f], "seam_spec") > 2.5).ToList();
+        check(seams.Count == 0, "scene audio: every loop is seamless (wrap step <= 4x the sample-to-sample RMS; texture change <= 2.5x)" + (seams.Count > 0 ? " - " + string.Join(", ", seams) : ""));
         // music without mechanical ticks (music_titan had 243 in 70 s); beds keep their crackles (fire, embers)
         var ticks = files.Where(f => f.StartsWith("music_") && rows.ContainsKey(f)).Where(f => V(rows[f], "clicks") / Math.Max(1, V(rows[f], "dur_s")) * 60 > 15).ToList();
         check(ticks.Count == 0, "scene audio: no music ticks more than 15 times a minute" + (ticks.Count > 0 ? " - " + string.Join(", ", ticks) : ""));

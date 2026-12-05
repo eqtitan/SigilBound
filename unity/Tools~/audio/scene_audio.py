@@ -313,23 +313,43 @@ def build(src, out):
     # --- music
     for p in sorted(glob.glob(os.path.join(src, "music_*.ogg"))):
         name = os.path.basename(p)[:-4]
-        x, sr = load(p)
-        x = x - x.mean(axis=0)
-        loop = name != "music_victory"
-        x, nclk = declick(x, sr, loop)          # audit: music_titan ticked on every note start (243 in 70 s), boss 42, map 19
-        x, cut = taper_harsh(x, sr, PRES_MAX_MUSIC)
-        if loop:
-            s = seam(x, sr)
-            if s["jump"] > 4: x = wrap_fade(x, sr); log.append(f"{name}: wrap fade (jump {s['jump']:.1f})")
-        log.append(f"{name}: {nclk} ticks softened")
-        if name == "music_victory":
-            y = normalise(x, sr, STING_LOUD - (3.01 if x.shape[1] == 1 else 0), STING_TP, key="loud400")
-        else:
-            y = normalise(x, sr, MUSIC_LUFS - (3.01 if x.shape[1] == 1 else 0), MUSIC_TP)   # mono plays from both speakers: 3 dB louder as heard
-        kbps = 192 if x.shape[1] == 2 else 112   # generous source; Unity re-encodes at its music quality (0.45)
-        tp = encode_checked(os.path.join(out, name + ".ogg"), y, sr, kbps, MUSIC_TP, loop, log)
-        log.append(f"{name}: presence cut {cut:.1f} dB, tp after encode {tp:.2f}")
+        x, sr = render_act2() if name == "music_act2" else load(p)
+        finish_music(name, x, sr, out, log)
     with open(os.path.join(out, "_build_log.txt"), "w") as fh: fh.write("\n".join(log))
+    print("\n".join(log))
+
+
+def render_act2():
+    """music_act2 is re-rendered from its generator (make_music2.act2) instead of post-processed: the seam was in the
+    arrangement (the all-in last section stopped dead into the sparse bar 1, and the wind's gust curve did not wrap),
+    which no crossfade can fix. The generator's own render folds every tail past the end onto the start."""
+    import make_music2
+    y = np.asarray(make_music2.act2(), dtype=np.float64)
+    return y, make_music2.SR
+
+
+def finish_music(name, x, sr, out, log):
+    x = x - x.mean(axis=0)
+    loop = name != "music_victory"
+    x, nclk = declick(x, sr, loop)          # audit: music_titan ticked on every note start (243 in 70 s), boss 42, map 19
+    x, cut = taper_harsh(x, sr, PRES_MAX_MUSIC)
+    if loop:
+        s = seam(x, sr)
+        if s["jump"] > 4: x = wrap_fade(x, sr); log.append(f"{name}: wrap fade (jump {s['jump']:.1f})")
+    log.append(f"{name}: {nclk} ticks softened")
+    if name == "music_victory":
+        y = normalise(x, sr, STING_LOUD - (3.01 if x.shape[1] == 1 else 0), STING_TP, key="loud400")
+    else:
+        y = normalise(x, sr, MUSIC_LUFS - (3.01 if x.shape[1] == 1 else 0), MUSIC_TP)   # mono plays from both speakers: 3 dB louder as heard
+    kbps = 192 if x.shape[1] == 2 else 112   # generous source; Unity re-encodes at its music quality (0.45)
+    tp = encode_checked(os.path.join(out, name + ".ogg"), y, sr, kbps, MUSIC_TP, loop, log)
+    log.append(f"{name}: presence cut {cut:.1f} dB, tp after encode {tp:.2f}")
+
+
+def act2_only(out):
+    log = []
+    x, sr = render_act2()
+    finish_music("music_act2", x, sr, out, log)
     print("\n".join(log))
 
 
@@ -420,3 +440,4 @@ if __name__ == "__main__":
     elif a[0] == "build": build(a[1], a[2])
     elif a[0] == "table": table(a[1], a[2])
     elif a[0] == "clips": clips(a[1], a[2], a[3])
+    elif a[0] == "act2": act2_only(a[1])

@@ -1542,12 +1542,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
 
 ## L153 - "Harsh" was bright beds, a ticking synth loop and a hot battle theme, not one loud file
-- Status: open
+- Status: solved
 - Systems: audio, scenes, tooling
 - Symptom: owner feedback 2026-12-04: the audio sounds harsh. The first scene audit (BS.1770 loudness, true peak, a presence measure, a click detector and a loop-seam measure over every amb_ and music_ file) found: amb_meadow presence +19.9 dB over its body and amb_marsh +16 (cicadas, birds and crickets at full brightness; meadow at -17.5 LUFS was louder than the Titan music as heard); music_titan ticked on every note start (243 isolated spikes in 70 s, one per 16th note); music_battle at -10.7 LUFS and +0.1 dBTP, music_boss with 3 clipped runs; amb_fire clicked at its wrap every 24 s (a 10x step); act 2 music stepped at its seam; seven of the 17 biomes borrowed a near bed (the crag played rain and sea, the glass desert plain wind).
 - Cause: each bed and track was made by its own script against its own reference; nothing measured brightness, ticks or seams, and nobody can listen on these sessions.
 - Fix: unity/Tools~/audio/scene_audio.py (Blender's Python: numpy + audaspace, since the laptop has no ffmpeg) re-levels every bed to -24 LUFS and every loop to -16 LUFS with a circular true-peak limiter, cuts half a bed's excess presence (up to 9 dB) and all of a track's, softens isolated ticks with a +-2.5 ms blend into a low-passed copy, re-closes broken seams (equal-power for beds, a 6 ms wrap fade for music), and designs 13 new beds (every biome its own, two night variants, Home day/dusk/firelit night) from the shipped CC0 beds plus code-made layers. Client/Sound.Scene.cs adds scatter cues over the beds, equal-power crossfades, the menu theme waiting for the victory sting, a combat/ultimate duck and positional fire/shore loops.
-- Prevention: Tests~/SceneAudioTests.cs gates loudness, true peak, clipping, seams, ticks and presence from a committed measurement table whose rows carry each file's SHA-256 (a re-encode without re-measuring fails). Open: the owner's ear on the before/after clips decides whether the brightness cuts went far enough; act 2's seam still changes texture about 3x (a reverb tail cut at the end), under the 3.5x music gate.
+- Prevention: Tests~/SceneAudioTests.cs gates loudness, true peak, clipping, seams, ticks and presence from a committed measurement table whose rows carry each file's SHA-256 (a re-encode without re-measuring fails). The owner's ear passed every clip except Act 2, whose seam is fixed in L157.
 - Related: L007, L055
 - Evidence: unity/Tools~/audio/scene_audio.py, scene_dsp.py, scene-measurements.csv; unity/Tests~/SceneAudioTests.cs; docs/sigilbound/audio/MIXER.md
 
@@ -1580,3 +1580,19 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a coverage test asserts its denominator is the real count from the source of truth, not a grep of a file that may move (same family as L145).
 - Related: L145, L153
 - Evidence: unity/Tests~/SoundTests.cs, unity/Tests~/SceneAudioTests.cs
+
+## L157 - Act 2's seam was in the arrangement, so no crossfade could fix it
+- Status: solved
+- Systems: audio, tooling
+- Symptom: the owner listened to the scene clips and flagged only Act 2. The pass had left its loop point changing texture 3.4x the track's own window-to-window change, just under a 3.5x gate set for music. A wrap fade had removed the click, but the jump remained.
+- Cause: make_music2.act2 ends with the all-in section (two fiddles, whistle, double kicks, a timpani swell) and loops straight into the sparse bar 1. Bar 32 was 4.8 dB louder, with the mids and highs 10-16 dB up. The swell into bar 1 landed on no kick, unlike every other section. The wind's gust curve (smooth_rand) did not wrap either. The generator already folded reverb tails correctly, so post-processing was treating a composition problem.
+- Fix: in make_music2.act2:
+  - the last melody note is tied over the loop point, so the fiddles and whistle hold the E and die away through bars 1-2;
+  - a pad swells under the tie;
+  - bar 1 gets the landing kick;
+  - the gust curve is periodic.
+
+  scene_audio.py now re-renders act2 from the generator (render_act2) instead of post-processing the shipped file. Result: seam texture 1.72x (from 3.36), level step 1.7 dB. The seam is no longer among the track's 8 largest changes; the fiddle entry at bar 9 (2.8x) is the largest. A whole-track scan found nothing else odd: no clipping, steady stereo correlation, no dropouts, no onset outliers.
+- Prevention: SceneAudioTests' seam gate is 2.5x for music as for beds. When a seam measure stays high after a crossfade, compare the last and first bars per band. A 10 dB band gap means the arrangement changes there, and the fix belongs in the generator. A gate set just above a known-bad value is not a fix: treat it as open.
+- Related: L153, L154
+- Evidence: unity/Tools~/audio/make_music2.py act2(); scene_audio.py render_act2; scene-measurements.csv music_act2 row; laptop_review/audio/scene/seam-music-act2-after.mp3
