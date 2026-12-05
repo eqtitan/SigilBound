@@ -23,15 +23,25 @@ def _loops(bm, keep=None):
         a, b = e.verts
         adj.setdefault(a, []).append(b); adj.setdefault(b, []).append(a)
     seen = set(); paths = []
-    for start in list(adj):
-        if start in seen: continue
-        # walk from an end if the run is open, else anywhere
-        path = [start]; seen.add(start); cur = start; prev = None
+    def walk(path):
+        # extend from path[-1], at junctions taking the straightest continuation (trim runs on through a T)
         while True:
-            nxt = [v for v in adj[cur] if v is not prev and v not in seen]
-            if not nxt: break
-            prev, cur = cur, nxt[0]; path.append(cur); seen.add(cur)
-        closed = len(path) > 2 and start in adj[path[-1]]
+            cur = path[-1]; prev = path[-2] if len(path) > 1 else None
+            nxt = [v for v in adj[cur] if v not in seen]
+            if not nxt: return path
+            if prev is not None and len(nxt) > 1:
+                d0 = (cur.co - prev.co).normalized()
+                nxt.sort(key=lambda v: -(v.co - cur.co).normalized().dot(d0))
+            path.append(nxt[0]); seen.add(nxt[0])
+    # open runs first (start at an end), then closed loops
+    starts = [v for v in adj if len(adj[v]) == 1] + [v for v in adj if len(adj[v]) != 1]
+    for start in starts:
+        if start in seen: continue
+        seen.add(start); path = walk([start])
+        if len(adj[start]) != 1:   # started mid-run: walk the other way too
+            back = walk([start])
+            path = back[::-1][:-1] + path if len(back) > 1 else path
+        closed = len(path) > 2 and path[0] in adj[path[-1]]
         paths.append((path, closed))
     return paths
 
@@ -151,13 +161,34 @@ def plate_trim(c, arm, U):
         for path, closed in _loops(bm, outer_crease if spec.get("mode", "crease") == "crease" else None):
             pts = [mw @ v.co for v in path]
             if skip is not None and max(p.z for p in pts) < skip: continue
-            # outward = mean normal of the faces on the edge
-            nrm = []
-            for v in path:
-                n = Vector()
-                for f in v.link_faces: n += f.normal * f.calc_area()
-                nrm.append((nm @ n).normalized() if n.length > 1e-9 else Vector((0, 0, 0)))
-            pts = [p + n * out_off for p, n in zip(pts, nrm)]
+            if spec.get("skip_midline") and max(abs(p.x) for p in pts) < spec["skip_midline"]: continue   # a centre ridge read as a cross
+            if spec.get("mode", "crease") == "crease":
+                # the band lies FLAT on the plate's outer face, just inside the edge (an inlaid border, as in the portrait),
+                # not across the crease (a ribbon across a 90 degree edge stood off the plate like a fin)
+                ed = []
+                for a_, b_ in zip(path, path[1:] + ([path[0]] if closed else [])):
+                    e = next((e for e in a_.link_edges if e.other_vert(a_) is b_), None)
+                    if e is None or len(e.link_faces) != 2: ed.append(None); continue
+                    m_ = (a_.co + b_.co) / 2
+                    class _V: co = m_
+                    rd = body_dir(_V) or Vector((0, 0, 0))
+                    f = max(e.link_faces, key=lambda f: (nm @ f.normal).normalized().dot(rd))
+                    t_ = (b_.co - a_.co).normalized(); din = f.calc_center_median() - m_; din -= t_ * din.dot(t_)
+                    ed.append(((nm @ f.normal).normalized(), (mw.to_3x3() @ din).normalized()))
+                nrm = []; dins = []
+                for i in range(len(path)):
+                    cand = [x for x in (ed[i - 1] if (i > 0 or closed) else None, ed[i] if i < len(ed) else None) if x]
+                    n = sum((x[0] for x in cand), Vector()); d = sum((x[1] for x in cand), Vector())
+                    nrm.append(n.normalized() if n.length > 1e-9 else Vector((0, 0, 1))); dins.append(d.normalized() if d.length > 1e-9 else Vector())
+                wb = spec.get("w", 0.007)
+                pts = [p + d * wb * 0.9 + n * (out_off + spec.get("th", 0.0025) * 0.5) for p, n, d in zip(pts, nrm, dins)]
+            else:
+                nrm = []
+                for v in path:
+                    n = Vector()
+                    for f in v.link_faces: n += f.normal * f.calc_area()
+                    nrm.append((nm @ n).normalized() if n.length > 1e-9 else Vector((0, 0, 0)))
+                pts = [p + n * out_off for p, n in zip(pts, nrm)]
             pts, nrm, L = _resample_n(pts, nrm, closed, step)
             if L < min_len or len(pts) < 3: continue
             pts = _smooth(pts, closed); nrm = [n.normalized() for n in _smooth(nrm, closed)]
@@ -230,7 +261,6 @@ def emblems(c, arm, U):
                 if not (0.04 < s[2] < 0.1 and s[1] > 0.8 * s[2] and s[0] < 0.6 * s[2]): continue   # a round boss disc
                 k = min(range(3), key=lambda i: d[i]); cen = (lo + hi) / 2; R = s[2] / 2
                 out = Vector((0, 0, 0)); out[k] = 1.0 if cen[k] > (0.02 if k == 1 else 0.0) else -1.0
-                if out.y > 0.5: continue   # back-facing knobs sit on the cape: front medallions only (as the portrait)
                 cen = cen + out * (d[k] / 2 - R * 0.72 + 0.002)   # the cap/ring below sit R*0.72 out from here
                 M = G.frame(out)
                 cap = G.lathe([(0.0, R * 0.36), (R * 0.45, R * 0.31), (R * 0.74, R * 0.17), (R * 0.82, R * 0.02), (R * 0.82, -R * 0.2), (0.0, -R * 0.2)], gold, center=cen + out * R * 0.72, segs=20, M=M)

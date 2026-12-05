@@ -3975,7 +3975,7 @@
   },
   "skin": "fair",
   "hair": {
-   "style": "SimpleParted",
+   "style": "none (closed helm)",
    "colour": "#e8d8a0"
   },
   "facial": "none",
@@ -4002,7 +4002,7 @@
    "flanged sun mace",
    "gold-crested paladin helm"
   ],
-  "weapon": "petal rose-window shield and flanged mace",
+  "weapon": "petal rose-window shield and silver flanged mace",
   "silhouette": "A white paladin with a round stained-glass shield.",
   "signature": "A rose-window shield.",
   "pose": "Shield forward catching the light, mace raised, cape still.",
@@ -4036,6 +4036,7 @@
    "segs": 6,
    "min_len": 0.1,
    "crease": 62,
+   "skip_midline": 0.03,
    "out": 0.001
   },
   "emblems": {

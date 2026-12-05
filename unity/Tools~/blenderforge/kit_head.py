@@ -843,10 +843,7 @@ def paladin_helm(X, text):
         r = rf(zb + 0.005) * (1 + (T + 0.002) / (rf(zb + 0.005) * min(rx, ry)))
         rim.append(Vector((cx + math.cos(a) * r * rx, cy + math.sin(a) * r * ry, zb + 0.005)))
     parts.append(G.sweep(rim, 0.005, gold, segs=6))
-    # gold brow arches over the eye slot and a centre ridge up the forehead to the crest
-    for sx in (-1, 1):
-        arc = [surf(cx + sx * (0.006 + 0.064 * t), ez1 + 0.012 + 0.012 * math.sin(math.pi * t) - 0.01 * t) for t in [i / 10 for i in range(11)]]
-        parts.append(G.sweep(arc, [(0.006 * (1 - 0.6 * t), 0.003) for t in [i / 10 for i in range(11)]], gold, segs=6))
+    # (gold brow arches were tried: thin sweeps half inside the shell baked as olive smudges on the brow - review 1)
     # the crest: a gold blade on the midline (YZ outline, 9 mm thick) from the top of the T up the forehead, over the
     # crown and down the back; its base is sunk into the shell, its height rises over the forehead and fades at the back
     zc = zb + H * 0.45; sink = 0.006
@@ -855,10 +852,10 @@ def paladin_helm(X, text):
     z0 = ez1 + e + 0.002; zbk = zb + H * 0.72
     base = [mid_front(z0 + (zt - 0.004 - z0) * i / 10) for i in range(11)] + [mid_back(zt - 0.004 - (zt - 0.004 - zbk) * i / 6) for i in range(1, 7)]
     n_ = len(base)
-    def hgt(t): return 0.006 + 0.04 * math.sin(math.pi * min(1.0, t / 0.75)) ** 0.7 * (1.0 if t < 0.45 else 1 - 0.5 * (t - 0.45) / 0.55)
+    def hgt(t): return 0.006 * (1 - t) + 0.032 * math.sin(math.pi * min(1.0, t / 0.75)) ** 0.7 * (1.0 if t < 0.45 else 1 - 0.5 * (t - 0.45) / 0.55)
     top = []
     for i, (y, z) in enumerate(base):
-        d = Vector((0, y - cy, z - zc)).normalized(); h = hgt(i / (n_ - 1)) + sink
+        d = Vector((0, 0.3 * (y - cy) / ry, 1.0)).normalized(); h = hgt(i / (n_ - 1)) + sink   # a rigid upright fin, not a plume curling forward
         top.append((y + d.y * h, z + d.z * h))
     poly = base + top[::-1]
     bm = bmesh.new(); th = 0.0045

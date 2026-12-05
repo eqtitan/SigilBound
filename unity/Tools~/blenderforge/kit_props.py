@@ -502,7 +502,8 @@ def w_club(m, o):
     return out
 
 def w_mace(m, o):
-    out = [shaft(m, -0.18, 0.5, r=0.017, mat=m["iron"]), grip(m, -0.18, 0.06, r=0.019)]
+    out = [shaft(m, -0.18, 0.5, r=0.017, mat=m["metal"] if o.get("silver") else m["iron"]), grip(m, -0.18, 0.06, r=0.019)]
+    if o.get("silver"): out += bands(m, [0.07, 0.44, -0.17], r=0.021)
     k = o.get("kind", "flanged"); zc = 0.55
     if k == "flanged":
         out.append(lathe([(0, zc - 0.07), (0.03, zc - 0.06), (0.04, zc), (0.03, zc + 0.06), (0, zc + 0.08)], m["metal"], segs=12))
@@ -1399,6 +1400,7 @@ def classify(c):
             if typ == "mace":
                 if _has(w, "runed", "sun-forged", "runes"): o.update(runes=True)
                 if _has(w, "sun"): o.update(sun=True)
+                if _has(w, "silver"): o.update(silver=True)   # Lucan's portrait: silver shaft and flanges, gold bands, brown grip
             if typ == "spear":
                 if _has(w, "boar", "crossbar"): o.update(lugs=True, len=2.3, hs=1.2)
                 if _has(w, "slim", "sky"): o.update(r=0.013, len=2.1, smat="metal")
