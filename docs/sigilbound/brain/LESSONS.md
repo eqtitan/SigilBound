@@ -1688,3 +1688,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a screen-edge check measures the drawn thing (renderer bounds, ground decals like rings and shadows) in all three axes, not a nominal box in the screen plane. When a fit gains a margin, re-run the whole display matrix: a wider shot can push bars into each other at 4:3.
 - Related: L039, L163, L166
 - Evidence: stage 15 QA evidence landscape-front-ally-cut-20x9.png / -tablet.png; Core/BattleLine.cs FootDepth; Client/BattleController.Bars.cs Extent; fix/beta-715-ui
+## L168 - Re-dating a non-art stage's What's New entries to the merge day failed the clip tour's "names a hero" check
+- Status: open
+- Systems: tests, docs, qa
+- Symptom: stacking #124 into #121 for stage 16, I moved both new entries to 2026-12-05 (the merge-date rule in Changelog.txt). The suite then failed "cliptour: the newest What's New entries name at least one hero today".
+- Cause: ClipTour.Newest takes entries within WindowDays (1) of the top date (L128). Stage 16 is non-art UI and names no hero; with the top date at 12-05 the 12-03 entries that name heroes fell out of the window. TearCheckTests requires the real changelog's newest entries to name a hero, so the check depends on today's content, not on code.
+- Fix (for now): kept the stage 16 entries at 2026-12-04, where the window still reaches the 12-03 hero lines. Suite passes.
+- Prevention: a non-art stage that re-dates its entries will hit this. Either let the check pass when the newest entries name no hero (the tour then has nothing to measure, which is correct for a UI stage), or skip re-dating. Decide before the next non-art stage merges.
+- Related: L128, L013
+- Evidence: fix/beta-715-ui 8d2c6180 to 4b032d9a; unity/Tests~/TearCheckTests.cs line 121
