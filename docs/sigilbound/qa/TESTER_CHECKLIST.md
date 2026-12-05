@@ -3,7 +3,7 @@
 Install or update from the usual link:
 https://github.com/eqtitan/SigilBound/releases/download/unity-latest/Sigilbound-Unity.apk
 (Android may ask to allow installs from this source. After the first install the game offers updates itself.)
-This checklist is for **the build after 631** (v0.22.0): the stage 11 candidate with the Orchard layout fix. Quote the build number from Settings. The version number hasn't changed for a while, so please quote the build number.
+This checklist is for **the build after 669** (v0.22.0): stage 12, the new battle view, the clearer Home and best times. Quote the build number from Settings. The version number hasn't changed for a while, so please quote the build number.
 
 Please send back: your phone model, what you tried, and anything that looked wrong, felt slow or sounded off.
 A screenshot helps a lot. Settings → Send feedback also copies a report with your device and recent errors.
@@ -15,7 +15,29 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 > tapping Load: it REPLACES the Unity app's progress. Then uninstall the old app. If your Unity app is further along,
 > just uninstall the old app.
 
-## 1. New in this build: Ashmira and the Ember Orchard (please check these first)
+## 1. New in this build (please check these first)
+- [ ] **Battles** now show both teams in a line from your team's side. Is every hero fully on screen, in portrait and
+      landscape, feet and sides included? (Build 669 cut the front hero at the bottom in landscape and the outer heroes at the
+      sides in portrait; this build frames them whole.)
+- [ ] One slim bar over each head: can you read level, health, turn meter and effects? Is it ever on top of a hero?
+- [ ] The glowing ring under a hero shows whose turn it is. Easy to follow without the old turn bar?
+- [ ] **Pause** (top left) now holds Status effects, Replay, Auto Climb and Leave battle. Does each one work with one tap?
+      In portrait, tap the middle of "Leave battle": the "Retreat?" dialog should open, never a hero's name.
+- [ ] The **clock** in the top-left pill: does it stop when you pause, and stop at the last blow? Is it still visible during
+      Enrage in portrait? On a manual turn at 2x or 3x, your thinking time should count once, as real seconds.
+- [ ] **Victory screen:** "Time 0:57 · Best 0:52", "New best!" when you beat it, and each hero card shows the XP it gained
+      (or Level Up! / Max level). Do the numbers make sense?
+- [ ] Best times show beside cleared stages in the stage list and under each stage in the Ember Orchard. Readable?
+- [ ] **Home:** the big button says what to do next (the campaign; after it the Ember Orchard until Ashmira wakes; then
+      the Titan, Hard mode, dungeons, arena). Does it point somewhere sensible for you? In portrait, can you see your whole team?
+- [ ] Claim all daily quests: does the card fold to "All done · resets in …"? Claim your login: does it count down to
+      tomorrow's reward?
+- [ ] Tap a currency at the top: does it say what it is and where to get more? Press and hold an element, status icon,
+      enemy intent icon or the BOSS badge: does a hint appear?
+- [ ] The Trials tab shows a small dot when tries are waiting, and red only when there's a reward to claim.
+- [ ] The Ember Orchard pays more XP the further you climb.
+
+## 1b. Ashmira and the Ember Orchard (from build 631)
 - [ ] If you have won **14-6**: does a "A secret path opens" pop-up appear once, and is there an **Ember Orchard** card on the
       campaign (a card above the chapter list in portrait, lower-left corner of the map in landscape)? If you haven't reached
       14-6, the card should NOT be there.
@@ -57,7 +79,7 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
       (Closing the app during an Arena fight counts as a loss.) Practice mode and the campaign are unchanged.
 
 ## 4. Screens and buttons
-- [ ] **Home:** quests on the left, your team in the middle, and a **Continue Campaign** button on the right
+- [ ] **Home:** quests on the left, your team in the middle, and the main button (it says what to do next) on the right
       (or tabs and a full team view in portrait). Is anything cut off, overlapping or covered by your phone's camera hole?
 - [ ] Can you hit every button easily with a thumb? Any button still too small?
 - [ ] **Stage list** (open a chapter on the map): each stage is one big row with a **TEAM** button. Does a tap always
@@ -67,7 +89,7 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 - [ ] Any text cut off with letters missing? Tell us the screen (for example Achievements, Trials, Dungeons, the hero list).
 - [ ] **Pressing a button** should make it dip slightly and click. Do all buttons react?
 - [ ] **Greyed-out buttons** and the selected option in Settings: can you read them?
-- [ ] **Colour-blind check:** enemies and allies in the turn bar show a skull or a shield, elements show icons,
+- [ ] **Colour-blind check:** foes have red outlines and red bars and show their next move, elements show icons,
       and rarity frames show a letter (C / R / E / L / M). Damage numbers say WEAK! or RESIST.
 - [ ] Tablet or a small window: anything overlapping on Home, team setup, the stage list or results?
 - [ ] Rounded screen corners or a notch: does anything sit under them?

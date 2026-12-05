@@ -132,6 +132,7 @@ namespace Sigilbound.Client
             if (PhoneArg()) { yield return PhoneShots(); yield break; }
             if (NightArg()) { yield return NightTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
             if (PerfArg()) { yield return PerfShots(); yield break; }
+            if (LayoutArg()) { yield return LayoutTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
             PinTier(TierArg("High"), "main tour");
             // Fresh game, beginner tips held back so they don't cover every screen (one is shot on purpose).
             G = new Game(new SaveData());
@@ -528,12 +529,18 @@ namespace Sigilbound.Client
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
                 SkillFx.FlashesShown = SkillFx.FlashesSkipped = 0;
                 Battle.Begin(BattleSpec.ForStage(idx));
+                // The battle layout rules at this shape too (B9, build 669: they ran only at 2000x923): SBLAYOUT per battle shot,
+                // measured every frame, after the models load and the camera has backed off for them; the CI matrix step fails
+                // on a BROKEN line.
+                bool keepMeasure = BattleController.MeasureEveryFrame; BattleController.MeasureEveryFrame = true;
                 yield return new WaitForSecondsRealtime(2.5f);
-                yield return Snap($"battle-{label}-start"); LogBudget($"matrix-battle-{label}-start"); LogFlash($"battle-{label}-start");
+                yield return LayoutQuiet(8f); yield return new WaitForSecondsRealtime(1f);
+                yield return Snap($"battle-{label}-start"); LogLayout($"matrix-battle-{label}-start"); LogFlash($"battle-{label}-start");
                 yield return new WaitForSecondsRealtime(5f);
-                yield return Snap($"battle-{label}-mid"); LogBudget($"matrix-battle-{label}-mid"); LogFlash($"battle-{label}-mid");
+                yield return Snap($"battle-{label}-mid"); LogLayout($"matrix-battle-{label}-mid"); LogFlash($"battle-{label}-mid");
                 yield return new WaitForSecondsRealtime(5f);
-                yield return Snap($"battle-{label}-late"); LogBudget($"matrix-battle-{label}-late"); LogFlash($"battle-{label}-late");
+                yield return Snap($"battle-{label}-late"); LogLayout($"matrix-battle-{label}-late"); LogFlash($"battle-{label}-late");
+                BattleController.MeasureEveryFrame = keepMeasure;
                 if (label == "10-6") { bool keepNames = Access.ShowNames; Access.ShowNames = true; yield return new WaitForSecondsRealtime(0.3f); yield return Snap("battle-10-6-names"); Access.ShowNames = keepNames; }   // Settings > Show names
                 Battle.End(ScreenId.Home);
             }
@@ -578,20 +585,40 @@ namespace Sigilbound.Client
         // frames of the real game. Frames: beats/beat-<frame>.jpg (640x360).
         public const int BeatFps = 60, BeatSeconds = 20, BeatSeed = 20261201;
         public static readonly string[] BeatTeam = { "bastian", "aurelia", "nyssa", "aldric" };   // heavy, shield, daggers, blade
+        // The first segment opens with every ultimate (they start ready) and its 20 s end before the basics come round, so two
+        // more segments follow (motion audit 2026-12-04): basic strikes and counters (every skill but the first on cooldown,
+        // the team holding Counter so the foes' single-target blows are answered), led by Solenne (cast-style strike in a
+        // gown); and the Titan's blows. The first segment stays as it was, so its frames still match older builds.
+        public const int BasicsSeconds = 12, TitanBeatSeconds = 14;   // about 3 min more of the 35-min smoke tour (it took 26 min on 2026-12-04)
+        public static readonly string[] BasicsTeam = { "solenne", "bastian", "nyssa", "aldric" };   // cast-strike, heavy, daggers, blade
         IEnumerator BeatTour()
         {
+            int stage = 4 * GameData.StagesPerChapter + 1;   // a fight long enough for basic strikes after the ultimates
+            yield return BeatSegment("beats", BeatTeam, BattleSpec.ForStage(stage), BeatSeconds, null);
+            yield return BeatSegment("beats-basics", BasicsTeam, BattleSpec.ForStage(stage), BasicsSeconds, BasicsOnly);
+            yield return BeatSegment("beats-titan", BeatTeam, BattleSpec.TitanPractice(), TitanBeatSeconds, null);
+        }
+        // Basics segment: only the first skill is usable for the whole fight (cooldowns far past its end) and the team holds
+        // Counter, so the recording shows strikes, their reactions and counters instead of ultimates.
+        static void BasicsOnly(Core.Battle b)
+        {
+            foreach (var u in b.Allies.Concat(b.Waves.SelectMany(w => w)))
+                for (int i = 1; i < u.Cds.Length; i++) u.Cds[i] = 99;
+            foreach (var u in b.Allies) u.Effects.Add(new Effect { Type = FxType.Counter, Turns = 99 });
+        }
+        IEnumerator BeatSegment(string name, string[] team, BattleSpec spec, int seconds, System.Action<Core.Battle> setup)
+        {
             var real = G; var keepSpeed = real.S.settings.speed; var keepAuto = real.S.settings.auto; bool keepNoSave = NoSave;   // restore what we found (screenshot mode keeps it on for the whole run)
-            string dir = Path.Combine(_shotDir, "beats"); Directory.CreateDirectory(dir);
+            string dir = Path.Combine(_shotDir, name); Directory.CreateDirectory(dir);
             // The Titan practice fight before this tour is still running (its loop would act in this battle too: run
             // 46603108578 showed two actors at once), so it ends first.
             if (Battle.InProgress) Battle.End(ScreenId.Home);
-            int stage = 4 * GameData.StagesPerChapter + 1;   // a fight long enough for basic strikes after the ultimates
             Game Fresh()
             {
                 var g = new Game(new SaveData(), seed: BeatSeed);
                 g.StartWith(GameData.Starters[0]);
                 g.S.team.Clear();
-                foreach (var id in BeatTeam) { var h = g.AddHero(id); h.level = 20; h.stars = 3; g.S.team.Add(h.uid); }
+                foreach (var id in team) { var h = g.AddHero(id); h.level = 20; h.stars = 3; g.S.team.Add(h.uid); }
                 g.S.settings.auto = true; g.S.settings.speed = 1; g.S.settings.autoReplay = false;
                 return g;
             }
@@ -600,8 +627,8 @@ namespace Sigilbound.Client
             // A warm-up battle loads every model of the fight (the team and both enemy waves are preloaded too), then ends;
             // the recorded battle starts from the same seed with every model cached, at fixed game time from its first frame,
             // so two builds play the same fight frame for frame.
-            HeroModels.Preload(Game.StageWaves(stage).SelectMany(w => w).Select(e => (e.Template.Id, e.El, false, true)).ToList());
-            Battle.Begin(BattleSpec.ForStage(stage));
+            if (spec.Mode == BattleMode.Stage) HeroModels.Preload(Game.StageWaves(spec.Stage).SelectMany(w => w).Select(e => (e.Template.Id, e.El, false, true)).ToList());
+            Battle.Begin(spec);
             float wait = Time.realtimeSinceStartup + 60f;
             while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(v => v == null || v.Hero != null))) yield return null;
             yield return new WaitForSecondsRealtime(3f);
@@ -614,12 +641,13 @@ namespace Sigilbound.Client
             Time.captureFramerate = BeatFps;
             BattleController.Beat = log;
             frame0 = Time.frameCount;
-            Battle.Begin(BattleSpec.ForStage(stage));
-            ShotLog($"SBBEAT-START fps={BeatFps} seconds={BeatSeconds} team={string.Join(",", BeatTeam)} seed={BeatSeed}");
+            Battle.Begin(spec);
+            if (setup != null && Battle.Engine != null) setup(Battle.Engine);
+            ShotLog($"SBBEAT-START {name} fps={BeatFps} seconds={seconds} team={string.Join(",", team)} seed={BeatSeed}");
             var small = new Texture2D(640, 360, TextureFormat.RGB24, false);
             try
             {
-                for (int f = 0; f < BeatFps * BeatSeconds && Battle.InProgress; f++)
+                for (int f = 0; f < BeatFps * seconds && Battle.InProgress; f++)
                 {
                     yield return new WaitForEndOfFrame();
                     var rt = RenderTexture.GetTemporary(640, 360, 0);
@@ -639,7 +667,7 @@ namespace Sigilbound.Client
                 CloseModal(); Go(ScreenId.Home);
             }
             try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }
-            ShotLog($"SBBEAT-DONE events={beat.Count}");
+            ShotLog($"SBBEAT-DONE {name} events={beat.Count}");
         }
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
         static bool NoPuzzleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPuzzle");
@@ -1593,9 +1621,219 @@ namespace Sigilbound.Client
                         Battle.End(ScreenId.Home);
                     }
             }
-            NightLights.Option = 3; NightLights.Ring = false; NightLights.HeroFill = false; NightLights.EdgeGlow = NightLights.EdgeSubtle;   // the shipped defaults
+            NightLights.Option = 3; NightLights.Ring = false; NightLights.HeroFill = false; NightLights.EdgeGlow = NightLights.EdgeShipped;   // the shipped defaults
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
+        }
+
+        // ---------- the battle layout tour (-sbShotsLayout, CI: the owner's S26+ 2000x923 at the phone UI scale) ----------
+        // The owner-approved battle layout built for real (2026-12-03): Home (night and day), Friends coming soon, the
+        // dungeon floor list, a Hall of Echoes battle (the whole line-up, real hits, and an area hit staged through the
+        // same number path), the Sigil Forge boss wave (Warlord Hask's crown plate, a team heal) and a Titan practice fight.
+        // Each battle shot logs SBLAYOUT: the layout rules measured on the real models (Core LayoutRules: no bar on a body
+        // or a bar, nobody at the sides or top, no orphan number, no number on a bar, heroes >= 20% tall); the smoke check
+        // fails the build on a BROKEN line (tools/unity-smoke-check.sh DIR layout). A fresh save with the owner's line-up
+        // (L103: a tour sets up its own team); the global flags it changes are put back as found (L121).
+        static bool LayoutArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsLayout");
+        IEnumerator ShotNow(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            try { _shotCount++; var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png"); File.WriteAllBytes(path, tex.EncodeToPNG()); ShotLog("saved " + path); }
+            finally { Destroy(tex); }
+        }
+        void LogLayout(string name)
+        {
+            var b = Battle; var r = b.Layout;
+            // A cinematic frame (Titan moves: no HUD, its own camera) or a stale measure is logged as hud=off and never fails.
+            r.HudShown = !b.InCinematic && Time.frameCount - b.LayoutFrame <= 3;
+            ShotLog($"SBLAYOUT {name} inProgress={b.InProgress} settled={b.LayoutSettled} {r.Line} pulled={b.Pulled:0.00}m liveNumbers={(Vfx.I != null ? Vfx.I.LiveNumbers : -1)} {UnityEngine.Screen.width}x{UnityEngine.Screen.height} ui={(Ui.MobileScale ? "phone" : "desktop")}");
+            LogBudget(name);
+        }
+        void LogTeam(string name)
+        {
+            var cam = Arena.Cam; float l = 1, r = 0, t = 1, btm = 0;
+            foreach (var v in _lineup)
+            {
+                if (!v) continue;
+                foreach (var dx in new[] { -0.5f, 0.5f }) foreach (var dy in new[] { 0f, 2.3f })
+                {
+                    var q = cam.WorldToViewportPoint(v.Home + Vector3.right * dx + Vector3.up * dy);
+                    l = Mathf.Min(l, q.x); r = Mathf.Max(r, q.x); t = Mathf.Min(t, 1 - q.y); btm = Mathf.Max(btm, 1 - q.y);
+                }
+            }
+            ShotLog($"SBLAYOUT {name} team x={l:0.000}..{r:0.000} y={t:0.000}..{btm:0.000} (screen fractions) heroes={_lineup.Count(v => v != null && v.Hero != null)}/{_lineup.Count} cam={(Arena.TeamView.HasValue ? "team" : "menu")} edgeGlow={NightLights.EdgeGlow:0.00} night={Arena.Light?.Night}");
+        }
+        // Waits (up to `max` seconds) for a battle moment with the HUD up (no cinematic) and every model at its spot.
+        IEnumerator LayoutQuiet(float max)
+        {
+            float until = Time.realtimeSinceStartup + max;
+            while (Battle.InProgress && Time.realtimeSinceStartup < until && (Battle.InCinematic || !Battle.LayoutSettled)) yield return null;
+        }
+
+        IEnumerator LayoutTour()
+        {
+            bool keepMeasure = BattleController.MeasureEveryFrame;
+            BattleController.MeasureEveryFrame = true;
+            try
+            {
+                PinTier(TierArg("High"), "battle layout tour");
+                ShotLog($"SBLAYOUT start screen={UnityEngine.Screen.width}x{UnityEngine.Screen.height} ui={(Ui.MobileScale ? "phone 480" : "desktop 600")} units={Ui.FullW:0}x{Ui.H:0} scale={Ui.Scale:0.00}");
+                G = new Game(new SaveData());
+                G.EnsureDaily();
+                _tipAt = float.MaxValue;
+                CloseModal();
+                G.StartWith(GameData.Starters[0]);
+                G.S.team.Clear();
+                foreach (var id in new[] { "ulfgar", "morwenna", "vex", "azura" }) { var h = G.AddHero(id); h.stars = GameData.MaxStars; h.level = 40; G.S.team.Add(h.uid); }
+                G.S.cleared = GameData.TotalStages - 1; G.S.wins = 336;
+                G.S.daily.titanTries = 2;
+                var M = G.EnsureModes(); M.floorsTrial = 6; M.floorsForge = Trials.DungeonFloors; M.floorsVault = 3;
+                G.S.daily.runsTrial = 3; G.S.daily.runsForge = 3; G.S.daily.runsVault = 3;
+                PlayerPrefs.SetInt("sb.act2Intro", 1);
+                _lineupKey = "";
+                Go(ScreenId.Intro);
+                yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
+
+                // Home at night (the edge glow on Ulfgar, Morwenna and Vex), then by day.
+                foreach (var (tag, utc) in new[] { ("home", new DateTime(2026, 11, 29, 3, 0, 0, DateTimeKind.Utc)), ("home-day", new DateTime(2026, 11, 29, 17, 0, 0, DateTimeKind.Utc)) })
+                {
+                    SkySun.FixedUtc = utc; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "layout-tour";
+                    CloseModal(); Go(ScreenId.Home); Arena.Build(0, false); _lineupKey = "";
+                    yield return new WaitForSecondsRealtime(8f);
+                    LogTeam(tag);
+                    yield return Shot(tag);
+                }
+#if !SB_STORE
+                // Friends (tester build, offline in CI): the coming-soon page, the team at the works board.
+                Go(ScreenId.Friends); yield return new WaitForSecondsRealtime(8f);
+                LogTeam("friends");
+                yield return Shot("friends");
+#endif
+                // The Hall of Echoes floor list: 6 floors cleared, so it opens at floor 7 with the header pinned.
+                _dungeonKey = DungeonKey.Trial; Go(ScreenId.Trials); Go(ScreenId.Dungeon);
+                yield return new WaitForSecondsRealtime(1f);
+                ShotLog($"SBLAYOUT dungeon scroll={_scroll.y:0} open floor {G.DungeonFloorsCleared(DungeonKey.Trial) + 1}");
+                yield return Shot("dungeon");
+                SkySun.FixedUtc = new DateTime(2026, 11, 29, 17, 0, 0, DateTimeKind.Utc);
+
+                // A Hall of Echoes battle: the whole formation, real hits with numbers on screen, then a staged area hit.
+                G.S.settings.auto = true; G.S.settings.speed = 1;
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+                Battle.Begin(BattleSpec.ForDungeon(DungeonKey.Trial, 5));
+                yield return new WaitForSecondsRealtime(3f);
+                if (!Battle.InProgress) ShotLog("SBLAYOUT the Hall of Echoes battle did not start");
+                yield return LayoutQuiet(20f);
+                yield return ShotNow("battle-wide"); LogLayout("battle-wide");
+                float until = Time.realtimeSinceStartup + 30f; int real = 0;
+                while (Battle.InProgress && Time.realtimeSinceStartup < until && real < 2)
+                {
+                    if (Vfx.I != null && Vfx.I.LiveNumbers > 0 && !Battle.InCinematic)
+                    {
+                        yield return new WaitForSecondsRealtime(0.15f);
+                        real++;
+                        yield return ShotNow($"battle-numbers-{real}"); LogLayout($"battle-numbers-{real}");
+                        yield return new WaitForSecondsRealtime(2.5f);
+                    }
+                    else yield return null;
+                }
+                if (Battle.InProgress)
+                {
+                    yield return LayoutQuiet(10f);
+                    Battle.StageNumbers();   // through the same Vfx.Number path and anchors a real hit uses (labelled staged)
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    yield return ShotNow("battle-numbers-staged"); LogLayout("battle-numbers-staged");
+                }
+                Battle.End(ScreenId.Home);
+
+                // The Sigil Forge boss floor: Warlord Hask when a boss floor rolls him (the last wave's middle foe).
+                int bossFloor = 9;
+                foreach (int f in new[] { 4, 9 })
+                {
+                    var w = Trials.DungeonWaves(DungeonKey.Forge, f, G.TodayElement);
+                    if (w[w.Count - 1].Count > 1 && w[w.Count - 1][1].Template.Id == "hask") { bossFloor = f; break; }
+                }
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+                G.S.settings.speed = 3;
+                Battle.Begin(BattleSpec.ForDungeon(DungeonKey.Forge, bossFloor));
+                yield return new WaitForSecondsRealtime(2f);
+                var core = Battle.Engine;
+                until = Time.realtimeSinceStartup + 120f;
+                while (core != null && Battle.InProgress && core.Wave < core.Waves.Count - 1 && Time.realtimeSinceStartup < until)
+                {
+                    foreach (var e in core.Enemies) if (e.Alive && e.Hp > 1) e.Hp = 1;   // hurry to the boss wave (nothing is saved)
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+                G.S.settings.speed = 1; Time.timeScale = 1;
+                yield return new WaitForSecondsRealtime(3.5f);
+                ShotLog($"SBLAYOUT boss wave {(core != null ? core.Wave + 1 : 0)}/{(core != null ? core.Waves.Count : 0)}: {string.Join(", ", core != null ? core.Enemies.Select(e => e.Name + (e.Boss ? " (boss)" : "")) : new string[0])}");
+                until = Time.realtimeSinceStartup + 15f;
+                while (Battle.InProgress && Vfx.I != null && Vfx.I.LiveNumbers > 0 && Time.realtimeSinceStartup < until) yield return null;
+                yield return LayoutQuiet(10f);
+                yield return ShotNow("boss"); LogLayout("boss");
+                until = Time.realtimeSinceStartup + 45f; bool healSeen = false;
+                while (Battle.InProgress && Time.realtimeSinceStartup < until)
+                {
+                    if (Vfx.I != null && Vfx.I.LiveHeals >= 2) { healSeen = true; break; }
+                    yield return null;
+                }
+                if (!healSeen && Battle.InProgress) Battle.StageHeals();   // no real team heal came: staged through the same path
+                yield return new WaitForSecondsRealtime(0.2f);
+                ShotLog($"SBLAYOUT boss-heal {(healSeen ? "a real team heal is on screen" : "STAGED team heal (no real one within 45 s)")}");
+                yield return ShotNow(healSeen ? "boss-heal" : "boss-heal-staged"); LogLayout(healSeen ? "boss-heal" : "boss-heal-staged");
+                Battle.End(ScreenId.Home);
+
+                // A Titan practice fight: the shipped close camera backed off for the team, its bar and plate above its head.
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+                Battle.Begin(BattleSpec.TitanPractice());
+                yield return new WaitForSecondsRealtime(6f);
+                yield return LayoutQuiet(20f);
+                yield return Shot("titan"); LogLayout("titan"); LogTitanBounds("titan");
+                yield return new WaitForSecondsRealtime(4f);
+                yield return LayoutQuiet(10f);
+                yield return Shot("titan-2"); LogLayout("titan-2");
+                Battle.End(ScreenId.Home);
+                // Results and timers (owner, build 638): an Orchard win with a best time to beat (a staged slower best, so the
+                // "New best!" tag shows; one hero at its level cap for "Max level"), the Climb Summary as a campaign climb that
+                // reached 15-6, the Titan info screen top and rewards, and the stage list and Orchard grid with best times.
+                G.S.cleared = GameData.TotalStages; G.S.orchard = new OrchardSave { cleared = 9, seeds = 9 };
+                G.S.best[BestTimes.Orchard(9)] = new BestTime { t = 3000, day = "2026-12-01", power = 1, team = "staged" };
+                for (int s = 0; s < 6; s++) G.S.best[BestTimes.Stage(GameData.TotalStages - 6 + s)] = new BestTime { t = 520 + 37 * s, day = "2026-12-02", team = "staged" };
+                foreach (var h in G.Team) if (h.id == "vex") h.level = GameData.MaxLevelFor(h.stars);
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+                G.S.settings.speed = 3;
+                Battle.Begin(BattleSpec.ForOrchard(9));
+                yield return new WaitForSecondsRealtime(2f);
+                var ocore = Battle.Engine;
+                float ountil = Time.realtimeSinceStartup + 150f;
+                while (ocore != null && Battle.InProgress && Time.realtimeSinceStartup < ountil)
+                {
+                    foreach (var e in ocore.Enemies) if (e.Alive && e.Hp > 1) e.Hp = 1;   // hurry to the win (nothing is saved)
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+                G.S.settings.speed = 1;
+                yield return new WaitForSecondsRealtime(4f);   // the victory pose, then the results
+                var ob = G.BestOf(BestTimes.Orchard(9));
+                ShotLog($"SBRESULTS orchard-10 won={(ocore != null && ocore.Result == BattleResult.Victory)} best={(ob != null ? BestTimes.Clock(ob.Seconds) : "none")} v={G.S.v} modal={ModalOpen}");
+                yield return Shot("results-orchard");
+                Battle.StageClimbEnd(); yield return new WaitForSecondsRealtime(0.6f);
+                yield return Shot("climb-summary-end");
+                Battle.End(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+                CloseModal(); Go(ScreenId.Trials); Go(ScreenId.Titan); _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("titan-info");
+                _scroll.y = 520; yield return new WaitForSecondsRealtime(0.5f); yield return Shot("titan-info-moves");
+                _scroll.y = 5000; yield return new WaitForSecondsRealtime(0.5f); yield return Shot("titan-info-rewards");
+                _scroll = Vector2.zero;
+                _hardTab = false; _act = 2; Go(ScreenId.Campaign); _chapterOpen = GameData.TotalStages / GameData.StagesPerChapter - 1; yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("stage-list"); _chapterOpen = -1; _act = 0;
+                _groveOpen = 0; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(1f); _scroll.y = 330; yield return new WaitForSecondsRealtime(0.5f);   // grove 1 (with stage 10's best) sits under the current grove
+                yield return Shot("orchard-grid"); _groveOpen = -1;
+            }
+            finally
+            {
+                BattleController.MeasureEveryFrame = keepMeasure;
+                SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
+            }
         }
 
         IEnumerator SkyTour()

@@ -1,0 +1,354 @@
+// The battle layout (owner-approved mockup round 6, built for real 2026-12-03; Core/BattleLine.cs): the mockup's SBMOCK
+// checks as rules. Each fight is laid out with the game's own maths (slots, camera fit, slim bars, numbers) and projected
+// at the owner's S26+ (2000x923, phone UI scale) and the other display shapes; bodies are boxes from the feet to the head
+// at the unit's nominal width. Fails when a bar sits on a body or on another bar, a unit touches the screen's sides or
+// top, a number is far from its unit or on a bar, or a hero is shorter than LayoutReport.MinHeroRule of the screen.
+// The battle layout tour (ShotsMode -sbShotsLayout) measures the same rules on the real models in a real build (SBLAYOUT)
+// and tools/unity-smoke-check.sh fails the build on a BROKEN line.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Sigilbound.Core;
+
+static class BattleLineTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        Formation(check);
+        Fights(check);
+        Titan(check);
+        Numbers(check);
+        NumbersDense(check);
+        Sources(check);
+    }
+
+    static void Formation(Action<bool, string> check)
+    {
+        var four = Enumerable.Range(0, 4).Select(i => new LineUnit(i % 2 == 1, false, 1)).ToList();
+        var a = BattleLine.Slots(four, true); var e = BattleLine.Slots(four, false);
+        double gap = (a[1].pos - a[0].pos).Length;
+        double lane = (e[0].pos - a[0].pos).Dot(BattleLine.Axis);   // unit 0 is melee on both sides: 6 m - 2 x 0.4
+        double off = Math.Atan2(BattleLine.Perp.Z, BattleLine.Perp.X) * 180 / Math.PI;
+        check(Math.Abs(gap - Math.Sqrt(1.75 * 1.75 + 0.4 * 0.4)) < 1e-6 && Math.Abs(lane - (6.0 - 0.8)) < 1e-6 && Math.Abs(off + 42) < 1e-6,
+              $"battle line: one row per team, 1.75 m apart, melee 0.4 m toward a 6 m lane, rows 48 degrees off the view line (gap {gap:0.00} m, melee lane {lane:0.00} m)");
+        var boss = BattleLine.Slots(new[] { new LineUnit(false, false, 1), new LineUnit(false, true, 1.35), new LineUnit(true, false, 1) }, false);
+        check(Math.Abs(boss[1].yaw - (BattleLine.FaceYaw(false) - BattleLine.BossTurn)) < 1e-6 && Math.Abs(boss[0].yaw - BattleLine.FaceYaw(false)) < 1e-6,
+              "battle line: a boss steps 0.8 m further forward and turns 35 degrees toward the camera; the rest face across the lane");
+        check(BattleLine.CamPitch == 31 && BattleLine.CamFov == 30 && BattleLine.FitX == 0.94, "battle camera: 31 degrees down, a 30-degree lens, fitted to 94% of the width");
+    }
+
+    // ---------- a fight, projected ----------
+    sealed class Fig { public bool Ally, Boss; public V3 Feet; public double H, HalfW; }
+    sealed class Laid
+    {
+        public List<Fig> Figs = new List<Fig>(); public List<PlateBox> Bodies = new List<PlateBox>(), Bars = new List<PlateBox>();
+        public List<(double x, double y)> Heads = new List<(double, double)>(); public CamView View; public DisplayShape Shape; public LayoutReport R;
+    }
+    const float HudBottom = 6 + 48 + 4;
+    // A unit's height to its head top in the real build (HeadTop + 0.1 m: candidate 2 measured the portrait break with
+    // ~2.0 m figures; the old 1.85 m boxes passed offline while the real build put a bar on a body).
+    const double FigH = 2.0;   // the slim HUD's top row (BattleController.DrawSlimHud): safe top + 6, 48-unit buttons, 4 below
+
+    static (double x, double y) Units(CamView v, DisplayShape s, V3 p)
+    {
+        var q = BattleLine.Ndc(v, s.PxW / (double)s.PxH, p).Value;
+        return ((q.x + 1) / 2 * s.PxW / s.Scale, (1 - q.y) / 2 * s.PxH / s.Scale);
+    }
+
+    static Laid Lay(DisplayShape s, IList<LineUnit> allies, IList<LineUnit> foes)
+    {
+        var L = new Laid { Shape = s };
+        double aspect = s.PxW / (double)s.PxH;
+        L.View = BattleLine.View(allies, new List<IList<LineUnit>> { foes }, aspect);
+        foreach (var (side, list) in new[] { (true, allies), (false, foes) })
+        {
+            var slots = BattleLine.Slots(list, side, BattleLine.Centre, aspect < 1);
+            for (int i = 0; i < list.Count; i++)
+                L.Figs.Add(new Fig { Ally = side, Boss = list[i].Boss, Feet = slots[i].pos, H = FigH * (list[i].Boss ? BattleLayout.BossWidth : 1),
+                                     HalfW = 0.42 * list[i].Width });
+        }
+        Measure(L, null);
+        return L;
+    }
+
+    // Bodies, first-choice bars, then UnitBar.Resolve and the rules (the client's BattleController.Bars does the same with
+    // the real models' heights and renderer tops).
+    static void Measure(Laid L, Func<int, int, bool> blocks)
+    {
+        var s = L.Shape; var v = L.View;
+        var right = new V3(0, 1, 0).Cross((v.Target - v.Eye).Normalized).Normalized;
+        foreach (var f in L.Figs)
+        {
+            var pts = new[] { f.Feet - right * f.HalfW, f.Feet + right * f.HalfW, f.Feet - right * f.HalfW + new V3(0, f.H, 0), f.Feet + right * f.HalfW + new V3(0, f.H, 0) }.Select(p => Units(v, s, p)).ToList();
+            float x0 = (float)pts.Min(p => p.x), x1 = (float)pts.Max(p => p.x), y0 = (float)pts.Min(p => p.y), y1 = (float)pts.Max(p => p.y);
+            L.Bodies.Add(new PlateBox(x0, y0, x1 - x0, y1 - y0));
+            var head = Units(v, s, f.Feet + new V3(0, f.H + 0.04, 0));
+            L.Heads.Add(head);
+            L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, f.Boss && !f.Ally && s.Landscape, s.Scale, !s.Landscape));   // portrait: compact bars and no crown plate, as the client   // portrait: compact bars, as the client
+        }
+        blocks ??= (i, j) => true;
+        UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4);
+        var r = new LayoutReport { Units = L.Figs.Count, MinHero = 1, MinAlly = 1, MinFoe = 1, MinHeroLimit = LayoutReport.MinHeroNominal };
+        r.BarOnBody = LayoutRules.BarsOnBodies(L.Bars, L.Bodies, blocks);
+        r.BarOnBar = LayoutRules.BarsOnBars(L.Bars);
+        for (int i = 0; i < L.Figs.Count; i++)
+        {
+            var f = L.Figs[i];
+            if (LayoutRules.AtEdge(L.Bodies[i], 0, s.UnitsW, s.UnitsH)) r.AtEdge++;   // all four sides, the bottom included (B9)
+            double frac = L.Bodies[i].H / s.UnitsH / (f.Boss ? BattleLayout.BossWidth : 1);
+            r.MinHero = Math.Min(r.MinHero, frac);
+            if (f.Ally) r.MinAlly = Math.Min(r.MinAlly, frac); else r.MinFoe = Math.Min(r.MinFoe, frac);
+        }
+        L.R = r;
+    }
+
+    static readonly (string name, LineUnit[] allies, LineUnit[] foes)[] Cases =
+    {
+        ("4v3", Team(4), Team(3)),
+        ("4v4", Team(4), Team(4)),
+        ("4v5", Team(4), Team(5)),
+        ("5v5", Team(5), Team(5)),
+        ("4v3 boss", Team(4), new[] { new LineUnit(false, false, 1), new LineUnit(false, true, BattleLayout.BossWidth), new LineUnit(true, false, 1) }),
+        ("4v5 boss", Team(4), new[] { new LineUnit(true, false, 1), new LineUnit(false, false, 1), new LineUnit(false, true, BattleLayout.BossWidth), new LineUnit(false, false, 1), new LineUnit(true, false, 1) }),
+        ("4v3 wide boss", Team(4), new[] { new LineUnit(true, false, 1), new LineUnit(false, true, BattleLayout.BossWidth * 1.3), new LineUnit(false, false, 1.3) }),   // candidate 2: Hask with his tower shield between two Hollows
+        ("4v3 creatures", Team(4), new[] { new LineUnit(false, false, 1.5), new LineUnit(false, false, 1.5), new LineUnit(false, false, 1.5) }),
+        ("1v1", Team(1), Team(1)),
+    };
+    static LineUnit[] Team(int n) => Enumerable.Range(0, n).Select(i => new LineUnit(i % 2 == 1, false, 1)).ToArray();
+
+    static void Fights(Action<bool, string> check)
+    {
+        var s26 = DisplayShapes.Find("phone-s26-land").Value;
+        foreach (var c in Cases)
+        {
+            var L = Lay(s26, c.allies, c.foes);
+            if (!L.R.Ok) Dump(L); check(L.R.Ok, $"battle layout at 2000x923, {c.name}: no bar on a body or a bar, nobody at the edges, heroes >= {LayoutReport.MinHeroNominal * 100:0}% tall (nominal boxes) ({L.R.Line})");
+        }
+        // Every display shape: the same rules (portrait keeps working: smaller figures, the same rules but the height, which is a rule on phones in landscape).
+        int bad = 0; string first = null; double minLand = 1, minPort = 1;
+        foreach (var s in DisplayShapes.Matrix)
+            foreach (var c in Cases)
+            {
+                var L = Lay(s, c.allies, c.foes);
+                if (s.Landscape) minLand = Math.Min(minLand, L.R.MinHero); else minPort = Math.Min(minPort, L.R.MinHero); if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") Console.WriteLine($"  {s.Name} {c.name}: {L.R.Line}");
+                bool ok = L.R.BarOnBody == 0 && L.R.BarOnBar == 0 && L.R.AtEdge == 0 && L.R.MinHero >= LayoutReport.MinHeroFor(aspectOf(s)) * 0.85;   // nominal boxes read ~15-20% under the real models
+                if (!ok) { bad++; first ??= $"{s.Name} {c.name}: {L.R.Line}"; if (bad == 1 && Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") Dump(L); }
+            }
+        check(bad == 0, $"battle layout at all {DisplayShapes.Matrix.Length} display shapes: no bar on a body or a bar, nobody at any edge (the bottom too), heroes at least the shape's rule (smallest hero: landscape {minLand * 100:0}%, portrait {minPort * 100:0}%){(first != null ? "; first: " + first : "")}");
+        // The boss bar keeps a few units clear of its neighbours' bars.
+        var bossFight = Lay(s26, Cases[5].allies, Cases[5].foes);
+        int bi = bossFight.Figs.FindIndex(f => f.Boss);
+        double clear = double.MaxValue;
+        for (int i = 0; i < bossFight.Bars.Count; i++)
+            if (i != bi) clear = Math.Min(clear, Gap(bossFight.Bars[bi], bossFight.Bars[i]));
+        check(clear >= UnitBar.BossGap - 0.01, $"boss bar: at least {UnitBar.BossGap} units clear of every other bar (closest {clear:0.0})");
+        // Candidate 3: Hask's bar (first choice already above the HUD floor) stayed 2 px into Corvan's head; it must move
+        // sideways at its own height, keeping UnitBar.BodyGap, and the rule counts near-touching.
+        var hb = new List<PlateBox> { new PlateBox(552, 55, 140, 47), new PlateBox(500, 70, 104, 27) };
+        var hbodies = new List<PlateBox> { new PlateBox(600, 110, 90, 160), new PlateBox(539, 100, 46, 99) };
+        var hres = UnitBar.Resolve(hb, hbodies, (i, j) => true, new[] { true, false }, 58, 4, 1036);
+        check(hres.onBody == 0 && LayoutRules.BarsOnBodies(hb, hbodies, (i, j) => true) == 0 && !hb[0].Overlaps(UnitBar.Grow(hbodies[1], UnitBar.BodyGap)),
+              $"bars: a boss bar already above the HUD floor still moves off the head below it, {UnitBar.BodyGap} units clear (now at {hb[0].X:0},{hb[0].Y:0})");
+        check(LayoutRules.BarsOnBodies(new[] { new PlateBox(0, 0, 50, 99) }, new[] { new PlateBox(0, 0, 1, 1), new PlateBox(10, 100, 40, 40) }, (i, j) => true) == 1,
+              "bars: a bar ending 1 unit above a head counts as on it (the 2-unit body gap)");        // Bars sit just above the heads: within the search's reach, never under the head line.
+        var L0 = Lay(s26, Team(4), Team(4)); bool above = true; double maxLift = 0;
+        for (int i = 0; i < L0.Bars.Count; i++) { double lift = L0.Heads[i].y - (L0.Bars[i].Y + L0.Bars[i].H); above &= lift > 0; maxLift = Math.Max(maxLift, lift); }
+        check(above && maxLift < 120, $"slim bars sit above their own heads, never on them (largest lift {maxLift:0} units)");
+    }
+    static void Dump(Laid L)
+    {
+        for (int i = 0; i < L.Figs.Count; i++)
+            Console.WriteLine($"  {(L.Figs[i].Ally ? "ally" : "foe")}{(L.Figs[i].Boss ? " boss" : "")} body ({L.Bodies[i].X:0},{L.Bodies[i].Y:0} {L.Bodies[i].W:0}x{L.Bodies[i].H:0}) bar ({L.Bars[i].X:0},{L.Bars[i].Y:0} {L.Bars[i].W:0}x{L.Bars[i].H:0}) head ({L.Heads[i].x:0},{L.Heads[i].y:0})");
+    }
+    static double aspectOf(DisplayShape s) => s.PxW / (double)s.PxH;
+    static double Gap(PlateBox a, PlateBox b)
+    {
+        double dx = Math.Max(0, Math.Max(a.X - (b.X + b.W), b.X - (a.X + a.W))), dy = Math.Max(0, Math.Max(a.Y - (b.Y + b.H), b.Y - (a.Y + a.H)));
+        return Math.Max(dx, dy);
+    }
+
+    static void Titan(Action<bool, string> check)
+    {
+        foreach (var name in new[] { "phone-s26-land", "phone-16x9-land", "phone-21x9-land", "tablet-4x3-land" })
+        {
+            var s = DisplayShapes.Find(name).Value; double aspect = s.PxW / (double)s.PxH;
+            var widths = Enumerable.Repeat(1.0, 4).ToList();
+            var (v, pulled) = BattleLine.TitanView(BattleLayout.DefaultTitanCamera, aspect, widths, 1);
+            var shipped = BattleLayout.View(BattleLayout.DefaultTitanCamera, aspect, true);
+            var right = new V3(0, 1, 0).Cross((v.Target - v.Eye).Normalized).Normalized;
+            bool sides = true;
+            for (int i = 0; i < 4; i++)
+            {
+                var p = BattleLine.TitanAlly(i, widths, 1);
+                foreach (double k in new[] { -0.45, 0.45 })
+                {
+                    var q = BattleLine.Ndc(v, aspect, p + right * k + new V3(0, 1.0, 0));
+                    sides &= q != null && Math.Abs(q.Value.x) <= BattleLine.TitanEdge + 1e-6;
+                }
+            }
+            check(sides && pulled <= BattleLine.TitanPullStep * BattleLine.TitanPullSteps && Math.Abs(v.Fov - shipped.Fov) < 1e-9 && (v.Target - shipped.Target).Length < 1e-9,
+                  $"Titan at {name}: the shipped worm camera, backed off {pulled:0.00} m along its line of sight, no hero touching the sides");
+        }
+    }
+
+    // ---------- numbers ----------
+    static void Numbers(Action<bool, string> check)
+    {
+        int orphans = 0, onBars = 0, total = 0; string firstBad = null;
+        // Every landscape shape (candidate 3: a number landed on a bar at 21:9 2520x1080), the owner's S26+ first.
+        foreach (var s in DisplayShapes.Matrix.Where(x => x.Landscape).OrderBy(x => x.Name == "phone-s26-land" ? 0 : 1))
+        foreach (var c in Cases)
+        {
+            var L = Lay(s, c.allies, c.foes);
+            double h = 34 * s.PxH / DisplayShapes.PhoneRefH;   // Vfx.NumPx at Ui.ShortScale
+            double top = HudBottom * s.Scale;
+            // The bars as obstacles for the whole rise, in pixels, y up (Vfx.Number: each bar blocks the band below it).
+            var bars = L.Bars.Select(b => new NumBox((b.X + b.W / 2) * s.Scale, s.PxH - (b.Y + b.H / 2) * s.Scale, (b.W + 8) * s.Scale, (b.H + 6) * s.Scale)).ToList();
+            
+            // An area hit with WEAK tags on every foe, then a team heal at 65% on every ally, all at once.
+            var live = new List<(NumBox box, double ax, double ay, double h, double rise)>();
+            var rnd = new Random(7);
+            for (int i = 0; i < L.Figs.Count; i++)
+            {
+                var f = L.Figs[i];
+                double hh = f.Ally ? h * NumberLayout.HealSize : h;
+                string text = f.Ally ? "+1,337" : "12,284";
+                double w = (NumberLayout.Width(text, hh) + (f.Ally ? 0 : hh * 0.25 + NumberLayout.Width("WEAK", hh * 0.5))) * 1.08;
+                var a = Units(L.View, s, f.Feet + new V3(0, f.H * 0.42, 0));
+                double ax = a.x * s.Scale, ay = s.PxH - a.y * s.Scale;
+                var box = NumberLayout.PlaceBattle(ax, ay, w, hh * 1.3, live.Select(x => x.box).ToList(), s.PxW, s.PxH, top, NumberLayout.Rise * hh, rnd.NextDouble() * 2 - 1, bars, out var riseUsed, out var shrink);
+                live.Add((box, ax, ay, hh * 1.3 * shrink, riseUsed));
+            }
+            foreach (var n in live)
+            {
+                total++;
+                // Check the start and the top of the rise.
+                foreach (double up in new[] { 0.0, n.rise / 2, n.rise })
+                {
+                    var now = new NumBox(n.box.X, n.box.Y + up, n.box.W, n.box.H);
+                    bool orphan = NumberLayout.Orphan(now, n.ax, n.ay, n.h), onBar = NumberLayout.OnPlates(new[] { now }, bars) > 0;
+                    if (orphan) orphans++; if (onBar) onBars++;
+                    if ((orphan || onBar) && firstBad == null) { firstBad = $"{s.Name} {c.name}: number at ({n.box.X:0},{n.box.Y + up:0} {n.box.W:0}x{n.box.H:0}) up {up:0} anchor ({n.ax:0},{n.ay:0}) {(orphan ? "orphan" : "on a bar")}"; if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") foreach (var p in bars) Console.WriteLine($"  bar px ({p.X:0},{p.Y:0} {p.W:0}x{p.H:0})"); }
+                    if (orphan || onBar) break;
+                }
+            }
+        }
+        check(orphans == 0, $"numbers stay with their unit at every landscape shape: an area hit plus a team heal on every unit at once, {total} numbers, none far from its anchor{(firstBad != null ? "; first: " + firstBad : "")}");
+        check(onBars == 0, $"numbers never on a bar, from their start to the top of their rise ({total} numbers)");
+        // Orphan catches a number over nobody (the owner's "Turn Meter -15%" on the far left).
+        check(NumberLayout.Orphan(new NumBox(100, 500, 200, 60), 900, 400, 60) && !NumberLayout.Orphan(new NumBox(900, 400 + NumberLayout.AboveTag * 60, 200, 60), 900, 400, 60),
+              "numbers: a number 700 px from its unit is an orphan; one at its start is not");
+        check(NumberLayout.IsWord("Turn Meter +25%", null) && !NumberLayout.IsWord("+1,200", null) && !NumberLayout.IsWord("CRIT 2,501", null) && !NumberLayout.IsWord("1,284", "WEAK") && NumberLayout.HealSize == 0.65,
+              "numbers: identical status words in one instant merge into one line, numbers and CRITs never do; heals at 65% size");
+    }
+
+    // ---------- numbers: deterministic off the bars (stage 15 gate, run 47433832882, L163) ----------
+    // The gate logged numbersOnBars=1 at 21:9 (2520x1080) and 4:3 (2048x1536) in one build and not in the next: the shrink
+    // fallback returned the full-size spot ON a bar when every shrunk spot was taken, and a bar that moved after a number was
+    // placed (the camera backing off at the start) landed on it; three more builds failed at 2400x1080 and 2000x923 too. Here: those four shapes, every line-up plus a dense 7-unit
+    // one, three hits per unit at once (a multi-hit on every foe, a heal and a status word on every ally), 40 random
+    // spreads each; then every bar moves (a camera pull-back) and each number is reflowed.
+    static void NumbersDense(Action<bool, string> check)
+    {
+        var shapes = DisplayShapes.Matrix.Where(x => new[] { (2520, 1080), (2048, 1536), (2400, 1080), (2000, 923) }.Contains((x.PxW, x.PxH))).ToList();
+        var cases = Cases.Concat(new[] { ("4v3 dense", Enumerable.Range(0, 4).Select(i => new LineUnit(i % 2 == 1, false, 1.5)).ToArray(),
+                                                     Enumerable.Range(0, 3).Select(i => new LineUnit(i % 2 == 0, false, 1.5)).ToArray()) }).ToList();
+        int total = 0, shown = 0, onBars = 0, orphans = 0, movedOn = 0, reflowed = 0, gone = 0; string firstBad = null;
+        foreach (var s in shapes)
+        foreach (var c in cases)
+        {
+            var L = Lay(s, c.Item2, c.Item3);
+            double h = 34 * s.PxH / DisplayShapes.PhoneRefH, top = HudBottom * s.Scale;
+            List<NumBox> Px(IEnumerable<PlateBox> bs, double k, double dy) => bs.Select(b => new NumBox(
+                s.PxW / 2.0 + ((b.X + b.W / 2) * s.Scale - s.PxW / 2.0) * k, s.PxH - (b.Y + b.H / 2) * s.Scale + dy, (b.W + 8) * s.Scale * k, (b.H + 6) * s.Scale * k)).ToList();
+            var bars = Px(L.Bars, 1, 0);
+            for (int seed = 0; seed < 40; seed++)
+            {
+                var rnd = new Random(seed);
+                var live = new List<(NumBox box, double ax, double ay, double h, double rise)>();
+                foreach (var f in L.Figs)
+                {
+                    var a = Units(L.View, s, f.Feet + new V3(0, f.H * 0.42, 0));
+                    double ax = a.x * s.Scale, ay = s.PxH - a.y * s.Scale;
+                    foreach (var text in f.Ally ? new[] { "+1,337", "Turn Meter +25%", "+204" } : new[] { "12,284", "9,871", "CRIT 15,002" })
+                    {
+                        double hh = text.StartsWith("+") ? h * NumberLayout.HealSize : h, w = NumberLayout.Width(text, hh) * 1.08;
+                        var box = NumberLayout.PlaceBattle(ax, ay, w, hh * 1.3, live.Select(x => x.box).ToList(), s.PxW, s.PxH, top, NumberLayout.Rise * hh,
+                                                           rnd.NextDouble() * 2 - 1, bars, out var riseUsed, out var shrink, out bool show);
+                        total++;
+                        if (!show) continue;
+                        shown++;
+                        live.Add((box, ax, ay, hh * 1.3 * shrink, riseUsed));
+                    }
+                }
+                foreach (var n in live)
+                    foreach (double up in new[] { 0.0, n.rise / 2, n.rise })
+                    {
+                        var now = new NumBox(n.box.X, n.box.Y + up, n.box.W, n.box.H);
+                        bool onBar = NumberLayout.OnPlates(new[] { now }, bars) > 0, orphan = NumberLayout.Orphan(now, n.ax, n.ay, n.h);
+                        if (onBar) onBars++; if (orphan) orphans++;
+                        if ((onBar || orphan) && firstBad == null) firstBad = $"{s.Name} {c.Item1} seed {seed}: ({now.X:0},{now.Y:0} {now.W:0}x{now.H:0}) {(onBar ? "on a bar" : "orphan")}";
+                        if (onBar || orphan) break;
+                    }
+                // The camera backs off a step a third of the way through every number's rise: bars shrink toward the centre
+                // and drop a little. Each number its bar now covers is reflowed (Vfx.KeepOffBars); none may stay on a bar.
+                var moved = Px(L.Bars, 0.93, -0.02 * s.PxH); const double k = 0.33;
+                for (int i = 0; i < live.Count; i++)
+                {
+                    var n = live[i];
+                    var now = new NumBox(n.box.X, n.box.Y + n.rise * k, n.box.W, n.box.H);
+                    if (!NumberLayout.OnBars(now, n.rise * (1 - k), moved)) continue;
+                    movedOn++;
+                    var box = n.box; double rise = n.rise;
+                    double ax = s.PxW / 2.0 + (n.ax - s.PxW / 2.0) * 0.93, ay = n.ay - 0.02 * s.PxH;   // the anchor moves with the camera
+                    var others = live.Where((_, j) => j != i).Select(x => new NumBox(x.box.X, x.box.Y + x.rise * k, x.box.W, x.box.H)).ToList();
+                    if (!NumberLayout.Reflow(ref box, ref rise, k, ax, ay, others, s.PxW, s.PxH, top, moved)) { gone++; live.RemoveAt(i--); continue; }
+                    reflowed++;
+                    live[i] = (box, ax, ay, n.h, rise);
+                    foreach (double kk in new[] { k, (1 + k) / 2, 1.0 })
+                    {
+                        var at = new NumBox(box.X, box.Y + rise * kk, box.W, box.H);
+                        if (NumberLayout.OnPlates(new[] { at }, moved) > 0) { onBars++; firstBad ??= $"{s.Name} {c.Item1} seed {seed}: reflowed number still on a moved bar"; break; }
+                    }
+                }
+            }
+        }
+        check(onBars == 0, $"numbers never on a bar at 21:9, 20:9, the S26+ and 4:3, dense line-ups, 40 spreads, after the camera backs off too ({total} numbers, {shown} drawn, {movedOn} covered by a moved bar: {reflowed} reflowed, {gone} gone){(firstBad != null ? "; first: " + firstBad : "")}");
+        check(orphans == 0, $"numbers drawn at 21:9, 20:9, the S26+ and 4:3 stay with their unit ({shown} drawn)");
+        check(shown >= total * 0.9, $"numbers: the off-the-bars rule drops at most 1 in 10 even three-deep on every unit ({shown} of {total} drawn)");
+        // A number boxed in by bars on every side is not drawn on one: it goes above the bar row or is skipped.
+        var cage = new List<NumBox> { new NumBox(500, 500, 400, 40), new NumBox(500, 560, 400, 40), new NumBox(500, 620, 400, 40), new NumBox(500, 680, 400, 40), new NumBox(500, 740, 400, 40), new NumBox(500, 800, 400, 40), new NumBox(500, 860, 400, 40) };
+        var caged = NumberLayout.PlaceBattle(500, 480, 120, 40, new List<NumBox>(), 1000, 1000, 80, 40, 0, cage, out var cr, out _, out bool cShow);
+        check(!cShow || (NumberLayout.OnPlates(new[] { caged, new NumBox(caged.X, caged.Y + cr, caged.W, caged.H) }, cage) == 0),
+              "numbers: one with bars on every side is skipped or put above the bar row, never on a bar");
+    }
+
+    // ---------- the client uses the rules, and the build fails on them ----------
+    static string Repo([System.Runtime.CompilerServices.CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here), "..", ".."));
+    static string Src(string rel) { var p = Path.Combine(Repo(), rel); return File.Exists(p) ? File.ReadAllText(p) : ""; }
+    static void Sources(Action<bool, string> check)
+    {
+        string bc = Src("unity/Assets/Sigilbound/Client/BattleController.cs"), bars = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs"),
+               vfx = Src("unity/Assets/Sigilbound/Client/Vfx.cs"), shots = Src("unity/Assets/Sigilbound/Client/ShotsMode.cs"),
+               smoke = Src("tools/unity-smoke-check.sh"), wf = Src(".github/workflows/sigilbound-unity.yml"), cv = Src("unity/Assets/Sigilbound/Client/CharacterView.cs");
+        if (bc.Length == 0) { check(true, "battle layout sources: not in this checkout (skipped)"); return; }
+        check(bars.Contains("BattleLine.Slots(") && bars.Contains("BattleLine.View(") && bars.Contains("BattleLine.TitanView(") && bars.Contains("UnitBar.Resolve(") && bars.Contains("LayoutRules."),
+              "client: the battle places units, the camera and the bars from Core BattleLine / UnitBar and measures LayoutRules");
+        check(vfx.Contains("NumberLayout.Orphan(") && vfx.Contains("NumberLayout.PlaceBattle(") && vfx.Contains("NumberLayout.IsWord(") && bc.Contains("NumberLayout.HealSize")
+              && vfx.Contains("if (!show) return;") && vfx.Contains("NumberLayout.Reflow(") && bars.Contains("vfx.KeepOffBars();"),
+              "client: numbers are placed near their unit, orphans are counted, identical words merge, heals are 65%");
+        check(!bc.Contains("DrawTurnBar(") && !bc.Contains("fx.CastCircle(") && cv.Contains("TurnRing") && !cv.Contains("view.Aura = Part("),
+              "client: no turn strip, no rune disc under casters, no element discs; the soft turn ring is the only turn cue");
+        check(shots.Contains("-sbShotsLayout") && shots.Contains("SBLAYOUT") && smoke.Contains("SBLAYOUT") && smoke.Contains("BROKEN") && wf.Contains("-sbShotsLayout") && wf.Contains("2000x923"),
+              "smoke: the battle layout tour runs at 2000x923 and the smoke check fails the build on a BROKEN SBLAYOUT line");
+        check(bars.Contains("Ui.Safe.yMax, !IsTitan)") && bars.Contains("_pull += (float)BattleLine.PullStep;") && !bars.Contains("IsTitan ? 0 : BattleLine.PullStep")
+              && bars.Contains("!Ui.Landscape));") && bars.Contains("r.Detail = sb.ToString();"),
+              "candidate 2: the Titan's worm view counts its sides and top (not the waist crop) and backs off for them; portrait bars are compact; a bar on a body names the pair");
+        var titanBody = new PlateBox(100, 300, 80, 700);
+        check(LayoutRules.AtEdge(titanBody, 0, 1040, 923) && !LayoutRules.AtEdge(titanBody, 0, 1040, 923, false) && LayoutRules.AtEdge(new PlateBox(-5, 300, 80, 200), 0, 1040, 923, false),
+              "edge rule: the bottom counts except in the Titan's worm view; the sides always count");
+        check(bars.Contains("boss && Ui.Landscape, s, !Ui.Landscape)") && bars.Contains("if (boss && Ui.Landscape)") && vfx.Contains("out double shrink") && Src("unity/Assets/Sigilbound/Core/BattleLine.cs").Contains("float floor = Math.Min(hudBottom, b0.Y);"),
+              "candidate 3: portrait bosses drop the crown plate, a number with no clear spot shrinks, the placer starts from the bar's own height");
+    }
+}

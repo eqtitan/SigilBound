@@ -211,6 +211,7 @@ namespace Sigilbound.Client
             if (Input.GetKeyDown(KeyCode.Escape)) Back(); // Android back button
             if (Screen != ScreenId.Battle) UpdateLineup();
             if (Arena != null) Arena.MenuShift = Screen == ScreenId.Home && Ui.Landscape && !_shotNoUi && _shotLineup == null ? _homeShiftX : 0f;
+            UpdateTeamCamera(); if (Arena != null && Arena.TeamView.HasValue) Arena.MenuShift = 0f;   // Home / Friends: the team camera (App.TeamCamera.cs)
             if (Screen == ScreenId.Hero && !ModalOpen) UpdateHeroViewer();
             CheckPopups();
             UpdatePower();
@@ -358,7 +359,7 @@ namespace Sigilbound.Client
                     want = h == null ? new List<(HeroDef, Element)>() : new List<(HeroDef, Element)> { (GameData.Hero(h.id), GameData.Hero(h.id).Element) };
                     gear = new List<GearLook> { G.GearLookOf(h) };
                     puzzle = new List<bool> { G.HoldsPuzzle(h) };
-                    scale = 1.5f; single = true; break;
+                    scale = HeroViewScale; single = true; break;
 #if !SB_STORE
                 case ScreenId.FriendProfile:
                     var fr = Online.Friend(_friendId);
@@ -366,6 +367,9 @@ namespace Sigilbound.Client
                         : fr.profile.heroes.Where(x => GameData.Hero(x.id) != null).Take(4).Select(x => (GameData.Hero(x.id), GameData.Hero(x.id).Element)).ToList();
                     break;
 #endif
+                // Long list screens with cards edge to edge: no team behind them (it showed through the gaps between the cards
+                // and the dungeon's pinned header: stage 12 art gate).
+                case ScreenId.Dungeon: case ScreenId.Orchard:
                 case ScreenId.Chat: case ScreenId.Blocked:
                     want = new List<(HeroDef, Element)>(); break;
                 case ScreenId.Intro:
@@ -383,6 +387,8 @@ namespace Sigilbound.Client
             GearLook GearAt(int i) => gear != null && i < gear.Count ? gear[i] : null;
             bool PuzzleAt(int i) => puzzle != null && i < puzzle.Count && puzzle[i];
             string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : ""))) + (single ? "!" : "");
+            bool team = TeamScreen && !single;   // Home / Friends: the closer staggered group (App.TeamCamera.cs)
+            if (team) key += "#team" + Screen;
             if (key == _lineupKey) return;
             ClearLineup();       // resets _lineupKey, so set the key after it (the other way round rebuilt
             _lineupKey = key;    // the menu heroes every frame, and their models never finished loading)
@@ -392,6 +398,11 @@ namespace Sigilbound.Client
                 var pos = single ? new Vector3(0, 0, 0.4f) : new Vector3(LineupX(want.Select(x => x.def.Id).ToList(), i), 0, 0.6f + (i % 2) * 0.5f);
                 if (want.Count == 1 && !single) pos = new Vector3(0, 0, 0.6f);
                 var toCam = Arena.Cam.transform.position - pos; toCam.y = 0;
+                if (team)
+                {
+                    pos = TeamPos(want.Select(x => x.def.Id).ToList(), i);
+                    toCam = (Screen == ScreenId.Friends ? WallPos : new Vector3(0, 0, -9f)) - pos; toCam.y = 0;
+                }
                 var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, scale, GearAt(i));
                 if (PuzzleAt(i)) HellsPuzzle.Attach(v);
                 _lineup.Add(v);
@@ -440,6 +451,7 @@ namespace Sigilbound.Client
         void OnGUI()
         {
             if (_shotNoUi) return;
+            Ui.OnHint ??= Toast;   // press-and-hold hints (Ui.Hint) show as a toast
             try { DrawGui(); }
             finally { GUI.enabled = true; GUI.matrix = Matrix4x4.identity; Updater.Overlay(); }
         }
@@ -448,6 +460,7 @@ namespace Sigilbound.Client
         {
             // Battle, the modes hub and (in landscape) Home, the map and team setup use the whole width; menus a column.
             bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home) && Ui.Landscape);
+            if (Screen == ScreenId.Friends && Ui.Landscape && FriendsSoonShown) wide = true;   // the coming-soon page beside the team
             Ui.Begin(wide);
             GUI.enabled = !ModalOpen; // a modal blocks taps on the screen behind it
             if (Screen == ScreenId.Battle) { Battle.DrawHud(); Tutorial.DrawBattle(this); DrawModalAndToasts(); return; }
@@ -499,22 +512,28 @@ namespace Sigilbound.Client
             float x = Ui.Landscape ? sc.x : Mathf.Max(8, sc.x);
             var bar = r;
             r = new Rect(r.x, r.y + (r.height - 44) / 2, r.width, 44); // chips stay centred when the bar is taller (the campaign map)
-            // Currency chips: a drawn icon (Icons.cs) plus the amount.
-            void Chip(Icons.Cur cur, long amount)
+            // Currency chips: a drawn icon (Icons.cs) plus the amount. A tap (or press and hold) says what it is and where
+            // more comes from (owner's choices, 2026-12-02: Worn, Mystic and Radiant differed by colour only).
+            float chipsEnd = (Ui.Landscape ? sc.xMax : Mathf.Min(Ui.W - 8, sc.xMax)) - Mathf.Max(44, Ui.Tap) - 6;
+            void Chip(Icons.Cur cur, long amount, string key)
             {
                 string text = Ui.Fmt(amount); var c = Icons.CurColor(cur);
                 var w = Mathf.Max(48, text.Length * 7.4f + 30);
-                Ui.Panel(new Rect(x, r.y + 8, w, 28), Palette.Well, Palette.Bronze, 13);
+                if (x + w > chipsEnd) return;   // a narrow portrait bar drops the last chips rather than run under the menu
+                var cr = new Rect(x, r.y + 8, w, 28);
+                Ui.Panel(cr, Palette.Well, Palette.Bronze, 13);
                 // The same picture as everywhere else for this item (Icons.Currency: painted, vector fallback).
                 Icons.Currency(new Rect(x + 7, r.y + 14, 16, 16), cur);
                 Ui.Text(new Rect(x + 24, r.y + 8, w - 30, 28), text, 12, c, FontStyle.Bold, TextAnchor.MiddleCenter);
+                if (Ui.Button(new Rect(cr.x, r.y, cr.width, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
                 x += w + 5;
             }
-            Chip(Icons.Cur.Gold, G.S.gold);
-            Chip(Icons.Cur.WornShard, G.S.shardCommon);
-            Chip(Icons.Cur.MysticShard, G.S.shardMystic);
-            Chip(Icons.Cur.RadiantShard, G.S.shardRadiant);
-            Chip(Icons.Cur.Essence, G.S.essence);
+            Chip(Icons.Cur.Gold, G.S.gold, "gold");
+            Chip(Icons.Cur.WornShard, G.S.shardCommon, "worn");
+            Chip(Icons.Cur.MysticShard, G.S.shardMystic, "mystic");
+            Chip(Icons.Cur.RadiantShard, G.S.shardRadiant, "radiant");
+            Chip(Icons.Cur.Essence, G.S.essence, "essence");
+            Chip(Icons.Cur.Tome, G.S.tomes, "tomes");
             // The menu button: 44 wide and the bar's full height to tap, the plate as before.
             float mx1 = Ui.Landscape ? sc.xMax : Mathf.Min(Ui.W - 8, sc.xMax);
             var menu = new Rect(mx1 - 38, r.y + 6, 38, 32);
@@ -565,7 +584,7 @@ namespace Sigilbound.Client
         int NavBadge(ScreenId id)
         {
             if (id == ScreenId.Home) return HomeBadge();
-            if (id == ScreenId.Trials) return G.TrialsBadge();
+            if (id == ScreenId.Trials) return HomeNext.TrialsClaimable(G);   // red only for something to claim (a neutral dot for tries left)
 #if !SB_STORE
             if (id == ScreenId.Friends && Online.SignedIn) return Online.Unread.messages + Online.Unread.requests;
 #endif
@@ -593,7 +612,8 @@ namespace Sigilbound.Client
                 if (!Icons.Painted(new Rect(cell.x + w / 2 - 15, r.y + 4, 30, 30), pn, on ? 1f : 0.55f)) Icons.Draw(new Rect(cell.x + w / 2 - 12, r.y + 8, 24, 24), it.icon, tint);
                 Ui.FitText(new Rect(cell.x + 1, r.y + 34, w - 2, 22), it.label, 12, tint); // shrinks to its cell at any text size
                 int badge = NavBadge(it.id);
-                Ui.Badge(new Vector2(cell.x + w / 2 + 22, r.y + 16), badge); // the one red badge (blue on Trials before)
+                Ui.Badge(new Vector2(cell.x + w / 2 + 22, r.y + 16), badge); // the one red badge: something to claim
+                if (badge == 0 && it.id == ScreenId.Trials && HomeNext.TrialsWaiting(G)) Ui.NeutralDot(new Vector2(cell.x + w / 2 + 20, r.y + 10));   // tries or runs waiting
             }
         }
         int HomeBadge()

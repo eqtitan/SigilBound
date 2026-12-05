@@ -171,6 +171,9 @@ namespace Sigilbound.Core
                 s.orchard.built = Json.Bool(orc, "built");
             }
 
+            // Best battle times (Core/BestTimes.cs): "best" from save version 2; a version 1 save simply has none yet.
+            s.best = Game.BestFrom(Json.Obj(root, "best"));
+
             var m = Json.Obj(root, "modes");
             if (m != null)
             {
@@ -336,6 +339,8 @@ namespace Sigilbound.Core
                 if (s.orchard.built) orc["built"] = true; else orc.Remove("built");
                 root["orchard"] = orc;
             }
+            // Best times: written only once one is recorded, which also makes it a version 2 save.
+            if (s.best != null && s.best.Count > 0) { root["best"] = Game.BestTo(s.best); root["v"] = Math.Max(s.v, BestTimes.SaveVersion); }
             if (!string.IsNullOrEmpty(s.gameVersion)) root["gameVersion"] = s.gameVersion;
 
             if (s.modes != null && s.modes.initialized)

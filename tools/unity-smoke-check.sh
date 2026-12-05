@@ -17,16 +17,38 @@
 #     beyond the accepted cm in move_baseline.txt,
 #   - with the clip check (shots.log says "clip check tour on"): no clip-check hero tears past its accepted line
 #     (SBTEAR-HERO vs docs/sigilbound/art/tear_baseline.txt, PLAN step 136),
-#   - with the beat tour (SBBEAT-START): every contact's first hit cue within one frame at 60 steps per game second,
+#   - with the beat tour (SBBEAT-START): every contact's first hit cue within one frame at 60 steps per game second, no
+#     action over its hit-stop cap, and (with its later segments) basic strikes, a counter, Solenne and the Titan covered,
 #   - player.log has no NullReferenceException / MissingReferenceException /
 #     IndexOutOfRangeException whose message or stack trace is in Sigilbound code,
 #   - the high-detail heroes' KTX2 maps loaded (SBPERF hd lines say "KTX2 maps", no
 #     "KTX2 map not loaded" warning) and no LOD1 was refused by its mesh.
+#   tools/unity-smoke-check.sh DIR layout: the battle layout tour (-sbShotsLayout, the owner's S26+ 2000x923, phone UI
+#   scale; Core/BattleLine.cs LayoutRules) instead: DONE, at least 6 battle SBLAYOUT lines, and none says BROKEN (a bar on
+#   a body or another bar, a unit at the sides or top, an orphan number, a number on a bar, a hero under 20% of the height).
 set -uo pipefail
-DIR="${1:?usage: unity-smoke-check.sh DIR}"
+DIR="${1:?usage: unity-smoke-check.sh DIR [layout]}"
 SHOTS="$DIR/shots.log"; PLAYER="$DIR/player.log"
 fail=0
 bad() { echo "FAIL: $*"; fail=1; }
+
+if [ "${2:-}" = layout ]; then
+  if [ ! -f "$SHOTS" ] || ! grep -q '^DONE ' "$SHOTS"; then
+    bad "battle layout tour did not reach DONE; last lines:"; tail -n 15 "$SHOTS" 2>/dev/null | sed 's/^/    /'
+  fi
+  n=$(grep -c '^SBLAYOUT .* inProgress=True .*bars=' "$SHOTS" 2>/dev/null || true)
+  grep '^SBLAYOUT ' "$SHOTS" 2>/dev/null | sed 's/^/    /'
+  [ "${n:-0}" -ge 6 ] || bad "battle layout tour: only ${n:-0} battle SBLAYOUT lines (want 6+)"
+  if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$SHOTS" 2>/dev/null; then
+    bad "battle layout rules broken in a real build (BattleLineTests checks the same rules offline):"
+    grep '^SBLAYOUT .* inProgress=True .*BROKEN' "$SHOTS" | sed 's/^/    /'
+  fi
+  if grep -E -q '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException).*' "$PLAYER" 2>/dev/null && grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | grep -q 'Sigilbound'; then
+    bad "an exception in Sigilbound code during the battle layout tour:"; grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | head -n 12 | sed 's/^/    /'
+  fi
+  [ $fail -eq 0 ] && echo "ok: battle layout tour ($n battle shots, no broken rule)"
+  exit $fail
+fi
 
 if [ ! -f "$SHOTS" ]; then
   bad "no shots.log (the tour never started)"
@@ -110,15 +132,33 @@ fi
 # contact's first hit cue (sound, sparks, number, reaction) fires within one frame of the contact (2026-12-01: they
 # waited out the hit-stop, 3-11 frames late in run 46596127243). A contact is paired with the first cue from the same
 # attacker before its next contact; a contact with no cue (a hit fully absorbed by a shield) is skipped, but at least two
-# contacts must pair.
+# contacts must pair. Pairs never cross a segment (SBBEAT-START). Since 2026-12-04 (motion audit):
+#   - no action holds more hit-stop than its cap (SBBEAT action stop=<s> cap=<s>; MECHANICS.md 4.1, 0.25 s at 1x);
+#   - when the tour has its later segments: beats-basics shows at least two basic strikes, a counter and Solenne's strike,
+#     and beats-titan at least one of the Titan's blows (any contact by a unit outside the segment's team).
 if [ -f "$SHOTS" ] && grep -q '^SBBEAT-START' "$SHOTS"; then
-  pairs=$(awk '$1=="SBBEAT" && $3=="contact" { who=$4; open[who]=$2; next }
+  pairs=$(awk '$1=="SBBEAT-START" { delete open; next }
+               $1=="SBBEAT" && $3=="contact" { who=$4; open[who]=$2; next }
                $1=="SBBEAT" && $3=="cue" { split($5, f, "="); w=f[2]; if (w in open) { print w, open[w], $2 - open[w]; delete open[w] } }' "$SHOTS")
   npair=$(grep -c . <<<"$pairs" || true)
-  late=$(awk '$3 > 1 { print "cue " $3 " frames after " $1 "'"'"'s contact at frame " $2 }' <<<"$pairs")
+  late=$(awk '$3 > 1 || $3 < 0 { print "cue " $3 " frames after " $1 "'"'"'s contact at frame " $2 }' <<<"$pairs")
   if [ -z "$pairs" ] || [ "${npair:-0}" -lt 2 ]; then bad "beat tour paired ${npair:-0} contacts with their cues (need 2 or more)"
   elif [ -n "$late" ]; then bad "hit cues late against their contact (SBBEAT, 60 frames per game second):"; sed 's/^/    /' <<<"$late"
   else echo "ok: $npair contacts, every hit cue within one frame (SBBEAT)"; fi
+  over=$(awk '$1=="SBBEAT" && $3=="action" { split($5, a, "="); split($6, c, "="); if (a[2] + 0 > c[2] + 0.0005) print $4 " held " a[2] " s, cap " c[2] " s (frame " $2 ")" }' "$SHOTS")
+  nact=$(grep -c '^SBBEAT [0-9]* action ' "$SHOTS" || true)
+  if [ -n "$over" ]; then bad "actions over the hit-stop cap (SBBEAT action):"; sed 's/^/    /' <<<"$over"
+  else echo "ok: ${nact:-0} actions within the hit-stop cap (SBBEAT action)"; fi
+  if grep -q '^SBBEAT-START beats-basics' "$SHOTS"; then
+    cov=$(awk '$1=="SBBEAT-START" { seg=$2; split($5, t, "="); delete team; n=split(t[2], m, ","); for (i=1;i<=n;i++) team[m[i]]=1; next }
+               $1=="SBBEAT" && $3=="contact" && seg=="beats-basics" { if ($5=="clip=counter") ctr++; else if ($7=="ult=0") basic++; if ($4=="solenne") sol++ }
+               $1=="SBBEAT" && $3=="contact" && seg=="beats-titan" && !($4 in team) { tit++ }
+               END { printf "%d %d %d %d", basic, ctr, sol, tit }' "$SHOTS")
+    read -r nbasic nctr nsol ntit <<<"$cov"
+    if [ "${nbasic:-0}" -lt 2 ] || [ "${nctr:-0}" -lt 1 ] || [ "${nsol:-0}" -lt 1 ] || [ "${ntit:-0}" -lt 1 ]; then
+      bad "beat tour coverage: basic strikes ${nbasic:-0} (need 2), counters ${nctr:-0} (1), Solenne ${nsol:-0} (1), Titan blows ${ntit:-0} (1)"
+    else echo "ok: beat tour covers $nbasic basic strikes, $nctr counters, Solenne ($nsol) and $ntit Titan blows"; fi
+  fi
 fi
 
 # Tear detector (PLAN step 136, Core/Rig/TearCheck.cs): each clip-check hero's SBTEAR-HERO line (the worst frame of each

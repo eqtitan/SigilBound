@@ -35,6 +35,8 @@ namespace Sigilbound.Client
         {
             var on = Online;
             float y0 = area.y + 8;
+            // While friends and chat can't be reached: the coming-soon page and the works board (App.TeamCamera.cs).
+            if (FriendsSoonShown) { DrawFriendsSoon(area); return; }
             if (!on.Probed || on.Busy && on.Data == null)
             {
                 Ui.Text(new Rect(Pad, y0, 300, 32), "Friends", 22, Palette.Text, FontStyle.Bold);

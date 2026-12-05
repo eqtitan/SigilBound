@@ -44,8 +44,8 @@ matters.
 
 - Content stays inside `Ui.Safe` (camera hole, rounded corners); full-width bars may paint edge to edge but keep their
   contents in `Ui.SafeContent`.
-- Anchor to edges and centres, not to fixed offsets from a corner: HUD corner buttons to the safe corners, the turn bar
-  and round pill to the centre, the skill bar to the bottom right.
+- Anchor to edges and centres, not to fixed offsets from a corner: the battle HUD's Pause and round pill to the safe top
+  left, Auto and speed to the top right, the skill banner to the centre, the skill buttons to the bottom right.
 - Wide aspects (19.5:9 and up): the extra width goes to the sides of centred content and to the battle view; menus keep
   their 390-unit column centred (Home and the battle use the full width). Tall aspects (portrait): the extra height goes to
   scrolling lists, never to stretched art.
@@ -81,24 +81,35 @@ matters.
 ## 6. Labels that know their obstacles
 
 - A label's box is its whole footprint. Icons that hang outside the box land on the next label ("M1wenna", Azura's "40").
-- Battle units wear the owner-approved **unit frame** (`Core/UnitFrame`, 2026-12-01 "Build as shown"): one compact box
-  just above the head; status icons inside it on top (buffs from the left on a gold rim, debuffs from the right on a red
-  rim, turns as a small number, "+N" after 5, 4 in portrait); below them the element-coloured level badge, the health bar
-  (green ally, red enemy, a shield as a pale band on its end), the break meter when it fills and a thin turn-meter bar.
-  No names over units by default: they stay in the turn strip, the Status panel and on a tap; bosses and the Titan keep a
-  name row; Settings > Battle > Show names puts names on every frame. The target / ULT / Zz chip hangs on the box's
-  top-right edge, WEAK / RESIST on its top-left; the frame with its chips is one obstacle (`UnitFrame.Footprint`).
-- Frames are placed highest first (the far row has the least room) and each takes the nearest free spot, sideways
-  cheaper than up or down, within a few rows of its unit, at least 8 dp apart (`PlateLayout.Resolve` gap = `Ui.Dp(8)`); an ally
-  frame stays over its own ally, never among the enemy frames. Portrait and narrow landscape (under 900 units, 4:3) use the
-  compact 86-unit frame.
-- Floating numbers rise in a lane just above the hit unit's frame (the frame's top is their anchor), stack, and move at most `NumberLayout.MaxDrift` sideways; they never start on
-  a plate. Combat text says what changed and by how much: every effect word carries its value ("Turn Meter -30%",
-  "Pulled: Turn Meter -20%", "2 debuffs cleansed").
+- Battle units wear the owner-approved **slim bar** (battle layout mockup round 6, approved 2026-12-03; `Core/UnitBar`,
+  `Client/BattleController.Bars.cs`): one bar about 200x20 px just above the head, 10 px clear of it: the element-coloured
+  level badge, the health bar (green ally, red enemy, a shield as a pale band on its end) over a thin turn-meter strip and
+  the break meter; above it a row of up to three status icons (buffs first, "+N" after), the shield chip with its value at
+  the row's right end and, on a foe, its intent icon (tap for the details). A boss's bar is 1.35x wide with a gold crown
+  plate carrying its name and a BOSS badge; the Titan's is 1.6x wide, above its head. No names by default (a tap on a
+  bar, or Settings > Battle > Show names, puts the name in the icon row). On a manual turn a target's bar carries
+  ▲ WEAK / ▼ RESIST in its icon row.
+- **A bar never sits on a body or on another bar.** Bars are placed highest first; each takes the cheapest free spot
+  (10 units sideways, 8 up, up costs 1.6x) clear of every other unit's body and every placed bar, with 3 units round
+  each bar and 6 round a boss's or the Titan's (`UnitBar.Resolve`). The Titan's body behind the team is not an obstacle
+  for the heroes' bars. The rules (`Core/LayoutRules`) are measured between units standing at their spots.
+- **Nobody at any screen edge, feet included** (stage 12 gate, B9). The battle camera fits the line-up, whole bodies and
+  0.68 of each unit's width either side, to 94% of the width (`BattleLine.View`) and backs off while a real model still
+  touches any edge. Heroes stand at least 18% of the height on landscape phones, 15% on other landscape shapes, 8% in portrait (`LayoutReport.MinHeroFor`); the real build checks it at every matrix shape. In Titan fights the shipped worm view crops the team at the waist by design, so there only the sides and top count. Portrait bars are 0.68 as wide (`UnitBar.CompactK`) and a portrait boss shows its BOSS badge without the crown plate. Bars keep 2 units clear of every other body (`UnitBar.BodyGap`).
+- No turn strip: the soft ring under the unit whose turn it is is the only turn cue (no rune disc, no element discs).
+- Floating numbers rise from the hit unit itself (its upper body, under its bar) with a dark outline; they stay with
+  their unit (`NumberLayout.Orphan`: within 2 of their heights sideways, a few rows up or down) and never sit on a bar
+  for their whole rise (`NumberLayout.PlaceBattle`; a number with no room to rise fades in place). Heals are 65% of a
+  damage number; WEAK / RESIST is a tag beside the number; identical status words in one instant are one line over the
+  group; shields show on the bars, not as floating text. Combat text says what changed and by how much: every effect
+  word carries its value ("Turn Meter -30%", "Pulled: Turn Meter -20%", "2 debuffs cleansed").
+- Portrait looks straight across the lane from behind the allies, each row in two staggered ranks (`BattleLine.PortraitSlots`; allies at the bottom, foes at the top) with a wider
+  lens; the same bar and number rules hold, figures are smaller (the row runs across the narrow side).
 - Map labels take the first free spot round their medallion, clear of every medallion, label, the title ribbon and the
   counter, inside the map (`MapLayout.Labels`); medallions are sized from the painting's height (`MapLayout.MedalSize`).
-- Check layouts by measured boxes (`SBPLATES`, the rule tests) and by looking at the frames; metrics alone have missed a
-  plate on its own unit's head (L068).
+- Check layouts by measured boxes (`SBLAYOUT`, `SBPLATES`, the rule tests) and by looking at the frames; metrics alone
+  have missed a plate on its own unit's head (L068). The battle rules run offline (`Tests~/BattleLineTests`, every shape)
+  and in every real build (the battle layout tour at 2000x923 in the smoke gate: a BROKEN `SBLAYOUT` line fails it).
 
 ## 7. Touch
 
@@ -118,5 +129,6 @@ matters.
 1. `cd unity/Tools~/models && node prepare-models.mjs`, then `cd unity/Tests~ && dotnet run -c Release`: the
    "Layout standard" section runs every rule at every shape.
 2. One real build (workflow_dispatch on the branch, once: L005), then open `sigilbound-unity-smoke/matrix/<shape>/` and
-   look at every frame, with its `shots.log` (`SBMATRIX`, `SBFIT`, `SBPLATES`, `SBFLASH`).
+   look at every frame, with its `shots.log` (`SBMATRIX`, `SBFIT`, `SBPLATES`, `SBFLASH`); battles also in
+   `sigilbound-unity-smoke/layout/` (`SBLAYOUT`).
 3. Compare the owner's shape (`phone-s26-land`, 2000x923) with the owner's screenshot when one exists.

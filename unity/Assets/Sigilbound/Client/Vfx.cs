@@ -124,27 +124,81 @@ namespace Sigilbound.Client
             Destroy(lr.gameObject);
         }
 
-        // Floating numbers (art review M3): placed in screen space above the unit's head tag (Core NumberLayout),
-        // with a little random spread, stacked upward when several pop at once, and kept on screen for their whole
-        // rise. Drawn on top of everything (no depth test) with a dark drop shadow; a WEAK!/RESIST tag is its own
-        // smaller line under the number, in its own colour, so it stays readable over any background.
-        // anchor: the head-tag point in the world (BattleController.NumberAnchor). Reduce motion: no rise, a fade only.
-        sealed class Num { public Transform T; public TextMesh Main, Shadow, Tag, TagShadow; public NumBox Box; public float Depth, Rise, Age, Life, Up; public Color C, TagC; }
+        // Floating numbers (art review M3; owner-approved battle layout 2026-12-03): placed in screen space on the hit unit
+        // (Core NumberLayout.PlaceBattle: near its anchor, off every bar for the whole rise, stacked when several pop at
+        // once) and kept on screen for their whole rise. Drawn on top of everything (no depth test) with a dark outline all
+        // round and a drop shadow; a WEAK / RESIST tag sits beside the number in its own colour. The same status word on
+        // several units in one instant ("Turn Meter +25%" on four allies) is one line over the group.
+        // anchor: the hit unit's upper body in the world (BattleController.NumberAnchor). Reduce motion: no rise, a fade only.
+        sealed class Num
+        {
+            public Transform T; public TextMesh Main, Shadow, Tag, TagShadow; public TextMesh[] OutMain, OutTag;
+            public NumBox Box; public float Depth, Rise, Age, Life, Up, MainW, TagW, AX, AY, H, Th; public Color C, TagC;
+            public Vector3 W;   // its anchor in the world: re-projected when its bar moves under it (KeepOffBars)
+        }
         readonly List<Num> _nums = new List<Num>();
         Material _numMat;
         const float NumPx = 34f;           // a normal number's height at Ui.Scale 1 (pixels)
-        // The units' name plates in screen pixels (y up, like NumberLayout), set by BattleController each repaint:
-        // numbers never start on one (PLAN step 137).
+        const float TagK = 0.5f, TagGap = 0.25f;   // the tag's height and its gap from the number, in number heights
+        // The units' bars in screen pixels (y up, like NumberLayout), set by BattleController each repaint: numbers never
+        // sit on one.
         public readonly List<NumBox> Plates = new List<NumBox>();
-        // The battle HUD's bottom (round pill) in pixels from the top, set by BattleController; numbers stay below it.
+        public readonly List<NumBox> StillPlates = new List<NumBox>();   // the bars of units standing at their spots (the rule's count)
+        // The battle HUD's bottom in pixels from the top, set by BattleController; numbers stay below it.
         public float TopPx;
-        // Numbers on screen now that sit on a plate (the smoke tour's SBPLATES line).
+        public int LiveNumbers => _nums.Count;
+        // Numbers on screen now that sit on a bar (SBPLATES, SBLAYOUT).
         public int NumbersOnPlates()
         {
             var live = new List<NumBox>(_nums.Count);
             foreach (var n in _nums) if (n.T != null) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
             return Core.NumberLayout.OnPlates(live, Plates);
         }
+        // Bars move after a number is placed (the camera backs off at a battle's start, a bar finds new room when a model
+        // loads): a number its bar now covers is placed again from its anchor, or goes when no spot is left (Core
+        // NumberLayout.Reflow). BattleController calls this right after it sets Plates, before it counts NumbersOnStillBars,
+        // so the count no longer depends on frame timing (stage 15 gate, run 47433832882, L163).
+        public void KeepOffBars()
+        {
+            if (_cam == null || Plates.Count == 0) return;
+            for (int i = _nums.Count - 1; i >= 0; i--)
+            {
+                var n = _nums[i];
+                if (n.T == null) continue;
+                float k = Mathf.Clamp01(n.Age / n.Life);
+                if (!Core.NumberLayout.OnBars(new NumBox(n.Box.X, n.Box.Y + n.Rise * k, n.Box.W, n.Box.H), n.Rise * (1 - k), Plates)) continue;
+                var sp = _cam.WorldToScreenPoint(n.W);
+                if (sp.z > 0.1f) { n.AX = sp.x; n.AY = sp.y; }
+                _live.Clear(); foreach (var o in _nums) if (o != n && o.T != null) _live.Add(new NumBox(o.Box.X, o.Box.Y + o.Up, o.Box.W, o.Box.H));
+                var box = n.Box; double rise = n.Rise;
+                if (!Core.NumberLayout.Reflow(ref box, ref rise, k, n.AX, n.AY, _live, Screen.width, Screen.height, TopBand, Plates))
+                {
+                    _nums.RemoveAt(i); Destroy(n.T.gameObject); n.T = null;   // Float sees T == null and stops
+                    continue;
+                }
+                n.Box = box; n.Rise = (float)rise;
+                Place(n, n.H, n.Th);
+            }
+        }
+        float TopBand => Mathf.Max(Screen.height * 0.12f, TopPx);
+        public int NumbersOnStillBars()
+        {
+            var live = new List<NumBox>(_nums.Count);
+            foreach (var n in _nums) if (n.T != null) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
+            return Core.NumberLayout.OnPlates(live, StillPlates);
+        }
+        // Numbers on screen now that sit far from the unit they belong to (SBLAYOUT; Core NumberLayout.Orphan).
+        public int Orphans()
+        {
+            int k = 0;
+            foreach (var n in _nums)
+                if (n.T != null && Core.NumberLayout.Orphan(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H), n.AX, n.AY, n.Box.H)) k++;
+            return k;
+        }
+        public int LiveHeals { get { int k = 0; foreach (var n in _nums) if (n.Main != null && n.Main.text.StartsWith("+")) k++; return k; } }
+
+        readonly Dictionary<string, (Num num, float t, List<Vector2> anchors)> _words = new Dictionary<string, (Num, float, List<Vector2>)>();
+        readonly List<NumBox> _live = new List<NumBox>();
 
         public void Number(Vector3 anchor, string text, Color color, float size = 1f, string tag = null, Color? tagColor = null)
         {
@@ -156,28 +210,52 @@ namespace Sigilbound.Client
                 _numMat = new Material(_font.material) { name = "NumberOnTop" };
                 _numMat.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always); // never hidden behind a body
             }
-            float h = NumPx * Ui.ShortScale * size;   // the short side in both orientations (UI_LAYOUT.md rule 2): portrait drew them 25% bigger
+            if (tag != null) tag = tag.TrimEnd('!');
+            float h = NumPx * Ui.ShortScale * size;   // the short side in both orientations (UI_LAYOUT.md rule 2)
             float rise = Access.ReduceMotion ? 0f : (float)Core.NumberLayout.Rise * h;
-            float th = string.IsNullOrEmpty(tag) ? 0 : Mathf.Max(h * 0.62f, 20f * Ui.ShortScale); // the tag line
-            float boxH = h + th;
-            var live = new List<NumBox>(_nums.Count);
-            foreach (var n in _nums) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H)); // where each is now (they all rise at one speed)
-            double w = System.Math.Max(Core.NumberLayout.Width(text, h), string.IsNullOrEmpty(tag) ? 0 : Core.NumberLayout.Width(tag, th));
-            float top = Mathf.Max(Screen.height * 0.12f, TopPx); // the header, turn-order bar and round pill
-            var box = Core.NumberLayout.Place(sp.x, sp.y, w, boxH, live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates);
+            float th = string.IsNullOrEmpty(tag) ? 0 : Mathf.Max(h * TagK, 15f * Ui.ShortScale);
+            float mainW = (float)Core.NumberLayout.Width(text, h), tagW = th > 0 ? (float)Core.NumberLayout.Width(tag, th) : 0;
+            // The outlined glyphs run past the estimated box, so the box used for stacking is padded (30% taller, 8% wider).
+            float boxH = h * 1.3f; double w = (mainW + (th > 0 ? h * TagGap + tagW : 0)) * 1.08f;
+            float top = TopBand;
+            bool word = Core.NumberLayout.IsWord(text, tag);
+            if (word && _words.TryGetValue(text, out var g) && g.num.T != null && Time.time - g.t < Core.NumberLayout.MergeWindow)
+            {
+                // The same word again in one instant: one line, re-placed over the whole group.
+                g.anchors.Add(new Vector2(sp.x, sp.y));
+                float gx = 0, gy = float.MinValue; foreach (var a in g.anchors) { gx += a.x; gy = Mathf.Max(gy, a.y); }
+                gx /= g.anchors.Count;
+                _live.Clear(); foreach (var n in _nums) if (n != g.num) _live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
+                // At its drawn size; when the group has no spot off the bars it keeps the one it has.
+                var gb = Core.NumberLayout.PlaceBattle(gx, gy, g.num.Box.W, g.num.Box.H, _live, Screen.width, Screen.height, top, g.num.Rise, 0, Plates, out double gr, out _, out bool gShow);
+                if (gShow) { g.num.Box = gb; g.num.Rise = (float)gr; g.num.AX = gx; g.num.AY = gy; }
+                Place(g.num, h, th);
+                return;
+            }
+            _live.Clear(); foreach (var n in _nums) _live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H)); // where each is now
+            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y, w, boxH, _live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates, out double riseUsed, out double shrink, out bool show);
+            if (!show) return;   // no spot off the bars near its unit: not drawn rather than drawn on a bar (stage 15 gate)
+            if (shrink < 1) { float k = (float)shrink; h *= k; th *= k; mainW *= k; tagW *= k; }   // drawn smaller to fit between the bars (candidate 3)
 
             var go = new GameObject("num");
-            var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = rise, Life = 0.95f, C = color, TagC = tagColor ?? color };
+            var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = (float)riseUsed, Life = 0.95f, C = color, TagC = tagColor ?? color,
+                                MainW = mainW, TagW = tagW, AX = sp.x, AY = sp.y, H = h, Th = th, W = anchor };
+            num.OutMain = new TextMesh[4]; for (int i = 0; i < 4; i++) num.OutMain[i] = Line(go.transform, text, 99);
             num.Shadow = Line(go.transform, text, 100); num.Main = Line(go.transform, text, 101);
-            if (th > 0) { num.TagShadow = Line(go.transform, tag, 100); num.Tag = Line(go.transform, tag, 101); }
+            if (th > 0)
+            {
+                num.OutTag = new TextMesh[4]; for (int i = 0; i < 4; i++) num.OutTag[i] = Line(go.transform, tag, 99);
+                num.TagShadow = Line(go.transform, tag, 100); num.Tag = Line(go.transform, tag, 101);
+            }
             _nums.Add(num);
+            if (word) _words[text] = (num, Time.time, new List<Vector2> { new Vector2(sp.x, sp.y) });
             Place(num, h, th);
             StartCoroutine(Float(num, h, th));
         }
 
         TextMesh Line(Transform parent, string text, int order)
         {
-            var go = new GameObject(order == 100 ? "shadow" : "text"); go.transform.SetParent(parent, false);
+            var go = new GameObject(order == 101 ? "text" : "shadow"); go.transform.SetParent(parent, false);
             var tm = go.AddComponent<TextMesh>();
             tm.font = _font; tm.text = text; tm.fontSize = 64; tm.fontStyle = FontStyle.Bold;
             tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
@@ -186,7 +264,8 @@ namespace Sigilbound.Client
             return tm;
         }
 
-        // Puts the number's lines at its box (plus the rise so far), sized to stay the same on screen.
+        // Puts the number's lines at its box (plus the rise so far), sized to stay the same on screen: the number on the
+        // left, the tag beside it on the right, each with a four-way dark outline and the drop shadow.
         void Place(Num n, float h, float th)
         {
             float worldPerPx = 2f * n.Depth * Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, Screen.height);
@@ -201,8 +280,16 @@ namespace Sigilbound.Client
                 tm.transform.rotation = rot;
                 tm.characterSize = px * worldPerPx * 10f / tm.fontSize / 0.92f; // TextMesh line height ~ fontSize x characterSize / 10
             }
-            Set(n.Shadow, h, cx, top - h / 2, true); Set(n.Main, h, cx, top - h / 2, false);
-            Set(n.TagShadow, th, cx, top - h - th / 2, true); Set(n.Tag, th, cx, top - h - th / 2, false);
+            void Outline(TextMesh[] o, float px, float x, float y)
+            {
+                if (o == null) return;
+                float d = Mathf.Max(1.5f, px * 0.06f);
+                for (int i = 0; i < 4; i++) Set(o[i], px, x + (i % 2 == 0 ? -d : d), y + (i < 2 ? -d : d), false);
+            }
+            float total = n.MainW + (n.TagW > 0 ? h * TagGap + n.TagW : 0), mx = cx - total / 2 + n.MainW / 2, my = top - (float)n.Box.H / 2;
+            float tx = cx + total / 2 - n.TagW / 2, ty = my - (h - th) * 0.3f;
+            Outline(n.OutMain, h, mx, my); Set(n.Shadow, h, mx, my, true); Set(n.Main, h, mx, my, false);
+            Outline(n.OutTag, th, tx, ty); Set(n.TagShadow, th, tx, ty, true); Set(n.Tag, th, tx, ty, false);
         }
 
         IEnumerator Float(Num n, float h, float th)
@@ -212,12 +299,38 @@ namespace Sigilbound.Client
                 float k = n.Age / n.Life, a = k < 0.65f ? 1 : 1 - (k - 0.65f) / 0.35f;
                 Place(n, h, th);
                 Color C(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
+                var outline = new Color(0.03f, 0.02f, 0.05f, a * 0.95f);
                 n.Main.color = C(n.C, a); n.Shadow.color = new Color(0.04f, 0.02f, 0.06f, a * 0.85f);
                 if (n.Tag != null) { n.Tag.color = C(n.TagC, a); n.TagShadow.color = new Color(0.04f, 0.02f, 0.06f, a * 0.9f); }
+                if (n.OutMain != null) foreach (var o in n.OutMain) o.color = outline;
+                if (n.OutTag != null) foreach (var o in n.OutTag) o.color = outline;
                 yield return null;
             }
             _nums.Remove(n);
             if (n.T != null) Destroy(n.T.gameObject);
+        }
+
+        // The width in metres of a bold text line WorldText draws lineH metres tall (the font's real advances).
+        public static float TextWidth(string text, float lineH)
+        {
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font.RequestCharactersInTexture(text, 64, FontStyle.Bold);
+            float adv = 0;
+            foreach (char ch in text) if (font.GetCharacterInfo(ch, out var ci, 64, FontStyle.Bold)) adv += ci.advance; else adv += 32;
+            return adv * lineH / 64f * 1.04f;
+        }
+
+        // A depth-tested text line in the world (the Friends works board), lineH metres tall.
+        public static TextMesh WorldText(Transform parent, string text, Vector3 localPos, float lineH, Color c, FontStyle fs, TextAnchor anchor)
+        {
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var go = new GameObject("line"); go.transform.SetParent(parent, false); go.transform.localPosition = localPos;
+            var tm = go.AddComponent<TextMesh>();
+            tm.font = font; tm.text = text; tm.fontSize = 64; tm.fontStyle = fs; tm.color = c;
+            tm.anchor = anchor; tm.alignment = TextAlignment.Left;
+            tm.characterSize = lineH * 10f / 64f;
+            go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            return tm;
         }
 
         // Settings > Screen shake: full | reduced | off.

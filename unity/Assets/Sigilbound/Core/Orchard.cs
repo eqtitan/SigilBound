@@ -72,10 +72,14 @@ namespace Sigilbound.Core
         public static Reward OrchardRewards(int k, bool first)
         {
             var b = StageRewards(OrchardKeyStage, false);
-            var r = new Reward { Gold = b.Gold * (first && IsOrchardBoss(k) ? 3 : 1), Xp = b.Xp };
+            // XP rises with the stage (owner, build 638: stages 1, 2 and 10 all paid 16,675): the campaign's own curve carried
+            // on past 14-6, +2% of the level-60 base per stage (Curve.Act2RewardPerStage), so Orchard 1 pays what the stage after
+            // 14-6 would and Orchard 100 about 2.4x 14-6 (MYTHICAL.md "Orchard XP"). Gold and gear keep the owner's rules.
+            var r = new Reward { Gold = b.Gold * (first && IsOrchardBoss(k) ? 3 : 1), Xp = OrchardXp(k) };
             if (first) r.Seed = 1;
             return r;
         }
+        public static int OrchardXp(int k) => StageRewards(OrchardKeyStage + 1 + Math.Max(0, Math.Min(OrchardStages - 1, k)), false).Xp;
         public static int OrchardFirstGear(int k) => IsOrchardBoss(k) ? 5 : 4;
 
         public VictoryResult CompleteOrchard(int k)
@@ -112,8 +116,10 @@ namespace Sigilbound.Core
         public const float Top = 8, Gap = 10, IntroH = 70, Row = 70, OpenRowExtra = 4;
         public static float CardTop(float tap) => Top + tap + Gap + IntroH;
         public static float CardBottom(float tap) => CardTop(tap) + 92 + tap;
-        public static float OpenGroveH(float tap) => 64 + 2 * (tap + 6);
-        public static float Content(float tap, int groves) => CardBottom(tap) + Gap + groves * Row + 2 * (tap + 6) + 80;
+        // Each stage tile with its best time on its own line under it (stage 12 art gate: the time sat on the tile's frame).
+        public const float TileGap = 20;
+        public static float OpenGroveH(float tap) => 64 + 2 * (tap + TileGap);
+        public static float Content(float tap, int groves) => CardBottom(tap) + Gap + groves * Row + 2 * (tap + TileGap) + 80;
         // The grove holding the next stage, and the order the screen draws the groves in: that one first, under the Seeds card.
         public static int CurrentGrove(int cleared) => Math.Max(0, Math.Min(Game.OrchardStages / Game.OrchardBossEvery - 1, cleared / Game.OrchardBossEvery));
         public static int[] GroveOrder(int current, int groves) => new[] { current }.Concat(Enumerable.Range(0, groves).Where(g => g != current)).ToArray();

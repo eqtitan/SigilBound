@@ -145,6 +145,10 @@ namespace Sigilbound.Client
             float chipsH = Mathf.Max(44, Ui.Tap);
             // Compact: the menu camera slides so the team stands in the space left of the column (Core/HomeLayout).
             _homeShiftX = L.Compact ? (float)HomeLayout.ShiftFor((L.Team.CenterX - Ui.Left) / Ui.FullW, Ui.FullW / Ui.H) : 0f;
+            // The team camera (App.TeamCamera.cs, owner-approved mockup): a bigger team fitted into the gap between the side
+            // panels (compact: beside the one column), under the title.
+            _teamBox = L.Compact ? NdcBox(L.Team.X + 10, mid.yMax + 28, L.Team.X + L.Team.W - 10, area.yMax - 4)
+                                 : NdcBox(L.Left.XMax + 10, mid.yMax + 28, L.Right.X - 10, area.yMax - 4);
             if (L.Compact)
             {
                 // One full-height column on the right edge: login, achievements, quests, the help chips (it scrolls
@@ -179,14 +183,26 @@ namespace Sigilbound.Client
         }
 
         string HomeSubtitle() => $"Campaign {G.S.cleared}/{TotalStages} · {G.S.heroes.Count} heroes · {G.S.wins} wins";
-        float QuestsHeight => UiLayout.QuestsH(DailyQuests.Length);
+        float QuestsHeight => HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsH(DailyQuests.Length);   // all done: one line
 
         void HomeContinue(Rect r)
         {
             HomeCta = r;
-            int next = Mathf.Min(G.S.cleared, TotalStages - 1);
-            if (Ui.Button(r, G.S.cleared < TotalStages ? $"Continue Campaign · {Game.StageLabel(next)}" : "Campaign complete! Replay stages", Ui.Kind.Primary, 17))
-                OpenPrep(next, false, ScreenId.Home);
+            // The best next thing (Core HomeNext: the campaign, then a Titan try, Hard mode, a dungeon run, an arena fight),
+            // always on one line: the label shrinks to fit ("CAMPAIGN COMPLETE! REPLAY STAGES" wrapped on the S26+).
+            var (kind, label, stage) = HomeNext.Best(G);
+            int px = Ui.FitSize(label, r.width - 40, 17, 11, true);
+            if (Ui.Button(r, label, Ui.Kind.Primary, px))
+                switch (kind)
+                {
+                    case NextKind.Orchard: Go(ScreenId.Orchard); break;   // the Orchard screen opens at the current grove (and the awakening)
+                    case NextKind.Titan: Go(ScreenId.Titan); break;
+                    case NextKind.Hard: OpenPrep(stage, false, ScreenId.Home, true); break;
+                    case NextKind.Dungeons: Go(ScreenId.Trials); Go(ScreenId.Dungeon); break;
+                    case NextKind.Arena: Go(ScreenId.Trials); Go(ScreenId.ArenaPvp); break;
+                    case NextKind.Replay: Go(ScreenId.Campaign); break;
+                    default: OpenPrep(stage, false, ScreenId.Home); break;
+                }
         }
 
         void LoginCard(Rect r)
@@ -195,9 +211,11 @@ namespace Sigilbound.Client
             bool login = G.LoginAvailable;
             float bw = 92, bh = Mathf.Min(r.height - 8, Mathf.Max(44, Ui.Tap));
             Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - bw - 24, 24), $"Daily Login · Day {(G.S.loginDay - (login ? 0 : 1)) % 7 + 1}", 16, Palette.Text, FontStyle.Bold);
-            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - bw - 24, 22), login ? LoginRewards[G.S.loginDay % LoginRewards.Length].ToString() : "Come back tomorrow", 13, Palette.Dim);
-            if (Ui.Button(new Rect(r.xMax - bw - 10, r.center.y - bh / 2, bw, bh), login ? "Claim" : "Claimed", Ui.Kind.Primary, 14, login))
-            { var rw = G.ClaimLogin(); Save(); Sound.I?.Play("coin"); Toast("Login reward: " + rw); }
+            // Claimed: a countdown to tomorrow's reward, and what it is (owner's choices, 2026-12-02).
+            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - bw - 24, 22), login ? LoginRewards[G.S.loginDay % LoginRewards.Length].ToString() : HomeNext.LoginWaitLine(G, G.Now()), 13, Palette.Dim);
+            var cb = new Rect(r.xMax - bw - 10, r.center.y - bh / 2, bw, bh);
+            if (login) { if (Ui.Button(cb, "Claim", Ui.Kind.Primary, 14)) { var rw = G.ClaimLogin(); Save(); Sound.I?.Play("coin"); Toast("Login reward: " + rw); } }
+            else DonePlate(cb, "Claimed");
         }
 
         Vector2 _questScroll;
@@ -208,6 +226,13 @@ namespace Sigilbound.Client
             Ui.Card(r);
             var inner = Ui.CardContent(r);
             Ui.Banner(new Rect(r.center.x - 110, r.y + 6, 220, 26), "Daily Quests", 15);
+            if (HomeNext.QuestsAllDone(G))
+            {
+                // Everything claimed: one line and the time to the reset (owner's choices, 2026-12-02).
+                Icons.Draw(new Rect(inner.x + 4, r.y + 46, 16, 16), Icon.Check, Palette.Good);
+                Ui.Text(new Rect(inner.x + 26, r.y + 40, inner.width - 30, 28), HomeNext.QuestsDoneLine(G.Now()), 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+                return;
+            }
             var list = new Rect(inner.x, r.y + 40, inner.width, Mathf.Max(0, inner.yMax - r.y - 40));
             float contentH = DailyQuests.Length * UiLayout.QuestRowH, bw = 78, bh = Mathf.Max(44, Ui.Tap) - 2;
             bool scroll = contentH > list.height + 14;   // the full-height card (QuestsH) never scrolls
@@ -220,21 +245,27 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(ox + 4, qy, tw, 18), q.Name, 13, Palette.Text);
                 Ui.Bar(new Rect(ox + 4, qy + 21, Mathf.Min(220, tw), 6), p / (float)q.Goal, Palette.Gold);
                 Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), $"{p}/{q.Goal} · {q.Reward}", 12, Palette.Dim);
-                // A disabled button names its state ("2/5", "Done") on a readable grey plate.
-                string label = claimed ? "Done" : done ? "Claim" : $"{p}/{q.Goal}";
-                if (Ui.Button(new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh), label, Ui.Kind.Primary, 13, done && !claimed))
-                { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast("Quest complete: " + rw); } }
+                // Claim is the only gold button; progress and Done sit on grey plates (they looked like Claim buttons).
+                var qb = new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh);
+                if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast("Quest complete: " + rw); } } }
+                else DonePlate(qb, claimed ? "Done" : $"{p}/{q.Goal}");
                 qy += UiLayout.QuestRowH;
             }
             if (scroll) { Scroller.End(); ScrollFade(list, _questScroll.y, contentH); }
         }
 
         // Reset save moved to Settings > Danger zone (UX review #17: it sat beside How to play).
+        // One settings entry: the menu button in the top bar (owner's choices, 2026-12-02: there were two).
         void HomeChips(Rect r)
         {
-            float half = (r.width - 5) / 2;
-            if (Ui.Button(new Rect(r.x, r.y, half, r.height), "Settings", Ui.Kind.Chip, 13)) OpenSettings();
-            if (Ui.Button(new Rect(r.x + half + 5, r.y, half, r.height), "How to play", Ui.Kind.Chip, 13)) ShowHelp();
+            if (Ui.Button(r, "How to play", Ui.Kind.Chip, 13)) ShowHelp();
+        }
+
+        // A state, not a button: a grey plate with light text (Done, Claimed, "2/5").
+        static void DonePlate(Rect r, string text)
+        {
+            Ui.Round(r, Ui.DisabledPlate, Palette.Hex("#4a4650"), 8);
+            Ui.Text(r, text, 13, Ui.DisabledText, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
 
         void ShowHelp() => InfoModal("How to play", 470, b =>
@@ -437,7 +468,10 @@ namespace Sigilbound.Client
             if (h == null) { Go(ScreenId.Heroes); return; }
             var t = Hero(h.id); var st = G.HeroStats(h); int cap = MaxLevelFor(h.stars); bool atCap = h.level >= cap;
             float tap = Mathf.Max(44, Ui.Tap);
-            float content = 300 + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
+            // Where the hero stands in 3D. Portrait (B8): a taller stage, and the camera fits the whole hero into it
+            // (App.TeamCamera.cs FitHeroCamera), so the Level panel no longer hides them below the shoulders.
+            float stage = Ui.Landscape ? 230 : Mathf.Max(230, area.height * 0.42f);
+            float content = 300 + (stage - 230) + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             // The shared header (Back + title); Lock and Release on the row under it, both 48 dp.
@@ -450,12 +484,17 @@ namespace Sigilbound.Client
             if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, 13, keep == null)) AskRelease(h);
             y += tap + 8;
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
-            y += 230; // the hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack)
-            Ui.Text(new Rect(Pad, y - 20, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            // The hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack); the hint sits under their feet and
+            // above the Level panel, with a gap.
+            _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
+            y += stage;
+            Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 
-            var r = Row(ref y, (atCap ? 74 : 60) + tap);
+            // A 6★ hero has nowhere to rank: no button, only "Fully ascended!" (B6: a disabled "Rank Up to 7★" showed).
+            bool maxed = atCap && h.stars >= MaxStars;
+            var r = Row(ref y, maxed ? 70 : (atCap ? 74 : 60) + tap);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, 200, 22), $"Level {h.level} / {cap}", 15, Palette.Text, FontStyle.Bold);
             Ui.Text(new Rect(r.xMax - 160, r.y + 8, 146, 22), atCap ? "MAX" : $"{h.xp} / {XpToNext(h.level)} XP", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleRight);
@@ -463,7 +502,7 @@ namespace Sigilbound.Client
             if (atCap)
             {
                 Ui.Text(new Rect(r.x + 14, r.y + 44, r.width - 28, 20), h.stars >= MaxStars ? "Fully ascended!" : $"Rank up: {h.stars} other {h.stars}★ heroes ({G.RankUpFodder(h).Count} available) + {Ui.Fmt(RankUpGold(h.stars))} gold", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
-                if (Ui.Button(new Rect(r.x + 14, r.y + 66, r.width - 28, tap), $"Rank Up to {h.stars + 1}\u2605", Ui.Kind.Primary, 14, G.CanRankUp(h))) OpenRankUp(h);
+                if (!maxed && Ui.Button(new Rect(r.x + 14, r.y + 66, r.width - 28, tap), $"Rank Up to {h.stars + 1}\u2605", Ui.Kind.Primary, 14, G.CanRankUp(h))) OpenRankUp(h);
             }
             else
             {
@@ -640,9 +679,16 @@ namespace Sigilbound.Client
         }
 
         // ---------- titan ----------
+        static float TextH(string text, int size, float w) => string.IsNullOrEmpty(text) ? 0 : Mathf.Ceil(Ui.Label(size, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(new GUIContent(text), w)) + 2;
+        float TitanMovesHeight(float w)
+        {
+            float h = 42;
+            for (int i = 0; i < Titan.Skills.Length; i++) h += 30 + TextH(i < TitanMoveLore.Length ? TitanMoveLore[i] : "", 11, w - 28) + TextH(SkillText.Describe(Titan.Skills[i], 1), 11, w - 28);
+            return h;
+        }
         void DrawTitan(Rect area)
         {
-            float content = 920;
+            float content = 330 + TitanMovesHeight(Ui.W - 2 * Pad) + 90 + TitanTiers.Length * 70 + 80;   // measured: the moves grow with their text
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             var el = TitanElement(System.DateTime.Now);
@@ -654,7 +700,7 @@ namespace Sigilbound.Client
             var strong = Elements.Where(x => Strong(x) == el).ToList();
             Ui.Text(new Rect(r.x + 14, r.y + 10, r.width - 28, 22), $"Today's element: {Ui.ColorTag(el.ToString(), Palette.Element(el))}", 15, Palette.Text, FontStyle.Bold);
             Ui.Text(new Rect(r.x + 14, r.y + 34, r.width - 28, 60), $"Bring {string.Join(" or ", strong)} heroes. The Titan can't be killed: deal as much damage as you can in {TitanTurns} of its turns. It's immune to stun and turn meter drain.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            Ui.Text(new Rect(r.x + 14, r.y + 94, r.width - 28, 22), $"Tries left today: {Ui.ColorTag($"{G.S.daily.titanTries}/3", Palette.Gold)} · Best today: {Ui.Fmt(G.S.daily.titanBest)}", 13, Palette.Text);
+            Ui.Text(new Rect(r.x + 14, r.y + 94, r.width - 28, 22), $"Tries left today: {Ui.ColorTag($"{G.S.daily.titanTries}/3", Palette.Gold)} · Best today: {NumText.Full(G.S.daily.titanBest)}", 13, Palette.Text);
             // "Team ▶" as on stages and floors: it opens team setup (one word for it: UI/UX review #16).
             if (Ui.Button(new Rect(r.x + 14, r.y + 118, r.width - 28, tap), G.S.daily.titanTries > 0 ? "Team \u25B6" : "No tries left today", Ui.Kind.Primary, 15, G.S.daily.titanTries > 0)) OpenPrep(-1, true, ScreenId.Titan);
             // Practice: unlimited Titan fights with no rewards and no try used (try out teams, see the Titan).
@@ -662,29 +708,45 @@ namespace Sigilbound.Client
             if (Ui.Button(pr, "Practice (no rewards, no try used)", Ui.Kind.Secondary, 14)) OpenPrep(-1, true, ScreenId.Titan, false, true);
             // Its moves (owner request 2026-11-28): what each one looks like on the remodelled body, and the numbers
             // (at the Titan fight's pace, 1: Battle.PaceNow there).
-            r = Row(ref y, 40 + Titan.Skills.Length * 78);
+            r = Row(ref y, TitanMovesHeight(r.width));
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 28, 22), "Its moves", 15, Palette.Text, FontStyle.Bold);
+            // Each move's lore and its numbers measured at their width, so the last line ("40% DEF Down (2t)") never runs
+            // under the panel's edge (owner, build 638).
+            float sy = r.y + 34;
             for (int i = 0; i < Titan.Skills.Length; i++)
             {
-                var sk = Titan.Skills[i]; float sy = r.y + 34 + i * 78;
-                Ui.Text(new Rect(r.x + 14, sy, r.width - 28, 20), sk.Name + (sk.Cooldown > 0 ? $"  ·  cooldown {sk.Cooldown}" : "  ·  basic"), 13, Palette.Gold, FontStyle.Bold);
-                Ui.Text(new Rect(r.x + 14, sy + 19, r.width - 28, 36), i < TitanMoveLore.Length ? TitanMoveLore[i] : "", 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
-                Ui.Text(new Rect(r.x + 14, sy + 55, r.width - 28, 18), SkillText.Describe(sk, 1), 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                var sk = Titan.Skills[i];
+                string lore = i < TitanMoveLore.Length ? TitanMoveLore[i] : "", what = SkillText.Describe(sk, 1);
+                float tw = r.width - 28, lh = TextH(lore, 11, tw), wh = TextH(what, 11, tw);
+                Ui.Text(new Rect(r.x + 14, sy, tw, 20), sk.Name + (sk.Cooldown > 0 ? $"  ·  cooldown {sk.Cooldown}" : "  ·  basic"), 13, Palette.Gold, FontStyle.Bold);
+                Ui.Text(new Rect(r.x + 14, sy + 20, tw, lh), lore, 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                Ui.Text(new Rect(r.x + 14, sy + 22 + lh, tw, wh), what, 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                sy += 30 + lh + wh;
             }
-            Ui.Text(Row(ref y, 36), "Its crystal ridges crack off as you deal damage: the first at 66% of its health bar, more at 33%.", 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            r = Row(ref y, 40 + TitanTiers.Length * 30);
+            // The ridges note on its own plate (it floated over the 3D scene).
+            string ridges = "Its crystal ridges crack off as you deal damage: the first at 66% of its health bar, more at 33%.";
+            var note = Row(ref y, TextH(ridges, 12, r.width - 28) + 16);
+            Ui.Round(note, new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), Palette.TrimLo, 10);
+            Ui.Text(new Rect(note.x + 14, note.y + 8, note.width - 28, note.height - 16), ridges, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            // Damage tiers: the threshold, then its reward on its own wrapped line, one number style throughout
+            // (it mixed "125.0K+" with "15,000+"; owner, build 638).
+            float tiersH = 40 + 26; foreach (var tt in TitanTiers) tiersH += 26 + TextH(tt.Reward.ToString(), 12, r.width - 48);
+            r = Row(ref y, tiersH);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 28, 22), "Damage rewards (per try)", 15, Palette.Text, FontStyle.Bold);
+            float ty = r.y + 36;
             for (int i = 0; i < TitanTiers.Length; i++)
             {
-                var t = TitanTiers[i];
+                var t = TitanTiers[i]; float rewH = TextH(t.Reward.ToString(), 12, r.width - 48);   // a long reward wraps and its row grows
                 bool got = G.S.daily.titanBest > 0 && G.S.daily.titanBest >= t.Dmg;
-                if (got) Icons.Draw(new Rect(r.x + 14, r.y + 41 + i * 30, 16, 16), Icon.Check, Palette.Good);
-                Ui.Text(new Rect(r.x + 34, r.y + 36 + i * 30, 100, 26), i == 0 ? "Any damage" : Ui.Fmt(t.Dmg) + "+", 13, got ? Palette.Good : Palette.Text);
-                Ui.Text(new Rect(r.x + 130, r.y + 36 + i * 30, r.width - 144, 26), t.Reward.ToString(), 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleRight);
+                if (got) Icons.Draw(new Rect(r.x + 14, ty + 3, 16, 16), Icon.Check, Palette.Good);
+                Ui.Text(new Rect(r.x + 34, ty, r.width - 48, 22), i == 0 ? "Any damage" : NumText.Full(t.Dmg) + "+", 13, got ? Palette.Good : Palette.Text, FontStyle.Bold);
+                Ui.Text(new Rect(r.x + 34, ty + 20, r.width - 48, rewH), t.Reward.ToString(), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                ty += 26 + rewH;
             }
-            Ui.Text(Row(ref y, 24), $"All-time best: {Ui.Fmt(G.S.titanBestAllTime)}", 12, Palette.Dim);
+            Ui.Text(new Rect(r.x + 14, ty, r.width - 28, 22), $"All-time best: {NumText.Full(G.S.titanBestAllTime)}", 12, Palette.Dim);
+            // The all-time best inside the rewards card's foot (it floated over the 3D scene: stage 12 art gate).
             Scroller.End();
         }
     }

@@ -1430,7 +1430,228 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L139, L140
 - Evidence: docs/sigilbound/qa/inhouse-2026-12-03-4b60cd1.md B7; docs/sigilbound/qa/evidence/4b60cd1/sheet-orchard-port.jpg
 
-## L142 - Hero titles became their names, and a hero's story lives in five copies
+## L142 - The approved mockup still broke its own checks: a by-eye OK is not a layout rule
+- Status: solved
+- Systems: ui, qa, tests, ci
+- Symptom: the owner approved battle layout round 6 (run 47131404919) while its own SBMOCK lines said barOnBody=1 barOnBar=1 on the Hask boss shot, orphanNumbers=1-2 on the real-hit shots and barOnBody=1 on the Titan shot. Nothing failed: the checks were log lines, not gates.
+- Cause: (1) the camera fit kept head + 0.75 m on screen but not the boss's crown plate, so the boss bar had no room under the HUD and fell back onto the next foe's body; (2) a number's start box was placed near its unit but could stack 8 rows up (an orphan) and back-row foes' bars sit closer than one "12,284 WEAK" number, so no spot clear of every bar for the whole rise existed; (3) hero bars in a Titan fight were counted as sitting on the Titan's body, which fills the screen behind the team by design; (4) units mid-lunge cross their neighbours' bars for a moment.
+- Fix: Core/BattleLine.cs (line-up, camera fit with BossRoom for the plate, UnitBar.Resolve with BossGap, LayoutRules), NumberLayout.PlaceBattle (near the anchor: NearUp/NearDown/NearX, off every bar for the rise, else a number that fades in place) and NumberLayout.Orphan with the same constants; the Titan's body is no obstacle for hero bars; the rules count units standing at their spots. Tests~/BattleLineTests runs them at every display shape; the battle layout tour (-sbShotsLayout, 2000x923, phone scale) logs SBLAYOUT in the smoke gate and tools/unity-smoke-check.sh DIR layout fails a BROKEN line.
+- Prevention: before a mockup is built for real, every number it logs becomes a Core rule with an offline test and a gate in the real build; a placement and its check share their constants (Orphan uses PlaceBattle's limits), so the check cannot drift from what placement promises.
+- Related: L068, L108, L127, L004
+- Evidence: run 47131404919 SBMOCK lines (mockup/battle-layout-b 42062de6); unity/Assets/Sigilbound/Core/BattleLine.cs; unity/Tests~/BattleLineTests.cs; branch feat/battle-layout
+
+## L143 - The diagonal battle camera drew heroes 6-9% tall in portrait
+- Status: solved
+- Systems: ui, scenes
+- Symptom: BattleLineTests' first run: every rule held at every portrait shape, but the smallest hero was 6% of the screen height (5v5 at 21:9 portrait), 9% at 16:9 portrait.
+- Cause: the approved view looks at both rows from the allies' flank, so each row runs diagonally across the screen; fitting that to 94% of a narrow portrait width pulls the camera far back. The mockup only ever ran in landscape (its HUD was landscape-only).
+- Fix: BattleLine.CameraFor: portrait looks straight across the lane from behind the allies (PortraitYaw -42, pitch 40, a 46-degree lens), so each row runs across the narrow side, allies at the bottom and foes at the top; the same bar and number rules hold. One slim HUD for both orientations (the banner gets its own row in portrait).
+- Prevention: a layout test reports the smallest figure per orientation, not only collisions; a camera approved on one shape is checked at the whole display matrix before it ships (L109).
+- Related: L109, L083, L142
+- Evidence: unity/Tests~/BattleLineTests.cs "battle layout at all 13 display shapes"; Core/BattleLine.cs CameraFor
+
+## L144 - Multi-line PowerShell string replacements silently did nothing on CRLF files
+- Status: solved
+- Systems: tooling
+- Symptom: during the battle layout build, `$t.Replace(@'...'@, ...)` edits to BattleController.cs, Arena.cs and the docs reported nothing and wrote the file back unchanged; the cast circle and the battle camera hooks were still there until a grep caught it.
+- Cause: the repo's C# files are CRLF in the working tree; a PowerShell here-string (or a "`n" literal) has LF line ends, so a multi-line search string never matched. String.Replace returns the input unchanged, with no error.
+- Fix: multi-line edits through the Edit tool (or splice by line index with Get-Content / WriteAllLines); single-line Replace calls are safe.
+- Prevention: never chain a multi-line Replace without checking it applied (Select-String for the new text, or compare the length before and after); prefer the Edit tool, which fails loudly when the old text is missing.
+- Related: L054, L136
+- Evidence: branch feat/battle-layout (the grep after the first pass found fx.CastCircle still in BattleController.cs)
+
+## L145 - Tests that grep the client's source pinned the old HUD's shape, not its rules
+- Status: solved
+- Systems: tests, ui
+- Symptom: building the approved slim battle HUD failed 13 checks in UxTests, UxRulesTests, PolishTests, LayoutStandardTests and GameplayUiTests ("DrawHudWide", "HudOrder", "UnitFrames(true, cam", "Icon.Shield : Icon.Skull") although the new HUD met every rule they stood for (48 dp taps, Pause, Status legend, intent with details, WEAK/RESIST on targets).
+- Cause: source-grep tests are the only way to check IMGUI code outside Unity, and they were written against method names and call shapes of the design of the day.
+- Fix: each check rewritten as the rule it protects, against the new code: one HUD for both orientations, Pause 48 dp, buttons drawn smaller still tap at 48 dp (RoundButton grows its hit box), Status/Replay/Auto Climb/Leave on the pause panel, intent and WEAK/RESIST on the bars, no skull and no turn strip.
+- Prevention: when a source-grep test fails after an owner-approved redesign, rewrite it to name the rule and grep for the new code that keeps it; never delete it and never bend the code to keep an old method name alive.
+- Related: L017, L108, L142
+- Evidence: branch feat/battle-layout (unity/Tests~/UxTests.cs, UxRulesTests.cs, PolishTests.cs, LayoutStandardTests.cs, GameplayUiTests.cs)
+
+## L146 - The battle clock read wall time from the start and nothing stopped it, so the results showed the time spent on them
+- Status: solved
+- Systems: ui, runtime
+- Symptom: owner, build 638: the same Orchard 10 victory screen read 1:32 and later 1:54; the results line kept counting.
+- Cause: the HUD and the results computed `Time.unscaledTime - _t0` every frame; no time was taken when the last blow landed, and wall time also counted pauses and ran slower at 3x speed, so a "time" meant nothing to compare.
+- Fix: the clock is game time from the start (`Time.time`, which stands still while paused and runs the same at every speed) and `Finish` takes `_battleSecs` before it resets the speed; a win records a best time per stage (`Core/BestTimes.cs`, save version 2, optional "best" key with tenths, day, power and team for a leaderboard later). ResultsTimersTests check the order in Finish and the save round trip.
+- Prevention: any number a results screen shows is taken once, at the moment it describes, never recomputed in OnGUI; anything that will be compared between runs or players is measured in game time.
+- Related: L078, L113
+- Evidence: owner screenshots 62b6470e / 4ca79b0a (build 638); unity/Assets/Sigilbound/Client/BattleController.Times.cs; unity/Tests~/ResultsTimersTests.cs
+
+## L147 - The Orchard paid one fixed stage's reward on all 100 stages, so climbing it felt like it gave nothing more
+- Status: solved
+- Systems: economy, balance
+- Symptom: owner, build 638: Orchard 1, 2 and 10 each paid exactly 16,675 XP (14-6's replay XP).
+- Cause: `OrchardRewards` reused `StageRewards(OrchardKeyStage)` for gold and XP alike; the owner's earlier decisions only set gold and gear, and nobody looked at XP across the 100 stages.
+- Fix: `Game.OrchardXp(k)` carries the campaign's own curve on past 14-6 (+2% of the level-60 base per stage): Orchard 1 16,907 to Orchard 100 39,835, first clear and replay alike; gold and gear unchanged. MYTHICAL.md "Orchard XP" has the table and the economy check; ResultsTimersTests pin the table.
+- Prevention: a reward table for a new area lists every currency per stage (gold, XP, shards, gear) at its first, middle and last stage before it ships, and a test checks each rises where it should.
+- Related: L115, L134
+- Evidence: owner screenshots 8cd71732 / c337082d / 62b6470e (build 638); docs/sigilbound/design/MYTHICAL.md; unity/Assets/Sigilbound/Core/Orchard.cs
+
+## L148 - "Nobody at the edges" passed while heroes were cut off at the bottom and, in portrait, at the sides
+- Status: solved
+- Systems: ui, qa, tests, ci
+- Symptom: build 669's CI said every display shape passed, but real-build shots cut front allies at the bottom (landscape 20:9, tablet 4:3, phone-landscape battle-mid) and outer allies at the sides (every portrait phone); the smallest portrait hero was 6%.
+- Cause: `LayoutRules.AtEdge` checked left, right and top only; the camera fit let the nearest feet crop by design (FitYLo -1.14) and kept only half a unit's width either side, less than a cape or staff; the offline test measured nominal boxes; the real build logged SBLAYOUT only at 2000x923; and the pull-back waited for every model to load, which some never did.
+- Fix: AtEdge checks all four sides; the fit keeps the feet (FitYLo -0.95) and 0.68 of each width; portrait rows are two staggered ranks (BattleLine.PortraitSlots, 1.2 m apart); the hero rule is per shape (MinHeroFor: landscape phones 18%, other landscape 15%, portrait 8%); the pull-back runs after 4 s even if a model is missing; the matrix tour logs SBLAYOUT at every shape and the CI matrix step fails and holds the publish on a BROKEN line.
+- Prevention: an edge rule checks all four sides and runs at every matrix shape in the real build; a reviewer reads the matrix battle shots, not only the verdict line.
+- Related: L108, L109, L142, L143
+- Evidence: docs/sigilbound/qa/inhouse-2026-12-04-49bd567.md B9/B11 and evidence/49bd567/crop-*; Core/BattleLine.cs; .github/workflows/sigilbound-unity.yml "Display matrix"
+
+## L149 - A panel drawn on top in immediate-mode UI did not block the buttons drawn before it
+- Status: solved
+- Systems: ui, qa
+- Symptom: the new pause panel sat over the hero bars, whose tap areas stayed live while paused; in portrait "Leave battle" lay on the back-row bars (B10).
+- Cause: in IMGUI the first control drawn under the finger takes the tap; the bars were drawn before the panel and the panel set no `Ui.Cover`.
+- Fix: while paused the HUD sets `Ui.Cover = PausePanelRect()` around the bars (cleared in a finally); the panel's own buttons are drawn after it.
+- Prevention: any overlay drawn inside a screen (not through App.Modal) sets `Ui.Cover`, or the things under it skip their buttons while it is open; ResultsTimersTests checks the order; the tour shoots every new panel open.
+- Related: L011, L017
+- Evidence: inhouse-2026-12-04-49bd567.md B10; Client/BattleController.cs DrawSlimHud
+
+## L150 - A clock "fair at every speed" still counted the player's thinking time at the speed multiplier
+- Status: solved
+- Systems: runtime, tests
+- Symptom: on manual turns the battle waited at 2x or 3x, so choosing time counted double or triple (B15).
+- Cause: game time was right for the battle's own play, but waiting for input is not game time.
+- Fix: the manual wait adds its game time to `_waitGame` and its real time to `_waitReal` (neither while paused); the clock is game time minus the waits' game time plus their real time. The rule is written at the top of Core/BestTimes.cs. Time and Best are shown from the same tenths (B13).
+- Prevention: when a time will be compared between players, list every wait in the loop (input, dialogs, loading) and decide for each whether it counts and at what speed; test the manual wait.
+- Related: L146
+- Evidence: inhouse-2026-12-04-49bd567.md part 2c item 2; Client/BattleController.Times.cs
+
+## L151 - Bar checks logged "ok" on Titan cinematic frames where the HUD was not drawn
+- Status: solved
+- Systems: qa, ci, ui
+- Symptom: stage 12 art gate: in Titan cinematics the heroes stood at the side edges and the HUD was hidden, yet SBLAYOUT logged the bars ok.
+- Cause: `Layout` held the last measure from the last frame the HUD drew; the log line never said whether the HUD was up, so a cinematic frame carried a stale verdict.
+- Fix: `LayoutReport.HudShown`/`CountHud`: the tour marks a line hud=off when a cinematic runs or the measure is more than 3 frames old; such lines say "cinematic" and never pass or fail the rules.
+- Prevention: a check reports what it actually measured on that frame (the HUD's state, the frame) next to its verdict; a stale value is never logged as a fresh pass.
+- Related: L142, L148
+- Evidence: art gate on candidate run 47267493988; Client/ShotsMode.cs LogLayout
+
+## L152 - The first all-shapes gate failed on bars that never had room, a Titan rule nobody wrote down and a back-off switched off for the Titan
+- Status: solved
+- Systems: ui, tests, ci
+- Symptom: stage 12 candidate 2 (run 47356030070): barOnBody=1 at the 2000x923 boss wave and at every portrait and tablet-portrait shape, atEdge=3-4 in the Titan fight, pulled=0.00m everywhere, while BattleLineTests passed.
+- Cause: (1) the bar placer searched 12 rows up and 16 steps either way; with 7 units (Hask's tower shield) and portrait's two staggered ranks no clear spot was in reach, and a 104-unit bar was a quarter of a portrait screen, wider than any gap between back-rank bodies; (2) the new bottom edge rule also hit the Titan's worm view, which crops the team at the waist by design; (3) the back-off added 0 m in Titan fights, and elsewhere had nothing to fix; (4) the offline test used 1.85 m figures, under the real ~2.0 m.
+- Fix: the placer searches 14 rows up and 24 steps either way and, if nothing is clear, takes the spot covering the least and counts it; portrait bars are 0.76 as wide (UnitBar.CompactK); the bottom rule is off in Titan fights (sides and top still count) and the Titan view backs off like any other; a BROKEN line names the bar and body with their boxes; the offline figures are 2.0 m and a wide-shield boss case was added.
+- Then candidate 3 (run 47377758293): Hask's bar ended 2 px into Corvan's head because a first choice already above the HUD floor skipped every candidate; the placer now searches from min(HUD floor, its own height), keeps a 2-unit gap round every body (the rule counts near-touching too), the boss gets more headroom (BossRoom 0.6), a number with no clear spot is drawn smaller (NumberLayout.ShrinkSteps), and portrait uses narrower bars (0.68), deeper ranks (1.8 m), a 46-degree camera and no boss crown plate.
+- Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
+- Related: L148, L142, L151
+- Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - "Access token is unavailable" is printed by green Unity runs too; the licence flake's real line is "assigned no seat"
+- Status: solved
+- Systems: ci
+- Symptom: the week of 2026-12-01 Unity jobs failed with what looked like licence trouble ("Access token is unavailable", "assigned no seat"); the APK job's retry covered only Maven's 429, linux-preview and windows had no retry at all, and a failed job meant a whole re-run by hand.
+- Cause: two different lines. "[Licensing::Module] Error: Access token is unavailable; failed to update" appears in every run, green ones included (run 47414855830 linux-preview, build 713), before the client refreshes its token, so it explains nothing; the six failures that showed it (e.g. run 47394524887) were smoke failures. The real flake is game-ci's "Unity processed the activation request but assigned no seat" / "did not grant a Personal seat" (run 47268870062 attempt 1, android): activation fails before Unity starts, so BuildScript never writes unity/Builds/build-errors.txt. A re-run (attempt 2) passed.
+- Fix: tools/ci/unity-build-why.sh, used after the first build step of android, linux-preview and windows (continue-on-error): no build-errors.txt = Unity stopped before the build script (licence, image, start-up) -> one retry after 2 minutes; a 429 in the file -> one retry after 3 minutes; any other error fails at once. The auto-revert re-runs a failed main run once when a job log has the seat line, a Maven 429 or a smoke tour that only hung (tools/release/rollback-core.mjs FLAKES), and never reverts for it.
+- Prevention: match a flake on the line that only failing runs print; check it against a green run's log first. CiWorkflowTests require the retry in all three Unity jobs; rollback-core.test.mjs pins the signatures, including that "Access token is unavailable" alone is not one.
+- Related: L005, L045, L024
+- Evidence: runs 47268870062 (attempt 1 seat failure), 47414855830 and 47394524887 (token line in green and smoke-failed runs); tools/ci/unity-build-why.sh
+
+## L154 - Reverting a stage merge by merge conflicts on shared docs; restore the files to the good build instead
+- Status: solved
+- Systems: ci, tests
+- Symptom: the first auto-revert dry run against build 591 (four merges after build 590) stopped with a conflict: `git revert -m 1` of the newest merge applied, the next one conflicted, first on today's main and then even on the failing commit itself.
+- Cause: (1) reverting on top of main reverted against two days of later work; (2) the stage's merges and a docs-only merge between them edited the same docs (LESSONS.md and the like), so undoing them one by one, skipping the docs merge, has no clean order.
+- Fix: one commit on the failing commit that puts every file the undone merges changed back to the tagged good build (git checkout <good> -- <files>; deleted when the good build lacked it), except files a kept docs commit also changed, which keep main's version (rollback-core.mjs revertPlan). Kept commits touch no build path by definition, so every build file is restored exactly: the build 577 replay (7 merges) gave build paths byte-identical to build 570.
+- Prevention: rollback-core.test.mjs covers revertPlan; ROLLBACK.md tells people to revert by restoring files from the build-NNN tag. Prove a revert tool on real history with --dry-run --as-of-run before trusting it.
+- Related: L013, L079
+- Evidence: side-session-notes rollback-dryruns A-591.txt and C-577.txt; tools/release/auto-revert.mjs makeRevertBranch
+
+## L155 - What the workflow token does starts no workflow: a bot's revert PR gets no checks and its merge no build
+- Status: decision
+- Systems: ci
+- Symptom: design check for the auto-revert (2026-12-04): a revert PR opened and merged with GITHUB_TOKEN would sit with no checks forever, and its merge to main would publish nothing.
+- Cause: GitHub's rule: events caused by GITHUB_TOKEN (push, pull_request, merge, tag) start no new workflow runs, except workflow_dispatch and repository_dispatch; workflow_run chains are also limited in depth.
+- Fix: the auto-revert dispatches the Unity workflow itself: task checks-only (new: the checks job alone, no Unity licence) on the revert branch, and task build-apk on main after the merge; a half-hourly schedule moves a revert along if a workflow_run event never arrives. No personal token or app needed.
+- Prevention: any automation that pushes or merges with the workflow token must dispatch the builds it needs and have a scheduled fallback; ROLLBACK.md explains it.
+- Related: L005, L079, L154
+- Evidence: .github/workflows/sigilbound-rollback.yml, sigilbound-unity.yml task checks-only, tools/release/auto-revert.mjs act()
+
+## L156 - The 0.25 s per-action hit-stop cap was a constant nothing enforced
+- Status: solved
+- Systems: animation, tests
+- Symptom: motion audit 2026-12-04: a 4-hit daggers flurry with a crit kill held 0.26 s, a 5-hit one 0.30 s, and a counter landing during an action added its own stop on top; the test "hit-stop: capped at 0.25 s" passed throughout.
+- Cause: `Impact.MaxHitStop` (MECHANICS.md 4.1) was declared and tested only as a number; each hold in ShowEvents was computed per contact with no running total, so the rule lived in the doc and in a constant, never in the code path that holds.
+- Fix: `Impact.StopBudget` per action (cap 0.25 x speed^0.45 scaled; holds starting on one frame overlap and cost it once); every hold in ShowEvents (contact, multi-hit, counter, fallback) goes through `GrantStop`; each action logs `SBBEAT action stop= cap=` and tools/unity-smoke-check.sh fails one over its cap.
+- Prevention: AnimStandardTests simulates 1-6 hits, with and without a counter, at 1x/2x/3x against the budget and checks every hold in BattleController is granted from it. A cap is enforced where the time is spent and measured in the real build, never only declared (same family as L118: test the source, not the constant).
+- Related: L118, L119
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Impact.cs StopBudget; fix/motion-gates
+
+## L157 - The beat tour measured whatever its 20 seconds happened to contain: only ultimates
+- Status: solved
+- Systems: animation, ci, qa
+- Symptom: the stage 12 beat tour (run 47398702070) logged 5 contacts, all ultimates (frames 181-830); no basic strike, counter, Solenne or Titan blow had ever been measured, yet the gate said "ok: every hit cue within one frame".
+- Cause: auto battles start with every ultimate ready, so a 20 s recording of a fresh fight is all ultimates; the gate counted pairs (2 or more) and never asked which kinds of action it had seen.
+- Fix: the tour records two more segments (beats-basics: skills 2-3 on cooldown and the team holding Counter, led by Solenne; beats-titan: the Titan practice fight), the first one unchanged for frame-matched comparisons; counters and the Titan's blows log their contact on the blow's frame; the gate requires 2 basic strikes, a counter, Solenne and a Titan blow, and pairs contacts with cues only inside a segment (a stale contact from one segment once could pair with the next segment's cue).
+- Prevention: a real-build tour states what it must cover and its gate checks the coverage, not only the count (as L128: read what a gate measured).
+- Related: L119, L128
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Client/ShotsMode.cs BeatSegment; tools/unity-smoke-check.sh beat block
+
+## L158 - Android Back's "Retreat?" dialog left the battle running, so the best-time clock ran under it
+- Status: solved
+- Systems: runtime, ui
+- Symptom: stage 12 gate (inhouse-2026-12-04-49bd567.md part 2c item 2): Back opened "Retreat?" but the fight and its clock went on behind it. "Leave battle" on the pause panel didn't have the problem, because the game was already paused.
+- Cause: the dialog had two ways in. The pause panel's way was already paused; `BackPressed` opened the same modal straight from live play and nothing paused it.
+- Fix: `AskRetreat` pauses when it isn't paused already and remembers that it did (`_retreatHold`). `DrawHud` resumes at the battle speed once the dialog closes without a retreat (Stay, or Back again). Opened from the pause panel, it stays paused.
+- Prevention: anything that interrupts a timed battle (dialogs, Back, app focus) goes through one pause path. When a time is compared, list every way into a dialog, not only the button path.
+- Related: L146, L150
+- Evidence: Client/BattleController.cs AskRetreat, ResumeAfterRetreat
+
+## L159 - An HD model that loaded fine earlier was evicted while its figure waited to build ("SBMODEL hd corvan: FAILED")
+- Status: solved
+- Systems: runtime, hero-models
+- Symptom: Corvan's HD model loaded fine, then later in the same run one figure logged "hd corvan: FAILED, falling back" and showed the stand-in.
+- Cause: `BuildHd` finds the cached model, then waits for a heavy-work frame (`HeavySlot`, step 149) before it counts itself in `Live`. In that wait the entry is idle, with the old `Used` time from when it was last shown. The battle start's `TrimSoon` (or another model finishing its load) ran `EvictIdle`, which frees the least recently used idle entries first, so Corvan went. The second lookup failed and the figure fell back.
+- Fix: a figure claims the entry before waiting (`HdEntry.Claimed`, and `Used` refreshed). `CachePolicy.Holding` counts a claim within 10 s as one user, so eviction skips it. A fresh load is claimed too. The early exits now trace why ("evicted while waiting to build", "its figure was removed").
+- Prevention: a cache entry is marked in use from the moment a consumer gets it, not after its first yield. CachePolicyTests has the case: an old, claimed model survives a trim.
+- Related: L032, L102
+- Evidence: Client/HeroModels.cs BuildHd, EvictIdle; Core/CachePolicy.cs Holding; Tests~/CachePolicyTests.cs
+
+## L160 - The clip tour guessed heroes from any "own" capitalized word: shared words hid heroes, place words added them
+- Status: solved
+- Systems: tests, ci
+- Symptom: "Tallow" (Ember Tallow and Tallow Firth) toured neither hero by that word, and a What's New line about "the Ember Orchard" would tour the Orchard Warden. "Gale heroes" toured Gale Stormbearer.
+- Cause: `ClipTour.HeroesNamed` treated any capitalized word that appears in only one hero's name as that hero's name. That holds for no fixed set of words: places, elements and modes share them.
+- Fix: a hero is named by its full name, or by a word in the kept `ClipTour.Aliases` list (first names that are only names), and only when that word is in exactly one hero's name. The workflow's `clip_heroes` input (from PR #93) can name any batch by hand.
+- Prevention: TearCheckTests: two heroes sharing a word are both toured when named in full, place and element words tour nobody, and every alias is a word of exactly one hero's name. When matching names in free text, use an explicit list, not a uniqueness guess.
+- Related: L128
+- Evidence: Core/Rig/TearCheck.cs ClipTour.HeroesNamed, Aliases; Tests~/TearCheckTests.cs
+
+## L161 - The hero page sized its 3D stage in UI units while the camera framed the hero by screen fraction
+- Status: solved
+- Systems: ui
+- Symptom: B8 (stage 11 and 12 gates): on phone portrait the Level panel covered the hero below the shoulders, and the "Drag to spin" hint sat on their legs under the panel.
+- Cause: DrawHero left a fixed 230-unit gap, while the menu camera (fixed vertical FOV) put the hero at the same fraction of the screen height. A tall portrait screen has more units, so the panel started higher on the hero.
+- Fix: in portrait the stage is 42% of the content height, and the camera is fitted to the whole hero, turned any way, inside that band (`App.FitHeroCamera`, the same `BattleLine.Fit` the Home team camera uses). The hint sits under the feet. A 6-star hero shows "Fully ascended!" and no disabled "Rank Up to 7★" (B6).
+- Prevention: when UI leaves room for something drawn in 3D, fit the camera to that room (NDC box). Don't trust a fixed gap to line up with a fixed camera at every shape.
+- Related: L143, L142
+- Evidence: Client/Screens.cs DrawHero; Client/App.TeamCamera.cs FitHeroCamera
+
+## L162 - `node --test tools/release/` passed on the laptop and failed every CI checks job: Node 22 reads a folder as a module
+- Status: solved
+- Systems: ci, tests
+- Symptom: PR #110 (rollback) was red from its first push (run 47433073680), and once stage 15 merged it, every step's checks job failed too (runs 47436354877, 47436356220, 47436353352), as did each PR's stage-labels run: "Cannot find module '.../tools/release'". Locally the same command passed 17 tests.
+- Cause: the laptop runs Node 26, where `node --test <folder>` runs the tests inside it; the workflows pin Node 22 (setup-node), which treats the argument as a module path. The PR was opened without a green checks run, and the release train merged it into the stage before reading its own CI.
+- Fix: both workflows run `node --test tools/release/*.test.mjs` (the shell expands the files; works on every Node version); stage 15 step 1 commit 6f2761a, carried into steps 2 and 3 by merges.
+- Prevention: the release train reads each PR's latest checks conclusion before cutting a stage, and a red PR is fixed on its own step first. New CI commands are tried on the runner's Node version (the setup-node line), not only on the laptop's.
+- Related: L001, L005
+- Evidence: runs 47433073680, 47436354877, 47436354982; .github/workflows/sigilbound-unity.yml checks job; .github/workflows/sigilbound-pr-labels.yml
+
+## L163 - A layout gate that failed in one build and passed in the next: the placer could still return a spot on a bar
+- Status: solved
+- Systems: ui, runtime, tests
+- Symptom: the stage 15 layout gate logged "matrix-battle-10-6-start numbersOnBars=1 BROKEN" at 2520x1080 and 2048x1536 (run 47433832882, PR #111); main's own build passed the same shapes, and the offline number test passed throughout.
+- Cause: two timing holes. (1) NumberLayout.PlaceBattle's last resort, when every shrunk spot was taken, returned the full-size spot ON a bar, so a random spread or one extra live number decided the count. (2) Numbers are placed once, in screen pixels; at a battle's start the camera backs off and bars find new room as models load, so a bar could move onto a number already floating, and the count ran in the same frame.
+- Fix: bars (with the intent chips inside them) are hard obstacles: PlaceBattle tries each size with the other numbers, then each size ignoring the numbers, then just above the bar row over the unit (if still not an Orphan), else show=false and Vfx does not draw it. Vfx.KeepOffBars, called by BattleController right after it sets the bars and before it counts, reflows any live number a bar now covers from its re-projected anchor (NumberLayout.Reflow) or removes it.
+- Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
+- Related: L127, L001
+- Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - Hero titles became their names, and a hero's story lives in five copies
 - Status: solved
 - Systems: story, ui, tests, docs
 - Symptom: the story audit (2026-12-03) found three Codex cells reading "S" and battle frames naming heroes "Sister", "Saint", "Sir", "Lady", "Captain", "Mother", "Brother" and "Magister"; two hero stories both claimed the drowned thing of the Black Fens; the Act II villain (the Hollow King) was a summonable hero; and fixing one hero story meant editing concepts.json or new_heroes.json, ROSTER.md, CONCEPTS.md or NEW_HEROES.md and roster.py.

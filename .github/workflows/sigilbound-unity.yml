@@ -59,12 +59,17 @@ on:
       task:
         description: "What to run"
         type: choice
-        options: ["build-apk", "build-store-aab", "get-license-file"]
+        # checks-only: the checks job alone, no Unity licence, no build (the auto-revert PR's gate; tools/release/auto-revert.mjs)
+        options: ["build-apk", "checks-only", "build-store-aab", "get-license-file"]
         default: "build-apk"
       scenes:
         description: "Smoke tour also shoots every campaign scene (stops 1, 3, 6 and the lair reveal of each chapter; adds several minutes)"
         type: boolean
         default: false
+      clip_heroes:
+        description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 6 are shot, all are tear-checked)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -75,7 +80,7 @@ concurrency:
 
 jobs:
   checks:
-    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk'
+    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk' || inputs.task == 'checks-only'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -93,12 +98,16 @@ jobs:
           key: hero-ktx-${{ hashFiles('unity/Tools~/models/heroes_hd/*.jpg', 'unity/Tools~/models/heroes_hd/*.png', 'unity/Tools~/models/heroes_hd/titan.json', 'unity/Tools~/models/ktx-worker.mjs', 'unity/Tools~/models/package-lock.json') }}
           restore-keys: |
             hero-ktx-
+      - name: Is the Friends works board current with STAGES.md? (tools/works-board.mjs; prepare-models regenerates it)
+        run: node tools/works-board.mjs --check
       - name: Prepare hero models (so the APK budget and packed-model checks run; CI fails them if skipped)
         run: (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
         run: dotnet run -c Release --project unity/Tests~
+      - name: Release logic tests (auto-revert decisions and the art label; node --test tools/release)
+        run: node --test tools/release/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
       - name: Hand the prepared models to the build jobs (prepared once per run; the bytes the APK budget measured)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && inputs.task != 'checks-only'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sigilbound-prepared-models
@@ -275,22 +284,12 @@ jobs:
           androidVersionCode: ${{ github.run_number }}
           androidExportType: androidPackage
           allowDirtyBuild: true
-      - name: Why did the APK build fail? (retry only on Maven Central's 429)
+      - name: Why did the APK build fail? (retry once on Maven Central's 429 or the Unity licence seat flake)
         id: why
         if: steps.apk1.outcome == 'failure'
-        # BuildScript writes the errors Unity logged during a failed build to unity/Builds/build-errors.txt.
-        run: |
-          LOG=unity/Builds/build-errors.txt
-          if [ -f "$LOG" ] && grep -Eq "status code 429|Too Many Requests" "$LOG"; then
-            echo "retry=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::APK build hit a known flake ($(grep -Eom1 "status code 429|Too Many Requests" "$LOG")); retrying once in 3 minutes."
-            sleep 180
-          else
-            echo "retry=false" >> "$GITHUB_OUTPUT"
-            echo "::error::APK build failed for another reason (no retry). First errors:"
-            if [ -f "$LOG" ]; then head -c 3000 "$LOG"; else echo "(no $LOG: Unity stopped before building; see the step log above)"; fi
-            exit 1
-          fi
+        # tools/ci/unity-build-why.sh: build-errors.txt naming a 429, or no build-errors.txt at all (Unity stopped before the
+        # build script: the "assigned no seat" licence flake, L153), retries once; any other build error fails here.
+        run: bash tools/ci/unity-build-why.sh "APK build"
       - name: Build the APK (retry after a failure)
         if: steps.why.outputs.retry == 'true'
         # unity-builder v6 runs the game-ci CLI. With UNITY_EMAIL + UNITY_PASSWORD and no
@@ -351,6 +350,7 @@ jobs:
     timeout-minutes: 150
     outputs:
       smoke: ${{ steps.smoke.outputs.smoke }}
+      layout: ${{ steps.matrix.outputs.layout }}
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -386,6 +386,27 @@ jobs:
             unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
             unity-library-linux-
       - name: Build the Linux preview (game-ci)
+        id: lin1
+        continue-on-error: true
+        uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          cliVersion: v0.1.77
+          projectPath: unity
+          targetPlatform: StandaloneLinux64
+          buildName: Sigilbound
+          buildMethod: Sigilbound.EditorTools.BuildScript.Linux
+          versioning: None
+          allowDirtyBuild: true
+      - name: Why did the Linux build fail? (retry once on the Unity licence seat flake)
+        id: why
+        if: steps.lin1.outcome == 'failure'
+        run: bash tools/ci/unity-build-why.sh "Linux build"
+      - name: Build the Linux preview (retry after the licence flake)
+        if: steps.why.outputs.retry == 'true'
         uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -435,14 +456,20 @@ jobs:
         timeout-minutes: 55
         env:
           SCENES: ${{ github.event_name == 'workflow_dispatch' && inputs.scenes && 'yes' || '' }}
+          CLIP_HEROES: ${{ github.event_name == 'workflow_dispatch' && inputs.clip_heroes || '' }}
         run: |
           export NODE_PATH="$RUNNER_TEMP/imgjs/node_modules"
           OUT="$PWD/unity-smoke"; rm -rf "$OUT" && mkdir -p "$OUT"
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           START=$(date +%s)
-          # 35 min: the clip tour measures a whole stage of heroes (up to 24, L128); 25 min cut stage 7 off mid-tour
-          EXTRA=(); LIMIT=2100
+          # 40 min: the clip tour measures a whole stage of heroes (up to 24, L128); 25 min cut stage 7 off mid-tour; the beat tour
+          # records two more segments since 2026-12-04 (basics + counters, the Titan: 26 s of game time at 60 steps a second)
+          EXTRA=(); LIMIT=2400
           if [ -n "$SCENES" ]; then EXTRA=(-sbShotsScenes); LIMIT=3000; echo "Scene tour on"; fi
+          # Hero ids only (lower-case letters and commas): the value is passed to the player as one argument, never run.
+          if [ -n "$CLIP_HEROES" ]; then
+            if [[ "$CLIP_HEROES" =~ ^[a-z]+(,[a-z]+)*$ ]]; then EXTRA+=("-sbClipHeroes=$CLIP_HEROES"); echo "Clip tour heroes: $CLIP_HEROES"; else echo "::error::clip_heroes must be comma-separated lower-case hero ids"; exit 1; fi
+          fi
           # Software GL (llvmpipe) is slow but enough for the tour. -force-glcore avoids Vulkan.
           # unity-run-watched.sh = timeout LIMIT, plus: a player whose main thread stopped (ShotsMode's SBSTALL lines) is
           # stopped after 4 minutes, not 25, with every thread's native stack in unity-smoke/stacks.txt (L045, build 229);
@@ -452,7 +479,15 @@ jobs:
             "$BIN" -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-glcore \
             -logFile "$OUT/player.log" -sbShots="$OUT" "${EXTRA[@]}" || echo "player exited with $?"
           echo "Smoke tour took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-          if bash tools/unity-smoke-check.sh "$OUT"; then
+          # The battle layout tour (part of the smoke gate): the owner's S26+ at 2000x923 and the phone UI scale; the
+          # layout rules measured on the real models (SBLAYOUT; Core/BattleLine.cs LayoutRules, BattleLineTests offline).
+          LOUT="$OUT/layout"; mkdir -p "$LOUT"; START=$(date +%s)
+          LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 900 "$LOUT" -- xvfb-run -a -s "-screen 0 2000x923x24" \
+            "$BIN" -screen-fullscreen 0 -screen-width 2000 -screen-height 923 -force-glcore \
+            -logFile "$LOUT/player.log" -sbShots="$LOUT" -sbShotsLayout -sbMobileScale || echo "player exited with $?"
+          echo "Battle layout tour took $(( $(date +%s) - START )) s; $(ls "$LOUT"/*.png 2>/dev/null | wc -l) screenshots."
+          LAYOUT_OK=1; bash tools/unity-smoke-check.sh "$LOUT" layout || LAYOUT_OK=0
+          if bash tools/unity-smoke-check.sh "$OUT" && [ "$LAYOUT_OK" = 1 ]; then
             echo "smoke=passed" >> "$GITHUB_OUTPUT"
           else
             echo "::error::Smoke tour failed (details above; shots and logs in the sigilbound-unity-smoke artifact). Nothing is published to unity-latest."
@@ -480,18 +515,24 @@ jobs:
         # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 both ways round, a 4:3 tablet both ways round
         # (phone UI scale), and 16:9 and 21:9 desktops (desktop scale). Shots go to unity-smoke/matrix/<shape>. Not a gate yet: a
         # shape that does not reach DONE is a warning. Keep this list in step with DisplayShapes.Matrix (CiWorkflowTests).
+        # Battle layout gate at every shape (B9, build 669): a BROKEN SBLAYOUT battle line fails this step and holds the
+        # publish (outputs.layout).
+        id: matrix
         if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
         run: |
-          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; LAYOUT_BAD=0
           for shape in phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m phone-16x9-port:1080x1920:m phone-19.5x9-port:1080x2340:m phone-20x9-port:1080x2400:m phone-21x9-port:1080x2520:m tablet-4x3-land:2048x1536:m tablet-4x3-port:1536x2048:m desktop-16x9:1920x1080:d desktop-21x9:2560x1080:d; do
             name=${shape%%:*}; rest=${shape#*:}; size=${rest%%:*}; kind=${rest#*:}; w=${size%x*}; h=${size#*x}
             SCALE=(); [ "$kind" = m ] && SCALE=(-sbMobileScale)
             OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
             LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" || echo "player exited with $?"
             echo "Matrix $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBPLATES|^SBFLASH' "$OUT/shots.log" || true
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBPLATES|^SBFLASH|^SBLAYOUT' "$OUT/shots.log" || true
+              if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
             else echo "::warning::Matrix tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
           done
+          if [ "$LAYOUT_BAD" = 1 ]; then echo "layout=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
+          echo "layout=passed" >> "$GITHUB_OUTPUT"
       - name: Night lighting comparison (step 151; workflow_dispatch only, the owner's S26+ landscape 2000x923)
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
         # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning.
@@ -550,7 +591,7 @@ jobs:
   # smoke tour. No Unity, no license seat: it just replaces the files on the unity-latest release.
   publish-android:
     needs: [android, linux-preview]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.linux-preview.outputs.layout == 'passed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -573,10 +614,42 @@ jobs:
         run: |
           ls -la Sigilbound-Unity*.apk
           test -s Sigilbound-Unity.apk && test -s "Sigilbound-Unity-$VERSION-build$BUILD.apk"
+      - name: Keep the APK testers have now as unity-previous (one tap back; owner decision 2026-12-04, ROLLBACK.md)
+        # Before the new APK replaces it: the build on unity-latest passed its smoke tour when it was published, so it is the
+        # last good APK. Copied to the "unity-previous" pre-release as Sigilbound-Unity-previous.apk (fixed link) plus its
+        # versioned name. The in-app updater reads unity-latest only, so this never offers anyone an older build. A failure
+        # here is a warning: it never holds the new APK back (unity-previous then still holds the build before).
+        id: previous
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          retry() { for i in 1 2 3 4 5; do "$@" && return 0; echo "retry $i: $*"; sleep $((i * 15)); done; return 1; }  # GitHub API 500s happen
+          OLD=$(gh release view unity-latest --json assets -q '.assets[].name' 2>/dev/null | grep -E '^Sigilbound-Unity-[0-9.]+-build[0-9]+\.apk$' \
+            | sed -E 's/^(.*-build([0-9]+)\.apk)$/\2 \1/' | sort -n | tail -n 1 | cut -d' ' -f2 || true)
+          OLD_BUILD=$(echo "$OLD" | sed -nE 's/.*-build([0-9]+)\.apk$/\1/p')
+          if [ -z "$OLD" ] || [ "$OLD_BUILD" = "$BUILD" ]; then echo "Nothing to keep (unity-latest holds ${OLD:-no versioned APK})."; exit 0; fi
+          rm -rf prev && mkdir prev && retry gh release download unity-latest -p "$OLD" -D prev
+          cp "prev/$OLD" prev/Sigilbound-Unity-previous.apk
+          NOTES="The tester build before the newest one: build $OLD_BUILD (replaced by build $BUILD on $(date -u +%Y-%m-%d)). For going back when the newest build is broken on your phone. Android will not install an older build over a newer one: in the game copy your save code first (Settings > Save code > Copy), uninstall Sigilbound, install Sigilbound-Unity-previous.apk, then paste the code (Settings > Save code). The game will offer the newest build again; skip it until the fix is out. Newest build: https://github.com/${GITHUB_REPOSITORY}/releases/tag/unity-latest"
+          if gh release view unity-previous >/dev/null 2>&1; then
+            retry gh release upload unity-previous prev/Sigilbound-Unity-previous.apk "prev/$OLD" --clobber
+            for a in $(gh release view unity-previous --json assets -q '.assets[].name' | grep '^Sigilbound-Unity-[0-9]' | grep -vxF "$OLD" || true); do
+              gh release delete-asset unity-previous "$a" --yes || true
+            done
+            retry gh release edit unity-previous --title "Sigilbound (Unity) previous tester build (build $OLD_BUILD)" --notes "$NOTES"
+          else
+            gh release create unity-previous prev/Sigilbound-Unity-previous.apk "prev/$OLD" --prerelease \
+              --title "Sigilbound (Unity) previous tester build (build $OLD_BUILD)" --notes "$NOTES"
+          fi
+          echo "previous=$OLD_BUILD" >> "$GITHUB_OUTPUT"
+          echo "unity-previous now holds build $OLD_BUILD."
       - name: Publish to the unity-latest release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ steps.previous.outputs.previous }}
           NOTES_TAIL: >-
             The Sigilbound tester build. After the first install the game offers updates itself.
             The old web app (android-latest) is retired: see the tester checklist before moving progress from it.
@@ -585,7 +658,9 @@ jobs:
         # Replace the APK in place (never delete the release first, so the link keeps working).
         run: |
           retry() { for i in 1 2 3 4 5; do "$@" && return 0; echo "retry $i: $*"; sleep $((i * 15)); done; return 1; }  # GitHub API 500s happen
-          NOTES="Sigilbound (Unity) v$VERSION, build $BUILD (${GITHUB_SHA::7}, branch ${GITHUB_REF_NAME}, $(date -u +%Y-%m-%d)). $NOTES_TAIL"
+          DL="https://github.com/${GITHUB_REPOSITORY}/releases/download"
+          LINKS="Newest build $BUILD: $DL/unity-latest/Sigilbound-Unity.apk . Previous build${PREVIOUS:+ $PREVIOUS} (to go back if this one is broken; read its notes first): $DL/unity-previous/Sigilbound-Unity-previous.apk ."
+          NOTES="Sigilbound (Unity) v$VERSION, build $BUILD (${GITHUB_SHA::7}, branch ${GITHUB_REF_NAME}, $(date -u +%Y-%m-%d)). $LINKS $NOTES_TAIL"
           TITLE="Sigilbound (Unity) for Android v$VERSION (build $BUILD)"
           if gh release view unity-latest >/dev/null 2>&1; then
             # Upload first, then remove the older versioned copies: a failed upload never leaves the release without one.
@@ -648,6 +723,27 @@ jobs:
             unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
             unity-library-windows-
       - name: Build for Windows (game-ci)
+        id: win1
+        continue-on-error: true
+        uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          cliVersion: v0.1.77
+          projectPath: unity
+          targetPlatform: StandaloneWindows64
+          buildName: Sigilbound
+          buildMethod: Sigilbound.EditorTools.BuildScript.Windows
+          versioning: None
+          allowDirtyBuild: true
+      - name: Why did the Windows build fail? (retry once on the Unity licence seat flake)
+        id: why
+        if: steps.win1.outcome == 'failure'
+        run: bash tools/ci/unity-build-why.sh "Windows build"
+      - name: Build for Windows (retry after the licence flake)
+        if: steps.why.outputs.retry == 'true'
         uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -687,7 +783,7 @@ jobs:
       - name: Publish to the unity-latest release
         # Main only, only when the Linux smoke tour of the same commit passed, and only when this run's APK was published,
         # so the release never holds an APK and a Windows zip of different builds (build 271 + 275, L079).
-        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.publish-android.result == 'success'
+        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.linux-preview.outputs.layout == 'passed' && needs.publish-android.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         # Only touches the Windows files, so the Android APKs on the same release stay as they are.
@@ -723,6 +819,19 @@ jobs:
           fi
           if [ "$WINDOWS" != success ]; then echo "::error::The APK was published but the Windows build was not (windows=$WINDOWS)."; exit 1; fi
           echo "Published: APK and Windows zip of build ${{ github.run_number }}."
+      - name: Tag the good build (build-NNN; the auto-revert never undoes past the newest one, ROLLBACK.md)
+        # Only a run that published both files gets here. A plain tag on this commit; a re-run of the same run finds it there.
+        # Tags made with the workflow token start no workflow runs.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ github.run_number }}
+        run: |
+          for i in 1 2 3 4 5; do
+            if gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null 2>err.txt; then echo "Tagged $TAG at ${GITHUB_SHA::7}."; exit 0; fi
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" -q .object.sha 2>/dev/null | grep -qx "$GITHUB_SHA"; then echo "$TAG already tags ${GITHUB_SHA::7}."; exit 0; fi
+            echo "retry $i: $(cat err.txt)"; sleep $((i * 15))
+          done
+          echo "::warning::Could not tag $TAG (the auto-revert then bounds its reverts by the build before; never a failure: the build itself is good)."
 
   # Fallback: headless web activation to get a .ulf license file (needs the Unity account's
   # two-step verification OFF, or UNITY_TOTP_KEY). Unity has been restricting manual activation

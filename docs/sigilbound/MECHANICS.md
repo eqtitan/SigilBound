@@ -221,7 +221,10 @@ Hit-stop is a short freeze of the **attacker and the target only**. It never cha
   a counter's blow (counterer and target, at its clip's contact frame). The hit cues (sound, sparks, number, flash, shake) and
   the target's reaction clip fire on the contact frame; the target shows the first 0.05 s of its reaction, then holds; the
   knock-back push starts when the stop ends (4.4). A multi-hit's earlier hits hold 0.04 s, its last the family value.
-- **Cap:** 0.25 s total hit-stop per action. At 30 fps the shortest stop (0.05 s) still shows on
+- **Cap:** 0.25 s total hit-stop per action (scaled like every stop), enforced since 2026-12-04 by `Impact.StopBudget`: every
+  hold of the action (contacts, a multi-hit's short stops, counters) is granted from it, and holds that start on one frame (an
+  area blow's targets, the attacker with its target) overlap and cost it once. The attacker also holds on an ultimate it lands
+  in place whose clip has a contact frame (`HeroUlts.Impact`). At 30 fps the shortest stop (0.05 s) still shows on
   1–2 frames, and at 120 fps on 6.
 - **Ranged:** the projectile's arrival is the impact. Only the target freezes, plus the projectile
   head for 0.03 s.
@@ -491,6 +494,9 @@ Status column: **pending** until the owner approves, rejects or asks for changes
 - **2026-12-01:** Animation standard PR A (PLAN step 157, review `reviews/2026-12-01-animation-gap.md`): impact per clip
   (3.2), ultimate anticipation band 0.30-0.80 s (owner ruling), hit-stop 0.04-0.14 s per contact on every damaging contact with
   the cues on the contact frame (4.1). No rules or balance numbers changed.
+- **2026-12-04:** Motion audit at the stage 12 camera (`reviews/2026-12-04-motion-audit.md`): the 0.25 s per-action hit-stop cap
+  enforced (4.1), attackers hold on their in-place ultimates, the beat tour also records basic strikes with counters and the
+  Titan. Travel, return and turn timing changes wait for the owner (ART).
 
 
 ## 9. Combat rules (2026-11-27)
