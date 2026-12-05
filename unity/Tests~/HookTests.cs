@@ -5,6 +5,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 static class HookTests
 {
@@ -55,7 +56,10 @@ static class HookTests
         check(claude.Contains("the lead merges to main after owner approval (L014) (enforced by hook") && claude.Contains("personal data in the repo or the brain (enforced by hook")
               && claude.Contains("Give every subagent an output contract: summary shape, length cap, paths not file contents."),
             "hooks: CLAUDE.md marks the rules the guard enforces \"(enforced by hook)\" and has the subagent output-contract rule");
-        check(File.ReadAllText(Path.Combine(repo, ".gitignore")).Contains("unity/Tests~/.last-run"), "hooks: the Tests~ stamp file is git-ignored");
+        string gi = File.ReadAllText(Path.Combine(repo, ".gitignore"));
+        check(gi.Contains("unity/Tests~/.last-run") && gi.Contains("tools/hooks/warnings.log"), "hooks: the Tests~ stamp file and the warn-mode log are git-ignored");
+        // Owner, 2026-12-05: "GO, warn-only for the first day". Enforcing is dropping --warn (and this check with it).
+        check(File.Exists(settingsPath) && Regex.IsMatch(File.ReadAllText(settingsPath), @"tools/hooks/guard\.mjs[^,]*--warn"), "hooks: the guard runs warn-only for now (--warn in .claude/settings.json): would-be blocks are warned and logged, nothing is stopped");
     }
 
     static string Last(string s) { var lines = s.Trim().Split('\n'); return lines.Length == 0 ? "" : string.Join(" | ", lines[Math.Max(0, lines.Length - 3)..]).Trim(); }

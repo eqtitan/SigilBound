@@ -1810,3 +1810,4 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a new never-rule gets a guard.mjs check and a guard.test.mjs case, and its CLAUDE.md line says "(enforced by hook)". Test samples of secrets are built from pieces, so the test file passes its own scan. The hook only blocks or warns; it never allows, so it can't loosen a permission.
 - Related: L014, L092, L001, L162
 - Evidence: tools/hooks/guard.mjs, tools/hooks/guard.test.mjs, .claude/settings.json, unity/Tests~/HookTests.cs
+- Update (owner 2026-12-05, "GO, warn-only for the first day"): `--warn` (the default in .claude/settings.json for now) turns each block into a "WOULD BE BLOCKED" warning plus a line in tools/hooks/warnings.log (git-ignored), and exits 0. Enforcing is dropping the flag. Read the day-one log before the enforce card: a warning that is not a real rule break is a false positive to fix in guard.mjs first.

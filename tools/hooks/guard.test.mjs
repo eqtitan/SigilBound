@@ -3,9 +3,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { commands, decide, scanDiff, stampWarning, RULES } from "./guard.mjs";
+import { commands, decide, scanDiff, stampWarning, RULES, logLine } from "./guard.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // A fake git: the answers a test gives for each subcommand (missing = an empty answer).
@@ -85,4 +87,23 @@ test("the script: exit 2 with one line on stderr for a block, exit 0 otherwise",
   assert.equal(b.status, 2); assert.match(b.stderr, /^BLOCKED by tools\/hooks\/guard\.mjs: push to main - CLAUDE\.md: .*\(L014\)\n$/);
   assert.equal(call("ls -la").status, 0);
   assert.equal(spawnSync(process.execPath, [script], { input: "not json", encoding: "utf8" }).status, 0);
+});
+
+test("warn mode (--warn): a would-be block warns, is logged, and exits 0; enforce mode (no flag) still blocks", () => {
+  const script = path.join(here, "guard.mjs");
+  const log = path.join(os.tmpdir(), `sb-guard-test-${process.pid}.log`);
+  fs.rmSync(log, { force: true });
+  const call = (command, args) => spawnSync(process.execPath, [script, ...args], { input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd: here }), encoding: "utf8", env: { ...process.env, SB_GUARD_LOG: log } });
+  const w = call("git push origin main", ["--warn"]);
+  assert.equal(w.status, 0); assert.equal(w.stderr, "");
+  assert.match(JSON.parse(w.stdout).systemMessage, /^WOULD BE BLOCKED \(warn-only mode.*push to main.*\(L014\)/);
+  const lines = fs.readFileSync(log, "utf8").trim().split("\n");
+  assert.equal(lines.length, 1); assert.deepEqual(lines[0].split("\t").slice(2), [run("git push origin main").block, "git push origin main"]);
+  assert.equal(call("git push origin feat/x", ["--warn"]).status, 0);   // allowed commands log nothing
+  assert.equal(fs.readFileSync(log, "utf8").trim().split("\n").length, 1);
+  const e = call("git push origin main", []);
+  assert.equal(e.status, 2); assert.match(e.stderr, /^BLOCKED by tools\/hooks\/guard\.mjs: push to main/);
+  assert.equal(fs.readFileSync(log, "utf8").trim().split("\n").length, 1);   // enforce mode blocks; it doesn't log
+  assert.equal(logLine("t", "c\td", "r\nx", "cmd"), "t\tc d\tr x\tcmd\n");   // tabs and newlines can't break a log line
+  fs.rmSync(log, { force: true });
 });

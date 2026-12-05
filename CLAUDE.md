@@ -34,4 +34,6 @@ departments, gate the stage candidate, ship in stages, end each finished task wi
 - Never put keys, tokens or personal data in the repo or the brain (enforced by hook: staged diffs are scanned at commit).
 - Give every subagent an output contract: summary shape, length cap, paths not file contents.
 - The hooks live in `tools/hooks/guard.mjs` (wired in `.claude/settings.json`, tested by `tools/hooks/guard.test.mjs`). A block names
-  its rule and lesson; don't work around one, fix the cause or ask the lead (L179).
+  its rule and lesson; don't work around one, fix the cause or ask the lead (L179). For now they run warn-only (`--warn`, owner
+  2026-12-05): a would-be block prints "WOULD BE BLOCKED" and is logged to `tools/hooks/warnings.log`; treat it as a block anyway.
+  Enforcing is one flag away: drop `--warn` from the hook command.

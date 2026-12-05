@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/tools/hooks/guard.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/tools/hooks/guard.mjs\" --warn",
             "timeout": 30
           }
         ]

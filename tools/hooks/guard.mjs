@@ -158,13 +158,28 @@ export function decide(input, git) {
   return { block: null, warn };
 }
 
-function main() {
+// Warn mode (owner, 2026-12-05: "GO, warn-only for the first day"): `--warn` turns every block into a warning and a line
+// in the warnings log, and exits 0, so nothing is stopped. Without the flag the guard enforces. The log is
+// tools/hooks/warnings.log (git-ignored; SB_GUARD_LOG overrides it, for tests): "<UTC time>\t<cwd>\t<reason>\t<command>".
+export const LOG_DEFAULT = path.join(path.dirname(fileURLToPath(import.meta.url)), "warnings.log");
+export function logLine(time, cwd, reason, command) {
+  const one = (s) => String(s ?? "").replace(/[\t\r\n]+/g, " ").slice(0, 400);
+  return `${time}\t${one(cwd)}\t${one(reason)}\t${one(command)}\n`;
+}
+
+function main(argv = process.argv.slice(2)) {
+  const warnMode = argv.includes("--warn");
   let raw = "";
   try { raw = fs.readFileSync(0, "utf8"); } catch { return 0; }
   let input; try { input = JSON.parse(raw); } catch { return 0; }   // not ours to judge: let the normal rules decide
   const cwd = input?.cwd || process.cwd();
   const git = (args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 });
   const { block, warn } = decide(input, git);
+  if (block && warnMode) {
+    try { fs.appendFileSync(process.env.SB_GUARD_LOG || LOG_DEFAULT, logLine(new Date().toISOString(), cwd, block, input?.tool_input?.command)); } catch { /* the warning still shows */ }
+    process.stdout.write(JSON.stringify({ systemMessage: `WOULD BE BLOCKED (warn-only mode, tools/hooks/guard.mjs): ${block}. Logged; once the guard enforces, this command is stopped.` }) + "\n");
+    return 0;
+  }
   if (block) { process.stderr.write(`BLOCKED by tools/hooks/guard.mjs: ${block}\n`); return 2; }
   if (warn) process.stdout.write(JSON.stringify({ systemMessage: `Warning (tools/hooks/guard.mjs): ${warn}` }) + "\n");
   return 0;
