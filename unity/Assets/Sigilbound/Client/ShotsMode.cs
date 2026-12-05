@@ -667,8 +667,12 @@ namespace Sigilbound.Client
             yield return snap("orchard");
             // The top of the screen at scroll 0 (QA build 631, L141): the title, the intro plate (B4) and the Seeds card with its
             // button beside the portrait (B2).
+            // Only when the screen opened scrolled down: landscape (and any shape where the grove fits) opens at the title, so a
+            // second shot would repeat "orchard" and trip the matrix's SBSHOTDIFF SAME gate (first combined run 47561313182).
+            bool openedScrolled = _scroll.y > 1f;
             _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(0.3f);
-            yield return snap("orchard-top");
+            if (openedScrolled) yield return snap("orchard-top");
+            else ShotLog("SBSHOT orchard-top skipped: the Orchard opened at the top (same as orchard)");
             G.S.orchard = new OrchardSave { cleared = 100, seeds = 100 }; AwakenMythical(); yield return new WaitForSecondsRealtime(0.5f);
             yield return snap("orchard-mythical");
             CloseModal();
