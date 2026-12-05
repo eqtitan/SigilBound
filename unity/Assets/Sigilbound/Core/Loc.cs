@@ -89,7 +89,7 @@ namespace Sigilbound.Core
         public static string T(string key, string english)
         {
             if (_lang == English) return english;
-            if (_lang == Pseudo) return PseudoOf(english, true);
+            if (_lang == Pseudo) return Wordy(english) ? PseudoOf(english, true) : english;
             return _table != null && key != null && _table.TryGetValue(key, out var s) && !string.IsNullOrEmpty(s) ? s : english;
         }
 
@@ -169,9 +169,24 @@ namespace Sigilbound.Core
         // through T is pseudo'd too (marked «...»). Cheap when not pseudo: one comparison, the same string back.
         public static string Show(string text)
         {
-            if (_lang != Pseudo || string.IsNullOrEmpty(text)) return text;
+            if (_lang != Pseudo || string.IsNullOrEmpty(text) || !Wordy(text)) return text;
             if (text[0] == '[' || text[0] == '«') return text;   // already pseudo'd by T, or by an earlier Show
             return PseudoOf(text, false);
+        }
+
+        // Text a translation would change: at least three letters outside tags and placeholders. Numbers ("5,000", "9"),
+        // rarity letters ("L") and "Lv" stay as they are, so the pseudo-language does not report them as cut (the first
+        // pseudo tour, run 47503687463, counted every top-bar number and badge as an overflow).
+        public static bool Wordy(string text)
+        {
+            int letters = 0; bool skip = false;
+            foreach (char c in text)
+            {
+                if (c == '<' || c == '{') skip = true;
+                else if (c == '>' || c == '}') skip = false;
+                else if (!skip && char.IsLetter(c) && ++letters >= 3) return true;
+            }
+            return false;
         }
 
         static readonly Dictionary<string, string> _pseudoCache = new Dictionary<string, string>(StringComparer.Ordinal);

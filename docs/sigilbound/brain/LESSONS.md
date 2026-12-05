@@ -1952,3 +1952,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a limit for a number nobody has measured yet is not a gate. Log the number for one real build first, then set the line from it. A PR that adds a gate proves in a real build that main passes it before it merges (the lead's rule: never merge a gate that fails main), and the offline test carries real lines that include every gated field.
 - Related: L165, L084, L041
 - Evidence: run 47498475808 smoke artifact (shots.log, night/shots.log, matrix/*/shots.log); unity/Tests~/PerfBudgetTests.cs Run47498475808
+
+## L194 - The fit rule's log saw one-line labels only: nav labels and button labels overflowed without a trace
+- Status: solved
+- Systems: ui, qa
+- Symptom: the first German-length tour (run 47503687463, pseudo-language) logged 64-105 SBFIT cuts per shape, but the frames showed worse: the bottom nav labels ran into each other in every portrait shape, and button labels ("Login · Claim", "Train to 50 · 243.8K") wrapped out of their plates. None of it was in any log. In the same run, every top-bar number counted as "cut", because the pseudo-language wrapped bare numbers in marks.
+- Cause: UI_LAYOUT rule 4 (shrink, then cut with an ellipsis) was built into Ui.Text/FitLine only. Ui.FitText and Ui.Button shrink to the floor and then draw whatever is left, at any width. The tour's SBFIT line comes from FitLine's cut list, so overflow everywhere else was invisible. The pseudo-language changed strings that translation never changes (numbers, single letters).
+- Fix: Ui.FitText and Ui.Button cut with an ellipsis once their floor is reached, and log the cut in Ui.Cut (#137). Loc.Wordy: the pseudo-language skips text with fewer than three letters. The battle HUD's pill and banner measure Loc.Show(text). Floating words go through Loc.Show (#134).
+- Prevention: every text path ends in the same last step (shrink, then cut) and reports to the same log. A reviewer reads the pseudo-language frames, not only the counts. A test tool must leave alone what the real change leaves alone (numbers do not translate).
+- Related: L111, L164
+- Evidence: run 47503687463 smoke matrix; docs/sigilbound/standards/ACCESSIBILITY_AND_L10N.md part 2 (German table); Client/Ui.cs FitText and Button; Core/Loc.cs Wordy

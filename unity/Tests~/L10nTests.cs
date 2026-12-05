@@ -71,6 +71,8 @@ static class L10nTests
         string raw = Loc.Show("Summon"), keyed = Loc.T("nav.summon", "Summon");
         check(raw.StartsWith("«") && keyed.StartsWith("[") && Loc.Show(keyed) == keyed && Loc.Show(raw) == raw,
             "l10n: in the pseudo-language keyed text shows [..] and text that skipped the table «..» (a screenshot shows what is left)");
+        check(Loc.Show("5,000") == "5,000" && Loc.Show("L") == "L" && Loc.Show("Lv") == "Lv" && Loc.Show("<b>12</b>") == "<b>12</b>" && Loc.Show("2 left") != "2 left",
+            "l10n: the pseudo-language leaves numbers, rarity letters and 'Lv' alone (they don't change in translation), and changes words");
         Loc.Use(Loc.English);
 
         // ---------- German-length key labels (Default size): shrink or cut ----------
