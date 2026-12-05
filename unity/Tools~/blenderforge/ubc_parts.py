@@ -178,13 +178,17 @@ def build(c, pose=True):
         bpy.ops.import_scene.gltf(filepath=FILES[f])
         new = [x for x in bpy.data.objects if x not in before]
         arm = next((x for x in new if x.type == "ARMATURE"), None)
+        plate = c.get("plate") or {}   # opt-in (Lucan): one plate colour and tint for the listed outfit slots
         for m in [x for x in new if x.type == "MESH"]:
+            m["sb_slot"] = slot
             for mat in m.data.materials:
                 if mat is None: continue
                 n = mat.name
                 if "Eye" in n: continue
                 if "Regular" in n: tint_material(mat, hexc(c.get("skin")), 0.9)
                 elif "Hair" in n: tint_material(mat, hexc((c.get("hair") or {}).get("colour")), 0.95)
+                elif slot in plate.get("slots", ()):
+                    tint_material(mat, hexc(plate["colour"]), plate.get("k", 0.9), boost=plate.get("boost", 1.0))
                 else:
                     col = {"body": pal.get("main"), "arms": pal.get("main"), "legs": pal.get("secondary"), "feet": pal.get("secondary"),
                            "headgear": pal.get("metal"), "acc": pal.get("accent")}.get(slot, pal.get("main"))

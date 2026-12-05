@@ -3984,31 +3984,76 @@
    "body": "Knight_Body_Armor",
    "legs": "Knight_Legs",
    "feet": "Knight_Feet",
-   "head": "custom:helm with a halo-ring crest",
+   "head": "custom:silver paladin helm with a gold crest",
    "acc": [
-    "Noble_Acc_Pauldron",
+    "Knight_Acc_Pauldron_Round",
     "custom:white cape"
    ]
   },
   "palette": {
    "main": "#e8e0c8",
    "secondary": "#8a6a2a",
-   "accent": "#4a7ae0",
-   "metal": "#e0c070",
+   "accent": "#e8b030",
+   "metal": "#dcdfe4",
    "glow": "#e8c23a"
   },
   "kit": [
-   "rose-window shield (round stained glass)",
+   "rose-window shield (round stained glass petals)",
    "flanged sun mace",
-   "halo-crested helm"
+   "gold-crested paladin helm"
   ],
-  "weapon": "rose-window shield and flanged mace",
+  "weapon": "petal rose-window shield and flanged mace",
   "silhouette": "A white paladin with a round stained-glass shield.",
   "signature": "A rose-window shield.",
   "pose": "Shield forward catching the light, mace raised, cape still.",
   "fx": "Sanctuary: the rose window projects coloured light panels over allies; Bell of Light rings a gold shockwave that weakens enemies.",
   "story": "Paladin of the Sunken Cathedral.",
-  "notes_for_3d": "Glass panels use the glow mask."
+  "notes_for_3d": "Glass panels use the glow mask.",
+  "plate": {
+   "colour": "#dfe2e6",
+   "k": 0.97,
+   "boost": 2.6,
+   "slots": [
+    "body",
+    "arms",
+    "legs",
+    "feet",
+    "acc"
+   ]
+  },
+  "trim": {
+   "colour": "#eab432",
+   "slots": [
+    "body",
+    "arms",
+    "legs",
+    "feet",
+    "acc"
+   ],
+   "w": 0.008,
+   "th": 0.0028,
+   "step": 0.025,
+   "segs": 6,
+   "min_len": 0.1,
+   "crease": 62,
+   "out": 0.001
+  },
+  "emblems": {
+   "colour": "#f4c440",
+   "slots": [
+    "body",
+    "acc"
+   ],
+   "bosses": true,
+   "chest_star": {
+    "at": 0.28,
+    "up": 0.1,
+    "down": 0.16,
+    "side": 0.085,
+    "waist": 0.02,
+    "th": 0.005
+   }
+  }
  },
  {
   "id": "kharra",

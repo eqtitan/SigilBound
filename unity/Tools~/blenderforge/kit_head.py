@@ -649,6 +649,7 @@ def helm(X, text):
     if has(text, "moss"): mt = X.mat("#5a6a4a", "metal")
     parts = []
     piece = "helm"
+    if has(text, "paladin"): return paladin_helm(X, text)
     if has(text, "diving"):
         c = Vector((X.cx, X.cy, (X.top + X.base) / 2 + 0.01)); R = max(X.hw, X.top - c.z) + 0.04
         parts.append(G.sphere(c, R, mt, segs=24))
@@ -774,6 +775,105 @@ def helm(X, text):
             p = Vector((X.cx, X.cy - 0.03 + k * 0.025, X.top + 0.02))
             parts.append(G.extrude([(0, 0), (0.012, 0.02), (0, 0.05), (-0.012, 0.02)], 0.003, X.mat("#4f8a3a"), p, Vector((1, 0, 0)), Vector((0, 0.3, 1))))
     return seat_zone(X.add(G.join(parts), "Head", piece=piece), zb + 0.004, zb + 0.004, 0.0, "rim")
+
+
+def paladin_helm(X, text):
+    """Lucan's portrait helm (owner 2026-12-05, "full match + crest"): a closed silver-white helm from the jaw to the
+    crown with a T-shaped face opening (eye slot across, mouth slot down the middle), rolled gold edges round the
+    opening and the lower rim, gold brow arches and a centre ridge, and a tall gold crest blade over the crown.
+    All one rigid piece on Head, so it turns with the head (and the compressed hair under it)."""
+    # metal 0 here: the atlas bake is the DIFFUSE colour pass, which a metallic material darkens (0.85 bakes near
+    # black); the game's metal comes from the _mat map (hd_materials ARMOUR)
+    steel = P.flat("K_HSteel", P.hexc(G.colour_in(text.split(" with ")[0], "#e4e6ea")), metal=0.0, rough=0.35)
+    gold = P.flat("K_HGold", P.hexc("#eab432"), metal=0.0, rough=0.35)
+    cx, cy = X.cx, X.cy + 0.004
+    zb = X.base + float(X.c.get("helm_drop", 0.0))
+    zt = X.top + 0.006
+    H = zt - zb
+    rx, ry = X.fit.ellipse(X.cx, X.cy, X.eye, fallback=X.hw, reach=0.45)
+    rx += 0.026; ry += 0.026
+    T = 0.008                                         # shell thickness (solidified outward)
+    def rf(z):                                        # radius factor of the shell at height z
+        u = (z - zb) / H
+        if u < 0.5: return 0.95 + 0.09 * math.sin(math.pi * min(1.0, u / 0.5) * 0.5)   # cheeks flare out to the temples
+        phi = (u - 0.5) / 0.5 * math.pi / 2
+        return 1.04 * max(0.0, math.cos(phi)) ** 0.55                               # a round dome, not a bucket
+    N = 26
+    prof = [(rf(zb + H * k / N), H * k / N) for k in range(N)] + [(0.0, H)]
+    o = G.lathe(prof, steel, center=(cx, cy, zb), rx=rx, ry=ry, segs=56, name="Kit_Head")
+    for x in bpy.context.selected_objects: x.select_set(False)
+    bpy.context.view_layer.objects.active = o; o.select_set(True)
+    md = o.modifiers.new("S", "SOLIDIFY"); md.thickness = T; md.offset = 1.0; bpy.ops.object.modifier_apply(modifier="S")
+    # the T opening: a prism through the front, cut with an exact boolean
+    ez0, ez1 = X.eye - 0.017, X.eye + 0.015          # eye slot
+    ew, mw_ = 0.062, 0.021                           # eye slot half width, mouth slot half width
+    out2d = [(-mw_, zb - 0.05), (mw_, zb - 0.05), (mw_, ez0), (ew, ez0 + 0.004), (ew, ez1), (-ew, ez1), (-ew, ez0 + 0.004), (-mw_, ez0)]
+    bm = bmesh.new()
+    y0, y1 = cy - 0.02, cy - ry - 0.2
+    f0 = [bm.verts.new((cx + u, y0, z)) for u, z in out2d]; f1 = [bm.verts.new((cx + u, y1, z)) for u, z in out2d]
+    bm.faces.new(f0[::-1]); bm.faces.new(f1)
+    for i in range(len(out2d)):
+        j = (i + 1) % len(out2d); bm.faces.new((f0[i], f0[j], f1[j], f1[i]))
+    me = bpy.data.meshes.new("cut"); bm.to_mesh(me); bm.free(); cutter = bpy.data.objects.new("Cutter", me); bpy.context.scene.collection.objects.link(cutter)
+    mb = o.modifiers.new("B", "BOOLEAN"); mb.operation = "DIFFERENCE"; mb.solver = "EXACT"; mb.object = cutter
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="B")
+    bpy.data.objects.remove(cutter, do_unlink=True)
+    parts = [o]
+    def surf(x, z, out=T + 0.002):
+        """Point on the helm's outer surface (front half) at world x, height z."""
+        r = rf(min(max(z, zb), zt - 0.001))
+        c = max(-0.999, min(0.999, (x - cx) / max(1e-6, r * rx)))
+        a = -math.acos(c)                              # front half: sin(a) < 0
+        k = 1 + out / max(1e-6, r * min(rx, ry))
+        return Vector((cx + math.cos(a) * r * rx * k, cy + math.sin(a) * r * ry * k, z))
+    def line(p0, p1, n):
+        return [(p0[0] + (p1[0] - p0[0]) * i / n, p0[1] + (p1[1] - p0[1]) * i / n) for i in range(n)]
+    # rolled gold edge round the T opening (the cut outline, a little outside it)
+    e = 0.004
+    tl = [(-mw_ - e, zb + 0.004), (-mw_ - e, ez0 - e), (-ew - e, ez0 + 0.004 - e), (-ew - e, ez1 + e), (ew + e, ez1 + e), (ew + e, ez0 + 0.004 - e), (mw_ + e, ez0 - e), (mw_ + e, zb + 0.004)]
+    pts = []
+    for p0, p1 in zip(tl, tl[1:]):
+        L = math.hypot(p1[0] - p0[0], p1[1] - p0[1]); pts += line(p0, p1, max(2, int(L / 0.008)))
+    pts.append(tl[-1])
+    parts.append(G.sweep([surf(cx + u, z) for u, z in pts], 0.0045, gold, segs=6))
+    # gold lower rim, all round the back from one side of the mouth slot to the other
+    rim = []
+    for i in range(49):
+        a = FRONT + math.asin(min(1.0, (mw_ + e) / (rf(zb + 0.005) * rx))) + (TAU - 2 * math.asin(min(1.0, (mw_ + e) / (rf(zb + 0.005) * rx)))) * i / 48
+        r = rf(zb + 0.005) * (1 + (T + 0.002) / (rf(zb + 0.005) * min(rx, ry)))
+        rim.append(Vector((cx + math.cos(a) * r * rx, cy + math.sin(a) * r * ry, zb + 0.005)))
+    parts.append(G.sweep(rim, 0.005, gold, segs=6))
+    # gold brow arches over the eye slot and a centre ridge up the forehead to the crest
+    for sx in (-1, 1):
+        arc = [surf(cx + sx * (0.006 + 0.064 * t), ez1 + 0.012 + 0.012 * math.sin(math.pi * t) - 0.01 * t) for t in [i / 10 for i in range(11)]]
+        parts.append(G.sweep(arc, [(0.006 * (1 - 0.6 * t), 0.003) for t in [i / 10 for i in range(11)]], gold, segs=6))
+    # the crest: a gold blade on the midline (YZ outline, 9 mm thick) from the top of the T up the forehead, over the
+    # crown and down the back; its base is sunk into the shell, its height rises over the forehead and fades at the back
+    zc = zb + H * 0.45; sink = 0.006
+    def mid_front(z): return (cy - rf(min(z, zt - 0.002)) * ry - T + sink, z)
+    def mid_back(z): return (cy + rf(min(z, zt - 0.002)) * ry + T - sink, z)
+    z0 = ez1 + e + 0.002; zbk = zb + H * 0.72
+    base = [mid_front(z0 + (zt - 0.004 - z0) * i / 10) for i in range(11)] + [mid_back(zt - 0.004 - (zt - 0.004 - zbk) * i / 6) for i in range(1, 7)]
+    n_ = len(base)
+    def hgt(t): return 0.006 + 0.04 * math.sin(math.pi * min(1.0, t / 0.75)) ** 0.7 * (1.0 if t < 0.45 else 1 - 0.5 * (t - 0.45) / 0.55)
+    top = []
+    for i, (y, z) in enumerate(base):
+        d = Vector((0, y - cy, z - zc)).normalized(); h = hgt(i / (n_ - 1)) + sink
+        top.append((y + d.y * h, z + d.z * h))
+    poly = base + top[::-1]
+    bm = bmesh.new(); th = 0.0045
+    A = [bm.verts.new((cx - th, y, z)) for y, z in poly]; B = [bm.verts.new((cx + th, y, z)) for y, z in poly]
+    for i in range(n_ - 1):   # both faces as a strip of quads between base and top (the outline is a crescent)
+        bA, bA1, tA, tA1 = A[i], A[i + 1], A[len(poly) - 1 - i], A[len(poly) - 2 - i]
+        bB, bB1, tB, tB1 = B[i], B[i + 1], B[len(poly) - 1 - i], B[len(poly) - 2 - i]
+        bm.faces.new((bA, tA, tA1, bA1)); bm.faces.new((bB, bB1, tB1, tB))
+    for i in range(len(poly)):
+        j = (i + 1) % len(poly); bm.faces.new((A[j], A[i], B[i], B[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.normal_update()
+    me = bpy.data.meshes.new("crest"); bm.to_mesh(me); bm.free(); cr = bpy.data.objects.new("Kit_Head", me); bpy.context.scene.collection.objects.link(cr)
+    cr.data.materials.append(gold); parts.append(cr)
+    X.add(G.join(parts), "Head", piece="helm:paladin+crest")
+    return X.out[-1]
 
 
 def lantern(X, p, s, name="Kit_Head"):

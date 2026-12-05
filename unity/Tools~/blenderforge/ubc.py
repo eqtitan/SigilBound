@@ -21,6 +21,7 @@ import kit_props as KP  # noqa: E402  (modelled weapons, shields and focus items
 import kit_cloth as KC  # noqa: E402
 import kit_head as KH  # noqa: E402  (modelled head pieces and species features)
 import kit_acc as KA  # noqa: E402  (modelled accessories)
+import kit_trim as KT  # noqa: E402  (metal rims along plate edges, opt-in per design)
 
 ELEM = P.ELEM
 
@@ -381,6 +382,8 @@ def kit(c, arm):
     out += KC.make_wings(c, arm, mats, bind, hb)
     out += KH.species(c, arm, mats, sys.modules[__name__])   # ears, beaks, tails, shells, golem stone (kit_head.py)
     out += KA.accessories(c, arm, mats, sys.modules[__name__])   # belts, sashes, pauldrons, back items... (kit_acc.py)
+    out += KT.plate_trim(c, arm, sys.modules[__name__])   # metal rims along the plate edges (design "trim", kit_trim.py)
+    out += KT.emblems(c, arm, sys.modules[__name__])   # gold medallions and chest emblem (design "emblems", kit_trim.py)
     return out
 
 def species(c, arm, mats):

@@ -42,7 +42,8 @@ def mats_for(mats):
         _EXTRA["glass_dark"] = P.flat("K_GlassDark", P.hexc("#1a1428"), metal=0.3, rough=0.08)
         _EXTRA["glass_pale"] = P.flat("K_GlassPale", P.hexc("#a8d4e8"), emit=0.35, metal=0.2, rough=0.08)
         # stained-glass panes: coloured and softly lit (a plain glow face rendered as a white slab)
-        for k, hx in (("pane_blue", "#2a4ab8"), ("pane_red", "#b8262e"), ("pane_gold", "#e0a830"), ("pane_teal", "#1f9a8a")):
+        for k, hx in (("pane_blue", "#2a4ab8"), ("pane_red", "#b8262e"), ("pane_gold", "#e0a830"), ("pane_teal", "#1f9a8a"),
+                      ("pane_pink", "#e2669a"), ("pane_violet", "#8a5ad0"), ("pane_orange", "#ee8a3a"), ("pane_sky", "#4ab8e8")):
             _EXTRA[k] = P.flat("K_" + k, P.hexc(hx), emit=1.2, metal=0.1, rough=0.15)
     m = dict(_EXTRA); m.update(mats)
     return m
@@ -1491,6 +1492,7 @@ def shield_type(c):
     if _has(clause, "glass", "lens", "stained", "rose-window", "mirror"):
         o["face"] = "glass" if not _has(clause, "mirror") else "mirror"
         o["stained"] = _has(clause, "stained", "rose-window", "rose")
+        o["petals"] = _has(clause, "petal")   # Lucan's portrait: pointed petal panes in six colours round a sun
         o["dark_glass"] = _has(clause, "black", "smoked", "obsidian", "dark")
     elif _has(clause, "stone", "waystone", "barrow", "milestone", "basalt", "volcanic"): o["face"] = "stone"
     elif _has(clause, "branch", "woven", "wood", "oak", "plank", "door", "oar", "sail", "ember-wood"): o["face"] = "wood"
@@ -1543,7 +1545,7 @@ def build_shield(c, mats):
     W, H = {"buckler": (0.15, 0.15), "round": (0.26, 0.28), "dome": (0.25, 0.25), "scallop": (0.27, 0.27)}.get(shape, (0.25, 0.3))
     # glass: stained glass is a dark iron backing under coloured panes; black glass is smoked glass; other
     # glass (a lens) is pale and softly lit. The plain glow face rendered every one of them as a white slab.
-    glass = m["iron"] if o.get("stained") else m["glass_dark"] if o.get("dark_glass") else m["glass_pale"]
+    glass = m["pane_gold"] if o.get("petals") else m["iron"] if o.get("stained") else m["glass_dark"] if o.get("dark_glass") else m["glass_pale"]
     face = {"wood": m["wood"], "stone": m["stone"], "iron": m["iron"], "glass": glass, "mirror": m["metal"], "metal": m["metal"]}[o.get("face", "metal")]
     ol = _outline(shape, W, H)
     out = []
@@ -1590,7 +1592,41 @@ def build_shield(c, mats):
             a = k / 8 * TAU
             out.append(tube([(math.cos(a) * W * r, math.sin(a) * H * r, zt(math.cos(a) * W * r, math.sin(a) * H * r) + 0.005) for r in (0.1, 0.4, 0.7, 0.94)], 0.005, m["iron"], segs=4))
         out.append(tube([(math.cos(j / 32 * TAU) * W * 0.45, math.sin(j / 32 * TAU) * H * 0.45, zt(math.cos(j / 32 * TAU) * W * 0.45, math.sin(j / 32 * TAU) * H * 0.45) + 0.005) for j in range(33)], 0.005, m["iron"], segs=4))
-    if o.get("face") == "glass" and o.get("stained"):
+    if o.get("face") == "glass" and o.get("stained") and o.get("petals"):
+        # Lucan's rose window (portrait match): 16 pointed petals radiating from a gold sun, in a rainbow of six
+        # glass colours, inner ring of 8 short petals, iron leading round every petal, under the shield's rim
+        cols = [m["pane_gold"], m["pane_orange"], m["pane_pink"], m["pane_violet"], m["pane_sky"], m["pane_teal"]]
+        def petal(r0, r1, a, half, n=5):
+            # a lens from r0 to a point at r1, widest at 40% of its length
+            pts = []
+            for i in range(n + 1):
+                t = i / n; r = r0 + (r1 - r0) * t; w = half * min(1.0, t / 0.35) ** 0.5 * (1 - max(0.0, t - 0.35) / 0.65) ** 0.8
+                pts.append((math.cos(a + w) * r * W, math.sin(a + w) * r * H))
+            for i in range(n, -1, -1):
+                t = i / n; r = r0 + (r1 - r0) * t; w = half * min(1.0, t / 0.35) ** 0.5 * (1 - max(0.0, t - 0.35) / 0.65) ** 0.8
+                pts.append((math.cos(a - w) * r * W, math.sin(a - w) * r * H))
+            return pts
+        def lead(pts2, r_=0.004):
+            return tube([(x, y, zt(x, y) + 0.006) for x, y in pts2], r_, m["iron"], segs=4)
+        for k in range(16):
+            a = k / 16 * TAU
+            pl = petal(0.24, 0.93, a, TAU / 32 * 0.95, n=6)
+            out.append(xform(plate(pl, 0.004, cols[k % 6], bulge=bulge, bevel=0.0, R=Rm), (0, 0, 0.023)))
+            out.append(lead(pl + pl[:1]))
+        for k in range(16):   # short petals filling the outer gaps
+            a = (k + 0.5) / 16 * TAU
+            pl = petal(0.58, 0.95, a, TAU / 32 * 0.85, n=4)
+            out.append(xform(plate(pl, 0.004, cols[(k + 3) % 6], bulge=bulge, bevel=0.0, R=Rm), (0, 0, 0.023)))
+            out.append(lead(pl + pl[:1], 0.0035))
+        for k in range(8):
+            a = (k + 0.5) / 8 * TAU
+            pl = petal(0.12, 0.36, a, TAU / 16 * 0.8)
+            out.append(xform(plate(pl, 0.004, cols[(k + 3) % 6], bulge=bulge, bevel=0.0, R=Rm), (0, 0, 0.023)))
+            out.append(lead(pl + pl[:1]))
+        out.append(lead([(math.cos(j / 32 * TAU) * W * 0.23, math.sin(j / 32 * TAU) * H * 0.23) for j in range(33)], 0.005))
+        out.append(xform(lathe([(0, 0), (0.05, 0), (0.045, 0.012), (0.02, 0.024), (0, 0.027)], m["acc"], segs=20), (0, 0, zt(0, 0))))
+        out.append(xform(lathe([(0, 0), (0.02, 0), (0, 0.016)], m["glow"], segs=12), (0, 0, zt(0, 0) + 0.022)))
+    elif o.get("face") == "glass" and o.get("stained"):
         # a rose window: an outer ring of 8 panes and an inner ring of 8 petals in four colours, following the
         # dome, with iron leading that follows it too, and a gold rosette at the heart
         cols = [m["pane_blue"], m["pane_red"], m["pane_gold"], m["pane_teal"]]
