@@ -1650,3 +1650,53 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - Lossless meshopt compression would make the hero meshes bigger, not smaller
+- Status: decision
+- Systems: build-pipeline, hero-models
+- Symptom: the APK size plan (182.6 of 190 MB) needed wins, and the 66.5 MB of hero meshes looked like the obvious target for EXT_meshopt_compression (glTFast can decode it).
+- Cause: prepare-models already packs each GLB as SBZ1 (vertex and index buffers byte-transposed, then gzip, Core/ModelPack.cs). That gets most of meshopt's gain. Meshopt without quantization (we keep POSITION and WEIGHTS as floats) then adds headers and gzips worse.
+- Fix: measured on 20 heroes (every 8th): plain gzip 12.0 MB, meshopt + gzip 11.0 MB, shipped SBZ1 8.1 MB. Meshopt comes out 36 % bigger than what ships. Not adopted. Bigger mesh savings come from triangle counts (rarity bands, -19.1 MB).
+- Prevention: before proposing a new compression format, encode a sample both ways against the bytes that actually ship (the .glbz), not against the source GLB. PERF_BUDGETS.md section 2b lists the measured and rejected wins.
+- Related: L074, L080, L094
+- Evidence: scratchpad meshopt-measure.mjs run 2026-12-05 on main 7b8c148f; docs/sigilbound/standards/PERF_BUDGETS.md 2b
+
+## L165 - Budget lines were logged for weeks and nothing ever failed on them
+- Status: solved
+- Systems: ci, qa, tests, runtime
+- Symptom: SBBUDGET lines had been logged since step 81 (triangles, renderers, skinned, particles, lights, voices), but no limit was ever written down. No draw calls were logged. The only real phone check was build 299. Art adding triangles, lights and particles could only be caught by someone reading the log.
+- Cause: the standard said "within the SBBUDGET limits per tier", but there were no limits: logging was mistaken for gating. Frame time on CI is software GL, so a time gate would be noise. Nobody had set count limits or before/after ratio rules instead.
+- Fix: Core/PerfBudgets.cs holds per-tier limits (triangles, scenery triangles, renderers, skinned, particles, lights, voices, draws, SetPass), arena-life caps and frame-cost ratios per feature. ShotsMode checks every SBBUDGET, SBLIFE and SBFRAMECOST line and logs SBOVER for each broken limit. unity-smoke-check.sh fails on any SBOVER under the tour and on a missing SBBUDGETS summary. SBBUDGET now carries draws/batches/setpass (ProfilerRecorder) and scenery=. The night tour logs SBFRAMECOST night-lights.
+- Prevention: a measured number that matters gets a limit in code and a failing check. Exact counts are gated on CI; time is gated only as a ratio inside one build. A new feature with no frame budget fails until it gets one. PerfBudgetTests tests the limits against build 848's real lines.
+- Related: L076, L096, L041
+- Evidence: docs/sigilbound/standards/PERF_BUDGETS.md; unity/Tests~/PerfBudgetTests.cs; build 848 run 47474305681 smoke artifact
+
+## L166 - The APK only fits if the savings stages land before the art that grows it
+- Status: decision
+- Systems: build-pipeline, process
+- Symptom: at 182.6 of 190 MB, the planned art (audio +1.5, hair data +2.5, floors and arena life +1.0, remodels +2.0) adds 7 MB. The planned savings (rarity bands -19.1, IL2CPP size -1.5) are larger, but they are owner-gated art too.
+- Cause: the sum works out fine, but the order does not. If every growth stage merges first, the APK reaches 189.6 MB (193.6 MB with the audio director's 4 MB allowance, agreed 2026-12-05), at or past the wall, and one more hero fails main's android job with no APK published (L024).
+- Fix: PerfBudgets.ApkPlan lists the stages in release order. PerfBudgetTests fails if any running total goes over 188.5 MB (the 190 wall minus 1.5 safety). The rule in PERF_BUDGETS.md 2c: nothing that grows the APK merges before bands B1 + B2, unless its own apk budget line stays at or under 185.0 MB.
+- Prevention: every art PR quotes its apk budget estimate before and after. When the order changes, update ApkPlan, and the test shows the new peak.
+- Related: L080, L084, L074
+- Evidence: android job APK line run 47474305681 (182,581,270 bytes); PR #89 band savings; docs/sigilbound/standards/PERF_BUDGETS.md 2c
+
+## L167 - The APK estimate could not see audio: new sounds left it unchanged
+- Status: solved
+- Systems: build-pipeline, tests
+- Symptom: the audio director's #138 (summon reveals, about +0.2 MB) read "estimated APK 182.5 MB" before and after. Audio PRs could not quote a real figure for the 4 MB allowance (PERF_BUDGETS.md 2c).
+- Cause: ModelPackTests' "apk budget" counted StreamingAssets/Models and the landmarks. Everything else, the 7.4 MB of audio included, was one fixed "50.0 MB measured rest". Measuring the source .ogg size would not have worked either: Unity re-encodes each clip at its import quality.
+- Fix: Core/AudioSize reads each Resources/Audio clip's length and channels from its Ogg headers and multiplies them by the per-channel bitrate of its import quality (AudioImportRules). One scale factor was fitted on build 848 (942 s, 7,385,600 bytes of .resource streams; Unity's Vorbis runs at about 0.56x the nominal bitrate). The estimate is rest without audio (42.6 MB) + audio model + models + landmarks.
+- Prevention: every part of the APK that a lane grows gets its own term in the estimate, not a share of a constant. PerfBudgetTests checks that the audio model stays within 25 % of the measured figure and that a new clip moves it. Refit AudioSize.Scale from the next real APK after an import-rule change, such as #122's 24 kHz beds (L080).
+- Related: L080, L166
+- Evidence: android job run 47474305681 (207 .resource files, 7,385,600 bytes); unity/Assets/Sigilbound/Core/AudioSize.cs; audio director's #138 report
+
+## L168 - A new gate with guessed limits failed its own proof build on today's main content
+- Status: solved
+- Systems: ci, tests, process
+- Symptom: PR #136's proof build (run 47498475808) failed its new budget gate with 60 SBOVER lines, for example "night-pyre-high-final setpass=153 over 120 (High)" and "night-lighthouse-low-final setpass=126 over 60 (Low)". Nothing in the PR had changed what the game draws.
+- Cause: the triangle, renderer, particle and light limits were set from build 848's real lines, but that build did not log draw calls or SetPass yet: the PR itself added those counters. Their limits (SetPass 120 / 90 / 60) were written from general phone guidance with no measurement, and the offline test could only check them against lines that had no such fields. Main's real figures are SetPass 153 / 165 / 126 and draws 254 / 214 / 158 (High / Medium / Low).
+- Fix: draws and SetPass are holding lines at the measured worst plus about 20 % (draws 310 / 260 / 190, SetPass 200 / 200 / 150), with the old figures kept as PerfBudgets.SetPassTarget for the batching follow-up (PERF_BUDGETS.md 3d). PerfBudgetTests now checks the lines against that run's real worst lines and requires 13 % or more to spare.
+- Prevention: a limit for a number nobody has measured yet is not a gate. Log the number for one real build first, then set the line from it. A PR that adds a gate proves in a real build that main passes it before it merges (the lead's rule: never merge a gate that fails main), and the offline test carries real lines that include every gated field.
+- Related: L165, L084, L041
+- Evidence: run 47498475808 smoke artifact (shots.log, night/shots.log, matrix/*/shots.log); unity/Tests~/PerfBudgetTests.cs Run47498475808
