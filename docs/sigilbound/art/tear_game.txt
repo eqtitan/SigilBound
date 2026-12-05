@@ -74,5 +74,6 @@ vaelith area=294 verdict=ok run=47271299069 trimmed=yes
 vesper area=114 verdict=ok run=47375456699 trimmed=yes
 wick area=498 verdict=ok run=47271299069 trimmed=yes
 wren area=970 verdict=ok run=47411113349 trimmed=yes
+wynn area=310 verdict=ok run=47358146078 trimmed=no
 ysolde area=133 verdict=ok run=47375456699 trimmed=yes
 zephyrine area=178 verdict=ok run=47271299069 trimmed=yes
