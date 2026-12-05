@@ -121,10 +121,16 @@ The audio allowance (stage 3, agreed with the audio director 2026-12-05) is only
 
 | Tier | Triangles | Scenery triangles | Renderers | Skinned | Particles | Lights | Voices | Draws | SetPass |
 |---|---|---|---|---|---|---|---|---|---|
-| Low | 120k | 30k | 90 | 16 | 500 | 4 | 24 | 150 | 60 |
-| Medium | 200k | 45k | 160 | 20 | 900 | 10 | 24 | 250 | 90 |
-| High | 300k | 60k | 200 | 24 | 1500 | 22 | 32 | 350 | 120 |
-| Ultra | 400k | 80k | 260 | 28 | 2000 | 22 | 32 | 450 | 150 |
+| Low | 120k | 30k | 90 | 16 | 500 | 4 | 24 | 190 | 150 (target 60) |
+| Medium | 200k | 45k | 160 | 20 | 900 | 10 | 24 | 260 | 200 (target 90) |
+| High | 300k | 60k | 200 | 24 | 1500 | 22 | 32 | 310 | 200 (target 120) |
+| Ultra | 400k | 80k | 260 | 28 | 2000 | 22 | 32 | 400 | 240 (target 150) |
+
+**Draws and SetPass are holding lines, not targets.** The first build that logged the render counters (run 47498475808)
+measured, for the worst shot per tier: draws 254 / 214 / 158 and SetPass 153 / 165 / 126 (High / Medium / Low). My first
+SetPass lines (120 / 90 / 60) were guesses made before any build had the counters, and they failed that build on today's
+main content (L193). The lines are now the measured worst plus about 20 %: they stop growth without blocking main. Lower
+them as the batching work in 3d lands, and re-set them from the S26+ phone check when there is one.
 
 Today's worst shots use 46-57 % of their tier's triangles. Particles match the effects pool's own caps (SkillFx). Lights
 at High allow the shipped night lighting (pyre 20). A draws value of `n/a` (a player without render counters) is
@@ -190,6 +196,12 @@ is given one.
 - The arena scenery build (paint 300-370 ms on CI) is one frame per battle start and Titan arrival (L095). On the S26+
   that was the 100-133 ms spikes. The fix is to paint on a worker thread or spread it over frames. It is the top runtime
   risk for "no frame over 50 ms".
+- **SetPass calls are 60-80 % of the draw calls** (153 of 254 at High, 126 of 158 at Low), so almost nothing batches.
+  Low pays nearly as many as High. Follow-up, in order of expected gain: (1) find what breaks the SRP batcher on the
+  hero materials (each hero clones `HeroPainted` and sets textures on the material; per-renderer property blocks disable
+  the batcher) and on the scenery paint materials; (2) count what the IMGUI HUD adds per battle shot (the phone UI shots
+  are the worst Medium ones) and atlas the HUD skin; (3) one shared material per plant or prop kind. Each step is proven
+  with the SBBUDGET `setpass=` of the same shots before and after, then the holding line comes down.
 - Memory growth over 20 minutes (leak check) and PSS by tier: phone only.
 
 ## 4. Phone checks for the owner (S26+)

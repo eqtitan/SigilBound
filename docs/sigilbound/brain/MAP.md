@@ -225,6 +225,7 @@ graph LR
   L188 --> L189[L189 proposed rename clashed; web-pinned names]
   L031 --> L190[L190 stale store readiness review]
   L104 --> L192[L192 HD Hollows kept pale bodies; night rim made pink holograms]
+  L165 --> L193[L193 guessed limits failed the gate's own proof]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]
