@@ -1,10 +1,11 @@
 // Import settings for the generated sounds in Assets/Resources/Audio (Tools~/audio/make_real.py):
-//   amb_*.ogg   ambience beds: streamed from disk (never decoded whole into memory), Vorbis 0.35 at 24 kHz;
+// Vorbis quality per file: Core/AudioQuality (0.35; the most-heard short sounds 0.5, the Home theme 0.45).
+//   amb_*.ogg   ambience beds: streamed from disk (never decoded whole into memory), at 24 kHz;
 //               amb_pt_*.ogg (8 s positional loops, Sound.Scene.cs) stay compressed in memory instead
 //   sfx_*.ogg   one-shots: decompressed on load if short (instant start, no decode cost mid-battle),
 //               in the background (loadInBackground) so start-up doesn't wait for it;
-//               the long Titan / cinematic / boss-lair ones stay compressed in memory. Vorbis 0.5.
-//   music_*.ogg  music loops: streamed from disk like the beds, Vorbis 0.45; the short
+//               the long Titan / cinematic / boss-lair ones stay compressed in memory.
+//   music_*.ogg  music loops: streamed from disk like the beds; the short
 //               victory sting (played as a one-shot over the music) stays compressed in memory.
 // forceToMono stays off: the short one-shots (hits, armour, crits, swings, casts, statuses, deaths, UI) are mono
 // files since the 2026-12-04 combat pass (Tools~/audio/sfx_fix.py; the code pans them), the beds, music, stings
@@ -18,7 +19,7 @@ namespace Sigilbound.EditorTools
     public sealed class AudioImportRules : AssetPostprocessor
     {
         const string Dir = "Assets/Resources/Audio/";
-        public override uint GetVersion() => 5;   // bump to reimport with new rules (5: amb_pt_* positional loops in memory)
+        public override uint GetVersion() => 6;   // bump to reimport with new rules (5: amb_pt_* positional loops in memory; 6: Core/AudioQuality)
 
         void OnPreprocessAudio()
         {
@@ -43,7 +44,7 @@ namespace Sigilbound.EditorTools
             bool point = file.StartsWith("amb_pt_", StringComparison.Ordinal);   // short positional loops, up to 3 at once: no extra streams
             s.loadType = sting || point ? AudioClipLoadType.CompressedInMemory : amb || music ? AudioClipLoadType.Streaming
                 : longOne ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
-            s.quality = amb ? 0.35f : music ? 0.45f : 0.5f;
+            s.quality = Sigilbound.Core.AudioQuality.For(file);   // owner decision audio-quality (2026-12-05): 0.35 except the most-heard short sounds
             // Beds play at 24 kHz (12 kHz bandwidth): nothing a bed needs lives above that, the fizz up there read as harsh,
             // and it keeps the 23 beds about 1.2 MB smaller in the APK (scene audio pass, 2026-12-04). Others keep their rate.
             s.sampleRateSetting = amb ? AudioSampleRateSetting.OverrideSampleRate : AudioSampleRateSetting.PreserveSampleRate;
