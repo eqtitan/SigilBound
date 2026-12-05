@@ -7,6 +7,7 @@
 
 ## 2026-12-04 | Skill Tomes from the first bosses
 balance: Each Act I boss now gives 1 Skill Tome the first time you beat it (10 in all), so you can upgrade skills in your first week.
+balance: Already beaten some of those bosses? You get their Skill Tomes once, the next time you open the game.
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

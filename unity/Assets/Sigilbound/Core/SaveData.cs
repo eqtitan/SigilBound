@@ -91,6 +91,9 @@ namespace Sigilbound.Core
         // Hell's Puzzle (Core/Relics.cs, optional "relics" key): owned at all, the hero uid holding it (0 = nobody: it
         // waits in the relic slot), and whether the testers' thank-you pop-up has been shown.
         public bool puzzleOwned; public int puzzleHolder; public bool puzzleThanked;
+        // Owner decision tomes-backpay (2026-12-05): the Act I boss Skill Tomes paid once to saves that cleared those bosses before
+        // the reward existed (optional "backpay" key). New saves start with it set: they earn the Tomes as they play.
+        public bool bossTomesBackpaid;
         // The Ember Orchard (Core/Orchard.cs, optional "orchard" key): stages cleared, Mythical Seeds held, Mythical hero built.
         public OrchardSave orchard = new OrchardSave();
         // Best battle times per stage key (Core/BestTimes.cs; optional "best" key, save version 2).

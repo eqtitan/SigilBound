@@ -160,6 +160,8 @@ namespace Sigilbound.Core
             // Anything malformed reads as not owned; a holder missing from the roster goes back to the slot.
             var pz = Json.Obj(Json.Obj(root, "relics"), Relics.PuzzleId);
             if (pz != null) { s.puzzleOwned = true; s.puzzleHolder = Json.Int(pz, "holder"); s.puzzleThanked = Json.Bool(pz, "thanked"); }
+            // One-time back-pays (Unity only): "backpay": { "bossTomes": true }. Missing = not paid yet.
+            s.bossTomesBackpaid = Json.Bool(Json.Obj(root, "backpay"), "bossTomes");
             Game.FixPuzzle(s);
             // The Ember Orchard (Unity only, Core/Orchard.cs): "orchard": { "cleared": n, "seeds": n, "built": true }. Missing = not started.
             var orc = Json.Obj(root, "orchard");
@@ -330,6 +332,13 @@ namespace Sigilbound.Core
                 if (s.puzzleThanked) pz["thanked"] = true;
                 rel[Relics.PuzzleId] = pz;
                 root["relics"] = rel;
+            }
+            // Back-pays: written once set; other keys inside are kept.
+            if (s.bossTomesBackpaid)
+            {
+                var bp = Json.Obj(root, "backpay") ?? new Dictionary<string, object>();
+                bp["bossTomes"] = true;
+                root["backpay"] = bp;
             }
             // The Ember Orchard: written only once started (saves without it stay as they were); other keys inside are kept.
             if (s.orchard != null && !s.orchard.IsDefault)

@@ -272,6 +272,8 @@ namespace Sigilbound.Client
             // (GitHub APK, Windows); the Play Store build (SB_STORE) doesn't compile this (StoreBuildTests).
             if (!NoSave && G.S.started && G.GrantTesterGift()) { Save(); Debug.Log("SBPUZZLE granted (tester build)"); }
 #endif
+            // Owner decision tomes-backpay: Act I boss Tomes for bosses beaten before the reward existed, once, with a toast.
+            if (!NoSave && G.S.started && !G.S.bossTomesBackpaid) { int bt = G.BackpayBossTomes(); Save(); if (bt > 0) Toast(Game.BackpayToast(bt)); }
             var ctx = new PopupContext
             {
                 ModalOpen = ModalOpen, TutorialBlocking = Tutorial.Blocking, FirstLaunch = _firstLaunch,
