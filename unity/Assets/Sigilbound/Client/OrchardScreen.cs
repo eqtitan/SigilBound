@@ -134,11 +134,15 @@ namespace Sigilbound.Client
             Sound.I?.Play("legendary", 1, 0.85f, 0);
             Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), OrchardEmber, true);
             Vfx.I.Shake(0.25f);
-            bool card = Portraits.Get(h.id) != null;
-            Modal(Ui.ColorTag(MythicalTitle, OrchardEmber), 120 + 26 + 60 + 50 + (card ? 250 : 0), b =>
+            // The portrait card shrinks to fit short screens (stage 17 smoke: on landscape phones the 506-high pop-up ran off the
+            // bottom and hid its buttons; Modal doesn't clamp to the screen). Below 120 high the card is left out.
+            const float baseH = 120 + 26 + 60 + 50;
+            float ch = Portraits.Get(h.id) != null ? Mathf.Min(240, Ui.Safe.height - 40 - baseH - 10) : 0;
+            bool card = ch >= 120;
+            Modal(Ui.ColorTag(MythicalTitle, OrchardEmber), baseH + (card ? ch + 10 : 0), b =>
             {
                 float top = 0;
-                if (card) { float cw = 180, ch = 240; Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), h.id, Palette.Rarity(Rarity.Mythical)); top = ch + 10; }
+                if (card) { float cw = ch * 0.75f; Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), h.id, Palette.Rarity(Rarity.Mythical)); top = ch + 10; }
                 var t = Hero(h.id);
                 Ui.Text(new Rect(b.x, b.y + top, b.width, 24), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.Rarity(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
                 Ui.Text(new Rect(b.x, b.y + top + 26, b.width, 40), SkillText.Forms(t), 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperCenter, true);

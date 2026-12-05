@@ -2266,3 +2266,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L014, L092, L001, L162
 - Evidence: tools/hooks/guard.mjs, tools/hooks/guard.test.mjs, .claude/settings.json, unity/Tests~/HookTests.cs
 - Update (owner 2026-12-05, "GO, warn-only for the first day"): `--warn` (the default in .claude/settings.json for now) turns each block into a "WOULD BE BLOCKED" warning plus a line in tools/hooks/warnings.log (git-ignored), and exits 0. Enforcing is dropping the flag. Read the day-one log before the enforce card: a warning that is not a real rule break is a false positive to fix in guard.mjs first.
+
+## L225 - A modal grew taller for new text and ran off landscape screens: Modal never clamps to the screen
+- Status: solved
+- Systems: ui, story
+- Symptom: the #133 text-fit review on the stage 17 smoke found the MYTHICAL! awaken pop-up cut off at the bottom on every landscape phone and on tablet-4x3-land, with its OK / See her buttons half visible. Its new story line fit fine. The portrait and phone-tour shots looked right, so the offline checks passed.
+- Cause: `App.Modal(title, height, ...)` takes a fixed height and only centers the box (top at least Safe.y + 20). It never shrinks to the screen. The pop-up was 506 high with the portrait card (#133 added 50 for the awaken line), which is taller than a landscape phone's safe height.
+- Fix: the pop-up's portrait card now shrinks to `Ui.Safe.height - 40 - the rest` (keeping 3:4) and is dropped below 120 high (eqtitan/SigilBound PR 191).
+- Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
+- Related: L004, L164
+- Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
