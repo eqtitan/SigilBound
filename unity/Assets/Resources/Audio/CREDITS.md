@@ -64,6 +64,18 @@ to regenerate them.
 standing in for the whispered line (a placeholder, no voice recording, no text-to-speech); no samples, no third-party
 material.
 
+## Scene ambience and music (2026-12-04 pass, `unity/Tools~/audio/scene_audio.py`)
+
+Every `amb_*.ogg` and `music_*.ogg` was re-processed from the files above (owner feedback: the audio sounded harsh):
+levelled to the audio standard (music -16 LUFS, beds -24 LUFS, true peak limited), harsh presence tamed by EQ, loop
+seams closed, mechanical ticks softened. No new third-party material was added. The new beds (`amb_canyon`, `amb_ruins`,
+`amb_crystal`, `amb_glass`, `amb_harbor`, `amb_moor`, `amb_fen`, `amb_crag`, `amb_forest_night`, `amb_meadow_night`,
+`amb_home_day`, `amb_home_dusk`, `amb_home_night`) and the positional loops (`amb_pt_fire`, `amb_pt_water`) are designed
+from the shipped CC0 beds above (the Ciallo-Reader CC0 field recordings as mixed by `make_real.py`) plus code-made layers
+(wind, crickets, frogs, wood creaks, water slaps, distant bells, singing glass, crystal glints, far thunder; numpy, no
+samples). `music_battle.ogg` remains "Battle Theme A" by cynicmusic (CC0), only re-levelled. The project music stays
+project music.
+
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
 Every shipped sound falls under a row (the rules are in `public/game/models/CREDITS.md`, "Coverage"): Files are paths
@@ -77,7 +89,7 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/big_kill.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
 | `Resources/Audio/level_up.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
 | `Resources/Audio/music_battle.ogg` | Audio credits | "Battle Theme A" by cynicmusic (CC0 1.0) |
-| `Resources/Audio/amb_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/amb_*.ogg` | Scene ambience and music (2026-12-04 pass, `unity/Tools~/audio/scene_audio.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
 | `Resources/Audio/sfx_swing_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
 | `Resources/Audio/sfx_hit_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
 | `Resources/Audio/sfx_armour_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |

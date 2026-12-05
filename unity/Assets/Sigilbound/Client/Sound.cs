@@ -4,10 +4,9 @@
 // as variants of one name and rotated without immediate repeats. A hit is two layers: the attacker's
 // weapon (hit_<family>) and the defender's armour (armour_<class>, from Core.HeroArmour): plate clangs
 // and rattles, mail jingles, leather slaps, cloth thuds. Each sound pans to where it happens on screen
-// (PlayAt / PanOf). Each arena family has a quiet ambience bed under the music (amb_*.ogg, streamed).
-// Music: the composed CC0 battle theme, generated menu and Titan loops and a victory sting (make_music.py),
-// crossfading between screens. Volume sliders stay in the save (settings.sfxVol / musicVol, shared with
-// the web save); music plays at 0.55 of its slider, ambience at 0.6 of the effects slider.
+// (PlayAt / PanOf). Ambience, music, crossfades, ducking and positional scene loops live in Sound.Scene.cs.
+// Volume sliders stay in the save (settings.sfxVol / musicVol, shared with the web save); music plays at
+// 0.55 of its slider, ambience at 0.6 of the effects slider (the shared mixer: docs/sigilbound/audio/MIXER.md).
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,7 +15,7 @@ using Sigilbound.Core;
 
 namespace Sigilbound.Client
 {
-    public sealed class Sound : MonoBehaviour
+    public sealed partial class Sound : MonoBehaviour
     {
         public static Sound I;
         // Sound name the code plays -> file in Resources/Audio. Tests~ checks every name exists.
@@ -41,26 +40,26 @@ namespace Sigilbound.Client
             ["lairReveal"] = "sfx_lair_reveal",   // the boss-lair camera reveal: sub swell, choir/wind pad, a low boom at ~2.2 s
             ["hellsPuzzle"] = "sfx_hells_puzzle",   // Hell's Puzzle: the whole 1.5 s unfold on one cue, with a code-made whisper placeholder (Tools~/audio/make_puzzle.py)
         };
-        // Ambience beds (amb_*.ogg, loaded when a battle starts) and the bed each arena theme uses
-        // (index = GameData.ThemeOf(chapter), the Scenery theme order); the Titan's caldera has its own.
+        // Ambience beds (amb_*.ogg, streamed, loaded when a scene needs one). Which bed each arena theme, night and Home
+        // use: Core/SceneAudioRules (Tools~/audio/scene_audio.py makes them; every biome has its own since 2026-12-04).
         public static readonly Dictionary<string, string> Beds = new Dictionary<string, string>
         {
             ["forest"] = "amb_forest", ["meadow"] = "amb_meadow", ["shore"] = "amb_shore", ["wind"] = "amb_wind",
             ["marsh"] = "amb_marsh", ["fire"] = "amb_fire", ["storm"] = "amb_storm", ["caldera"] = "amb_caldera",
+            ["canyon"] = "amb_canyon", ["ruins"] = "amb_ruins", ["crystal"] = "amb_crystal", ["glass"] = "amb_glass",
+            ["harbor"] = "amb_harbor", ["moor"] = "amb_moor", ["fen"] = "amb_fen", ["crag"] = "amb_crag",
+            ["forest_night"] = "amb_forest_night", ["meadow_night"] = "amb_meadow_night",
+            ["home_day"] = "amb_home_day", ["home_dusk"] = "amb_home_dusk", ["home_night"] = "amb_home_night",
         };
-        public static readonly string[] ThemeBeds =
-        {
-            "forest", "shore", "wind", "marsh", "meadow", "meadow", "shore", "wind", "marsh", "fire",   // act 1: dusk forest .. burning ruins
-            "shore", "marsh", "wind", "fire", "storm",                                                 // act 2: harbor, fens, barrows, ember groves, storm coast
-            "wind", "storm",                                                                           // the Glass Wastes' glass desert, Stormcrown Heights' crag
-        };
+        // Positional scene loops (fire bowls, braziers, torches, lanterns; the shoreline): Sound.Scene.cs places them.
+        public static readonly Dictionary<string, string> PointLoops = new Dictionary<string, string> { ["fire"] = "amb_pt_fire", ["water"] = "amb_pt_water" };
         // Music. menu/titan/victory: make_music.py; boss/act2/map: make_music2.py (stereo, streamed); battle: the CC0 theme cut to a seamless loop (loop_battle.py).
         public static readonly Dictionary<string, string> Tracks = new Dictionary<string, string>
         {
             ["menu"] = "music_menu", ["battle"] = "music_battle", ["titan"] = "music_titan", ["victory"] = "music_victory",
             ["boss"] = "music_boss", ["act2"] = "music_act2", ["map"] = "music_map",
         };
-        const float MusicMax = 0.55f, Crossfade = 1.2f, AmbMax = 0.6f, AmbFade = 1.5f;
+        const float MusicMax = 0.55f, AmbMax = 0.6f;
         const int MaxVariants = 8;
         readonly Dictionary<string, AudioClip[]> _clips = new Dictionary<string, AudioClip[]>();
         readonly Dictionary<string, int> _last = new Dictionary<string, int>();
@@ -86,6 +85,7 @@ namespace Sigilbound.Client
             AudioSource Src(bool loop) { var a = app.gameObject.AddComponent<AudioSource>(); a.loop = loop; a.playOnAwake = false; return a; }
             s._a = Src(true); s._b = Src(true); s._sting = Src(false); s._amb = Src(true); s._ambOld = Src(true);
             for (int i = 0; i < 16; i++) s._sfx.Add(Src(false));   // hits are two layers (weapon + armour)
+            s.InitScene(Src);   // scatter and positional voices (Sound.Scene.cs)
             s.Music("menu");
             s.StartCoroutine(s.Warm());
             Debug.Log($"SBPERF sound: created in {sw.Elapsed.TotalMilliseconds:0.0} ms (effects load after start-up)");
@@ -214,96 +214,6 @@ namespace Sigilbound.Client
             Play(n, 0.4f, 1, 0.06f, pan);
         }
 
-        // ---- ambience: a quiet looping bed per arena, crossfaded; loaded on demand, unloaded after ----
-        public void Ambience(int theme, bool titan)
-        {
-            string bed = titan ? "caldera" : ThemeBeds[Mathf.Clamp(theme, 0, ThemeBeds.Length - 1)];
-            if (bed == _bed && _amb.isPlaying) return;
-            _bed = bed;
-            var clip = Beds.TryGetValue(bed, out var file) ? Resources.Load<AudioClip>("Audio/" + file) : null;
-            if (_ambFade != null) StopCoroutine(_ambFade);
-            _ambFade = StartCoroutine(AmbTo(clip));
-        }
-        public void StopAmbience() { if (_bed == null) return; _bed = null; if (_ambFade != null) StopCoroutine(_ambFade); _ambFade = StartCoroutine(AmbTo(null)); }
-        IEnumerator AmbTo(AudioClip clip)
-        {
-            var from = _amb; var to = _ambOld; _amb = to; _ambOld = from;
-            to.clip = clip; to.volume = 0; to.panStereo = 0;
-            if (clip != null && SfxVol > 0) { to.time = Random.Range(0f, clip.length * 0.9f); to.Play(); }   // start anywhere in the loop
-            float v0 = from.volume;
-            for (float t = 0; t < AmbFade; t += Time.unscaledDeltaTime)
-            {
-                float k = t / AmbFade; to.volume = clip != null ? AmbLevel * k : 0; from.volume = v0 * (1 - k);
-                yield return null;
-            }
-            to.volume = clip != null ? AmbLevel : 0;
-            var old = from.clip; from.Stop(); from.clip = null; from.volume = 0;
-            if (old != null && old != clip) Resources.UnloadAsset(old);
-            _ambFade = null;
-        }
-
-        // ---- music: crossfade to a named track (menu, battle, titan); a sting over it (victory) ----
-        // key null: fade the music out (a boss stage waits in silence for its lair reveal).
-        public void Music(string key)
-        {
-            if (key == _track) return;
-            AudioClip clip = null;
-            if (key != null && !_tracks.TryGetValue(key, out clip)) return;
-            _track = key;
-            if (_fade != null) StopCoroutine(_fade);
-            _fade = StartCoroutine(CrossTo(clip));
-        }
-        IEnumerator CrossTo(AudioClip clip)
-        {
-            var from = _a; var to = _b; _a = to; _b = from;
-            to.clip = clip; to.volume = 0; to.time = 0;
-            if (MusicVol > 0 && clip != null) to.Play();
-            float v0 = from.volume;
-            for (float t = 0; t < Crossfade; t += Time.unscaledDeltaTime)
-            {
-                float k = t / Crossfade; to.volume = clip != null ? MusicLevel * k : 0; from.volume = v0 * (1 - k);
-                yield return null;
-            }
-            to.volume = clip != null ? MusicLevel : 0; from.Stop(); from.volume = 0; _fade = null;
-        }
-        public void Sting(string key)
-        {
-            if (MusicVol <= 0 || !_tracks.TryGetValue(key, out var clip)) return;
-            _sting.PlayOneShot(clip, Mathf.Min(1, MusicVol * 0.9f));
-        }
-        // Battles: their track (battle, act2, titan; boss after its lair reveal); back to the menu theme
-        // afterwards. Out of battle the campaign map and team select have their own calm theme.
-        bool _inBattle;
-        public void StartMusic(bool titan = false) => StartMusic(titan ? "titan" : "battle");
-        public void StartMusic(string key) { _inBattle = true; Music(key); }
-        public void StopMusic() { _inBattle = false; Music(MenuTrack); StopAmbience(); }
-        string MenuTrack => _app != null && (_app.Screen == ScreenId.Campaign || _app.Screen == ScreenId.Prep) ? "map" : "menu";
-        void Update()
-        {
-            if (!_inBattle && _app != null && _app.Screen != ScreenId.Battle && _track != MenuTrack && _track != null) Music(MenuTrack);
-        }
-
-        // Volume sliders apply instantly.
-        public void ApplyVolumes()
-        {
-            if (_ambFade == null && _amb.clip != null)
-            {
-                _amb.volume = AmbLevel;
-                if (SfxVol <= 0) _amb.Stop(); else if (!_amb.isPlaying) _amb.Play();
-            }
-            if (_fade != null) return;
-            _a.volume = MusicLevel;
-            if (MusicVol <= 0) _a.Stop(); else if (!_a.isPlaying && _a.clip != null) _a.Play();
-        }
-
-        void OnApplicationPause(bool paused)
-        {
-            if (paused) { _a.Pause(); _b.Pause(); _amb.Pause(); }
-            else
-            {
-                if (MusicVol > 0 && _a.clip != null) _a.UnPause();
-                if (SfxVol > 0 && _amb.clip != null) _amb.UnPause();
-            }
-        }
+        // ---- ambience, music, ducking and positional scene loops: Sound.Scene.cs (the shared mixer layout: docs/sigilbound/audio/MIXER.md) ----
     }
 }
