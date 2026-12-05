@@ -60,3 +60,16 @@ before/after sheets come from the real build's smoke shots.
 | 2026-12-04 | TRELLIS: 16 parts + Wenna's new body | 17 models | 34 c |
 
 Total R1: 52 + 68 + 24 + 34 = **178 c**.
+
+## Real build (run 47464730497 on 1707bd60)
+
+Smoke SBTEAR-HERO: wenna 3076, fennick 31, lune 1377, marrow 1557, astrid 555, caspian 2132 cm2; none over its line, and `tear_baseline.txt` now holds these values. The run failed only on Hask's pre-approval line and the known numbersOnBars flake.
+
+Watch list, judged on the real frames:
+- Marrow: the casting arm is solid in Spell_Simple_Shoot and Enter. NEW: in Sword_Attack frames 2-3 (seen from behind as he turns) a pale flat band stretches across his hip and loincloth. Brief, but visible.
+- Lune: the lower legs under the knee-length robe read as legs under a robe in Walk, Run and Hit_Kneel; a few small dark feather bits sit above her when lying in Death01 3-4.
+- Caspian: the neck ring is clean in Spell_Simple and Run; the helmet and corals stay whole.
+- Wenna: the harness-strap end lifts as a thin stick above her left shoulder in Hit_Kneel and Sword_Attack; the shell rides her back throughout.
+- Fennick and Astrid: clean; Astrid's wings swing on their chains.
+
+Owner sheets: `owner/<id>_before_after.jpg`. BEFORE = main's shipped model (offline); AFTER = real-build hero page and battle shots. The tour films Wenna and Fennick from behind; the other four back views and all hero-page backs are offline renders, labelled as such.
