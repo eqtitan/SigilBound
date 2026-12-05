@@ -398,7 +398,7 @@ namespace Sigilbound.Client
             return t;
         }
 
-        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); } // after the skin is switched on or off
+        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); _btnCut.Clear(); } // after the skin is switched on or off
         public static GUIStyle Style(string key, System.Func<GUIStyle> make)
         {
             if (!_styles.TryGetValue(key, out var s) || s == null) { s = make(); _styles[key] = s; }
@@ -493,6 +493,26 @@ namespace Sigilbound.Client
         }
         // Labels that must stay on one line: a single word (no space or line break), or any label with a tail icon.
         public static bool OneLine(string text, bool tail) => tail || (!string.IsNullOrEmpty(text) && text.IndexOf(' ') < 0 && text.IndexOf('\n') < 0);
+        // The text a button draws once its size is settled: unchanged when it fits (one line, or wrapped within the plate's
+        // height), else one line cut with an ellipsis at px (logged in Cut, like FitLine). oneLine is set when it is cut.
+        static readonly Dictionary<FitKey, string> _btnCut = new Dictionary<FitKey, string>();
+        static string ButtonCut(Rect lr, string text, int px, bool serif, Kind k, ref bool oneLine)
+        {
+            var key = new FitKey(text, lr.width, lr.height, px, 1 << 24 | (serif ? 1 << 13 : 0) | (k == Kind.Ghost ? 1 << 21 : 0) | (oneLine ? 1 << 25 : 0));
+            if (!_btnCut.TryGetValue(key, out var shown))
+            {
+                float room = lr.width - 2 * ButtonInset(lr.height, k) + 1, h = lr.height - 8;
+                var one = RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, false, serif);
+                _gc.text = text;
+                bool fits = text.IndexOf('\n') < 0 && one.CalcSize(_gc).x <= room
+                    || !oneLine && RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, true, serif).CalcHeight(_gc, room) <= h + 4;
+                shown = fits ? text : TextFit.Cut(text.Replace('\n', ' '), room, px, (t, p) => { _gc.text = t; return one.CalcSize(_gc).x; });
+                if (_btnCut.Count > 2000) _btnCut.Clear();
+                _btnCut[key] = shown;
+            }
+            if (shown != text) { oneLine = true; if (Cut.Count < 64) Cut.Add(text); }
+            return shown;
+        }
         // The size a one-line label fits its button at (UiLayout.LabelRoom: the sides' inset and any tail icon off),
         // from px down to MinText, then in the sans face if the serif still overflows. serif is updated.
         static int OneLinePx(Rect lr, string text, int px, ref bool serif, Kind k)
@@ -755,6 +775,9 @@ namespace Sigilbound.Client
             // shrinks to fit on one line, as far as the 11-point floor, then takes the narrower sans face (as FitText).
             bool oneLine = OneLine(text, tail);
             if (oneLine) px = OneLinePx(lr, text, px, ref serif, k);
+            // The fit rule's last step (UI_LAYOUT rule 4; L166): a label that still overflows its plate at the floor is drawn on
+            // one line, cut with an ellipsis, never past the plate (German-length tour: "Login · Claim" wrapped out of its button).
+            if (!string.IsNullOrEmpty(text) && Event.current.type == EventType.Repaint) text = ButtonCut(lr, text, px, serif && k != Kind.Ghost, k, ref oneLine);
             if (tail && Event.current.type == EventType.Repaint)
             {
                 var st = ButtonStyle(k, px, serif, false, true, !oneLine);
@@ -906,6 +929,15 @@ namespace Sigilbound.Client
             {
                 sf = false;
                 for (px = top; px > MinText; px--) if (RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, false, false).CalcSize(_gc).x <= r.width - 4) break;
+            }
+            // The last step (UI_LAYOUT rule 4; L166): still too wide at the floor in the sans face, it is cut with an ellipsis
+            // (German-length tour: the portrait nav labels ran into each other).
+            var fst = RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, false, sf);
+            _gc.text = text;
+            if (Event.current.type == EventType.Repaint && fst.CalcSize(_gc).x > r.width - 4)
+            {
+                if (Cut.Count < 64) Cut.Add(text);
+                text = TextFit.Cut(text, r.width - 4, px, (t, p) => { _gc.text = t; return fst.CalcSize(_gc).x; });
             }
             GUI.Label(r, text, RawLabel(px, Readable(c), FontStyle.Bold, TextAnchor.MiddleCenter, false, sf));
         }
