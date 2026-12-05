@@ -1361,6 +1361,7 @@ namespace Sigilbound.Client
                             if (shoot)
                             {
                                 LogPose("check", id, clip, k, clip, v);
+                                if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
                                 string c = clip; int kk = k;
                                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
                             }
@@ -1498,6 +1499,19 @@ namespace Sigilbound.Client
                 yield return null;
             }
             ShotLog($"SBMOVE-TOTAL checked={total} bad={bad}");
+        }
+
+        // Every renderer alive under the hero's view in its lying frames (2026-12-05: two dark wedges showed beside Ashmira in
+        // Death01 frames 4-5 that her mesh does not have): name, path under the view, mesh, enabled, bounds. SBRENDER lines.
+        void LogRenderers(string id, string clip, int k, CharacterView v)
+        {
+            foreach (var r in v.GetComponentsInChildren<Renderer>(true))
+            {
+                string path = r.name; for (var t = r.transform.parent; t != null && t != v.transform; t = t.parent) path = t.name + "/" + path;
+                string mesh = r is SkinnedMeshRenderer sm ? (sm.sharedMesh != null ? sm.sharedMesh.name + " v" + sm.sharedMesh.vertexCount : "-") : r.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh != null ? mf.sharedMesh.name + " v" + mf.sharedMesh.vertexCount : r.GetType().Name;
+                var b = r.bounds;
+                ShotLog($"SBRENDER {id} {clip} {k} {path} mesh={mesh} on={(r.enabled && r.gameObject.activeInHierarchy ? 1 : 0)} c={b.center.x:0.00},{b.center.y:0.00},{b.center.z:0.00} s={b.size.x:0.00},{b.size.y:0.00},{b.size.z:0.00}");
+            }
         }
 
         void LogPose(string pass, string id, string state, int k, string clip, CharacterView v)
