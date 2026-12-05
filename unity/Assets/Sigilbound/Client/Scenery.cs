@@ -39,6 +39,29 @@ namespace Sigilbound.Client
         // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
         public static int PaintVersion;
         public const int ArenaFloorPx = 512; public const float ArenaFloorHalf = 7f;   // the forge floor patch: 512 px over 14 m
+        public const int ArenaFloorQuickPx = 128;                                      // shown until the 512 px paint is done (FloorUpgrade)
+        // Swaps the sharp floor patch in when its worker-thread paint is done; drops it if the arena was repainted meanwhile.
+        sealed class FloorUpgrade : MonoBehaviour
+        {
+            static FloorUpgrade _i;
+            Material _mat; int _version; System.Threading.Tasks.Task<Color32[]> _job; float _t0;
+            public static void Start(Material mat, int version, System.Threading.Tasks.Task<Color32[]> job)
+            {
+                if (_i == null) { var go = new GameObject("FloorUpgrade"); Object.DontDestroyOnLoad(go); _i = go.AddComponent<FloorUpgrade>(); }
+                _i._mat = mat; _i._version = version; _i._job = job; _i._t0 = Time.realtimeSinceStartup; _i.enabled = true;
+            }
+            void Update()
+            {
+                if (_job == null) { enabled = false; return; }
+                if (!_job.IsCompleted) return;
+                var job = _job; _job = null; enabled = false;
+                if (job.IsFaulted || _mat == null || _version != PaintVersion) return;   // a newer arena owns the floor now
+                float t = Time.realtimeSinceStartup;
+                var tex = Keep(SceneryPaint.GroundTexture(job.Result, ArenaFloorPx));
+                _mat.mainTexture = tex; if (_mat.HasProperty("_BaseMap")) _mat.SetTexture("_BaseMap", tex);
+                Debug.Log($"SBPERF arena floor: sharp patch ready {(t - _t0) * 1000:0} ms after the arena (worker threads), upload {(Time.realtimeSinceStartup - t) * 1000:0.0} ms on the main thread");
+            }
+        }
         public const int WideFloorPx = 512;   // a wide floor (the Titan's basalt) paints the whole 90 m field at 512 px (18 cm a texel; the field is 256)
         // A crystal land's crystals: lit facets (smooth, so the key's highlight shows), mote-coloured, with a glow under the
         // bloom threshold (0.88).
@@ -100,10 +123,17 @@ namespace Sigilbound.Client
                 _arenaFloorMat = null;
                 if (th.Floor != FloorKind.None && !FloorPaint.Wide(th.Floor))   // a wide floor (the Titan) is the field itself, sharper
                 {
-                    var floorTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
-                                                             n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, floor: th.Floor, fa: fa, fb: fb, fc: fc));
-                    _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
-                    if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", floorTex);
+                    // A quick 128 px patch now (1/16 of the work), the sharp 512 px one on worker threads, swapped in when it is
+                    // done (FloorUpgrade): no main-thread hitch for the floor, which was 0.8-1.4 s per floored arena on CI and is the
+                    // first screen new players see (the chapter-1 menu backdrop, build 47508590953).
+                    Color g1 = D(th.Grass, AG), g2 = D(th.Grass2, AG), wn = D(th.Worn, AG * 0.9f), rk = D(th.Rock, 0.5f), wt0 = D(th.Worn, 0.25f);
+                    uint fs = layout != null ? layout.Seed % 97u : (uint)(chapter % 7); bool ruins = th.Ruins; float wz0 = waterZ, ln = layout?.Light.LaneTint ?? 1f, lf = layout?.Light.LaneLift ?? 1f; var fk = th.Floor;
+                    var quick = Keep(SceneryPaint.Ground(g1, g2, wn, rk, fs, ruins, wt0, wz0, horizon, n: ArenaFloorQuickPx, extent: ArenaFloorHalf, path: path, world: tint, lane: ln, lift: lf, spots: spots, floor: fk, fa: fa, fb: fb, fc: fc));
+                    _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = quick });
+                    if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", quick);
+                    var hz = horizon; float tw = tint; var sp = spots;
+                    FloorUpgrade.Start(_arenaFloorMat, PaintVersion, System.Threading.Tasks.Task.Run(() => SceneryPaint.GroundPixels(g1, g2, wn, rk, fs, ruins, wt0, wz0, hz,
+                        n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tw, lane: ln, lift: lf, spots: sp, floor: fk, fa: fa, fb: fb, fc: fc)));
                 }
                 _groundMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "GroundPaint", mainTexture = groundTex });
                 if (_groundMat.HasProperty("_BaseMap")) _groundMat.SetTexture("_BaseMap", groundTex);
