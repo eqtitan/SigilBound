@@ -18,7 +18,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "sfx-loudness.csv
 # file stem (variant suffix removed) -> category; first match wins
 RULES = [
     (r"^music_", "music"), (r"^amb_", "ambience"),
-    (r"^sfx_ult_", "ult"),
+    (r"^sfx_ult_|^sfx_transform_", "ult"),   # transformations sit in the ultimates' row
     (r"^sfx_(titan_|earthsplit|meteor|lair_|hells_puzzle|summon_)", "sting"), (r"^big_kill$", "sting"),
     (r"^sfx_(tap|confirm|reward)$", "ui"), (r"^(coin|level_up)$", "ui"),
     (r"^sfx_hit_|^hit$", "hit"), (r"^sfx_armour_", "armour"), (r"^sfx_crit", "crit"),
