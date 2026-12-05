@@ -294,7 +294,7 @@ namespace Sigilbound.Client
                     float back = titan ? 9f : 7.8f, bx = titan ? 4.8f : 4.0f;
                     foreach (float sx in new[] { -1f, 1f })
                     {
-                        var b = Place(root, "brazier", new Vector3(sx * 6.7f, 0, 4.4f), 1.1f, R(0, 360));
+                        var b = Place(root, "brazier", titan ? new Vector3(sx * 9.0f, 0, 6.5f) : new Vector3(sx * 6.7f, 0, 4.4f), 1.1f, R(0, 360));   // the Titan arena: out of the heroes' attack spots round the Titan (a hero stood against the pillar, build 47520016278)
                         if (b != null) { b.AddComponent<SceneryMoves>(); react.Braziers.Add(b.transform); }
                         Banner(root, Place(root, "banner_pole", new Vector3(sx * bx, 0, back), 1.15f, 0), react);
                     }
