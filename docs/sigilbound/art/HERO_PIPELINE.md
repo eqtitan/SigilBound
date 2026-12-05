@@ -132,6 +132,7 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
   Total 1.13.
 - 2026-12-05 fabian v2 (regen-a): two images and one TRELLIS (0.10). Total 1.23.
 - 2026-12-05 wynn (regen-a): four images (two body, bow, falcon) and three TRELLIS (0.22). Total 1.45.
+- 2026-12-05 ashmira cape back, collar and cape inside (regen-b): three image edits (0.12). Total 1.57.
 - For the record, spent by the remodel session earlier the same day, before this approval and not counted in it: G1
   gown wave 1.36, Wenna 0.26.
 
