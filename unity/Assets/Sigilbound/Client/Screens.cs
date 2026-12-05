@@ -468,7 +468,7 @@ namespace Sigilbound.Client
             if (h == null) { Go(ScreenId.Heroes); return; }
             var t = Hero(h.id); var st = G.HeroStats(h); int cap = MaxLevelFor(h.stars); bool atCap = h.level >= cap;
             float tap = Mathf.Max(44, Ui.Tap);
-            float content = 300 + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
+            float content = 300 + (HeroStageH - 230) + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             // The shared header (Back + title); Lock and Release on the row under it, both 48 dp.
@@ -483,8 +483,8 @@ namespace Sigilbound.Client
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             // App.HeroCamera frames the hero into this strip; NDC now, while Ui.Offset is the column's (L155).
             float stageY = area.y + y - _scroll.y;
-            _heroStage = NdcBox(area.x + 8, stageY + 4, area.xMax - 8, stageY + 226);
-            y += 230; // the hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack)
+            _heroStage = NdcBox(area.x + 8, stageY + 4, area.xMax - 8, stageY + HeroStageH - 4);
+            y += HeroStageH; // the hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack)
             Ui.Text(new Rect(Pad, y - 20, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }

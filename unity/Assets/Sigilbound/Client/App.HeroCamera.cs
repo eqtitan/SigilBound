@@ -4,7 +4,9 @@
 //   light    a studio key (warm, upper left front) and a back kicker (cool, tinted by the hero's element) in the hero
 //            shader (_SigilStudio, Shaders/SigilCharacterPainted.shader), independent of the real sky: the hero page looks
 //            the same at noon and at midnight. Eased in and out so leaving the page does not pop.
-//   backdrop a soft element-tinted halo behind the hero and a warm light pool at the feet (two unlit quads).
+//   backdrop a studio card (element-tinted, opaque in the middle, fading out at its edges) 4.2 m behind the hero so the
+//            forest falls away, a brighter element halo in front of it, and a warm light pool at the feet (unlit quads);
+//            scenery within 7 m of the hero or in the camera's sight line is hidden while the page is open (Arena.ClearStage).
 //   turntable after 8 s without a touch the hero turns slowly (12 deg/s); a touch stops it. Off with Reduce motion.
 // Everything here is shut off by the screenshot tour's A/B switch (ShotsMode ShadeTour: HeroPresentationOff).
 using System.Collections.Generic;
@@ -23,7 +25,9 @@ namespace Sigilbound.Client
         Vector4? _heroStage;
         string _heroFitKey = "";
         float _studio, _heroTouchT, _heroTurn;
-        GameObject _heroHalo, _heroPool;
+        GameObject _heroHalo, _heroPool, _heroCard;
+        public const float HeroStageH = 330f;          // DrawHero's 3D strip height (layout units)
+        const float HeroClearRadius = 4.7f;            // x hero scale: scenery hidden around the hero on the page (7 m at 1.5)
         static readonly int StudioId = Shader.PropertyToID("_SigilStudio"), KeyDirId = Shader.PropertyToID("_SigilKeyDir"),
             KeyColId = Shader.PropertyToID("_SigilKeyColor"), KickDirId = Shader.PropertyToID("_SigilKickDir"), KickColId = Shader.PropertyToID("_SigilKickColor");
 
@@ -35,7 +39,7 @@ namespace Sigilbound.Client
             bool on = HeroPage && Arena != null && !Arena.Covered;
             UpdateStudioLight(on);
             UpdateBackdrop(on);
-            if (!on || _heroStage == null) { _heroFitKey = ""; return false; }
+            if (!on || _heroStage == null) { _heroFitKey = ""; if (Arena != null) Arena.ClearStage(null, default, 0, 0); return false; }
             var v = _lineup[0];
             var b = _heroStage.Value;
             float scale = v.transform.lossyScale.y;
@@ -53,6 +57,7 @@ namespace Sigilbound.Client
                 var view = BattleLine.Fit(pts, 0, HeroPitch, HeroFov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
                 Arena.TeamView = (Arena.ToUnity(view.Eye), Arena.ToUnity(view.Target), HeroFov);
             }
+            Arena.ClearStage(p, Arena.TeamView.Value.eye, top, HeroClearRadius * scale);
             UpdateTurntable(v);
             return true;
         }
@@ -66,7 +71,7 @@ namespace Sigilbound.Client
             Shader.SetGlobalVector(KeyDirId, new Vector3(-0.5f, 0.7f, -0.55f).normalized);       // upper left, in front of the hero
             Shader.SetGlobalColor(KeyColId, new Color(1.0f, 0.95f, 0.86f) * 1.35f);
             Shader.SetGlobalVector(KickDirId, new Vector3(0.6f, 0.45f, 0.75f).normalized);       // behind, right, above
-            Shader.SetGlobalColor(KickColId, Color.Lerp(new Color(0.78f, 0.86f, 1f), el, 0.35f) * 1.5f * _studio);
+            Shader.SetGlobalColor(KickColId, Color.Lerp(new Color(0.78f, 0.86f, 1f), el, 0.35f) * 1.9f * _studio);
         }
 
         void UpdateBackdrop(bool on)
@@ -75,24 +80,35 @@ namespace Sigilbound.Client
             {
                 if (_heroHalo) _heroHalo.SetActive(false);
                 if (_heroPool) _heroPool.SetActive(false);
+                if (_heroCard) _heroCard.SetActive(false);
                 if (!on) return;
             }
             var v = _lineup[0];
             var el = v.Unit != null ? Palette.Element(v.Unit.El) : Color.white;
             if (!_heroHalo) _heroHalo = BackdropQuad("HeroHalo", RadialTexture(false));
             if (!_heroPool) _heroPool = BackdropQuad("HeroPool", RadialTexture(true));
-            _heroHalo.SetActive(true); _heroPool.SetActive(true);
+            if (!_heroCard) _heroCard = BackdropQuad("HeroCard", CardTexture());
+            _heroHalo.SetActive(true); _heroPool.SetActive(true); _heroCard.SetActive(true);
             float scale = v.transform.lossyScale.y;
             var cam = Arena.Cam.transform;
             // The halo stands 2.2 m behind the hero, facing the camera; the pool lies on the ground under the feet.
             var behind = v.Home + new Vector3(0, 1.3f * scale, 0) + Vector3.ProjectOnPlane(v.Home - cam.position, Vector3.up).normalized * 2.2f;
             _heroHalo.transform.position = behind;
             _heroHalo.transform.rotation = Quaternion.LookRotation(behind - cam.position);
-            _heroHalo.transform.localScale = Vector3.one * 5.2f * scale;
+            _heroHalo.transform.localScale = Vector3.one * 6f * scale;
+            // The studio card: further back than the halo (drawn behind it), big enough to fill the stage around the hero.
+            var flat = Vector3.ProjectOnPlane(v.Home - cam.position, Vector3.up).normalized;
+            var card = v.Home + new Vector3(0, 1.5f * scale, 0) + flat * 4.2f;
+            _heroCard.transform.position = card;
+            _heroCard.transform.rotation = Quaternion.LookRotation(card - cam.position);
+            _heroCard.transform.localScale = new Vector3(11f, 8f, 1f) * scale;
             _heroPool.transform.position = v.Home + Vector3.up * 0.015f;
             _heroPool.transform.rotation = Quaternion.Euler(90, 0, 0);
             _heroPool.transform.localScale = Vector3.one * 2.4f * scale;
-            Materials.SetBase(_heroHalo.GetComponent<Renderer>().sharedMaterial, new Color(el.r, el.g, el.b, 0.42f * _studio));
+            // Dark heroes (Vex, Morwenna, Ulfgar) need a lighter field behind them to read: a mid-value card, element-tinted.
+            var cardCol = Color.Lerp(new Color(0.23f, 0.24f, 0.31f), el, 0.32f);
+            Materials.SetBase(_heroCard.GetComponent<Renderer>().sharedMaterial, new Color(cardCol.r, cardCol.g, cardCol.b, 0.97f * _studio));
+            Materials.SetBase(_heroHalo.GetComponent<Renderer>().sharedMaterial, new Color(el.r, el.g, el.b, 0.7f * _studio));
             Materials.SetBase(_heroPool.GetComponent<Renderer>().sharedMaterial, new Color(1f, 0.86f, 0.62f, 0.5f * _studio));
         }
 
@@ -113,6 +129,25 @@ namespace Sigilbound.Client
             var r = go.GetComponent<Renderer>(); r.sharedMaterial = m;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             return go;
+        }
+
+        // The studio card: a rounded field, opaque in the middle and fading to clear at its edges (so it melts into the
+        // scene instead of showing a rectangle), slightly brighter in the centre than at the rim (a soft vignette).
+        static Texture2D CardTexture()
+        {
+            const int N = 64;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = (x + 0.5f) / N * 2 - 1, dy = (y + 0.5f) / N * 2 - 1, d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float e = Mathf.Clamp01((d - 0.5f) / 0.5f), a = 1f - e * e * (3f - 2f * e);   // manual smoothstep (L059)
+                    byte g = (byte)(255 * Mathf.Lerp(1f, 0.6f, Mathf.Clamp01(d)));
+                    px[y * N + x] = new Color32(g, g, g, (byte)(a * 255));
+                }
+            t.SetPixels32(px); t.Apply(false, true);
+            return t;
         }
 
         // A white radial falloff in alpha (the material colour tints it): soft for the halo, a firmer disc for the pool.

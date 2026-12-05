@@ -1570,3 +1570,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: convert IMGUI layout coordinates to screen or NDC inside the OnGUI that laid them out; never read Ui.Offset, Ui.W or GUI.matrix from Update. Test a new camera fit in a column screen in landscape, not only in full-width ones.
 - Related: L153, L004
 - Evidence: Client/Screens.cs DrawHero; Client/App.HeroCamera.cs; smoke run 47433824941 shade-*-page-*-after shots
+
+## L156 - A low presentation camera looked straight into the gameplay scenery
+- Status: solved
+- Systems: ui, hero-models
+- Symptom: run 47457182556 (PR #107): with the hero page camera centred, a round bush right behind each hero's waist read as a lump attached to them (purple behind Vex, green behind Ulfgar), trees filled both sides, the faint halo could not cover it, Vex's cloak sank into the dark, and the hero was no bigger than before.
+- Cause: the menu arena's scenery is placed for the high menu camera, which sees mostly ground; a 7 degree camera sees everything standing behind the hero. The halo (alpha 0.42) was a glow, not a backdrop. The hero's size is set by the page strip (230 units), not by the camera.
+- Fix: Arena.ClearStage hides scenery within 7 m of the hero and in the camera's sight line while the page is open (own list, restored on leave); a mid-value element-tinted studio card stands 4.2 m behind the hero, with a stronger halo and kicker; the stage is 330 units. HeroTextureLodTests checks the wiring.
+- Prevention: when a presentation screen reuses a gameplay scene with a new camera, clear or replace what stands behind the subject and judge it in a real build frame; size the subject through the layout box it is fitted to, not the lens.
+- Related: L153, L155, L104
+- Evidence: Client/Arena.cs ClearStage; Client/App.HeroCamera.cs; smoke run 47457182556 shade-*-page-*-after shots

@@ -264,6 +264,44 @@ namespace Sigilbound.Client
             }
         }
 
+        // Hero page (App.HeroCamera): hide every prop within `radius` m of the hero (nothing stands on, beside or right
+        // behind them, where the studio card goes) and every prop cutting the sight line from `eye` to the hero's feet,
+        // chest or head. Its own list, so the battle's occluder hiding never re-enables these; null restores them.
+        // Runs only when the hero, camera or arena changes (the key), not every frame.
+        readonly List<Renderer> _stageHidden = new List<Renderer>(); string _stageKey = "";
+        public void ClearStage(Vector3? hero, Vector3 eye, float height, float radius)
+        {
+            string key = hero.HasValue && _scenery
+                ? $"{_scenery.GetInstanceID()}|{hero.Value.x:0.0}|{hero.Value.z:0.0}|{eye.x:0.0}|{eye.y:0.0}|{eye.z:0.0}|{radius:0.0}" : "";
+            if (key == _stageKey) return;
+            _stageKey = key;
+            foreach (var r in _stageHidden) if (r) r.enabled = true;
+            _stageHidden.Clear();
+            if (key == "") return;
+            var h = hero.Value;
+            var targets = new[] { h + Vector3.up * 0.2f, h + Vector3.up * (height * 0.55f), h + Vector3.up * height };
+            foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!r.enabled) continue;
+                string n = r.gameObject.name;
+                if (n == "Ground" || n.StartsWith("Sky") || n.StartsWith("Water") || n.StartsWith("Circle") || n.StartsWith("Rune") || n.StartsWith("Shaft")) continue;
+                var b = r.bounds;
+                if (b.extents.magnitude > 18f || b.max.y < 0.15f) continue;   // sky, far hills, flat decals
+                float dx = Mathf.Max(0, Mathf.Abs(b.center.x - h.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(b.center.z - h.z) - b.extents.z);
+                bool hide = dx * dx + dz * dz < radius * radius;
+                if (!hide)
+                {
+                    var bb = b; bb.Expand(0.25f);
+                    foreach (var t in targets)
+                    {
+                        var d = t - eye; float len = d.magnitude;
+                        if (len > 0.01f && bb.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len) { hide = true; break; }
+                    }
+                }
+                if (hide) { r.enabled = false; _stageHidden.Add(r); }
+            }
+        }
+
         // The lair reveal's low camera path: hide scatter between its eyes and the landmark (base, middle, top).
         // FrameBattle (called when the reveal ends) puts them back and hides the battle view's own occluders.
         public void ClearSightForReveal(Vector3[] eyes, Vector3 landmark, float top)

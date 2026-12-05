@@ -206,6 +206,15 @@ static class HeroTextureLodTests
         var screens = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Screens.cs"));
         check(screens.Contains("_heroStage = NdcBox(") && File.Exists(heroCam) && !File.ReadAllText(heroCam).Contains("NdcBox("),
             "hero page camera: the stage box is converted to NDC in DrawHero (Ui.Offset is wrong in Update)");
+        // L156: the low hero page camera looks into the menu forest; the page clears scenery around the hero and stands
+        // the hero in front of a studio card, on a taller stage (run 47457182556: a bush read as a lump behind Vex).
+        var heroCamSrc = File.Exists(heroCam) ? File.ReadAllText(heroCam) : "";
+        var arena = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Arena.cs"));
+        check(arena.Contains("public void ClearStage(") && arena.Contains("_stageHidden") && heroCamSrc.Contains("Arena.ClearStage(p,")
+              && heroCamSrc.Contains("Arena.ClearStage(null,") && heroCamSrc.Contains("\"HeroCard\""),
+            "hero page: scenery near the hero is hidden while the page is open (and restored), and a studio card stands behind the hero");
+        check(screens.Contains("y += HeroStageH;") && heroCamSrc.Contains("HeroStageH = 330f"),
+            "hero page: the 3D stage is taller (330 layout units) so the hero is bigger");
     }
 
     // KTX2 header (Khronos KTX 2.0 spec, section 3): identifier, vkFormat, typeSize, pixelWidth, pixelHeight, depth,
