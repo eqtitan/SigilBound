@@ -225,7 +225,7 @@ static class HeroTextureLodTests
               && sh.Contains("kRimGain * (1.0 + kDarkRim * darkEdge)") && sh.Contains("float darkEdge = darkness * edgeOnly;"),
             "hero shading: near-black paint is lifted by a gain (hue kept) and dark pixels get a stronger rim (L169)");
         var shotsSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
-        check(screens.Contains("ToggleHeroClose();") && screens.Contains("if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom")
+        check(screens.Contains("ToggleHeroClose();") && screens.Contains("if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom") && heroCamSrc.Contains("if (t.name == \"Head\") { _heroHead = t; break; }") && heroCamSrc.Contains("Arena.TeamView = (_closeEye + d, _closeTarget + d, CloseFov);")
               && shotsSrc.Contains("shade-{id}-page-close"),
             "hero page: a close-up button refits the camera to face and torso, and the shade tour shoots it (L169)");
         var postSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "PostFx.cs"));

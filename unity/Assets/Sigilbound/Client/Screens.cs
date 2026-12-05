@@ -495,7 +495,7 @@ namespace Sigilbound.Client
             // column's, L166); FitHeroCamera uses _heroBox when the presentation is off (the A/B tour's before frames).
             float stageY = area.y + y - _scroll.y;
             // The close-up frames below the stars line, so horns and crowns never touch it; the full body ends above the hint.
-            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 28 : 4), area.xMax - 8, stageY + stage - (_heroClose ? 12 : 42));
+            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 40 : 4), area.xMax - 8, stageY + stage - (_heroClose ? 12 : 42));
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
             y += stage;
             if (!_heroClose) Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);   // not over the close-up

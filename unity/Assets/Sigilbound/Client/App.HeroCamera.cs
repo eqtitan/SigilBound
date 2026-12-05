@@ -26,7 +26,12 @@ namespace Sigilbound.Client
         string _heroFitKey = "";
         float _studio, _heroTouchT, _heroTurn;
         bool _heroClose;   // the page's close-up: face and torso fill the stage (DrawHero's button; owner, #107 sheet)
-        const float CloseFrom = 0.62f;   // the close-up frames from this share of the hero's height up to the head top
+        const float CloseFrom = 0.62f;   // the close-up without a head bone: from this share of the hero's height up to the head top
+        // The close-up follows the hero's Head bone (HeadTop is a fixed marker at standing height: heroes in a crouched fighting
+        // stance had their head low or out of frame, run 47514578421). The window is CloseWindow x the hero's height tall,
+        // centred a little above the bone (it sits at the base of the skull); the camera then glides with the head.
+        const float CloseWindow = 0.36f, CloseAboveBone = 0.05f, CloseFollow = 5f;
+        Transform _heroHead; string _heroHeadKey = ""; Vector3 _closeRef, _closeAt, _closeEye, _closeTarget;
         const float CloseFov = 20f;      // a longer lens for the close-up: flatter, portrait-like proportions
         const float CloseKey = 1f, CloseKick = 1f;   // the close-up's key and kicker, relative to the full-body page (a boost blew whites)
         const float CloseHeadroom = 1.0f;   // the close-up frames this far above the head top: horns, crowns and halos stay clear of the button
@@ -63,12 +68,30 @@ namespace Sigilbound.Client
                 _heroFitKey = key;
                 float w = (_heroClose ? 0.36f : 0.55f) * scale;   // room for the turntable: arms and weapons swing out
                 float bottom = _heroClose ? top * CloseFrom : 0f;  // close-up: from the waist to the head top
-                var pts = new List<V3>();
                 float ceil = _heroClose ? top * CloseHeadroom : top;
-                foreach (float k in new[] { -w, w }) { pts.Add(new V3(p.x + k, bottom, p.z)); pts.Add(new V3(p.x + k, ceil, p.z)); }
+                var c = p;   // the window's centre line
+                if (_heroHeadKey != _lineupKey) { _heroHeadKey = _lineupKey; _heroHead = null; }
+                if (_heroClose && _heroHead == null && v.Hero != null && v.Hero.Root != null)
+                    foreach (var t in v.Hero.Root.GetComponentsInChildren<Transform>(true)) if (t.name == "Head") { _heroHead = t; break; }
+                if (_heroClose && _heroHead != null)
+                {
+                    _closeRef = _closeAt = _heroHead.position;
+                    float mid = _closeRef.y - v.transform.position.y + top * CloseAboveBone, half = top * CloseWindow * 0.5f;
+                    bottom = mid - half; ceil = mid + half; c = new Vector3(_closeRef.x, p.y, _closeRef.z);
+                }
+                var pts = new List<V3>();
+                foreach (float k in new[] { -w, w }) { pts.Add(new V3(c.x + k, bottom, c.z)); pts.Add(new V3(c.x + k, ceil, c.z)); }
                 float fov = _heroClose ? CloseFov : HeroFov;
                 var view = BattleLine.Fit(pts, 0, HeroPitch, fov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
                 Arena.TeamView = (Arena.ToUnity(view.Eye), Arena.ToUnity(view.Target), fov);
+                _closeEye = Arena.TeamView.Value.eye; _closeTarget = Arena.TeamView.Value.target;
+            }
+            // The close-up glides after the head as the idle moves it (no refit: the fitted view is only shifted).
+            if (_heroClose && _heroHead != null)
+            {
+                _closeAt = Access.ReduceMotion || InShots ? _heroHead.position : Vector3.Lerp(_closeAt, _heroHead.position, 1f - Mathf.Exp(-CloseFollow * Time.unscaledDeltaTime));
+                var d = _closeAt - _closeRef;
+                Arena.TeamView = (_closeEye + d, _closeTarget + d, CloseFov);
             }
             // Close-up depth of field: focus on the chest, everything behind the hero goes soft (PostFx.SetHeroFocus).
             PostFx.SetHeroFocus(_heroClose ? Vector3.Distance(Arena.TeamView.Value.eye, p + Vector3.up * top * 0.7f) : (float?)null);
@@ -149,31 +172,28 @@ namespace Sigilbound.Client
             return go;
         }
 
+        // Backdrop gradients in 16-bit float where the device has it: 8 bits showed rings in the soft falloff, and per-texel
+        // dither noise turned into blotches once the close-up's blur magnified it (reviewer, runs 47508595181 and 47514578421).
+        static TextureFormat BackdropFormat => SystemInfo.SupportsTextureFormat(TextureFormat.RGBAHalf) ? TextureFormat.RGBAHalf : TextureFormat.RGBA32;
+
         // The studio card: a rounded field, opaque in the middle and fading to clear at its edges (so it melts into the
         // scene instead of showing a rectangle), slightly brighter in the centre than at the rim (a soft vignette), and clear
         // where it meets the ground.
         static Texture2D CardTexture(float groundV)
         {
             const int N = 128;
-            var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var px = new Color32[N * N];
+            var t = new Texture2D(N, N, BackdropFormat, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color[N * N];
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
                     float dx = (x + 0.5f) / N * 2 - 1, dy = (y + 0.5f) / N * 2 - 1, d = Mathf.Sqrt(dx * dx + dy * dy);
                     float e = Mathf.Clamp01((d - 0.5f) / 0.5f), a = (1f - e * e * (3f - 2f * e)) * GroundFade((y + 0.5f) / N, groundV);   // manual smoothstep (L059)
-                    byte g = (byte)(255 * Mathf.Lerp(1f, 0.6f, Mathf.Clamp01(d)));
-                    px[y * N + x] = new Color32(g, g, g, Dither(a, x, y));
+                    float g = Mathf.Lerp(1f, 0.6f, Mathf.Clamp01(d));
+                    px[y * N + x] = new Color(g, g, g, a);
                 }
-            t.SetPixels32(px); t.Apply(false, true);
+            t.SetPixels(px); t.Apply(false, true);
             return t;
-        }
-
-        // Alpha to 8 bits with half a step of fixed noise, so the soft gradients do not show as rings (reviewer, run 47508595181).
-        static byte Dither(float a, int x, int y)
-        {
-            float n = Mathf.Repeat(Mathf.Sin(x * 12.9898f + y * 78.233f) * 43758.5453f, 1f) - 0.5f;
-            return (byte)Mathf.Clamp(Mathf.RoundToInt(a * 255f + n), 0, 255);
         }
 
         // 0 at and below the ground line, rising smoothly to 1 a fifth of the quad above it (manual smoothstep, L059).
@@ -187,17 +207,17 @@ namespace Sigilbound.Client
         static Texture2D RadialTexture(bool pool, float groundV)
         {
             const int N = 128;
-            var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var px = new Color32[N * N];
+            var t = new Texture2D(N, N, BackdropFormat, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color[N * N];
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
                     float dx = (x + 0.5f) / N * 2 - 1, dy = (y + 0.5f) / N * 2 - 1, d = Mathf.Sqrt(dx * dx + dy * dy);
                     float e = Mathf.Clamp01((d - 0.35f) / 0.65f); float a = pool ? 1f - e * e * (3f - 2f * e) : Mathf.Pow(Mathf.Clamp01(1f - d), 2.2f);
                     if (groundV >= 0f) a *= GroundFade((y + 0.5f) / N, groundV);
-                    px[y * N + x] = new Color32(255, 255, 255, Dither(a, x, y));
+                    px[y * N + x] = new Color(1f, 1f, 1f, a);
                 }
-            t.SetPixels32(px); t.Apply(false, true);
+            t.SetPixels(px); t.Apply(false, true);
             return t;
         }
     }

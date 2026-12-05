@@ -183,6 +183,7 @@ Shader "Sigilbound/CharacterPainted"
             static const float kDarkRim = 1.2;         // extra element rim on fully dark pixels (x(1 + kDarkRim)): the battle silhouette
             static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
             static const float kKickBright = 0.5;      // the kicker eases off on bright paint by up to this share (white shirts, crowns)
+            static const float kEnvLift = 0.2;         // share of the lifted highlight colour in the metal reflection (1 = all: pale dark metal)
             static const float kKickTint = 0.65;       // share of the surface's own hue in the kicker (a white kicker chalked lit edges)
             static const float kRimFacing = 0.3;       // rim left on surfaces that face the camera (the capsule share floods props and cloaks held off the body axis)
 
@@ -282,7 +283,10 @@ Shader "Sigilbound/CharacterPainted"
                     float3 env = lerp(_EnvGround.rgb, _EnvSky.rgb, smoothstep(0.35, 0.75, up));
                     env += _EnvSky.rgb * 1.2 * pow(saturate(1.0 - abs(r.y - 0.12) * 4.0), 4.0);
                     float fres = 0.6 + 0.4 * pow(1.0 - saturate(dot(n, v)), 3.0);
-                    col += metalTint * env * fres * shine * (0.3 + 0.7 * max(smooth, gold * 0.6)) * _EnvStrength * ao;
+                    // The reflection keeps the metal's own (dark) colour: with the lifted highlight colour a near-black metal part
+                    // mirrored the pale sky all over (reviewer, run 47514578421: Odo's club head went pale mint-white).
+                    float3 envTint = lerp(lerp(float3(0.04, 0.04, 0.04), albedo, shine), metalTint, kEnvLift);
+                    col += envTint * env * fres * shine * (0.3 + 0.7 * max(smooth, gold * 0.6)) * _EnvStrength * ao;
                 }
 
                 // --- edges: cloth sheen, element rim (smooth band, lit side brighter), studio kicker, night edge glow ---
