@@ -2034,7 +2034,8 @@ namespace Sigilbound.Client
             OpenEvents(); yield return Shot("events");
             ShotLog($"SBEVENT hub={string.Join(",", G.HubEvents().ConvertAll(x => x.Id))} day={G.EventDay}");
             hs.logins = Enumerable.Range(1, Hunts.LoginsNeeded).Select(i => $"2000-01-0{i}").ToList();
-            hs.hero = true; hs.heroDay = 6; // as early as 7 logins allow (a heroDay of 0 showed a Trail end before the Muster's) hs.points = 1250; hs.pointsDay = G.Today;
+            // heroDay 6: as early as 7 logins allow (a heroDay of 0 showed a Trail end before the Muster's).
+            hs.hero = true; hs.heroDay = 6; hs.points = 1250; hs.pointsDay = G.Today;
             hs.today = new System.Collections.Generic.List<CounterSave> { new CounterSave { id = "Win", n = 24 }, new CounterSave { id = "DailyAll", n = 20 } };
             hs.track = Hunts.Track.Where(t => t.Points <= hs.points).Select(t => t.Points).ToList(); hs.sigils = 4; hs.tomes = 5;
             ShotLog($"SBHUNT {e.Id} phase={G.PhaseOf(e)} points={hs.points} steps={hs.track.Count}");
