@@ -164,7 +164,7 @@ namespace Sigilbound.Client
                 }
                 case CritterKind.Frog:
                 {
-                    var m = Materials.Lit(new Color(0.33f, 0.46f, 0.18f), 0, 0.45f);
+                    var m = Materials.Lit(new Color(0.62f, 0.78f, 0.22f), 0, 0.45f);   // a bright tree-frog green: the dark green vanished on the fens floor (build 47520016278)
                     Part(go.transform, Ico(), m, new Vector3(0, 0.05f, 0), new Vector3(0.07f, 0.05f, 0.09f));
                     Part(go.transform, Ico(), Materials.Lit(new Color(0.85f, 0.75f, 0.2f)), new Vector3(0.035f, 0.09f, 0.05f), Vector3.one * 0.018f);
                     Part(go.transform, Ico(), Materials.Lit(new Color(0.85f, 0.75f, 0.2f)), new Vector3(-0.035f, 0.09f, 0.05f), Vector3.one * 0.018f);
