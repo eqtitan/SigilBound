@@ -12,6 +12,7 @@ namespace Sigilbound.Client
     [DefaultExecutionOrder(130)]   // after the animation (HumanoidRig -50), before body physics (150) and springs (200)
     public sealed class PropDropLayer : MonoBehaviour
     {
+        public string Report;   // the last laid prop (ShotsMode logs it per lying frame)
         CharacterView _v; HeroModel _m; Transform _hand; Vector3 _axis, _side, _heading; float _reach, _back, _w; bool _ok, _measured, _hasHeading;
         Transform[] _body; string _handSide;   // body capsules' bones (PropDrop.Rest keeps the prop out of the body)
         // worn pieces (PropDrop.Accessories): bone, mode, its axis in the bone's frame and length (Swing), the flight's progress (Fly)
@@ -277,6 +278,10 @@ namespace Sigilbound.Client
             }
             float e = _w * _w * (3f - 2f * _w);
             _hand.rotation = Quaternion.Slerp(Quaternion.identity, turn, e) * _hand.rotation;
+            // what the clip tour logs (SBPROP): the laid prop's tilt and roll (both 0 = flat), its hand's height and the body overlap
+            var ax = _hand.localToWorldMatrix.MultiplyVector(_axis).normalized; var sd = _hand.localToWorldMatrix.MultiplyVector(_side).normalized;
+            var hp2 = _hand.position;
+            Report = $"tilt={Mathf.Asin(Mathf.Clamp(ax.y, -1, 1)) * Mathf.Rad2Deg:0} roll={Mathf.Asin(Mathf.Clamp(Mathf.Abs(sd.y), 0, 1)) * Mathf.Rad2Deg:0} handY={hp2.y - transform.position.y:0.00} inside={PropDrop.Inside(new V3(hp2.x, hp2.y, hp2.z), new V3(ax.x, ax.y, ax.z), _reach * scale, _back * scale, Body(scale), scale):0.000}";
         }
     }
 }

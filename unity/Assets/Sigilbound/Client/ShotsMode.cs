@@ -1642,6 +1642,7 @@ namespace Sigilbound.Client
                     var f = probe.Measure(floorY, clip == m.Style.Defeat || System.Array.IndexOf(m.Style.Death ?? new string[0], clip) >= 0); frames++;
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
+                    var pdl = v.GetComponent<PropDropLayer>(); if (pdl != null && pdl.Report != null && IsDown(m, clip)) { ShotLog($"SBPROP {id} {clip} {k} {pdl.Report}"); pdl.Report = null; }
                 }
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
@@ -1662,9 +1663,9 @@ namespace Sigilbound.Client
                             {
                                 // a lying hero runs out of the standing framing (the prop drop review could not see Wynn's bow or
                                 // Lune's staff): aim at the bones' extent, a prop's reach around it, from the same direction
-                                var (c, r) = DownFrame(m.Root.transform, PropDrop.On(id) ? 0.7f : 0.25f);
+                                var (c, r) = DownFrame(m.Root.transform, PropDrop.On(id) ? 0.45f : 0.2f);
                                 var dir = (camPos - look).normalized;
-                                Arena.Override(c + dir * Mathf.Max(dist, r / Mathf.Tan(17f * Mathf.Deg2Rad) * 1.08f), c, 34f, 1f);
+                                Arena.Override(c + dir * (r / Mathf.Tan(17f * Mathf.Deg2Rad) * 1.1f), c, 34f, 1f);   // as close as fits (v4: the 3D diagonal put them far and small)
                                 yield return null;
                                 m.Pose(clip, PilotFrames[k]);
                             }
@@ -1827,9 +1828,10 @@ namespace Sigilbound.Client
         static (Vector3 c, float r) DownFrame(Transform root, float pad)
         {
             var b = new Bounds(root.position, Vector3.zero);
-            foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.lossyScale.y > 0.01f) b.Encapsulate(t.position);   // not a flown-off falcon
+            foreach (var t in root.GetComponentsInChildren<Transform>()) if (!t.name.StartsWith("acc_")) b.Encapsulate(t.position);   // not a flown-off falcon
             b.Expand(pad * 2f);
-            return (b.center, b.extents.magnitude);
+            // the widest half-extent across the view (a lying hero spreads on the ground; the square crop shows r at either side)
+            return (b.center, Mathf.Max(b.extents.x, b.extents.z, b.extents.y));
         }
 
         IEnumerator ShotCrop(string name, System.Action atEnd = null)
