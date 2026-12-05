@@ -1650,3 +1650,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - A shared hero shader reading optional per-vertex data and a data texture: two silent traps
+- Status: decision
+- Systems: hero-models, build-pipeline
+- Symptom: planning the fine hair fade (owner-approved mock-up hair-batch-e/kasimir_fine_fade_mockup.png): one shader draws every hero, but only a few short-haired heroes carry the hair UV (TEXCOORD_1) and fade/flag (COLOR_0), and the hair tile holds data (coverage, per-hair threshold, root-to-tip), not colour.
+- Cause: (1) a mesh without vertex colours does not read black in the shader: Unity binds a default (white on most platforms), so a flag in COLOR.g would mark every vertex of every other hero as hair; (2) a PNG imported from Resources is an sRGB colour texture by default, which bends thresholds and gradients stored in its channels.
+- Fix: art/hair-fine-fade: the material switch _HairFade is set to 1 only when the mesh really has both attributes (Mesh.HasVertexAttribute TexCoord1 and Color) and the tint table lists the hero (Client/HairFade.cs, with an SBHAIR log line either way); the tile ships as PNG bytes (Resources/HairFadeTile.bytes) decoded into a linear, mip-mapped, repeating texture at load. The tile is sampled with explicit gradients taken before the branch (derivatives never inside flow control). HairFadeTests checks the wiring.
+- Prevention: gate any optional vertex stream behind a per-material switch decided from the mesh, never by the stream's own value; ship data textures so their colour space is set in code (or a committed importer setting), and test it.
+- Related: L093, L073
+- Evidence: Client/HairFade.cs; Client/Shaders/SigilHairFade.hlsl; Tests~/HairFadeTests.cs
+
+## L165 - A shader's relative #include worked for Unity but not for CI's offline shader check
+- Status: solved
+- Systems: ci, hero-models, tests
+- Symptom: proof build run 47488831229 (aaa/hair-short with #129) failed in checks at the DXC shader check: "fatal error: 'SigilHairFade.hlsl' file not found" for every fragment variant of SigilCharacterPainted.
+- Cause: Tools~/shadercheck/shadercheck.py writes each pass to a temp file and compiles that with -I <Graphics repo> only; Unity resolves a relative #include from the shader's own folder, the temp file has no such folder. The first shader to use a local include hit it.
+- Fix: shadercheck.py adds the shader's folder as a second -I (sdir). HairFadeTests checks it.
+- Prevention: when a check compiles a copy of a source file elsewhere, give it the original's folder for relative includes; the first local include in any shader goes through the CI shader check before a build is dispatched.
+- Related: L164, L001
+- Evidence: unity/Tools~/shadercheck/shadercheck.py; run 47488831229 checks log
+
+## L166 - A distance fallback tuned in the abstract took over at every real distance: the fine hairs never showed
+- Status: open
+- Systems: hero-models, tests
+- Symptom: fine hair fade proof run 47490408646 (#130 with #129): SBHAIR on for all 17 heroes, yet every frame, even the face-tour close-ups, showed a smooth solid cap with a hard polygonal lower edge: no hairs, no thinning.
+- Cause: the shader blended to a solid layer from 1 tile texel per pixel up; with a 2 cm tile the face close-up is about 8.5 texels per pixel and the hero page and battle far more, so the fallback was fully on everywhere. Its fixed 0.5 threshold then cut along the vertex-interpolated fade's 0.5 contour, which follows the scalp triangles.
+- Fix: art/hair-fine-fade: the blend starts at 4 texels per pixel (full at 8), and from afar each pixel's threshold is a still screen-space dither (interleaved gradient noise), so the hairline is a soft stippled band at any distance; the must-fix lane coarsens the tile to 8 cm (strands about 1 mm, stylised). Open until a real build shows hairs up close and a soft band from afar.
+- Prevention: compute a footprint-based fallback's switch point for the real camera distances (close-up, hero page, battle) before shipping, and check the frames at each; never let a far fallback threshold on an interpolated vertex value (it draws the mesh's triangles), dither it.
+- Related: L164, L165
+- Evidence: Client/Shaders/SigilHairFade.hlsl; run 47490408646 face-tour shots (1912-face-ivo-high-head-neutral.jpg)

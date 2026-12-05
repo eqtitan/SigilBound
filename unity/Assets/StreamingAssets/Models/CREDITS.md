@@ -170,6 +170,12 @@ The ambient-occlusion maps and the normal maps of heroes without a Blender bake 
 `unity/Tools~/models/bake-maps.mjs` from each hero's own mesh and albedo (PLAN step 154): no outside asset is used, and
 they carry the licence of the hero they were made from.
 
+## Fine hair fade (project-made, 2026-12-05)
+
+`unity/Assets/Resources/HairFadeTile.bytes` (a 256 px tile of short hairs, made procedurally by
+`unity/Tools~/blenderforge/hair_fade_tile.py`) and `unity/Assets/Resources/HairTint.txt` (per-hero hair colours) are the
+project's own work (docs/sigilbound/art/HAIR_FADE.md).
+
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
 Every file the game ships falls under a row of this table, of `unity/Assets/Resources/Audio/CREDITS.md` or of
@@ -199,4 +205,6 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/heroes_hd/titan_clips.json` | Titan and creature clips (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/accessories/SB_Acc_hells_puzzle*` | Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild) | Sigilbound (project art) |
 | `Resources/Scenery/Landmarks/*.bytes` | Image-to-3D scenery landmarks (campaign scenes, 2026-11-28) | Hero and Titan meshes made with TRELLIS by Microsoft (MIT licence) from the project's own art |
+| `Resources/HairFadeTile.bytes` | Fine hair fade (project-made, 2026-12-05) | Sigilbound (project art) |
+| `Resources/HairTint.txt` | Fine hair fade (project-made, 2026-12-05) | Sigilbound (project art) |
 | `(code) Core/SpringSolver.cs` | Spring bones (code) | Spring bones after UniVRM by the VRM Consortium (MIT licence) |
