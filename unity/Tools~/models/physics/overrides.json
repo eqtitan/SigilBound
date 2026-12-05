@@ -11,8 +11,8 @@
   "chains": [
    "tail"
   ],
-  "verdict": "pending (claude/nettle-rerig: offline sweep done; springs judged in the real build)",
-  "note": "re-rig 2026-12-03: the fused tail (picked by its fur texels) is rigged on i3d_rig tail_01..06 with tent weights (tail_tent); physics_rig.py turns them into Tail-kind chain sb_30. The pack, bedroll and tunic flaps are fused/rigid: no chains (L040)."
+  "verdict": "pending (fix/holt-nettle-attack-arms: regenerated 2026-12-05; springs judged in the real build)",
+  "note": "regenerated 2026-12-05: the tail is a separate generated part that accessory_attach.py puts on Tail chain sb_30_0..5 under the pelvis (physics_rig.py adds none); the classifier's ear (hood ears), cape (the pack) and skirt (tunic) guesses stay rigid: no chains (L040)."
  },
  "brega": {
   "chains": [],

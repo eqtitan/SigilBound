@@ -244,38 +244,6 @@ def _nt_tail(p):
         kd.balance(); _NT_TAIL.append(kd)
     # (not the raised right boot's toe, which shares the tail's brown-orange texels in front of the shin)
     return _NT_TAIL[0].find(p)[2] < 0.025 and p.z < 0.97 and not (p.x > -0.42 and p.y < -0.15 and p.z < 0.5)
-BATCH["nettle"] = {**_STD, "min_island": 60, "fan_fill": True, "fill_max": 1.2, "tail_tent": True,
-    # loose pieces of the fists and blade grips (bone heat gave the left grip to the thigh, so it stayed at the hip)
-    "rigid_comps": [("hand_l", lambda c: c.x > 0.28 and 0.68 < c.z < 0.98), ("hand_r", lambda c: c.x < -0.28 and 0.62 < c.z < 0.98)],
-    # trunk joints laid so each spine/neck/head bone leans like the clip library's (spine_03 13 deg back, neck 17 deg
-    # forward): with an upright neck the shared clips pitched his head down into his chest (RigExtras re-expresses each
-    # bone's rotation about its own rest, so a rest far from the library's bends the chain differently)
-    "joints": {"pelvis": (0.0, -0.06, 0.95), "spine_01": (0.0, -0.06, 1.05), "spine_02": (0.0, -0.072, 1.17), "spine_03": (0.0, -0.075, 1.28),
-               "neck": (0.0, -0.043, 1.42), "head": (0.0, -0.067, 1.50), "head_top": (0.0, -0.077, 1.82),
-               "shoulder_l": (0.18, -0.03, 1.38), "elbow_l": (0.29, 0.00, 1.08), "wrist_l": (0.34, 0.00, 0.88), "handend_l": (0.37, 0.02, 0.77),
-               "shoulder_r": (-0.18, -0.03, 1.38), "elbow_r": (-0.29, -0.01, 1.08), "wrist_r": (-0.34, -0.12, 0.90), "handend_r": (-0.37, -0.25, 0.79),
-               "hip_l": (0.10, -0.03, 0.88), "hip_r": (-0.10, -0.03, 0.88), "knee_l": (0.15, 0.02, 0.48), "knee_r": (-0.19, 0.02, 0.50),
-               "ankle_l": (0.21, 0.04, 0.10), "ankle_r": (-0.23, -0.08, 0.22), "toe_l": (0.26, -0.17, 0.02), "toe_r": (-0.25, -0.22, 0.13)},
-    "rigid": [("hand_r", _near_line((-0.37, -0.22, 0.80), (-0.24, -0.70, 1.09), 0.045)),     # right blade, tip up and forward
-              ("hand_l", _near_line((0.37, -0.02, 0.75), (0.49, -0.46, 0.66), 0.045)),       # left blade, held out low
-              ("nearest_tail", _nt_tail), ("nearest_tail", lambda p: p.x < -0.42 and p.z < 0.60),   # tail tip tufts the fur colours miss (the right fist hangs from 0.62)
-              # the head above the neck ruff moves as one piece (bone heat failed on most of this mesh, and nearest-bone
-              # filling gave the cheek fur to the neck and clavicles, which stretched it into a sheet in Sword_Attack)
-              ("Head", lambda p: p.z > 1.50 and abs(p.x) < 0.27 and (p.y < 0.08 or p.z > 1.56) and not (abs(p.x) > 0.19 and p.z < 1.58)),
-              ("spine_03", lambda p: p.y > 0.10 and 0.93 < p.z < 1.56 and not (1.36 < p.z and abs(p.x) < 0.19 and p.y < 0.13)),                             # the pack
-              ("spine_03", lambda p: 1.38 < p.z < 1.58 and abs(p.x) > 0.19 and p.y > -0.12)],   # the bedroll on top (not the ears)
-    # the collar between the ruff and the shoulders: chest share ramps from all at the ruff to none at the shoulder joint,
-    # so a raised arm stretches it over 8 cm instead of tearing it at the ruff's edge
-    # the white ruff under the chin (bone heat gave it to the clavicles): chest at its foot, graded to the head at the jaw,
-    # so the neck bends over 14 cm instead of tearing between a rigid ruff and the rigid head
-    "blend": [("spine_03", lambda p: max(0.0, min(1.0, (0.19 - abs(p.x)) / 0.08)), lambda p: 1.30 < p.z <= 1.34 and 0.11 <= abs(p.x) < 0.19 and p.y < 0.10),
-              ("spine_03", 1.0, lambda p: 1.34 < p.z <= 1.50 and abs(p.x) < 0.19 and p.y < 0.13),
-              ("Head", lambda p: max(0.0, min(1.0, (p.z - 1.36) / 0.14)), lambda p: 1.36 < p.z <= 1.50 and abs(p.x) < 0.19 and p.y < 0.13)],
-    # the tail's centreline (k-means of its fur vertices): down behind him from the pelvis, round his right side, tip
-    # curling forward; its bones become the physics standard's Tail chain (physics_rig.py, L039)
-    "tail": [(0.0, 0.12, 0.88), (-0.07, 0.30, 0.70), (-0.22, 0.33, 0.54), (-0.40, 0.25, 0.38), (-0.55, 0.10, 0.36),
-             (-0.61, -0.05, 0.45), (-0.67, -0.15, 0.45)],
-    "glow_hue": (400, 400)}
 # Re-rig 2026-11-30 (L065 follow-up): the shipped rig's landmarks missed his body (i3d_prep centred the box with the
 # rapier, so the body sat 15 cm to his left of x 0 and 8 cm back) and put the arm joints beside the sleeves, so the arms
 # never left the generated pose. i3d_unpose.py rebuilt the generated-pose mesh from the shipped GLB (recentred:
@@ -594,5 +562,18 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
               # the frog hood's capelet over the shoulders rides the chest (on the upper arms it stretched into a flat panel in
               # Punch_Cross); the shoulder tops under it go with it
               ("spine_03", lambda p: 1.30 < p.z < 1.48 and abs(p.x) > 0.24)],
+    "glow_hue": (400, 400)}
+# Regenerated 2026-12-05 (stage 17 art gate, lesson L213): the 12-03 source above was rebuilt from an already torn model
+# (loose triangles), so his arms and torso stayed shards whatever the weights. New body from his portrait without its
+# accessories (artgen/sources/nettle/nettle_body2.glb: fox-head hood with an orange snout, cream sleeves, orange tunic, closed fists;
+# the first body's hood had a black visor and open hands, and its dagger lost its blade in 3D: review 2026-12-05);
+# pack, daggers and tail are separate items (accessory_attach.py). Joints read off the new body's cross-sections.
+BATCH["nettle"] = {**_STD, "max_tris": 8000, "fan_fill": True, "fill_max": 2.0,
+    "joints": {**_libspine((0.90, 0.99, 1.10, 1.23, 1.40, 1.47, 1.78), -0.03),
+               **_limbs((0.15, 0.02, 1.36), (0.25, 0.07, 1.07), (0.30, 0.02, 0.89), (0.31, -0.04, 0.76),
+                        (0.10, -0.02, 0.85), (0.16, 0.04, 0.47), (0.22, 0.06, 0.11), (0.27, -0.17, 0.02))},
+    "rigid": [("Head", lambda p: p.z > 1.60),   # the fox hood and its ears move with the head
+              # the fists hang beside the tunic's hem: bone heat must not give their knuckles to the thighs
+              ("hand_l", lambda p: p.x > 0.25 and 0.70 < p.z < 0.88), ("hand_r", lambda p: p.x < -0.25 and 0.70 < p.z < 0.88)],
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

@@ -94,6 +94,10 @@ terms as above.
 Re-rig 2026-12-03: Nettle Quickfinch re-rigged from his existing fal.ai `fal-ai/trellis` mesh (no new generation): joints
 re-measured on the generated pose, tail on a spring chain; same terms as above.
 
+Regenerated 2026-12-05: Nettle Quickfinch from new front images (from his portrait) made with Google Gemini
+(`gemini-2.5-flash-image`): a base body and his pack, dagger and tail each as its own image (body and dagger made a second time after review: closed fists, an orange hood snout, a dagger with a broad blade), turned into meshes with
+fal.ai `fal-ai/trellis` (MIT model); same terms. Sources in unity/Tools~/artgen/sources/nettle.
+
 Remodels 2026-12-03: Brega Ironmoss, Barley Fleecewell and Odo Mudlark from new front images (owner picks
 from their portraits) made with fal.ai `fal-ai/nano-banana` (Google Gemini image model, the portrait as reference): a base body and each
 held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT model); same terms. Sources in
