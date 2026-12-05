@@ -1563,6 +1563,17 @@ namespace Sigilbound.Client
         // The baked GLB (same skeleton as its base model, no clips, no material) with the painted
         // albedo + glow PNGs, animated by the base model's own clips (identical node names and rest
         // transforms) plus the shared UAL clips.
+        static readonly Dictionary<string, Material> _bakedHollow = new Dictionary<string, Material>();
+        static Material HollowBaked(string id, Material src)
+        {
+            if (_bakedHollow.TryGetValue(id, out var m) && m != null) return m;
+            m = new Material(src) { name = src.name + "_Hollow" };
+            var tint = Color.Lerp(Color.white, Palette.Hex(BattleFx.HollowTintHex), (float)BattleFx.HollowTint);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tint); else m.color = tint;
+            m.DisableKeyword("_EMISSION"); if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.black);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.1f);
+            return _bakedHollow[id] = m;
+        }
         static IEnumerator BuildBaked(Unit unit, HeroLook look, BodySpec body, Transform parent, Action<HeroModel> done)
         {
             string id = unit.Template.Id, baseModel = Looks.BakedBaseOf(id);
@@ -1604,7 +1615,10 @@ namespace Sigilbound.Client
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
             {
                 var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++) mats[i] = bk.mat;
+                // Hollow copies of baked heroes: a dark tinted, glow-free copy of the shared material (this path had no Hollow look at all)
+                bool hollowB = !unit.Ally && !unit.Rival && !unit.Titan;
+                var useMat = hollowB ? HollowBaked(id, bk.mat) : bk.mat;
+                for (int i = 0; i < mats.Length; i++) mats[i] = useMat;
                 r.sharedMaterials = mats;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
@@ -1648,7 +1662,10 @@ namespace Sigilbound.Client
                     if (role == "maw") { mats[i] = Materials.Glow(elColor * 0.3f, elColor, 1.8f); continue; }
                     if (role == "eye" && (hollow || (look != null && look.Glow != null))) { var c = Palette.Hex(colors["eye"]); mats[i] = Materials.Glow(c, c, 3f); continue; }
                     Color col = role != null && colors.TryGetValue(role, out var hex) ? Palette.Hex(hex) : hollow ? Color.Lerp(Materials.BaseColor(m), Palette.Hex("#2e1f33"), 0.5f) : Materials.BaseColor(m);
-                    bool shiny = (role == "armor" && srcBase == "monarch") || role == "trim" || role == "blade" || role == "crown";
+                    // Hollow: finish the half mix (Looks / the line above) to the bodies' tint; matte (pale capes and shields on
+                    // these models, reviewer on build 47560155433)
+                    if (hollow && look != null) col = Color.Lerp(col, Palette.Hex(BattleFx.HollowTintHex), (float)((BattleFx.HollowTint - 0.5) / 0.5));
+                    bool shiny = !hollow && ((role == "armor" && srcBase == "monarch") || role == "trim" || role == "blade" || role == "crown");
                     if (look == null)
                     {
                         // Titan: dark basalt with glowing seams in the day's element (crackMaterial on Yeti_Main/Secondary).
@@ -1656,7 +1673,7 @@ namespace Sigilbound.Client
                         mats[i] = CharacterLook.ShaderAvailable ? CharacterLook.For(col, seams ? "stone" : "default", Color.black, seams, elColor) : Materials.Lit(col, 0f, 0.05f);
                     }
                     else if (CharacterLook.ShaderAvailable)
-                        mats[i] = CharacterLook.For(col, CharacterLook.RoleFromGame(role, srcBase, StripName(m.name)), hollow ? Palette.Hex("#ff3355") : elColor);
+                        mats[i] = CharacterLook.For(col, hollow ? "cloth" : CharacterLook.RoleFromGame(role, srcBase, StripName(m.name)), hollow ? Palette.Hex(BattleFx.HollowRimHex) * (float)BattleFx.HollowRimGain : elColor, hollow: hollow);
                     else mats[i] = Materials.Lit(col, shiny ? 0.3f : 0f, shiny ? 0.5f : 0.2f);
                 }
                 r.sharedMaterials = mats;

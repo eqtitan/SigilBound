@@ -63,12 +63,12 @@ namespace Sigilbound.Client
         static readonly Dictionary<string, Material> _cache = new Dictionary<string, Material>();
 
         // A character material for a colour role (shading role names as in shading.mjs).
-        public static Material For(Color color, string role, Color rim, bool crack = false, Color? crackColor = null)
+        public static Material For(Color color, string role, Color rim, bool crack = false, Color? crackColor = null, bool hollow = false)
         {
             if (!Roles.TryGetValue(role ?? "default", out var R)) R = Roles["default"];
             if (!ShaderAvailable)
                 return crack ? Materials.Glow(color, (crackColor ?? Color.black) * 0.25f, 1f) : Materials.Lit(color, R.Metal, R.Smooth);
-            string key = $"{role}|{ColorUtility.ToHtmlStringRGB(color)}|{ColorUtility.ToHtmlStringRGB(rim)}|{crack}|{(crackColor.HasValue ? ColorUtility.ToHtmlStringRGB(crackColor.Value) : "")}|{TextureSize}";
+            string key = $"{role}|{ColorUtility.ToHtmlStringRGB(color)}|{ColorUtility.ToHtmlStringRGB(rim)}|{crack}|{(crackColor.HasValue ? ColorUtility.ToHtmlStringRGB(crackColor.Value) : "")}|{TextureSize}|{hollow}";
             if (_cache.TryGetValue(key, out var m) && m != null) return m;
             m = new Material(_template) { name = "Char_" + role };
             m.SetColor("_BaseColor", color);
@@ -80,6 +80,7 @@ namespace Sigilbound.Client
             m.SetFloat("_Ramp", Quality.I != null && Quality.I.Tier == 0 ? 0 : BaseRamp * R.Ramp); // Low: no painterly ramp (Q0)
             m.SetColor("_RimColor", rim); m.SetFloat("_Rim", BaseRim * R.Rim);
             if (crack) { m.SetColor("_CrackColor", (crackColor ?? Color.red) * 0.75f); m.SetFloat("_CrackScale", 3.2f); m.SetFloat("_CrackPulse", 1f); SeamPulse.Register(m); }
+            if (hollow && m.HasProperty("_BackFlip")) m.SetFloat("_BackFlip", 1f);
             _cache[key] = m;
             return m;
         }

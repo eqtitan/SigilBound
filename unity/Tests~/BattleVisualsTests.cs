@@ -253,6 +253,9 @@ static class BattleVisualsTests
         var painted = Read("Client/Shaders/SigilCharacterPainted.shader"); var hl = Read("Client/HollowLook.cs");
         check(painted.Contains("SV_IsFrontFace") && painted.Contains("if (_Hollow > 0.5 && !front) n0 = -n0;") && hl.Contains("BattleFx.OutlineMinPx") && BattleFx.OutlineMinPx >= 2,
             "Hollow copies: back faces of two-sided capes shade with flipped normals (the rim lit them pale), and the outline is never under 2 render-target pixels (it broke into dots on Low)");
+        var sc2 = Read("Client/Shaders/SigilCharacter.shader"); var cl = Read("Client/CharacterLook.cs");
+        check(sc2.Contains("if (_BackFlip > 0.5 && !front) n = -n;") && cl.Contains("m.SetFloat(\"_BackFlip\", 1f)") && hm.Contains("HollowBaked(id, bk.mat)"),
+            "Hollow copies on the older and baked models: back faces of capes and shields shade with flipped normals (opt-in, heroes unchanged), and baked heroes get the dark tint too");
         var fx = Read("Client/SkillFx.cs");
         check(!fx.Contains("Take(_walls, PrimitiveType.Cylinder, \"Wall\", _add)") && fx.Contains("LifeOnTarget"), "SkillFx walls use the open tube and FxPillar (no capped opaque cylinders) and short lives on targets");
         var vfx = Read("Client/Vfx.cs");

@@ -25,7 +25,7 @@ namespace Sigilbound.Client
             {
                 c = Color.Lerp(c, Palette.Hex(BattleFx.HollowTintHex), (float)((BattleFx.HollowTint - 0.5) / 0.5));
                 // matte: metal and leather sheen lit Hollow shields and capes pale grey on Low (reviewer, build 47522500856)
-                return CharacterLook.ShaderAvailable ? CharacterLook.For(c, "cloth", rim) : Materials.Lit(c, 0f, 0.1f);
+                return CharacterLook.ShaderAvailable ? CharacterLook.For(c, "cloth", rim, hollow: true) : Materials.Lit(c, 0f, 0.1f);
             }
             if (m.Finish != KitFinish.Glow && CharacterLook.ShaderAvailable) return CharacterLook.For(c, CharacterLook.RoleFromFinish(m.Finish), rim);
             switch (m.Finish)

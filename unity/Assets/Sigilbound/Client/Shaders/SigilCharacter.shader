@@ -28,6 +28,7 @@ Shader "Sigilbound/Character"
         _Ramp ("Painterly ramp", Range(0, 1)) = 0.35
         [HDR] _RimColor ("Rim colour (element)", Color) = (0.62, 0.7, 1, 1)
         _Rim ("Rim strength", Range(0, 2)) = 0.7
+        _BackFlip ("Back faces shade with flipped normals (Hollow)", Range(0, 1)) = 0
         _Sheen ("Cloth sheen", Range(0, 1)) = 0
         [HDR] _EmissionColor ("Emission", Color) = (0, 0, 0, 1)
         [HDR] _CrackColor ("Crack seam colour", Color) = (0, 0, 0, 1)
@@ -53,6 +54,7 @@ Shader "Sigilbound/Character"
             float _Ramp;
             float4 _RimColor;
             float _Rim;
+            float _BackFlip;
             float _Sheen;
             float4 _EmissionColor;
             float4 _CrackColor;
@@ -146,9 +148,12 @@ Shader "Sigilbound/Character"
             }
             float CN2(float3 p) { return CNoise(p) * 0.75 + CNoise(p * 2.7 + 3.1) * 0.25; }
 
-            half4 Frag(Varyings i) : SV_Target
+            half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 float3 n = normalize(i.normalWS);
+                // Hollow gear: back faces of thin capes and shields kept away-pointing normals, so the albedo-free rim lit them pale
+                // (reviewer, build 47560155433). Opt-in per material: heroes keep their shading as it was.
+                if (_BackFlip > 0.5 && !front) n = -n;
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
 
                 float2 det = Detail(i.restOS, normalize(i.restN));
