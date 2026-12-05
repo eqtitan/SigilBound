@@ -381,6 +381,7 @@ export function simulate(id, opts = {}) {
       applySprings(h, world, rig, d, kin, st);
       if (s % 2 === 0) {
         const P = skinAll(h, world);
+        if (opts.onFrame) opts.onFrame({ h, P, clip, step: s, world });
         for (const v of views) {
           // the camera follows the hero (the floor slides) so the cloth motion stays in frame
           const img = render(h, P, alb, cams[v], 0);
