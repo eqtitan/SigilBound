@@ -498,7 +498,7 @@ LANDMARKS.update(BATCH)
 def _ramp(z0, z1, top):   # share `top` at z0, fading to 0 at z1 (L099: blend shares must ramp, a hard edge tears)
     return lambda p: top * max(0.0, min(1.0, (z1 - p.z) / (z1 - z0)))
 BATCH["fabian"] = {**_STD, "arm_reach": None,   # wide bell sleeves: arm_reach stripped the back of the arms (remodel note)
-    "tear": 3.5, "fill_max": 8.0, "fan_fill": True, "fill_open": True,   # cap the collar hole the T-pose step leaves
+    "tear": 99.0, "split_limbs": False, "fill_holes": False,   # P0 body recipe (HERO_PIPELINE P0 step 0): no tearing, no caps
     # joints of the first body (fabian_body.glb, arms held forward palm-up). A strict T-pose body (fabian_body_t.glb) was
     # tried and tore far worse in the clips (35k vs 6k cm2): the battle clips keep his arms low, near the generated pose
     "joints": _hum((0.72, 0.82, 0.95, 1.10, 1.33, 1.42, 1.88), (0.27, 1.26),
