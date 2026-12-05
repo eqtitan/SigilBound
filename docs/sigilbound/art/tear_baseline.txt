@@ -36,6 +36,9 @@
 # with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
 # docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
 # and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
+# Dunstan takes run 47492662575's area (551 at Sword_Attack-2; offline 373 on the same frame, before and after his shield was
+# re-fitted): the rows blended between his spring cape and the body stretch as the cape swings (frames looked at: front and
+# back Sword_Attack-2 and -3 read whole, the shield flat on the outer forearm).
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -73,7 +76,7 @@ dace area=626 loose=72 still=116 sunk=12 float=0 holes=6630
 dorian area=309 loose=0 still=44 sunk=12 float=248 holes=8967
 drift area=364 loose=0 still=56 sunk=17 float=0 holes=2123
 dulcie area=1794 loose=0 still=0 sunk=17 float=0 holes=3166
-dunstan area=381 loose=0 still=51 sunk=13 float=16 holes=5606
+dunstan area=551 loose=0 still=51 sunk=13 float=16 holes=5606
 edric area=719 loose=0 still=51 sunk=11 float=0 holes=6436
 elowen area=89 loose=0 still=232 sunk=19 float=0 holes=11477
 ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
