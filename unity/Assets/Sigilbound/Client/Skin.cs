@@ -56,6 +56,14 @@ namespace Sigilbound.Client
         // A painted frame (panel, card): borders at texture size, shrunk on small rects so the ornate
         // corners never overlap (a 60 px card would otherwise fold its 76 px corners over each other).
         public static bool DrawFrame(Rect r, string name) => DrawFrame(r, name, 0.5f, true);
+        // How far DrawFrame(r, name) grows the frame around r (0 without the texture): a row that must line up with its
+        // neighbours passes r shrunk by this, so the outer frame fills the row and the content sits inside the gold.
+        public static float AroundPad(Rect r, string name)
+        {
+            if (Tex(name) == null) return 0f;
+            var b = Border(name, 24);
+            return Mathf.Min(b.left, b.top) * UiLayout.FrameScale(r.width, r.height, Border9(name), 0.5f) * 0.55f;
+        }
         // maxK: largest scale of the painted borders; around: grow the rect so the frame sits around the
         // content (big panels). Small stacked rows pass around = false and a smaller maxK, so their frames
         // stay inside their own rect and never overlap the next row.

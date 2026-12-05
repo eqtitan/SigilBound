@@ -126,10 +126,14 @@ namespace Sigilbound.Client
                     if (Ui.LockedCard(fr, $"Floor {f + 1} · {Trials.FloorLabel(f)}", $"Clear floor {f} to unlock")) Toast($"Clear floor {f} to unlock");
                     continue;
                 }
-                // The row's frame stays inside its own rect like the locked rows beside it (Ui.Card grows the frame around big panels,
-                // so the open row stood wider than the list; reviewer, proof 47546782592).
-                if (Skin.Tex(f == open && runs > 0 ? "card_highlight" : "card") != null) { Ui.Round(fr, new Color(Palette.Panel.r, Palette.Panel.g, Palette.Panel.b, 0.92f), null, 12); Skin.DrawFrame(fr, f == open && runs > 0 ? "card_highlight" : "card", 0.3f, false); }
-                else Ui.Card(fr, f == open && runs > 0);
+                // Ui.Card grows its painted frame around the rect, so the open row stood wider than the locked rows (reviewer, proof
+                // 47546782592); drawn on the row shrunk by that growth, the frame lines up with the list and the text keeps its
+                // place inside the gold (an in-rect frame ran over the text: proof 47554703617).
+                bool lit = f == open && runs > 0;
+                float fp = Skin.AroundPad(fr, lit ? "card_highlight" : "card");
+                Ui.Card(new Rect(fr.x + fp, fr.y + fp, fr.width - 2 * fp, fr.height - 2 * fp), lit);
+                var rowHit = fr;   // the whole row stays the tap target
+                fr = new Rect(fr.x + fp, fr.y + fp, fr.width - 2 * fp, fr.height - 2 * fp);   // the content rect: texts below lay out inside it
                 int rar = Trials.ForgeRarity(f);
                 string what = (forge ? $"{Ui.ColorTag(GearRarityNames[rar], Palette.GearRarity(rar))} {G.ForgeSet} gear · " : "") + rw + (rw.Xp > 0 ? $" · {Ui.Fmt(rw.Xp)} XP" : "");
                 Ui.Text(new Rect(fr.x + 14, fr.y + 6, fr.width - 70, 22), $"{(Trials.IsBossFloor(f) ? "Boss · " : "")}Floor {f + 1} · {Ui.ColorTag(Trials.FloorLabel(f), Palette.Dim)}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
@@ -137,7 +141,7 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(fr.xMax - 90, fr.y, 60, fr.height), runs <= 0 ? "Tomorrow" : done ? "Done" : "Team", 12, done ? Palette.Good : Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
                 Icons.Draw(new Rect(fr.xMax - 28, fr.center.y - 8, 16, 16), done ? Icon.Check : Icon.Next, done ? Palette.Good : Palette.Gold);
                 // Team setup first, as for the campaign and the Titan (UX review #17: a tap started the run).
-                if (Ui.Button(fr, "", Ui.Kind.Ghost))
+                if (Ui.Button(rowHit, "", Ui.Kind.Ghost))
                 {
                     if (runs <= 0) Toast("No runs left today for this dungeon.");
                     else OpenDungeonPrep(key, f);
