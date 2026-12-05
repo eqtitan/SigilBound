@@ -232,8 +232,8 @@ namespace Sigilbound.Client
         {
             var heroes = _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => V(kv.Value.transform.position)).ToList();
             var aims = new List<V3>();
-            foreach (var k in new[] { 0.2f, 0.35f, 0.5f, 0.65f, 0.8f }) aims.Add(V(Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k) + H * 0.6f)));
-            var v = TitanShots.Solve(ShotKind.Side, V(T0), H, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), 1, new List<V3> { V(team) }, aims);
+            foreach (var k in new[] { 0.2f, 0.35f, 0.5f, 0.65f, 0.8f }) aims.Add(V(Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k) + (float)TitanShots.AimUp(H))));
+            var v = TitanShots.Solve(ShotKind.Side, V(T0), H, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), 1, TitanShots.LeapRoom(V(T0), V(team), H), aims, 1);
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
         }
         (Vector3 eye, Vector3 look, float fov) Shot(ShotKind kind, Vector3 titan, float height, int side = 1, CharacterView hero = null, params Vector3[] also)
@@ -254,7 +254,7 @@ namespace Sigilbound.Client
             for (float w = 0; w < 8f && tv != null && tv.Hero == null; w += Time.unscaledDeltaTime) yield return null; // its model is loading (preloaded at start, so normally instant)
             if (tv == null) yield break;
             var arena = App.Arena; float keepSpeed = Time.timeScale; Time.timeScale = 1;
-            _cinema = _skippable = true;
+            _cinema = _skippable = true; App.Arena.Solved = true;
             var T = tv.transform.position;
             float H = TitanHeight(tv); bool roared = false, roaring = false; int steps = 0;
             // High three-quarter over the team as it arrives, then in on it as it roars (TitanShots: no crane up from the ground).
@@ -402,7 +402,7 @@ namespace Sigilbound.Client
         // arm far back, seams and ridges flaring; then the sweep rakes the ground in front of the team and splits it.
         IEnumerator Earthsplitter(Unit u, CharacterView v, System.Action impact)
         {
-            var m = v.Hero; var arena = App.Arena; float speed = Time.timeScale; _cinema = true; var body = TitanBody.Of(v);
+            var m = v.Hero; var arena = App.Arena; float speed = Time.timeScale; _cinema = true; arena.Solved = true; var body = TitanBody.Of(v);
             var T = v.transform.position; var team = Arena.ToUnity(BattleLayout.TeamCentre);
             var toTeam = team - T; toTeam.y = 0; float dist = toTeam.magnitude; toTeam /= Mathf.Max(0.01f, dist);
             float H = TitanHeight(v);
@@ -439,7 +439,7 @@ namespace Sigilbound.Client
         // landing clip started so its impact frame is the touchdown, when the quake and the damage land on the team.
         IEnumerator FaultlineLeap(Unit u, CharacterView v, System.Action impact)
         {
-            var m = v.Hero; var arena = App.Arena; _cinema = true; var body = TitanBody.Of(v);
+            var m = v.Hero; var arena = App.Arena; _cinema = true; arena.Solved = true; var body = TitanBody.Of(v);
             var T0 = v.transform.position; var team = Arena.ToUnity(BattleLayout.TeamCentre); team.y = T0.y;
             float H = TitanHeight(v), speed = Time.timeScale;
             // One low side-on shot holds the whole arc: the crouch, the take-off, the peak and the landing in the team, and it
@@ -452,7 +452,7 @@ namespace Sigilbound.Client
             // solved for the ground scene (its start, the landing in the team, the heroes) and stays put; the aim follows the Titan
             // up and back down (Aim), so it never leaves the frame and the heroes read on the ground.
             var (eye, look0, fov) = LeapShot(T0, team, H, apex); var eye1 = eye; var look1 = look0; var fov1 = fov;
-            Vector3 Aim(Vector3 p) => Vector3.Lerp(look0, p + Vector3.up * H * 0.6f, Mathf.Clamp01((p.y - T0.y) / (apex * (float)TitanShots.LeapFollowFrom)));
+            Vector3 Aim(Vector3 p) => Vector3.Lerp(look0, p + Vector3.up * (float)TitanShots.AimUp(H), Mathf.Clamp01((p.y - T0.y) / (apex * (float)TitanShots.LeapFollowFrom)));
             arena.BreathTarget = 0;
             string leap = TClip(m, "leap", "Jump"), land = TClip(m, "land", "Jump_Land");
             bool own = leap == TS.ClipOf("leap", null);
@@ -470,7 +470,7 @@ namespace Sigilbound.Client
             {
                 float k = 0.5f * (1f - (1f - t / rise) * (1f - t / rise));   // eases into the peak
                 var p = Arc(k); v.transform.position = p;
-                arena.Override(eye, Aim(p), fov, 1f);
+                arena.Override(eye, Aim(p), fov, 1f, 0f, true);
                 yield return null;
             }
             // Peak: normal speed again; the lens zooms back in as it falls onto the team.
@@ -483,7 +483,7 @@ namespace Sigilbound.Client
                 float f = t / fall, k = 0.5f + 0.5f * f * f;                  // gravity: faster and faster
                 var p = Arc(k); v.transform.position = p;
                 if (!landing && m.Has(land) && t >= fall - lead) { landing = true; if (own) m.PlayFrom(land, 0f, 1f); else m.Play(land, false, 0.05f, 1.2f, true); }
-                arena.Override(eye, Aim(p), fov, 1f);
+                arena.Override(eye, Aim(p), fov, 1f, 0f, true);
                 yield return null;
             }
             v.transform.position = team;
@@ -516,7 +516,7 @@ namespace Sigilbound.Client
         // the wind-up) and the slam lands when the fists meet the ground, cracks and the damage under the target.
         IEnumerator BedrockHammer(Unit u, CharacterView v, CharacterView target, System.Action impact)
         {
-            var m = v.Hero; var arena = App.Arena; _cinema = true; float speed = Time.timeScale; var body = TitanBody.Of(v);
+            var m = v.Hero; var arena = App.Arena; _cinema = true; arena.Solved = true; float speed = Time.timeScale; var body = TitanBody.Of(v);
             var T0 = v.transform.position; var tp = target != null ? target.transform.position : Arena.ToUnity(BattleLayout.TeamCentre);
             float H = TitanHeight(v);
             var to = T0 - tp; to.y = 0; var dir = to.normalized; var dest = tp + dir * (float)TS.Reach; // its fists land on the target
@@ -539,10 +539,11 @@ namespace Sigilbound.Client
             }
             // 2. The fists rise in slow motion, side-on from the victim's outer flank (TitanShots Side). v2 shot it from behind the
             //    victim, and the slam bends the Titan toward that camera: its back filled the screen (build 174b6da7). Side-on the
-            //    bend runs across the frame; the fit also holds the Titan bent toward its target (the leaning point).
+            //    bend runs across the frame; the fit also holds the Titan bent toward its target (the leaning point). Solved on the
+            //    blow's own line (the Titan and its victim), not the team's: off-centre targets left v4's shot 25-36 degrees off side-on.
             var teamC = Arena.ToUnity(BattleLayout.TeamCentre); int outward = Vector3.Dot(side, tp - teamC) >= 0 ? 1 : -1;
             var lean = v.transform.position - dir * (float)(H * TitanShots.SlamLean);
-            var (eye, look, ofov) = Shot(ShotKind.Side, v.transform.position, H, outward, null, lean);
+            var (eye, look, ofov) = Shot(ShotKind.Side, v.transform.position, H, outward, target, lean, Arena.ToUnity(TitanShots.FistsTop(V(v.transform.position), H)));
             var (eye3, look3, fov3) = Shot(ShotKind.Duel, v.transform.position, H, outward);
             string clip = TClip(m, "fists", "Ult_Overhead", "Sword_Attack", "Punch_Cross"); bool own = clip == TS.ClipOf("fists", null);
             float top = own ? (float)TS.Ev("fists", "top", 0.375) : 0.28f, contact = own ? (float)TS.Ev("fists", "impact", 0.56) : 0.55f;
@@ -611,7 +612,7 @@ namespace Sigilbound.Client
         // shoulder; then a side-on wide shot as it sweeps back. Each hero's damage shows as the fire reaches them.
         IEnumerator HeartfireTorrent(Unit u, CharacterView v, System.Action<Unit> reached)
         {
-            var m = v.Hero; var arena = App.Arena; _cinema = true; var body = TitanBody.Of(v);
+            var m = v.Hero; var arena = App.Arena; _cinema = true; arena.Solved = true; var body = TitanBody.Of(v);
             var T = v.transform.position; var team = Arena.ToUnity(BattleLayout.TeamCentre); team.y = T.y;
             float H = TitanHeight(v); var fx = SkillFx.I;
             var back = T - team; back.y = 0; back.Normalize(); var right = Vector3.Cross(Vector3.up, -back).normalized;

@@ -33,12 +33,25 @@ namespace Sigilbound.Core
     public static class TitanShots
     {
         public const double MarginX = 0.9, MarginTop = 0.86, MarginBottom = 0.9;   // NDC the points must stay inside
-        public const double MaxElevation = 34, ElevationStep = 3, YawStep = 10;
+        public const double MaxElevation = 34, ElevationStep = 3, YawStep = 10, KeepClimb = 12, SideLens = 0.72;
         public const double BackMargin = 4, WallTop = 0.8;   // the open side counts this far inside ArcBackZ; the wall's solid share
         public static double FovFor(double aspect) => aspect < 0.75 ? 64 : 42;
         // Bedrock Hammer: the slam bends the Titan this share of its height toward its target (the side-on shot holds it);
         // Faultline Leap: the aim starts following the Titan up once it is this share of the apex off the ground.
         public const double SlamLean = 0.35, LeapFollowFrom = 0.4;
+        // The Faultline Leap's fit: the landing in the team and the take-off, with room round each for the real body (TitanPoints
+        // is a slim stand-in, shoulders 1.4 m out; the landing sprawl is about twice that: build 4a16eca6 showed it off the frame's
+        // edge). LeapRoomHalf of its height each way across and along the leap.
+        public const double LeapRoomHalf = 0.2, HopUp = 3;
+        public static List<V3> LeapRoom(V3 from, V3 to, double height)
+        {
+            var d = to - from; d = new V3(d.X, 0, d.Z); d = d.Length < 0.1 ? new V3(0, 0, -1) : d.Normalized;
+            var p = new V3(0, 1, 0).Cross(d).Normalized; double r = height * LeapRoomHalf;
+            var l = new List<V3>();
+            foreach (var c in new[] { from, to }) { l.Add(c); l.Add(c + p * r); l.Add(c - p * r); l.Add(c + d * r); l.Add(c - d * r); }
+            l.Add((from + to) * 0.5 + new V3(0, HopUp, 0));   // the hop home (TitanHopHome) under the same held shot
+            return l;
+        }
 
         // Heading (degrees round from straight behind the team, toward +side) and starting elevation per kind.
         static (double yaw, double elev) Pose(ShotKind k) => k switch
@@ -46,23 +59,33 @@ namespace Sigilbound.Core
             ShotKind.Duel => (32, 12), ShotKind.Side => (90, 10), ShotKind.Close => (22, 9), _ => (18, 12),
         };
 
-        // The Titan's points that every shot keeps in frame: feet, head, horn tips (TitanSpec.HornTop) and shoulders.
+        // The Titan's points that every shot keeps in frame: feet, horn tips (TitanSpec.HornTop), and its real bulk: shoulders and
+        // arms BodyWide of its height out each side, BodyDeep front and back (v3 used 1.4 m and 1.2 m, about half the real body: the
+        // landing sprawl and the slam spilled off the frame, build 4a16eca6).
+        // Calibrated from the Titan's real bounds logged by the cine tour (build e83baeed: 8.7 m wide, 8.9 m tall, about 6 m deep,
+        // 11 m with the fists up, for a 6.24 m head height): BodyTop, BodyWide and BodyDeep are shares of that height.
+        public const double BodyTop = 1.35, BodyWide = 0.65, BodyDeep = 0.45, FistsUp = 1.75;
         public static List<V3> TitanPoints(V3 feet, double height)
         {
-            double horns = height * 1.18;
+            double horns = height * BodyTop, w = height * BodyWide, d = height * BodyDeep;
             return new List<V3>
             {
-                feet, feet + new V3(0, horns, 0), feet + new V3(1.4, height * 0.85, 0), feet + new V3(-1.4, height * 0.85, 0),
-                feet + new V3(0, height * 0.45, 1.2), feet + new V3(0, height * 0.45, -1.2),
+                feet, feet + new V3(0, horns, 0), feet + new V3(w, height * 0.8, 0), feet + new V3(-w, height * 0.8, 0),
+                feet + new V3(0, height * 0.8, w), feet + new V3(0, height * 0.8, -w),
+                feet + new V3(0, height * 0.45, d), feet + new V3(0, height * 0.45, -d),
             };
         }
+        // Bedrock Hammer's fists above its horns at the top of the wind-up
+        // where the leap's following aim points on the flying Titan: the middle of its real body
+        public static double AimUp(double height) => height * BodyTop * 0.5;
+        public static V3 FistsTop(V3 feet, double height) => feet + new V3(0, height * (FistsUp - BodyTop), 0);
         public static List<V3> HeroPoints(V3 feet) => new List<V3> { feet + new V3(0, 0.05, 0), feet + new V3(0, 2.2, 0), feet + new V3(0.45, 1.1, 0), feet + new V3(-0.45, 1.1, 0) };
 
         // Solves one shot. titan: its feet and height; heroes: the heroes' feet (all of them for Duel/Side/Close, the one in
         // front for Over); side: +1 or -1 (which flank); aspect: width / height; also: more Titan positions the shot must hold
         // (the leap's landing); aims: other points the camera will turn to look at from the same eye (the leap follows the Titan
         // up), each of which must also pass the edge rule.
-        public static CamView Solve(ShotKind kind, V3 titan, double height, IList<V3> heroes, double aspect, int side = 1, IList<V3> also = null, IList<V3> aims = null)
+        public static CamView Solve(ShotKind kind, V3 titan, double height, IList<V3> heroes, double aspect, int side = 1, IList<V3> also = null, IList<V3> aims = null, double lens = 0)
         {
             var pts = TitanPoints(titan, height);
             if (also != null) foreach (var a in also) pts.AddRange(TitanPoints(a, height));
@@ -76,12 +99,19 @@ namespace Sigilbound.Core
             var axis = Flat(titan - team); axis = axis.Length < 0.1 ? new V3(0, 0, 1) : axis.Normalized;   // team -> Titan
             var perp = new V3(0, 1, 0).Cross(axis).Normalized;
             var (yaw0, elev0) = Pose(kind);
-            double fov = FovFor(aspect);
+            // side-on shots use a longer lens from further back: a narrower frame keeps its top corners off the open side behind
+            // the team (near the team a 42-degree side-on frame always reached it and turned toward behind the team)
+            double fov = FovFor(aspect) * (lens > 0 ? lens : kind == ShotKind.Side ? SideLens : 1);
             var target = Mid(pts);
             CamView best = default; bool ok = false;
-            // turn toward straight behind the team first (it faces the far wall), climb only when that is not enough
+            // keep the shot's heading and climb a little first (KeepClimb degrees: a side-on shot near the team only needs to look
+            // down a bit more), then turn toward straight behind the team, climbing only when that is not enough. v2-v4 turned
+            // first, and the hammer's side-on slam became a shot from behind the team with the Titan bending into it.
+            var tries = new List<(double yaw, double e)>();
+            for (double e = elev0; e <= elev0 + KeepClimb + 1e-6 && e <= MaxElevation; e += ElevationStep) tries.Add((yaw0, e));
             for (double e = elev0; e <= MaxElevation; e += ElevationStep)
-                for (double yaw = yaw0; yaw >= -1e-6; yaw -= YawStep)
+                for (double yw = yaw0 - YawStep; yw >= -1e-6; yw -= YawStep) tries.Add((yw, e));
+            foreach (var (yaw, e) in tries)
                 {
                     double y = yaw * Math.PI / 180, el = e * Math.PI / 180;
                     // horizontal heading from the scene to the camera: behind the team (-axis), turned toward side

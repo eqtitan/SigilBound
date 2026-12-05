@@ -768,9 +768,12 @@ namespace Sigilbound.Client
                 heroes++;
                 if (r != null) { if (Inside(r.Value)) heroesIn++; heroH += Mathf.Clamp01(r.Value.yMax) - Mathf.Clamp01(r.Value.yMin); }
             }
-            return $"edge={(edge ? 1 : 0)} rays={rays} edge40={(edge40 ? 1 : 0)} top={top:0.0} eye={cam.transform.position.y:0.0} gap={gap:0.00} titan={(titanIn ? "in" : "cut")} titanH={titanH:0.00} heroes={heroesIn}/{heroes} heroH={(heroes > 0 ? heroH / heroes : 0):0.000}";
+            // the camera and the Titan's bounds as the game used them (fit checks against real data, not a model)
+            var tbx = TitanBoxOf(views); string geo = tbx == null ? "" : $" cam={cp.x:0.0},{cp.y:0.0},{cp.z:0.0} fwd={cam.transform.forward.x:0.00},{cam.transform.forward.y:0.00},{cam.transform.forward.z:0.00} fov={cam.fieldOfView:0} tb={tbx.Value.center.x:0.0},{tbx.Value.center.y:0.0},{tbx.Value.center.z:0.0}/{tbx.Value.size.x:0.0},{tbx.Value.size.y:0.0},{tbx.Value.size.z:0.0}";
+            return $"edge={(edge ? 1 : 0)} rays={rays} edge40={(edge40 ? 1 : 0)} top={top:0.0} eye={cam.transform.position.y:0.0} gap={gap:0.00}{geo} titan={(titanIn ? "in" : "cut")} titanH={titanH:0.00} heroes={heroesIn}/{heroes} heroH={(heroes > 0 ? heroH / heroes : 0):0.000}";
         }
 
+        static Bounds? TitanBoxOf(System.Collections.Generic.IEnumerable<CharacterView> views) { foreach (var v in views) if (v != null && v.Unit != null && v.Unit.Titan) return TitanBounds(v); return null; }
         static Bounds? TitanBounds(CharacterView v)
         {
             if (v == null || v.Hero == null || v.Hero.Root == null) return null;
@@ -888,7 +891,7 @@ namespace Sigilbound.Client
             Battle.End(ScreenId.Home); yield return null;
             G = TourGame(BeatTeam); _lineupKey = ""; G.Now = () => TitanDay(CineElement);
             var beat = new System.Collections.Generic.List<string>(); int frame0 = 0; string move = "intro";
-            int edge40Frames = 0, insideFrames = 0; float closest = 999f; var elClosest = new System.Collections.Generic.Dictionary<Element, float>(); Element el = CineElement;
+            int edge40Frames = 0, insideFrames = 0, cutFrames = 0; var cutBy = new System.Collections.Generic.Dictionary<string, int>(); float closest = 999f; var elClosest = new System.Collections.Generic.Dictionary<Element, float>(); Element el = CineElement;
             void Log(string s) { string line = $"SBCINE {Time.frameCount - frame0} {s}"; beat.Add(line); ShotLog(line); }
             UnityEngine.Random.InitState(BeatSeed);
             Time.captureFramerate = CineFps;
@@ -908,6 +911,7 @@ namespace Sigilbound.Client
                     {
                         cineFrames++; string m = CineMeasure(Arena.Cam, Battle.Views);
                         if (m.StartsWith("edge=1")) edgeFrames++; if (m.Contains(" edge40=1")) edge40Frames++;
+                        if (m.Contains(" titan=cut")) { cutFrames++; cutBy[move] = (cutBy.TryGetValue(move, out var cb) ? cb : 0) + 1; }
                         int gi = m.IndexOf(" gap="); if (gi >= 0 && float.TryParse(m.Substring(gi + 5).Split(' ')[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var g) && g >= 0)
                         { closest = Mathf.Min(closest, g); elClosest[el] = Mathf.Min(elClosest.TryGetValue(el, out var c) ? c : 999f, g); if (g < 0.5f) insideFrames++; }
                         if (f % 3 == 0) Log($"{move} el={el} {m}");
@@ -959,7 +963,8 @@ namespace Sigilbound.Client
                 CloseModal(); Go(ScreenId.Home);
             }
             string per = string.Join(",", elClosest.Select(kv => $"{kv.Key}:{kv.Value:0.00}"));
-            string doneLine = $"SBCINE-DONE frames={f} cinematic={cineFrames} edge={edgeFrames} edge40={edge40Frames} inside={insideFrames} closest={closest:0.00} elements={per}";
+            string cuts = string.Join(",", cutBy.Select(kv => $"{kv.Key}:{kv.Value}"));
+            string doneLine = $"SBCINE-DONE frames={f} cinematic={cineFrames} edge={edgeFrames} edge40={edge40Frames} inside={insideFrames} closest={closest:0.00} titancut={cutFrames} cutby={cuts} elements={per}";
             beat.Add(doneLine);
             try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }
             ShotLog(doneLine);

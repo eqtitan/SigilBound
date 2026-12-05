@@ -136,14 +136,15 @@ static class HomeCineTests
             const double apex = 12;
             V3 Arc(double k) => Lerp(T0, team, k) + new V3(0, 4 * apex * k * (1 - k), 0);
             // the eye is solved for the ground scene and stays; the aim follows the Titan up the arc and back (BattleController Aim)
-            var lv = TitanShots.Solve(ShotKind.Side, T0, H, heroes, asp, 1, new List<V3> { team }, new[] { 0.2, 0.35, 0.5, 0.65, 0.8 }.Select(k => Arc(k) + new V3(0, H * 0.6, 0)).ToList());
-            V3 Aim(V3 p) => Lerp(lv.Target, p + new V3(0, H * 0.6, 0), Math.Max(0, Math.Min(1, (p.Y - T0.Y) / (apex * TitanShots.LeapFollowFrom))));
+            var lv = TitanShots.Solve(ShotKind.Side, T0, H, heroes, asp, 1, TitanShots.LeapRoom(T0, team, H), new[] { 0.2, 0.35, 0.5, 0.65, 0.8 }.Select(k => Arc(k) + new V3(0, TitanShots.AimUp(H), 0)).ToList(), 1);
+            V3 Aim(V3 p) => Lerp(lv.Target, p + new V3(0, TitanShots.AimUp(H), 0), Math.Max(0, Math.Min(1, (p.Y - T0.Y) / (apex * TitanShots.LeapFollowFrom))));
             bool leapIn = true, leapEdge = true;
             for (int i = 0; i <= N; i++)
             {
                 var p = Arc(i / (double)N); At("leap", lv.Eye, p);
                 var aim = Aim(p); var view = new CamView { Eye = lv.Eye, Target = aim, Fov = lv.Fov };
-                leapIn &= TitanShots.TitanPoints(p, H).All(q => { var s = BattleLayout.ProjectTo(view.Eye, view.Target, view.Fov, asp, q); return s != null && Math.Abs(s.Value.x) <= 1 && Math.Abs(s.Value.y) <= 1; });
+                var room = TitanShots.TitanPoints(p, H);   // the real-size body (calibrated from the build's bounds)
+                leapIn &= room.All(q => { var s = BattleLayout.ProjectTo(view.Eye, view.Target, view.Fov, asp, q); return s != null && Math.Abs(s.Value.x) <= 1 && Math.Abs(s.Value.y) <= 1; });
                 leapEdge &= TitanShots.EdgeClear(view, asp);
             }
             for (int i = 0; i <= N; i++) { double k = Ease(i / (double)N); At("leap", lv.Eye, Lerp(team, T0, k) + new V3(0, Math.Sin(k * Math.PI) * 3, 0)); }
@@ -162,9 +163,12 @@ static class HomeCineTests
                 int outward = side.Dot(tp - BattleLayout.TeamCentre) >= 0 ? 1 : -1;
                 // the slam, side-on, holding the Titan bent toward its target (SlamLean)
                 var lean = dest - dir * (H * TitanShots.SlamLean);
-                var slam = TitanShots.Solve(ShotKind.Side, dest, H, heroes, asp, outward, new List<V3> { lean });
+                var slam = TitanShots.Solve(ShotKind.Side, dest, H, new List<V3> { tp }, asp, outward, new List<V3> { lean, TitanShots.FistsTop(dest, H) });
                 Blend("fists", slam, S(ShotKind.Duel, dest, outward), dest);
                 At("fists", slam.Eye, lean);
+                { var ed = slam.Eye - dest; ed = new V3(ed.X, 0, ed.Z).Normalized; double side_on = Math.Acos(Math.Abs(ed.Dot(dir))) * 180 / Math.PI;
+                  check(side_on >= 55, $"titan paths: the slam at {asp:0.00} stays side-on to the blow ({side_on:0} degrees off its line; from behind the victim the Titan bends into the lens)");
+                  if (print) Console.WriteLine($"  slam {asp:0.00} side-on {side_on:0} deg, looks down {-BattleLayout.PitchOf(slam.Eye, slam.Target):0}"); }
                 check(TitanShots.EdgeClear(slam, asp), $"titan paths: the slam shot at {asp:0.00} never looks out of the arena");
             }
             // the walk home after the hammer (TitanWalkHome) under the battle camera: every Titan-fight view, from in front of
