@@ -1933,17 +1933,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001, L007
 - Evidence: branch claude/store-launch-b7554f (store-shots builds 2026-12-05), Tests~ CreditsTests output
 
-## L192 - A look fixed on one model path only: high-detail Hollow enemies kept pale bodies and the night rim made them pink holograms
-- Status: solved
-- Systems: hero-models, scenes
-- Symptom: store-launch's store frames (2026-12-05) showed enemies as pale pink outline "holograms", brighter than the heroes, worst at night; ART_DIRECTION says Hollows are clearly darker than heroes.
-- Cause: the older models (HeroRig) tint Hollows dark violet, but high-detail models (HeroModels.HdMaterial) only got the shader's _Hollow switch (half desaturated, halfway to violet), which leaves white armour light grey. Their red rim (#ff3355) is also what the night edge glow (_SigilNightRim, 1.25) spreads round the whole silhouette, so pale bodies turned pink.
-- Fix: HdMaterial sets the same dark violet _Tint for Hollows (BattleFx.HollowTintHex/HollowTint), and every Hollow path dims its red rim (BattleFx.HollowRimGain 0.4); the outline and eyes carry the red. BattleVisualsTests checks a white albedo ends under linear luma 0.12 and both paths are wired.
-- Prevention: when a look has several model paths (procedural, kit, HD), put its numbers in Core and test every path reads them; re-check enemy readability whenever a global character effect (night rim, fill, lift) changes.
-- Related: L104
-- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (HdMaterial hollow); unity/Assets/Sigilbound/Core/BattleFx.cs; store-frames-2026-12-05 contact sheets (shared notes)
-
-## L193 - A new gate with guessed limits failed its own proof build on today's main content
+## L192 - A new gate with guessed limits failed its own proof build on today's main content
 - Status: solved
 - Systems: ci, tests, process
 - Symptom: PR #136's proof build (run 47498475808) failed its new budget gate with 60 SBOVER lines, for example "night-pyre-high-final setpass=153 over 120 (High)" and "night-lighthouse-low-final setpass=126 over 60 (Low)". Nothing in the PR had changed what the game draws.
@@ -1953,7 +1943,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L165, L084, L041
 - Evidence: run 47498475808 smoke artifact (shots.log, night/shots.log, matrix/*/shots.log); unity/Tests~/PerfBudgetTests.cs Run47498475808
 
-## L194 - The fit rule's log saw one-line labels only: nav labels and button labels overflowed without a trace
+## L193 - The fit rule's log saw one-line labels only: nav labels and button labels overflowed without a trace
 - Status: solved
 - Systems: ui, qa
 - Symptom: the first German-length tour (run 47503687463, pseudo-language) logged 64-105 SBFIT cuts per shape, but the frames showed worse: the bottom nav labels ran into each other in every portrait shape, and button labels ("Login · Claim", "Train to 50 · 243.8K") wrapped out of their plates. None of it was in any log. In the same run, every top-bar number counted as "cut", because the pseudo-language wrapped bare numbers in marks.

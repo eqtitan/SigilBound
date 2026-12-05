@@ -85,7 +85,7 @@ namespace Sigilbound.Client
         void ApplyLook(string heroId, Element el, bool hollow)
         {
             var look = Looks.Of(heroId);
-            Color rim = hollow ? Palette.Hex("#ff3355") * (float)BattleFx.HollowRimGain : Palette.Element(el);   // Hollow: dimmer (BattleFx.HollowRimGain)
+            Color rim = hollow ? Palette.Hex("#ff3355") : Palette.Element(el);
             Color glow = hollow ? Palette.Hex("#ff2a40") : look.Glow != null ? Palette.Hex(look.Glow) : Color.black; // heroes without a glow colour (commons) don't glow
             foreach (var r in Renderers)
             {
@@ -103,7 +103,7 @@ namespace Sigilbound.Client
                         if (v.HasProperty("_GlowColor")) v.SetColor("_GlowColor", glow * (hollow ? 2.2f : 1.6f));
                         if (hollow)
                         {
-                            var tint = Color.Lerp(Color.white, Palette.Hex(BattleFx.HollowTintHex), (float)BattleFx.HollowTint);
+                            var tint = Color.Lerp(Color.white, Palette.Hex("#3a2a44"), 0.55f);
                             if (v.HasProperty("_Tint")) v.SetColor("_Tint", tint);
                             else if (v.HasProperty("_BaseColor")) v.SetColor("_BaseColor", v.GetColor("_BaseColor") * tint);
                         }

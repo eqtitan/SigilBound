@@ -638,7 +638,7 @@ namespace Sigilbound.Client
             }
 
             // Fresnel rim in the element colour (red for Hollow enemies), as applyCharacterLook.
-            var rim = hollow ? Palette.Hex("#ff3355") * (float)BattleFx.HollowRimGain : Palette.Element(unit.El);   // Hollow: dimmer, so the night edge glow keeps the body dark
+            var rim = hollow ? Palette.Hex("#ff3355") : Palette.Element(unit.El);
             if (!titan)
             {
                 float hipY = bones.TryGetValue("Hips", out var hips) ? holder.InverseTransformPoint(hips.position).y : 0.9f;
@@ -942,11 +942,6 @@ namespace Sigilbound.Client
                 // rim is one soft band); HollowLook adds the outline and eyes instead.
                 if (mat.HasProperty("_GlowColor")) mat.SetColor("_GlowColor", Color.black);
                 if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", 0f);
-                // Solid dark copies (store frames 2026-12-05: pale armour read as pink holograms): the dark violet tint the
-                // older models get (HeroRig.ApplyLook), and a dimmer red rim, so the night edge glow (_SigilNightRim, the
-                // rim colour round the whole silhouette) no longer floods the body. The outline and eyes carry the red.
-                if (mat.HasProperty("_Tint")) mat.SetColor("_Tint", Color.Lerp(Color.white, Palette.Hex(BattleFx.HollowTintHex), (float)BattleFx.HollowTint));
-                if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", Palette.Hex("#ff3355") * (float)BattleFx.HollowRimGain);
             }
             NormalMapOn(mat);
             return mat;

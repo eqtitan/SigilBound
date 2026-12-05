@@ -49,8 +49,6 @@ fix: Brega keeps his wheel shield and hammer, Barley carries his shears and Odo 
 
 ## 2026-12-05 | Nettle in one piece
 fix: Nettle's arms no longer tear into slivers when he attacks: both blades stay in his hands, and his tail now swings as he moves.
-## 2026-12-05 | Solid enemies
-fix: Hollow enemies, such as the dark copy of Sir Aldric Twinshade, look like solid dark foes with a red outline and eyes, not pale pink glowing outlines.
 
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.

@@ -25,7 +25,7 @@ namespace Sigilbound.Core
         // Reference phones: High = Galaxy S26+ at 60 fps, Low = Note20-class at 30 fps (PERF_QA_STANDARD.md section 1).
         // Draws and SetPass are HOLDING lines, not targets: the first build that logged the render counters (run 47498475808)
         // measured draws 254 / 214 / 158 and SetPass 153 / 165 / 126 (High / Medium / Low, worst shot), and the first guesses
-        // (SetPass 120 / 90 / 60) failed that build on today's main content (L193). The lines are the measured worst plus about
+        // (SetPass 120 / 90 / 60) failed that build on today's main content (L192). The lines are the measured worst plus about
         // 20 %, so they stop growth without blocking main. SetPassTarget is where the batching work should bring them; lower
         // the lines as it lands, and re-set them from an S26+ phone check when one exists.
         public static readonly Limits[] ByTier =

@@ -213,16 +213,7 @@ static class BattleVisualsTests
                              "#8a8070", "#1e2a20", "#56584a", "#3a3230", "#4a5052", "#b8aa8a", "#5a6260", "#3a3436" };
         var fails = grounds.Where(hex => !BattleFx.RedReads(Lin(hex, 0.46))).ToList();
         check(fails.Count == 0, $"the Hollow red reads against all {grounds.Length} biome grounds{(fails.Count > 0 ? " (not: " + string.Join(", ", fails) + ")" : "")}");
-        check(Enumerable.Range(0, 4).All(t => BattleFx.OutlineGain(t) * BattleFx.HollowRed[0] <= 1.0) && BattleFx.HollowRed[1] < 0.1 && BattleFx.OutlinePx(2) <= 2.2, "the outline is a plain deep red on every tier (no bloom: it washed the line to a pink wireframe at night) and at most 2.2 px on High");
-        // Solid dark copies (store frames 2026-12-05: pale-armoured Hollows read as pink holograms). A white albedo
-        // through the shader's _Hollow switch (half desaturated, halfway to #2e1f33) and the violet _Tint must end clearly
-        // dark, and the red rim (which the night edge glow reuses) must stay dim; the outline carries the red.
-        double G(double v) => Math.Pow(v, 2.2);
-        var tint = Lin(BattleFx.HollowTintHex, 1).Select(c => G(1 - BattleFx.HollowTint + BattleFx.HollowTint * Math.Pow(c, 1 / 2.2))).ToArray();
-        double[] violet = { 0.180, 0.122, 0.2 };
-        var body = Enumerable.Range(0, 3).Select(i => G((1.0 + violet[i]) * 0.5) * tint[i]).ToArray();
-        double luma = BattleFx.Luma(body[0], body[1], body[2]);
-        check(luma < 0.12 && BattleFx.HollowRimGain <= 0.5, $"Hollow bodies are dark even on white armour (linear luma {luma:0.000}, under 0.12) with a dim red rim (x{BattleFx.HollowRimGain})");
+        check(BattleFx.OutlineGain(0) * BattleFx.HollowRed[0] < 1.0 + 1e-9 && BattleFx.OutlineGain(2) > 1, "the outline is HDR (bloom) on High and Ultra, plain on Low");
     }
     static double[] Lin(string hex, double k)
     {
@@ -244,9 +235,6 @@ static class BattleVisualsTests
         check(outline.Contains("Cull Front") && outline.Contains("_ScreenParams") && !outline.Contains("TEXTURE2D"), "HollowOutline shader: inverted hull, constant pixel width, no textures");
         var urp = Read("Editor/UrpSetup.cs");
         check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\""), "both shaders are in Always Included Shaders (found by name at runtime)");
-        var hm = Read("Client/HeroModels.cs"); var rig = Read("Client/HeroRig.cs");
-        check(hm.Contains("mat.SetColor(\"_Tint\", Color.Lerp(Color.white, Palette.Hex(BattleFx.HollowTintHex)") && hm.Contains("BattleFx.HollowRimGain") && rig.Contains("BattleFx.HollowTintHex") && rig.Contains("BattleFx.HollowRimGain"),
-            "Hollow copies: high-detail and older models both get the dark violet tint and the dim rim");
         var fx = Read("Client/SkillFx.cs");
         check(!fx.Contains("Take(_walls, PrimitiveType.Cylinder, \"Wall\", _add)") && fx.Contains("LifeOnTarget"), "SkillFx walls use the open tube and FxPillar (no capped opaque cylinders) and short lives on targets");
         var vfx = Read("Client/Vfx.cs");

@@ -22,7 +22,7 @@ static class PerfBudgetTests
     };
 
     // The worst render-counter shots per tier of the first build that logged them (run 47498475808, #136's proof): the
-    // first-guess SetPass lines failed on these, so the holding lines are checked against them (L193).
+    // first-guess SetPass lines failed on these, so the holding lines are checked against them (L192).
     static readonly string[] Run47498475808 =
     {
         "SBBUDGET night-pyre-high-final tier=High unity=Ultra ui=phone renderers=109 tris=147956 skinned=7 particles=229 systems=7 lights=20 audio=16 scenery=24952 draws=254 batches=235 setpass=153",

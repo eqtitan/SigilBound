@@ -129,7 +129,7 @@ The audio allowance (stage 3, agreed with the audio director 2026-12-05) is only
 **Draws and SetPass are holding lines, not targets.** The first build that logged the render counters (run 47498475808)
 measured, for the worst shot per tier: draws 254 / 214 / 158 and SetPass 153 / 165 / 126 (High / Medium / Low). My first
 SetPass lines (120 / 90 / 60) were guesses made before any build had the counters, and they failed that build on today's
-main content (L193). The lines are now the measured worst plus about 20 %: they stop growth without blocking main. Lower
+main content (L192). The lines are now the measured worst plus about 20 %: they stop growth without blocking main. Lower
 them as the batching work in 3d lands, and re-set them from the S26+ phone check when there is one.
 
 Today's worst shots use 46-57 % of their tier's triangles. Particles match the effects pool's own caps (SkillFx). Lights
