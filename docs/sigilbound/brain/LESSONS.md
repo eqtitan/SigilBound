@@ -1791,3 +1791,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when the body image keeps the arms down, regenerate from the concept with T-pose wording; read xsec at the hands for thumb spans in front of the wrist and put them on the hand rule; a robe or skirt that must lie down needs chains (boxes for fused panels without `cut`, or the gown wave's separate cloth).
 - Related: L174, L172, L165, L040, L043
 - Evidence: BATCH marrow/wenna; models/physics/overrides.json lune; build_remodels_r1.sh (repaint --hot); docs/sigilbound/art/remodels/r1/README.md
+
+## L178 - Switching branches in one worktree fails the LOD2 test on stale generated files
+- Status: open
+- Systems: build-pipeline, tests, tooling
+- Symptom: after `git checkout` of another remodel branch and `node prepare-models.mjs`, Tests~ failed "every shipped LOD2 file is listed in index_lod2.txt" for heroes that branch had not changed (Caspian; then Brega, Kettle, Mira, Pell; then Barley, Caspian, Holt, Odo), three times in one session.
+- Cause: prepare-models writes SB_Hero_<id>_HD_LOD2.sbl into the untracked StreamingAssets folder and rewrites index_lod2.txt, but never deletes a LOD2 file it did not write this run: a hero whose model on the other branch made a LOD2 and on this one does not keeps the old file.
+- Fix: delete the untracked LOD2 files that are not in index_lod2.txt, then rerun the tests (`comm -23` of the files against the index lists them). CI starts clean, so CI never sees it.
+- Prevention: after every branch switch, compare the LOD files with the index before running Tests~; the lasting fix is for prepare-models to remove LOD1/LOD2 files it did not write.
+- Related: L001, L160
+- Evidence: this session on aaa/remodel-r1, aaa/remodel-programme and aaa/brega-shield (2026-12-04)
