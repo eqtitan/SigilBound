@@ -36,7 +36,7 @@ velocity lost per 1/60 s step. Wind is not in the runtime yet (section 5.6).
 | Robe / gown skirt, coat tails, kilt | Skirt 0-19 | ring of 8-12 x 3 | 1.5 | 0.45 | 0 | 3 cm | - | ground | 0.5 |
 | Long hair, braid, ponytail, long plume | Hair 40-49 | 1-5 x 2-3 | 2.5 | 0.5 | 0.1 | 2 cm | 35 deg | ground | 0.8 |
 | Tail (short) | Tail 30-34 | 1 x 4-7 | 2.0 | 0.35 | 0 | 4 cm | - | ground | 0.6 |
-| Tail resting on the floor (long dragon / cat tail) | Tail 30-34 | 1 x 6 | 3.0 | 0.45 | 0 | 4 cm | 30 deg | FloorBand, only for a tail that lies FLAT on the floor. A tail that curls up off the floor has no working setting yet: in the band it flips, on the plain ground it stands out of a lying body (Vorgrim, gear batch 1) | 0.5 |
+| Tail resting on the floor (long dragon / cat tail) | Tail 30-34 | 1 x 6 | 3.0 | 0.45 | 0 | 4 cm | 30 deg | FloorBand for a tail that lies FLAT on the floor (Talvo). A tail that curls up off the floor adds `LieHeight` (Vorgrim 10 cm, Perpetua 15 cm): plain ground while the root is above it, the floor rule for the whole chain once the hero lies (L165) | 0.5 |
 | Soft wings (membrane, feather, petal) | SoftWings 35-39 | 1 per wing x 3; ribs ride the wing (L126) | 3.0 | 0.5 | 0 | 3 cm | 20 deg | FloorBand 5 cm | 0.4 |
 | Long ears | Ears 50-54 | 1 per ear x 2 | 4.0 | 0.6 | 0 | 1.5 cm | 25 deg | - | 0.3 |
 | Sash end, tassel, scarf end, ribbon, belt flap | Sash 55-59 | 1 x 2 | 1.5 | 0.5 | 0.2 | 2 cm | 40 deg | ground | 0.8 |
@@ -126,3 +126,6 @@ turns, deterministic, on by default for capes, hair and tails), every chained he
 | gear-1 | talvo | rig tail_01..06 -> Tail chain sb_30, FloorBand (tail lies flat) | reviewer PASS 2026-12-05; owner pending |
 | gear-1 | vorgrim | rig tail_01..06 -> Tail chain sb_30 | REVERT after two reviewer FAILs: his tail curls up off the floor; with FloorBand it flipped curled/flat in idle, with the plain ground the curl stood up out of his lying body in Death01. Next: a FloorBand with hysteresis (or a lying rest) in the solver, then retry |
 | gear-1 | every chained hero (26) | world inertia (section 5.1), kind defaults + per-hero entries | reviewer PASS on wick and ysabeau 2026-12-05; owner pending |
+| gear-2 (branch claude/gear-physics-2, stacked on gear-1) | vorgrim | tail on a Tail chain with the new lying mode (`SpringRig.LieHeight`): plain ground while he stands, the floor rule for the whole chain once he lies | reviewer PASS 2026-12-05; real build and owner pending |
+| gear-2 | perpetua | fused cat tail picked by box and ordered along its surface (physics_rig `mode: tube`), Tail chain with LieHeight | reviewer PASS 2026-12-05; real build and owner pending |
+| gear-2 | saoirse | back banner on a Banner chain | not shipped: barely visible at battle size and the box took pole pieces; needs the cloth split from the pole |

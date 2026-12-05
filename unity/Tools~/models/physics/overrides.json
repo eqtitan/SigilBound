@@ -347,9 +347,46 @@
   "note": "the rig already has tail_01..06 (rig-time landmarks), which RigExtras only swayed on a timer, through the legs and the floor: physics_rig turns them into one Tail-kind chain sb_30 (hips, thighs, calves, ground)"
  },
  "vorgrim": {
+  "chains": [
+   "tail"
+  ],
+  "batch": "gear-2",
+  "verdict": "pending (gear physics batch 2)",
+  "note": "rig tail_01..06 as Tail chain sb_30; his tail curls up off the floor, so SpringRigs vorgrim:tail uses LieHeight (floor rule only while he lies, L165). Batch 1 tried FloorBand alone (flipped in idle) and the plain ground (stood up in Death01)"
+ },
+ "perpetua": {
   "chains": [],
-  "batch": "gear-1",
-  "verdict": "REVERT (gear batch 1: two reviewer FAILs)",
-  "why": "his tail curls up off the floor: with FloorBand its joints cross the band and the tail flips between curled and flat in idle; with the plain ground the curled rest stands up out of his lying body in Death01. Needs a floor band with hysteresis (or a lying rest) in the solver first; tail stays on the RigExtras timer sway"
+  "boxes": [
+   {
+    "kind": "tail",
+    "mode": "tube",
+    "box": [
+     -0.14,
+     0.2,
+     0.17,
+     0.86,
+     -0.56,
+     -0.06
+    ],
+    "root": [
+     -0.07,
+     0.84,
+     -0.06
+    ],
+    "anchor": "pelvis",
+    "k0": 30,
+    "J": 6,
+    "blend": 0.12
+   }
+  ],
+  "batch": "gear-2",
+  "verdict": "pending (gear physics batch 2)",
+  "note": "fused TRELLIS shell: her long cat tail (rigid on the pelvis) picked by box and ordered along its surface from where it leaves the gown (physics_rig tube mode), one Tail chain sb_30"
+ },
+ "saoirse": {
+  "chains": [],
+  "batch": "gear-2",
+  "verdict": "not shipped (gear batch 2 trial)",
+  "why": "a Banner chain hung from the top of her back banner barely shows at battle distance, and the box also took pole pieces; needs the cloth split from the pole and a chain from the pole edge"
  }
 }

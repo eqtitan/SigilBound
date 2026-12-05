@@ -1662,11 +1662,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/art/GEAR_PHYSICS.md 5.1; shared notes gear-physics/batch1/wick_inertia_sheet_side.jpg (before/after); Core/SpringSolver.cs Carry; Client/SpringBones.cs
 
 ## L165 - A tail that curls up off the floor flipped in the floor band, and stood out of the lying body without it
-- Status: open
+- Status: solved
 - Systems: rig-runtime, hero-models, character-td
 - Symptom: gear batch 1, Vorgrim's long tail (rig tail_01..06 turned into Tail chain sb_30). With FloorBand (as Talvo's flat tail, which passed) the tail snapped between curled and flattened every few frames in the idle, with a straight bar sticking out of the hip (reviewer FAIL 1). With the plain ground the idle was steady, but in Death01 the curled rest stood up as a stiff hook over his lying body (reviewer FAIL 2). Reverted to the old timer sway.
 - Cause: FloorBand decides per joint, per step, from the head height and the rest direction (L043). Vorgrim's tail rests curled: its joints sit right at the band's edge and their rest directions point up and down along the curl, so the "flat" state toggles as the tail breathes, and each toggle re-aims the joint along the floor. Without the band nothing lays a curled rest down when the body lies.
-- Fix: none yet. Vorgrim stays on RigExtras' sway (overrides.json records the REVERT). Needed in the solver: hysteresis on the flat state (enter at the band, leave only well above it) or a lying rest for tails.
+- Fix: gear batch 2: SpringRig.LieHeight. The floor rule is off while the chain root is above it (standing, crouching, kneeling: the curl keeps its shape on the plain ground) and holds for every joint of the chain once the root is below it (lying). Vorgrim 10 cm (his root is at 17 cm or more in every standing clip, under the floor when lying), Perpetua 15 cm. Reviewer PASS on both, idle and Death01 checked every 2nd GIF frame. SpringTests 6c.
 - Prevention: FloorBand only for parts whose rest lies flat or hangs straight (capes, fan wings, a tail along the floor). Before putting a floor-resting part on chains, look at its rest shape near the floor from the side, and always review the idle frame by frame (GIF frames, not a 7-frame sheet: the first sheet hid the flip from the builder, the reviewer's GIF check found it).
 - Related: L043, L039, L133
 - Evidence: shared notes gear-physics/batch1/vorgrim_sheet_back.jpg, vorgrim_sheet_side_l.jpg; unity/Tools~/models/physics/overrides.json vorgrim

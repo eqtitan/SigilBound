@@ -162,6 +162,27 @@ static class SpringTests
                   "spring: capes, hair and tails keep world inertia by default (GEAR_PHYSICS.md 5)");
         }
 
+        // 6c. lying mode (SpringRig.LieHeight, L165): a part that curls up off the floor keeps the plain ground while the
+        //     chain root is above LieHeight, and the whole chain lies on the floor once the root is below it
+        {
+            SpringSolver Curl(float floorBand, float lie, float rootY)
+            {
+                // one chain of 5 joints from the root: back, down, then curling up (rest directions point up at the end)
+                var ax = new[] { new SVec(0, -0.1f, -0.15f), new SVec(0, -0.15f, -0.1f), new SVec(0, -0.05f, -0.17f), new SVec(0, 0.12f, -0.12f), new SVec(0, 0.17f, 0.03f) };
+                var par = new int[5]; var anc = new int[5]; var lp = new SVec[5]; var lr = new SQuat[5];
+                for (int i = 0; i < 5; i++) { par[i] = i - 1; anc[i] = i == 0 ? 0 : -1; lp[i] = i == 0 ? new SVec(0, 0, 0) : ax[i - 1]; lr[i] = SQuat.Identity; }
+                var s2 = new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 4f, Drag = 0.5f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = floorBand, LieHeight = lie });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, rootY, 0) }; var caps = new[] { ChainKinds.Ground() };
+                for (int f2 = 0; f2 < 120; f2++) s2.Update(1 / 60f, ar, ap, caps, 1, false);
+                return s2;
+            }
+            var plain = Curl(0f, 0f, 0.39f); var stand = Curl(0.05f, 0.1f, 0.39f); var lying = Curl(0.05f, 0.1f, 0.02f);
+            float gap = 0; for (int i = 0; i < plain.Joints; i++) gap = Math.Max(gap, QDist(plain.Local[i], stand.Local[i]));
+            check(gap == 0f, "spring: with LieHeight a standing hero's curled tail meets only the plain ground (same as no floor band)");
+            float top = 0; for (int i = 0; i < lying.Joints; i++) top = Math.Max(top, lying.Tail(i).Y);
+            check(top < 0.12f && plain.Tail(4).Y > 0.2f, $"spring: with LieHeight the whole chain lies on the floor once its root is down (highest tail {top * 100:0.0} cm)");
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {

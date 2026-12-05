@@ -71,6 +71,7 @@ namespace Sigilbound.Core
         readonly float[] _len;
         readonly SVec[] _cur, _prev, _head;
         readonly SQuat[] _rot;
+        readonly bool[] _lie;                // chain root low enough that the hero is lying (SpringRig.LieHeight)
         readonly bool[] _flat;               // joint lying on the floor this step (SpringRig.FloorBand)
         readonly SQuat[] _arot;              // purely animated rotation (parents at their animated rest): the heading on the floor
         public readonly SQuat[] Local;       // output: local rotation per joint (relative to its parent)
@@ -84,7 +85,7 @@ namespace Sigilbound.Core
             int n = parent.Length;
             _parent = parent; _anchor = anchor; _lpos = lpos; _lrot = lrot; _axis = axis; Rig = rig ?? new SpringRig();
             _len = new float[n]; for (int i = 0; i < n; i++) _len[i] = Math.Max(1e-5f, axis[i].Length);
-            _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n];
+            _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _lie = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n];
             for (int i = 0; i < n; i++) Local[i] = lrot[i];
         }
 
@@ -150,7 +151,14 @@ namespace Sigilbound.Core
                 // joint-radius height, heading as the animation alone would point it (steady across neighbouring chains; the
                 // simulated parents' bends made headings swing and the sheet tear), and meets only the floor - not the limbs
                 // lying on it. A cape under a hero on its back then lies on the floor instead of 0.5 m inside it.
-                bool flat = band > 0 && head.Y < jr + band && (restDir.Y < 0 || _parent[i] >= 0 && _flat[_parent[i]]);
+                // LieHeight (gear batch 2, L165): a part that curls up off the floor at rest (a long curled tail) has joints
+                // right at the band, so the band alone flipped it curled/flat in the idle, and without the band the curl stood
+                // up out of a lying body. With LieHeight the floor rule is off while the chain root is above it (the hero
+                // stands: the curl keeps its shape on the plain ground) and holds for the WHOLE chain once the root is below it
+                // (the hero lies: every joint comes down to the floor and runs along it).
+                bool lie = Rig.LieHeight > 0 && (_parent[i] < 0 ? head.Y < Rig.LieHeight : _lie[_parent[i]]);
+                _lie[i] = lie;
+                bool flat = band > 0 && (Rig.LieHeight > 0 ? lie : head.Y < jr + band && (restDir.Y < 0 || _parent[i] >= 0 && _flat[_parent[i]]));
                 _flat[i] = flat;
                 if (flat)
                 {
