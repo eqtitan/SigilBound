@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Silas Penumbra, REGENERATED through the hero pipeline (docs/sigilbound/art/HERO_PIPELINE.md, P0 route b,
+# 2026-12-05, regen worker B). Template: build_maelis.sh.
+#   bash build_silas.sh SOURCES_DIR [WORK_DIR] [--install]      SOURCES_DIR = unity/Tools~/artgen/sources/silas
+# Steps:
+#   1. p0_part fast path on the A-pose body (from his portrait: dark fitted jacket cut at the belt, scarf collar with a
+#      medallion, long hair tied back off the face; TRELLIS --simplify 0.9 --steps 25, L131) and on the shield and key
+#   2. i3d_prep -> i3d_rig (BATCH["silas"]: P0-body recipe, head and tied hair rigid on the head)
+#   3. accessory_attach: the moon-face shield on the OUTER left forearm (shield socket, owner rule 2026-12-04), the iron
+#      key in the right hand (portrait: key in his right hand, shield on his left arm)
+#   4. compress-hd, match_luma (body brightness to the concept), lift_dark, lift_back, foot_weights, solid_check,
+#      tear_check (WORK_DIR/final); --install: heroes_hd, bake-maps, hd_materials.
+#      After a model change: physics_classify.py (BodyColliderData) and weapon_rest.mjs.
+# Pythons: SB_BPY = a Python with bpy, or Blender itself (blender.exe, run as blender -b --python); SB_BPY_PATH = PYTHONPATH
+# for Blender only (Pillow + scipy for its Python 3.11); SB_PY = a Python with Pillow for the image steps.
+set -euo pipefail
+wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+P="$(wp "$(cd "$1" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"; M="$HERE/../models"
+PY="${SB_BPY:-$HERE/bpyenv/Scripts/python.exe}"; [ -x "$PY" ] || PY="$HERE/bpyenv/bin/python"
+bpy() {
+  local s="$1"; shift
+  case "$(basename "$PY")" in
+    blender|blender.exe) PYTHONPATH="${SB_BPY_PATH:-${PYTHONPATH:-}}" "$PY" -b --factory-startup --python-use-system-env --python "$s" -- "$@" ;;
+    *) "$PY" "$s" -- "$@" ;;
+  esac
+}
+ipy() { if [ -n "${SB_PY:-}" ]; then "$SB_PY" "$@"; else py -3 "$@"; fi; }
+W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W/final"
+( cd "$M" && node p0_part.mjs "$P/silas_body.glb" "$W/p0/silas_body.glb" --hero silas --tex 2048 | grep '^P0' )
+( cd "$M" && node p0_part.mjs "$P/silas_shield.glb" "$W/p0/silas_shield.glb" --hero silas --tris 1500 --tex 512 | grep '^P0' )
+( cd "$M" && node p0_part.mjs "$P/silas_key.glb" "$W/p0/silas_key.glb" --hero silas --tris 1000 --tex 512 | grep '^P0' )
+bpy "$HERE/i3d_prep.py" "$W/p0/silas_body.glb" silas "$W/prep" | grep '^\[prep\]'
+bpy "$HERE/i3d_rig.py" --hero silas --clean "$W/prep/silas_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
+bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_silas_HD.glb" "$W/acc" silas "$W/p0/silas_key.glb:hand_r" "$W/p0/silas_shield.glb:shield" \
+  --size silas_key=0.55 --grip silas_key=0.3 --tris silas_key=1000 --size silas_shield=0.62 --tris silas_shield=1500 | grep '^\[acc\]'
+cd "$M"
+node compress-hd.mjs "$W/acc" | tail -1
+ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_silas_HD_albedo.jpg" "$P/silas_body_cut.png" --amount 0.8   # TRELLIS bakes dark cloth darker than its image (L171)
+ipy "$HERE/lift_dark.py" "$W/acc/SB_Hero_silas_HD_albedo.jpg"   # L104: no near-black texels
+ipy "$HERE/lift_back.py" "$W/acc/SB_Hero_silas_HD.glb" "$W/acc/SB_Hero_silas_HD_albedo.jpg"   # the back TRELLIS invented is darker than the front it saw
+cp "$W/acc/SB_Hero_silas_HD_albedo.jpg" "$W/final/"
+node foot_weights.mjs "$W/acc/SB_Hero_silas_HD.glb" "$W/final/SB_Hero_silas_HD.glb" | tail -1
+node solid_check.mjs "$W/final/SB_Hero_silas_HD.glb" | cut -c1-80
+node tear_check.mjs "$W/final/SB_Hero_silas_HD.glb" | grep TEAR || true   # judged against the OLD model's line until tear_check --write
+echo "built $W/final/SB_Hero_silas_HD.glb"
+if [ "${3:-}" = "--install" ]; then   # into the game: heroes_hd, q82 albedo, AO + derived normal, accessory material mask
+  cp "$W/final/SB_Hero_silas_HD.glb" "$W/final/SB_Hero_silas_HD_albedo.jpg" heroes_hd/
+  ipy compress-textures.py heroes_hd | tail -1
+  rm -f heroes_hd/SB_Hero_silas_HD_normal.jpg heroes_hd/SB_Hero_silas_HD_ao.jpg heroes_hd/SB_Hero_silas_HD_glow.png
+  node bake-maps.mjs silas | tail -1
+  ipy "$HERE/hd_materials.py" heroes_hd silas | tail -1
+  node solid_check.mjs silas | tail -1
+fi
