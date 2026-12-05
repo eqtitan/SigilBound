@@ -1749,6 +1749,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L093
 - Evidence: Client/TwoSided.cs; Client/Shaders/SigilCharacterPainted.shader Frag; Tests~/TwoSidedTests.cs
 
+## L172 - The fine-hair tile was unloaded behind the shader's back: a runtime texture held only by a global shader property
+- Status: open
+- Systems: hero-models, rendering
+- Symptom: in every real build the fine hair fade drew as a flat patch with a hard straight edge on the nape and no single hairs, even in close-ups at 0.1 mm a pixel (Kasimir, Corwin, Lumen, build 47524031859; reviewer FAIL), while the offline mock-ups and the mesh data (hair UV, fade, flag: checked in the build's own model) were right. Three earlier fixes (tile size, tile strands, tints) changed nothing that could be seen.
+- Cause: Client/HairFade.cs made the tile with new Texture2D at runtime and handed it only to Shader.SetGlobalTexture. A global shader property is not a root for Resources.UnloadUnusedAssets (HeroModels.TickUnload, about 30 times a smoke tour), so the tile was destroyed soon after the first hero loaded and the shader sampled the default texture: one coverage and one threshold everywhere. Not yet proven in a build: the next real build's hairfade shots decide.
+- Fix: HairFade keeps the tile in a static field with HideAndDontSave and loads it again (with an SBHAIR warning in the log) if it is ever found gone.
+- Prevention: any texture or mesh made at runtime and given only to a shader global or a material property block must also be held by a static or a live component. When a real build disagrees with a correct offline preview three times, stop tuning the art and check that the runtime inputs are alive (log them) before the next change.
+- Related: L168, L167, L004
+- Evidence: aaa/hair-short Client/HairFade.cs; build 47524031859 frames hairfade-kasimir-back, hairfade-corwin-side-near
+
+
 ## L173 - "Pale shards on the thighs" and "dark blots on the skirt" were one leftover skin piece under the outfit
 - Status: open
 - Systems: hero-models, character-td
@@ -1756,5 +1767,6 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the female kit base leaves a small skin piece over the hips and upper thighs (280-345 triangles, y 0.58-1.01 m, three quarters on the thighs, the rest on the pelvis) under the trousers or gown; it pokes through the cloth. The trouser texture itself was clean (no light outliers in 1944 triangles), so a repaint would have changed nothing; a first scan by skin colour also failed (helmets and dark outfits gave a wrong skin reference) - the piece is found by its shape.
 - Fix: models/drop_under_skin.mjs removes that one piece's triangles (index list only; vertex order, weights, UVs, morphs and the hair layers' trailing triangles stay). Run on 26 kit heroes; Dulcie held for the trim recheck; Mira, Wren and Azura left to their rebuilds. See-through share (blenderforge/backface_vis.py, rest pose) unchanged on all 26.
 - Prevention: classify a fault as mesh, UV or texture by measuring before repainting: list the pieces on the bones under the fault with their size and median colour. Open: the same kind of leftover on the calves under boots (pale shards at the back of Agathe's, Pernille's and Clemence's boots); see-through was checked in the rest pose only, not in wide-leg clips; the skirt blots need the close-up runs to confirm this was their cause.
+- Review: independent reviewer (rest and 14 posed clips, culling on) - PASS to a real-build proof only. Trouser heroes: no new holes; one or two small shards remain (Agathe upper thigh, Pernille top of thigh, Sprig rear thigh in Jog). Gown heroes: a dark blot still shows on Ember, Selene and Oriel in motion and comes from other leg geometry, not this piece; where a thigh sticks out behind the skirt (Sword_Attack) the stub is now partly hollow, and the old hole seen up the skirt when lying is larger. Do not claim the skirt blots fixed. Acted on: the 14 gown and skirt heroes (aelira ember kaelith liora lyra morwenna oriel orla sable selene seraphine solenne umbra velka) were put back unchanged - no gain there and new hollows; the piece stays removed on the 12 trouser heroes (agathe amber aurelia clemence greta imogen juno morag ondessa pernille sprig tilly). Under a skirt the piece is what closes the thigh from behind: check posed clips with culling on before removing hidden skin.
 - Related: L008, L164
 - Evidence: aaa/under-skin-drop; docs/sigilbound/art/rollout/model-finish/under-skin/thighs_before_after_offline.jpg
