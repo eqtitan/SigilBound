@@ -66,7 +66,7 @@ PYEOF
   "$W/p0/kaelith_staff.glb:hand_r" "$W/p0/kaelith_ring.glb:head_top" "$W/p0/kaelith_wings.glb:back" \
   --size kaelith_staff=1.0 --grip kaelith_staff=0.3 --tris kaelith_staff=2100 --size kaelith_ring=0.42 --tris kaelith_ring=4300 \
   --size kaelith_wings=1.3 --tris kaelith_wings=3200 \
-  --skirt "$P/kaelith_skirt_swatch.png" --skirt-top 1.04 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 --skirt-back 0.06 \
+  --skirt "$P/kaelith_skirt_swatch.png" --skirt-top 1.15 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 --skirt-back 0.06 --skirt-enclose 1.0 \
   --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_kaelith_HD_albedo.jpg" "$W/t1/"; cp "$W/acc/SB_Hero_kaelith_HD_albedo.jpg" "$W/final/"
