@@ -34,6 +34,11 @@ def _limb(a, b, r, skip=0.07):
     return lambda p: near(p) and (p - A).length > skip
 
 
+def _ramp(v, a, b):
+    """0 at or below a, 1 at or above b, linear between: a soft edge for a blend share."""
+    return max(0.0, min(1.0, (v - a) / (b - a)))
+
+
 def _legs(hip, knee_l, knee_r, ank_l, ank_r, toe_l, toe_r):
     return {"hip_l": (hip[0], hip[1]), "hip_r": (-hip[0], hip[1]), "knee_l": knee_l, "knee_r": knee_r,
             "ankle_l": ank_l, "ankle_r": ank_r, "toe_l": toe_l, "toe_r": toe_r}
@@ -503,13 +508,15 @@ BATCH["odo"] = {**_STD,
                    ((0.26, -0.20, 0.02), (-0.26, -0.20, 0.02))),
     # the big belly follows the spine, not the thighs: without this it crumpled into shards in Hit_Kneel and
     # Defeat_Slump (first review of the regenerated model). Shares ramp with height so there is no hard edge (L099).
-    "blend": [("spine_01", lambda p: max(0.0, min(0.85, (p.z - 0.66) / 0.12)) if p.y < 0.02 and 0.66 < p.z <= 0.94 and abs(p.x) < 0.34 else 0.0, lambda p: p.y < 0.02 and 0.66 < p.z <= 0.94 and abs(p.x) < 0.34),
-              ("spine_02", 0.85, lambda p: p.y < 0.02 and 0.94 < p.z < 1.12 and abs(p.x) < 0.34),
+    # Every share RAMPS to zero over 8 cm at the sides of its box and over its top and bottom (L099): with hard sides at
+    # |x| 0.34 the chest stopped following the spine all at once, and a wedge of skin stood proud of each upper arm
+    # (fifth review).
+    "blend": [("spine_01", lambda p: 0.85 * _ramp(p.z, 0.66, 0.78) * _ramp(0.34 - abs(p.x), 0.0, 0.08), lambda p: p.y < 0.02 and 0.66 < p.z <= 0.94 and abs(p.x) < 0.34),
+              ("spine_02", lambda p: 0.85 * _ramp(1.12 - p.z, 0.0, 0.08) * _ramp(0.34 - abs(p.x), 0.0, 0.08), lambda p: p.y < 0.02 and 0.94 < p.z < 1.12 and abs(p.x) < 0.34),
               # the strap and mantle over the tops of the shoulders ride the chest, not the arms (third review: the strap
               # stretched down to the left wrist in Death01)
-              ("spine_03", 0.9, lambda p: abs(p.x) < 0.36 and 1.27 < p.z < 1.46),
-              # each foot moves as one piece with its foot bone: with toe-bone weights it drew out into a pointed wedge
-              # in the slump and the kneel
+              ("spine_03", lambda p: 0.9 * _ramp(p.z, 1.27, 1.33) * _ramp(0.36 - abs(p.x), 0.0, 0.08), lambda p: abs(p.x) < 0.36 and 1.27 < p.z < 1.46),
+              # each foot with its foot bone here; heel, forefoot and toes are then set per vertex by foot_weights.mjs
               ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

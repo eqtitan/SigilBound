@@ -93,6 +93,9 @@ to the skeleton, and equally on an existing hero's shipped GLB:
      in it (regen-a, after two round-1 batches failed on faults visible in the strips).
    - A bowstring, a quiver or any thin strap-on item is its own part or is left out of the body image: TRELLIS made
      Wynn's string a rigid rod and his quiver a grey slab.
+   - Every `blend` share ramps to zero over about 8 cm at the edges of its box (`_ramp` in
+     i3d_landmarks_portrait.py). A box with hard sides leaves a step in the weights, and the skin on one side stands
+     proud of the other as a wedge (Odo's shoulders, fifth review; L099 says the same for gowns).
    - Box rules have a limit: `blend` and `rigid` tests are boxes in the generated pose, and a box wide enough for the
      flank also holds the inner upper arm (Odo: arms stretched into strips in Death01). When a fault sits where two
      parts lie close together, stop adding boxes: it needs per-vertex weight work on that spot (character-td), or a
