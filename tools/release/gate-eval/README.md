@@ -99,6 +99,10 @@ from the shipped settings. Scored on the same reviewed settings; a case is a FAI
   - **The count does not predict what shows:** Kaija (8,038), Imogen (6,539) and Hilde (5,812) read high and look clean;
     Leofric reads 2 and shows a notch. The number ranks frames to look at and stops regressions; a high line is not a defect
     by itself, and a low one is not a clean bill.
+  - Real build 47563134242, judged by eye: Wick, Stormbearer and Aldric are NOT CLEAN standing (a stiff fan of cape away
+    from the body, not cloth in the legs), clean kneeling; slump clean in the real build. A stiff fan is a fault class the
+    count does not measure (the tent number catches only wide splays). Gear-C's upright-only gravity cleared all three
+    (run 47573480805, reviewer PASS).
 
 ## The "visible piece changed" check, 2026-12-05 (bands session's numbers, this set's labels)
 From the trim team's root-cause work: render the untrimmed and the trimmed model with the same framing, and count 3x3
