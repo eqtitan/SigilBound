@@ -1698,3 +1698,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: time paint in the real build's SBPERF lines (compare a floored chapter with a plain one) before calling a cost fine; anything placed "on screen" must use the camera that screen really uses (check the cam= in SBLAYOUT); set shared shader globals after every builder that also sets them; when the owner says "no discs under healed units", check every effect that fires in the same moment; log state from the caller, not from inside a builder that may be skipped.
 - Related: L166, L167, L004, L104
 - Evidence: run 47464036142 player.log SBPERF arena lines, layout/shots.log SBLAYOUT/SBCAMP, 102-titan-1.png, layout/11-boss-heal.png, layout/01-home.png; docs/sigilbound/qa/evidence/biome-floors-47464036142/
+
+## L169 - Arena life mockup: detail that is right up close disappears at battle distance, and noise contours make scribbles, not cracks
+- Status: open
+- Systems: scenes, tests
+- Symptom: the first arena-life mockup (owner: "Needs more: more detail, more props, procedural plants and wildlife") barely differed from "now" from the battle camera: 260 plants spread over 30 m, props scattered one by one, creatures at real size. Hairline cracks drawn as |noise - 0.5| contours read as curly scribbles from above.
+- Cause: small things spread evenly vanish at the battle camera's distance; what reads is concentration (a dense fringe at the floor edge, props in vignettes). Contour lines of value noise always close into loops.
+- Fix: plants as clustered fringe clumps hugging the floor edge plus a thinning field; props in 2-3-piece vignettes at the back and sides; FloorPaint cracks as short jagged sticks with a branch per cell (Crackle via Sticks). The floor overlay for Blender gets its alpha from painting over black and over white (FloorPaint is linear in the ground).
+- Prevention: judge additions from the battle camera first, then close up; cluster rather than spread; never use noise iso-lines for cracks; keep a "now" column made by the same pipeline so the comparison is fair, and keep new look switches off in the game (FloorPaint.Detail) until the owner picks.
+- Related: L166, L168, L004
+- Evidence: docs/sigilbound/qa/evidence/arena-life-mockup/; unity/Tools~/scenery/mockup.py, arena_life.py; unity/Tests~ floortex

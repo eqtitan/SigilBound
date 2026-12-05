@@ -69,9 +69,10 @@ namespace Sigilbound.Core
                 case FloorKind.Crag: r = Crag(x, z, ground, a, b, c); break;
                 case FloorKind.Ash: r = Ash(x, z, ground, a, b, c); break;
                 case FloorKind.Mire: r = Mire(x, z, ground, a, b, c); break;
-                case FloorKind.Basalt: return Basalt(x, z, a, b, c);   // the whole field, no fade (Wide)
+                case FloorKind.Basalt: { var bs = Basalt(x, z, a, b, c); return Detail ? Detailed(k, x, z, bs, bs, a, b, c) : bs; }   // the whole field, no fade (Wide)
                 default: return ground;
             }
+            if (Detail) r = Detailed(k, x, z, r, ground, a, b, c);
             return FloorRgb.Lerp(r, ground, Smooth(EdgeIn, EdgeOut, MathF.Max(MathF.Abs(x), MathF.Abs(z))));
         }
 
@@ -286,6 +287,132 @@ namespace Sigilbound.Core
             c = FloorRgb.Lerp(c, dark * 0.6f, seam);                                                          // the cooled lip
             c = FloorRgb.Lerp(c, FloorRgb.Lerp(Ember, new FloorRgb(1f, 0.72f, 0.3f), core * 0.6f), core * hot);   // molten in the hot bands
             return c;
+        }
+
+        // ---------- layered ground detail (owner, #118 floor sheet: "Needs more: more detail") ----------
+        // Over each floor: wear (cracks, puddles, kelp, twigs, rubble chips); round it, on the ground between the floor and the
+        // patch edge: litter (pebbles, shells, moss, roots, pine needles, snow, charred sticks), so no stretch near the lane is
+        // plain. The litter thins out before the patch edge (EdgeIn), where the patch must equal the plain field. Detail = false
+        // paints the floors as they were (the mockup's "now" column). Off in the game until the owner picks from the mockup
+        // sheet (docs/sigilbound/qa/evidence/arena-life-mockup); Tests~ floortex renders both.
+        public static bool Detail;
+        static FloorRgb Detailed(FloorKind k, float x, float z, FloorRgb r, FloorRgb ground, FloorRgb a, FloorRgb b, FloorRgb c)
+        {
+            bool wide = k == FloorKind.Basalt;
+            float on = wide ? 1f : 1 - Fade(x, z);
+            float keep = wide ? 1f : 1 - Smooth(EdgeIn - 1.1f, EdgeIn - 0.15f, MathF.Max(MathF.Abs(x), MathF.Abs(z)));
+            float off = (1 - on) * keep;
+            float t, m;
+            switch (k)
+            {
+                case FloorKind.Forge:
+                    r = FloorRgb.Lerp(r, b * 0.42f, Crackle(x, z, 501, 1.1f, 0.012f) * on * 0.8f);                       // hairline cracks in the slabs
+                    m = Bits(x, z, 0.32f, 503, 0.2f, 0.24f, out t) * (on * 0.5f + off);                                   // rubble chips
+                    r = FloorRgb.Lerp(r, a * (0.75f + 0.45f * t), m);
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.46f, 0.43f, 0.41f), Smooth(0.5f, 0.7f, Fbm(x * 0.6f, z * 0.6f, 505, 3)) * off * 0.4f);   // ash dust
+                    if (Hash((int)MathF.Floor(x * 16f), (int)MathF.Floor(z * 16f), 507) > 0.9988f - 0.0015f * off) r = Ember * 0.9f;
+                    break;
+                case FloorKind.Quay:
+                    m = Puddle(x, z, 511, 0.3f) * on;                                                                    // rain puddles in the low setts
+                    r = FloorRgb.Lerp(r, r * 0.45f + new FloorRgb(0.04f, 0.06f, 0.08f), m * 0.85f);   // wet and dark, the setts still show
+                    r = r + new FloorRgb(0.1f, 0.11f, 0.12f) * PuddleRim(x, z, 511, 0.3f) * on;
+                    m = Sticks(x, z, 0.9f, 513, 0.35f, 0.5f, 0.022f) * (on * 0.4f + off);                                // kelp strands
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.2f, 0.24f, 0.12f), m * 0.85f);
+                    m = Bits(x, z, 0.26f, 515, 0.16f, 0.16f, out t) * (on * 0.3f + off);                                  // shells
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.86f, 0.8f, 0.7f) * (0.8f + 0.3f * t), m);
+                    m = Bits(x, z, 0.22f, 517, 0.35f, 0.2f, out t) * off;                                                // pebbles
+                    r = FloorRgb.Lerp(r, a * (0.6f + 0.5f * t), m);
+                    break;
+                case FloorKind.Shingle:
+                    m = Sticks(x, z, 0.8f, 521, 0.45f, 0.6f, 0.025f) * (on * 0.6f + off);                                // wrack: kelp strands
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.18f, 0.2f, 0.1f), m * 0.85f);
+                    m = Bits(x, z, 0.24f, 523, 0.2f, 0.15f, out t) * (on * 0.4f + off);                                   // shells
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.82f, 0.78f, 0.72f) * (0.8f + 0.3f * t), m);
+                    r = r * (1 + 0.08f * MathF.Sin((x * 0.35f + z) * 9f + Fbm(x * 0.5f, z * 0.5f, 525, 2) * 6f) * off);  // sand ripples
+                    m = Puddle(x, z, 527, 0.28f) * on;
+                    r = FloorRgb.Lerp(r, r * 0.5f + new FloorRgb(0.04f, 0.06f, 0.08f), m * 0.75f);
+                    break;
+                case FloorKind.Crag:
+                    r = FloorRgb.Lerp(r, b * 0.5f, Crackle(x, z, 531, 1.4f, 0.01f) * on * 0.7f);
+                    m = Bits(x, z, 0.16f, 533, 0.4f, 0.22f, out t) * (on * 0.35f + off);                                  // grit and gravel
+                    r = FloorRgb.Lerp(r, a * (0.6f + 0.55f * t), m);
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.25f, 0.31f, 0.2f) * (0.8f + 0.4f * Fbm(x * 8f, z * 8f, 535, 2)), Smooth(0.58f, 0.66f, Fbm(x * 0.7f, z * 0.7f, 537, 3)) * off * 0.6f);   // moss cushions
+                    m = Sticks(x, z, 0.35f, 539, 0.5f, 0.14f, 0.008f) * off;                                             // pine needles
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.36f, 0.26f, 0.16f), m * 0.8f);
+                    r = FloorRgb.Lerp(r, c * 0.95f, Smooth(0.66f, 0.72f, Fbm(x * 0.5f + 8f, z * 0.5f, 541, 3)) * off * 0.85f);   // snow patches
+                    break;
+                case FloorKind.Ash:
+                    m = Sticks(x, z, 0.85f, 551, 0.4f, 0.5f, 0.03f) * (on * 0.6f + off);                                 // charred sticks
+                    r = FloorRgb.Lerp(r, b * 0.35f, m * 0.9f);
+                    r = FloorRgb.Lerp(r, b * 0.55f, Crackle(x, z, 553, 1.6f, 0.008f) * on * 0.6f);
+                    m = Bits(x, z, 0.2f, 555, 0.25f, 0.18f, out t) * off;                                                // burnt leaves
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.32f, 0.14f, 0.08f) * (0.7f + 0.6f * t), m);
+                    r = FloorRgb.Lerp(r, a * 0.8f, Smooth(0.55f, 0.72f, Fbm(x * 0.45f, z * 0.45f, 557, 3)) * off * 0.5f);   // grey ash drifts
+                    if (Hash((int)MathF.Floor(x * 18f), (int)MathF.Floor(z * 18f), 559) > 0.9985f - 0.002f * off) r = Ember;
+                    break;
+                case FloorKind.Mire:
+                    m = Sticks(x, z, 0.75f, 561, 0.45f, 0.45f, 0.022f) * (on * 0.6f + off);                              // twigs
+                    r = FloorRgb.Lerp(r, b * 0.9f + new FloorRgb(0.06f, 0.04f, 0.02f), m * 0.85f);
+                    m = Bits(x, z, 0.18f, 563, 0.3f, 0.25f, out t) * (on * 0.4f + off);                                   // moss tufts
+                    r = FloorRgb.Lerp(r, c * (0.7f + 0.5f * t), m);
+                    m = Puddle(x, z, 565, 0.32f) * off;                                                                  // small pools past the floor
+                    r = FloorRgb.Lerp(r, b * 0.7f + new FloorRgb(0.06f, 0.08f, 0.07f), m * 0.85f);
+                    r = r + new FloorRgb(0.07f, 0.08f, 0.07f) * PuddleRim(x, z, 565, 0.32f) * off;
+                    r = FloorRgb.Lerp(r, b * 1.3f, Roots(x, z, 567) * off * 0.85f);                                      // roots
+                    break;
+                case FloorKind.Basalt:
+                    m = Bits(x, z, 0.4f, 571, 0.12f, 0.2f, out t);                                                       // pumice and spatter
+                    r = FloorRgb.Lerp(r, c * (0.7f + 0.4f * t), m * 0.8f);
+                    r = FloorRgb.Lerp(r, b * 0.5f, Crackle(x, z, 573, 0.9f, 0.012f) * 0.6f);
+                    break;
+            }
+            return r;
+        }
+        // A scatter of small round bits (pebbles, shells, chips, leaves): cell size s, share p of the cells, radius rf x s.
+        static float Bits(float x, float z, float s, uint seed, float p, float rf, out float tone)
+        {
+            Cells(x, z, s, seed, 0.9f, out float f1, out _, out int ix, out int iz, out _, out _);
+            tone = Hash(ix, iz, seed + 5);
+            if (Hash(ix, iz, seed + 3) > p) return 0;
+            float rr = s * rf * (0.6f + 0.6f * tone);
+            return 1 - Smooth(rr * 0.7f, rr, f1);
+        }
+        // Thin sticks (twigs, kelp strands, needles): at most one per cell of size s, length up to len, width w (metres).
+        static float Sticks(float x, float z, float s, uint seed, float p, float len, float w)
+        {
+            int ix = (int)MathF.Floor(x / s), iz = (int)MathF.Floor(z / s);
+            float best = 1e9f;
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int jx = ix + dx, jz = iz + dz;
+                    if (Hash(jx, jz, seed) > p) continue;
+                    float cx = (jx + Hash(jx, jz, seed + 1)) * s, cz = (jz + Hash(jx, jz, seed + 2)) * s;
+                    float ang = Hash(jx, jz, seed + 3) * 3.14159f, hl = len * (0.4f + 0.6f * Hash(jx, jz, seed + 4)) * 0.5f;
+                    float ux = MathF.Cos(ang), uz = MathF.Sin(ang), ex = x - cx, ez = z - cz;
+                    float along = Math.Clamp(ex * ux + ez * uz, -hl, hl);
+                    float bend = 0.12f * hl * (1 - (along / hl) * (along / hl)) * (Hash(jx, jz, seed + 5) - 0.5f) * 2;   // a little curve
+                    float qx = ex - along * ux + bend * uz, qz = ez - along * uz - bend * ux;
+                    best = MathF.Min(best, MathF.Sqrt(qx * qx + qz * qz));
+                }
+            return 1 - Smooth(w * 0.45f, w, best);
+        }
+        // Puddles in the low spots of a slow noise, and their bright wet rim.
+        static float Puddle(float x, float z, uint seed, float th) => Smooth(th + 0.015f, th - 0.015f, Fbm(x * 0.55f, z * 0.55f, seed, 3));
+        static float PuddleRim(float x, float z, uint seed, float th) { float v = Fbm(x * 0.55f, z * 0.55f, seed, 3) - th - 0.02f; return MathF.Exp(-(v / 0.008f) * (v / 0.008f)); }
+        // Hairline cracks: short jagged straight cracks with a branch, in some cells only (noise contours curl into scribbles).
+        static float Crackle(float x, float z, uint seed, float f, float w)
+        {
+            float s = 1f / f;
+            float jx = x + (Fbm(x * 7f, z * 7f, seed + 1, 2) - 0.5f) * 0.05f, jz = z + (Fbm(x * 7f + 3f, z * 7f, seed + 2, 2) - 0.5f) * 0.05f;
+            return MathF.Max(Sticks(jx, jz, s, seed, 0.45f, s * 0.9f, w * 1.2f), Sticks(jx, jz, s * 0.6f, seed + 9, 0.3f, s * 0.4f, w) * 0.8f);
+        }
+        // Surface roots: branching dark lines where a broad mask allows.
+        static float Roots(float x, float z, uint seed)
+        {
+            float a = 1 - Smooth(0.004f, 0.016f, MathF.Abs(Fbm(x * 0.8f, z * 0.8f, seed, 3) - 0.5f));
+            float b = 1 - Smooth(0.003f, 0.012f, MathF.Abs(Fbm(x * 1.7f + 3f, z * 1.7f, seed + 1, 3) - 0.5f));
+            return MathF.Max(a, b * 0.7f) * Smooth(0.5f, 0.6f, Fbm(x * 0.3f, z * 0.3f, seed + 2, 2));
         }
 
         // ---------- noise (the hash and value noise of Client/SceneryPaint) ----------

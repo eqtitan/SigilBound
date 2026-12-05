@@ -162,6 +162,41 @@ static class FloorTests
     }
 
     // Top-down previews of each floor's 14 m patch over a plain painted ground (the biome's worn colour with noise).
+// The floors as RGBA float textures for the Blender mockup (Tools~/scenery/mockup.py): each floored biome without and
+    // with the ground detail (FloorPaint.Detail), 14 m at 512 px (the Titan's basalt: 60 m at 1024 px). Alpha comes from
+    // painting over black and over white: the floor is linear in the ground under it, so a = 1 - (white - black).
+    public static void Textures(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        foreach (var b in Enumerable.Range(0, Biomes.Count).Select(Biomes.ByIndex).Append(Biomes.Of(0, true)).Where(b => b.Floor != FloorKind.None))
+            foreach (bool detail in new[] { false, true })
+            {
+                bool wide = FloorPaint.Wide(b.Floor);
+                int n = wide ? 1024 : 512; float half = wide ? 30f : FloorPaint.Half;
+                FloorPaint.Detail = detail;
+                var buf = new float[n * n * 4];
+                FloorRgb a = D(b.FloorA), bb = D(b.FloorB), cc = D(b.FloorC), black = new FloorRgb(0, 0, 0), white = new FloorRgb(1, 1, 1);
+                System.Threading.Tasks.Parallel.For(0, n, y =>
+                {
+                    for (int x = 0; x < n; x++)
+                    {
+                        float wx = (x + 0.5f) / n * 2 * half - half, wz = (y + 0.5f) / n * 2 * half - half;
+                        var ob = FloorPaint.Texel(b.Floor, wx, wz, black, a, bb, cc); var ow = FloorPaint.Texel(b.Floor, wx, wz, white, a, bb, cc);
+                        float al = wide ? 1 : Math.Clamp(1 - ((ow.R - ob.R) + (ow.G - ob.G) + (ow.B - ob.B)) / 3, 0, 1);
+                        int i = (y * n + x) * 4;
+                        buf[i] = al > 1e-3f ? ob.R / al : 0; buf[i + 1] = al > 1e-3f ? ob.G / al : 0; buf[i + 2] = al > 1e-3f ? ob.B / al : 0; buf[i + 3] = al;
+                    }
+                });
+                var bytes = new byte[8 + buf.Length * 4];
+                BitConverter.GetBytes(n).CopyTo(bytes, 0); BitConverter.GetBytes(half).CopyTo(bytes, 4);
+                Buffer.BlockCopy(buf, 0, bytes, 8, buf.Length * 4);
+                string path = Path.Combine(dir, b.Name.Replace(' ', '-') + (detail ? "-detail" : "-now") + ".bin");
+                File.WriteAllBytes(path, bytes); Console.WriteLine(path);
+            }
+        FloorPaint.Detail = false;
+    }
+
+
     public static void Render(string dir)
     {
         Directory.CreateDirectory(dir);
