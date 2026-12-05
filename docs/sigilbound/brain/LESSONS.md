@@ -1722,7 +1722,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: build_odo.sh; shared notes p1-solids/odo-regen/v8
 
 ## L171 - The tear line said "sunk 94" and I did not look: the regenerated Odo went under the floor in his death clip
-- Status: open (ground clamp added; proof needs one more real build)
+- Status: open
 - Systems: hero-models, character-td, tooling
 - Symptom: Odo first real build as a regenerated solid (run 47550212306) passed every check on standing and moving frames and failed the cut-off review on one thing: in Death01 he sinks through the floor from frame 2, and only his belly shows. Defeat_Slump lies on the floor.
 - Cause: the shared death clip drops the hips for a reference-girth body; a barrel body with short legs ends under the floor (L046). The offline tear measure printed sunk=94 before the build. I wrote it into the baseline as inside the margin of the old model (88) and did not open the lying frames: the old model had the same fault, so the margin hid it.
