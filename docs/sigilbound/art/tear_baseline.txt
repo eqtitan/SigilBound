@@ -168,7 +168,10 @@ tilly area=96 loose=0 still=0 sunk=16 float=46 holes=3325
 tindra area=335 loose=0 still=0 sunk=21 float=183 holes=8107
 titan area=12277 loose=0 still=0 sunk=92 float=52 holes=1002
 tobias area=364 loose=0 still=41 sunk=11 float=28 holes=6924
-ulfgar area=612 loose=0 still=0 sunk=15 float=46 holes=11021
+# ulfgar (2026-12-04, option A2, owner-approved): open-faced helm, beard locks, plaited braids and long back hair; the
+# new hair strands are open sheets, so holes rose (frames looked at offline: the only stretch was the back hair in
+# Sword_Attack, fixed by binding it to the head). --prepared measure; real-build value pending the proof build.
+ulfgar area=660 loose=0 still=0 sunk=15 float=28 holes=15854
 umbra area=602 loose=0 still=0 sunk=19 float=20 holes=6208
 vaelith area=294 loose=0 still=0 sunk=18 float=0 holes=8332
 velka area=1695 loose=0 still=0 sunk=16 float=0 holes=6003

@@ -459,7 +459,7 @@ def back_hair(X, text):
             cut = len(sp) - (j % 2)                      # the middle strand runs a little longer
             prof = [(0.0085, 0.0032)] * 5 + [(0.0075, 0.003)] * 4 + [(0.005, 0.0025), (0.003, 0.002), (0.0012, 0.0015), (0.0, 0.0)]
             parts.append(G.sweep(sp[:cut], prof[:cut], hm, segs=6, side=side, cap=True))
-    return X.add(G.join(parts), _chest_blend(X, X.base + 0.02, z1 - 0.02), piece="hair:long back")
+    return X.add(G.join(parts), "Head", piece="hair:long back")   # rigid on the head: a head-to-chest blend tore it in Sword_Attack twists
 
 
 # ---------- halos ----------
@@ -797,7 +797,7 @@ def helm(X, text):
         def dome_pt(alpha, phi, out=0.004):
             r = 1.02 * math.cos(phi)
             return Vector((X.cx + math.sin(alpha) * (rx * r + out * math.cos(phi)), X.cy + 0.004 - math.cos(alpha) * (ry * r + out * math.cos(phi)), zb + H * math.sin(phi) + out * math.sin(phi)))
-        for alpha, rad, hgt in ((0.0, 0.007, 0.012), (0.62, 0.005, 0.008), (-0.62, 0.005, 0.008)):
+        for alpha, rad, hgt in ((0.0, 0.009, 0.0065), (0.62, 0.006, 0.0045), (-0.62, 0.006, 0.0045)):   # low rounded beads, not blades (owner: no spike)
             pts = [dome_pt(alpha, p) for p in [0.06 + i * (math.pi / 2 - 0.06) / 10 for i in range(11)]]
             pts += [dome_pt(math.pi - alpha, p) for p in [math.pi / 2 - (i + 1) * (math.pi / 2 - 0.25) / 8 for i in range(8)]]   # down the same side at the back
             parts.append(G.sweep(pts, [(rad, hgt)] * len(pts), mt, segs=8, flat=1.0, side=Vector((math.cos(alpha), math.sin(alpha), 0)), cap=True))
@@ -839,7 +839,7 @@ def helm(X, text):
             a = math.pi * (k + 0.5) / 9; d = Vector((0, -math.cos(a), math.sin(a)))
             parts.append(G.extrude([(-0.01, 0), (0.01, 0), (0, 0.07 if k % 2 == 0 else 0.045)], 0.005, X.metal_of("gold"), Vector((X.cx, X.cy, X.top + 0.0)) + d * 0.03, Vector((1, 0, 0)), d))
         piece += "+sun crest"
-    elif has(text, "crest") and not has(text, "halo-ring", "halo ring"):
+    elif has(text, "crest") and not has(text, "halo-ring", "halo ring") and not has(text, "ridged"):   # a ridged helm has its own low crest
         # a shaped ridge over the dome, front to back, tallest over the crown and tapering at both ends
         # (it was a flat accent-coloured quad that read as a placeholder block)
         dome_top = zb + H
