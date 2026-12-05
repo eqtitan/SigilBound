@@ -12,11 +12,12 @@ const T = (area, loose, still, sunk, float, holes) => ({ area, loose, still, sun
 
 test("the tear line is judged as Core/Rig/TearCheck.cs Over judges it", () => {
   const line = T(577, 0, 44, 9, 114, 5458);
-  assert.deepEqual(tearOver(T(771, 8, 52, 19, 122, 6023), line), []);                    // exactly at every margin
+  assert.deepEqual(tearOver(T(771, 8, 52, 34, 122, 6023), line), []);                    // exactly at every margin
   assert.equal(tearOver(T(772, 0, 44, 9, 114, 5458), line).length, 1);                   // area x1.25 + 50
   assert.equal(tearOver(T(577, 9, 44, 9, 114, 5458), line)[0], "loose 9 > 0");
-  assert.equal(tearOver(T(577, 0, 44, 20, 114, 5458), line)[0], "sunk 20 > 9");
-  assert.deepEqual(tearOver(T(577, 0, 44, 20, 114, 5458), line, { sunk: false }), []);
+  assert.equal(tearOver(T(577, 0, 44, 35, 114, 5458), line)[0], "sunk 35 > 9");                // +25 since 2026-12-05 (was +10)
+  assert.deepEqual(tearOver(T(577, 0, 44, 20, 114, 5458), line), []);
+  assert.deepEqual(tearOver(T(577, 0, 44, 99, 114, 5458), line, { sunk: false }), []);
   assert.equal(tearOver(T(577, 0, 44, 9, 114, 6024), line).length, 1);                   // holes x1.1 + 20
 });
 
@@ -75,10 +76,15 @@ test("the case file: 15 or more real cases, both labels, a source on each, every
 test("today's score is the recorded one: a change to a gate or a case shows up here (update README.md with it)", () => {
   const cases = loadCases(), none = () => null;
   const tear = score(cases, runCheck("tear-line", cases, none)), see = score(cases, runCheck("see-through-0.3", cases, none)), today = score(cases, runSet(SETS["gates today"], cases, none));
-  assert.deepEqual([tear.judged, tear.catches.length, tear.fails, tear.falseAlarms.length, tear.passes], [18, 1, 4, 5, 14]);
-  assert.deepEqual(tear.falseAlarms, ["pernille-trim", "clover-trim-back", "juno-trim", "quill-two-builds", "ivo-lunge"]);
+  assert.deepEqual([tear.judged, tear.catches.length, tear.fails, tear.falseAlarms.length, tear.passes], [18, 1, 4, 1, 14]);
+  assert.deepEqual(tear.falseAlarms, ["ivo-lunge"]);
+  // The gate before the sunk margin went from +10 to +25: same catches, four more false alarms (all on sunk).
+  const old = score(cases, runCheck("tear-line-sunk-10", cases, none));
+  assert.deepEqual(old.catches, tear.catches);
+  assert.deepEqual(old.falseAlarms, ["pernille-trim", "clover-trim-back", "juno-trim", "quill-two-builds", "ivo-lunge"]);
+  assert.equal(compare(old, tear).verdict, "better");
   assert.deepEqual([see.judged, see.catches.length, see.falseAlarms.length], [5, 3, 1]);
-  assert.deepEqual([today.judged, today.catches.length, today.fails, today.falseAlarms.length, today.passes], [23, 4, 7, 6, 16]);
+  assert.deepEqual([today.judged, today.catches.length, today.fails, today.falseAlarms.length, today.passes], [23, 4, 7, 2, 16]);
   assert.deepEqual(today.misses, ["quill-trim-back", "corvan-trim-hair", "dulcie-trim-apron"]);
 });
 

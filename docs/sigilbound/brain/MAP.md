@@ -1,4 +1,4 @@
-# L164 L164 L164 L164 L164 Systems map
+# L165 L165 L165 L165 L164 L164 L164 L164 L164 Systems map
 
 Which lessons belong to which system, and how systems connect. Read the rows for what you are about to touch.
 
@@ -41,6 +41,7 @@ graph LR
   L001 --> L162[L162 node --test folder fails on the runners' Node 22]
   L127 --> L163[L163 number placer could still land on a bar: timing-dependent gate]
   L122 --> L164[L164 gate eval: gates scored on real cases]
+  L164 --> L165[L165 sunk margin +10 was inside build noise: +25]
   L142 --> L148[L148 edge check missed the bottom and real shapes]
   L011 --> L149[L149 panel on top did not block taps]
   L146 --> L150[L150 clock counted thinking at the speed]
