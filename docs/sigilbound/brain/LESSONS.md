@@ -1689,3 +1689,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Then (first real build, run 47507301028): two faults no offline render showed. The medallions were hollow cups and most trim bands were missing: their faces pointed inward (a lathe profile listed top-down, band quads wound the other way), and the game culls back faces while Blender's preview draws both sides (L035 again). And every stained-glass pane was the same pale yellow: emissive panes go through the glow mask, which the game tints with the hero's single glow colour. Fix: kit_trim._outward (recalc normals on every trim and emblem piece), matte pane materials for the petal rose window (only the sun at its heart glows). Prevention: render every preview with back-face culling ON (pose_view CULL=1) before any review; never put more than one colour through the glow mask.
 - Related: L165, L097, L034, L129, L144
 - Evidence: branch aaa/lucan-portrait; docs/sigilbound/art/rollout/model-finish/lucan/ (offline before/after and clip sweeps; real build pending)
+
+## L167 - Open pack shells show through as dark bands (back-face culling), and light hero metal reads cream on thin parts
+- Status: open
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Lucan's real build (run 47567899831): a dark band behind his right pauldron in the back view, and his "silver" mace shaft read cream; the brown grip was hidden inside his fist.
+- Cause: (1) the pack round pauldron (Knight_Acc_Pauldron_Round) is an open single-sided shell and the hero shader culls back faces (_Cull = Back), so its underside is see-through; offline workbench renders draw back faces unless CULL=1. (2) A light hero metal (luminance > 0.72) gets metal=0.3 and a near-white albedo; on a 17 mm shaft there is no shading to read it as metal, so the warm light turns it cream. (3) The grip spanned only the fist.
+- Fix: ubc_parts.py gives the pack pauldron an inner skin (duplicated, reversed, 0.4 mm inward) for plate heroes; kit_props.py has a mid-grey K_Silver for the silver mace shaft and runs the leather grip above the fist with gold rings at its top.
+- Prevention: render review views with CULL=1 (the game culls). For an inner skin, offset 0.4 mm (1.5 mm poked through thin medallion rims) and do NOT close a rim between the skins: the closed rim darkened the pauldron bake and LOD1 kept 60% of the triangles (Tests~ LOD1 check failed). Thin metal props on a light-metal hero use a mid-grey silver, not the hero metal. Expect tear_check holes to rise by the inner skin's open edges and say so in tear_baseline.txt.
+- Related: L166, L004
+- Evidence: branch aaa/lucan-portrait 0081fad8; real/lucan_run6 back frames (scratch); tear_baseline.txt lucan note
