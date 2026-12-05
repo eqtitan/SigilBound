@@ -264,6 +264,17 @@ BATCH["neve"] = {**_STD, "arm_reach": 0.12,
               ("spine_03", lambda p: p.y > 0.1 and 1.0 < p.z < 1.55)],                         # the hair down her back
     "blend": [("pelvis", 0.6, lambda p: p.z < 1.02 and (abs(p.x) > 0.15 or abs(p.y) > 0.1))],
     "glow_hue": (400, 400)}
+BATCH["pike"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05): A-pose body from his portrait (jacket cut at the belt; the
+    # coat tails are a --skirt part, the boat-hook its own part in the LEFT hand, the steel hook on his RIGHT hand as in the portrait)
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": _hum(((0.05, 0.98), (0.05, 1.08), (0.05, 1.20), (0.06, 1.32), (0.05, 1.52), (0.02, 1.60), (0.02, 1.82)), (0.21, 1.45),
+                   ((0.30, 0.04, 1.22), (0.345, 0.0, 0.98), (0.36, -0.03, 0.82)), ((-0.30, 0.04, 1.22), (-0.345, 0.0, 0.98), (-0.375, -0.03, 0.86)),
+                   (0.10, 0.95), ((0.17, 0.03, 0.52), (-0.17, 0.03, 0.52)), ((0.22, 0.07, 0.11), (-0.22, 0.07, 0.11)),
+                   ((0.26, -0.10, 0.02), (-0.26, -0.10, 0.02))),
+    "blend": [("hand_r", 0.97, lambda p: p.x < -0.33 and 0.72 < p.z < 0.95),          # the steel hook and its cuff: rigid on the hand
+              ("Head", 0.97, lambda p: p.z > 1.69),                            # the tricorn: rigid on the head
+              ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
+    "glow_hue": (400, 400)}
 BATCH["maelis"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05): symmetric A-pose body from his portrait,
     # trident and scale skirt as their own parts (build_maelis.sh). P0-body recipe: no tearing, arm_reach off (HERO_PIPELINE P0 step 0).
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
