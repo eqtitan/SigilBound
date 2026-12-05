@@ -20,6 +20,10 @@ namespace Sigilbound.Core
         // Every signature (element or hero) blooms 0.45 s in (sfx_ult.py HIT). When an ultimate's blow lands later (its clip's
         // impact frame, after the run-in), the signature waits so its bloom lands on the blow; never more than MaxWait.
         public const float Bloom = 0.45f, MaxWait = 1.2f;
+        // Mythical transformations with a sound of their own (sfx_transform_<id>, make_hero_ults.py transforms): played with the
+        // form burst on the way into form 2; it blooms on the transformation clip's burst (Sig_Ashmira_Ignite at 0.43 s).
+        public static readonly string[] Transforms = { "ashmira" };
+        public static string TransformKey(string heroId, int toForm) => toForm == 2 && heroId != null && System.Array.IndexOf(Transforms, heroId) >= 0 ? "transform_" + heroId : null;
         public static float Wait(float contactIn) => contactIn <= Bloom ? 0f : System.Math.Min(MaxWait, contactIn - Bloom);
 
         // The Sound name for a hero's ultimate ("ult_<id>", "ult_ashmira_queen"), or null when the hero plays its element's.

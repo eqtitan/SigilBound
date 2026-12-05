@@ -724,7 +724,13 @@ namespace Sigilbound.Client
             // Each hero sounds like its weapon (melee and bows) or its element (casters); the Titan swings heavy.
             float upan = view != null ? Sound.PanOf(view.Center) : 0;   // heard from where the attacker stands
             if (u.Titan) Sound.I?.Play("titanSwing", 0.9f, 1, 0.04f, upan);
-            else if (melee || Impact.FamilyOf(u.Template.Id) == WeaponFamily.Bow) Sound.I?.Swing(Impact.FamilyOf(u.Template.Id), 0.6f, upan);
+            else if (melee || Impact.FamilyOf(u.Template.Id) == WeaponFamily.Bow)
+            {
+                // the whoosh lands with the swing, not the run-in: the signature ultimate's blow, else the strike clip's contact
+                float uci = ult && !support && view != null ? view.UltContactIn(melee, support) : 0f;
+                float ci = view == null ? 0f : uci > 0f ? uci : melee ? view.StrikeContactIn(skillIdx) : 0f;
+                Sound.I?.Swing(Impact.FamilyOf(u.Template.Id), 0.6f, upan, ci);
+            }
             else Sound.I?.Cast(u.El, 0.6f, upan);
             // A hero's ultimate (the third skill) carries its element's signature from the wind-up, and the mix ducks under it.
             if (!u.Titan && skillIdx == 2) Sound.I?.Ult(u.El, upan, u.Template?.Id, u.Template != null && u.Template.IsForm2, view != null ? view.UltContactIn(melee, support) : 0f);

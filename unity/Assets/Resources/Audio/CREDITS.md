@@ -106,7 +106,8 @@ from scratch in numpy/scipy with the voices of `make_summon.py`. No samples or t
 
 The per-hero ultimate signatures (`sfx_ult_<hero>`: the Legendaries and Ashmira's two forms, 2026-12-05) are made by
 `make_hero_ults.py` from the element signatures above plus motifs synthesized with `make_summon.py`'s voices. No samples
-or third-party material: project work.
+or third-party material: project work. Ashmira's transformation (`sfx_transform_ashmira`, `make_hero_ults.py transforms`)
+is made the same way.
 
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
@@ -152,4 +153,5 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_reveal_*.ogg` | Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_ui_*.ogg` | UI sound family (2026-12-05, `unity/Tools~/audio/make_ui.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_transform_*.ogg` | Per-hero ultimate signatures (2026-12-05, `unity/Tools~/audio/make_hero_ults.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_ult_*.ogg` | Combat and effects pass (2026-12-04, `unity/Tools~/audio/sfx_fix.py`, `sfx_ult.py`) | Sigilbound (project music and sound) |

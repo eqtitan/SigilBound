@@ -23,7 +23,7 @@ namespace Sigilbound.Client
         public static Sound I;
         // Sound name the code plays -> file in Resources/Audio. Tests~ checks every name exists.
         // Legendary and Mythical ultimates: a signature of their own each (Core/UltAudio, Tools~/audio/make_hero_ults.py).
-        static Sound() { foreach (var id in UltAudio.Heroes) Files["ult_" + id] = "sfx_ult_" + id; }
+        static Sound() { foreach (var id in UltAudio.Heroes) Files["ult_" + id] = "sfx_ult_" + id; foreach (var id in UltAudio.Transforms) Files["transform_" + id] = "sfx_transform_" + id; }
         public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
             ["hit"] = "sfx_hit_unarmed", ["crit"] = "sfx_crit", ["kill"] = "sfx_kill", ["swing"] = "sfx_swing_blade", ["cast"] = "sfx_hit_magic",
@@ -315,7 +315,15 @@ namespace Sigilbound.Client
             WeaponFamily.Unarmed => 0.75f, WeaponFamily.Daggers => 0.7f, WeaponFamily.Bow => 0.6f, _ => 0.35f,
         };
         public static ArmourClass ArmourOf(Unit u) => u == null ? ArmourClass.Leather : u.Titan ? ArmourClass.Plate : HeroArmour.Of(u.Template?.Id, u.Template?.Role ?? Role.Attack);
-        public void Swing(WeaponFamily f, float volume = 0.6f, float pan = 0) => Play(f == WeaponFamily.Caster || f == WeaponFamily.Support ? "hit_magic" : "swing_" + Fam(f), volume, 1, 0.06f, pan);
+        // contactIn: seconds (scaled) to the strike's blow (CharacterView.StrikeContactIn / UltContactIn); the whoosh waits so its
+        // loudest moment lands just before it (Core/StrikeAudio). 0 = play now (bows, casters, unmeasured clips).
+        public void Swing(WeaponFamily f, float volume = 0.6f, float pan = 0, float contactIn = 0)
+        {
+            string name = f == WeaponFamily.Caster || f == WeaponFamily.Support ? "hit_magic" : "swing_" + Fam(f);
+            float wait = StrikeAudio.Wait(f, contactIn);
+            if (wait > 0.01f) StartCoroutine(PlayLater(wait, name, volume, pan)); else Play(name, volume, 1, 0.06f, pan);
+        }
+        IEnumerator PlayLater(float wait, string name, float volume, float pan) { yield return new WaitForSeconds(wait); Play(name, volume, 1, 0.06f, pan); }
         public static readonly float[] HitLayer = { 0.6f, 0.75f }, ArmourLayer = { 0.45f, 0.6f };   // { normal, crit }
         public const float CritLayer = 0.4f, UltVolume = 0.7f;
         // A blow landing: the weapon's impact plus the defender's armour answering it. rate < 1 for huge bodies.
@@ -328,8 +336,17 @@ namespace Sigilbound.Client
             if (crit) Play("crit", CritLayer, 1, 0.05f, pan);
         }
         public void Cast(Element el, float volume = 0.6f, float pan = 0) => Play("cast_" + el.ToString().ToLowerInvariant(), volume, 1, 0.06f, pan);
+        // A Mythical's form change (CharacterView, with the form burst): her own transformation sound, held like a sting.
+        public void Transform(string heroId, int toForm, float pan = 0)
+        {
+            string name = UltAudio.TransformKey(heroId, toForm); if (name == null) return;
+            var set = Clips(name); if (set.Length == 0) return;
+            Duck(set[0].length * 0.6f); Duck(SceneAudioRules.DuckStingDb, set[0].length * 0.8f);
+            Play(name, UltVolume, 1, 0, pan * 0.5f);
+        }
         public void Status(FxType fx, float pan = 0)
         {
+            if (fx == FxType.Form) return;   // the form change has its own sound with the burst (Transform), not the buff chime
             string n = fx == FxType.Stun ? "stun" : fx == FxType.Poison || fx == FxType.Burn ? "poison" : fx == FxType.Shield ? "shield" : FxDef.IsBuff(fx) ? "buff" : "debuff";
             Play(n, 0.4f, 1, 0.06f, pan);
         }

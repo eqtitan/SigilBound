@@ -503,6 +503,16 @@ namespace Sigilbound.Client
             float lead = melee && HeroUlts.Travels.Contains(uc) ? 0.26f : 0.15f;   // the run-in or the short step (DoAct calls Sound.Ult after its 0.2 s pause)
             return lead + (float)imp * m.Length(uc) / Mathf.Max(0.1f, (float)Impact.SpeedOf(uc));
         }
+        // Seconds (scaled) from the start of a melee strike to its blow, as ModelAttack plays it: the 0.26 s run-in, then the
+        // contact frame of the strike clip that will play next (Impact.ImpactFor) at its speed. 0 for a hero's own Skill_<n>
+        // clip (no measured contact) or no model. Sound.Swing starts the whoosh so it peaks just before this (Core/StrikeAudio).
+        public float StrikeContactIn(int skill)
+        {
+            var m = Hero; if (m == null || Unit == null || m.HasSkill(skill)) return 0f;
+            string clip = m.PeekStrike(); float len = m.Length(clip);
+            if (len <= 0f) return 0f;
+            return 0.26f + (float)Impact.ImpactFor(clip, Impact.FamilyOf(Unit.Template.Id)) * len / Mathf.Max(0.1f, (float)Impact.SpeedOf(clip));
+        }
         IEnumerator ModelAttack(Vector3 targetPos, bool melee, bool support, bool ult, System.Action onSlam, int skill = -1)
         {
             _busy = true;
@@ -678,7 +688,7 @@ namespace Sigilbound.Client
             bool beat = _shownForm != 0 && Unit.Form != _shownForm && !_dead;
             _shownForm = Unit.Form; _formModel = root;
             if (root != null) HeroForms.Show(root.transform, Unit.Form);
-            if (beat) { SkillFx.I?.FormBurst(transform.position, Unit.El); if (!_busy) StartCoroutine(FormRise()); }
+            if (beat) { SkillFx.I?.FormBurst(transform.position, Unit.El); Sound.I?.Transform(Unit.Template.Id, Unit.Form, Sound.PanOf(transform.position)); if (!_busy) StartCoroutine(FormRise()); }
             _glowBones = null;   // the model or the form changed: find the glow bones again
         }
 
