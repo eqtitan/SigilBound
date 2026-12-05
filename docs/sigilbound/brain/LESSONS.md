@@ -1706,3 +1706,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a check compiles a copy of a source file elsewhere, give it the original's folder for relative includes; the first local include in any shader goes through the CI shader check before a build is dispatched.
 - Related: L166, L001
 - Evidence: unity/Tools~/shadercheck/shadercheck.py; run 47488831229 checks log
+
+## L168 - A distance fallback tuned in the abstract took over at every real distance: the fine hairs never showed
+- Status: open
+- Systems: hero-models, tests
+- Symptom: fine hair fade proof run 47490408646 (#130 with #129): SBHAIR on for all 17 heroes, yet every frame, even the face-tour close-ups, showed a smooth solid cap with a hard polygonal lower edge: no hairs, no thinning.
+- Cause: the shader blended to a solid layer from 1 tile texel per pixel up; with a 2 cm tile the face close-up is about 8.5 texels per pixel and the hero page and battle far more, so the fallback was fully on everywhere. Its fixed 0.5 threshold then cut along the vertex-interpolated fade's 0.5 contour, which follows the scalp triangles.
+- Fix: art/hair-fine-fade: the blend starts at 4 texels per pixel (full at 8), and from afar each pixel's threshold is a still screen-space dither (interleaved gradient noise), so the hairline is a soft stippled band at any distance; the must-fix lane coarsens the tile to 8 cm (strands about 1 mm, stylised). Open until a real build shows hairs up close and a soft band from afar.
+- Prevention: compute a footprint-based fallback's switch point for the real camera distances (close-up, hero page, battle) before shipping, and check the frames at each; never let a far fallback threshold on an interpolated vertex value (it draws the mesh's triangles), dither it.
+- Related: L166, L167
+- Evidence: Client/Shaders/SigilHairFade.hlsl; run 47490408646 face-tour shots (1912-face-ivo-high-head-neutral.jpg)

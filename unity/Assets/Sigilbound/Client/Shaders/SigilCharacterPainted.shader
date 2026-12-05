@@ -182,7 +182,7 @@ Shader "Sigilbound/CharacterPainted"
                     float g = dot(s, float3(0.3, 0.6, 0.1));
                     base.rgb = pow(((s + g) * 0.5 + float3(0.180, 0.122, 0.2)) * 0.5, 2.2);
                 }
-                float3 albedo = SigilHairFade(i.hair, base.rgb * _Tint.rgb);
+                float3 albedo = SigilHairFade(i.hair, base.rgb * _Tint.rgb, i.positionCS.xy);
                 float metal = mask.r * _Metallic;
                 float smooth = mask.a * _Smoothness;
                 float ao = lerp(1.0, mask.g * lerp(SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, i.uv).r, 1.0, _SigilPre154), _OcclusionStrength);

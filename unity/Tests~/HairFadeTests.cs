@@ -30,6 +30,8 @@ static class HairFadeTests
         int ddx = inc.IndexOf("ddx(hair.xy)"), branch = inc.IndexOf("if (_HairFade");
         check(ddx >= 0 && branch > ddx && inc.Contains("SAMPLE_TEXTURE2D_GRAD(_SigilHairTile") && !inc.Contains("SAMPLE_TEXTURE2D(_SigilHairTile"),
             "hair fade: the tile's UV derivatives are taken before the branch and it is sampled with explicit gradients");
+        check(inc.Contains("threshold = lerp(t.g, ign, far)") && inc.Contains("kHairFarFrom") && sh.Contains("SigilHairFade(i.hair, base.rgb * _Tint.rgb, i.positionCS.xy)"),
+            "hair fade: from afar the hairline is a still screen-space dither, not a cut along the fade contour (run 47490408646)");
         check(loader.Contains("HasVertexAttribute(VertexAttribute.TexCoord1)") && loader.Contains("HasVertexAttribute(VertexAttribute.Color)")
               && loader.Contains("new Texture2D(2, 2, TextureFormat.RGBA32, true, true)") && models.Contains("HairFade.Apply(e.Mat, id,"),
             "hair fade: a hero gets the fade only when its mesh has the hair UV and vertex colours; the tile loads linear; every HD hero material goes through HairFade.Apply");
