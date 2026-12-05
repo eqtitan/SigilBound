@@ -21,6 +21,10 @@
 # him no worse. Line records him as he ships; on the owner's must-fix list 2026-12-02.
 # ronan: first real-build measure 2026-12-02 (stage 8 candidate run 46825867468): Sword_Attack-2 lunge stretch, barrel and cask
 # in place; frame looked at (front Sword_Attack-2).
+# kaelith: gear batch 1 (run 47501235035, 2026-12-05): her wings went on soft-wing chains. In the clip tour's frozen Death01 frames
+# (3-5) the wings fold flat under her (FloorBand) and the 10 cm band that blends each wing root into the back stretches: area 454 -> 735.
+# Offline (gear_sim, live solver) the wings add 0 to the stretch in every frame. Frames looked at (front and back Death01-3..5): the
+# wings lie under the body, nothing torn or loose; the pale strip is her kit gown, as before. Springs are judged from the live gear frames.
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -93,7 +97,7 @@ ivo area=577 loose=0 still=44 sunk=9 float=114 holes=5458
 jasper area=781 loose=0 still=0 sunk=52 float=0 holes=553
 jory area=626 loose=0 still=44 sunk=13 float=20 holes=7575
 juno area=376 loose=0 still=0 sunk=15 float=0 holes=6479
-kaelith area=454 loose=0 still=0 sunk=19 float=0 holes=7094
+kaelith area=735 loose=0 still=0 sunk=19 float=0 holes=7094
 kaija area=122 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
