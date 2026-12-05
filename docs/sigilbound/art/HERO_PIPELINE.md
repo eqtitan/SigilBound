@@ -56,17 +56,42 @@ visibly wrong frame is a FAIL.
 
 ## Phases and fixed checklists
 
-### P0 Solidify: generation -> solid, before anything else (new and regenerated models)
-Owner: "make the image-to-3d straight to solids before anything." Every image-to-3D output goes through this step
-before parts, rigging or anything else. STATUS: specified here; the automatic step is being built (solids agent).
-1. Auto-close: fill open backs and holes (`solid_fill.mjs`; a watertight remesh with detail and UVs reprojected where
-   that is safe), fix inconsistent normals.
-2. Single-layer cloth (capes, hems, hoods) is not doubled in geometry: the hero is listed in
-   `unity/Assets/Resources/TwoSided.txt`, and the hero shader draws both faces (zero triangles, hero-shading's mode).
-3. Separate parts early: cape, hair, weapon and shield become their own pieces (L018: fused cloth tears on chains).
-4. Decimate to the hero's rarity band, then re-check.
-5. Gate: `solid_check.mjs` under 0.3 % see-through in every view, and the tear check's holes within line. A FAIL
-   retries with stronger closing, then goes to an independent review. Only a PASS may enter rigging.
+### P0 Solidify: generation -> solid, before anything else
+Owner, 2026-12-05: "make the image-to-3d straight to solids before anything", and **"Regenerate as solids"**: an
+existing hero that fails the solid or seam check is REBUILT through P0, worst first, not patched in place. Patching 160
+models in place is what creates seams (owner: "Why do models have seams if they are being redone in our new
+process?"). The rebuild keeps the hero's identity: same character, silhouette, palette and weapon, matching the
+portrait. The two-sided shader (`Resources/TwoSided.txt`) stays available only as a fallback for intentionally thin
+cloth on a rebuilt model.
+
+The step is `node unity/Tools~/models/solidify.mjs HERO [IN.glb] [OUT_DIR]` (driver) with
+`unity/Tools~/blenderforge/i3d_solidify.py` (headless Blender 4.2). It runs right after the TRELLIS output is rigged
+to the skeleton, and equally on an existing hero's shipped GLB:
+1. **Close:** `solid_fill.mjs` patches the real holes (never across parts that move apart); every sheet gets a thin
+   thickness; a voxel remesh (about 6 mm at hero size) turns the lot into one watertight skin; inner cavities and loose
+   chips are dropped. Single-layer capes and hems come out with real thickness.
+2. **Decimate** to the top of the hero's rarity band (Common 12k, Rare 15k, Epic 19k, Legendary 24k, Mythical 30k).
+3. **Clean UVs:** a new layout with padded islands.
+4. **Re-bake, seamless:** every map (albedo, glow, metal) is re-baked texel by texel from the source surface. Texels
+   the source never painted properly (the inside of a cape, closed holes, generator grey) take a colour inpainted from
+   the painted surface round them. Islands are dilated 12 px into the padding, so no seam shows at an island edge.
+5. **Weights** are carried over from the nearest source surface; the skeleton, bind matrices and clips are untouched.
+   Afterwards: `bake-maps.mjs HERO --force` (AO, normal), `face-rig.mjs HERO` (morphs are rebuilt), physics chains
+   re-checked.
+6. **Parts:** cape, hair, weapon and shield that must move on their own are generated or split as their own pieces
+   BEFORE this step (art-pipeline skill 1b, L018); each piece is solidified on its own.
+7. **Gate:** `solid_check.mjs` under 0.3 % see-through in every view, tear check within line, triangle count in band,
+   and the seam criterion below. A FAIL retries with a finer voxel or stronger closing, then goes to an independent
+   review. Only a PASS may go on.
+
+Rebuild route for an existing hero, cheapest first: (a) P0 on its own shipped mesh (no new generation; identity kept
+exactly); (b) if the reviewer still fails it (shape wrong, parts fused that must move, face lost): regenerate from its
+concept or portrait through the art pipeline (Gemini or fal image, TRELLIS, rig), then P0. Route (b) spends generation
+credit and is coordinated with the remodel agents so no hero is rebuilt twice.
+
+**Seam criterion (P0, P1 and P4 gates):** no visible texture or geometry seam at the hero-page close-up or in battle:
+no UV island edge showing, no line where a patch meets the original, no colour jump, no normal-map break, no
+centre-back head seam. The reviewer judges it on the renders.
 
 ### P1 Solids: nothing see-through from any angle
 Tools (`unity/Tools~/models`, node, no Blender):
@@ -104,6 +129,8 @@ Reviewer checklist (each item names its frame):
    area: it may only fill where BEFORE showed a hole through the body.
 5. Silhouette unchanged apart from the closed areas: no bulges, spikes, or a patch standing proud of the body.
 6. Nothing in an AFTER cell is worse than its BEFORE cell.
+7. No seam: no island edge, patch line, colour jump or shading break anywhere on the body (seam criterion, P0).
+8. The hero is still the same character: silhouette, palette, face and weapon match BEFORE and the portrait.
 Also required: `node tear_check.mjs HERO` is within its line, or the line is re-set after the reviewer looked at the
 frames (L122, L137). The model stays under the 25k LOD0 triangle budget (MODEL_STANDARD).
 
@@ -120,7 +147,8 @@ from the battle camera both sides, the menu 3/4 and from behind (character-td sk
 body, no torn skin, no floor sinking (L046/L125).
 
 ### P4 Materials and readability
-Checklist: albedo clean, with no baked lighting fighting the game light. No generator-grey texels on any face a camera
+Checklist: albedo clean, with no baked lighting fighting the game light. No seam (seam criterion, P0), judged at the
+hero-page close-up. No generator-grey texels on any face a camera
 can see (L166). Metal reads as metal (mask maps). Hair fades at its edges (fine fade). Dark heroes read under the game
 light by day and night (L104, NIGHT_LIGHTING.md). AO and normal maps are baked on the final mesh.
 
@@ -158,7 +186,8 @@ Legendary 19-24k, Mythical 24-30k): decimate in the same pass, then re-run solid
 | Batch | Heroes | Branch | Sheet |
 |---|---|---|---|
 | P1-S0 | odo | claude/hero-solids-1c4b62 | docs/sigilbound/art/p1/odo_p1_before_after.jpg (third pass, FAIL) |
-| P1-S1 | perpetua nettle kharra rook | (filled offline, not committed) | waits on the two-sided shader and decimation |
+| P0-R0 | odo (then kharra, saskia) | claude/hero-solids-1c4b62 | first P0 run on Odo, not committed, not reviewed: 15.8k -> 11.6k triangles, see-through 17.6 % -> 1.0 %; open: inner wall behind unclosed slits, pale speckle under the hood |
+| P1-S1 | perpetua nettle kharra rook | (filled offline, not committed) | superseded: these go through P0 |
 
 ### Odo's three reviews (2026-12-05) and the open blockers
 Each pass was judged by a fresh art-director reviewer against the checklist above:

@@ -477,7 +477,7 @@ export async function fillHero(hero, src, dst, opts = {}) {
   log.push(`  ${flipped} patch triangles face against the skin round them (shown by the reverse copy)`);
   log.push(`  added ${tris.length} triangles (${NN} patch vertices) in ${todo.length} patches`);
   await io.write(dst, doc);
-  if (opts.sheets !== false) log.push(...(await sheetSides(hero, dst, nv + add)));
+  if (opts.sheets === true) log.push(...(await sheetSides(hero, dst, nv + add)));
   return { log, loops };
 }
 
@@ -532,6 +532,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const vals = new Set(["--min", "--max"].map((k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; }).filter(Boolean));
   const [hero, inArg, outArg] = argv.filter((a) => !a.startsWith("--") && !vals.has(a));
   const src = inArg || path.join(HERE, "heroes_hd", `SB_Hero_${hero}_HD.glb`), dst = outArg || src;
-  const r = await fillHero(hero, src, dst, { dry: argv.includes("--dry"), min: opt("--min"), max: opt("--max") });
+  const r = await fillHero(hero, src, dst, { dry: argv.includes("--dry"), min: opt("--min"), max: opt("--max"), sheets: argv.includes("--sides") });
   console.log(r.log.join("\n"));
 }
