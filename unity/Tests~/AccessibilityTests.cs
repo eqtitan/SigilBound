@@ -232,6 +232,14 @@ static class AccessibilityTests
         check(Accessibility.BuffFrame(0) == "#f2c45c" && bfDp >= 25 && bfDp > bfDef && bfTr >= 15,
             $"a11y: buff rims stay far from debuff rims in every palette, and the red-green palette raises it (default {bfDef:0.0}, red-green {bfDp:0.0}, blue-yellow {bfTr:0.0})");
 
+        // ---------- sounds have a visual twin; Reduce motion follows the phone (A8, A9) ----------
+        string bc = Src("BattleController.cs");
+        check(bc.Contains("_ultBanner = ultCue ? _banner : null;") && bc.Contains("ReferenceEquals(banner, _ultBanner)") && bc.Contains("Icons.ForElement(_ultEl)"),
+            "a11y: an ultimate's banner carries its element glyph and frame (the visual twin of its sting)");
+        check(access.Contains("PlayerPrefs.HasKey(KMotion) ? PlayerPrefs.GetInt(KMotion, 0) == 1 : PhoneReducesMotion()") && access.Contains("\"animator_duration_scale\""),
+            "a11y: until the player chooses, Reduce motion follows Android's Remove animations");
+
+        // ---------- hold time and tap targets ----------
         check(Accessibility.Hold(1) == 1f && Accessibility.Hold(0) < 1f && Accessibility.Hold(2) > 1f && roster.Contains("public static float HoldSeconds => Access.HoldSeconds;"),
             "a11y: hold-to-confirm takes 1 s by default, shorter or longer by choice");
         check(Accessibility.TapDp(false) == 48f && Accessibility.TapDp(true) == 56f && ui.Contains("Dp(Accessibility.TapDp(Access.LargeTaps))"), "a11y: larger tap targets make Ui.Tap 56 dp (48 by default)");
