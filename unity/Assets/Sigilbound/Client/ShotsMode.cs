@@ -2030,7 +2030,7 @@ namespace Sigilbound.Client
             hs.track = Hunts.Track.Where(t => t.Points <= hs.points).Select(t => t.Points).ToList(); hs.sigils = 4; hs.tomes = 5;
             ShotLog($"SBHUNT {e.Id} phase={G.PhaseOf(e)} points={hs.points} steps={hs.track.Count}");
             OpenHunt(e.Id); _huntScroll = Vector2.zero; yield return Shot("hunt-trail");
-            _huntScroll = new Vector2(0, 520); yield return Shot("hunt-trail-objectives");
+            _huntScroll = new Vector2(0, 1250); yield return Shot("hunt-trail-objectives");
             hs.logins.Clear(); hs.hero = false; hs.heroDay = -1; hs.points = 0; hs.track.Clear(); hs.today.Clear(); hs.sigils = 0; hs.tomes = 0; hs.started = "";
             G.S.retention.hunts.Remove(hs);
         }

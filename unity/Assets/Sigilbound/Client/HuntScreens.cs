@@ -32,7 +32,7 @@ namespace Sigilbound.Client
             {
                 case HuntPhase.Open: return "Open now: tap to start";
                 case HuntPhase.Muster: return $"Muster: {s.logins.Count}/{Hunts.LoginsNeeded} login days";
-                case HuntPhase.Trail: return $"Trail: {s.points:N0}/{Hunts.TrackTop:N0} points";
+                case HuntPhase.Trail: return $"Trail: {NumText.Full(s.points)}/{NumText.Full(Hunts.TrackTop)} points";
                 case HuntPhase.Missed: return "Missed: the hero returns";
                 default: return "Finished";
             }
@@ -51,12 +51,14 @@ namespace Sigilbound.Client
             // Banner: the featured hero, rarity, element and role, and the hook.
             var ban = Ui.ToRect(L.Banner);
             Ui.Card(ban, true);
-            var pr = Ui.ToRect(L.Portrait);
+            var banIn = Ui.CardContent(ban, true); // content inside the painted frame (UI_STYLE_GUIDE batch 1)
+            var pr = new Rect(banIn.x, banIn.y, banIn.height * 0.75f, banIn.height);
             if (!Portraits.Card(pr, t.Id, Palette.Rarity(t.Rarity))) Ui.ElementBadge(new Rect(pr.center.x - 18, pr.center.y - 18, 36, 36), t.Element);
-            float tx = pr.xMax + 10, tw = ban.xMax - 10 - tx;
-            Ui.Text(new Rect(tx, ban.y + 8, tw, 24), t.Name, Ui.FitSize(t.Name, tw, 16, 12, true), Palette.Rarity(t.Rarity), FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-            Ui.Text(new Rect(tx, ban.y + 32, tw, 18), $"{t.Rarity} · {ElName(t.Element)} · {RoleName(t.Role)}", 12, Palette.Dim);
-            Ui.Text(new Rect(tx, ban.y + 52, tw, ban.height - 58), Hunts.Hook(t.ShortName), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            float tx = pr.xMax + 10, tw = banIn.xMax - tx;
+            Ui.Text(new Rect(tx, banIn.y, tw, 22), t.Name, Ui.FitSize(t.Name, tw, 16, 12, true), Palette.Rarity(t.Rarity), FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
+            string kind = $"{t.Rarity} · {ElName(t.Element)} · {RoleName(t.Role)}";
+            Ui.Text(new Rect(tx, banIn.y + 22, tw, 18), kind, Ui.FitSize(kind, tw, 12, 10), Palette.Dim); // fits longer translations (access-l10n)
+            Ui.Text(new Rect(tx, banIn.y + 42, tw, banIn.height - 42), Hunts.Hook(t.ShortName), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
 
             // Dates in plain words.
             var launch = G.EventLaunch;
@@ -92,32 +94,33 @@ namespace Sigilbound.Client
             Ui.Text(Ui.ToRect(L.MusterLabel), $"Muster · {got}/{Hunts.LoginsNeeded} login days", 14, Palette.Gold, FontStyle.Bold);
             for (int i = 0; i < Hunts.LoginsNeeded; i++)
             {
-                var c = Ui.ToRect(L.Muster[i]);
-                bool done = i < got, next = i == got && phase == HuntPhase.Muster;
-                Ui.Round(c, done ? Palette.CardAlt : Palette.Card, next ? Palette.TrimHi : i == Hunts.LoginsNeeded - 1 ? Palette.Rarity(t.Rarity) : Palette.Line, 8);
-                Ui.Text(new Rect(c.x, c.y + 4, c.width, 16), done ? "Done" : next ? "Next" : $"Day {i + 1}", 11, done ? Palette.Good : next ? Palette.TrimHi : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleCenter);
-                var mid = new Rect(c.x + 3, c.y + 22, c.width - 6, c.height - 26);
-                if (i == Hunts.LoginsNeeded - 1)
+                bool done = i < got, next = i == got && phase == HuntPhase.Muster, heroCell = i == Hunts.LoginsNeeded - 1;
+                // The painted hero-card look (UI_STYLE_GUIDE batch 1): rarity only on the hero cell's rim, the next day selected.
+                var c = Ui.CardFrame(Ui.ToRect(L.Muster[i]), next, heroCell ? Palette.Rarity(t.Rarity) : Palette.Bronze);
+                var top = new Rect(c.x, c.y, c.width, 18);
+                if (done) Icons.Draw(new Rect(top.x + 2, top.center.y - 6, 12, 12), Icon.Check, Palette.Good);
+                Ui.Text(new Rect(top.x + (done ? 16 : 0), top.y, top.width - (done ? 16 : 0), top.height), done ? "Done" : next ? "Next" : $"Day {i + 1}", 12, done ? Palette.Good : next ? Palette.TrimHi : Palette.Dim, FontStyle.Bold, done ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+                var mid = new Rect(c.x, top.yMax + 2, c.width, c.height - top.height - 2);
+                if (heroCell)
                 {
                     float th = Mathf.Min(mid.height, mid.width);
                     if (!Portraits.Thumb(new Rect(mid.center.x - th / 2, mid.center.y - th / 2, th, th), t.Id, Palette.Rarity(t.Rarity)))
                         Icons.Draw(new Rect(mid.center.x - 8, mid.center.y - 8, 16, 16), Icon.Crown, Palette.Rarity(t.Rarity));
                 }
-                else DrawRewardParts(mid, Hunts.MusterRewards[i], 11, Palette.Text);
-                if (done) Icons.Draw(new Rect(c.xMax - 15, c.y + 3, 12, 12), Icon.Check, Palette.Good);
+                else DrawRewardParts(mid, Hunts.MusterRewards[i], 12, Palette.Text);
             }
 
             // Trail.
             int pts = s?.points ?? 0;
-            Ui.Text(Ui.ToRect(L.TrailLabel), phase == HuntPhase.Trail ? $"Trail · {pts:N0}/{Hunts.TrackTop:N0} points · today {G.HuntPointsToday(e)}/{Game.HuntDailyCap}" : $"Trail · opens when {t.ShortName} joins you", 14, Palette.Gold, FontStyle.Bold);
+            Ui.Text(Ui.ToRect(L.TrailLabel), phase == HuntPhase.Trail ? $"Trail · {NumText.Full(pts)}/{NumText.Full(Hunts.TrackTop)} points · today {G.HuntPointsToday(e)}/{Game.HuntDailyCap}" : $"Trail · opens when {t.ShortName} joins you", 14, Palette.Gold, FontStyle.Bold);
             Ui.Bar(Ui.ToRect(L.Bar), Mathf.Clamp01(pts / (float)Hunts.TrackTop), Palette.Gold);
             for (int i = 0; i < Hunts.Track.Length; i++)
             {
                 var step = Hunts.Track[i]; var r = Ui.ToRect(L.Track[i]);
                 bool earned = s != null && s.track.Contains(step.Points);
-                Ui.Round(r, earned ? Palette.CardAlt : Palette.Card, Palette.Line, 8);
-                var (pb, rb, sb) = HuntLayout.TrackRow(L.Track[i]);
-                Ui.Text(Ui.ToRect(pb), step.Points.ToString("N0"), 13, Palette.Text, FontStyle.Bold);
+                var inner = PaintedRow(r, earned ? Palette.CardAlt : Palette.Card);
+                var (pb, rb, sb) = HuntLayout.TrackRow(Ui.ToBox(inner));
+                Ui.Text(Ui.ToRect(pb), NumText.Full(step.Points), 13, Palette.Text, FontStyle.Bold);
                 Ui.Text(Ui.ToRect(rb), TrackText(step, t), 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft, true);
                 var sr = Ui.ToRect(sb);
                 Icons.Draw(new Rect(sr.x, sr.center.y - 7, 14, 14), earned ? Icon.Check : Icon.Lock, earned ? Palette.Good : Palette.Dim);
@@ -129,8 +132,7 @@ namespace Sigilbound.Client
             for (int i = 0; i < Hunts.Objectives.Length; i++)
             {
                 var o = Hunts.Objectives[i]; var r = Ui.ToRect(L.Objectives[i]);
-                Ui.Round(r, Palette.Card, Palette.Line, 8);
-                var (tb, cb) = HuntLayout.ObjectiveRow(L.Objectives[i]);
+                var (tb, cb) = HuntLayout.ObjectiveRow(Ui.ToBox(PaintedRow(r, Palette.Card)));
                 Ui.Text(Ui.ToRect(tb), $"{o.Text} · +{o.Points}", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft, true);
                 int today = s != null && s.pointsDay == G.Today ? s.Today(o.Id) : 0;
                 Ui.Text(Ui.ToRect(cb), $"{today}/{o.DailyCap} today", 12, today >= o.DailyCap ? Palette.Good : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleRight);
@@ -153,6 +155,16 @@ namespace Sigilbound.Client
             if (st.Sigils > 0) parts.Add($"{st.Sigils} Hunt Sigil{(st.Sigils > 1 ? "s" : "")}");
             if (st.Tomes > 0) parts.Add($"{st.Tomes} Hunt Tome{(st.Tomes > 1 ? "s" : "")}");
             return string.Join(", ", parts);
+        }
+
+        // A list row in the painted look (UI_STYLE_GUIDE batch 1, until Ui.Row lands): the small card frame, a tint inside;
+        // returns the inner rect content goes in.
+        static Rect PaintedRow(Rect r, Color fill)
+        {
+            var inner = Ui.CardInner(r);
+            Ui.Round(inner, fill, null, 4);
+            Skin.DrawFrame(r, "card_small", UiLayout.CardFrameK, false);
+            return inner;
         }
 
         void StatusRow(Rect r, Icon icon, string text)

@@ -17,7 +17,8 @@ namespace Sigilbound.Core
 
     public static class HuntLayout
     {
-        public const float Gap = 6, BannerH = 104, DatesH = 44, LabelH = 24, CellMinW = 44, CellH = 76, BarH = 28, TrackH = 48, ObjH = 44, RulesH = 96;
+        public const float Gap = 6, BannerH = 128, DatesH = 44, LabelH = 24, CellMinW = 72, CellH = 84, BarH = 28, TrackH = 58, ObjH = 58, RulesH = 104;
+        public const int MusterCols = 4;
 
         // area: the screen's content rect in layout units (the menu column); tap: Ui.Tap (48 dp).
         public static HuntBoxes Screen(Box area, float tap, float pad = 12)
@@ -31,9 +32,12 @@ namespace Sigilbound.Core
             b.Dates = new Box(x, y, w, DatesH); y += DatesH + Gap;
             b.Action = new Box(x, y, w, t); y += t + 12;
             b.MusterLabel = new Box(x, y, w, LabelH); y += LabelH + 4;
-            float cw = (w - Gap * (Hunts.LoginsNeeded - 1)) / Hunts.LoginsNeeded;
-            for (int i = 0; i < Hunts.LoginsNeeded; i++) b.Muster[i] = new Box(x + i * (cw + Gap), y, cw, CellH);
-            y += CellH + 14;
+            // Two rows (4 + 3): each cell is a painted card whose frame takes about 9 units a side (UI_STYLE_GUIDE batch 1),
+            // so seven in one row left too little room for 12-unit text (access-l10n review, PR #143).
+            float cw = (w - Gap * (MusterCols - 1)) / MusterCols;
+            for (int i = 0; i < Hunts.LoginsNeeded; i++) b.Muster[i] = new Box(x + (i % MusterCols) * (cw + Gap), y + (i / MusterCols) * (CellH + Gap), cw, CellH);
+            int rows = (Hunts.LoginsNeeded + MusterCols - 1) / MusterCols;
+            y += rows * CellH + (rows - 1) * Gap + 14;
             b.TrailLabel = new Box(x, y, w, LabelH); y += LabelH + 4;
             b.Bar = new Box(x, y, w, BarH); y += BarH + 8;
             for (int i = 0; i < b.Track.Length; i++) { b.Track[i] = new Box(x, y, w, TrackH); y += TrackH + 4; }
@@ -46,17 +50,20 @@ namespace Sigilbound.Core
             return b;
         }
 
-        // A track row: the points on the left, the reward in the middle, the state ("Earned" / "Locked") on the right.
-        public static (Box pts, Box reward, Box state) TrackRow(Box r)
+        // A track row, laid out inside the row's painted frame (inner = Ui.CardInner): the points on the left, the reward in
+        // the middle, the state ("Earned" / "Locked") on the right.
+        public static (Box pts, Box reward, Box state) TrackRow(Box inner)
         {
-            float pw = 64, sw = 84;
-            return (new Box(r.X + 10, r.Y, pw, r.H), new Box(r.X + 10 + pw, r.Y, r.W - 20 - pw - sw, r.H), new Box(r.XMax - 10 - sw, r.Y, sw, r.H));
+            float pw = 56, sw = 80;
+            return (new Box(inner.X + 6, inner.Y, pw, inner.H), new Box(inner.X + 6 + pw, inner.Y, inner.W - 12 - pw - sw, inner.H), new Box(inner.XMax - 6 - sw, inner.Y, sw, inner.H));
         }
         // An objective row: the text on the left (two lines at most), "12 / 40 today" on the right.
-        public static (Box text, Box count) ObjectiveRow(Box r)
+        public static (Box text, Box count) ObjectiveRow(Box inner)
         {
-            float cw = 104;
-            return (new Box(r.X + 10, r.Y, r.W - 24 - cw, r.H), new Box(r.XMax - 10 - cw, r.Y, cw, r.H));
+            float cw = 96;
+            return (new Box(inner.X + 6, inner.Y, inner.W - 18 - cw, inner.H), new Box(inner.XMax - 6 - cw, inner.Y, cw, inner.H));
         }
+        // The painted small-card frame's inner box (Ui.CardInner): its border at UiLayout.CardFrameK, as the client draws it.
+        public static Box Inner(Box r, UiLayout.Border9 frame) => UiLayout.FrameInner(r, frame, UiLayout.CardFrameK);
     }
 }

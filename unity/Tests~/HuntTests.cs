@@ -152,12 +152,18 @@ static class HuntTests
             bool overlap = false;
             for (int i = 0; i < blocks.Count; i++) for (int j = i + 1; j < blocks.Count; j++) overlap |= blocks[i].Overlaps(blocks[j]);
             bool inside = blocks.All(x => x.X >= 0 && x.XMax <= DisplayShapes.ColumnW + 0.25f);
-            bool sizes = L.Muster.All(c => c.W >= HuntLayout.CellMinW - 0.5f) && L.Header.H >= 48 && L.Action.H >= 48 && L.Portrait.Inside(L.Banner);
-            var (tb, cb) = HuntLayout.ObjectiveRow(L.Objectives[0]); var (pb, rb, sb) = HuntLayout.TrackRow(L.Track[0]);
-            bool text = W(longest, 12) <= tb.W * 2 && W("40/40 today", 12) <= cb.W && W("3,000", 13) <= pb.W && W("Earned", 12) + 18 <= sb.W
-                        && W("20,000 gold, 5 Worn Shards", 12) <= rb.W * 2 && W("Day 7", 11) <= L.Muster[0].W && W("Done", 11) <= L.Muster[0].W;
+            bool sizes = L.Muster.All(c => c.W >= HuntLayout.CellMinW - 0.5f) && L.Header.H >= 48 && L.Action.H >= 48;
+            // Text is measured inside the painted frames the client draws (card_small at UiLayout.CardFrameK; the banner's card).
+            var small = new UiLayout.Border9(64, 64, 64, 64);
+            var mIn = HuntLayout.Inner(L.Muster[0], small); var oIn = HuntLayout.Inner(L.Objectives[0], small); var tIn = HuntLayout.Inner(L.Track[0], small);
+            var bIn = UiLayout.FrameContent(L.Banner, new UiLayout.Border9(76, 76, 76, 76));
+            var (tb, cb) = HuntLayout.ObjectiveRow(oIn); var (pb, rb, sb) = HuntLayout.TrackRow(tIn);
+            float hookW = bIn.W - bIn.H * 0.75f - 10;
+            bool text = W(longest, 12) <= tb.W * 2 && oIn.H >= 30 && tIn.H >= 30 && W("40/40 today", 12) <= cb.W && W("3,000", 13) <= pb.W && W("Earned", 12) + 18 <= sb.W
+                        && W("20,000 gold, 5 Worn Shards", 12) <= rb.W * 2 && W("Day 7", 12) <= mIn.W && W("Done", 12) + 16 <= mIn.W && W("20k", 12) + 16 <= mIn.W
+                        && W(Hunts.Hook("Zephyrine"), 12) <= hookW * 3 && bIn.H - 42 >= 3 * 15 && W("Legendary · Shadow · Support", 12) <= hookW;
             if (overlap || !inside || !sizes || !text) { badLayout++; firstBad ??= $"{sh.Name}: overlap={overlap} inside={inside} sizes={sizes} text={text}"; }
         }
-        check(badLayout == 0, $"hunt layout: at all {DisplayShapes.Matrix.Length} shapes the blocks don't overlap, stay in the column, Muster cells keep {HuntLayout.CellMinW} units, buttons 48 and text fits{(firstBad != null ? "; first badLayout: " + firstBad : "")}");
+        check(badLayout == 0, $"hunt layout: at all {DisplayShapes.Matrix.Length} shapes the blocks don't overlap, stay in the column, Muster cells keep {HuntLayout.CellMinW} units, buttons 48 and 12-unit text fits inside the painted frames{(firstBad != null ? "; first bad: " + firstBad : "")}");
     }
 }
