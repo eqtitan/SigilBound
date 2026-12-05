@@ -23,12 +23,34 @@ ap.add_argument("--reuv", type=float, default=None, help="facing cosine: triangl
 ap.add_argument("--reuv-bg", default="0.06,0.055,0.07", help="R,G,B (0-1) where the region shows the image's background (dark hair by default)")
 ap.add_argument("--depale", default="", help="Z0,Z1,L,R,G,B: texels of any facing between heights Z0..Z1 (fractions) brighter than luma L with saturation under 0.3 become that colour - unpainted pale patches the solidify bake left (the underside of Kettle's hat brim)")
 ap.add_argument("--front", type=float, default=-1.0, help="-1: the body faces -Y (TRELLIS default); 1: it faces +Y (the bodies that need I3D_TURN=180)")
+ap.add_argument("--soften-zmax", type=float, default=None, help="top of the relaxed band if higher than --zmax (a jagged hat rim over the forehead)")
+ap.add_argument("--soften", type=int, default=0, help="passes: relax the region's camera-facing surface BEFORE painting (a generated face of a dozen flat facets shades as a seam down the nose); the rim stays put")
 a = ap.parse_args(sys.argv[1:])
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=a.body)
 o = next(x for x in bpy.context.scene.objects if x.type == "MESH"); me = o.data; mw = o.matrix_world
 img = next(n.image for m in me.materials for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image)
 W, H = img.size; px = np.empty(W * H * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(H, W, 4)
 V = np.array([mw @ v.co for v in me.vertices]); lo, hi = V.min(0), V.max(0); HT = hi[2] - lo[2]
+if a.soften:
+    # the import splits vertices along UV seams: copies at one position are relaxed as ONE point, or the surface cracks open
+    cx_ = (lo[0] + hi[0]) / 2; nm_ = mw.to_3x3(); mwi_ = mw.inverted()
+    key_ = {}; gid = np.empty(len(V), int)
+    for i_, p_ in enumerate(V): gid[i_] = key_.setdefault(tuple(np.round(p_, 5)), len(key_))
+    G = len(key_); gp = np.zeros((G, 3)); gn = np.zeros((G, 3))
+    for i_, v_ in enumerate(me.vertices): gp[gid[i_]] = V[i_]; gn[gid[i_]] += np.array(nm_ @ v_.normal)
+    okg = (gp[:, 2] > lo[2] + HT * a.zmin) & (gp[:, 2] < lo[2] + HT * (a.soften_zmax or a.zmax)) & (np.abs(gp[:, 0] - cx_) < HT * a.xmax) & ((gn[:, 1] * a.front > 0) | ((np.abs(gp[:, 0] - cx_) < HT * a.xmax * 0.62) & (gp[:, 2] > lo[2] + HT * (a.zmin + 0.03)) & (gp[:, 2] < lo[2] + HT * (a.zmax - 0.015))))   # folds inside the face's core relax too
+    nbr = [set() for _ in range(G)]
+    for e_ in me.edges:
+        a_, b_ = gid[e_.vertices[0]], gid[e_.vertices[1]]
+        if a_ != b_: nbr[a_].add(b_); nbr[b_].add(a_)
+    mov = [g for g in range(G) if okg[g] and nbr[g] and all(okg[h] for h in nbr[g])]
+    for _ in range(a.soften):
+        new = gp.copy()
+        for g in mov: new[g] = 0.5 * gp[g] + 0.5 * gp[list(nbr[g])].mean(0)
+        gp = new
+    from mathutils import Vector as _Vec
+    for i_, v_ in enumerate(me.vertices): v_.co = mwi_ @ _Vec(gp[gid[i_]])
+    me.update(); V = np.array([mw @ v.co for v in me.vertices]); print(f"[face] soften: {len(mov)} points relaxed, {a.soften} passes")
 me.calc_loop_triangles()
 cut = np.asarray(Image.open(a.cut).convert("RGBA")).astype(np.float32) / 255
 al = cut[..., 3] > 0.5; rows = np.nonzero(al.any(1))[0]; cols = np.nonzero(al.any(0))[0]
