@@ -135,14 +135,23 @@ static class HomeCineTests
             // Faultline Leap: Side(start) while it crouches and rises to the apex, then eased to Side(landing) as it falls
             const double apex = 12;
             V3 Arc(double k) => Lerp(T0, team, k) + new V3(0, 4 * apex * k * (1 - k), 0);
-            // one shot holds the whole arc (take-off, peak, landing) and stays until the hop home lands
-            var lv = TitanShots.Solve(ShotKind.Side, T0, H, heroes, asp, 1, new List<V3> { Arc(0.5), team });
-            for (int i = 0; i <= N; i++) At("leap", lv.Eye, Arc(i / (double)N));
+            // the eye is solved for the ground scene and stays; the aim follows the Titan up the arc and back (BattleController Aim)
+            var lv = TitanShots.Solve(ShotKind.Side, T0, H, heroes, asp, 1, new List<V3> { team }, new[] { 0.2, 0.35, 0.5, 0.65, 0.8 }.Select(k => Arc(k) + new V3(0, H * 0.6, 0)).ToList());
+            V3 Aim(V3 p) => Lerp(lv.Target, p + new V3(0, H * 0.6, 0), Math.Max(0, Math.Min(1, (p.Y - T0.Y) / (apex * TitanShots.LeapFollowFrom))));
+            bool leapIn = true, leapEdge = true;
+            for (int i = 0; i <= N; i++)
+            {
+                var p = Arc(i / (double)N); At("leap", lv.Eye, p);
+                var aim = Aim(p); var view = new CamView { Eye = lv.Eye, Target = aim, Fov = lv.Fov };
+                leapIn &= TitanShots.TitanPoints(p, H).All(q => { var s = BattleLayout.ProjectTo(view.Eye, view.Target, view.Fov, asp, q); return s != null && Math.Abs(s.Value.x) <= 1 && Math.Abs(s.Value.y) <= 1; });
+                leapEdge &= TitanShots.EdgeClear(view, asp);
+            }
             for (int i = 0; i <= N; i++) { double k = Ease(i / (double)N); At("leap", lv.Eye, Lerp(team, T0, k) + new V3(0, Math.Sin(k * Math.PI) * 3, 0)); }
-            double lth = TitanShots.ScreenHeight(lv, asp, TitanShots.TitanPoints(T0, H));
-            if (asp > 1) check(lth >= 0.25, $"titan paths: the leap's shot at {asp:0.00} keeps the Titan readable on the ground ({lth:0.00} of the screen height)");
-            check(TitanShots.EdgeClear(lv, asp), $"titan paths: the leap's shot at {asp:0.00} never looks out of the arena");
-            if (print) Console.WriteLine($"  leap shot {asp:0.00} eye {lv.Eye} down {-BattleLayout.PitchOf(lv.Eye, lv.Target):0.0} titanH {lth:0.00}");
+            check(leapIn, $"titan paths: the leap at {asp:0.00} keeps the whole Titan in frame from take-off to landing (the aim follows it)");
+            check(leapEdge, $"titan paths: the leap's following aim at {asp:0.00} never looks out of the arena");
+            double lth = TitanShots.ScreenHeight(lv, asp, TitanShots.TitanPoints(T0, H)), lhh = heroes.Select(h => TitanShots.ScreenHeight(lv, asp, TitanShots.HeroPoints(h))).Average();
+            if (asp > 1) check(lth >= 0.40 && lhh >= 0.10, $"titan paths: the leap's ground shot at {asp:0.00} reads (Titan {lth:0.00}, heroes {lhh:0.000} of the screen height)");
+            if (print) Console.WriteLine($"  leap shot {asp:0.00} eye {lv.Eye} titanH {lth:0.00} heroH {lhh:0.000}");
             // Bedrock Hammer, at each hero: the walk (Side start -> Side stop, the Titan between), Over that hero, then Duel
             foreach (var tp in heroes)
             {
@@ -151,7 +160,12 @@ static class HomeCineTests
                 for (int i = 0; i <= N; i++) { double k = Ease(i / (double)N); At("fists", Lerp(wA.Eye, wB.Eye, k), Lerp(T0, dest, k)); }
                 var side = new V3(0, 1, 0).Cross(dir).Normalized;
                 int outward = side.Dot(tp - BattleLayout.TeamCentre) >= 0 ? 1 : -1;
-                Blend("fists", S(ShotKind.Over, dest, outward, new List<V3> { tp }), S(ShotKind.Duel, dest, outward), dest);
+                // the slam, side-on, holding the Titan bent toward its target (SlamLean)
+                var lean = dest - dir * (H * TitanShots.SlamLean);
+                var slam = TitanShots.Solve(ShotKind.Side, dest, H, heroes, asp, outward, new List<V3> { lean });
+                Blend("fists", slam, S(ShotKind.Duel, dest, outward), dest);
+                At("fists", slam.Eye, lean);
+                check(TitanShots.EdgeClear(slam, asp), $"titan paths: the slam shot at {asp:0.00} never looks out of the arena");
             }
             // the walk home after the hammer (TitanWalkHome) under the battle camera: every Titan-fight view, from in front of
             // each hero to its place (the leap's hop home stays under the leap's own shot)
@@ -189,7 +203,7 @@ static class HomeCineTests
         {
             int a = bc.IndexOf(m); int b = a < 0 ? -1 : bc.IndexOf("\n        IEnumerator ", a + m.Length);
             string body = a < 0 ? "" : bc.Substring(a, (b < 0 ? bc.Length : b) - a);
-            check(body.Contains("Shot(ShotKind."), $"titan shots: {m.Replace("IEnumerator ", "").Replace("(", "")} frames with TitanShots");
+            check(body.Contains("Shot(ShotKind.") || body.Contains("LeapShot("), $"titan shots: {m.Replace("IEnumerator ", "").Replace("(", "")} frames with TitanShots");
             check(!body.Contains("72f") && !body.Contains("TitanIntroKeys"), $"titan shots: {m.Replace("IEnumerator ", "").Replace("(", "")} has no low wide-lens or crane eye left");
         }
     }

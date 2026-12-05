@@ -36,6 +36,9 @@ namespace Sigilbound.Core
         public const double MaxElevation = 34, ElevationStep = 3, YawStep = 10;
         public const double BackMargin = 4, WallTop = 0.8;   // the open side counts this far inside ArcBackZ; the wall's solid share
         public static double FovFor(double aspect) => aspect < 0.75 ? 64 : 42;
+        // Bedrock Hammer: the slam bends the Titan this share of its height toward its target (the side-on shot holds it);
+        // Faultline Leap: the aim starts following the Titan up once it is this share of the apex off the ground.
+        public const double SlamLean = 0.35, LeapFollowFrom = 0.4;
 
         // Heading (degrees round from straight behind the team, toward +side) and starting elevation per kind.
         static (double yaw, double elev) Pose(ShotKind k) => k switch
@@ -57,8 +60,9 @@ namespace Sigilbound.Core
 
         // Solves one shot. titan: its feet and height; heroes: the heroes' feet (all of them for Duel/Side/Close, the one in
         // front for Over); side: +1 or -1 (which flank); aspect: width / height; also: more Titan positions the shot must hold
-        // (the leap's peak and landing).
-        public static CamView Solve(ShotKind kind, V3 titan, double height, IList<V3> heroes, double aspect, int side = 1, IList<V3> also = null)
+        // (the leap's landing); aims: other points the camera will turn to look at from the same eye (the leap follows the Titan
+        // up), each of which must also pass the edge rule.
+        public static CamView Solve(ShotKind kind, V3 titan, double height, IList<V3> heroes, double aspect, int side = 1, IList<V3> also = null, IList<V3> aims = null)
         {
             var pts = TitanPoints(titan, height);
             if (also != null) foreach (var a in also) pts.AddRange(TitanPoints(a, height));
@@ -88,13 +92,13 @@ namespace Sigilbound.Core
                     for (int i = 0; i < 30; i++) { double m = (lo + hi) / 2; if (Fits(target + dir * m, target, fov, aspect, pts)) hi = m; else lo = m; }
                     var v = new CamView { Eye = target + dir * hi, Target = target, Fov = fov };
                     if (!ok) { best = v; ok = true; }
-                    if (BackdropClear(v, aspect)) return v;
+                    if (BackdropClear(v, aspect) && (aims == null || aims.All(a => BackdropClear(new CamView { Eye = v.Eye, Target = a, Fov = fov }, aspect)))) return v;
                 }
             return ok ? best : new CamView { Eye = target + new V3(0, 12, -30), Target = target, Fov = fov };
         }
 
-        // The edge rule: every ray along the frame's border ends on the ground inside the walls or on the sky wall (left, right
-        // or beyond the Titan, below its painted top), never out through the open side behind the team.
+        // The edge rule: every ray along the frame's border ends on the ground inside the walls, on the sky wall (left, right or
+        // beyond the Titan) or in the sky above it, never out through the open side behind the team.
         public static bool BackdropClear(CamView v, double aspect) => EdgeRays(v, aspect) == 0;
         public static bool EdgeClear(CamView v, double aspect) => BackdropClear(v, aspect);
 
@@ -116,8 +120,9 @@ namespace Sigilbound.Core
             return bad;
         }
 
-        // Follows one ray to the first thing it meets: the ground (inside the walls: fine), a side or far wall below its solid
-        // top (fine), the open side behind the team or over the wall (the edge).
+        // Follows one ray to the first thing it meets: the ground inside the walls, a side or far wall, or up past the wall's painted
+        // top into the sky dome (all fine: the wall fades into a dome and clear colour of the same sky, L062), or out through the
+        // open side behind the team (the edge: the ground's far end and the bare sky beyond it).
         public static bool Ends(V3 eye, V3 d)
         {
             double halfW = SkyColors.ArcHalfW, farZ = SkyColors.ArcZ, backZ = SkyColors.ArcBackZ + BackMargin;
@@ -127,7 +132,7 @@ namespace Sigilbound.Core
             if (d.Y < 0) Hit(-eye.Y / d.Y, 1); else if (d.Y > 0) Hit((top - eye.Y) / d.Y, 4);
             if (d.X > 0) Hit((halfW - eye.X) / d.X, 2); else if (d.X < 0) Hit((-halfW - eye.X) / d.X, 2);
             if (d.Z > 0) Hit((farZ - eye.Z) / d.Z, 2); else if (d.Z < 0) Hit((backZ - eye.Z) / d.Z, 3);
-            return what == 1 || what == 2;
+            return what != 3;
         }
 
         public static double TopPitch(CamView v) => BattleLayout.PitchOf(v.Eye, v.Target) + v.Fov / 2;

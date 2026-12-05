@@ -770,8 +770,10 @@ fist contact windows (fist bottom within 4.5 cm of the floor in model metres, ab
   The edge rule: the sky wall stands left, right and beyond the Titan and is open behind the team, so every ray along the
   frame's border must end on the ground inside the walls or on the wall (`BackdropClear`); a view that would look out through
   the open side turns toward straight behind the team before it ever climbs (never past 34 degrees down). Arrival: Duel into
-  Close. Bedrock Hammer: Side following the walk, Over the victim for the fists, out to Duel. Faultline Leap: one Side shot
-  that holds the whole arc (crouch, take-off, peak, landing in the team) and stays through the quake and the hop home.
+  Close. Bedrock Hammer: Side following the walk, Side from the victim's outer flank for the fists (the shot holds the Titan bent
+  toward its target; from behind the victim its back filled the screen), out to Duel. Faultline Leap: the eye is solved for the
+  ground scene and stays; the aim follows the Titan up the arc and back down, and the eye turns toward behind the team until those
+  upward views pass the edge rule too; the shot holds through the quake and the hop home.
   Heartfire Torrent: Duel for the gather, Side for the first sweep, Duel from the other flank for the sweep back.
   Earthsplitter: Close for the wind-up, out to Duel at the split. At 16:9 the Titan fills 47-59% of the screen height and each
   hero about 19%; every move's camera path stays 2 m outside the Titan's widest pose for every hero it can target
