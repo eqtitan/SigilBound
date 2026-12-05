@@ -105,6 +105,8 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk' || inputs.task == 'checks-only' || inputs.task == 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      apk_estimate: ${{ steps.tests.outputs.apk_estimate }}   # Tests~ "apk budget" estimate in MB, for the build digest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
@@ -125,9 +127,14 @@ jobs:
       - name: Prepare hero models (so the APK budget and packed-model checks run; CI fails them if skipped)
         run: (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
-        run: dotnet run -c Release --project unity/Tests~
+        id: tests
+        # bash runs with -o pipefail, so tee keeps the tests' exit status; the estimate line feeds the build digest.
+        run: |
+          dotnet run -c Release --project unity/Tests~ | tee "$RUNNER_TEMP/tests.log"
+          EST=$(grep -oE 'apk budget: estimated APK [0-9.]+ MB' "$RUNNER_TEMP/tests.log" | head -n 1 | grep -oE '[0-9.]+' || true)
+          echo "apk_estimate=$EST" >> "$GITHUB_OUTPUT"
       - name: Release logic tests (auto-revert decisions and the art label; node --test tools/release)
-        run: node --test tools/release/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
+        run: node --test tools/release/*.test.mjs tools/build-digest/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
       - name: Hand the prepared models to the build jobs (prepared once per run; the bytes the APK budget measured)
         if: github.event_name != 'pull_request' && inputs.task != 'checks-only'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -238,6 +245,8 @@ jobs:
     if: needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && inputs.task != 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    outputs:
+      apk_bytes: ${{ steps.apksize.outputs.apk_bytes }}   # for the build digest (tools/build-digest)
     steps:
       - name: Free disk space (the Unity Android image is large)
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -342,8 +351,10 @@ jobs:
           cp Sigilbound-Unity.apk "Sigilbound-Unity-$VERSION-build$BUILD.apk"
           ls -la Sigilbound-Unity*.apk
       - name: APK size budget (Google Play's base download limit is 200 MB)
+        id: apksize
         run: |
           SIZE=$(stat -c %s Sigilbound-Unity.apk); LIMIT=190000000
+          echo "apk_bytes=$SIZE" >> "$GITHUB_OUTPUT"
           echo "APK: $SIZE bytes ($((SIZE / 1000000)) MB), budget $((LIMIT / 1000000)) MB"
           if [ "$SIZE" -gt "$LIMIT" ]; then echo "::error::APK is $((SIZE / 1000000)) MB, over the $((LIMIT / 1000000)) MB budget (Play's limit is 200 MB). See docs/sigilbound/APK_SIZE.md."; exit 1; fi
           # Warning band (L080): above 180 MB the next few heroes cross the gate; Play Asset Delivery is an open owner decision.
@@ -594,6 +605,32 @@ jobs:
           path: unity-smoke/
           if-no-files-found: warn
           retention-days: 14
+      - name: Build digest (one page on the run's summary; tools/build-digest)
+        # Exceptions by stack hash, BAD/BROKEN lines, tours, perf, APK size and What's New, plus the day's tester checklist.
+        # Node only, a few seconds; never fails or holds the run. Also uploaded as the small sigilbound-build-digest artifact.
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          APK_BYTES: ${{ needs.android.outputs.apk_bytes }}
+          APK_ESTIMATE_MB: ${{ needs.checks.outputs.apk_estimate }}
+          TASK: ${{ github.event_name == 'workflow_dispatch' && inputs.task || 'build-apk (push)' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build-digest
+          # --compare: the last main build's digest (build-digest.json on the unity-preview release); --since-tag auto: What's New
+          # against the newest build-NNN tag (by content; entries are re-dated at merge).
+          node tools/build-digest/digest.mjs unity-smoke --compare --since-tag auto --out build-digest/digest.md --json build-digest/build-digest.json >> "$GITHUB_STEP_SUMMARY" || true
+          node tools/build-digest/digest.mjs --checklist --since-tag auto > build-digest/tester-checklist.md || true
+          { echo; cat build-digest/tester-checklist.md; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload the build digest
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-build-digest
+          path: build-digest/
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Publish to the unity-preview release
         # Main only. Published even when the smoke failed (not for players; lets agents reproduce the
         # failure with tools/unity-shots.sh); the notes say which.
@@ -610,6 +647,12 @@ jobs:
           else
             gh release create unity-preview Sigilbound-Linux.zip --prerelease --title "Sigilbound (Unity) Linux preview" --notes "$NOTES"
           fi
+      - name: Keep this build's digest as the next builds' baseline (main, smoke passed; tools/build-digest --compare)
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' && inputs.task != 'proof' && steps.smoke.outputs.smoke == 'passed' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: if [ -f build-digest/build-digest.json ]; then gh release upload unity-preview build-digest/build-digest.json --clobber; fi
 
   # Publishes the APK that android built, but only once the Linux build of the same commit passed the
   # smoke tour. No Unity, no license seat: it just replaces the files on the unity-latest release.
