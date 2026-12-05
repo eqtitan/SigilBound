@@ -1,0 +1,7 @@
+Image 1 is an unlit texture render of a 3D game character's head, seen straight from the front: Azura Deepstar, a regal sea-sorceress queen with long glossy black hair and a tall pale-blue crystal crown. Image 2 is her official portrait, for her face, eyes and painting style only.
+
+Task: paint over image 1 like a texture artist doing a detail pass. The output must line up pixel for pixel with image 1 when laid on top of it: the same square framing and zoom, the face exactly as large and in exactly the same place, the eyes, nose tip, mouth, chin, jaw outline, ears, hairline, hair and crown at the same positions and sizes. Do not recompose, re-centre, zoom out, crop or tidy the outline. Keep the colours and the flat light-grey background.
+
+Detail to add, matching her portrait: wide-open almond eyes with visible whites, striking blue irises, dark lashes and a little dark liner, elegant dark arched brows, a refined nose, full rose-pink lips, clean pale skin on the whole forehead up to the hairline (no white patch under the crown), crisp black hair strands, faceted crystal points on the crown with silver settings, small gold star earrings.
+
+Lighting: flat, even, texture-like: no cast shadows, no rim light, no glow, no darker half of the face.
