@@ -15,7 +15,7 @@ static class ActionSetTests
     const int RareOnCommonBasics = 32;        // Rares likewise (signature touches: step 4)
     const int MaxUltUsersTop = 23;            // the most Epic + Legendary heroes sharing one ultimate clip (Ult_Blessing)
     const int MaxUltUsersLegendary = 4;       // the most Legendaries sharing one ultimate clip
-    const int MinDistinctClips = 52;          // clips the roster plays in all
+    const int MinDistinctClips = 58;          // clips the roster plays in all
 
     static string Basic(AnimStyle s) => string.Join("|", s.Idle, s.Ready ?? "-", string.Join("+", s.Strike ?? new string[0]), s.Cast, s.Win, s.Block ?? "-", string.Join("+", s.BigHit ?? new string[0]));
 

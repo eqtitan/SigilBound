@@ -39,16 +39,16 @@ namespace Sigilbound.Core
             // Mythical. Form 1, Orchard Warden: the pomegranate. Form 2, Ember Queen: the seed-blade, a low predator stance.
             ["ashmira"] = new ActionSet
             {
-                Cast = "Sig_Ashmira_SeedToss", Support = "Sig_Ashmira_Grace", Win = "Sig_Ashmira_Win", Flourish = "Sig_Ashmira_Flourish",
+                Idle = "Sig_Ashmira_WardenIdle", Ready = "Sig_Ashmira_WardenIdle", Cast = "Sig_Ashmira_SeedToss", Support = "Sig_Ashmira_Grace", Win = "Sig_Ashmira_Win", Flourish = "Sig_Ashmira_Flourish",
                 Transform = "Sig_Ashmira_Ignite",
                 Form2 = new ActionSet { Idle = "Sig_Ashmira_QueenIdle", Ready = "Sig_Ashmira_QueenIdle", Strike = new[] { "Sig_Ashmira_SeedBlade", "Sig_Ashmira_RisingCut" }, Cast = "Sig_Ashmira_Blaze" },
             },
             // Legendary batch 1.
-            ["zephyrine"] = new ActionSet { Strike = new[] { "Sig_Zephyrine_WindEdge", "Sig_Zephyrine_TwinCut" }, Cast = "Sig_Zephyrine_GaleDance", Win = "Sig_Zephyrine_Win", Flourish = "Sig_Zephyrine_Flourish" },
-            ["seraphine"] = new ActionSet { Cast = "Sig_Seraphine_BellToll", Support = "Sig_Seraphine_SeventhBell", Win = "Sig_Seraphine_Win", Flourish = "Sig_Seraphine_Flourish" },
-            ["stormbearer"] = new ActionSet { Strike = new[] { "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust" }, Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
-            ["ilsabet"] = new ActionSet { Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
-            ["kaelith"] = new ActionSet { Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish" },
+            ["zephyrine"] = new ActionSet { Idle = "Sig_Zephyrine_Idle", Ready = "Sig_Zephyrine_Idle", Strike = new[] { "Sig_Zephyrine_WindEdge", "Sig_Zephyrine_TwinCut" }, Cast = "Sig_Zephyrine_GaleDance", Win = "Sig_Zephyrine_Win", Flourish = "Sig_Zephyrine_Flourish" },
+            ["seraphine"] = new ActionSet { Idle = "Sig_Seraphine_Idle", Ready = "Sig_Seraphine_Idle", Cast = "Sig_Seraphine_BellToll", Support = "Sig_Seraphine_SeventhBell", Win = "Sig_Seraphine_Win", Flourish = "Sig_Seraphine_Flourish" },
+            ["stormbearer"] = new ActionSet { Idle = "Sig_Stormbearer_Idle", Ready = "Sig_Stormbearer_Idle", Strike = new[] { "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust" }, Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
+            ["ilsabet"] = new ActionSet { Idle = "Sig_Ilsabet_Idle", Ready = "Sig_Ilsabet_Idle", Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
+            ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish" },
         };
 
         public static ActionSet For(string heroId) => heroId != null && Table.TryGetValue(heroId, out var s) ? s : null;

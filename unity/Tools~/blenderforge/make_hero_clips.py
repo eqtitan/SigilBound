@@ -1020,6 +1020,67 @@ kae_idle(); key(56)
 finish()
 
 
+# ==================================================================== own idles (ACTION_SETS.md: Legendary and each Mythical form)
+# 2 s loops (60 frames) that end on their first pose; feet stay planted (the leg solver re-plants them after every hip move).
+# Each one breathes (chest rise, a small dip) and shifts the weight with the hero's own character; the hero also readies in it.
+def idle_loop(name, base, beats):
+    """beats: per key (15, 30, 45) a function laid over base() - the 0 and 60 keys are base() itself."""
+    new_action(name)
+    base(); key(0)
+    for k, extra in zip((15, 30, 45), beats):
+        base(); extra(); key(k)
+    base(); key(60)
+    finish()
+
+def breath(up, dip=0.0, sway=0.0):
+    def f():
+        lean(-up * 0.8); rot("spine_03", X, -up * 0.6); rot("clavicle_l", Y, -up * 0.8); rot("clavicle_r", Y, up * 0.8)
+        if dip or sway: hips(sway, 0, -dip)
+    return f
+
+def both(*fs):
+    def f():
+        for g in fs: g()
+    return f
+
+# Ashmira, Orchard Warden (form 1): weight rocking hip to hip, the pomegranate weighed in her hand, a glance at the field.
+idle_loop("Sig_Ashmira_WardenIdle", ash_warden, (
+    both(breath(2.0, 0.008, 0.025), lambda: tilt(-3), lambda: roll_hand("r", 18), lambda: nod(-2, yaw=6)),
+    both(breath(3.0, 0.012, 0.0), lambda: nod(-3, yaw=-4)),
+    both(breath(2.0, 0.008, -0.025), lambda: tilt(3), lambda: roll_hand("r", -14), lambda: nod(-2, yaw=-10)),
+))
+# Zephyrine: light on her toes, a small bounce, the blades turning in her hands like a fencer between bouts.
+idle_loop("Sig_Zephyrine_Idle", zep_ready, (
+    both(breath(1.5, 0.02, 0.012), lambda: roll_hand("r", 22), lambda: roll_hand("l", -18), lambda: nod(0, yaw=8)),
+    both(breath(2.5, 0.0, 0.0), lambda: nod(-2, yaw=-6)),
+    both(breath(1.5, 0.02, -0.012), lambda: roll_hand("r", -16), lambda: roll_hand("l", 20), lambda: nod(0, yaw=-10)),
+))
+# Seraphine: serene, a slow sway inside the gown, the bell lifting a little on each breath, head tilting as if listening.
+idle_loop("Sig_Seraphine_Idle", ser_idle, (
+    both(breath(2.0, 0.0, 0.015), lambda: tilt(-3), lambda: nod(-2, roll=-5)),
+    both(breath(3.0, 0.006, 0.0), lambda: roll_hand("r", 10)),
+    both(breath(2.0, 0.0, -0.015), lambda: tilt(3), lambda: nod(-2, roll=5)),
+))
+# Stormbearer: a planted wall, slow heavy breaths, the shield settling, eyes scanning.
+idle_loop("Sig_Stormbearer_Idle", storm_guard, (
+    both(breath(2.5, 0.015, 0.0), lambda: nod(0, yaw=10)),
+    both(breath(3.5, 0.025, 0.01), lambda: nod(1, yaw=0)),
+    both(breath(2.5, 0.015, 0.0), lambda: nod(0, yaw=-10)),
+))
+# Ilsabet: restless power, weight rolling between her feet, the flail rocking on her shoulder, chin up.
+idle_loop("Sig_Ilsabet_Idle", ils_idle, (
+    both(breath(2.0, 0.015, 0.03), lambda: twist(6), lambda: nod(-3, yaw=8)),
+    both(breath(3.0, 0.02, 0.0), lambda: roll_hand("r", 12)),
+    both(breath(2.0, 0.015, -0.03), lambda: twist(-6), lambda: nod(-3, yaw=-6)),
+))
+# Kaelith: regal and still, the staff upright, a slow deep breath, her gaze sweeping down over the field.
+idle_loop("Sig_Kaelith_Idle", kae_idle, (
+    both(breath(2.5, 0.0, 0.01), lambda: nod(4, yaw=10)),
+    both(breath(3.5, 0.006, 0.0), lambda: nod(6, yaw=0)),
+    both(breath(2.5, 0.0, -0.01), lambda: nod(4, yaw=-10)),
+))
+
+
 # ------------------------------------------------------------------ export everything
 tr = arm.animation_data.nla_tracks
 for t in list(tr): tr.remove(t)
