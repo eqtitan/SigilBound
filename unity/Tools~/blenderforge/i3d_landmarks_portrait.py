@@ -696,20 +696,18 @@ BATCH["fennick"] = {**_STD, "max_tris": 10600, "fill_max": 3.0, "fan_fill": True
     "rigid": [("Head", lambda p: p.z > 1.50 and abs(p.x) < 0.30)],   # big head, ears, goggles
     "blend": [("Head", _grade(1.42, 1.50), lambda p: 1.42 < p.z <= 1.50 and abs(p.x) < 0.20)],
     "glow_hue": (400, 400)}
+# Lune's knee-length robe, fused into the body, tore into strips on cape chains in the real build (47477243567, L018):
+# her body was generated again in a T-pose with the robe cut at the hips into a tunic over trousers, and the robe skirt is
+# its own procedural cloth ring on skirt chains (accessory_attach --skirt, the gown-wave method)
 BATCH["lune"] = {**_STD, "max_tris": 13600, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.86, 0.96, 1.08, 1.22, 1.46, 1.54, 1.85), 0.0),
-               **_limbs((0.20, 1.42), (0.36, 1.10), (0.41, 0.92), (0.40, 0.80),
-                        (0.11, 0.80), (0.17, 0.40), (0.18, 0.10), (0.22, -0.18, 0.02))},
-    # the owl face mask is rigid; the taloned feet are separate islands (the trouser hem gap): 100% on the feet
-    "rigid": [("Head", lambda p: p.z > 1.56), ("foot_l", lambda p: p.x > 0 and p.z < 0.07), ("foot_r", lambda p: p.x < 0 and p.z < 0.07)],
-    # the knee-length robe (owner pick B) from the hips to 0.45 m: graded onto the pelvis like Kettle's coat
-    "blend": [("pelvis", _grade(0.46, 0.80, 0.75), lambda p: 0.46 < p.z < 0.88 and abs(p.x) < 0.33),
-              ("Head", _grade(1.48, 1.56), lambda p: 1.48 < p.z <= 1.56 and abs(p.x) < 0.2)],
-    "trim_faces": [lambda c, n: 0.40 < c.z < 0.50 and n.z < -0.4],   # the robe hem underside joined to the trousers
+    "joints": {**_libspine((0.92, 1.02, 1.14, 1.28, 1.52, 1.60, 1.85), 0.0),
+               **_limbs((0.20, 1.47), (0.48, 1.45), (0.75, 1.44), (0.85, 1.43),
+                        (0.10, 0.82), (0.14, 0.44), (0.17, 0.10), (0.25, -0.18, 0.02))},
+    "rigid": [("hand_l", lambda p: p.x > 0.74), ("hand_r", lambda p: p.x < -0.74), ("Head", lambda p: p.z > 1.60)],
+    "blend": [("Head", _grade(1.52, 1.60), lambda p: 1.52 < p.z <= 1.60 and abs(p.x) < 0.18),
+              # the tunic hem (0.86-1.0 m) graded onto the pelvis so it does not split over the thighs
+              ("pelvis", _grade(0.86, 1.00, 0.6), lambda p: 0.86 < p.z < 1.02 and abs(p.x) < 0.25)],
     "glow_hue": (400, 400)}
-# Marrow's first R1 body (arms hanging, fists on the hips) stretched a pale band over his hip in Sword_Attack's lunge in the
-# real build (47464730497) and no weight rule removed it; his body was generated again in a T-pose (arms out, slightly
-# down: marrow_body_prompt.txt) at full TRELLIS detail, so nothing joins the arms to the hips (L174)
 BATCH["marrow"] = {**_STD, "max_tris": 15000, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.80, 0.92, 1.06, 1.22, 1.56, 1.66, 1.85), 0.0),
                **_limbs((0.30, 1.47), (0.58, 1.38), (0.84, 1.27), (0.93, 1.24),

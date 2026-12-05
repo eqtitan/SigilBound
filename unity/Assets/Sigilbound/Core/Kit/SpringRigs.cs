@@ -52,9 +52,10 @@ namespace Sigilbound.Core
             // side like Ysabeau's (physics_rig.py "wing" split_x); fused to her back and arms they smeared through her body in
             // stage 14's Sword_Attack. Same 20-degree limit and floor band
             ["astrid:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f },
-            // Lune's knee-length robe (remodel wave R1 fix, 2026-12-04): front and back panels below the hips on cape chains from the
-            // pelvis (physics_rig "boxes", like Gloam's tabard); pelvis-graded only, the front stood up stiffly when she lay in Death01
-            ["lune:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, ThighR = 0.19f, CalfR = 0.16f },
+            // Lune's robe skirt (remodel wave R1, 2026-12-05): its own procedural cloth ring on 8 skirt chains from the pelvis
+            // (accessory_attach --skirt, the gown-wave method); fused and on cape chains it crumpled into strips in Death01.
+            // Leg colliders inflated so a stride stays inside, a 30-degree swing limit, the floor band lays it down when she lies
+            ["lune:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.03f, MaxAngle = 30f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.12f, CalfR = 0.10f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint

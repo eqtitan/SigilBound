@@ -73,6 +73,10 @@ def args():
     ap.add_argument("--lash-pitch", type=float, default=0.055, help=":lash chain: length of one link in metres")
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
+    ap.add_argument("--skirt", default="", help="procedural robe skirt textured with this swatch image (add_skirt)")
+    ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
+    ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
+    ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
@@ -412,6 +416,107 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     print(f"[acc] tail: procedural, {L:.2f} m on chain sb_30_0..{N} under the pelvis, anchor {tuple(round(x, 3) for x in anc)}, colour {rgb}")
 
 
+def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
+    """A procedural robe skirt (the gown-wave method, Lune first, R1 2026-12-05): a cloth ring from --skirt-top to
+    --skirt-hem round the hips, open at the front by --skirt-gap degrees, textured with the --skirt swatch (cloth with its
+    trim along the bottom, tiled three times round), two layers (outside and lining: the shader culls back faces), on
+    --skirt-k Skirt-kind spring chains sb_<k>_0..J round the hips (collide with hips, thighs, calves and the ground). A robe
+    fused into an image-to-3D body tore into strips on chains in a real build (L018); this one is its own piece."""
+    from PIL import Image
+    z0, z1, K, J = a.skirt_top, a.skirt_hem, a.skirt_k, a.skirt_j
+    gap = math.radians(a.skirt_gap)
+    R, S = 12, 40
+    th = [gap / 2 + (2 * math.pi - gap) * i / S for i in range(S + 1)]   # 0 = straight ahead (-Y)
+    # body cross-section per ring height (arms are out to the sides in the T-pose bind, above the skirt)
+    def section(z):
+        pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < 0.45]
+        if not pts: return 0.18, 0.12, 0.12
+        return max(abs(p.x) for p in pts), max(0.0, -min(p.y for p in pts)), max(0.0, max(p.y for p in pts))
+    rings = []; rx_prev = ryf_prev = ryb_prev = 0.0
+    for i in range(R + 1):
+        t = i / R; z = z0 + (z1 - z0) * t
+        rx, ryf, ryb = section(z); m = 0.025 + 0.05 * t   # clearance grows toward the hem (legs swing under it)
+        rx, ryf, ryb = max(rx + m, rx_prev), max(ryf + m, ryf_prev), max(ryb + m, ryb_prev)
+        if i == R: rx, ryf, ryb = max(rx, rings[0][1] * 1.25), max(ryf, rings[0][2] * 1.25), max(ryb, rings[0][3] * 1.25)
+        rx_prev, ryf_prev, ryb_prev = rx, ryf, ryb
+        rings.append((z, rx, ryf, ryb))
+    def pt(i, th_, inset=0.0):
+        z, rx, ryf, ryb = rings[i]; c = math.cos(th_); s_ = math.sin(th_)
+        ry = ryf if c > 0 else ryb
+        return Vector(((rx - inset) * s_, -(ry - inset) * c, z))
+    # texture cell: the swatch three times across, full height
+    sx0, sy0, sw = rect
+    sim = Image.open(a.skirt).convert("RGB")
+    if a.skirt_tint:
+        # match the cloth (the swatch's upper 80%, above the trim) to the body's cloth colour, channel by channel
+        import numpy as np
+        arr = np.asarray(sim).astype(np.float32); tgt = np.array([float(x) for x in a.skirt_tint.split(",")])
+        top = int(arr.shape[0] * 0.8); med = np.median(arr[:top].reshape(-1, 3), 0)
+        arr[:top] = np.clip(arr[:top] * (tgt / np.maximum(med, 1.0)), 0, 255)   # the trim band below keeps its gold
+        sim = Image.fromarray(arr.astype(np.uint8))
+    tile = sim.resize((max(1, sw // 3), sw)); cell = Image.new("RGB", (sw, sw))
+    for k in range(3): cell.paste(tile, (k * (sw // 3), 0))
+    atlas.paste(cell, (sx0, sy0))
+    def uv(u, v): return ((sx0 + (0.01 + 0.98 * u) * sw) / AW, 1 - (sy0 + (0.01 + 0.98 * v) * sw) / H)
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new(uv_name); vpar = []
+    for layer, inset in ((0, 0.0), (1, 0.006)):
+        grid = [[bm.verts.new(pt(i, th[j], inset)) for j in range(S + 1)] for i in range(R + 1)]
+        for i in range(R + 1):
+            for j in range(S + 1): vpar.append((j / S, i / R))
+        for i in range(R):
+            for j in range(S):
+                q = [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]
+                uvs = [(j / S, i / R), ((j + 1) / S, i / R), ((j + 1) / S, (i + 1) / R), (j / S, (i + 1) / R)]
+                if layer == 1: q = q[::-1]; uvs = uvs[::-1]
+                f = bm.faces.new(q)
+                for li, (uu, vv) in zip(f.loops, uvs): li[uvl].uv = uv(uu, vv)
+    bm.normal_update()
+    # outward normals on the outside layer (the ring winds so they point in): flip the outside if needed
+    out_faces = [f for f in bm.faces][: R * S]
+    fc = out_faces[len(out_faces) // 2]; cdir = Vector((fc.calc_center_median().x, fc.calc_center_median().y, 0))
+    if fc.normal.dot(cdir) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new("skirt"); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("skirt", me); bpy.context.scene.collection.objects.link(o)
+    # chains: K evenly over the open arc, J bones down the generatrix, under the pelvis
+    tk = [gap / 2 + (2 * math.pi - gap) * (k + 0.5) / K for k in range(K)]
+    base = max([0] + [int(b.name.split("_")[1]) + 1 for b in arm.data.bones if b.name.startswith("sb_") and b.name.count("_") == 2 and int(b.name.split("_")[1]) < 20])
+    if base + K > 20: sys.exit(f"skirt chains sb_{base}..{base + K - 1} leave the skirt kind's range 0..19")
+    mw = arm.matrix_world; inv = mw.inverted()
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT"); eb = arm.data.edit_bones; chains = []
+    for k, t_ in enumerate(tk):
+        names = []
+        for j in range(J + 1):
+            nm = f"sb_{base + k}_{j}"; b = eb.new(nm)
+            ia = round(R * j / J); ib = round(R * min(j + 1, J) / J)
+            h = pt(ia, t_, 0.003); tl = pt(ib, t_, 0.003) if j < J else h + (h - pt(round(R * (J - 1) / J), t_, 0.003)) * 0.3
+            b.head, b.tail = inv @ h, inv @ tl; b.parent = eb["pelvis"] if j == 0 else eb[names[-1]]
+            b.use_connect = j > 0; b.use_deform = j < J; names.append(nm)
+        chains.append(names)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    groups = {}
+    for vi, v in enumerate(o.data.vertices):
+        u, t = vpar[vi]; ang = gap / 2 + (2 * math.pi - gap) * u
+        f = (ang - tk[0]) / ((tk[-1] - tk[0]) / max(K - 1, 1)) if K > 1 else 0.0; f = min(max(f, 0), K - 1)
+        k0 = min(int(f), K - 2) if K > 1 else 0; wk = [(k0, 1 - (f - k0)), (k0 + 1, f - k0)] if K > 1 else [(0, 1.0)]
+        g = min(max(t * J - 0.5, 0), J - 1); j0 = min(int(g), J - 2) if J > 1 else 0
+        wj = [(j0, 1 - (g - j0)), (j0 + 1, g - j0)] if J > 1 else [(0, 1.0)]
+        pel = max(0.0, 1 - (t * (z0 - z1)) / 0.06)   # the top 6 cm stays on the pelvis: the waistband
+        w = {}
+        for kk, a_ in wk:
+            for jj, b_ in wj:
+                if a_ * b_ > 0: w[chains[kk][jj]] = w.get(chains[kk][jj], 0) + a_ * b_ * (1 - pel)
+        if pel > 0: w["pelvis"] = pel
+        top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; s_ = sum(x for _, x in top)
+        for n, x in top: groups.setdefault(n, []).append((v.index, x / s_))
+    for n, lst in groups.items():
+        vg = o.vertex_groups.new(name=n)
+        for i, x in lst: vg.add([i], x, "REPLACE")
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); body.select_set(True)
+    bpy.context.view_layer.objects.active = body; bpy.ops.object.join()
+    print(f"[acc] skirt: procedural, z {z0:.2f}..{z1:.2f}, front gap {a.skirt_gap:.0f} deg, {K} x {J} skirt chains sb_{base}..{base + K - 1}, hem radius x {rings[-1][1]:.2f}")
+
+
 def main():
     a = args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -430,7 +535,7 @@ def main():
     uv_name = body.data.uv_layers.active.name
     for l in body.data.uv_layers.active.data: l.uv = (l.uv[0] * W / AW, l.uv[1])
     if len(a.items) > 4: sys.exit("at most four accessories per atlas")
-    four = len(a.items) > 2 or a.tail
+    four = len(a.items) > 2 or a.tail or a.skirt
     def slot_rect(slot):
         """(x, y, size) of an item's texture square in the right third: two items stack (top, bottom); with three or
         four (or a procedural tail) slot 0 keeps the top square and slots 1-3 share the bottom one as 2x2 cells."""
@@ -831,6 +936,8 @@ def main():
 
     if a.tail:
         add_tail(a, arm, body, atlas, slot_rect(len(a.items)), AW, H, uv_name, head, BP)
+    if a.skirt:
+        add_skirt(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0)), AW, H, uv_name, head, BP)
 
     os.makedirs(a.out, exist_ok=True)
     out = os.path.join(a.out, f"SB_Hero_{a.hero_id}_HD")

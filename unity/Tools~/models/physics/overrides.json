@@ -396,54 +396,9 @@
  },
  "lune": {
   "chains": [],
-  "verdict": "robe panels on cape chains (R1 fix 2026-12-04; offline sweep, swing and floor judged in the real build)",
-  "note": "remodel wave R1 2026-12-04 (separate parts, owner pick B): the knee-length robe's front and back panels below the hips are picked by box (L040, like Gloam's tabard) and hang on cape-kind chains from the pelvis with FloorBand (L043): pelvis-graded only, the front panel stood up stiffly when she lay in Death01 (real build 47464730497). Feather mantle ring rigid on spine_03 (L169); owl staff rigid on hand_r.",
-  "boxes": [
-   {
-    "kind": "cape",
-    "box": [
-     -0.4,
-     0.4,
-     0.45,
-     0.86,
-     0.0,
-     0.45
-    ],
-    "anchor": "pelvis",
-    "k0": 20,
-    "K": 4,
-    "J": 3,
-    "top": 0.8,
-    "rebind": [
-     "thigh_l",
-     "thigh_r",
-     "calf_l",
-     "calf_r"
-    ]
-   },
-   {
-    "kind": "cape",
-    "box": [
-     -0.4,
-     0.4,
-     0.45,
-     0.86,
-     -0.45,
-     -0.0001
-    ],
-    "anchor": "pelvis",
-    "k0": 24,
-    "K": 4,
-    "J": 3,
-    "top": 0.8,
-    "rebind": [
-     "thigh_l",
-     "thigh_r",
-     "calf_l",
-     "calf_r"
-    ]
-   }
-  ]
+  "tool": "accessory_attach.py",
+  "verdict": "robe skirt on skirt chains (R1 2026-12-05; offline sweep done, swing and floor judged in the real build)",
+  "note": "remodel wave R1 2026-12-05 (separate parts, owner pick B, gown-wave method): body regenerated in a T-pose with the robe cut at the hips into a tunic over trousers; the robe skirt is a procedural cloth ring (accessory_attach --skirt, the robe swatch tinted to the tunic) on 8 x 3 skirt chains sb_0..7 from the pelvis, open 50 degrees at the front; fused and on cape chains it crumpled into strips (real build 47477243567, L018). Feather mantle ring rigid on spine_03 (L169); owl staff rigid on hand_r."
  },
  "marrow": {
   "chains": [],

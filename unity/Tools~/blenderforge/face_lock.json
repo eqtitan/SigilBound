@@ -4,7 +4,7 @@
  "_r1": "remodel wave R1 (repairs, 2026-12-04): new separate-parts bodies for the six whose re-rigs tore in stage 14, faces measured on the new heads",
  "wenna": {"cx": 0, "cy": 0.15, "rx": 0.1, "ry": 0.09, "auto_cx": false, "mode": "avg"},
  "fennick": {"cx": 0, "cy": 0.15, "rx": 0.1, "ry": 0.09, "auto_cx": false, "mode": "avg"},
- "lune": {"cx": 0, "cy": 0.18, "rx": 0.12, "ry": 0.13, "auto_cx": false, "mode": "avg"},
+ "lune": {"cx": 0, "cy": 0.08, "rx": 0.1, "ry": 0.1, "auto_cx": false, "mode": "avg"},
  "marrow": {"cx": 0, "cy": 0.1, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "astrid": {"cx": 0.06, "cy": 0.11, "rx": 0.06, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "caspian": {"cx": 0, "cy": 0.15, "rx": 0.1, "ry": 0.1, "auto_cx": false, "mode": "avg"},
