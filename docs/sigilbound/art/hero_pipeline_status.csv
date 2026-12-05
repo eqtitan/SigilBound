@@ -1,21 +1,21 @@
 hero,kind,phase,p1,p2,p3,p4,p5,p6,owner,sent_back,see_before,see_now,holder,notes
-abel,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,,
+abel,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 aelira,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,,
 agathe,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,
 aldric,kit,P1,-,-,-,-,-,-,-,-,0.85,0.85,,
-amber,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,must-fix-models (hair); dark gaps beside the hair locks from behind to check,
+amber,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,must-fix-models (hair); dark gaps beside the hair locks from behind to check,see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 ambrose,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,,look: openings or brims
-ansel,kit,P1,-,-,-,-,-,-,-,-,0.64,0.64,,
-ashmira,i3d,P1,-,-,-,-,-,-,-,-,0.16,0.16,,
+ansel,kit,P1,-,-,-,-,-,-,-,-,0.64,0.64,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
+ashmira,i3d,P1,-,-,-,-,-,-,-,-,0.16,0.16,regen-b (textures and cape corners),pale see-through holes at both lower cape corners (action-sets review)
 astrid,i3d,P1,-,-,-,-,-,-,-,-,5.55,5.55,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst under)
 augustin,i3d,P1,-,-,-,-,-,-,-,-,1.48,1.48,,
-aurelia,kit,P1,-,-,-,-,-,-,-,-,4.92,4.92,remodel-programme (queued G1 gowns),missing surfaces (worst top)
+aurelia,kit,P1,-,-,-,-,-,-,-,-,4.92,4.92,remodel-programme (queued G1 gowns),missing surfaces (worst top); see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 auren,kit,P1,-,-,-,-,-,-,-,-,0.96,0.96,,
 aurex,i3d,P1,-,-,-,-,-,-,-,-,6.17,6.17,regen-b (P0 rebuild queue),missing surfaces (worst side_r)
 aveline,i3d,P1,-,-,-,-,-,-,-,-,1.58,1.58,,look: openings or brims
 azura,kit,P1,-,-,-,-,-,-,-,-,2.29,2.29,regen-a (portrait mismatch; route b),portrait: long flowing dark hair and a crown; model has short shaved sides
 barley,i3d,P1,-,-,-,-,-,-,-,-,12.94,12.94,remodel-programme (its shipped remodel; regenerates through P0),missing surfaces (worst front)
-bastian,kit,P1,-,-,-,-,-,-,-,-,0.70,0.70,,
+bastian,kit,P1,-,-,-,-,-,-,-,-,0.70,0.70,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 benedict,i3d,P1,-,-,-,-,-,-,-,-,14.21,14.21,regen-a (P0 rebuild queue),missing surfaces (worst q_br)
 bram,kit,P1,-,-,-,-,-,-,-,-,1.03,1.03,,
 brann,kit,P1,-,-,-,-,-,-,-,-,1.50,1.50,,look: openings or brims
@@ -40,9 +40,9 @@ dunstan,kit,P1,-,-,-,-,-,-,-,-,2.02,2.02,hero-solids after aaa/brega-shield merg
 edric,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
 elowen,kit,P1,-,-,-,-,-,-,-,-,0.92,0.92,,
 ember,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
-emeric,kit,P1,-,-,-,-,-,-,-,-,1.37,1.37,,
+emeric,kit,P1,-,-,-,-,-,-,-,-,1.37,1.37,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 fabian,kit,P1,-,-,-,-,-,-,-,-,0.29,0.29,regen-a (portrait mismatch; route b),portrait: bearded gnome with brown hair; model is bald and beardless
-faelan,kit,P1,-,-,-,-,-,-,-,-,4.95,4.95,must-fix-models (hair),missing surfaces (worst top)
+faelan,kit,P1,-,-,-,-,-,-,-,-,4.95,4.95,must-fix-models (hair),missing surfaces (worst top); see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 fennick,i3d,P1,-,-,-,-,-,-,-,-,10.37,10.37,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst side_r)
 gideon,kit,P1,-,-,-,-,-,-,-,-,2.80,2.80,,look: openings or brims
 gloam,i3d,P1,-,-,-,-,-,-,-,-,4.41,4.41,regen-b (P0 rebuild queue),missing surfaces (worst under)
@@ -62,11 +62,11 @@ ignis,kit,P1,-,-,-,-,-,-,-,-,0.39,0.39,,
 ilsabet,kit,P1,-,-,-,-,-,-,-,-,4.71,4.71,must-fix-models (hair),missing surfaces (worst q_fl)
 imogen,kit,P1,-,-,-,-,-,-,-,-,0.57,0.57,remodel-programme (queued G1 gowns),
 isla,kit,P1,-,-,-,-,-,-,-,-,1.76,1.76,,look: openings or brims
-ivo,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,,look: openings or brims
+ivo,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 jasper,i3d,P1,-,-,-,-,-,-,-,-,3.97,3.97,regen-b (P0 rebuild queue),missing surfaces (worst side_r)
 jory,kit,P1,-,-,-,-,-,-,-,-,0.60,0.60,,
 juno,kit,P1,-,-,-,-,-,-,-,-,0.13,0.13,,
-kaelith,kit,P1,-,-,-,-,-,-,-,-,0.28,0.28,,
+kaelith,kit,P1,-,-,-,-,-,-,-,-,0.28,0.28,regen-a (purple disc); gear-physics changes her GLB on claude/gear-physics-2,flat purple disc behind the head; gown splits over the legs when lying; check wings on build 47510713869
 kaija,kit,P1,-,-,-,-,-,-,-,-,0.47,0.47,,
 kaito,kit,P1,-,-,-,-,-,-,-,-,1.24,1.24,,
 kasimir,kit,P1,-,-,-,-,-,-,-,-,1.71,1.71,,look: openings or brims
@@ -79,7 +79,7 @@ linnet,kit,P1,-,-,-,-,-,-,-,-,1.23,1.23,,
 liora,kit,P1,-,-,-,-,-,-,-,-,1.07,1.07,remodel-programme (queued G1 gowns),
 loam,kit,P1,-,-,-,-,-,-,-,-,2.29,2.29,,look: openings or brims
 lucan,kit,P1,-,-,-,-,-,-,-,-,0.80,0.80,,
-lumen,kit,P1,-,-,-,-,-,-,-,-,1.08,1.08,,
+lumen,kit,P1,-,-,-,-,-,-,-,-,1.08,1.08,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 lune,i3d,P1,-,-,-,-,-,-,-,-,15.01,15.01,remodel-programme (aaa/remodel-r1b),missing surfaces (worst top)
 lyra,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,remodel-programme (queued G1 gowns),
 mabon,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
@@ -87,7 +87,7 @@ maelis,i3d,P1,-,-,-,-,-,-,-,P5->P1 2026-12-05: see-through ring at the right sho
 malachar,kit,P1,-,-,-,-,-,-,-,-,0.66,0.66,,
 marisol,kit,P1,-,-,-,-,-,-,-,-,0.93,0.93,,
 marrow,i3d,P1,-,-,-,-,-,-,-,-,16.92,16.92,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst under)
-merrit,kit,P1,-,-,-,-,-,-,-,-,1.11,1.11,,
+merrit,kit,P1,-,-,-,-,-,-,-,-,1.11,1.11,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 mira,kit,P1,-,-,-,-,-,-,-,-,1.83,1.83,incoming model (wave 1 #113),look: openings or brims
 morag,kit,P1,-,-,-,-,-,-,-,-,0.67,0.67,,
 morvoren,i3d,P1,-,-,-,-,-,-,-,-,6.36,6.36,regen-a (P0 rebuild queue),missing surfaces (worst under)
@@ -105,11 +105,11 @@ odo,i3d,P1,FAIL 2026-12-05 (x4): P1 patch reviews 1-3 and the P0 own-mesh rebuil
 ondessa,kit,P1,-,-,-,-,-,-,-,-,1.32,1.32,,
 oriel,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,,
 orla,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,,
-oswin,kit,P1,-,-,-,-,-,-,-,-,1.14,1.14,,
+oswin,kit,P1,-,-,-,-,-,-,-,-,1.14,1.14,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 ottavia,kit,P1,-,-,-,-,-,-,-,-,0.17,0.17,,
 pell,kit,P1,-,-,-,-,-,-,-,-,0.65,0.65,incoming model (wave 1 #113),
 pernille,kit,P1,-,-,-,-,-,-,-,-,1.01,1.01,,
-perpetua,i3d,P1,-,-,-,-,-,-,-,-,26.06,26.06,regen-a (P0 rebuild queue),missing surfaces (worst q_br)
+perpetua,i3d,P1,-,-,-,-,-,-,-,-,26.06,26.06,regen-a (P0 rebuild queue),missing surfaces; floating shards at the hands; near-black body; sinks when lying (gear-physics review)
 perrin,kit,P1,-,-,-,-,-,-,-,-,1.91,1.91,,look: openings or brims
 pike,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (portrait mismatch; route b),portrait: tricorn and shaggy hair; model has a blue cap
 poppy,i3d,P1,-,-,-,-,-,-,-,-,2.41,2.41,,look: openings or brims
@@ -124,7 +124,7 @@ sable,kit,P1,-,-,-,-,-,-,-,-,0.23,0.23,,
 saoirse,kit,P1,-,-,-,-,-,-,-,-,0.53,0.53,,
 saskia,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the left arm and body; loose shards and blade strand remain,-,-,-,-,-,-,-,12.90,12.90,hero-solids (P0 proof hero; route b next),missing surfaces (worst top)
 selene,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,,
-seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,,look: openings or brims
+seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,regen-a (after its current heroes); hair stays with must-fix,open slit down the centre back of the gown; gap at the waist when she arches
 sienna,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
 silas,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,regen-b (portrait mismatch; route b),portrait: long tied-back hair; model is short with shaved sides
 solenne,kit,P1,-,-,-,-,-,-,-,-,0.90,0.90,,
@@ -142,19 +142,19 @@ tindra,kit,P1,-,-,-,-,-,-,-,-,0.80,0.80,,
 tobias,kit,P1,-,-,-,-,-,-,-,-,1.73,1.73,,look: openings or brims
 ulfgar,kit,P1,-,-,-,-,-,-,-,-,0.68,0.68,,
 umbra,kit,P1,-,-,-,-,-,-,-,-,0.10,0.10,,
-vaelith,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,,
+vaelith,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 velka,kit,P1,-,-,-,-,-,-,-,-,0.25,0.25,,
 vesper,kit,P1,-,-,-,-,-,-,-,-,0.66,0.66,,
 vessa,i3d,P1,-,-,-,-,-,-,-,-,2.05,2.05,,look: openings or brims
 vex,i3d,P1,-,-,-,-,-,-,-,-,7.87,7.87,incoming model (#112),missing surfaces (worst side_l)
-vorgrim,i3d,P1,-,-,-,-,-,-,-,-,8.11,8.11,regen-a (P0 rebuild queue),missing surfaces (worst under)
+vorgrim,i3d,P1,-,-,-,-,-,-,-,-,8.11,8.11,regen-a (P0 rebuild queue),gaps at knee and hip in Jog; sword breaks up in Sword_Attack; sinks when lying (gear-physics review)
 wendel,kit,P1,-,-,-,-,-,-,-,-,9.01,9.01,regen-b (P0 rebuild queue),missing surfaces (worst q_br)
 wenna,i3d,P1,-,-,-,-,-,-,-,-,17.64,17.64,remodel-programme (aaa/remodel-r1b),missing surfaces (worst q_fl)
-wick,kit,P1,-,-,-,-,-,-,-,-,0.55,0.55,,
+wick,kit,P1,-,-,-,-,-,-,-,-,0.55,0.55,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 wren,kit,P1,-,-,-,-,-,-,-,-,0.50,0.50,incoming model (wave 1 #113),
 wynn,kit,P1,-,-,-,-,-,-,-,-,0.87,0.87,regen-a (portrait mismatch; route b),portrait: tousled brown hair and no cap; model has a white cap
 wystan,i3d,P1,-,-,-,-,-,-,-,-,4.17,4.17,regen-a (P0 rebuild queue),missing surfaces (worst under)
 ysabeau,kit,P1,-,-,-,-,-,-,-,-,0.44,0.44,,
 ysolde,kit,P1,-,-,-,-,-,-,-,-,1.79,1.79,incoming model (wave 1 #113),look: openings or brims
 ysra,kit,P1,-,-,-,-,-,-,-,-,0.62,0.62,,
-zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,,
+zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (after its current heroes); hair stays with must-fix,thin floating strands beside the head

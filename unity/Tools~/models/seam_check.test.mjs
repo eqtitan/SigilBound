@@ -49,3 +49,26 @@ test("new geometry (isNew) counts as patch even with spread UVs", () => {
   assert.equal(seams.length, 1);
   assert.equal(seams[0].kind, "patch");
 });
+
+// normals for the quad's six vertices: all +z (flat), or the shared edge's copies tilted apart about the y axis
+const tilt = (deg) => { const r = deg * Math.PI / 180; return [Math.sin(r), 0, Math.cos(r)]; };
+function withNormals(q, left, right) { const N = new Float64Array(18); for (let v = 0; v < 6; v++) N.set(v < 3 ? left(v) : right(v), v * 3); return N; }
+
+test("a lighting seam (smooth surface, copies 30 degrees apart) is a split", () => {
+  const q = quad(); const N = withNormals(q, (v) => (v === 0 ? [0, 0, 1] : tilt(-15)), (v) => (v === 4 ? [0, 0, 1] : tilt(15)));
+  const { splits } = seamEdges(q, null, () => false, { normals: N });
+  assert.equal(splits.length, 1);
+});
+
+test("a flat-shaded quad (every normal its face's) has no split", () => {
+  const q = quad(); const N = withNormals(q, () => [0, 0, 1], () => [0, 0, 1]);
+  assert.equal(seamEdges(q, null, () => false, { normals: N }).splits.length, 0);
+});
+
+test("--p0: any island-border step of 25/255 counts, even a designed-looking border", () => {
+  const alb = albedo((u) => (u < 0.5 ? [120, 90, 60] : [160, 90, 60]));
+  assert.equal(seamEdges(quad(), alb).seams.length, 0);
+  const { seams } = seamEdges(quad(), alb, () => false, { p0: true });
+  assert.equal(seams.length, 1);
+  assert.equal(seams[0].kind, "step");
+});

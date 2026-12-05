@@ -490,6 +490,26 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
     "blend": [("spine_03", 0.5, lambda p: p.y > 0.04 and 1.36 < p.z < 1.50)],   # hair ends on the upper back
     "fill_max": 3.0, "fan_fill": True,
     "glow_hue": (400, 400)}
+# Odo REGENERATED 2026-12-05 (hero pipeline P0, route b): frog hood with a short mantle as on his portrait (no long cape),
+# club held down at his right side. The body sits 12 cm right of the box centre (the club widens the box, L065), so
+# every joint carries its own x.
+BATCH["odo"] = {**_STD,
+    # a P0 body is one watertight skin: never tear it at the T-pose step (the first try shattered both arms and reopened
+    # 28 m of edges). Armpit faces stretch in the bind pose only, which no clip shows.
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,   # arm_reach strips thick arms onto the clavicle (remodel session, Wenna)
+    "joints": {
+        "pelvis": (0.12, 0.06, 0.70), "spine_01": (0.12, 0.07, 0.83), "spine_02": (0.12, 0.08, 0.98), "spine_03": (0.12, 0.08, 1.13),
+        "neck": (0.12, 0.08, 1.38), "head": (0.12, 0.06, 1.45), "head_top": (0.12, 0.06, 1.80),
+        "shoulder_l": (0.50, 0.08, 1.25), "elbow_l": (0.64, 0.08, 1.00), "wrist_l": (0.70, 0.06, 0.70), "handend_l": (0.70, 0.04, 0.52),
+        "shoulder_r": (-0.27, 0.08, 1.25), "elbow_r": (-0.43, 0.08, 1.00), "wrist_r": (-0.41, 0.06, 0.72), "handend_r": (-0.40, 0.04, 0.57),
+        "hip_l": (0.30, 0.04, 0.62), "hip_r": (-0.05, 0.04, 0.62), "knee_l": (0.39, 0.03, 0.36), "knee_r": (-0.13, 0.03, 0.36),
+        "ankle_l": (0.39, 0.04, 0.12), "ankle_r": (-0.13, 0.04, 0.12), "toe_l": (0.41, -0.20, 0.02), "toe_r": (-0.15, -0.20, 0.02),
+    },
+    # the club's lower end is FUSED to his right thigh in this body: a longer rigid line cuts the leg open (8 m of edges),
+    # this one leaves the end on the leg (strips in Death01). Next: body without the club + the club as its own part.
+    "rigid": [("hand_r", _near_line((-0.74, 0.0, 1.21), (-0.37, 0.0, 0.30), 0.15)),
+              ("lowerarm_r", _limb((-0.43, 0.08, 1.00), (-0.41, 0.06, 0.72), 0.12, 0.06))],
+    "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
 
 # Fabian Orrery (Epic, Light; regen worker A, route (b) 2026-12-05): regenerated from his portrait (gnome scholar, long

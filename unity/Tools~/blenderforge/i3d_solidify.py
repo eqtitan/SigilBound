@@ -38,7 +38,7 @@ def act(ob):
 # ---- 1. closed surface
 hi = mk("hi", pos, idx); act(hi)
 bm = bmesh.new(); bm.from_mesh(hi.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(hi.data); bm.free()
-grow = 1.0 * VOX
+grow = 1.5 * VOX   # the fill's edge can reach 1.5 voxels past the true surface (it includes the surface voxels): cover it
 m = hi.modifiers.new("s", "SOLIDIFY"); m.thickness = 2 * grow; m.offset = 0.0; m.use_even_offset = False
 bpy.ops.object.modifier_apply(modifier="s")
 # interior fill from the driver (enclosed space as solid voxels, one voxel under the surface): joined in, so the remesh
@@ -55,7 +55,7 @@ hi.data.remesh_voxel_size = VOX; hi.data.remesh_voxel_adaptivity = 0.0
 bpy.ops.object.voxel_remesh()
 # pull the surface back in, but keep 0.75 voxel a side: a single-layer cape must keep a real thickness (about 11 mm),
 # or its two sides pass through each other when decimated and show as see-through specks
-m = hi.modifiers.new("d", "DISPLACE"); m.mid_level = 0.0; m.strength = -0.25 * grow
+m = hi.modifiers.new("d", "DISPLACE"); m.mid_level = 0.0; m.strength = -(grow - 0.75 * VOX)
 bpy.ops.object.modifier_apply(modifier="d")
 log("voxel remesh", len(hi.data.vertices), "verts")
 # islands: drop inner cavities (negative volume) and chips
@@ -94,12 +94,86 @@ if vol < 0:
 bm.to_mesh(lo.data); bm.free(); lo.data.update()
 log("decimated to", len(lo.data.polygons), "tris")
 
-# ---- 3. UVs
+# ---- 3. UVs: few large charts, even texel density (L182)
+# Smart UV Project cuts this mesh into hundreds of tiny islands (noisy face normals), so most of the atlas goes to
+# gutters and every island seam blocks the build-time LOD collapse (L116). ABF on large charts keeps angles, not areas,
+# and squashed convoluted parts (Aveline's braid) to a blur. So: grow charts on a smoothed normal field, unwrap them,
+# then cut out the faces left under 0.3x the median texel density and unwrap again until they are under 2% of the area.
+UV_MARGIN = 0.0015
+def chart_seams(mesh, angle_deg=66.0, min_faces=40):
+    import heapq
+    bm = bmesh.new(); bm.from_mesh(mesh); bm.faces.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+    F = len(bm.faces)
+    nrm = np.array([f.normal[:] for f in bm.faces]); area = np.array([f.calc_area() for f in bm.faces])
+    nb = [[h.index for e in f.edges for h in e.link_faces if h.index != f.index] for f in bm.faces]
+    src = np.repeat(np.arange(F), [len(x) for x in nb]); dst = np.array([j for x in nb for j in x], np.int64)
+    sm = nrm.copy()
+    for _ in range(4):
+        w = sm * area[:, None]; acc = w.copy()
+        for c in range(3): acc[:, c] += np.bincount(src, weights=w[dst, c], minlength=F)
+        sm = acc / np.maximum(np.linalg.norm(acc, axis=1, keepdims=True), 1e-9)
+    cosT = math.cos(math.radians(angle_deg))
+    chart = np.full(F, -1); c = 0
+    for s in np.argsort(-area):
+        if chart[s] >= 0: continue
+        cn = sm[s] * area[s]; chart[s] = c; heap = [(-float(sm[j] @ sm[s]), j) for j in nb[s]]; heapq.heapify(heap)
+        while heap:
+            _, j = heapq.heappop(heap)
+            if chart[j] >= 0: continue
+            mean = cn / max(np.linalg.norm(cn), 1e-9)
+            if sm[j] @ mean < cosT or nrm[j] @ mean < cosT - 0.15: continue
+            chart[j] = c; cn = cn + sm[j] * area[j]
+            for k in nb[j]:
+                if chart[k] < 0: heapq.heappush(heap, (-float(sm[k] @ mean), k))
+        c += 1
+    for _ in range(8):   # merge charts under min_faces into the neighbour with the longest shared border
+        ids, counts = np.unique(chart, return_counts=True); small = set(ids[counts < min_faces].tolist())
+        if not small: break
+        border = {}
+        for e in bm.edges:
+            if len(e.link_faces) != 2: continue
+            a, b = chart[e.link_faces[0].index], chart[e.link_faces[1].index]
+            if a != b:
+                for x, y in ((a, b), (b, a)):
+                    if x in small: border.setdefault(x, {}); border[x][y] = border[x].get(y, 0) + e.calc_length()
+        size = dict(zip(ids.tolist(), counts.tolist()))
+        for x in sorted(small, key=lambda k: size[k]):
+            if x in border and border[x]: chart[chart == x] = max(border[x], key=border[x].get)
+    for e in bm.edges:
+        lf = e.link_faces
+        e.seam = bool(len(lf) != 2 or chart[lf[0].index] != chart[lf[1].index])
+    bm.to_mesh(mesh); bm.free()
+    return int(len(np.unique(chart)))
+def thin_share_split(mesh, floor=0.3, goal=0.02):
+    bm = bmesh.new(); bm.from_mesh(mesh); bm.faces.ensure_lookup_table(); ul = bm.loops.layers.uv.active
+    a3 = np.array([f.calc_area() for f in bm.faces]); au = np.zeros(len(bm.faces))
+    for f in bm.faces:
+        L = f.loops; n = len(L)
+        au[f.index] = abs(sum(L[i][ul].uv.x * L[(i + 1) % n][ul].uv.y - L[(i + 1) % n][ul].uv.x * L[i][ul].uv.y for i in range(n))) / 2
+    r = au / np.maximum(a3, 1e-12); thin = r < floor * np.median(r); share = float(a3[thin].sum() / a3.sum())
+    if share >= goal:
+        for e in bm.edges:
+            lf = e.link_faces
+            if len(lf) == 2 and thin[lf[0].index] != thin[lf[1].index]: e.seam = True
+        bm.to_mesh(mesh)
+    bm.free()
+    return share
+n_charts = chart_seams(lo.data)
+thin = []
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=math.radians(78), island_margin=0.0015, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+for _ in range(5):
+    bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=UV_MARGIN)   # SLIM (MINIMUM_STRETCH) left whole charts empty
+    bpy.ops.object.mode_set(mode="OBJECT")
+    thin.append(round(thin_share_split(lo.data), 3))
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    if thin[-1] < 0.02: break
 bpy.ops.uv.select_all(action="SELECT")
-bpy.ops.uv.pack_islands(margin=0.0015)
+try:
+    bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=UV_MARGIN, shape_method="CONCAVE")
+except TypeError:
+    bpy.ops.uv.pack_islands(margin=UV_MARGIN)
 bpy.ops.object.mode_set(mode="OBJECT")
+log("uv: %d charts, thin-texel share per round %s" % (n_charts, thin))
 
 # ---- source lookups
 src_bvh = BVHTree.FromPolygons([Vector(p) for p in pos.tolist()], idx.tolist())
@@ -131,16 +205,19 @@ for name, path in meta["maps"].items():
     im = bpy.data.images.load(path); w, h = im.size
     px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px)
     maps[name] = px.reshape(h, w, 4)[::-1]   # top row first, like glTF v
-def sample(img, suv):
+def sample(img, suv):   # bilinear: a nearest texel lands one texel off on either side of a new island border
     h, w = img.shape[:2]
-    x = np.clip(((suv[:, 0] % 1.0) * w).astype(np.int64), 0, w - 1); y = np.clip(((suv[:, 1] % 1.0) * h).astype(np.int64), 0, h - 1)
-    return img[y, x]
+    x = (suv[:, 0] % 1.0) * w - 0.5; y = (suv[:, 1] % 1.0) * h - 0.5
+    x0 = np.floor(x).astype(np.int64); y0 = np.floor(y).astype(np.int64); fx = (x - x0)[:, None]; fy = (y - y0)[:, None]
+    x0 %= w; y0 %= h; x1 = (x0 + 1) % w; y1 = (y0 + 1) % h
+    return (img[y0, x0] * (1 - fx) + img[y0, x1] * fx) * (1 - fy) + (img[y1, x0] * (1 - fx) + img[y1, x1] * fx) * fy
 
 # ---- 4a. colours on the dense remesh, inpainted where unreliable
 hv = np.empty(len(hi.data.vertices) * 3, np.float32); hi.data.vertices.foreach_get("co", hv); hv = hv.reshape(-1, 3)
 hn = np.empty(len(hi.data.vertices) * 3, np.float32); hi.data.vertices.foreach_get("normal", hn); hn = hn.reshape(-1, 3)
 ht = np.empty(len(hi.data.polygons) * 3, np.int32); hi.data.polygons.foreach_get("vertices", ht); ht = ht.reshape(-1, 3)
 fi, loc, dist = nearest(hv); bc = bary(fi, loc); ok = reliable(fi, dist, hn)
+log("reliability tests on the dense mesh: normal agrees %.1f%%, within 3 voxels %.1f%%, source face is original %.1f%%" % (100 * ((sn[fi] * hn).sum(1) > 0.2).mean(), 100 * (dist < 3 * VOX).mean(), 100 * (fi < ORIG).mean()))
 hcol = {k: sample(img, src_uv(fi, bc)).astype(np.float64) for k, img in maps.items()}
 ed = np.concatenate([ht[:, [0, 1]], ht[:, [1, 2]], ht[:, [2, 0]]]); ed = np.concatenate([ed, ed[:, ::-1]])
 NV = len(hv)
@@ -239,12 +316,47 @@ for i, p in enumerate(tp.tolist()):
     k = fnh(p)[2]; hall[i] = 0 if k is None else k
 ok &= hok[ht[hall]].sum(1) >= 2
 log("texels: %d covered (%.0f%% of the atlas), %.1f%% reliable" % (len(tp), 100 * cover.mean(), 100 * ok.mean()))
+# ---- border match (L182): the two sides of a UV-island border are the same surface but separate texels, baked from
+# different nearest points, reliable on one side and inpainted on the other: a colour step the seam check sees on every
+# P0 hero. Texels within BAND px of an island edge take the mean of every covered texel (any island) within R of them
+# in 3D, blended in by distance to the edge, so both sides meet on one colour.
+from mathutils.kdtree import KDTree
+BAND = 4
+inside = cover.copy(); dist_px = np.full((TEX, TEX), 99, np.int32)
+for d in range(BAND):
+    er = inside.copy()
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        er &= np.roll(np.roll(inside, dy, 0), dx, 1)
+    dist_px[inside & ~er] = d; inside = er
+band = dist_px < BAND
+# texel size in metres: median 3D step between horizontally adjacent covered texels
+hx = cover & np.roll(cover, -1, 1)
+step = np.linalg.norm(tex_pos[hx] - np.roll(tex_pos, -1, 1)[hx], axis=1)
+texel_m = float(np.median(step[step > 0])) if (step > 0).any() else VOX
+R = 1.6 * texel_m
+cov_id = -np.ones((TEX, TEX), np.int64); cov_id[ys, xs] = np.arange(len(ys))
+by, bx = np.nonzero(band); band_i = cov_id[by, bx]
+kd = KDTree(len(tp))
+for i, p in enumerate(tp.tolist()): kd.insert(p, i)
+kd.balance()
+band_nb = []
+for p in tp[band_i].tolist():
+    band_nb.append([j for (_, j, _) in kd.find_range(p, R)])
+band_w = (1.0 - dist_px[by, bx] / BAND)[:, None]
+log("border match: %d texels in a %d px band, texel %.2f mm, radius %.2f mm" % (len(band_i), BAND, texel_m * 1000, R * 1000))
+def border_match(out):
+    flat = out[ys, xs].copy(); new = flat.copy()
+    for k, nbl in enumerate(band_nb):
+        if len(nbl) > 1:
+            m = flat[nbl].mean(0); i = band_i[k]; new[i] = band_w[k] * m + (1 - band_w[k]) * flat[i]
+    out = out.copy(); out[ys, xs] = new; return out
 # inpainted colour for the unreliable texels: mean of the nearest dense face's corners
 badi = np.nonzero(~ok)[0]; hface = hall[badi]
 for name, img in maps.items():
     col = sample(img, suv).astype(np.float64)
     if len(badi): col[badi] = hcol[name][ht[hface]].mean(1)
     out = np.zeros((TEX, TEX, 4)); out[ys, xs] = col; out[..., 3] = np.where(cover, np.maximum(out[..., 3], 1.0 if img[..., 3].min() >= 0.999 else out[..., 3]), 0)
+    if len(band_i): out = border_match(border_match(out))   # two passes: the second spreads the shared colour
     filled = cover.copy()
     for _ in range(12):   # dilate islands into the padding
         acc = np.zeros_like(out); cnt = np.zeros((TEX, TEX))

@@ -31,7 +31,7 @@ function rarityOf(id) {
 
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
-const vals = new Set(["--tris", "--tex", "--voxel", "--vote"].map(opt).filter(Boolean));
+const vals = new Set(["--tris", "--tex", "--voxel", "--vote", "--parity"].map(opt).filter(Boolean));
 const [hero, inArg, outArg] = argv.filter((a) => !a.startsWith("--") && !vals.has(a));
 const srcDir = path.join(HERE, "heroes_hd"), src = inArg || path.join(srcDir, `SB_Hero_${hero}_HD.glb`);
 const outDir = outArg || srcDir; fs.mkdirSync(outDir, { recursive: true });
@@ -91,36 +91,39 @@ for (const [name, exts] of [["albedo", ["jpg", "png"]], ["glow", ["png", "jpg"]]
     for (let i = 0; i <= k; i++) for (let j = 0; j <= k - i; j++) { const u = i / k, w = j / k, q = 1 - u - w; put([a[0] * q + b[0] * u + c[0] * w, a[1] * q + b[1] * u + c[1] * w, a[2] * q + b[2] * u + c[2] * w]); }
   }
   const count = new Uint8Array(N), dist = new Uint8Array(N), lab = new Uint8Array(N), VOTE = +(opt("--vote") || 23);
-  const seen = [0, 1, 2, 3, 4].map(() => new Uint8Array(N));   // per voxel: rays that met limb 1..4
+  const par = new Uint8Array(N), odd = new Uint8Array(N), PARITY = +(opt("--parity") || 17);
   for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     if (!dx && !dy && !dz) continue;
     const R = Math.min(250, Math.round(0.6 / v / Math.hypot(dx, dy, dz)));
-    dist.fill(0); lab.fill(0);
+    dist.fill(0); par.fill(0);
     for (let zi = 0; zi < nz; zi++) { const z = dz > 0 ? nz - 1 - zi : zi, z2 = z + dz; if (z2 < 0 || z2 >= nz) continue;
       for (let yi = 0; yi < ny; yi++) { const y = dy > 0 ? ny - 1 - yi : yi, y2 = y + dy; if (y2 < 0 || y2 >= ny) continue;
         for (let xi = 0; xi < nx; xi++) { const x = dx > 0 ? nx - 1 - xi : xi, x2 = x + dx; if (x2 < 0 || x2 >= nx) continue;
           const q = at(x2, y2, z2), p = at(x, y, z);
           const d = S[q] ? 1 : dist[q] ? dist[q] + 1 : 0;
-          if (d && d <= R) { dist[p] = d; count[p]++; const g = S[q] ? G[q] : lab[q]; lab[p] = g; if (g < 5) seen[g][p]++; }
+          if (d && d <= R) { dist[p] = d; count[p]++; }
+          // parity of the surface layers crossed on the way out along this direction: odd = this voxel is inside
+          const pr = S[q] && !S[p] ? par[q] ^ 1 : par[q]; par[p] = pr; if (pr) odd[p]++;
         } } }
   }
   const inside = new Uint8Array(N); let ni = 0;
+  // INSIDE = enclosed (VOTE of 26 rays meet the surface) AND inside by parity (at least PARITY of 26 rays cross an odd
+  // number of surface layers on the way out). The space between two legs, or between an arm and the body, crosses each
+  // limb twice (even), so it stays empty and no sheet joins them; the inside of the torso stays solid right up to the
+  // shoulders and hips. (The earlier limb-label rule emptied the torso near the limbs and left inner walls.)
   let between = 0;
-  for (let p = 0; p < N; p++) if (!S[p] && count[p] >= VOTE) {
-    // Inside a limb every ray meets that limb's own skin first. A voxel that sees a limb AND a good share of anything
-    // else (the other leg, the torso, the cape) is the space between them: left empty, so no sheet joins an arm to the
-    // body (all three first P0 reviews failed on such sheets). Six other rays are allowed for the inside of a joint.
-    let gap = false; for (let g = 1; g <= 4; g++) if (seen[g][p] >= 3 && count[p] - seen[g][p] >= 6) gap = true;
-    if (gap) { between++; continue; }
-    inside[p] = 1;
-  }
-  console.log(`  ${between} enclosed voxels left empty (between a limb and another part)`);
+  for (let p = 0; p < N; p++) if (!S[p] && count[p] >= VOTE) { if (odd[p] >= PARITY) inside[p] = 1; else between++; }
+  console.log(`  ${between} enclosed voxels left empty (outside by parity: between parts)`);
   // keep only voxels with no empty neighbour (one voxel under the surface), then emit the faces that border non-fill
   const nb = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const keep = new Uint8Array(N);
   for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
     const p = at(x, y, z); if (!inside[p]) continue;
-    keep[p] = 1; ni++;   // no erosion: the fill must overlap the shell's inner side, or a thin void (an inner wall) survives
+    keep[p] = 1; ni++;
+    // the fill also takes the surface voxels it touches, so it overlaps the shell everywhere. With its edge only at the
+    // inner face of the surface voxels, thin voids were left between fill and shell: a labyrinth of inner walls that
+    // took half the texture and half the triangles (found on the regenerated Odo: 31 % of the skin lay off the source)
+    for (const [a, b, c] of nb) { const q = at(x + a, y + b, z + c); if (S[q] && !keep[q]) { keep[q] = 2; } }
   }
   const bp = [], bi = [];
   const corner = (x, y, z) => [mn[0] + (x - pad) * v, mn[1] + (y - pad) * v, mn[2] + (z - pad) * v];
