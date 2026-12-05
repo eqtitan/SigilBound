@@ -64,7 +64,7 @@ namespace Sigilbound.Core
         // landing sprawl and the slam spilled off the frame, build 4a16eca6).
         // Calibrated from the Titan's real bounds logged by the cine tour (build e83baeed: 8.7 m wide, 8.9 m tall, about 6 m deep,
         // 11 m with the fists up, for a 6.24 m head height): BodyTop, BodyWide and BodyDeep are shares of that height.
-        public const double BodyTop = 1.35, BodyWide = 0.65, BodyDeep = 0.45, FistsUp = 1.75;
+        public const double BodyTop = 1.35, BodyWide = 0.65, BodyDeep = 0.6, FistsUp = 1.75;   // BodyDeep: the model sits up to 1.4 m forward of its feet point (landing crouch, build 69d6019b)
         public static List<V3> TitanPoints(V3 feet, double height)
         {
             double horns = height * BodyTop, w = height * BodyWide, d = height * BodyDeep;

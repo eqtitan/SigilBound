@@ -544,7 +544,9 @@ namespace Sigilbound.Client
             var teamC = Arena.ToUnity(BattleLayout.TeamCentre); int outward = Vector3.Dot(side, tp - teamC) >= 0 ? 1 : -1;
             var lean = v.transform.position - dir * (float)(H * TitanShots.SlamLean);
             var (eye, look, ofov) = Shot(ShotKind.Side, v.transform.position, H, outward, target, lean, Arena.ToUnity(TitanShots.FistsTop(V(v.transform.position), H)));
-            var (eye3, look3, fov3) = Shot(ShotKind.Duel, v.transform.position, H, outward);
+            // the aftermath holds the slam shot and then fades to the battle view: the blend to a Duel from behind the team passed
+            // close to the Titan and filled the frame with it (build 69d6019b frames 172-188)
+            var (eye3, look3, fov3) = (eye, look, ofov);
             string clip = TClip(m, "fists", "Ult_Overhead", "Sword_Attack", "Punch_Cross"); bool own = clip == TS.ClipOf("fists", null);
             float top = own ? (float)TS.Ev("fists", "top", 0.375) : 0.28f, contact = own ? (float)TS.Ev("fists", "impact", 0.56) : 0.55f;
             m.PlayFrom(clip, 0f, 0.9f); body?.Charge(1, 0.5f);
