@@ -59,7 +59,7 @@ static class SceneAudioTests
         }
         check(bad.Count == 0, "scene audio: music -16 LUFS +-1 and <= -1 dBTP, beds and positional loops -24 +-2 and <= -3 dBTP, the sting's loudest 400 ms -11 +-2, nothing clipped (AUDIO_STANDARD 2)" + (bad.Count > 0 ? " - " + string.Join("; ", bad) : ""));
 
-        // loops meet themselves: no step at the wrap, no change of texture (at most 2.5x the file's own window-to-window change; act 2 was 3.4x until its loop point was re-arranged, L157)
+        // loops meet themselves: no step at the wrap, no change of texture (at most 2.5x the file's own window-to-window change; act 2 was 3.4x until its loop point was re-arranged, L168)
         var seams = files.Where(rows.ContainsKey).Where(f => f != "music_victory.ogg").Where(f =>
             V(rows[f], "seam_jump") > 4 || V(rows[f], "seam_spec") > 2.5).ToList();
         check(seams.Count == 0, "scene audio: every loop is seamless (wrap step <= 4x the sample-to-sample RMS; texture change <= 2.5x)" + (seams.Count > 0 ? " - " + string.Join(", ", seams) : ""));
@@ -70,7 +70,7 @@ static class SceneAudioTests
         var bright = files.Where(rows.ContainsKey).Where(f => V(rows[f], "presence_db") > (f.StartsWith("music_") ? -12.5 : 13)).ToList();
         check(bright.Count == 0, "scene audio: presence <= -12.5 dB on music, <= +13 dB on beds (meadow was +19.9)" + (bright.Count > 0 ? " - " + string.Join(", ", bright) : ""));
         // The size in the APK (190 MB gate). Unity re-encodes every clip at its import quality (AudioImportRules), so the
-        // shipped size follows duration, not the source bytes (L155): beds Vorbis 0.35 at 24 kHz ~56 kbps stereo / 32 mono,
+        // shipped size follows duration, not the source bytes (L166): beds Vorbis 0.35 at 24 kHz ~56 kbps stereo / 32 mono,
         // music 0.45 ~112 kbps stereo at 44.1 kHz / 48 mono at 32 kHz. The 2026-12-04 main set (8 beds, then at 32 kHz) came to about 6.7 MB.
         double Kbps(string f) { var r = rows[f]; bool mono = V(r, "ch") == 1; return f.StartsWith("amb_") ? (mono ? 32 : 56) : (mono ? 48 : 112); }
         double apk = files.Where(rows.ContainsKey).Sum(f => V(rows[f], "dur_s") * Kbps(f) * 1000 / 8);

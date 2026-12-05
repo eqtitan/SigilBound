@@ -25,6 +25,7 @@ static class AnimStandardTests
     {
         Console.WriteLine("\nAnimation standard (beats and hit-stop):");
         HitStop(check);
+        StopCap(check);
         Windows(check);
         Contacts(check);
         Sync(check);
@@ -45,6 +46,34 @@ static class AnimStandardTests
         double r3 = Impact.HitStop(WeaponFamily.Blade, false, false, false, 3) / 3, r2 = Impact.HitStop(WeaponFamily.Blade, false, false, false, 2) / 2;
         check(Math.Abs(r3 - 0.07 * Math.Pow(3, -0.55)) < 1e-9 && Math.Abs(r2 - 0.07 * Math.Pow(2, -0.55)) < 1e-9 && Math.Abs(Impact.MultiStop(3) / 3 - 0.04 * Math.Pow(3, -0.55)) < 1e-9,
             "hit-stop: real time scales speed^-0.55 at 2x and 3x, multi-hit stops too");
+    }
+
+    // The per-action cap (MECHANICS.md 4.1: 0.25 s at 1x) is enforced, not only declared (motion audit 2026-12-04: a 4-hit
+    // flurry with a crit kill held 0.26 s, a 5-hit one 0.30 s, a counter added its own stop on top).
+    static void StopCap(Action<bool, string> check)
+    {
+        var bad = new List<string>();
+        foreach (double spd in new[] { 1.0, 2.0, 3.0 })
+            for (int hits = 1; hits <= 6; hits++)
+                foreach (bool counter in new[] { false, true })
+                {
+                    var b = new Impact.StopBudget(spd); double held = 0;
+                    for (int k = 0; k < hits; k++)
+                    {
+                        double want = k < hits - 1 ? Impact.MultiStop(spd) : Impact.HitStop(WeaponFamily.Daggers, true, true, false, spd);
+                        double g = b.Grant(want, false); held += g;
+                        held += Math.Max(0, b.Grant(want, true) - g) ;   // the attacker's hold on the same frame overlaps (adds nothing)
+                    }
+                    if (counter) held += b.Grant(Impact.HitStop(WeaponFamily.Heavy, true, false, false, spd), false);
+                    if (held > Impact.ActionStopCap(spd) + 1e-9 || Math.Abs(b.Used - Math.Min(held, b.Cap)) > 1e-9) bad.Add($"{spd}x {hits} hits{(counter ? " + counter" : "")}: {held:0.000}");
+                }
+        check(bad.Count == 0, $"hit-stop: one action never holds more than its cap ({Impact.MaxHitStop:0.00} s at 1x, scaled like every stop), multi-hits and counters included" + (bad.Count > 0 ? " - " + string.Join(", ", bad.Take(4)) : ""));
+        var area = new Impact.StopBudget(1);
+        double g0 = area.Grant(0.14, false), g1 = area.Grant(0.14, true), g2 = area.Grant(0.14, true);
+        check(Math.Abs(g0 - 0.14) < 1e-9 && Math.Abs(g1 - 0.14) < 1e-9 && Math.Abs(g2 - 0.14) < 1e-9 && Math.Abs(area.Used - 0.14) < 1e-9,
+            "hit-stop: an area blow's targets hold together on one frame and cost the budget once");
+        var spent = new Impact.StopBudget(1); spent.Grant(0.14, false); spent.Grant(0.14, false);
+        check(Math.Abs(spent.Left) < 1e-9 && spent.Grant(0.05, false) == 0 && Math.Abs(spent.Used - 0.25) < 1e-9, "hit-stop: a spent budget grants no more holds (0.14 + 0.11, then 0)");
     }
 
     // Every clip a hero strikes with has a measured impact (no family guess), and every attacking clip lands inside its window.
@@ -130,12 +159,19 @@ static class AnimStandardTests
             "contact sync: holds start, then sound, reaction and number fire on the contact frame, before ShowEvents yields");
         int act = bc.IndexOf("IEnumerator DoAct(", StringComparison.Ordinal);
         string doAct = act > 0 && show > act ? bc.Substring(act, show - act) : "";
-        check(doAct.Length > 0 && !doAct.Contains("yield return new WaitForSeconds(stop)") && doAct.Contains("ShowEvents(events, color, multi, stop, melee ? view : null, u)"),
+        check(doAct.Length > 0 && !doAct.Contains("yield return new WaitForSeconds(stop)") && doAct.Contains("ShowEvents(events, color, multi, stop, selfHold ? view : null, u)"),
             "contact sync: DoAct no longer waits out hit-stop before showing the hit (cues were 3-13 frames late)");
         check(doAct.Contains("u.Titan ? WeaponFamily.Heavy") && doAct.Contains("ShowEvents(events, showColor, multi, stop, null, u)"),
             "hit-stop: the Titan's blows hold their targets too");
         check(bc.Contains("float until = v.Counter(") && bc.Contains("counterHit ? (float)Impact.HitStop("),
             "hit-stop: a counter's blow lands at its clip's contact frame, with its own stop");
+        check(doAct.Contains("_stopBudget = new Impact.StopBudget(") && bc.Contains("holdNow = GrantStop(holdNow);") && bc.Contains("GrantStop((float)Impact.MultiHitStop)"),
+            "hit-stop: every hold in an action is granted from its budget (contacts, multi-hits, counters)");
+        check(doAct.Contains("HeroUlts.Impact.ContainsKey(view.Hero.Current)"),
+            "hit-stop: an ultimate played in place with a contact frame holds the attacker too (not only melee strikes)");
+        string sm = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
+        check(sm.Contains("BeatSegment(\"beats-basics\"") && sm.Contains("BeatSegment(\"beats-titan\"") && sm.Contains("\"solenne\"") && sm.Contains("FxType.Counter") && bc.Contains("clip=counter"),
+            "beat tour: basic strikes with counters (Solenne's team) and the Titan's blows are recorded as well as the ultimates");
         string cv = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "CharacterView.cs"));
         check(cv.Contains("Impact.ImpactFor(strike,") && cv.Contains("m.SnapNormalized(imp)") && cv.Contains("while (Holding) yield return null;"),
             "impact: melee strikes wait for the playing clip's contact, snap to it, and the knock-back waits for the stop to end");
