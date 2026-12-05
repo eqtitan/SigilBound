@@ -1,7 +1,7 @@
 // Replays the auto-revert cases offline: node --test tools/release
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decide, classifyFlake, isRevert, touchesBuild, revertPlan } from "./rollback-core.mjs";
+import { decide, classifyFlake, isRevert, touchesBuild, revertPlan, isBuildDispatch } from "./rollback-core.mjs";
 
 const run = (o) => ({ id: 1, number: 700, sha: "f".repeat(40), event: "push", branch: "main", status: "completed", conclusion: "failure", attempt: 1, createdAt: "2026-12-04T10:00:00Z", ...o });
 const good = { tag: "build-690", build: 690, sha: "a".repeat(40) };
@@ -126,4 +126,17 @@ test("helpers", () => {
   assert.ok(touchesBuild(["public/game/version.js"]));
   assert.ok(touchesBuild([".github/workflows/sigilbound-unity.yml"]));
   assert.ok(!touchesBuild(["docs/a.md", "public/game/data.js", ".github/workflows/sigilbound-rollback.yml"]));
+});
+
+test("a proof dispatch on main is never a build; build-apk is, checks-only is not (isBuildDispatch)", () => {
+  const jobs = (o) => Object.entries(o).map(([name, conclusion]) => ({ name, conclusion }));
+  assert.equal(isBuildDispatch(jobs({ "proof-run": "skipped", checks: "success", secrets: "success", android: "failure" })), true);
+  assert.equal(isBuildDispatch(jobs({ "proof-run": "success", checks: "success", secrets: "success", android: "skipped", "linux-preview": "failure" })), false);
+  assert.equal(isBuildDispatch(jobs({ "proof-run": "success", secrets: null })), false, "a proof still in progress");
+  assert.equal(isBuildDispatch(jobs({ checks: "success", secrets: "skipped" })), false, "checks-only");
+  assert.equal(isBuildDispatch(jobs({ checks: "success", secrets: "success" })), true, "a run from before proof-run existed");
+  // decide() skips a failed proof on main and judges the build before it.
+  const proof = run({ id: 2, number: 702, sha: "2".repeat(40), event: "workflow_dispatch", isBuild: false, createdAt: "2026-12-04T11:00:00Z" });
+  const build = run({ id: 1, number: 701, conclusion: "success" });
+  assert.notEqual(decide({ runs: [build, proof], good, commits: [], ancestorOk: true }).action, "revert");
 });

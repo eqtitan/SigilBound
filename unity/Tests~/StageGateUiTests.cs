@@ -124,6 +124,9 @@ static partial class RetentionTests
             "skin: both 9-slice painters put the pieces' edges on whole pixels with the forward transform only (no ScreenToGUIPoint round trip: L178)");
         check(shots.Contains("FrameLine(\"matrix-\" + name)") && Src("../../../../.github/workflows/sigilbound-unity.yml".Replace("/", Path.DirectorySeparatorChar.ToString())).Contains("'^SBFRAME .*BROKEN'"),
             "tours: every matrix shot logs SBFRAME (painted frames drawn more than 1 px from their rects), and the smoke gate fails on BROKEN (L178)");
+        check(cal.Contains("var line = new Rect(b.x, b.y + ph + 12, b.width, foot - 6 - (b.y + ph + 12));") && cal.Contains("joins you\", 300, b =>") && shots.Contains("SBPOPUP {prefix}calendar-milestone room=")
+              && Src("../../../../.github/workflows/sigilbound-unity.yml".Replace("/", Path.DirectorySeparatorChar.ToString())).Contains("'^SBPOPUP .*BROKEN'"),
+            "calendar: the milestone pop-up's hero line sits in the room above Welcome (two rows on a narrow phone), the tours log SBPOPUP and the phone tour fails on BROKEN (stage 13 art gate r3)");
         check(home.Contains("Mathf.Clamp(cardW - 2 * 66, 90, 220)") && home.Contains("new Rect(hr.xMax - 32, hr.center.y - 8, 16, 16)") && home.Contains("FirstFit(tw, 16, $\"Login Calendar · Day {day}\""),
             "home: the Quests ribbon leaves 66 units for the arrow at each end; the login card picks the longest title and line that fit");
         check(shots.Contains("RetentionStates(\"\")") && shots.Contains("RetentionStates(\"phone-\")") && shots.Contains("\"quests-weekly\"") && shots.Contains("\"quests-monthly\"")

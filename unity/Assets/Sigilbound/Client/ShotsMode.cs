@@ -2057,6 +2057,7 @@ namespace Sigilbound.Client
             ClaimCalendarNow();   // day 7: Selene joins (the milestone pop-up)
             ShotLog($"SBCALENDAR claimed day={G.S.loginDay} modal={ModalOpen}");
             yield return Shot(prefix + "calendar-milestone");
+            ShotLog($"SBPOPUP {prefix}calendar-milestone room={MilestoneRoom:0} overflow={MilestoneOverflow:0}{(MilestoneRoom < 18 || MilestoneOverflow > 0 ? " BROKEN" : "")}");
             CloseModal();
             yield return Shot(prefix + "calendar-claimed");
         }
