@@ -39,7 +39,8 @@ namespace Sigilbound.Client
         // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
         public static int PaintVersion;
         public const int ArenaFloorPx = 512; public const float ArenaFloorHalf = 7f;   // the forge floor patch: 512 px over 14 m
-        public const int ArenaFloorQuickPx = 128;                                      // shown until the 512 px paint is done (FloorUpgrade)
+        public const int ArenaFloorQuickPx = 128;
+        static int _floorJob;   // the newest floor paint; an older one finishing late is dropped (PaintVersion also moves for the terrain cache)                                      // shown until the 512 px paint is done (FloorUpgrade)
         // Swaps the sharp floor patch in when its worker-thread paint is done; drops it if the arena was repainted meanwhile.
         sealed class FloorUpgrade : MonoBehaviour
         {
@@ -58,7 +59,7 @@ namespace Sigilbound.Client
                 if (_job == null) { enabled = false; return; }
                 if (!_job.IsCompleted) return;
                 var job = _job; _job = null; enabled = false;
-                if (job.IsFaulted || _mat == null || _version != PaintVersion) return;   // a newer arena owns the floor now
+                if (job.IsFaulted || _mat == null || _version != _floorJob) return;   // a newer arena owns the floor now
                 float t = Time.realtimeSinceStartup;
                 var tex = Keep(SceneryPaint.GroundTexture(job.Result, ArenaFloorPx));
                 _mat.mainTexture = tex; if (_mat.HasProperty("_BaseMap")) _mat.SetTexture("_BaseMap", tex);
@@ -135,7 +136,7 @@ namespace Sigilbound.Client
                     _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = quick });
                     if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", quick);
                     var hz = horizon; float tw = tint; var sp = spots;
-                    FloorUpgrade.Start(_arenaFloorMat, PaintVersion, () => SceneryPaint.GroundPixels(g1, g2, wn, rk, fs, ruins, wt0, wz0, hz,
+                    FloorUpgrade.Start(_arenaFloorMat, ++_floorJob, () => SceneryPaint.GroundPixels(g1, g2, wn, rk, fs, ruins, wt0, wz0, hz,
                         n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tw, lane: ln, lift: lf, spots: sp, floor: fk, fa: fa, fb: fb, fc: fc, background: true));
                 }
                 _groundMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "GroundPaint", mainTexture = groundTex });
@@ -385,12 +386,12 @@ namespace Sigilbound.Client
             go.transform.localPosition = at; go.transform.localRotation = Quaternion.Euler(-90, 0, 0);
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main; main.loop = true; main.playOnAwake = false; main.prewarm = true; main.maxParticles = 40; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var main = ps.main; main.loop = true; main.playOnAwake = false; main.prewarm = true; main.maxParticles = 70; main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 4.2f); main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1.3f); main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.78f, 0.74f, 0.72f, 0.32f), new Color(0.9f, 0.86f, 0.82f, 0.22f));
+            main.startSize = new ParticleSystem.MinMaxCurve(1.2f, 2.0f);   // reviewer: the plumes could not be found main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.85f, 0.8f, 0.78f, 0.55f), new Color(0.95f, 0.9f, 0.86f, 0.42f));
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 12; sh.radius = 0.25f;
-            var em = ps.emission; em.rateOverTime = tier == 0 ? 2.5f : 5f;
+            var em = ps.emission; em.rateOverTime = tier == 0 ? 4f : 8f;
             var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World; vel.x = new ParticleSystem.MinMaxCurve(0.25f); vel.y = new ParticleSystem.MinMaxCurve(0f); vel.z = new ParticleSystem.MinMaxCurve(0.1f);
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.8f, 1, 2.6f));
             var col = ps.colorOverLifetime; col.enabled = true;

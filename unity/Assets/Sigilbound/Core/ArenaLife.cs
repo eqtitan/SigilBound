@@ -31,7 +31,7 @@ namespace Sigilbound.Core
         public static readonly int[] PlantTris = { 4000, 8000, 12000, 12000 };
         public static readonly int[] CritterCap = { 0, 6, 10, 12 };
         // Drawn larger than life so they read from the battle camera on a phone (reviewer, build 47508590953).
-        public static float SizeOf(CritterKind k) => k == CritterKind.Butterfly ? 2.5f : k == CritterKind.Gull || k == CritterKind.Hawk ? 1.8f : 2f;
+        public static float SizeOf(CritterKind k) => k == CritterKind.Butterfly ? 2.5f : k == CritterKind.Gull || k == CritterKind.Hawk ? 1.8f : 3f;   // ground creatures 3x: at 2x the salamanders and frogs could not be found
 
         static readonly Dictionary<string, LifeSpec> Specs = new Dictionary<string, LifeSpec>
         {
@@ -49,7 +49,7 @@ namespace Sigilbound.Core
             },
             ["ember groves"] = new LifeSpec
             {
-                Props = new[] { ("log_charred", 2), ("stump_charred", 2), ("rock2", 2), ("rock3", 1), ("dead1", 1) },   // no ember_rock: it read as a cheap placeholder (reviewer)
+                Props = new[] { ("log_charred", 3), ("rock2", 2), ("rock3", 2), ("dead1", 1) },   // no ember_rock or charred stumps: placeholder blobs and glowing white discs (reviewers)   // no ember_rock: it read as a cheap placeholder (reviewer)
                 Plants = new[] { ("ash_grass", 3), ("tuft2", 2) },
                 Critters = new[] { (CritterKind.Salamander, 3), (CritterKind.Hawk, 1) },
             },
@@ -86,7 +86,7 @@ namespace Sigilbound.Core
             },
             ["glass desert"] = new LifeSpec
             {
-                Props = new[] { ("crystal0", 2), ("crystal1", 2), ("rock3", 2), ("dead0", 1), ("debris1", 1) },
+                Props = new[] { ("rock3", 3), ("rock0", 2), ("dead0", 1), ("debris1", 1) },   // no crystal props: their glow part rendered pure black (reviewer); the biome's own scatter crystals stay
                 Plants = new[] { ("tuft2", 3), ("ash_grass", 1) },
                 Critters = new[] { (CritterKind.Salamander, 2), (CritterKind.Hawk, 1) },
             },
