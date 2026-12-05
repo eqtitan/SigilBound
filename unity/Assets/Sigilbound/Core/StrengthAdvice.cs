@@ -38,7 +38,7 @@ namespace Sigilbound.Core
             var weakest = team.OrderBy(g.Power).FirstOrDefault();
             var bench = benchHeroes.OrderByDescending(g.Power).FirstOrDefault();
             if (weakest != null && bench != null && g.Power(bench) > g.Power(weakest) * 1.15)
-                return new Advice(AdviceKind.Swap, $"{Hero(bench.id).ShortName} is stronger than {Hero(weakest.id).ShortName}. Put {Hero(bench.id).ShortName} in your team.", Words.EditTeam, bench.uid);
+                return new Advice(AdviceKind.Swap, $"{Hero(bench.id).ShortName} is stronger than {Hero(weakest.id).ShortName}. Swap {Hero(bench.id).ShortName} into your team.", Words.EditTeam, bench.uid);
 
             var bag = g.S.gear.Where(x => g.GearOwner(x) == null).Select(x => x.Slot).ToList();
             int fits = 0;
@@ -57,11 +57,11 @@ namespace Sigilbound.Core
 
             var stuck = capped.FirstOrDefault(h => h.level < lv + 3);
             if (stuck != null)
-                return new Advice(AdviceKind.Fodder, $"{Hero(stuck.id).ShortName} is at max level. A rank-up needs {stuck.stars} other {stuck.stars}★ heroes: rank up spare heroes to {stuck.stars}★ first.", Words.OpenHero, stuck.uid);
+                return new Advice(AdviceKind.Fodder, $"{Hero(stuck.id).ShortName} is at max level. A rank-up needs {stuck.stars} other {stuck.stars}-star heroes: rank up spare heroes to {stuck.stars} stars first.", Words.OpenHero, stuck.uid);
 
             if (low != null)
                 return new Advice(AdviceKind.Train, $"{Hero(low.id).ShortName} is level {low.level}; this stage is level {lv}. Replay cleared stages for XP and gold.", Words.OpenHero, low.uid);
-            return new Advice(AdviceKind.Replay, "Replay cleared stages for XP and gold, upgrade gear, and try a team with an element advantage.", Words.EditTeam);
+            return new Advice(AdviceKind.Replay, "Replay cleared stages for XP and gold, upgrade gear, and try heroes whose element beats the enemy's.", Words.EditTeam);
         }
 
         static int TrainCostOne(HeroSave h) => (int)System.Math.Ceiling((XpToNext(h.level) - h.xp) / (double)TrainXpPerGold);
