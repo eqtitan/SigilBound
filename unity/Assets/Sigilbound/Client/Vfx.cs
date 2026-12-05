@@ -182,6 +182,7 @@ namespace Sigilbound.Client
                 if (n.Held)
                 {
                     // A held number is placed afresh from its anchor (its box is not a spot yet), smaller if it must be.
+                    Core.NumberLayout.PlacingUnitPx = n.UnitPx;
                     box = Core.NumberLayout.PlaceBattle(n.AX, n.AY + n.Lift, n.Box.W, n.Box.H, _live, Screen.width, Screen.height, TopBand, n.Rise0, 0, Plates, out rise, out double sk, out bool ok);
                     if (!ok) continue;
                     if (sk < 1) { float f = (float)sk; n.H *= f; n.Th *= f; n.MainW *= f; n.TagW *= f; }
@@ -189,6 +190,7 @@ namespace Sigilbound.Client
                     Place(n, n.H, n.Th);
                     continue;
                 }
+                Core.NumberLayout.PlacingUnitPx = n.UnitPx;
                 if (!Core.NumberLayout.Reflow(ref box, ref rise, k, n.AX, n.AY + n.Lift, _live, Screen.width, Screen.height, TopBand, Plates))
                 {
                     n.Held = true; n.Waited = 0; n.Age = 0; n.Up = 0;   // held back, not dropped; Float hides it and ends it after HoldMax
@@ -289,6 +291,7 @@ namespace Sigilbound.Client
                 LiveFor(true, g.num);
                 // At its drawn size, in the word slot; when the group has no spot off the bars and the numbers it keeps the one it has.
                 float gl = (float)Core.NumberLayout.WordLift(g.num.Box.H);
+                Core.NumberLayout.PlacingUnitPx = g.num.UnitPx;
                 var gb = Core.NumberLayout.PlaceBattle(gx, gy + gl, g.num.Box.W, g.num.Box.H, _live, Screen.width, Screen.height, top, g.num.Rise, 0, Plates, out double gr, out _, out bool gShow);
                 if (gShow && !CrossesNumbers(gb, gr, g.num)) { g.num.Box = gb; g.num.Rise = (float)gr; g.num.AX = gx; g.num.AY = gy; g.num.Lift = gl; }
                 Place(g.num, h, th);
@@ -296,6 +299,7 @@ namespace Sigilbound.Client
             }
             LiveFor(word, null);
             float lift = word ? (float)Core.NumberLayout.WordLift(boxH) : 0;   // a status word starts in its own slot above the numbers
+            Core.NumberLayout.PlacingUnitPx = upx;
             var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y + lift, w, boxH, _live, Screen.width, Screen.height, top, rise, word ? 0 : Random.Range(-1f, 1f), Plates, out double riseUsed, out double shrink, out bool show);
             if (!show && word) return;   // no spot off the bars near its unit: not drawn rather than drawn on a bar (stage 15 gate)
             // A number with no spot yet is held back (hidden, life not started) at full size and placed by KeepOffBars when one

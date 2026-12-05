@@ -425,6 +425,9 @@ static class BattleLineTests
         // Stage 16 QA (c): the camera eases to a new pull instead of hopping (the gate still measures at the target).
         check(bars.Contains("public const float PullEaseSeconds = 0.3f;") && bars.Contains("_pullAtTarget ? _pull : _pullShown") && bars.Contains("_pullShown = Mathf.MoveTowards(_pullShown, _pull,"),
             "stage 16 (c): the battle camera eases to a larger pull over about 0.3 s; the edge check measures with the camera at the target");
+        check(shots.Contains("foreach (var a in storyCore.Allies) if (a.Alive && a.Hp < a.MaxHp) a.Hp = a.MaxHp;") && shots.Contains("G.S.settings.speed = 1;") && shots.Contains("SBSTORY {label} inProgress=")
+              && vfx.Contains("Core.NumberLayout.PlacingUnitPx = upx;") && Src("unity/Assets/Sigilbound/Core/NumberLayout.cs").Contains("!Orphan(above.Value, ax, ay, h * s, PlacingUnitPx)"),
+            "stage 16 candidate 2: story shots stay mid-battle at 1x (never the results screen over the scene); the number placer's own orphan checks use the unit's height");
         var titanBody = new PlateBox(100, 300, 80, 700);
         check(LayoutRules.AtEdge(titanBody, 0, 1040, 923) && !LayoutRules.AtEdge(titanBody, 0, 1040, 923, false) && LayoutRules.AtEdge(new PlateBox(-5, 300, 80, 200), 0, 1040, 923, false),
               "edge rule: the bottom counts except in the Titan's worm view; the sides always count");

@@ -292,9 +292,20 @@ namespace Sigilbound.Client
             foreach (var (c, st, label) in new[] { (1, 0, "story-mill-1"), (1, 5, "story-mill-6"), (14, 5, "story-storm-6"), (5, 5, "story-glass-6"), (6, 5, "story-crown-6"), (4, 5, "story-bell-6"), (10, 5, "story-light-6") })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
-                G.S.settings.auto = false;
+                G.S.settings.auto = false; int keepSpeed = G.S.settings.speed; G.S.settings.speed = 1;
                 Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + st));
-                yield return new WaitForSecondsRealtime(st == GameData.StagesPerChapter - 1 ? 3.2f : 2.5f); // boss stages: after the lair reveal
+                // The scene in battle, never the results screen: at the tour's 3x a level-2 team fell to a chapter boss inside the
+                // wait, and the shot caught Defeat (stage 16 candidate 47550278111: story-storm-6 and story-light-6 setpass 227 and
+                // 226, the results modal over the scene; stage 17's run caught the same scenes mid-fight at 114 and 134).
+                float storyUntil = Time.realtimeSinceStartup + (st == GameData.StagesPerChapter - 1 ? 3.2f : 2.5f); // boss stages: after the lair reveal
+                while (Time.realtimeSinceStartup < storyUntil)
+                {
+                    var storyCore = Battle.Engine;
+                    if (storyCore != null) foreach (var a in storyCore.Allies) if (a.Alive && a.Hp < a.MaxHp) a.Hp = a.MaxHp;   // nothing is saved
+                    yield return null;
+                }
+                G.S.settings.speed = keepSpeed;
+                ShotLog($"SBSTORY {label} inProgress={Battle.InProgress} modal={ModalOpen}");
                 ShotLog($"story {GameData.Chapters[c]} stage {st + 1}: {StoryScenes.Of(c, st)?.Name}");
                 yield return Shot(label);
                 LogBudget(label);
