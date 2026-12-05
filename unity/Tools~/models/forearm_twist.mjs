@@ -7,7 +7,8 @@
 // This tool adds those two bones to the GLB (children of lowerarm_<s>, rest rotation identity, on the elbow -> wrist line
 // at 1/3 and 2/3) and moves each forearm vertex's lowerarm weight onto lowerarm / twist_01 / twist_02 by its place
 // along the forearm (elbow: lowerarm, then a ramp to twist_01 by 40 %, to twist_02 by 75 %). Hand weights near the wrist
-// stay on the hand. Nothing else changes (positions, UVs, other weights, morph targets, the order of everything).
+// stay on the hand. Rigid items on the forearm (Holt's cauldron and bracer: islands 100% on lowerarm) move to a third
+// helper, lowerarm_roll_<s>, that carries the whole roll, so they turn exactly as before (review 2026-12-05). Nothing else changes (positions, UVs, other weights, morph targets, the order of everything).
 //   node forearm_twist.mjs HERO|FILE.glb [OUT.glb]     (heroes_hd/SB_Hero_<HERO>_HD.glb in place by default)
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,7 @@ const src = arg.endsWith(".glb") ? arg : path.join(HERE, "heroes_hd", `SB_Hero_$
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), doc = await io.read(src), root = doc.getRoot();
 const skin = root.listSkins()[0], joints = skin.listJoints();
 const byName = (n) => root.listNodes().find((x) => x.getName() === n);
-if (joints.some((n) => /^lowerarm_twist_/.test(n.getName()))) { console.log(`${path.basename(src)}: already has forearm twist bones`); process.exit(0); }
+if (joints.some((n) => /^lowerarm_(twist|roll)_/.test(n.getName()))) { console.log(`${path.basename(src)}: already has forearm twist bones`); process.exit(0); }
 const prim = root.listMeshes().flatMap((m) => m.listPrimitives()).sort((a, b) => b.getAttribute("POSITION").getCount() - a.getAttribute("POSITION").getCount())[0];
 const P = prim.getAttribute("POSITION"), JA = prim.getAttribute("JOINTS_0"), WA = prim.getAttribute("WEIGHTS_0"), nv = P.getCount();
 const wNorm = WA.getNormalized() ? (WA.getComponentSize() === 1 ? 255 : 65535) : 1;
@@ -76,13 +77,17 @@ for (const s of ["l", "r"]) {
     // mesh's bind space whatever the armature's root transform is
     const iw = mmul(inv(mat(n)), ibm.slice(kLo * 16, kLo * 16 + 16)); ibm.push(...iw); ks.push(joints.length + added.length); added.push(n.getName());
   }
+  const rn = doc.createNode(`lowerarm_roll_${s}`).setTranslation([ht[0] * 0.5, ht[1] * 0.5, ht[2] * 0.5]).setRotation([0, 0, 0, 1]);
+  lo.addChild(rn); skin.addJoint(rn); ibm.push(...mmul(inv(mat(rn)), ibm.slice(kLo * 16, kLo * 16 + 16)));
+  const kRoll = joints.length + added.length; added.push(rn.getName()); let rolled = 0;
   // weights: by the vertex's place along elbow -> wrist in bind space
   const E = bindPos(kLo), Wr = bindPos(kHand), ax = [Wr[0] - E[0], Wr[1] - E[1], Wr[2] - E[2]], L2 = ax[0] ** 2 + ax[1] ** 2 + ax[2] ** 2;
   const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
   let moved = 0;
   for (let v = 0; v < nv; v++) {
     let slot = -1; for (let q = 0; q < 4; q++) if (ja[v * 4 + q] === kLo && wa[v * 4 + q] > 0) slot = q;
-    if (slot < 0 || rigidItem(v)) continue;
+    if (slot >= 0 && rigidItem(v)) { ja[v * 4 + slot] = kRoll; rolled++; continue; }
+    if (slot < 0) continue;
     const p = P.getElement(v, []), t = ((p[0] - E[0]) * ax[0] + (p[1] - E[1]) * ax[1] + (p[2] - E[2]) * ax[2]) / L2;
     const off = [p[0] - E[0] - ax[0] * t, p[1] - E[1] - ax[1] * t, p[2] - E[2] - ax[2] * t];
     if (t < 0 || t > 1.15 || Math.hypot(...off) > 0.22) continue;   // only the forearm's own skin
@@ -95,7 +100,7 @@ for (const s of ["l", "r"]) {
     for (let q = 0; q < 4; q++) { ja[v * 4 + q] = top[q] ? +top[q][0] : 0; wa[v * 4 + q] = top[q] ? top[q][1] / sum : 0; }
     if (t > 0.08) moved++;
   }
-  console.log(`  ${s}: twist bones at 1/3 and 2/3 of the forearm, ${moved} forearm vertices share their lowerarm weight with them`);
+  console.log(`  ${s}: twist bones at 1/3 and 2/3 of the forearm, ${moved} forearm vertices share their lowerarm weight with them; ${rolled} rigid-item vertices on lowerarm_roll_${s}`);
 }
 ibmAcc.setArray(new Float32Array(ibm));
 if (ja.reduce((m, x) => Math.max(m, x), 0) > 255 && JA.getComponentSize() === 1) throw new Error("more than 256 joints");

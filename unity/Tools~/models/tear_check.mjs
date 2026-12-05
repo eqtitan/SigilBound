@@ -168,10 +168,10 @@ export function loadHero(file) {
   // wrist axis is taken off lowerarm, given to the hand and shared 1/3, 2/3 by lowerarm_twist_01/02
   const twist = {};
   for (const sd of ["l", "r"]) {
-    const lo = names.indexOf("lowerarm_" + sd), ha = names.indexOf("hand_" + sd), t1 = names.indexOf("lowerarm_twist_01_" + sd), t2 = names.indexOf("lowerarm_twist_02_" + sd);
+    const lo = names.indexOf("lowerarm_" + sd), ha = names.indexOf("hand_" + sd), t1 = names.indexOf("lowerarm_twist_01_" + sd), t2 = names.indexOf("lowerarm_twist_02_" + sd), rl = names.indexOf("lowerarm_roll_" + sd);
     if (lo < 0 || ha < 0 || t1 < 0 || t2 < 0) continue;
     const a = rest[ha].t, l = Math.hypot(a[0], a[1], a[2]) || 1;
-    twist[sd] = { lo, ha, t1, t2, r0: rest[lo].r, axis: [a[0] / l, a[1] / l, a[2] / l] };
+    twist[sd] = { lo, ha, t1, t2, rl, r0: rest[lo].r, axis: [a[0] / l, a[1] / l, a[2] / l] };
   }
   return { j, file, names, parent, rest, fix, rel, own, digi, joints, ibm, P, J, W, I, headIdx, nv: P.length / 3, legBone, spring, twist };
 }
@@ -207,6 +207,7 @@ function poseWorld(h, name, u) {
           if (q[3] < 0) q = q.map((x) => -x);
           tw.cur = q; r = qmul(tw.r0, qmul(qr, qinv(q)));
         } else if (i === tw.ha && tw.cur) { r = qmul(tw.cur, r); tt = qrot(tw.cur, tt); }
+        else if (i === tw.rl && tw.cur) r = tw.cur;   // rigid items on the forearm keep the whole roll
         else if ((i === tw.t1 || i === tw.t2) && tw.cur) {
           const f = i === tw.t1 ? 1 / 3 : 2 / 3, q = tw.cur, sn = Math.hypot(q[0], q[1], q[2]), ang = 2 * Math.atan2(sn, q[3]);
           const k = sn > 1e-9 ? Math.sin(f * ang / 2) / sn : 0; r = [q[0] * k, q[1] * k, q[2] * k, Math.cos(f * ang / 2)];

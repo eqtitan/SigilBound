@@ -5,8 +5,9 @@
 // RigExtras' rest fix, so the order below is the order of work):
 //   1. the roll of lowerarm_<s> about its wrist axis, relative to its rest, is taken off lowerarm (swing-twist split);
 //   2. the hand gets it back (rotation and the wrist offset), so the hand's world pose is exactly the clip's;
-//   3. twist_01 gets a third of the roll and twist_02 two thirds, so the forearm skin turns gradually from elbow to wrist.
-// It is idempotent: a frame no clip wrote has no roll left on lowerarm and changes nothing. Tools~/models/tear_check.mjs
+//   3. twist_01 gets a third of the roll and twist_02 two thirds, so the forearm skin turns gradually from elbow to wrist;
+//      lowerarm_roll_<s> gets the whole roll: rigid items on the forearm (a cauldron, a bracer) turn exactly as the clip says.
+// A frame no clip wrote (lowerarm still holds what this wrote last) is left alone, so nothing builds up or freezes. Tools~/models/tear_check.mjs
 // does the same offline (keep them equal).
 using UnityEngine;
 
@@ -15,7 +16,7 @@ namespace Sigilbound.Client
     [DefaultExecutionOrder(50)]   // after the Animation, HumanoidRig (-50) and RigExtras (0); before BodyPhysics and SpringBones
     public sealed class ForearmTwist : MonoBehaviour
     {
-        sealed class Side { public Transform Lo, Hand, T1, T2; public Quaternion Rest; public Vector3 Axis; }
+        sealed class Side { public Transform Lo, Hand, T1, T2, Roll; public Quaternion Rest, Last; public Vector3 Axis; }
         Side[] _sides = new Side[0];
 
         public static bool Needed(Transform model) =>
@@ -28,9 +29,10 @@ namespace Sigilbound.Client
             {
                 var lo = BodyShaper.Find(model, "lowerarm_" + s); var hand = BodyShaper.Find(model, "hand_" + s);
                 var t1 = BodyShaper.Find(model, "lowerarm_twist_01_" + s); var t2 = BodyShaper.Find(model, "lowerarm_twist_02_" + s);
+                var roll = BodyShaper.Find(model, "lowerarm_roll_" + s);   // optional: only a hero with rigid items on the forearm has it
                 if (lo == null || hand == null || t1 == null || t2 == null || hand.parent != lo) continue;
                 if (hand.localPosition.sqrMagnitude < 1e-8f) continue;
-                list.Add(new Side { Lo = lo, Hand = hand, T1 = t1, T2 = t2, Rest = lo.localRotation, Axis = hand.localPosition.normalized });
+                list.Add(new Side { Lo = lo, Hand = hand, T1 = t1, T2 = t2, Roll = roll, Rest = lo.localRotation, Last = new Quaternion(0, 0, 0, 0), Axis = hand.localPosition.normalized });
             }
             _sides = list.ToArray();
         }
@@ -62,14 +64,15 @@ namespace Sigilbound.Client
             foreach (var s in _sides)
             {
                 if (s.Lo == null || s.Hand == null) continue;
+                if (s.Lo.localRotation.Equals(s.Last)) continue;   // no clip wrote it since: everything still holds last frame's result
                 var rel = Quaternion.Inverse(s.Rest) * s.Lo.localRotation;
                 var tw = TwistOf(rel, s.Axis);
-                if (Quaternion.Angle(tw, Quaternion.identity) < 0.01f) { s.T1.localRotation = s.T2.localRotation = Quaternion.identity; continue; }
-                s.Lo.localRotation = s.Rest * (rel * Quaternion.Inverse(tw));
+                s.Lo.localRotation = s.Last = s.Rest * (rel * Quaternion.Inverse(tw));
                 s.Hand.localRotation = tw * s.Hand.localRotation;
                 s.Hand.localPosition = tw * s.Hand.localPosition;
                 s.T1.localRotation = Part(tw, 1f / 3f);
                 s.T2.localRotation = Part(tw, 2f / 3f);
+                if (s.Roll != null) s.Roll.localRotation = tw;
             }
         }
     }
