@@ -425,15 +425,30 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     cap2 = [bm.verts.new(v.co.copy()) for v in ring_v[0]]; f = bm.faces.new(cap2)
     for li in f.loops: li[uvl].uv = uv(0.5, 0.02)
     ring_v.append(cap2); tpar.append(0.0)
+    # tip: the last ring closed with a short cone (the open end showed as a see-through speck behind the spade)
+    tdir = (pts[-1] - pts[-2]).normalized(); apex = bm.verts.new(pts[-1] + tdir * 0.012)
+    for s in range(SIDES):
+        f = bm.faces.new([ring_v[RINGS][s], ring_v[RINGS][(s + 1) % SIDES], apex])
+        for li in f.loops: li[uvl].uv = uv(0.5, 0.98)
+    ring_v.append([apex]); tpar.append(1.0)
     # spade: a flat diamond along the tip direction, plane facing sideways, both faces (the shader culls back faces)
     tip, td = pts[-1], (pts[-1] - pts[-3]).normalized(); side = td.cross(Vector((0, 0, 1))).normalized()
     if side.length < 0.5: side = Vector((1, 0, 0))
     wv = td.cross(side).normalized()
     sp = [tip - td * 0.01, tip + td * 0.035 + wv * 0.042, tip + td * 0.10, tip + td * 0.035 - wv * 0.042]
+    plates = []
     for off in (side * 0.006, -side * 0.006):
         vs = [bm.verts.new(p + off) for p in sp]; f = bm.faces.new(vs if off.dot(side) > 0 else vs[::-1])
         for li in f.loops: li[uvl].uv = uv(0.0, 0.97)
-        ring_v.append(vs); tpar += [1.0] * 4
+        ring_v.append(vs); tpar += [1.0] * 4; plates.append(vs)
+    # rim between the two plates: the open edge showed as a see-through line at an angle
+    a, b = plates
+    for k in range(4):
+        q = [a[k], b[k], b[(k + 1) % 4], a[(k + 1) % 4]]
+        c = sum((v.co for v in q), Vector()) / 4; nq = (q[1].co - q[0].co).cross(q[3].co - q[0].co)
+        if nq.dot(c - (tip + td * 0.035)) < 0: q = q[::-1]
+        f = bm.faces.new(q)
+        for li in f.loops: li[uvl].uv = uv(0.0, 0.97)
     bm.normal_update()
     me = bpy.data.meshes.new("tail"); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new("tail", me); bpy.context.scene.collection.objects.link(o)

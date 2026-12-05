@@ -264,11 +264,19 @@ BATCH["neve"] = {**_STD, "arm_reach": 0.12,
               ("spine_03", lambda p: p.y > 0.1 and 1.0 < p.z < 1.55)],                         # the hair down her back
     "blend": [("pelvis", 0.6, lambda p: p.z < 1.02 and (abs(p.x) > 0.15 or abs(p.y) > 0.1))],
     "glow_hue": (400, 400)}
-BATCH["maelis"] = {**_STD,   # regenerated (2026-11-28): a slim trident upright beside him
-    "joints": _hum((0.95, 1.05, 1.17, 1.30, 1.45, 1.52, 1.75), (0.26, 1.35),
-                   ((0.32, 1.10), (0.40, 1.04), (0.45, 1.03)), ((-0.40, 1.05), (-0.42, 0.82), (-0.42, 0.72)),
-                   (0.10, 0.90), ((0.13, 0.48), (-0.13, 0.48)), ((0.12, 0.10), (-0.18, 0.10)), ((0.10, -0.18, 0.02), (-0.22, -0.18, 0.02))),
-    "rigid": [("hand_l", _near_line((0.40, 0.05, 0.0), (0.40, 0.05, 1.5), 0.05)), ("hand_l", lambda p: p.x > 0.22 and p.z > 1.45 and p.y > -0.1)],
+BATCH["maelis"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05): symmetric A-pose body from his portrait,
+    # trident and scale skirt as their own parts (build_maelis.sh). P0-body recipe: no tearing, arm_reach off (HERO_PIPELINE P0 step 0).
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # joints from the prep renders (front/side, 0.0025 m per px): spine pinned to the body's depth centre (y -0.06..-0.09)
+    "joints": _hum(((-0.05, 0.97), (-0.06, 1.05), (-0.07, 1.16), (-0.08, 1.28), (-0.10, 1.46), (-0.09, 1.53), (-0.09, 1.75)), (0.25, 1.34),
+                   ((0.325, -0.05, 1.125), (0.33, -0.10, 0.925), (0.30, -0.12, 0.77)), ((-0.325, -0.05, 1.125), (-0.33, -0.10, 0.925), (-0.30, -0.12, 0.77)),
+                   (0.10, 0.91), ((0.125, -0.05, 0.47), (-0.125, -0.05, 0.47)), ((0.21, 0.0, 0.12), (-0.21, 0.0, 0.12)),
+                   ((0.26, -0.18, 0.02), (-0.26, -0.18, 0.02))),
+    # the chest and belly ride the spine (soft-edged boxes, L099 / Odo's rules): the heat weights otherwise give the sides of
+    # the trunk to the hanging upper arms
+    "blend": [("spine_02", lambda p: 0.8 * _ramp(1.20 - p.z, 0.0, 0.08) * _ramp(0.20 - abs(p.x), 0.0, 0.08), lambda p: 1.00 < p.z < 1.20 and abs(p.x) < 0.20),
+              ("spine_03", lambda p: 0.85 * _ramp(p.z, 1.12, 1.20) * _ramp(1.40 - p.z, 0.0, 0.06) * _ramp(0.24 - abs(p.x), 0.0, 0.08), lambda p: 1.12 < p.z < 1.40 and abs(p.x) < 0.24),
+              ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
     "glow_hue": (400, 400)}
 BATCH["morvoren"] = {**_STD,
     "joints": _hum((0.98, 1.08, 1.20, 1.32, 1.52, 1.58, 1.80), (0.16, 1.42),
