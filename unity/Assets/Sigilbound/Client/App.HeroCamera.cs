@@ -26,7 +26,7 @@ namespace Sigilbound.Client
         string _heroFitKey = "";
         float _studio, _heroTouchT, _heroTurn;
         bool _heroClose;   // the page's close-up: face and torso fill the stage (DrawHero's button; owner, #107 sheet)
-        const float CloseFrom = 0.45f;   // the close-up frames from this share of the hero's height up to the head top
+        const float CloseFrom = 0.5f;   // the close-up frames from this share of the hero's height up to the head top
         const float CloseFov = 20f;      // a longer lens for the close-up: flatter, portrait-like proportions
         const float CloseKey = 1f, CloseKick = 1f;   // the close-up's key and kicker, relative to the full-body page (a boost blew whites)
         const float CloseHeadroom = 1.06f;   // the close-up frames this far above the head top: horns, crowns and halos stay clear of the button

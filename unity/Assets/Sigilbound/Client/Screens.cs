@@ -471,6 +471,9 @@ namespace Sigilbound.Client
             // Where the hero stands in 3D: at least HeroStageH (the hero page presentation, App.HeroCamera.cs), and in portrait
             // (B8) a share of the screen, so the camera fits the whole hero above the Level panel.
             float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH, area.height * 0.42f);
+            // Close-up: the stage runs down to the bottom bar, so the face and torso are really bigger (run 47499256358: fitted
+            // into the strip above the Level panel the close-up was barely larger than the full body). The panel scrolls below.
+            if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height - (22 + 2 * tap) - 8);
             float content = 300 + (stage - 230) + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;

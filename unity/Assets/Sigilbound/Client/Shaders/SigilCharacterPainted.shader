@@ -288,9 +288,14 @@ Shader "Sigilbound/CharacterPainted"
                 col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
                 float rim = smoothstep(0.55 - edgeAA, 0.93 + edgeAA, 1.0 - nv) * rimSoft * (0.4 + 0.6 * saturate(nRim.y + 0.4)) * rimLit * ao;
-                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + kDarkRim * darkness);
+                // The dark-paint boost only at true silhouette edges (the surface's own normal grazing the view): the rim normal
+                // leans on the body-capsule direction, which lies sideways across a wide cloak train, so the boost lit Vex's
+                // whole back chalk-white (run 47499256358).
+                float edgeOnly = smoothstep(0.45, 0.85, 1.0 - saturate(dot(n0, v)));
+                float darkEdge = darkness * edgeOnly;
+                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + kDarkRim * darkEdge);
                 float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * ao;
-                col += _SigilKickColor.rgb * kick * (0.45 + 0.55 * albedo) * (1.0 + kDarkKick * darkness) * (1.0 - kKickBright * saturate(lum0 * 1.5));
+                col += _SigilKickColor.rgb * kick * (0.45 + 0.55 * albedo) * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
                 col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft);
 
                 col += _GlowColor.rgb * mask.b;
