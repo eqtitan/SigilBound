@@ -35,6 +35,11 @@ namespace Sigilbound.Client
         // everyone cleared Odo's hood but shrank Ashmira and Vex (run 47560865039).
         const float CloseBelowBone = 0.22f, CloseAboveBone = 0.14f, CloseMargin = 0.03f, HeadReach = 0.3f, CloseFollow = 5f;
         string _headTopKey = ""; float _headTopUp;   // the measured top, as height above the head bone (world units)
+        // The full body's width: the hero's real reach from its own vertical axis, measured once (WidthOf), so a wide hero
+        // (Brega's wheel and arms) is not cut by the frame. A percentile, so the few vertices of a long thin spear or sword
+        // tip do not shrink the whole hero. Never under the old fixed half-width.
+        const float WidthPercentile = 0.97f, MinHalfWidth = 0.55f;
+        string _widthKey = ""; float _halfWidth;
         const float ClosePitch = -2f;   // the close-up looks from just below eye level (from above, a bowed head hid the eyes)
         static readonly int CloseId = Shader.PropertyToID("_SigilClose"); float _closeLight;
         Transform _heroHead; string _heroHeadKey = ""; Vector3 _closeRef, _closeAt, _closeEye, _closeTarget;
@@ -72,7 +77,8 @@ namespace Sigilbound.Client
             {
                 if (!_heroFitKey.StartsWith(_lineupKey + "|")) _heroTouchT = Time.unscaledTime;   // a new hero: the turntable waits again
                 _heroFitKey = key;
-                float w = (_heroClose ? 0.36f : 0.55f) * scale;   // room for the turntable: arms and weapons swing out
+                if (_widthKey != _lineupKey && v.Hero != null && v.Hero.Root != null) { _widthKey = _lineupKey; _halfWidth = WidthOf(v.Hero.Root, p, WidthPercentile); }
+                float w = _heroClose ? 0.36f * scale : Mathf.Max(MinHalfWidth * scale, _halfWidth);   // the turntable swings arms and weapons round
                 float bottom = _heroClose ? top * CloseFrom : 0f;  // close-up: from the waist to the head top
                 float ceil = _heroClose ? top * CloseHeadroom : top;
                 var c = p;   // the window's centre line
@@ -126,6 +132,24 @@ namespace Sigilbound.Client
             }
             Destroy(baked);
             return best;
+        }
+
+        // The radius round the hero's vertical axis that holds the given share of its vertices (the whole hero, any facing:
+        // the turntable spins it). Measured once per hero.
+        static float WidthOf(GameObject root, Vector3 axis, float share)
+        {
+            var d = new List<float>(); var baked = new Mesh(); var verts = new List<Vector3>();
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                if (smr.sharedMesh == null || !smr.enabled) continue;
+                smr.BakeMesh(baked, true); baked.GetVertices(verts);
+                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                foreach (var lv in verts) { var w = m.MultiplyPoint3x4(lv); float dx = w.x - axis.x, dz = w.z - axis.z; d.Add(Mathf.Sqrt(dx * dx + dz * dz)); }
+            }
+            Destroy(baked);
+            if (d.Count == 0) return 0f;
+            d.Sort();
+            return d[Mathf.Clamp((int)(d.Count * share), 0, d.Count - 1)];
         }
 
         void UpdateStudioLight(bool on)
