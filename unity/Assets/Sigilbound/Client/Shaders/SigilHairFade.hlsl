@@ -12,7 +12,8 @@
 TEXTURE2D(_SigilHairTile); SAMPLER(sampler_SigilHairTile);
 
 static const float kHairTexels = 256.0;   // the tile's size: footprint for the far blend
-static const float kHairRoot = 0.45;      // colour at the root relative to the tip
+static const float kHairRoot = 0.55;      // colour at the root (B = 0); the tip (B = 1) is kHairRoot + kHairGain
+static const float kHairGain = 0.6;       // root-to-tip brightening: tint x (0.55 + 0.6 B), as in the approved mock-up
 static const float kHairSpread = 0.2;     // per-hair brightness spread (from the threshold channel)
 
 // hair: xy tiled UV, z fade, w flag (interpolated). Call after the albedo's own clip, before lighting; returns the albedo to
@@ -28,7 +29,7 @@ float3 SigilHairFade(float4 hair, float3 albedo)
         float far = saturate(sqrt(max(dot(dx, dx), dot(dy, dy))) * kHairTexels - 1.0);
         float cover = lerp(t.r, 1.0, far), threshold = lerp(t.g, 0.5, far);
         clip(min(cover - 0.5, hair.z - threshold));
-        float shade = lerp(kHairRoot, 1.0, lerp(t.b, 0.75, far)) * (1.0 + kHairSpread * (t.g - 0.5) * (1.0 - far));
+        float shade = (kHairRoot + kHairGain * lerp(t.b, 0.5, far)) * (1.0 + kHairSpread * (t.g - 0.5) * (1.0 - far));
         return _HairTint.rgb * shade;
     }
     return albedo;
