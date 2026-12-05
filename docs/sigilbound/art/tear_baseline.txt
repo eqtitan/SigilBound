@@ -31,8 +31,8 @@
 # battle camera and back). wynn: nothing torn (area 76); sunk 34 (game 35) is Death01 lying on his back, with the quiver
 # and falcon on his back under the floor line. azura: area 1201 (game 1109) is the rows blended between her skirt / cape
 # chains and the body (waistband, cape root) in Sword_Attack and Death01, the Leofric case above; sunk 42 offline is the
-# unsimulated cape and skirt lying in Death01 (game 20). Float 2162 in that build was the old spear; the modelled spear's
-# bands now share vertices with its shaft (float 0).
+# unsimulated cape and skirt lying in Death01 (game 20). Float 2162 in that build was her cape, hanging 6 cm behind her
+# back with nothing joining it; the shoulder mantle's back edge now lies on the cape root (float 0).
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477

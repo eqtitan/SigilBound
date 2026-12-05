@@ -81,7 +81,7 @@ def args():
     ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
-    ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-tuck", type=float, default=0.0, help="m: the top ring sits this far INSIDE the body (Azura: the top rim read as a shelf at the waist; 0 = 2.5 cm clear)"); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
+    ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-back", type=float, default=0.0, help="m: cap on the body depth behind the spine that the skirt wraps (Azura: long hair down her back was measured as body, and the waist ring stood 12 cm off her lower back like a bustle; 0 = no cap)"); ap.add_argument("--skirt-tuck", type=float, default=0.0, help="m: the top ring sits this far INSIDE the body (Azura: the top rim read as a shelf at the waist; 0 = 2.5 cm clear)"); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
@@ -487,6 +487,7 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for i in range(R + 1):
         t = i / R; z = z0 + (z1 - z0) * t
         rx, ryf, ryb = section(z); m = 0.025 + 0.05 * t   # clearance grows toward the hem (legs swing under it)
+        if a.skirt_back: ryb = min(ryb, a.skirt_back)
         if a.skirt_tuck and i <= 2: m = (-a.skirt_tuck, 0.004, 0.016)[i]   # tucked top: hidden under the bodice, no shelf
         rx, ryf, ryb = max(rx + m, rx_prev), max(ryf + m, ryf_prev), max(ryb + m, ryb_prev)
         if i == R: rx, ryf, ryb = max(rx, rings[0][1] * 1.25), max(ryf, rings[0][2] * 1.25), max(ryb, rings[0][3] * 1.25)

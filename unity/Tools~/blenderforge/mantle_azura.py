@@ -18,15 +18,19 @@ out = sys.argv[sys.argv.index("--") + 1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 # texture: v rows (glTF v down) cloth 0-.5, gold .5-.75, star gold .75-1
-N = 256
+N = 512
 img = np.zeros((N, N, 3), np.float32)
 x = np.linspace(0, 1, N)[None, :]; y = np.linspace(0, 1, N)[:, None]
 mid = np.array([0.075, 0.095, 0.20]); mid_hi = np.array([0.13, 0.16, 0.30])
 img[:N // 2] = mid + (mid_hi - mid) * (0.5 + 0.5 * np.cos(x * 6 * math.pi))[..., None] * 0.35   # soft folds
-rng = np.random.default_rng(7)
-for _ in range(14):   # a few small embroidered silver stars, as on the cape
-    cx, cy = rng.integers(8, N - 8), rng.integers(8, N // 2 - 8)
-    img[cy - 1:cy + 2, cx - 3:cx + 4] = 0.75; img[cy - 3:cy + 4, cx - 1:cx + 2] = 0.75
+# small embroidered six-point silver stars, the cape's style (round 2: 3 px crosses read as pixel damage)
+from PIL import ImageDraw
+sim = Image.new("L", (N, N // 2), 0); sd = ImageDraw.Draw(sim); rng = np.random.default_rng(7)
+for gy in range(3):
+    for gx in range(8):
+        cx = (gx + 0.5 + 0.5 * (gy % 2)) * N / 8 + rng.uniform(-8, 8); cy = (gy + 0.5) * N / 6 + rng.uniform(-10, 10); r = rng.uniform(7, 10)
+        sd.polygon([(cx + (r if k % 2 == 0 else r * 0.42) * math.cos(math.pi / 2 + k * math.pi / 6), cy + (r if k % 2 == 0 else r * 0.42) * math.sin(math.pi / 2 + k * math.pi / 6)) for k in range(12)], fill=255)
+img[:N // 2][np.array(sim) > 0] = (0.80, 0.82, 0.88)
 gold = np.array([0.78, 0.58, 0.20]); gold_hi = np.array([1.0, 0.84, 0.42])
 img[N // 2:3 * N // 4] = gold + (gold_hi - gold) * (np.clip(1 - np.abs(x - 0.5) * 2, 0, 1) ** 2)[..., None]
 img[3 * N // 4:] = gold_hi
@@ -47,15 +51,18 @@ A0, A1, NA = math.radians(-150), math.radians(150), 40     # angle 0 = front (-Y
 NT = 9                                                      # rows: 0..1 collar top, 2..NT-1 down the shoulders
 TH = 0.012
 def surf(a, i):
-    """outer surface point: rows 0-1 the stand-up collar, then the shoulder slope to the hem."""
+    """outer surface point: rows 0-1 the stand-up collar, then the shoulder slope to the hem. In front the mantle lies
+    over the chest (deeper than behind: her bust stands 20 cm ahead of the neck) and its hem comes down to a V at the
+    sternum, where the two gold borders meet under the star clasp (the portrait's shape; round-2 art review)."""
+    front = max(0.0, math.cos(a))
     if i <= 1:
         rx, ry, z = 0.072 + 0.004 * i, 0.064 + 0.004 * i, -0.035 * i
     else:
         t = (i - 1) / (NT - 2)
         s = math.sin(t * math.pi / 2) ** 0.8
-        rx, ry = 0.076 + (0.255 - 0.076) * s, 0.068 + (0.19 - 0.068) * s
-        front = max(0.0, math.cos(a))
-        z = -0.035 - 0.13 * t ** 1.5 + 0.055 * t * front ** 2   # the front hem rides up over the bust (its gold border shows)
+        ryh = 0.200 + (0.240 - 0.200) * front ** 1.5           # hem depth: back 0.20 (its back edge lies on the cape root, one garment), front 0.24 (clear of the bust)
+        rx, ry = 0.076 + (0.255 - 0.076) * s, 0.068 + (ryh - 0.068) * s
+        z = -0.035 - 0.13 * t ** 1.5 - 0.07 * t * front ** 8   # the V: only the middle of the front dips
     return (rx * math.sin(a), -ry * math.cos(a), z)
 
 def ring(off):
@@ -86,10 +93,10 @@ for i in range(NT - 1):
     face([O[i][0], I[i][0], I[i + 1][0], O[i + 1][0]], [gv(GOLD, 0.5, 0.5)] * 4)
     face([O[i][-1], O[i + 1][-1], I[i + 1][-1], I[i][-1]], [gv(GOLD, 0.5, 0.5)] * 4)
 
-# the star clasp at the throat, proud of the collar's front
-px, py, pz = surf(0.0, 2)
-cy, cz = py - 0.004, pz + 0.005
-def star(cy, cz, ro=0.03, ri=0.012, depth=0.007):
+# the star clasp at the point of the V, proud of the hem border
+px, py, pz = surf(0.0, NT - 1)
+cy, cz = py - 0.008, pz + 0.03
+def star(cy, cz, ro=0.042, ri=0.017, depth=0.01):
     top, bot = [], []
     for k in range(12):
         r = ro if k % 2 == 0 else ri; a = math.pi / 2 + k * math.pi / 6

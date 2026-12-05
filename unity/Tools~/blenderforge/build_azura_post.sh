@@ -33,7 +33,23 @@ node face-rig.mjs azura 2>&1 | tail -1
 # 2
 mkdir -p "$W/face"
 node project_paint.mjs render azura "$W/face" face=0,0,0,1.62,0.02,0.14 | tail -1
-node project_paint.mjs bake azura "$W/face" "face=$P/closeup/face_paint.png@3@Head,neck_01@40" --radius 16 --size 2048 | tail -1
+# the paint's irises are a pale grey-blue that bakes to grey-brown on her (round-2 art review: the portrait's eyes are a
+# vivid icy blue): the two irises in the paint (centres 382,450 and 641,448, radius 30 px) take a saturated icy blue,
+# value kept, pupil and highlight left
+"$SYS_PY" - "$P/closeup/face_paint.png" "$W/face/paint_blue.png" <<'PYEOF'
+import sys, colorsys, numpy as np
+from PIL import Image
+a = np.array(Image.open(sys.argv[1]).convert("RGB")).astype(np.float32) / 255; H, W = a.shape[:2]
+yy, xx = np.mgrid[0:H, 0:W]
+for cx, cy in ((382, 450), (641, 448)):
+    d = np.hypot(xx - cx, yy - cy); v = a.max(-1); s = (v - a.min(-1)) / np.maximum(v, 1e-3)
+    m = (d < 31) & (v > 0.28) & ~((v > 0.9) & (s < 0.08) & (d < 16))      # not the pupil, not the highlight
+    fade = np.clip((31 - d) / 5, 0, 1)[m]
+    tgt = np.array(colorsys.hsv_to_rgb(198 / 360, 0.55, 1.0))[None, :] * np.clip(0.35 + v[m] * 1.1, 0, 1)[:, None]   # lifted: the bake keeps her dark eye area's broad tone
+    a[m] = a[m] * (1 - fade[:, None]) + tgt * fade[:, None]
+Image.fromarray((a.clip(0, 1) * 255).astype(np.uint8)).save(sys.argv[2])
+PYEOF
+node project_paint.mjs bake azura "$W/face" "face=$W/face/paint_blue.png@3@Head,neck_01@40@hue=180" --radius 16 --size 2048 | tail -1
 cp "$W/face/SB_Hero_azura_HD_albedo.jpg" "$H"
 # 3 (before the crown pass: its pale blue would count as body blue)
 "$SYS_PY" - "$H" <<'PYEOF'
@@ -49,6 +65,8 @@ PYEOF
 "$PY" ../blenderforge/hair_tone.py -- "$G" "$H" "$H" -0.08,0.08,1.615,1.698,0.03,0.2   --dull 0.3 --vlo 0.45 --vhi 1.01 --colour 214,170,140 --lo 0.85 --hi 1.05 2>&1 | grep hair_tone
 "$PY" ../blenderforge/hair_tone.py -- "$G" "$H" "$H" -0.2,0.2,1.665,1.9,-0.2,0.03 -0.2,-0.08,1.672,1.9,0.03,0.2   0.08,0.2,1.672,1.9,0.03,0.2 -0.08,0.08,1.698,1.9,0.03,0.2   --dull 0.3 --vlo 0.3 --vhi 1.01 --colour 150,200,236 --lo 0.7 --hi 1.15 2>&1 | grep hair_tone
 "$PY" ../blenderforge/hair_tone.py -- "$G" "$H" "$H" 0.03,0.14,1.45,1.70,-0.08,0.09 -0.14,-0.03,1.45,1.70,-0.08,0.09   --bones Head,neck_01,spine_03 --dull 0.3 --vlo 0.25 --vhi 1.01 --colour 24,22,30 --lo 0.8 --hi 1.5 2>&1 | grep hair_tone
+# 4b (round-2 art review). Crown: the black ink blotches on the spikes, which stand clear above her hair (y > 1.74).
+"$PY" ../blenderforge/hair_tone.py -- "$G" "$H" "$H" -0.2,0.2,1.74,1.95,-0.2,0.2   --dull 1.01 --vlo 0.0 --vhi 0.5 --colour 150,200,236 --lo 0.78 --hi 0.9 2>&1 | grep hair_tone
 # 5
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs azura --force 2>&1 | tail -1

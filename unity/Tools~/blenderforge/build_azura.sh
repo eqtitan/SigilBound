@@ -14,6 +14,7 @@ set -euo pipefail
 wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
 P="$(wp "$(cd "$1" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"; M="$HERE/../models"
 PY="${SB_BPY:-$HERE/bpyenv/Scripts/python.exe}"; [ -x "$PY" ] || PY="$HERE/bpyenv/bin/python"
+SYS_PY="${SB_PY:-$(command -v py || command -v python)}"   # a Python with numpy and Pillow
 W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/final"
 ( cd "$M" && node p0_part.mjs "$P/azura_body_v2.glb" "$W/p0/azura_body_v2.glb" --hero azura --tris 11000 | grep '^P0' )
 # the spear and the mantle are modelled (round-1 art review): TRELLIS made the spear head an axe blade 40% of its length
@@ -22,12 +23,24 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/final"
 # Both are closed solids by construction (P0 PASS, see 0, open 0), so no p0_part pass.
 cp "$P/azura_spear2.glb" "$W/p0/azura_spear.glb"
 "$PY" "$HERE/mantle_azura.py" -- "$W/p0/azura_mantle.glb" | grep '^\[mantle\]'
+# the skirt cloth (round-2 art review: the generated satin swatch had lighting streaks painted in, read brighter than
+# the bodice, and its trim tiled as uneven gold blocks): plain midnight cloth matched to the shipped bodice, soft
+# vertical fold shading, one even gold hem band
+"$SYS_PY" - "$W/p0/skirt_flat.png" <<'PYEOF'
+import sys, numpy as np
+from PIL import Image
+N = 512; x = np.linspace(0, 1, N)[None, :]; y = np.linspace(0, 1, N)[:, None]
+fold = 1 + 0.10 * np.cos(x * 2 * np.pi * 3) * (0.4 + 0.6 * y)          # three soft folds per tile, deeper toward the hem
+a = np.array([17, 21, 48], np.float32)[None, None, :] * fold[..., None] * 1.0
+b0 = int(N * 0.93); a[b0:] = np.array([205, 160, 60]); a[b0 - 3:b0] = np.array([120, 90, 30]); a[-3:] = np.array([120, 90, 30])
+Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(sys.argv[1])
+PYEOF
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/azura_body_v2.glb" azura "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero azura --clean "$W/prep/azura_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_azura_HD.glb" "$W/final" azura "$P/azura_cape.glb:back:chain" "$W/p0/azura_spear.glb:hand_r" \
   "$W/p0/azura_mantle.glb:mantle" --planar "azura_cape=$P/azura_cape_cut.png" --size azura_mantle=0.52 --tris azura_mantle=2000 \
   --size azura_spear=1.45 --grip azura_spear=0.2 --tris azura_spear=1500 --hem 0.3 \
-  --skirt "$P/azura_skirt_swatch.png" --skirt-top 1.12 --skirt-hem 0.52 --skirt-gap 8 --skirt-tuck 0.008 --skirt-tint 15,24,60 --skirt-trim 205,160,60 \
+  --skirt "$W/p0/skirt_flat.png" --skirt-top 1.12 --skirt-hem 0.52 --skirt-gap 8 --skirt-tuck 0.008 --skirt-back 0.055 \
   --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/final" | tail -1
