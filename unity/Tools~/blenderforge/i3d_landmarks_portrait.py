@@ -490,4 +490,51 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
     "blend": [("spine_03", 0.5, lambda p: p.y > 0.04 and 1.36 < p.z < 1.50)],   # hair ends on the upper back
     "fill_max": 3.0, "fan_fill": True,
     "glow_hue": (400, 400)}
+
+# Re-rigs shipped 2026-12-05 from #80 (Epic batch 4) and #82 (Rare re-rigs): Lune and Wenna only (the other heroes of those
+# batches are rebuilt by the remodel wave). The joints they were rigged with on 2026-11-28: i3d_unpose.py needs them to
+# undo that T-pose step; the entries below replace BATCH.
+PREV_JOINTS.update({h: BATCH[h]["joints"] for h in ("lune", "wenna")})
+
+# Re-rig 2026-12-01 (AAA rollout, Epic batch 4): her left hand rests at her back-left hip in the generated pose, where the
+# cloak rule (behind the body -> spine_02) took it, so it stayed at the hip in every clip; the right forearm ended short
+# of the staff, so the fist floated beside it. i3d_unpose.py rebuilt the generated pose (x -0.030, z +0.047); these
+# joints are measured on that mesh's cross-sections. The staff and the fist on it are rigid on hand_r; the cloak rule
+# leaves the left hand out.
+BATCH["lune"] = {**_STD, "fan_fill": True, "fill_max": 3.0, "min_island": 60,
+    # depths given: a ray from the front stops on the open robe 20 cm before the body, and bone heat fails on bones outside it
+    "joints": {"pelvis": (-0.04, 0.0, 0.92), "spine_01": (-0.04, 0.0, 1.02), "spine_02": (-0.04, 0.0, 1.14), "spine_03": (-0.04, 0.0, 1.26),
+               "neck": (-0.03, 0.0, 1.42), "head": (-0.03, 0.0, 1.48), "head_top": (-0.03, 0.0, 1.75),
+               "shoulder_l": (0.17, 0.0, 1.36), "elbow_l": (0.27, -0.07, 1.10), "wrist_l": (0.24, 0.15, 0.95), "handend_l": (0.23, 0.17, 0.86),
+               "shoulder_r": (-0.24, 0.0, 1.36), "elbow_r": (-0.30, -0.02, 1.10), "wrist_r": (-0.38, -0.26, 1.22), "handend_r": (-0.40, -0.30, 1.25),
+               "hip_l": (0.06, 0.02, 0.88), "hip_r": (-0.06, 0.02, 0.88), "knee_l": (0.12, 0.02, 0.48), "knee_r": (-0.16, 0.02, 0.48),
+               "ankle_l": (0.13, -0.02, 0.08), "ankle_r": (-0.17, 0.07, 0.08), "toe_l": (0.19, -0.15, 0.02), "toe_r": (-0.18, -0.15, 0.02)},
+    "rigid": [("hand_r", _near_poly([(-0.32, -0.18, 0.0), (-0.37, -0.25, 1.0), (-0.40, -0.29, 1.60)], 0.05)), ("hand_r", _near((-0.40, -0.28, 1.72), 0.15)),
+              ("hand_r", lambda p: p.x < -0.32 and p.y < -0.20 and 1.15 < p.z < 1.32),   # the fist round the staff
+              # the feathered cloak-wings hang from the shoulders: chest and hips (not the left hand behind the hip)
+              ("spine_02", lambda p: (abs(p.x + 0.04) > 0.36 or p.y > 0.15) and 0.7 < p.z < 1.35 and not (0.15 < p.x < 0.34 and 0.78 < p.z < 1.10 and p.y < 0.22)),
+              ("pelvis", lambda p: (abs(p.x + 0.04) > 0.36 or p.y > 0.15) and p.z <= 0.7)],
+    "blend": [("pelvis", 0.6, lambda p: p.z < 0.88)],
+    "glow_hue": (400, 400)}
+
+# the shell (outer dome and its inner layer, which faces her back) is one rigid part; her arms and the backs of her thighs
+# beside it are not (the inner layer on other bones pushed through the dome in bands)
+_WENNA_ARMS = lambda p: (_near_poly([(0.32, 0.0, 1.38), (0.44, 0.07, 1.03), (0.45, -0.15, 0.72)], 0.11)(p)
+                         or _near_poly([(-0.32, 0.0, 1.38), (-0.46, 0.02, 1.05), (-0.52, -0.10, 0.88)], 0.11)(p))
+BATCH["wenna"] = {**_STD, "min_island": 60, "arm_reach": 0.20,   # i3d_unpose --dx -0.094 --dz 0.17 (shins centred; the shell moved the depth centre)
+    "joints": {"pelvis": (0, -0.05, 0.85), "spine_01": (0, -0.07, 0.95), "spine_02": (0, -0.07, 1.10), "spine_03": (0, -0.06, 1.25),
+               "neck": (0, -0.10, 1.45), "head": (0, -0.22, 1.58), "head_top": (0, -0.20, 1.82),
+               "shoulder_l": (0.32, 0.0, 1.38), "elbow_l": (0.44, 0.07, 1.03), "wrist_l": (0.45, -0.15, 0.72), "handend_l": (0.45, -0.05, 0.62),
+               "shoulder_r": (-0.32, 0.0, 1.38), "elbow_r": (-0.46, 0.02, 1.05), "wrist_r": (-0.52, -0.10, 0.88), "handend_r": (-0.55, -0.20, 0.82),
+               **_legs((0.15, -0.03, 0.75), (0.25, 0.05, 0.40), (-0.25, 0.0, 0.40), (0.32, 0.10, 0.10), (-0.30, 0.02, 0.10),
+                       (0.40, -0.18, 0.02), (-0.36, -0.18, 0.02)),
+               "hip_l": (0.15, -0.03, 0.75), "hip_r": (-0.15, -0.03, 0.75)},
+    # the shell on the chest; the coral club (head, the right hand round it, the handle end behind) is three loose pieces
+    # on the right hand; the small left-hand piece on the left hand
+    "rigid": [("spine_02", lambda p: p.y > 0.02 and p.z > 0.45 and not (p.x < -0.45 and p.z < 0.8) and not _WENNA_ARMS(p)
+                                     and not (abs(p.x) < 0.32 and p.z < 0.75 and p.y < 0.24)),
+              ("pelvis", lambda p: 0.25 < p.x < 0.41 and 0.45 < p.z < 0.92)],   # the skirt and belt by her left hand (strands rode the arm out)
+    "rigid_comps": [("hand_r", lambda c: c.x < -0.35 and 0.4 < c.z < 1.3), ("hand_l", lambda c: c.x > 0.38 and 0.5 < c.z < 0.9)],
+    "glow_hue": (400, 400)}
+
 LANDMARKS.update(BATCH)

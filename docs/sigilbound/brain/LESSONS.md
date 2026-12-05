@@ -1650,3 +1650,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - Shipping three heroes out of two stale stacked PRs: pick the pieces by hand, and expect the re-rig to raise a tear number
+- Status: solved
+- Systems: character-td, hero-models, ci
+- Symptom: owner 2026-12-05: from #80 and #82 ship only Lune, Wenna and Holt (the other four heroes are rebuilt by the remodel wave). Cherry-picking the two commits onto main conflicted in nine files (smoke tour, changelog, lessons, colliders, landmarks), and Wenna's re-rigged model measured area 5058 against main's 2426 offline.
+- Cause: both PRs were three days old and stacked on other batches, and each commit mixed four heroes. The landmark file keeps a re-rig as a SECOND `BATCH[hero]` entry after the first, so a per-hero block diff of the first entry shows no change. The tear number sums stretched area: Wenna's club floating metres away on main cost little area, while the re-rig that puts it in her hand added stretched patches at the hip.
+- Fix: branch off main with only the three heroes' pieces: the two GLBs, their collider and face-lock lines, the ground clamp for Holt and Wenna, the refit entries (Lune's staff turn, Wenna's prop rotation) and tools, and the re-rig landmark entries appended. Lines set from looked-at offline frames (tear_view, main vs re-rig), to be replaced by the real build's numbers.
+- Prevention: one hero per commit in model batches, so a batch can be split later; when a re-rig's number goes up, render main and the re-rig side by side with tear_view before judging (the detector's float/loose colours show what moved); check which remodel branches replace the same heroes and say so in the PR (Lune and Wenna are remade by remodel R1b, Holt by #99).
+- Related: L008, L120
+- Evidence: fix/rerigs-lune-wenna-holt; docs/sigilbound/qa/evidence/rerigs-lune-wenna-holt/

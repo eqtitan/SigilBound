@@ -107,7 +107,12 @@ liora area=3066 loose=0 still=0 sunk=17 float=0 holes=5709
 loam area=614 loose=0 still=44 sunk=16 float=22 holes=2521
 lucan area=441 loose=0 still=0 sunk=14 float=0 holes=9487
 lumen area=724 loose=0 still=0 sunk=11 float=16 holes=5199
-lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
+# lune wenna: re-rigged 2026-12-05 (fix/rerigs-lune-wenna-holt, from #80 and #82). Offline --prepared measures, frames looked at (tear_view,
+# main vs re-rig): Lune - staff upright in her hand, she lies on the floor (sunk 98 -> 35), area down; a few more open edges and float
+# pieces at the re-posed cloak (float 170, holes 3947). Wenna - the coral club is in her hand in every frame (on main it floated
+# metres away); new stretched patches at her hip and skirt in Sword_Attack-2..4 raise area (2426 -> 5058) and holes: to be judged in
+# the real build (clip_heroes=lune,wenna,holt) and these lines replaced by the game numbers.
+lune area=8555 loose=0 still=0 sunk=35 float=170 holes=3947
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
 mabon area=413 loose=0 still=0 sunk=17 float=0 holes=3653
 maelis area=1896 loose=0 still=0 sunk=54 float=111 holes=1391
@@ -177,7 +182,7 @@ vessa area=0 loose=0 still=0 sunk=0 float=13 holes=639
 vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
 vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
 wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
-wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
+wenna area=5058 loose=81 still=0 sunk=51 float=1593 holes=4218
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=940 loose=0 still=0 sunk=15 float=0 holes=6755
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
