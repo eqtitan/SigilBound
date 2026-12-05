@@ -724,6 +724,8 @@ namespace Sigilbound.Client
             if (u.Titan) Sound.I?.Play("titanSwing", 0.9f, 1, 0.04f, upan);
             else if (melee || Impact.FamilyOf(u.Template.Id) == WeaponFamily.Bow) Sound.I?.Swing(Impact.FamilyOf(u.Template.Id), 0.6f, upan);
             else Sound.I?.Cast(u.El, 0.6f, upan);
+            // A hero's ultimate (the third skill) carries its element's signature from the wind-up, and the mix ducks under it.
+            if (!u.Titan && skillIdx == 2) Sound.I?.Ult(u.El, upan);
             if (view != null)
             {
                 var tgtView = hit.Count > 0 && _views.ContainsKey(hit[0]) ? _views[hit[0]] : null;
