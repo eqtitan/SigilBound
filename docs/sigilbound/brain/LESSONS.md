@@ -1650,3 +1650,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - The Play readiness review said "DONE, 35 MB headroom" a week after the APK had grown to 182.6 MB
+- Status: solved
+- Systems: store, platform, docs
+- Symptom: READINESS.md (2026-11-28) still marked size DONE with 35 MB headroom, the rating as PEGI 7 and the 11-27 screenshots as "recapture from the next tour", and the launch brief pointed at a STORE_STANDARD.md that did not exist. On 12-05 the APK was 182.6 MB (17 MB under Play's 200 MB base limit, 7 MB under our gate), Ashmira's approved costume had moved the expected rating to PEGI 12 / Teen, the upload-key secrets were still missing, and the smoke tour could not supply store frames at all (tester nav with Friends, fresh save, software GL, 1280x720).
+- Cause: the readiness review was a one-off snapshot. Nothing re-checked it when the things it depends on changed (APK size, roster and costumes, nav, the privacy page's hosting), and store items have no CI gate except the SB_STORE compile check.
+- Fix: refreshed READINESS (a dated "what changed" table, items 10, 12, 14 updated, items 19-22 added), wrote docs/sigilbound/standards/STORE_STANDARD.md and docs/sigilbound/store/LAUNCH_PLAN.md, refreshed LISTING.md with a shot list taken from today's build.
+- Prevention: re-run the readiness review (re-measure, not re-read) before every store upload and whenever a stage adds heroes, costumes, permissions, SDKs or nav changes; every status line carries the commit and date it was checked. Store screenshots come only from a store-frames tour (SB_STORE UI, seeded save, real GPU), never from the smoke tour.
+- Related: L031, L057, L004
+- Evidence: docs/sigilbound/store/READINESS.md, docs/sigilbound/store/LAUNCH_PLAN.md, CI run 47474305681 ("APK: 182581270 bytes"), smoke frames 07-summon / 72-battle-mid of that run
