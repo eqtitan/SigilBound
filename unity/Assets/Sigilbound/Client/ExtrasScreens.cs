@@ -148,8 +148,9 @@ namespace Sigilbound.Client
         int AllQuestsReady => DailyReadyCount() + PeriodQuestsReady;
 
         // One quest row: name and detail, a bar, "progress · reward", and the button (enabled only when ready).
-        bool QuestRow(ref float y, float rh, string name, string detail, long v, long goal, string reward, bool claimed, bool ready, string lockText)
+        bool QuestRow(ref float y, float rh, string name, string detail, long v, long goal, Reward rw, bool claimed, bool ready, string lockText)
         {
+            string reward = rw.ToString(), rewardShort = RewardShort(rw); // "20k gold, 2 Mystic, 1 Tome" when the full words would be cut
             float tap = Mathf.Max(44, Ui.Tap);
             var r = Row(ref y, rh, 6);
             bool locked = lockText != null;
@@ -166,10 +167,10 @@ namespace Sigilbound.Client
             if (locked)
             {
                 Icons.Draw(new Rect(tx, ty + 30, 14, 14), Icon.Lock, Palette.Dim);
-                Ui.Text(new Rect(tx + 18, ty + 29, tw - 18, 18), $"{lockText} · {reward}", 12, Palette.Dim);
+                Ui.Text(new Rect(tx + 18, ty + 29, tw - 18, 18), FirstFit(tw - 18, 12, $"{lockText} · {reward}", $"{lockText} · {rewardShort}"), 12, Palette.Dim);
             }
             // The button already shows "3/5"; the line repeats the count only where the button shows a percentage.
-            else Ui.Text(new Rect(tx, ty + 29, tw, 18), goal >= 1000 ? $"{prog} · {reward}" : reward, 12, Palette.Dim);
+            else Ui.Text(new Rect(tx, ty + 29, tw, 18), goal >= 1000 ? FirstFit(tw, 12, $"{prog} · {reward}", $"{prog} · {rewardShort}") : FirstFit(tw, 12, reward, rewardShort), 12, Palette.Dim);
             // A disabled button names its state (rule 5).
             string shortProg = goal >= 1000 ? $"{Mathf.FloorToInt(100f * Mathf.Min(1f, v / (float)goal))}%" : $"{shown}/{goal}";
             string label = locked ? "Locked" : claimed ? "Done" : ready ? "Claim" : shortProg;
@@ -205,14 +206,14 @@ namespace Sigilbound.Client
                 foreach (var q in DailyQuests.OrderBy(q => q.Id == "all" ? 0 : 1))
                 {
                     int p = G.QuestProgress(q.Id); bool claimed = G.QuestClaimed(q.Id), done = p >= q.Goal;
-                    if (QuestRow(ref y, rh, q.Name, null, p, q.Goal, q.Reward.ToString(), claimed, done && !claimed, null))
+                    if (QuestRow(ref y, rh, q.Name, null, p, q.Goal, q.Reward, claimed, done && !claimed, null))
                     { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast("Quest complete: " + rw); } }
                 }
             else
                 foreach (var q in Retention.Of(_questsTab == 1 ? Period.Weekly : Period.Monthly).OrderBy(q => q.Counter == PeriodCounter.All ? 0 : 1))
                 {
                     string lockText = G.PeriodUnlocked(q) ? null : Words.Unlock(Game.StageLabel(q.UnlockStage - 1));
-                    if (QuestRow(ref y, rh, q.Name, null, G.PeriodProgress(q), G.PeriodGoal(q), q.Reward.ToString(), G.PeriodClaimed(q), G.PeriodReady(q), lockText))
+                    if (QuestRow(ref y, rh, q.Name, null, G.PeriodProgress(q), G.PeriodGoal(q), q.Reward, G.PeriodClaimed(q), G.PeriodReady(q), lockText))
                     { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{q.Name}: {rw}"); } }
                 }
             Scroller.End();
@@ -233,7 +234,7 @@ namespace Sigilbound.Client
             y += 28;
             foreach (var a in Game.Achievements)
             {
-                if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward.ToString(), G.AchClaimed(a), G.AchReady(a), null))
+                if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null))
                 { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{a.Name}: {rw}"); } }
             }
             Scroller.End();

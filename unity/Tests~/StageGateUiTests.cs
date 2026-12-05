@@ -78,6 +78,25 @@ static partial class RetentionTests
         }
         check(badCells == 0, $"calendar: at all {DisplayShapes.Matrix.Length} shapes each cell has a day, middle and foot band inside its painted frame, every page reward fits its band without an icon on an amount, every milestone name fits the foot, and the panel's \"Day 30 hero · In 11 days\" fits on one or two lines{(firstCell != null ? "; first bad: " + firstCell : "")}");
 
+        // ---- 9-slice snapping (L178): an edge moves by under 1 screen pixel inside groups and scroll views ----
+        // Simulated at scale 2.25 (a phone): screen = (local + group offset - scroll) * scale + matrix offset. Also with the
+        // offset applied unscaled (the clipY x (scale - 1) error round 2 found in Unity's own round trip): the snap uses
+        // only the forward transform, so it still moves an edge by half a pixel at most and never by the error.
+        float worst = 0; bool onPixel = true; var rng = new Random(13);
+        foreach (var (gx, gy, sy) in new[] { (0f, 0f, 0f), (12f, 108f, 0f), (37.3f, 251.7f, 0f), (12f, 108f, 433.6f), (6.5f, 40f, 1201.25f) })
+            foreach (bool unscaled in new[] { false, true })
+                for (int k = 0; k < 400; k++)
+                {
+                    const float scale = 2.25f; float m0 = 3.4f;
+                    float x = (float)(rng.NextDouble() * 400), y = (float)(rng.NextDouble() * 900);
+                    float ax = unscaled ? gx + m0 : gx * scale + m0, ay = unscaled ? gy - sy : (gy - sy) * scale;
+                    float sx = PixelSnap.Snap(x, ax, scale), syy = PixelSnap.Snap(y, ay, scale);
+                    worst = Math.Max(worst, Math.Max(PixelSnap.DriftPx(x, sx, scale), PixelSnap.DriftPx(y, syy, scale)));
+                    if (!unscaled) { float px = ax + scale * sx; onPixel &= Math.Abs(px - Math.Round(px)) < 0.01; }
+                }
+        check(worst <= 0.5001f && worst < PixelSnap.MaxDriftPx && onPixel && PixelSnap.Snap(10, 0, 0) == 10,
+            $"skin: 9-slice snapping moves an edge by at most half a pixel inside groups and scroll views at scale 2.25 (worst {worst:0.000} px), even when the offset is mis-scaled, and lands it on a whole pixel (L178)");
+
         // ---- client rules that only the source shows ----
         string root = AppContext.BaseDirectory;
         for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
@@ -94,7 +113,10 @@ static partial class RetentionTests
             "calendar: cells are painted small frames drawn inside the cell (L172), with the milestone name in the foot, never on the portrait");
         check(cal.Contains("Skin.FrameReach(want)") && cal.Contains("Ui.Bar(bar, need > 0 ? have / (float)need : 0, Palette.Gold, Palette.Hex(") && cal.Contains("Ui.Round(mid, new Color(Palette.Well.r, Palette.Well.g, Palette.Well.b, Ui.HudBacking)"),
             "renown: panels keep their painted corners on screen and text inside the gold edge; the bar has an empty track; \"A reward every 5 levels\" has a backing plate");
-        check(skin.Contains("var e = Snap(n);") && skin.Split("var e = Snap(n);").Length == 3, "skin: both 9-slice painters put the pieces' edges on whole pixels (no dark seam between pieces)");
+        check(skin.Contains("var e = Snap(n);") && skin.Split("var e = Snap(n);").Length == 3 && !skin.Contains("ScreenToGUIPoint(") && skin.Contains("PixelSnap.Snap("),
+            "skin: both 9-slice painters put the pieces' edges on whole pixels with the forward transform only (no ScreenToGUIPoint round trip: L178)");
+        check(shots.Contains("FrameLine(\"matrix-\" + name)") && Src("../../../../.github/workflows/sigilbound-unity.yml".Replace("/", Path.DirectorySeparatorChar.ToString())).Contains("'^SBFRAME .*BROKEN'"),
+            "tours: every matrix shot logs SBFRAME (painted frames drawn more than 1 px from their rects), and the smoke gate fails on BROKEN (L178)");
         check(home.Contains("Mathf.Clamp(cardW - 2 * 66, 90, 220)") && home.Contains("new Rect(hr.xMax - 32, hr.center.y - 8, 16, 16)") && home.Contains("FirstFit(tw, 16, $\"Login Calendar · Day {day}\""),
             "home: the Quests ribbon leaves 66 units for the arrow at each end; the login card picks the longest title and line that fit");
         check(shots.Contains("RetentionStates(\"\")") && shots.Contains("RetentionStates(\"phone-\")") && shots.Contains("\"quests-weekly\"") && shots.Contains("\"quests-monthly\"")

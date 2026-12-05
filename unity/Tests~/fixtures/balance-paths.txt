@@ -60,6 +60,7 @@
 - unity/Assets/Sigilbound/Core/NumberLayout.cs
 - unity/Assets/Sigilbound/Core/PerfPolicy.cs
 - unity/Assets/Sigilbound/Core/PhoneCheck.cs
+- unity/Assets/Sigilbound/Core/PixelSnap.cs
 - unity/Assets/Sigilbound/Core/PopupQueue.cs
 - unity/Assets/Sigilbound/Core/PuzzleCloseup.cs
 - unity/Assets/Sigilbound/Core/Rig/

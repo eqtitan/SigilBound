@@ -163,7 +163,7 @@ namespace Sigilbound.Client
             if (Room(18)) { Ui.Text(tx, hero.Name, 14, Palette.Rarity(hero.Rarity), FontStyle.Bold, a); tx.y += 19; }
             if (Room(18)) { Ui.Text(tx, $"{hero.Rarity} · {hero.Element} · {RoleName(hero.Role)}", 12, Palette.Dim, FontStyle.Normal, a); tx.y += 19; }
             var ult = hero.Skills?.LastOrDefault(k => k.Cooldown > 0);
-            if (tall && ult != null && Room(18)) { Ui.Text(tx, $"Ultimate: {ult.Name}", 12, Palette.Text, FontStyle.Normal, a); tx.y += 19; }
+            if (tall && ult != null && Room(18) && Ui.MeasureText(ult.Name, 12) <= tx.width) { Ui.Text(tx, FirstFit(tx.width, 12, $"Ultimate: {ult.Name}", ult.Name), 12, Palette.Text, FontStyle.Normal, a); tx.y += 19; } // cut on the 4:3 tablet (gate r2)
             if (Room(18)) { var rule = new Rect(tx.x, tx.y, tx.width, tall ? 34 : 18); Ui.Text(rule, "Days logged in count, not a streak.", 12, Palette.Dim, FontStyle.Normal, tall ? TextAnchor.UpperCenter : a, tall); tx.y += tall ? 36 : 19; }
             var after = Calendar.Milestones.FirstOrDefault(x => x.Day > m.Day);
             var afterHero = after != null ? Hero(after.Hero) : null;

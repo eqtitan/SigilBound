@@ -56,14 +56,29 @@ namespace Sigilbound.Client
 
         // The nine pieces' edges moved onto whole screen pixels. Edges between pieces at fractional pixels left a 1 px dark
         // seam where neither piece covered the pixel (stage 13 gate: a dark line through the Renown panels and cards).
+        // Only the FORWARD transform is used (screen = a + b * x, read from GUIToScreenPoint at 0 and 1), and the snap is
+        // Core PixelSnap arithmetic, so an edge moves by half a pixel at most. Round 2 of the gate (L178): going back through
+        // ScreenToGUIPoint is not the inverse inside groups and scroll views under the scaled matrix, and every frame
+        // drawn inside one landed 10-60 px away from its rect.
         struct Edges { public float X0, X1, X2, X3, Y0, Y1, Y2, Y3; }
-        static float SnapX(float x) => GUIUtility.ScreenToGUIPoint(new Vector2(Mathf.Round(GUIUtility.GUIToScreenPoint(new Vector2(x, 0)).x), 0)).x;
-        static float SnapY(float y) => GUIUtility.ScreenToGUIPoint(new Vector2(0, Mathf.Round(GUIUtility.GUIToScreenPoint(new Vector2(0, y)).y))).y;
-        static Edges Snap(NineSlice n) => new Edges
+        static Edges Snap(NineSlice n)
         {
-            X0 = SnapX(n.X(0)), X1 = SnapX(n.X(1)), X2 = SnapX(n.X(2)), X3 = SnapX(n.X(3)),
-            Y0 = SnapY(n.Y(0)), Y1 = SnapY(n.Y(1)), Y2 = SnapY(n.Y(2)), Y3 = SnapY(n.Y(3)),
-        };
+            var o = GUIUtility.GUIToScreenPoint(Vector2.zero); var one = GUIUtility.GUIToScreenPoint(Vector2.one);
+            float ax = o.x, bx = one.x - o.x, ay = o.y, by = one.y - o.y;
+            var e = new Edges
+            {
+                X0 = PixelSnap.Snap(n.X(0), ax, bx), X1 = PixelSnap.Snap(n.X(1), ax, bx), X2 = PixelSnap.Snap(n.X(2), ax, bx), X3 = PixelSnap.Snap(n.X(3), ax, bx),
+                Y0 = PixelSnap.Snap(n.Y(0), ay, by), Y1 = PixelSnap.Snap(n.Y(1), ay, by), Y2 = PixelSnap.Snap(n.Y(2), ay, by), Y3 = PixelSnap.Snap(n.Y(3), ay, by),
+            };
+            // The drawn bounds against the frame's rect, in screen pixels (ShotsMode logs SBFRAME; more than 1 px is BROKEN).
+            float drift = Mathf.Max(Mathf.Max(PixelSnap.DriftPx(n.X(0), e.X0, bx), PixelSnap.DriftPx(n.X(3), e.X3, bx)), Mathf.Max(PixelSnap.DriftPx(n.Y(0), e.Y0, by), PixelSnap.DriftPx(n.Y(3), e.Y3, by)));
+            FramesDrawn++;
+            if (drift > PixelSnap.MaxDriftPx) { FramesDrifted++; FrameDriftMax = Mathf.Max(FrameDriftMax, drift); }
+            return e;
+        }
+        // Frames drawn, and those whose drawn bounds left their rect by more than 1 px, since the last ResetFrameCheck.
+        public static int FramesDrawn, FramesDrifted; public static float FrameDriftMax;
+        public static void ResetFrameCheck() { FramesDrawn = FramesDrifted = 0; FrameDriftMax = 0; }
         static float EX(in Edges e, int i) => i == 0 ? e.X0 : i == 1 ? e.X1 : i == 2 ? e.X2 : e.X3;
         static float EY(in Edges e, int i) => i == 0 ? e.Y0 : i == 1 ? e.Y1 : i == 2 ? e.Y2 : e.Y3;
 

@@ -1791,3 +1791,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: any tour comparison (gate, diff script, contact sheet) pairs shots by name with the shot-number prefix removed, and reports names only in one run as added or removed rather than as changed. Stage 13's own new shots (L175) shift the numbers again.
 - Related: L128, L160, L175
 - Evidence: scratchpad gates/stage13-art.md (Method); gates/s13/ncand and nmain (renamed copies)
+
+## L178 - Pixel-snapping 9-slices through ScreenToGUIPoint moved every frame inside a group or scroll view off its rect
+- Status: solved
+- Systems: ui, qa, ci, tests
+- Symptom: stage 13 re-candidate d8585a52 (run 47488163576) failed the art gate: frames, cards and button plates drawn inside GUI groups and scroll views landed 10 px (desktop) to 30-60 px (phone portrait) up, and sideways on the 4:3 tablet, while their text and hit areas stayed put. Battle prep, Titan, Heroes, Achievements, Renown, Calendar, Quests and Home at 4:3 landscape broke. SBFIT and SBPLATES stayed green.
+- Cause: the Renown seam fix snapped the nine pieces' edges by GUIToScreenPoint, round, then ScreenToGUIPoint. Under the scaled GUI.matrix the reverse call is not the inverse inside clip groups and scroll views (the UI art director measured clipY x (scale - 1)). Top-level UI was right, so the change looked fine where it was meant to help. No check compared where a frame is painted with its rect.
+- Fix: Core/PixelSnap.cs snaps with the forward transform only (screen = a + b * x from GUIToScreenPoint at 0 and 1): x' = (round(a + b x) - a) / b, which moves an edge by half a pixel at most whatever a is. Skin.Snap measures each frame's drawn bounds against its rect; ShotsMode logs SBFRAME per shot (BROKEN past 1 px) and the matrix step of the smoke gate fails on it.
+- Prevention: StageGateUiTests simulates groups and scroll views at scale 2.25 (also with a mis-scaled offset) and requires under 1 px movement; never round-trip through ScreenToGUIPoint for drawing. A change to a shared painter (Skin, Ui) is reviewed on every screen against the previous candidate, not only on the screen it was made for.
+- Related: L176, L172, L028, L004, L148
+- Evidence: scratchpad gates/stage13-art-r2.md and gates/s13r2/ev; unity/Assets/Sigilbound/Core/PixelSnap.cs; unity/Assets/Sigilbound/Client/Skin.cs; unity/Tests~/StageGateUiTests.cs

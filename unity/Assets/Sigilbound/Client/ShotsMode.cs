@@ -510,8 +510,9 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(8f);   // models, arena and fonts settle
             System.Collections.IEnumerator Snap(string name)
             {
-                Ui.Cut.Clear();
+                Ui.Cut.Clear(); Skin.ResetFrameCheck();
                 yield return Shot("matrix-" + name);
+                ShotLog(FrameLine("matrix-" + name));
                 ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
             }
             // Calendar day 19 of page 1 (Lucan on day 30 next) and Renown from the save, level 5 claimed (stage R2).
@@ -2026,10 +2027,16 @@ namespace Sigilbound.Client
             yield return Shot(prefix + "calendar-claimed");
         }
 
+        // Painted frames drawn away from their rects since the last shot (Skin.Snap; L178). A frame more than 1 px off is
+        // BROKEN, and the matrix step of the smoke gate fails on it.
+        static string FrameLine(string shot) => $"SBFRAME {shot} frames={Skin.FramesDrawn} drifted={Skin.FramesDrifted} maxPx={Skin.FrameDriftMax:0.0}{(Skin.FramesDrifted > 0 ? " BROKEN" : "")}";
+
         IEnumerator Shot(string name)
         {
             yield return new WaitForSecondsRealtime(0.8f);
             yield return new WaitForEndOfFrame();
+            if (Skin.FramesDrifted > 0) ShotLog(FrameLine(name));
+            Skin.ResetFrameCheck();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
