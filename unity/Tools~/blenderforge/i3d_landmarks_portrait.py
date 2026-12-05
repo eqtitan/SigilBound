@@ -716,7 +716,7 @@ BATCH["lune"] = {**_STD, "max_tris": 13600, "fill_max": 3.0, "fan_fill": True,
     "glow_hue": (400, 400)}
 # --- gown wave G1 (2026-12-05): T-pose bodies through P0 with the skirt cut at the hips; the skirt is a cloth ring on skirt chains
 # (accessory_attach --skirt, as Lune). P0 rules: no tearing, arm_reach None, hands rigid past the wrist with a short grade.
-BATCH["liora"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False,
+BATCH["liora"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False, "fists": (0.755, 1.385),
     "joints": {**_libspine((0.98, 1.08, 1.20, 1.32, 1.52, 1.60, 1.85), 0.0),
                **_limbs((0.17, 1.42), (0.42, 1.40), (0.68, 1.39), (0.80, 1.38),
                         (0.09, 0.92), (0.11, 0.50), (0.12, 0.08), (0.13, -0.15, 0.02))},
@@ -727,7 +727,7 @@ BATCH["liora"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "f
               # the short tunic hem (0.86-1.0 m) graded onto the pelvis so it does not split over the thighs
               ("pelvis", _grade(0.86, 1.00, 0.6), lambda p: 0.86 < p.z < 1.02 and abs(p.x) < 0.22)],
     "glow_hue": (400, 400)}
-BATCH["aurelia"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False,
+BATCH["aurelia"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False, "fists": (0.79, 1.45),
     "joints": {**_libspine((1.00, 1.10, 1.22, 1.34, 1.55, 1.62, 1.85), 0.0),
                **_limbs((0.20, 1.47), (0.47, 1.46), (0.72, 1.45), (0.85, 1.45),
                         (0.10, 0.92), (0.17, 0.48), (0.20, 0.10), (0.24, -0.15, 0.02))},
@@ -737,7 +737,7 @@ BATCH["aurelia"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, 
               ("hand_r", (lambda p: min(1.0, max(0.0, (-p.x - 0.68) / 0.06))), lambda p: -0.74 <= p.x < -0.68),
               ("pelvis", _grade(0.8, 1, 0.6), lambda p: 0.8 < p.z < 1.02 and abs(p.x) < 0.28)],
     "glow_hue": (400, 400)}
-BATCH["imogen"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False,
+BATCH["imogen"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False, "fists": (0.74, 1.375),
     "joints": {**_libspine((1.00, 1.10, 1.22, 1.34, 1.56, 1.64, 1.85), 0.0),
                **_limbs((0.17, 1.50), (0.42, 1.44), (0.66, 1.39), (0.80, 1.36),
                         (0.09, 0.95), (0.20, 0.52), (0.30, 0.10), (0.32, -0.15, 0.02))},

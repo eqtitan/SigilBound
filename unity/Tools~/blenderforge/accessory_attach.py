@@ -76,7 +76,7 @@ def args():
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--skirt", default="", help="procedural robe skirt textured with this swatch image (add_skirt)")
-    ap.add_argument("--skirt-tuck", action="store_true", help="skirt: the top ring starts inside the body (no open rim at the waist)"); ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
+    ap.add_argument("--nudge", action="append", default=[], help="ITEM=x,y,z metres added to a rigid item's place (her left +x, forward -y, up +z)"); ap.add_argument("--skirt-tuck", action="store_true", help="skirt: the top ring starts inside the body (no open rim at the waist)"); ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
     ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
@@ -91,6 +91,7 @@ def args():
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
+    a.nudge = {k: tuple(float(c) for c in v.split(",")) for k, v in (x.split("=") for x in a.nudge)}
     a.aim = {k: tuple(float(c) for c in v.split(",")) for k, v in (x.split("=") for x in a.aim)}
     a.front_rise = kv(a.front_rise)
     a.item_tint = {k: [float(c) for c in v.split(",")] for k, v in (x.split("=") for x in a.item_tint)}
@@ -981,6 +982,7 @@ def main():
                         ys = sorted(sl.values()); yb = ys[len(ys) // 2]
                         pos.y = yb - 0.015 + (c.y - lo.y) * k + a.fwd.get(key, 0.0)
                         print(f"[acc] {key}: seated on the back surface y {yb:.3f} (median of {len(ys)} slices, deepest {ys[-1]:.3f}; z {zlo:.2f}..{zhi:.2f})")
+                if key in a.nudge: pos = pos + Vector(a.nudge[key])   # --nudge ITEM=x,y,z metres (her left +x, forward -y, up +z): Imogen's drum hangs in front of her left hip, clear of the resting arm
                 M = Matrix.Translation(pos) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
             o.matrix_world = M @ o.matrix_world
             bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
