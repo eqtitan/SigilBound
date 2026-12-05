@@ -64,6 +64,8 @@ process?"). The rebuild keeps the hero's identity: same character, silhouette, p
 portrait. The two-sided shader (`Resources/TwoSided.txt`) stays available only as a fallback for intentionally thin
 cloth on a rebuilt model.
 
+For a raw TRELLIS part (no skin yet) the entry is `node unity/Tools~/models/p0_part.mjs IN.glb [OUT.glb] --hero ID`
+(regen worker A); it prints `P0 <part> PASS|FAIL see=<%> open=<cm> tris=<n>`. `p0_batch.mjs` runs a hero list.
 The step is `node unity/Tools~/models/solidify.mjs HERO [IN.glb] [OUT_DIR]` (driver) with
 `unity/Tools~/blenderforge/i3d_solidify.py` (headless Blender 4.2). It runs right after the TRELLIS output is rigged
 to the skeleton, and equally on an existing hero's shipped GLB:
@@ -101,7 +103,8 @@ silas; kettle and mira are checked on their incoming remodels by the remodel ses
 
 **Generation budget (route b):** the lead relayed the owner's approval of up to 10 US dollars in total for the rebuild
 list, retries and separate parts included. Every report carries the running spend; stop and tell the lead before 8
-dollars. Spend so far: 0.
+dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (US dollars, running total):
+- 2026-12-05 odo: two concept images (0.08) and one TRELLIS body (0.02). Total 0.10.
 
 **What route (a) can and cannot do (first three reviews, 2026-12-05):** P0 on a hero's own mesh makes it watertight,
 in band and less stretched, and it keeps the face and props. It cannot invent paint for surfaces the generator never
@@ -223,6 +226,7 @@ Legendary 19-24k, Mythical 24-30k): decimate in the same pass, then re-run solid
 |---|---|---|---|
 | P1-S0 | odo | claude/hero-solids-1c4b62 | docs/sigilbound/art/p1/odo_p1_before_after.jpg (third pass, FAIL) |
 | P0-R0 | odo, kharra, saskia (route a: P0 on the hero's own mesh) | claude/hero-solids-1c4b62, scratch only | 2026-12-05: all three FAILED their independent Fable review (sheets with motion strips). Numbers passed: see-through 13-18 % -> under 0.1 % in the idle, in band, Odo's tear area 12.4k -> 3.1k. Reviewers' faults: sheets between an arm and the body or between the thighs (fill rule tightened after the review, not re-reviewed), blotchy or blurred repaint on surfaces the source never had (Odo's arms and shoulder, Kharra's cape inside), a grey slab carried over on Kharra, loose shards on Saskia, about 1 % specks left in some motion frames. Kharra's model also has no crown or beard, against canon. |
+| P0-R1 | odo (route b: regenerated from art) | claude/hero-solids-1c4b62, sources in unity/Tools~/artgen/sources/odo | concept picked (club at his side, short mantle as on the portrait, no cape), TRELLIS body through `p0_part.mjs`: PASS see=0 open=0 tris=9600, 99.8 % of texels from the generated paint; views in docs/sigilbound/art/p1/odo_regen_p0_views.jpg. NOT yet rigged, reviewed or in the game. |
 | P1-S1 | perpetua nettle kharra rook | (filled offline, not committed) | superseded: these go through P0 |
 
 ### Odo's three reviews (2026-12-05) and the open blockers
