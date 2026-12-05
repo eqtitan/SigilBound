@@ -1748,3 +1748,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: for a front-only sheet, prefer the material's cull state with a flipped normal over duplicating triangles; never turn culling off for the Titan (its glow seams are single-sided on purpose).
 - Related: L093
 - Evidence: Client/TwoSided.cs; Client/Shaders/SigilCharacterPainted.shader Frag; Tests~/TwoSidedTests.cs
+
+## L172 - "Pale shards on the thighs" and "dark blots on the skirt" were one leftover skin piece under the outfit
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: shipped-model triage 2026-12-05 (trim-sheet reviewers): pale or skin-coloured triangular shards on the thighs of Agathe, Pernille and Clemence; dark blots on the skirts of Ember, Selene and Oriel at battle distance.
+- Cause: the female kit base leaves a small skin piece over the hips and upper thighs (280-345 triangles, y 0.58-1.01 m, three quarters on the thighs, the rest on the pelvis) under the trousers or gown; it pokes through the cloth. The trouser texture itself was clean (no light outliers in 1944 triangles), so a repaint would have changed nothing; a first scan by skin colour also failed (helmets and dark outfits gave a wrong skin reference) - the piece is found by its shape.
+- Fix: models/drop_under_skin.mjs removes that one piece's triangles (index list only; vertex order, weights, UVs, morphs and the hair layers' trailing triangles stay). Run on 26 kit heroes; Dulcie held for the trim recheck; Mira, Wren and Azura left to their rebuilds. See-through share (blenderforge/backface_vis.py, rest pose) unchanged on all 26.
+- Prevention: classify a fault as mesh, UV or texture by measuring before repainting: list the pieces on the bones under the fault with their size and median colour. Open: the same kind of leftover on the calves under boots (pale shards at the back of Agathe's, Pernille's and Clemence's boots); see-through was checked in the rest pose only, not in wide-leg clips; the skirt blots need the close-up runs to confirm this was their cause.
+- Related: L008, L164
+- Evidence: aaa/under-skin-drop; docs/sigilbound/art/rollout/model-finish/under-skin/thighs_before_after_offline.jpg
