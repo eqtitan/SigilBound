@@ -27,6 +27,10 @@ static class PolyBandTests
         foreach (var b in j.GetProperty("bands").EnumerateObject())
             bands[b.Name] = (b.Value.GetProperty("min").GetInt32(), b.Value.GetProperty("max").GetInt32(), b.Value.GetProperty("texture").GetInt32());
         var exceptions = j.GetProperty("exceptions").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetProperty("why").GetString());
+        // Over their band until a remodel (owner 2026-12-04, L146): shipped at "tris" (a partial trim, or whole); known, not "outside".
+        var remodel = j.TryGetProperty("overUntilRemodel", out var ou)
+            ? ou.EnumerateObject().ToDictionary(p => p.Name, p => (tris: p.Value.TryGetProperty("tris", out var t) ? t.GetInt32() : 0, why: p.Value.TryGetProperty("why", out var w) ? w.GetString() : null))
+            : new Dictionary<string, (int tris, string why)>();
 
         // ---- the bands file ----
         var rarities = GameData.Rarities.Select(r => r.ToString()).ToList();
@@ -40,6 +44,7 @@ static class PolyBandTests
         }
         var heroIds = new HashSet<string>(GameData.Heroes.Select(h => h.Id));
         var badExc = exceptions.Where(e => !heroIds.Contains(e.Key) || string.IsNullOrWhiteSpace(e.Value)).Select(e => e.Key).ToList();
+        badExc.AddRange(remodel.Where(e => !heroIds.Contains(e.Key) || e.Value.tris <= 0 || string.IsNullOrWhiteSpace(e.Value.why) || exceptions.ContainsKey(e.Key)).Select(e => e.Key + " (overUntilRemodel)"));
         check(missing.Count == 0 && ascending && badExc.Count == 0 && (mode == "warn" || mode == "fail") && bands.ContainsKey("Titan"),
             $"poly bands: rarity_bands.json gives every rarity a band ({string.Join(", ", rarities.Select(r => bands.TryGetValue(r, out var b) ? $"{r} {b.min / 1000}-{b.max / 1000}k" : r + " ?"))}, Titan up to {(bands.TryGetValue("Titan", out var t) ? t.max / 1000 : 0)}k), "
             + $"bands and textures rise with rarity, exceptions name real heroes with a reason, mode {mode}"
@@ -65,7 +70,7 @@ static class PolyBandTests
             return;
         }
         var byId = GameData.Heroes.ToDictionary(h => h.Id);
-        var outside = new List<string>(); var excused = new List<string>(); int inBand = 0, measured = 0;
+        var outside = new List<string>(); var excused = new List<string>(); var waiting = new List<string>(); int inBand = 0, measured = 0;
         var per = new Dictionary<string, int[]>(); // rarity -> in, over, under
         foreach (var id in File.ReadAllLines(Path.Combine(hd, "index.txt")).Select(s => s.Trim()).Where(s => s.Length > 0))
         {
@@ -79,11 +84,15 @@ static class PolyBandTests
             if (tris >= band.min && tris <= band.max) { inBand++; per[rar][0]++; continue; }
             per[rar][tris > band.max ? 1 : 2]++;
             string line = $"{id} {rar} {tris / 1000.0:0.0}k ({(tris > band.max ? "over" : "under")} {band.min / 1000}-{band.max / 1000}k)";
-            if (exceptions.ContainsKey(id)) excused.Add(line); else outside.Add(line);
+            if (exceptions.ContainsKey(id)) excused.Add(line);
+            // over until remodel: known while it ships at (or under) its recorded count; a mesh that grew is outside
+            else if (remodel.TryGetValue(id, out var rm) && tris > band.max && tris <= rm.tris * 1.01) waiting.Add(id);
+            else outside.Add(line + (remodel.TryGetValue(id, out var rm2) ? $" (overUntilRemodel says {rm2.tris / 1000.0:0.0}k)" : ""));
         }
         string summary = string.Join("; ", rarities.Where(per.ContainsKey).Select(r => $"{r} {per[r][0]} in/{per[r][1]} over/{per[r][2]} under"));
         string msg = $"poly bands: {inBand} of {measured} heroes' LOD0 in their rarity band ({summary}); {excused.Count} approved exception(s)"
             + (excused.Count > 0 ? " [" + string.Join(", ", excused) + "]" : "")
+            + $"; {waiting.Count} over until remodel"
             + (outside.Count > 0 ? $"; {outside.Count} outside — " + string.Join(", ", outside.Take(6)) + (outside.Count > 6 ? ", ..." : "") : "");
         if (mode == "warn")
         {

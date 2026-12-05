@@ -21,8 +21,16 @@ const ERRORS = [0.005, 0.01, 0.02];
 // its exact outline, so the tear detector's "holes" (open edge length) cannot change.
 const SMALL_VERTS = 150, SMALL_EXTENT = 0.04;
 
-// Returns the counts and remap (old vertex -> new, -1 dropped).
-export async function decimateDoc(doc, targetTris) {
+// Layered shells (rarity_bands.json "layers", owner trim sheets 2026-12-05, L147): image-to-3D heroes are built from separate
+// pieces stacked a few millimetres apart (a hair cap over the scalp, a head band, a tunic back over the body). A trim moves
+// a surface by about its error, enough for the piece underneath to poke through: the game shows it as a dark hole with no
+// open edge and no flipped face, so the tear check and the holes count never move (Quill, Corvan, Grimsby, Ivo, Wynn,
+// Merrit). For a hero on that list, every vertex within LAYER_D of the hero's height of a different piece is locked, and
+// the trim stays at the gentlest error, so a locked hero is trimmed less rather than pushed harder elsewhere.
+const LAYER_D = 0.012, LAYER_ERRORS = [0.005];
+
+// Returns the counts and remap (old vertex -> new, -1 dropped). opts.layers: see LAYER_D.
+export async function decimateDoc(doc, targetTris, opts = {}) {
   await MeshoptSimplifier.ready;
   const meshes = doc.getRoot().listMeshes();
   if (meshes.length !== 1 || meshes[0].listPrimitives().length !== 1) return { why: "not one mesh with one primitive" };
@@ -47,15 +55,17 @@ export async function decimateDoc(doc, targetTris) {
   const skinJ = doc.getRoot().listSkins()[0]?.listJoints().map((n) => n.getName()) || [];
   const J = prim.getAttribute("JOINTS_0"), W = prim.getAttribute("WEIGHTS_0");
   if (J && W) { const j = [], w = []; for (let i = 0; i < nv; i++) { J.getElement(i, j); W.getElement(i, w); for (let k = 0; k < 4; k++) if (w[k] > 0 && (skinJ[j[k]] || "").startsWith("sb_")) { lock[i] = 1; break; } } }
-  const small = lockSmallPieces(p, idx, nv, lock); locked = lock.reduce((a, b) => a + b, 0);
+  const small = lockSmallPieces(p, idx, nv, lock);
+  const layered = opts.layers ? lockCloseLayers(p, idx, nv, lock) : 0;
+  locked = lock.reduce((a, b) => a + b, 0);
   let out = null, used = 0;
-  for (const err of ERRORS) {
+  for (const err of opts.layers ? LAYER_ERRORS : ERRORS) {
     used = err;
     [out] = MeshoptSimplifier.simplifyWithAttributes(idx, p, 3, attr, 3, nrm ? [0.5, 0.5, 0.5] : [], locked ? lock : null, target, err, ["LockBorder"]);
     if (out.length <= target * 1.01) break;
   }
   if (!out || out.length < 3 || out.length >= idx.length) return { why: "the simplifier removed nothing", before, after: before };
-  if (out.length > target * 1.02) return { why: `skipped: ${out.length / 3} triangles at error ${used} with seams, borders and ${small} small pieces locked`, before, after: before };
+  if (!opts.layers && out.length > target * 1.02) return { why: `skipped: ${out.length / 3} triangles at error ${used} with seams, borders and ${small} small pieces locked`, before, after: before };
 
   // Compact: keep the used vertices in their original order (ascending, so LOD files' deltas stay small).
   const keep = new Uint8Array(nv); for (const i of out) keep[i] = 1;
@@ -69,7 +79,56 @@ export async function decimateDoc(doc, targetTris) {
   }
   const ni = new Uint32Array(out.length); for (let c = 0; c < out.length; c++) ni[c] = remap[out[c]];
   ind.setArray(nw > 65535 ? ni : Uint16Array.from(ni));
-  return { before, after: out.length / 3, verts: [nv, nw], locked, error: used, remap };
+  return { before, after: out.length / 3, verts: [nv, nw], locked, error: used, remap, ...(opts.layers ? { layered } : {}) };
+}
+
+// Locks every vertex that lies within LAYER_D of the hero's height of another piece (pieces = triangles joined through shared
+// positions), so stacked shells keep their exact gap. Returns how many vertices it locked.
+function lockCloseLayers(p, idx, nv, lock) {
+  const id = new Int32Array(nv), key = new Map();
+  for (let v = 0; v < nv; v++) { const k = `${p[v * 3]},${p[v * 3 + 1]},${p[v * 3 + 2]}`; let w = key.get(k); if (w === undefined) { w = key.size; key.set(k, w); } id[v] = w; }
+  const par = Int32Array.from({ length: key.size }, (_, i) => i), find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  for (let t = 0; t < idx.length; t += 3) { const a = find(id[idx[t]]); par[find(id[idx[t + 1]])] = a; par[find(id[idx[t + 2]])] = a; }
+  let ylo = Infinity, yhi = -Infinity; for (let v = 0; v < nv; v++) { ylo = Math.min(ylo, p[v * 3 + 1]); yhi = Math.max(yhi, p[v * 3 + 1]); }
+  const d = LAYER_D * (yhi - ylo), d2 = d * d, grid = new Map(), ck = (x, y, z) => `${x},${y},${z}`;
+  const piece = new Int32Array(idx.length / 3);
+  for (let t = 0; t < idx.length / 3; t++) {
+    piece[t] = find(id[idx[t * 3]]);
+    const l = [Infinity, Infinity, Infinity], h = [-Infinity, -Infinity, -Infinity];
+    for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) { const x = p[idx[t * 3 + j] * 3 + k]; l[k] = Math.min(l[k], x); h[k] = Math.max(h[k], x); }
+    for (let x = Math.floor(l[0] / d); x <= Math.floor(h[0] / d); x++) for (let y = Math.floor(l[1] / d); y <= Math.floor(h[1] / d); y++) for (let z = Math.floor(l[2] / d); z <= Math.floor(h[2] / d); z++) { const k = ck(x, y, z); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(t); }
+  }
+  let n = 0;
+  for (let v = 0; v < nv; v++) {
+    if (lock[v]) continue;
+    const me = find(id[v]), q = [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]], cx = Math.floor(q[0] / d), cy = Math.floor(q[1] / d), cz = Math.floor(q[2] / d);
+    let near = false;
+    for (let x = cx - 1; x <= cx + 1 && !near; x++) for (let y = cy - 1; y <= cy + 1 && !near; y++) for (let z = cz - 1; z <= cz + 1 && !near; z++)
+      for (const t of grid.get(ck(x, y, z)) || []) if (piece[t] !== me && ptTri2(q, p, idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]) < d2) { near = true; break; }
+    if (near) { lock[v] = 1; n++; }
+  }
+  return n;
+}
+
+// Squared distance from point q to triangle (a, b, c) of positions p (Ericson, Real-Time Collision Detection 5.1.5).
+function ptTri2(q, p, ia, ib, ic) {
+  const a = [p[ia * 3], p[ia * 3 + 1], p[ia * 3 + 2]], b = [p[ib * 3], p[ib * 3 + 1], p[ib * 3 + 2]], c = [p[ic * 3], p[ic * 3 + 1], p[ic * 3 + 2]];
+  const sub = (u, w) => [u[0] - w[0], u[1] - w[1], u[2] - w[2]], dt = (u, w) => u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
+  const ab = sub(b, a), ac = sub(c, a), ap = sub(q, a), d1 = dt(ab, ap), d2 = dt(ac, ap), at = (s, t) => [a[0] + ab[0] * s + ac[0] * t, a[1] + ab[1] * s + ac[1] * t, a[2] + ab[2] * s + ac[2] * t];
+  let x;
+  if (d1 <= 0 && d2 <= 0) x = a;
+  else { const bp = sub(q, b), d3 = dt(ab, bp), d4 = dt(ac, bp);
+    if (d3 >= 0 && d4 <= d3) x = b;
+    else { const vc = d1 * d4 - d3 * d2;
+      if (vc <= 0 && d1 >= 0 && d3 <= 0) x = at(d1 / (d1 - d3), 0);
+      else { const cp = sub(q, c), d5 = dt(ab, cp), d6 = dt(ac, cp);
+        if (d6 >= 0 && d5 <= d6) x = c;
+        else { const vb = d5 * d2 - d1 * d6;
+          if (vb <= 0 && d2 >= 0 && d6 <= 0) x = at(0, d2 / (d2 - d6));
+          else { const va = d3 * d6 - d5 * d4;
+            if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); x = [b[0] + w * (c[0] - b[0]), b[1] + w * (c[1] - b[1]), b[2] + w * (c[2] - b[2])]; }
+            else { const den = 1 / (va + vb + vc); x = at(vb * den, vc * den); } } } } } }
+  const r = sub(q, x); return dt(r, r);
 }
 
 // Locks every vertex of the small or thin pieces (pieces = triangles joined through shared positions). Returns how many.
@@ -96,9 +155,12 @@ function lockSmallPieces(p, idx, nv, lock) {
   return n;
 }
 
-// The decimation target for a hero from rarity_bands.json and its rarity, or null when it is not listed.
+// The decimation target for a hero from rarity_bands.json and its rarity, or null when it is not listed. A hero on
+// "overUntilRemodel" with a target is trimmed only that far (the band top would break its LOD1 or its tear lines).
 export function bandTarget(bands, rarity, id) {
   if (!bands || !Array.isArray(bands.decimate) || !bands.decimate.includes(id)) return null;
+  const ou = bands.overUntilRemodel && bands.overUntilRemodel[id]; // a partial trim (owner 2026-12-04, L146)
+  if (ou && ou.target) return ou.target;
   const b = bands.bands && bands.bands[rarity];
   return b ? Math.floor(b.max * (bands.trim || 0.98)) : null;
 }
