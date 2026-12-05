@@ -39,7 +39,10 @@ namespace Sigilbound.Client
             var board = G.MarketBoard();
             for (int i = 0; i < Market.Slots; i++) MarketCard(Ui.ToRect(L.Cards[i]), board[i], i);
 
-            Ui.Text(Ui.ToRect(L.Note), "Everything here is paid with gold or essence you earn by playing. Each offer can be bought once per board.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            // The story line above the rules (narrative lead, owner-approved 2026-12-05, story-lo1-text.md, verbatim).
+            var note = Ui.ToRect(L.Note);
+            Ui.Text(new Rect(note.x, note.y, note.width, 34), Market.StoryLine, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(note.x, note.y + 38, note.width, note.height - 38), Market.RulesLine, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Scroller.End();
             if (L.ContentH > area.height + 1) ScrollFade(area, _marketScroll.y, L.ContentH);
         }

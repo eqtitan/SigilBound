@@ -13,7 +13,7 @@ namespace Sigilbound.Core
 
     public static class MarketLayout
     {
-        public const float Gap = 8, CardH = 176, CardMinW = 150, NoteH = 40;
+        public const float Gap = 8, CardH = 176, CardMinW = 150, NoteH = 76;
         public const int Cols = 2;
 
         public static MarketBoxes Screen(Box area, float tap, float pad = 12)

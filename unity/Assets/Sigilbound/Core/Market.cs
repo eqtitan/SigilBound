@@ -48,6 +48,8 @@ namespace Sigilbound.Core
             new MarketOffer { Id = "epic", Item = "A random Epic hero", Essence = 150, Weight = 3, Kind = MarketGive.EpicHero },
             new MarketOffer { Id = "essence", Item = "40 essence", Gold = 25000, Weight = 5, Give = Rw(essence: 40) },
         };
+        public const string StoryLine = "Traders follow the waystone lamps. Wherever one burns, the Lantern Market sets up its stalls.";
+        public const string RulesLine = "Everything here is paid with gold or essence you earn by playing. Each offer can be bought once per board.";
         public static MarketOffer Find(string id) => Offers.FirstOrDefault(o => o.Id == id);
 
         // The board a UTC moment belongs to: its day and its 8-hour block.
