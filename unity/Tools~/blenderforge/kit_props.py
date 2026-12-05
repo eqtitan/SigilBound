@@ -1609,20 +1609,20 @@ def build_shield(c, mats):
                 pts.append((math.cos(a - w) * r * W, math.sin(a - w) * r * H))
             return pts
         def lead(pts2, r_=0.004):
-            return tube([(x, y, zt(x, y) + 0.006) for x, y in pts2], r_, m["iron"], segs=4)
+            return tube([(x, y, zt(x, y) + 0.006) for x, y in pts2], r_, m["iron"], segs=3)
         for k in range(16):
             a = k / 16 * TAU
-            pl = petal(0.24, 0.93, a, TAU / 32 * 0.95, n=6)
+            pl = petal(0.24, 0.93, a, TAU / 32 * 0.95, n=4)
             out.append(xform(plate(pl, 0.004, cols[k % 6], bulge=bulge, bevel=0.0, R=Rm), (0, 0, 0.023)))
             out.append(lead(pl + pl[:1]))
         for k in range(16):   # short petals filling the outer gaps
             a = (k + 0.5) / 16 * TAU
-            pl = petal(0.58, 0.95, a, TAU / 32 * 0.85, n=4)
+            pl = petal(0.58, 0.95, a, TAU / 32 * 0.85, n=3)
             out.append(xform(plate(pl, 0.004, cols[(k + 3) % 6], bulge=bulge, bevel=0.0, R=Rm), (0, 0, 0.023)))
             out.append(lead(pl + pl[:1], 0.0035))
         for k in range(8):
             a = (k + 0.5) / 8 * TAU
-            pl = petal(0.12, 0.36, a, TAU / 16 * 0.8)
+            pl = petal(0.12, 0.36, a, TAU / 16 * 0.8, n=3)
             out.append(xform(plate(pl, 0.004, cols[(k + 3) % 6], bulge=bulge, bevel=0.0, R=Rm), (0, 0, 0.023)))
             out.append(lead(pl + pl[:1]))
         out.append(lead([(math.cos(j / 32 * TAU) * W * 0.23, math.sin(j / 32 * TAU) * H * 0.23) for j in range(33)], 0.005))

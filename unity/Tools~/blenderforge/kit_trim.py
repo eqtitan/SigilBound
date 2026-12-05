@@ -273,10 +273,10 @@ def emblems(c, arm, U):
                 k = min(range(3), key=lambda i: d[i]); cen = (lo + hi) / 2; R = s[2] / 2
                 if k != 1: continue   # side knobs under the armpit would meet the arm: front and back medallions only
                 out = Vector((0, 0, 0)); out[k] = 1.0 if cen[k] > (0.02 if k == 1 else 0.0) else -1.0
-                cen = cen + out * (d[k] / 2 - R * 0.72 + 0.002)   # the cap/ring below sit R*0.72 out from here
+                cen = cen + out * (d[k] / 2 - R * 0.72 + 0.009)   # the cap/ring below sit R*0.72 out from here; 9 mm clears the strap tab crossing the knob
                 M = G.frame(out)
-                cap = G.lathe([(0.0, R * 0.36), (R * 0.45, R * 0.31), (R * 0.74, R * 0.17), (R * 0.82, R * 0.02), (R * 0.82, -R * 0.2), (0.0, -R * 0.2)], gold, center=cen + out * R * 0.72, segs=14, M=M)
-                ring = G.lathe([(R * 0.86, -R * 0.05), (R * 1.0, 0.0), (R * 1.0, R * 0.08), (R * 0.86, R * 0.1)], gold, center=cen + out * R * 0.66, segs=14, M=M)
+                cap = G.lathe([(0.0, R * 0.4), (R * 0.5, R * 0.35), (R * 0.84, R * 0.19), (R * 0.98, R * 0.02), (R * 0.98, -R * 0.25), (0.0, -R * 0.25)], gold, center=cen + out * R * 0.78, segs=14, M=M)
+                ring = G.lathe([(R * 0.98, -R * 0.08), (R * 1.12, 0.0), (R * 1.12, R * 0.1), (R * 0.98, R * 0.12)], gold, center=cen + out * R * 0.72, segs=14, M=M)
                 b = G.join([cap, ring], "Kit_Emblem"); U.bind(b, arm, weights); _keep(b); b["sb_piece"] = "emblem:boss"; made.append(b); n += 1   # no petals: decimation crumpled them (review 2)
             bm.free()
         print(f"[emblem] {c['id']}: {n} gold bosses")

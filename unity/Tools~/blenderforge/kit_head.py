@@ -798,9 +798,9 @@ def paladin_helm(X, text):
         if u < 0.5: return 0.95 + 0.09 * math.sin(math.pi * min(1.0, u / 0.5) * 0.5)   # cheeks flare out to the temples
         phi = (u - 0.5) / 0.5 * math.pi / 2
         return 1.04 * max(0.0, math.cos(phi)) ** 0.55                               # a round dome, not a bucket
-    N = 26
+    N = 16
     prof = [(rf(zb + H * k / N), H * k / N) for k in range(N)] + [(0.0, H)]
-    o = G.lathe(prof, steel, center=(cx, cy, zb), rx=rx, ry=ry, segs=56, name="Kit_Head")
+    o = G.lathe(prof, steel, center=(cx, cy, zb), rx=rx, ry=ry, segs=36, name="Kit_Head")
     for x in bpy.context.selected_objects: x.select_set(False)
     bpy.context.view_layer.objects.active = o; o.select_set(True)
     md = o.modifiers.new("S", "SOLIDIFY"); md.thickness = T; md.offset = 1.0; bpy.ops.object.modifier_apply(modifier="S")

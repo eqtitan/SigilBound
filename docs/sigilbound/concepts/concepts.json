@@ -4009,6 +4009,8 @@
   "fx": "Sanctuary: the rose window projects coloured light panels over allies; Bell of Light rings a gold shockwave that weakens enemies.",
   "story": "Paladin of the Sunken Cathedral.",
   "notes_for_3d": "Glass panels use the glow mask.",
+  "cape_yoke_fwd": 0.25,
+  "cape_wrap": 0.35,
   "plate": {
    "colour": "#dfe2e6",
    "k": 0.97,
@@ -4022,7 +4024,7 @@
    ]
   },
   "trim": {
-   "colour": "#eab432",
+   "colour": "#f8cc48",
    "slots": [
     "body",
     "arms",
@@ -4040,7 +4042,7 @@
    "out": 0.001
   },
   "emblems": {
-   "colour": "#f4c440",
+   "colour": "#f8cc48",
    "slots": [
     "body",
     "acc"

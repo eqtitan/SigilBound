@@ -233,7 +233,7 @@ def body_bvh(include=()):
         o.evaluated_get(dg).to_mesh_clear()
     return BVHTree.FromPolygons(verts, polys)
 
-def make_cape(arm, mat, clasp_mat, long_=True, train=False, ember=None, ragged=False):
+def make_cape(arm, mat, clasp_mat, long_=True, train=False, ember=None, ragged=False, yoke_fwd=1.0, wrap=1.0):
     """A cape fitted to this body: the top drapes OVER the shoulders and fastens with two clasps at the
     collarbones; the sheet follows the back's curve (ray-cast onto the dressed body), keeps clear of
     the shoulder blades, hips and calves, and flares toward an open front. Weights: the top row follows
@@ -268,7 +268,7 @@ def make_cape(arm, mat, clasp_mat, long_=True, train=False, ember=None, ragged=F
             y = (sy if sy is not None else nh.y) + gap
             if t > 0.4: y = max(y, max_back + gap * (1 + 2.5 * (t - 0.4)))  # hang free below the shoulder blades / seat
             # wrap the sides forward a little (the cape curves around the body) and let the edges fall open
-            y -= (abs(u) ** 2) * (0.10 + 0.06 * t)
+            y -= (abs(u) ** 2) * (0.10 + 0.06 * t) * wrap   # wrap < 1 (Lucan): the side edges stay behind the arms
             if sy is not None and t > 0.3: y = max(y, sy + gap * (1 + 1.8 * t))   # the wrapped edges stay outside the body/gown
             row.append(Vector((x, y, z)))
         verts.append(row)
@@ -280,7 +280,7 @@ def make_cape(arm, mat, clasp_mat, long_=True, train=False, ember=None, ragged=F
         hit = bvh.ray_cast(Vector((x, nh.y - 0.02, top_z + 0.12)), Vector((0, 0, -1)), 0.5)
         z = (hit[0].z + gap * 0.6) if hit[0] is not None else top_z + 0.02
         z = min(z, top_z + 0.03)   # never ride up the neck or into the hair: the yoke sits on the shoulders
-        yoke.append(Vector((x, nh.y - 0.06 - 0.05 * (1 - abs(u)), z)))
+        yoke.append(Vector((x, nh.y - (0.06 + 0.05 * (1 - abs(u))) * yoke_fwd, z)))   # yoke_fwd < 1: a high plate collar (Lucan) - the yoke stays on the shoulders
     if ragged:   # a torn hem: tongues of cloth of uneven length
         for c in range(cols + 1):
             k = (c * 7) % 5 / 4.0
@@ -378,7 +378,7 @@ def kit(c, arm):
     if has(text, "cape", "cloak", "mantle"):
         out += make_cape(arm, mats["second"] if has(text, "crimson cape", "red cape") else mats["main"], mats["metal"], long_=not has(text, "short cape", "half cape", "shoulder cape", "mantle", "half-cape", "capelet"),
                          train=has(text, "train"), ember=mats["glow"] if has(text, "ember edge", "burning edge", "burning ember") else None,
-                         ragged=has(text, "ragged cape", "tattered cape", "ragged black cape", "torn cape"))
+                         ragged=has(text, "ragged cape", "tattered cape", "ragged black cape", "torn cape"), yoke_fwd=c.get("cape_yoke_fwd", 1.0), wrap=c.get("cape_wrap", 1.0))
     out += KC.make_wings(c, arm, mats, bind, hb)
     out += KH.species(c, arm, mats, sys.modules[__name__])   # ears, beaks, tails, shells, golem stone (kit_head.py)
     out += KA.accessories(c, arm, mats, sys.modules[__name__])   # belts, sashes, pauldrons, back items... (kit_acc.py)
