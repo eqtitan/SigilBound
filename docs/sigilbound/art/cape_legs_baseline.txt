@@ -1,27 +1,29 @@
 # Cape cloth inside the legs: accepted line per caped hero (unity/Tools~/models/cape_legs.mjs; GEAR_PHYSICS.md 3).
-# n = cape vertices more than 1.5 cm inside a thigh or calf collider, summed over the frames of every standing clip the hero
-# plays (lying clips are not judged); cm = the deepest point. `node cape_legs.mjs --check` fails the checks job when a hero
+# n = cape vertices more than 1 cm under the hero's own leg skin (bind-pose radius profile), summed over the frames of every
+# standing clip the hero plays (lying clips are not judged); cm = the deepest point; tent = the widest median spread of the
+# cape over the shoulder width in a clip. Lines re-written 2026-12-05 when the gate moved from the collider to the skin
+# (the colliders are thinner than the legs and hid most of the cloth inside them). `node cape_legs.mjs --check` fails the checks job when a hero
 # goes over (n + 10, cm + 1), so a cape settings change cannot push cloth into the legs unnoticed (gear batch B, L183).
 # Lines written 2026-12-05 from the SHIPPED cape settings (the cape kind's defaults). They record the game as it is, not a
 # target: Hilde, Ilsabet, Kaija and Ottavia already carry a lot. Re-write a line only after looking at the frames
 # (--write-baseline HERO). The number alone is not a pass: recipe W read 0 on every hero and failed review, because the wide
 # leg colliders that kept the cloth out pushed the cape into a tent (kneel, slump, legs together).
 
-wick n=74 cm=7.6
-nocturne n=116 cm=8.5
-imogen n=453 cm=6.9
-sprig n=172 cm=6.4
-aurelia n=246 cm=6.7
-tallow n=69 cm=8.4
-dunstan n=72 cm=7.7
-kaija n=1274 cm=7.7
-hilde n=1190 cm=3.9
-bastian n=45 cm=7.3
-clemence n=324 cm=7.1
-ottavia n=1945 cm=5.4
-ilsabet n=1916 cm=4.1
-aldric n=107 cm=7.1
-dorian n=32 cm=5.8
-leofric n=15 cm=3.2
-pyrrhus n=4 cm=3.4
-stormbearer n=6 cm=3.5
+wick n=149 cm=8.2 tent=1.56
+nocturne n=189 cm=9.1 tent=1.62
+imogen n=7935 cm=8.4 tent=1.73
+sprig n=3648 cm=9.4 tent=1.66
+aurelia n=3397 cm=8.9 tent=1.72
+tallow n=206 cm=8.4 tent=1.52
+dunstan n=332 cm=8 tent=1.52
+kaija n=9572 cm=8.6 tent=1.89
+hilde n=6850 cm=5.2 tent=1.7
+bastian n=89 cm=7.6 tent=1.54
+clemence n=6553 cm=9.2 tent=1.74
+ottavia n=14503 cm=7.5 tent=1.91
+ilsabet n=11342 cm=5.3 tent=1.69
+aldric n=333 cm=8.4 tent=1.53
+dorian n=217 cm=6.8 tent=1.53
+leofric n=24 cm=4.8 tent=1.49
+pyrrhus n=11 cm=3.9 tent=1.5
+stormbearer n=19 cm=4.3 tent=1.51
