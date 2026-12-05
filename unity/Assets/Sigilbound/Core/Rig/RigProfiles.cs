@@ -191,7 +191,7 @@ namespace Sigilbound.Core
             }),
         };
 
-        public static RigProfile Of(string id) => id != null && Table.TryGetValue(id, out var p) ? p : null;
+        public static RigProfile Of(string id) => Skins.Lookup(Table, id, out var p) ? p : null; // a skin key falls back to its hero (Core/Skins.cs)
         public static bool Migrated(string id) => !ForceLegacy && Of(id) != null;
 
         // The physics standard on the legacy path (feat/physics-standard): a hero without a library rig (or whose
@@ -202,7 +202,7 @@ namespace Sigilbound.Core
             var t = Of(id);
             var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
             if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
-            if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
+            if (LegacyGroundClamp.Contains(id) || LegacyGroundClamp.Contains(Skins.HeroOfFile(id))) p.GroundClamp = true;
             return p;
         }
 

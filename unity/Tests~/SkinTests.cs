@@ -57,6 +57,18 @@ static class SkinTests
             check(Skins.ChosenKey(back, "ulfgar") == "silver", "skins: the choice survives two save/load cycles");
         }
 
+        // Rig data: a skin key takes its own entry first, then its hero's (must-fix-models, 2026-12-05).
+        {
+            var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().ToList();
+            bool Same(SpringRig x, SpringRig y) => x.Stiffness == y.Stiffness && x.Drag == y.Drag && x.Gravity == y.Gravity && x.MaxAngle == y.MaxAngle && x.JointRadius == y.JointRadius;
+            bool springs = kinds.All(k => Same(SpringRigs.Of("ulfgar__silver", k), SpringRigs.Of("ulfgar", k)));
+            bool profile = ReferenceEquals(RigProfiles.Of("ulfgar__silver"), RigProfiles.Of("ulfgar")) && RigProfiles.Of("nobody__silver") == null;
+            var table = new System.Collections.Generic.Dictionary<string, int> { ["ulfgar"] = 1, ["ysolde__winter"] = 3, ["ysolde"] = 2 };
+            bool own = Skins.Lookup(table, "ysolde__winter", out int a) && a == 3 && Skins.Lookup(table, "ulfgar__silver", out int b) && b == 1
+                       && Skins.Lookup(table, "ysolde", out int c) && c == 2 && !Skins.Lookup(table, "corran__x", out _);
+            check(springs && profile && own, "skins: rig profiles, spring rigs and clip overrides for a skin use its own entry when it has one, else its hero's");
+        }
+
         // Client wiring (source checks): the loader reads a skin's files with the base's as fallback, every place that
         // builds a hero passes the chosen skin, and the hero page has the picker.
         string root = Root();
@@ -67,6 +79,11 @@ static class SkinTests
             "skins: the high-detail loader reads a skin's GLB and textures when they ship, each falling back to the hero's own");
         check(hm.Contains("public static string SkinOf(Unit unit)") && hm.Contains("HdKey(id, unit.El, titan, hollow, skin)"),
             "skins: the chosen skin is part of the model cache key, so the base look and the skin never share a cached model");
+        check(hm.Contains("string rigKey = Skins.FileKey(id, skin);") && hm.Contains("string profileId = titan ? \"titan\" : rigKey;") && hm.Contains("Init(holder, rigKey, bodyPhys)") && hm.Contains("AnimStyle.HdAliasesFor(rigKey)"),
+            "skins: a skinned hero's rig profile, spring chains and run alias are looked up by the skin key (falling back to the hero)");
+        string app = Src("App.cs");
+        check(app.Contains("bool own = Screen != ScreenId.FriendProfile && Screen != ScreenId.Intro && _shotLineup == null;") && app.Contains("Rival = !own"),
+            "skins: a friend's heroes, the starter pick and the screenshot gallery show the base look, not the player's chosen skin");
         string screens = Src("Screens.cs");
         check(screens.Contains("DrawSkinPicker(") && screens.Contains("Skins.Choose(G.S, h.id,"), "skins: the hero page shows a skin picker that saves the choice");
     }

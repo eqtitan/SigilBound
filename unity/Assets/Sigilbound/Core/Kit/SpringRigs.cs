@@ -58,8 +58,12 @@ namespace Sigilbound.Core
         // Settings for one chain kind of one hero.
         public static SpringRig Of(string heroId, ChainKind kind)
         {
-            if (heroId != null && ById.TryGetValue(heroId + ":" + ChainKinds.Name(kind), out var k)) return k;
-            if (heroId != null && ById.TryGetValue(heroId, out var r)) return r;
+            // A skin key ("ulfgar__silver", Core/Skins.cs) takes its own entries first, then its hero's.
+            foreach (var id in heroId == null ? new string[0] : heroId == Skins.HeroOfFile(heroId) ? new[] { heroId } : new[] { heroId, Skins.HeroOfFile(heroId) })
+            {
+                if (ById.TryGetValue(id + ":" + ChainKinds.Name(kind), out var k)) return k;
+                if (ById.TryGetValue(id, out var r)) return r;
+            }
             return ChainKinds.Defaults(kind);
         }
 

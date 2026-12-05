@@ -445,8 +445,10 @@ namespace Sigilbound.Client
             }
             GearLook GearAt(int i) => gear != null && i < gear.Count ? gear[i] : null;
             bool PuzzleAt(int i) => puzzle != null && i < puzzle.Count && puzzle[i];
-            // The chosen skin is in the key, so picking one on the hero page rebuilds the figure in it (Core/Skins.cs).
-            string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : "") + (Skins.ChosenKey(G.S, w.def.Id) is string sk ? "~" + sk : ""))) + (single ? "!" : "");
+            // The chosen skin is in the key, so picking one on the hero page rebuilds the figure in it (Core/Skins.cs). A friend's
+            // heroes, the starter pick and the screenshot gallery are not the player's own: they show the base look.
+            bool own = Screen != ScreenId.FriendProfile && Screen != ScreenId.Intro && _shotLineup == null;
+            string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : "") + (own && Skins.ChosenKey(G.S, w.def.Id) is string sk ? "~" + sk : ""))) + (single ? "!" : "");
             bool team = TeamScreen && !single;   // Home / Friends: the closer staggered group (App.TeamCamera.cs)
             if (team) key += "#team" + Screen;
             if (key == _lineupKey) return;
@@ -454,7 +456,8 @@ namespace Sigilbound.Client
             _lineupKey = key;    // the menu heroes every frame, and their models never finished loading)
             for (int i = 0; i < want.Count; i++)
             {
-                var u = new Unit { Template = want[i].def, Name = want[i].def.Name, El = want[i].el, Ally = true, Key = "L" + i };
+                // Rival on an ally changes nothing but the skin (HeroModels.SkinOf): someone else's hero wears its base look.
+                var u = new Unit { Template = want[i].def, Name = want[i].def.Name, El = want[i].el, Ally = true, Rival = !own, Key = "L" + i };
                 var pos = single ? new Vector3(0, 0, 0.4f) : new Vector3(LineupX(want.Select(x => x.def.Id).ToList(), i), 0, 0.6f + (i % 2) * 0.5f);
                 if (want.Count == 1 && !single) pos = new Vector3(0, 0, 0.6f);
                 var toCam = Arena.Cam.transform.position - pos; toCam.y = 0;

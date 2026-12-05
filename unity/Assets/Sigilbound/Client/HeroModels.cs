@@ -1400,7 +1400,9 @@ namespace Sigilbound.Client
             // Skeleton library (Core.RigProfiles, docs/sigilbound/art/SKELETON_LIBRARY.md): a migrated hero plays the shared
             // Humanoid clips on its own avatar (HumanoidRig); no RigExtras, no DigitigradeLegs, no per-hero clip overrides.
             // If the avatar or the baked clips are missing, the hero falls back to the legacy path below.
-            string profileId = titan ? "titan" : id;
+            // A skin (Core/Skins.cs) looks up its own rig, spring and clip-override entries first, then the hero's.
+            string rigKey = Skins.FileKey(id, skin);
+            string profileId = titan ? "titan" : rigKey;
             HumanoidRig hr = RigProfiles.Migrated(profileId) ? HumanoidRig.Setup(root, holder, RigProfiles.Of(profileId)) : null;
             Trace($"{id}: rig {(hr != null ? "humanoid " + hr.Profile.Skeleton : RigProfiles.Of(profileId) != null ? "LEGACY (humanoid setup failed)" : "legacy")}");
             // Physics standard (Core/Rig/RigPhysics.cs): body colliders and chains on every library rig.
@@ -1441,7 +1443,7 @@ namespace Sigilbound.Client
             // chains of its own). Spring chains in the GLB (sb_* nodes: capes, skirts, tails, hair) collide with it.
             var bodyPhys = root.GetComponent<BodyPhysics>();
             if (bodyPhys == null) { bodyPhys = root.AddComponent<BodyPhysics>(); bodyPhys.Init(holder, RigProfiles.Legacy(profileId)); }
-            if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id, bodyPhys);
+            if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, rigKey, bodyPhys);
             if (Companion.Needed(holder)) root.AddComponent<Companion>().Init(holder);   // a companion in the GLB (Gloam's Wisp)
             if (titan)
             {
@@ -1490,7 +1492,7 @@ namespace Sigilbound.Client
                 model = new HeroModel(holder.gameObject, hr, titan ? (float)(spec.HornWorld / spec.ViewScale) : 2.3f * hgt, style, titan ? TitanAliases() : AnimStyle.HdAliases);
             }
             else model = titan ? new HeroModel(holder.gameObject, anim, (float)(spec.HornWorld / spec.ViewScale), AnimStyle.TitanHd, TitanAliases())
-                               : new HeroModel(holder.gameObject, anim, 2.3f * hgt, AnimStyle.Hd(id), AnimStyle.HdAliasesFor(id));
+                               : new HeroModel(holder.gameObject, anim, 2.3f * hgt, AnimStyle.Hd(id), AnimStyle.HdAliasesFor(rigKey));
             var shown = Reveal(holder, model);
             setupMs += PerfLog.Ms(setupT0);
             Debug.Log($"SBPERF fig {cacheKey}: instantiate {instCtx.Ms:0.0} ms, set-up {setupMs:0.0} ms ({(hr != null ? "humanoid" : "legacy")} rig)");
