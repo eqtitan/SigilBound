@@ -549,10 +549,6 @@ namespace Sigilbound.Client
         // Cinzel only covers Latin text; strings with symbols it lacks (★ ≡ ✕ ◆ …) use the built-in
         // font so nothing renders blank. Cached per string.
         static readonly Dictionary<string, bool> _serifOk = new Dictionary<string, bool>();
-        // A row of buttons drawn together, where one label carries a number, takes the sans face for every label, so a row never
-        // mixes faces (UI_STYLE_GUIDE 2: Home's "Login · Claim / Quests 0/5 / Achievements", the hero page's gear slots).
-        // Set it around the row and clear it in a finally.
-        public static bool SansRow;
         public static bool SerifCanDraw(string s)
         {
             if (string.IsNullOrEmpty(s) || _serif == null || _serif == _font) return true;
@@ -563,9 +559,6 @@ namespace Sigilbound.Client
             {
                 if (ch == '<') tag = true;
                 if (!tag && ch > 127 && !_serif.HasCharacter(ch)) { ok = false; break; }
-                // Cinzel's numerals are small capitals, and its "1" reads as an "I" (FTUE review): a label with a number in it
-                // takes the sans face, so "Claim day 11" and "Summon ×1" read at a glance (UI_STYLE_GUIDE 2).
-                if (!tag && ch >= '0' && ch <= '9') { ok = false; break; }
                 if (ch == '>') tag = false;
             }
             if (_serifOk.Count > 4000) _serifOk.Clear();
@@ -756,7 +749,7 @@ namespace Sigilbound.Client
             bool tail = TailIcon(ref text, out var tailIcon);
             float iconS = tail ? Mathf.Min(16, r.height * 0.36f) : 0;
             var lr = tail ? new Rect(r.x, r.y, r.width - iconS - 4, r.height) : r; // the label's room, beside the icon
-            bool serif = !SansRow && SerifCanDraw(text);
+            bool serif = SerifCanDraw(text);
             int px = ButtonPx(lr, text, size, serif && k != Kind.Ghost, k); // the player's text size, shrunk to fit the button (Ghost labels use the sans face)
             // One word, or a label with a trailing icon, never wraps (build 207: "TEAM ▶" broke into "TEA / M"): it
             // shrinks to fit on one line, as far as the 11-point floor, then takes the narrower sans face (as FitText).
@@ -786,7 +779,7 @@ namespace Sigilbound.Client
                         if (!Skin.DrawButton(r, SkinName(k), false)) { GUI.color = keep; GradientBox(r, Palette.Hex("#45414c"), DisabledPlate, Palette.Hex("#5a5560"), 10); }
                         GUI.color = keep;
                     }
-                    ButtonStyle(k, px, serif, true, false, !oneLine).Draw(lr, new GUIContent(text), false, false, false, false);
+                    if (!(serif && LabelRuns(lr, r.height, text, k, px, true, false))) ButtonStyle(k, px, serif, true, false, !oneLine).Draw(lr, new GUIContent(text), false, false, false, false);
                     DrawTail();
                 }
                 return false;
@@ -803,7 +796,7 @@ namespace Sigilbound.Client
                     if (k == Kind.ChipOn) SelectedMark(plate, painted);
                 }
                 else PressOverlay(r, held);
-                if (!string.IsNullOrEmpty(text)) ButtonStyle(k, px, serif, false, true, !oneLine).Draw(lr, new GUIContent(text), false, held, false, false);
+                if (!string.IsNullOrEmpty(text) && !(serif && LabelRuns(lr, r.height, text, k, px, false, held))) ButtonStyle(k, px, serif, false, true, !oneLine).Draw(lr, new GUIContent(text), false, held, false, false);
                 DrawTail();
             }
             bool hit = GUI.Button(hitR, GUIContent.none, GUIStyle.none);
@@ -821,6 +814,41 @@ namespace Sigilbound.Client
             bool painted = Skin.DrawButton(r, SkinName(k), false);
             if (!painted) ButtonStyle(k, 15).Draw(r, GUIContent.none, false, false, false, false);
             if (k == Kind.ChipOn) SelectedMark(r, painted);
+        }
+
+        // A Cinzel label with numbers in it: the words in Cinzel and the numbers in the sans face, side by side on one line
+        // (Core/TextRuns; UI_STYLE_GUIDE 2). False when there is nothing to split, the label is rich text or two lines, or it
+        // won't fit on one line at the 11-point floor: the caller then draws it the usual way.
+        static readonly Dictionary<UiKey, GUIStyle> _runStyles = new Dictionary<UiKey, GUIStyle>();
+        static readonly GUIContent _runGc = new GUIContent();
+        static GUIStyle RunStyle(Kind k, int px, bool serif, bool off)
+        {
+            var key = new UiKey(KButton + 100, x: px, y: (int)k | UiKey.Bits(serif, 4) | UiKey.Bits(off, 5));
+            if (!_runStyles.TryGetValue(key, out var st) || st == null)
+                _runStyles[key] = st = new GUIStyle(ButtonStyle(k, px, serif, off, !off, false)) { padding = new RectOffset(0, 0, 4, 4), wordWrap = false, alignment = TextAnchor.MiddleCenter };
+            return st;
+        }
+        static bool LabelRuns(Rect lr, float h, string text, Kind k, int px, bool off, bool held)
+        {
+            if (Event.current.type != EventType.Repaint || !TextRuns.HasDigit(text) || text.IndexOf('<') >= 0 || text.IndexOf('\n') >= 0) return false;
+            var runs = TextRuns.Split(text);
+            if (runs.Count < 2) return false;   // all number ("×10 · 3/10"): the sans path draws it
+            float room = lr.width - 2 * ButtonInset(h, k);
+            for (int size = px; size >= 11; size--)
+            {
+                float total = 0;
+                foreach (var (t, num) in runs) { _runGc.text = t; total += RunStyle(k, size, !num, off).CalcSize(_runGc).x; }
+                if (total > room && size > 11) continue;
+                if (total > room) return false;
+                float x = lr.center.x - total / 2;
+                foreach (var (t, num) in runs)
+                {
+                    var st = RunStyle(k, size, !num, off); _runGc.text = t; float w = st.CalcSize(_runGc).x;
+                    st.Draw(new Rect(x, lr.y, w, lr.height), _runGc, false, held, false, false); x += w;
+                }
+                return true;
+            }
+            return false;
         }
 
         static Rect _tailRect; static Icon _tailIcon; static Color _tailColor;

@@ -120,9 +120,13 @@ static class UxRulesTests
             string pal = Src("Palette.cs");
             double L(int c) { double v = c / 255.0; return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4); }
             double lum = 0.2126 * L(0xe3) + 0.7152 * L(0xe6) + 0.0722 * L(0xea), well = 0.2126 * L(0x0b) + 0.7152 * L(0x0d) + 0.0722 * L(0x10);
-            check(Method(ui, "public static bool SerifCanDraw(").Contains("ch >= '0' && ch <= '9'") && Method(ui, "public static bool Button(").Contains("!SansRow && SerifCanDraw(text)")
-                  && Regex.Matches(screens, @"Ui\.SansRow = true;").Count >= 2 && Regex.Matches(screens, @"finally \{ Ui\.SansRow = false; \}").Count >= 2,
-                "type: labels with numerals use the sans face (Cinzel's 1 reads as I), and a button row with a number takes one face for every label");
+            string Runs(string t) => string.Join("|", TextRuns.Split(t).Select(r => (r.number ? "#" : "") + r.text));
+            check(Runs("Continue · Stage 1-1") == "Continue · Stage |#1-1" && Runs("Train +1 · 31") == "Train |#+1| · |#31" && Runs("Summon ×10") == "Summon |#×10"
+                  && Runs("Claim day 19") == "Claim day |#19" && Runs("Train to 20 · 15,295") == "Train to |#20| · |#15,295" && Runs("Quests 0/5") == "Quests |#0/5"
+                  && Runs("6k gold") == "#6k| gold" && Runs("Rank-Up") == "Rank-Up" && Runs("Days 1–30") == "Days |#1–30" && !TextRuns.HasDigit("Retry"),
+                "type: a label splits into word runs and number runs (\"Continue · Stage \" + \"1-1\")");
+            check(Method(ui, "public static bool Button(").Contains("LabelRuns(lr, r.height, text, k, px, false, held)") && !Method(ui, "public static bool SerifCanDraw(").Contains("ch >= '0'"),
+                "type: button labels keep their words in Cinzel and draw only the numbers in the sans face (Cinzel's 1 reads as I; FTUE review)");
             check(pal.Contains("public static Color RarityName(Rarity r)") && screens.Contains("Ui.ColorTag(t.Name, Palette.RarityName(t.Rarity))") && (lum + 0.05) / (well + 0.05) >= 7,
                 "rarity: Common hero names are near-white (7:1 or better), not disabled-grey; the letter tab, stars and rim still say Common");
         }

@@ -77,6 +77,7 @@
 - unity/Assets/Sigilbound/Core/StallWatch.cs
 - unity/Assets/Sigilbound/Core/StoryScenes.cs
 - unity/Assets/Sigilbound/Core/TextFit.cs
+- unity/Assets/Sigilbound/Core/TextRuns.cs
 - unity/Assets/Sigilbound/Core/Tips.cs
 - unity/Assets/Sigilbound/Core/TitanSpec.cs
 - unity/Assets/Sigilbound/Core/TopBarFit.cs
