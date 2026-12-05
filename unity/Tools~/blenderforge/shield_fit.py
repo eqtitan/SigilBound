@@ -3,7 +3,8 @@ the forearm and no longer than the forearm allows, so it never covers the fist a
 Selects the pieces bound 100% to lowerarm_l that sit wholly above the forearm surface in the bind T-pose (the shield board,
 rim, boss and bands), scales them about their own centre by SCALE (keeping the back face on the arm) and slides them so their
 centre sits at FRAC of the way from the elbow to the wrist. In place, nothing else changes.
-    python shield_fit.py SRC DST SCALE FRAC [SPIN [FLIP]]   (dunstan: 0.7 0.5)
+    python shield_fit.py SRC DST SCALE FRAC [SPIN [FLIP]]   (dunstan: 0.7 0.5 -90, owner pick 2026-12-05)
+A patch on the shipped GLB like prop_rigid and shield_slide: a kit rebuild of the hero must run it again.
 SPIN turns the shield about the arm's outward axis (degrees; 90 puts its long axis across the forearm); FLIP 1 turns it over
 (the other face out, its back still on the arm)."""
 import sys, os, numpy as np
