@@ -81,15 +81,17 @@ namespace Sigilbound.Core
 
         static readonly byte[] Ktx2Id = { 0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A };
 
-        // A downloaded file is used only if it is exactly the listed one: size, KTX2 header, 2048 x 2048, sha256.
+        // A downloaded file is used only if it is exactly the listed one: size, KTX2 header, a 2048 px short side, sha256.
         public static bool Verify(byte[] bytes, Hd2048File f, out string why)
         {
             why = null;
             if (bytes == null || f == null) { why = "no data"; return false; }
+            if (bytes.Length < 80) { why = "too short"; return false; }
             if (bytes.LongLength != f.Bytes) { why = $"size {bytes.LongLength} is not {f.Bytes}"; return false; }
             for (int i = 0; i < Ktx2Id.Length; i++) if (bytes[i] != Ktx2Id[i]) { why = "not a KTX2 file"; return false; }
             uint w = BitConverter.ToUInt32(bytes, 20), h = BitConverter.ToUInt32(bytes, 24);
-            if (w != 2048 || h != 2048) { why = $"{w} x {h} is not 2048 x 2048"; return false; }
+            // The short side is 2048; an atlas with an accessory strip is wider (3072 or 4096), as its 1024 map is 1536 or 2048 wide.
+            if (Math.Min(w, h) != 2048 || Math.Max(w, h) > 4096) { why = $"{w} x {h} is not a 2048 px map"; return false; }
             string sha;
             using (var s = SHA256.Create()) sha = BitConverter.ToString(s.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
             if (sha != f.Sha256) { why = "sha256 does not match the manifest"; return false; }
