@@ -23,7 +23,6 @@ import zlib from "node:zlib";
 import path from "node:path";
 import crypto from "node:crypto";
 import { Worker } from "node:worker_threads";
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
@@ -44,13 +43,14 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 // High-detail hero: positions snapped to a power-of-two step of about 1/16384 of the model's extent,
 // skin weights to multiples of 1/256 with the largest taking the remainder (sum exactly 1; vertices
 // with no weights are left alone). Types stay float32; gltf-transform rewrites the accessor min/max.
-async function snapDoc(doc, weld = false, bandTris = null) {
+async function snapDoc(doc, weld = false, bandTris = null, bandOpts = {}) {
   snapInPlace(doc);
   // After the snap, so positions that differ by less than the grid weld too. Only soups are changed (weld-hd.mjs).
   const welded = weld ? weldDoc(doc) : [];
   // Rarity-band decimation (band-decimate.mjs) after the weld, so soups simplify too; LOD1/LOD2 are built from the result.
-  // A kit hero's LOD2 floor is set by its tiny UV islands (L116), so a trimmed kit hero can lose its LOD2 (L166).
-  const decimated = bandTris ? await decimateDoc(doc, bandTris) : null;
+  // A kit hero's LOD2 floor is set by its tiny UV islands (L116), so a trimmed kit hero can lose its LOD2 (L144).
+  // rarity_bands.json "layers": stacked shells locked where they nest (band-decimate.mjs LAYER_D, L147).
+  const decimated = bandTris ? await decimateDoc(doc, bandTris, bandOpts) : null;
   return { bytes: Buffer.from(await io.writeBinary(doc)), welded, decimated };
 }
 function snapInPlace(doc) {
@@ -272,7 +272,7 @@ if (fs.existsSync(hdSrc)) {
     const m = /^SB_Hero_(.+)_HD\.glb$/.exec(f);
     if (m) {
       const doc = await io.read(path.join(hdSrc, f));
-      const snapped = await snapDoc(doc, !(m[1] === titanId && titanGlowCut), m[1] === titanId ? null : bandTarget(bandCfg.bands, bandCfg.rar[m[1]], m[1]));
+      const snapped = await snapDoc(doc, !(m[1] === titanId && titanGlowCut), m[1] === titanId ? null : bandTarget(bandCfg.bands, bandCfg.rar[m[1]], m[1]), { layers: !!(bandCfg.bands && Array.isArray(bandCfg.bands.layers) && bandCfg.bands.layers.includes(m[1])) });
       if (snapped.decimated) decStat.push(`${m[1]} ${snapped.decimated.why || `${snapped.decimated.before} -> ${snapped.decimated.after}`}`);
       fs.writeFileSync(path.join(hdOut, f), snapped.bytes);
       for (const r of snapped.welded) { weldStat.heroes.push(m[1]); weldStat.before += r.before; weldStat.after += r.after; }
@@ -360,7 +360,3 @@ function gz(p) {
 for (const n of ["heroes_hd", "heroes", "accessories", "ubc_anims.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
 console.log(`GLBs gzipped: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB`);
 console.log(`Models ready in ${path.relative(process.cwd(), out)}`);
-// The Friends "What's in the works" board (Resources/WorksBoard.txt) from docs/sigilbound/STAGES.md (tools/works-board.mjs;
-// CI runs it with --check before this, so a stale committed board fails there).
-execFileSync(process.execPath, [fileURLToPath(new URL("../../../tools/works-board.mjs", import.meta.url))], { stdio: "ignore" });
-console.log("Works board regenerated from docs/sigilbound/STAGES.md");
