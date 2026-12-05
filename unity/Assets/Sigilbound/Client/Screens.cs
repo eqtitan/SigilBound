@@ -717,7 +717,7 @@ namespace Sigilbound.Client
                 for (int i = 0; i < res.Count; i++)
                 {
                     var t = Hero(res[i].id);
-                    Ui.Text(new Rect(b.x, b.y + top + i * 26, b.width, 24), $"{Ui.ColorTag(Ui.Stars(res[i].stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.Rarity(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+                    Ui.Text(new Rect(b.x, b.y + top + i * 26, b.width, 24), $"{Ui.ColorTag(Ui.Stars(res[i].stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.RarityName(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
                 bool again = G.ShardCount(s) >= n; float tp = Mathf.Max(44, Ui.Tap);
                 var row = again ? new[] { ("OK", UiRole.Secondary, true), ($"Again ×{n}", UiRole.Primary, true) } : new[] { ("OK", UiRole.Primary, true) };

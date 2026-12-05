@@ -94,7 +94,9 @@ namespace Sigilbound.Client
             if (_dungeonOpenKey != openKey)
             {
                 _dungeonOpenKey = openKey;
-                _scroll.y = Mathf.Clamp(listTop + open * (rowH + rowGap) - (view.height - rowH) * 0.4f, 0, Mathf.Max(0, content - view.height));
+                // Only as far as needed to show the floor you can play, so the dungeon's own card stays in view whenever it can
+                // (FTUE review: on the tablet the card opened scrolled under the pinned "runs left" box; L141).
+                _scroll.y = Mathf.Clamp(listTop + (open + 1) * (rowH + rowGap) + 8 - view.height, 0, Mathf.Max(0, content - view.height));
             }
             _scroll = Scroller.Begin(view, _scroll, content);
             float ly = 8;
@@ -183,7 +185,7 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(cr.x + 16, cr.y + 8, cr.width - 130, 22), rv.Name, 16, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
                 Ui.Text(new Rect(cr.x + 16, cr.y + 30, cr.width - 130, 20), $"{rv.Label} · Lv {rv.Level} · Power ~{Ui.Fmt(rv.Power)}", 12, Palette.Dim);
                 Ui.Text(new Rect(cr.xMax - 110, cr.y + 8, 96, 40), $"Win {Ui.ColorTag("+" + rv.Gain, Palette.Good)}\nLoss {Ui.ColorTag(Trials.ArenaLoss.ToString(), Palette.Bad)}", 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperRight);
-                Ui.Text(new Rect(cr.x + 16, cr.y + 54, cr.width - 32, 26), string.Join("  ·  ", rv.Ids.Select(id => $"{Ui.ColorTag(Hero(id).ShortName, Palette.Rarity(Hero(id).Rarity))}")), 13, Palette.Text);
+                Ui.Text(new Rect(cr.x + 16, cr.y + 54, cr.width - 32, 26), string.Join("  ·  ", rv.Ids.Select(id => $"{Ui.ColorTag(Hero(id).ShortName, Palette.RarityName(Hero(id).Rarity))}")), 13, Palette.Text);
                 // Team setup first, like every other fight (UI/UX review #10: Fight started at once).
                 if (Ui.Button(new Rect(cr.x + 16, cr.y + 86, cr.width - 32, tap), G.S.daily.arenaTries > 0 ? "Team \u25B6" : "No fights left today", Ui.Kind.Primary, 15, G.S.daily.arenaTries > 0)) OpenArenaPrep(rv);
             }

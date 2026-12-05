@@ -38,6 +38,10 @@ namespace Sigilbound.Core
         // Modals and toasts take their width from the safe screen, never from the screen behind (rule 6).
         public const float ModalW = 560, WideModalW = 900, ToastMaxW = 620;
         public static float ModalWidth(float safeW, float max) => Math.Max(0, Math.Min(safeW - 32, max));
+        // The results modal in landscape keeps its painted frame clear of the battle HUD's corner buttons (Pause, Auto,
+        // speed: one tap wide each, at the screen's top corners). FTUE review: on the S26+ the 900-wide frame touched them.
+        public static float ResultsMaxW(float screenW, float tap, bool landscape) => landscape ? Math.Min(WideModalW, screenW - 2 * (tap + ResultsHudClear)) : WideModalW;
+        public const float ResultsHudClear = 40;
         public static float ToastWidth(float safeW) => Math.Max(0, Math.Min(safeW - 60, ToastMaxW));
 
         // ---------- bottom nav ----------

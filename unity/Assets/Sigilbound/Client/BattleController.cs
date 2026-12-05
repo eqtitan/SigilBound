@@ -1505,11 +1505,12 @@ namespace Sigilbound.Client
         // height grows when the footer stacks (the switches over the buttons on narrow screens).
         void ShowResults(string title, ResultsSpec spec)
         {
-            float w = UiLayout.ModalWidth(Ui.SafeContent().width, App.WideModalW) - 32, tap = Mathf.Max(44, Ui.Tap);
+            float tap = Mathf.Max(44, Ui.Tap), maxW = UiLayout.ResultsMaxW(Ui.FullW, tap, Ui.Landscape);
+            float w = UiLayout.ModalWidth(Ui.SafeContent().width, maxW) - 32;
             var foot = UiLayout.ResultsFooter(new Box(0, 0, w, 400), ToggleCount, spec.Buttons.Count, tap);
             float extra = foot.Height - tap + (spec.Note != null ? 18 : 0);
             float h = Ui.Landscape ? Mathf.Min(Ui.H - 24, ResultsHeight + extra) : Mathf.Min(Ui.H - 40, 420 + extra + allyCount * 54);
-            App.Modal(title, h, r => DrawResults(r, spec), App.WideModalW);
+            App.Modal(title, h, r => DrawResults(r, spec), maxW);
         }
         int allyCount => _b?.Allies.Count ?? 4;
 
