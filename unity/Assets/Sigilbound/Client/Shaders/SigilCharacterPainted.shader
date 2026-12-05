@@ -187,12 +187,12 @@ Shader "Sigilbound/CharacterPainted"
             static const float kDarkLo = 0.012, kDarkHi = 0.07;   // luminance band where "dark" fades out (linear)
             static const float kDarkRim = 1.2;         // extra element rim on fully dark pixels (x(1 + kDarkRim)): the battle silhouette
             static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
-            static const float kKickBright = 0.5;      // the kicker eases off on bright paint by up to this share (white shirts, crowns)
+            static const float kKickBright = 0.85;     // the kicker eases off on bright paint by up to this share (white shirts, crowns, Aurelia's yellow cape: it is for the dark heroes)
             static const float kEnvLift = 0.2;         // share of the lifted highlight colour in the metal reflection (1 = all: pale dark metal)
             static const float kEdgeTrue = 0.8;        // a camera-facing surface counts as at least this "facing" for every edge term
             static const float kKickBody = 3.0;        // the kicker lights the surface in its own colour: hue x (albedo luminance x this), ...
             static const float kKickFloor = 0.05;      // ... at least this (so black cloth still gets a tinted edge), at most kKickCap
-            static const float kKickCap = 0.6;
+            static const float kKickCap = 0.45;
             static const float kCloseForm = 0.035;     // close-up: front light added on near-black paint so helmets show their planes
             static const float kKickTint = 0.65;       // share of the surface's own hue in the kicker (a white kicker chalked lit edges)
             static const float kRimFacing = 0.3;       // rim left on surfaces that face the camera (the capsule share floods props and cloaks held off the body axis)

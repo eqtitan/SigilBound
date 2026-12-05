@@ -30,7 +30,11 @@ namespace Sigilbound.Client
         // The close-up follows the hero's Head bone (HeadTop is a fixed marker at standing height: heroes in a crouched fighting
         // stance had their head low or out of frame, run 47514578421). The window is CloseWindow x the hero's height tall,
         // centred a little above the bone (it sits at the base of the skull); the camera then glides with the head.
-        const float CloseWindow = 0.42f, CloseAboveBone = 0.02f, CloseFollow = 5f;   // room above the bone for hoods, plumes, halos and horns (run 47552467938: Odo's hood and Ulfgar's plume ran under the stats row)
+        // The window runs from CloseBelowBone under the bone (the chest) up to the hero's real top (headgear included, measured
+        // once from the mesh, HeadTopOf) plus CloseMargin, but never less than CloseAboveBone above it. One taller window for
+        // everyone cleared Odo's hood but shrank Ashmira and Vex (run 47560865039).
+        const float CloseBelowBone = 0.22f, CloseAboveBone = 0.14f, CloseMargin = 0.03f, HeadReach = 0.3f, CloseFollow = 5f;
+        string _headTopKey = ""; float _headTopUp;   // the measured top, as height above the head bone (world units)
         const float ClosePitch = -2f;   // the close-up looks from just below eye level (from above, a bowed head hid the eyes)
         static readonly int CloseId = Shader.PropertyToID("_SigilClose"); float _closeLight;
         Transform _heroHead; string _heroHeadKey = ""; Vector3 _closeRef, _closeAt, _closeEye, _closeTarget;
@@ -78,8 +82,10 @@ namespace Sigilbound.Client
                 if (_heroClose && _heroHead != null)
                 {
                     _closeRef = _closeAt = _heroHead.position;
-                    float mid = _closeRef.y - v.transform.position.y + top * CloseAboveBone, half = top * CloseWindow * 0.5f;
-                    bottom = mid - half; ceil = mid + half; c = new Vector3(_closeRef.x, p.y, _closeRef.z);
+                    if (_headTopKey != _lineupKey) { _headTopKey = _lineupKey; _headTopUp = HeadTopOf(v.Hero.Root, _heroHead.position, top * HeadReach); }
+                    float boneY = _closeRef.y - v.transform.position.y;
+                    ceil = boneY + Mathf.Max(top * CloseAboveBone, _headTopUp + top * CloseMargin);
+                    bottom = boneY - top * CloseBelowBone; c = new Vector3(_closeRef.x, p.y, _closeRef.z);
                 }
                 var pts = new List<V3>();
                 foreach (float k in new[] { -w, w }) { pts.Add(new V3(c.x + k, bottom, c.z)); pts.Add(new V3(c.x + k, ceil, c.z)); }
@@ -100,6 +106,26 @@ namespace Sigilbound.Client
             Arena.ClearStage(p, Arena.TeamView.Value.eye, top, HeroClearRadius * scale);
             UpdateTurntable(v);
             return true;
+        }
+
+        // The highest point of the hero's mesh within reach of the head bone, as height above the bone: hoods, plumes, halos,
+        // horns and crowns count, a raised arm or weapon further out does not. Measured once per hero (one BakeMesh per renderer).
+        static float HeadTopOf(GameObject root, Vector3 head, float reach)
+        {
+            float best = 0f, r2 = reach * reach; var baked = new Mesh(); var verts = new List<Vector3>();
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                if (smr.sharedMesh == null || !smr.enabled) continue;
+                smr.BakeMesh(baked, true); baked.GetVertices(verts);
+                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                foreach (var lv in verts)
+                {
+                    var w = m.MultiplyPoint3x4(lv); float dx = w.x - head.x, dz = w.z - head.z;
+                    if (dx * dx + dz * dz <= r2 && w.y - head.y > best) best = w.y - head.y;
+                }
+            }
+            Destroy(baked);
+            return best;
         }
 
         void UpdateStudioLight(bool on)
