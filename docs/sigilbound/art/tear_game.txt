@@ -2,6 +2,7 @@
 # a hero listed in rarity_bands.json "decimate" needs a verdict=ok line measured with trimmed=yes before it can ship trimmed.
 aelira area=646 verdict=ok run=47271299069 trimmed=no
 aldric area=565 verdict=ok run=47271299069 trimmed=yes
+amber area=137 verdict=ok run=47552725332 trimmed=yes
 ansel area=297 verdict=ok run=47375456699 trimmed=yes
 azura area=355 verdict=ok run=47271299069 trimmed=yes
 benedict area=4505 verdict=ok run=47375456699 trimmed=yes
@@ -10,13 +11,16 @@ briar area=111 verdict=ok run=47375456699 trimmed=yes
 clemence area=599 verdict=ok run=47271299069 trimmed=no
 corvan area=2866 verdict=ok run=47358146078 trimmed=no
 corwin area=180 verdict=ok run=47375456699 trimmed=yes
+dorian area=401 verdict=ok run=47552725332 trimmed=yes
 dunstan area=450 verdict=ok run=47375456699 trimmed=yes
 edric area=834 verdict=ok run=47358146078 trimmed=no
 ember area=119 verdict=ok run=47358146078 trimmed=no
 emeric area=311 verdict=ok run=47375456699 trimmed=yes
 gorrum area=602 verdict=ok run=47375456699 trimmed=yes
+grimsby area=545 verdict=ok run=47552725332 trimmed=yes
 hask area=518 verdict=ok run=47375456699 trimmed=yes
 ilsabet area=345 verdict=ok run=47271299069 trimmed=no
+ivo area=822 verdict=ok run=47552725332 trimmed=yes
 juno area=475 verdict=ok run=47358146078 trimmed=no
 kaelith area=735 verdict=ok run=47271299069 trimmed=no
 kestrel area=109 verdict=ok run=47375456699 trimmed=yes
@@ -32,6 +36,7 @@ nocturne area=345 verdict=ok run=47271299069 trimmed=yes
 nyx area=127 verdict=ok run=47375456699 trimmed=yes
 ondessa area=159 verdict=ok run=47271299069 trimmed=yes
 perpetua area=1813 verdict=ok run=47271299069 trimmed=yes
+pike area=364 verdict=ok run=47358146078 trimmed=no
 pyrrhus area=666 verdict=ok run=47271299069 trimmed=yes
 quill area=273 verdict=ok run=47516905516 trimmed=yes
 rhosyn area=148 verdict=ok run=47375456699 trimmed=yes
