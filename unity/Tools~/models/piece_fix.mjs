@@ -53,6 +53,16 @@ const FIXES = {
   ysolde: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   solenne: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   aelira: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, crown: false, ride: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],   // her halo and antler crown move down level with the hair (owner: objects above the head move equally); the horns stay
+  // hair batch C (owner: objects on or above the head ride down with the hair): shells 5.0-5.3 cm high (scalp_check), so the
+  // drop scales from batch A's 6.5/2.5 cm for a +6.9 cm shell
+  rhea: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, rings: true, ride: true, dyBack: 0.05, dyFront: 0.019, scaleXZ: 1.06 } }],
+  rhosyn: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, ride: true, dyBack: 0.05, dyFront: 0.019, scaleXZ: 1.06 } }],
+  pernille: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  dulcie: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  morag: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  greta: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  nerys: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, rings: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  marisol: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, rings: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -138,7 +148,26 @@ for (const op of FIXES[hero]) {
       return x0 < cx - 0.025 && x1 > cx + 0.025 && z0 < cz - 0.025 && z1 > cz + 0.025; };
     for (const [c, vs] of verts) if (!o.hangBelow && o.crown !== false && c !== scalp && c !== shell && ([...vs].every((i) => pos(i)[1] > o.crownMinY) || rings(vs))) move.push(c);
     // the stars and gems set on a circlet: islands inside the moved circlet's box (1 cm margin) ride with it
+    if (o.tails) {
+      // a ponytail or tail of hair is its own island touching the shell behind the head (Marisol, Nerys, Pernille): it is hair,
+      // it moves with the shell (left behind, the hair slid down under it and Marisol's beads passed behind its root)
+      const cell = (p) => p.map((v) => Math.floor(v / 0.006)).join(","), grid = new Set();
+      for (const i of verts.get(shell)) { const p = pos(i); for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) for (const dz of [-1, 0, 1]) grid.add(cell([p[0] + dx * 0.006, p[1] + dy * 0.006, p[2] + dz * 0.006])); }
+      for (const [c, vs] of verts) {
+        if (c === scalp || move.includes(c) || vs.size < 100) continue;   // beads are ~65 vertices
+        let z = 0, hi = -9; for (const i of vs) { z += pos(i)[2]; hi = Math.max(hi, pos(i)[1]); } z /= vs.size;
+        if (z < cz - 0.02 && hi < o.top &&   // a hat or kerchief reaches over the scalp top, a tail hangs below it
+            [...vs].some((i) => grid.has(cell(pos(i))))) { move.push(c); console.log(`${hero}: hair tail (${vs.size} vertices) moves with the shell`); }
+      }
+    }
     const ringSet = new Set(move.slice(1).filter((c) => rings(verts.get(c))));
+    if (o.ringMinY !== undefined) {
+      // a bead circlet (Marisol): ~40 small separate beads on a ring round the head axis near the hairline; they move as one
+      // circlet, or the beads above the scalp top move and the rest stay, breaking the ring
+      const beads = [...verts].filter(([c, vs]) => c !== scalp && c !== shell && vs.size <= 120 && (() => { let x = 0, y = 0, z = 0, lo = 9; for (const i of vs) { const p = pos(i); x += p[0]; y += p[1]; z += p[2]; lo = Math.min(lo, p[1]); } x /= vs.size; y /= vs.size; z /= vs.size; const r = Math.hypot(x - cx, z - cz); return lo > o.ringMinY && y > o.top - 0.05 && r > 0.035 && r < 0.14; })()).map(([c]) => c);
+      const sectors = new Set(beads.map((c) => { const p = pos([...verts.get(c)][0]); return Math.floor(((Math.atan2(p[2] - cz, p[0] - cx) / (2 * Math.PI) + 1) % 1) * 12); }));
+      if (beads.length >= 12 && sectors.size >= 10) { for (const c of beads) { if (!move.includes(c)) move.push(c); ringSet.add(c); } console.log(`${hero}: bead circlet of ${beads.length} beads moves as one`); }
+    }
     for (const r of [...ringSet]) {
       const bb = [9, 9, 9, -9, -9, -9]; for (const i of verts.get(r)) { const p = pos(i); for (let k = 0; k < 3; k++) { bb[k] = Math.min(bb[k], p[k] - 0.01); bb[k + 3] = Math.max(bb[k + 3], p[k] + 0.01); } }
       for (const [c, vs] of verts) if (!move.includes(c) && c !== scalp && [...vs].every((i) => { const p = pos(i); return p.every((v, k) => v >= bb[k] && v <= bb[k + 3]); })) { move.push(c); ringSet.add(c); }
