@@ -43,6 +43,7 @@
 - unity/Assets/Sigilbound/Core/CachePolicy.cs
 - unity/Assets/Sigilbound/Core/CalendarLayout.cs
 - unity/Assets/Sigilbound/Core/Changelog.cs
+- unity/Assets/Sigilbound/Core/ContentPack.cs
 - unity/Assets/Sigilbound/Core/DisplayShapes.cs
 - unity/Assets/Sigilbound/Core/FaceExpressions.cs
 - unity/Assets/Sigilbound/Core/FrameRate.cs
