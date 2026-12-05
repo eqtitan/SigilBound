@@ -58,7 +58,9 @@ on:
     branches: [main]
     paths: ["unity/**", "public/game/models/**", "public/game/version.js", ".github/workflows/sigilbound-unity.yml"]
   pull_request:
-    paths: ["unity/**", "public/game/models/**", ".github/workflows/sigilbound-unity.yml"]
+    # tools/, the brain and the merge rules too: the checks job tests them (release logic, BrainTests), and a PR that touched
+    # only those never got a checks run, so the release train could not tell it was green (L164).
+    paths: ["unity/**", "public/game/models/**", ".github/workflows/sigilbound-unity.yml", "tools/**", "docs/sigilbound/brain/**", ".gitattributes"]
   workflow_dispatch:
     inputs:
       task:
@@ -374,7 +376,6 @@ jobs:
     timeout-minutes: 150
     outputs:
       smoke: ${{ steps.smoke.outputs.smoke }}
-      layout: ${{ steps.matrix.outputs.layout }}
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -461,6 +462,14 @@ jobs:
           rm -rf Sigilbound-Linux && cp -r "$DIR" Sigilbound-Linux
           zip -qr9 Sigilbound-Linux.zip Sigilbound-Linux
           ls -la Sigilbound-Linux.zip
+      - name: Hand the Linux build to the display-matrix job (it runs beside the smoke tour)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-linux-preview
+          path: Sigilbound-Linux.zip
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
       - name: Install xvfb and Mesa software OpenGL (for the smoke tour)
         run: |
           for i in 1 2 3; do
@@ -534,29 +543,6 @@ jobs:
             if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET' "$OUT/shots.log" || true
             else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
           done
-      - name: Display matrix (each fixed screen at every display shape; UI_LAYOUT.md, PLAN step 138)
-        # One short run per shape in Core/DisplayShapes.Matrix (-sbShotsMatrix=<name>, about 1-2 minutes each): phones at
-        # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 both ways round, a 4:3 tablet both ways round
-        # (phone UI scale), and 16:9 and 21:9 desktops (desktop scale). Shots go to unity-smoke/matrix/<shape>. Not a gate yet: a
-        # shape that does not reach DONE is a warning. Keep this list in step with DisplayShapes.Matrix (CiWorkflowTests).
-        # Battle layout gate at every shape (B9, build 669): a BROKEN SBLAYOUT battle line fails this step and holds the
-        # publish (outputs.layout).
-        id: matrix
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
-        run: |
-          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; LAYOUT_BAD=0
-          for shape in phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m phone-16x9-port:1080x1920:m phone-19.5x9-port:1080x2340:m phone-20x9-port:1080x2400:m phone-21x9-port:1080x2520:m tablet-4x3-land:2048x1536:m tablet-4x3-port:1536x2048:m desktop-16x9:1920x1080:d desktop-21x9:2560x1080:d; do
-            name=${shape%%:*}; rest=${shape#*:}; size=${rest%%:*}; kind=${rest#*:}; w=${size%x*}; h=${size#*x}
-            SCALE=(); [ "$kind" = m ] && SCALE=(-sbMobileScale)
-            OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
-            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" || echo "player exited with $?"
-            echo "Matrix $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBPLATES|^SBFLASH|^SBLAYOUT' "$OUT/shots.log" || true
-              if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
-            else echo "::warning::Matrix tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
-          done
-          if [ "$LAYOUT_BAD" = 1 ]; then echo "layout=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
-          echo "layout=passed" >> "$GITHUB_OUTPUT"
       - name: Night lighting comparison (step 151; workflow_dispatch only, the owner's S26+ landscape 2000x923)
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
         # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning.
@@ -611,11 +597,89 @@ jobs:
             gh release create unity-preview Sigilbound-Linux.zip --prerelease --title "Sigilbound (Unity) Linux preview" --notes "$NOTES"
           fi
 
+  # The display matrix as its own job, beside the smoke tour (lesson L164): it used to be an 18-minute step at the end of
+  # linux-preview. It starts with linux-preview, waits for that job's Linux build (the sigilbound-linux-preview artifact,
+  # uploaded right after the build), then runs the 13 shapes while linux-preview runs the smoke tour. No Unity, no licence
+  # seat. Always on a GitHub runner, so a proof on the laptop runner gets the second machine for free.
+  display-matrix:
+    needs: [checks, secrets, android]
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      layout: ${{ steps.matrix.outputs.layout }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install xvfb and Mesa software OpenGL
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+              xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libglu1-mesa libxrandr2 libxcursor1 libxi6 libxinerama1 libasound2t64 gdb \
+              && break
+            sleep 20
+          done
+          command -v xvfb-run
+      - name: Wait for linux-preview's Linux build
+        # Polls this run's artifacts (every 20 s, up to 70 minutes: a cold Unity Library build takes about 25). Stops at once
+        # when linux-preview ended without a build. A re-run finds the earlier attempt's build: same commit, same bytes.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for i in $(seq 1 210); do
+            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "sigilbound-linux-preview" and .expired == false)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
+            if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
+            ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
+            if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no display matrix"; exit 1; fi
+            sleep 20
+          done
+          echo "::error::No Linux build after 70 minutes"; exit 1
+      - name: The Linux build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sigilbound-linux-preview
+      - name: Unzip it
+        run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
+      - name: Display matrix (each fixed screen at every display shape; UI_LAYOUT.md, PLAN step 138)
+        # One short run per shape in Core/DisplayShapes.Matrix (-sbShotsMatrix=<name>, about 1-2 minutes each): phones at
+        # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 both ways round, a 4:3 tablet both ways round
+        # (phone UI scale), and 16:9 and 21:9 desktops (desktop scale). Shots go to unity-smoke/matrix/<shape>. Not a gate yet: a
+        # shape that does not reach DONE is a warning. Keep this list in step with DisplayShapes.Matrix (CiWorkflowTests).
+        # Battle layout gate at every shape (B9, build 669): a BROKEN SBLAYOUT battle line fails this step and holds the
+        # publish (outputs.layout). So does a shot over its tier's performance budget (SBOVER, PERF_BUDGETS.md).
+        id: matrix
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; LAYOUT_BAD=0
+          for shape in phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m phone-16x9-port:1080x1920:m phone-19.5x9-port:1080x2340:m phone-20x9-port:1080x2400:m phone-21x9-port:1080x2520:m tablet-4x3-land:2048x1536:m tablet-4x3-port:1536x2048:m desktop-16x9:1920x1080:d desktop-21x9:2560x1080:d; do
+            name=${shape%%:*}; rest=${shape#*:}; size=${rest%%:*}; kind=${rest#*:}; w=${size%x*}; h=${size#*x}
+            SCALE=(); [ "$kind" = m ] && SCALE=(-sbMobileScale)
+            OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
+            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" || echo "player exited with $?"
+            echo "Matrix $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBPLATES|^SBFLASH|^SBLAYOUT' "$OUT/shots.log" || true
+              if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
+            else echo "::warning::Matrix tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
+          done
+          if [ "$LAYOUT_BAD" = 1 ]; then echo "layout=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
+          if grep -rH '^SBOVER ' "$PWD/unity-smoke/matrix" --include=shots.log; then echo "::error::A display-matrix shot is over its performance budget (SBOVER lines above)"; echo "layout=over-budget" >> "$GITHUB_OUTPUT"; exit 1; fi
+          echo "layout=passed" >> "$GITHUB_OUTPUT"
+      - name: Upload the matrix shots and logs (every run, pass or fail)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-unity-matrix
+          path: unity-smoke/
+          if-no-files-found: warn
+          retention-days: 14
+
   # Publishes the APK that android built, but only once the Linux build of the same commit passed the
   # smoke tour. No Unity, no license seat: it just replaces the files on the unity-latest release.
   publish-android:
-    needs: [android, linux-preview]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.linux-preview.outputs.layout == 'passed' }}
+    needs: [android, linux-preview, display-matrix]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -702,7 +766,7 @@ jobs:
     # After linux-preview (one Unity job at a time per run) and publish-android (never two jobs editing
     # unity-latest at once). Builds even if the Android build or the smoke failed, so one platform's
     # problem doesn't hide another's; it publishes only when this run's APK was published (L079).
-    needs: [checks, secrets, android, linux-preview, publish-android]
+    needs: [checks, secrets, android, linux-preview, display-matrix, publish-android]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && inputs.task != 'proof' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -807,7 +871,7 @@ jobs:
       - name: Publish to the unity-latest release
         # Main only, only when the Linux smoke tour of the same commit passed, and only when this run's APK was published,
         # so the release never holds an APK and a Windows zip of different builds (build 271 + 275, L079).
-        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.linux-preview.outputs.layout == 'passed' && needs.publish-android.result == 'success'
+        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.publish-android.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         # Only touches the Windows files, so the Android APKs on the same release stay as they are.
