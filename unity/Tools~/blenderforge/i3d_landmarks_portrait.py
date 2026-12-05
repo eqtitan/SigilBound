@@ -569,7 +569,7 @@ BATCH["brega"] = {**_STD, "max_tris": 11000, "fill_max": 3.0, "fan_fill": True,
                         (0.13, 0.80), (0.24, 0.45), (0.27, 0.13), (0.33, -0.25, 0.03))},
     "rigid": [("Head", lambda p: p.z > 1.56 and abs(p.x) < 0.2)],   # the bucket helm and the beard inside it
     "glow_hue": (400, 400)}
-BATCH["holt"] = {**_STD, "max_tris": 9800, "fill_max": 3.0, "fan_fill": True,
+BATCH["holt"] = {**_STD, "max_tris": 9800, "fill_max": 3.0, "fan_fill": True, "arm_claim": 0.20,
     "joints": {**_libspine((0.92, 1.03, 1.16, 1.30, 1.52, 1.60, 1.85), -0.02),
                **_limbs((0.30, 1.45), (0.48, 1.08), (0.52, 0.82), (0.57, 0.68),
                         (0.14, 0.86), (0.20, 0.47), (0.27, 0.14), (0.33, -0.22, 0.03))},

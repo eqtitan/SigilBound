@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Holt's arms
+fix: Holt's arms are whole and bear-thick when he swings, instead of thinning to a strip with the forearm coming away.
+
 ## 2026-12-05 | Holt stays on the ground
 fix: Holt no longer sinks through the floor when he falls.
 

@@ -36,7 +36,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 ```mermaid
 graph LR
   L154 --> L209[L209 clean text merge did not compile: candidate never saw main]
-  L008 --> L213[L213 arm thins to a thread: open sheet at rest, not weights]
+  L008 --> L213[L213 arm thins to a thread: the rig's arm-reach cut on a thick arm]
   L179 --> L210[L210 main into a stage renumbered main's lessons]
   L171 --> L173[L173 merged countdown read the old login table]
   L171 --> L176[L176 date guard locked future clocks; uptime limits the date cheat]
