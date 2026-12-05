@@ -83,7 +83,7 @@ lumen,kit,P1,-,-,-,-,-,-,-,-,1.08,1.08,must-fix-models (fade stack #130),see-thr
 lune,i3d,P1,-,-,-,-,-,-,-,-,15.01,15.01,remodel-programme (aaa/remodel-r1b),missing surfaces (worst top)
 lyra,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,remodel-programme (queued G1 gowns),
 mabon,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
-maelis,i3d,P1,-,-,-,-,-,-,-,P5->P1 2026-12-05: see-through ring at the right shoulder (pad; pale collar piece and upper arm) in Spear_Thrust frames 0/1/5 and Ult_Whirlwind frame 5 (smoke 1186/1187/1191 and 1209); the pale collar piece sits detached at the right shoulder in idle,13.88,13.88,anim-polish holds her mesh until the owner GO on art/maelis-stance,missing surfaces (worst top)
+maelis,i3d,P1,-,-,-,-,-,-,-,P5->P1 2026-12-05: see-through ring at the right shoulder (pad; pale collar piece and upper arm) in Spear_Thrust frames 0/1/5 and Ult_Whirlwind frame 5 (smoke 1186/1187/1191 and 1209); the pale collar piece sits detached at the right shoulder in idle,13.88,13.88,regen-b (regenerate now; anim-polish holds her stance sheet until the new model is in),missing surfaces (worst top); ragged white geometry on tail and feet (shading review #107)
 malachar,kit,P1,-,-,-,-,-,-,-,-,0.66,0.66,,
 marisol,kit,P1,-,-,-,-,-,-,-,-,0.93,0.93,,
 marrow,i3d,P1,-,-,-,-,-,-,-,-,16.92,16.92,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst under)
@@ -101,7 +101,7 @@ nocturne,kit,P1,-,-,-,-,-,-,-,-,0.61,0.61,,
 nyssa,i3d,P1,-,-,-,-,-,-,-,-,4.54,4.54,regen-a (P0 rebuild queue),missing surfaces (worst battle_l)
 nyx,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,
 obrecht,i3d,P1,-,-,-,-,-,-,-,-,11.18,11.18,regen-a (P0 rebuild queue),missing surfaces (worst top)
-odo,i3d,P1,FAIL 2026-12-05 (x4): P1 patch reviews 1-3 and the P0 own-mesh rebuild - webbing under the punching arm; pale slab and blotchy red repaint; specks in Jog and Death01,-,-,-,-,-,-,-,17.19,17.19,hero-solids (P0 proof hero; route b next),GLB kept as main until the lead decides (texel repaint + LOD fix or remodel)
+odo,i3d,P1,FAIL 2026-12-05 (x8; x4 on the regenerated model): three small faults left - strap end follows the right arm in Death01; trailing foot a blade in the kneel and slump; black triangles on the left flank (club and face and shoulders and belly pass),-,-,-,-,-,-,-,17.19,17.19,hero-solids (regenerated; rig and club fixes),GLB kept as main until the lead decides (texel repaint + LOD fix or remodel)
 ondessa,kit,P1,-,-,-,-,-,-,-,-,1.32,1.32,,
 oriel,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,,
 orla,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,,

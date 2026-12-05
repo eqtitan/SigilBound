@@ -69,6 +69,13 @@ For a raw TRELLIS part (no skin yet) the entry is `node unity/Tools~/models/p0_p
 The step is `node unity/Tools~/models/solidify.mjs HERO [IN.glb] [OUT_DIR]` (driver) with
 `unity/Tools~/blenderforge/i3d_solidify.py` (headless Blender 4.2). It runs right after the TRELLIS output is rigged
 to the skeleton, and equally on an existing hero's shipped GLB:
+0. **Fast path for a fresh TRELLIS part (route b, the default):** a freshly generated body is usually already solid
+   (0 % see-through, under 1 cm of open edge). `p0_part.mjs` then KEEPS the generator's own mesh and texture and only
+   welds and decimates it to the band (`blenderforge/p0_decimate.py`); `--remesh` forces the full step below. The full
+   voxel remesh and re-bake are for route (a) and for raw parts that fail the gate. Why: on a clean body the remesh
+   only costs quality. It baked the trousers behind Wynn's tunic flap onto the flap as dark shards, and remeshed
+   bodies rig worse (Wynn: tear area 2,360 remeshed, 77 on his own mesh; Odo: the strap band in Death01 and the black
+   flank triangles were gone on his own mesh).
 0. **Rig notes for a P0 body** (found on Odo, Wenna and Fabian):
    - `i3d_rig.py` tears stretched faces at its T-pose step by default, which reopens the skin: rig with
      `"tear": 99.0, "split_limbs": False, "fill_holes": False`.
@@ -77,8 +84,27 @@ to the skeleton, and equally on an existing hero's shipped GLB:
    - Take the two `i3d_rig.py` fixes from aaa/remodel-r1b (albedo from the body's own material; `I3D_TURN=180`).
    - A held weapon must be its own part (art-pipeline skill 1b): a club generated in the hand fuses to the leg it
      hangs beside, and then either stretches or cuts the leg open.
-   - Pose for generation: arms a little away from the body for tight-limbed heroes; NOT a strict T-pose for robes and
-     wide sleeves (Fabian tore six times worse from a T-pose).
+   - Coats, robes and skirts below the hip are their own part (art-pipeline skill 1b, L018): generate the body in
+     trousers and the coat skirt apart, and hang the skirt on a short spring chain. Fused into a P0 body, the fill closes
+     the skirt's underside onto the legs, and that shell folds inside out when a thigh swings back (regen-a's Fabian:
+     5-8 % see-through from behind in Jog and Death01, whatever the weights). `TwoSided.txt` is the fallback only when
+     a separate skirt is not possible.
+   - Builder's own motion strip first (`motion_strip.mjs`): no reviewer round while the builder can still see a fault
+     in it (regen-a, after two round-1 batches failed on faults visible in the strips).
+   - A bowstring, a quiver or any thin strap-on item is its own part or is left out of the body image: TRELLIS made
+     Wynn's string a rigid rod and his quiver a grey slab.
+   - Box rules have a limit: `blend` and `rigid` tests are boxes in the generated pose, and a box wide enough for the
+     flank also holds the inner upper arm (Odo: arms stretched into strips in Death01). When a fault sits where two
+     parts lie close together, stop adding boxes: it needs per-vertex weight work on that spot (character-td), or a
+     cleaner mesh (fast path).
+   - A stiff outer shell (a wide jacket, a coat body, a breastplate with skirts) is its own part too, over a body in a
+     fitted shirt: fused to a short-armed body its back and sides take arm weights and fold when an arm crosses the
+     body (Fabian v4: 12-22 % in Sword_Attack from a clean A-pose, where Wynn's fitted tunic gave 0.05 %).
+   - Pose for generation: a symmetric A-pose. Both arms hang down and about 30 degrees out, hands open and clear of
+     the hips, feet apart; no gesture, no held prop. NOT a strict T-pose for robes and wide sleeves (Fabian tore six
+     times worse from one), and not an asymmetric pose either: with one arm forward and one low, hand-picked joints
+     put the arm weights on the sides of the trunk, and the flanks fold (Fabian v3: 10-14 % in Sword_Attack and
+     Death01, against Wynn's 0.05 % from an A-pose).
    - Check the face after P0 and before rigging: TRELLIS can ruin the face of a dark, hatted character, and a
      ruined face is still solid, so the gate passes it (remodel session, Kettle).
 1. **Close:** `solid_fill.mjs` patches the real holes (never across parts that move apart). An interior fill then
@@ -121,6 +147,20 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
 - 2026-12-05 fabian (regen-a): five images (0.20) and three TRELLIS (0.06). Total 0.67.
 - 2026-12-05 kettle portrait match (remodel-programme, after the approval): three images (0.12) and five TRELLIS (0.10).
   Total 0.89.
+- 2026-12-05 odo, club-free body and the club as its own part (hero-solids): two images (0.08) and two TRELLIS
+  (0.04). Total 1.01.
+- 2026-12-05 lune portrait match, staff and owl (remodel-programme): two images (0.08) and two TRELLIS (0.04).
+  Total 1.13.
+- 2026-12-05 fabian v2 (regen-a): two images and one TRELLIS (0.10). Total 1.23.
+- 2026-12-05 wynn (regen-a): four images (two body, bow, falcon) and three TRELLIS (0.22). Total 1.45.
+- 2026-12-05 ashmira cape back, collar and cape inside (regen-b): three image edits (0.12). Total 1.57.
+- 2026-12-05 odo body v3 (hero-solids): two images (one edit that came back unchanged, one text-only; 0.08) and one
+  TRELLIS (0.02). Total 1.67. (A Gemini call asking for two images at once failed; if it was billed, add 0.08.)
+- 2026-12-05 fabian v3, wynn seed re-roll, azura (regen-a): fabian 0.06, wynn 0.02, azura four images and three
+  TRELLIS 0.22. Total 1.97.
+- 2026-12-05 wynn v2 (regen-a): 0.16. Total 2.13.
+- 2026-12-05 pike (regen-b): two concept images (0.08) and one TRELLIS body (0.02). Total 2.23.
+- 2026-12-05 fabian v4 (regen-a): two images and one TRELLIS (0.06). Total 2.29.
 - For the record, spent by the remodel session earlier the same day, before this approval and not counted in it: G1
   gown wave 1.36, Wenna 0.26.
 
@@ -156,7 +196,8 @@ Tools (`unity/Tools~/models`, node, no Blender):
   It keeps the old vertex order, so face_lock, face_rig and the chains still fit. Afterwards run
   `bake-maps.mjs HERO --force`, then tear_check.
 - `solid_sheet.mjs HERO BEFORE.glb AFTER.glb OUT.png` builds the review sheet: before/after pairs of the idle from all
-  twelve views, plus a run, a strike, Hit_Kneel and Death01 from six views. In AFTER cells, new silhouette (background
+  twelve views, plus a run, a strike, Hit_Kneel and Death01 from six views. For a regenerated hero add `--no-tint` (its
+  shape differs from the old model everywhere, and the tint hides the new model). In AFTER cells, new silhouette (background
   in BEFORE) is tinted CYAN. Cyan inside the body outline, where BEFORE showed magenta or the background straight
   through the body, is a closed hole. Cyan between two separate parts (legs, arm and torso, cape and leg) is webbing.
 
@@ -244,7 +285,7 @@ Legendary 19-24k, Mythical 24-30k): decimate in the same pass, then re-run solid
 |---|---|---|---|
 | P1-S0 | odo | claude/hero-solids-1c4b62 | docs/sigilbound/art/p1/odo_p1_before_after.jpg (third pass, FAIL) |
 | P0-R0 | odo, kharra, saskia (route a: P0 on the hero's own mesh) | claude/hero-solids-1c4b62, scratch only | 2026-12-05: all three FAILED their independent Fable review (sheets with motion strips). Numbers passed: see-through 13-18 % -> under 0.1 % in the idle, in band, Odo's tear area 12.4k -> 3.1k. Reviewers' faults: sheets between an arm and the body or between the thighs (fill rule tightened after the review, not re-reviewed), blotchy or blurred repaint on surfaces the source never had (Odo's arms and shoulder, Kharra's cape inside), a grey slab carried over on Kharra, loose shards on Saskia, about 1 % specks left in some motion frames. Kharra's model also has no crown or beard, against canon. |
-| P0-R1 | odo (route b: regenerated from art) | claude/hero-solids-1c4b62, sources in unity/Tools~/artgen/sources/odo | concept picked (club at his side, short mantle as on the portrait, no cape), TRELLIS body through `p0_part.mjs`: PASS see=0 open=0 tris=9600, 99.8 % of texels from the generated paint; views in docs/sigilbound/art/p1/odo_regen_p0_views.jpg. Rig in progress, NOT reviewed or in the game. Arm weighting solved (tear off, arm_reach off): body clean in motion, see-through 0-0.2 % in the idle, run, punch and kneel, tear area 4.9k (old line 12.4k). Open: his club is fused to the right thigh in this body, so its lower end stretches in Death01 (2.9 %); next is a body without the club plus the club as its own part. |
+| P0-R1 | odo (route b: regenerated from art) | claude/hero-solids-1c4b62, sources in unity/Tools~/artgen/sources/odo | body generated without the club, club as its own part on hand_r. Body P0 PASS (see 0, open 0, 9,600 triangles), club P0 PASS (1,500). Rigged with the club: 11,100 triangles (Common band), no open edges, see-through at most 0.17 % in the idle, run, punch, kneel and death, tear area 1.2k (old line 12.4k). Independent Fable review 2026-12-05: FAIL. Passed: solid from every angle, portrait match of the body (hood, mantle, strap, wraps, build), no webbing. Failed: the club is far smaller than the portrait's log and passes through the mantle, hood and belly in the idle, Jog and both punches; belly skin crumples into shards in Hit_Kneel and Defeat_Slump and the torso twists thin in Jog; the trailing shin stretches to a spike in the kneel. Second review (club slung over the shoulder, belly blended to the spine): FAIL. Fixed and confirmed: belly, webbing, solid body, club clear of the body in every clip. Still failing: right shoulder, pec and strap break into shards in Hit_Kneel, Defeat_Slump and Jog; black polygons and a small hole at the right flank and armpit; feet are thin wedges that read as spikes; the hood lip hides his eyes at the battle camera; the club's sawn end is a lime-green disc that reads as a gem from the front and battle-right. Body v3 (hood off the brow, round feet, flat strap; club end toned to dull olive): P0 PASS; rigged with the club 11,100 triangles, 0 % see-through in nine checked poses, tear area 0.6k. Third review: FAIL. Now passing: solid in every pose (0 %), face and eyes visible, shoulders and strap whole in the run, kneel and slump, belly, portrait match of the body. Still failing: the club head swings into the hood in Punch_Cross, Hit_Chest and Death01 and its sawn end still reads as a green disc; the strap stretches to the wrist in Death01; the feet turn to pointed wedges in profile in the slump and kneel; a few black triangles and a pale line on the left flank. Fourth review (club low on the back on spine_02, wood end, strap and feet rules): FAIL on three small faults; the club, face, shoulders, chest strap and belly pass. Left: the strap's lower end follows the right arm in Death01; the trailing foot is a pointed blade in the kneel and slump; small black triangles on the left flank. Two further box-rule tries made the arms stretch and were reverted: these three spots need weight painting. NOT in heroes_hd or a build. |
 | P1-S1 | perpetua nettle kharra rook | (filled offline, not committed) | superseded: these go through P0 |
 
 ### Odo's three reviews (2026-12-05) and the open blockers

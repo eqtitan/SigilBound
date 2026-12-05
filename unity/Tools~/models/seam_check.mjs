@@ -16,7 +16,7 @@
 //          10+ dE bigger than 7 texels in on both sides: gutter bleed or a mismatched bake. A designed colour border
 //          (a belt on a shirt) is flat on both sides and does not count, but narrow painted details can.
 //   pale   LOOK. The same grey test on all faces (flat pale cloth, hair and skin score too).
-//   step   GATED with --p0 (a P0 rebuild: welded, new UV islands, one colour field baked onto them). Any edge on an
+//   step   LOOK, with --p0 (a P0 rebuild: welded, new UV islands, one colour field baked onto them). Any edge on an
 //          island border whose colour 0.6 texel in on each side (the same 3D point) steps >= 25/255 in a channel: a
 //          continuous bake shows one colour there, so a step is a bake seam whatever the painted detail. Replaces "bake".
 //   split  GATED with --p0, LOOK otherwise. Lighting seams (L170, the kit centre-neck line): a welded edge whose copies
@@ -38,6 +38,8 @@
 //                  normal splits PURPLE, cracks YELLOW, grey BLUE (new geometry only with --before), see-through
 //                  MAGENTA; the bar under a pair is red when over a line
 //     --albedo     albedo to use (default heroes_hd/SB_Hero_<id>_HD_albedo.jpg, so a filled copy elsewhere still works)
+//   A GLB with no skin (a raw part from p0_part.mjs) is read as it is (largest primitive, its embedded albedo) and judged
+//   as --p0.
 //   import { checkSeams, SEAM_LINES } from "./seam_check.mjs" for batch tools: checkSeams(file, { before }) returns
 //   { patch, open, paleNew, bake, step, split, pale, over: [...], look: [...], per: {view: {...}}, top: [worst seams] };
 //   pass { p0: true } for a P0 rebuild. seamEdges(h, alb, isNew, { p0, normals: loadNormals(h) }) is the mesh-only part.
@@ -47,7 +49,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
 import jpeg from "jpeg-js";
-import { skin } from "./tear_check.mjs";
+import { skin, readGlb } from "./tear_check.mjs";
 import { loadAll, loadAlbedo, VIEWS } from "./solid_check.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -55,9 +57,10 @@ const DIR = process.env.SB_HD_DIR || path.join(HERE, "heroes_hd");
 
 export const SEAM_T = { dE: 14, samples: 5, near: 2, far: 7, sharper: 10, rawStep: 25, edge: 0.6, splitMin: 10, splitMax: 75, paleS: 0.35, paleV: 0.55, paleFlat: 6, depthTol: 0.015 };
 // P0 gate lines (worst view), see the header
-export const SEAM_LINES = { patch: 3, open: 5, paleNew: 0.3, step: 4, split: 3 };
-export const SEAM_P0_ONLY = ["step", "split"];   // gated with --p0 only
-export const SEAM_LOOK = { bake: 25, pale: 3 };   // info only: amber, the reviewer looks (designed colour borders can score)
+export const SEAM_LINES = { patch: 3, open: 5, paleNew: 0.3, split: 3 };
+export const SEAM_P0_ONLY = ["split"];   // gated with --p0 only
+// step is "look" for now (hero-solids, 2026-12-05): the reviewers' verdicts on P0 heroes set its line
+export const SEAM_LOOK = { bake: 25, pale: 3, step: 4 };   // info only: amber, the reviewer looks (designed colour borders can score)
 export const GAME_VIEWS = Object.keys(VIEWS).filter((v) => v !== "under");
 
 // ---------- colour ----------
@@ -107,6 +110,7 @@ const idOf = (file) => { const base = path.basename(file, ".glb"); return (base.
 // isNew(t) says whether triangle t is new geometry.
 // vertex normals in loadAll's order (largest primitive first, then the other skinned ones); zero where a primitive has none
 export function loadNormals(h) {
+  if (h.noSkin) { const N = new Float64Array(h.nv * 3); if (h.prim.attributes.NORMAL !== undefined) N.set(h.j.acc(h.prim.attributes.NORMAL).subarray(0, h.nv * 3)); return N; }
   const j = h.j, meshNode = j.nodes.findIndex((n) => n.mesh !== undefined && n.skin !== undefined);
   const prims = j.meshes[j.nodes[meshNode].mesh].primitives.slice().sort((a, b) => j.accessors[b.attributes.POSITION].count - j.accessors[a.attributes.POSITION].count);
   const N = new Float64Array(h.nv * 3); let base = 0;
@@ -268,16 +272,39 @@ export function albedoFor(file, id) {
   return null;
 }
 
+// a raw part (p0_part.mjs output: no skin yet): the largest primitive in its bind shape, one dummy bone, the albedo
+// taken from its own material's embedded image
+export function loadPart(file) {
+  const j = readGlb(file);
+  const prims = j.meshes.flatMap((m) => m.primitives).sort((a, b) => j.accessors[b.attributes.POSITION].count - j.accessors[a.attributes.POSITION].count), pr = prims[0];
+  const P = j.acc(pr.attributes.POSITION), nv = P.length / 3;
+  const I = pr.indices !== undefined ? Uint32Array.from(j.acc(pr.indices)) : Uint32Array.from({ length: nv }, (_, i) => i);
+  const UV = pr.attributes.TEXCOORD_0 !== undefined ? j.acc(pr.attributes.TEXCOORD_0) : new Float64Array(nv * 2);
+  const W = new Float64Array(nv * 4); for (let v = 0; v < nv; v++) W[v * 4] = 1;
+  const h = { j, P, I, UV, nv, onTex: new Uint8Array(nv).fill(1), J: new Float64Array(nv * 4), W, names: ["part"], joints: [0], headIdx: -1, noSkin: true, prim: pr };
+  // embedded base colour image
+  try {
+    const tex = j.materials?.[pr.material]?.pbrMetallicRoughness?.baseColorTexture; const img = tex !== undefined ? j.images[j.textures[tex.index].source] : null;
+    if (img && img.bufferView !== undefined) {
+      const b = fs.readFileSync(file), jl = b.readUInt32LE(12), bin = b.subarray(20 + jl + 8), bv = j.bufferViews[img.bufferView], data = bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength);
+      if (data[0] === 0x89) { const im = PNG.sync.read(Buffer.from(data)); h.albedo = { w: im.width, h: im.height, d: im.data }; }
+      else { const im = jpeg.decode(data, { useTArray: true, maxMemoryUsageInMB: 2048 }); h.albedo = { w: im.width, h: im.height, d: im.data }; }
+    }
+  } catch { /* no embedded albedo */ }
+  return h;
+}
+
 export function checkSeams(file, opts = {}) {
   opts = { ...opts };
   const id = opts.id || idOf(file);
   if (!opts.albedo) opts.albedo = albedoFor(file, id);
-  const h = loadAll(file);
+  const skinned = readGlb(file).skins?.length > 0, h = skinned ? loadAll(file) : loadPart(file);
   const clip = opts.rest ? null : opts.clip || clipFor(id);
-  let P; try { P = skin(h, clip, opts.u ?? 0.3).pos; } catch { P = skin(h, null, 0).pos; }
-  const rest = skin(h, null, 0), restHead = rest.world[h.headIdx]?.[13] ?? 1.6;
+  let P, restHead = 1.6;
+  if (h.noSkin) { P = h.P; let mn = 1e9, mx = -1e9; for (let v = 0; v < h.nv; v++) { mn = Math.min(mn, P[v * 3 + 1]); mx = Math.max(mx, P[v * 3 + 1]); } restHead = Math.max(0.3, (mx - mn) * 0.86); opts.p0 = true; }
+  else { try { P = skin(h, clip, opts.u ?? 0.3).pos; } catch { P = skin(h, null, 0).pos; } restHead = skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6; }
   const unit = Math.max(0.3, restHead) / 1.6;
-  const alb = opts.albedo ? readAlbedo(opts.albedo) : loadAlbedo(id);
+  const alb = opts.albedo ? readAlbedo(opts.albedo) : h.albedo || loadAlbedo(id);
   // new geometry = main-primitive vertices past the BEFORE model's main-primitive count (solid_fill appends)
   let newFrom = Infinity;
   const mainNv = (() => { let n = 0; while (n < h.nv && h.onTex[n]) n++; return n; })();
