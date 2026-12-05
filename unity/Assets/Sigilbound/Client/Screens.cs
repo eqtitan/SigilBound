@@ -480,7 +480,10 @@ namespace Sigilbound.Client
             // The shared header (Back + title); Lock and Release on the row under it, both 48 dp.
             if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), t.Name)) GoBack();
             y += tap + 6;
-            float hw = (Ui.W - Pad * 2 - 8) / 2;
+            // Three in a row when the presentation is on: Lock, Release, Close-up (in the scene the button touched heroes' heads).
+            bool closeBtn = !HeroPresentationOff;
+            float hw = closeBtn ? (Ui.W - Pad * 2 - 16) / 3 : (Ui.W - Pad * 2 - 8) / 2;
+            if (closeBtn && Ui.Button(new Rect(Pad + (hw + 8) * 2, y, hw, tap), _heroClose ? "Full body" : "Close-up", _heroClose ? Ui.Kind.ChipOn : Ui.Kind.Chip, 13)) ToggleHeroClose();
             if (Ui.Button(new Rect(Pad, y, hw, tap), h.locked ? "Locked" : "Lock", h.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, 13)) { h.locked = !h.locked; Save(); }
             // A hero the rules keep (Mythical, locked, in your team, your last) shows why instead of a Release that does nothing.
             string keep = G.ReleaseBlock(h);
@@ -491,12 +494,9 @@ namespace Sigilbound.Client
             // above the Level panel, with a gap. App.HeroCamera frames the hero into _heroStage (NDC now, while Ui.Offset is the
             // column's, L166); FitHeroCamera uses _heroBox when the presentation is off (the A/B tour's before frames).
             float stageY = area.y + y - _scroll.y;
-            // The close-up frames below the stars line and the Close-up button, so horns and crowns never touch them.
-            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 30 + tap : 4), area.xMax - 8, stageY + stage - 28);
+            // The close-up frames below the stars line, so horns and crowns never touch it; the full body ends above the hint.
+            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 28 : 4), area.xMax - 8, stageY + stage - (_heroClose ? 12 : 42));
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
-            // Close-up (owner, #107 sheet: "Ashmira could use a close-up"): face and torso fill the stage; again for the full body.
-            // Top right of the stage, under the stars line, outside the hero's tap box (App.UpdateHeroViewer).
-            if (!HeroPresentationOff && Ui.Button(new Rect(Ui.W - Pad - 128, y + 26, 128, tap), _heroClose ? "Full body" : "Close-up", Ui.Kind.Chip, 13)) ToggleHeroClose();
             y += stage;
             if (!_heroClose) Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);   // not over the close-up
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth

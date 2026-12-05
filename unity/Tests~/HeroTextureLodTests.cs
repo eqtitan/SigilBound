@@ -213,7 +213,7 @@ static class HeroTextureLodTests
         check(arena.Contains("public void ClearStage(") && arena.Contains("_stageHidden") && heroCamSrc.Contains("Arena.ClearStage(p,")
               && heroCamSrc.Contains("Arena.ClearStage(null,") && heroCamSrc.Contains("\"HeroCard\""),
             "hero page: scenery near the hero is hidden while the page is open (and restored), and a studio card stands behind the hero");
-        check(screens.Contains("float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH,") && screens.Contains("stageY + stage - 28)") && heroCamSrc.Contains("HeroStageH = 330f"),
+        check(screens.Contains("float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH,") && screens.Contains("stageY + stage - (_heroClose ? 12 : 42))") && heroCamSrc.Contains("HeroStageH = 330f"),
             "hero page: the 3D stage is taller (at least 330 layout units) so the hero is bigger, and the fit keeps the feet above the hint");
         // L168: the halo and studio card cut the ground in a straight line (run 47471068218: read as a wall edge); both
         // textures fade out toward the ground.

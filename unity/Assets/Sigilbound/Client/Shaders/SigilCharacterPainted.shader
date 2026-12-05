@@ -177,12 +177,14 @@ Shader "Sigilbound/CharacterPainted"
             static const float kMetalLift = 0.6;       // how far the metal highlight colour is lifted toward sqrt(albedo)
             // Dark paint (owner, #107 sheet: "can't really see Vex"): near-black albedo is raised toward a floor by a pure gain,
             // so hue and saturation stay (a purple robe stays purple, only lighter), and dark pixels get a stronger rim and kicker.
-            static const float kDarkFloor = 0.032;     // linear luminance a near-black pixel is lifted toward (about sRGB 0.2)
-            static const float kDarkGainMax = 2.4;     // the most a pixel is brightened (pure black stays black: a gain, not an add)
+            static const float kDarkFloor = 0.026;     // linear luminance a near-black pixel is lifted toward (about sRGB 0.2)
+            static const float kDarkGainMax = 1.9;     // the most a pixel is brightened (pure black stays black: a gain, not an add)
             static const float kDarkLo = 0.012, kDarkHi = 0.07;   // luminance band where "dark" fades out (linear)
-            static const float kDarkRim = 1.8;         // extra element rim on fully dark pixels (x(1 + kDarkRim)): the battle silhouette
+            static const float kDarkRim = 1.2;         // extra element rim on fully dark pixels (x(1 + kDarkRim)): the battle silhouette
             static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
             static const float kKickBright = 0.5;      // the kicker eases off on bright paint by up to this share (white shirts, crowns)
+            static const float kKickTint = 0.65;       // share of the surface's own hue in the kicker (a white kicker chalked lit edges)
+            static const float kRimFacing = 0.3;       // rim left on surfaces that face the camera (the capsule share floods props and cloaks held off the body axis)
 
             // Hue (0..1), saturation, value of a gamma-space colour (branchless, Sam Hocevar's form).
             float3 Hsv(float3 c)
@@ -292,10 +294,14 @@ Shader "Sigilbound/CharacterPainted"
                 // leans on the body-capsule direction, which lies sideways across a wide cloak train, so the boost lit Vex's
                 // whole back chalk-white (run 47499256358).
                 float edgeOnly = smoothstep(0.45, 0.85, 1.0 - saturate(dot(n0, v)));
+                // The same for the plain rim: where the surface itself faces the camera only a share of it is left (reviewer, run
+                // 47508595181: Odo's club and Brega's armour went pale all over, the rim covering whole parts).
+                rim *= lerp(kRimFacing, 1.0, smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
                 float darkEdge = darkness * edgeOnly;
                 col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + kDarkRim * darkEdge);
                 float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * ao;
-                col += _SigilKickColor.rgb * kick * (0.45 + 0.55 * albedo) * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
+                float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
+                col += _SigilKickColor.rgb * lerp(float3(1.0, 1.0, 1.0), hue, kKickTint) * kick * (0.45 + 0.55 * albedo) * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
                 col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft);
 
                 col += _GlowColor.rgb * mask.b;

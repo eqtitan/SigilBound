@@ -26,10 +26,10 @@ namespace Sigilbound.Client
         string _heroFitKey = "";
         float _studio, _heroTouchT, _heroTurn;
         bool _heroClose;   // the page's close-up: face and torso fill the stage (DrawHero's button; owner, #107 sheet)
-        const float CloseFrom = 0.5f;   // the close-up frames from this share of the hero's height up to the head top
+        const float CloseFrom = 0.62f;   // the close-up frames from this share of the hero's height up to the head top
         const float CloseFov = 20f;      // a longer lens for the close-up: flatter, portrait-like proportions
         const float CloseKey = 1f, CloseKick = 1f;   // the close-up's key and kicker, relative to the full-body page (a boost blew whites)
-        const float CloseHeadroom = 1.06f;   // the close-up frames this far above the head top: horns, crowns and halos stay clear of the button
+        const float CloseHeadroom = 1.0f;   // the close-up frames this far above the head top: horns, crowns and halos stay clear of the button
         GameObject _heroHalo, _heroPool, _heroCard;
         public const float HeroStageH = 330f;          // DrawHero's 3D strip height (layout units)
         const float HeroClearRadius = 4.7f;            // x hero scale: scenery hidden around the hero on the page (7 m at 1.5)
@@ -87,7 +87,7 @@ namespace Sigilbound.Client
             Shader.SetGlobalColor(KeyColId, new Color(1.0f, 0.95f, 0.86f) * 1.35f * (_heroClose ? CloseKey : 1f));
             Shader.SetGlobalVector(KickDirId, new Vector3(0.6f, 0.45f, 0.75f).normalized);       // behind, right, above
             // Mostly white, a little element: a purple hero in a purple field needs a pale edge to separate (owner: "can't really see Vex").
-            Shader.SetGlobalColor(KickColId, Color.Lerp(new Color(0.82f, 0.88f, 1f), el, 0.22f) * 2.1f * (_heroClose ? CloseKick : 1f) * _studio);
+            Shader.SetGlobalColor(KickColId, Color.Lerp(new Color(0.82f, 0.88f, 1f), el, 0.22f) * 1.8f * (_heroClose ? CloseKick : 1f) * _studio);
         }
 
         void UpdateBackdrop(bool on)
@@ -125,7 +125,7 @@ namespace Sigilbound.Client
             // element-tinted, so a hero dressed in their own element colour (Vex's purple robe) does not melt into it.
             var cardCol = Color.Lerp(new Color(0.36f, 0.37f, 0.43f), el, 0.2f);
             Materials.SetBase(_heroCard.GetComponent<Renderer>().sharedMaterial, new Color(cardCol.r, cardCol.g, cardCol.b, 0.97f * _studio));
-            var haloCol = Color.Lerp(el, Color.white, 0.35f);   // a paler glow than the element, for the same reason
+            var haloCol = Color.Lerp(el, Color.white, 0.5f);   // a paler glow than the element, for the same reason
             Materials.SetBase(_heroHalo.GetComponent<Renderer>().sharedMaterial, new Color(haloCol.r, haloCol.g, haloCol.b, 0.7f * _studio));
             Materials.SetBase(_heroPool.GetComponent<Renderer>().sharedMaterial, new Color(1f, 0.86f, 0.62f, 0.5f * _studio));
         }
@@ -154,7 +154,7 @@ namespace Sigilbound.Client
         // where it meets the ground.
         static Texture2D CardTexture(float groundV)
         {
-            const int N = 64;
+            const int N = 128;
             var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[N * N];
             for (int y = 0; y < N; y++)
@@ -163,10 +163,17 @@ namespace Sigilbound.Client
                     float dx = (x + 0.5f) / N * 2 - 1, dy = (y + 0.5f) / N * 2 - 1, d = Mathf.Sqrt(dx * dx + dy * dy);
                     float e = Mathf.Clamp01((d - 0.5f) / 0.5f), a = (1f - e * e * (3f - 2f * e)) * GroundFade((y + 0.5f) / N, groundV);   // manual smoothstep (L059)
                     byte g = (byte)(255 * Mathf.Lerp(1f, 0.6f, Mathf.Clamp01(d)));
-                    px[y * N + x] = new Color32(g, g, g, (byte)(a * 255));
+                    px[y * N + x] = new Color32(g, g, g, Dither(a, x, y));
                 }
             t.SetPixels32(px); t.Apply(false, true);
             return t;
+        }
+
+        // Alpha to 8 bits with half a step of fixed noise, so the soft gradients do not show as rings (reviewer, run 47508595181).
+        static byte Dither(float a, int x, int y)
+        {
+            float n = Mathf.Repeat(Mathf.Sin(x * 12.9898f + y * 78.233f) * 43758.5453f, 1f) - 0.5f;
+            return (byte)Mathf.Clamp(Mathf.RoundToInt(a * 255f + n), 0, 255);
         }
 
         // 0 at and below the ground line, rising smoothly to 1 a fifth of the quad above it (manual smoothstep, L059).
@@ -179,7 +186,7 @@ namespace Sigilbound.Client
         // A white radial falloff in alpha (the material colour tints it): soft for the halo, a firmer disc for the pool.
         static Texture2D RadialTexture(bool pool, float groundV)
         {
-            const int N = 64;
+            const int N = 128;
             var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[N * N];
             for (int y = 0; y < N; y++)
@@ -188,7 +195,7 @@ namespace Sigilbound.Client
                     float dx = (x + 0.5f) / N * 2 - 1, dy = (y + 0.5f) / N * 2 - 1, d = Mathf.Sqrt(dx * dx + dy * dy);
                     float e = Mathf.Clamp01((d - 0.35f) / 0.65f); float a = pool ? 1f - e * e * (3f - 2f * e) : Mathf.Pow(Mathf.Clamp01(1f - d), 2.2f);
                     if (groundV >= 0f) a *= GroundFade((y + 0.5f) / N, groundV);
-                    px[y * N + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                    px[y * N + x] = new Color32(255, 255, 255, Dither(a, x, y));
                 }
             t.SetPixels32(px); t.Apply(false, true);
             return t;
