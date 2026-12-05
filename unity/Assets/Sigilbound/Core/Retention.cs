@@ -36,7 +36,9 @@ namespace Sigilbound.Core
         public PeriodSave weekly = new PeriodSave(), monthly = new PeriodSave();
         // Stage R2 (Core/CalendarRenown.cs): null until Game.MigrateRetention fills them (a save from before R2 has neither).
         public CalendarSave calendar; public RenownSave renown;
-        public bool IsDefault => weekly.IsEmpty && monthly.IsEmpty && calendar == null && renown == null;
+        // Stage R4 (Core/Hunts.cs): Hunt progress, and the event clock (the launch day used before LiveOps.LaunchDate is set).
+        public List<HuntSave> hunts = new List<HuntSave>(); public HuntClockSave huntClock;
+        public bool IsDefault => weekly.IsEmpty && monthly.IsEmpty && calendar == null && renown == null && (hunts == null || hunts.Count == 0) && huntClock == null;
     }
 
     public static class Retention
