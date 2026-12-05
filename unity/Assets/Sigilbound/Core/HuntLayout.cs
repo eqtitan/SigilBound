@@ -19,6 +19,7 @@ namespace Sigilbound.Core
     {
         public const float Gap = 6, BannerH = 128, DatesH = 44, LabelH = 24, CellMinW = 72, CellH = 84, BarH = 28, TrackH = 58, ObjH = 58, RulesH = 104, LineH = 34;
         public const int MusterCols = 4;
+        public const float PlateInset = 12; // text inside the dark plates behind text rows (client App.Plate)
 
         // area: the screen's content rect in layout units (the menu column); tap: Ui.Tap (48 dp).
         public static HuntBoxes Screen(Box area, float tap, float pad = 12)
