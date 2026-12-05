@@ -70,7 +70,7 @@ const FIXES = {
   tilly: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
   ember: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
   hilde: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
-  mira: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  // mira: left out of batch D - remodel wave 1 (#113) replaces her model, and the new one's hair already covers her head
   briar: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, rings: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
   elowen: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
   tamsin: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
