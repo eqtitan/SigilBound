@@ -232,7 +232,7 @@ namespace Sigilbound.Client
         {
             var heroes = _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => V(kv.Value.transform.position)).ToList();
             var aims = new List<V3>();
-            foreach (var k in new[] { 0.2f, 0.35f, 0.5f, 0.65f, 0.8f }) aims.Add(V(Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k) + (float)TitanShots.AimUp(H))));
+            foreach (var kd in TitanShots.LeapAimKs) { float k = (float)kd; aims.Add(V(Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k) + (float)TitanShots.AimUp(H)))); }
             var v = TitanShots.Solve(ShotKind.Side, V(T0), H, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), 1, TitanShots.LeapRoom(V(T0), V(team), H), aims, 1);
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
         }

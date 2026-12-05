@@ -18,6 +18,16 @@ static class HomeCineTests
 
     public static void Run(Action<bool, string> check, bool print = false)
     {
+        // v8's side-on frames (logged eyes from run 47558585865) looked past the end of the painted ridges: bare flat ground to a
+        // hazy horizon and the cut end of the nearest ridge card, though every border ray met a wall. They are the edge now.
+        {
+            V3 E(double x, double y, double z) => new V3(x, y, z);
+            var walk = new CamView { Eye = E(-25, 9.3, -4.3), Target = E(-25, 9.3, -4.3) + E(0.97, -0.17, 0.18) * 20, Fov = 30 };
+            var slam = new CamView { Eye = E(22.2, 8.1, -2.2), Target = E(22.2, 8.1, -2.2) + E(-0.95, -0.2, 0.25) * 20, Fov = 30 };
+            check(!TitanShots.BackdropClear(walk, 16.0 / 9) && !TitanShots.BackdropClear(slam, 16.0 / 9), "titan shots: a side-on frame that sees past the ridges' end (v8 walk home, hammer) is the arena's edge");
+            var duel = new CamView { Eye = E(-4, 3.5, -10), Target = E(0, 4, 14), Fov = 48 };
+            check(TitanShots.BackdropClear(duel, 16.0 / 9), "titan shots: a low shot from behind the team toward the far wall stays clear");
+        }
         string root = AppContext.BaseDirectory;
         for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
         Spots(check);
@@ -145,7 +155,7 @@ static class HomeCineTests
             const double apex = 12;
             V3 Arc(double k) => Lerp(T0, team, k) + new V3(0, 4 * apex * k * (1 - k), 0);
             // the eye is solved for the ground scene and stays; the aim follows the Titan up the arc and back (BattleController Aim)
-            var lv = TitanShots.Solve(ShotKind.Side, T0, H, heroes, asp, 1, TitanShots.LeapRoom(T0, team, H), new[] { 0.2, 0.35, 0.5, 0.65, 0.8 }.Select(k => Arc(k) + new V3(0, TitanShots.AimUp(H), 0)).ToList(), 1);
+            var lv = TitanShots.Solve(ShotKind.Side, T0, H, heroes, asp, 1, TitanShots.LeapRoom(T0, team, H), TitanShots.LeapAimKs.Select(k => Arc(k) + new V3(0, TitanShots.AimUp(H), 0)).ToList(), 1);
             V3 Aim(V3 p) => Lerp(lv.Target, p + new V3(0, TitanShots.AimUp(H), 0), Math.Max(0, Math.Min(1, (p.Y - T0.Y) / (apex * TitanShots.LeapFollowFrom))));
             bool leapIn = true, leapEdge = true;
             for (int i = 0; i <= N; i++)

@@ -35,6 +35,13 @@ namespace Sigilbound.Core
         public const double MarginX = 0.9, MarginTop = 0.86, MarginBottom = 0.9;   // NDC the points must stay inside
         public const double MaxElevation = 34, ElevationStep = 3, YawStep = 10, KeepClimb = 12, SideLens = 0.72;
         public const double BackMargin = 4, WallTop = 0.8;   // the open side counts this far inside ArcBackZ; the wall's solid share
+        // the side walls show the scene only this far forward (v8 review: past it the painted ridges run out, so a side-on frame
+        // showed bare flat ground to a hazy horizon and the cut end of the nearest ridge card, though every ray met a 'wall')
+        public const double SideSolidZ = -15, RidgeX = 28, SideMinYaw = 50;
+        static readonly double[] Narrow = { 1, 0.85, 0.7, 0.58 };
+        // where on its arc (0 take-off, 1 landing) the leap shot checks its following aim against the edge rule (v8 checked five;
+        // the aim between them looked past the ridges at 16:9 once side walls counted only where the ridges stand)
+        public static readonly double[] LeapAimKs = { 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95 };
         public static double FovFor(double aspect) => aspect < 0.75 ? 64 : 42;
         // Bedrock Hammer: the slam bends the Titan this share of its height toward its target (the side-on shot holds it);
         // Faultline Leap: the aim starts following the Titan up once it is this share of the apex off the ground.
@@ -101,7 +108,7 @@ namespace Sigilbound.Core
             var (yaw0, elev0) = Pose(kind);
             // side-on shots use a longer lens from further back: a narrower frame keeps its top corners off the open side behind
             // the team (near the team a 42-degree side-on frame always reached it and turned toward behind the team)
-            double fov = FovFor(aspect) * (lens > 0 ? lens : kind == ShotKind.Side ? SideLens : 1);
+            double fov0 = FovFor(aspect) * (lens > 0 ? lens : kind == ShotKind.Side ? SideLens : 1), fov = fov0;
             var target = Mid(pts);
             CamView best = default; bool ok = false;
             // keep the shot's heading and climb a little first (KeepClimb degrees: a side-on shot near the team only needs to look
@@ -111,8 +118,17 @@ namespace Sigilbound.Core
             for (double e = elev0; e <= elev0 + KeepClimb + 1e-6 && e <= MaxElevation; e += ElevationStep) tries.Add((yaw0, e));
             for (double e = elev0; e <= MaxElevation; e += ElevationStep)
                 for (double yw = yaw0 - YawStep; yw >= -1e-6; yw -= YawStep) tries.Add((yw, e));
+            // lenses: the shot's own first, then narrower (Narrow) before giving up its heading: since the side walls count only
+            // where the ridges stand (SideSolidZ), a side-on frame must face a little toward the far wall, and a narrower frame
+            // lets it do that while staying side-on (a Side shot turns no nearer behind the team than SideMinYaw)
+            // the last pass: the shot's own lens turning as far as it must (the old search)
+            double yawFloor = kind == ShotKind.Side ? SideMinYaw : -1;
+            var passes = Narrow.Select(k => (k, floor: yawFloor)).Concat(new[] { (k: 1.0, floor: -1.0) });
+            foreach (var (k, floor) in passes)
             foreach (var (yaw, e) in tries)
                 {
+                    if (yaw < floor - 1e-6) continue;
+                    fov = fov0 * k;
                     double y = yaw * Math.PI / 180, el = e * Math.PI / 180;
                     // horizontal heading from the scene to the camera: behind the team (-axis), turned toward side
                     var h = (axis * -Math.Cos(y) + perp * (side * Math.Sin(y))).Normalized;
@@ -157,12 +173,17 @@ namespace Sigilbound.Core
         {
             double halfW = SkyColors.ArcHalfW, farZ = SkyColors.ArcZ, backZ = SkyColors.ArcBackZ + BackMargin;
             double top = SkyColors.ArcY0 + SkyColors.ArcHeight * WallTop;
-            double best = double.MaxValue; int what = 0;   // 1 ground, 2 wall, 3 open back, 4 over the top
+            double best = double.MaxValue; int what = 0;   // 1 ground, 2 wall, 3 open back, 4 over the top, 5 a side wall short of the ridges
             void Hit(double t, int w) { if (t > 1e-6 && t < best) { best = t; what = w; } }
             if (d.Y < 0) Hit(-eye.Y / d.Y, 1); else if (d.Y > 0) Hit((top - eye.Y) / d.Y, 4);
             if (d.X > 0) Hit((halfW - eye.X) / d.X, 2); else if (d.X < 0) Hit((-halfW - eye.X) / d.X, 2);
             if (d.Z > 0) Hit((farZ - eye.Z) / d.Z, 2); else if (d.Z < 0) Hit((backZ - eye.Z) / d.Z, 3);
-            return what != 3;
+            if (what == 3) return false;
+            // where the ray ends: a side wall, or the ground out beside the ridges, behind SideSolidZ is the arena's edge too
+            var p = eye + d * best;
+            if (what == 2 && Math.Abs(p.X) > halfW - 1e-6 && p.Z < SideSolidZ) return false;
+            if (what == 1 && Math.Abs(p.X) > RidgeX && p.Z < SideSolidZ) return false;
+            return true;
         }
 
         public static double TopPitch(CamView v) => BattleLayout.PitchOf(v.Eye, v.Target) + v.Fov / 2;
