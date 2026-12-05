@@ -19,8 +19,8 @@ namespace Sigilbound.Core
         // an area skill); Support = an ally-targeted skill. Flourish = the idle flourish (hero page and victory lineups).
         public string Idle, Ready, Cast, Support, Win, Flourish;
         public string[] Strike;
-        // A hero's own copies of the shared move and reaction clips, where a prop needs a held arm through them (Wynn's
-        // falcon): Run and Walk replace the move clips (aliases "Run"/"Run_Back", "Walk_Loop"); Hit and BigHit the reactions.
+        // A hero's own copies of the shared move and reaction clips, where a prop needs a held arm through them (built for
+        // a falcon on the fist; blenderforge falconer_layer): Run and Walk replace the move clips (aliases "Run"/"Run_Back", "Walk_Loop"); Hit and BigHit the reactions.
         public string Run, Walk; public string[] Hit, BigHit;
         public float WinSpeed = 1f; public bool WinHold = true;
         // A two-form hero's second set (form 2). Its null fields fall back to form 1's set, then to the shared clips.
@@ -52,19 +52,17 @@ namespace Sigilbound.Core
             ["stormbearer"] = new ActionSet { Idle = "Sig_Stormbearer_Idle", Ready = "Sig_Stormbearer_Idle", Strike = new[] { "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust" }, Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
             ["ilsabet"] = new ActionSet { Idle = "Sig_Ilsabet_Idle", Ready = "Sig_Ilsabet_Idle", Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
             ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish" },
-            // Rare signature touches. Wynn: an archer with a falcon on his left fist (rebuilt model, regen-a): a falconer's hold
-            // that keeps the bird upright and clear of his face (idle and ready), his own draw-and-loose shot, his own victory.
+            // Rare signature touches. Wynn: an archer with a falcon on his left shoulder (rebuilt model, regen-a): an easy
+            // archer's idle with a look to his bird (idle and ready), his own draw-and-loose shot, his own victory.
             // NOT YET ON: these clips (Sig_Wynn_Idle/Loose/Win, already in the clip file) are built for his rebuilt model (bow in the
-            // right hand, falcon on the left fist; regen-a). The model on main holds no bow in the right hand, so the row goes in
+            // right hand, falcon on the left shoulder; regen-a). The model on main holds no bow in the right hand, so the row goes in
             // with his rebuilt model:
-            // ["wynn"] = new ActionSet { Idle = "Sig_Wynn_Idle", Ready = "Sig_Wynn_Idle", Cast = "Sig_Wynn_Loose", Win = "Sig_Wynn_Win",
-            //     Run = "Sig_Wynn_Run", Walk = "Sig_Wynn_Walk", Hit = new[] { "Sig_Wynn_Hit" }, BigHit = new[] { "Sig_Wynn_HitKneel", "Sig_Wynn_HitHead" } },
+            // ["wynn"] = new ActionSet { Idle = "Sig_Wynn_Idle", Ready = "Sig_Wynn_Idle", Cast = "Sig_Wynn_Loose", Win = "Sig_Wynn_Win" },
         };
 
         // Clips in the clip file whose hero row is not on yet (built for a model still in review): listed so the clip file,
         // AnimStyle.HdClips and the credits agree. Wynn's go on with his rebuilt model (see the commented row above).
-        public static readonly string[] Pending = { "Sig_Wynn_Idle", "Sig_Wynn_Loose", "Sig_Wynn_Win",
-            "Sig_Wynn_Run", "Sig_Wynn_Walk", "Sig_Wynn_Hit", "Sig_Wynn_HitHead", "Sig_Wynn_HitKneel" };
+        public static readonly string[] Pending = { "Sig_Wynn_Idle", "Sig_Wynn_Loose", "Sig_Wynn_Win" };
 
         public static ActionSet For(string heroId) => heroId != null && Table.TryGetValue(heroId, out var s) ? s : null;
 

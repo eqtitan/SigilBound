@@ -1020,78 +1020,72 @@ kae_idle(); key(56)
 finish()
 
 
-# ==================================================================== WYNN (Rare archer, a falcon on his left fist)
-# Rebuilt model (regen-a, claude/regen-a-5be3d7 @3ea6adb4): the bow is rigid in his RIGHT hand (its long axis along the
-# fist's index-to-pinky line), the falcon stands on his LEFT fist and reads as perched only while that forearm is about level with
-# the fist turned thumb-up (the bird along the fist's thumb side). So he never takes the two-handed pistol grip: the left
-# arm keeps a falconer's hold out to his side, clear of his face, and he draws short, to the chest, with that hand.
-# Signature touches (ACTION_SETS.md, Rare): his own idle (the falconer hold) and his own shot (draw and loose); a victory too.
+# ==================================================================== WYNN (Rare archer, a falcon on his left shoulder)
+# Rebuilt model (regen-a, claude/regen-a-5be3d7 @e5ab68f4): the bow is rigid in his RIGHT hand (its long axis along the
+# fist's index-to-pinky line, 1.05 m), the falcon perches upright on his LEFT pauldron (rigid on clavicle_l), so it reads in
+# every shared clip and his left hand is free. He draws short, to the chest, so the draw hand stays clear of the bird beside
+# his head. Signature touches (ACTION_SETS.md, Rare): his own idle (an easy archer's stance, a glance to his bird) and his
+# own shot (draw and loose); a victory too. Moves, hits and deaths stay shared.
 def bow_aim(d):  # the bow's long axis runs along the fist's index-to-pinky line, like the other weapons (measured: 1.05 m)
     point_weapon("r", d)
 
-def falcon_up(lean_out=0.0):  # thumb side up: the bird stands upright on the fist
-    point_weapon("l", V(lean_out, 0, 1))
+def wynn_idle(breath=0.0, sway=0.0, look=14.0):
+    reset(); legs(0.22, 0.2, 0.04, 0.0, wide=0.08); hips(sway, 0, 0); lean(3 - breath * 0.4); twist(-6)
+    arm_to("l", V(0.35, 0.05, -1), V(0.05, -0.55, -0.85)); grip("l", 0.35)               # free hand easy at his belt
+    arm_to("r", V(-0.3, 0.05, -1), V(-0.15, -0.4, -0.9)); bow_aim(V(-0.15, -0.35, 1))
+    nod(-3, yaw=look)                                                                   # a look to the bird on his shoulder
+    finish_pose(weapon_r=True, open_l=False)
 
-def falconer(breath=0.0, out=0.0):
-    arm_to("l", V(0.75 + out, -0.45, -0.5), V(0.45 + out, -0.9, 0.02 + breath * 0.004)); falcon_up(0.15)
-
-def wynn_idle(breath=0.0, sway=0.0):
-    reset(); legs(0.22, 0.2, 0.04, 0.0, wide=0.08); hips(sway, 0, 0); lean(3); twist(-6)
-    falconer(breath); arm_to("r", V(-0.3, 0.05, -1), V(-0.15, -0.4, -0.9)); bow_aim(V(-0.15, -0.35, 1))
-    nod(-3, yaw=12 + breath)                                    # half an eye on the bird
-    finish_pose(weapon_r=True, open_l=False); grip("l", 0.8)
-
-# ---- Idle (loop, 2 s): the falconer's hold, the bird bobbing a little on his fist, a glance at it and out at the field.
+# ---- Idle (loop, 2 s): an easy archer's stance, weight rocking, a turn of the head to the falcon on his shoulder and out.
 new_action("Sig_Wynn_Idle")
 wynn_idle(); key(0)
-wynn_idle(2.0, 0.012); nod(0, yaw=10); key(15)
-wynn_idle(3.0, 0.0); nod(0, yaw=-22); key(30)
-wynn_idle(1.5, -0.012); key(45)
+wynn_idle(2.0, 0.012, 30); key(15)
+wynn_idle(3.0, 0.0, 6); key(30)
+wynn_idle(1.5, -0.012, -16); key(45)
 wynn_idle(); key(60)
 finish()
 
-# ---- Loose (his shot): the bow raised and turned upright at arm's length toward the foe, the falcon hand drawing the
-# string short to his chest (forearm level, the bird upright below his chin), a held beat of tension, the release (11):
-# the draw hand flicks out and back to the falconer's hold, the bow arm kicks, and he settles.
+# ---- Loose (his shot): the bow raised and turned upright at arm's length toward the foe, the left hand drawing the
+# string short to his chest (well below the bird on his shoulder), a held beat of tension, the release (11-12): the
+# draw hand flicks out and back, the bow arm kicks, and he settles.
 new_action("Sig_Wynn_Loose")
 wynn_idle(); key(0)
 reset(); legs(0.3, 0.28, 0.07, 0.02, wide=0.09); twist(-14); lean(2)
 arm_to("r", V(-0.25, -0.95, 0.1), V(-0.15, -1, 0.1)); bow_aim(V(0, -0.15, 1))
-arm_to("l", V(0.55, -0.75, -0.4), V(-0.2, -0.98, 0.0)); falcon_up(0.15); nod(-2, yaw=-6)
-finish_pose(weapon_r=True, open_l=False); grip("l", 0.8); key(6)
+arm_to("l", V(0.55, -0.75, -0.4), V(-0.2, -0.98, 0.0)); nod(-2, yaw=-6)
+finish_pose(weapon_r=True, open_l=False); grip("l", 0.7); key(6)
 reset(); legs(0.32, 0.3, 0.08, 0.02, wide=0.09); twist(-22); lean(1)
 arm_to("r", V(-0.18, -1, 0.12), V(-0.1, -1, 0.12)); bow_aim(V(0, -0.1, 1))
-arm_to("l", V(0.6, -0.5, -0.62), V(-0.3, -0.95, 0.0)); falcon_up(0.15); nod(-2, yaw=-8)
-finish_pose(weapon_r=True, open_l=False); grip("l", 0.8); key(10)                                         # full draw
+arm_to("l", V(0.6, -0.5, -0.62), V(-0.3, -0.95, 0.0)); nod(-2, yaw=-8)
+finish_pose(weapon_r=True, open_l=False); grip("l", 0.7); key(10)                                         # full draw
 reset(); legs(0.32, 0.3, 0.09, 0.0, wide=0.09); twist(-12); lean(-2)
 arm_to("r", V(-0.2, -0.98, 0.2), V(-0.12, -0.95, 0.28)); bow_aim(V(0, 0.1, 1))
-arm_to("l", V(0.85, 0.1, -0.45), V(0.7, -0.7, 0.05)); falcon_up(0.2); nod(-4, yaw=-4)
-finish_pose(weapon_r=True, open_l=False); grip("l", 0.8); key(12)                                         # release
+arm_to("l", V(0.85, 0.1, -0.45), V(0.7, -0.7, 0.05)); nod(-4, yaw=-4)
+finish_pose(weapon_r=True, open_l=False); open_hand("l", 0.15); key(12)                                   # release: fingers open
 reset(); legs(0.28, 0.26, 0.07, 0.0, wide=0.09); twist(-8); lean(1)
-arm_to("r", V(-0.25, -0.8, -0.45), V(-0.15, -0.7, -0.6)); bow_aim(V(-0.1, -0.5, 0.85)); falconer(0.0, 0.05)
-nod(-3, yaw=4); finish_pose(weapon_r=True, open_l=False); grip("l", 0.8); key(18)
+arm_to("r", V(-0.25, -0.8, -0.45), V(-0.15, -0.7, -0.6)); bow_aim(V(-0.1, -0.5, 0.85)); arm_to("l", V(0.45, -0.05, -0.9), V(0.15, -0.55, -0.8))
+nod(-3, yaw=4); finish_pose(weapon_r=True, open_l=False); grip("l", 0.4); key(18)
 wynn_idle(); key(28)
 finish()
 
-# ---- Victory (held): the bow raised high in his right hand, the falcon lifted out on his left fist to show it off, chin up.
+# ---- Victory (held): the bow raised high through the front, his free fist set on his hip, head turned to his falcon,
+# a small breath and a look back out over the field.
 new_action("Sig_Wynn_Win")
 wynn_idle(); key(0)
 reset(); legs(0.21, 0.19, 0.03, 0.0, wide=0.09); lean(-1); nod(-4, yaw=10)
-arm_to("r", V(-0.25, -0.85, 0.35), V(-0.1, -0.4, 0.9)); bow_aim(V(-0.1, -0.2, 1)); falconer(0.0, 0.05)
-finish_pose(weapon_r=True, open_l=False); grip("l", 0.8); key(7)
+arm_to("r", V(-0.25, -0.85, 0.35), V(-0.1, -0.4, 0.9)); bow_aim(V(-0.1, -0.2, 1)); arm_to("l", V(0.45, 0.0, -0.9), V(0.1, -0.5, -0.85))
+finish_pose(weapon_r=True, open_l=False); grip("l", 0.5); key(7)
 def wynn_win(look, bob):
-    reset(); legs(0.2, 0.18, 0.02 + bob * 0.004, 0.0, wide=0.09); lean(-4 - bob * 0.5); nod(-10 + abs(look) * 0.1, yaw=look)
-    arm_to("r", V(-0.35, -0.2, 0.92), V(-0.15, -0.15, 1)); bow_aim(V(-0.2, 0.0, 1))
-    arm_to("l", V(0.95, -0.25, 0.1 + bob * 0.03), V(0.85, -0.5, 0.15 + bob * 0.04)); falcon_up(0.1)
-    finish_pose(weapon_r=True, open_l=False); grip("l", 0.8)
-wynn_win(18, 0); key(14)
-wynn_win(34, 1.0); key(24)
-wynn_win(26, 0.4); key(32)
-wynn_win(30, 0.8); key(40)
+    reset(); legs(0.2, 0.18, 0.02 + bob * 0.004, 0.0, wide=0.09); hips(0.02, 0, 0); lean(-4 - bob * 0.5); nod(-10 + abs(look) * 0.1, yaw=look)
+    arm_to("r", V(-0.35, -0.2, 0.92), V(-0.15, -0.15, 1)); bow_aim(V(-0.2, 0.0, 1)); hip_hand("l")
+    finish_pose(weapon_r=True, open_l=False)
+wynn_win(14, 0); key(14)
+wynn_win(36, 1.0); key(24)
+wynn_win(20, 0.4); key(32)
+wynn_win(28, 0.8); key(40)
 finish()
 
-# ---- Wynn's falconer hold through the shared clips (regen-a's blocking fix: the bird lies on its side whenever the left
-# fist hangs). Each shared clip is copied frame by frame, every bone as the original, except the left arm, which is
+# ---- A held arm through the shared clips (first built for Wynn's falcon on the fist). Each shared clip is copied frame by frame, every bone as the original, except the left arm, which is
 # re-posed into the falconer hold in the body's facing - so feet, hips and the reaction itself are untouched.
 def chest_yaw_q():
     fwd = (mw @ arm.pose.bones["spine_03"].matrix).to_quaternion() @ (mw @ arm.pose.bones["spine_03"].bone.matrix_local).to_quaternion().inverted() @ Vector((0, -1, 0))
@@ -1125,9 +1119,8 @@ def falconer_layer(src, name):
             if pb.name == "pelvis": pb.keyframe_insert("location", frame=f, group=pb.name)
     finish()
 
-for src, name in (("Jog_Fwd_Loop", "Sig_Wynn_Run"), ("Walk_Loop", "Sig_Wynn_Walk"), ("Hit_Chest", "Sig_Wynn_Hit"),
-                  ("Hit_Head", "Sig_Wynn_HitHead"), ("Hit_Kneel", "Sig_Wynn_HitKneel")):
-    falconer_layer(src, name)
+# Not used now: regen-a moved Wynn's falcon to his shoulder (e5ab68f4), so the shared move and hit clips read as they are.
+# Kept as the tool for any hero whose prop needs a held arm through the shared clips.
 
 # ==================================================================== own idles (ACTION_SETS.md: Legendary and each Mythical form)
 # 2 s loops (60 frames) that end on their first pose; feet stay planted (the leg solver re-plants them after every hip move).
