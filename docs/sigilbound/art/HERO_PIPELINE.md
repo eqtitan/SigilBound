@@ -69,6 +69,7 @@ For a raw TRELLIS part (no skin yet) the entry is `node unity/Tools~/models/p0_p
 The step is `node unity/Tools~/models/solidify.mjs HERO [IN.glb] [OUT_DIR]` (driver) with
 `unity/Tools~/blenderforge/i3d_solidify.py` (headless Blender 4.2). It runs right after the TRELLIS output is rigged
 to the skeleton, and equally on an existing hero's shipped GLB:
+0. **Rig note:** `i3d_rig.py` tears stretched faces at its T-pose step by default. On a P0 body that reopens the skin, so a P0 body is rigged with `"tear": 99.0, "split_limbs": False, "fill_holes": False`, and its arm weights are judged in motion.
 1. **Close:** `solid_fill.mjs` patches the real holes (never across parts that move apart). An interior fill then
    marks every voxel that the surface encloses (rays in at least 23 of 26 directions meet it within 60 cm) as solid,
    so a slit gets a solid floor and no inner wall is left; the space between two limbs stays empty. Every sheet gets a
@@ -226,7 +227,7 @@ Legendary 19-24k, Mythical 24-30k): decimate in the same pass, then re-run solid
 |---|---|---|---|
 | P1-S0 | odo | claude/hero-solids-1c4b62 | docs/sigilbound/art/p1/odo_p1_before_after.jpg (third pass, FAIL) |
 | P0-R0 | odo, kharra, saskia (route a: P0 on the hero's own mesh) | claude/hero-solids-1c4b62, scratch only | 2026-12-05: all three FAILED their independent Fable review (sheets with motion strips). Numbers passed: see-through 13-18 % -> under 0.1 % in the idle, in band, Odo's tear area 12.4k -> 3.1k. Reviewers' faults: sheets between an arm and the body or between the thighs (fill rule tightened after the review, not re-reviewed), blotchy or blurred repaint on surfaces the source never had (Odo's arms and shoulder, Kharra's cape inside), a grey slab carried over on Kharra, loose shards on Saskia, about 1 % specks left in some motion frames. Kharra's model also has no crown or beard, against canon. |
-| P0-R1 | odo (route b: regenerated from art) | claude/hero-solids-1c4b62, sources in unity/Tools~/artgen/sources/odo | concept picked (club at his side, short mantle as on the portrait, no cape), TRELLIS body through `p0_part.mjs`: PASS see=0 open=0 tris=9600, 99.8 % of texels from the generated paint; views in docs/sigilbound/art/p1/odo_regen_p0_views.jpg. NOT yet rigged, reviewed or in the game. |
+| P0-R1 | odo (route b: regenerated from art) | claude/hero-solids-1c4b62, sources in unity/Tools~/artgen/sources/odo | concept picked (club at his side, short mantle as on the portrait, no cape), TRELLIS body through `p0_part.mjs`: PASS see=0 open=0 tris=9600, 99.8 % of texels from the generated paint; views in docs/sigilbound/art/p1/odo_regen_p0_views.jpg. Rig in progress, NOT reviewed or in the game: with the rig's tear step both arms shattered at the T-pose; without it the skin stays whole (idle 0.3 % see-through) but the armpits stretch into sheets in motion (7-24 %). Arm weighting on the watertight body is the open job. |
 | P1-S1 | perpetua nettle kharra rook | (filled offline, not committed) | superseded: these go through P0 |
 
 ### Odo's three reviews (2026-12-05) and the open blockers
