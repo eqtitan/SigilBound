@@ -1,7 +1,7 @@
 # Accepted tear measures per hero (PLAN step 136): the worst clip-check frame of each measure, written by
 # `node unity/Tools~/models/tear_check.mjs --prepared --write-baseline HERO ...` after the frames were LOOKED at and accepted.
 # The smoke tour's SBTEAR-HERO lines and tear_check.mjs fail a hero that grows past its line (Core/Rig/TearCheck.cs Over):
-# area (torn/stretched cm2 at a 1.6 m head height) x1.25 + 50, loose/still/float (welded vertices) + 8, sunk (% under the floor) + 10,
+# area (torn/stretched cm2 at a 1.6 m head height) x1.25 + 50, loose/still/float (welded vertices) + 8, sunk (% under the floor) + 25,
 # holes (open boundary cm) x1.1 + 20. Lower a line after a fix; never raise one without looking at the frames.
 # First written 2026-12-01 from main 93135e77's shipped models as the game loads them (`--prepared`: the prepare-models
 # .glbz copies, welded; clip sets from Tools~/models/clipcheck.txt; spring-chain cloth left out of area): the lines record

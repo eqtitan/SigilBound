@@ -178,7 +178,7 @@ fi
 
 # Tear detector (PLAN step 136, Core/Rig/TearCheck.cs): each clip-check hero's SBTEAR-HERO line (the worst frame of each
 # measure) against its accepted line in docs/sigilbound/art/tear_baseline.txt (no line = zeros), with TearCheck.Over's
-# margins: area x1.25 + 50 cm2, loose/still/float + 8 vertices, sunk + 10 %, holes x1.1 + 20 cm. A hero whose model did
+# margins: area x1.25 + 50 cm2, loose/still/float + 8 vertices, sunk + 25 % (was 10: build-to-build noise, L218), holes x1.1 + 20 cm. A hero whose model did
 # not load or had no readable mesh logs "- BAD" and fails too.
 if [ -f "$SHOTS" ] && grep -q '^clip check tour on' "$SHOTS"; then
   TB="$(dirname "$0")/../docs/sigilbound/art/tear_baseline.txt"
@@ -196,7 +196,7 @@ if [ -f "$SHOTS" ] && grep -q '^clip check tour on' "$SHOTS"; then
         if (M["area"]  > B[id, "area"] * 1.25 + 50)  why = why sprintf(" area %d>%d", M["area"], B[id, "area"])
         if (M["loose"] > B[id, "loose"] + 8)         why = why sprintf(" loose %d>%d", M["loose"], B[id, "loose"])
         if (M["still"] > B[id, "still"] + 8)         why = why sprintf(" still %d>%d", M["still"], B[id, "still"])
-        if (M["sunk"]  > B[id, "sunk"] + 10)         why = why sprintf(" sunk %d>%d", M["sunk"], B[id, "sunk"])
+        if (M["sunk"]  > B[id, "sunk"] + 25)         why = why sprintf(" sunk %d>%d", M["sunk"], B[id, "sunk"])
         if (M["float"] > B[id, "float"] + 8)         why = why sprintf(" float %d>%d", M["float"], B[id, "float"])
         if (M["holes"] > B[id, "holes"] * 1.1 + 20)  why = why sprintf(" holes %d>%d", M["holes"], B[id, "holes"])
         if (why != "") print $0 " OVER" why }')

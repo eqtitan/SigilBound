@@ -6,7 +6,7 @@
 // Pure functions: no files, no clock (the tool supplies images and timing).
 
 // ---------- the tear line, exactly as Core/Rig/TearCheck.cs Over and tools/unity-smoke-check.sh judge it ----------
-export const MARGIN = { areaGrow: 1.25, areaPlus: 50, vertsPlus: 8, sunkPlus: 10, holesGrow: 1.1, holesPlus: 20 };
+export const MARGIN = { areaGrow: 1.25, areaPlus: 50, vertsPlus: 8, sunkPlus: 25, holesGrow: 1.1, holesPlus: 20 };   // sunk was +10 until 2026-12-05
 export function tearOver(after, line, { sunk = true, m = MARGIN } = {}) {
   const why = [];
   if (after.area > line.area * m.areaGrow + m.areaPlus) why.push(`area ${after.area} > ${line.area}`);
@@ -73,11 +73,13 @@ export function shapeChange(before, after, rgbBefore, rgbAfter, w, h, { diff = 4
 // ---------- the checks: today's gates and candidates. img(c) -> { before, after, rgbBefore, rgbAfter, w, h } or null ----------
 export const CHECKS = {
   "tear-line": { status: "gate today (CI smoke check)", run: (c) => c.shipped || c.imageOnly ? null : tearOver(c.after.tear, c.before.tear).length ? "flag" : "pass",
-    about: "a tear measure past its accepted line (area x1.25+50, loose/still/float +8, sunk +10, holes x1.1+20)" },
+    about: "a tear measure past its accepted line (area x1.25+50, loose/still/float +8, sunk +25, holes x1.1+20)" },
+  "tear-line-sunk-10": { status: "the gate until 2026-12-05", run: (c) => c.shipped || c.imageOnly ? null : tearOver(c.after.tear, c.before.tear, { m: { ...MARGIN, sunkPlus: 10 } }).length ? "flag" : "pass",
+    about: "the tear line with the old sunk margin of +10, kept for the record of that change" },
   "see-through-0.3": { status: "gate today (P1 Solids, hero-solids branch)", run: (c) => c.solid ? (c.solid.see >= 0.3 ? "flag" : "pass") : null,
     about: "solid_check: 0.3% or more of the silhouette is see-through in the worst view" },
   "tear-line-no-sunk": { status: "candidate", run: (c) => c.shipped || c.imageOnly ? null : tearOver(c.after.tear, c.before.tear, { sunk: false }).length ? "flag" : "pass",
-    about: "the tear line without the sunk measure (sunk moves 7-16 points between two builds of the same model)" },
+    about: "the tear line without the sunk measure: scores the same as +25 here, but would not stop a hero that newly lies under the floor (L046, L125)" },
   "see-through-2.0": { status: "candidate", run: (c) => c.solid ? (c.solid.see >= 2.0 ? "flag" : "pass") : null, about: "solid_check at 2.0% instead of 0.3%" },
   "holes-rise-10": { status: "candidate", run: (c) => c.shipped || c.imageOnly ? null : c.after.tear.holes - c.before.tear.holes >= 10 ? "flag" : "pass", about: "open boundary grows by 10 cm or more (the line allows x1.1 + 20)" },
   "crop-dark-marks": { status: "candidate (new)", image: true, run: (c, img) => { const p = img(c); return p ? (darkMarks(p.before, p.after, p.w, p.h) >= 25 ? "flag" : "pass") : null; },
@@ -87,6 +89,7 @@ export const CHECKS = {
 };
 // Sets: a hero is stopped when any member flags it; a set judges a case when any member can.
 export const SETS = {
+  "gates before 12-05": ["tear-line-sunk-10", "see-through-0.3"],
   "gates today": ["tear-line", "see-through-0.3"],
   "candidate set": ["tear-line-no-sunk", "see-through-2.0", "holes-rise-10", "crop-dark-marks", "crop-shape"],
 };
