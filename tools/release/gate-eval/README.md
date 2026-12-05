@@ -67,7 +67,10 @@ trim-sheets/rootcause); they were not re-run here, so there is no run time yet, 
 - **Verdict by the rule: mixed** (more catches and more false alarms), so it is **not a gate**. It is the first check
   that sees this damage at all, and it names the frame to look at, so it is used as a **finder**: every hero it flags
   gets the by-eye back review first. The by-eye rule above stays the verdict.
-- Next: run it in the tool on the game's own frames (more poses), and re-review Kasimir and the first-round flags.
+- Kasimir (365) was re-reviewed at 3x and is clean in game. Offline it is one blob where a thin emblem piece sits a
+  hair above his tabard and its edge shifts with the trim; it does not show in the real build. Filters the trim team
+  tried to drop him (newly visible piece was hidden within 4 or 8 px) also drop Rowan and Kaito, so the plain check stays.
+- Next: run it in the tool on the game's own frames (more poses), and re-shoot the first-round flags after their lock re-trim.
 
 ## Score on 2026-12-05, third count (51 cases: 13 FAIL, 38 PASS)
 27 cases were added from the second round of trim builds (21, then 6 Epics: Rowan and Kaito damaged, four clean),
