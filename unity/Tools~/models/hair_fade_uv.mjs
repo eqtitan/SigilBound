@@ -37,7 +37,11 @@ const rs = [...cap].map((i) => { const p = pos(i); return Math.hypot(p[0] - cx, 
 // (hair_cap maxZ/sideZ) and a full-density edge there read as a hard vertical line (Abel, Ivo preview)
 const key = (i) => { const p = pos(i); return `${Math.round(p[0] * 1e4)},${Math.round(p[1] * 1e4)},${Math.round(p[2] * 1e4)}`; };
 const ec = new Map(); for (let t = nt - ncap; t < nt; t++) for (let k = 0; k < 3; k++) { const a = key(idx[3 * t + k]), b = key(idx[3 * t + (k + 1) % 3]), kk = a < b ? a + "|" + b : b + "|" + a; ec.set(kk, (ec.get(kk) || 0) + 1); }
-const edgePts = []; for (const [kk, n] of ec) if (n === 1) for (const s of kk.split("|")) edgePts.push(s.split(",").map((v) => +v / 1e4));
+// only the FRONT limit thins out (the cut at hair_cap maxZ / sideZ by the temples). The layer's top edge runs under the hair shell:
+// thinning from it too left the strip between shell and hairline at half density at best, so skin showed through up close
+// (real build 47512841748, hairfade-abel-back: brown nape under white hair). The hairline itself fades by lineY below.
+const frontLimit = (p) => p[2] >= (Math.abs(p[0]) > (cfg.sideX ?? 9) ? (cfg.sideZ ?? cfg.maxZ) : cfg.maxZ) - 0.015;
+const edgePts = []; for (const [kk, n] of ec) if (n === 1) for (const s of kk.split("|")) { const q = s.split(",").map((v) => +v / 1e4); if (frontLimit(q)) edgePts.push(q); }
 const edgeD = (p) => { let m = 9; for (const q of edgePts) m = Math.min(m, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); return m; };
 const EDGE_M = 0.012;
 const uv1 = new Float32Array(nv * 2), col = new Uint8Array(nv * 4);
