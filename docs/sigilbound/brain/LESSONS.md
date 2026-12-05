@@ -1650,3 +1650,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - Single-layer image-to-3D shells were see-through from behind: two-sided by material, not by geometry
+- Status: open
+- Systems: hero-models
+- Symptom: about 33 image-to-3D heroes (Odo, Kharra, Marrow, Obrecht, Maelis, Nettle and others) are 1-8% see-through from some hero page angles: capes, hems and half-shell legs are one layer of front-facing triangles, culled from behind.
+- Cause: image-to-3D meshes model a cloak as a single sheet; the hero shader culls back faces (Cull Back), so the inside of the sheet is not drawn at all.
+- Fix: art/hero-two-sided: heroes listed in Resources/TwoSided.txt get Cull Off on their material (the shader's existing Cull [_Cull]: no extra pass, zero triangles), and the shader flips back-face normals (SV_IsFrontFace) so the inside is lit as the inside, normal map included (the UV-derivative frame follows n0). The hero-solids lane owns the list and closes geometry where a sheet still reads hollow. Open until a real build shows the listed heroes solid.
+- Prevention: for a front-only sheet, prefer the material's cull state with a flipped normal over duplicating triangles; never turn culling off for the Titan (its glow seams are single-sided on purpose).
+- Related: L093
+- Evidence: Client/TwoSided.cs; Client/Shaders/SigilCharacterPainted.shader Frag; Tests~/TwoSidedTests.cs
