@@ -596,11 +596,14 @@ namespace Sigilbound.Client
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
             }
-            _act = 1; Go(ScreenId.Campaign); _chapterOpen = -1; yield return new WaitForSecondsRealtime(0.4f);
+            // Act I with every chapter closed (99), then chapter 10 open and scrolled into view. In portrait the campaign is a
+            // list that opens the furthest chapter by default and draws it below the fold, so both shots used to be the top of
+            // the same list (access-l10n, run 47503687463: 10-matrix-campaign-ch10 a copy of 09).
+            _act = 1; Go(ScreenId.Campaign); _chapterOpen = 99; _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-act1");
-            _chapterOpen = 9; yield return new WaitForSecondsRealtime(0.4f);
+            _chapterOpen = 9; _scrollToOpen = true; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-ch10");
-            _chapterOpen = -1; _act = 0;
+            _chapterOpen = -1; _act = 0; _scroll = Vector2.zero; _scrollToOpen = false;
             yield return OrchardScreens(n => Snap(n));
             yield return PlaytestScreens(n => Snap(n));
             yield return CodexShot(n => Snap(n));
@@ -2204,6 +2207,22 @@ namespace Sigilbound.Client
         static int _shotFrames, _shotDrifted; static float _shotDriftMax;
         static string FrameLine(string shot, bool mustMeasure = false) => $"SBFRAME {shot} frames={_shotFrames} drifted={_shotDrifted} maxPx={_shotDriftMax:0.0}{(_shotDrifted > 0 || (mustMeasure && Skin.On && Skin.Any && _shotFrames == 0) ? " BROKEN" : "")}";
 
+        float[] _prevThumb; string _prevThumbName;
+        public const float ShotSameMax = 0.004f;   // mean grey difference under 0.4%: the same screen
+        public const int ThumbW = 64, ThumbH = 36;
+        static float[] Thumb(Texture2D t)
+        {
+            var px = t.GetPixels32(); var th = new float[ThumbW * ThumbH];
+            for (int y = 0; y < ThumbH; y++)
+                for (int x = 0; x < ThumbW; x++)
+                {
+                    var c = px[(y * t.height / ThumbH + t.height / ThumbH / 2) * t.width + x * t.width / ThumbW + t.width / ThumbW / 2];
+                    th[y * ThumbW + x] = (c.r * 0.3f + c.g * 0.59f + c.b * 0.11f) / 255f;
+                }
+            return th;
+        }
+        static float ThumbDiff(float[] a, float[] b) { float s = 0; for (int i = 0; i < a.Length; i++) s += Mathf.Abs(a[i] - b[i]); return s / a.Length; }
+
         IEnumerator Shot(string name)
         {
             yield return new WaitForSecondsRealtime(0.8f);
@@ -2214,6 +2233,14 @@ namespace Sigilbound.Client
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
+                // Two matrix shots in a row that look the same mean a tour step didn't change the screen (SBSHOTDIFF ... SAME
+                // fails the matrix step). Compared on a small grey thumbnail, so the idling 3D scene behind the menus doesn't count.
+                if (name.StartsWith("matrix-"))
+                {
+                    var th = Thumb(tex);
+                    if (_prevThumb != null) { float d = ThumbDiff(th, _prevThumb); ShotLog($"SBSHOTDIFF {name} vs {_prevThumbName} {d * 100:0.00}%{(d < ShotSameMax ? " SAME" : "")}"); }
+                    _prevThumb = th; _prevThumbName = name;
+                }
                 _shotCount++;
                 var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png");
                 File.WriteAllBytes(path, tex.EncodeToPNG());

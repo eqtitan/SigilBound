@@ -86,7 +86,7 @@ committed). `list` shows it, `drop <id>` takes a request back.
 - Most of the 87 minutes was never the APK: linux-preview took 64 (the smoke tour 28 and the display matrix 19 render in
   software GL). The proof task drops the 27 minutes of jobs a proof doesn't read; batching turns several agents' runs into
   one; the laptop adds a second machine for proofs. The display matrix and the battle layout and phone tours now run in their own jobs beside the
-  smoke tour (L221, L222), and a proof's smoke tour is the short one. Next lever (not done): split the display matrix's
+  smoke tour (L221, L223), and a proof's smoke tour is the short one. Next lever (not done): split the display matrix's
   13 shapes over two or three runners (it is 18 of a proof's 33 minutes).
 - Offline checks catch most model faults in seconds (tear_check caught 11 of 11 known-bad models, L122). A real build is
   for what offline can't show: the real shader, lighting, springs, the ground clamp and the layout on real screens (L004).
