@@ -8,7 +8,7 @@ Every change to the game meets the standard for its area; the area's sessions an
 | Hero models | `docs/sigilbound/art/MODEL_STANDARD.md` (rules 1-8 and the AAA+ targets in section 9) | `unity/Tools~/models/model_audit.mjs`, front-and-back clip sweep |
 | Animation and combat feel | `ANIMATION_STANDARD.md` | SBMOVE / SBPOSE lines, clip and timing tests, before/after GIFs |
 | UI, UX and accessibility | `UI_STANDARD.md` (layout mechanics in `docs/sigilbound/art/UI_LAYOUT.md`) | UxRules tests at the display matrix, smoke phone passes |
-| Performance, QA and release | `PERF_QA_STANDARD.md` | phone check, SBPERF / SBBUDGET, CI gates, in-house gate |
+| Performance, QA and release | `PERF_QA_STANDARD.md`, numbers and gates in `PERF_BUDGETS.md` | phone check, SBPERF / SBBUDGET (SBOVER gate), CI gates, in-house gate |
 
 Rules every area shares:
 - **Look at the real thing.** Judge in the real build, every frame or screen that changed (L004, L008).

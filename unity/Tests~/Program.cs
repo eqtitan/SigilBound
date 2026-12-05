@@ -216,6 +216,7 @@ static class Program
         GameplayUiTests.Run(Check);
         PhoneCheckTests.Run(Check);
         PerfPolicyTests.Run(Check);
+        PerfBudgetTests.Run(Check);
         BrainTests.Run(Check);
         BattleVisualsTests.Run(Check);
         BattleLineTests.Run(Check);

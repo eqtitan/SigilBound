@@ -19,6 +19,9 @@ static class ModelPackTests
     // 46.3 MB; the KTX plugin (step 124) added most of the difference. Recalibrate it from the next real APK after any
     // engine, plugin or format change (L080). The android job checks the real APK and warns above ApkWarn.
     const long ApkBaseline = 50_000_000;
+    // Audio moves with the clips (Core/AudioSize, L179): the rest without audio is build 848's 50.0 MB minus its 7,385,600 bytes
+    // of audio streams, and the audio is estimated from Resources/Audio's lengths at the import qualities.
+    const long ApkBaselineNoAudio = ApkBaseline - AudioSize.MeasuredBuild848;
     // Warning line (ROADMAP: Play Asset Delivery is due when the APK nears 185 MB). Not a failure: the tests print WARN.
     public const long ApkWarn = 180_000_000;
 
@@ -137,10 +140,11 @@ static class ModelPackTests
         // the image-to-3D scenery landmarks came after build 169 (Resources/Scenery/Landmarks, counted raw: Unity compresses Resources)
         string lmDir = Path.Combine(root, "Assets", "Resources", "Scenery", "Landmarks");
         long landmarks = Directory.Exists(lmDir) ? Directory.GetFiles(lmDir, "*.bytes").Sum(f => new FileInfo(f).Length) : 0;
-        long estimate = models + ApkBaseline + landmarks;
+        long audio = AudioSize.Estimate(Path.Combine(root, "Assets", "Resources", "Audio"));
+        long estimate = models + ApkBaselineNoAudio + audio + landmarks;
         long Sum(string ext) => Directory.GetFiles(sa, "*" + ext, SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
         string parts = $"glbz {Sum(".glbz") / 1e6:0.0}, KTX2 {Sum(".ktx2") / 1e6:0.0}, LOD1 {Sum(".sbl") / 1e6:0.0} MB";
-        check(estimate <= ApkBudget, $"apk budget: estimated APK {estimate / 1e6:0.0} MB (StreamingAssets/Models {models / 1e6:0.0} MB as shipped: {parts}; + {ApkBaseline / 1e6:0.0} MB measured rest + landmarks {landmarks / 1e6:0.0} MB) within {ApkBudget / 1e6:0} MB");
+        check(estimate <= ApkBudget, $"apk budget: estimated APK {estimate / 1e6:0.0} MB (StreamingAssets/Models {models / 1e6:0.0} MB as shipped: {parts}; + {ApkBaselineNoAudio / 1e6:0.0} MB measured rest + audio {audio / 1e6:0.00} MB (lengths x import quality) + landmarks {landmarks / 1e6:0.0} MB) within {ApkBudget / 1e6:0} MB");
         if (estimate > ApkWarn)
             Console.WriteLine($"WARN apk budget: estimated APK {estimate / 1e6:0.0} MB is over the {ApkWarn / 1e6:0} MB warning line ({(ApkBudget - estimate) / 1e6:0.0} MB left under the gate, about {(ApkBudget - estimate) / 800_000} more heroes at ~0.8 MB each). Owner decision pending: Play Asset Delivery (ROADMAP).");
     }
