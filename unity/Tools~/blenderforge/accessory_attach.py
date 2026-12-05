@@ -517,6 +517,7 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     fc = out_faces[len(out_faces) // 2]; cdir = Vector((fc.calc_center_median().x, fc.calc_center_median().y, 0))
     if fc.normal.dot(cdir) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
     me = bpy.data.meshes.new("skirt"); bm.to_mesh(me); bm.free()
+    for p_ in me.polygons: p_.use_smooth = True   # flat quads read as a mosaic of light and dark squares on a plain cloth (Aurelia, G1 review)
     o = bpy.data.objects.new("skirt", me); bpy.context.scene.collection.objects.link(o)
     # chains: K evenly over the open arc, J bones down the generatrix, under the pelvis
     tk = [off + gap / 2 + (2 * math.pi - gap) * (k + 0.5) / K for k in range(K)]

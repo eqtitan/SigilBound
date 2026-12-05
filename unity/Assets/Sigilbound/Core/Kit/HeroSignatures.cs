@@ -170,7 +170,7 @@ namespace Sigilbound.Core
             ["vessa"] = Motif.Runes,
         };
         // Heroes wearing a gown or robe: they idle upright (a wide stance stretches the skirt).
-        public static readonly HashSet<string> Gowned = new HashSet<string> { "aelira", "amber", "auren", "aveline", "azura", "corvan", "ember", "grimsby", "ignis", "juno", "kaelith", "kasimir", "liora", "lyra", "morvoren", "morwenna", "nerys", "ondessa", "oriel", "orla", "pell", "perpetua", "poppy", "sable", "selene", "seraphine", "solenne", "tilly", "umbra", "velka", "vessa", "wren", "wystan" };
+        public static readonly HashSet<string> Gowned = new HashSet<string> { "aurelia", "imogen", "hilde", "aelira", "amber", "auren", "aveline", "azura", "corvan", "ember", "grimsby", "ignis", "juno", "kaelith", "kasimir", "liora", "lyra", "morvoren", "morwenna", "nerys", "ondessa", "oriel", "orla", "pell", "perpetua", "poppy", "sable", "selene", "seraphine", "solenne", "tilly", "umbra", "velka", "vessa", "wren", "wystan" };
         public static Motif Of(string id, Element el) => Table.TryGetValue(id ?? "", out var m) ? m : el switch
         {
             Element.Flame => Motif.Embers, Element.Gale => Motif.Wind, Element.Tide => Motif.Water, Element.Light => Motif.Motes, _ => Motif.Wisps,
