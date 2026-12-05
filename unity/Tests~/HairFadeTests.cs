@@ -42,6 +42,10 @@ static class HairFadeTests
         check(sc.Contains("sdir = os.path.dirname(os.path.abspath(shader))") && sc.Contains("\"-I\", sdir"),
             "hair fade: the CI shader check passes the shader's own folder to DXC as an include path (relative #include)");
 
+        string shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs"));
+        check(shots.Contains("yield return HairFadeTour();") && shots.Contains("hairfade-{id}-side-near"),
+            "hair fade: the smoke tour shoots the hairline from the side and from behind, close enough for single hairs");
+
         string res = Path.Combine(root, "Assets", "Resources");
         string tintPath = Path.Combine(res, "HairTint.txt"), tilePath = Path.Combine(res, "HairFadeTile.bytes");
         if (File.Exists(tintPath))
