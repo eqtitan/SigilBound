@@ -252,6 +252,7 @@ namespace Sigilbound.Core
         public const float BarW = 104f, HpH = 7f, TmH = 3f, BadgeS = 14f, IconS = 11f, IconGap = 2f;
         public const float FrameH = IconS + IconGap + BadgeS;
         public const float BossPlateH = 20f, BossBadgeW = 36f;
+        public const float BossSkull = 0.85f;   // the boss skull's size on the level badge, as a share of the badge (owner note 9)
         public const float HeadGapPx = 10f;   // screen pixels between the head and the bar's bottom
         public const float Gap = 3f;          // units kept clear round every bar
         public const float BossGap = 6f;      // and round a boss's (or the Titan's) bar: "a few px" more from its neighbours

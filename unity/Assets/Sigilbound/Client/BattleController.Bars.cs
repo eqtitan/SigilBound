@@ -414,7 +414,15 @@ namespace Sigilbound.Client
             var badge = new Rect(r.x, by, bS, bS);
             var ec = Palette.Element(u.El);
             Ui.Round(badge, new Color(ec.r * 0.45f, ec.g * 0.45f, ec.b * 0.45f, 1f), ec, 3);
-            Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            if (boss)
+            {
+                // A boss (the Titan too) shows a bone skull on its element badge instead of the level (owner, build 715 note 9;
+                // mockup option A: keeps the element colour). Holding it still says the level.
+                float k = UnitBar.BossSkull * bS;
+                Icons.Draw(new Rect(badge.center.x - k / 2, badge.center.y - k / 2, k, k), Icon.Skull, Palette.Hex("#f4ecdc"));
+                Ui.Hint(badge, $"Boss · level {u.Level}");
+            }
+            else Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
             float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? UnitBar.BossBadgeW + 2 : 0);
             if (boss)
             {

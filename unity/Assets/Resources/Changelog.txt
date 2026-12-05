@@ -12,6 +12,7 @@ change: Rewards show as a small banner under your currencies, coins fly to your 
 change: "Claimed" and "Done" look the same everywhere: the button's frame, dimmed, with a check.
 change: When every daily quest is done, the card shrinks to one line.
 change: Battle status icons show how many of the same effect a unit has as a small number on the icon. Hold the bar to see them all.
+change: A boss, the Titan too, shows a skull on its badge instead of its level. Hold the skull to see the level.
 change: Shields show on the health bar again, as a light segment as big as the shield. Hold the bar to see the amount.
 fix: Words like "2 debuffs cleansed" sit above the damage numbers instead of on top of them.
 fix: During the Titan's close-up camera, numbers stay on the unit that was hit.
