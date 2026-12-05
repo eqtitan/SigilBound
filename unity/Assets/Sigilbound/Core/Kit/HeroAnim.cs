@@ -55,8 +55,8 @@ namespace Sigilbound.Core
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // turtle shell (remodel 2026-12-05): Sword_Attack swings her club up through the top of the shell and Punch_Enter (the
             // Defense block) folds it into her back, and the jog brings the club head to her beak; the thrust and the walk keep it in
-            // front of her, and the block is a crouch into the shell
-            ["wenna"] = new ClipOverride { Run = "Walk_Loop", Strike = new[] { "Spear_Thrust" }, Block = "Crouch_Idle_Loop", BigHit = new[] { "Hit_Head" } },   // Hit_Kneel sinks her short legs into the floor
+            // front of her, and the block is a standing guard (the crouch folds her in half and creases the shell)
+            ["wenna"] = new ClipOverride { Run = "Walk_Loop", Strike = new[] { "Spear_Thrust" }, Block = "Spell_Simple_Enter", BigHit = new[] { "Hit_Head" } },   // Hit_Kneel sinks her short legs into the floor
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)

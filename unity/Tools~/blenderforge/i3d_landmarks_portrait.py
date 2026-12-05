@@ -690,9 +690,9 @@ BATCH["wenna"] = {**_STD, "max_tris": 13200, "arm_reach": None, "tear": 99.0, "f
                         (0.20, 0.56), (0.34, 0.30), (0.40, 0.10), (0.45, -0.20, 0.02))},
     # her shell is hard: the upper shell and its rim over the shoulders ride the chest as one piece (bone heat gave the rim to
     # the clavicles, so it crumpled and slit at the shoulder whenever an arm moved - review 5), and the arms slide under it
-    "rigid": [("hand_l", lambda p: p.x > 0.94), ("hand_r", lambda p: p.x < -0.94), ("Head", lambda p: p.z > 1.62 and abs(p.x) < 0.36),
-              ("spine_03", lambda p: 1.15 < p.z <= 1.62 and abs(p.x) < 0.32 and p.y > 0.0)],
-    "blend": [("Head", _grade(1.52, 1.62), lambda p: 1.52 < p.z <= 1.62 and abs(p.x) < 0.25),
+    "rigid": [("hand_l", lambda p: p.x > 0.94), ("hand_r", lambda p: p.x < -0.94), ("Head", lambda p: p.z > 1.62 and abs(p.x) < 0.36 and p.y < -0.09),   # the shell's lip stands behind the head: not the head's
+              ("spine_03", lambda p: (p.z >= 1.50 and p.y >= -0.09 and abs(p.x) < 0.40) or (1.15 < p.z < 1.50 and abs(p.x) < 0.32 and p.y > 0.0))],   # upper shell and its lip (a shell rigid down to the lower rim stretched into a curtain when she folds in half)
+    "blend": [("Head", _grade(1.52, 1.62), lambda p: 1.52 < p.z <= 1.62 and abs(p.x) < 0.25 and p.y < -0.09),
               ("spine_03", (lambda p: min(1.0, max(0.0, (0.48 - abs(p.x)) / 0.16)) * min(1.0, max(0.0, (p.y + 0.12) / 0.12))), lambda p: 1.15 < p.z <= 1.62 and abs(p.x) < 0.48 and p.y > -0.12 and not (abs(p.x) < 0.32 and p.y > 0.0)),
               ("hand_l", (lambda p: min(1.0, max(0.0, (p.x - 0.88) / 0.06))), lambda p: 0.88 < p.x <= 0.94),
               ("hand_r", (lambda p: min(1.0, max(0.0, (-p.x - 0.88) / 0.06))), lambda p: -0.94 <= p.x < -0.88)],

@@ -189,7 +189,7 @@ vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
 wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
 # wenna 2026-12-05: new T-pose body through P0 (solid: holes 0, nothing loose or floating), hard shell rigid on the chest. The area is Sword_Attack frame 2 (and the jog), the
 # overhead swing she no longer plays (her strike is Spear_Thrust); every clip she plays is under the old line. Sunk is not judged (ground clamp).
-wenna area=8222 loose=0 still=0 sunk=88 float=0 holes=0
+wenna area=5496 loose=0 still=0 sunk=87 float=0 holes=0
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=608 loose=0 still=0 sunk=30 float=9 holes=620
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297

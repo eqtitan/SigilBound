@@ -7,7 +7,7 @@
 
 ## 2026-12-05 | Wenna remade
 change: Wenna Shellback is rebuilt from her portrait: olive skin, a teal shell and a short coral club.
-change: She strikes with a thrust and blocks by ducking into her shell, so her club no longer passes through it.
+change: She strikes with a thrust and guards standing, so her club no longer passes through her shell.
 
 ## 2026-12-05 | Lune remade
 fix: Lune is rebuilt from her portrait: her robe no longer tears into strips when she moves or falls.
