@@ -25,19 +25,46 @@ namespace Sigilbound.Client
         // Portrait Home too (B11, build 669: at 19.5:9 to 21:9 portrait the outer heroes were half off the sides).
         bool TeamScreen => !_shotNoUi && _shotLineup == null && (Screen == ScreenId.Home || (Ui.Landscape && Screen == ScreenId.Friends && FriendsSoonShown));
 
-        // Two rows, the front pair and the back pair staggered, about 60% of the usual spread; Friends: moved left so the
-        // wall fits on the right.
+        // One row on a shallow arc, spaced so no shield or weapon covers a neighbour (Core/HomeLayout.TeamSpots; owner review
+        // of build 715: the two staggered rows hid Azura behind Ulfgar's shield); Friends: moved left so the wall fits on the right.
         Vector3 TeamPos(List<string> ids, int i)
         {
-            float x = ids.Count <= 1 ? 0 : (float)Creatures.LineupXs(ids)[i] * 0.6f;
-            var p = new Vector3(x, 0, 0.25f + (i % 2) * 0.85f);
+            var s = HomeLayout.TeamSpots(ids)[i];
+            var p = new Vector3((float)s.x, 0, (float)s.z);
             if (Screen == ScreenId.Friends) p += new Vector3(-2.4f, 0, -0.4f);   // left and forward of the board, so no hero stands in front of its words
             return p;
         }
 
-        // A tap on the i-th Home hero (the Home tour drives it; owner review of build 715 asked for a show-off pose).
-        // Returns whether a pose was shown. Not built yet: the before build records that a tap does nothing.
-        public bool HomeTap(int i) => false;
+        // A tap on the i-th Home hero (owner review of build 715): its show-off pose (HomeLife.ShowOff). The Home tour drives
+        // it too. Returns whether a pose was shown.
+        public bool HomeTap(int i)
+        {
+            if (Screen != ScreenId.Home || i < 0 || i >= _lineup.Count || _lineup[i] == null) return false;
+            var life = _lineup[i].GetComponent<HomeLife>();
+            return life != null && life.ShowOff();
+        }
+        // Taps on Home: a short press that did not drag, inside the team's free area (_teamBox: between the cards), on a hero.
+        Vector2 _homeDown; float _homeDownT = -1;
+        void UpdateHomeTaps()
+        {
+            if (!TeamScreen || Screen != ScreenId.Home || _teamBox == null || Arena == null) { _homeDownT = -1; return; }
+            if (Input.GetMouseButtonDown(0)) { _homeDown = Input.mousePosition; _homeDownT = Time.unscaledTime; }
+            if (!Input.GetMouseButtonUp(0) || _homeDownT < 0) return;
+            Vector2 p = Input.mousePosition; float held = Time.unscaledTime - _homeDownT; _homeDownT = -1;
+            if (held > 0.45f || (p - _homeDown).magnitude > 14 * Ui.Scale || Scroller.WasDragging) return;
+            var b = _teamBox.Value;
+            float nx = p.x / UnityEngine.Screen.width * 2 - 1, ny = p.y / UnityEngine.Screen.height * 2 - 1;
+            if (nx < b.x || nx > b.y || ny < b.z || ny > b.w) return;
+            Vector2 vp = new Vector2(p.x / UnityEngine.Screen.width, p.y / UnityEngine.Screen.height);
+            int best = -1; float bestD = float.MaxValue;
+            for (int i = 0; i < _lineup.Count; i++)
+            {
+                var r = ViewBox(Arena.Cam, _lineup[i]); if (r == null || !r.Value.Contains(vp)) continue;
+                float d = Vector3.Distance(Arena.Cam.transform.position, _lineup[i].transform.position);   // the nearer hero wins
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            if (best >= 0) HomeTap(best);
+        }
 
         // A rect in layout units as the NDC box BattleLine.Fit takes.
         static Vector4 NdcBox(float ux0, float uy0, float ux1, float uy1)
@@ -71,7 +98,7 @@ namespace Sigilbound.Client
             {
                 if (!v) continue;
                 var p = v.Home;
-                foreach (float k in new[] { -0.55f, 0.55f }) { pts.Add(new V3(p.x + k, 0, p.z)); pts.Add(new V3(p.x + k, 2.45, p.z)); }
+                foreach (float k in new[] { -0.7f, 0.7f }) { pts.Add(new V3(p.x + k, 0, p.z)); pts.Add(new V3(p.x + k, 2.6, p.z)); }   // weapons held upright beside the body (HomeLife)
             }
             if (friends)
             {

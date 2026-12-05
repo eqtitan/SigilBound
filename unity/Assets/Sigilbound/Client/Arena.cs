@@ -106,6 +106,11 @@ namespace Sigilbound.Client
                 float pitch = Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;
                 float max = (float)BattleLayout.MaxPitchForGround(pos.y, fov);
                 if (pitch > max) rot = Quaternion.AngleAxis((pitch - max) * _ovW, rot * Vector3.right) * rot;
+                // ...and never above the ground's far end (owner review of build 715): the frame's top meets the ground within
+                // TitanShots.FieldSee metres. The shots are solved for it; this catches the blends between them.
+                f = rot * Vector3.forward; pitch = Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;
+                float edge = -Mathf.Atan(Mathf.Max(0.05f, pos.y) / (float)TitanShots.FieldSee) * Mathf.Rad2Deg - fov * 0.5f;
+                if (pitch > edge) rot = Quaternion.AngleAxis((pitch - edge) * _ovW, rot * Vector3.right) * rot;
             }
             Cam.transform.position = pos + Vfx.ShakeOffset; Cam.transform.rotation = rot; Cam.fieldOfView = fov;
         }

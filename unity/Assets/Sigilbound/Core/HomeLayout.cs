@@ -87,5 +87,25 @@ namespace Sigilbound.Core
             var sheet = new URect(pad, sheetTop, area.W - pad * 2, Math.Max(0, cta.Y - Gap - sheetTop));
             return (title, strip, team, sheet, cta);
         }
+
+        // ---------- the Home team's spots (owner review of build 715, 2026-12-04) ----------
+        // Until then the team stood in two staggered rows at 60% of the menu spacing (0.84 m between neighbours), so a
+        // shield or a weapon in the front row covered the hero behind (Ulfgar's shield over Azura). Now one row, spaced
+        // TeamGap x the pair's mean width, on a shallow arc (the outer heroes ArcBack metres further back), within the menu span.
+        public const double TeamGap = 1.3, TeamFrontZ = 0.25, ArcBack = 0.35;
+        public static (double x, double z)[] TeamSpots(System.Collections.Generic.IList<string> ids)
+        {
+            int n = ids.Count; var res = new (double, double)[n];
+            if (n == 0) return res;
+            var xs = new double[n]; double total = 0;
+            for (int k = 1; k < n; k++) { total += TeamGap * (Creatures.LineupWidth(ids[k - 1]) + Creatures.LineupWidth(ids[k])) / 2; xs[k] = total; }
+            double scale = total > Creatures.MaxLineupSpan ? Creatures.MaxLineupSpan / total : 1, half = Math.Max(0.01, total * scale / 2);
+            for (int k = 0; k < n; k++)
+            {
+                double x = (xs[k] - total / 2) * scale, u = Math.Abs(x) / half;
+                res[k] = (x, TeamFrontZ + ArcBack * u * u);
+            }
+            return res;
+        }
     }
 }

@@ -101,6 +101,14 @@ The free CC0 Universal Animation Library (Standard tier, 46 clips), retargeted o
 
 Canonical state names follow `Core/Art/ArtSpec.cs HeroClips`. New states are marked **new**.
 
+**Home (owner review of build 715, 2026-12-04; `Client/HomeLife.cs`, ART, owner approval pending):** on Home the team does not
+take its battle stance. It rests in `Idle_Loop` (desynced per hero), shifts its weight into `Idle_Talking_Loop` for 2.5-4 s every
+6-11 s, and one hero at a time gives a flourish every 14-24 s (`Interact`; casters `Spell_Simple_Enter`). Held weapons point up
+beside the body (polearms, staffs, heavy weapons 0.85 m or longer) or hang beside the leg with the tip off the ground (blades),
+by turning the weapon hand after the animation each frame (`Core/Kit/WeaponRest.cs`, axes measured from the models by
+`unity/Tools~/models/weapon_rest.mjs`). A tap plays the hero's in-place signature ultimate, else its victory pose, with its
+sound and motif; the weapon swings free during it.
+
 Event times are normalized: `impact` is the moment of contact, `release` is when a projectile leaves the hand.
 
 Blend times are in seconds. UAL clip names were checked against the free Standard pack in step 66 (✓ = present). Four named clips are not in the free tier (`Sword_Block`, `Hit_Knockback`, `LayToIdle`, `Kick`); their fallbacks apply. The full verified list is in section 3.0. The clips already in the game (`anims_ual.json`) are certain:
@@ -501,6 +509,9 @@ Status column: **pending** until the owner approves, rejects or asks for changes
 - **2026-12-04:** Motion audit at the stage 12 camera (`reviews/2026-12-04-motion-audit.md`): the 0.25 s per-action hit-stop cap
   enforced (4.1), attackers hold on their in-place ultimates, the beat tour also records basic strikes with counters and the
   Titan. Travel, return and turn timing changes wait for the owner (ART).
+- **2026-12-04 (later):** Owner review of build 715: the Home team stands in one row, rests with weapons upright or lowered,
+  breathes, shifts its weight, gives a flourish now and then and shows off when tapped (3.1); the Titan's cinematics use four
+  solved high shots that keep the Titan and the heroes in frame and never show the arena's edge (13.3). Both ART, owner approval pending.
 
 
 ## 9. Combat rules (2026-11-27)
@@ -742,6 +753,16 @@ fist contact windows (fist bottom within 4.5 cm of the floor in model metres, ab
   beats keep their lengths), from the `chest_core` socket every frame (it follows the body as it turns).
 - **Earthsplitter:** 0.32x speed, frozen at `top` (arm cocked), then the sweep at 1.6x to `impact`.
 - Battle speed scales all of it as before (Time.timeScale); events are normalized clip time, so 30/60/120 fps agree.
+- **Cameras (owner review of build 715, 2026-12-04; `Core/TitanShots.cs`, ART, owner approval pending):** four high shot kinds
+  replace the hand-placed eyes: *Duel* (three-quarter over the team from one flank), *Side* (side-on to the team-Titan line),
+  *Close* (in on the Titan with the nearest heroes at the foot of the frame) and *Over* (behind one hero). Each is solved for
+  the scene: the camera backs off until the whole Titan (feet to horn tips) and the heroes fit, then climbs until the frame's
+  top meets the ground within 55 m (`FieldSee`), so the far ground's end and the sky never show. Arrival: Duel into Close.
+  Bedrock Hammer: Side following the walk, Over the victim for the fists, out to Duel. Faultline Leap: Side, it springs out of
+  the top of the frame and the camera eases to the landing spot. Heartfire Torrent: Duel for the gather, Side for the first
+  sweep, Duel from the other flank for the sweep back. Earthsplitter: Close for the wind-up, out to Duel at the split. At
+  16:9 the Titan fills 45-74% of the screen height and each hero 12-17% (`HomeCineTests`); the arena camera also tilts
+  down during a Titan cinematic whenever a blend between shots would show the edge.
 
 ### 13.4 Body effects (`Client/TitanBody.cs`, `SigilCharacterPainted.shader`)
 

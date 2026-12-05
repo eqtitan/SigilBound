@@ -1600,3 +1600,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: AnimStandardTests compares body speed with each locomotion clip's measured ground speed (feet slide under 0.6 m/s); the beat tour logs "travel ... slide=". When the camera moves closer, re-audit motion that the old view hid.
 - Related: L118, L143, L157
 - Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Travel.cs; scratchpad before sheets (nyssa_in.jpg, nyssa_back.jpg)
+
+## L159 - A calmer idle clip did not lower the weapons: image-to-3D heroes carry them inside the mesh, at the hand's own angle
+- Status: open
+- Systems: animation, character-td, hero-models, ui
+- Symptom: owner review of build 715 (Home): Ulfgar's axe and spear-holders' weapons poked sideways into the Home panels; offline renders (tear_view.mjs) showed the axe still horizontal in Idle_Loop and upright only by chance in one Idle_Talking_Loop frame.
+- Cause: the weapon is skinned to hand_r/hand_l inside the body mesh at whatever angle the generator gave it, so no shared clip holds it upright; the battle stances (Sword_Idle) point it forward-out, which at the Home camera reads as sideways.
+- Fix: art/home-titan (owner approval pending): weapon_rest.mjs measures each hero's held piece from the skin (vertices whose strongest joint is the hand or a finger, past 22 cm; main axis toward the farthest vertex, in the hand frame, glTF x mirrored for Unity) into WeaponRest.Generated.cs; HomeLife turns the hand after the animation each frame so the axis points up (polearms, staffs, long heavy weapons) or down beside the leg with the tip off the ground (blades). Proven offline first with a skinned triangle render of the same turn.
+- Prevention: HomeCineTests fails when a model file changed and the table did not (byte length per entry). Before choosing clips to fix a held prop, render the prop in that clip offline; a prop in the mesh follows the hand, not the clip's intent.
+- Related: L008, L158
+- Evidence: unity/Tools~/models/weapon_rest.mjs; Core/Kit/WeaponRest.cs; Client/HomeLife.cs; home-life/ recordings of the before/after builds
+
+## L160 - Hand-placed low Titan cameras showed the arena's edge and a shoulder wall; solve each shot with a fit and an edge rule
+- Status: open
+- Systems: titan, scenes, animation
+- Symptom: owner review of build 715: a Titan cinematic filled half the screen with its shoulder while the heroes were tiny and the far ground's end and the sky showed.
+- Cause: each move had its own eye placed by hand: low cranes and over-the-shoulder shots looking up (intro, Earthsplitter, Bedrock Hammer's 72-degree lens, the torrent's over-the-shoulder and ground-level wide shot). Looking up from near the ground always reaches the horizon; the only guard (MaxPitchForGround) kept the ground in the bottom of the frame, never the top.
+- Fix: art/home-titan (owner approval pending): Core/TitanShots solves four high shot kinds (Duel, Side, Close, Over) for the scene: back off until Titan and heroes fit with margins, climb until the frame's top meets the ground within FieldSee (55 m); every cinematic uses them, the arena camera tilts down in blends; the cine tour logs per frame whether the edge shows and how big Titan and heroes read.
+- Prevention: HomeCineTests checks every shot kind at three aspects and three Titan positions (fit, edge, hero and Titan screen height, Titan clearance) and that no cinematic keeps a hand-placed low eye. A camera rule must constrain both frame edges, not only the bottom.
+- Related: L068, L143
+- Evidence: Core/TitanShots.cs; Tests~/HomeCineTests.cs; cine/ recordings of the before/after builds (SBCINE edge=)

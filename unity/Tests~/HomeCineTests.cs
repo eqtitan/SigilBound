@@ -1,0 +1,126 @@
+// Owner review of build 715 (2026-12-04): the Home team and the Titan's cinematics.
+//   - Home: the team stands in one row with room between neighbours (HomeLayout.TeamSpots), weapons at rest point up or down
+//     (WeaponRest: the generated axis table matches the models, a lowered blade's tip stays off the ground), the living-idle
+//     component is Home-only and gives the cached model its battle idle back.
+//   - Titan: every shot kind (TitanShots) keeps the whole Titan and the heroes in frame, never shows the ground's far end or
+//     the sky (frame top within FieldSee metres), keeps clear of the Titan's body, and the heroes read (screen height).
+//     The battle code uses TitanShots for every cinematic camera and no longer looks up from the ground.
+// `dotnet run -c Release -- homecine` runs only these and prints the shot table.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Sigilbound.Core;
+
+static class HomeCineTests
+{
+    static readonly double[] Aspects = { 16.0 / 9, 2.17, 0.46 };
+
+    public static void Run(Action<bool, string> check, bool print = false)
+    {
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
+        Spots(check);
+        Rest(check, root);
+        Shots(check, print);
+        Sources(check, root);
+    }
+
+    static void Spots(Action<bool, string> check)
+    {
+        var team = new[] { "ulfgar", "azura", "morwenna", "vaelith" };
+        var s = HomeLayout.TeamSpots(team);
+        double minGap = 9; for (int i = 1; i < s.Length; i++) minGap = Math.Min(minGap, s[i].x - s[i - 1].x);
+        check(minGap >= 1.25, $"home team: neighbours at least 1.25 m apart (was 0.84 m in two staggered rows): {minGap:0.00} m");
+        check(s.All(p => p.z >= HomeLayout.TeamFrontZ - 1e-9 && p.z <= HomeLayout.TeamFrontZ + HomeLayout.ArcBack + 1e-9), "home team: one row on a shallow arc (no hero stands behind another)");
+        var wide = HomeLayout.TeamSpots(new[] { "nyssa", "gloam", "vorgrim", "crusk", "talvo" });
+        check(wide.Last().x - wide.First().x <= Creatures.MaxLineupSpan + 1e-9, "home team: the row stays within the menu span");
+        check(HomeLayout.TeamSpots(new[] { "aldric" })[0].x == 0, "home team: one hero stands in the middle");
+    }
+
+    static void Rest(Action<bool, string> check, string root)
+    {
+        // the generated table covers every HD model and matches its file (rerun weapon_rest.mjs after a model changes)
+        string hd = root == null ? null : Path.Combine(root, "Tools~", "models", "heroes_hd");
+        if (hd == null || !Directory.Exists(hd)) { bool ci = Environment.GetEnvironmentVariable("CI") == "true"; check(!ci, "weapon rest: heroes_hd not found here" + (ci ? "" : " (skipped)")); }
+        else
+        {
+            var stale = new List<string>(); int n = 0;
+            foreach (var f in Directory.GetFiles(hd, "SB_Hero_*_HD.glb"))
+            {
+                string id = Path.GetFileName(f).Substring(8); id = id.Substring(0, id.Length - 7); n++;
+                if (!WeaponRest.Table.TryGetValue(id, out var e) || e.Bytes != new FileInfo(f).Length) stale.Add(id);
+            }
+            check(n > 0 && stale.Count == 0, $"weapon rest: WeaponRest.Generated.cs matches all {n} HD models (stale or missing: {string.Join(",", stale.Take(8))}; run node unity/Tools~/models/weapon_rest.mjs)");
+        }
+        bool unit = WeaponRest.Table.Values.All(e => e.Side == '-' || Math.Abs(Math.Sqrt(e.X * e.X + e.Y * e.Y + e.Z * e.Z) - 1) < 0.01);
+        check(unit, "weapon rest: every axis is a unit vector");
+        foreach (var id in new[] { "ulfgar", "azura", "aldric", "vaelith" })
+            check(WeaponRest.TryGet(id, out var e) && e.Reach > 0.8, $"weapon rest: {id} has its long weapon measured");
+        check(WeaponRest.Upright("azura", 1.69) && WeaponRest.Upright("ulfgar", 0.88), "weapon rest: Azura's spear and Ulfgar's axe stand upright");
+        check(!WeaponRest.Upright("aldric", 1.14) && !WeaponRest.Upright("vaelith", 1.19), "weapon rest: blades are held low");
+        // lowered tips stay off the ground for any reach and grip height
+        double worst = 9;
+        for (double reach = 0.4; reach <= 1.9; reach += 0.1)
+            for (double hy = 0.6; hy <= 1.1; hy += 0.05)
+            {
+                var t = WeaponRest.Target(false, true, reach, hy);
+                worst = Math.Min(worst, hy + reach * t.Y);
+                check(Math.Abs(t.Length - 1) < 1e-9, "weapon rest: targets are unit vectors");
+            }
+        check(worst >= WeaponRest.TipClear - 1e-6, $"weapon rest: a lowered blade's tip stays {WeaponRest.TipClear} m off the ground (lowest {worst:0.000} m)");
+        var up = WeaponRest.Target(true, true, 1.2, 0.9);
+        check(up.Y > 0.98 && up.X > 0 && WeaponRest.Target(true, false, 1.2, 0.9).X < 0, "weapon rest: upright is near vertical, leaning out on the holding hand's side");
+        var low = WeaponRest.Target(false, true, 0.7, 0.9);
+        check(low.Y < -0.8 && low.Z > 0.3, "weapon rest: a short blade hangs down, tip a little forward");
+    }
+
+    static void Shots(Action<bool, string> check, bool print)
+    {
+        var titan = BattleLayout.TitanSlot(); double H = BattleLayout.TitanHead;
+        var heroes = Enumerable.Range(0, 4).Select(i => BattleLayout.Slot(true, i, 4)).ToList();
+        // the moves move the Titan: its place, at the team (leap landing), in front of a hero (hammer)
+        var scenes = new List<(string name, V3 t)>
+        {
+            ("home", titan), ("landed", BattleLayout.TeamCentre), ("hammer", heroes[1] + (titan - heroes[1]).Normalized * TitanSpec.Current.Reach),
+        };
+        foreach (var asp in Aspects)
+            foreach (var (name, t) in scenes)
+                foreach (ShotKind k in Enum.GetValues(typeof(ShotKind)))
+                    foreach (int side in new[] { 1, -1 })
+                    {
+                        var hs = k == ShotKind.Over ? new List<V3> { heroes[1] } : heroes;
+                        var v = TitanShots.Solve(k, t, H, hs, asp, side);
+                        var tp = TitanShots.TitanPoints(t, H);
+                        var hp = (k == ShotKind.Close ? hs.OrderBy(h => (h - t).Length).Take(2) : hs).SelectMany(TitanShots.HeroPoints).ToList();
+                        string tag = $"{k}{(side > 0 ? "+" : "-")} {name} {asp:0.00}";
+                        check(TitanShots.Fits(v.Eye, v.Target, v.Fov, asp, tp.Concat(hp)), $"titan shots: {tag} keeps the Titan and the heroes in frame");
+                        check(TitanShots.EdgeClear(v), $"titan shots: {tag} never shows the ground's end or the sky (top {TitanShots.TopPitch(v):0.0} deg, eye {v.Eye.Y:0.0} m)");
+                        double th = TitanShots.ScreenHeight(v, asp, tp), hh = hs.Select(h => TitanShots.ScreenHeight(v, asp, TitanShots.HeroPoints(h))).Average();
+                        bool land = asp > 1;
+                        if (land && k != ShotKind.Close) check(hh >= 0.10, $"titan shots: {tag} heroes read ({hh:0.000} of the screen height each)");
+                        if (land) check(th >= 0.45, $"titan shots: {tag} the Titan fills {th:0.00} of the screen height");
+                        if (name == "home") check(BattleLayout.TitanGap(v.Eye) >= BattleLayout.TitanClear, $"titan shots: {tag} keeps {BattleLayout.TitanClear} m clear of the Titan's body");
+                        if (print) Console.WriteLine($"  {tag,-26} eye {v.Eye} fov {v.Fov:0} top {TitanShots.TopPitch(v):0.0} titanH {th:0.00} heroH {hh:0.000}");
+                    }
+    }
+
+    static void Sources(Action<bool, string> check, string root)
+    {
+        if (root == null) { check(false, "home/cine sources: Assets not found"); return; }
+        string Read(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
+        string app = Read("App.cs"), life = Read("HomeLife.cs"), bc = Read("BattleController.cs"), cam = Read("App.TeamCamera.cs");
+        check(app.Contains("if (team && Screen == ScreenId.Home) HomeLife.Attach(v);"), "home life: attached to the Home team only (battle views never get it)");
+        check(life.Contains("void OnDestroy() { if (_m != null) _m.IdleOverride = null; }"), "home life: the cached model gets its battle idle back when the Home view goes");
+        check(cam.Contains("HomeLayout.TeamSpots(ids)"), "home team: the lineup stands on TeamSpots");
+        check(cam.Contains("public bool HomeTap(int i)") && cam.Contains("life.ShowOff()"), "home team: a tap shows the hero off");
+        // every Titan cinematic camera comes from TitanShots: no hand-placed low eyes left
+        foreach (var m in new[] { "IEnumerator TitanIntro()", "IEnumerator Earthsplitter(", "IEnumerator FaultlineLeap(", "IEnumerator BedrockHammer(", "IEnumerator HeartfireTorrent(" })
+        {
+            int a = bc.IndexOf(m); int b = a < 0 ? -1 : bc.IndexOf("\n        IEnumerator ", a + m.Length);
+            string body = a < 0 ? "" : bc.Substring(a, (b < 0 ? bc.Length : b) - a);
+            check(body.Contains("Shot(ShotKind."), $"titan shots: {m.Replace("IEnumerator ", "").Replace("(", "")} frames with TitanShots");
+            check(!body.Contains("72f") && !body.Contains("TitanIntroKeys"), $"titan shots: {m.Replace("IEnumerator ", "").Replace("(", "")} has no low wide-lens or crane eye left");
+        }
+    }
+}

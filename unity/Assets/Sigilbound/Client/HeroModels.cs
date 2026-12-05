@@ -67,7 +67,10 @@ namespace Sigilbound.Client
         }
 
         public bool Has(string name) => name != null && _names.ContainsKey(name);
-        string IdleName => Has(Style.Idle) ? Style.Idle : _names.Keys.FirstOrDefault(n => n.StartsWith("Idle", StringComparison.Ordinal));
+        // Home (HomeLife): a relaxed idle in place of the battle stance while the hero stands on Home; HomeLife clears it when
+        // the Home view goes (the model is cached and may fight next).
+        public string IdleOverride;
+        string IdleName => IdleOverride != null && Has(IdleOverride) ? IdleOverride : Has(Style.Idle) ? Style.Idle : _names.Keys.FirstOrDefault(n => n.StartsWith("Idle", StringComparison.Ordinal));
         public float Length(string name) => !Has(name) ? 0 : _hr != null ? _hr.Length(_names[name]) : _animator != null ? (_lengths.TryGetValue(name, out var l) ? l : 0.6f) : Anim[_names[name]].length;
 
         // Crossfade to `name`: loops when loop; otherwise plays once and returns to idle (or holds

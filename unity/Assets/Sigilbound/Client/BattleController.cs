@@ -223,6 +223,17 @@ namespace Sigilbound.Client
         float TitanHeight(CharacterView v) => IsHdTitan(v) ? (float)BattleLayout.TitanHead : v != null && v.HeadTop ? Mathf.Max(2f, v.HeadTop.position.y - v.transform.position.y) : (float)BattleLayout.TitanHead;
         static float Ease(float u) => Mathf.SmoothStep(0, 1, Mathf.Clamp01(u));
 
+        // Titan cinematic cameras (Core/TitanShots; owner review of build 715, 2026-12-04): a few high shots that keep the
+        // whole Titan and the heroes in frame and the frame's top on the ground, in place of the low hand-placed eyes. hero:
+        // the one hero an Over shot stands behind.
+        (Vector3 eye, Vector3 look, float fov) Shot(ShotKind kind, Vector3 titan, float height, int side = 1, CharacterView hero = null)
+        {
+            var heroes = hero != null ? new List<V3> { V(hero.transform.position) }
+                : _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => V(kv.Value.transform.position)).ToList();
+            var v = TitanShots.Solve(kind, V(titan), height, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), side);
+            return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
+        }
+
         // Arrival (art review H3): shot from the heroes' side, their backs in the foreground and the Titan facing
         // the camera. It opens low behind the team on its legs, cranes up its front to its face as it roars
         // (BattleLayout.TitanIntroKeys), then blends into the battle view. About 3 s; a tap skips it.
@@ -235,11 +246,10 @@ namespace Sigilbound.Client
             var arena = App.Arena; float keepSpeed = Time.timeScale; Time.timeScale = 1;
             _cinema = _skippable = true;
             var T = tv.transform.position;
-            var heroXs = _views.Where(kv => kv.Key.Ally && kv.Value != null).Select(kv => (double)kv.Value.transform.position.x).ToList();
-            var (ka, kb) = BattleLayout.TitanIntroKeys(Mathf.Max(0.2f, arena.Cam.aspect), heroXs);
-            var eyeA = Arena.ToUnity(ka.Eye); var eyeB = Arena.ToUnity(kb.Eye);
-            var lookA = Arena.ToUnity(ka.Target); var lookB = Arena.ToUnity(kb.Target);
             float H = TitanHeight(tv); bool roared = false, roaring = false; int steps = 0;
+            // High three-quarter over the team as it arrives, then in on it as it roars (TitanShots: no crane up from the ground).
+            var (eyeA, lookA, fovA) = Shot(ShotKind.Duel, T, H, 1);
+            var (eyeB, lookB, fovB) = Shot(ShotKind.Close, T, H, 1);
             // Its own clips (2026-11-28): it knuckle-walks the last few metres into its place, then rears up and roars,
             // seams flaring. The shared clips: it stands and shifts its weight, then roars (as before).
             var m = tv.Hero; var body = TitanBody.Of(tv);
@@ -251,7 +261,7 @@ namespace Sigilbound.Client
             {
                 if (t > 0.2f && Input.GetMouseButtonDown(0)) break;
                 float u = Ease(t / 1.6f);
-                arena.Override(Vector3.Lerp(eyeA, eyeB, u), Vector3.Lerp(lookA, lookB, u), Mathf.Lerp((float)ka.Fov, (float)kb.Fov, u), t < 2.3f ? 1f : 1f - Ease((t - 2.3f) / 0.8f));
+                arena.Override(Vector3.Lerp(eyeA, eyeB, u), Vector3.Lerp(lookA, lookB, u), Mathf.Lerp(fovA, fovB, u), t < 2.3f ? 1f : 1f - Ease((t - 2.3f) / 0.8f));
                 if (own)
                 {
                     if (t < 1.0f) { tv.transform.position = Vector3.Lerp(start, T, Ease(t / 1.0f)); WalkPlants(tv, m, walk, tu, 0.1f, 0.8f); }
@@ -386,7 +396,8 @@ namespace Sigilbound.Client
             var T = v.transform.position; var team = Arena.ToUnity(BattleLayout.TeamCentre);
             var toTeam = team - T; toTeam.y = 0; float dist = toTeam.magnitude; toTeam /= Mathf.Max(0.01f, dist);
             float H = TitanHeight(v);
-            var eye = T + toTeam * (dist * 0.62f) + Vector3.Cross(Vector3.up, toTeam) * 1.8f + Vector3.up * 0.55f;
+            // In close from the team's flank for the wind-up, then out wide over the team as the ground splits (TitanShots).
+            var (eye, look, fov) = Shot(ShotKind.Close, T, H, -1); var (eye2, look2, fov2) = Shot(ShotKind.Duel, T, H, -1);
             string clip = TClip(m, "sweep", "Sword_Attack", "Punch_Cross");
             bool own = clip == TS.ClipOf("sweep", null);
             float top = own ? (float)TS.Ev("sweep", "top", 0.36) : 0.3f, contact = own ? (float)TS.Ev("sweep", "impact", 0.48) : 0.42f;
@@ -394,13 +405,13 @@ namespace Sigilbound.Client
             m.PlayFrom(clip, 0f, own ? 1f : 0.7f);
             for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime)
             {
-                arena.Override(eye, T + Vector3.up * H * 0.8f, 44f, Ease(t / 0.25f));
+                arena.Override(eye, look, fov, Ease(t / 0.25f));
                 if (m.CurrentNormalized >= top) m.SetFrozen(true); // held, arm cocked back, at the top of the wind-up
                 yield return null;
             }
             m.SetFrozen(false); Time.timeScale = Mathf.Max(1f, speed);
             m.PlayFrom(clip, top, own ? 1.6f : 2.2f);
-            for (float w = 0; w < 1.5f && m.CurrentNormalized < contact; w += Time.unscaledDeltaTime) { arena.Override(eye, T + Vector3.up * H * 0.8f, 44f, 1f); yield return null; }
+            for (float w = 0; w < 1.5f && m.CurrentNormalized < contact; w += Time.unscaledDeltaTime) { arena.Override(eye, look, fov, 1f); yield return null; }
             var hit = body != null && body.LowFist is Vector3 fp ? new Vector3(fp.x, 0, fp.z) : T + toTeam * Mathf.Min(dist * 0.62f, 5.5f); hit.y = 0;
             var fx = SkillFx.I;
             if (fx != null) { fx.Cracks(hit, u.El, 5f); fx.TitanSlam(hit, u.El); fx.Shockwave(hit, u.El, 6f); fx.CritFlash(u.El); }
@@ -408,7 +419,7 @@ namespace Sigilbound.Client
             Vfx.I.ShakeLong(0.55f, 0.8f); Sound.I?.PlayAt("earthsplit", hit, 1f, 1, 0);
             foreach (var kv in _views) if (kv.Key.Ally && kv.Value != null) kv.Value.Shove(hit, 1.1f);
             impact?.Invoke();
-            for (float t = 0; t < 0.9f; t += Time.unscaledDeltaTime) { arena.Override(eye, Vector3.Lerp(T + Vector3.up * H * 0.8f, hit + Vector3.up, Ease(t / 0.2f)), 44f, 1f - Ease((t - 0.4f) / 0.5f)); yield return null; }
+            for (float t = 0; t < 0.9f; t += Time.unscaledDeltaTime) { float e = Ease(t / 0.35f); arena.Override(Vector3.Lerp(eye, eye2, e), Vector3.Lerp(look, look2, e), Mathf.Lerp(fov, fov2, e), 1f - Ease((t - 0.4f) / 0.5f)); yield return null; }
             arena.ClearOverride(); _cinema = false; Time.timeScale = _paused ? 0 : speed;
         }
 
@@ -420,8 +431,10 @@ namespace Sigilbound.Client
         {
             var m = v.Hero; var arena = App.Arena; _cinema = true; var body = TitanBody.Of(v);
             var T0 = v.transform.position; var team = Arena.ToUnity(BattleLayout.TeamCentre); team.y = T0.y;
-            float H = TitanHeight(v); var eye = arena.PosePosition; float fov = arena.Cam.fieldOfView;
-            float wide = Mathf.Min(fov + 34f, 78f), speed = Time.timeScale;
+            float H = TitanHeight(v), speed = Time.timeScale;
+            // Side-on and high (TitanShots): it crouches and springs out of the top of the frame, then the camera eases to the
+            // same shot of the landing spot as it falls (the old lens zoomed out under the battle view and showed the sky).
+            var (eye, look0, fov) = Shot(ShotKind.Side, T0, H, 1); var (eye1, look1, fov1) = Shot(ShotKind.Side, team, H, 1);
             const float apex = 12f;
             Vector3 Arc(float k) => Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k));
             arena.BreathTarget = 0;
@@ -431,7 +444,7 @@ namespace Sigilbound.Client
             body?.Charge(1, 0.3f);
             if (own) m.PlayFrom(leap, 0f, 1f); else if (m.Has("Crouch_Idle_Loop")) m.Play("Crouch_Idle_Loop", true, 0.15f, 1f);
             // the crouch: until the clip's takeoff (own clip) or 0.35 s (the shared crouch)
-            for (float t = 0; t < 1.6f && (own ? m.CurrentNormalized < takeoff : t < 0.35f); t += Time.deltaTime) { arena.Override(eye, T0 + Vector3.up * H * 0.55f, fov, Ease(t / 0.2f)); yield return null; }
+            for (float t = 0; t < 1.6f && (own ? m.CurrentNormalized < takeoff : t < 0.35f); t += Time.deltaTime) { arena.Override(eye, look0, fov, Ease(t / 0.2f)); yield return null; }
             // Rise, in slow motion: the lens zooms out and the aim follows the Titan up to the top of its leap.
             if (!_paused) Time.timeScale = speed * 0.4f;
             if (!own) m.Play("Jump", false, 0.08f, 1.4f, true);
@@ -441,7 +454,7 @@ namespace Sigilbound.Client
             {
                 float k = 0.5f * (1f - (1f - t / rise) * (1f - t / rise));   // eases into the peak
                 var p = Arc(k); v.transform.position = p;
-                arena.Override(eye, p + Vector3.up * H * 0.5f, Mathf.Lerp(fov, wide, Ease(t / rise)), 1f);
+                arena.Override(eye, look0, fov, 1f);
                 yield return null;
             }
             // Peak: normal speed again; the lens zooms back in as it falls onto the team.
@@ -454,7 +467,7 @@ namespace Sigilbound.Client
                 float f = t / fall, k = 0.5f + 0.5f * f * f;                  // gravity: faster and faster
                 var p = Arc(k); v.transform.position = p;
                 if (!landing && m.Has(land) && t >= fall - lead) { landing = true; if (own) m.PlayFrom(land, 0f, 1f); else m.Play(land, false, 0.05f, 1.2f, true); }
-                arena.Override(eye, Vector3.Lerp(p + Vector3.up * H * 0.5f, team + Vector3.up * H * 0.45f, Ease(f)), Mathf.Lerp(wide, fov, Ease(f)), 1f);
+                arena.Override(Vector3.Lerp(eye, eye1, Ease(f)), Vector3.Lerp(look0, look1, Ease(f)), Mathf.Lerp(fov, fov1, Ease(f)), 1f);
                 yield return null;
             }
             v.transform.position = team;
@@ -464,7 +477,7 @@ namespace Sigilbound.Client
             Vfx.I.ShakeLong(0.6f, 0.8f); Sound.I?.PlayAt("titanSlam", team, 1f, 1, 0);
             foreach (var kv in _views) if (kv.Key.Ally && kv.Value != null) kv.Value.Shove(team, 1.4f);
             impact?.Invoke();
-            var look = team + Vector3.up * H * 0.45f;
+            var look = look1; eye = eye1; fov = fov1;
             // the quake: three aftershock rings roll out while the camera rocks on a tilt
             for (int i = 0; i < 3; i++) { int n = i; StartCoroutine(Later(0.25f * (n + 1), () => { SkillFx.I?.Shockwave(team, u.El, 5f + n * 2f); Vfx.I.Shake(0.18f); })); }
             for (float t = 0; t < 1.0f; t += Time.deltaTime) { arena.Override(eye, look, fov, 1f, 6f * Mathf.Sin(t * 18f) * (1f - t)); yield return null; }
@@ -480,7 +493,7 @@ namespace Sigilbound.Client
         {
             var m = v.Hero; var arena = App.Arena; _cinema = true; float speed = Time.timeScale; var body = TitanBody.Of(v);
             var T0 = v.transform.position; var tp = target != null ? target.transform.position : Arena.ToUnity(BattleLayout.TeamCentre);
-            float H = TitanHeight(v); var eye0 = arena.PosePosition; float fov0 = arena.Cam.fieldOfView;
+            float H = TitanHeight(v);
             var to = T0 - tp; to.y = 0; var dir = to.normalized; var dest = tp + dir * (float)TS.Reach; // its fists land on the target
             var side = Vector3.Cross(Vector3.up, dir).normalized;
             arena.BreathTarget = 0;
@@ -488,28 +501,29 @@ namespace Sigilbound.Client
             string walk = TClip(m, "walk", "Walk_Loop"); bool ownWalk = walk == TS.ClipOf("walk", null);
             if (m.Has(walk)) m.Play(walk, true, 0.15f, 0.8f);
             _plantPrev = -1;
+            var wA = Shot(ShotKind.Side, T0, H, 1); var wB = Shot(ShotKind.Side, dest, H, 1);
             for (float t = 0; t < 1.5f; t += Time.deltaTime)
             {
                 float k = Ease(t / 1.5f); v.transform.position = Vector3.Lerp(T0, dest, k);
                 if (ownWalk) WalkPlants(v, m, walk, u, 0.12f, 0.9f);
                 else if (Mathf.Repeat(t, 0.45f) < Time.deltaTime) { Vfx.I.Shake(0.12f); SkillFx.I?.Dust(v.transform.position, 1.6f, u.El); Sound.I?.PlayAt("titanStep", v.transform.position, 0.9f, 1, 0.04f); }
-                var mid = Vector3.Lerp(v.transform.position, tp, 0.5f);
-                float e = Ease(t / 0.4f);
-                arena.Override(Vector3.Lerp(eye0, mid + side * 12f - dir * 2f + Vector3.up * 3.0f, e), Vector3.Lerp(eye0 + arena.PoseRotation * Vector3.forward * 10f, mid + Vector3.up * 3.0f, e), Mathf.Lerp(fov0, 50f, e), Ease(t / 0.3f));
+                // high and side-on (TitanShots), from its start to its stop, so the walk and the team share the frame
+                float wk = Ease(t / 1.5f);
+                arena.Override(Vector3.Lerp(wA.eye, wB.eye, wk), Vector3.Lerp(wA.look, wB.look, wk), Mathf.Lerp(wA.fov, wB.fov, wk), Ease(t / 0.3f));
                 yield return null;
             }
-            // 2. The fists rise in slow motion; over the victim's shoulder, straight up the line at the Titan (no other
-            //    hero can stand in that line).
-            var teamC = Arena.ToUnity(BattleLayout.TeamCentre); var outward = Vector3.Dot(side, tp - teamC) >= 0 ? side : -side;
-            var eye = tp - dir * 1.4f + outward * 0.7f + Vector3.up * 1.5f;
-            var look = v.transform.position + Vector3.up * H * 0.6f;   // the whole Titan in frame
+            // 2. The fists rise in slow motion. From behind the victim, high: the hero in front, the whole Titan over them (TitanShots; was a 72-degree lens
+            //    at shoulder height looking up, which showed the sky).
+            var teamC = Arena.ToUnity(BattleLayout.TeamCentre); int outward = Vector3.Dot(side, tp - teamC) >= 0 ? 1 : -1;
+            var (eye, look, ofov) = Shot(ShotKind.Over, v.transform.position, H, outward, target);
+            var (eye3, look3, fov3) = Shot(ShotKind.Duel, v.transform.position, H, outward);
             string clip = TClip(m, "fists", "Ult_Overhead", "Sword_Attack", "Punch_Cross"); bool own = clip == TS.ClipOf("fists", null);
             float top = own ? (float)TS.Ev("fists", "top", 0.375) : 0.28f, contact = own ? (float)TS.Ev("fists", "impact", 0.56) : 0.55f;
             m.PlayFrom(clip, 0f, 0.9f); body?.Charge(1, 0.5f);
             for (float t = 0; t < 4.2f && m.CurrentNormalized < contact; t += Time.unscaledDeltaTime)
             {
                 if (!_paused) Time.timeScale = m.CurrentNormalized > top && m.CurrentNormalized < contact - 0.03f ? speed * 0.3f : speed;   // a long slow-motion hold at the top
-                arena.Override(eye, look, 72f, 1f, 5f); yield return null;
+                arena.Override(eye, look, ofov, 1f, 3f); yield return null;
             }
             if (!_paused) Time.timeScale = speed;
             // 3. The slam, where the fists are.
@@ -524,7 +538,7 @@ namespace Sigilbound.Client
             for (float t = 0; t < 1.7f; t += Time.deltaTime)
             {
                 float e = Ease(t / 1.7f);
-                arena.Override(eye - dir * 1.5f * e + Vector3.up * 0.4f * e, look, 72f, t < 1.2f ? 1f : 1f - Ease((t - 1.2f) / 0.5f), 5f * (1f - e)); yield return null;
+                arena.Override(Vector3.Lerp(eye, eye3, e), Vector3.Lerp(look, look3, e), Mathf.Lerp(ofov, fov3, e), t < 1.2f ? 1f : 1f - Ease((t - 1.2f) / 0.5f), 3f * (1f - e)); yield return null;
             }
             arena.ClearOverride(); _cinema = false;
         }
@@ -574,9 +588,10 @@ namespace Sigilbound.Client
             var T = v.transform.position; var team = Arena.ToUnity(BattleLayout.TeamCentre); team.y = T.y;
             float H = TitanHeight(v); var fx = SkillFx.I;
             var back = T - team; back.y = 0; back.Normalize(); var right = Vector3.Cross(Vector3.up, -back).normalized;
-            // Over the shoulder, far enough back for horns, shoulders and the chest glow (offsets scale with its size).
-            float sz = H / 4.8f;
-            var ots = T + right * 3.4f * sz + back * 5.6f * sz + Vector3.up * H * 1.2f;
+            // Three high shots (TitanShots; the over-the-shoulder shot filled half the screen with its shoulder, owner review
+            // of build 715): over the team as its chest swells, side-on as the first sweep crosses the team, from the other flank
+            // for the sweep back.
+            var gA = Shot(ShotKind.Duel, T, H, 1); var sB = Shot(ShotKind.Side, T, H, 1); var dC = Shot(ShotKind.Duel, T, H, -1);
             arena.BreathTarget = 0;
             string clip = TClip(m, "breath", "Ult_Channel", "Interact"); bool own = clip == TS.ClipOf("breath", null);
             float rel = own ? (float)TS.Ev("breath", "release", 0.33) : 0.4f, sw2 = own ? (float)TS.Ev("breath", "sweep2", 0.63) : 0.7f, end = own ? (float)TS.Ev("breath", "end", 0.9) : 1f;
@@ -593,12 +608,11 @@ namespace Sigilbound.Client
                 if (v == null) return chestAt;
                 return chestAt = body != null ? body.ChestPoint(v) : v.transform.position + Vector3.up * (float)(TS.Chest * H);
             }
-            // 1. Gather: from behind the heroes, low, looking up at the core swelling in its chest (its front faces the camera).
-            var front = team - back * 3.2f + Vector3.up * 1.2f;
+            // 1. Gather: over the team, the core swelling in its chest (its front faces the camera).
             float gather = own ? rel * L / spd : 1.8f;
             for (float t = 0; t < gather; t += Time.deltaTime)
             {
-                arena.Override(front + back * 1.4f * Ease(t / gather), Vector3.Lerp(Chest(), T + Vector3.up * (float)BattleLayout.TitanFace, 0.35f), 50f, Ease(t / 0.3f));
+                arena.Override(gA.eye, gA.look, gA.fov, Ease(t / 0.3f));
                 if (fx != null && Mathf.Repeat(t, 0.2f) < Time.deltaTime) fx.ChargeAt(Chest(), u.El, 0.2f, 2.2f);
                 yield return null;
             }
@@ -607,7 +621,6 @@ namespace Sigilbound.Client
             if (pts.Count == 0) pts.Add(team);
             float camSide(Vector3 p) => Vector3.Dot(p - team, right);
             var a = pts.OrderBy(camSide).First() - right * 0.6f; var b = pts.OrderBy(camSide).Last() + right * 0.6f;
-            var ots2 = ots - back * 0.6f;
             float d1 = own ? (sw2 - rel) * L / spd : 1.8f, d2 = own ? (end - sw2) * L / spd : 1.6f;
             // 2. The torrent sweeps across the team, the Titan still in frame; each hero is reached as the aim passes it.
             if (fx != null) StartCoroutine(fx.Breath(Chest, a + Vector3.up * 0.6f, b + Vector3.up * 0.6f, u.El, d1, Alive));
@@ -617,19 +630,19 @@ namespace Sigilbound.Client
             for (float t = 0; t < d1; t += Time.deltaTime)
             {
                 var aim = Vector3.Lerp(a, b, t / d1);
-                arena.Override(ots2, aim * 0.5f + team * 0.5f + Vector3.up * 0.8f, 52f, 1f);
+                float sk = Ease(t / Mathf.Min(0.35f, d1)); arena.Override(Vector3.Lerp(gA.eye, sB.eye, sk), Vector3.Lerp(gA.look, sB.look, sk), Mathf.Lerp(gA.fov, sB.fov, sk), 1f);
                 foreach (var kv in allies)
                     if (Mathf.Abs(camSide(kv.Value.transform.position) - camSide(aim)) < 0.8f && hitOnce.Add(kv.Key)) { reached?.Invoke(kv.Key); fx?.FireFlare(kv.Value.transform.position, u.El); }
                 if (fx != null && Mathf.Repeat(t, 0.3f) < Time.deltaTime) foreach (var p in pts) if (Mathf.Abs(camSide(p) - camSide(aim)) < 1.6f) fx.FireFlare(p, u.El);
                 yield return null;
             }
             foreach (var kv in allies) if (hitOnce.Add(kv.Key)) reached?.Invoke(kv.Key);
-            // 3. Side-on wide shot: the Titan, the stream and the team in one frame; the second sweep back.
+            // 3. From the other flank, high: the Titan, the stream and the team in one frame; the second sweep back.
             if (fx != null) StartCoroutine(fx.Breath(Chest, b + Vector3.up * 0.6f, a + Vector3.up * 0.6f, u.El, d2, Alive));
-            var mid = Vector3.Lerp(T, team, 0.5f); float wideLen = d2 + 0.8f;
+            float wideLen = d2 + 0.8f;
             for (float t = 0; t < wideLen; t += Time.deltaTime)
             {
-                arena.Override(mid + right * Mathf.Lerp(13f, 11f, Ease(t / wideLen)) + Vector3.up * 1.6f, mid + Vector3.up * 2.4f, 56f, t < wideLen - 0.5f ? 1f : 1f - Ease((t - (wideLen - 0.5f)) / 0.5f), -4f);
+                float ck = Ease(t / 0.35f); arena.Override(Vector3.Lerp(sB.eye, dC.eye, ck), Vector3.Lerp(sB.look, dC.look, ck), Mathf.Lerp(sB.fov, dC.fov, ck), t < wideLen - 0.5f ? 1f : 1f - Ease((t - (wideLen - 0.5f)) / 0.5f));
                 if (t > d2 * 0.85f) body?.Charge(0, 0.6f);
                 if (fx != null && t < d2 && Mathf.Repeat(t, 0.35f) < Time.deltaTime) foreach (var p in pts) fx.FireFlare(p, u.El);
                 yield return null;

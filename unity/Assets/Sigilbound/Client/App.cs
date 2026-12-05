@@ -213,6 +213,7 @@ namespace Sigilbound.Client
             if (Arena != null) Arena.MenuShift = Screen == ScreenId.Home && Ui.Landscape && !_shotNoUi && _shotLineup == null ? _homeShiftX : 0f;
             UpdateTeamCamera(); if (Arena != null && Arena.TeamView.HasValue) Arena.MenuShift = 0f;   // Home / Friends: the team camera (App.TeamCamera.cs)
             if (Screen == ScreenId.Hero && !ModalOpen) UpdateHeroViewer();
+            if (Screen == ScreenId.Home && !ModalOpen) UpdateHomeTaps();
             CheckPopups();
             UpdatePower();
         }
@@ -405,6 +406,7 @@ namespace Sigilbound.Client
                 }
                 var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, scale, GearAt(i));
                 if (PuzzleAt(i)) HellsPuzzle.Attach(v);
+                if (team && Screen == ScreenId.Home) HomeLife.Attach(v);   // living idles, weapons at rest, a tap to show off
                 _lineup.Add(v);
             }
         }

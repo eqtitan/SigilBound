@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | A livelier Home and the Titan up close
+change: Your Home team stands in one row with room for everyone, holds weapons upright or lowered at rest, and breathes, shifts its weight and now and then gives a flourish.
+new: Tap a hero on Home to see them show off.
+change: The Titan's cinematics use fewer, higher camera angles that keep the Titan and your heroes in view, with no shot filled by its shoulder and no glimpse of the arena's edge.
+
 ## 2026-12-04 | Weightier hits
 fix: A flurry of many blows no longer stalls the fight: one attack pauses on its hits for at most a quarter second in all.
 fix: Heroes who land an ultimate where they stand (Ground Pound, Whirlwind, Overhead) now hold on the blow together with their target.
