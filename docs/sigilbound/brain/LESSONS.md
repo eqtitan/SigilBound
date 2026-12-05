@@ -1811,3 +1811,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a change adds a file under unity/Assets/Sigilbound/Core, add its balance-paths.txt line in the same commit, and check the branch's own CI `checks` before asking for a real build. A PR that adds a Core file to main while a stage branch adds a repo-wide rule needs a note for whoever merges second.
 - Related: L138, L006, L020
 - Evidence: run 47499800010 (checks log); unity/Tests~/CiWorkflowTests.cs; unity/Tests~/fixtures/balance-paths.txt; PRs #132 and #143
+
+## L180 - A comment added by a scripted replace swallowed the statements after it on the same line, and only a real-build log showed it
+- Status: solved
+- Systems: tooling, qa
+- Symptom: real build 47523918071 logged "SBHUNT ... phase=Trail points=0 steps=0", so the owner-sheet shot of earned Trail steps showed every step locked; CompileCheck and every test were green.
+- Cause: a node replace turned `hs.hero = true; hs.heroDay = 0; hs.points = 1250; ...` into `hs.hero = true; hs.heroDay = 6; // why ... hs.points = 1250; ...` by appending a `//` comment to the replaced fragment, which commented out the rest of the line. It still compiled, and screenshot-mode code has no tests.
+- Fix: the comment moved to its own line (710f828d); the tour logs its state (SBHUNT points/steps) and that line is read before the sheet is built.
+- Prevention: a scripted edit never appends a `//` comment to a fragment in the middle of a line; put comments on their own line, or edit with the Edit tool and look at the result. Read the tour's state log lines (SBHUNT, SBMARKET, SBEVENT ...) for every shot on an owner sheet before sending it.
+- Related: L054, L136
+- Evidence: run 47523918071 shots.log; unity/Assets/Sigilbound/Client/ShotsMode.cs HuntStates
