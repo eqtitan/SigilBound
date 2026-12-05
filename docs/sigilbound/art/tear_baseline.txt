@@ -169,7 +169,7 @@ tindra area=335 loose=0 still=0 sunk=21 float=183 holes=8107
 titan area=12277 loose=0 still=0 sunk=92 float=52 holes=1002
 tobias area=364 loose=0 still=41 sunk=11 float=28 holes=6924
 ulfgar area=612 loose=0 still=0 sunk=15 float=46 holes=11021
-# ulfgar__silver (skin, owner 2026-12-05: Ulfgar's original silver look): its GLB is byte-identical to #105's ulfgar (cape held 2 cm
+# ulfgar__silver (skin, owner 2026-12-05: Ulfgar's silver-blue look from #105, closed helm): its GLB is byte-identical to #105's ulfgar (cape held 2 cm
 # off the plate), so it takes that model's real-build line (run 47464005080, frames looked at: Sword_Attack-2, Death01-2);
 # offline --prepared measure 2026-12-05: area 619, sunk 12.
 ulfgar__silver area=896 loose=0 still=0 sunk=15 float=46 holes=11021
