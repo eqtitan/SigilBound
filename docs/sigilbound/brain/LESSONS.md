@@ -1680,3 +1680,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: every art PR quotes its apk budget estimate before and after. When the order changes, update ApkPlan, and the test shows the new peak.
 - Related: L080, L084, L074
 - Evidence: android job APK line run 47474305681 (182,581,270 bytes); PR #89 band savings; docs/sigilbound/standards/PERF_BUDGETS.md 2c
+
+## L167 - The APK estimate could not see audio: new sounds left it unchanged
+- Status: solved
+- Systems: build-pipeline, tests
+- Symptom: the audio director's #138 (summon reveals, about +0.2 MB) read "estimated APK 182.5 MB" before and after. Audio PRs could not quote a real figure for the 4 MB allowance (PERF_BUDGETS.md 2c).
+- Cause: ModelPackTests' "apk budget" counted StreamingAssets/Models and the landmarks. Everything else, the 7.4 MB of audio included, was one fixed "50.0 MB measured rest". Measuring the source .ogg size would not have worked either: Unity re-encodes each clip at its import quality.
+- Fix: Core/AudioSize reads each Resources/Audio clip's length and channels from its Ogg headers and multiplies them by the per-channel bitrate of its import quality (AudioImportRules). One scale factor was fitted on build 848 (942 s, 7,385,600 bytes of .resource streams; Unity's Vorbis runs at about 0.56x the nominal bitrate). The estimate is rest without audio (42.6 MB) + audio model + models + landmarks.
+- Prevention: every part of the APK that a lane grows gets its own term in the estimate, not a share of a constant. PerfBudgetTests checks that the audio model stays within 25 % of the measured figure and that a new clip moves it. Refit AudioSize.Scale from the next real APK after an import-rule change, such as #122's 24 kHz beds (L080).
+- Related: L080, L166
+- Evidence: android job run 47474305681 (207 .resource files, 7,385,600 bytes); unity/Assets/Sigilbound/Core/AudioSize.cs; audio director's #138 report

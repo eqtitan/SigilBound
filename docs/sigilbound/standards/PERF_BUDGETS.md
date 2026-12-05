@@ -107,7 +107,8 @@ The audio allowance (stage 3, agreed with the audio director 2026-12-05) is only
 - Stage 1 (#122, #119) fits today. Stage 3's audio waits for bands B1 + B2; before them, at most what keeps the estimate at
   or under 185.0 MB (about 0.9 MB after stage 1). **Nothing else that grows the APK merges before bands B1 + B2**, unless that PR's own
   `apk budget` line (Tests~, after prepare-models) stays at or under 185.0 MB.
-- Every art PR quotes its `apk budget` estimate before and after. The real APK size is in the android job's `APK:` line,
+- Every art PR quotes its `apk budget` estimate before and after. Since L167 the estimate counts audio from each clip's
+  length at its import quality (Core/AudioSize, calibrated on build 848), so audio PRs move it too. The real APK size is in the android job's `APK:` line,
   and the estimate is recalibrated from it after any engine, plugin or format change (L080).
 - Over 188.5 MB on any stage: stop and choose. Land the next savings stage first, or move the asset to download.
 

@@ -97,6 +97,29 @@ static class PerfBudgetTests
         check(PerfBudgets.ApkPlan[0].mb > 150 && worst <= PerfBudgets.ApkWallMB - PerfBudgets.ApkSafetyMB,
               $"perf budgets: APK plan peaks at {worst:0.0} MB after \"{worstAt}\", ends at {run:0.0} MB (wall {PerfBudgets.ApkWallMB} - safety {PerfBudgets.ApkSafetyMB}); all growth before any saving would reach {growthFirst:0.0} MB");
 
+        // Audio in the APK estimate (Core/AudioSize, L167): calibrated on build 848, and a new clip moves the estimate.
+        {
+            string adir = AppContext.BaseDirectory;
+            for (int k = 0; k < 8 && adir != null && !Directory.Exists(Path.Combine(adir, "Assets", "Resources", "Audio")); k++) adir = Path.GetDirectoryName(adir);
+            if (adir != null)
+            {
+                var clips = AudioSize.Scan(Path.Combine(adir, "Assets", "Resources", "Audio"));
+                int oggs = Directory.GetFiles(Path.Combine(adir, "Assets", "Resources", "Audio"), "*.ogg").Length;
+                long est = AudioSize.Estimate(Path.Combine(adir, "Assets", "Resources", "Audio"));
+                check(clips.Count == oggs && clips.All(c => c.seconds > 0 && c.channels is 1 or 2), $"perf budgets: every clip's length and channels read from its Ogg headers ({clips.Count} of {oggs})");
+                check(Math.Abs(est - AudioSize.MeasuredBuild848) < 0.25 * AudioSize.MeasuredBuild848,
+                      $"perf budgets: audio estimate {est / 1e6:0.00} MB for {clips.Count} clips, {clips.Sum(c => c.seconds):0} s (build 848's APK had {AudioSize.MeasuredBuild848 / 1e6:0.00} MB; recalibrate AudioSize.Scale from the real APK when this drifts)");
+            }
+            // A 10 s stereo one-shot at quality 0.5 adds about 90 KB; a mono 22 kHz voice line of 2 s about 9 KB.
+            double add = AudioSize.RawBytes("sfx_new.ogg", 10, 2) * AudioSize.Scale;
+            check(add > 80_000 && add < 100_000, $"perf budgets: a 10 s stereo effect adds {add / 1000:0} KB to the APK estimate");
+            var ogg = new byte[58]; // one Ogg page holding a Vorbis identification header: 2 channels, 22050 Hz, granule 44100
+            Encoding.ASCII.GetBytes("OggS").CopyTo(ogg, 0); BitConverter.GetBytes(44100L).CopyTo(ogg, 6); ogg[26] = 1; ogg[27] = 30;
+            ogg[28] = 1; Encoding.ASCII.GetBytes("vorbis").CopyTo(ogg, 29); ogg[39] = 2; BitConverter.GetBytes(22050u).CopyTo(ogg, 40);
+            var pr = AudioSize.Probe(ogg);
+            check(pr != null && Math.Abs(pr.Value.seconds - 2) < 1e-9 && pr.Value.channels == 2 && AudioSize.Probe(new byte[40]) == null, "perf budgets: the Ogg probe reads length and channels, and refuses a non-Ogg file");
+        }
+
         // Source wiring: the real build checks its lines, the smoke gate fails on SBOVER, depth of field goes through the policy.
         string root = AppContext.BaseDirectory;
         for (int k = 0; k < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); k++) root = Path.GetDirectoryName(root);
