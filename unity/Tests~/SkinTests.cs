@@ -85,7 +85,7 @@ static class SkinTests
         check(app.Contains("bool own = Screen != ScreenId.FriendProfile && Screen != ScreenId.Intro && _shotLineup == null;") && app.Contains("Rival = !own"),
             "skins: a friend's heroes, the starter pick and the screenshot gallery show the base look, not the player's chosen skin");
         string screens = Src("Screens.cs");
-        check(screens.Contains("DrawSkinPicker(") && screens.Contains("Skins.Choose(G.S, h.id,"), "skins: the hero page shows a skin picker that saves the choice");
+        check(screens.Contains("DrawSkinPicker(") && screens.Contains("Skins.Choose(G.S, h.id,") && screens.Contains("var c = Ui.CardContent(r);   // inside the painted frame"), "skins: the hero page shows a skin picker that saves the choice");
     }
 
     static string Root()
