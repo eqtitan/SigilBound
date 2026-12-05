@@ -9,3 +9,7 @@ Appended by the Studio Director at the end of each finished task (ORG.md §5). T
   each passed alone and failed together. That is why studios test the combined candidate, not each change in isolation.
 - 2026-12-02 · test gate · **Fix the loop, not the symptom.** When local tests were cut off inside sessions, the answer
   was a script that runs the full gate outside the sandbox and CI as the gate inside it, not skipping the tests.
+- 2026-12-04 · rollback · **Make the way back cheaper than the way forward.** Studios that ship daily keep the last good
+  build one click away, tag every build that shipped, and let a robot undo a broken merge before a human is awake. The
+  robot is only safe with hard limits (never undo an undo, never go past the last good build, one at a time), and it
+  is only trusted after it has been replayed on real past failures.
