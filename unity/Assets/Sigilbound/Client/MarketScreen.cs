@@ -44,7 +44,7 @@ namespace Sigilbound.Client
             Plate(Ui.ToRect(L.Note));
             var note = Inset(L.Note);
             Ui.Text(new Rect(note.x, note.y, note.width, 34), Market.StoryLine, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperLeft, true);
-            Ui.Text(new Rect(note.x, note.y + 38, note.width, note.height - 38), Market.RulesLine, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(note.x, note.y + 38, note.width, note.height - 38), Market.RulesLine, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Scroller.End();
             if (L.ContentH > area.height + 1) ScrollFade(area, _marketScroll.y, L.ContentH);
         }
@@ -86,8 +86,10 @@ namespace Sigilbound.Client
 
         static void Medallion(Rect r, string painted, Icon fallback, Color rim)
         {
-            Ui.Round(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), new Color(0, 0, 0, 0), rim, Mathf.RoundToInt(r.width / 2 + 2));
-            if (!Icons.Painted(r, painted)) Icons.Draw(r, fallback, rim);
+            // Drawn at the size the shard medallions read at (reviewer: these looked about 15% smaller).
+            var m = new Rect(r.center.x - r.width * 0.58f, r.center.y - r.height * 0.58f, r.width * 1.16f, r.height * 1.16f);
+            Ui.Round(new Rect(m.x - 2, m.y - 2, m.width + 4, m.height + 4), new Color(0, 0, 0, 0), rim, Mathf.RoundToInt(m.width / 2 + 2));
+            if (!Icons.Painted(m, painted)) Icons.Draw(m, fallback, rim);
         }
 
         void DoBuy(int slot)
