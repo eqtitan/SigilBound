@@ -123,6 +123,8 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
   Total 0.89.
 - 2026-12-05 odo, club-free body and the club as its own part (hero-solids): two images (0.08) and two TRELLIS
   (0.04). Total 1.01.
+- 2026-12-05 lune portrait match, staff and owl (remodel-programme): two images (0.08) and two TRELLIS (0.04).
+  Total 1.13.
 - For the record, spent by the remodel session earlier the same day, before this approval and not counted in it: G1
   gown wave 1.36, Wenna 0.26.
 
@@ -158,7 +160,8 @@ Tools (`unity/Tools~/models`, node, no Blender):
   It keeps the old vertex order, so face_lock, face_rig and the chains still fit. Afterwards run
   `bake-maps.mjs HERO --force`, then tear_check.
 - `solid_sheet.mjs HERO BEFORE.glb AFTER.glb OUT.png` builds the review sheet: before/after pairs of the idle from all
-  twelve views, plus a run, a strike, Hit_Kneel and Death01 from six views. In AFTER cells, new silhouette (background
+  twelve views, plus a run, a strike, Hit_Kneel and Death01 from six views. For a regenerated hero add `--no-tint` (its
+  shape differs from the old model everywhere, and the tint hides the new model). In AFTER cells, new silhouette (background
   in BEFORE) is tinted CYAN. Cyan inside the body outline, where BEFORE showed magenta or the background straight
   through the body, is a closed hole. Cyan between two separate parts (legs, arm and torso, cape and leg) is webbing.
 
@@ -246,7 +249,7 @@ Legendary 19-24k, Mythical 24-30k): decimate in the same pass, then re-run solid
 |---|---|---|---|
 | P1-S0 | odo | claude/hero-solids-1c4b62 | docs/sigilbound/art/p1/odo_p1_before_after.jpg (third pass, FAIL) |
 | P0-R0 | odo, kharra, saskia (route a: P0 on the hero's own mesh) | claude/hero-solids-1c4b62, scratch only | 2026-12-05: all three FAILED their independent Fable review (sheets with motion strips). Numbers passed: see-through 13-18 % -> under 0.1 % in the idle, in band, Odo's tear area 12.4k -> 3.1k. Reviewers' faults: sheets between an arm and the body or between the thighs (fill rule tightened after the review, not re-reviewed), blotchy or blurred repaint on surfaces the source never had (Odo's arms and shoulder, Kharra's cape inside), a grey slab carried over on Kharra, loose shards on Saskia, about 1 % specks left in some motion frames. Kharra's model also has no crown or beard, against canon. |
-| P0-R1 | odo (route b: regenerated from art) | claude/hero-solids-1c4b62, sources in unity/Tools~/artgen/sources/odo | body generated without the club, club as its own part on hand_r. Body P0 PASS (see 0, open 0, 9,600 triangles), club P0 PASS (1,500). Rigged with the club: 11,100 triangles (Common band), no open edges, see-through at most 0.17 % in the idle, run, punch, kneel and death, tear area 1.2k (old line 12.4k). In independent review; NOT yet in heroes_hd or a build. |
+| P0-R1 | odo (route b: regenerated from art) | claude/hero-solids-1c4b62, sources in unity/Tools~/artgen/sources/odo | body generated without the club, club as its own part on hand_r. Body P0 PASS (see 0, open 0, 9,600 triangles), club P0 PASS (1,500). Rigged with the club: 11,100 triangles (Common band), no open edges, see-through at most 0.17 % in the idle, run, punch, kneel and death, tear area 1.2k (old line 12.4k). Independent Fable review 2026-12-05: FAIL. Passed: solid from every angle, portrait match of the body (hood, mantle, strap, wraps, build), no webbing. Failed: the club is far smaller than the portrait's log and passes through the mantle, hood and belly in the idle, Jog and both punches; belly skin crumples into shards in Hit_Kneel and Defeat_Slump and the torso twists thin in Jog; the trailing shin stretches to a spike in the kneel. NOT in heroes_hd or a build. |
 | P1-S1 | perpetua nettle kharra rook | (filled offline, not committed) | superseded: these go through P0 |
 
 ### Odo's three reviews (2026-12-05) and the open blockers

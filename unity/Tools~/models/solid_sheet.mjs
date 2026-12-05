@@ -4,7 +4,7 @@
 // MAGENTA (solid_check.mjs rule), and in an AFTER cell new silhouette (background in BEFORE: webbing between parts, a
 // bulge) CYAN - the independent review of Odo's first pass asked for it; the bar under a cell is its see-through share (green < 0.3%, amber < 1.5%, red).
 //
-//   node solid_sheet.mjs HERO BEFORE.glb AFTER.glb OUT.png [--clips Jog_Fwd_Loop:0.4,Punch_Cross:0.4,...] [--size N]
+//   node solid_sheet.mjs HERO BEFORE.glb AFTER.glb OUT.png [--clips Jog_Fwd_Loop:0.4,Punch_Cross:0.4,...] [--size N] [--no-tint]
 //   (default clips: the run, the hero's first strike in clipcheck.txt, Hit_Kneel and Death01)
 import fs from "node:fs";
 import path from "node:path";
@@ -18,6 +18,9 @@ const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : nu
 const vals = new Set(["--clips", "--size"].map(opt).filter(Boolean));
 const [hero, before, after, out] = argv.filter((a) => !a.startsWith("--") && !vals.has(a));
 const S = +(opt("--size") || 220);
+// --no-tint: no cyan on new silhouette. Use it for a REGENERATED hero: its shape differs from the old model everywhere,
+// and the tint then hides the dark parts of the new model (independent review of the regenerated Odo, 2026-12-05).
+const TINT = !argv.includes("--no-tint");
 let clips = opt("--clips") ? opt("--clips").split(",") : null;
 if (!clips) {
   const line = (fs.readFileSync(path.join(HERE, "clipcheck.txt"), "utf8").split(/\r?\n/).find((l) => l.split(" ")[0] === hero) || "").split(" ").slice(1);
@@ -44,7 +47,7 @@ rows.forEach((res, ri) => {
       let R = r.rgb[q], G = r.rgb[q + 1], B = r.rgb[q + 2];
       // AFTER cell: silhouette that was background in BEFORE (new surface: webbing, bulges) is tinted CYAN
       // silhouette masks (any face), not colours: a pale texel renders pure white
-      if (prev && !prev[q / 3] && r.mask[q / 3]) { R = R * 0.35; G = G * 0.35 + 165; B = B * 0.35 + 165; grown[ri] = (grown[ri] || 0) + 1; }
+      if (TINT && prev && !prev[q / 3] && r.mask[q / 3]) { R = R * 0.35; G = G * 0.35 + 165; B = B * 0.35 + 165; grown[ri] = (grown[ri] || 0) + 1; }
       img.data[o] = R; img.data[o + 1] = G; img.data[o + 2] = B; img.data[o + 3] = 255;
     }
     const p = res.per[v], col = p < 0.3 ? [40, 170, 60] : p < 1.5 ? [230, 160, 20] : [220, 30, 30], w = Math.max(2, Math.min(S, Math.round(S * Math.min(1, p / 5))));
