@@ -41,7 +41,7 @@ loam area=767 verdict=ok run=47411113349 trimmed=yes
 lumen area=723 verdict=ok run=47358146078 trimmed=no
 mabon area=288 verdict=ok run=47375456699 trimmed=yes
 marisol area=113 verdict=ok run=47375456699 trimmed=yes
-merrit area=255 verdict=ok run=47411113349 trimmed=yes
+merrit area=266 verdict=ok run=47394524887 trimmed=no
 mira area=74 verdict=ok run=47411113349 trimmed=yes
 morag area=85 verdict=ok run=47411113349 trimmed=yes
 morwenna area=1743 verdict=ok run=47271299069 trimmed=yes
