@@ -97,6 +97,9 @@ to the skeleton, and equally on an existing hero's shipped GLB:
      flank also holds the inner upper arm (Odo: arms stretched into strips in Death01). When a fault sits where two
      parts lie close together, stop adding boxes: it needs per-vertex weight work on that spot (character-td), or a
      cleaner mesh (fast path).
+   - A stiff outer shell (a wide jacket, a coat body, a breastplate with skirts) is its own part too, over a body in a
+     fitted shirt: fused to a short-armed body its back and sides take arm weights and fold when an arm crosses the
+     body (Fabian v4: 12-22 % in Sword_Attack from a clean A-pose, where Wynn's fitted tunic gave 0.05 %).
    - Pose for generation: a symmetric A-pose. Both arms hang down and about 30 degrees out, hands open and clear of
      the hips, feet apart; no gesture, no held prop. NOT a strict T-pose for robes and wide sleeves (Fabian tore six
      times worse from one), and not an asymmetric pose either: with one arm forward and one low, hand-picked joints
@@ -157,6 +160,7 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
   TRELLIS 0.22. Total 1.97.
 - 2026-12-05 wynn v2 (regen-a): 0.16. Total 2.13.
 - 2026-12-05 pike (regen-b): two concept images (0.08) and one TRELLIS body (0.02). Total 2.23.
+- 2026-12-05 fabian v4 (regen-a): two images and one TRELLIS (0.06). Total 2.29.
 - For the record, spent by the remodel session earlier the same day, before this approval and not counted in it: G1
   gown wave 1.36, Wenna 0.26.
 
