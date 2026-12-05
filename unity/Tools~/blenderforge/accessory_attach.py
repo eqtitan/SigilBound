@@ -85,6 +85,10 @@ def args():
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
     ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
+    ap.add_argument("--yoke-seat", action="store_true", help="chain cape: its top band is drawn in onto the back and shoulders (1.2 cm off), fading out 30 cm down")
+    ap.add_argument("--pauldrons", default="", help="procedural layered shoulder pauldrons grown from the body's shoulder surface, textured with this swatch image (add_pauldrons)")
+    ap.add_argument("--pauldron-rim", default="92,100,128", help="R,G,B of the plates' rim walls")
+    ap.add_argument("--tail-under", action="store_true", help="the tail hangs close behind the legs to below a cape's hem before it curls back")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
@@ -392,6 +396,12 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     anc = Vector((0.0, (max(p.y for p in band) if band else 0.12) - 0.01, pz - 0.06))
     ctrl = [Vector(c) for c in ((0, 0, 0), (0, 0.10, -0.06), (0.02, 0.20, -0.22), (0.06, 0.27, -0.42),
                                 (0.13, 0.30, -0.60), (0.22, 0.29, -0.72))]
+    if a.tail_under:
+        # under a cape (Ashmira, real-build review 2026-12-05: the tail's sweep 30 cm back ran through the cape, which showed
+        # a red slit with the tail poking out): it drops close behind the legs to below the hem, then curls back and out
+        # and behind her left leg, not the gap between the thighs (from the front it showed as a red stripe to the floor)
+        ctrl = [Vector(c) for c in ((0, 0, 0), (0.04, 0.045, -0.09), (0.08, 0.06, -0.28), (0.09, 0.08, -0.50),
+                                    (0.13, 0.15, -0.66), (0.21, 0.24, -0.76))]
     # resample the control polyline by arc length to L
     seg = [(ctrl[i + 1] - ctrl[i]).length for i in range(len(ctrl) - 1)]; tot = sum(seg); k = L / tot
     def at(s):   # s in 0..1 of the length
@@ -415,7 +425,7 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for i, p in enumerate(pts):
         t = (pts[min(i + 1, RINGS)] - pts[max(i - 1, 0)]).normalized()
         n1 = t.cross(Vector((1, 0, 0))).normalized(); n2 = t.cross(n1).normalized()
-        r = 0.028 + (0.009 - 0.028) * (i / RINGS) ** 0.8
+        r = 0.028 + (0.015 - 0.028) * (i / RINGS) ** 0.8   # 1.5 cm at the tip (at 0.9 cm it thinned to nothing on the hero page and the spade read as a detached diamond)
         ring_v.append([bm.verts.new(p + (n1 * math.cos(2 * math.pi * s / SIDES) + n2 * math.sin(2 * math.pi * s / SIDES)) * r) for s in range(SIDES)])
         tpar.append(i / RINGS)
     for i in range(RINGS):
@@ -448,9 +458,9 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
         for li in f.loops: li[uvl].uv = uv(0.0, 0.97)
         ring_v.append(vs); tpar += [1.0] * 4; plates.append(vs)
     # rim between the two plates: the open edge showed as a see-through line at an angle
-    a, b = plates
-    for k in range(4):
-        q = [a[k], b[k], b[(k + 1) % 4], a[(k + 1) % 4]]
+    pa_, pb_ = plates
+    for e_ in range(4):   # not k: at() below still reads k, the curve's scale (as k, the chain bones came out 3x too long)
+        q = [pa_[e_], pb_[e_], pb_[(e_ + 1) % 4], pa_[(e_ + 1) % 4]]
         c = sum((v.co for v in q), Vector()) / 4; nq = (q[1].co - q[0].co).cross(q[3].co - q[0].co)
         if nq.dot(c - (tip + td * 0.035)) < 0: q = q[::-1]
         f = bm.faces.new(q)
@@ -485,6 +495,125 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); body.select_set(True)
     bpy.context.view_layer.objects.active = body; bpy.ops.object.join()
     print(f"[acc] tail: procedural, {L:.2f} m on chain sb_30_0..{N} under the pelvis, anchor {tuple(round(x, 3) for x in anc)}, colour {rgb}")
+
+
+def add_pauldrons(a, arm, body, atlas, rect, AW, H, uv_name, head):
+    """Layered shoulder pauldrons grown from the body's own shoulder surface (Maelis, regen-b 2026-12-05). A generated
+    pauldron part failed four reviews: rigid on the arm it slid off the shoulder, split to the clavicle it hooped clear of a
+    lowered arm, and seated by measurement it still left a sliver of background under its rim. Here each plate is a copy of
+    the body's faces over the shoulder (so it carries the body's own skin weights and can neither gap nor slide), cut to
+    straight edges across the arm, pushed out along the surface normals (the top plate furthest, each lower plate tucked
+    under the one above) and closed down to the surface with a pale rim wall. Textured with the --pauldrons swatch."""
+    import bmesh
+    from PIL import Image
+    sx0, sy0, sw = rect
+    sim = Image.open(a.pauldrons).convert("RGB")
+    cell = Image.new("RGB", (sw, sw)); top = int(sw * 0.8)
+    tile = sim.resize((max(1, sw // 2), top))
+    for k in range(2): cell.paste(tile, (k * (sw // 2), 0))
+    rim = tuple(int(x) for x in a.pauldron_rim.split(","))
+    cell.paste(Image.new("RGB", (sw, sw - top), rim), (0, top))
+    atlas.paste(cell, (sx0, sy0))
+    def uv(u, v): return ((sx0 + (0.02 + 0.96 * u) * sw) / AW, 1 - (sy0 + (0.02 + 0.96 * v) * sw) / H)
+    M = body.matrix_world; Mi = M.inverted(); R3 = Mi.to_3x3()
+    bm = bmesh.new(); bm.from_mesh(body.data); uvl = bm.loops.layers.uv[uv_name]
+    pl = bm.faces.layers.int.new("sb_plate"); bm.faces.ensure_lookup_table()
+    orig = list(bm.faces)
+    dl = bm.verts.layers.deform.verify(); gname = {g.index: g.name for g in body.vertex_groups}
+    def dom(v):
+        w = v[dl]
+        return gname.get(max(w.keys(), key=lambda k: w[k]), "") if len(w) else ""
+    BAD = ("lowerarm", "hand", "Head", "neck", "sb_", "thumb", "index", "middle", "ring", "pinky")
+    made = 0
+    for si, sfx in enumerate(("_l", "_r")):
+        if "upperarm" + sfx not in arm.data.bones: continue
+        ua, la = head("upperarm" + sfx), head("lowerarm" + sfx); A = (la - ua).normalized()
+        O = Vector((0, 0, 1)); O = (O - A * O.dot(A)).normalized(); S = A.cross(O); sgn = 1.0 if ua.x > 0 else -1.0
+        # plates sized to the upper arm (Maelis's is 13 cm joint to joint: fixed 18 cm plates ran onto his forearm fins)
+        ob = min(0.18, 0.62 * (la - ua).length)
+        PLATES = ((-0.115, 0.28 * ob, 0.034), (0.0, 0.66 * ob, 0.024), (0.42 * ob, ob, 0.014))   # (from, to along the arm from the joint, lift) in metres
+        D0, D1 = PLATES[0][0], PLATES[-1][1]
+        for j, (d0, d1, lift) in enumerate(PLATES):
+            pid = si * 10 + j + 1; sel = []
+            for f in orig:
+                c = M @ f.calc_center_median(); d = (c - ua).dot(A)
+                if d < d0 - 0.04 or d > d1 + 0.04: continue
+                r = (c - ua) - A * d
+                if r.length > 0.17 or r.dot(O) < -0.05 or c.x * sgn < abs(ua.x) - 0.14 or c.z > ua.z + 0.11: continue
+                if (M.to_3x3() @ f.normal).dot(O) < -0.35: continue
+                if any(dom(v).startswith(BAD) for v in f.verts): continue
+                sel.append(f)
+            if not sel: continue
+            dup = bmesh.ops.duplicate(bm, geom=sel)["geom"]
+            for g in dup:
+                if isinstance(g, bmesh.types.BMFace): g[pl] = pid
+            # the body is split along its UV seams: weld the copy, or every seam is a plate edge with its own rim wall
+            bmesh.ops.remove_doubles(bm, verts=[g for g in dup if isinstance(g, bmesh.types.BMVert)], dist=1e-5)
+            def geom_of():
+                fs = [f for f in bm.faces if f[pl] == pid]
+                return fs + list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts})
+            for co, no, inner in ((ua + A * d0, A, True), (ua + A * d1, A, False), (ua + O * (-0.025 + 0.012 * j), O, True)):
+                bmesh.ops.bisect_plane(bm, geom=geom_of(), plane_co=Mi @ co, plane_no=(R3 @ no).normalized(), clear_inner=inner, clear_outer=not inner)
+            fs = [f for f in bm.faces if f[pl] == pid]
+            if not fs: continue
+            # one piece per plate: scraps (a fin's root, a fold of the collar) go
+            seen = set(); isl = []
+            for f0 in fs:
+                if f0 in seen: continue
+                st = [f0]; seen.add(f0); cur = []
+                while st:
+                    f = st.pop(); cur.append(f)
+                    for e in f.edges:
+                        for q in e.link_faces:
+                            if q[pl] == pid and q not in seen: seen.add(q); st.append(q)
+                isl.append(cur)
+            isl.sort(key=lambda fl: -sum(f.calc_area() for f in fl))
+            area0 = sum(f.calc_area() for f in isl[0])
+            keep = [fl for fl in isl if sum(f.calc_area() for f in fl) >= 0.15 * area0]
+            drop = [f for fl in isl if fl not in keep for f in fl]
+            if drop: bmesh.ops.delete(bm, geom=drop, context="FACES")
+            fs = [f for fl in keep for f in fl]
+            bm.normal_update()
+            vs = list({v for f in fs for v in f.verts}); nrm = {}
+            for v in vs:
+                n = Vector()
+                for f in v.link_faces:
+                    if f[pl] == pid: n += f.normal * f.calc_area()
+                nrm[v] = n.normalized() if n.length > 1e-9 else Vector((0, 0, 1))
+            base = {v: v.co.copy() for v in vs}
+            for v in vs: v.co = base[v] + nrm[v] * lift
+            for f in fs:
+                f.smooth = True
+                for l in f.loops:
+                    w_ = M @ base[l.vert]; d = (w_ - ua).dot(A); r = (w_ - ua) - A * d
+                    l[uvl].uv = uv(min(max(0.5 + r.dot(S) / 0.30, 0.0), 1.0), min(max((d - D0) / (D1 - D0), 0.0), 1.0) * 0.78)
+            # a closed slab: an underside 4 mm inside the body surface (reversed copies of the plate's faces) and a rim
+            # wall round the open edges, facing away from the plate
+            low = {v: bm.verts.new(base[v] - nrm[v] * 0.004, v) for v in vs}
+            edges = [e for e in {e for f in fs for e in f.edges} if len([q for q in e.link_faces if q[pl] == pid]) == 1]
+            for f in fs:
+                try: uf = bm.faces.new([low[v] for v in reversed(f.verts)])
+                except ValueError: continue
+                uf[pl] = -1; uf.smooth = True; uf.material_index = f.material_index
+                for l in uf.loops: l[uvl].uv = uv(0.5, 0.9)
+            for e in edges:
+                v1, v2 = e.verts; top = next(q for q in e.link_faces if q[pl] == pid)
+                q = [v1, v2, low[v2], low[v1]]
+                fc = top.calc_center_median(); mid = (v1.co + v2.co) / 2
+                if (v2.co - v1.co).cross(low[v1].co - v1.co).dot(mid - fc) < 0: q = q[::-1]
+                try: wf = bm.faces.new(q)
+                except ValueError: continue
+                wf[pl] = -1; wf.smooth = False; wf.material_index = top.material_index
+                for l in wf.loops: l[uvl].uv = uv(0.5, 0.9)
+                # and its other side on its own vertices: at a concave corner of the outline the "away from the plate" test
+                # picks the wrong side for some walls, and a culled wall shows the background (see-through specks)
+                q2 = [bm.verts.new(v.co, v) for v in reversed(q)]
+                wf2 = bm.faces.new(q2); wf2[pl] = -1; wf2.smooth = False; wf2.material_index = top.material_index
+                for l in wf2.loops: l[uvl].uv = uv(0.5, 0.9)
+            made += len(fs)
+    bm.faces.layers.int.remove(pl)
+    bm.normal_update(); bm.to_mesh(body.data); bm.free(); body.data.update()
+    print(f"[acc] pauldrons: procedural, 3 layered plates a shoulder from the body's own surface, {made} plate faces, rim {rim}")
 
 
 def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
@@ -631,7 +760,7 @@ def main():
     uv_name = body.data.uv_layers.active.name
     for l in body.data.uv_layers.active.data: l.uv = (l.uv[0] * W / AW, l.uv[1])
     if len(a.items) > 4: sys.exit("at most four accessories per atlas")
-    four = len(a.items) > 2 or a.tail or a.skirt
+    four = len(a.items) > 2 or a.tail or a.skirt or a.pauldrons
     def slot_rect(slot):
         """(x, y, size) of an item's texture square in the right third: two items stack (top, bottom); with three or
         four (or a procedural tail) slot 0 keeps the top square and slots 1-3 share the bottom one as 2x2 cells."""
@@ -675,7 +804,7 @@ def main():
                 import numpy as _np
                 ar_ = _np.asarray(timg_).astype(_np.float32); lu_ = ar_ @ _np.array([0.2126, 0.7152, 0.0722], _np.float32)
                 med_ = float(_np.median(lu_[lu_ > 8])) if (lu_ > 8).any() else 1.0
-                ar_ = _np.clip((lu_ / max(med_, 1.0))[..., None] * _np.array(a.tint[key], _np.float32), 0, 255)
+                ar_ = _np.clip(_np.clip(lu_ / max(med_, 1.0), 0.5, 2.2)[..., None] * _np.array(a.tint[key], _np.float32), 0, 255)   # floor 0.6: no near-black lining (a pauldron's underside read as a black cavity); cap 1.9: no hot highlight
                 timg_ = Image.fromarray(ar_.astype(_np.uint8)); timg_.save(tmp)
                 print(f"[acc] {key}: texture tinted to {a.tint[key]} (median luma {med_:.0f})")
             atlas.paste(timg_.resize((sw, sw), Image.LANCZOS), (sx0, sy0)); tmp_img = tmp
@@ -887,6 +1016,34 @@ def main():
             for v in o.data.vertices:
                 d_ = field(v.co.x, v.co.z)
                 if d_ > 0.002: v.co.y += d_; pushed += 1
+            if a.yoke_seat:
+                # --yoke-seat (Ashmira, real-build review 2026-12-05: "air between the cape's yoke and her shoulders"; the cape
+                # touched nothing but the tail, tear_check float): the top band is drawn in onto the back and shoulders, its
+                # inside 1.2 cm off the surface, fading out over the next 20 cm down so the cloth still hangs free below
+                P2 = [v.co.copy() for v in o.data.vertices]; cy2 = {}
+                for p in P2:
+                    k = (ix(p.x), ix(p.z)); cy2[k] = min(cy2.get(k, 9), p.y)
+                pull = {}
+                for k, c_ in cy2.items():
+                    s_ = max([surf.get((k[0] + i, k[1] + j), -9) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+                    pull[k] = min(0.0, s_ + 0.012 - c_) if s_ > -9 else None
+                for k in list(pull):   # cells past the body's outline take their nearest neighbour's pull in the row
+                    if pull[k] is None:
+                        near = [(abs(i), pull.get((k[0] + i, k[1]))) for i in range(-4, 5) if pull.get((k[0] + i, k[1])) is not None]
+                        pull[k] = min(near)[1] if near else 0.0
+                for _ in range(6):
+                    pull = {k: sum(pull.get((k[0] + i, k[1] + j), pull[k]) * w for (i, j), w in
+                                   (((0, 0), 0.4), ((1, 0), 0.15), ((-1, 0), 0.15), ((0, 1), 0.15), ((0, -1), 0.15))) for k in pull}
+                def pfield(x, z):   # bilinear between cell centres: read per cell, the band came out as a 4 cm accordion
+                    fx, fz = x / cell - 0.5, z / cell - 0.5; x0, z0_ = int(math.floor(fx)), int(math.floor(fz)); u, w = fx - x0, fz - z0_
+                    g = lambda i, j: pull.get((x0 + i, z0_ + j), 0.0)
+                    return g(0, 0) * (1 - u) * (1 - w) + g(1, 0) * u * (1 - w) + g(0, 1) * (1 - u) * w + g(1, 1) * u * w
+                zt = max(p.z for p in P2); seated = 0
+                for v in o.data.vertices:
+                    t_ = min(max(1.0 - (zt - v.co.z - 0.08) / 0.26, 0.0), 1.0); w_ = t_ * t_ * (3 - 2 * t_)   # smooth fade to the free cloth
+                    d_ = pfield(v.co.x, v.co.z) * w_
+                    if d_ < -0.0005: v.co.y += d_; seated += 1
+                print(f"[acc] {key}: yoke seated on the back, {seated} verts drawn in")
             # spring chains: K columns across the width, J bones from the top band to the hem
             K, J = a.chains, a.bones
             P = [v.co.copy() for v in o.data.vertices]; lo, hi = bbox(P)
@@ -1018,12 +1175,37 @@ def main():
                 anchor = ua + A * (cap_off * k - size * 0.4)   # straddles the joint: the cap over the shoulder top, the plates over the deltoid
                 # the arm's own top surface under the plates: body vertices within 10 cm of the arm axis, from the joint outward
                 # (measured inboard too, the trapezius held the shell 4-6 cm off the arm and it drifted loose in motion; tear_check)
-                seg = [p for p in BP if (p - ua).cross(A).length < 0.10 and 0.0 < (p - ua).dot(A) < size * 0.5]
+                # the arm = body vertices skinned mostly to this upper arm (a distance test also caught the chest and lat of
+                # an A-pose body and read the arm as 21 cm wide)
+                gi_ = body.vertex_groups[bname].index
+                ARM = [BP[v.index] for v in body.data.vertices if any(g.group == gi_ and g.weight > 0.5 for g in v.groups)] or BP
+                seg = [p for p in ARM if (p - ua).cross(A).length < 0.10 and 0.0 < (p - ua).dot(A) < size * 0.5]
                 surf = max([(p - ua - A * (p - ua).dot(A)).dot(O) for p in seg] or [0.06])
                 inner = min((p - cen).dot(F) for p in P) * k   # the shell's open side, below its centre (negative)
                 thick = (max((p - cen).dot(F) for p in P) * k) - inner
-                pos = anchor + O * (surf - inner - 0.012 + a.lift.get(key, 0.0))   # its inside 1.2 cm into the arm surface
-                M = Matrix.Translation(pos) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-cen)
+                # flattened to 0.8 of its dome height and seated 3 cm into the arm: at full height and 1.2 cm the shell stood
+                # off a hanging arm like an empty hood and the camera looked into its underside (review round 4)
+                # and narrowed across the arm to the arm's own width + 3 cm: wider, its rim hooped clear of a lowered arm and
+                # the background showed under it from behind (review round 5)
+                FLAT = 0.55; inner *= FLAT; thick *= FLAT   # 0.8 still left the arch between cap and plate rim hollow from behind
+                wid = (max((p - cen).dot(S) for p in P) - min((p - cen).dot(S) for p in P)) * k
+                # the arm's width below the deltoid (near the joint the chest and lat are within reach and read as 21 cm)
+                segw = [p for p in ARM if (p - ua).cross(A).length < 0.10 and size * 0.36 < (p - ua).dot(A) < size * 0.6]
+                armw = 2 * max([abs((p - ua).dot(A.cross(O))) for p in segw] or [0.07]) + 0.03
+                NARROW = min(1.0, max(0.6, armw / wid))
+                pos = anchor + O * (surf - inner - 0.035 + a.lift.get(key, 0.0))
+                M = Matrix.Translation(pos) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Scale(FLAT, 4, F) @ Matrix.Scale(NARROW, 4, S) @ Matrix.Translation(-cen)
+                # tilted about the shoulder top so the lower plates come down onto the arm where it thins below the deltoid:
+                # level, they hung 8 cm clear of the arm like a wing and the background showed between (round 5/6)
+                out_len = size * 0.6
+                seg2 = [p for p in ARM if (p - ua).cross(A).length < 0.10 and out_len * 0.6 < (p - ua).dot(A) < out_len]
+                surf2 = max([(p - ua - A * (p - ua).dot(A)).dot(O) for p in seg2] or [surf])
+                tilt = min(max(math.atan2(surf - surf2 + 0.02, out_len * 0.8), 0.0), math.radians(32))
+                piv = ua + O * surf; axis_ = A.cross(O)
+                Rt = Matrix.Rotation(tilt, 4, axis_)
+                if (Rt @ A).dot(O) > 0: Rt = Matrix.Rotation(-tilt, 4, axis_)
+                M = Matrix.Translation(piv) @ Rt @ Matrix.Translation(-piv) @ M
+                print(f"[acc] {key}: pauldron width {wid:.3f} m -> x{NARROW:.2f} (arm {armw:.3f} m), tilted {math.degrees(tilt):.0f} deg onto the arm (surface {surf:.3f} -> {surf2:.3f} m)")
                 print(f"[acc] {key}: pauldron on {bname}, length {size:.2f} m, arm surface {surf:.3f} m, thickness {thick:.3f} m")
             elif sock == "shield":
                 # a shield strapped to the OUTER forearm (owner rule 2026-12-04: the back of the arm, away from the body,
@@ -1110,8 +1292,10 @@ def main():
                 # slid down to mid-arm when the arm hung and read as an armband under a bare shoulder)
                 cb = "clavicle" + bname[8:]; cap_pt = ua + A * (-size * 0.4); gu, gc_ = [], []
                 for v in o.data.vertices:
-                    t = min(max((v.co - cap_pt).dot(A) / size, 0.0), 1.0)
-                    wc = 0.75 * min(max(1.0 - t / 0.65, 0.0), 1.0)
+                    # only what lies inboard of the shoulder joint rides the clavicle; from 2 cm outboard everything is the
+                    # arm's (round 5: the outboard half on the clavicle stayed level while the arm hung: a hollow hoop)
+                    d_ = (v.co - ua).dot(A)
+                    wc = 0.6 * min(max((0.02 - d_) / 0.08, 0.0), 1.0)
                     if wc > 0: gc_.append((v.index, wc))
                     gu.append((v.index, 1.0 - wc))
                 groups.setdefault(bname, []).extend(gu); groups.setdefault(cb, []).extend(gc_)
@@ -1135,6 +1319,8 @@ def main():
         add_tail(a, arm, body, atlas, slot_rect(len(a.items)), AW, H, uv_name, head, BP)
     if a.skirt:
         add_skirt(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0)), AW, H, uv_name, head, BP)
+    if a.pauldrons:
+        add_pauldrons(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0) + (1 if a.skirt else 0)), AW, H, uv_name, head)
 
     os.makedirs(a.out, exist_ok=True)
     out = os.path.join(a.out, f"SB_Hero_{a.hero_id}_HD")

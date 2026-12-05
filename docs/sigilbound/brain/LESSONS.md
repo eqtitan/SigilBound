@@ -1761,3 +1761,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: render every new rigid part alone from three axes before placing it; give shoulder armour clavicle weight; tint generated parts to the body's measured colour (L171), not the concept's.
 - Related: L171, L048
 - Evidence: claude/regen-b-994f82 (accessory_attach.py shoulder_l/_r, build_maelis.sh)
+
+## L175 - Shoulder armour that must never gap is grown from the body's own surface, not attached as a part
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: Maelis's generated pauldron part (L174) failed four reviews in a row after each fix: slid, hooped clear of a lowered arm, still left a sliver of background under its rim, and left the shoulder top bare from the front.
+- Cause: a rigid or two-bone shell cannot follow a shoulder that deforms across clavicle, spine and upper arm; every seat was a measurement of the bind pose only.
+- Fix: `accessory_attach.py --pauldrons SWATCH` (add_pauldrons): three plates a shoulder are copies of the body's faces over the shoulder (welded first: the body is split along UV seams), cut straight with bisect planes, pushed out along the surface normals (top plate furthest), each closed into a slab (underside 4 mm inside the body, two-sided rim walls). They carry the body's own weights. Plate lengths scale with the upper arm (Maelis's is 13 cm; fixed 18 cm plates ran onto his forearm fins); scraps under 15% of a plate's largest island are dropped. Review PASS first time; see-through 0.00%, seam ok with the rim near the plate colour (a pale rim read as flat patches).
+- Prevention: for armour that hugs a deforming surface (pauldrons, bracers, greaves, collars) grow it from the surface; keep generated parts for things that hang or are held.
+- Related: L174, L171
+- Evidence: claude/regen-b-994f82 (accessory_attach.py add_pauldrons, build_maelis.sh)
+
+## L176 - A real-build review finds what offline checks pass: cape touching nothing, tail through the cape, a reused loop variable
+- Status: solved (real build pending)
+- Systems: hero-models, tooling, physics
+- Symptom: Ashmira's real-build frames (run 47521144861) FAILED: tail poking through the cape and standing through her thigh on death, a pale spot in each horn-curl lump, a white patch on the left glove, the tail tip a detached diamond, air under the cape's yoke. Then PhysicsTests failed "sb_30_6 in ground (-129 cm)" on the rebuilt tail.
+- Cause: the procedural tail swept 30 cm back through the cape's plane; the cape hung 4 cm off every surface and touched only the tail (tear_check float appeared once the tail moved); the tail tapered to 0.9 cm; in add_tail a new loop `for k in range(4)` overwrote `k`, the curve's scale that `at()` reads later, so the chain bones were laid out 3x too long while the mesh was right.
+- Fix: `--tail-under` (drops close behind one leg to below the hem, then curls; not between the thighs, which shows from the front); tail 1.5 cm at the tip; `ashmira:tail` MaxAngle 25, FloorBand 0.05; `--yoke-seat` draws the cape's top band onto the back (bilinear field, smooth fade: read per 4 cm cell it made an accordion); `project_paint.mjs inpaint --maxv --grow` for bright specks; loop variables renamed.
+- Prevention: in the long attach functions never reuse `k`, `a`, `b` as loop names (closures read them later); after any tail change print a chain bone's rest position or run PhysicsTests; run tear_check after moving a part another part was resting on; the death "dark shards" were not model pieces (islands check: body, cape, blade, pomegranate, tail, spade only) - check islands before hunting geometry.
+- Related: L133, L170, L172
+- Evidence: claude/regen-b-994f82 (build_ashmira.sh, accessory_attach.py); scratch review of run 47521144861

@@ -34,7 +34,7 @@ cp "$P/cape2/ashmira_cape2.glb" "$W/ashmira_cape.glb"   # the item keeps the key
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_ashmira_HD.glb" "$W/acc" ashmira \
   "$W/ashmira_cape.glb:back:chain" "$P/ashmira_pomegranate.glb:hand_r:form1" "$P/ashmira_blade.glb:hand_r:form2" \
   --size ashmira_pomegranate=0.14 --grip ashmira_pomegranate=0.5 --size ashmira_blade=0.62 --grip ashmira_blade=0.12 \
-  --tris ashmira_pomegranate=1000 --tris ashmira_blade=1800 --hem 0.25 --tail 170,38,44 \
+  --tris ashmira_pomegranate=1000 --tris ashmira_blade=1800 --hem 0.25 --tail 170,38,44 --tail-under --yoke-seat \
   --planar "ashmira_cape=$P/cape2/ashmira_cape2_cut.png" | grep '^\[acc\]'
 cd "$HERE/../models"
 node compress-hd.mjs "$W/acc" | tail -1
@@ -58,5 +58,13 @@ cp "$V/fix/SB_Hero_ashmira_HD_albedo.jpg" "$C/ashmira_albedo_2048.jpg"   # the 2
 "$IPY" -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').resize((1536, 1024), Image.LANCZOS).save(sys.argv[2], quality=95)" \
   "$V/fix/SB_Hero_ashmira_HD_albedo.jpg" heroes_hd/SB_Hero_ashmira_HD_albedo.jpg
 "$IPY" compress-textures.py heroes_hd | tail -1   # q82 + the sb-tex-v1 mark on the new albedo
+# real-build review 2026-12-05: the pale spot on the ear lump inside each horn curl and a white patch on the left glove
+# at the elbow (generator mottle) take the nearest clean texel
+I="$W/inpaint"; mkdir -p "$I/1" "$I/2" "$I/3"
+node project_paint.mjs inpaint ashmira "$I/1" --bones Head --box -0.26,-0.065,1.58,1.78,-0.12,0.12 --minsat 0.3 --minv 0.28 --albedo heroes_hd/SB_Hero_ashmira_HD_albedo.jpg | tail -1
+node project_paint.mjs inpaint ashmira "$I/2" --bones Head --box 0.065,0.26,1.58,1.78,-0.12,0.12 --minsat 0.3 --minv 0.28 --albedo "$I/1/SB_Hero_ashmira_HD_albedo.jpg" | tail -1
+node project_paint.mjs inpaint ashmira "$I/3" --bones lowerarm_l,upperarm_l --box 0.25,0.75,1.2,1.5,-0.3,0.3 --minsat 0 --minv 0 --maxv 0.5 --grow 4 --albedo "$I/2/SB_Hero_ashmira_HD_albedo.jpg" | tail -1
+cp "$I/3/SB_Hero_ashmira_HD_albedo.jpg" heroes_hd/SB_Hero_ashmira_HD_albedo.jpg
+"$IPY" compress-textures.py heroes_hd | tail -1
 node solid_check.mjs ashmira | tail -1
 node tear_check.mjs ashmira | tail -1

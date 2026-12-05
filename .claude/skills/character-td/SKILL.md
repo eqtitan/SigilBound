@@ -185,3 +185,7 @@ result, an owner preference) to the sections below with the date and branch. Kee
   draw it at real scale and stretched (L171). Procedural tail tip and spade rim are now closed (L172). A face close-up
   whose fault is broad colour (pale mask, no eyes) needs the view's own radius (`@Head,neck_01@80`), not detail-only (L173).
   Portrait is truth: no tail where the portrait and concept have none, even if the old model had one.
+- 2026-12-05 (regen-b, Maelis pauldrons + Ashmira real-build fixes): armour that hugs a deforming surface is grown from
+  the body (`accessory_attach.py --pauldrons SWATCH`, L175), not attached as a generated part (four failed reviews, L174).
+  Caped heroes with a tail: `--tail-under` + `--yoke-seat`, tail MaxAngle 25 / FloorBand 0.05 (L176). After any change to
+  add_tail check a chain bone's rest position: a reused loop name stretched the bones 3x with a correct-looking mesh.
