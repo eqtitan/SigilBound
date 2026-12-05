@@ -459,9 +459,10 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for k in range(3): cell.paste(tile, (k * (sw // 3), 0))
     atlas.paste(cell, (sx0, sy0))
     def uv(u, v): return ((sx0 + (0.01 + 0.98 * u) * sw) / AW, 1 - (sy0 + (0.01 + 0.98 * v) * sw) / H)
-    bm = bmesh.new(); uvl = bm.loops.layers.uv.new(uv_name); vpar = []
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new(uv_name); vpar = []; grids = []
     for layer, inset in ((0, 0.0), (1, 0.006)):
         grid = [[bm.verts.new(pt(i, th[j], inset)) for j in range(S + 1)] for i in range(R + 1)]
+        grids.append(grid)
         for i in range(R + 1):
             for j in range(S + 1): vpar.append((j / S, i / R))
         for i in range(R):
@@ -471,7 +472,20 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
                 if layer == 1: q = q[::-1]; uvs = uvs[::-1]
                 f = bm.faces.new(q)
                 for li, (uu, vv) in zip(f.loops, uvs): li[uvl].uv = uv(uu, vv)
+    # closed cloth (solids gate, 2026-12-05): the outside and the lining are joined along the waist, the hem and both front
+    # edges, so the skirt is one watertight shell with no open boundary to see through
+    g0, g1 = grids
+    def strip(a0, a1, b0, b1, uva, uvb):
+        f = bm.faces.new([a0, a1, b1, b0])
+        for li, uu in zip(f.loops, (uva, uvb, uvb, uva)): li[uvl].uv = uv(*uu)
+    for j in range(S):
+        strip(g0[0][j], g0[0][j + 1], g1[0][j], g1[0][j + 1], (j / S, 0), ((j + 1) / S, 0))
+        strip(g0[R][j + 1], g0[R][j], g1[R][j + 1], g1[R][j], ((j + 1) / S, 1), (j / S, 1))
+    for i in range(R):
+        strip(g0[i + 1][0], g0[i][0], g1[i + 1][0], g1[i][0], (0, (i + 1) / R), (0, i / R))
+        strip(g0[i][S], g0[i + 1][S], g1[i][S], g1[i + 1][S], (1, i / R), (1, (i + 1) / R))
     bm.normal_update()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     # outward normals on the outside layer (the ring winds so they point in): flip the outside if needed
     out_faces = [f for f in bm.faces][: R * S]
     fc = out_faces[len(out_faces) // 2]; cdir = Vector((fc.calc_center_median().x, fc.calc_center_median().y, 0))
