@@ -1773,7 +1773,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: claude/regen-b-994f82 (accessory_attach.py add_pauldrons, build_maelis.sh)
 
 ## L176 - A real-build review finds what offline checks pass: cape touching nothing, tail through the cape, a reused loop variable
-- Status: solved (real build pending)
+- Status: solved
 - Systems: hero-models, tooling, physics
 - Symptom: Ashmira's real-build frames (run 47521144861) FAILED: tail poking through the cape and standing through her thigh on death, a pale spot in each horn-curl lump, a white patch on the left glove, the tail tip a detached diamond, air under the cape's yoke. Then PhysicsTests failed "sb_30_6 in ground (-129 cm)" on the rebuilt tail.
 - Cause: the procedural tail swept 30 cm back through the cape's plane; the cape hung 4 cm off every surface and touched only the tail (tear_check float appeared once the tail moved); the tail tapered to 0.9 cm; in add_tail a new loop `for k in range(4)` overwrote `k`, the curve's scale that `at()` reads later, so the chain bones were laid out 3x too long while the mesh was right.

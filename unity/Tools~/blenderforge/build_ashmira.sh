@@ -66,5 +66,12 @@ node project_paint.mjs inpaint ashmira "$I/2" --bones Head --box 0.065,0.26,1.58
 node project_paint.mjs inpaint ashmira "$I/3" --bones lowerarm_l,upperarm_l --box 0.25,0.75,1.2,1.5,-0.3,0.3 --minsat 0 --minv 0 --maxv 0.5 --grow 4 --albedo "$I/2/SB_Hero_ashmira_HD_albedo.jpg" | tail -1
 cp "$I/3/SB_Hero_ashmira_HD_albedo.jpg" heroes_hd/SB_Hero_ashmira_HD_albedo.jpg
 "$IPY" compress-textures.py heroes_hd | tail -1
+# gold eyes as in her portrait (lead, 2026-12-05): the stored paint (closeup/eyes_paint.png, drawn by paint_irises.py
+#   --eye 172,176,112,31 --eye 828,176,112,31 on this eye render) projected onto the head, colour up to a 60 px radius
+E="$W/eyes"; mkdir -p "$E"; cp heroes_hd/SB_Hero_ashmira_HD_albedo.jpg "$E/base.jpg"
+node project_paint.mjs render ashmira "$E" eyes=0,0,0,1.655,0.03,0.06 --albedo "$E/base.jpg" > /dev/null
+node project_paint.mjs bake ashmira "$E" "eyes=$C/eyes_paint.png@3@Head@60" --radius 16 --size 2048 --albedo "$E/base.jpg" | tail -1
+cp "$E/SB_Hero_ashmira_HD_albedo.jpg" heroes_hd/SB_Hero_ashmira_HD_albedo.jpg
+"$IPY" compress-textures.py heroes_hd | tail -1
 node solid_check.mjs ashmira | tail -1
 node tear_check.mjs ashmira | tail -1
