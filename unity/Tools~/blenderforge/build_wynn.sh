@@ -5,8 +5,8 @@
 # Steps:
 #   1. p0_part fast path on the v2 body (the generator's own mesh and paint; TRELLIS faced it sideways: --yaw -90)
 #   2. the generator-grey lining in both tunic side slits repainted from the cloth round it (mid-grey neutral patches)
-#   3. quiver and falcon through p0_part; the bow too, then TRELLIS's invented crossing rod (an "arrow") cut off and the
-#      bow closed again with p0_part
+#   3. quiver and falcon through p0_part; the bow too, then TRELLIS's invented crossing rod (an "arrow") cut off, the
+#      bow closed again with p0_part, and a bowstring added (add_string.py)
 #   4. i3d_prep -> i3d_rig (BATCH["wynn"]: P0-body recipe, tunic skirt graded onto the pelvis)
 #   5. accessory_attach: quiver on the back, bow in the right hand, falcon on head_top (it stands the bird upright)
 #   6. piece_tilt: quiver slung 15 deg and rebound to spine_02 (spine_03 swung it into the head); falcon moved down onto the
@@ -26,7 +26,7 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 # the falcon: TRELLIS stood it on a perch bar that floated above the pauldron (round-3 review). The bar was cut once and the
 # bird closed again (p0_part --remesh, see 0.12%); that result is kept as a source (p0/wynn_falcon2.glb) because a fresh
 # remesh of the cut mesh is not repeatable (one re-run closed at 1.07% and failed the gate)
-cp "$P/p0/wynn_falcon2.glb" "$W/p0/wynn_falcon.glb"
+cp "$P/p0/wynn_falcon3.glb" "$W/p0/wynn_falcon.glb"
 ( cd "$M" && node p0_part.mjs "$P/wynn_bow.glb" "$W/p0/wynn_bow.glb" --hero wynn --tris 1000 --tex 512 --remesh | grep '^P0' )
 # the slit lining: extract the body texture, repaint, put it back
 ( cd "$M" && node -e "
@@ -74,13 +74,15 @@ bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB")
 print("[bow] crossing rod cut: %d vertices" % rod.sum())
 PYEOF
 ( cd "$M" && node p0_part.mjs "$W/p0/wynn_bow_norod.glb" "$W/p0/wynn_bow2.glb" --hero wynn --tris 900 --tex 512 --remesh | grep '^P0' )
+# the bowstring TRELLIS left out (round-4 reviews): a thin cord between the limb tips (same stem, so --size/--grip keys hold)
+mkdir -p "$W/p0s"; "$PY" "$HERE/add_string.py" -- "$W/p0/wynn_bow2.glb" "$W/p0s/wynn_bow2.glb" | grep '^\[string\]'
 
 # 4-5. rig and parts
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/wynn_body_v2.glb" wynn "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero wynn --clean "$W/prep/wynn_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
-"$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_wynn_HD.glb" "$W/acc" wynn "$W/p0/wynn_quiver.glb:back" "$W/p0/wynn_bow2.glb:hand_r" \
-  "$W/p0/wynn_falcon.glb:head_top" --size wynn_quiver=0.55 --size wynn_bow2=1.05 --grip wynn_bow2=0.5 --size wynn_falcon=0.12 \
-  --tris wynn_quiver=900 --tris wynn_bow2=900 --tris wynn_falcon=1200 | grep '^\[acc\]'
+"$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_wynn_HD.glb" "$W/acc" wynn "$W/p0/wynn_quiver.glb:back" "$W/p0s/wynn_bow2.glb:hand_r" \
+  "$W/p0/wynn_falcon.glb:head_top" --size wynn_quiver=0.55 --size wynn_bow2=1.05 --grip wynn_bow2=0.5 --size wynn_falcon=0.10 \
+  --tris wynn_quiver=900 --tris wynn_bow2=950 --tris wynn_falcon=1200 | grep '^\[acc\]'
 
 # 6. quiver slung on spine_02, falcon onto the left pauldron
 cd "$M"
@@ -88,7 +90,7 @@ cp "$W/acc/SB_Hero_wynn_HD_albedo.jpg" "$W/t1/"; cp "$W/acc/SB_Hero_wynn_HD_albe
 node piece_tilt.mjs "$W/acc/SB_Hero_wynn_HD.glb" "$W/t1/SB_Hero_wynn_HD.glb" spine_03 15 0 0 0.015 --to spine_02 | tail -1
 # on spine_03, not clavicle_l: the clavicle tipped the bird into his hair when the left arm rose (round-3 rig review);
 # smaller and further out and back so it sits below his eye line from the battle-left camera (round-3 art review)
-node piece_tilt.mjs "$W/t1/SB_Hero_wynn_HD.glb" "$W/final/SB_Hero_wynn_HD.glb" Head 0 0.25 -0.315 -0.05 --to spine_03 | tail -1
+node piece_tilt.mjs "$W/t1/SB_Hero_wynn_HD.glb" "$W/final/SB_Hero_wynn_HD.glb" Head 0 0.22 -0.33 -0.01 --to spine_03 | tail -1
 
 # 7. compress and check
 node compress-hd.mjs "$W/final" | tail -1
