@@ -344,6 +344,9 @@ namespace Sigilbound.Core
                 } },
         };
         // Dedications shown in Settings > Credits (and in Models/CREDITS.md); a hero's own line is HeroDef.Dedication.
+        // The public privacy policy (Play Console > App content and Settings > Privacy policy; READINESS item 7).
+        // The repository is public, so this page works today; change it here if the owner moves the policy.
+        public const string PrivacyPolicyUrl = "https://github.com/eqtitan/SigilBound/blob/main/docs/sigilbound/store/PRIVACY.md";
         public static readonly string[] CreditLines = { "Gloam Barrowgate is dedicated to the memory of Sam Kieth." };
 
         // The original 24 heroes, as in the web game. Campaign, Hard, dungeon and rival enemies are

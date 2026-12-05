@@ -305,11 +305,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: git ls-remote --heads origin (2026-11-28 07:00); Actions runs 191-208 cancelled, 209/210 running
 
 ## L031 - The recommended store package name was already one of our app ids
-- Status: open
+- Status: solved
 - Systems: platform, process
 - Symptom: READINESS and ROADMAP recommended `com.sigilbound.game` for the Play app "so it sits beside the tester app", and the owner chose it; only while wiring it did the comment in ProjectSetup.cs show it is also the old Capacitor web-wrapper app's id (`mobile/`, release `android-latest`, signed with the committed test key).
 - Cause: the review compared the store id only with the Unity tester id (`com.sigilbound.unity`) and never grepped the repo for other apps (`mobile/android/app/build.gradle`, `capacitor.config.json`). Android refuses to install an app over one with the same id and a different signing key.
-- Fix: kept the owner's permanent choice (feat/store-config, PLAN step 123); READINESS item 5, PLAY_CONSOLE and ROADMAP now say to uninstall the old Capacitor app before installing from Play, and suggest retiring or re-iding `android-latest` before the closed test.
+- Fix: kept the owner's permanent choice (feat/store-config, PLAN step 123); READINESS item 5, PLAY_CONSOLE and ROADMAP now say to uninstall the old Capacitor app before installing from Play, and suggest retiring or re-iding `android-latest` before the closed test. 2026-12-05: `mobile/` re-id'd to `com.sigilbound.web` (build.gradle applicationId, strings.xml, capacitor.config.json), so only the Unity store build uses `com.sigilbound.game`.
 - Prevention: before recommending an app id, grep the whole repo (`grep -rn "com\.sigilbound\." --include=*.gradle --include=*.json --include=*.cs`) and list every app that already uses it.
 - Related: L030
 - Evidence: mobile/android/app/build.gradle (applicationId "com.sigilbound.game"); unity/Assets/Sigilbound/Editor/ProjectSetup.cs; docs/sigilbound/store/READINESS.md item 5
@@ -1912,3 +1912,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before proposing a name, grep it against GameData (skill names, hero names) and run `dotnet run -c Release -- lore`. Don't rename anything belonging to GameData.Classic (the first 24 heroes) or achievement text without a parity plan. A Unity-only text change to web-pinned data goes through an explicit web-text map, never by loosening the parity check.
 - Related: L187, L188
 - Evidence: unity/Tests~/LoreTests.cs (skill-name check); unity/Assets/Sigilbound/Core/Extras.cs AchievementWebText; docs/sigilbound/story/FIX_LIST.md "Decided and done"
+
+## L190 - The Play readiness review said "DONE, 35 MB headroom" a week after the APK had grown to 182.6 MB
+- Status: solved
+- Systems: store, platform, docs
+- Symptom: READINESS.md (2026-11-28) still marked size DONE with 35 MB headroom, the rating as PEGI 7 and the 11-27 screenshots as "recapture from the next tour", and the launch brief pointed at a STORE_STANDARD.md that existed only on the unmerged PR #78 (so a second one was nearly written beside it). On 12-05 the APK was 182.6 MB (17 MB under Play's 200 MB base limit, 7 MB under our gate), Ashmira's approved costume had moved the expected rating to PEGI 12 / Teen, the upload-key secrets were still missing, and the smoke tour could not supply store frames at all (tester nav with Friends, fresh save, software GL, 1280x720).
+- Cause: the readiness review was a one-off snapshot. Nothing re-checked it when the things it depends on changed (APK size, roster and costumes, nav, the privacy page's hosting), and store items have no CI gate except the SB_STORE compile check.
+- Fix: refreshed READINESS (a dated "what changed" table, items 10, 12, 14 updated, items 19-22 added), wrote docs/sigilbound/store/PLAY_SPECS.md (Play specs beside PR #78's standard) and docs/sigilbound/store/LAUNCH_PLAN.md, turned Unity Analytics and crash reporting off in ProjectSetup, added Settings > Privacy policy, re-id'd the retired mobile/ app, refreshed LISTING.md with a shot list taken from today's build.
+- Prevention: re-run the readiness review (re-measure, not re-read) before every store upload and whenever a stage adds heroes, costumes, permissions, SDKs or nav changes; every status line carries the commit and date it was checked. Before writing a standard or doc a brief names, search open PR branches too (`git log --all -- <path>`), not only main. Store screenshots come only from a store-frames tour (SB_STORE UI, seeded save, real GPU), never from the smoke tour.
+- Related: L031, L057, L004
+- Evidence: docs/sigilbound/store/READINESS.md, docs/sigilbound/store/LAUNCH_PLAN.md, CI run 47474305681 ("APK: 182581270 bytes"), smoke frames 07-summon / 72-battle-mid of that run
+
+## L191 - After a local Unity build in a worktree, Tests~ failed "every shipped file has a credit row" on files nobody committed
+- Status: solved
+- Systems: tests, tooling, store
+- Symptom: the store-look Windows build (tools/store-shots.ps1) ran fine, then `dotnet run` in Tests~ failed the credits check on 75 files: Resources/BuildInfo.txt, Resources/HumanoidClips/biped/*.anim and Resources/SigilMaterials/*.mat. git status also showed ProjectVersion.txt modified and ~700 untracked ProjectSettings/meta files.
+- Cause: a local editor build runs ProjectSetup.Apply and HumanoidClipBaker, which write generated assets into Assets/Resources (some git-ignored, some untracked), and the Hub editor rewrites ProjectVersion.txt. CreditsTests scans the working tree, not the git index, so the generated files count as "shipped". CI never sees them because it starts from a clean checkout.
+- Fix: committed only the real changes by name; restored ProjectVersion.txt; proved the gate by moving the three generated folders/files aside, running Tests~ ("All checks passed."), and moving them back so the next local build stays fast.
+- Prevention: after any local Unity build, never `git add -A` under unity/; `git checkout -- unity/ProjectSettings/ProjectVersion.txt`; run Tests~ with Resources/HumanoidClips, Resources/SigilMaterials and Resources/BuildInfo.txt moved aside (or in a clean worktree). Never `git clean` a worktree with uncommitted new source files.
+- Related: L001, L007
+- Evidence: branch claude/store-launch-b7554f (store-shots builds 2026-12-05), Tests~ CreditsTests output
