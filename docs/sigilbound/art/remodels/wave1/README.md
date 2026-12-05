@@ -50,3 +50,9 @@ trimmed=yes tear_game line; the new meshes are already in band, so they are not 
 | 2026-12-04 | base bodies (2 per hero) and 9 accessory images | 21 images | 84 c |
 | 2026-12-04 | TRELLIS: 6 bodies + 9 items, then 2 extra Ysolde seeds (face check) | 17 models | 34 c |
 | | **Total** | | **$1.66** |
+
+## Real build (run 47447576929 on 8132df13)
+
+Smoke SBTEAR-HERO, untrimmed: hask 1447, pell 32, ysolde 390, wren 608, kettle 161, mira 244 cm2 (the lines in `tear_baseline.txt` now hold these). Only Hask was over his old line (1052, the offline value). Verdict: normal motion, not a visible fault. His worst frame is Death01 frame 2 (falling): armour and tabard stay solid in front and back shots, and the stretch is behind the shield on the forearm while he falls. Offline he measures 1050.
+
+Owner sheets (`owner/<id>_before_after.jpg`): BEFORE = main's shipped model, offline render (hero page front/back, battle front/back); AFTER = real-build hero page and battle shots. The tour films only the first two heroes (Hask, Pell) from behind, so the other four's back views and every hero page back are offline renders of the new model, labelled as such.
