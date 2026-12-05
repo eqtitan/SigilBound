@@ -38,6 +38,7 @@ namespace Sigilbound.Core
             // beside her in the idles, casts and hits (accessory_attach --aim, models/prop_aim.mjs). The jog swings it 64 degrees
             // across her body and the talking fidget lays it flat across her face (77-85 degrees): she moves in the formal walk
             // (11-21) and fidgets with Interact (11-14). Her ultimate is the overhead staff strike (HeroUlts).
+            ["liora"] = new ClipOverride { Run = "Walk_Formal_Loop" },   // gown wave G1: an ankle-length skirt
             ["lune"] = new ClipOverride { Run = "Walk_Formal_Loop", Fidget = new[] { "Idle_Loop", "Interact" } },
             // the same for the other full-gown kit heroes checked frame by frame (roster batch 1)
             // Solenne's hammer strike (Sword_Attack) lunges both legs out through the gown front and back; Punch_Cross/Jab,

@@ -389,6 +389,12 @@
   "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
   "note": "remodel wave R1 2026-12-04 (separate parts): no coat (his portrait's laced vest); the rocket pack is its own mesh, rigid on spine_03 on his back; firework pole rigid on hand_r; goggles and ears rigid on Head: no chains."
  },
+ "liora": {
+  "chains": [],
+  "tool": "accessory_attach.py",
+  "verdict": "gown skirt on skirt chains (G1 2026-12-05; offline sweep done, swing and floor judged in the real build)",
+  "note": "gown wave G1 2026-12-05 (separate parts, pick A): body regenerated in a T-pose with the gown cut at the hips; the ankle-length skirt is a procedural cloth ring (accessory_attach --skirt, her sea-silk swatch tinted to the bodice) on 8 x 4 skirt chains; trident rigid on hand_r, harp rigid on hand_l."
+ },
  "lune": {
   "chains": [],
   "tool": "accessory_attach.py",
