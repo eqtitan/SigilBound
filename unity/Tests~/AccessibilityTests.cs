@@ -239,6 +239,11 @@ static class AccessibilityTests
         check(access.Contains("PlayerPrefs.HasKey(KMotion) ? PlayerPrefs.GetInt(KMotion, 0) == 1 : PhoneReducesMotion()") && access.Contains("\"animator_duration_scale\""),
             "a11y: until the player chooses, Reduce motion follows Android's Remove animations");
 
+        // ---------- the fit rule's last step on every text path (UI_LAYOUT rule 4; L166) ----------
+        string fitText = Between(ui, "public static void FitText(", "\n        }"), button = Between(ui, "public static bool Button(", "\n        }");
+        check(fitText.Contains("TextFit.Cut(text, r.width - 4, px") && fitText.Contains("Cut.Add(text)") && button.Contains("text = ButtonCut(lr, text, px,") && ui.Contains("shown = fits ? text : TextFit.Cut("),
+            "a11y: nav labels (FitText) and button labels shrink, then cut with an ellipsis and log it; they never run past their room");
+
         // ---------- hold time and tap targets ----------
         check(Accessibility.Hold(1) == 1f && Accessibility.Hold(0) < 1f && Accessibility.Hold(2) > 1f && roster.Contains("public static float HoldSeconds => Access.HoldSeconds;"),
             "a11y: hold-to-confirm takes 1 s by default, shorter or longer by choice");
