@@ -180,3 +180,4 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - 2026-12-04 aaa/hair-batch-b: hair batch B (8 kit heroes; Azura waits for #114): hat mode hangBelow 0.08 (helmet/plume trap), crown: false for a floating halo (Aelira) (L154).
 - 2026-12-04 aaa/hair-batch-b (owner review): head objects ride down with the hair (ride: assembly by touching boxes + pieces inside, one drop, lifted in 2 mm steps off the skin); Aelira's halo 4.7 cm; seated helmets/hat cannot drop (0-0.3 cm) and stay.
 - 2026-12-04 aaa/hair-batch-c: batch C (8 kit heroes): drop scaled to the shell height; ponytails ride with the shell (tails); bead circlets gathered as one circlet; kerchiefs and the beret are seated and stay (L154).
+- 2026-12-04 aaa/hair-batch-b: Aelira's horns reshaped by models/horn_shape.mjs (swept back, ridged, sharp; one-texel UV on kit atlases; normalized normals/UVs read via getElement) (L154).
