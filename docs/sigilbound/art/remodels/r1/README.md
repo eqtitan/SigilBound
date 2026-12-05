@@ -8,7 +8,7 @@ goes ahead of wave 2:
 |---|---|---|---|
 | Wenna | shell shards float off in the sword swing; torn chest | the shell fused into the body (bone heat over clavicles and spine) | shell generated alone, rigid on the back socket |
 | Fennick | coat torn open in Hit_Kneel and Run; hat breaks into shards | fused coat and head gear | concept without a long coat; goggles on the head rigid; rocket pack and pole their own items |
-| Lune | slivers off the raised arm in Ult_Channel; torn chest | feather mantle fused over arms and chest | the feather mantle as its own ring on the mantle socket (L158); staff with the owl its own item |
+| Lune | slivers off the raised arm in Ult_Channel; torn chest | feather mantle fused over arms and chest | the feather mantle as its own ring on the mantle socket (L169); staff with the owl its own item |
 | Marrow | casting arm sliced into ribbons; a loose spike at the hip | the pillar fused to the arm and hip | the pillar its own item, rigid in the fist; stone body alone |
 | Astrid | wing membrane smeared through her body in Sword_Attack; floating wing quads in Ult_Whirlwind | wings fused to the back and arms | wings generated alone, on wing chains with the head and shoulder colliders (L091) |
 | Caspian | shards trail off his hip and trident in Run | trident and barnacle bits fused to the hip | trident its own item; helmet rigid on Head with its corals |

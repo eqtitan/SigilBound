@@ -2,6 +2,13 @@
 
 Newest first. In-direction calls the Studio Director made, plus owner decisions. One line each, with the date.
 
+- 2026-12-04 Owner: close open work fast with a way back. (1) Every published main build is tagged `build-NNN` and the
+  APK before it stays downloadable on `unity-previous` (both links in the release notes). (2) A failed main build
+  (checks, build, smoke or layout gate) is reverted automatically: revert PR, merged when its checks pass, main
+  rebuilt, issue to the lead and owner; never a revert of a revert, never past the last `build-NNN`, one at a time.
+  (3) Stages with no art, balance or store change merge automatically once CI, the candidate build and the art + QA
+  gates pass; art, balance and store stages wait for the owner. Labels make it mechanical (`stage:*`). (4) The Unity
+  licence seat flake gets one automatic retry. Runbook: `ROLLBACK.md`; rules: ORG.md §6 and §8.
 - 2026-12-02 Owner (after principal review ITERATE): client-engineer replaces two template roles; pmo retired; audio
   becomes a measured IC; stage candidates are gated before merge; sharper pillars. See KICKOFF.md approved changes.
 - 2026-12-02 Owner: adapted kickoff approved. Principal Fable high; Studio Director on Opus; guided; standard

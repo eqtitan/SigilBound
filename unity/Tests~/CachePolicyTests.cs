@@ -24,5 +24,14 @@ static class CachePolicyTests
         var many = Enumerable.Range(0, 20).Select(i => new CachePolicy.Entry("r" + i, 0, 990 + i * 0.1f)).ToList();
         check(CachePolicy.Evict(many, 1000, cap, hard, recent).Count == 4, "model cache: even recent models are capped at 16 unused");
         check(CachePolicy.Evict(Enumerable.Range(0, 8).Select(i => new CachePolicy.Entry("x" + i, 0, 0)), 1000, cap, hard, recent).Count == 0, "model cache: nothing freed at or under the cap");
+        // Stage 12 gate ("SBMODEL hd corvan: FAILED, falling back" after Corvan loaded fine earlier in the run): a model loaded
+        // long ago, now claimed by a figure that waits a frame to build, must survive the battle start's trim.
+        const float claimFor = 10f;
+        var start = Enumerable.Range(0, 12).Select(i => new CachePolicy.Entry("idle" + i, 0, 200 + i)).ToList();
+        start.Add(new CachePolicy.Entry("corvan", CachePolicy.Holding(0, 999.5f, 1000, claimFor), 50));
+        var ev3 = CachePolicy.Evict(start, 1000, cap, hard, recent);
+        check(!ev3.Contains("corvan") && ev3.Count == 4, "model cache: a model a figure has just claimed is never freed while it waits to build (the oldest idle ones go)");
+        check(CachePolicy.Holding(0, 980f, 1000, claimFor) == 0 && CachePolicy.Holding(2, 999f, 1000, claimFor) == 3 && CachePolicy.Holding(0, -1000f, 1000, claimFor) == 0,
+              "model cache: a claim holds for its seconds only, on top of the figures using it");
     }
 }
