@@ -77,6 +77,11 @@ to the skeleton, and equally on an existing hero's shipped GLB:
    - Take the two `i3d_rig.py` fixes from aaa/remodel-r1b (albedo from the body's own material; `I3D_TURN=180`).
    - A held weapon must be its own part (art-pipeline skill 1b): a club generated in the hand fuses to the leg it
      hangs beside, and then either stretches or cuts the leg open.
+   - Coats, robes and skirts below the hip are their own part (art-pipeline skill 1b, L018): generate the body in
+     trousers and the coat skirt apart, and hang the skirt on a short spring chain. Fused into a P0 body, the fill closes
+     the skirt's underside onto the legs, and that shell folds inside out when a thigh swings back (regen-a's Fabian:
+     5-8 % see-through from behind in Jog and Death01, whatever the weights). `TwoSided.txt` is the fallback only when
+     a separate skirt is not possible.
    - Pose for generation: arms a little away from the body for tight-limbed heroes; NOT a strict T-pose for robes and
      wide sleeves (Fabian tore six times worse from a T-pose).
    - Check the face after P0 and before rigging: TRELLIS can ruin the face of a dark, hatted character, and a
@@ -125,6 +130,8 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
   (0.04). Total 1.01.
 - 2026-12-05 lune portrait match, staff and owl (remodel-programme): two images (0.08) and two TRELLIS (0.04).
   Total 1.13.
+- 2026-12-05 fabian v2 (regen-a): two images and one TRELLIS (0.10). Total 1.23.
+- 2026-12-05 wynn (regen-a): four images (two body, bow, falcon) and three TRELLIS (0.22). Total 1.45.
 - For the record, spent by the remodel session earlier the same day, before this approval and not counted in it: G1
   gown wave 1.36, Wenna 0.26.
 
