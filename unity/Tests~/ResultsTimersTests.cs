@@ -33,6 +33,21 @@ static class ResultsTimersTests
             int freshPaid = fresh.BackpayBossTomes();
             check(paid == 4 && old.tomes == 4 && again == 0 && afterLoad == 0 && re.S.bossTomesBackpaid && farPaid == 10 && freshPaid == 0,
                 $"back-pay: an existing save gets its Act I boss Tomes once (4 at 4-6, 10 past Act I), never twice, not again after a save/load, never to a new save (got {paid}/{again}/{afterLoad}/{farPaid}/{freshPaid})");
+            // Safe after #173 (it ships a build earlier with no marker): only bosses with no best time or a best dated before the
+            // cutoff are back-paid; a boss beaten (or bettered) on or after it was paid by #173 itself.
+            var mixed = new SaveData { started = true, cleared = 25 };   // bosses 1-6, 2-6, 3-6, 4-6 beaten
+            mixed.best[BestTimes.Stage(5)] = new BestTime { t = 300, day = "2026-11-30" };   // before #173: owed
+            /* 2-6 (11): no best time, beaten before best times existed: owed */
+            mixed.best[BestTimes.Stage(17)] = new BestTime { t = 300, day = Game.BossTomeSince };   // on #173's day: already paid
+            mixed.best[BestTimes.Stage(23)] = new BestTime { t = 300, day = "2026-12-09" };   // after #173: already paid
+            var mg = new Game(mixed);
+            int mixedPaid = mg.BackpayBossTomes();
+            var post = new SaveData { started = true, cleared = 12 };   // a player who started on #173's build: both bosses dated after
+            post.best[BestTimes.Stage(5)] = new BestTime { t = 300, day = "2026-12-06" };
+            post.best[BestTimes.Stage(11)] = new BestTime { t = 300, day = "2026-12-07" };
+            int postPaid = new Game(post).BackpayBossTomes();
+            check(mixedPaid == 2 && mixed.tomes == 2 && postPaid == 0,
+                $"back-pay after #173: only bosses first beaten before its Tome (no best time, or a best dated before {Game.BossTomeSince}) are paid; a player who beat them on #173's build gets nothing twice (got {mixedPaid}, {postPaid})");
             check(Game.BackpayToast(4) == "+4 Skill Tomes: one for each Act I boss you have already beaten" && Game.BackpayToast(1).StartsWith("+1 Skill Tome:"), "back-pay: the toast names the reward");
             check(tomes == 10 && replays && act2 && bossesOnly, $"rewards: 1 Skill Tome on each Act I boss first clear, 10 in all, none on replays or in Act II (got {tomes})");
         }

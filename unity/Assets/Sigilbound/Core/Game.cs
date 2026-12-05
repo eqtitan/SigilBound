@@ -421,9 +421,19 @@ namespace Sigilbound.Core
             return r;
         }
         // Owner decision tomes-backpay: a save that cleared Act I bosses before their first-clear Skill Tome existed gets those
-        // Tomes once, on its next launch. The save flag makes it once-only; the count is the Act I bosses already cleared.
+        // Tomes once, on its next launch. The save flag makes it once-only.
+        // #173 (the Tome itself) ships a build earlier and marks nothing, so a boss first beaten on that build was already paid.
+        // Every win records a best time stamped with its UTC day (BestTimes.RecordTime), so a boss counts only when it has no
+        // best time (beaten before best times existed) or its best is dated before BossTomeSince. A boss beaten earlier but
+        // replayed faster since is skipped: it may be under-paid, never paid twice.
+        public const string BossTomeSince = "2026-12-05";   // UTC day #173's build could first reach players (release 2026-12-05 ET)
+        public bool BossClearedBeforeTomes(int idx)
+        {
+            var b = BestOf(BestTimes.Stage(idx));
+            return b == null || string.IsNullOrEmpty(b.day) || string.CompareOrdinal(b.day, BossTomeSince) < 0;
+        }
         public int BossTomesOwed => S.bossTomesBackpaid || !S.started ? 0
-            : Enumerable.Range(0, Math.Min(S.cleared, ClassicStages)).Count(IsBossStage) * Curve.ActIBossFirstClearTome;
+            : Enumerable.Range(0, Math.Min(S.cleared, ClassicStages)).Count(i => IsBossStage(i) && BossClearedBeforeTomes(i)) * Curve.ActIBossFirstClearTome;
         public int BackpayBossTomes()
         {
             if (S.bossTomesBackpaid || !S.started) return 0;
