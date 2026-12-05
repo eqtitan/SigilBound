@@ -289,8 +289,8 @@ namespace Sigilbound.Core
             float rut = MathF.Exp(-(rd / rw) * (rd / rw)), lip = MathF.Exp(-((rd - rw * 1.5f) / 0.06f) * ((rd - rw * 1.5f) / 0.06f));
             c = FloorRgb.Lerp(c, dark * 1.6f, rut * 0.5f);                                                         // the ruts, pressed and damp
             c = c * (1 + 0.1f * lip);                                                                             // the pushed-up lips
-            float wet = rut * Smooth(0.6f, 0.68f, Fbm(x * 0.35f, z * 0.35f + 4f, 609, 3));                         // water standing in the ruts: sky-grey, not black
-            FloorRgb water = FloorRgb.Lerp(dark * 1.3f, new FloorRgb(0.25f, 0.22f, 0.18f), 0.55f + 0.25f * Fbm(x * 1.5f, z * 0.5f, 629, 2));   // muddy, brown-grey (a sky-blue tint read as a glitch stripe, reviewer)
+            float wet = rut * Smooth(0.52f, 0.6f, Fbm(x * 0.35f, z * 0.35f + 4f, 609, 3));   // more and longer puddles (reviewer could not find one)                         // water standing in the ruts: sky-grey, not black
+            FloorRgb water = FloorRgb.Lerp(dark * 1.3f, new FloorRgb(0.34f, 0.31f, 0.26f), 0.6f + 0.25f * Fbm(x * 1.5f, z * 0.5f, 629, 2));   // muddy, brown-grey (a sky-blue tint read as a glitch stripe, reviewer)
             c = FloorRgb.Lerp(c, water, Smooth(0.35f, 0.6f, wet) * 0.8f);
             float hump = Smooth(0.42f, 0.12f, ad) * Smooth(0.45f, 0.62f, Fbm(x * 0.7f, z * 0.7f, 611, 3));        // grass between the ruts
             c = FloorRgb.Lerp(c, ground * (0.95f + 0.2f * Fbm(x * 9f, z * 9f, 613, 2)), hump * 0.8f);
@@ -327,9 +327,10 @@ namespace Sigilbound.Core
             FloorRgb s = slab * tone * (0.88f + 0.2f * Fbm(x * 3f, z * 3f, 655, 3)) * (0.8f + 0.2f * Smooth(0f, -0.06f, sd));
             s = FloorRgb.Lerp(s, slab * new FloorRgb(0.78f, 0.9f, 0.62f), Smooth(0.6f, 0.7f, Fbm(x * 2f + ix, z * 2f, 657, 3)) * 0.65f);   // lichen
             s = FloorRgb.Lerp(s, dark * 0.6f, Crackle(x, z, 659, 1.8f, 0.01f) * 0.7f);
+            s = s * (0.72f + 0.28f * Smooth(-0.01f, -0.09f, sd));                                                    // darker toward the edge: sunk in
             float lipBand = Smooth(-0.07f, -0.02f, sd) * (1 - Smooth(-0.02f, 0f, sd));                                   // a lit edge where the slab meets the soil
             s = FloorRgb.Lerp(s, slab * 1.35f, lipBand * (u < 0 || v > 0 ? 0.6f : 0.2f));
-            s = FloorRgb.Lerp(s, new FloorRgb(0.78f, 0.82f, 0.86f), Smooth(-0.06f, -0.01f, sd) * Smooth(0.62f, 0.74f, Fbm(x * 3f, z * 3f, 663, 2)) * 0.5f);   // patches of frost rime on the edges (a full rim read as a white frame)
+            s = FloorRgb.Lerp(s, new FloorRgb(0.88f, 0.92f, 0.97f), Smooth(-0.06f, -0.01f, sd) * Smooth(0.6f, 0.72f, Fbm(x * 3f, z * 3f, 663, 2)) * 0.8f);   // patches of frost rime on the edges (a full rim read as a white frame)
             float seam = Smooth(-0.015f, 0.02f, sd);
             if (sd > 0.02f) return FloorRgb.Lerp(FloorRgb.Lerp(dark * 1.6f, under, 0.4f), under, Smooth(0.02f, 0.07f, sd));   // the sunk seam: soil, soft
             return Place(s, dark * 1.4f, seam * 0.8f, px, pz, Hash(ix, iz, 661), under);
@@ -385,7 +386,8 @@ namespace Sigilbound.Core
                 // a fused sheet: the cell's shape inset, sand seen through a pale green-blue, crazed, a soft sheen across
                 float a = Smooth(inset - 0.12f, inset, edge);
                 float ang = Hash(ix, iz, 719) * 3.14159f, along = (x - px) * MathF.Cos(ang) + (z - pz) * MathF.Sin(ang);
-                FloorRgb g = FloorRgb.Lerp(sand * 0.9f, glass * 1.3f, 0.62f) * (0.9f + 0.16f * Fbm(x * 4f, z * 4f, 713, 2));   // build 47508590953: the 38% mix read as grey flagstones in the game light
+                float rimLit = Smooth(inset + 0.14f, inset - 0.02f, edge);                                                  // near the sheet's edge
+                FloorRgb g = FloorRgb.Lerp(FloorRgb.Lerp(dark * 1.3f, glass * 0.85f, 0.55f), glass * 1.55f, rimLit * 0.85f) * (0.9f + 0.16f * Fbm(x * 4f, z * 4f, 713, 2));   // smoky centre, bright rim (reviewer: matte mint stones)   // build 47508590953: the 38% mix read as grey flagstones in the game light
                 g = g * (1 + 0.4f * Smooth(0.45f, 0f, MathF.Abs(along - 0.1f)));                                        // the sheen
                 g = FloorRgb.Lerp(g, glass * 1.7f, Crackle(x, z, 715, 3.2f, 0.007f) * 0.7f);                             // crazed: bright fracture lines catch the light
                 g = FloorRgb.Lerp(dark * 1.1f, g, Smooth(inset - 0.12f, inset - 0.05f, edge));                            // the fused rim
@@ -587,14 +589,14 @@ namespace Sigilbound.Core
                 case FloorKind.Barrow:
                     m = Bits(x, z, 0.22f, 731, 0.08f, 0.22f, out t) * (on * 0.4f + off);                                  // a few pale stones
                     r = FloorRgb.Lerp(r, new FloorRgb(0.58f, 0.56f, 0.52f) * (0.7f + 0.3f * t), m * 0.8f);
-                    r = FloorRgb.Lerp(r, new FloorRgb(0.56f, 0.6f, 0.64f) * (0.9f + 0.15f * Fbm(x * 6f, z * 6f, 737, 2)), Smooth(0.66f, 0.76f, Fbm(x * 0.6f, z * 0.6f, 733, 3)) * (on * 0.15f + off * 0.3f));   // a rime of frost in the hollows
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.8f, 0.84f, 0.9f) * (0.9f + 0.15f * Fbm(x * 6f, z * 6f, 737, 2)), Smooth(0.64f, 0.72f, Fbm(x * 0.6f, z * 0.6f, 733, 3)) * (on * 0.3f + off * 0.6f));   // cool white frost you can see   // a rime of frost in the hollows
                     m = Sticks(x, z, 0.45f, 735, 0.45f, 0.3f, 0.012f) * off;                                              // dead grass blades
                     r = FloorRgb.Lerp(r, c * 1.3f + new FloorRgb(0.06f, 0.05f, 0.02f), m * 0.8f);
                     break;
                 case FloorKind.Paving:
                     m = Bits(x, z, 0.24f, 741, 0.2f, 0.22f, out t) * (on * 0.45f + off);                                  // fallen chips of the flags
                     r = FloorRgb.Lerp(r, a * (0.75f + 0.45f * t), m);
-                    r = FloorRgb.Lerp(r, new FloorRgb(0.24f, 0.32f, 0.14f) * (0.8f + 0.4f * Fbm(x * 8f, z * 8f, 743, 2)), Smooth(0.6f, 0.68f, Fbm(x * 0.8f, z * 0.8f, 745, 3)) * (on * 0.35f + off * 0.6f));   // moss
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.24f, 0.32f, 0.14f) * (0.8f + 0.4f * Fbm(x * 8f, z * 8f, 743, 2)), Smooth(0.6f, 0.68f, Fbm(x * 0.8f, z * 0.8f, 745, 3)) * (on * 0.08f + off * 0.5f));   // moss, little on the flags (it smeared across them)
                     m = Bits(x, z, 0.22f, 747, 0.18f, 0.2f, out t) * off;                                                // leaves
                     r = FloorRgb.Lerp(r, new FloorRgb(0.5f, 0.36f, 0.14f) * (0.7f + 0.5f * t), m * 0.85f);
                     break;
