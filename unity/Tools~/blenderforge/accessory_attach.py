@@ -378,9 +378,13 @@ def add_lash(a, o, arm, bname, key, groups, head):
         bv = [bm.verts.new(v) for v in vs]
         groups[f"sb_{base}_{j}"] = [(n0 + i, 1.0) for i in range(len(bv))]
         n0 += len(bv)
+        lf = []
         for q, f in enumerate(fs):
-            face = bm.faces.new([bv[i] for i in f])
+            face = bm.faces.new([bv[i] for i in f]); lf.append(face)
             for t_, l in enumerate(face.loops): l[uvb].uv = pool[(q * 4 + t_) % len(pool)]
+        # outward normals: oval_links winds its quads one way for every link, which faced some inward (the culled near wall
+        # showed as see-through specks on Pike's chain, solid_check 0.24%)
+        bmesh.ops.recalc_face_normals(bm, faces=lf)
     bm.normal_update(); bm.to_mesh(o.data); bm.free()
     mw = arm.matrix_world
     bpy.context.view_layer.objects.active = arm
@@ -420,8 +424,11 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
         # under a cape (Ashmira, real-build review 2026-12-05: the tail's sweep 30 cm back ran through the cape, which showed
         # a red slit with the tail poking out): it drops close behind the legs to below the hem, then curls back and out
         # and behind her left leg, not the gap between the thighs (from the front it showed as a red stripe to the floor)
-        ctrl = [Vector(c) for c in ((0, 0, 0), (0.04, 0.045, -0.09), (0.08, 0.06, -0.28), (0.09, 0.08, -0.50),
-                                    (0.13, 0.15, -0.66), (0.21, 0.24, -0.76))]
+        # (real build 47551939741: from the front the first 30 cm still hung in the gap between her thighs as a red stripe, and
+        # face down it rose through the cape): it now leaves the root sideways, 10 cm left and 8 cm back by 20 cm down, so it
+        # sits behind her left thigh from the front and lies out to the side when she is face down
+        ctrl = [Vector(c) for c in ((0, 0, 0), (0.07, 0.035, -0.06), (0.11, 0.08, -0.20), (0.12, 0.10, -0.42),
+                                    (0.16, 0.16, -0.62), (0.24, 0.25, -0.74))]
     # resample the control polyline by arc length to L
     seg = [(ctrl[i + 1] - ctrl[i]).length for i in range(len(ctrl) - 1)]; tot = sum(seg); k = L / tot
     def at(s):   # s in 0..1 of the length
@@ -834,6 +841,14 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, arc=None, K_=
     if fc.normal.dot(cdir) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
     me = bpy.data.meshes.new("skirt"); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new("skirt", me); bpy.context.scene.collection.objects.link(o)
+    if inset_ > 0:
+        # an underlap panel (behind a vent) rides the pelvis alone: a chain of its own at the centre back sat inside the hips
+        # collider (PhysicsTests, Pike sb_8_1 5.9 cm in); it is narrow and set in, so the tails' own chains carry the motion
+        vg = o.vertex_groups.new(name="pelvis"); vg.add([v.index for v in o.data.vertices], 1.0, "REPLACE")
+        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); body.select_set(True)
+        bpy.context.view_layer.objects.active = body; bpy.ops.object.join()
+        print(f"[acc] skirt: underlap panel behind the vent, rigid on the pelvis, set in {inset_:.3f} m")
+        return
     # chains: K evenly over the open arc, J bones down the generatrix, under the pelvis
     tk = [a0 + (a1 - a0) * (k + 0.5) / K for k in range(K)]
     base = max([0] + [int(b.name.split("_")[1]) + 1 for b in arm.data.bones if b.name.startswith("sb_") and b.name.count("_") == 2 and int(b.name.split("_")[1]) < 20])
