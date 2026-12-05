@@ -953,7 +953,7 @@ def main():
                 k = size / (hi.x - lo.x); c = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
                 hp = head(bname) + b_off(off) * 0.0
                 top = max(p.z for p in BP if (Vector((p.x, p.y)) - Vector((hp.x, hp.y))).length < 0.12)
-                M = Matrix.Translation(Vector((hp.x, hp.y, top - 0.03))) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                M = Matrix.Translation(Vector((hp.x, hp.y - a.fwd.get(key, 0.0), top - 0.03 + a.lift.get(key, 0.0)))) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)   # --lift ITEM=-M sinks a helm over the head (Aurelia, G1); --fwd moves it forward
             else:
                 if key in a.yaw or key in a.pitch:
                     # --pitch / --yaw on a rigid item (wave R1): TRELLIS lays an item seen from behind its own way (L048):
