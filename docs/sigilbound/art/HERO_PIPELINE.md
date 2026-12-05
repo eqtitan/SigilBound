@@ -67,9 +67,11 @@ cloth on a rebuilt model.
 The step is `node unity/Tools~/models/solidify.mjs HERO [IN.glb] [OUT_DIR]` (driver) with
 `unity/Tools~/blenderforge/i3d_solidify.py` (headless Blender 4.2). It runs right after the TRELLIS output is rigged
 to the skeleton, and equally on an existing hero's shipped GLB:
-1. **Close:** `solid_fill.mjs` patches the real holes (never across parts that move apart); every sheet gets a thin
-   thickness; a voxel remesh (about 6 mm at hero size) turns the lot into one watertight skin; inner cavities and loose
-   chips are dropped. Single-layer capes and hems come out with real thickness.
+1. **Close:** `solid_fill.mjs` patches the real holes (never across parts that move apart). An interior fill then
+   marks every voxel that the surface encloses (rays in at least 23 of 26 directions meet it within 60 cm) as solid,
+   so a slit gets a solid floor and no inner wall is left; the space between two limbs stays empty. Every sheet gets a
+   thin thickness, and a voxel remesh (about 7 mm at hero size) turns the lot into one watertight skin. Loose chips are
+   dropped. Single-layer capes and hems come out with real thickness.
 2. **Decimate** to the top of the hero's rarity band (Common 12k, Rare 15k, Epic 19k, Legendary 24k, Mythical 30k).
 3. **Clean UVs:** a new layout with padded islands.
 4. **Re-bake, seamless:** every map (albedo, glow, metal) is re-baked texel by texel from the source surface. Texels
@@ -200,7 +202,7 @@ Legendary 19-24k, Mythical 24-30k): decimate in the same pass, then re-run solid
 | Batch | Heroes | Branch | Sheet |
 |---|---|---|---|
 | P1-S0 | odo | claude/hero-solids-1c4b62 | docs/sigilbound/art/p1/odo_p1_before_after.jpg (third pass, FAIL) |
-| P0-R0 | odo (then kharra, saskia) | claude/hero-solids-1c4b62 | first P0 run on Odo, not committed, not reviewed: 15.8k -> 11.6k triangles, see-through 17.6 % -> 1.0 %; open: inner wall behind unclosed slits, pale speckle under the hood |
+| P0-R0 | odo (then kharra, saskia) | claude/hero-solids-1c4b62 | Odo run 4, not committed, not reviewed: 15.8k -> 11.6k triangles, see-through 17.6 % -> 0.45 % worst view, no open edges; open: specks above the 0.3 % gate, a pale patch under the left hood flap, tear area 27.9k against a 12.4k line (the side strips that join his cape to his arm in the source) |
 | P1-S1 | perpetua nettle kharra rook | (filled offline, not committed) | superseded: these go through P0 |
 
 ### Odo's three reviews (2026-12-05) and the open blockers

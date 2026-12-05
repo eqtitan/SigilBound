@@ -31,7 +31,7 @@ function rarityOf(id) {
 
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
-const vals = new Set(["--tris", "--tex", "--voxel"].map(opt).filter(Boolean));
+const vals = new Set(["--tris", "--tex", "--voxel", "--vote"].map(opt).filter(Boolean));
 const [hero, inArg, outArg] = argv.filter((a) => !a.startsWith("--") && !vals.has(a));
 const srcDir = path.join(HERE, "heroes_hd"), src = inArg || path.join(srcDir, `SB_Hero_${hero}_HD.glb`);
 const outDir = outArg || srcDir; fs.mkdirSync(outDir, { recursive: true });
@@ -63,6 +63,61 @@ const inDir = path.dirname(src);
 for (const [name, exts] of [["albedo", ["jpg", "png"]], ["glow", ["png", "jpg"]], ["mat", ["png", "jpg"]]]) for (const e of exts) {
   let f = path.join(inDir, `SB_Hero_${hero}_HD_${name}.${e}`); if (!fs.existsSync(f)) f = path.join(srcDir, `SB_Hero_${hero}_HD_${name}.${e}`);
   if (fs.existsSync(f) && !maps[name]) maps[name] = path.resolve(f);
+}
+// Interior fill: a voxel is INSIDE when rays along at least VOTE of the 26 grid directions meet the hero's surface
+// within 60 cm. Everything enclosed becomes solid, so a slit the patches left open gets a solid floor instead of
+// showing a hollow inside, and the remesh makes no inner wall. The gap between two limbs is open in most directions,
+// so it stays empty (no webbing). The fill never contains a surface voxel, so it stays under the skin; its blocky
+// faces only show in a slit, smoothed by the remesh.
+{
+  let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < P.length; i += 3) for (let c = 0; c < 3; c++) { if (P[i + c] < mn[c]) mn[c] = P[i + c]; if (P[i + c] > mx[c]) mx[c] = P[i + c]; }
+  const v = voxel, pad = 2, n = [0, 1, 2].map((c) => Math.ceil((mx[c] - mn[c]) / v) + 2 * pad), [nx, ny, nz] = n, N = nx * ny * nz;
+  const S = new Uint8Array(N), at = (x, y, z) => (z * ny + y) * nx + x;
+  const put = (p) => { const x = Math.floor((p[0] - mn[0]) / v) + pad, y = Math.floor((p[1] - mn[1]) / v) + pad, z = Math.floor((p[2] - mn[2]) / v) + pad; S[at(x, y, z)] = 1; };
+  for (let t = 0; t < I.length; t += 3) {
+    const a = [P[I[t] * 3], P[I[t] * 3 + 1], P[I[t] * 3 + 2]], b = [P[I[t + 1] * 3], P[I[t + 1] * 3 + 1], P[I[t + 1] * 3 + 2]], c = [P[I[t + 2] * 3], P[I[t + 2] * 3 + 1], P[I[t + 2] * 3 + 2]];
+    const L = Math.max(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]));
+    const k = Math.max(1, Math.ceil(L / (v * 0.45)));
+    for (let i = 0; i <= k; i++) for (let j = 0; j <= k - i; j++) { const u = i / k, w = j / k, q = 1 - u - w; put([a[0] * q + b[0] * u + c[0] * w, a[1] * q + b[1] * u + c[1] * w, a[2] * q + b[2] * u + c[2] * w]); }
+  }
+  const count = new Uint8Array(N), dist = new Uint8Array(N), VOTE = +(opt("--vote") || 23);
+  for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (!dx && !dy && !dz) continue;
+    const R = Math.min(250, Math.round(0.6 / v / Math.hypot(dx, dy, dz)));
+    dist.fill(0);
+    for (let zi = 0; zi < nz; zi++) { const z = dz > 0 ? nz - 1 - zi : zi, z2 = z + dz; if (z2 < 0 || z2 >= nz) continue;
+      for (let yi = 0; yi < ny; yi++) { const y = dy > 0 ? ny - 1 - yi : yi, y2 = y + dy; if (y2 < 0 || y2 >= ny) continue;
+        for (let xi = 0; xi < nx; xi++) { const x = dx > 0 ? nx - 1 - xi : xi, x2 = x + dx; if (x2 < 0 || x2 >= nx) continue;
+          const q = at(x2, y2, z2), p = at(x, y, z);
+          const d = S[q] ? 1 : dist[q] ? dist[q] + 1 : 0;
+          if (d && d <= R) { dist[p] = d; count[p]++; }
+        } } }
+  }
+  const inside = new Uint8Array(N); let ni = 0;
+  for (let p = 0; p < N; p++) if (!S[p] && count[p] >= VOTE) inside[p] = 1;
+  // keep only voxels with no empty neighbour (one voxel under the surface), then emit the faces that border non-fill
+  const nb = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const keep = new Uint8Array(N);
+  for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
+    const p = at(x, y, z); if (!inside[p]) continue;
+    keep[p] = 1; ni++;   // no erosion: the fill must overlap the shell's inner side, or a thin void (an inner wall) survives
+  }
+  const bp = [], bi = [];
+  const corner = (x, y, z) => [mn[0] + (x - pad) * v, mn[1] + (y - pad) * v, mn[2] + (z - pad) * v];
+  const quad = (a, b, c, d) => { const k = bp.length / 3; for (const q of [a, b, c, d]) bp.push(...q); bi.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
+    if (!keep[at(x, y, z)]) continue;
+    const c = (i, j, k) => corner(x + i, y + j, z + k);
+    if (!keep[at(x + 1, y, z)]) quad(c(1, 0, 0), c(1, 1, 0), c(1, 1, 1), c(1, 0, 1));
+    if (!keep[at(x - 1, y, z)]) quad(c(0, 0, 0), c(0, 0, 1), c(0, 1, 1), c(0, 1, 0));
+    if (!keep[at(x, y + 1, z)]) quad(c(0, 1, 0), c(0, 1, 1), c(1, 1, 1), c(1, 1, 0));
+    if (!keep[at(x, y - 1, z)]) quad(c(0, 0, 0), c(1, 0, 0), c(1, 0, 1), c(0, 0, 1));
+    if (!keep[at(x, y, z + 1)]) quad(c(0, 0, 1), c(1, 0, 1), c(1, 1, 1), c(0, 1, 1));
+    if (!keep[at(x, y, z - 1)]) quad(c(0, 0, 0), c(0, 1, 0), c(1, 1, 0), c(1, 0, 0));
+  }
+  wr("fill_pos.f32", Float32Array.from(bp)); wr("fill_idx.u32", Uint32Array.from(bi));
+  console.log(`interior fill: grid ${nx}x${ny}x${nz}, ${ni} solid voxels (${(ni * v * v * v * 1000).toFixed(1)} litres), ${bi.length / 3} fill faces, vote ${VOTE}/26`);
 }
 const tex = +(opt("--tex") || 1024);
 fs.writeFileSync(path.join(work, "in.json"), JSON.stringify({ voxel, targetTris: target, tex, origTris, maps }));
