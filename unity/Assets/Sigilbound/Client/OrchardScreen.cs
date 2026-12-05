@@ -40,6 +40,11 @@ namespace Sigilbound.Client
             if (!G.OrchardOpen || G.S.modes == null || G.S.modes.tips.Contains(OrchardTip) || App.NoSave) return;
             G.S.modes.tips.Add(OrchardTip); Save();
             Sound.I?.Play("epic", 1, 1, 0);
+            OrchardRevealModal();
+        }
+        // The pop-up itself (ShotsMode captures it at every shape: the story text must fit).
+        void OrchardRevealModal()
+        {
             Modal("A secret path opens", 250, b =>
             {
                 Ui.Text(new Rect(b.x, b.y, b.width, 130), Game.OrchardRevealText, 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);

@@ -143,9 +143,9 @@ namespace Sigilbound.Core
         public static float CardBottom(float tap) => CardTop(tap) + 92 + tap;
         // Each stage tile with its best time on its own line under it (stage 12 art gate: the time sat on the tile's frame).
         public const float TileGap = 20;
-        // The open grove's story line (Game.GroveLore) sits between its header and its tiles: three lines of 11 pt at the
-        // narrowest phone width.
-        public const float LoreH = 50;
+        // The open grove's story line (Game.GroveLore) sits between its header and its tiles: three lines of 11 pt (lines are at most
+        // 150 characters, LoreTests) in the 390-unit column, with room for a fourth.
+        public const float LoreH = 58;
         public static float OpenGroveH(float tap) => 64 + LoreH + 2 * (tap + TileGap);
         public static float Content(float tap, int groves) => CardBottom(tap) + Gap + groves * Row + LoreH + 2 * (tap + TileGap) + 80;
         // The grove holding the next stage, and the order the screen draws the groves in: that one first, under the Seeds card.

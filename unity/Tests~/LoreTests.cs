@@ -121,9 +121,9 @@ static class LoreTests
         texts.Add(("orchard reveal", Game.OrchardRevealText)); texts.Add(("orchard intro", Game.OrchardIntroText)); texts.Add(("orchard awaken", Game.AwakenText));
         for (int i = 0; i < Game.GroveLore.Length; i++) texts.Add(($"grove {i + 1} {Game.GroveNames[i]}", Game.GroveLore[i]));
         int groves = Game.OrchardStages / Game.OrchardBossEvery;
-        check(Game.GroveNames.Length == groves && Game.GroveLore.Length == groves && Game.GroveNames.Distinct().Count() == groves && Game.GroveNames.All(n => n.Length <= 18)
+        check(Game.GroveNames.Length == groves && Game.GroveLore.Length == groves && Game.GroveNames.Distinct().Count() == groves && Game.GroveNames.All(n => n.Length <= 18) && Game.GroveLore.All(l => l.Length <= 150)
               && Game.GroveLore[groves - 1].Contains(GameData.Hero(Game.MythicalId).ShortName),
-            $"lore: every Orchard grove has its own short name and a story line, and the last grove names {GameData.Hero(Game.MythicalId).ShortName} ({groves} groves)");
+            $"lore: every Orchard grove has its own short name and a story line of at most 150 characters (it fits the open grove), and the last grove names {GameData.Hero(Game.MythicalId).ShortName} ({groves} groves)");
         var cdir = Path.GetDirectoryName(Find("docs/sigilbound/concepts/concepts.json") ?? "");
         int stories = 0;
         if (!string.IsNullOrEmpty(cdir)) foreach (var s in ConceptStories(cdir)) { texts.Add(s); stories++; }
