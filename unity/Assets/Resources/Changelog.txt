@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Wenna remade
+change: Wenna Shellback is rebuilt from her portrait: olive skin, a teal shell and a short coral club.
+change: She strikes with a thrust and blocks by ducking into her shell, so her club no longer passes through it.
+
 ## 2026-12-05 | Lune remade
 fix: Lune is rebuilt from her portrait: her robe no longer tears into strips when she moves or falls.
 fix: Lune's robe skirt is real cloth now and sways around her legs as she walks, swings and falls.
