@@ -55,7 +55,7 @@ except what it already dropped (normal maps, metal reflection).
 6. **Trilinear filtering** on every hero map, 2x anisotropic on the albedo (`HeroModels.LoadKtx`).
 7. **Hero page** (`Client/App.HeroCamera.cs`):
    - camera: 7 deg pitch, 28 deg lens, fitted head-to-feet into the 3D strip of the page (`BattleLine.Fit`, like the
-     Home team camera), following the page as it scrolls; the strip is at least 330 layout units tall (was 230; taller in portrait, B8), so the
+     Home team camera), following the page as it scrolls; the strip is at least 356 layout units tall (was 230; taller in portrait, B8), so the
      hero is about 40% bigger, and the fit stops 28 units above it so the feet stay clear of the hint;
    - studio light: warm key from upper left front, cool back kicker tinted by the hero's element, soft cool fill;
      independent of the sky (noon and midnight look the same), eased in and out;

@@ -47,7 +47,7 @@ namespace Sigilbound.Client
         const float CloseKey = 1f, CloseKick = 1f;   // the close-up's key and kicker, relative to the full-body page (a boost blew whites)
         const float CloseHeadroom = 1.0f;   // the close-up frames this far above the head top: horns, crowns and halos stay clear of the button
         GameObject _heroHalo, _heroPool, _heroCard;
-        public const float HeroStageH = 330f;          // DrawHero's 3D strip height (layout units)
+        public const float HeroStageH = 356f;          // DrawHero's 3D strip height (layout units); 330 -> 356: heroes about 8% larger (reviewer)
         const float HeroClearRadius = 4.7f;            // x hero scale: scenery hidden around the hero on the page (7 m at 1.5)
         // Where the ground cuts each quad, as a texture v (0 = bottom): centre height / quad height below the middle. The textures
         // fade to clear toward that line, so the quads melt into the ground instead of ending in a straight edge (L168).

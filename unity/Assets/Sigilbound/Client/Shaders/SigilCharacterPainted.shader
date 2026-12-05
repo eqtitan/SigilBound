@@ -189,6 +189,8 @@ Shader "Sigilbound/CharacterPainted"
             static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
             static const float kKickBright = 0.85;     // the kicker eases off on bright paint by up to this share (white shirts, crowns, Aurelia's yellow cape: it is for the dark heroes)
             static const float kEnvLift = 0.2;         // share of the lifted highlight colour in the metal reflection (1 = all: pale dark metal)
+            static const float kBattleDarkRim = 1.0;   // battle only (no studio light): extra element rim on dark paint at true edges, so a
+                                                       // dark-clad hero's body separates from dark ground (owner: "can't really see vex")
             static const float kEdgeBright = 0.7;      // share of the rim and sheen removed on fully bright paint (brightEase)
             static const float kEdgeTrue = 0.8;        // a camera-facing surface counts as at least this "facing" for every edge term
             static const float kKickBody = 3.0;        // the kicker lights the surface in its own colour: hue x (albedo luminance x this), ...
@@ -322,7 +324,7 @@ Shader "Sigilbound/CharacterPainted"
                 // 47508595181: Odo's club and Brega's armour went pale all over, the rim covering whole parts).
                 rim *= lerp(kRimFacing, 1.0, smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
                 float darkEdge = darkness * edgeOnly;
-                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + kDarkRim * darkEdge) * brightEase;
+                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
                 float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * ao;
                 float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
                 // The kicker multiplies the surface's colour (reviewer, run 47545360463: as an added near-white it replaced the
