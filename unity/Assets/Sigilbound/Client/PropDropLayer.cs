@@ -1,0 +1,282 @@
+// Long props laid down when a hero goes down (Core/Kit/PropDrop.cs): while a death or defeat clip plays (Style.Death, Style.Defeat),
+// after the animation each frame the prop hand turns so the prop lies flat beside the body, its tip on the ground, eased in over
+// PropDrop.Fade. The prop's axis is measured once from the skinned mesh (the vertices weighted to the hand or its fingers), so a
+// remodel needs no table. Added by CharacterView.Create to the heroes PropDrop lists.
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using Sigilbound.Core;
+
+namespace Sigilbound.Client
+{
+    [DefaultExecutionOrder(130)]   // after the animation (HumanoidRig -50), before body physics (150) and springs (200)
+    public sealed class PropDropLayer : MonoBehaviour
+    {
+        CharacterView _v; HeroModel _m; Transform _hand; Vector3 _axis, _side, _heading; float _reach, _back, _w; bool _ok, _measured, _hasHeading;
+        Transform[] _body; string _handSide;   // body capsules' bones (PropDrop.Rest keeps the prop out of the body)
+        // worn pieces (PropDrop.Accessories): bone, mode, its axis in the bone's frame and length (Swing), the flight's progress (Fly)
+        sealed class Acc { public Transform Bone; public PropDrop.AccMode Mode; public Vector3 Axis, RestPos; public Quaternion RestRot; public float Reach, Fly; }
+        readonly List<Acc> _accs = new List<Acc>(); bool _accBound;
+        static readonly Regex Finger = new Regex("^(index|middle|ring|pinky|thumb)_0[123]_([lr])$");
+
+        public static void Attach(CharacterView v)
+        {
+            if (v == null || v.Unit == null || v.Unit.Titan || v.Unit.Template == null) return;
+            string id = v.Unit.Template.Id; if (!PropDrop.On(id) && !PropDrop.HasAccessories(id) && !PropDrop.HasShield(id)) return;
+            if (v.GetComponent<PropDropLayer>() == null) v.gameObject.AddComponent<PropDropLayer>();
+        }
+
+        void Bind()
+        {
+            if (_v == null) _v = GetComponent<CharacterView>();
+            if (_v == null || _m == _v.Hero) return;
+            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null;
+        }
+
+        // The long prop in either hand, from the skinned meshes: the hand with the most vertices past PropDrop.MinFar wins.
+        void Measure()
+        {
+            _measured = true;
+            if (_m == null || _m.Root == null) return;
+            PropDrop.Prop best = default; Transform bestHand = null; Matrix4x4 bestBind = default; string bestSide = null;
+            foreach (var side in new[] { "r", "l" })
+                foreach (var smr in _m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    var mesh = smr.sharedMesh; if (mesh == null || !mesh.isReadable) continue;
+                    var bones = smr.bones; int h = -1; var own = new HashSet<int>();
+                    for (int i = 0; i < bones.Length; i++)
+                    {
+                        if (bones[i] == null) continue; string n = bones[i].name;
+                        if (n == "hand_" + side) { h = i; own.Add(i); }
+                        else { var fm = Finger.Match(n); if (fm.Success && fm.Groups[2].Value == side) own.Add(i); }
+                    }
+                    if (h < 0) continue;
+                    var bind = mesh.bindposes[h]; Vector3 joint = bind.inverse.MultiplyPoint3x4(Vector3.zero);   // the hand joint in mesh space
+                    var verts = mesh.vertices; var bw = mesh.boneWeights; var offsets = new List<V3>();
+                    for (int v = 0; v < verts.Length && v < bw.Length; v++)
+                    {
+                        var w = bw[v]; int b = w.boneIndex0; float top = w.weight0;
+                        if (w.weight1 > top) { top = w.weight1; b = w.boneIndex1; }
+                        if (w.weight2 > top) { top = w.weight2; b = w.boneIndex2; }
+                        if (w.weight3 > top) { b = w.boneIndex3; }
+                        if (!own.Contains(b)) continue;
+                        var d = verts[v] - joint; offsets.Add(new V3(d.x, d.y, d.z));
+                    }
+                    if (PropDrop.Measure(offsets, out var p) && p.Verts > best.Verts) { best = p; bestHand = bones[h]; bestBind = bind; bestSide = side; }
+                }
+            if (bestHand == null) return;
+            // mesh-space axis into the hand bone's own frame (what its localToWorldMatrix maps to the world)
+            _axis = bestBind.MultiplyVector(new Vector3((float)best.Axis.X, (float)best.Axis.Y, (float)best.Axis.Z)).normalized;
+            _side = bestBind.MultiplyVector(new Vector3((float)best.Side.X, (float)best.Side.Y, (float)best.Side.Z)).normalized;
+            _reach = (float)best.Reach; _back = (float)best.Back; _hand = bestHand; _handSide = bestSide; _ok = true;
+        }
+
+        // The worn pieces' bones, and for Swing pieces their axis from the vertices bound to them (bone head to the far end).
+        void BindAccessories()
+        {
+            _accBound = true;
+            if (_m == null || _m.Root == null || !PropDrop.Accessories.TryGetValue(_v.Unit.Template.Id, out var list)) return;
+            foreach (var (bone, mode) in list)
+            {
+                var t = BodyShaper.Find(_m.Root.transform, bone); if (t == null) continue;
+                var a = new Acc { Bone = t, Mode = mode, RestPos = t.localPosition, RestRot = t.localRotation };
+                if (mode == PropDrop.AccMode.Swing)
+                {
+                    foreach (var smr in _m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    {
+                        var mesh = smr.sharedMesh; if (mesh == null || !mesh.isReadable) continue;
+                        int bi = System.Array.IndexOf(smr.bones, t); if (bi < 0) continue;
+                        var bind = mesh.bindposes[bi]; var verts = mesh.vertices; var bw = mesh.boneWeights;
+                        Vector3 far = Vector3.zero; float farL = 0;
+                        for (int v = 0; v < verts.Length && v < bw.Length; v++)
+                        {
+                            if (bw[v].boneIndex0 != bi || bw[v].weight0 < 0.5f) continue;
+                            var p = bind.MultiplyPoint3x4(verts[v]); float L = p.magnitude; if (L > farL) { farL = L; far = p; }
+                        }
+                        if (farL > 0.05f) { a.Axis = far.normalized; a.Reach = farL; break; }
+                    }
+                    if (a.Reach <= 0) continue;
+                }
+                _accs.Add(a);
+            }
+        }
+
+        void AccessoriesTick(bool down)
+        {
+            if (!_accBound) BindAccessories();
+            if (_accs.Count == 0) return;
+            var root = transform; float scale = _m.Root.transform.lossyScale.y;
+            float e = _w * _w * (3f - 2f * _w);
+            foreach (var a in _accs)
+            {
+                if (a.Bone == null) continue;
+                // no clip animates an acc_ bone: start each frame from its rest pose, or the changes below would add up frame on frame
+                a.Bone.localPosition = a.RestPos; a.Bone.localRotation = a.RestRot;
+                if (a.Mode == PropDrop.AccMode.Fly)
+                {
+                    // upright whatever the body does (yaw kept), then the flight while the hero goes down
+                    a.Bone.rotation = Quaternion.FromToRotation(a.Bone.up, Vector3.up) * a.Bone.rotation;
+                    a.Fly = _m.Posed ? (down ? 1f : 0f) : Mathf.MoveTowards(a.Fly, down ? 1f : 0f, Time.deltaTime / (float)PropDrop.FlyTime);
+                    if (a.Fly > 0.001f)
+                    {
+                        var (up, outward, size) = PropDrop.Flight(a.Fly);
+                        var side = Vector3.Dot(a.Bone.position - root.position, root.right) >= 0 ? root.right : -root.right;
+                        a.Bone.position += (Vector3.up * (float)up + side * (float)outward) * scale;
+                        a.Bone.localScale = Vector3.one * Mathf.Max(0.001f, (float)size);
+                    }
+                    else a.Bone.localScale = Vector3.one;
+                }
+                else if (e > 0.001f)
+                {
+                    var cur = a.Bone.localToWorldMatrix.MultiplyVector(a.Axis).normalized;
+                    var side = Vector3.Dot(a.Bone.position - root.position, root.right) >= 0 ? root.right : -root.right;
+                    float y = a.Bone.position.y - root.position.y;
+                    var t = PropDrop.Lay(new V3(side.x, side.y, side.z), new V3(side.x, side.y, side.z), y, a.Reach * scale);
+                    var target = new Vector3((float)t.X, (float)t.Y, (float)t.Z);
+                    a.Bone.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(cur, target), e) * a.Bone.rotation;
+                }
+            }
+        }
+
+        // The body as capsules (torso, head, legs, the free arm), radii at hero scale 1; the prop arm is left out (the prop starts in it).
+        static readonly (string a, string b, float r)[] Caps =
+        {
+            ("pelvis", "spine_03", 0.14f), ("spine_03", "neck_01", 0.14f), ("neck_01", "head", 0.08f), ("head", "head+", 0.12f),
+            ("thigh_l", "calf_l", 0.09f), ("thigh_r", "calf_r", 0.09f), ("calf_l", "foot_l", 0.07f), ("calf_r", "foot_r", 0.07f),
+            ("upperarm_l", "lowerarm_l", 0.06f), ("upperarm_r", "lowerarm_r", 0.06f), ("lowerarm_l", "hand_l", 0.05f), ("lowerarm_r", "hand_r", 0.05f),
+        };
+        readonly List<PropDrop.Seg> _segs = new List<PropDrop.Seg>();
+        // a bone by name, any case: image-to-3D rigs name the head "Head" (Maelis, Wynn), the kit rigs "head"; the Maelis build
+        // 7086b662 + fix found no head capsule, so the trident still lay over her face
+        static Transform Bone(Transform root, string name)
+        {
+            if (string.Equals(root.name, name, System.StringComparison.OrdinalIgnoreCase)) return root;
+            foreach (Transform c in root) { var f = Bone(c, name); if (f != null) return f; }
+            return null;
+        }
+        List<PropDrop.Seg> Body(float scale)
+        {
+            if (_body == null)
+            {
+                _body = new Transform[Caps.Length * 2];
+                for (int i = 0; i < Caps.Length; i++)
+                {
+                    _body[i * 2] = Bone(_m.Root.transform, Caps[i].a);
+                    _body[i * 2 + 1] = Caps[i].b == "head+" ? null : Bone(_m.Root.transform, Caps[i].b);
+                }
+            }
+            _segs.Clear();
+            for (int i = 0; i < Caps.Length; i++)
+            {
+                if (_handSide != null && Caps[i].a.EndsWith("arm_" + _handSide)) continue;
+                var A = _body[i * 2]; if (A == null) continue;
+                Vector3 a = A.position, b;
+                if (Caps[i].b == "head+") { var n = _body[4]; b = n != null ? a + (a - n.position) : a + A.up * 0.1f * scale; }   // the skull above the neck
+                else { var B = _body[i * 2 + 1]; if (B == null) continue; b = B.position; }
+                _segs.Add(new PropDrop.Seg(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z), Caps[i].r * scale));
+            }
+            return _segs;
+        }
+
+        // A hand the clip puts through the floor is lifted to rest on it, turning the upper arm about the shoulder (proof run
+        // 47566115997: Wynn's Death01 laid his right arm, hand and bow 1,500 vertices under the floor; the bow, laid at the hand's
+        // height, went with it). Twice, as turning keeps the arm's length.
+        readonly Dictionary<string, (Transform up, Transform hand)> _arms = new Dictionary<string, (Transform, Transform)>();
+        void LiftHand(string side, float e)
+        {
+            if (!_arms.TryGetValue(side, out var arm)) _arms[side] = arm = (BodyShaper.Find(_m.Root.transform, "upperarm_" + side), BodyShaper.Find(_m.Root.transform, "hand_" + side));
+            if (arm.up == null || arm.hand == null || e <= 0.001f) return;
+            float floor = transform.position.y + (float)PropDrop.HandRest * _m.Root.transform.lossyScale.y;
+            for (int i = 0; i < 2; i++)
+            {
+                var s = arm.up.position; var h = arm.hand.position; if (h.y >= floor) return;
+                var t = new Vector3(h.x, floor, h.z);
+                arm.up.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(h - s, t - s), e) * arm.up.rotation;
+            }
+        }
+
+        // The forearm shield (PropDrop.Shields): measured once from the skinned mesh, then in a lying clip the forearm twists about
+        // its own axis until the shield's face is level.
+        Transform _shieldArm, _shieldHand; Vector3 _shieldN; bool _shieldMeasured;
+        void MeasureShield()
+        {
+            _shieldMeasured = true; int best = 0;
+            foreach (var side in new[] { "l", "r" })
+                foreach (var smr in _m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    var mesh = smr.sharedMesh; if (mesh == null || !mesh.isReadable) continue;
+                    var bones = smr.bones; int la = -1, ha = -1;
+                    for (int i = 0; i < bones.Length; i++) { if (bones[i] == null) continue; if (bones[i].name == "lowerarm_" + side) la = i; else if (bones[i].name == "hand_" + side) ha = i; }
+                    if (la < 0 || ha < 0) continue;
+                    var bind = mesh.bindposes[la]; Vector3 elbow = bind.inverse.MultiplyPoint3x4(Vector3.zero), wrist = mesh.bindposes[ha].inverse.MultiplyPoint3x4(Vector3.zero);
+                    var verts = mesh.vertices; var bw = mesh.boneWeights; var offsets = new List<V3>();
+                    for (int v = 0; v < verts.Length && v < bw.Length; v++)
+                    {
+                        var w = bw[v]; int b = w.boneIndex0; float top = w.weight0;
+                        if (w.weight1 > top) { top = w.weight1; b = w.boneIndex1; }
+                        if (w.weight2 > top) { top = w.weight2; b = w.boneIndex2; }
+                        if (w.weight3 > top) { b = w.boneIndex3; }
+                        if (b != la) continue;
+                        var d = verts[v] - elbow; offsets.Add(new V3(d.x, d.y, d.z));
+                    }
+                    var ax = wrist - elbow;
+                    if (PropDrop.MeasureShield(offsets, new V3(ax.x, ax.y, ax.z), out var s) && s.Verts > best)
+                    {
+                        best = s.Verts; _shieldArm = bones[la]; _shieldHand = bones[ha];
+                        _shieldN = bind.MultiplyVector(new Vector3((float)s.Normal.X, (float)s.Normal.Y, (float)s.Normal.Z)).normalized;
+                    }
+                }
+        }
+        void ShieldTick(float e)
+        {
+            if (!_shieldMeasured) MeasureShield();
+            if (_shieldArm == null || _shieldHand == null || e <= 0.001f) return;
+            var a = (_shieldHand.position - _shieldArm.position).normalized;
+            var n = _shieldArm.localToWorldMatrix.MultiplyVector(_shieldN);
+            var nP = n - a * Vector3.Dot(n, a); var uP = Vector3.up - a * Vector3.Dot(Vector3.up, a);
+            if (nP.sqrMagnitude < 1e-6f || uP.sqrMagnitude < 0.04f) return;   // a forearm pointing straight up or down: no twist levels it
+            if (Vector3.Dot(nP, uP) < 0) uP = -uP;   // face up or face down, whichever is the smaller turn
+            float ang = Vector3.SignedAngle(nP, uP, a);
+            _shieldArm.rotation = Quaternion.AngleAxis(ang * e, a) * _shieldArm.rotation;
+        }
+
+        void LateUpdate()
+        {
+            Bind();
+            if (_m == null) return;
+            string cur = _m.Current;
+            bool down = cur != null && (System.Array.IndexOf(_m.Style.Death ?? new string[0], cur) >= 0 || cur == _m.Style.Defeat);
+            _w = Mathf.MoveTowards(_w, down ? 1f : 0f, Time.deltaTime / (float)PropDrop.Fade);
+            if (_m.Posed) _w = down ? 1f : 0f;   // a frozen frame (the clip tour) shows the settled layer, as play does after the ease
+            AccessoriesTick(down);
+            if (!down && _w <= 0.001f) _hasHeading = false;
+            if (_w <= 0.001f) return;
+            float ease = _w * _w * (3f - 2f * _w);
+            if (PropDrop.HasShield(_v.Unit.Template.Id)) ShieldTick(ease);
+            LiftHand("l", ease); LiftHand("r", ease);
+            if (!PropDrop.On(_v.Unit.Template.Id)) return;
+            if (!_measured) Measure();
+            if (!_ok || _hand == null) return;
+            var a = _hand.localToWorldMatrix.MultiplyVector(_axis).normalized;
+            float scale = _m.Root.transform.lossyScale.y;
+            var side = transform.right; var hp = _hand.position;
+            // keep the heading it had while it stays down (no flicker between equal choices); a frozen frame starts from the clip
+            var had = _hasHeading && !_m.Posed ? _heading : a;
+            var t = PropDrop.Rest(new V3(hp.x, hp.y, hp.z), transform.position.y, new V3(had.x, had.y, had.z), new V3(side.x, side.y, side.z),
+                _reach * scale, _back * scale, Body(scale), scale);
+            var target = new Vector3((float)t.X, (float)t.Y, (float)t.Z);
+            _heading = target; _hasHeading = true;
+            var turn = Quaternion.FromToRotation(a, target);
+            // roll about the prop so its width lies level (a bow flat on the ground, not on its edge)
+            var w = turn * _hand.localToWorldMatrix.MultiplyVector(_side);
+            var wp = (w - target * Vector3.Dot(w, target)); var flat = Vector3.Cross(Vector3.up, target);
+            if (wp.sqrMagnitude > 1e-6f && flat.sqrMagnitude > 0.04f)
+            {
+                flat.Normalize(); if (Vector3.Dot(flat, wp) < 0) flat = -flat;
+                turn = Quaternion.FromToRotation(wp.normalized, flat) * turn;
+            }
+            float e = _w * _w * (3f - 2f * _w);
+            _hand.rotation = Quaternion.Slerp(Quaternion.identity, turn, e) * _hand.rotation;
+        }
+    }
+}
