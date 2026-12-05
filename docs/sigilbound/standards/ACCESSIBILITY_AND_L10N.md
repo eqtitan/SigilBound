@@ -58,6 +58,9 @@ are compact (`phone-portrait/16-phone-battle-mid.png`: the badges for flame red 
   - `Loc.P(key, n, one, other)` picks the CLDR plural category: one/other for en and de; one/few/many for ru, uk and pl;
     zero/one/two/few/many/other for ar; other only for ja, ko and zh. Tables give `key.one`, `key.few` and so on.
   - `Loc.Num` and `Loc.Date` use the language's culture. English stays exactly "125,000"; German gives "125.000".
+    Risk: the Android player often has only the invariant culture (see `SkySun.Region`), so German may still print
+    "125,000" on a phone. When the first table ships, take the separators from Android's `java.util.Locale`, or keep a
+    small table of separators per language, and check it on a device.
   - `Loc.Rtl` is true for ar, he, fa and ur (for mirroring layouts later).
   - Tables are flat JSON in `Resources/Strings/<lang>.json`.
 - **The pseudo-language `qps`** (development only, `-sbLocale=qps` on the command line):
@@ -96,9 +99,28 @@ are compact (`phone-portrait/16-phone-battle-mid.png`: the badges for flame red 
     at landscape shapes.
   - 2 would shrink to fit (they stay readable).
   - The other 16 fit.
-- **Real build, English today:** 15-17 SBFIT cuts per shape. The pseudo-language tour will measure the German number.
-  Expect the list rows (hero list line, achievements, quest reward lines) to cut at every shape; those rows need to
-  wrap to two lines or use shorter source strings.
+- **Real build, English today:** 15-17 SBFIT cuts per shape (build 848).
+- **Real build, pseudo-language (run 47503687463, all 13 shapes, 2026-12-05):** 64 one-line cuts per shape in
+  portrait and 95-105 in landscape, counting text with letters only. Bare numbers were false hits in that run; the
+  pseudo-language now leaves numbers, rarity letters and "Lv" alone. An independent reviewer read the frames.
+
+| Area | What breaks at German length | Shapes | Owner |
+|---|---|---|---|
+| Bottom nav labels | overlap each other in portrait; long ones drop to the sans face (FitText had no last step) | every portrait | text fit: this session (fix in #137) |
+| Home buttons (Login · Claim, Quests, Achievements) | labels wrap out of or run past their buttons (Button had no last step) | portrait, 4:3 portrait | text fit: this session (fix in #137) |
+| Heroes list rows | name, info line, "In team #N" and (portrait) power cut | 13/13 | screen layout: UI art director |
+| Achievement rows | most "Title · description" lines cut | 13/13 | UI art director |
+| Home cards | achievements line, last quest reward line cut | landscape | UI art director |
+| Campaign map stop labels | 10 of 10 cut (place names: may stay untranslated) | landscape | UI art director |
+| Orchard header, Ashmira page | header lines cut; Train and awaken buttons wrap past their frames | 13/13 | UI art director (buttons: #137 fix) |
+| Trials | "N left" chips cut; footer text grows past its box | 13/13 | UI art director |
+| Battle HUD | bars, numbers and banner fit. The pill and banner measured the untranslated text (fixed: they measure what they draw); floating words were missing from the pseudo-language (fixed) | - | this session |
+
+  What the tour cannot see:
+  - It logs one-line cuts only. Overflow in wrapped text, buttons and FitText was found by reading the frames.
+  - Code that measures a string itself (19 sites outside Ui) measures the English text. Translate the text first and
+    measure it after (`Loc.T`, then `CalcSize`).
+  - portrait `10-matrix-campaign-ch10` repeats `09` (the tour did not open chapter 10 in portrait).
 - **Rule for new UI:** leave 30% spare width on one-line labels (UI_STANDARD 2). Never place a label beside an unmeasured
   neighbour (UI_LAYOUT rules 4-5). Build sentences from templates, never from fragments.
 
