@@ -62,6 +62,7 @@ perpetua area=1813 verdict=ok run=47271299069 trimmed=yes
 perrin area=364 verdict=ok run=47411113349 trimmed=yes
 pike area=322 verdict=ok run=47375456699 trimmed=yes
 pyrrhus area=666 verdict=ok run=47271299069 trimmed=yes
+quill area=273 verdict=ok run=47516905516 trimmed=yes
 rhosyn area=148 verdict=ok run=47375456699 trimmed=yes
 ronan area=905 verdict=ok run=47411113349 trimmed=yes
 rook area=7779 verdict=ok run=47271299069 trimmed=yes
