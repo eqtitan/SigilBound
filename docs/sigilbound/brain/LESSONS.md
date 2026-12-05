@@ -1690,3 +1690,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: the roster grid only sorts heroes into "look closer" and "nothing long". Before a hero goes on a batch list, render it at 400 px or more from the back, side and top and name each item from that render, not from the design text.
 - Related: L040, L008, L100
 - Evidence: docs/sigilbound/art/GEAR_AUDIT.md (batches section); unity/Tools~/models/gear_sim.mjs still()
+
+## L168 - The first gear build failed its tear gate, and its frames could not show the springs at all
+- Status: solved
+- Systems: ci, tests, rig-runtime, character-td
+- Symptom: run 47501235035 (gear batch 1) failed linux-preview on "SBTEAR-HERO kaelith OVER area 735>454". Local gates had passed, and the offline live sweep showed no stretch on her new wing chains. The build's kaelith and talvo frames were also only the clip tour's frozen poses, and the cape tour runs in place, so nothing in the build showed the chains swinging or the new world inertia.
+- Cause: the clip tour freezes a pose and measures two frames later; springs are mid-move there, and the tear measure only skips triangles whose vertices are spring-DOMINANT. With her wings folded flat under her in Death01 (FloorBand), the band that blends each wing root into the back stretches past 3x. Offline tear_check holds springs at rest, so the local gate cannot see it. The cape tour's hero list is fixed and its run does not travel.
+- Fix: looked at the frames (wings under the body, nothing torn) and set her line with a dated note in tear_baseline.txt, as was done for the first chained capes. ShotsMode.CapeTour now adds a live "gear" pass for the -sbClipHeroes heroes that have chains (gear-<hero>-<state>, SBGEAR lines, the hero travels at 2.6 m/s in the run).
+- Prevention: a hero that gains chains will read higher in the real build's frozen clip tour than offline: expect it, look at the Death01 frames of the first build, and re-set the line in the same change. Proof of spring motion comes from the gear/cape frames, never from clip-tour frames (L126).
+- Related: L122, L126, L164, L004
+- Evidence: run 47501235035 shots.log; docs/sigilbound/art/tear_baseline.txt (kaelith note); Client/ShotsMode.cs CapeTour
