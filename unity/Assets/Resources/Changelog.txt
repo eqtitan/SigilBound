@@ -5,6 +5,13 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | The Hunt
+new: The Hunt: a chase for one featured Legendary. Log in on 7 of the 21 Muster days and the hero joins you, with a reward on each of the other days. The first Hunt is for Zephyrine.
+new: Once the hero joins, the Trail opens: earn points by battling with them, finishing your dailies, summoning and more, for Hunt Sigils and Hunt Tomes that upgrade that hero.
+new: Hunt Sigils stand in for heroes when you rank up the featured hero, and a Hunt Tome gives one skill level whatever the level. Any left at the end turn into essence.
+new: Short of 7 login days? A hero of the same element joins you instead, and you keep every Muster reward. Featured heroes always stay in the summon pools.
+new: Find the Hunt in Modes. Your daily login counts a Muster day by itself.
+
 ## 2026-12-04 | Login calendar and Renown
 new: The daily login is now a calendar: 30 days to a page, with Skill Tomes and Radiant Shards on days 29 and 30. Days you log in count, so missing a day never resets anything. It opens by itself once a day until you claim; tap the login card to see it any time.
 new: Milestone heroes on the calendar: Selene on day 7, Lucan on day 30, then the Legendaries Seraphine, Ulfgar and Azura on days 60, 90 and 120. Already past day 7 or 30? Those heroes join you now.

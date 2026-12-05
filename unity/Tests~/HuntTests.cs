@@ -138,5 +138,26 @@ static class HuntTests
         check(bb.sigils == 0 && bb.heroDay == 0, "hunt: malformed values read as safe ones");
         var fresh = new Game(seed: 8) { Now = () => launch, Uptime = null }; fresh.StartWith("ysolde");
         check(!SaveCodec.ToJson(fresh.S).Contains("\"hunts\""), "hunt: a save that never saw a Hunt has no hunts block");
+
+        // ---- the screen's layout at every display shape (the 390-unit menu column, top bar 44, nav 64) ----
+        int badLayout = 0; string firstBad = null;
+        double W(string txt, int px) => Accessibility.ApproxWidth(txt, px, false);
+        string longest = Hunts.Objectives.Select(o => o.Text + " · +" + o.Points).OrderByDescending(x => x.Length).First();
+        foreach (var sh in DisplayShapes.Matrix)
+        {
+            var area = new Box(0, 0, DisplayShapes.ColumnW, sh.UnitsH - 44 - 64);
+            var L = HuntLayout.Screen(area, 48);
+            var blocks = new List<Box> { L.Header, L.Banner, L.Dates, L.Action, L.MusterLabel, L.TrailLabel, L.Bar, L.ObjLabel, L.Rules };
+            blocks.AddRange(L.Muster); blocks.AddRange(L.Track); blocks.AddRange(L.Objectives);
+            bool overlap = false;
+            for (int i = 0; i < blocks.Count; i++) for (int j = i + 1; j < blocks.Count; j++) overlap |= blocks[i].Overlaps(blocks[j]);
+            bool inside = blocks.All(x => x.X >= 0 && x.XMax <= DisplayShapes.ColumnW + 0.25f);
+            bool sizes = L.Muster.All(c => c.W >= HuntLayout.CellMinW - 0.5f) && L.Header.H >= 48 && L.Action.H >= 48 && L.Portrait.Inside(L.Banner);
+            var (tb, cb) = HuntLayout.ObjectiveRow(L.Objectives[0]); var (pb, rb, sb) = HuntLayout.TrackRow(L.Track[0]);
+            bool text = W(longest, 12) <= tb.W * 2 && W("40/40 today", 12) <= cb.W && W("3,000", 13) <= pb.W && W("Earned", 12) + 18 <= sb.W
+                        && W("20,000 gold, 5 Worn Shards", 12) <= rb.W * 2 && W("Day 7", 11) <= L.Muster[0].W && W("Done", 11) <= L.Muster[0].W;
+            if (overlap || !inside || !sizes || !text) { badLayout++; firstBad ??= $"{sh.Name}: overlap={overlap} inside={inside} sizes={sizes} text={text}"; }
+        }
+        check(badLayout == 0, $"hunt layout: at all {DisplayShapes.Matrix.Length} shapes the blocks don't overlap, stay in the column, Muster cells keep {HuntLayout.CellMinW} units, buttons 48 and text fits{(firstBad != null ? "; first badLayout: " + firstBad : "")}");
     }
 }
