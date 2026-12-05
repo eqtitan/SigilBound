@@ -50,7 +50,11 @@ been read off a phone.
 
 So we do not know yet whether the S26+ holds 60 fps at High. Section 4 is the check that tells us.
 
-## 2. APK size: 182.6 of 190 MB
+## 2. APK size: 182.6 of 190 MB (lines raised 2026-12-05)
+
+**Owner, 2026-12-05: the tester APK stays under 220 MB, and big content arrives after install.** The lines are now warn 210,
+ship 215, fail 220 MB (#202). The tables and plan below were written against the old 180 / 185 / 190 lines and still hold
+as a record; the post-install delivery plan replaces the "what moves out" options.
 
 ### 2a. What is in the APK (build 848, 182,581,270 bytes)
 
