@@ -233,6 +233,10 @@ static class TelemetryTests
         // Consent: equal buttons, honest text, asked through the queue, never first launch or battle.
         check(Regex.Matches(consent, @"ConsentText\.(Yes|No), Ui\.Kind\.Secondary").Count == 2 && consent.Contains("TelemetryHooks.SetConsent(false)") && consent.Contains("TelemetryHooks.SetConsent(true)"),
               "consent: Share and No thanks are the same kind of button, and each stores its answer");
+        check(!consent.Contains("Ui.Kind.Ghost") && consent.Contains("\"What is shared\", Ui.Kind.Secondary"),
+              "consent: every button is framed (QA 17+18: the Ghost \"What is shared\" / \"Back\" drew no painted frame)");
+        check(set.Contains("bool wide = Ui.Landscape && b.width >= 460;") && set.Contains("new Rect(b.x + lw + 12, b.y, lw, b.yMax - foot - b.y)") && set.Contains("var r = new Rect(0, 0, view.width - 1, view.height);"),
+              "feedback: in landscape the dialog has two columns, so the attach rows sit beside the note instead of below the fold (QA 17+18)");
         check(ConsentText.Never.Contains("advertising") && ConsentText.Later.Contains("Settings") && ConsentText.Details.Length >= 5 && ConsentText.Yes.Length <= 12 && ConsentText.No.Length <= 12,
               "consent: says what is never collected, where to change it, and lists what is shared; short answers that fit a button");
         var pc = new PopupContext { ConsentPending = true, OnHome = true, SinceClose = 5 };

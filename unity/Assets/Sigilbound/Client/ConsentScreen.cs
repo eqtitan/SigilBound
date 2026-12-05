@@ -31,7 +31,9 @@ namespace Sigilbound.Client
             {
                 foreach (var d in ConsentText.Details) { Ui.Text(new Rect(b.x, y, b.width, 30), "• " + d, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true); y += 30; }
             }
-            if (Ui.Button(new Rect(b.x, b.yMax - 2 * t - 8, b.width, t), _consentDetails ? "Back" : "What is shared", Ui.Kind.Ghost, 13)) _consentDetails = !_consentDetails;
+            // A framed button like every menu button (QA 17+18: the Ghost one drew no painted frame), narrower than the two answers.
+            float dw = Mathf.Min(b.width, 220);
+            if (Ui.Button(new Rect(b.center.x - dw / 2, b.yMax - 2 * t - 8, dw, t), _consentDetails ? "Back" : "What is shared", Ui.Kind.Secondary, 13)) _consentDetails = !_consentDetails;
             float w = (b.width - 8) / 2, by = b.yMax - t;
             // Same kind for both answers: the choice is the player's, the design doesn't lean on it.
             if (Ui.Button(new Rect(b.x, by, w, t), ConsentText.No, Ui.Kind.Secondary, 13)) { TelemetryHooks.SetConsent(false); CloseModal(); Toast("Play data stays off"); }
