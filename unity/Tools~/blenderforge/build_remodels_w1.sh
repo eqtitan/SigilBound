@@ -42,6 +42,7 @@ for H1 in ${@:-hask pell ysolde wren kettle mira}; do
   [ "$STAGE" = rig ] && continue
   cd "$HERE/../models"
   node compress-hd.mjs "$W/$H1/acc" | tail -1
+  [ "$H1" = kettle ] && "$PY" "$HERE/lift_dark.py" "$W/$H1/acc/SB_Hero_${H1}_HD_albedo.jpg" --knee 0.20 --gain 0.9   # the card's charcoal coat read pure black in the real build
   "$PY" compress-textures.py "$W/$H1/acc" | tail -1
   rm -f heroes_hd/SB_Hero_${H1}_HD_*
   cp "$W/$H1/acc/SB_Hero_${H1}_HD.glb" "$W/$H1/acc/SB_Hero_${H1}_HD_albedo.jpg" heroes_hd/

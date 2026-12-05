@@ -88,6 +88,16 @@ def main():
         body.select_set(True); bpy.context.view_layer.objects.active = body
         d = body.modifiers.new("Dec", "DECIMATE"); d.ratio = cap / n
         bpy.ops.object.modifier_apply(modifier="Dec")
+    # "stretch": (test, z0, scale, lean) - a part the generator made too short for the portrait (Kettle's top hat, 2026-12-05):
+    # vertices passing the test are stretched up from z0 by scale and lean sideways by lean metres at the top, more toward
+    # the tip (a crooked hat). Done before weighting, so the rig rules see the final shape.
+    if L.get("stretch"):
+        test_, z0_, sc_, lean_ = L["stretch"]; mw_ = body.matrix_world; mwi_ = mw_.inverted()
+        vs_ = [v for v in body.data.vertices if test_(mw_ @ v.co)]; ztop_ = max((mw_ @ v.co).z for v in vs_)
+        for v in vs_:
+            p = mw_ @ v.co; t_ = max(0.0, (p.z - z0_) / max(1e-6, ztop_ - z0_))
+            p.z = z0_ + (p.z - z0_) * sc_; p.x += lean_ * t_ * t_; v.co = mwi_ @ p
+        body.data.update(); print(f"[i3d] {a.hero}: stretched {len(vs_)} vertices above z {z0_} by {sc_}, lean {lean_}")
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)
     recol = []
     if L.get("recolor"):

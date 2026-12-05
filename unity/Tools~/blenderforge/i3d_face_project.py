@@ -25,6 +25,7 @@ ap.add_argument("--depale", default="", help="Z0,Z1,L,R,G,B: texels of any facin
 ap.add_argument("--front", type=float, default=-1.0, help="-1: the body faces -Y (TRELLIS default); 1: it faces +Y (the bodies that need I3D_TURN=180)")
 ap.add_argument("--soften-zmax", type=float, default=None, help="top of the relaxed band if higher than --zmax (a jagged hat rim over the forehead)")
 ap.add_argument("--soften", type=int, default=0, help="passes: relax the region's camera-facing surface BEFORE painting (a generated face of a dozen flat facets shades as a seam down the nose); the rim stays put")
+ap.add_argument("--face-gain", type=float, default=1.0, help="with --reuv: brightness of the painted face (a face under a hat brim reads black in the game's light at 1.0)")
 a = ap.parse_args(sys.argv[1:])
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=a.body)
 o = next(x for x in bpy.context.scene.objects if x.type == "MESH"); me = o.data; mw = o.matrix_world
@@ -100,7 +101,7 @@ if a.reuv is not None:
     us, vs = np.meshgrid((np.arange(X0, X1) + 0.5) / W, (np.arange(Y0, Y1) + 0.5) / H)
     fu = ((us - bx) / bs - 0.04) / 0.92; fu = fu if a.front < 0 else 1 - fu
     Xs = x_lo + np.clip(fu, 0, 1) * (x_hi - x_lo); Zs = z_lo + np.clip(((vs - by) / bs - 0.04) / 0.92, 0, 1) * (z_hi - z_lo)
-    cc = sample(Xs, Zs); bgc = np.array([float(x) for x in a.reuv_bg.split(",")], np.float32)
+    cc = sample(Xs, Zs); cc[..., :3] = np.clip(cc[..., :3] * a.face_gain, 0, 1); bgc = np.array([float(x) for x in a.reuv_bg.split(",")], np.float32)
     al_ = np.clip((cc[..., 3:4] - 0.5) / 0.4, 0, 1); px[Y0:Y1, X0:X1, :3] = cc[..., :3] * al_ + bgc * (1 - al_)   # outside the cut-out: the fill colour, not the image's white
     print(f"[face] reuv: {len(reuv_tris)} triangles moved to a free {bs:.2f} block at ({bx:.3f}, {by:.3f})")
 for t in me.loop_triangles:

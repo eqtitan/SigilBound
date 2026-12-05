@@ -660,6 +660,7 @@ BATCH["kettle"] = {**_STD, "max_tris": 9800, "arm_reach": None, "tear": 99.0, "f
     # the hips to 0 at the hem (as his first body, L172)
     "blend": [("Head", (lambda p: min(1.0, max(0.0, (p.z - 1.44) / 0.06))), lambda p: 1.44 < p.z <= 1.50 and abs(p.x) < 0.14),
               ("pelvis", (lambda p: 0.75 * min(1.0, max(0.0, (p.z - 0.42) / 0.30))), lambda p: 0.42 < p.z < 0.80 and abs(p.x) < 0.33)],
+    "stretch": (lambda p: p.z > 1.695 and abs(p.x) < 0.115 and abs(p.y) < 0.14, 1.695, 1.45, 0.05),   # the card's tall crooked hat
     "mix_lr": [(lambda p: 0.30 < p.z < 0.90 and abs(p.x) < 0.33 and p.y > -0.02, 0.20)],   # the coat back is one sheet across both legs
     "smooth": [(lambda p: 0.38 < p.z < 0.95 and abs(p.x) < 0.33, 6)],   # the coat skirt: no single-bone patches
     "glow_hue": (400, 400)}
