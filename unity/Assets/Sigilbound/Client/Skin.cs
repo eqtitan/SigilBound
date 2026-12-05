@@ -85,6 +85,9 @@ namespace Sigilbound.Client
         // A painted frame (panel, card): borders at texture size, shrunk on small rects so the ornate
         // corners never overlap (a 60 px card would otherwise fold its 76 px corners over each other).
         public static bool DrawFrame(Rect r, string name) => DrawFrame(r, name, 0.5f, true);
+        // Where the painted gold band ends inside a frame's border, as a share of the border (measured on card, card_highlight
+        // and panel: 25-27 of 76 px; card_small: 24-26 of 64). The inside wash starts here, so its edge sits against the gold.
+        public const float GoldInner = 0.37f;
         // maxK: largest scale of the painted borders; around: grow the rect so the frame sits around the
         // content (big panels). Small stacked rows pass around = false and a smaller maxK, so their frames
         // stay inside their own rect and never overlap the next row.
@@ -107,11 +110,14 @@ namespace Sigilbound.Client
                 {
                     var dst = new Rect(EX(e, i), EY(e, j), EX(e, i + 1) - EX(e, i), EY(e, j + 1) - EY(e, j));
                     if (dst.width <= 0 || dst.height <= 0) continue;
-                    var keep = GUI.color;
-                    if (i == 1 && j == 1) GUI.color = keep * new Color(0.62f, 0.62f, 0.66f, 1f); // a darker centre so text reads
                     GUI.DrawTextureWithTexCoords(dst, t, new Rect(n.U(i), n.V(j + 1), n.U(i + 1) - n.U(i), n.V(j) - n.V(j + 1)));
-                    GUI.color = keep;
                 }
+            // A darker inside so text reads: one continuous wash from the gold's inner edge, not a tint on the centre piece only.
+            // Tinting only the centre left a visible step where it met the border pieces' own dark fill, a thin vertical and
+            // horizontal line inside every modal and panel (FTUE review, proof 47554703617: 5 vs 9-12 across the join).
+            float gx = l * GoldInner, gr = rr * GoldInner, gy = tp * GoldInner, gb = bt * GoldInner;
+            var wash = new Rect(e.X0 + gx, e.Y0 + gy, Mathf.Max(0, e.X3 - e.X0 - gx - gr), Mathf.Max(0, e.Y3 - e.Y0 - gy - gb));
+            if (wash.width > 0 && wash.height > 0) GUI.DrawTexture(wash, Ui.Solid(new Color(0.01f, 0.01f, 0.03f, 0.38f * GUI.color.a)));
             return true;
         }
 
