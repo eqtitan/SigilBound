@@ -1690,3 +1690,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything that depends on the date (Titan element, today's dungeon element, daily rotations) is forced in tours and tests and covered for every value, never left to the day the build runs. Camera paths are checked against moving bodies, not only against the Titan at its slot.
 - Related: L166, L005
 - Evidence: Core/TitanShots.cs BodyGap; Tests~/HomeCineTests.cs Paths; Client/ShotsMode.cs CineTour (SBCINE-DONE inside= closest= elements=)
+
+## L168 - Five camera rounds fitted a Titan two-thirds its real size: fit against the bounds the build logs, never an assumed size
+- Status: open
+- Systems: titan, scenes, tests
+- Symptom: Titan cinematics v1-v5 (2026-12-04/05): each round passed its offline tests and failed in the build: shots cut the Titan's fists, head or landing sprawl off the frame, or filled it with its back. Each fix was another guess.
+- Cause: the shot solver fitted a stand-in body of assumed sizes (shoulders 1.4 m, horns 1.18x the head height, about 5.6 m wide and 7.4 m tall). Nothing measured the real model in the game, and the offline tests checked the solver against the same stand-in, so they could only agree with it. The game also post-processed the camera (the arena's ground clamp) in ways the tests never saw. When the cine tour finally logged the camera and the Titan's renderer bounds on every frame (build e83baeed), the real Titan was 8.7 m wide, 8.9 m tall and 11 m with its fists up.
+- Fix: art/home-titan v6: the body points are calibrated from the logged bounds (top 1.35, half-width 0.65, half-depth 0.45, fists 1.75 of the head height); scratchpad cine_geo.mjs projects the logged bounds through the logged camera and prints each move's overshoot past every frame edge, so a build is judged by numbers before sheets.
+- Prevention: any fit, framing or clearance rule that depends on a model's size takes that size from the model as the game builds it (renderer bounds, or the GLB measured by the tools), never from a constant someone assumed. A tour that frames something logs what it framed with (camera position, direction, fov, target bounds) every frame, and the first build of a new framing is read through those numbers. An offline test that checks a solver against its own inputs proves nothing about the game.
+- Related: L166, L160
+- Evidence: art/home-titan Client/ShotsMode.cs CineMeasure (cam= fwd= fov= tb=), Core/TitanShots.cs TitanPoints, run 47515099070 beats.log
