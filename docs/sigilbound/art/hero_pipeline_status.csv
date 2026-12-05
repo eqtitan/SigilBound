@@ -152,7 +152,7 @@ wendel,kit,P1,-,-,-,-,-,-,-,-,9.01,9.01,regen-b (P0 rebuild queue),missing surfa
 wenna,i3d,P1,-,-,-,-,-,-,-,-,17.64,17.64,remodel-programme (aaa/remodel-r1b),missing surfaces (worst q_fl)
 wick,kit,P1,-,-,-,-,-,-,-,-,0.55,0.55,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 wren,kit,P1,-,-,-,-,-,-,-,-,0.50,0.50,incoming model (wave 1 #113),
-wynn,kit,P1,-,-,-,-,-,-,-,-,0.87,0.87,regen-a (portrait mismatch; route b),portrait: tousled brown hair and no cap; model has a white cap
+wynn,kit,P1,-,-,-,-,PASS 2026-12-05 offline (Fable; action-sets PR #168): own set Sig_Wynn_Idle/Loose/Win on the rebuilt model; walk and jog and hits still need the falconer hold via HeroStance,-,-,-,0.87,0.87,regen-a (portrait mismatch; route b),portrait: tousled brown hair and no cap; model has a white cap
 wystan,i3d,P1,-,-,-,-,-,-,-,-,4.17,4.17,regen-a (P0 rebuild queue),missing surfaces (worst under)
 ysabeau,kit,P1,-,-,-,-,-,-,-,-,0.44,0.44,,
 ysolde,kit,P1,-,-,-,-,-,-,-,-,1.79,1.79,incoming model (wave 1 #113),look: openings or brims
