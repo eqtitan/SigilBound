@@ -1,37 +1,5 @@
 [
   {
-    "name": "back emblem (light oval with dark strokes between the shoulder blades), filled from the robe around it",
-    "bones": [
-      "spine_02",
-      "spine_03",
-      "neck_01"
-    ],
-    "box": {
-      "x": [
-        -0.12,
-        0.12
-      ],
-      "y": [
-        1.28,
-        1.55
-      ],
-      "z": [
-        -1,
-        -0.04
-      ]
-    },
-    "bad": [
-      {
-        "lumMin": 44
-      },
-      {
-        "satMax": 0.34
-      }
-    ],
-    "fill": "inpaint",
-    "grow": 3
-  },
-  {
     "name": "grey-white flecks in the hair (lock and back of the head)",
     "bones": [
       "Head",
@@ -60,63 +28,6 @@
     "bad": {
       "satMax": 0.25,
       "lumMin": 50
-    },
-    "fill": "inpaint",
-    "grow": 1
-  },
-  {
-    "name": "grey scratch and black spot at her left temple, filled from the skin around them",
-    "bones": [
-      "Head"
-    ],
-    "box": {
-      "x": [
-        0.02,
-        0.12
-      ],
-      "y": [
-        1.69,
-        1.82
-      ],
-      "z": [
-        -0.03,
-        1
-      ]
-    },
-    "bad": [
-      {
-        "satMax": 0.34
-      },
-      {
-        "satMax": 0.38,
-        "lumMax": 130
-      }
-    ],
-    "fill": "inpaint",
-    "grow": 2
-  },
-  {
-    "name": "thin dark line from her left eye back to the ear",
-    "bones": [
-      "Head"
-    ],
-    "box": {
-      "x": [
-        0.068,
-        0.13
-      ],
-      "y": [
-        1.66,
-        1.72
-      ],
-      "z": [
-        -0.05,
-        1
-      ]
-    },
-    "bad": {
-      "satMax": 0.4,
-      "lumMax": 120
     },
     "fill": "inpaint",
     "grow": 1

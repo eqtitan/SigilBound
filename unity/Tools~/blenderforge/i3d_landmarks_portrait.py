@@ -499,14 +499,15 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
 # The body is generated WITHOUT the club (the first body had it in his hand, fused to the thigh); the club is its own
 # part on hand_r (accessory_attach.py). A P0 body is one watertight skin: no tearing at the T-pose step, and no
 # arm_reach (it strips thick arms onto the clavicle: armpits then stretch into sheets in motion).
-# Juno (regenerated from her portrait card, 2026-12-05): a slim body in a symmetric A-pose, the robe cut at the hips
+# Juno (regenerated from her portrait card, 2026-12-05): a slim body in a T-pose, the robe cut at the hips
 # (the long skirt is built by accessory_attach --skirt). No tearing, no limb split, arm_reach off (P0 body recipe).
 BATCH["juno"] = {**_STD,
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
-    "joints": _hum(((0.0, 1.00), (0.0, 1.08), (0.0, 1.18), (0.0, 1.30), (0.0, 1.50), (0.0, 1.58), (0.0, 1.85)), (0.165, 1.46),
-                   ((0.256, 0.0, 1.27), (0.346, 0.0, 0.99), (0.42, 0.0, 0.82)), ((-0.256, 0.0, 1.27), (-0.346, 0.0, 0.99), (-0.42, 0.0, 0.82)),
-                   (0.085, 0.98), ((0.13, -0.01, 0.53), (-0.13, -0.01, 0.53)), ((0.215, 0.02, 0.09), (-0.215, 0.02, 0.09)),
-                   ((0.235, -0.13, 0.02), (-0.235, -0.13, 0.02))),
+    # body v2 (round 4): T-pose, temples clear (the v1 body had a strand of hair modelled across her left temple)
+    "joints": _hum(((0.0, 0.98), (0.0, 1.06), (0.0, 1.16), (0.0, 1.28), (0.0, 1.49), (0.0, 1.57), (0.0, 1.85)), (0.175, 1.475),
+                   ((0.41, 0.0, 1.46), (0.645, 0.0, 1.45), (0.85, 0.0, 1.44)), ((-0.41, 0.0, 1.46), (-0.645, 0.0, 1.45), (-0.85, 0.0, 1.44)),
+                   (0.08, 0.96), ((0.19, -0.01, 0.50), (-0.19, -0.01, 0.50)), ((0.285, 0.02, 0.09), (-0.285, 0.02, 0.09)),
+                   ((0.30, -0.13, 0.02), (-0.30, -0.13, 0.02))),
     # the stand-up collar rides the chest and neck, not the arms; soft on every side (L099)
     "blend": [("spine_03", lambda p: 0.9 * _ramp(p.z, 1.40, 1.46) * _ramp(1.60 - p.z, 0.0, 0.05) * _ramp(0.24 - abs(p.x), 0.0, 0.06), lambda p: abs(p.x) < 0.24 and 1.40 < p.z < 1.60 and (abs(p.x) > 0.07 or p.y > 0.05)),
               ],
