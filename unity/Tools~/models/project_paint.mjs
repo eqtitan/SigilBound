@@ -22,6 +22,8 @@
 //       texels far from the median colour (of --from, default the same faces) take it; --near keeps faces within R m of a joint
 //   node project_paint.mjs denoise HERO OUT_DIR --bones Head --hue 20,60 [--radius 2] [--sigma 22] [--minsat 0.25] [--maxsat 1]   bilateral on a hue and saturation range
 //   fixcolour --colour R,G,B sets the target colour instead of a median
+//   node project_paint.mjs inpaint HERO OUT_DIR --bones Head --box x0,x1,y0,y1,z0,z1 [--minsat 0.3] [--minv 0.12] [--badhue a,b]
+//       dull or off-hue texels of the faces centred in the box take the nearest good texel's colour
 //   --glb FILE      use this GLB instead of heroes_hd's (e.g. a uv_regrow.mjs output)
 //   --albedo FILE   use this albedo instead of heroes_hd's (render a preview of a baked result into another OUT_DIR)
 // Read-only on the repo: everything is written to OUT_DIR. Review the result on the hero page close-up (real build).
@@ -355,15 +357,39 @@ function denoise(hero, out, prefixes, hue, radius, sigma) {
   writeAlbedo(out, hero, alb); console.log(`denoise: ${T.length} texels of ${prefixes} in hue ${hue}`);
 }
 
+// inpaint: in the faces of --bones whose centre lies in the bind-pose --box, texels that are dull (saturation < --minsat
+// or value < --minv) or in a --badhue range take the colour of the nearest good texel of the same faces (grown in texture
+// space), then one light smoothing pass over the replaced texels. For generator-mottled bits next to clean paint (a horn
+// stub beside the face, a pale lump inside a horn curl, dark slits in hair-lock tips).
+function inpaint(hero, out, prefixes, box, minsat, minv, badhue) {
+  const { h, P, alb } = load(hero), w = alb.w;
+  const filt = (vs) => { const c = [0, 1, 2].map((k) => (P[vs[0] * 3 + k] + P[vs[1] * 3 + k] + P[vs[2] * 3 + k]) / 3); return c[0] >= box[0] && c[0] <= box[1] && c[1] >= box[2] && c[1] <= box[3] && c[2] >= box[4] && c[2] <= box[5]; };
+  const T = texelsOf(h, alb, prefixes, filt), d = alb.d;
+  const isBad = (o) => { const q = hsvOf(d[o * 4], d[o * 4 + 1], d[o * 4 + 2]); return q[1] < minsat || q[2] < minv || (badhue && q[0] >= badhue[0] && q[0] <= badhue[1]); };
+  const bad = new Set([...T].filter(isBad)), done = new Set([...T].filter((o) => !bad.has(o)));
+  let front = [...done], filled = 0;
+  while (front.length && filled < bad.size) {
+    const nx = [];
+    for (const o of front) { const x = o % w, y = (o - x) / w; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (y + dy) * w + x + dx; if (!bad.has(q) || done.has(q)) continue; for (let k = 0; k < 3; k++) d[q * 4 + k] = d[o * 4 + k]; done.add(q); nx.push(q); filled++; } }
+    front = nx;
+  }
+  const good = [...T].filter((o) => !bad.has(o)), med = [0, 1, 2].map((k) => { const a = good.map((o) => d[o * 4 + k]).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 128; });
+  let left = 0; for (const o of bad) if (!done.has(o)) { for (let k = 0; k < 3; k++) d[o * 4 + k] = med[k]; left++; }
+  const src = Uint8ClampedArray.from(d);
+  for (const o of bad) { const x = o % w, y = (o - x) / w; const a = [0, 0, 0]; let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = (y + dy) * w + x + dx; if (!T.has(q)) continue; for (let k = 0; k < 3; k++) a[k] += src[q * 4 + k]; n++; } if (n) for (let k = 0; k < 3; k++) d[o * 4 + k] = a[k] / n; }
+  writeAlbedo(out, hero, alb); console.log(`inpaint: ${T.size} texels in the box, ${bad.size} replaced (${left} from the median ${med})`);
+}
+
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 ALBEDO = opt("--albedo", null); GLB = opt("--glb", null); MINSAT = +opt("--minsat", 0.25); MAXSAT = +opt("--maxsat", 1); COLOUR = opt("--colour", null) ? opt("--colour").split(",").map(Number) : null;
-const vals = new Set(["--size", "--radius", "--gain", "--albedo", "--glb", "--bones", "--de", "--hue", "--sigma", "--near", "--from", "--colour", "--minsat", "--maxsat"].map((k) => opt(k)).filter(Boolean));
+const vals = new Set(["--size", "--radius", "--gain", "--albedo", "--glb", "--bones", "--de", "--hue", "--sigma", "--near", "--from", "--colour", "--minsat", "--maxsat", "--box", "--minv", "--badhue"].map((k) => opt(k)).filter(Boolean));
 const pos = argv.filter((a) => !a.startsWith("--") && !vals.has(a));
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, hero, out, ...vs] = pos;
   if (cmd === "render") render(hero, out, vs.map(parseView));
   else if (cmd === "bake") bake(hero, out, vs.map(parseView), +opt("--size", 2048), +opt("--radius", 6), +opt("--gain", 1));
   else if (cmd === "fixcolour") fixcolour(hero, out, opt("--bones", "sb_30").split(","), +opt("--de", 60), opt("--near", null), opt("--from", null) ? opt("--from").split(",") : null);
+  else if (cmd === "inpaint") inpaint(hero, out, opt("--bones", "Head").split(","), opt("--box").split(",").map(Number), +opt("--minsat", 0.3), +opt("--minv", 0.12), opt("--badhue", null) ? opt("--badhue").split(",").map(Number) : null);
   else if (cmd === "denoise") denoise(hero, out, opt("--bones", "Head").split(","), opt("--hue", "20,60").split(",").map(Number), +opt("--radius", 2), +opt("--sigma", 22));
   else console.log("node project_paint.mjs render|bake|fixcolour|denoise HERO OUT_DIR ... (see the header)");
 }
