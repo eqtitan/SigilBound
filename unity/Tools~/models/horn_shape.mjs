@@ -10,9 +10,10 @@ import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 
 const HORNS = {
-  // swept back from the temples under her halo and on behind it, the tip hooking up and in; 9 ridges, a slight spiral, flattened
+  // swept back from the temples under her halo and on behind it, the tip hooking up and in; 9 ridges; owner: lowered half the
+  // 4.5 cm base radius (2.25 cm) so they sit lower into her temples (mock-up approved 2026-12-04), a slight spiral, flattened
   // 0.8 across; it stays outside the halo's 11.6 cm ring while it is at the ring's height (1.81-1.88 m after the hair move)
-  aelira: { minTop: 2.0, path: [[0.06, 1.74, 0.03], [0.12, 1.755, 0.01], [0.17, 1.79, -0.05], [0.19, 1.845, -0.13], [0.18, 1.905, -0.21], [0.14, 1.97, -0.25], [0.1, 2.02, -0.215]],
+  aelira: { minTop: 2.0, path: [[0.06, 1.7175, 0.03], [0.12, 1.7325, 0.01], [0.17, 1.7675, -0.05], [0.19, 1.8225, -0.13], [0.18, 1.8825, -0.21], [0.14, 1.9475, -0.25], [0.1, 1.9975, -0.215]],
     r0: 0.045, taper: 1.0, along: 20, around: 10, ridges: 9, ridgeAmp: 0.18, flat: 0.8, twist: 1.6, bury: 0.15 },
 };
 
