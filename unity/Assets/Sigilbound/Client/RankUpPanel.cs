@@ -80,6 +80,10 @@ namespace Sigilbound.Client
             y += c.height + 12;
             if (maxed) return y;
 
+            // Prepare fodder first when the safe fodder is short: under the slots it sat below the fold on landscape phones
+            // (real-build proof run 47509598389), where a player sees only three empty "+ Pick" slots.
+            y = DrawPrepare(y, h);
+
             // Fodder slots.
             var slotWarn = _slots.Select(f => f == null ? null : G.ProtectWarning(f)).ToList();
             Section(new Rect(Pad, y, RW, RosterLayout.LabelH), $"Fodder  ({h.stars} {(h.stars == 1 ? "hero" : "heroes")} at {h.stars}★)"); y += RosterLayout.LabelH + 2;
@@ -115,7 +119,6 @@ namespace Sigilbound.Client
             y += T + 4;
             Ui.Text(new Rect(Pad, y, RW, 34), "Picks the lowest rarity, then spare copies, then the lowest level. Never locked, team, saved-team, geared, Epic+ or last copies.", 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y += 38;
-            y = DrawPrepare(y, h);
 
             // Cost and the button.
             int gold = RankUpGold(h.stars);
