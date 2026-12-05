@@ -7,8 +7,8 @@ Record: docs/sigilbound/art/remodels/g1/README.md (picks, sheets, spend).
 - Concepts, two per hero; picks agreed by an independent art-director reviewer: Aurelia B, Hilde B, Imogen B, Liora A, Lyra B.
 - T-pose base bodies (skirt off, nothing held, helm/shield/bedroll/drum/cape off): sources/<id>/<id>_body.png and .glb.
 - Part images and TRELLIS meshes: aurelia helm, shield, sword; hilde shield, sword, bedroll; imogen drum, stick; liora harp, trident; lyra harp.
-- P0 solidify on all five bodies: PASS (see 0 to 0.06 %, open 0, 15,200 triangles each). The outputs sit in sources/<id>/p0/ in the
-  scratch worktree and are NOT committed yet: re-run `node p0_part.mjs ../artgen/sources/<id>/<id>_body.glb` (71-170 s each).
+- P0 solidify on all five bodies: PASS (see 0 to 0.06 %, open 0, 15,200 triangles each). The outputs are committed in
+  sources/<id>/p0/<id>_body.glb on aaa/remodel-g1 b3e46bb8 (to redo one: `node p0_part.mjs ../artgen/sources/<id>/<id>_body.glb`).
 
 ## Not done
 - P0 on the 11 parts. Skirt fabric swatches (one per hero, see lune_robe_swatch_prompt.txt). Rig entries (BATCH) for the five.
