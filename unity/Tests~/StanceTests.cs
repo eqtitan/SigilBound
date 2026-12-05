@@ -55,5 +55,6 @@ static class StanceTests
         check(sl.Contains("StartsWith(\"Hit_\""), "stance: the trident stays upright through hit reactions (Hit_Chest swung it through her legs)");
         check(sl.Contains("lean - (float)_s.HeadLean, 0f,"), "stance: the head only straightens a forward lean (it never tips a leaned-back head forward)");
         check(s != null && s.ChinUp > 0 && s.ChinUp <= HeroStance.MaxChinUp, "stance: Maelis lifts her chin a little");
+        check(sl.Contains("cur.Contains(\"Walk\")") && sl.Contains("cur == \"Run\""), "stance: the trident stays upright while she walks or runs (the shared walk swung it through her legs)");
     }
 }

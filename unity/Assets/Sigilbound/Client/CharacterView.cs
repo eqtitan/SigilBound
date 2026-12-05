@@ -114,6 +114,7 @@ namespace Sigilbound.Client
             var view = root.gameObject.AddComponent<CharacterView>();
             view.Unit = unit; view.Gear = gear;
             StanceLayer.Attach(view);   // a hero's bearing at rest (HeroStance: Maelis), on every view of them
+            PropDropLayer.Attach(view);   // long props laid down when the hero goes down (PropDrop: Lune)
             view.Model = Pivot("Model", root, Vector3.zero);
             view.Model.localScale = Vector3.one * scale;
 

@@ -1,0 +1,46 @@
+// Long props laid down when a hero goes down (Core/Kit/PropDrop.cs, Client/PropDropLayer.cs; lead request 2026-12-05, Lune first).
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Sigilbound.Core;
+
+static class PropDropTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        // a staff gripped mid-shaft: 0.7 m of plain shaft one way, 0.9 m the other ending in a wide head (a crook or a crescent)
+        var staff = new List<V3>();
+        for (int i = 0; i <= 70; i++) staff.Add(new V3(0.01 * (i % 3), -0.01 * i, 0));                 // down to the butt
+        for (int i = 0; i <= 90; i++) staff.Add(new V3(0.01 * (i % 3), 0.01 * i, 0));                  // up to the head
+        for (int i = 0; i < 40; i++) staff.Add(new V3(-0.16 + 0.008 * i, 0.85 + 0.002 * (i % 5), 0.02));  // the head's width
+        check(PropDrop.Measure(staff, out var p) && p.Axis.Y > 0.9 && Math.Abs(p.Reach - 0.9) < 0.05, $"prop drop: a staff gripped mid-shaft points at its head, the wider end (axis y {p.Axis.Y:0.00}, reach {p.Reach:0.00})");
+        // the same staff with its head at the short end: still the head (wider), not the farthest point
+        var flip = staff.Select(v => new V3(v.X, v.Y < 0.5 && v.X > -0.1 ? -v.Y * 1.3 : v.Y, v.Z)).ToList();
+        check(PropDrop.Measure(flip, out var q) && q.Axis.Y > 0.9, $"prop drop: a staff whose plain end runs farther still points at its wider head (axis y {q.Axis.Y:0.00})");
+        // a short prop (a dagger) is left alone
+        var dagger = Enumerable.Range(0, 60).Select(i => new V3(0, 0.23 + 0.004 * i, 0)).ToList();
+        check(!PropDrop.Measure(dagger, out _), "prop drop: a prop shorter than MinReach is left as the clip holds it");
+
+        // lying down: along the ground in its heading, the head tilted just enough to reach the floor; side used when vertical
+        var lay = PropDrop.Lay(new V3(0.6, 0.8, 0), new V3(1, 0, 0), 0.4, 1.2);
+        double headY = 0.4 + lay.Y * 1.2;
+        check(Math.Abs(lay.Length - 1) < 1e-9 && Math.Abs(headY - PropDrop.FloorClear) < 1e-6 && lay.X > 0.9, $"prop drop: the head rests on the floor along the prop's heading (head at {headY:0.000} m)");
+        var vert = PropDrop.Lay(new V3(0, -1, 0), new V3(0, 0, 1), 0.2, 1.0);
+        check(vert.Z > 0.9 && vert.Y <= 0, "prop drop: a prop pointing straight down lies out to the side instead");
+        var low = PropDrop.Lay(new V3(1, 0, 0), new V3(0, 0, 1), 0.01, 1.0);
+        check(Math.Abs(low.Y) < 1e-9, "prop drop: a hand already on the floor lays the prop flat");
+
+        check(PropDrop.On("lune"), "prop drop: Lune is on the list (her staff cut the floor in Death01 and Defeat_Slump)");
+        check(!PropDrop.On("aldric") && !PropDrop.On(null), "prop drop: heroes not on the list are untouched");
+
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
+        if (root == null) { check(false, "prop drop sources: Assets not found"); return; }
+        string Read(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
+        string cv = Read("CharacterView.cs"), layer = Read("PropDropLayer.cs");
+        check(cv.Contains("PropDropLayer.Attach(view);"), "prop drop: every view of a listed hero gets the layer");
+        check(layer.Contains("_m.Style.Death") && layer.Contains("_m.Style.Defeat"), "prop drop: the layer acts only while a death or defeat clip plays");
+        check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
+    }
+}

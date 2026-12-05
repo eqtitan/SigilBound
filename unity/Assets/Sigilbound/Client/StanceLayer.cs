@@ -47,7 +47,10 @@ namespace Sigilbound.Client
             bool idle = _m.Idling;
             // the weapon also stays upright through hit reactions: Hit_Chest's recovery swung a mid-shaft trident diagonally
             // through the legs (reviewer, build e4aaaf1f; the raw clip does it too, offline)
-            bool hit = !idle && _m.Current != null && _m.Current.StartsWith("Hit_", System.StringComparison.Ordinal);
+            string cur = _m.Current;
+            bool hit = !idle && cur != null && (cur.StartsWith("Hit_", System.StringComparison.Ordinal)
+                // and while walking or running: the shared walk swung the mid-shaft trident through her legs (regen-b review 2026-12-05)
+                || cur == "Run" || cur == "Run_Back" || cur.Contains("Walk") || cur.Contains("Jog"));
             _w = Mathf.MoveTowards(_w, idle ? 1f : 0f, Time.deltaTime / (float)HeroStance.Fade);
             _ww = Mathf.MoveTowards(_ww, idle || hit ? 1f : 0f, Time.deltaTime / (float)HeroStance.Fade);
             if (_m.Posed) { _w = idle ? 1f : 0f; _ww = idle || hit ? 1f : 0f; }   // a frozen frame shows the settled layer
