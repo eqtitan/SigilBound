@@ -38,6 +38,7 @@
 //                  normal splits PURPLE, cracks YELLOW, grey BLUE (new geometry only with --before), see-through
 //                  MAGENTA; the bar under a pair is red when over a line
 //     --albedo     albedo to use (default heroes_hd/SB_Hero_<id>_HD_albedo.jpg, so a filled copy elsewhere still works)
+//   uvOverlap GATED with --p0: share of covered texels used by two or more triangles (line 0.1 %).
 //   A GLB with no skin (a raw part from p0_part.mjs) is read as it is (largest primitive, its embedded albedo) and judged
 //   as --p0.
 //   import { checkSeams, SEAM_LINES } from "./seam_check.mjs" for batch tools: checkSeams(file, { before }) returns
@@ -57,8 +58,8 @@ const DIR = process.env.SB_HD_DIR || path.join(HERE, "heroes_hd");
 
 export const SEAM_T = { dE: 14, samples: 5, near: 2, far: 7, sharper: 10, rawStep: 25, edge: 0.6, splitMin: 10, splitMax: 75, paleS: 0.35, paleV: 0.55, paleFlat: 6, depthTol: 0.015 };
 // P0 gate lines (worst view), see the header
-export const SEAM_LINES = { patch: 3, open: 5, paleNew: 0.3, split: 3 };
-export const SEAM_P0_ONLY = ["split"];   // gated with --p0 only
+export const SEAM_LINES = { patch: 3, open: 5, paleNew: 0.3, split: 3, uvOverlap: 0.1 };
+export const SEAM_P0_ONLY = ["split", "uvOverlap"];   // gated with --p0 only
 // step is "look" for now (hero-solids, 2026-12-05): the reviewers' verdicts on P0 heroes set its line
 export const SEAM_LOOK = { bake: 25, pale: 3, step: 4 };   // info only: amber, the reviewer looks (designed colour borders can score)
 export const GAME_VIEWS = Object.keys(VIEWS).filter((v) => v !== "under");
@@ -294,6 +295,22 @@ export function loadPart(file) {
   return h;
 }
 
+// UV overlap: share of covered texels (at R x R) claimed by two or more triangles. A remeshed P0 layout can overlap small
+// triangles, and paint baked there lands on both (Kettle: hair as black shards on the face, 0.4%). Reverse copies (same
+// corners) and one-texel faces are skipped.
+export function uvOverlap(h, R = 1024) {
+  const cnt = new Uint8Array(R * R), seen = new Set(), I = h.I;
+  for (let t = 0; t < I.length; t += 3) {
+    const k = [I[t], I[t + 1], I[t + 2]].map((v) => `${h.UV[v * 2].toFixed(5)},${h.UV[v * 2 + 1].toFixed(5)}`).sort().join("|"); if (seen.has(k)) continue; seen.add(k);
+    const p = [0, 1, 2].map((c) => [h.UV[I[t + c] * 2] * R, h.UV[I[t + c] * 2 + 1] * R]);
+    const den = (p[1][1] - p[2][1]) * (p[0][0] - p[2][0]) + (p[2][0] - p[1][0]) * (p[0][1] - p[2][1]); if (Math.abs(den) < 1e-6) continue;
+    const x0 = Math.floor(Math.min(p[0][0], p[1][0], p[2][0])), x1 = Math.ceil(Math.max(p[0][0], p[1][0], p[2][0])), y0 = Math.floor(Math.min(p[0][1], p[1][1], p[2][1])), y1 = Math.ceil(Math.max(p[0][1], p[1][1], p[2][1]));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5, py = y + 0.5, l1 = ((p[1][1] - p[2][1]) * (px - p[2][0]) + (p[2][0] - p[1][0]) * (py - p[2][1])) / den, l2 = ((p[2][1] - p[0][1]) * (px - p[2][0]) + (p[0][0] - p[2][0]) * (py - p[2][1])) / den; if (l1 < 0 || l2 < 0 || 1 - l1 - l2 < 0) continue; const X = ((x % R) + R) % R, Y = ((y % R) + R) % R, o = Y * R + X; if (cnt[o] < 255) cnt[o]++; }
+  }
+  let cov = 0, two = 0; for (const c of cnt) { if (c) cov++; if (c > 1) two++; }
+  return cov ? +(100 * two / cov).toFixed(3) : 0;
+}
+
 export function checkSeams(file, opts = {}) {
   opts = { ...opts };
   const id = opts.id || idOf(file);
@@ -344,17 +361,19 @@ export function checkSeams(file, opts = {}) {
     per[v] = { patch: pm(patchPx), bake: opts.p0 ? null : pm(bakePx), step: opts.p0 ? pm(bakePx) : null, split: pm(splitPx), open: pm(openPx), pale: pc(pale), paleNew: opts.before ? pc(paleNew) : null };
     if (opts.sheet) cells.push({ v, r, mark });
   }
-  const worst = (k) => { let best = [null, -1]; for (const [v, m] of Object.entries(per)) if (m[k] !== null && m[k] > best[1]) best = [v, m[k]]; return best; };
+  const uvo = uvOverlap(h);
+  const worst = (k) => { if (k === "uvOverlap") return ["atlas", uvo]; let best = [null, -1]; for (const [v, m] of Object.entries(per)) if (m[k] !== null && m[k] > best[1]) best = [v, m[k]]; return best; };
   const W = { patch: worst("patch"), bake: worst("bake"), step: worst("step"), split: worst("split"), open: worst("open"), pale: worst("pale"), paleNew: opts.before ? worst("paleNew") : [null, null] };
   // P0 mode gates the island-border step and the normal split; on shipped heroes they are "look" (kit atlases and
   // designed hard edges score too)
   const gated = (k) => !SEAM_P0_ONLY.includes(k) || opts.p0;
+  W.uvOverlap = worst("uvOverlap");
   const look = [...Object.keys(SEAM_LOOK), ...SEAM_P0_ONLY.filter((k) => !opts.p0)].filter((k) => W[k] && W[k][1] !== null && W[k][1] > (SEAM_LOOK[k] ?? SEAM_LINES[k]));
   const over = Object.keys(SEAM_LINES).filter(gated).filter((k) => W[k][1] !== null && W[k][1] > SEAM_LINES[k]);
   // the worst on-screen seams, with the bone they sit on, so a builder can find them
   const boneOf = (v) => { let bw = -1, bj = 0; for (let k = 0; k < 4; k++) if (h.W[v * 4 + k] > bw) { bw = h.W[v * 4 + k]; bj = h.J[v * 4 + k]; } return h.names[h.joints[bj]] || "?"; };
   const top = [...edgeHits].sort((x, y) => y[0].dE * y[1] - x[0].dE * x[1]).slice(0, 6).map(([e, px]) => ({ kind: e.kind, bone: boneOf(e.lo), dE: Math.round(e.dE), px, cm: Math.round(Math.hypot(h.P[e.a * 3] - h.P[e.b * 3], h.P[e.a * 3 + 1] - h.P[e.b * 3 + 1], h.P[e.a * 3 + 2] - h.P[e.b * 3 + 2]) / unit * 100) }));
-  return { id, p0: !!opts.p0, remeshed, patch: W.patch[1], patchView: W.patch[0], bake: W.bake[1], bakeView: W.bake[0], step: W.step[1], stepView: W.step[0], split: W.split[1], splitView: W.split[0], open: W.open[1], openView: W.open[0], pale: W.pale[1], paleView: W.pale[0], paleNew: W.paleNew[1], over, look, before: !!opts.before, per, top, nSeamEdges: seams.length, nPatchSeams: seams.filter((e) => e.kind === "patch").length, nOpenEdges: open.length, albedoFile: opts.albedo || null, cells, S, alb: !!alb };
+  return { id, p0: !!opts.p0, remeshed, uvOverlap: W.uvOverlap[1], patch: W.patch[1], patchView: W.patch[0], bake: W.bake[1], bakeView: W.bake[0], step: W.step[1], stepView: W.step[0], split: W.split[1], splitView: W.split[0], open: W.open[1], openView: W.open[0], pale: W.pale[1], paleView: W.pale[0], paleNew: W.paleNew[1], over, look, before: !!opts.before, per, top, nSeamEdges: seams.length, nPatchSeams: seams.filter((e) => e.kind === "patch").length, nOpenEdges: open.length, albedoFile: opts.albedo || null, cells, S, alb: !!alb };
 }
 
 // one row per hero, two cells per view: the plain game render, then the same with the marks on top (so the reviewer can
@@ -404,7 +423,7 @@ function main() {
   }
   res.sort((a, b) => (b.over.length - a.over.length) || (b.patch - a.patch) || (b.bake - a.bake));
   for (const r of res) {
-    console.log(`${r.id.padEnd(12)} ${r.over.length ? "OVER " : "ok   "} patch=${r.patch.toFixed(1).padStart(5)} (${(r.patchView || "-").padEnd(8)}) ${r.p0 ? "step" : "bake"}=${(r.p0 ? r.step : r.bake).toFixed(1).padStart(5)} split=${r.split.toFixed(1).padStart(5)} open=${r.open.toFixed(1).padStart(5)} pale=${r.pale.toFixed(2).padStart(5)}%` + (r.paleNew !== null ? ` paleNew=${r.paleNew.toFixed(2)}%` : "") + (r.alb ? "" : " (no albedo: seam/pale skipped)") + (r.over.length ? `  over: ${r.over.join(",")}` : "") + (r.look.length ? `  look: ${r.look.join(",")}` : "") + (r.remeshed ? "  (remeshed: --before ignored, judged as --p0)" : r.before || r.p0 ? "" : "  (no --before: patch = flat-UV faces only, paleNew not measured)"));
+    console.log(`${r.id.padEnd(12)} ${r.over.length ? "OVER " : "ok   "} patch=${r.patch.toFixed(1).padStart(5)} (${(r.patchView || "-").padEnd(8)}) ${r.p0 ? "step" : "bake"}=${(r.p0 ? r.step : r.bake).toFixed(1).padStart(5)} split=${r.split.toFixed(1).padStart(5)} uvOverlap=${r.uvOverlap.toFixed(2)}% open=${r.open.toFixed(1).padStart(5)} pale=${r.pale.toFixed(2).padStart(5)}%` + (r.paleNew !== null ? ` paleNew=${r.paleNew.toFixed(2)}%` : "") + (r.alb ? "" : " (no albedo: seam/pale skipped)") + (r.over.length ? `  over: ${r.over.join(",")}` : "") + (r.look.length ? `  look: ${r.look.join(",")}` : "") + (r.remeshed ? "  (remeshed: --before ignored, judged as --p0)" : r.before || r.p0 ? "" : "  (no --before: patch = flat-UV faces only, paleNew not measured)"));
     if (!argv.includes("--quiet") && r.top.length) console.log("    worst seams: " + r.top.map((t) => `${t.kind} ${t.bone} dE${t.dE} ${t.px}px ${t.cm}cm`).join(" | "));
   }
   if (opt("--json")) fs.writeFileSync(opt("--json"), JSON.stringify(res.map(({ cells, ...r }) => r), null, 1));

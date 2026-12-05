@@ -11,7 +11,10 @@ face_r=-40,0,0,1.63,0.03,0.14 hairback=180,5,0,1.58,0,0.25 torso=0,0,0,1.2,0.05,
 Bake: face=@3@Head,neck_01 face_l=@1@Head,neck_01 face_r=@0.7@Head,neck_01 hairback=@1@Head torso=@1@spine_03 --radius 16 --size 2048.
 ashmira_albedo_2048.jpg is the 2048 master.
 
-NOT SHIPPED (whole-hero pass: cape and collar UV regrow with uv_regrow.mjs, cape/collar repaint, tail-root recolour,
-horn denoise; prompt_capeback/collar/capefront.txt): three Fable FAILs, taken to the lead. Left: a grid of chart lines on
-the regrown cape/collar, the collar's shape, a body-wide change the reviewer saw in texels the pass did not mean to touch.
-Spend: 11 Gemini images for Ashmira (2 rejected), about 0.43 US dollars.
+CAPE (route b, lead 2026-12-05): regenerated from her portrait (../cape2/: prompt, concept, cut-out, TRELLIS) and mapped
+straight onto its painted image by accessory_attach.py --planar; the tail root cap is two-sided. Whole hero Fable review
+PASS (faults left: muddy patches beside the face and the hair-lock tips, noticeable on a close look; the cape stands stiff
+from battle-left in the offline strip; the real build to confirm). Built end to end by blenderforge/build_ashmira.sh,
+which re-applies this detail pass from the *_paint.png files here.
+An earlier in-place cape repaint (uv_regrow.mjs; prompt_capeback/collar/capefront.txt) failed three reviews and was dropped.
+Spend for Ashmira: 12 Gemini images and 1 TRELLIS, about 0.49 US dollars.
