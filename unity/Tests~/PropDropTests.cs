@@ -48,6 +48,13 @@ static class PropDropTests
         var head = new[] { new PropDrop.Seg(new V3(0, 0.1, 0.3), new V3(0, 0.1, 0.5), 0.12) };
         var off = PropDrop.Rest(new V3(0, 0.05, 0), 0, new V3(0, 0, 1), new V3(1, 0, 0), 0.8, 0.9, head, 1);
         check(PropDrop.Inside(new V3(0, 0.05, 0), off, 0.8, 0.9, head, 1) < 1e-9, "prop drop: a trident whose head would rest on her face lies beside her instead (Death01)");
+        // a forearm shield: a disc 0.4 m across standing out from the forearm (along x, elbow at 0), its face toward +z
+        var arm = new List<V3>();
+        for (int i = 0; i < 300; i++) { double t = i / 300.0 * 0.28; arm.Add(new V3(t, 0.04 * Math.Cos(i), 0.04 * Math.Sin(i))); }   // the forearm itself
+        for (int i = 0; i < 600; i++) { double ang = i * 2.399, r = 0.2 * Math.Sqrt((i + 0.5) / 600); arm.Add(new V3(0.15 + r * Math.Cos(ang), 0.12 + r * Math.Sin(ang), 0.06)); }
+        check(PropDrop.MeasureShield(arm, new V3(1, 0, 0), out var sh) && Math.Abs(sh.Normal.Z) > 0.95, $"prop drop: a forearm shield's face is measured across its two wide axes (normal z {sh.Normal.Z:0.00})");
+        check(!PropDrop.MeasureShield(arm.Take(300).ToList(), new V3(1, 0, 0), out _), "prop drop: a bare forearm has no shield");
+        check(PropDrop.HasShield("brega") && PropDrop.HasShield("lucan") && PropDrop.HasShield("aurelia") && !PropDrop.HasShield("lune"), "prop drop: Brega, Lucan and Aurelia lay their forearm shields flat when they fall");
         check(PropDrop.On("lune"), "prop drop: Lune is on the list (her staff cut the floor in Death01 and Defeat_Slump)");
         check(PropDrop.Accessories.TryGetValue("wynn", out var wa) && wa.Any(x => x.bone == "acc_quiver" && x.mode == PropDrop.AccMode.Swing) && wa.Any(x => x.bone == "acc_falcon" && x.mode == PropDrop.AccMode.Fly),
             "prop drop: Wynn's quiver swings flat beside him and his falcon takes flight when he goes down");
@@ -68,6 +75,9 @@ static class PropDropTests
         check(layer.Contains("PropDrop.Rest(") && layer.Contains("Vector3.Cross(Vector3.up, target)"), "prop drop: the layer lays the prop clear of the body with its width level");
         check(layer.Contains("LiftHand(\"l\", ease); LiftHand(\"r\", ease);") && PropDrop.HandRest > PropDrop.FloorClear, "prop drop: a hand the clip puts through the floor is lifted to rest on it before the prop is laid (Wynn's Death01 arm and bow)");
         check(Read("ShotsMode.cs").Contains("DownFrame(m.Root.transform"), "prop drop: the clip tour frames a lying hero whole, its prop around it (the review could not see the bow or staff)");
+        check(layer.Contains("ShieldTick(ease)") && layer.Contains("Vector3.SignedAngle(nP, uP, a)"), "prop drop: the layer twists the shield forearm so the face lies level");
+        check(layer.Contains("OrdinalIgnoreCase") && layer.Contains("_body[i * 2] = Bone(_m.Root.transform"), "prop drop: body capsules find the head whatever its case (image-to-3D rigs name it Head)");
+        check(PropDrop.Inside(new V3(0, 0.5, 0), new V3(1, 0, 0), 0.9, 0.9, new[] { new PropDrop.Seg(new V3(0.12, 0, 0), new V3(0.12, 1, 0), 0.06) }, 1) > 0, "prop drop: a shaft crossing the body just past the hand counts as inside it");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }
