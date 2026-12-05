@@ -563,7 +563,11 @@ def _limbs(sh, el, wr, he, hip, kn, an, toe):
     for k, p in (("shoulder", sh), ("elbow", el), ("wrist", wr), ("handend", he), ("hip", hip), ("knee", kn), ("ankle", an), ("toe", toe)):
         J[k + "_l"] = p; J[k + "_r"] = m(p)
     return J
-BATCH["brega"] = {**_STD, "max_tris": 11000, "fill_max": 3.0, "fan_fill": True,
+# WIP 2026-12-05 (not shipped): Brega's body through the P0 solidify step (sources/brega/p0/brega_body.glb) with hero-solids'
+# rig recipe: no tearing ("tear" 99), no caps ("fill_holes" False), "arm_reach" off. Result: 0 caps, tear area 653 (shipped
+# model 425), holes 457 cm from the limb-to-limb cuts (split_limbs), and a thin sheet from the right hand to the hip in
+# Sword_Attack 2-3. With "split_limbs" False as well: holes 0, area 1899. See notes brega-p0-rebuild.md.
+BATCH["brega"] = {**_STD, "max_tris": 11200, "tear": 99.0, "fill_holes": False, "arm_reach": None, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.85, 0.97, 1.10, 1.24, 1.45, 1.55, 1.85), 0.03),
                **_limbs((0.29, 1.36), (0.42, 0.06, 1.05), (0.46, -0.07, 0.88), (0.47, -0.06, 0.75),
                         (0.13, 0.80), (0.24, 0.45), (0.27, 0.13), (0.33, -0.25, 0.03))},
