@@ -3,13 +3,19 @@ the forearm and no longer than the forearm allows, so it never covers the fist a
 Selects the pieces bound 100% to lowerarm_l that sit wholly above the forearm surface in the bind T-pose (the shield board,
 rim, boss and bands), scales them about their own centre by SCALE (keeping the back face on the arm) and slides them so their
 centre sits at FRAC of the way from the elbow to the wrist. In place, nothing else changes.
-    python shield_fit.py SRC DST SCALE FRAC         (dunstan: 0.7 0.5)"""
+    python shield_fit.py SRC DST SCALE FRAC [SPIN [FLIP]]   (dunstan: 0.7 0.5)
+SPIN turns the shield about the arm's outward axis (degrees; 90 puts its long axis across the forearm); FLIP 1 turns it over
+(the other face out, its back still on the arm)."""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as glbio
 from glb_io import write_acc, save, weld, components
 
-def fit(src, dst, scale, frac):
+def rot(axis, deg):
+    a = np.radians(deg); k = axis / np.linalg.norm(axis); K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
+
+def fit(src, dst, scale, frac, spin=0.0, flip=0):
     h = glbio.Hero(src); j, b = glbio.load(src); binb = bytearray(b)
     G = h.globals_(h.rest); pos = lambda nm: G[h.names.index(nm)][:3, 3]
     V = h.V.copy(); W = h.W; Jt = h.J
@@ -31,6 +37,8 @@ def fit(src, dst, scale, frac):
     c = V[sel].mean(0); cax = (c - lh) @ along
     P = V[sel] - c
     P = P * scale
+    if flip: P = P @ rot(along, 180).T
+    if spin: P = P @ rot(out, spin).T
     # keep the back face on the arm: after scaling, lift so the lowest point is at the old back height
     newc = c + along * (frac * fl - cax)
     Vn = P + newc
@@ -41,4 +49,5 @@ def fit(src, dst, scale, frac):
     ext = ((V[sel] - lh) @ along)
     return int(sel.sum()), round(float(ext.min() / fl), 2), round(float(ext.max() / fl), 2)
 
-if __name__ == "__main__": print(fit(sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4])))
+if __name__ == "__main__":
+    a = sys.argv; print(fit(a[1], a[2], float(a[3]), float(a[4]), float(a[5]) if len(a) > 5 else 0.0, int(a[6]) if len(a) > 6 else 0))
