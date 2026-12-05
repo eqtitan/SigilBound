@@ -271,7 +271,7 @@ namespace Sigilbound.Client
                 ? (plan.GoldShort ? "Not enough gold to make more yet." : $"No spare heroes to make {h.stars}-star fodder from yet. Summon more, then come back.")
                 : $"Prepare makes {makes} from spare heroes: {plan.Steps.Count} rank-ups, {plan.FodderUsed} heroes used, {Ui.Fmt(plan.Gold)} gold." +
                   (plan.Short > 0 ? $" Still {plan.Short} short ({(plan.GoldShort ? "gold" : "spare heroes")})." : "");
-            Ui.Text(new Rect(c.x + 14, c.y + 32, c.width - 28, 56), what, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(c.x + 14, c.y + 32, c.width - 28, 56), what, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);   // full text colour: dim grey on the card read poorly (reviewer)
             if (Ui.Button(new Rect(c.x + 14, c.yMax - T - 8, c.width - 28, T), "Prepare fodder", Ui.Kind.Secondary, 14, plan.Steps.Count > 0)) AskPrepare(h, plan);
             return y + c.height + 10;
         }
