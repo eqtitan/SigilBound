@@ -276,13 +276,15 @@ static class FtueProbe
     // `-- ftue bosses [runs]`: every Act I boss stage against RANDOM four-hero teams (one Common, two Rares, one Epic: what a
     // first week's summons give) at exactly the stars, level and gear the campaign probe gives its curated lineup. Shows how
     // much of the probe's "mid" win rate comes from the hand-picked starters + Kaito.
-    public static void Bosses(int runs)
+    static readonly List<HeroDef>[] Pools = new[] { Rarity.Common, Rarity.Rare, Rarity.Rare, Rarity.Epic }.Select(Game.SummonPool).ToArray();
+    // Win % at stage idx for the curated mid lineup (kind 0), a random C/R/R/E team (1) or starter + Pell + Odo + a Rare (2),
+    // at the campaign probe's stars, level and four gear pieces.
+    static int BossWin(int idx, int kind, int runs)
     {
-        Console.WriteLine("BOSSES: curated mid lineup vs random C/R/R/E teams at the probe's stars, level and gear");
-        var pools = new[] { Rarity.Common, Rarity.Rare, Rarity.Rare, Rarity.Epic }.Select(Game.SummonPool).ToArray();
-        for (int idx = StagesPerChapter - 1; idx < ClassicStages; idx += StagesPerChapter)
-        {
-            int Win(Func<Game, Random, string[]> pick, int salt)
+        Func<Game, Random, string[]> pick = kind == 0 ? (g, r) => new[] { "ysolde", "corvan", "hask", "kaito" }
+            : kind == 1 ? (g, r) => Pools.Select(p => p[r.Next(p.Count)].Id).Distinct().ToArray()
+            : (Func<Game, Random, string[]>)((g, r) => new[] { Starters[r.Next(3)], "pell", "odo", Pools[1][r.Next(Pools[1].Count)].Id }.Distinct().ToArray());
+        int salt = kind;
             {
                 int lvl = Game.StageLevel(idx), wins = 0; var rng = new Random(idx * 7 + salt);
                 for (int k = 0; k < runs; k++)
@@ -300,9 +302,31 @@ static class FtueProbe
                 }
                 return wins * 100 / runs;
             }
-            int cur = Win((g, r) => new[] { "ysolde", "corvan", "hask", "kaito" }, 0);
-            int rnd = Win((g, r) => pools.Select(p => p[r.Next(p.Count)].Id).Distinct().ToArray(), 1);
-            int fresh = Win((g, r) => new[] { Starters[r.Next(3)], "pell", "odo", pools[1][r.Next(pools[1].Count)].Id }.Distinct().ToArray(), 2);
+    }
+
+    // `-- ftue fit [runs]`: for each Act I boss, the gentlest extra ease (on top of today's) that lifts a random C/R/R/E team
+    // to 55%, in steps of 0.025 down to 0.75; probe-only (mutates Curve.StageEase and restores it).
+    public static void Fit(int runs)
+    {
+        var se = (Dictionary<int, double>)Curve.StageEase;
+        var keep = se.ToDictionary(k => k.Key, k => k.Value);
+        for (int idx = StagesPerChapter - 1; idx < ClassicStages; idx += StagesPerChapter)
+        {
+            double baseE = keep.TryGetValue(idx, out var b0) ? b0 : 1;
+            int r0 = BossWin(idx, 1, runs), c0 = BossWin(idx, 0, runs);
+            double f = 1; int r = r0, c = c0;
+            while (r < 55 && f > 0.751) { f -= 0.025; se[idx] = baseE * f; r = BossWin(idx, 1, runs); c = BossWin(idx, 0, runs); }
+            se.Clear(); foreach (var kv in keep) se[kv.Key] = kv.Value;
+            Console.WriteLine($"FIT {Game.StageLabel(idx),-5}: random {r0}% -> {r}%  curated {c0}% -> {c}%  ease x{f:0.000}");
+        }
+    }
+
+    public static void Bosses(int runs)
+    {
+        Console.WriteLine("BOSSES: curated mid lineup vs random C/R/R/E teams at the probe's stars, level and gear");
+        for (int idx = StagesPerChapter - 1; idx < ClassicStages; idx += StagesPerChapter)
+        {
+            int cur = BossWin(idx, 0, runs), rnd = BossWin(idx, 1, runs), fresh = BossWin(idx, 2, runs);
             Console.WriteLine($"BOSS {Game.StageLabel(idx),-5} lv {Game.StageLevel(idx),2}: curated {cur,3}%  random C/R/R/E {rnd,3}%  starter+Pell+Odo+Rare {fresh,3}%");
         }
         // The real first boss: Game.StartWith's three heroes (a summon never joins the team by itself), the starting Worn

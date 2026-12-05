@@ -505,7 +505,10 @@ namespace Sigilbound.Core
             // (campaign 60: mid 37% -> 63%, strong 62% -> 82%).
             // 15-6 again (0.85 -> 0.835, owner decision 2026-12-01): campaign 200 had a mid team at 45% (strong 75%), the only
             // stage under 50%; now mid 52%, strong 77%, still the hardest stage (13-6 is 64/80).
-            public static readonly System.Collections.Generic.IReadOnlyDictionary<int, double> StageEase = new System.Collections.Generic.Dictionary<int, double> { [77] = 0.88, [81] = 0.926, [89] = 0.835 };
+            // FTUE pass (FTUE_AND_PACING.md changes B and E, 2026-12-05): 1-6 (5) x0.85 and 2-2 (7) x0.9, the first-hour walls for
+            // a tutorial follower; Act I bosses 4-6 (23) x0.925, 5-6 (29) x0.9, 8-6 (47) and 9-6 (53) x0.95, 10-6 (59) x0.85, fitted
+            // with `-- ftue fit 400` so a random first-week team (Common, 2 Rares, Epic) at the expected stars wins 55%+ (was 23-43%).
+            public static readonly System.Collections.Generic.IReadOnlyDictionary<int, double> StageEase = new System.Collections.Generic.Dictionary<int, double> { [5] = 0.85, [7] = 0.9, [23] = 0.925, [29] = 0.9, [47] = 0.95, [53] = 0.95, [59] = 0.85, [77] = 0.88, [81] = 0.926, [89] = 0.835 };
             // Act 2 gold and XP per clear: the stage level caps at 60 at stage index 61, so past that rewards grow
             // by this share per stage instead (in step with the enemy ramp).
             public const double Act2RewardPerStage = 0.02; public const int RewardCapIdx = 61;
