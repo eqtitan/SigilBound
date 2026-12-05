@@ -17,7 +17,7 @@ Character TD makes the data (hair branches); the hero-shading session owns the l
   amber aurelia. Hobb stays bald; Mabon is balding by design; Pell is remodelled in wave 1.
 
 ## Shared assets (this branch)
-- `unity/Assets/Resources/HairFadeTile.png`: 256x256 RGBA, linear (sRGB off), wrap Repeat, mips on.
+- `unity/Assets/Resources/HairFadeTile.bytes`: a 256x256 RGBA PNG under a .bytes name, so Unity does not import it as an sRGB colour texture; Client/HairFade.cs decodes it linear, wrap Repeat, mips on (no .meta needed).
   R = coverage (0 gap, 1 hair), G = the hair's threshold (constant along one hair), B = position along the hair
   (0 root, 1 tip), A = 0. Made by `blenderforge/hair_fade_tile.py` (hair branches).
 - `unity/Assets/Resources/HairTint.txt`: `<heroId> <hex sRGB>` per line, `#` lines are comments.

@@ -27,8 +27,8 @@ float3 SigilHairFade(float4 hair, float3 albedo)
         // From afar (two or more tile texels per pixel) single hairs would sparkle: blend toward a solid layer whose edge
         // follows the fade's middle, smoothly, so the hairline stays where it was.
         float far = saturate(sqrt(max(dot(dx, dx), dot(dy, dy))) * kHairTexels - 1.0);
-        float cover = lerp(t.r, 1.0, far), threshold = lerp(t.g, 0.5, far);
-        clip(min(cover - 0.5, hair.z - threshold));
+        float cover = lerp(t.r, 1.0, far), threshold = lerp(t.g, 0.5, far);   // a hair where coverage > 0.25 (HAIR_FADE.md)
+        clip(min(cover - 0.25, hair.z - threshold));
         float shade = (kHairRoot + kHairGain * lerp(t.b, 0.5, far)) * (1.0 + kHairSpread * (t.g - 0.5) * (1.0 - far));
         return _HairTint.rgb * shade;
     }
