@@ -139,7 +139,12 @@ ignis, imogen, kaija, lyra, oriel, ottavia, sable, selene, thessaly, tindra. 18 
 LOD1 at or under 58% and no offline tear measure worse than untrimmed) and are listed in "overUntilRemodel": brann, elowen,
 kasimir, oswin, rowan, wendel 20k; ambrose, calder, cinder, hendrick, thrain 21k; kaito, malachar 22k (LOD1); faelan 21k
 (offline float); umbra 21k, lucan, ysra 22k, liora 23k (offline area). Offline: ok for all 33. Same two builds as B2 and B3:
-an untrimmed measuring build on #102 with the 33 in clip_heroes, then this branch.
+an untrimmed measuring build on #102 with the 33 in clip_heroes (run 47427918136; its numbers are now their tear_baseline lines,
+11 owner-accepted, aurelia, hilde and imogen after frames), then the trimmed build on this branch (run 47445789329).
+Trimmed vs untrimmed: no still or loose rise; kasimir, rowan, thrain and kaito rise in sunk only (within their lines, run noise);
+lyra's worst Run frame rose 1126 -> 1385 (her other Run frames fell, 1184 -> 1047 and 1172 -> 946; within the game's margin,
+frames look the same), so all 33 Epics ship trimmed. The stiff long gowns (aurelia, hilde, imogen in the lunge; liora and lyra
+lying down, both builds) are remodel items. Sheet: docs/sigilbound/art/rollout/bands-b4/.
 
 Near misses (caspian 14.5k Epic, 3% under) could go on the exception list instead of a regeneration: owner's call per hero.
 
