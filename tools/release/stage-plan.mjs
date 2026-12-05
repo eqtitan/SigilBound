@@ -8,6 +8,12 @@
 //   node tools/release/stage-plan.mjs --any            every label (an owner stage: ask the owner as the skill says)
 //   node tools/release/stage-plan.mjs --prs 136,153    only these (still checked for readiness; --force skips that)
 //   node tools/release/stage-plan.mjs --max 5 --json
+//   node tools/release/stage-plan.mjs --no-compile     text merges only (faster; skips the build of the merged tree)
+//
+// After the merges the merged tree is compiled in the scratch worktree: the test project (unity/Tests~/CoreTests.csproj,
+// Release) and the three compile checks (Client, Editor, Client with SB_STORE). When that fails, the plan is rebuilt with
+// a compile after every PR, and the PR that breaks the build is left out with the compiler's error. It does not run the
+// tests themselves (they need prepared models): CI's checks job on the stage branch still does that.
 //
 // The plan is the input to the release-train skill's step 2: build stage/S by merging in the printed order.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -15,7 +21,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { notReady, planStage, report } from "./stage-plan-core.mjs";
+import { notReady, planStage, report, buildErrors } from "./stage-plan-core.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -57,12 +63,33 @@ try {
     git("merge", "--abort"); if (git("status", "--porcelain").stdout.trim()) { git("reset", "-q", "--hard"); }
     return { ok: files.length === 0, ids, files };
   };
-  plan = planStage(ready, {
+  // Compile the merged tree as it stands in the scratch worktree: null when it builds, else the first errors.
+  const storeOut = path.join(os.tmpdir(), "sb-stage-plan-store-out");
+  const compile = () => {
+    for (const a of [["unity/Tests~/CoreTests.csproj", "-c", "Release"], ["unity/Tests~/CompileCheck/Editor.csproj"], ["unity/Tests~/CompileCheck/Client.csproj", "-p:ExtraDefines=SB_STORE", "-o", storeOut]]) {
+      const r = spawnSync("dotnet", ["build", ...a, "-nologo", "-v", "q", "-clp:NoSummary"], { cwd: wt, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+      if (r.status !== 0) { const e = buildErrors((r.stdout ?? "") + (r.stderr ?? "")); return `${a[0].split("/").pop()}${a.length > 2 && a[1].includes("SB_STORE") ? " (SB_STORE)" : ""}: ${e.length ? e.join("; ") : "build failed (no CS error line found)"}`; }
+    }
+    return null;
+  };
+  const opts = {
     max,
     tryMerge: (pr) => { say(`  trying #${pr.number}`); return attempt(pr, true); },
     alone: (pr) => { const head = git("rev-parse", "HEAD").stdout.trim(); git("checkout", "-q", "--detach", base); const r = attempt(pr, false); git("checkout", "-q", "--detach", head); return r.ok; },
     touches: (pr) => git("diff", "--name-only", `${base}...pr/${pr.number}`).stdout.split("\n").filter(Boolean),
-  });
+  };
+  plan = planStage(ready, opts);
+  if (!flag("--no-compile") && plan.taken.length) {
+    say(`stage-plan: compiling the merged tree (${plan.taken.length} PRs)...`);
+    const err = compile();
+    if (!err) plan.built = "The merged tree compiles (test project, Client, Editor, Client with SB_STORE). Tests not run here.";
+    else {
+      say(`stage-plan: it does not compile (${err}); rebuilding the plan with a compile after each PR...`);
+      git("checkout", "-q", "--detach", base); git("reset", "-q", "--hard", base);
+      plan = planStage(ready, { ...opts, verify: (pr) => { say(`  compiling with #${pr.number}`); const e = compile(); return e ? { ok: false, why: e } : { ok: true }; }, undo: () => { git("reset", "-q", "--hard", "HEAD~1"); } });
+      plan.built = plan.left.some((l) => l.kind === "build") ? "The set above compiles together; the PRs that broke the build are listed below." : `Could not find one PR that breaks the build: ${err}`;
+    }
+  }
 } finally {
   try { run("git", ["worktree", "remove", "--force", wt], { cwd: top }); } catch { fs.rmSync(wt, { recursive: true, force: true }); try { run("git", ["worktree", "prune"], { cwd: top }); } catch {} }
 }

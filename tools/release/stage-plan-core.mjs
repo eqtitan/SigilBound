@@ -30,12 +30,21 @@ export function checksState(pr) {
 // returns { ok: true, ids } (kept) or { ok: false, files: [conflicted files] } (undone). For a PR that does not fit,
 // alone(pr) says whether it merges onto the base by itself, and touches(pr) lists its changed files, so the reason can
 // name the PR it collides with. max: the largest stage wanted (0 = no limit).
-export function planStage(prs, { tryMerge, alone, touches, max = 0 }) {
+// verify(pr), when given, runs after a PR merged (the tool compiles the merged tree): { ok } keeps it, { ok: false, why }
+// takes it out again through undo(pr): two PRs can merge clean as text and still not build together (stage 13: main's
+// #154 and #77 each added a local named `core` to one method, CS0128).
+export function planStage(prs, { tryMerge, alone, touches, max = 0, verify = null, undo = null }) {
   const taken = [], left = [];
   for (const pr of [...prs].sort((a, b) => a.number - b.number)) {
     if (max > 0 && taken.length >= max) { left.push({ pr, why: `stage is full (${max})`, kind: "full" }); continue; }
     const r = tryMerge(pr);
-    if (r.ok) { taken.push({ pr, ids: r.ids ?? [] }); continue; }
+    if (r.ok) {
+      const v = verify ? verify(pr) : { ok: true };
+      if (v.ok) { taken.push({ pr, ids: r.ids ?? [] }); continue; }
+      undo?.(pr);
+      left.push({ pr, why: `merges clean but does not build${taken.length ? " with the PRs before it" : " on main"}: ${v.why}`, kind: "build" });
+      continue;
+    }
     const files = r.files ?? [];
     if (!alone(pr)) { left.push({ pr, why: `conflicts with ${"main"} itself: rebase it (${short(files)})`, kind: "main", files }); continue; }
     const mine = new Set(files);
@@ -48,13 +57,25 @@ export function planStage(prs, { tryMerge, alone, touches, max = 0 }) {
 const short = (files) => files.length <= 3 ? files.join(", ") : `${files.slice(0, 3).join(", ")} and ${files.length - 3} more`;
 
 // The report the Release Captain reads.
-export function report({ taken, left }, notReadyList, { base = "main", kind = "auto" } = {}) {
+// The first compiler errors of a `dotnet build` log, as "file(line): CS0128 message", repo-relative, without repeats.
+export function buildErrors(log, max = 4) {
+  const out = [];
+  for (const m of log.matchAll(/^\s*(.+?)\((\d+),\d+\): error (CS\d+): (.*?)(?: \[[^\]]*\])?\s*$/gm)) {
+    const file = m[1].replace(/\\/g, "/").replace(/^.*?\/(unity\/)/, "$1"), e = `${file}(${m[2]}): ${m[3]} ${m[4]}`;
+    if (!out.includes(e)) out.push(e);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+export function report({ taken, left, built }, notReadyList, { base = "main", kind = "auto" } = {}) {
   const out = [];
   out.push(`Stage plan (${kind === "auto" ? "auto-ok PRs, no owner question" : "all labels: owner stage"}) on ${base}`);
   out.push("");
   out.push(`Merges clean as one stage, in this order (${taken.length}):`);
   for (const t of taken) out.push(`  #${t.pr.number}  ${t.pr.title}${t.ids.length ? `  [lessons ${t.ids[0]}${t.ids.length > 1 ? "-" + t.ids.at(-1) : ""}]` : ""}`);
   if (taken.length === 0) out.push("  (none)");
+  if (built) out.push(`  ${built}`);
   if (left.length) { out.push(""); out.push(`Ready but not in this stage (${left.length}):`); for (const l of left) out.push(`  #${l.pr.number}  ${l.why}`); }
   if (notReadyList.length) {
     out.push(""); out.push(`Not ready (${notReadyList.length}):`);

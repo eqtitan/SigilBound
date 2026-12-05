@@ -1,7 +1,7 @@
 // Stage planning decisions (node --test tools/release/*.test.mjs; lesson L165)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { notReady, checksState, planStage, report } from "./stage-plan-core.mjs";
+import { notReady, checksState, planStage, report, buildErrors } from "./stage-plan-core.mjs";
 
 const pr = (number, o = {}) => ({ number, title: `PR ${number}`, labels: [{ name: "stage:auto-ok" }], isDraft: false, baseRefName: "main",
   statusCheckRollup: [{ name: "checks", status: "COMPLETED", conclusion: "SUCCESS" }, { name: "android", status: "COMPLETED", conclusion: "SKIPPED" }], ...o });
@@ -57,3 +57,36 @@ test("plan: --max caps the stage and says so", () => {
   assert.deepEqual(plan.taken.map((t) => t.pr.number), [1, 2]);
   assert.equal(plan.left[0].kind, "full");
 });
+
+test("plan with a compile step: a PR that merges clean but breaks the build is taken out again, with the error", () => {
+  const stage = [], undone = [];
+  const plan = planStage([pr(77), pr(121), pr(154)], {
+    tryMerge: (p) => { stage.push(p.number); return { ok: true }; },
+    alone: () => true, touches: () => [],
+    verify: (p) => stage.includes(77) && stage.includes(154) ? { ok: false, why: "unity/Tests~/CiWorkflowTests.cs(96): CS0128 A local variable named 'core' is already defined" } : { ok: true },
+    undo: (p) => { undone.push(p.number); stage.splice(stage.indexOf(p.number), 1); },
+  });
+  assert.deepEqual(plan.taken.map((t) => t.pr.number), [77, 121]);
+  assert.deepEqual(undone, [154]);
+  assert.equal(plan.left[0].kind, "build");
+  assert.match(plan.left[0].why, /merges clean but does not build with the PRs before it: unity\/Tests~\/CiWorkflowTests\.cs\(96\): CS0128/);
+  assert.match(report({ ...plan, built: "The set above compiles together; the PRs that broke the build are listed below." }, []), /in this order \(2\):[\s\S]*The set above compiles together/);
+  // the first PR failing by itself is "on main"
+  const alone = planStage([pr(5)], { tryMerge: () => ({ ok: true }), alone: () => true, touches: () => [], verify: () => ({ ok: false, why: "x.cs(1): CS1002 ; expected" }), undo: () => {} });
+  assert.match(alone.left[0].why, /does not build on main/);
+});
+
+test("build errors are read from a dotnet log: file, line, code, message; repeats dropped", () => {
+  const log = [
+    "C:\\Users\\x\\AppData\\Local\\Temp\\sb-stage-plan-ab12\\unity\\Tests~\\CiWorkflowTests.cs(96,20): error CS0128: A local variable or function named 'core' is already defined in this scope [C:\\Users\\x\\AppData\\Local\\Temp\\sb-stage-plan-ab12\\unity\\Tests~\\CoreTests.csproj]",
+    "C:\\Users\\x\\AppData\\Local\\Temp\\sb-stage-plan-ab12\\unity\\Tests~\\CiWorkflowTests.cs(96,20): error CS0128: A local variable or function named 'core' is already defined in this scope [C:\\Users\\x\\AppData\\Local\\Temp\\sb-stage-plan-ab12\\unity\\Tests~\\CoreTests.csproj]",
+    "/tmp/sb-stage-plan-zz/unity/Assets/Sigilbound/Client/App.cs(12,5): error CS0103: The name 'Foo' does not exist in the current context [/tmp/sb-stage-plan-zz/unity/Tests~/CompileCheck/Client.csproj]",
+    "    1 Warning(s)",
+  ].join("\n");
+  assert.deepEqual(buildErrors(log), [
+    "unity/Tests~/CiWorkflowTests.cs(96): CS0128 A local variable or function named 'core' is already defined in this scope",
+    "unity/Assets/Sigilbound/Client/App.cs(12): CS0103 The name 'Foo' does not exist in the current context",
+  ]);
+  assert.deepEqual(buildErrors("Build succeeded.\n    0 Error(s)"), []);
+});
+
