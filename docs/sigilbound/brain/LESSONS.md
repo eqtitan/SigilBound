@@ -1749,7 +1749,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L093
 - Evidence: Client/TwoSided.cs; Client/Shaders/SigilCharacterPainted.shader Frag; Tests~/TwoSidedTests.cs
 
-## L172 - "Pale shards on the thighs" and "dark blots on the skirt" were one leftover skin piece under the outfit
+## L173 - "Pale shards on the thighs" and "dark blots on the skirt" were one leftover skin piece under the outfit
 - Status: open
 - Systems: hero-models, character-td
 - Symptom: shipped-model triage 2026-12-05 (trim-sheet reviewers): pale or skin-coloured triangular shards on the thighs of Agathe, Pernille and Clemence; dark blots on the skirts of Ember, Selene and Oriel at battle distance.

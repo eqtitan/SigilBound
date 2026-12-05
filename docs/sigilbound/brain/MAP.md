@@ -1,4 +1,4 @@
-# L172 |L172 |Systems map
+# L173 |L173 |Systems map
 
 Which lessons belong to which system, and how systems connect. Read the rows for what you are about to touch.
 
@@ -206,4 +206,4 @@ graph LR
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]
   L082 --> L114[L114 Break needs element advantage: vacuous test]
-  L008 --> L172[L172 leftover skin piece under the outfit: thigh shards and skirt blots]
+  L008 --> L173[L173 leftover skin piece under the outfit: thigh shards and skirt blots]
