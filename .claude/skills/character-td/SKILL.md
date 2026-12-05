@@ -182,6 +182,6 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - 2026-12-05 (regen-b, Maelis route b): a TRELLIS body with a dark outfit comes out darker than its concept; run
   `blenderforge/match_luma.py ALBEDO CUTOUT --amount 0.8` before lift_dark and before choosing any procedural part's
   colour (measure the body texels, not the concept). The --skirt swatch is squeezed to a third of its width and tiled 3x:
-  draw it at real scale and stretched (L201). Procedural tail tip and spade rim are now closed (L202). A face close-up
-  whose fault is broad colour (pale mask, no eyes) needs the view's own radius (`@Head,neck_01@80`), not detail-only (L203).
+  draw it at real scale and stretched (L171). Procedural tail tip and spade rim are now closed (L172). A face close-up
+  whose fault is broad colour (pale mask, no eyes) needs the view's own radius (`@Head,neck_01@80`), not detail-only (L173).
   Portrait is truth: no tail where the portrait and concept have none, even if the old model had one.

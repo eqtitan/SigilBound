@@ -1722,7 +1722,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L087, L165, L167
 - Evidence: claude/regen-b-994f82; side-session notes ashmira-closeup/ (r1 FAIL sheet, PASS sheet); unity/Tools~/artgen/sources/ashmira/closeup/README.md
 
-## L201 - TRELLIS bakes a dark outfit darker than its image, and a procedural part drawn at the concept's colour then looks pasted on
+## L171 - TRELLIS bakes a dark outfit darker than its image, and a procedural part drawn at the concept's colour then looks pasted on
 - Status: solved
 - Systems: hero-models, art-pipeline
 - Symptom: Maelis's regenerated body (route b) had 22% of its body texels under luma 0.08 where his concept shows dark gunmetal scales with mid-tones; the Fable review FAILED him as "a flat black shape" and his procedural skirt, drawn at the concept's armour colour, as "a pale stuck-on band" (regen-b, 2026-12-05).
@@ -1732,7 +1732,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L104, L133, L170
 - Evidence: claude/regen-b-994f82 98acdb27; unity/Tools~/blenderforge/build_maelis.sh
 
-## L202 - A procedural tail's open tip and two-plate spade are see-through at an angle
+## L172 - A procedural tail's open tip and two-plate spade are see-through at an angle
 - Status: solved
 - Systems: hero-models, tooling
 - Symptom: a magenta speck at the end of Maelis's (and Ashmira's) procedural tail in every solid render; solid_check open=64 cm.
@@ -1742,7 +1742,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L035, L133
 - Evidence: claude/regen-b-994f82 98acdb27 (accessory_attach.py add_tail)
 
-## L203 - A face close-up projected detail-only keeps the pale mask and dark eye slits
+## L173 - A face close-up projected detail-only keeps the pale mask and dark eye slits
 - Status: solved
 - Systems: hero-models, art-pipeline
 - Symptom: Maelis's face repaint (Gemini, eyes and brows from his concept) projected with the bake's --radius 16 changed almost nothing: the face still read as a pale mask with dark slits.
@@ -1751,3 +1751,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when the fault is broad colour (a mask, missing eyes), raise that view's radius; keep the bone limit.
 - Related: L170
 - Evidence: claude/regen-b-994f82 98acdb27; unity/Tools~/artgen/sources/maelis/closeup/
+
+## L174 - A pauldron bound only to the upper arm slides off the shoulder; TRELLIS lays the part its own way
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: Maelis's new layered pauldrons (accessory_attach shoulder_l/_r) first came out 0.70 m thick and on edge, then floated 4-6 cm above the arm, then drifted loose in motion (tear_check loose=602), then passed the checks but failed review: glossy teal against his blue-black armour, and with the arm hanging they slid to mid-arm, "an armband under a bare shoulder" (regen-b, 2026-12-05, Opus reviewer with Fable at its limit).
+- Cause: TRELLIS returned the part dome up, long axis along Y (not as drawn); the seat measure took in the trapezius; a rigid part on upperarm follows the arm's full swing; the generated texture carried its own teal highlights.
+- Fix: the socket reads the frame from geometry (thinnest axis = dome, away from the flat open side; long axis from the cap end), `--rev ITEM` when the cap guess is wrong; seats the shell's inside 1.2 cm into the arm surface measured over the arm only; straddles the joint; weights the cap to the clavicle (0.75 fading to 0 over the first 65% of its length) and the plates to the upper arm; `--tint ITEM=R,G,B` keeps the shading and takes the body armour's measured colour.
+- Prevention: render every new rigid part alone from three axes before placing it; give shoulder armour clavicle weight; tint generated parts to the body's measured colour (L171), not the concept's.
+- Related: L171, L048
+- Evidence: claude/regen-b-994f82 (accessory_attach.py shoulder_l/_r, build_maelis.sh)

@@ -119,11 +119,12 @@ Cape (2026-12-05): regenerated from her portrait with Google's Gemini image mode
 
 ## Maelis Deepcurrent (regenerated from his portrait, 2026-12-05)
 
-His body (A-pose, no weapon) and trident images were generated with Google's Gemini image model (`gemini-2.5-flash-image`,
+His body (A-pose, no weapon), trident and pauldron images were generated with Google's Gemini image model (`gemini-2.5-flash-image`,
 his own portrait card as the reference) and turned into meshes with fal.ai **`fal-ai/trellis`** (TRELLIS, Microsoft,
-**MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_maelis.sh`); the scale skirt (a swatch
-cut from his own body image) and the tail are built in code. Prompts, images, cut-outs and raw meshes are in
-`unity/Tools~/artgen/sources/maelis/`. The model is the project's own art.
+**MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_maelis.sh`); the scale skirt (a drawn
+fish-scale swatch in his armour colours) is built in code. Prompts, images, cut-outs and raw meshes are in
+`unity/Tools~/artgen/sources/maelis/`. Face close-up pass: renders of his own model repainted with Gemini (`gemini-2.5-flash-image`, his
+concept as the reference) and projected onto his UVs (`project_paint.mjs`; `closeup/`). The model is the project's own art.
 
 ## Gloam Barrowgate (original hero, 2026-11-29)
 

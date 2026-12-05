@@ -18,6 +18,8 @@ to Blender's: x_b = -x, y_b = -z, z_b = y):
                     forearm, face pointing out, its top toward the elbow. --size = largest dimension (default 0.6 m).
   shield_arm        legacy: rigid on lowerarm_l, face along the forearm (a disc on the arm). Not for shields any more.
   head_top          rigid on Head, resting on the top of the head mesh. --size = width (default 0.45 m).
+  shoulder_l / _r   a layered pauldron rigid on upperarm_l / _r, generated seen from the outside of the shoulder (dome toward
+                    the viewer, plates fanning down from a cap): cap on the joint, plates down the arm. --size = cap-to-plates (0.26 m).
   mantle            a ring-shaped shoulder mantle, rigid on spine_03: its opening round the neck, --size = width
                     (default 1.35 x the shoulder span), --lift ITEM=m its top above the neck joint, --fwd ITEM=m back.
   back / hip_l / hip_r  rigid on spine_03 / pelvis, touching the body surface there. --size = length (default 0.7 m).
@@ -50,9 +52,10 @@ SOCKETS = {  # name: (bone, glTFast offset)
     "hip_l": ("pelvis", (-0.17, 0, 0)), "hip_r": ("pelvis", (0.17, 0, 0)), "shield_arm": ("lowerarm_l", (0, 0.12, 0)), "shield": ("lowerarm_l", (0, 0, 0)),
     "head_top": ("Head", (0, 0.2, 0)), "mantle": ("spine_03", (0, 0, 0)),
     "fist_r": ("hand_r", (0, 0, 0)), "fist_l": ("hand_l", (0, 0, 0)),
+    "shoulder_l": ("upperarm_l", (0, 0, 0)), "shoulder_r": ("upperarm_r", (0, 0, 0)),
 }
 HAND_TOP = {}   # socket -> (x, y) offset in metres of the last hand item's tip from its grip axis
-DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "shield": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7, "fist_r": 0.16, "fist_l": 0.16}
+DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "shield": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7, "fist_r": 0.16, "fist_l": 0.16, "shoulder_l": 0.26, "shoulder_r": 0.26}
 MAX_TRIS = {"chain": 10 ** 9, "rigid": 3500}   # cloth is resampled as a grid sheet (cloth_shell), so sample the full mesh
 
 
@@ -86,9 +89,12 @@ def args():
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
+    ap.add_argument("--tint", action="append", default=[], help="ITEM=R,G,B rigid item: keep its texture's shading, take this colour (median) - the body armour's own colour, measured from the body texels")
+    ap.add_argument("--rev", action="append", default=[], help="ITEM shoulder_l/_r: the pauldron's cap is the other end of its long axis (the geometric guess was wrong)")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
+    a.tint = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.tint)}
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
     a.planar = dict(x.split("=", 1) for x in a.planar); a.planar_flip = set(a.planar_flip)
     return a
@@ -662,7 +668,17 @@ def main():
         if img is not None:
             tmp = os.path.join(a.out, f"_tex_{slot}.png"); os.makedirs(a.out, exist_ok=True)
             img.filepath_raw = tmp; img.file_format = "PNG"; img.save()
-            atlas.paste(Image.open(tmp).convert("RGB").resize((sw, sw), Image.LANCZOS), (sx0, sy0)); tmp_img = tmp
+            timg_ = Image.open(tmp).convert("RGB")
+            if key in a.tint:
+                # --tint (Maelis's pauldrons came back glossy teal against his blue-black armour): luma relative to the
+                # texture's median luma times the target colour, so plates, rims and shading stay and the hue is the body's
+                import numpy as _np
+                ar_ = _np.asarray(timg_).astype(_np.float32); lu_ = ar_ @ _np.array([0.2126, 0.7152, 0.0722], _np.float32)
+                med_ = float(_np.median(lu_[lu_ > 8])) if (lu_ > 8).any() else 1.0
+                ar_ = _np.clip((lu_ / max(med_, 1.0))[..., None] * _np.array(a.tint[key], _np.float32), 0, 255)
+                timg_ = Image.fromarray(ar_.astype(_np.uint8)); timg_.save(tmp)
+                print(f"[acc] {key}: texture tinted to {a.tint[key]} (median luma {med_:.0f})")
+            atlas.paste(timg_.resize((sw, sw), Image.LANCZOS), (sx0, sy0)); tmp_img = tmp
             if key in a.planar:
                 # the painted cape image itself (cropped to its alpha outline, mirrored with --planar-flip) fills the slot;
                 # the sheet's grid UVs map onto it, so the cape shows the painting, not a 512 px TRELLIS atlas
@@ -973,6 +989,42 @@ def main():
                 R = Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
                 M = Matrix.Translation(head(bname) + d * a.lift.get(key, 0.05)) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
                 print(f"[acc] {key}: fist on {bname}, extent {max(hi - lo) * k:.3f} m")
+            elif sock in ("shoulder_l", "shoulder_r"):
+                # a layered pauldron (Maelis, regen-b 2026-12-05: his portrait's scale pauldrons) rigid on the upper arm,
+                # so it rides the arm. TRELLIS lays the part its own way (Maelis's came back dome up, long axis along Y),
+                # so the frame comes from the geometry: the dome F is the thinnest axis, pointing away from the flat open
+                # side (the side with more vertices at its extreme); the long axis D runs from the cap (the end whose dome
+                # stands higher) to the plates. The cap goes to the shoulder joint, the plates run down the arm (toward
+                # the elbow), the dome faces up-and-out of the arm; its inside sits on the arm's surface.
+                # --size = length cap -> plates (default 0.26 m); --lift ITEM=m pushes it further out of the surface.
+                n = len(P); cen = sum(P, Vector()) / n; ext3 = hi - lo
+                ia = sorted(range(3), key=lambda i: ext3[i]); fi, di = ia[0], ia[2]
+                e = [Vector([1.0 if j == i else 0.0 for j in range(3)]) for i in range(3)]
+                tol = 0.06 * ext3[fi]
+                n_lo = sum(1 for p in P if p[fi] < lo[fi] + tol); n_hi = sum(1 for p in P if p[fi] > hi[fi] - tol)
+                F = e[fi] if n_lo >= n_hi else -e[fi]
+                q = 0.25 * ext3[di]
+                h_lo = max((p - cen).dot(F) for p in P if p[di] < lo[di] + q); h_hi = max((p - cen).dot(F) for p in P if p[di] > hi[di] - q)
+                D = e[di] if h_lo >= h_hi else -e[di]   # from the higher (cap) end toward the plates
+                if key in a.rev: D = -D   # the guess was wrong for this part: the cap is the other end
+                S = D.cross(F)
+                ext = [(p - cen).dot(D) for p in P]; L = max(ext) - min(ext); k = size / L
+                ua, la = head(bname), head("lowerarm" + bname[8:])
+                A = (la - ua).normalized()
+                O = Vector((0, 0, 1)); O = (O - A * O.dot(A)).normalized()
+                Rm = (Matrix((A, O, A.cross(O))).transposed() @ Matrix((D, F, S))).to_4x4()   # D -> A, F -> O, S -> A x O
+                # the cap end of the item, measured along D from its centre
+                cap_off = -min(ext)
+                anchor = ua + A * (cap_off * k - size * 0.4)   # straddles the joint: the cap over the shoulder top, the plates over the deltoid
+                # the arm's own top surface under the plates: body vertices within 10 cm of the arm axis, from the joint outward
+                # (measured inboard too, the trapezius held the shell 4-6 cm off the arm and it drifted loose in motion; tear_check)
+                seg = [p for p in BP if (p - ua).cross(A).length < 0.10 and 0.0 < (p - ua).dot(A) < size * 0.5]
+                surf = max([(p - ua - A * (p - ua).dot(A)).dot(O) for p in seg] or [0.06])
+                inner = min((p - cen).dot(F) for p in P) * k   # the shell's open side, below its centre (negative)
+                thick = (max((p - cen).dot(F) for p in P) * k) - inner
+                pos = anchor + O * (surf - inner - 0.012 + a.lift.get(key, 0.0))   # its inside 1.2 cm into the arm surface
+                M = Matrix.Translation(pos) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-cen)
+                print(f"[acc] {key}: pauldron on {bname}, length {size:.2f} m, arm surface {surf:.3f} m, thickness {thick:.3f} m")
             elif sock == "shield":
                 # a shield strapped to the OUTER forearm (owner rule 2026-12-04: the back of the arm, away from the body,
                 # face out; never the inner forearm or floating in the hand). In the bind T-pose the palms face down, so the
@@ -1053,6 +1105,17 @@ def main():
                 bpy.ops.object.mode_set(mode="OBJECT")
                 groups[swap] = [(v.index, 1.0) for v in o.data.vertices]
                 print(f"[acc] {key}: rigid on swap bone {swap} under {bname} ({sock}), {len(o.data.vertices)} verts, scale {k:.3f}")
+            elif sock in ("shoulder_l", "shoulder_r") and ("clavicle" + bname[8:]) in arm.data.bones:
+                # the cap rides the clavicle, the lower plates the upper arm (review: bound 100% to the upper arm, the pad
+                # slid down to mid-arm when the arm hung and read as an armband under a bare shoulder)
+                cb = "clavicle" + bname[8:]; cap_pt = ua + A * (-size * 0.4); gu, gc_ = [], []
+                for v in o.data.vertices:
+                    t = min(max((v.co - cap_pt).dot(A) / size, 0.0), 1.0)
+                    wc = 0.75 * min(max(1.0 - t / 0.65, 0.0), 1.0)
+                    if wc > 0: gc_.append((v.index, wc))
+                    gu.append((v.index, 1.0 - wc))
+                groups.setdefault(bname, []).extend(gu); groups.setdefault(cb, []).extend(gc_)
+                print(f"[acc] {key}: pauldron weights split {cb} (cap) / {bname} (plates), {len(o.data.vertices)} verts, scale {k:.3f}")
             else:
                 groups[bname] = [(v.index, 1.0) for v in o.data.vertices]
                 print(f"[acc] {key}: rigid on {bname} ({sock}), {len(o.data.vertices)} verts, scale {k:.3f}")
