@@ -1164,6 +1164,10 @@ namespace Sigilbound.Client
             else if (task != null && task.Result != null) t = task.Result.texture;
             if (t == null && ++_ktxFails <= 3) Debug.LogWarning("Sigilbound: KTX2 transcoding failed on this device");
             if (t != null) t.wrapMode = TextureWrapMode.Repeat;
+            // Shading upgrade (2026-12-04): new textures come up bilinear, which snaps between mip levels (a visible band
+            // across a hero walking toward the camera). Trilinear blends them; the albedo also gets 2x anisotropic for
+            // the battle camera's slanted view of shoulders and heads. Costs a few GPU cycles per hero pixel, no memory.
+            if (t != null) { t.filterMode = FilterMode.Trilinear; t.anisoLevel = linear ? 1 : 2; }
             mainMs(ctx.Ms);
             done(t);
 #else

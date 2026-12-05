@@ -54,6 +54,7 @@ Shader "Sigilbound/CharacterPainted"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
+            float4 _BaseMap_TexelSize;   // set by Unity: (1/w, 1/h, w, h), for the normal-detail fade
             float4 _BaseColor;
             float4 _Tint;
             float4 _MaskMap_ST;
@@ -144,12 +145,177 @@ Shader "Sigilbound/CharacterPainted"
                 return 0.05 + 0.45 * smoothstep(0.03, 0.17, d) + 0.42 * smoothstep(0.42, 0.6, d) + 0.08 * smoothstep(0.86, 0.98, d);
             }
 
+            // ================= Shading upgrade (technical artist, 2026-12-04; owner goal "amazed at the quality") =================
+            // Target: URP forward, Android phones at 60 fps, every tier (Low only loses the metal reflection and normal maps, as
+            // before). No new textures, no keywords: about 45 extra ALU ops per hero pixel, one branch on a uniform (coherent).
+            // What it adds over the old look (docs/sigilbound/art/HERO_SHADING.md has the audit and the before/after sheet):
+            //   1. Material reads from the maps we have: mask R metal gets a crisp painted highlight; saturated yellow albedo
+            //      (gold trim, the kit heroes have no metal map) gets a gold shine; skin-toned albedo gets a warm subsurface
+            //      terminator and a softer normal map; the rest keeps the old soft dielectric highlight.
+            //   2. Painted shadows: the shadow side keeps its colour (a touch more saturated) instead of going grey.
+            //   3. AO also darkens direct light and highlights a little, so crevices read under the key light too.
+            //   4. Rim from the surface's own normal (one smooth band, no normal-map speckle), lit side brighter, never in AO.
+            //   5. Normal detail eases off when a texel is smaller than a pixel (battle distance), so it stops sparkling.
+            //   6. A studio key and back kicker for the hero page (_SigilStudio, set by App.HeroCamera), independent of the sky.
+            // Shader globals (all 0 / black unless a C# owner sets them, so nothing changes where nobody sets them):
+            float _SigilPreShade;                   // ShotsMode ShadeTour only: 1 draws the look before this upgrade (A/B frames)
+            float _SigilStudio;                     // 0..1 hero page studio light (App.HeroCamera eases it in and out)
+            float4 _SigilKeyDir, _SigilKeyColor;    // studio key: direction TO the light (world), colour x intensity
+            float4 _SigilKickDir, _SigilKickColor;  // back kicker rim: direction TO the light (world), colour x intensity
+
+            // Named constants of the upgrade (tuned on the before/after sheet).
+            static const float kAoDirect = 0.5;        // share of the AO applied to direct light
+            static const float kShadeSat = 1.25;       // saturation of the shadow-side albedo (1 = as painted)
+            static const float kRimNormalDetail = 0.35;// how much of the normal map the rim sees (0 = geometry normal only)
+            static const float kDetailFar = 0.4;       // normal-map strength left at battle distance
+            static const float3 kSkinScatter = float3(0.55, 0.13, 0.06); // warm light bleeding past the skin's terminator
+            static const float kGoldShine = 0.8;       // how metallic a gold-guess pixel reads (mask metal wins where painted)
+            static const float kRimCapsule = 0.45;     // share of the smooth body-capsule direction in the rim normal
+            static const float kRimAAFade = 3.0;       // how fast the rim fades where it changes a lot within one pixel
+            static const float kRimGain = 1.15;        // the narrower band, kept out of crevices, needs a little more to read as before
+            static const float kMetalSpec = 2.0;       // strength of the painted metal highlight
+            static const float kMetalLift = 0.6;       // how far the metal highlight colour is lifted toward sqrt(albedo)
+            // Dark paint (owner, #107 sheet: "can't really see Vex"): near-black albedo is raised toward a floor by a pure gain,
+            // so hue and saturation stay (a purple robe stays purple, only lighter), and dark pixels get a stronger rim and kicker.
+            static const float kDarkFloor = 0.026;     // linear luminance a near-black pixel is lifted toward (about sRGB 0.2)
+            static const float kDarkGainMax = 1.9;     // the most a pixel is brightened (pure black stays black: a gain, not an add)
+            static const float kDarkLo = 0.012, kDarkHi = 0.07;   // luminance band where "dark" fades out (linear)
+            static const float kDarkRim = 1.2;         // extra element rim on fully dark pixels (x(1 + kDarkRim)): the battle silhouette
+            static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
+            static const float kKickBright = 0.5;      // the kicker eases off on bright paint by up to this share (white shirts, crowns)
+            static const float kKickTint = 0.65;       // share of the surface's own hue in the kicker (a white kicker chalked lit edges)
+            static const float kRimFacing = 0.3;       // rim left on surfaces that face the camera (the capsule share floods props and cloaks held off the body axis)
+
+            // Hue (0..1), saturation, value of a gamma-space colour (branchless, Sam Hocevar's form).
+            float3 Hsv(float3 c)
+            {
+                float4 k = float4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+                float4 p = lerp(float4(c.bg, k.wz), float4(c.gb, k.xy), step(c.b, c.g));
+                float4 q = lerp(float4(p.xyw, c.r), float4(c.r, p.yzx), step(p.x, c.r));
+                float d = q.x - min(q.w, q.y);
+                return float3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-5)), d / (q.x + 1e-5), q.x);
+            }
+
+            float3 ShadeHero(Varyings i, float4 base, float4 mask, float4 nRaw, float3 n0, float3 t, float3 b, float3 v,
+                             float3 albedo, float metal, float smooth, float ao, float texelsPerPixel, float edgeAA, Light light)
+            {
+                // --- dark paint lift: a gain toward kDarkFloor, strongest on near-black, gone by kDarkHi ---
+                float lum0 = dot(albedo, float3(0.2126, 0.7152, 0.0722));
+                float darkness = 1.0 - smoothstep(kDarkLo, kDarkHi, lum0);
+                albedo *= lerp(1.0, clamp(kDarkFloor / max(lum0, 1e-4), 1.0, kDarkGainMax), darkness);
+                // --- material guesses from the painted albedo (gamma space, as an artist would judge the colour) ---
+                float3 hsv = Hsv(sqrt(saturate(albedo)));
+                float hueRed = min(hsv.x, 1.0 - hsv.x);  // distance from red on the hue wheel (0..0.5)
+                // Skin: red-orange hues (to about 30 deg), moderate saturation, not dark (dark brown leather stays out).
+                float skin = (1.0 - smoothstep(0.06, 0.10, hueRed)) * smoothstep(0.18, 0.28, hsv.y) * (1.0 - smoothstep(0.62, 0.75, hsv.y)) * smoothstep(0.38, 0.5, hsv.z);
+                // Gold: saturated, bright yellow (40-58 deg). Only where the hero's own metal map says nothing.
+                float gold = smoothstep(0.10, 0.115, hsv.x) * (1.0 - smoothstep(0.155, 0.175, hsv.x)) * smoothstep(0.5, 0.65, hsv.y) * smoothstep(0.5, 0.65, hsv.z);
+                float shine = max(metal, gold * kGoldShine * (1.0 - step(0.02, metal)));
+                skin *= 1.0 - shine;
+
+                // --- normal: detail eases off when a texel is under a pixel (battle distance), and is softer on skin ---
+                float detail = lerp(kDetailFar, 1.0, saturate(1.75 - 0.75 * texelsPerPixel)) * (1.0 - 0.5 * skin);
+                float3 nTS = UnpackNormalScale(nRaw, _BumpScale * detail);
+                float3 n = normalize(nTS.x * t + nTS.y * b + nTS.z * n0);
+                // Rim normal: mostly the surface's own normal, pulled toward a smooth "body capsule" direction (out from the
+                // hero's vertical axis) so single hard facets on kit plates and low-density robes stop flickering in and out
+                // of the rim band (must-fix audit 2026-12-04: Ulfgar, Morwenna, Vex speckled at Medium/Low, L081 mechanism).
+                float3 axisWS = GetObjectToWorldMatrix()._m03_m13_m23;
+                float3 capsule = float3(i.positionWS.x - axisWS.x, 0.0, i.positionWS.z - axisWS.z);
+                capsule = dot(capsule, capsule) > 1e-6 ? normalize(capsule) : n0;
+                float3 nRim = normalize(lerp(lerp(n0, n, kRimNormalDetail), capsule, kRimCapsule));
+                // Rim AA: widen the band by how fast it changes across one pixel and fade it where it is unstable
+                // (0.6 render scale, no MSAA on Low), so an edge is one soft line instead of a run of dots.
+                float rimSoft = 1.0 / (1.0 + edgeAA * kRimAAFade);
+
+                // --- the light: the scene's sun, or the hero page's studio key ---
+                float3 L = light.direction, Lc = light.color;
+                float atten = light.shadowAttenuation * light.distanceAttenuation;
+                float studio = saturate(_SigilStudio);
+                L = normalize(lerp(L, _SigilKeyDir.xyz, studio)); Lc = lerp(Lc, _SigilKeyColor.rgb, studio); atten = lerp(atten, 1.0, studio);
+
+                float aoDirect = lerp(1.0, ao, kAoDirect);
+                float ndl = dot(n, L);
+                float wrapped = saturate((ndl + _Wrap) / (1.0 + _Wrap));
+                float diffuse = lerp(wrapped, Ramp(wrapped), _Ramp);
+                float metalD = max(metal, gold * 0.45 * (1.0 - step(0.02, metal)));   // gold guess darkens the diffuse less than painted metal
+                float3 diffuseCol = albedo * (1.0 - metalD * 0.85);
+                float lum = dot(albedo, float3(0.2126, 0.7152, 0.0722));
+                float3 shadeCol = max(lerp(lum.xxx, albedo, kShadeSat), 0.0) * (1.0 - metalD * 0.85);   // painted shadow colour
+                float3 col = diffuseCol * Lc * diffuse * atten * aoDirect;
+                // Skin: light bleeds a little past the terminator, warm red (cheap wrap-difference subsurface).
+                float skinWrap = saturate((ndl + 0.5) / 1.5);
+                col += skin * diffuseCol * Lc * kSkinScatter * saturate(skinWrap - saturate(ndl)) * 3.0 * atten;
+                col += shadeCol * SampleSH(n) * ao;
+                col += shadeCol * _SigilFillColor.rgb * saturate((dot(n, _SigilFillDir.xyz) + _Wrap) / (1.0 + _Wrap)) * ao * (1.0 - studio);
+                // Studio fill (hero page): soft, cool, from the camera's other side.
+                float3 fillDir = normalize(float3(-_SigilKeyDir.x, 0.25, _SigilKeyDir.z));
+                col += shadeCol * float3(0.38, 0.42, 0.52) * saturate((dot(n, fillDir) + 0.5) / 1.5) * ao * studio;
+            #if defined(_ADDITIONAL_LIGHTS)
+                uint extraCount = _SigilExtraLights > 0 ? GetAdditionalLightsCount() : 0u;
+                for (uint li = 0u; li < extraCount; ++li)
+                {
+                    Light al = GetAdditionalLight(li, i.positionWS);
+                    float aw = saturate((dot(n, al.direction) + _Wrap) / (1.0 + _Wrap));
+                    col += diffuseCol * al.color * (aw * al.distanceAttenuation * _SigilExtraLights) * ao;
+                }
+            #endif
+
+                // --- highlights: soft dielectric (skin a little broader and brighter), crisp painted metal and gold ---
+                float3 h = normalize(L + v);
+                float nh = saturate(dot(n, h));
+                float sm = max(smooth, skin * 0.32);
+                float specPow = exp2(2.0 + sm * 9.0);
+                float spec = pow(nh, specPow) * sm * (specPow + 8.0) / 64.0;
+                float lit = saturate(ndl * 4.0) * atten * ao;   // specular occlusion: no highlight inside crevices
+                col += float3(0.04, 0.04, 0.04) * (1.0 - shine) * Lc * spec * lit;
+                // Metal and gold: a broad, hard-edged painted highlight; its colour keeps some brightness on dark metal
+                // (sqrt lifts a near-black steel to a visible grey) so black armour still shows where the light catches it.
+                float smM = max(smooth, 0.55);
+                float specM = smoothstep(0.3, 0.55, pow(nh, exp2(2.0 + smM * 5.0)));
+                float3 metalTint = lerp(albedo, sqrt(saturate(albedo)), kMetalLift);
+                col += metalTint * shine * Lc * specM * kMetalSpec * lit;
+                col += albedo * shine * lerp(float3(0.29, 0.23, 0.19), float3(0.81, 0.88, 1.0), n.y * 0.5 + 0.5) * 0.25 * ao;
+                {
+                    float3 r = reflect(-v, n);
+                    float up = r.y * 0.5 + 0.5;
+                    float3 env = lerp(_EnvGround.rgb, _EnvSky.rgb, smoothstep(0.35, 0.75, up));
+                    env += _EnvSky.rgb * 1.2 * pow(saturate(1.0 - abs(r.y - 0.12) * 4.0), 4.0);
+                    float fres = 0.6 + 0.4 * pow(1.0 - saturate(dot(n, v)), 3.0);
+                    col += metalTint * env * fres * shine * (0.3 + 0.7 * max(smooth, gold * 0.6)) * _EnvStrength * ao;
+                }
+
+                // --- edges: cloth sheen, element rim (smooth band, lit side brighter), studio kicker, night edge glow ---
+                float nv = saturate(dot(nRim, v));
+                col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc;
+                float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
+                float rim = smoothstep(0.55 - edgeAA, 0.93 + edgeAA, 1.0 - nv) * rimSoft * (0.4 + 0.6 * saturate(nRim.y + 0.4)) * rimLit * ao;
+                // The dark-paint boost only at true silhouette edges (the surface's own normal grazing the view): the rim normal
+                // leans on the body-capsule direction, which lies sideways across a wide cloak train, so the boost lit Vex's
+                // whole back chalk-white (run 47499256358).
+                float edgeOnly = smoothstep(0.45, 0.85, 1.0 - saturate(dot(n0, v)));
+                // The same for the plain rim: where the surface itself faces the camera only a share of it is left (reviewer, run
+                // 47508595181: Odo's club and Brega's armour went pale all over, the rim covering whole parts).
+                rim *= lerp(kRimFacing, 1.0, smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
+                float darkEdge = darkness * edgeOnly;
+                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + kDarkRim * darkEdge);
+                float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * ao;
+                float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
+                col += _SigilKickColor.rgb * lerp(float3(1.0, 1.0, 1.0), hue, kKickTint) * kick * (0.45 + 0.55 * albedo) * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
+                col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft);
+
+                col += _GlowColor.rgb * mask.b;
+                col += _RidgeColor.rgb * mask.r;
+                return col;
+            }
+
             half4 Frag(Varyings i) : SV_Target
             {
                 float4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 clip(base.a - _Cutoff);
                 float4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
-                float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv), _BumpScale);
+                float4 nRaw = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv);
+                float3 nTS = UnpackNormalScale(nRaw, _BumpScale);
                 float3 n0 = normalize(i.normalWS);
                 // Tangent frame from the UV derivatives ("cotangent frame", PLAN step 154). The hero GLBs carry no
                 // TANGENT and glTFast makes none without a glTF material, so the mesh tangent was a constant: every
@@ -178,7 +344,14 @@ Shader "Sigilbound/CharacterPainted"
                 float smooth = mask.a * _Smoothness;
                 float ao = lerp(1.0, mask.g * lerp(SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, i.uv).r, 1.0, _SigilPre154), _OcclusionStrength);
 
+                // Texels of the albedo under one pixel (derivatives outside the branch below): 1 at the hero page, 3-8 in battle.
+                float2 tx1 = duv1 * _BaseMap_TexelSize.zw, tx2 = duv2 * _BaseMap_TexelSize.zw;
+                float texelsPerPixel = sqrt(max(dot(tx1, tx1), dot(tx2, tx2)));
+                float edgeAA = min(fwidth(dot(n0, v)), 0.5);   // how much the facing changes across one pixel (rim AA)
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                if (_SigilPreShade < 0.5)
+                    return half4(MixFog(ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, metal, smooth, ao, texelsPerPixel, edgeAA, light), i.fogFactor), 1.0);
+                // ---- before the 2026-12-04 shading upgrade (kept for the tour's A/B frames) ----
                 float ndl = dot(n, light.direction);
                 float wrapped = saturate((ndl + _Wrap) / (1.0 + _Wrap));
                 float diffuse = lerp(wrapped, Ramp(wrapped), _Ramp);

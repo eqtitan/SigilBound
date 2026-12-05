@@ -41,6 +41,7 @@ namespace Sigilbound.Client
 
 #if SB_URP
         static Volume _volume; static Bloom _bloom; static ColorAdjustments _color; static WhiteBalance _wb; static SplitToning _split;
+        static DepthOfField _dof;
         static Camera _cam; static int _tier = 2;
 
         static void Ensure()
@@ -57,6 +58,9 @@ namespace Sigilbound.Client
             _color = profile.Add<ColorAdjustments>(true);
             _wb = profile.Add<WhiteBalance>(true);
             _split = profile.Add<SplitToning>(true);
+            // Hero page close-up only (SetHeroFocus): Gaussian (the cheap mode, half resolution), background only.
+            _dof = profile.Add<DepthOfField>(true);
+            _dof.mode.Override(DepthOfFieldMode.Gaussian); _dof.highQualitySampling.Override(false); _dof.active = false;
         }
 #endif
 
@@ -74,6 +78,22 @@ namespace Sigilbound.Client
             _tier = tier;
             if (_cam != null) { var data = _cam.GetUniversalAdditionalCameraData(); if (data != null) data.renderPostProcessing = tier >= 1 && !_covered; }
             if (_bloom != null) { _bloom.active = tier >= 2; _bloom.intensity.Override(tier >= 3 ? 0.9f : 0.8f); _bloom.highQualityFiltering.Override(tier >= 3); }
+#endif
+        }
+
+        // Hero page close-up (owner, #107 sheet): the backdrop and forest behind the hero go soft, like a portrait lens, so
+        // the face and armour stand out. focus = metres from the camera to the hero; null = off. High and Ultra only
+        // (Medium has no budget for it; Low has no post-processing at all).
+        const float FocusBehind = 1.8f, BlurFull = 5.5f, BlurRadius = 1.6f;   // metres past the hero: blur starts (past a reaching sword or a spread cape), full at; radius
+        public static void SetHeroFocus(float? focus)
+        {
+#if SB_URP
+            if (_dof == null) return;
+            bool on = focus.HasValue && _tier >= 2;
+            if (_dof.active != on) _dof.active = on;
+            if (!on) return;
+            _dof.gaussianStart.Override(focus.Value + FocusBehind); _dof.gaussianEnd.Override(focus.Value + BlurFull);
+            _dof.gaussianMaxRadius.Override(BlurRadius);
 #endif
         }
 

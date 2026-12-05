@@ -1650,3 +1650,63 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - Heroes looked flat because one smoothness and the sky's light served every material and every screen
+- Status: open
+- Systems: hero-models, ui, sky
+- Symptom: the owner wants RAID-class heroes; next to that benchmark ours read as flat paint: gold trim like yellow cloth, black armour never catching light, faces like plaster, grey shadows, mip bands, and a small hero seen from above on the hero page that turned into a dark shape at night.
+- Cause: (1) only 61 of 160 heroes have a metal/smoothness map and there is no HeroPainted template, so every other pixel runs on the shader defaults (smoothness 0.18, metal 0); (2) the metal highlight was tinted by the albedo, so near-black metal got a near-black highlight; (3) AO only touched ambient light; (4) KTX for Unity creates its textures bilinear with aniso 1; (5) the hero page used the high menu camera and the arena's real sky (moonlight at night).
+- Fix: art/hero-shading-upgrade: ShadeHero in SigilCharacterPainted (material guesses from albedo hue for gold and skin, lifted metal highlight, painted shadow colour, AO in direct light, rim normal pulled toward a body-capsule direction with fwidth rim AA for the dark heroes' facet specks, normal-detail fade by texel footprint), trilinear maps, App.HeroCamera (fitted low camera, studio key and kicker globals, halo and floor pool, idle turntable). Open until the owner approves the before/after sheet from a real build.
+- Prevention: when a look lacks materials, count which heroes actually have each map before tuning (L023); check what a texture loader sets for filtering, not only formats; never light a presentation screen with the gameplay sky; keep an old-look switch (_SigilPreShade) so one build shoots matched before/after frames (as _SigilPre154 did).
+- Related: L023, L093, L094, L104, L060
+- Evidence: docs/sigilbound/art/HERO_SHADING.md; ShotsMode ShadeTour (shade-* shots); docs/sigilbound/art/shading/offline-preview-2026-12-04.jpg
+
+## L165 - A shader derivative inside a branch, and an offline preview that looked identical at battle range
+- Status: decision
+- Systems: hero-models, tests
+- Symptom: planning the shading upgrade: the new path needed ddx/ddy of the UVs inside the A/B branch; and the first offline preview showed no visible difference between old and new at battle distance or at a full-body framing.
+- Cause: gradient operations inside flow control are refused or undefined on some compilers (fxc, mobile GLSL) even when the branch is on a uniform; a full T-pose at 230 px hides changes that only show at chest framing or in motion (sparkle).
+- Fix: texel footprint computed in Frag before the branch and passed into ShadeHero (HeroTextureLodTests checks the order); the preview frames the chest for close views, and the owner's sheet comes from the real build's ShadeTour (L004).
+- Prevention: take every derivative before any branch in a fragment shader; judge shading changes at the framing the player sees and in a real build; save preview canvases to a file (a pane screenshot is scaled down and hides fine differences).
+- Related: L004, L093, L164
+- Evidence: Client/Shaders/SigilCharacterPainted.shader Frag (texelsPerPixel); docs/sigilbound/art/HERO_SHADING.md section 3
+
+## L166 - A layout rect turned into a screen box in Update used the wrong column offset
+- Status: solved
+- Systems: ui, hero-models
+- Symptom: run 47433824941 (PR #107): on the new hero page every hero stood near the left edge (about 220 of 1280 px) at its old size, with the forest filling the rest of the frame.
+- Cause: DrawHero stored its 3D strip as a layout Rect and App.HeroCamera converted it with NdcBox in Update. NdcBox adds Ui.Offset (the centred menu column's left edge), but Updater.Overlay calls Ui.Begin(true) at the end of every OnGUI, so in Update Ui.Offset is 0 and the box became the left column. The Home team camera never showed it because Home is full width in landscape (Offset 0 anyway).
+- Fix: DrawHero converts the strip to an NDC box while its own OnGUI layout is active (`_heroStage = NdcBox(...)`); HeroCamera uses the box as is. HeroTextureLodTests checks it.
+- Prevention: convert IMGUI layout coordinates to screen or NDC inside the OnGUI that laid them out; never read Ui.Offset, Ui.W or GUI.matrix from Update. Test a new camera fit in a column screen in landscape, not only in full-width ones.
+- Related: L164, L004
+- Evidence: Client/Screens.cs DrawHero; Client/App.HeroCamera.cs; smoke run 47433824941 shade-*-page-*-after shots
+
+## L167 - A low presentation camera looked straight into the gameplay scenery
+- Status: solved
+- Systems: ui, hero-models
+- Symptom: run 47457182556 (PR #107): with the hero page camera centred, a round bush right behind each hero's waist read as a lump attached to them (purple behind Vex, green behind Ulfgar), trees filled both sides, the faint halo could not cover it, Vex's cloak sank into the dark, and the hero was no bigger than before.
+- Cause: the menu arena's scenery is placed for the high menu camera, which sees mostly ground; a 7 degree camera sees everything standing behind the hero. The halo (alpha 0.42) was a glow, not a backdrop. The hero's size is set by the page strip (230 units), not by the camera.
+- Fix: Arena.ClearStage hides scenery within 7 m of the hero and in the camera's sight line while the page is open (own list, restored on leave); a mid-value element-tinted studio card stands 4.2 m behind the hero, with a stronger halo and kicker; the stage is 330 units. HeroTextureLodTests checks the wiring.
+- Prevention: when a presentation screen reuses a gameplay scene with a new camera, clear or replace what stands behind the subject and judge it in a real build frame; size the subject through the layout box it is fitted to, not the lens.
+- Related: L164, L166, L104, L161
+- Evidence: Client/Arena.cs ClearStage; Client/App.HeroCamera.cs; smoke run 47457182556 shade-*-page-*-after shots
+
+## L168 - A transparent backdrop quad standing on the ground ended in a straight line that read as a wall edge
+- Status: solved
+- Systems: ui, hero-models, scenes
+- Symptom: run 47471068218 (PR #107): behind every hero on the hero page the element halo and the studio card stopped in a hard horizontal line where they met the ground (about the hero's knees on screen), like the bottom of a painted wall; the feet also stood on the Level panel edge under the "Drag to spin" hint.
+- Cause: both quads stand upright behind the hero with their centre above the ground, so the ground plane cuts them; a radial alpha falloff fades their sides but not the cut, and the depth test turns the cut into a ruler-straight edge. The fit box ran to 4 units above the stage bottom, where the hint is drawn.
+- Fix: the card and halo textures fade to clear toward the texture row where the ground cuts them (CardGroundV, HaloGroundV in App.HeroCamera.cs, GroundFade over a fifth of the quad); the fit box ends 28 units above the stage bottom (the gap main's B8 portrait stage leaves for the hint). HeroTextureLodTests checks it.
+- Prevention: any upright transparent quad that meets the ground (backdrops, glows, banners) fades out toward its ground line, worked out from its centre height and size; check a backdrop at the camera angle that will see it, in a real build frame.
+- Related: L167, L161, L059
+- Evidence: Client/App.HeroCamera.cs CardTexture, RadialTexture, GroundFade; smoke run 47471068218 shade-*-page-*-after shots
+
+## L169 - A dark hero in their own element colour vanished: same-hue backdrop and near-black paint
+- Status: open
+- Systems: hero-models, ui
+- Symptom: owner verdict on #107's sheet (run 47479973013): "Can't really see vex." Vex's near-black navy robe sat in a strong purple halo and card (his element is Shadow) on the hero page, and was a dark shape on dark ground in battle; the shading upgrade's rim and kicker were not enough.
+- Cause: the page backdrop was tinted by the hero's element, which is also the colour most heroes wear, so figure and ground shared a hue; the robe's albedo is near black (linear luminance about 0.01-0.02), so lighting it harder barely moves it, and the element rim was the same strength on dark and light paint. Whole-atlas albedo averages could not pick the dark heroes out (empty atlas space reads black; Vex was not in the darkest 22 of 160).
+- Fix: ShadeHero lifts near-black albedo toward a floor by a pure gain (kDarkFloor 0.032, at most x2.4, faded out by luminance 0.07), so hue and saturation stay; dark pixels get x(1 + 1.8) element rim and x(1 + 0.6) studio kicker; the kicker eases off on bright paint (whites stayed blown). Reviewer round 1 on run 47489821685 (FAIL): button over Ashmira's horn, depth of field smearing swords, hint over the hero, blown whites, chalky Vex back: fixed by framing the close-up below the button, focus 1.8 m past the hero, no hint in close-up, no close-up light boost. Round 2 (run 47499256358, my own check): the close-up, fitted into the strip above the Level panel, was barely bigger than the full body, and Vex's back was chalk-white: the dark boost followed the rim normal, which leans on the body-capsule direction and lies sideways across a wide cloak. Fixed: in close-up the stage runs to the bottom bar; the dark boost applies only where the surface's own normal grazes the view. Round 3 (reviewer, run 47508595181: Vex passes; Brega chalky, Odo's club blown pale): the same flood in the plain rim on any part held off the body axis; the rim keeps 30% on camera-facing surfaces, the kicker takes 65% of the surface's own hue, the dark lift is gentler (floor 0.026, gain 1.9). The close-up is framed chest-up and its button sits in the Lock/Release row. The page card is lighter and only 20% element-tinted, the halo is 35% toward white, the kicker is mostly white and stronger. A Close-up button frames face and torso with a longer lens (20 deg) and a cheap Gaussian depth of field behind the hero on High/Ultra (owner: "Ashmira could use a close-up"); the tour shoots it, at twice the screen size for Ashmira and Vex. Open until the owner approves the new sheet.
+- Prevention: a backdrop behind a character never takes the character's own dominant hue at full strength; judge readability on the darkest hero in the roster, on the page and in battle; lift dark paint with a gain, not an add, so colours keep their hue; do not pick "dark heroes" from atlas averages.
+- Related: L164, L167
+- Evidence: Client/Shaders/SigilCharacterPainted.shader ShadeHero (kDark*); Client/App.HeroCamera.cs; smoke run 47479973013 shade-vex-* shots

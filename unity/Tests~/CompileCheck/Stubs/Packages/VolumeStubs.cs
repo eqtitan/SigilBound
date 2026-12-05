@@ -2,7 +2,7 @@
 // .universal 17.0.4). Signatures copied from github.com/Unity-Technologies/Graphics, branch
 // 6000.0/staging: Runtime/Volume/Volume.cs, VolumeProfile.cs, VolumeComponent.cs,
 // VolumeParameter.cs; Universal Runtime/Overrides/Bloom.cs, ColorAdjustments.cs, WhiteBalance.cs,
-// SplitToning.cs, Tonemapping.cs.
+// SplitToning.cs, Tonemapping.cs, DepthOfField.cs.
 using System;
 using UnityEngine;
 
@@ -52,4 +52,11 @@ namespace UnityEngine.Rendering.Universal
     public enum TonemappingMode { None, Neutral, ACES, Custom }
     public sealed class TonemappingModeParameter : VolumeParameter<TonemappingMode> { }
     public sealed class Tonemapping : VolumeComponent { public TonemappingModeParameter mode; }
+    public enum DepthOfFieldMode { Off, Gaussian, Bokeh }
+    public sealed class DepthOfFieldModeParameter : VolumeParameter<DepthOfFieldMode> { }
+    public sealed class DepthOfField : VolumeComponent
+    {
+        public DepthOfFieldModeParameter mode; public MinFloatParameter gaussianStart; public MinFloatParameter gaussianEnd;
+        public ClampedFloatParameter gaussianMaxRadius; public BoolParameter highQualitySampling;
+    }
 }
