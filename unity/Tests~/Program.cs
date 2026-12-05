@@ -203,6 +203,7 @@ static class Program
         TitanCameraTests.Run(Check);
         TitanMechanicsTests.Run(Check);
         StoryScenesTests.Run(Check);
+        HookTests.Run(Check);
         SpringTests.Run(Check);
         PhysicsTests.Run(Check);
         LairRevealTests.Run(Check);
@@ -286,6 +287,25 @@ static class Program
             Console.WriteLine($"  stage {Game.StageLabel(idx),-5} lvl {lvl,2}: {string.Join("  ", row)}");
         }
         Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) failed.");
+        WriteStamp(failures == 0);
         return failures == 0 ? 0 : 1;
+    }
+
+    // The full run's result for tools/hooks/guard.mjs (a push warns unless the last run passed on that commit or its
+    // parent): "<HEAD sha> pass|fail <UTC time>" in unity/Tests~/.last-run (git-ignored). Only the full run writes it.
+    static void WriteStamp(bool pass)
+    {
+        try
+        {
+            var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
+            while (d != null && !System.IO.File.Exists(System.IO.Path.Combine(d.FullName, "CoreTests.csproj"))) d = d.Parent;
+            if (d == null) return;
+            var psi = new System.Diagnostics.ProcessStartInfo("git", "rev-parse HEAD") { WorkingDirectory = d.FullName, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+            using var p = System.Diagnostics.Process.Start(psi);
+            string sha = p.StandardOutput.ReadToEnd().Trim(); p.WaitForExit(5000);
+            if (sha.Length < 7) return;
+            System.IO.File.WriteAllText(System.IO.Path.Combine(d.FullName, ".last-run"), $"{sha} {(pass ? "pass" : "fail")} {DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ}\n");
+        }
+        catch (Exception) { /* no git or a read-only folder: the hook just warns */ }
     }
 }
