@@ -76,6 +76,10 @@ on:
         description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 6 are shot, all are tear-checked)"
         type: string
         default: ""
+      locale:
+        description: "Language for the phone and matrix tours (-sbLocale): empty = English; qps = the pseudo-language (text ~35% longer, German-length check; SBFIT lists what gets cut). Core/Loc.cs"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -522,14 +526,17 @@ jobs:
         # 25% bigger than the desktop scale of the main tour) and the Medium tier. Not a gate yet: a tour that does not
         # reach DONE is a warning. Shots go to unity-smoke/phone-portrait and unity-smoke/phone-landscape.
         if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        env:
+          SB_LOCALE: ${{ github.event_name == 'workflow_dispatch' && inputs.locale || '' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          LOC=(); [ -n "$SB_LOCALE" ] && LOC=("-sbLocale=$SB_LOCALE")
           for shape in portrait:720x1600 landscape:1600x720; do
             name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
             OUT="$PWD/unity-smoke/phone-$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
             LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 600 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24" \
               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
-              -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPhone -sbMobileScale || echo "player exited with $?"
+              -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPhone -sbMobileScale "${LOC[@]}" || echo "player exited with $?"
             echo "Phone tour $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
             if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET' "$OUT/shots.log" || true
             else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
@@ -543,13 +550,16 @@ jobs:
         # publish (outputs.layout).
         id: matrix
         if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        env:
+          SB_LOCALE: ${{ github.event_name == 'workflow_dispatch' && inputs.locale || '' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; LAYOUT_BAD=0
+          LOC=(); [ -n "$SB_LOCALE" ] && LOC=("-sbLocale=$SB_LOCALE")
           for shape in phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m phone-16x9-port:1080x1920:m phone-19.5x9-port:1080x2340:m phone-20x9-port:1080x2400:m phone-21x9-port:1080x2520:m tablet-4x3-land:2048x1536:m tablet-4x3-port:1536x2048:m desktop-16x9:1920x1080:d desktop-21x9:2560x1080:d; do
             name=${shape%%:*}; rest=${shape#*:}; size=${rest%%:*}; kind=${rest#*:}; w=${size%x*}; h=${size#*x}
             SCALE=(); [ "$kind" = m ] && SCALE=(-sbMobileScale)
             OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
-            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" || echo "player exited with $?"
+            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" "${LOC[@]}" || echo "player exited with $?"
             echo "Matrix $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
             if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBPLATES|^SBFLASH|^SBLAYOUT' "$OUT/shots.log" || true
               if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
