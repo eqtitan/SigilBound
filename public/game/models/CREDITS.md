@@ -100,11 +100,11 @@ reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same te
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
 
-Rebuild 2026-12-05 (hero pipeline route (b), regen worker A): Magister Fabian Orrery, previously a kit hero, regenerated
-to match his portrait: body and armillary-sphere images made with Google's Gemini image model through fal.ai's hosted
+Rebuild 2026-12-05 (hero pipeline route (b), regen worker A): Magister Fabian Orrery and Wynn Brightfeather (with his bow and falcon), previously kit heroes, regenerated
+to match his portrait: body and prop images made with Google's Gemini image model through fal.ai's hosted
 **`fal-ai/nano-banana`** endpoint (his own portrait as the reference), meshes from fal.ai `fal-ai/trellis` (MIT model),
 closed and re-baked by the P0 solidify step (`unity/Tools~/models/p0_part.mjs`, Blender). Images, cut-outs, prompts and
-raw meshes are in `unity/Tools~/artgen/sources/fabian/`. The model is the project's own art, same terms.
+raw meshes are in `unity/Tools~/artgen/sources/fabian/` and `.../sources/wynn/`. The model is the project's own art, same terms.
 
 ## Ashmira Emberseed (original hero, 2026-12-02)
 

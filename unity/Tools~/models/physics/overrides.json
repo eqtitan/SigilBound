@@ -13,6 +13,12 @@
   "verdict": "pending (aaa/new-hero-ashmira: offline previews done; game build and frame sweep next)",
   "note": "separate-parts build (blenderforge/build_ashmira.sh): cape on 5 cape-kind chains sb_20..24, a procedural tail on Tail-kind chain sb_30 (accessory_attach.py --tail), pomegranate and seed-blade on form swap bones; never run physics_rig.py on this GLB, rebuild it with build_ashmira.sh"
  },
+ "wynn": {
+  "chains": [],
+  "tool": "i3d_rig.py + accessory_attach.py",
+  "verdict": "pending (claude/regen-a-5be3d7: route (b) rebuild from his portrait; Fable reviews next)",
+  "why": "fitted tunic, no hanging cloth: the classifier proposes no dangling part; quiver rigid on spine_03, bow rigid on hand_r, falcon rigid on hand_l"
+ },
  "augustin": {
   "chains": [],
   "tool": "accessory_attach.py",

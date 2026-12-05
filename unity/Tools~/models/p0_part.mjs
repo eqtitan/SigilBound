@@ -5,7 +5,7 @@
 // solid_fill.mjs is skipped (it cuts loops by moving part, which needs bones); the voxel remesh closes open backs and
 // slits (fist/forearm) up to about 1.6 voxels wide, and solid_check's rule then says what is still see-through.
 //
-//   node p0_part.mjs IN.glb [OUT.glb] [--hero ID] [--tris N] [--tex 2048] [--voxel M] [--sheet OUT.png]
+//   node p0_part.mjs IN.glb [OUT.glb] [--hero ID] [--tris N] [--tex 2048] [--voxel M (default extent/450)] [--sheet OUT.png]
 //     IN     unity/Tools~/artgen/sources/<id>/<id>_<part>.glb (raw TRELLIS)
 //     OUT    default: <IN dir>/p0/<same name>.glb, same name pattern, so i3d_prep.py reads it like the raw file
 //     --hero rarity band for the triangle target (default: the <id> in the file name); a body gets the band top
@@ -115,7 +115,9 @@ export async function p0Part(inFile, outFile, o = {}) {
   const target = o.tris || (isBody ? Math.round((BAND_TOP[rarity] || 12000) * 0.8) : 2500);
   let minY = 1e9, maxY = -1e9, ext = 0;
   for (let c = 0; c < 3; c++) { let lo = 1e9, hi = -1e9; for (let i = c; i < src.P.length; i += 3) { lo = Math.min(lo, src.P[i]); hi = Math.max(hi, src.P[i]); } ext = Math.max(ext, hi - lo); if (c === 1) { minY = lo; maxY = hi; } }
-  const voxel = o.voxel || +(ext / 280).toFixed(5);
+  // ext/450 (about 2.2 mm on a TRELLIS body): at ext/280 the remesh bridged the gap between Wynn's tunic hem and his
+  // trousers, and the bridge faces baked as dark blotches on the tunic front (regen worker A, 2026-12-05)
+  const voxel = o.voxel || +(ext / 450).toFixed(5);
 
   const work = fs.mkdtempSync(path.join(os.tmpdir(), `p0part-${id}-${part}-`));
   try {

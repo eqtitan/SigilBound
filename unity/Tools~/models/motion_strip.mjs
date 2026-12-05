@@ -32,22 +32,24 @@ const restHead = skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6; h.unit = Math.m
 const alb = loadAlbedo(id);
 const VIEW = { battle_l: [70, 33], battle_r: [-70, 33], back: [180, 12], front: [0, 8], menu: [20, 8] };
 
-// one fixed frame per row so the hero's motion reads (fit on the rest pose, a little wider)
-let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
-const rest = skin(h, null, 0).pos;
-for (let v = 0; v < h.nv; v++) for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], rest[v * 3 + c]); mx[c] = Math.max(mx[c], rest[v * 3 + c]); }
-const fit = { ctr: [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2], rad: 0.40 * Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) };
-
+// one frame of reference per clip (the union of its poses), so the motion reads and a lying body is never cut off
+const box = (P, mn, mx) => { for (let v = 0; v < h.nv; v++) for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], P[v * 3 + c]); mx[c] = Math.max(mx[c], P[v * 3 + c]); } };
 const LABEL = 150, rows = [];
-for (const clip of clips) for (const v of views) {
-  const cells = [];
-  for (let k = 0; k < F; k++) {
-    const u = (k + 0.5) / F;
-    let P; try { P = skin(h, clip, u).pos; } catch { cells.push(null); continue; }
-    const r = renderView(h, P, alb, VIEW[v] || v, S, true, false, fit);
-    cells.push({ r, see: r.sil ? 100 * r.see / r.sil : 0 });
+for (const clip of clips) {
+  const poses = [];
+  for (let k = 0; k < F; k++) { try { poses.push(skin(h, clip, (k + 0.5) / F).pos); } catch { poses.push(null); } }
+  const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  box(skin(h, null, 0).pos, mn, mx); poses.forEach((P) => P && box(P, mn, mx));
+  mn[1] = Math.min(mn[1], 0);   // keep the floor in frame
+  const fit = { ctr: [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2], rad: 0.5 * Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) };
+  for (const v of views) {
+    const cells = poses.map((P) => {
+      if (!P) return null;
+      const r = renderView(h, P, alb, VIEW[v] || v, S, true, false, fit);
+      return { r, see: r.sil ? 100 * r.see / r.sil : 0 };
+    });
+    rows.push({ clip, v, cells });
   }
-  rows.push({ clip, v, cells });
 }
 const img = new PNG({ width: LABEL + F * S, height: rows.length * S }); img.data.fill(255);
 // tiny 3x5 pixel font for the row labels (digits, letters, _ and space)

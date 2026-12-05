@@ -537,3 +537,16 @@ BATCH["fabian"] = {**_STD,
               ("spine_03", _ramp(1.24, 1.47, 1.0), lambda p: 0.13 < abs(p.x) < 0.34 and 1.20 < p.z <= 1.47 and p.y > -0.12)],  # collar
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
+
+# Wynn Brightfeather (Rare, Light; regen worker A, route (b) 2026-12-05): regenerated from his portrait (falconer-archer,
+# ochre tunic, leather pauldrons and straps, quiver on the back). Bow (hand_r) and falcon (hand_l) are their own parts
+# (accessory_attach). P0-body rig recipe (HERO_PIPELINE P0 step 0).
+BATCH["wynn"] = {**_STD,
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": _hum((0.98, 1.08, 1.20, 1.33, 1.53, 1.62, 1.88), (0.24, 1.48),
+                   ((0.33, 0.03, 1.15), (0.36, 0.0, 0.92), (0.36, -0.02, 0.80)), ((-0.33, 0.03, 1.15), (-0.36, 0.0, 0.92), (-0.36, -0.02, 0.80)),
+                   (0.10, 0.92), ((0.15, 0.50), (-0.14, 0.50)), ((0.22, 0.0, 0.10), (-0.21, 0.0, 0.10)), ((0.23, -0.22, 0.02), (-0.22, -0.22, 0.02))),
+    "rigid": [("spine_03", lambda p: p.y > 0.13 and p.z > 0.95 and abs(p.x) < 0.30)],   # the quiver on his back
+    "blend": [("pelvis", _ramp(0.84, 1.06, 0.5), lambda p: 0.82 < p.z < 1.06 and abs(p.x) < 0.24)],   # the tunic skirt over the thighs
+    "glow_hue": (400, 400)}
+LANDMARKS.update(BATCH)
