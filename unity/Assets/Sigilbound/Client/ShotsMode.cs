@@ -153,11 +153,17 @@ namespace Sigilbound.Client
             yield return Shot("modal");
             CloseModal();
 
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Campaign, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
+            // Login calendar and Renown (stage R2): day 7 (Selene) is today and the level 5 reward is ready.
+            G.S.loginDay = 6; G.S.loginLast = ""; G.MigrateRetention(); G.AddRenown(900);
+            ShotLog($"SBCALENDAR day={G.CalendarShownDay} next={G.CalendarNextMilestone?.Hero} renown={G.RenownLevel} ready={G.RenownReadyCount}");
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Campaign, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements, ScreenId.Quests, ScreenId.Calendar, ScreenId.Renown })
             {
                 Go(s);
                 yield return Shot(s.ToString().ToLowerInvariant());
             }
+            // The states a screen's first open never shows (stage 13 gate, L175): the Weekly and Monthly tabs with a reward
+            // ready, today's milestone claimed (the "joins you" pop-up), and the calendar once today is claimed.
+            yield return RetentionStates("");
             // Sub-screens the UI/UX consistency review could only read from code: hero detail, equip, the Titan,
             // dungeons, the arena and its team setup (the arena opens at stage 12: pretend for these shots).
             if (G.S.heroes.Count > 0)
@@ -433,11 +439,13 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(12f);
             yield return Shot("phone-intro");
             G.StartWith(GameData.Starters[0]);
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Heroes, ScreenId.Trials, ScreenId.Achievements })
+            G.S.loginDay = 6; G.S.loginLast = ""; G.MigrateRetention(); G.AddRenown(900);
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Heroes, ScreenId.Trials, ScreenId.Achievements, ScreenId.Quests, ScreenId.Calendar, ScreenId.Renown })
             {
                 Go(s);
                 yield return Shot("phone-" + s.ToString().ToLowerInvariant());
             }
+            yield return RetentionStates("phone-");
             if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("phone-hero"); }
             int keepTrials = G.S.cleared; G.S.cleared = System.Math.Max(G.S.cleared, Trials.ArenaUnlock);
             Go(ScreenId.Trials); Go(ScreenId.Titan); yield return Shot("phone-titan");
@@ -502,15 +510,24 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(8f);   // models, arena and fonts settle
             System.Collections.IEnumerator Snap(string name)
             {
-                Ui.Cut.Clear();
+                Ui.Cut.Clear(); Skin.ResetFrameCheck();
                 yield return Shot("matrix-" + name);
+                ShotLog(FrameLine("matrix-" + name));
                 ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
             }
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
+            // Calendar day 19 of page 1 (Lucan on day 30 next) and Renown from the save, level 5 claimed (stage R2).
+            G.S.loginDay = 18; G.S.loginLast = ""; G.MigrateRetention(); G.ClaimRenown(5);
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements, ScreenId.Quests, ScreenId.Calendar, ScreenId.Renown })
             {
                 Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
             }
+            ShotLog($"SBTOPBAR {shape} level={TopBar?.Level} fits={TopBar?.Fits} total={TopBar?.Total:0} chips={TopBar?.Widths.Length}");
+            // The Quests tabs past Daily and the calendar once today is claimed, at every shape (L175).
+            G.BumpPeriod(PeriodCounter.Win, 200); G.BumpPeriod(PeriodCounter.Summon, 15);
+            for (int tab = 1; tab <= 2; tab++) { _questsTab = tab; _scroll = Vector2.zero; Go(ScreenId.Quests); yield return new WaitForSecondsRealtime(0.4f); yield return Snap(tab == 1 ? "quests-weekly" : "quests-monthly"); }
+            _questsTab = 0;
+            G.ClaimCalendar(); Go(ScreenId.Calendar); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("calendar-claimed");
             foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
@@ -863,7 +880,7 @@ namespace Sigilbound.Client
             // Gear pass (docs/sigilbound/art/GEAR_PHYSICS.md 7): the heroes a build was asked to clip-check (-sbClipHeroes) that
             // carry spring chains get the same live frames, named gear-<hero>-<state> with SBGEAR lines (information: the
             // cape gates read SBCAPE only), and in the run the hero really travels at the battle's run-in speed, so the frames
-            // show world inertia (L164). The clip tour's frozen poses cannot judge springs (L126).
+            // show world inertia (L179). The clip tour's frozen poses cannot judge springs (L126).
             var gearIds = new System.Collections.Generic.List<string>();
             foreach (var a in Environment.GetCommandLineArgs())
                 if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) gearIds.AddRange(a.Substring(14).Split(',').Where(x => x.Length > 0));
@@ -2003,10 +2020,38 @@ namespace Sigilbound.Client
             ShotLog($"SBBOUNDS {shot} head={hy:0.00}/{hx:0.00} top={top:0.00} wide={wide:0.00} " + (why == null ? "ok" : "BAD " + why));
         }
 
+        // Stage 13 retention states for the main and phone tours (prefix "" or "phone-"): the Weekly and Monthly quest tabs
+        // with rewards ready, today's milestone claimed (day 7: the "Selene joins you" pop-up) and the calendar after it.
+        IEnumerator RetentionStates(string prefix)
+        {
+            // Weekly "Win 50" and "Summon 15" and monthly "Win 200" reach their goals, so the tabs show rows ready to claim.
+            G.BumpPeriod(PeriodCounter.Win, 200); G.BumpPeriod(PeriodCounter.Summon, 15);
+            ShotLog($"SBQUESTS weeklyReady={G.PeriodReadyCount(Period.Weekly)} monthlyReady={G.PeriodReadyCount(Period.Monthly)}");
+            for (int tab = 1; tab <= 2; tab++)
+            {
+                _questsTab = tab; _scroll = Vector2.zero; Go(ScreenId.Quests);
+                yield return Shot(prefix + (tab == 1 ? "quests-weekly" : "quests-monthly"));
+            }
+            _questsTab = 0;
+            Go(ScreenId.Calendar);
+            ClaimCalendarNow();   // day 7: Selene joins (the milestone pop-up)
+            ShotLog($"SBCALENDAR claimed day={G.S.loginDay} modal={ModalOpen}");
+            yield return Shot(prefix + "calendar-milestone");
+            ShotLog($"SBPOPUP {prefix}calendar-milestone room={MilestoneRoom:0} overflow={MilestoneOverflow:0}{(MilestoneRoom < 18 || MilestoneOverflow > 0 ? " BROKEN" : "")}");
+            CloseModal();
+            yield return Shot(prefix + "calendar-claimed");
+        }
+
+        // Painted frames drawn away from their rects since the last shot (Skin.Snap; L178). A frame more than 1 px off is
+        // BROKEN, and the matrix step of the smoke gate fails on it.
+        static string FrameLine(string shot) => $"SBFRAME {shot} frames={Skin.FramesDrawn} drifted={Skin.FramesDrifted} maxPx={Skin.FrameDriftMax:0.0}{(Skin.FramesDrifted > 0 ? " BROKEN" : "")}";
+
         IEnumerator Shot(string name)
         {
             yield return new WaitForSecondsRealtime(0.8f);
             yield return new WaitForEndOfFrame();
+            if (Skin.FramesDrifted > 0) ShotLog(FrameLine(name));
+            Skin.ResetFrameCheck();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
