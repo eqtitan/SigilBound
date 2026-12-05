@@ -1,7 +1,7 @@
 # First 30 minutes and progression pace: audit (game design, 2026-12-05)
 
 Status: **audit done; changes A and C built** on `claude/game-design-ftue-94eb7c` (section 8), waiting for the owner's final GO.
-B was measured and dropped (8.2). D and E are the next stage. The owner decides; every balance change (B, E, and any number below) needs
+B and E (balance) are built on their own PR (section 9). D is next. The owner decides; every balance change (B, E, and any number below) needs
 the owner's OK, and after a curve, roster or speed change `-- campaign 60` and `-- roles` are re-run (L006, L020), plus
 `campaign 200` on any stage that gets quoted (L090).
 
@@ -399,3 +399,38 @@ lost. The remaining gap is team power (two Commons capped at 10, no rank-up), wh
 Real-build shots at phone scale and the matrix (L083, L109, L139) of: the summon card with "joined your team", tutorial
 step 4 ringing Train on a fresh save, and a campaign defeat card with each advice line (the strip wraps up to 90
 characters). Requested from the lead / Release Captain with the next batched build; not dispatched by this session.
+
+## 9. Built: balance pass B + E (own PR, owner's GO)
+
+Numbers picked from the probes (owner rule 2026-12-05: agents choose, the owner gives the final GO). All through the
+existing per-stage path `Curve.StageEase` (web parity divides it out; enemies and the stage-enemy fixture unchanged):
+
+| Stage | Ease | Why |
+|---|---|---|
+| 1-6 (idx 5) | x0.85 | B: the first boss, the biggest first-hour wall for a tutorial follower after A + C |
+| 2-2 (idx 7) | x0.90 | B: where the 1-6 wall moved to (chapter 2's x1.14 factor meets Commons capped at 10) |
+| 4-6, 5-6 | x0.925, x0.90 | E: random first-week teams 39% / 33% |
+| 8-6, 9-6 | x0.95, x0.95 | E: 42% / 43% |
+| 10-6 | x0.85 | E: 23% (Act I finale) |
+
+Fitted with `-- ftue fit 400` (gentlest ease, steps of 0.025, that lifts a random Common/Rare/Rare/Epic team at the
+probe's stars, level and gear to 55%). B was first measured without A + C as "moves the wall" (8.2); with A + C in it
+still helps the first hour a little and costs nothing elsewhere, so it ships in the smallest form (two stages).
+
+**Before / after** (A + C in both):
+
+| Measure | Before | After |
+|---|---|---|
+| Random first-week team on Act I bosses (`ftue bosses 400`) 4-6 / 5-6 / 8-6 / 9-6 / 10-6 | 39 / 33 / 42 / 43 / 23% | 56 / 60 / 56 / 57 / 60% |
+| Curated mid team, `campaign 200`, same bosses | 90 / 73 / 92 / 97 / 89% | 98 / 98 / 96 / 100 / 100% |
+| Real start + a Rare at 1-6 (probe stars/gear) | 34% | 76% |
+| `campaign 60` Act I L/S / triangle (mid) | 96.5 / 99.0% | 98.9 / 99.2%; Act II unchanged (87.8 / 94.5) |
+| `roles` | spread 6.7 | 6.7 (unchanged) |
+| Tutorial follower + advice: chapters 1-2 in the first hour (`ftue follower 300`) | 235 / 300, minute 24 | 247 / 300, minute 23 |
+| Engaged player (`ftue 20`), first loss | minute 17 (25/60 at 1-6) | minute 22 (10/60 at 1-6) |
+| Engaged player, stage at 15 min / day 1 / day 3 / day 4 / day 7 / day 14 | 11 / 23 / 29 / 30 / 37 / 38 | 12 / 24 / 32 / 35 / 37 / 39 |
+| Runs stuck (3+ losses) at 4-6 / 5-6 | 47 / 39 of 60 | 34 / 30 of 60 |
+
+What it does not fix: the week-2 plateau (stage ~37-39 from day 6 to day 14) is the 3* -> 4* rank-up wall, not stage
+difficulty; that is change D. Act II (13-6, 15-6) is untouched. Test change: RelicTests' boss-stage Hell's Puzzle check moved
+from 1-6 to 2-6 (with 1-6 eased, two of the three seeded replays no longer opened the puzzle on the boss).
