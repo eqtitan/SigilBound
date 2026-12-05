@@ -242,8 +242,8 @@ HEROES = {   # id -> (element, motif)
     "vessa": ("shadow", _vessa),
 }
 # Transformations (Mythical form changes): the sound plays as the form burst starts (CharacterView, with SkillFx.FormBurst)
-# and blooms on the transformation clip's own burst. Sig_Ashmira_Ignite bursts 0.43 s in (action-sets session, #168).
-TRANSFORM_BURST = {"ashmira": 0.43}
+# and blooms on the transformation clip's own burst. Sig_Ashmira_Ignite bursts 0.40 s in (frame 12 at 30 fps, speed 1; action-sets session, #168).
+TRANSFORM_BURST = {"ashmira": 0.40}
 
 
 def _transform_ashmira():
