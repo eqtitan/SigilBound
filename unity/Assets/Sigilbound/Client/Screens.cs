@@ -513,6 +513,9 @@ namespace Sigilbound.Client
                 int lvlCost = Mathf.CeilToInt((XpToNext(h.level) - h.xp) / (float)TrainXpPerGold), maxCost = Mathf.CeilToInt(G.XpToCap(h) / (float)TrainXpPerGold);
                 var trainRow = new Rect(r.x + 14, r.y + 50, r.width - 28, tap);
                 Tutorial.NoteTrain(GUIUtility.GUIToScreenPoint(trainRow.min), GUIUtility.GUIToScreenPoint(trainRow.max), h.uid);
+                // Tutorial step 4 rings this row: bring it on screen (on landscape phones it sat under the fold, so the ring was
+                // drawn behind the nav; real-build proof run 47509598389).
+                if (Tutorial.Step == 4 && _scroll.y < trainRow.yMax + 16 - area.height) _scroll.y = trainRow.yMax + 16 - area.height;
                 if (Ui.Button(new Rect(r.x + 14, r.y + 50, r.width / 2 - 19, tap), $"Train +1 · {Ui.Fmt(lvlCost)}", Ui.Kind.Secondary, 13, G.S.gold >= lvlCost)) { G.Train(h, false); Save(); }
                 if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 50, r.width / 2 - 19, tap), $"Train to {cap} · {Ui.Fmt(maxCost)}", Ui.Kind.Secondary, 13, G.S.gold >= maxCost)) { G.Train(h, true); Save(); }
             }
@@ -669,10 +672,14 @@ namespace Sigilbound.Client
             if (best >= Rarity.Epic) Vfx.I.Shake(0.15f);
             // A single pull with a painted portrait gets the card reveal above its line.
             bool card = res.Count == 1 && Portraits.Get(res[0].id) != null;
-            Modal(best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", 120 + res.Count * 26 + 60 + (card ? 250 : 0) + (joined.Count > 0 ? 44 : 0), b =>
+            // The portrait card shrinks to what the screen has room for (on a landscape phone the 240-unit card pushed OK and
+            // Again off the bottom; real-build proof run 47509598389).
+            float rest = 120 + res.Count * 26 + 60 + (joined.Count > 0 ? 44 : 0);
+            float ch = card ? Mathf.Clamp(Ui.H - 48 - rest - 10, 110, 240) : 0, cw = ch * 0.75f;
+            Modal(best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", rest + (card ? ch + 10 : 0), b =>
             {
                 float top = 0;
-                if (card) { float cw = 180, ch = 240; Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), res[0].id, Palette.Rarity(Hero(res[0].id).Rarity)); top = ch + 10; }
+                if (card) { Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), res[0].id, Palette.Rarity(Hero(res[0].id).Rarity)); top = ch + 10; }
                 for (int i = 0; i < res.Count; i++)
                 {
                     var t = Hero(res[i].id);
