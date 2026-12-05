@@ -559,6 +559,9 @@ namespace Sigilbound.Client
             {
                 if (ch == '<') tag = true;
                 if (!tag && ch > 127 && !_serif.HasCharacter(ch)) { ok = false; break; }
+                // Cinzel's numerals are small capitals, and its "1" reads as an "I" (FTUE review): a label with a number in it
+                // takes the sans face, so "Claim day 11" and "Summon ×1" read at a glance (UI_STYLE_GUIDE 2).
+                if (!tag && ch >= '0' && ch <= '9') { ok = false; break; }
                 if (ch == '>') tag = false;
             }
             if (_serifOk.Count > 4000) _serifOk.Clear();

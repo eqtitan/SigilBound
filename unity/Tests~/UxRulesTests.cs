@@ -115,6 +115,16 @@ static class UxRulesTests
               && Method(ui, "public static Rect CardFrame(").Contains("if (selected) SelectedMark(r, painted)") && screens.Contains("Ui.CardFrame(r, inTeam,") && !climb.Contains("Ui.Round(m, Palette.Gold, null, 9)"),
             "ux rule 4: tabs are segmented switches, in-team cards take the one selected mark (Ui.CardFrame) and switches the ChipOn look; the extra check badges and HudChip are gone");
 
+        // ---------- numerals and Common names (UI art director; owner GO pending) ----------
+        {
+            string pal = Src("Palette.cs");
+            double L(int c) { double v = c / 255.0; return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4); }
+            double lum = 0.2126 * L(0xe3) + 0.7152 * L(0xe6) + 0.0722 * L(0xea), well = 0.2126 * L(0x0b) + 0.7152 * L(0x0d) + 0.0722 * L(0x10);
+            check(Method(ui, "public static bool SerifCanDraw(").Contains("ch >= '0' && ch <= '9'"), "type: labels with numerals use the sans face (Cinzel's small-cap 1 reads as I; FTUE review)");
+            check(pal.Contains("public static Color RarityName(Rarity r)") && screens.Contains("Ui.ColorTag(t.Name, Palette.RarityName(t.Rarity))") && (lum + 0.05) / (well + 0.05) >= 7,
+                "rarity: Common hero names are near-white (7:1 or better), not disabled-grey; the letter tab, stars and rim still say Common");
+        }
+
         // ---------- rule 5: disabled and locked ----------
         // LoadingPlaceholder's light sweep is a decorative band over a picture (no text), so it may be faint.
         check(!code.Where(kv => kv.Key != "LoadingPlaceholder.cs").Any(kv => Regex.IsMatch(kv.Value, @"GUI\.color = new Color\(1, 1, 1, 0\.[0-7]")), "ux rule 5: nothing fades its text with GUI.color alpha under 0.8");
