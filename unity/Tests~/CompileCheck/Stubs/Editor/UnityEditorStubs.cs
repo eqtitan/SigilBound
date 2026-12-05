@@ -88,6 +88,7 @@ namespace UnityEditor
             public static AndroidSdkVersions targetSdkVersion { get; set; }
             public static AndroidArchitecture targetArchitectures { get; set; }
             public static bool useCustomKeystore { get; set; }
+            public static bool splitApplicationBinary { get; set; }
             public static string keystoreName { get; set; }
             public static string keystorePass { get; set; }
             public static string keyaliasName { get; set; }

@@ -96,6 +96,12 @@ static class StoreBuildTests
         check(testerBody.Contains("ProjectSetup.Apply()") && !testerBody.Contains("StoreAppId") && !testerBody.Contains("SetApplicationIdentifier"),
             "store: the tester build never uses the store package name");
 
+        // Play Asset Delivery: only the store bundle splits StreamingAssets into an install-time pack; the tester APK stays one file.
+        check(storeBody.Contains("PlayerSettings.Android.splitApplicationBinary = true;") && storeBody.Contains("PlayerSettings.Android.splitApplicationBinary = false;")
+              && storeBody.IndexOf("splitApplicationBinary = true", StringComparison.Ordinal) < storeBody.IndexOf("Build(BuildTarget.Android", StringComparison.Ordinal)
+              && !testerBody.Contains("splitApplicationBinary = true"),
+            "store: the store bundle puts StreamingAssets in an install-time asset pack (and puts it back); the tester APK never splits");
+
         // Data safety "no data collected" (READINESS items 7 and 19): Unity's own services stay off in every build,
         // and Settings links the public privacy policy.
         check(setup.Contains("UnityEditor.Analytics.AnalyticsSettings.enabled = false;") && setup.Contains("UnityEditor.CrashReporting.CrashReportingSettings.enabled = false;")

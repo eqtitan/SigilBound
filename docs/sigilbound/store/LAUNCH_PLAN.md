@@ -16,9 +16,8 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 3. 👤 **The 14-day closed test** with at least 12 opted-in testers is mandatory for a new personal account before
    production. It can only start after 1 and 2, so it sets the earliest launch date: about **3 weeks after the
    account is verified**.
-4. 🔧 **Size: 182.6 MB APK** (CI 12-05), 17 MB under Play's 200 MB base limit and 7 MB under our gate, with remodel
-   batches still landing. Play Asset Delivery (install-time pack for `heroes_hd`) must be in the first AAB we hand
-   to closed testers (READINESS 12).
+4. 🔧 **Size: 182.6 MB APK** (CI 12-05) against Play's 200 MB base limit. Play Asset Delivery is now built (A9) and
+   gated in CI, but unproven until the first AAB is installed on a phone (READINESS 12).
 5. 👤 **Privacy policy has no contact email**, and its final URL isn't chosen. The game already links the public GitHub
    page (READINESS 7); pages.dev still 404s.
 6. 🔧 **Data safety depends on other lanes**: playtest-analytics (any telemetry or crash SDK) and live-ops (a remote
@@ -40,7 +39,7 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 | A6 | Package `com.sigilbound.game` (store) / `com.sigilbound.unity` (testers) | ✅ | READINESS 5. |
 | A7 | `mobile/` (retired Capacitor app) no longer builds `com.sigilbound.game` | ✅ 12-05 | Re-id'd to `com.sigilbound.web` on this branch; L031 solved. |
 | A8 | Updater out of the store build | ✅ code | READINESS 6. Prove on the first AAB (A10). |
-| A9 | Play Asset Delivery: `heroes_hd` in an install-time pack; base module gate < 150 MB | 🔧 M | READINESS 12 PAD plan. Must be device-tested (all heroes load, no stand-ins). Before the closed test. |
+| A9 | Play Asset Delivery: hero models in an install-time pack; base module gate < 150 MB | ✅ code 12-05 (store-launch session), **verify on the first AAB** | `BuildScript.AndroidStore` sets `splitApplicationBinary` (StreamingAssets into Unity's install-time `UnityStreamingAssetsPack`; perf-devices measured the base at ~53 MB without `heroes_hd`); the store CI job fails if the base module is over 150 MB or no large pack exists. Chosen over a custom `heroes_hd.androidpack` because Unity reads install-time packs through `streamingAssetsPath` with no game change, while `AndroidAssetPacks.GetAssetPackPath` only serves fast-follow/on-demand packs. Device test: `bundletool build-apks --connected-device`, every hero loads, no stand-ins. The hd2048 on-demand pack (hero-shading PR 3) is added beside it later. |
 | A10 | `bundletool dump manifest` on the first AAB: only INTERNET, ACCESS_NETWORK_STATE, ACCESS_COARSE_LOCATION (+ AndroidX receiver); no REQUEST_INSTALL_PACKAGES, no FINE location | 🔧 after A3 | READINESS 6, 11; closes L057. |
 | A11 | Unity Analytics and crash reporting off in `ProjectSetup.Apply`, tested | ✅ 12-05 code | READINESS 19. Compiles against the real Unity 6000.0.58f1 assemblies; StoreBuildTests guards it. Prove on the first install: no calls to Unity hosts. |
 | A12 | Version name for the store line | 👤 decision | Today v0.22.0. Suggest a "1.0" line for production, or keep 0.x through closed testing. |
@@ -137,5 +136,5 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 ## Asks for the lead
 1. A **store-frames tour** (C4): ShotsMode with `SB_STORE` UI, a seeded late-game save, 1920x1080 and 2560x1600,
    run on a real GPU (Windows build on the laptop), hints hidden. Shots per LISTING.md.
-2. A lane for **PAD** (A9): asked perf-devices whether it is theirs (12-05). A7, A11 and B3 are done on this branch.
+2. PAD (A9), A7, A11 and B3 are done on this branch; the first `build-store-aab` run plus a phone install proves A9 and A10.
 3. Ask the owner to start **Phase 0** now; the 14-day test is the critical path.
