@@ -171,6 +171,22 @@ namespace Sigilbound.Core
             return paid;
         }
 
+        // The Trail's best objectives need the featured hero in the team, and a new hero never joins a full team by itself
+        // (game design FTUE review, PR #143): its arrival card offers this. A free slot first, else it takes the place of the
+        // team's weakest hero (lowest power). Returns the hero it replaced, or null when it filled a free slot.
+        public const int TeamMax = 4;
+        public HeroSave PutInTeam(HeroSave h, out bool ok)
+        {
+            ok = false;
+            if (h == null || !S.heroes.Contains(h)) return null;
+            if (S.team.Contains(h.uid)) { ok = true; return null; }
+            if (S.team.Count < TeamMax) { S.team.Add(h.uid); ok = true; return null; }
+            var weakest = Team.OrderBy(Power).ThenBy(x => x.uid).FirstOrDefault();
+            if (weakest == null) return null;
+            S.team[S.team.IndexOf(weakest.uid)] = h.uid; ok = true;
+            return weakest;
+        }
+
         // ---------- phase 2: the Trail ----------
         bool FeaturedInTeam(LiveEvent e) => Team.Any(h => h.id == e.Hero);
         // Adds Trail points for every Hunt whose Trail is open, under each objective's daily cap; pays track steps reached.
