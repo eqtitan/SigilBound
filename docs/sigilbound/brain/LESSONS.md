@@ -31,6 +31,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SBBOUNDS titan-<shot> in ShotsMode (intro + 6 shots; BAD past head 0.4-1.3 / 0.8 sideways, top 2.3 or wide 2.6: the baked clips stay under 1.85 wide, the bind pose is 2.65) and unity-smoke-check.sh fails on a BAD line or a missing Titan check; TitanMechanicsTests asserts the RigExtras skip and the guard. The skeleton-library rebuild (L022) removes the patch layer.
 - Related: L002, L004, L016, L022
 - Evidence: docs/sigilbound/qa/inhouse-2026-11-28-4a2723d.md; run 46114432755 (#203) sigilbound-unity-smoke 78-titan-intro..84-titan-6; build 207 (8610b2b) tours at 1280x720, 2400x1080, 1080x2400, 1024x768 show a coherent Titan in every shot (docs/sigilbound/qa/evidence/8610b2b/titan-now-2400-1024.jpg) - likely fixed by the L002 clip-clearing; keep open until confirmed on a phone and the Titan is in the SBBOUNDS guard
+
 ## L004 - Offline previews are not the game
 - Status: solved
 - Systems: ci, qa, hero-models, scenes
@@ -372,7 +373,6 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a new tour step starts from a known screen (end any battle, close modals); judge the real frames, not just the log lines (L004, L016).
 - Related: L004, L016, L025
 - Evidence: run 208 smoke artifact (pilot-*.jpg), ShotsMode.PilotTour
-
 
 ## L038 - A golden battle number depended on the day of the week
 - Status: solved
@@ -782,6 +782,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
 - Update (step 131, claude/beautiful-thompson-pzmc41): Aveline remodelled from a new concept (L098, L099); offline sweep of all 13 clips from front, back and both battle sides with the >3x edge-stretch share per frame (scratchpad tools, same RigExtras rule as glb_io): back to the shipped model's level (Idle 0.08%, Jog 0.37%, Death01 0.44%). Still open until the lead's editor check and a real CI build show her whole.
 - Update (step 136, claude/tear-detector-584d5a): the triangle-stretch metric is in the smoke tour (SBTEAR, Core/Rig/TearCheck.cs) with loose/still/float/holes/sunk beside it, judged per hero against tear_baseline.txt (L122). Aveline's re-rig (cbc8c5d3) and her older model (a37bf4f3) are over her remodel's line on stretch, float and holes; the remodel is the accepted line.
+
 ## L078 - A backdated What's New entry from a long-lived branch is never shown
 - Status: solved
 - Systems: docs, tests
@@ -1650,3 +1651,53 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - One shared triangle cap became every hero's target, so rarity never showed in the geometry, and the map sizes the bands assume are not in the sources
+- Status: open
+- Systems: hero-models, build-pipeline
+- Symptom: the rarity-band audit found 151 of 160 heroes outside their new band: average LOD0 21.6k Common, 22.9k Rare, 22.7k Epic, 20.9k Legendary; 113 kit heroes sit exactly at 25.0k. The bands' 2048 maps for Epic and up would add about 62 MB to a 182.5 of 190 MB APK.
+- Cause: the old standard gave one 12-25k band to everyone, and the kit builder aims at the top of the range, so a Common was built like a Legendary. Every map source is 1024 (157 of 160), so 2048 maps are a re-bake, not a resize, and they were never budgeted.
+- Fix: audit only so far: MODEL_STANDARD 5a band table, `rarity_bands.json` (bands + exceptions, single source), `poly_budget.mjs` (table + CSV), a prepare-models line and `PolyBandTests` in warn mode (docs/sigilbound/art/POLY_BUDGET_AUDIT.md has the batch order). Map sizes are a target, not enforced, until the owner decides how to pay for them.
+- Prevention: a budget is a band per tier with a floor, never one cap, and the check reads the shipped files. Before adopting any texture or mesh target, run poly_budget.mjs for its APK effect against the `apk budget` line; a target that does not fit the APK is written as "target, not enforced" with the decision named.
+- Related: L065, L074, L116
+- Evidence: docs/sigilbound/art/POLY_BUDGET_AUDIT.md, POLY_BUDGET_AUDIT.csv; unity/Tools~/models/poly_budget.mjs; unity/Tests~/PolyBandTests.cs
+
+## L165 - A node string-replace edit silently missed because the file has CRLF line endings
+- Status: solved
+- Systems: tooling
+- Symptom: a node script that patched `prepare-models.mjs` with multi-line `s.replace(a, b)` threw "miss" (or, without a guard, would have written the file unchanged).
+- Cause: some Tools~ scripts are checked out with CRLF; the search text had LF line breaks, so no multi-line match.
+- Fix: made the edits with the Edit tool (it matches the file as it is).
+- Prevention: patch files with the Edit tool; if a script must do it, guard every replace (throw when the text is not found) and normalise `\r\n` first. Python is not on the laptop's PATH either, so don't plan on python one-liners there.
+- Related: L054, L136
+- Evidence: this PR's prepare-models.mjs edit (bandLine)
+
+## L166 - Trimming a kit hero's LOD0 cost it its LOD2: the LOD2's floor is set by the UV seams, not by LOD0
+- Status: decision
+- Systems: hero-models, build-pipeline
+- Symptom: the rarity-band batch 1 trim (25.0k -> 23.5k) left Aelira and Morwenna without a LOD2; the simplifier still stopped at their old ~6.1k triangles, now 26% of LOD0 (the limit is 25%).
+- Cause: meshoptimizer can't collapse across kit heroes' tiny UV islands (L116), so a kit LOD2 bottoms out at a fixed triangle count. A trim removes only the cheap vertices, so the LOD2 floor stays put while LOD0 shrinks. Locking the old LOD2's vertices during the trim doesn't help: the same 6.1k triangles are still over 25% of any LOD0 inside the 24k band.
+- Fix: accepted. Those two draw LOD1 on Low like the other kit heroes until the kit builder makes larger UV islands (PLAN step 155). prepare-models now deletes a LOD1/LOD2 file it no longer builds; a stale one had stayed on disk and failed HeroTextureLodTests.
+- Prevention: before a decimation batch, compare each hero's LOD2 triangles with 25% of the target LOD0 (poly_budget.mjs CSV: lod2_tris vs band max x 0.98 x 0.25) and name the heroes that will lose it in the PR. Deeper cuts (Rare, Common) lose more kit LOD2s; image-to-3D heroes keep theirs.
+- Related: L116, L164
+- Evidence: prepare-models "LOD2: 43 heroes" (was 45) on aaa/bands-b1-trim; docs/sigilbound/art/POLY_BUDGET_AUDIT.md (Status)
+
+## L167 - An offline tear line is not an in-game gate: four trimmed heroes "failed" against lines the game had never measured
+- Status: solved
+- Systems: tests, hero-models, character-td
+- Symptom: rarity-band batch 1's real build (run 47256606130) failed the smoke tear gate on aelira (641 > 461), clemence (589 > 105), ilsabet (335 > 123) and kaelith (737 > 454); the offline sweep of the same shipped meshes said "ok" for all 21, with stretched area unchanged before vs after the trim.
+- Cause: tear_check.mjs poses without springs or the game's ground handling, so the game reads about 1.3-1.6x the offline area on kit heroes and far more on spring capes (Clemence idle: 369 in game, 1 offline). Those four lines were written offline and never replaced by a real-build number. The seven trimmed heroes whose lines came from an earlier untrimmed real build measured within 3% of them trimmed (rook, leofric, pyrrhus, solenne, ulfgar, ondessa, stormbearer). The trim added no cape/body bridging triangles and left loose/still/float unchanged.
+- Fix: tear_compare.mjs reads a smoke artifact and names the cause per hero ("OVER line-offline" vs a real "OVER"), recording the in-game number in docs/sigilbound/art/tear_game.txt. PolyBandTests requires a passing in-game measure taken trimmed before a hero ships band-trimmed. band-decimate.mjs now also locks open borders (holes exactly unchanged), small/thin pieces and spring-chain cloth, and skips a hero it can't trim under those locks. The four were taken off the trim list so the re-run measures them untrimmed.
+- Prevention: never judge an in-game tear failure against a line written offline. First run tear_compare.mjs; if the line is offline-only, measure the hero unchanged in a real build before blaming the change. Before a mesh batch, list the heroes whose lines are offline-only and put them first in clip_heroes so they are shot.
+- Related: L122, L137, L166
+- Evidence: run 47256606130 player.log SBTEAR lines; re-run 47271299069 (the four measured untrimmed: 646/735/599/345, within 3% of their trimmed numbers; the 17 hardened-trim heroes all ok); docs/sigilbound/art/tear_game.txt; unity/Tools~/models/tear_compare.mjs
+
+## L168 - A 41% band trim is not a 4% trim: 34 of 42 Rares failed a rule the 4% trim never touched
+- Status: solved
+- Systems: hero-models, tests
+- Symptom: rarity-band batch 2 put 42 Rares (most at 25k) on the trim list for 14.7k. 26 were skipped by band-decimate.mjs (stuck at 15.2-18.1k at error 0.02 under the locks); ansel, corwin, lumen, mabon and mungo trimmed but failed HeroTextureLodTests (LOD1 kept 63-77%, limit 60%); orla and velka read 38-45% more stretched area offline and lost their LOD2; rhea's floating vertices went 24 -> 72. The LOD1 test lists only its first 4 failures, so mungo showed up a run later.
+- Cause: the deep cut runs into what a 4% trim never reaches. Locked seams, borders and small pieces can be most of a 15k mesh. prepare-models snaps positions to a 1/16384 grid, which makes the split copies of a UV seam share one position, and meshopt keeps every such seam, so LOD1 can't halve the trimmed mesh at any error (a probe on the unsnapped GLB reached 42% and fooled me; stepping LOD1's error up to 0.04 changed nothing). With fewer triangles left, the remaining ones stretch more in the offline pose.
+- Fix: the owner chose "trim as far as safe, regenerate later" (2026-12-04). 8 Rares are trimmed to the band (agathe, benedict, corvan, ember, juno, lazlo, nerys, quill). 31 are trimmed partway, 25k -> 17-22k, at the lowest count where LOD1 stays at or under 58% of the trimmed mesh and no offline tear key gets worse than the untrimmed copy (a search over targets in 1k steps on the snapped, welded mesh). Orla, velka and rhea stay whole. All 34 sit in rarity_bands.json "overUntilRemodel" with the LOD0 they ship at (and, for the 31, the trim target bandTarget uses instead of the band top); PolyBandTests counts them as known while they ship at or under that count. They are regenerated at the band later (B5-style).
+- Prevention: for a deep batch, run prepare-models with the whole candidate list first and read three things before choosing heroes: the "skipped" entries, HeroTextureLodTests' LOD1 ratios (read the SBL1 headers: the test's list is cut at 4), and an offline tear compare of an untrimmed copy against the trimmed one on every key. Probe LOD reach on the prepared (snapped) mesh, never the source GLB. Judge a trim in game as trimmed build vs untrimmed build on every key; sunk alone is not a trim signal: it swings both ways between runs of unchanged meshes (quill 26 -> 4, ysolde 14 -> 3 in runs 47358146078/47375456699; batch 1 aelira 21 -> 14, ondessa 20 -> 3), so a sunk-only rise within the hero's line keeps the trim when the worst-sunk frame looks the same (juno, grimsby, ivo, wynn kept, lead 2026-12-04); still/loose/area rises take the hero off (linnet still 231 -> 314). Pick the before/after frames from every clip, Run included: a filter meant for summary lines dropped the Run clip from the batch 2 and 3 sheets, and lyra's worst frame (batch 4) was a Run frame.
+- Related: L116, L166, L167
+- Evidence: untrimmed build 47358146078 vs trimmed build 47375456699 (docs/sigilbound/art/rollout/bands-b2/); batch 3 untrimmed 47394524887 vs trimmed 47411113349 (rollout/bands-b3/: 26 Commons, sunk-only rises in 4, all kept); batch 4 untrimmed 47427918136 vs trimmed 47445789329 (rollout/bands-b4/: 33 Epics, all kept); rarity_bands.json on aaa/bands-b2-rares; prepare-models band line; SBL1 headers (ansel 0.633, corwin 0.631, lumen 0.658, mungo 0.767); offline compare orla/velka/rhea

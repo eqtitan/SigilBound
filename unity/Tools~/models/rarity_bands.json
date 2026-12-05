@@ -1,0 +1,547 @@
+{
+  "_doc": "Per-rarity LOD0 triangle bands and texture sizes (owner decision 2026-12-03, MODEL_STANDARD section 5a). LOD1 is about 50% and LOD2 about 20% of LOD0. Read by poly_budget.mjs and Tests~/PolyBandTests.cs. mode: warn until the fix batches land, then fail. decimate: heroes whose shipped copy prepare-models decimates to the band top x trim (band-decimate.mjs; committed GLBs unchanged), added batch by batch (POLY_BUDGET_AUDIT.md). overUntilRemodel: heroes over their band until they are remodelled (owner 2026-12-04): tris is the LOD0 they ship at; target, when given, is the trim target prepare-models uses instead of the band top (the count that keeps LOD1 under 60% and offline tears level, POLY_BUDGET_AUDIT.md B2).",
+  "mode": "warn",
+  "bands": {
+    "Common": {
+      "min": 8000,
+      "max": 12000,
+      "texture": 1024
+    },
+    "Rare": {
+      "min": 12000,
+      "max": 15000,
+      "texture": 1024
+    },
+    "Epic": {
+      "min": 15000,
+      "max": 19000,
+      "texture": 2048
+    },
+    "Legendary": {
+      "min": 19000,
+      "max": 24000,
+      "texture": 2048
+    },
+    "Mythical": {
+      "min": 24000,
+      "max": 30000,
+      "texture": 2048,
+      "emissiveMask": true
+    },
+    "Titan": {
+      "min": 0,
+      "max": 40000,
+      "texture": 2048
+    }
+  },
+  "exceptions": {
+    "ashmira": {
+      "why": "Mythical at 22.7k, under the 24k floor; approved by the owner with the band brief (2026-12-03)"
+    }
+  },
+  "overUntilRemodel": {
+    "amber": {
+      "target": 18000,
+      "tris": 17999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "briar": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "dorian": {
+      "target": 18000,
+      "tris": 17999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "dunstan": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "edric": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "emeric": {
+      "target": 22000,
+      "tris": 21999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "gorrum": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "grimsby": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "hale": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "hask": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "ivo": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "kestrel": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "linnet": {
+      "tris": 24999,
+      "why": "owner 2026-12-04: left whole until remodel; trimmed (19k) it read still 231 -> 314 in game (run 47375456699 vs untrimmed 47358146078), more welded vertices that don't move (L168)"
+    },
+    "marisol": {
+      "target": 18000,
+      "tris": 17999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "nyx": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "pike": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "rhosyn": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "saoirse": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "sienna": {
+      "target": 19000,
+      "tris": 19000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "silas": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "sorrel": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "tamsin": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "tobias": {
+      "target": 22000,
+      "tris": 21999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "vesper": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "wynn": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "ysolde": {
+      "target": 18000,
+      "tris": 18000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L168)"
+    },
+    "ansel": {
+      "target": 17000,
+      "tris": 16999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "corwin": {
+      "target": 17000,
+      "tris": 16999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "lumen": {
+      "target": 17000,
+      "tris": 17000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "mabon": {
+      "target": 17000,
+      "tris": 16999,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "mungo": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "orla": {
+      "tris": 25000,
+      "why": "owner 2026-12-04: left whole until remodel; a trim to the band stretches it offline (area 935 -> 1358) and drops its LOD2 (L168)"
+    },
+    "velka": {
+      "tris": 25000,
+      "why": "owner 2026-12-04: left whole until remodel; a trim to the band stretches it offline (area 1695 -> 2346) and drops its LOD2 (L168)"
+    },
+    "rhea": {
+      "tris": 25000,
+      "why": "owner 2026-12-04: left whole until remodel; a trim to the band floats more vertices offline (24 -> 72) (L168)"
+    },
+    "clover": {
+      "target": 13000,
+      "tris": 13000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "hettie": {
+      "target": 13000,
+      "tris": 13000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "isla": {
+      "target": 13000,
+      "tris": 13000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "pernille": {
+      "target": 13000,
+      "tris": 13000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "abel": {
+      "target": 19000,
+      "tris": 18999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "bram": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "cole": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "dace": {
+      "target": 21000,
+      "tris": 20999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "drift": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "dulcie": {
+      "target": 15000,
+      "tris": 15000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; offline area rises below this (L168)"
+    },
+    "greta": {
+      "target": 15000,
+      "tris": 14999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "hobb": {
+      "target": 19000,
+      "tris": 18999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "hollis": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "jory": {
+      "target": 21000,
+      "tris": 20999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "kettle": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "loam": {
+      "target": 21000,
+      "tris": 20999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "merrit": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "mira": {
+      "target": 17476,
+      "tris": 17484,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "morag": {
+      "target": 15000,
+      "tris": 15000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "pell": {
+      "target": 18000,
+      "tris": 18000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "perrin": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "ronan": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "sprig": {
+      "target": 15000,
+      "tris": 15000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; offline float rises below this (L168)"
+    },
+    "tallow": {
+      "target": 18000,
+      "tris": 18000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "tilly": {
+      "target": 15000,
+      "tris": 14999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "wren": {
+      "target": 17000,
+      "tris": 16999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; offline area and still rise below this (L168)"
+    },
+    "ambrose": {
+      "target": 21000,
+      "tris": 20999,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "brann": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "calder": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "cinder": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "elowen": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "faelan": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; offline float rises below this (L168)"
+    },
+    "hendrick": {
+      "target": 21000,
+      "tris": 20999,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "kaito": {
+      "target": 22000,
+      "tris": 21999,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "kasimir": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "liora": {
+      "target": 23000,
+      "tris": 23000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; offline area rises below this (L168)"
+    },
+    "lucan": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; offline area rises below this (L168)"
+    },
+    "malachar": {
+      "target": 22000,
+      "tris": 21999,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "oswin": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "rowan": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "thrain": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "umbra": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; offline area rises below this (L168)"
+    },
+    "wendel": {
+      "target": 20000,
+      "tris": 19999,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L168)"
+    },
+    "ysra": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; offline area rises below this (L168)"
+    }
+  },
+  "trim": 0.98,
+  "decimate": [
+    "aldric",
+    "azura",
+    "vaelith",
+    "zephyrine",
+    "leofric",
+    "morwenna",
+    "nocturne",
+    "pyrrhus",
+    "seraphine",
+    "solenne",
+    "ulfgar",
+    "wick",
+    "ondessa",
+    "stormbearer",
+    "rook",
+    "brannoc",
+    "perpetua",
+    "agathe",
+    "benedict",
+    "corvan",
+    "ember",
+    "juno",
+    "lazlo",
+    "nerys",
+    "quill",
+    "amber",
+    "briar",
+    "dorian",
+    "dunstan",
+    "edric",
+    "emeric",
+    "gorrum",
+    "grimsby",
+    "hale",
+    "hask",
+    "ivo",
+    "kestrel",
+    "marisol",
+    "nyx",
+    "pike",
+    "rhosyn",
+    "saoirse",
+    "sienna",
+    "silas",
+    "sorrel",
+    "tamsin",
+    "tobias",
+    "vesper",
+    "wynn",
+    "ysolde",
+    "ansel",
+    "corwin",
+    "lumen",
+    "mabon",
+    "mungo",
+    "bram",
+    "cole",
+    "hollis",
+    "kettle",
+    "merrit",
+    "mira",
+    "pell",
+    "perrin",
+    "ronan",
+    "sprig",
+    "tallow",
+    "dace",
+    "greta",
+    "hobb",
+    "jory",
+    "loam",
+    "tilly",
+    "wren",
+    "dulcie",
+    "drift",
+    "abel",
+    "morag",
+    "isla",
+    "hettie",
+    "pernille",
+    "clover",
+    "ambrose",
+    "aurelia",
+    "auren",
+    "brann",
+    "calder",
+    "cinder",
+    "elowen",
+    "fabian",
+    "faelan",
+    "gideon",
+    "hendrick",
+    "hilde",
+    "ignis",
+    "imogen",
+    "kaija",
+    "kaito",
+    "kasimir",
+    "liora",
+    "lucan",
+    "lyra",
+    "malachar",
+    "oriel",
+    "oswin",
+    "ottavia",
+    "rowan",
+    "sable",
+    "selene",
+    "thessaly",
+    "thrain",
+    "tindra",
+    "umbra",
+    "wendel",
+    "ysra"
+  ]
+}

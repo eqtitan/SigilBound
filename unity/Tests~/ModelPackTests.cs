@@ -76,7 +76,11 @@ static class ModelPackTests
         // Image-to-3D heroes (flat-shaded triangle soups) are welded with smooth normals (weld-hd.mjs, PLAN step 133):
         // fewer vertices, the same triangles. They are compared corner by corner (each triangle's three corners keep
         // their position and weights), and must have shrunk to under 40% of the source's vertices.
-        int ok = 0, n = 0, welded = 0; double worstPos = 0, worstW = 0; long weldBefore = 0, weldAfter = 0; var bad = new List<string>();
+        // Band-trimmed heroes (rarity_bands.json "decimate", band-decimate.mjs, MODEL_STANDARD 5a) ship fewer vertices and
+        // triangles: every shipped vertex must be one of the source's (position within the snap, weights within the
+        // rounding), with fewer triangles than the source.
+        var trimmed = BandTrimmed(root);
+        int ok = 0, n = 0, welded = 0, trimmedOk = 0; double worstPos = 0, worstW = 0; long weldBefore = 0, weldAfter = 0, trimBefore = 0, trimAfter = 0; var bad = new List<string>();
         foreach (var z in Directory.GetFiles(hdOut, "*_HD.glbz").OrderBy(f => f))
         {
             n++;
@@ -92,7 +96,13 @@ static class ModelPackTests
                 {
                     var (p0, w0, i0) = Attributes(File.ReadAllBytes(src));
                     float ext = p0.Max(Math.Abs);
-                    if (p0.Length == pos.Length)
+                    string hid = name.Substring(8, name.Length - 8 - "_HD.glbz".Length);
+                    if (trimmed.Contains(hid))
+                    {
+                        same = idx.Length < i0.Length && w.Length / 4 == pos.Length / 3 && SubsetOf(pos, w, p0, w0, ext, ref worstPos, ref worstW);
+                        if (same) { trimmedOk++; trimBefore += i0.Length / 3; trimAfter += idx.Length / 3; }
+                    }
+                    else if (p0.Length == pos.Length)
                     {
                         same = w0.Length == w.Length;
                         if (same)
@@ -119,6 +129,7 @@ static class ModelPackTests
             catch (Exception e) { bad.Add(name + " " + e.GetType().Name); }
         }
         check(n > 0 && ok == n, $"model pack: all {n} prepared heroes unpack to valid GLBs with the same vertices and weights summing to 1 (the largest weight takes the others' rounding)" + (bad.Count > 0 ? " — not: " + string.Join(", ", bad.Take(4)) : ""));
+        if (trimmed.Count > 0) check(trimmedOk == trimmed.Count, $"model pack: {trimmedOk} of {trimmed.Count} band-trimmed heroes ship only source vertices (positions and weights kept), {trimBefore} -> {trimAfter} triangles");
         check(welded >= 30 && weldAfter * 10 < weldBefore * 4, $"model pack: {welded} image-to-3D heroes ship welded with smooth normals, {weldBefore} -> {weldAfter} vertices ({100.0 * weldAfter / Math.Max(1, weldBefore):0}%), every triangle corner keeping its position and weights");
         check(worstPos < 1.0 / 16384 && worstW <= 2.0 / 256 + 1e-6, $"model pack: snapping moves vertices at most {worstPos * 16384:0.00}/16384 of the model and weights at most {worstW * 256:0.00}/256");
 
@@ -166,6 +177,42 @@ static class ModelPackTests
     }
 
     // POSITION and WEIGHTS_0 of the first primitive as floats, and its indices.
+    static HashSet<string> BandTrimmed(string root)
+    {
+        var f = root == null ? null : Path.Combine(root, "Tools~", "models", "rarity_bands.json");
+        if (f == null || !File.Exists(f)) return new HashSet<string>();
+        using var d = System.Text.Json.JsonDocument.Parse(File.ReadAllText(f));
+        return d.RootElement.TryGetProperty("decimate", out var a) ? new HashSet<string>(a.EnumerateArray().Select(e => e.GetString())) : new HashSet<string>();
+    }
+
+    // Every vertex of (pos, w) matches a vertex of (p0, w0): position within the snap step, weights within 2/256.
+    // A grid of the source positions (cells of 4 snap steps) keeps it linear.
+    static bool SubsetOf(float[] pos, float[] w, float[] p0, float[] w0, float ext, ref double worstPos, ref double worstW)
+    {
+        double tol = ext / 16384.0 * 1.01, cell = ext / 4096.0;
+        var grid = new Dictionary<(long, long, long), List<int>>();
+        (long, long, long) Key(float[] a, int v, int dx = 0, int dy = 0, int dz = 0) => ((long)Math.Floor(a[v * 3] / cell) + dx, (long)Math.Floor(a[v * 3 + 1] / cell) + dy, (long)Math.Floor(a[v * 3 + 2] / cell) + dz);
+        for (int v = 0; v < p0.Length / 3; v++) { var k = Key(p0, v); if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<int>(); l.Add(v); }
+        for (int v = 0; v < pos.Length / 3; v++)
+        {
+            double bestP = double.MaxValue, bestW = 0; // the closest source vertex with matching weights (seam twins share a position)
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++)
+                if (grid.TryGetValue(Key(pos, v, dx, dy, dz), out var l))
+                    foreach (int s in l)
+                    {
+                        double dp = 0, dw = 0;
+                        for (int k = 0; k < 3; k++) dp = Math.Max(dp, Math.Abs(pos[v * 3 + k] - p0[s * 3 + k]));
+                        if (dp > tol || dp >= bestP) continue;
+                        for (int k = 0; k < 4; k++) dw = Math.Max(dw, Math.Abs(w[v * 4 + k] - w0[s * 4 + k]));
+                        if (dw > 2.0 / 256 + 1e-6) continue;
+                        bestP = dp; bestW = dw;
+                    }
+            if (bestP == double.MaxValue) return false;
+            worstPos = Math.Max(worstPos, bestP / ext); worstW = Math.Max(worstW, bestW);
+        }
+        return true;
+    }
+
     static (float[] pos, float[] w, int[] idx) Attributes(byte[] glb)
     {
         int jsonLen = BitConverter.ToInt32(glb, 12), bin = 20 + jsonLen + 8;
