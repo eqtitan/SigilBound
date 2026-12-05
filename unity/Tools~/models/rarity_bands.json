@@ -158,9 +158,8 @@
       "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
     },
     "wynn": {
-      "target": 21000,
-      "tris": 22944,
-      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (trim sheets): left whole until regen-a's rebuilt Wynn (claude/regen-a-5be3d7, 14.9k, inside the Rare band) replaces this mesh; drop this entry when it lands. Trimmed, his hair at the back of the head let the shell underneath through (L147, L148)"
     },
     "ysolde": {
       "target": 18000,
@@ -491,7 +490,6 @@
     "tamsin",
     "tobias",
     "vesper",
-    "wynn",
     "ysolde",
     "ansel",
     "corwin",
@@ -565,7 +563,6 @@
     "hale",
     "ivo",
     "pike",
-    "tamsin",
-    "wynn"
+    "tamsin"
   ]
 }
