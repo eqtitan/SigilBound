@@ -491,3 +491,27 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
     "fill_max": 3.0, "fan_fill": True,
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
+
+# Fabian Orrery (Epic, Light; regen worker A, route (b) 2026-12-05): regenerated from his portrait (gnome scholar, long
+# braided beard, slate robe with gold trim, empty hands held out palm-up); the armillary sphere is its own part
+# (fabian_orrery.glb on hand_l, accessory_attach). Chibi proportions: big head, short legs inside an ankle-length robe.
+def _ramp(z0, z1, top):   # share `top` at z0, fading to 0 at z1 (L099: blend shares must ramp, a hard edge tears)
+    return lambda p: top * max(0.0, min(1.0, (z1 - p.z) / (z1 - z0)))
+BATCH["fabian"] = {**_STD, "arm_reach": None,   # wide bell sleeves: arm_reach stripped the back of the arms (remodel note)
+    "tear": 3.5, "fill_max": 8.0, "fan_fill": True, "fill_open": True,   # cap the collar hole the T-pose step leaves
+    # joints of the first body (fabian_body.glb, arms held forward palm-up). A strict T-pose body (fabian_body_t.glb) was
+    # tried and tore far worse in the clips (35k vs 6k cm2): the battle clips keep his arms low, near the generated pose
+    "joints": _hum((0.72, 0.82, 0.95, 1.10, 1.33, 1.42, 1.88), (0.27, 1.26),
+                   ((0.42, 0.0, 1.05), (0.56, -0.12, 0.97), (0.76, -0.36, 0.97)), ((-0.42, 0.0, 1.05), (-0.56, -0.12, 0.97), (-0.76, -0.36, 0.97)),
+                   (0.12, 0.66), ((0.20, 0.38), (-0.20, 0.38)), ((0.28, 0.10), (-0.28, 0.10)), ((0.30, -0.19, 0.02), (-0.28, -0.19, 0.02))),
+    "rigid": [("Head", lambda p: p.z > 1.45),   # skull, hair top and the pointed ears
+              # the robe below the hips is a stiff bell on the pelvis; only the boots (z < 0.13) follow the legs, and
+              # split_limbs cuts the strips TRELLIS fused between boot tops and the hem (they stretched in Jog_Fwd_Loop)
+              ("pelvis", lambda p: 0.13 < p.z < 0.60 and abs(p.x) < 0.62)],
+    "blend": [("pelvis", _ramp(0.60, 0.95, 1.0), lambda p: 0.60 <= p.z < 0.95 and abs(p.x) < 0.36),   # waist: robe to torso
+              ("spine_03", _ramp(1.15, 1.44, 0.7), lambda p: abs(p.x) < 0.18 and p.y < -0.05 and 1.0 < p.z < 1.45),  # beard
+              ("spine_03", _ramp(1.25, 1.45, 0.6), lambda p: p.y > 0.12 and 1.15 < p.z <= 1.45),   # hair down the back
+              # hair and collar on the shoulders, beside the head: off the clavicles (it tore open at the T-pose)
+              ("spine_03", _ramp(1.22, 1.46, 1.0), lambda p: 0.13 < abs(p.x) < 0.34 and 1.18 < p.z <= 1.46 and p.y > -0.12)],
+    "glow_hue": (400, 400)}
+LANDMARKS.update(BATCH)
