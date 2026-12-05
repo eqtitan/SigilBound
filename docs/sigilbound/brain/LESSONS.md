@@ -1791,3 +1791,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a surface shows two colours split along triangle edges, list the faces at one spot: coincident duplicates with different UVs mean two layers. Making both layers one colour fixes it without touching the mesh; a generic inpaint greyed the arm and bled onto the bracers (limit by mesh piece), a small-piece rule repainted the buckles (they are 16-32 vertices), and a dark patch inside pale faces needs a texel test with a little radius slack.
 - Related: L165, L170
 - Evidence: claude/regen-b-994f82 (arm_skin.py; heroes_hd/SB_Hero_zephyrine_HD_albedo.jpg)
+
+## L178 - Check the portrait before a third fix round: a part the portrait does not show can be removed, not fixed
+- Status: solved
+- Systems: hero-models, process
+- Symptom: Ashmira's procedural tail failed three real-build reviews in a row (47551939741, 47571081504, and the under-cape route before them): a stripe from the crotch in front views, standing up through the cape face down (Defeat_Slump), showing through the cape arms-up (Ult_Blessing). Each fix moved the fault to another clip.
+- Cause: the tail was never in her portrait card (cropped at the thigh, cape over the back, no tail anywhere); it came from her design notes. A free spring chain under a cape that also swings has no pose where both look right in every clip, so tuning one clip broke another.
+- Fix: lead decision A (2026-12-05): build_ashmira.sh without --tail/--tail-under, the ashmira:tail SpringRigs entry removed, overrides.json note updated. Body collider row unchanged (body colliders never include add-on chains). The form-2 tail-tip flame in CharacterView is null-safe (sb_30_6 not found -> horns and hem only).
+- Prevention: before a third fix round on any part, open the portrait card and check the part is in it. If it is not, offer removal first (portraits are truth). Cost here: three real builds and two review rounds on a part the owner's reference does not have.
+- Related: L176
+- Evidence: claude/regen-b-994f82 (build_ashmira.sh, SpringRigs.cs)

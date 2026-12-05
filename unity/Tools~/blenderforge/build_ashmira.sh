@@ -4,7 +4,7 @@
 #     that folder holds ashmira_body_hq.glb, cape2/ashmira_cape2.glb + cape2/ashmira_cape2_cut.png, ashmira_pomegranate.glb,
 #     ashmira_blade.glb and closeup/*_paint.png; run from unity/Tools~/blenderforge
 # Steps: i3d_prep -> i3d_rig (BATCH["ashmira"]) -> accessory_attach (cape chain mapped onto its painted image, pomegranate
-# form1 + seed-blade form2 on swap bones, procedural tail chain) -> compress-hd -> lift_dark -> compress-textures ->
+# form1 + seed-blade form2 on swap bones; no tail) -> compress-hd -> lift_dark -> compress-textures ->
 # heroes_hd -> bake-maps -> face-rig -> glow mask -> close-up detail pass (face, front hair, bust) -> horn / face-side
 # denoise -> compress-textures -> solid_check, tear_check.
 # Pythons: SB_BPY = a Python with bpy, or Blender itself (blender.exe: run as blender -b --python); SB_PY = a Python with
@@ -14,6 +14,8 @@
 # 2026-12-05 (regen-b): the cape is cape2, generated from her portrait, mapped straight onto its painted image (--planar:
 # no TRELLIS atlas seams, gaps and fold cliffs closed: the old see-through corners); the tail's root cap is two-sided
 # (the old grey plug); the close-up detail pass is project_paint.mjs from the stored paints (closeup/README.md).
+# 2026-12-05 (regen-b, lead decision A): NO TAIL. Her portrait card shows none, and three real-build rounds of the tail
+# failed (a stripe from the crotch in front, standing up through the cape face down, showing through the cape arms-up).
 set -euo pipefail
 wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }   # Windows Python needs C:/ paths, not /c/
 P="$(wp "$(cd "$1" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"
@@ -34,7 +36,7 @@ cp "$P/cape2/ashmira_cape2.glb" "$W/ashmira_cape.glb"   # the item keeps the key
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_ashmira_HD.glb" "$W/acc" ashmira \
   "$W/ashmira_cape.glb:back:chain" "$P/ashmira_pomegranate.glb:hand_r:form1" "$P/ashmira_blade.glb:hand_r:form2" \
   --size ashmira_pomegranate=0.14 --grip ashmira_pomegranate=0.5 --size ashmira_blade=0.62 --grip ashmira_blade=0.12 \
-  --tris ashmira_pomegranate=1000 --tris ashmira_blade=1800 --hem 0.25 --tail 170,38,44 --tail-under --yoke-seat --yoke-wide 1.5 \
+  --tris ashmira_pomegranate=1000 --tris ashmira_blade=1800 --hem 0.25 --yoke-seat --yoke-wide 1.5 \
   --planar "ashmira_cape=$P/cape2/ashmira_cape2_cut.png" | grep '^\[acc\]'
 cd "$HERE/../models"
 node compress-hd.mjs "$W/acc" | tail -1
