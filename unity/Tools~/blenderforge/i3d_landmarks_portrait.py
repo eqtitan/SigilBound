@@ -675,22 +675,24 @@ LANDMARKS.update(BATCH)
 _grade = lambda z0, z1, s=1.0: (lambda p: s * min(1.0, max(0.0, (p.z - z0) / (z1 - z0))))
 # Wenna's first R1 body had her arms pressed to her sides (one surface from 0.6 to 1.0 m: the flanks tore 7700 cm2 in
 # Sword_Attack); her body was generated again in an A-pose with the arms clear (wenna_body_prompt.txt)
-BATCH["wenna"] = {**_STD, "max_tris": 11500, "fill_max": 3.0, "fan_fill": True, "cap_split_arms": True,
-    # her club hand is a closed fist of its own (accessory_attach fist_r): the open right hand past the wrist and its thumb
-    # (a span below the forearm, x 0.76-0.83, y -0.17, z 1.04-1.10, i3d_xsec) are cut away; held open round the club it read
-    # as a flat pale card in Sword_Attack (real build 47477243567)
-    "trim_faces": [lambda c, n: c.x < -0.98, lambda c, n: -0.87 < c.x < -0.72 and c.y < -0.08 and c.z < 1.12],
+# Wenna v3: signed distance past her wrist plane (normal = elbow -> wrist), side 1 = left (+x), -1 = right
+def _wristd(p, side, el=(0.63, -0.06, 1.29), wr=(0.72, -0.12, 1.17)):
+    d = (wr[0] - el[0], wr[1] - el[1], wr[2] - el[2]); n = (d[0] ** 2 + d[1] ** 2 + d[2] ** 2) ** 0.5
+    if p.x * side < 0.45 or p.z < 0.9: return -1.0   # the arm only (the outer thigh is past the plane too)
+    return ((p.x * side - wr[0]) * d[0] + (p.y - wr[1]) * d[1] + (p.z - wr[2]) * d[2]) / n
+BATCH["wenna"] = {**_STD, "max_tris": 13200, "fill_max": 3.0, "fan_fill": True, "cap_split_arms": True, "min_island": 40, "min_island_hands": True,
+    # body v3 (r1b, 2026-12-05): the A-pose body again with both hands closed into fists, the thumbs folded in (an edit of v2):
+    # her open hand read as a flat card round the club and the thumbs hanging under the forearms flapped (L179). The arms
+    # reach forward with a bent elbow; joints from i3d_xsec (fists x 0.67-0.96, z 0.98-1.14, y -0.19)
     "joints": {**_libspine((0.55, 0.70, 0.88, 1.08, 1.42, 1.56, 1.85), 0.08),
-               **_limbs((0.38, 1.40), (0.68, 1.22), (0.95, 1.10), (1.06, 1.06),
-                        (0.17, 0.52), (0.33, 0.30), (0.38, 0.10), (0.45, -0.15, 0.02))},
-    # the hands rigid from the wrist (x 0.93) with a short grade; the thumbs are their own spans below the forearm (x 0.76-0.83,
-    # y -0.17, z 1.04-1.10, i3d_xsec) and ride the hands. The earlier hand grade over 0.62-0.78 covered the whole forearm and
-    # the elbow stretched into a pale flap in Sword_Attack and Hit_Kneel (real build 47477243567)
-    "rigid": [("hand_l", lambda p: p.x > 0.78), ("hand_r", lambda p: p.x < -0.78), ("Head", lambda p: p.z > 1.62),
-              ("foot_l", lambda p: p.z < 0.10 and p.x > 0.05), ("foot_r", lambda p: p.z < 0.10 and p.x < -0.05)],
+               **_limbs((0.40, 0.0, 1.40), (0.63, -0.06, 1.29), (0.72, -0.12, 1.17), (0.86, -0.19, 1.02),
+                        (0.18, 0.52), (0.34, 0.30), (0.40, 0.06, 0.10), (0.45, -0.18, 0.02))},
+    # the fists: past a plane across the forearm at the wrist (the knuckles stand up on the outer side to z 1.2, so a height
+    # cut sliced the fist tops: 360-400 faces torn); rigid 2 cm past the wrist, graded in over the 5 cm before it
+    "rigid": [("hand_l", lambda p: _wristd(p, 1) > 0.03), ("hand_r", lambda p: _wristd(p, -1) > 0.03), ("Head", lambda p: p.z > 1.62)],
     "blend": [("Head", _grade(1.50, 1.62), lambda p: 1.50 < p.z <= 1.62 and abs(p.x) < 0.25),
-              ("hand_l", (lambda p: min(1.0, max(0.0, (p.x - 0.62) / 0.16))), lambda p: 0.62 < p.x <= 0.78),
-              ("hand_r", (lambda p: min(1.0, max(0.0, (-p.x - 0.62) / 0.16))), lambda p: -0.78 <= p.x < -0.62)],
+              ("hand_l", (lambda p: min(1.0, max(0.0, (_wristd(p, 1) + 0.07) / 0.10))), lambda p: p.x > 0.5 and -0.07 < _wristd(p, 1) <= 0.03),
+              ("hand_r", (lambda p: min(1.0, max(0.0, (_wristd(p, -1) + 0.07) / 0.10))), lambda p: p.x < -0.5 and -0.07 < _wristd(p, -1) <= 0.03)],
     "glow_hue": (400, 400)}
 BATCH["fennick"] = {**_STD, "max_tris": 10600, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.68, 0.78, 0.92, 1.08, 1.38, 1.45, 1.85), 0.05),

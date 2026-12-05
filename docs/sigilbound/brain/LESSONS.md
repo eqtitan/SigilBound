@@ -1807,7 +1807,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: art-pipeline, rig-runtime
 - Symptom: Wenna (A-pose body, R1) showed a long pale flap from the left elbow down the flank in Sword_Attack 2 and at the right elbow in Idle_Loop in the real build (47477243567) and offline.
 - Cause: to keep her thumbs (a separate span below the forearm, x 0.76-0.83) on the hands, the hand weight was graded in over x 0.62-0.78 - in an A-pose that is the whole forearm from the elbow (0.68), so elbow vertices carried hand, forearm and upper-arm shares at once. Large hole caps (fill_max 3.0) joining arm vertices to trunk vertices stretched into sheets too.
-- Fix (partial): drop caps whose vertices are led by an arm bone and a trunk bone (i3d_rig `cap_split_arms`), toes rigid on the feet (bone heat had given them a hand share): the left flank flap is gone offline. Narrowing the hand grade to the wrist and riding the thumbs on the forearm or hand tore 230-290 faces and left fragments (rejected).
+- Fix: (partial) drop caps whose vertices are led by an arm bone and a trunk bone (i3d_rig `cap_split_arms`), toes rigid on the feet (bone heat had given them a hand share): the left flank flap is gone offline. Narrowing the hand grade to the wrist and riding the thumbs on the forearm or hand tore 230-290 faces and left fragments (rejected).
 - Prevention: read where the elbow and wrist sit (i3d_xsec) before writing a hand grade; a thumb that hangs off the forearm is fixed in the source image (closed fists, thumb in the fist), not with weights.
 - Related: L174, L177
 - Evidence: aaa/remodel-r1b 2026-12-05 (scratchpad sheets r1cs*, tear_view)
@@ -1816,7 +1816,18 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Status: open
 - Systems: art-pipeline
 - Symptom: asking nano-banana to remove Wenna's shell from her T-pose body returned the same image with the shell; cutting the fused shell away at rig time (trim_faces) and covering the back with the separate shell item left holes, torn pieces and a wrongly seated shell (the back socket seats on the body surface, which the cut moved forward).
+- Cause: the edit model treats the shell as part of the character's identity and keeps it; the back socket seats an item on the body's back surface, so a cut that removes that surface moves the seat into the body.
 - Fix: none; the A-pose body with its own shell kept.
 - Prevention: generate the base body without the shell from the start (text-to-image with an explicit "no shell"), or keep a fused shell; never rely on an edit to subtract an anatomical part.
 - Related: L177
 - Evidence: aaa/remodel-r1b 2026-12-05
+
+## L181 - Fists on an A-pose body: cut at the wrist plane, place the elbow mid-arm, and check the back of the wrist
+- Status: open
+- Systems: art-pipeline, rig-runtime
+- Symptom: Wenna's closed-fist body (v3) tore 360-400 faces round the fist tops at rig time; then her left wrist showed as torn strips from behind in Sword_Attack 3-4 (independent review, 2026-12-05). The separate dome shell sat off her back as a second shell, because the "no shell" body edit had kept the carapace.
+- Cause: a height cut (z < 1.13) for the fist sliced the knuckles, which stand up on the outer side; the elbow was guessed too low, giving a 13 cm forearm against a 39 cm upper arm; the generated mesh has a cleft between the fist knuckles and the forearm that opens when the wrist bends.
+- Fix: a hand cut on a plane across the forearm at the wrist (_wristd), limited to the arm (z > 0.9; without that limit the outer thighs went to the hands); the elbow mid-arm; the body's own carapace with no dome. Rig cuts fell to 127-152, float 0, area 1892. Still failing: the wrist cleft. Welding it (1.5 cm), flipping inward faces and fanning forearm holes did not close it.
+- Prevention: read the fist and forearm in i3d_xsec before writing hand rules; ask the solids sweep (solid_check.mjs) to close clefts before rigging; look at every attack from behind before review.
+- Related: L179, L180
+- Evidence: aaa/remodel-r1b 2026-12-05, two independent reviews (FAIL, then FAIL on the wrist only)
