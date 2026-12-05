@@ -76,6 +76,12 @@ from the shipped CC0 beds above (the Ciallo-Reader CC0 field recordings as mixed
 samples). `music_battle.ogg` remains "Battle Theme A" by cynicmusic (CC0), only re-levelled. The project music stays
 project music.
 
+## Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`)
+
+`sfx_reveal_common`, `sfx_reveal_rare`, `sfx_reveal_epic`, `sfx_reveal_legendary` and `sfx_reveal_mythical` are
+synthesized from scratch in numpy/scipy (sines, saws, filtered noise, a generated stereo reverb). No samples or
+third-party material: project work.
+
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
 Every shipped sound falls under a row (the rules are in `public/game/models/CREDITS.md`, "Coverage"): Files are paths
@@ -118,4 +124,5 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_confirm*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_reward*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_summon_*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_reveal_*.ogg` | Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |

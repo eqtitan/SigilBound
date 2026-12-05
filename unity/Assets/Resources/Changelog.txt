@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Summon fanfares
+new: Every rarity has its own summon fanfare, from a soft harp lift for a Common to brass, choir and bells for a Legendary.
+new: Awakening Ashmira, the Mythical hero, has a fanfare of its own: embers on a dark chord that lifts into a bright one.
+change: A 10-pull plays only its best hero's fanfare, and the music steps back under the big ones.
+
 ## 2026-12-04 | Softer, richer scene sound
 change: Music and ambience are levelled and less harsh; the battle theme is no longer louder than everything else.
 new: Every land has its own ambience now: harbour creaks, singing glass, crystal caves, moors, fens and mountain wind.

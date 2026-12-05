@@ -29,6 +29,14 @@ namespace Sigilbound.Client
             _holdUntil = Mathf.Max(_holdUntil, now + seconds);
         }
 
+        // A summon reveal: the rarity's fanfare on the tap's frame (no jitter: it is a composed cue), and the music held
+        // down under the bigger ones while they ring (Core/RevealAudio).
+        public void Reveal(Rarity r)
+        {
+            Play(RevealAudio.Key(r), 1, 1, 0);
+            if (RevealAudio.Duck(r) < 0) Duck(RevealAudio.Duck(r), RevealAudio.Hold(r));
+        }
+
         void InitScene(System.Func<bool, AudioSource> src)
         {
             _scatter = src(false);

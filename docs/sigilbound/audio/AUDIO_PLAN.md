@@ -7,6 +7,19 @@ and #122 scene audio (`audio/scene-ambience-music`: a bed per biome, Home day/du
 
 The owner approves every sound by ear. Nothing below ships until the owner has heard its clip.
 
+## Status
+
+- 2026-12-05: the owner's new rule (via the lead): agents decide the order and sourcing among themselves; the owner hears
+  only the final before/after clips for GO / NO-GO before a build. Order taken: 1 summon, 2 UI, 4 per-hero ults,
+  3 voices, 5 music and Titan. Sourcing: code-made or CC0 first; any paid or generated tool goes to the lead first.
+- Item 1 (summon reveal) built: `sfx_reveal_<rarity>` x5 (`make_summon.py`), `Core/RevealAudio.cs`, `Sound.Reveal`,
+  wired into DoSummon and the Mythical awakening; `SummonAudioTests`; clips in `laptop_review/audio/summon/`.
+  Waiting for the owner's GO / NO-GO.
+  Not done: the 0.6-1.0 s **charge** before the reveal (section 5, step 1). The summon screen shows its result on the
+  tap's frame, so a sound-only charge would arrive after the picture; it needs a visual charge first (a UI follow-up).
+  Per-card reveals in a 10-pull wait for the same reason (the result list appears all at once).
+- `docs/sigilbound/standards/AUDIO_STANDARD.md` written (section 0's gap).
+
 ## 0. Ground rules for every item
 
 - **Mix, not file.** Every new sound is judged in a rendered mix (`sfx_render.py` for battle, a scripted screen render
