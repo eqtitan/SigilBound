@@ -34,6 +34,8 @@ static class PropDropTests
         check(PropDrop.On("lune"), "prop drop: Lune is on the list (her staff cut the floor in Death01 and Defeat_Slump)");
         check(PropDrop.Accessories.TryGetValue("wynn", out var wa) && wa.Any(x => x.bone == "acc_quiver" && x.mode == PropDrop.AccMode.Swing) && wa.Any(x => x.bone == "acc_falcon" && x.mode == PropDrop.AccMode.Fly),
             "prop drop: Wynn's quiver swings flat beside him and his falcon takes flight when he goes down");
+        check(PropDrop.MovedBones.Contains("acc_falcon") && PropDrop.MovedBones.Contains("acc_quiver"), "prop drop: the tear check is told which accessory bones move on purpose (not loose, not sunk)");
+        check(PropDrop.On("wynn"), "prop drop: Wynn's bow lies flat when he falls (it pointed through the floor on his back)");
         var f0 = PropDrop.Flight(0); var f1 = PropDrop.Flight(1); var fh = PropDrop.Flight(0.5);
         check(f0.up == 0 && f0.size == 1 && f1.up >= 1.5 && f1.size == 0 && fh.size > 0 && fh.size < 1 && fh.up > 0, "prop drop: the flight rises from the perch and shrinks to nothing");
         check(!PropDrop.On("aldric") && !PropDrop.On(null), "prop drop: heroes not on the list are untouched");
