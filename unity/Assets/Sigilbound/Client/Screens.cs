@@ -529,7 +529,8 @@ namespace Sigilbound.Client
             {
                 int lvlCost = Mathf.CeilToInt((XpToNext(h.level) - h.xp) / (float)TrainXpPerGold), maxCost = Mathf.CeilToInt(G.XpToCap(h) / (float)TrainXpPerGold);
                 var trainRow = new Rect(r.x + 14, r.y + 50, r.width - 28, tap);
-                Tutorial.NoteTrain(GUIUtility.GUIToScreenPoint(trainRow.min), GUIUtility.GUIToScreenPoint(trainRow.max), h.uid);
+                Tutorial.NoteTrain(GUIUtility.GUIToScreenPoint(trainRow.min), GUIUtility.GUIToScreenPoint(trainRow.max), h.uid,
+                    trainRow.y >= _scroll.y - 1 && trainRow.yMax <= _scroll.y + area.height + 1);   // fully inside the scroll view
                 // Tutorial step 4 rings this row: bring it on screen (on landscape phones it sat under the fold, so the ring was
                 // drawn behind the nav; real-build proof run 47509598389).
                 if (Tutorial.Step == 4 && _scroll.y < trainRow.yMax + 16 - area.height) _scroll.y = trainRow.yMax + 16 - area.height;
