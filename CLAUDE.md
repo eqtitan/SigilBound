@@ -15,8 +15,10 @@ departments, gate the stage candidate, ship in stages, end each finished task wi
 ## Standing rules (each comes from a lesson)
 - Every change meets the AAA standard for its area: `docs/sigilbound/standards/README.md` (models, animation, UI, performance/QA; owner decision 2026-12-01).
 - Before tests: `cd unity/Tools~/models && node prepare-models.mjs`. Push only when the LAST line of
-  `cd unity/Tests~ && dotnet run -c Release` is "All checks passed." and CompileCheck has 0 errors (L001).
-- Agents push their own branch only; the lead merges to main after owner approval (L014). No merge and no build
+  `cd unity/Tests~ && dotnet run -c Release` is "All checks passed." and CompileCheck has 0 errors (L001). (A push
+  without a passing full run on that commit or its parent is warned by hook.)
+- Agents push their own branch only; the lead merges to main after owner approval (L014) (enforced by hook: no push to
+  main, no force push; from the laptop-review worktree no commit of unity/Packages/manifest.json or ProjectVersion.txt, L092). No merge and no build
   dispatch until CI `checks` is green on that exact commit. Inside a Claude session long .NET runs are cut off by the
   sandbox, so CI `checks` is the gate there; the owner can run `tools/run-gates.ps1` locally.
 - Merges go in stages (`.claude/skills/release-train/SKILL.md`): a few PRs per stage, one APK per stage, and `docs/sigilbound/STAGES.md` says which build has what. Name work by what it fixes, never by an old build number.
@@ -29,4 +31,7 @@ departments, gate the stage candidate, ship in stages, end each finished task wi
   `unity/Tests~/fixtures/balance-paths.txt` (combat, roster, enemy pools, speed, curves, economy) and fails outside the SimGate bands;
   read its before/after table in the job summary. Classify new Core files there (L006, L020, L090, L168).
 - Changelog lines start with new:/fix:/change:/balance:; check PLAN step numbers after merges (L013).
-- Never put keys, tokens or personal data in the repo or the brain.
+- Never put keys, tokens or personal data in the repo or the brain (enforced by hook: staged diffs are scanned at commit).
+- Give every subagent an output contract: summary shape, length cap, paths not file contents.
+- The hooks live in `tools/hooks/guard.mjs` (wired in `.claude/settings.json`, tested by `tools/hooks/guard.test.mjs`). A block names
+  its rule and lesson; don't work around one, fix the cause or ask the lead (L179).

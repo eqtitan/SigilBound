@@ -1801,3 +1801,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: StageGateUiTests simulates groups and scroll views at scale 2.25 (also with a mis-scaled offset) and requires under 1 px movement; never round-trip through ScreenToGUIPoint for drawing. A change to a shared painter (Skin, Ui) is reviewed on every screen against the previous candidate, not only on the screen it was made for.
 - Related: L176, L172, L028, L004, L148
 - Evidence: scratchpad gates/stage13-art-r2.md and gates/s13r2/ev; unity/Assets/Sigilbound/Core/PixelSnap.cs; unity/Assets/Sigilbound/Client/Skin.cs; unity/Tests~/StageGateUiTests.cs
+## L179 - Rules that lived only in CLAUDE.md were broken when a session was busy; the never-rules are now a hook
+- Status: solved
+- Systems: process, tooling, tests
+- Symptom: the never-lines (no push to main, no force push, no keys or personal data, no editor-worktree Unity version files) were prose only; they relied on every session reading and remembering them, and L092 and L014 were each broken once before. Owner decision 2026-12-05 ("Both: show it and climb"): autonomy level 4, rules in code.
+- Cause: nothing between a session and git checked the rules; CI sees a push only after it lands.
+- Fix: tools/hooks/guard.mjs, a PreToolUse hook on Bash and PowerShell (.claude/settings.json): blocks push to main (refspec, --all/--mirror, bare push from main) and force push (--force, -f, +refspec); blocks git add/commit of .env, art-keys.env, key files and staged added lines that look like API keys, tokens, private keys or personal email addresses; blocks manifest.json/ProjectVersion.txt from the laptop-review worktree; warns (never blocks) on a push whose last full Tests~ run (unity/Tests~/.last-run, written by Program.cs) didn't pass on that commit or its parent. Each block prints one line naming the CLAUDE.md rule and lesson. Quoted text and heredocs are not read as commands, so a commit message mentioning "git push origin main" passes. tools/hooks/guard.test.mjs (run by Tests~ HookTests) feeds sample inputs.
+- Prevention: a new never-rule gets a guard.mjs check and a guard.test.mjs case, and its CLAUDE.md line says "(enforced by hook)". Test samples of secrets are built from pieces, so the test file passes its own scan. The hook only blocks or warns; it never allows, so it can't loosen a permission.
+- Related: L014, L092, L001, L162
+- Evidence: tools/hooks/guard.mjs, tools/hooks/guard.test.mjs, .claude/settings.json, unity/Tests~/HookTests.cs

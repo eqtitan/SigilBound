@@ -19,3 +19,6 @@ unity/Assets/Resources/HumanoidClips.meta
 # local Blender python venv for blenderforge tools; Python caches
 unity/Tools~/blenderforge/bpyenv/
 __pycache__/
+
+# Tests~ full-run stamp read by tools/hooks/guard.mjs (push warning)
+unity/Tests~/.last-run
