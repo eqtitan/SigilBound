@@ -80,6 +80,15 @@ const FIXES = {
   corwin: [{ dropFringe: { rel: true } }],
   nocturne: [{ dropFringe: { rel: true } }],
   kaito: [{ dropFringe: { rel: true } }],
+  // short-hair batch: strand-card teeth (heroes without a helm or crown, where the band holds only hair and skin)
+  lumen: [{ dropFringe: { rel: true } }],
+  emeric: [{ dropFringe: { rel: true } }],
+  abel: [{ dropFringe: { rel: true } }],
+  ivo: [{ dropFringe: { rel: true } }],
+  faelan: [{ dropFringe: { rel: true } }],
+  wick: [{ dropFringe: { rel: true } }],
+  ansel: [{ dropFringe: { rel: true } }],
+  bastian: [{ dropFringe: { rel: true } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
