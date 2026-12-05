@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Skill Tomes from the first bosses
+balance: Each Act I boss now gives 1 Skill Tome the first time you beat it (10 in all), so you can upgrade skills in your first week.
+
 ## 2026-12-05 | Holt stays on the ground
 fix: Holt no longer sinks through the floor when he falls.
 

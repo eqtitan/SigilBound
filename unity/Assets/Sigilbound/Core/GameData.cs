@@ -522,6 +522,8 @@ namespace Sigilbound.Core
             // Act 2 gold and XP per clear: the stage level caps at 60 at stage index 61, so past that rewards grow
             // by this share per stage instead (in step with the enemy ramp).
             public const double Act2RewardPerStage = 0.02; public const int RewardCapIdx = 61;
+            // Skill Tomes on each Act I boss first clear (owner decision tomes-week1, 2026-12-05); 0 turns it off.
+            public const int ActIBossFirstClearTome = 1;
         }
 
         // ---- progression ----
