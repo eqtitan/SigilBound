@@ -17,3 +17,5 @@ bastian 646463
 oswin 737161
 amber 816f3c
 aurelia 807b40
+pike 4a3a2a
+kettle 2a2a30
