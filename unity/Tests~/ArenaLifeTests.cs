@@ -53,7 +53,7 @@ static class ArenaLifeTests
         }
         check(bad.Count == 0, $"arena life: plants off the lane and the water, within each tier's cap and triangle budget, no creatures on Low, birds over the sides and back only{(bad.Count > 0 ? ": " + string.Join("; ", bad.Take(6)) : "")}");
         check(minShare >= 0.6, $"arena life: every floored stage gets most of its frame props through the camera checks (fewest on High: {minProps}, {minShare:P0} of its pool, {thin})");
-        check(minPlants >= 70 && maxTris <= 12000 && maxPlants <= 150, $"arena life: a full plant fringe on High (fewest {minPlants} clumps), under 12k plant triangles at most ({maxTris}), at most 150 clumps");
+        check(minPlants >= 65 && maxTris <= 12000 && maxPlants <= 150, $"arena life: a full plant fringe on High (fewest {minPlants} clumps, 65+ after the clearings round ground creatures), under 12k plant triangles at most ({maxTris}), at most 150 clumps");
 
         // the Titan's crater: boulders and steam vents inside the walls, off the lane
         bool craterOk = true;
@@ -69,6 +69,7 @@ static class ArenaLifeTests
         }
         check(craterOk && ArenaLife.CalderaBoulders.Length >= 6 && ArenaLife.CalderaVents.Length >= 4, $"Titan crater: {ArenaLife.CalderaBoulders.Length} basalt boulders at the walls' foot and {ArenaLife.CalderaVents.Length} steam vents in the hot band, inside the walls and off the lane");
 
+        check(Enum.GetValues(typeof(CritterKind)).Cast<CritterKind>().All(k => ArenaLife.SizeOf(k) >= 1.8f), "arena life: creatures are drawn at least 1.8x life size, so they read from the battle camera on a phone (reviewer: at life size none could be found)");
         check(FloorPaint.Detail, "arena life: the floors' ground detail is on (the owner chose Build on the mockup)");
 
         string root = AppContext.BaseDirectory;
