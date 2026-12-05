@@ -327,6 +327,7 @@ namespace Sigilbound.Core
         // team editor (a real start then lost 1-3 to 1-6 at 0-3%). A full team is never changed, and a copy of a hero already in
         // the team never joins by itself. LastJoined: who joined.
         public const int TeamSlots = 4;
+        public const int FtueTourSeed = 7;   // the screenshot tour's fresh save (ShotsMode.FtueScreens); Tests~ checks its first summon joins
         public List<HeroSave> LastJoined { get; private set; } = new List<HeroSave>();
         public List<HeroSave> FillTeam(IEnumerable<HeroSave> candidates)
         {

@@ -22,6 +22,8 @@ static class FtueTests
         check(g2.S.team.Count == 4 && g2.S.team.Contains(best.uid) && g2.LastJoined.Count == 1, "ftue A: of several summons the strongest takes the slot, and only one joins");
         var before = g2.S.team.ToList(); g2.S.shardCommon = 3; g2.Summon(Shard.Common, 3);
         check(g2.S.team.SequenceEqual(before) && g2.LastJoined.Count == 0, "ftue A: a full team is never changed by a summon");
+        var tour = new Game(new SaveData(), Game.FtueTourSeed); tour.StartWith(Starters[0]); tour.Summon(Shard.Common, 1);
+        check(tour.LastJoined.Count == 1, $"ftue A: the screenshot tour's seeded summon joins the team, so every shape shows the joined line (seed {Game.FtueTourSeed})");
         var gd = New(); var dup = gd.AddHero(Starters[0]); gd.FillTeam(new[] { dup });
         check(gd.S.team.Count == 3 && !gd.S.team.Contains(dup.uid), "ftue A: a second copy of a hero already in the team never joins by itself");
         var g3 = New(); g3.S.team.Clear(); g3.FillTeam(g3.S.heroes);
