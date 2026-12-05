@@ -14,6 +14,29 @@ static class StoryScenesTests
         check(sets.Length == GameData.Chapters.Length && sets.All(c => c.Length == GameData.StagesPerChapter && c.All(s => s != null && !string.IsNullOrEmpty(s.Name) && s.Pieces.Length > 0)),
             $"story: {sets.Length} chapters x {GameData.StagesPerChapter} named stops, each with set-pieces");
         check(Enumerable.Range(0, GameData.TotalStages).All(i => StoryScenes.StopName(i) != null), "story: every campaign stage has a stop name");
+        // Saltreach's fish market: its stall roofs sat in the top corners behind Pause and Auto/1x (arena sheets, 82-life-harbor).
+        // Measured on the fitted battle view (4 allies, 3 foes) at the landscape shapes and with the runtime pull-back: a roof on
+        // the screen's outer band (|x| > 0.6) stays under 0.70 of the height, where the HUD buttons start.
+        {
+            var allies = Enumerable.Range(0, 4).Select(i => new LineUnit(i % 2 == 1, false, 1)).ToList();
+            var waves = new List<IList<LineUnit>> { Enumerable.Range(0, 3).Select(i => new LineUnit(i == 2, false, 1)).ToList() };
+            var market = sets.SelectMany(c => c).First(st => st.Name == "The fish market");
+            double worst = -9; string where = "";
+            foreach (var p in market.Pieces.Where(p => p.Mesh == "market_stall"))
+            {
+                var mb = SceneMeshes.All[p.Mesh]; double r = mb.R * p.Scale;
+                foreach (double a in new[] { 16.0 / 9, 2000.0 / 923, 19.5 / 9, 20.0 / 9, 21.0 / 9, 4.0 / 3 })
+                    foreach (double pull in new[] { 0, 0.36, 0.72, 1.2 })
+                    {
+                        var v = BattleLine.Pulled(BattleLine.View(allies, waves, a), pull);
+                        double x0 = 9, x1 = -9, top = -9;
+                        foreach (var dx in new[] { -r, r }) foreach (var dz in new[] { -r, r }) foreach (var yy in new[] { (double)mb.Y0 * p.Scale, (double)mb.Y1 * p.Scale })
+                        { var q = SceneCameras.Project(v, a, new V3(p.X + dx, p.Y + yy, p.Z + dz)); if (q == null) continue; x0 = System.Math.Min(x0, q.Value.x); x1 = System.Math.Max(x1, q.Value.x); top = System.Math.Max(top, q.Value.y); }
+                        if (x0 < 1 && x1 > -1 && System.Math.Abs(x1 + x0) > 0 && (x1 > 0.6 || x0 < -0.6) && top > worst) { worst = top; where = $"({p.X},{p.Z}) at {a:0.00}, pull {pull}"; }
+                    }
+            }
+            check(worst <= 0.70, $"story: Saltreach's fish-market stalls keep their roofs out of the top HUD corners (Pause, Auto/1x) in every landscape battle view (highest {worst:0.00} {where})");
+        }
         check(sets.All(c => c[GameData.StagesPerChapter - 1].Pieces.Any(p => p.Fx != LairFx.None && p.Fx != LairFx.Vent)), "story: every lair (stage 6) has a set-piece that joins the boss interactions");
         check(sets.All(c => c[GameData.StagesPerChapter - 1].Pieces.All(p => !p.Far)), "story: lairs are fought at the landmark (no distant copy)");
         check(sets.SelectMany(c => c).SelectMany(s => s.Pieces).Where(p => p.Glow != null).All(p => StoryScenes.GlowHex(p.Glow) != null), "story: every glow key has a colour");

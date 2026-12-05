@@ -1801,3 +1801,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: StageGateUiTests simulates groups and scroll views at scale 2.25 (also with a mis-scaled offset) and requires under 1 px movement; never round-trip through ScreenToGUIPoint for drawing. A change to a shared painter (Skin, Ui) is reviewed on every screen against the previous candidate, not only on the screen it was made for.
 - Related: L176, L172, L028, L004, L148
 - Evidence: scratchpad gates/stage13-art-r2.md and gates/s13r2/ev; unity/Assets/Sigilbound/Core/PixelSnap.cs; unity/Assets/Sigilbound/Client/Skin.cs; unity/Tests~/StageGateUiTests.cs
+## L179 - Set pieces were checked against the shipped camera presets, which see less of the sides than the fitted battle view
+- Status: solved
+- Systems: scenes, ui, tests
+- Symptom: arena sheets (82-life-harbor): Saltreach's fish-market stalls filled both top corners behind Pause and Auto/1x. A probe of every story set piece against BattleLayout.View (the preset) didn't flag them at all.
+- Cause: the battle draws with BattleLine.View, fitted to the lineup (and since stage 15 the ground under the front hero and a runtime pull-back), which sits further back than the preset. Pieces at x ±6.5, z 7.5 that the preset kept off screen reach 0.96 of the height in the fitted view. A second case on main: flat ground-effect quads (Grave Mist) reached past the flat lane, where SceneGen's relief rises, and the terrain cut them with straight edges.
+- Fix: the stalls stand at x ±8, z 3 (roof top 0.62 in the fitted view at every landscape shape and pull-back up to 1.2 m; StoryScenesTests). SkillFx drapes ground effects over SceneLayout.Height on stages with relief (a 16x16 grid at ground + 0.08), set by the battle (SkillFx.GroundHeight).
+- Prevention: measure scenery against BattleLine.View with a real lineup and the pull-back, not the preset. Probing all set pieces that way still lists about 15 others whose tops reach the HUD corner zone (crane, lighthouse lamp, sea stacks, drowned mill...); judge them on real-build shots before moving them.
+- Related: L163
+- Evidence: build 47520016278 82-life-harbor.png, 89-life-wraithmoor.png; Core/StoryScenes.cs (The fish market); Client/SkillFx.cs Drape

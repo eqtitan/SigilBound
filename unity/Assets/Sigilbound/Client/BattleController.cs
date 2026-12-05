@@ -89,7 +89,8 @@ namespace Sigilbound.Client
             // Campaign battles stand at their route stop (Core.StoryScenes); Hard mode is the same stop by night.
             bool campaign = spec.Mode == BattleMode.Stage || spec.Mode == BattleMode.Hard;
             App.Arena.Build(Mathf.Min(chapter, Chapters.Length - 1), IsTitan, bossArena, campaign ? spec.Stage % StagesPerChapter : -1, spec.Mode == BattleMode.Hard);
-            App.Arena.BrightenBattle(IsTitan);   // battles read by light, not glow (owner's reference; put back in End)
+            App.Arena.BrightenBattle(IsTitan);
+            { var lay = App.Arena.Layout; SkillFx.GroundHeight = lay != null && lay.Relief > 0 ? (System.Func<float, float, float>)lay.Height : null; }   // ground effects lie on the relief   // battles read by light, not glow (owner's reference; put back in End)
             SetRing(); // the line-up's widths (and the LOD crowd) before framing
             // The battle line and its camera (BattleController.Bars.cs, Core BattleLine): worked out for this aspect on demand.
             _lineView = default; _lineAspect = 0; _pull = 0;
@@ -149,6 +150,7 @@ namespace Sigilbound.Client
             HeroModels.Crowd = 0; // menus and the hero screen have no crowd (Core.HdLodRule)
             App.Arena.RestoreLight();       // the menus get their own light back
             App.Arena.LineViewFor = null;   // the menus' camera
+            SkillFx.GroundHeight = null;    // the menus' ground is flat
             if (_loop != null) StopCoroutine(_loop);
             Time.timeScale = 1; _paused = false; _retreatHold = false;
             _auto = null;
