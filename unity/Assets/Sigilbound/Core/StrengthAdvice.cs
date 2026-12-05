@@ -57,7 +57,7 @@ namespace Sigilbound.Core
 
             var stuck = capped.FirstOrDefault(h => h.level < lv + 3);
             if (stuck != null)
-                return new Advice(AdviceKind.Fodder, $"{Hero(stuck.id).ShortName} is at max level. A rank-up needs {stuck.stars} other {stuck.stars}★ heroes: rank up spare heroes to {stuck.stars}★ first.", Words.OpenHero, stuck.uid);
+                return new Advice(AdviceKind.Fodder, $"{Hero(stuck.id).ShortName} is at max level. A rank-up needs {stuck.stars} other {stuck.stars}★ heroes: open the hero, Rank Up, Prepare fodder.", Words.OpenHero, stuck.uid);
 
             if (low != null)
                 return new Advice(AdviceKind.Train, $"{Hero(low.id).ShortName} is level {low.level}; this stage is level {lv}. Replay cleared stages for XP and gold.", Words.OpenHero, low.uid);

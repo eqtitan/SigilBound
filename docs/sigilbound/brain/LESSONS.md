@@ -1680,3 +1680,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before adding a hero-less What's New entry, run the suite; when the cliptour check fails on a hero-less stage, fix the check rather than inventing a hero mention.
 - Related: L128, L078, L013
 - Evidence: unity/Tests~/TearCheckTests.cs:120; unity/Assets/Sigilbound/Core/Rig/TearCheck.cs ClipTour.Newest; branch claude/game-design-ftue-94eb7c
+
+## L167 - The Rank Up button looked ready when auto-fill could fill nothing: CanRankUp counts heroes only a manual pick may use
+- Status: solved
+- Systems: ui, economy, tests
+- Symptom: the FTUE probe's "Prepare fodder" player never prepared anything: its trigger ("capped and !CanRankUp") was never true, although auto-fill found 0 of 3 safe fodder for a 3-star hero.
+- Cause: Game.CanRankUp uses RankUpFodder with Protect.Always (manual picks: any same-star hero outside the team, Epics and last copies included, behind a danger warning), while auto-fill and every planner use Protect.Fodder. The hero page enabled "Rank Up" on the first rule, so a player with spare Epics saw a ready button and an empty auto-fill.
+- Fix: Game.FodderReady (safe count, the auto-pick rules); the hero page shows "N safe ready" and the Rank Up panel offers Prepare fodder when it is short; the probe triggers on FodderReady (FTUE change D).
+- Prevention: when a UI says something is ready, compute it with the same rule set the action's default path uses (auto-fill), not the most permissive one; test the planner with a roster where only manual picks exist.
+- Related: L140, L164
+- Evidence: unity/Assets/Sigilbound/Core/Roster.cs FodderReady/PlanFodder; unity/Tests~/FtueTests.cs "ftue D"; branch claude/ftue-rankup-helper
