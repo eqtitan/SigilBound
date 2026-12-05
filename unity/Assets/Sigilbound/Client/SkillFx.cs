@@ -50,7 +50,12 @@ namespace Sigilbound.Client
         public int Tier { get; private set; } = 2;   // Low 0 .. Ultra 3 (SetTier)
         Renderer _flash; float _flashT = -1, _flashDur;
 
-        sealed class Decal { public Transform T; public Renderer R; public MaterialPropertyBlock B; public bool Busy; }
+        sealed class Decal { public Transform T; public Renderer R; public MaterialPropertyBlock B; public bool Busy; public MeshFilter MF; public Mesh Quad, Drape; }
+        // The battle's ground height (Core SceneGen.TerrainHeight via the stage layout), null on flat ground. Set by the battle
+        // after the arena is built. A ground effect is draped over it: the lane is flat, but a wide effect (Grave Mist) reaches
+        // past it where the relief rises, and a flat quad was cut there by straight edges (arena sheets, 89-life-wraithmoor).
+        public static System.Func<float, float, float> GroundHeight;
+        public const int DrapeCells = 16;   // the draped grid: (n+1)^2 vertices per effect, rebuilt each frame it moves
         readonly List<Decal> _decals = new List<Decal>(), _adecals = new List<Decal>(), _walls = new List<Decal>(), _domes = new List<Decal>();
         readonly List<TrailRenderer> _trails = new List<TrailRenderer>();
         readonly List<LineRenderer> _lines = new List<LineRenderer>();
@@ -285,11 +290,41 @@ namespace Sigilbound.Client
             go.transform.SetParent(transform, false);
             var r = go.GetComponent<Renderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             r.sharedMaterial = mat;
-            var nd = new Decal { T = go.transform, R = r, B = new MaterialPropertyBlock(), Busy = true };
+            var nd = new Decal { T = go.transform, R = r, B = new MaterialPropertyBlock(), Busy = true, MF = go.GetComponent<MeshFilter>() };
+            nd.Quad = nd.MF != null ? nd.MF.sharedMesh : null;
             pool.Add(nd);
             return nd;
         }
-        void Release(Decal d) { d.Busy = false; d.T.gameObject.SetActive(false); }
+        void Release(Decal d) { d.Busy = false; d.T.gameObject.SetActive(false); if (d.MF != null && d.Quad != null && d.MF.sharedMesh != d.Quad) d.MF.sharedMesh = d.Quad; }
+
+        // A ground effect's quad as a grid lying on the terrain: centre p, side s, turned by deg about the vertical, each vertex at
+        // the ground height + lift (world space; the decal's transform is reset to identity under SkillFx's own).
+        void Drape(Decal d, Vector3 p, float s, float deg, System.Func<float, float, float> h)
+        {
+            int n = DrapeCells + 1;
+            if (d.Drape == null)
+            {
+                d.Drape = new Mesh { name = "DecalDrape" }; d.Drape.MarkDynamic();
+                var uv = new Vector2[n * n]; var tris = new int[DrapeCells * DrapeCells * 6]; int t = 0;
+                for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) uv[j * n + i] = new Vector2(i / (float)DrapeCells, j / (float)DrapeCells);
+                for (int j = 0; j < DrapeCells; j++) for (int i = 0; i < DrapeCells; i++)
+                { int a = j * n + i; tris[t++] = a; tris[t++] = a + n; tris[t++] = a + 1; tris[t++] = a + 1; tris[t++] = a + n; tris[t++] = a + n + 1; }
+                d.Drape.vertices = new Vector3[n * n]; d.Drape.uv = uv; d.Drape.triangles = tris;
+            }
+            var v = d.Drape.vertices; float c = Mathf.Cos(deg * Mathf.Deg2Rad), sn = Mathf.Sin(deg * Mathf.Deg2Rad);
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    float u = (i / (float)DrapeCells - 0.5f) * s, w = (j / (float)DrapeCells - 0.5f) * s;
+                    float x = p.x + u * c + w * sn, z = p.z - u * sn + w * c;
+                    v[j * n + i] = transform.InverseTransformPoint(new Vector3(x, Mathf.Max(p.y, h(x, z)) + DrapeLift, z));
+                }
+            d.Drape.vertices = v; d.Drape.RecalculateBounds();
+            if (d.MF.sharedMesh != d.Drape) d.MF.sharedMesh = d.Drape;
+            d.T.localPosition = Vector3.zero; d.T.localRotation = Quaternion.identity; d.T.localScale = Vector3.one;
+        }
+        // Above the drawn terrain: its grid is coarser than the height function, so a vertex between grid points can sit lower.
+        public const float DrapeLift = 0.08f;
 
         // A flat quad on the ground (or a camera-facing one): scales s0 -> s1, spins rv rad/s, fades.
         // `upright` keeps a billboard level (anamorphic flares) instead of a random roll.
@@ -308,9 +343,15 @@ namespace Sigilbound.Client
             {
                 float u = t / life, ease = 1 - Mathf.Pow(1 - u, 3), a = Mathf.Clamp01(u / 0.12f) * Mathf.Clamp01((1 - u) / 0.45f);
                 float s = Mathf.Lerp(s0, s1, ease);
-                d.T.position = p + Vector3.up * 0.04f;
-                d.T.rotation = billboard ? _cam.transform.rotation * Quaternion.Euler(0, 0, rot + rv * t * Mathf.Rad2Deg) : Quaternion.Euler(90, rot + rv * t * Mathf.Rad2Deg, 0);
-                d.T.localScale = new Vector3(s, s, 1);
+                var gh = GroundHeight;
+                if (!billboard && gh != null && d.MF != null) Drape(d, p, s, rot + rv * t * Mathf.Rad2Deg, gh);   // lies on rising ground too
+                else
+                {
+                    if (d.MF != null && d.Quad != null && d.MF.sharedMesh != d.Quad) d.MF.sharedMesh = d.Quad;
+                    d.T.position = p + Vector3.up * 0.04f;
+                    d.T.rotation = billboard ? _cam.transform.rotation * Quaternion.Euler(0, 0, rot + rv * t * Mathf.Rad2Deg) : Quaternion.Euler(90, rot + rv * t * Mathf.Rad2Deg, 0);
+                    d.T.localScale = new Vector3(s, s, 1);
+                }
                 Color col; if (alpha) { col = c; col.a = c.a * a; } else col = Hdr(c, k * a);
                 d.B.SetVector("_TintColor", col); d.B.SetVector("_Color", col);
                 d.R.SetPropertyBlock(d.B);

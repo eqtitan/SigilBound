@@ -2276,3 +2276,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - Set pieces were checked against the shipped camera presets, which see less of the sides than the fitted battle view
+- Status: solved
+- Systems: scenes, ui, tests
+- Symptom: arena sheets (82-life-harbor): Saltreach's fish-market stalls filled both top corners behind Pause and Auto/1x. A probe of every story set piece against BattleLayout.View (the preset) didn't flag them at all.
+- Cause: the battle draws with BattleLine.View, fitted to the lineup (and since stage 15 the ground under the front hero and a runtime pull-back), which sits further back than the preset. Pieces at x ±6.5, z 7.5 that the preset kept off screen reach 0.96 of the height in the fitted view. A second case on main: flat ground-effect quads (Grave Mist) reached past the flat lane, where SceneGen's relief rises, and the terrain cut them with straight edges.
+- Fix: the stalls stand at x ±8, z 3 (roof top 0.62 in the fitted view at every landscape shape and pull-back up to 1.2 m; StoryScenesTests). SkillFx drapes ground effects over SceneLayout.Height on stages with relief (a 16x16 grid at ground + 0.08), set by the battle (SkillFx.GroundHeight).
+- Prevention: measure scenery against BattleLine.View with a real lineup and the pull-back, not the preset. Probing all set pieces that way still lists about 15 others whose tops reach the HUD corner zone (crane, lighthouse lamp, sea stacks, drowned mill...); judge them on real-build shots before moving them.
+- Related: L163
+- Evidence: build 47520016278 82-life-harbor.png, 89-life-wraithmoor.png; Core/StoryScenes.cs (The fish market); Client/SkillFx.cs Drape
+- Update (#188 scene build 47553015469, all 45 scene shots): only one generated piece really covered a button, a glass-waste crystal behind Pause on 6-6. SceneRules now rejects generated (non-story) pieces that project into the Pause or Auto/1x corners (NDC |x| > 0.80, y > 0.80) in the fitted 4v3 view at 16:9, 2000x923 and 20:9 (Reject.Hud; SceneGenTests). The boss war banners hang into the top band but beside the buttons; the 10-3 and 10-6 torches sit just under them; both left for the art gate.

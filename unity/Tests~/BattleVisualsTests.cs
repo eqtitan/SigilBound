@@ -237,6 +237,14 @@ static class BattleVisualsTests
         check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\""), "both shaders are in Always Included Shaders (found by name at runtime)");
         var fx = Read("Client/SkillFx.cs");
         check(!fx.Contains("Take(_walls, PrimitiveType.Cylinder, \"Wall\", _add)") && fx.Contains("LifeOnTarget"), "SkillFx walls use the open tube and FxPillar (no capped opaque cylinders) and short lives on targets");
+        // Ground effects lie on the relief (arena sheets, 89-life-wraithmoor: Grave Mist cut by straight edges where the terrain
+        // rises past the lane). The lane itself is flat, so the drape only matters at a wide effect's rim.
+        var bc = Read("Client/BattleController.cs");
+        var lay = new SceneLayout { Relief = 1.2f };
+        check(fx.Contains("if (!billboard && gh != null && d.MF != null) Drape(d, p, s,") && fx.Contains("Mathf.Max(p.y, h(x, z)) + DrapeLift") && fx.Contains("d.MF.sharedMesh = d.Quad")
+              && bc.Contains("SkillFx.GroundHeight = lay != null && lay.Relief > 0 ? (System.Func<float, float, float>)lay.Height : null;") && bc.Contains("SkillFx.GroundHeight = null;")
+              && lay.Height(0, 0.6f) == 0 && lay.Height(3, 2) == 0,
+            "ground effects are draped over the terrain on a stage with relief (a grid at ground height + lift, the plain quad again when released); the lane stays flat");
         var vfx = Read("Client/Vfx.cs");
         check(vfx.Contains("NumberLayout.Place") && vfx.Contains("Access.ReduceMotion"), "Vfx numbers use NumberLayout and respect Reduce motion");
     }

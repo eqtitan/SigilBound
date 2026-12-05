@@ -10,7 +10,7 @@ using System.Collections.Generic;
 namespace Sigilbound.Core
 {
     public enum Layer { Terrain, Scatter, Tuft, Mid, Frame, Skyline, Approach, SetPiece, Landmark, LandmarkPart, Boss, Lantern }
-    public enum Reject { None, Lane, Blocks, Foreground, Unseen, Overlap, Water, Ridge, Reveal, Budget, NoMesh }
+    public enum Reject { None, Lane, Blocks, Foreground, Unseen, Overlap, Water, Ridge, Reveal, Budget, NoMesh, Hud }
 
     public sealed class Placement
     {
@@ -142,7 +142,34 @@ namespace Sigilbound.Core
                 }
             }
             if (!seen && p.Layer != Layer.LandmarkPart) return Reject.Unseen;
+            // the HUD buttons: generated pieces (not the story's own) never stand behind Pause or Auto/1x in the fitted battle view
+            if (!story && p.Layer != Layer.Boss && CoversHud(v)) return Reject.Hud;
             return Reject.None;
+        }
+
+        // The top corners where Pause (left) and Auto/1x (right) sit, in NDC (y up), checked in the battle's fitted view (BattleLine.View
+        // with a 4v3 line, as the battle draws it, which sees more of the sides than the preset views) at the landscape shapes. #188's
+        // scene build: a glass-waste crystal filled the corner behind Pause on the chapter 6 boss stage.
+        public const double HudY = 0.80, HudX = 0.80;
+        static readonly double[] HudAspects = { 16.0 / 9, 2000.0 / 923, 20.0 / 9 };
+        static List<(CamView v, double a)> _hudViews;
+        public static bool CoversHud(SceneCameras.Volume v)
+        {
+            if (_hudViews == null)
+            {
+                var allies = new List<LineUnit>(); for (int i = 0; i < 4; i++) allies.Add(new LineUnit(i % 2 == 1, false, 1));
+                var foes = new List<LineUnit>(); for (int i = 0; i < 3; i++) foes.Add(new LineUnit(i == 2, false, 1));
+                var views = new List<(CamView, double)>();
+                foreach (double a in HudAspects) views.Add((BattleLine.View(allies, new List<IList<LineUnit>> { foes }, a), a));
+                _hudViews = views;
+            }
+            foreach (var (view, a) in _hudViews)
+                foreach (var s in SceneCameras.Samples(v))
+                {
+                    var q = SceneCameras.Project(view, a, s);
+                    if (q != null && q.Value.y > HudY && q.Value.y <= 1 && Math.Abs(q.Value.x) > HudX && Math.Abs(q.Value.x) <= 1) return true;
+                }
+            return false;
         }
 
         static double Dist2(V3 e, SceneCameras.Volume v)

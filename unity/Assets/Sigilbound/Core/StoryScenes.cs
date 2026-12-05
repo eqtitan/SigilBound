@@ -187,9 +187,9 @@ namespace Sigilbound.Core
                 S("The flooded nave", Mood.Night, P("sunken_cathedral", 0, 9.6f, 0, 1.3f, 3, "rose", fx: LairFx.Drip)),
             },
             new[] { // 10. The Last Pyre (burning ruins)
-                S("The burning road", Mood.Dusk, P("gatehouse", -6.5f, 10, 10, 1, 3), P("last_pyre", 0, 23, 0, 0.67f, 4, "fire", far: true)),
+                S("The burning road", Mood.Dusk, P("gatehouse", -6f, 10, 10, 1, 3), P("last_pyre", 0, 23, 0, 0.67f, 4, "fire", far: true)),
                 S("The ash fields", Mood.Dusk, P("brazier", -6.5f, 7, 0, 1, 1, "fire"), P("brazier", 6.5f, 8, 0, 1, 1, "fire"), P("dead0", 7.5f, 11.5f), P("last_pyre", 2, 22.5f, 0, 0.69f, 4, "fire", far: true)),
-                S("The torch avenue", Mood.Night, P("torch_post", -6.8f, 6, 0, 1, 1, "fire"), P("torch_post", 6.8f, 6, 0, 1, 1, "fire"), P("torch_post", -7, 9, 0, 1, 1, "fire"),
+                S("The torch avenue", Mood.Night, P("torch_post", -6.8f, 5, 0, 1, 1, "fire"), P("torch_post", 6.8f, 5, 0, 1, 1, "fire"), P("torch_post", -7, 9, 0, 1, 1, "fire"),
                     P("torch_post", 7, 9, 0, 1, 1, "fire"), P("torch_post", -7.2f, 12, 0, 1, 1, "fire"), P("torch_post", 7.2f, 12, 0, 1, 1, "fire"), P("last_pyre", 0, 22, 0, 0.68f, 4, "fire", far: true)),
                 S("The Hollow host", Mood.Night, P("banner_pole", -5.5f, 9), P("banner_pole", 5.5f, 9.5f), P("camp", -7.5f, 12.5f, 20, 1, 3), P("last_pyre", 2, 21, 0, 0.71f, 4, "fire", far: true)),
                 S("The dais steps", Mood.Night, P("torch_post", -6, 9, 0, 1, 1, "fire"), P("torch_post", 6, 9, 0, 1, 1, "fire"), P("last_pyre", 0, 17, 0, 0.74f, 4, "fire")),
@@ -199,10 +199,11 @@ namespace Sigilbound.Core
             // ACT1-END
             // ACT2-BEGIN
             new[] { // 11. Saltreach Harbor (water beyond z 10)
-                S("The city gate", Mood.Day, P("gatehouse", -7, 9.5f, 10, 0.9f, 3), P("lighthouse", 5.5f, 23, 0, 0.42f, 3, far: true), P("lighthouse_lamp", 5.5f, 23, 25, 0.42f, 1, "flame", y: 3.31f, far: true)),
-                S("The fish market", Mood.Late, P("market_stall", -6.5f, 7.5f, 20, 1, 1.5f), P("market_stall", 6.5f, 8, -20, 1, 1.5f), P("crate", 6, 9.8f),
+                S("The city gate", Mood.Day, P("gatehouse", -6.5f, 10, 10, 0.9f, 3), P("lighthouse", 5.5f, 23, 0, 0.42f, 3, far: true), P("lighthouse_lamp", 5.5f, 23, 25, 0.42f, 1, "flame", y: 3.31f, far: true)),
+                S("The fish market", Mood.Late, P("market_stall", -8f, 3f, 20, 1, 1.5f), P("market_stall", 8f, 3f, -20, 1, 1.5f),   // at the arena's sides: at z 7.5 their roofs sat behind Pause and Auto/1x (arena sheets, 82-life-harbor; StoryScenesTests)
+                    P("crate", 6, 9.8f),
                     P("lighthouse", 5.5f, 22.5f, 0, 0.42f, 3, far: true), P("lighthouse_lamp", 5.5f, 22.5f, 25, 0.42f, 1, "flame", y: 3.4f, far: true)),
-                S("The warehouses", Mood.Golden, P("warehouse", -8, 8.5f, 15, 1, 3), P("crane", 6.5f, 9, -100, 1, 2.5f),
+                S("The warehouses", Mood.Golden, P("warehouse", -6.5f, 9.5f, 15, 1, 3), P("crane", 6.5f, 9, -100, 1, 2.5f),
                     P("lighthouse", 6, 22, 0, 0.43f, 3, far: true), P("lighthouse_lamp", 6, 22, 25, 0.43f, 1, "flame", y: 3.39f, far: true)),
                 S("The breakwater", Mood.Dusk, P("post0", -5, 9.6f), P("post1", -3, 9.8f), P("post0", 5, 9.6f), P("rowboat", 4.5f, 11.4f, 40, 1, 1.5f),
                     P("lighthouse", 5, 20, 0, 0.43f, 3, far: true), P("lighthouse_lamp", 5, 20, 25, 0.43f, 1, "flame", y: 3.52f, far: true)),

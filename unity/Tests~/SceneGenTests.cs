@@ -19,7 +19,7 @@ static class SceneGenTests
     {
         var t0 = DateTime.Now;
         var lane = new List<string>(); var block = new List<string>(); var fore = new List<string>(); var unseen = new List<string>();
-        var frame = new List<string>(); var dropped = new List<string>(); var budget = new List<string>(); var reveal = new List<string>(); var terrain = new List<string>();
+        var frame = new List<string>(); var dropped = new List<string>(); var budget = new List<string>(); var reveal = new List<string>(); var terrain = new List<string>(); var hud = new List<string>();
         int layouts = 0, items = 0; var tierTris = new int[4];
         foreach (var (c, s) in Stages())
             for (int tier = 0; tier < 4; tier++)
@@ -36,6 +36,8 @@ static class SceneGenTests
                     {
                         var v = p.Volume();
                         if (SceneCameras.InLane(p.X, p.Z, v.R * 0.85)) lane.Add($"{id} {p.Mesh}");
+                        bool storyPiece = p.Layer == Layer.SetPiece || p.Layer == Layer.Landmark || p.Layer == Layer.LandmarkPart || p.Layer == Layer.Boss;
+                        if (!storyPiece && SceneRules.CoversHud(v)) hud.Add($"{id} {p.Mesh} ({p.X:0.0},{p.Z:0.0})");
                         if (!L.Cams.Any(k => SceneCameras.Sees(k, v)) && p.Layer != Layer.LandmarkPart) unseen.Add($"{id} {p.Mesh}");
                         foreach (var k in guarded)
                         {
@@ -68,6 +70,7 @@ static class SceneGenTests
                 }
         string Few(List<string> l) => l.Count == 0 ? "" : $" — {l.Count}: " + string.Join("; ", l.Distinct().Take(5));
         check(lane.Count == 0, $"scenes: nothing stands in the hero lane ({layouts} layouts, {items} placements){Few(lane)}");
+        check(hud.Count == 0, $"scenes: no generated piece stands behind Pause or Auto/1x in the fitted battle view (#188 scenes: a glass crystal behind Pause on 6-6){Few(hud)}");
         check(block.Count == 0, "scenes: nothing blocks the lane from Classic, Overhead, Cinematic or Three-quarter (portrait, 16:9, 19.5:9)" + Few(block));
         check(fore.Count == 0, "scenes: anything nearer the camera than the lane sits only in the screen's outer bands" + Few(fore));
         check(unseen.Count == 0, "scenes: every placement is inside some camera's view (none wasted off-screen)" + Few(unseen));
