@@ -146,6 +146,14 @@ namespace Sigilbound.Client
             ("upperarm_l", "lowerarm_l", 0.06f), ("upperarm_r", "lowerarm_r", 0.06f), ("lowerarm_l", "hand_l", 0.05f), ("lowerarm_r", "hand_r", 0.05f),
         };
         readonly List<PropDrop.Seg> _segs = new List<PropDrop.Seg>();
+        // a bone by name, any case: image-to-3D rigs name the head "Head" (Maelis, Wynn), the kit rigs "head"; the Maelis build
+        // 7086b662 + fix found no head capsule, so the trident still lay over her face
+        static Transform Bone(Transform root, string name)
+        {
+            if (string.Equals(root.name, name, System.StringComparison.OrdinalIgnoreCase)) return root;
+            foreach (Transform c in root) { var f = Bone(c, name); if (f != null) return f; }
+            return null;
+        }
         List<PropDrop.Seg> Body(float scale)
         {
             if (_body == null)
@@ -153,8 +161,8 @@ namespace Sigilbound.Client
                 _body = new Transform[Caps.Length * 2];
                 for (int i = 0; i < Caps.Length; i++)
                 {
-                    _body[i * 2] = BodyShaper.Find(_m.Root.transform, Caps[i].a);
-                    _body[i * 2 + 1] = Caps[i].b == "head+" ? null : BodyShaper.Find(_m.Root.transform, Caps[i].b);
+                    _body[i * 2] = Bone(_m.Root.transform, Caps[i].a);
+                    _body[i * 2 + 1] = Caps[i].b == "head+" ? null : Bone(_m.Root.transform, Caps[i].b);
                 }
             }
             _segs.Clear();

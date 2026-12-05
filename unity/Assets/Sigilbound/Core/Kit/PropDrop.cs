@@ -14,7 +14,7 @@ namespace Sigilbound.Core
     {
         // Opt-in by hero (only heroes whose held prop is long enough to cut the floor when they fall). Add a hero here when its
         // death frames show the prop through the ground.
-        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn" };
+        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora" };   // liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r that stood through the ground in Death01 and Defeat_Slump
 
         public const double MinFar = 0.22, MinReach = 0.5, Fade = 0.35, FloorClear = 0.03;
         public const double HandRest = 0.05;   // a lying hero's hand joint rests this high (hero scale 1): the palm on the floor, not through it
@@ -129,7 +129,7 @@ namespace Sigilbound.Core
         //     ties going to the heading it had (Turn; a centimetre inside the body outweighs a turn, Deep);
         //   - the roll (client): its width (Side) lies level, so a bow lies flat, not on its edge.
         public struct Seg { public V3 A, B; public double R; public Seg(V3 a, V3 b, double r) { A = a; B = b; R = r; } }
-        public const double MidGrip = 0.35, Lift = 0.12, KneelH = 0.35, Turn = 0.05, Deep = 10, Near = 0.2;
+        public const double MidGrip = 0.35, Lift = 0.12, KneelH = 0.35, Turn = 0.05, Deep = 10, Near = 0.08;   // Near: the hand's own reach (the prop arm is not a capsule); 0.2 let a kneeling trident cross her hip
         public const int Headings = 24, Samples = 12;
 
         // The prop's head direction (unit) for a hand at hand (floor at floorY), the heading it had, its reach and back (metres),
