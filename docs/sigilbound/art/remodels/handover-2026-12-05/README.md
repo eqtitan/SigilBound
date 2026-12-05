@@ -5,6 +5,7 @@ Read these, in this order of work:
 2. kettle-mira-portrait-match.md (+ kettle-v3-rig.patch) - Kettle's face splotches and neck band. Branch aaa/remodel-r1b.
 3. g1-gown-wave-handover.md - five heroes ready to rig. Branch aaa/remodel-g1.
 4. wenna-remodel-handover.md - parked after four reviews. Branch aaa/remodel-r1b.
+5. lune-final-build-review.md - Lune FAILed the review of her final build; the list of what is left. Branch aaa/remodel-r1b.
 
 Branch heads when this was written: aaa/remodel-r1b 6ddf3fa9 for Lune (proof 47513592920; later commits are notes only), aaa/remodel-wave1
 348721c8 (five heroes, Kettle held out; with the Release Captain), aaa/brega-shield cd997e69 (owner GO), aaa/brega-specks
