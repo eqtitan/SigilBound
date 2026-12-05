@@ -7,6 +7,7 @@
 
 ## 2026-12-04 | What's next
 new: Under the Home title, a line says what to do next: fill an empty team slot, when the next mode opens, which hero to rank up and how much fodder it has, or essence to trade. Tap it to go there.
+change: Hard mode now opens when chapter 1 is cleared (with the Dungeons), not after the very first stage.
 ## 2026-12-04 | A smoother first hour
 new: A hero you summon joins your team by itself when the team has an empty slot.
 new: The tutorial shows you how to train a hero with gold.
