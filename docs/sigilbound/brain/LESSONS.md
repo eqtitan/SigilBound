@@ -1871,3 +1871,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: check a direction rule on the heroes it was not tuned on: scan the whole roster for the cases that disagree (both ends long), and render one of them before trusting it. StanceTests pins Maelis's and Nell's axes.
 - Related: L181, L008
 - Evidence: unity/Tools~/models/weapon_rest.mjs; Core/Kit/WeaponRest.Generated.cs; scratchpad stance_view renders (maelis_stance2 vs maelis_stance3)
+
+## L186 - A left-handed hero played the right-handed thrust: mirror the clip in world space, and check the mirror by its hand paths
+- Status: open
+- Systems: animation, character-td
+- Symptom: Maelis's regenerated model holds the trident in the left hand, as her portrait does; her basic attack (the shared Spear_Thrust) drove the empty right hand forward while the trident trailed behind or through her.
+- Cause: every shared strike was keyed right-handed. A wrist or forearm correction cannot turn a trailing weapon into a thrust; the whole body has to mirror. The first mirror kept the pelvis at rest (a "top-most translated bone" rule picked a bone above it), so its contact measured 0.370 against the original's 0.426.
+- Fix: art/maelis-stance: unity/Tools~/models/mirror_clip.mjs adds <clip>_L to ubc_anims.glb: each bone takes its partner's world rotation away from rest, mirrored across x, applied to its own rest; every bone whose translation moves in the clip (the pelvis) takes its partner's mirrored world offset. Maelis strikes with Spear_Thrust_L (HdOverrides); impact 0.426; AnimStandardTests measures it; credits name it; digitigrade heroes never play it.
+- Prevention: a mirrored clip is proved by its paths, not by eye: the mirrored hand's world path must equal the original hand's with x negated at every key (and the pelvis likewise), and the contact measure must match the original's. A hero holding its weapon in the left hand gets mirrored strikes before review, not a pose layer.
+- Related: L185, L008
+- Evidence: unity/Tools~/models/mirror_clip.mjs; Core/Kit/HeroAnim.cs HdOverrides maelis; Tests~/AnimStandardTests.cs Measured

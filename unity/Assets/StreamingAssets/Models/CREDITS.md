@@ -42,12 +42,13 @@ converted from glTF to GLB without other changes. The female heroes' baked model
 
 ## Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G)
 
-The file holds 59 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
+The file holds 60 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
 
-The other 13 clips are the project's own, keyed in Blender on the same skeleton by
+The other 14 clips are the project's own, keyed in Blender on the same skeleton by
 `unity/Tools~/blenderforge/make_clips.py`: Defeat_Slump, Spear_Thrust, Hit_Kneel, Ult_LeapSlam, Ult_Whirlwind,
 Ult_Overhead, Ult_DashStrike, Ult_Uppercut, Ult_GroundPound, Ult_Channel, Ult_Volley, Ult_Twirl, Ult_Blessing and
-Ult_TwinFlurry (no motion capture or outside animation). `Tests~/CreditsTests.cs` checks that every clip in
+Ult_TwinFlurry (no motion capture or outside animation), and Spear_Thrust_L, the mirror image of Spear_Thrust for heroes
+who hold their weapon in the left hand, made by `unity/Tools~/models/mirror_clip.mjs`. `Tests~/CreditsTests.cs` checks that every clip in
 `AnimStyle.HdClips` past the first 46 is named here.
 
 ## High-detail heroes: kit parts (Universal Base Characters and Modular Character Outfits)
@@ -203,8 +204,9 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 
 ## Maelis Deepcurrent (regenerated from his portrait, 2026-12-05)
 
-His body (A-pose, no weapon) and trident images were generated with Google's Gemini image model (`gemini-2.5-flash-image`,
+His body (A-pose, no weapon), trident and pauldron images were generated with Google's Gemini image model (`gemini-2.5-flash-image`,
 his own portrait card as the reference) and turned into meshes with fal.ai **`fal-ai/trellis`** (TRELLIS, Microsoft,
-**MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_maelis.sh`); the scale skirt (a swatch
-cut from his own body image) and the tail are built in code. Prompts, images, cut-outs and raw meshes are in
-`unity/Tools~/artgen/sources/maelis/`. The model is the project's own art.
+**MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_maelis.sh`); the scale skirt (a drawn
+fish-scale swatch in his armour colours) is built in code. Prompts, images, cut-outs and raw meshes are in
+`unity/Tools~/artgen/sources/maelis/`. Face close-up pass: renders of his own model repainted with Gemini (`gemini-2.5-flash-image`, his
+concept as the reference) and projected onto his UVs (`project_paint.mjs`; `closeup/`). The model is the project's own art.

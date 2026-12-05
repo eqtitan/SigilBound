@@ -6,7 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-05 | Maelis stands tall
-change: Maelis Deepcurrent stands tall at rest, chest up and head level, her trident planted upright beside her, on the hero page, in battle and on Home.
+change: Maelis Deepcurrent stands tall at rest, chest up and head level, her trident planted upright beside her, on the hero page, in battle and on Home, and she thrusts with the hand that holds it.
 fix: Heroes who hold a long weapon by the middle of its shaft, like Nell's scythe, no longer hold it head-down on Home.
 
 ## 2026-12-05 | A livelier Home and the Titan up close

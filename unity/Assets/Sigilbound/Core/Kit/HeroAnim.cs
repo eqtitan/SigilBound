@@ -20,7 +20,7 @@ namespace Sigilbound.Core
         // High-detail heroes (phase F): the free CC0 UAL clips retargeted onto the 65-joint rig
         // (models/ubc_anims.glb). Clip choice per weapon family, as docs/sigilbound/MECHANICS.md section 3.
         // The free UAL clips retargeted onto the high-detail rig (models/ubc_anims.glb, MECHANICS.md 3.0).
-        public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry".Split(' ');
+        public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry Spear_Thrust_L".Split(' ');
 
         public static readonly Dictionary<string, string> HdAliases = new Dictionary<string, string>
         {
@@ -54,7 +54,9 @@ namespace Sigilbound.Core
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
             // Maelis (owner, 2026-12-05: "a stance of confidence"): the polearm idle (Sword_Idle) crouched her low with the head
             // pushed forward; she stands (HeroStance adds chest up, shoulders back, head level and the trident planted upright)
-            ["maelis"] = new ClipOverride { Idle = "Idle_Loop" },
+            // her trident is in her LEFT hand, as in her portrait (regenerated model 2026-12-05): the shared Spear_Thrust thrusts with
+            // the right, so she thrusts with its mirror (Spear_Thrust_L, unity/Tools~/models/mirror_clip.mjs)
+            ["maelis"] = new ClipOverride { Idle = "Idle_Loop", Strike = new[] { "Spear_Thrust_L" } },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {

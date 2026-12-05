@@ -44,7 +44,7 @@ namespace Sigilbound.Core
         // theirs in HeroUlts.Impact.
         public static readonly Dictionary<string, double> ClipImpact = new Dictionary<string, double>
         {
-            ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426,
+            ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426, ["Spear_Thrust_L"] = 0.426,
         };
         // Cast-style strikes on melee heroes (Solenne strikes with Spell_Simple_Shoot so her legs stay inside her gown,
         // owner decision 2026-12-01): the clip has no swing to measure (hands peak under 1 m/s, a held cast pose), so the

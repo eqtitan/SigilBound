@@ -7,9 +7,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Sigilbound.Core;
 
 static class DigitigradeTests
 {
+    static readonly HashSet<string> MirroredClips = new HashSet<string> { "Spear_Thrust_L" };
     // Heroes rigged with "legs": "digitigrade" (i3d_landmarks_portrait.py). Build 180 showed both exploded in game:
     // glTFast had put their baked leg clips on the Animation under the shared names, so the shared clips were
     // skipped and RigExtras compounded its rest fix; fixed by HeroModels.ClearClips and RigExtras' last-write guard.
@@ -40,6 +42,13 @@ static class DigitigradeTests
         if (hd == null || !Directory.Exists(hd) || !File.Exists(clipsFile))
         { bool ci = Environment.GetEnvironmentVariable("CI") == "true"; check(!ci, "digitigrade: models not found here" + (ci ? "" : " (skipped)")); return; }
 
+        // no digitigrade hero is given a mirrored clip (it has no baked legs for one)
+        foreach (var dh in new[] { "corran", "tansy" })
+        {
+            var st = AnimStyle.Hd(dh);
+            var all = new[] { st.Idle, st.Ready, st.Cast, st.Win }.Concat(st.Strike ?? new string[0]).Where(x => x != null);
+            check(!all.Any(MirroredClips.Contains), $"digitigrade: {dh} plays no mirrored clip");
+        }
         // the shared clips and their lengths
         var shared = new Dictionary<string, double>();
         using (var d = Glb(clipsFile))
@@ -49,6 +58,9 @@ static class DigitigradeTests
             {
                 var name = a.GetProperty("name").GetString();
                 if (name.Contains("TPose")) continue;
+                // mirrored clips (mirror_clip.mjs, <clip>_L) are for left-handed plantigrade heroes only (Maelis); no digitigrade hero
+                // plays one (checked below), so they get no baked legs
+                if (MirroredClips.Contains(name.Split('|').Last())) continue;
                 double len = 0;
                 foreach (var s in a.GetProperty("samplers").EnumerateArray())
                     len = Math.Max(len, acc[s.GetProperty("input").GetInt32()].GetProperty("max")[0].GetDouble());

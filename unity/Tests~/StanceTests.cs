@@ -6,6 +6,7 @@
 // `dotnet run -c Release -- stance` runs only these.
 using System;
 using System.IO;
+using System.Linq;
 using Sigilbound.Core;
 
 static class StanceTests
@@ -29,6 +30,7 @@ static class StanceTests
             check(s.Shoulders == 0, "stance: Maelis's shoulders stay as the clip has them (the clavicle turn stretched her pauldrons)");
         }
         check(AnimStyle.Hd("maelis").Idle == "Idle_Loop", "stance: Maelis idles standing (not the polearm crouch)");
+        check(AnimStyle.Hd("maelis").Strike.SequenceEqual(new[] { "Spear_Thrust_L" }) && Impact.ClipImpact.ContainsKey("Spear_Thrust_L"), "stance: Maelis thrusts with her left hand (Spear_Thrust_L, the mirror of the shared thrust; her trident is in her left hand as in her portrait)");
         check(WeaponRest.Upright("maelis", 0.81), "stance: Maelis's trident stands upright at rest");
 
         // planted: with the grip high enough the trident stands near vertical; lower, it leans just enough that the butt sinks
