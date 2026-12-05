@@ -183,6 +183,19 @@ static class SpringTests
             check(top < 0.12f && plain.Tail(4).Y > 0.2f, $"spring: with LieHeight the whole chain lies on the floor once its root is down (highest tail {top * 100:0.0} cm)");
         }
 
+        // 6d. lying hold (LieHeight without FloorBand, wings, L182): while the chain root is low the chain eases back to its
+        //     animated rest and holds it exactly (as a rigid part), whatever it was doing; above LieHeight it swings as usual
+        {
+            var rig = new SpringRig { Stiffness = 3f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, LieHeight = 0.5f, Inertia = 0.4f };
+            var s3 = Rig(4, rig); var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var none = new SCapsule[0];
+            for (int f3 = 0; f3 < 40; f3++) { s3.Carry(SQuat.Identity, new SVec(0, 0, -0.05f)); s3.Update(1 / 60f, ar, ap, none, 0, false); }
+            float swung = 0; for (int i = 0; i < s3.Joints; i++) swung = Math.Max(swung, QDist(s3.Local[i], SQuat.Identity));
+            ap[0] = new SVec(0, 0.2f, 0);
+            for (int f3 = 0; f3 < 60; f3++) s3.Update(1 / 60f, ar, ap, none, 0, false);   // a lying hero does not travel
+            float held = 0; for (int i = 0; i < s3.Joints; i++) held = Math.Max(held, QDist(s3.Local[i], SQuat.Identity));
+            check(swung > 1e-4f && held < 1e-6f, $"spring: LieHeight without a floor band holds the animated rest while the hero lies (swing standing {swung:E1}, lying {held:E1})");
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {

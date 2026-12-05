@@ -145,6 +145,12 @@ export class Solver {
         const ad = qrot(this.arot[i], this.axis[i]), hz = [ad[0], 0, ad[2]], hl = len(hz);
         if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)); restDir = mul(add(mul(hz, Math.sqrt(1 - sy * sy) / hl), [0, sy, 0]), L); }
       }
+      if (lie && band <= 0 && !kinematic && this.started) {   // hold the animated rest while lying (Core/SpringSolver.cs)
+        let e = add(this.cur[i], mul(sub(add(head, restDir), this.cur[i]), 0.35)); e = add(head, mul(nrm(sub(e, head)), L));
+        this.prev[i] = e; this.cur[i] = e; const qh = qn(qmul(fromTo(boneDir, sub(e, head)), restR));
+        this.rot[i] = qh; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), qh));
+        this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = e; continue;
+      }
       let next;
       if (kinematic || !this.started) next = add(head, restDir);
       else next = add(add(add(this.cur[i], mul(sub(this.cur[i], this.prev[i]), 1 - drag)), mul(restDir, stiff / L)), [0, -grav, 0]);

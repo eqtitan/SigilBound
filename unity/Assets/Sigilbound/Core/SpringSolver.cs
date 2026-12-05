@@ -169,6 +169,20 @@ namespace Sigilbound.Core
                         restDir = (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L;
                     }
                 }
+                // LieHeight without a FloorBand (wings, L182): while the hero lies the chain eases back to its animated rest and
+                // holds it, with no swing limit and no colliders - the part lies exactly as it did before it had chains. Laying a
+                // wing flat needs a heading, and a wing that points almost straight into the floor has none worth trusting: the
+                // game and the preview disagreed on which side its membrane fell (real build 47519730666).
+                bool hold = lie && band <= 0f && !kinematic && _started;
+                if (hold)
+                {
+                    var tgt = head + restDir; var eased = _cur[i] + (tgt - _cur[i]) * 0.35f;
+                    eased = head + (eased - head).Normalized * L;
+                    _prev[i] = eased; _cur[i] = eased;
+                    var qh = (SQuat.FromTo(boneDir, eased - head) * restR).Normalized;
+                    _rot[i] = qh; _head[i] = head; Local[i] = (pr.Inverse * qh).Normalized;
+                    continue;
+                }
                 SVec next;
                 if (kinematic || !_started) next = head + restDir;
                 else next = _cur[i] + (_cur[i] - _prev[i]) * (1f - drag) + restDir * (stiff / L) + new SVec(0, -grav, 0);

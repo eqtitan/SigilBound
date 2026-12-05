@@ -29,7 +29,8 @@ namespace Sigilbound.Core
         public float Inertia = 0f;
         // > 0 (with FloorBand): the floor rule applies only while the chain root is below this height (m, the hero is lying),
         // and then to every joint of the chain; above it the chain meets the plain ground. For parts that curl up off the
-        // floor at rest (L180). 0 = FloorBand as before (per joint, by its own height).
+        // floor at rest (L180). 0 = FloorBand as before (per joint, by its own height). > 0 WITHOUT FloorBand: while the
+        // hero lies the chain eases back to its animated rest and holds it (wings, L182).
         public float LieHeight = 0f;
     }
 
@@ -60,6 +61,30 @@ namespace Sigilbound.Core
             // the plain ground pushed its joints up into a bunch; FloorBand lays them flat on the floor as capes (L043), a 30-degree
             // swing limit and a stiffer pull keep a heavy tail from whipping, the thighs and calves push it off the legs
             ["talvo:tail"] = new SpringRig { Stiffness = 3.0f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, Inertia = 0.5f },
+            // Kaelith's two ragged wings (separate kit pieces, ribs riding them; physics_rig wing "ribs"): 20-degree swing limit.
+            // LieHeight with no FloorBand: once the wing roots are under 50 cm (she lies; kneeling keeps them at 89 cm) the wings
+            // ease back to their animated pose and hold it, as before they had chains (two real builds failed on laying them flat, L182)
+            ["kaelith:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, LieHeight = 0.5f, Inertia = 0.4f },
+            // Capes that ran on the cape kind's defaults (gravity 0): they kept the spine's lean and stood out stiff in the idle
+            // instead of hanging. Gravity, a wider swing limit and hip / calf / foot colliders, as passed on Ulfgar and Lucan.
+            ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["nocturne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["imogen:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.11f, FootR = 0.1f, Inertia = 0.8f },   // 0.12 put her hem joint sb_20_3 0.6 cm inside the calf at rest
+            ["sprig:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["aurelia:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["tallow:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["dunstan:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["kaija:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["hilde:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["bastian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["clemence:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["ottavia:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["ilsabet:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["aldric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["dorian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["leofric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
+            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L180): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
             ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },

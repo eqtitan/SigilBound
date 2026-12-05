@@ -171,10 +171,16 @@
   "why": "the moving part is a short shoulder cape that folds into a sharp crease (Jog f14); legs through the gown unchanged"
  },
  "kaelith": {
-  "chains": [],
-  "batch": "gear-1/2",
-  "verdict": "HELD (real builds 47501235035 and 47519730666: reviewer FAILs on her lying wings)",
-  "why": "standing frames pass; lying, the wings first stood upright (per-joint floor band), then with LieHeight their membranes vanished under the floor in the game while the offline preview shows them flat on top. Needs an editor check of Death01 end (L100) before a third try. Rebuild: physics_rig wing {J:3, ribs:0.15} + SpringRigs kaelith:softwings"
+  "chains": [
+   "wing"
+  ],
+  "wing": {
+   "J": 3,
+   "ribs": 0.15
+  },
+  "batch": "gear-B",
+  "verdict": "pending (gear batch B: reviewer, real build, owner)",
+  "note": "two ragged wraith wings (separate kit pieces) on soft-wing chains sb_35/36, ribs riding them. Standing frames passed two real builds; lying, the wings now hold their animated pose (SpringRigs LieHeight without FloorBand) after two failed tries at laying them flat (L182)"
  },
  "drift": {
   "chains": [],
