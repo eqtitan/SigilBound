@@ -561,7 +561,9 @@ namespace Sigilbound.Client
         IEnumerator FtueScreens(Func<string, IEnumerator> snap)
         {
             var keepG = G;
-            G = new Game(new SaveData()); G.EnsureDaily(); G.StartWith(GameData.Starters[0]);
+            // Seeded (Core FtueTourSeed): every shape summons the same hero, one not already in the team, so the "joined" line shows
+            // on every shot (a random roll gave a duplicate on one shape in proof 47554703617, and correctly nothing joined).
+            G = new Game(new SaveData(), Game.FtueTourSeed); G.EnsureDaily(); G.StartWith(GameData.Starters[0]);
             foreach (var tip in Tips.All) Tips.MarkShown(G, tip.Id);   // no first-time tip may cover a shot or end the defeat wait
             CloseModal();
             _heroUid = G.Team[0].uid; Tutorial.Step = 4; Go(ScreenId.Hero); _scroll = Vector2.zero;
