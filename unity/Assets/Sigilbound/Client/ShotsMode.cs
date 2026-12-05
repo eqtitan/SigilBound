@@ -2030,11 +2030,12 @@ namespace Sigilbound.Client
             OpenHunt(e.Id); yield return Shot("hunt-muster");
             Go(ScreenId.Modes); yield return Shot("modes-hunt");
             hs.logins = Enumerable.Range(1, Hunts.LoginsNeeded).Select(i => $"2000-01-0{i}").ToList();
-            hs.hero = true; hs.heroDay = 0; hs.points = 1250; hs.pointsDay = G.Today;
+            hs.hero = true; hs.heroDay = 6; // as early as 7 logins allow (a heroDay of 0 showed a Trail end before the Muster's) hs.points = 1250; hs.pointsDay = G.Today;
             hs.today = new System.Collections.Generic.List<CounterSave> { new CounterSave { id = "Win", n = 24 }, new CounterSave { id = "DailyAll", n = 20 } };
             hs.track = Hunts.Track.Where(t => t.Points <= hs.points).Select(t => t.Points).ToList(); hs.sigils = 4; hs.tomes = 5;
             ShotLog($"SBHUNT {e.Id} phase={G.PhaseOf(e)} points={hs.points} steps={hs.track.Count}");
             OpenHunt(e.Id); _huntScroll = Vector2.zero; yield return Shot("hunt-trail");
+            _huntScroll = new Vector2(0, 640); yield return Shot("hunt-trail-track"); // earned steps with a check and "Earned" (reviewer: no shot showed them)
             _huntScroll = new Vector2(0, 1330); yield return Shot("hunt-trail-objectives");
             hs.logins.Clear(); hs.hero = false; hs.heroDay = -1; hs.points = 0; hs.track.Clear(); hs.today.Clear(); hs.sigils = 0; hs.tomes = 0; hs.started = "";
             G.S.retention.hunts.Remove(hs);

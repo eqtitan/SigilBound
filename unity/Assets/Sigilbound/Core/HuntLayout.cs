@@ -19,6 +19,7 @@ namespace Sigilbound.Core
     {
         public const float Gap = 6, BannerH = 128, DatesH = 44, LabelH = 24, CellMinW = 72, CellH = 84, BarH = 28, TrackH = 58, ObjH = 58, RulesH = 104, LineH = 34;
         public const int MusterCols = 4;
+        public const float FrameGutter = 8; // extra inset for the big painted frames (Ui.Card), whose ornaments reach past the box
         public const float PlateInset = 12; // text inside the dark plates behind text rows (client App.Plate)
 
         // area: the screen's content rect in layout units (the menu column); tap: Ui.Tap (48 dp).
@@ -27,9 +28,9 @@ namespace Sigilbound.Core
             var b = new HuntBoxes();
             float t = Math.Max(48, tap), x = area.X + pad, w = area.W - pad * 2, y = area.Y + 8;
             b.Header = new Box(x, y, w, t); y += t + 10;
-            b.Banner = new Box(x, y, w, BannerH);
+            b.Banner = new Box(x + FrameGutter, y, w - 2 * FrameGutter, BannerH); // the painted frame's corner ornaments reach past its box (reviewer: cut at the screen edge in portrait)
             float ph = BannerH - 16;
-            b.Portrait = new Box(x + 8, y + 8, ph * 0.75f, ph); y += BannerH + Gap;
+            b.Portrait = new Box(b.Banner.X + 8, y + 8, ph * 0.75f, ph); y += BannerH + Gap;
             b.Dates = new Box(x, y, w, DatesH); y += DatesH + Gap;
             b.Action = new Box(x, y, w, t); y += t + 12;
             b.MusterLabel = new Box(x, y, w, LabelH); y += LabelH + 2;
