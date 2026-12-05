@@ -170,11 +170,13 @@ for spec_ in [x for x in a.depale.split(";") if x]:      # several bands: "Z0,Z1
     sel = pale & mask; px[sel, 0], px[sel, 1], px[sel, 2] = r_, g_, b_
     print(f"[face] depale: {int(sel.sum())} texels repainted")
 for spec_ in [x for x in a.dedark.split(";") if x]:      # limbs whose unseen backs the generator left near black
-    x0, z0, z1, L_, r_, g_, b_ = [float(x) for x in spec_.split(",")]; x0 *= HT; z0 = lo[2] + HT * z0; z1 = lo[2] + HT * z1
+    vals_ = [float(x) for x in spec_.split(",")]; x0, z0, z1, L_, r_, g_, b_ = vals_[:7]; ymax_ = vals_[7] if len(vals_) > 7 else 1e9   # optional 8th value: only triangles wholly in front of model y = YMAX (a head, not the shell lip behind it)
+    x0 *= HT; z0 = lo[2] + HT * z0; z1 = lo[2] + HT * z1
     lum = px[..., :3].mean(-1); mask = np.zeros((H, W), bool)
     for t in me.loop_triangles:
         P = np.array([V[i] for i in t.vertices])
         if P[:, 2].min() < z0 or P[:, 2].max() > z1 or np.abs(P[:, 0] - cx).min() < x0: continue
+        if P[:, 1].max() > ymax_: continue   # model y (a body facing -Y has its head at negative y)
         UV = np.array([uvl[l].uv[:] for l in t.loops]) % 1.0 * [W, H]
         mask[max(0, int(UV[:, 1].min())):int(np.ceil(UV[:, 1].max())) + 1, max(0, int(UV[:, 0].min())):int(np.ceil(UV[:, 0].max())) + 1] = True
     sel = mask & (lum < L_); k = (np.clip(1 - lum / L_, 0, 1) * 0.9)[..., None]

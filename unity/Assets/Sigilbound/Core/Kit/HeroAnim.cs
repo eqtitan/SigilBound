@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Block; public string[] BigHit, Strike, Fidget; }
+        public sealed class ClipOverride { public string Idle, Run, Block, Defeat; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -56,7 +56,7 @@ namespace Sigilbound.Core
             // turtle shell (remodel 2026-12-05): Sword_Attack swings her club up through the top of the shell and Punch_Enter (the
             // Defense block) folds it into her back, and the jog brings the club head to her beak; the thrust and the walk keep it in
             // front of her, and the block is a standing guard (the crouch folds her in half and creases the shell)
-            ["wenna"] = new ClipOverride { Run = "Walk_Loop", Strike = new[] { "Spear_Thrust" }, Block = "Spell_Simple_Enter", BigHit = new[] { "Hit_Head" } },   // Hit_Kneel sinks her short legs into the floor
+            ["wenna"] = new ClipOverride { Run = "Walk_Loop", Strike = new[] { "Spear_Thrust" }, Block = "Spell_Simple_Enter", BigHit = new[] { "Hit_Head" }, Defeat = "Death01" },   // Hit_Kneel sinks her short legs into the floor; in Defeat_Slump she lies on her front with the club standing down into the ground, in Death01 it lies beside her
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
@@ -120,6 +120,7 @@ namespace Sigilbound.Core
                 if (ov.Strike != null) st.Strike = ov.Strike;
                 if (ov.Fidget != null) st.Fidget = ov.Fidget;
                 if (ov.Block != null) st.Block = ov.Block;
+                if (ov.Defeat != null) st.Defeat = ov.Defeat;
             }
             return st;
         }
