@@ -92,11 +92,19 @@ def main():
     # vertices passing the test are stretched up from z0 by scale and lean sideways by lean metres at the top, more toward
     # the tip (a crooked hat). Done before weighting, so the rig rules see the final shape.
     if L.get("stretch"):
-        test_, z0_, sc_, lean_ = L["stretch"]; mw_ = body.matrix_world; mwi_ = mw_.inverted()
+        test_, z0_, sc_, lean_ = L["stretch"][:4]; mw_ = body.matrix_world; mwi_ = mw_.inverted()
         vs_ = [v for v in body.data.vertices if test_(mw_ @ v.co)]; ztop_ = max((mw_ @ v.co).z for v in vs_)
         for v in vs_:
             p = mw_ @ v.co; t_ = max(0.0, (p.z - z0_) / max(1e-6, ztop_ - z0_))
-            p.z = z0_ + (p.z - z0_) * sc_; p.x += lean_ * t_ * t_; v.co = mwi_ @ p
+            p.z = z0_ + (p.z - z0_) * sc_; p.x += lean_ * t_ * t_ + 0.022 * math.sin(math.pi * 2.2 * t_) * t_   # the lean, and a kink so it reads crooked, not a stovepipe
+            p.y += 0.018 * math.sin(math.pi * 1.6 * t_ + 0.8) * t_; v.co = mwi_ @ p
+        if len(L["stretch"]) > 4:   # (..., (r0, r1, drop, shrink)): the brim between radii r0..r1 about the crown axis droops by drop at its edge and draws in by shrink
+            r0_, r1_, drop_, shr_ = L["stretch"][4]
+            for v in body.data.vertices:
+                p = mw_ @ v.co; r_ = math.hypot(p.x, p.y + 0.0)
+                if abs(p.z - z0_) < 0.06 and r0_ < r_ and p.z > z0_ - 0.06:
+                    u_ = min(1.0, (r_ - r0_) / (r1_ - r0_)); k_ = 1 - shr_ * u_
+                    p.x *= k_; p.y *= k_; p.z -= drop_ * u_ * u_; v.co = mwi_ @ p
         body.data.update(); print(f"[i3d] {a.hero}: stretched {len(vs_)} vertices above z {z0_} by {sc_}, lean {lean_}")
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)
     recol = []

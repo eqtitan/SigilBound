@@ -8,6 +8,7 @@
 ## 2026-12-05 | Kettle matches his portrait
 change: Kettle is rebuilt from his portrait card - gaunt grey face under the top hat, long ragged coat, two grave hooks.
 fix: His coat is one solid piece with no see-through patches, and he walks so his long coat hangs properly.
+change: Kettle slashes with his hooks instead of boxing, so they no longer cross his face.
 
 ## 2026-12-05 | Lune remade
 fix: Lune is rebuilt from her portrait: her robe no longer tears into strips when she moves or falls.
