@@ -1,0 +1,30 @@
+// The owner's auto-merge rule made mechanical (node --test tools/release)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { classify } from "./stage-labels.mjs";
+
+test("code, tests, tools and docs only: auto-ok", () => {
+  const r = classify(["unity/Assets/Sigilbound/Client/ResultsScreen.cs", "unity/Tests~/ResultsTimersTests.cs", "tools/unity-smoke-check.sh",
+    "docs/sigilbound/brain/LESSONS.md", "docs/sigilbound/qa/evidence/step147/20-licences.png", ".github/workflows/sigilbound-unity.yml"],
+    ["fix: the results screen shows the right timer"]);
+  assert.deepEqual(r.labels, ["stage:auto-ok"]);
+  assert.equal(r.autoMerge, true);
+});
+
+test("models, textures, shaders, animation, icons and look code are art", () => {
+  for (const f of ["unity/Tools~/models/heroes_hd/SB_Hero_ember_HD.glb", "unity/Tools~/models/heroes_hd/ember.jpg", "unity/Tools~/blenderforge/face_lock.json",
+    "unity/Assets/Sigilbound/Client/Shaders/Hero.shader", "unity/Assets/Resources/StatusIcons/burn.png", "unity/Assets/Sigilbound/Core/Kit/KitBuilder.cs",
+    "unity/Assets/Sigilbound/Core/Looks.cs", "unity/Assets/Sigilbound/Core/Rig/RigExtras.cs", "public/game/models/heroes/x.glb", "unity/Assets/Sigilbound/Art/Idle.anim",
+    "docs/sigilbound/store/icon_512.png"]) assert.ok(classify([f]).labels.includes("stage:art"), f);
+});
+
+test("balance by file or by a Changelog balance: line; store by store docs, app id and licences", () => {
+  assert.deepEqual(classify(["unity/Assets/Sigilbound/Core/GameData.cs"]).labels, ["stage:balance"]);
+  assert.deepEqual(classify(["unity/Assets/Resources/Changelog.txt"], ["balance: Titan hits 10% softer"]).labels, ["stage:balance"]);
+  assert.deepEqual(classify(["docs/sigilbound/store/LISTING.md"]).labels, ["stage:store"]);
+  // PR #87 (battle layout): pipeline code and a credits row are neither art nor store.
+  assert.deepEqual(classify(["unity/Tools~/models/prepare-models.mjs", "unity/Assets/Resources/CREDITS.md", "unity/Tools~/models/package-lock.json"]).labels, ["stage:auto-ok"]);
+  const mixed = classify(["unity/Assets/Sigilbound/Core/Roster.cs", "unity/Tools~/models/heroes_hd/a.glb"]);
+  assert.deepEqual(mixed.labels, ["stage:art", "stage:balance"]);
+  assert.equal(mixed.autoMerge, false);
+});
