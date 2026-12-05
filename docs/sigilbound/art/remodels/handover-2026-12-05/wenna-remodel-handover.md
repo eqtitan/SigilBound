@@ -28,3 +28,11 @@ The remaining faults are her body shape against the shared humanoid clips: a wid
 - accessory_attach.py: fist_r/fist_l sockets, --bone on hand items, closed skirt shell.
 - mesh_fix.py --hand-gap. p0_part.mjs runs from claude/regen-a-5be3d7 (worktree, not merged into r1b).
 - Face landmarks for the v4 head: eyes [[-0.085,1.759],[0.085,1.759]], eye [0.03,0.025], mouth [0,1.675], mouthW 0.25, chin 1.60.
+
+## From the must-fix session (2026-12-05, real build 47511125108 of the old re-rig, which failed)
+- Her club: the prop-rotation recipe held it rigid and correctly turned in her right hand (rot = D^T X about the grip). Tools
+  i3d_proprot.py and hand_idle_rot.mjs are on PR #82's branch at 7f86c18a. Worth trying against the v4 body's club-through-shell
+  faults before changing clips: turn the club per clip rather than shorten it.
+- Faults the remake must not repeat: dark shards from the front in every pose (skirt strands and shell lining tearing off),
+  pieces above her head in Sword_Attack 2-3, a ribbon from her arm in Interact, spikes over the shoulder in Punch_Enter.
+- Nobody else touches Wenna or Lune now; PR #167 is only Holt's ground clamp.
