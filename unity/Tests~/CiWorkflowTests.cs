@@ -110,6 +110,21 @@ static class CiWorkflowTests
         string ar = File.ReadAllText(Path.Combine(repo, "tools", "release", "auto-revert.mjs"));
         check(rollbackCore.Contains("export const isBuildDispatch") && rollbackCore.Contains("ran(\"proof-run\")") && ar.Contains("isBuildDispatch("),
             "ci workflow: the auto-revert never counts a proof dispatch on main as a build");
+        // The short proof tour: only a proof dispatch that did not ask for the whole tour; never a push, build-apk or candidate run.
+        string lpShort = Job("linux-preview");
+        check(lpShort.Contains("PROOF_SHORT: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'proof' && !inputs.full_tour && !inputs.scenes && 'yes' || '' }}")
+            && Regex.Matches(y, @"EXTRA\+=\(-sbShotsProof\)").Count == 1 && lpShort.Contains("if [ -n \"$PROOF_SHORT\" ]; then EXTRA+=(-sbShotsProof)") && Regex.IsMatch(y, @"\n      full_tour:\n"),
+            "ci workflow: the short proof tour runs only in a proof dispatch without full_tour or scenes");
+        string shotsSrc = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.cs")).Replace("\r\n", "\n");
+        int pt = shotsSrc.IndexOf("IEnumerator ProofTour()", StringComparison.Ordinal), ptEnd = pt < 0 ? -1 : shotsSrc.IndexOf("\n        }\n", pt, StringComparison.Ordinal);
+        string ptBody = pt < 0 || ptEnd < 0 ? "" : shotsSrc.Substring(pt, ptEnd - pt);
+        check(ptBody.Contains("ShotLog(\"proof tour on\")") && ptBody.Contains("Shot(\"home\")") && ptBody.Contains("Shot(\"hero\")") && ptBody.Contains("LogBudget(\"battle-mid\")")
+            && ptBody.Contains("LogBounds()") && ptBody.Contains("yield return ClipCheckTour();") && ptBody.Contains("ShotLog($\"DONE {_shotCount}\")")
+            && shotsSrc.IndexOf("PinTier(TierArg(\"High\"), \"main tour\")", StringComparison.Ordinal) < shotsSrc.IndexOf("if (ProofArg())", StringComparison.Ordinal),
+            "ci workflow: the proof tour pins the tier and shoots Home, a hero page, a battle with its budget line, the proof heroes' poses and their clip check");
+        string gate = File.ReadAllText(Path.Combine(repo, "tools", "unity-smoke-check.sh"));
+        check(gate.Contains("grep -q '^proof tour on' \"$SHOTS\"") && gate.Contains("[ \"$proof\" = 1 ] && wants=\"battle\"") && gate.Contains("^SBPROOF heroes=0:"),
+            "ci workflow: the smoke gate asks a proof tour for its own lines only (no Titan), and still for the battle budget, poses and tear lines");
         string rb = Path.Combine(repo, ".github", "workflows", "sigilbound-rollback.yml");
         string rby = File.Exists(rb) ? File.ReadAllText(rb).Replace("\r\n", "\n") : "";
         check(rby.Contains("workflows: [\"Sigilbound Unity\"]") && rby.Contains("schedule:") && rby.Contains("cancel-in-progress: false") && rby.Contains("tools/release/auto-revert.mjs"),
