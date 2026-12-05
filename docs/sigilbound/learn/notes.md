@@ -13,3 +13,7 @@ Appended by the Studio Director at the end of each finished task (ORG.md §5). T
   build one click away, tag every build that shipped, and let a robot undo a broken merge before a human is awake. The
   robot is only safe with hard limits (never undo an undo, never go past the last good build, one at a time), and it
   is only trusted after it has been replayed on real past failures.
+- 2026-12-05 · UI style guide batch 1 · **One kit, written down, enforced in code.** AAA studios keep a UI style guide
+  (tokens, type scale, components, motion) and build every screen from a small set of shared widgets, so a look is
+  decided once and fixed once. Our audit found two card families and a header in the wrong face. Each one came from a
+  component that quietly did something else from what its comment said, so the guide's rules are now tests.

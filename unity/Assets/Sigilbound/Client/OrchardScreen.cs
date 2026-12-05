@@ -25,12 +25,12 @@ namespace Sigilbound.Client
         }
         void OrchardEntryCard(Rect r)
         {
-            Ui.Panel(r, new Color(0.16f, 0.05f, 0.07f, 0.96f), OrchardEmber);
+            Ui.Row(r, new Color(0.16f, 0.05f, 0.07f, 0.96f), OrchardEmber);
             var o = G.Orchard;
             string sub = o.built ? $"{Hero(Game.MythicalId).ShortName} has joined you · {o.cleared}/{Game.OrchardStages} stages"
                 : G.CanBuildMythical ? "100 Mythical Seeds: awaken her!" : $"Secret path · {o.seeds}/{Game.SeedsToBuild} Mythical Seeds";
-            Ui.Text(new Rect(r.x + 14, r.y + 6, r.width - 28, 24), "✦ The Ember Orchard", 16, OrchardEmber, FontStyle.Bold);
-            Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 28, r.height - 34), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(r.x + 14, r.y + 10, r.width - 28, 22), "✦ The Ember Orchard", 16, OrchardEmber, FontStyle.Bold);   // inside the painted band (UI_STYLE_GUIDE 3)
+            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 28, r.height - 42), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);
         }
 
@@ -73,15 +73,15 @@ namespace Sigilbound.Client
             y += 70;
 
             // Seeds and the awakening.
-            var card = Row(ref y, 92 + tap);
-            Ui.Panel(card, new Color(0.14f, 0.05f, 0.07f, 0.96f), OrchardEmber);
+            var card = Row(ref y, 92 + tap);   // OrchardLayout.CardBottom
+            Ui.Row(card, new Color(0.14f, 0.05f, 0.07f, 0.96f), OrchardEmber);   // the shared painted card, ember rim (UI_STYLE_GUIDE 1, 3)
             var me = Hero(Game.MythicalId);
-            if (Portraits.Get(me.Id) != null) Portraits.Card(new Rect(card.x + 10, card.y + 10, 66, 88), me.Id, OrchardEmber);
+            if (Portraits.Get(me.Id) != null) Portraits.Card(new Rect(card.x + 12, card.y + 12, 64, 86), me.Id, OrchardEmber);
             float tx = card.x + 86, tw = card.width - 96;
-            Ui.Text(new Rect(tx, card.y + 8, tw, 22), $"{Ui.ColorTag("MYTHICAL", OrchardEmber)} · {me.Name}", 14, Palette.Text, FontStyle.Bold);
+            Ui.Text(new Rect(tx, card.y + 10, tw, 22), $"{Ui.ColorTag("MYTHICAL", OrchardEmber)} · {me.Name}", 14, Palette.Text, FontStyle.Bold);
             Ui.Text(new Rect(tx, card.y + 30, tw, 18), $"{Game.SeedName(2)}: {Ui.ColorTag($"{o.seeds}/{Game.SeedsToBuild}", Palette.Gold)} · stages {o.cleared}/{Game.OrchardStages}", 12, Palette.Text);
-            Ui.Bar(new Rect(tx, card.y + 52, tw, 8), Mathf.Clamp01(o.seeds / (float)Game.SeedsToBuild), OrchardEmber);
-            var btn = new Rect(tx, card.yMax - tap - 8, tw, tap);   // QA B2: beside the portrait, never over it
+            Ui.Bar(new Rect(tx, card.y + 52, tw - 8, 8), Mathf.Clamp01(o.seeds / (float)Game.SeedsToBuild), OrchardEmber);
+            var btn = new Rect(tx, card.yMax - tap - 12, tw - 4, tap);   // QA B2: beside the portrait, never over it
             if (o.built || G.OwnsMythical) Ui.Text(btn, $"{me.ShortName} has joined you. The Orchard stays open for gold and XP.", 12, Palette.Good, FontStyle.Bold, TextAnchor.MiddleCenter, true);
             else if (Ui.Button(btn, G.CanBuildMythical ? "Awaken Ashmira" : $"{Game.SeedsToBuild - o.seeds} more Seeds to awaken her", Ui.Kind.Primary, 14, G.CanBuildMythical)) AwakenMythical();
 
@@ -92,9 +92,8 @@ namespace Sigilbound.Client
                 int first = gi * Game.OrchardBossEvery;
                 bool locked = first > o.cleared;
                 bool isOpen = open == gi && !locked;
-                float rowsH = 2 * (tap + OrchardLayout.TileGap);
-                var r = Row(ref y, isOpen ? 64 + rowsH : 60);
-                Ui.Panel(r, ChapterCard(Color.Lerp(Palette.Hex("#3a0f14"), Palette.Panel, 0.4f), locked), Palette.Hex("#8a2a34"));
+                var r = Row(ref y, isOpen ? OrchardLayout.OpenGroveH(tap) : 60);
+                Ui.Row(r, ChapterCard(Color.Lerp(Palette.Hex("#3a0f14"), Palette.Panel, 0.4f), locked), Palette.Hex("#8a2a34"));
                 int done = Mathf.Clamp(o.cleared - first, 0, Game.OrchardBossEvery);
                 Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 70, 24), gi == cur && o.cleared < Game.OrchardStages ? $"Grove {gi + 1} · next stage" : $"Grove {gi + 1}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
                 Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 70, 20), $"Flame · Lv {Game.OrchardLevel(first)}–{Game.OrchardLevel(first + 9) + 2} · {done}/{Game.OrchardBossEvery}", 12, Palette.Dim);

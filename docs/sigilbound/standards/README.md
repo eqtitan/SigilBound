@@ -7,7 +7,7 @@ Every change to the game meets the standard for its area; the area's sessions an
 |---|---|---|
 | Hero models | `docs/sigilbound/art/MODEL_STANDARD.md` (rules 1-8 and the AAA+ targets in section 9) | `unity/Tools~/models/model_audit.mjs`, front-and-back clip sweep |
 | Animation and combat feel | `ANIMATION_STANDARD.md` | SBMOVE / SBPOSE lines, clip and timing tests, before/after GIFs |
-| UI, UX and accessibility | `UI_STANDARD.md` (layout mechanics in `docs/sigilbound/art/UI_LAYOUT.md`) | UxRules tests at the display matrix, smoke phone passes |
+| UI, UX and accessibility | `UI_STANDARD.md` (layout mechanics in `docs/sigilbound/art/UI_LAYOUT.md`; the painted look in `UI_STYLE_GUIDE.md`) | UxRules tests at the display matrix, smoke phone passes |
 | Performance, QA and release | `PERF_QA_STANDARD.md` | phone check, SBPERF / SBBUDGET, CI gates, in-house gate |
 | Audio | `AUDIO_STANDARD.md` (baseline `audits/AUDIO_AUDIT.md`) | SoundTests (coverage), `audits/loudness.py` or ffmpeg `ebur128` per bus (LUFS, dBTP), impact-event timing, the owner's ear in the phone check |
 | Economy | `ECONOMY_STANDARD.md` (baseline `audits/ECONOMY_AUDIT.md`) | `docs/sigilbound/design/retention-econ.mjs` (pace, power step per session), `-- campaign`, `-- roles`, `-- titandmg` per change type |

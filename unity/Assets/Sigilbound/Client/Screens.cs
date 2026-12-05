@@ -345,7 +345,7 @@ namespace Sigilbound.Client
                 bool isOpen = open == c && !locked;
                 var r = Row(ref y, isOpen ? 76 + Mathf.Max(48, Ui.Tap) : 60);
                 var sc = Palette.Scene(c);
-                Ui.Panel(r, ChapterCard(Color.Lerp(sc.top, Palette.Panel, 0.6f), locked), Palette.Line);
+                Ui.Row(r, ChapterCard(Color.Lerp(sc.top, Palette.Panel, 0.6f), locked), Palette.Line);
                 int done = Mathf.Clamp(G.S.cleared - first, 0, StagesPerChapter);
                 Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 60, 24), $"{c + 1}. {Chapters[c]}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
                 Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 60, 20), $"{Game.ChapterElement(c)} · Lv {Game.StageLevel(first)}–{Game.StageLevel(first + 5)} · {done}/{StagesPerChapter}", 12, Palette.Dim);
@@ -672,9 +672,9 @@ namespace Sigilbound.Client
                 var r = Row(ref y, 148);
                 var rates = ShardRates(s);
                 Color c = s == Shard.Common ? Palette.Hex("#c9a37b") : s == Shard.Mystic ? Palette.Blue : Palette.Hex("#ffb02e");
-                Ui.Panel(r, new Color(0.12f, 0.1f, 0.17f, 0.94f), c);
+                Ui.Row(r, new Color(0.12f, 0.1f, 0.17f, 0.94f), c);
                 string name = ShardName(s);
-                Icons.Currency(new Rect(r.x + 14, r.y + 12, 16, 16), Icons.ShardCur(s));
+                Icons.Currency(new Rect(r.x + 16, r.y + 13, 16, 16), Icons.ShardCur(s));   // clear of the painted row rim
                 Ui.Text(new Rect(r.x + 36, r.y + 8, r.width - 50, 24), $"{name}  {Ui.ColorTag($"owned {Ui.Fmt(G.ShardCount(s))}", Palette.Dim)}", 16, c, FontStyle.Bold);
                 string rateText = string.Join(" · ", Enumerable.Range(0, 4).Where(i => rates[i] > 0).Select(i => Ui.ColorTag($"{(Rarity)i} {rates[i]}%", Palette.Rarity((Rarity)i))));
                 Ui.Text(new Rect(r.x + 14, r.y + 34, r.width - 28, 20), rateText, 12, Palette.Text);
@@ -683,7 +683,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 88, r.width / 2 - 19, 46), G.ShardCount(s) >= 10 ? "Summon ×10" : $"×10 · {G.ShardCount(s)}/10", Ui.Kind.Secondary, 15, G.ShardCount(s) >= 10)) DoSummon(s, 10); // disabled: says how many you have
             }
             var e = Row(ref y, 110);
-            Ui.Panel(e, new Color(0.12f, 0.1f, 0.17f, 0.94f));
+            Ui.Row(e, new Color(0.12f, 0.1f, 0.17f, 0.94f));
             Ui.Text(new Rect(e.x + 14, e.y + 8, e.width - 28, 22), $"Essence Exchange  {Ui.ColorTag($"you have {Ui.Fmt(G.S.essence)}", Palette.Dim)}", 15, Palette.Text, FontStyle.Bold);
             int k = 0;
             foreach (Shard s in System.Enum.GetValues(typeof(Shard)))
