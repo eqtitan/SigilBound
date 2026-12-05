@@ -82,6 +82,9 @@ namespace Sigilbound.Client
             return new Quaternion(t.x * k, t.y * k, t.z * k, Mathf.Cos(f * ang * 0.5f));
         }
 
+        // a re-enabled hero starts from the shortest-way angle, not a stale one (review 2026-12-05)
+        void OnEnable() { foreach (var s in _sides) { s.Prev = 0f; s.Easing = false; } }
+
         void LateUpdate()
         {
             foreach (var s in _sides)
