@@ -32,6 +32,7 @@ namespace Sigilbound.Core
         // A continuous red outline (inverted hull) instead of the old speckles, in pixels at 1080 p, by tier (Low
         // keeps it: one unlit pass per enemy is the cheapest way to read them). Scaled with the screen's height.
         public static double OutlinePx(int tier) => new[] { 2.0, 2.2, 2.4, 2.6 }[Clamp(tier)];   // the silhouette only now (the hull is pushed back, HollowOutline _Push), so a little wider for spears and staffs   // build 47504527216: 2.8 px drew a pink wireframe round every arm and staff at night
+        public const double OutlineMinPx = 2.2;   // render-target pixels: a thinner line breaks into dots (Low)
         public static double OutlineWidth(int tier, double screenH) => OutlinePx(tier) * Math.Max(0.5, screenH / 1080.0);
         // The outline's red (linear, HDR on High and Ultra so bloom catches it; under the bloom threshold on Low).
         public static readonly double[] HollowRed = { 0.85, 0.05, 0.08 };   // a deep red: the pinker red read as a hologram at night
@@ -44,7 +45,7 @@ namespace Sigilbound.Core
         // Reviewer, build 47513203114: at 0.55 pale gowns and capes (and the gear pieces at 0.5) stayed mauve and the faction
         // looked mixed; one strong tint on every path (HD, older models, kit gear, stand-ins).
         public const string HollowTintHex = "#2a1e30";
-        public const double HollowTint = 0.8, HollowRimGain = 0.8;   // the cool rim keeps dark armour's form (at 0.5 Warlord Hask read as a flat black cut-out)
+        public const double HollowTint = 0.8, HollowRimGain = 0.6;   // the cool rim keeps dark armour's form (at 0.5 Warlord Hask read as a flat black cut-out)
         // The rim is a cool grey-violet, not red: it gives the dark body its form against night ground; the outline and eyes carry
         // the red (a red rim and the night edge glow drew red lines over the whole body).
         public const string HollowRimHex = "#8a7aa8";

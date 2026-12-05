@@ -32,7 +32,9 @@ namespace Sigilbound.Client
             if (_outlineFor != key)
             {
                 _outlineFor = key;
-                _outline.SetFloat("_Width", (float)BattleFx.OutlineWidth(tier, Screen.height));
+                // _Width is in render-target pixels (the shader's _ScreenParams). Under ~2 target pixels the line breaks into dots, which
+                // happened on Low's smaller target (reviewer, build 47549213016), so never narrower than OutlineMinPx.
+                _outline.SetFloat("_Width", Mathf.Max((float)BattleFx.OutlineMinPx, (float)BattleFx.OutlineWidth(tier, Screen.height)));
                 _outline.SetColor("_OutlineColor", Red((float)BattleFx.OutlineGain(tier)));
             }
             return _outline;

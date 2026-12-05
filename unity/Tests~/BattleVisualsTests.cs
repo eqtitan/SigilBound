@@ -250,6 +250,9 @@ static class BattleVisualsTests
         var hm = Read("Client/HeroModels.cs"); var rig = Read("Client/HeroRig.cs");
         check(hm.Contains("mat.SetColor(\"_Tint\", Color.Lerp(Color.white, Palette.Hex(BattleFx.HollowTintHex)") && hm.Contains("BattleFx.HollowRimGain") && rig.Contains("BattleFx.HollowTintHex") && rig.Contains("BattleFx.HollowRimGain"),
             "Hollow copies: high-detail and older models both get the dark violet tint and the dim rim");
+        var painted = Read("Client/Shaders/SigilCharacterPainted.shader"); var hl = Read("Client/HollowLook.cs");
+        check(painted.Contains("SV_IsFrontFace") && painted.Contains("if (_Hollow > 0.5 && !front) n0 = -n0;") && hl.Contains("BattleFx.OutlineMinPx") && BattleFx.OutlineMinPx >= 2,
+            "Hollow copies: back faces of two-sided capes shade with flipped normals (the rim lit them pale), and the outline is never under 2 render-target pixels (it broke into dots on Low)");
         var fx = Read("Client/SkillFx.cs");
         check(!fx.Contains("Take(_walls, PrimitiveType.Cylinder, \"Wall\", _add)") && fx.Contains("LifeOnTarget"), "SkillFx walls use the open tube and FxPillar (no capped opaque cylinders) and short lives on targets");
         var vfx = Read("Client/Vfx.cs");
