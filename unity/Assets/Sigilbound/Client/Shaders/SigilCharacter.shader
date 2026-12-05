@@ -153,8 +153,10 @@ Shader "Sigilbound/Character"
                 float3 n = normalize(i.normalWS);
                 // Hollow gear: back faces of thin capes and shields kept away-pointing normals, so the albedo-free rim lit them pale
                 // (reviewer, build 47560155433). Opt-in per material: heroes keep their shading as it was.
-                if (_BackFlip > 0.5 && !front) n = -n;
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                // ... and kit cloth sheets whose normals point away on their front faces too (pass 6 still showed a pale cape):
+                // for Hollow, a normal facing away from the viewer is turned to face it
+                if (_BackFlip > 0.5 && (!front || dot(n, v) < 0)) n = -n;
 
                 float2 det = Detail(i.restOS, normalize(i.restN));
                 // R is materials.mjs's albedo band (about 0.8-0.95), G the normalized height: tint the

@@ -153,7 +153,7 @@ Shader "Sigilbound/CharacterPainted"
                 float3 n0 = normalize(i.normalWS);
                 // Hollow copies: a two-sided cape's back faces had normals pointing away, so the rim (which ignores albedo) lit the
                 // whole back pale grey-lavender (reviewer, build 47549213016). Heroes keep their shading exactly as it was.
-                if (_Hollow > 0.5 && !front) n0 = -n0;
+                if (_Hollow > 0.5 && (!front || dot(n0, GetWorldSpaceNormalizeViewDir(i.positionWS)) < 0)) n0 = -n0;
                 // Tangent frame from the UV derivatives ("cotangent frame", PLAN step 154). The hero GLBs carry no
                 // TANGENT and glTFast makes none without a glTF material, so the mesh tangent was a constant: every
                 // normal map was applied turned by its UV island's angle. +X = +U, +Y = +V (the OpenGL convention
