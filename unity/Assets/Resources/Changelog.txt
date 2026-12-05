@@ -49,9 +49,16 @@ fix: Ulfgar's steel no longer glares white at night: metal reflects the moonligh
 fix: Solenne swings her hammer when she strikes, and it no longer sits inside her gown.
 fix: Ysabeau's wings lie flat when she falls instead of propping her up.
 
+## 2026-12-05 | Holt remade
+fix: Holt is rebuilt from his portrait: his fur mantle stays on his shoulders instead of tearing into shards when he swings.
+fix: Holt hangs his coal cauldron from his fist and swings his ladle.
+
 ## 2026-12-05 | Brega, Barley and Odo remade
 fix: Brega, Barley and Odo are rebuilt from their portraits: no more torn plates, shredded fleece or floating shards when they move.
 fix: Brega keeps his wheel shield and hammer, Barley carries his shears and Odo his log club.
+
+## 2026-12-05 | Nettle in one piece
+fix: Nettle's arms no longer tear into slivers when he attacks: both blades stay in his hands, and his tail now swings as he moves.
 
 ## 2026-12-04 | Login calendar and Renown
 new: The daily login is now a calendar: 30 days to a page, with Skill Tomes and Radiant Shards on days 29 and 30. Days you log in count, so missing a day never resets anything. It opens by itself once a day until you claim; tap the login card to see it any time. A new day comes with real time: changing your phone's date doesn't add days.
