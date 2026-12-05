@@ -5,6 +5,13 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Play log for testers | tester
+new: Testers can turn on Settings > Help > Play log. It keeps a record of your battles, summons and errors on this phone only, and you can attach it to a feedback report. Turning it off deletes it.
+
+## 2026-12-05 | Better feedback
+new: Send feedback now attaches a picture of the screen you were on, asks what kind of report it is (bug, looks wrong, balance, idea, slow) and keeps your last 20 reports on this phone.
+new: On Android, Share sends your report and picture to any app you choose. Nothing is sent unless you share it.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

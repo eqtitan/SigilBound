@@ -64,6 +64,20 @@ static class Program
             }
             return 0;
         }
+        // `dotnet run --project unity/Tests~ -- playtest DIR [WEEK]`: the weekly playtest summary (markdown) from a folder of
+        // testers' feedback reports (report.txt) and play logs (*.jsonl), docs/sigilbound/design/ANALYTICS_AND_PLAYTEST.md.
+        if (args.Length > 1 && args[0] == "playtest")
+        {
+            var sum = new PlaytestSummary();
+            foreach (var f in System.IO.Directory.GetFiles(args[1], "*", System.IO.SearchOption.AllDirectories))
+            {
+                if (System.IO.Path.GetFileName(f) == "report.txt") sum.AddReport(System.IO.File.ReadAllText(f));
+                else if (f.EndsWith(".jsonl")) sum.Logs.AddRange(System.IO.File.ReadAllLines(f).Where(l => l.StartsWith("{")));
+            }
+            var now = DateTime.Now;
+            Console.WriteLine(sum.Markdown(args.Length > 2 ? args[2] : $"{System.Globalization.ISOWeek.GetYear(now)}-W{System.Globalization.ISOWeek.GetWeekOfYear(now):00}"));
+            return 0;
+        }
         if (args.Length > 0 && args[0] == "stageenemies") { Console.WriteLine(MechanicsTests.StageEnemiesJson()); return 0; }
         if (args.Length > 0 && args[0] == "combatstats") { CombatStats.Run(); return 0; }
         if (args.Length > 0 && args[0] == "ashmira") { AshmiraProbe.Run(); return 0; }
@@ -230,6 +244,7 @@ static class Program
         CiWorkflowTests.Run(Check);
         FakeNullTests.Run(Check);
         LiveOpsTests.Run(Check);
+        TelemetryTests.Run(Check);
 
         // Win-rate sweep like the web sim's fixed-team check (geared team at stage level).
         Console.WriteLine("\nStage win rates (fixed teams at stage level, 30 runs):");
