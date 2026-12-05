@@ -1,16 +1,16 @@
 hero,kind,phase,p1,p2,p3,p4,p5,p6,owner,sent_back,see_before,see_now,holder,notes
 abel,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
-aelira,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,,dotted vertical line down the back of the gown and a saw-tooth hem (performance session; build 47514402612)
-agathe,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,patchy chest shading; pale shards on the thighs (performance session; build 47514402612)
+aelira,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,hero-remodel-b (G1 gown wave; lead split 2026-12-05),dotted vertical line down the back of the gown and a saw-tooth hem (performance session; build 47514402612)
+agathe,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,must-fix (triage mesh / UV / texture; lead split 2026-12-05),patchy chest shading; pale shards on the thighs (performance session; build 47514402612)
 aldric,kit,P1,-,-,-,-,-,-,-,-,0.85,0.85,,
 amber,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,must-fix-models (hair); dark gaps beside the hair locks from behind to check,see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 ambrose,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,,look: openings or brims
 ansel,kit,P1,-,-,-,-,-,-,-,-,0.64,0.64,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
-ashmira,i3d,P1,-,-,-,-,-,-,-,-,0.16,0.16,regen-b (textures and cape corners),pale see-through holes at both lower cape corners (action-sets review)
+ashmira,i3d,P1,-,-,-,-,-,-,-,-,0.16,0.16,regen-b (whole hero passed its Fable review at 270c058d; with the lead for the build),pale see-through holes at both lower cape corners (action-sets review)
 astrid,i3d,P1,-,-,-,-,-,-,-,-,5.55,5.55,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst under)
 augustin,i3d,P1,-,-,-,-,-,-,-,-,1.48,1.48,,
 aurelia,kit,P1,-,-,-,-,-,-,-,-,4.92,4.92,remodel-programme (queued G1 gowns),missing surfaces (worst top); see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
-auren,kit,P1,-,-,-,-,-,-,-,-,0.96,0.96,,dark blots on the skirt at battle distance (performance session; build 47514402612)
+auren,kit,P1,-,-,-,-,-,-,-,-,0.96,0.96,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612)
 aurex,i3d,P1,-,-,-,-,-,-,-,-,6.17,6.17,regen-b (P0 rebuild queue),missing surfaces (worst side_r)
 aveline,i3d,P1,-,-,-,-,-,-,-,-,1.58,1.58,,look: openings or brims
 azura,kit,P1,-,-,-,-,-,-,-,-,2.29,2.29,regen-a (portrait mismatch; route b),portrait: long flowing dark hair and a crown; model has short shaved sides
@@ -25,7 +25,7 @@ briar,kit,P1,-,-,-,-,-,-,-,-,1.57,1.57,,look: openings or brims
 calder,kit,P1,-,-,-,-,-,-,-,-,1.77,1.77,,look: openings or brims
 caspian,i3d,P1,-,-,-,-,-,-,-,-,15.42,15.42,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst side_l)
 cinder,kit,P1,-,-,-,-,-,-,-,-,0.89,0.89,,
-clemence,kit,P1,-,-,-,-,-,-,-,-,0.37,0.37,,ragged white flecks at the collar from the front (performance session; build 47514402612)
+clemence,kit,P1,-,-,-,-,-,-,-,-,0.37,0.37,must-fix (triage mesh / UV / texture; lead split 2026-12-05),ragged white flecks at the collar from the front (performance session; build 47514402612)
 clover,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,,look: openings or brims
 cole,kit,P1,-,-,-,-,-,-,-,-,2.01,2.01,,look: openings or brims
 corran,i3d,P1,-,-,-,-,-,-,-,-,6.84,6.84,regen-a (P0 rebuild queue),missing surfaces (worst under)
@@ -35,11 +35,11 @@ crusk,i3d,P1,-,-,-,-,-,-,-,-,0.70,0.70,,
 dace,kit,P1,-,-,-,-,-,-,-,-,1.19,1.19,,
 dorian,kit,P1,-,-,-,-,-,-,-,-,0.83,0.83,,
 drift,kit,P1,-,-,-,-,-,-,-,-,0.67,0.67,,
-dulcie,kit,P1,-,-,-,-,-,-,-,-,0.45,0.45,,patchy chest shading (performance session; build 47514402612)
+dulcie,kit,P1,-,-,-,-,-,-,-,-,0.45,0.45,must-fix (triage mesh / UV / texture; lead split 2026-12-05),patchy chest shading (performance session; build 47514402612)
 dunstan,kit,P1,-,-,-,-,-,-,-,-,2.02,2.02,hero-solids after aaa/brega-shield merges (keep the approved shield: shield_fit 0.7 0.5 -90),torn strip where the cape meets the left shoulder from behind in every clip; stretched wedge at the sword-arm armpit (build 47492662575)
 edric,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
 elowen,kit,P1,-,-,-,-,-,-,-,-,0.92,0.92,,
-ember,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,dark blots on the skirt at battle distance (performance session; build 47514402612)
+ember,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612)
 emeric,kit,P1,-,-,-,-,-,-,-,-,1.37,1.37,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 fabian,kit,P1,-,-,-,-,-,-,-,-,0.29,0.29,regen-a (portrait mismatch; route b),portrait: bearded gnome with brown hair; model is bald and beardless
 faelan,kit,P1,-,-,-,-,-,-,-,-,4.95,4.95,must-fix-models (hair),missing surfaces (worst top); see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
@@ -76,12 +76,12 @@ kharra,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the thighs; b
 lazlo,i3d,P1,-,-,-,-,-,-,-,-,9.02,9.02,regen-a (P0 rebuild queue),missing surfaces (worst battle_l)
 leofric,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
 linnet,kit,P1,-,-,-,-,-,-,-,-,1.23,1.23,,
-liora,kit,P1,-,-,-,-,-,-,-,-,1.07,1.07,remodel-programme (queued G1 gowns),a dark opening in the skirt (performance session; build 47514402612)
+liora,kit,P1,-,-,-,-,-,-,-,-,1.07,1.07,hero-remodel-b (G1 gown wave; lead split 2026-12-05),a dark opening in the skirt (performance session; build 47514402612)
 loam,kit,P1,-,-,-,-,-,-,-,-,2.29,2.29,,look: openings or brims
 lucan,kit,P1,-,-,-,-,-,-,-,-,0.80,0.80,,
 lumen,kit,P1,-,-,-,-,-,-,-,-,1.08,1.08,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 lune,i3d,P1,-,-,-,-,-,-,-,-,15.01,15.01,remodel-programme (aaa/remodel-r1b),missing surfaces (worst top)
-lyra,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,remodel-programme (queued G1 gowns),dark blots on the skirt at battle distance (performance session; build 47514402612)
+lyra,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,hero-remodel-b (G1 gown wave; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612)
 mabon,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
 maelis,i3d,P1,-,-,-,-,-,-,-,P5->P1 2026-12-05: see-through ring at the right shoulder (pad; pale collar piece and upper arm) in Spear_Thrust frames 0/1/5 and Ult_Whirlwind frame 5 (smoke 1186/1187/1191 and 1209); the pale collar piece sits detached at the right shoulder in idle,13.88,13.88,regen-b (regenerate now; anim-polish holds her stance sheet until the new model is in),missing surfaces (worst top); ragged white geometry on tail and feet (shading review #107)
 malachar,kit,P1,-,-,-,-,-,-,-,-,0.66,0.66,,
@@ -103,12 +103,12 @@ nyx,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,
 obrecht,i3d,P1,-,-,-,-,-,-,-,-,11.18,11.18,regen-a (P0 rebuild queue),missing surfaces (worst top)
 odo,i3d,P1,FAIL 2026-12-05 (x11; x7 on the regenerated model). After the seventh: club 0.70 m upright between the shoulder blades (3.3 cm smallest clearance over all clips) and arm dots and pale tops painted out; cut-off review on one real build pending (lead decision),-,-,-,-,-,-,-,17.19,0.00,hero-solids (regenerated; in heroes_hd for the cut-off build),regenerated GLB in heroes_hd with face rig and colliders and tear line; armpit shards in Death01 and strap smear in the run are for the real-frame reviewer to rate
 ondessa,kit,P1,-,-,-,-,-,-,-,-,1.32,1.32,,
-oriel,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,,dark blots on the skirt at battle distance (performance session; build 47514402612)
+oriel,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612)
 orla,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,,
 oswin,kit,P1,-,-,-,-,-,-,-,-,1.14,1.14,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 ottavia,kit,P1,-,-,-,-,-,-,-,-,0.17,0.17,,
 pell,kit,P1,-,-,-,-,-,-,-,-,0.65,0.65,incoming model (wave 1 #113),
-pernille,kit,P1,-,-,-,-,-,-,-,-,1.01,1.01,,patchy chest shading; pale shards on the thighs (performance session; build 47514402612)
+pernille,kit,P1,-,-,-,-,-,-,-,-,1.01,1.01,must-fix (triage mesh / UV / texture; lead split 2026-12-05),patchy chest shading; pale shards on the thighs (performance session; build 47514402612)
 perpetua,i3d,P1,-,-,-,-,-,-,-,-,26.06,26.06,regen-a (P0 rebuild queue),missing surfaces; floating shards at the hands; near-black body; sinks when lying (gear-physics review)
 perrin,kit,P1,-,-,-,-,-,-,-,-,1.91,1.91,,look: openings or brims
 pike,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (portrait mismatch; route b),portrait: tricorn and shaggy hair; model has a blue cap
@@ -123,7 +123,7 @@ rowan,kit,P1,-,-,-,-,-,-,-,-,1.69,1.69,,look: openings or brims
 sable,kit,P1,-,-,-,-,-,-,-,-,0.23,0.23,,
 saoirse,kit,P1,-,-,-,-,-,-,-,-,0.53,0.53,,
 saskia,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the left arm and body; loose shards and blade strand remain,-,-,-,-,-,-,-,12.90,12.90,hero-solids (P0 proof hero; route b next),missing surfaces (worst top)
-selene,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,,dark blots on the skirt at battle distance (performance session; build 47514402612)
+selene,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612)
 seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,regen-a (after its current heroes); hair stays with must-fix,open slit down the centre back of the gown; gap at the waist when she arches; dark smudges on the white dress at chest and waist (performance session; build 47514402612)
 sienna,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
 silas,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,regen-b (portrait mismatch; route b),portrait: long tied-back hair; model is short with shaved sides
