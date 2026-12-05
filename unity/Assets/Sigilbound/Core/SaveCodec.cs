@@ -221,6 +221,16 @@ namespace Sigilbound.Core
                 if (h.hero && h.heroDay < 0) h.heroDay = 0;
                 s.retention.hunts.Add(h);
             }
+            // Stage R3 (Core/Market.cs): "market": { board, rolls, bought, freeDay, freeUsed, paidDay, paid }.
+            var mk = Json.Obj(ret, "market");
+            if (mk != null)
+                s.retention.market = new MarketSave
+                {
+                    board = Market.IsBoardKey(Json.Str(mk, "board")) ? Json.Str(mk, "board") : "", rolls = Clamp(Json.Int(mk, "rolls"), 0, 100000),
+                    bought = (Json.Arr(mk, "bought") ?? new List<object>()).OfType<double>().Select(v => (int)v).Where(v => v >= 0 && v < Market.Slots).Distinct().ToList(),
+                    freeDay = DateOrEmpty(Json.Str(mk, "freeDay")), freeUsed = Json.Bool(mk, "freeUsed"),
+                    paidDay = DateOrEmpty(Json.Str(mk, "paidDay")), paid = Clamp(Json.Int(mk, "paid"), 0, 64),
+                };
             var hc = Json.Obj(ret, "huntClock");
             if (hc != null) s.retention.huntClock = new HuntClockSave { launch = DateOrEmpty(Json.Str(hc, "launch")), seen = DateOrEmpty(Json.Str(hc, "seen")) };
 
@@ -458,6 +468,13 @@ namespace Sigilbound.Core
                         o["track"] = h.track.Select(x => (object)x).ToList(); o["sigils"] = h.sigils; o["tomes"] = h.tomes; o["closed"] = h.closed;
                         return (object)o;
                     }).ToList();
+                }
+                if (s.retention.market != null)
+                {
+                    var m = s.retention.market; var mo = Json.Obj(ret, "market") ?? new Dictionary<string, object>();
+                    mo["board"] = m.board ?? ""; mo["rolls"] = m.rolls; mo["bought"] = m.bought.Select(x => (object)x).ToList();
+                    mo["freeDay"] = m.freeDay ?? ""; mo["freeUsed"] = m.freeUsed; mo["paidDay"] = m.paidDay ?? ""; mo["paid"] = m.paid;
+                    ret["market"] = mo;
                 }
                 if (s.retention.huntClock != null)
                 {

@@ -20,6 +20,7 @@
 + unity/Assets/Sigilbound/Core/CalendarRenown.cs
 + unity/Assets/Sigilbound/Core/Hunts.cs
 + unity/Assets/Sigilbound/Core/LiveOps.cs
++ unity/Assets/Sigilbound/Core/Market.cs
 + unity/Assets/Sigilbound/Core/LoginGuard.cs
 
 # The sims themselves, the gate and this list
