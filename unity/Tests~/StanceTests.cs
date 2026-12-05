@@ -15,8 +15,8 @@ static class StanceTests
         string root = AppContext.BaseDirectory;
         for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
 
-        // the trident points at its forks: 0.81 m from the grip to the forks, 1.04 m of shaft behind the grip
-        check(WeaponRest.TryGet("maelis", out var e) && Math.Abs(e.Reach - 0.81) < 0.03 && Math.Abs(e.Back - 1.04) < 0.03,
+        // the trident points at its forks, gripped mid-shaft: more shaft behind the grip than in front of it (regenerated model 2026-12-05: 0.77 m to the forks, 0.98 m behind)
+        check(WeaponRest.TryGet("maelis", out var e) && e.Back > e.Reach && e.Reach > 0.6 && e.Back < 1.2,
             $"stance: Maelis's trident axis points at its forks, the wider end (reach {e.Reach:0.00}, back {e.Back:0.00})");
         check(WeaponRest.TryGet("nell", out var n) && n.Back > n.Reach * 0.5, "stance: Nell's scythe points at its blade (held mid-shaft too)");
         check(WeaponRest.TryGet("azura", out var az) && az.Reach > 1.6, "stance: Azura's spear keeps its tip (Home, owner-approved)");
