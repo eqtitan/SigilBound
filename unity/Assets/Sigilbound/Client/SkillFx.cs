@@ -721,21 +721,22 @@ namespace Sigilbound.Client
             // faint glow particles that swell and fade), a faint see-through column, and sparkles spiralling up past the head.
             var P = HEAL;
             for (int i = 0; i < N(4); i++)
-                Spark(_over, pos + new Vector3(Random.Range(-0.15f, 0.15f), 0.5f + i * 0.35f, Random.Range(-0.15f, 0.15f)), new Vector3(0, 0.35f, 0), Hdr(P.Main, 0.28f), Random.Range(1.5f, 2.0f), Random.Range(0.8f, 1.0f));
+                Spark(_over, pos + new Vector3(Random.Range(-0.15f, 0.15f), 0.5f + i * 0.35f, Random.Range(-0.15f, 0.15f)), new Vector3(0, 0.35f, 0), Hdr(P.Main, 0.4f), Random.Range(1.5f, 2.0f), Random.Range(0.9f, 1.2f));
             Wall(pos, 0.45f, 0.5f, 1.4f, 2.3f, P.Main, 0.45f, (float)BattleFx.LifeOnTarget(1.0));
-            for (int i = 0; i < N(30); i++)
+            for (int i = 0; i < N(40); i++)
             {
                 float th = Random.Range(0, Mathf.PI * 2), r = Random.Range(0.25f, 0.6f), up = Random.Range(0.9f, 1.8f);
                 var at = pos + new Vector3(Mathf.Cos(th) * r, Random.Range(0.05f, 1.3f), Mathf.Sin(th) * r);
                 var swirl = new Vector3(-Mathf.Sin(th), 0, Mathf.Cos(th)) * Random.Range(0.3f, 0.6f);   // round the unit as they rise
-                Spark(_over, at, swirl + new Vector3(0, up, 0), Hdr(i % 3 == 0 ? P.Core : P.Main, 1), Random.Range(0.06f, 0.16f), Random.Range(0.8f, 1.3f));
+                Spark(_over, at, swirl + new Vector3(0, up, 0), Hdr(i % 3 == 0 ? P.Core : P.Main, 1), Random.Range(0.08f, 0.2f), Random.Range(1.0f, 1.5f));
             }
         }
 
         public void Buff(Vector3 pos, bool good)
         {
             var P = good ? GOLD : CURSE;
-            GroundFx(_dot, pos, 1.2f, 1.6f, P.Main, 0.4f, 0.9f);
+            // a soft glow at the body, not a disc on the ground (build 47464036142: buffs with a team heal read as rings under the heroes)
+            GroundFx(_dot, pos + Vector3.up * 0.9f, 0.9f, 1.3f, P.Main, 0.35f, 0.6f, 0, 0, true);
             for (int i = 0; i < N(22); i++)
             {
                 float th = Random.Range(0, Mathf.PI * 2), r = Random.Range(0.2f, 0.6f);
@@ -750,7 +751,7 @@ namespace Sigilbound.Client
             var P = AQUA;
             Dome(pos + Vector3.up * 0.85f, 0.6f, 1.05f, P.Main, (float)BattleFx.LifeOnTarget(1.2));
             GroundFx(_dot, pos + Vector3.up * 0.9f, 1, 1.5f, P.Main, 0.6f, 0.2f, 0, 0, true);
-            GroundFx(_rune, pos, 0.9f, 1.3f, P.Main, 0.6f, 0.8f, 1);
+            // no rune disc on the ground (build 47464036142: the shields that come with a team heal drew a ring under every hero)
         }
 
         // Damage-over-time tick: poison bubbles (and a coloured pulse) on the unit.

@@ -290,7 +290,10 @@ namespace Sigilbound.Client
             var t = Tex(n, n, "GroundPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[n * n];
             float sd = seed;
-            for (int y = 0; y < n; y++)
+            // Rows in parallel (build 47464036142: a floored arena's 512 px patch took 1.5-2.1 s of paint on CI, 5-6x a plain
+            // one). Every texel is pure maths on its own coordinates (no shared state), so the rows split across the cores.
+            System.Threading.Tasks.Parallel.For(0, n, y =>
+            {
                 for (int x = 0; x < n; x++)
                 {
                     // Unity's Plane maps u to -X and v to -Z; invert so world (wx, wz) lines up.
@@ -346,6 +349,7 @@ namespace Sigilbound.Client
                     c = L(c, horizon, Mathf.Max(Smooth(21f, 27.5f, wz + hn), Smooth(23f, 29.5f, Mathf.Abs(wx) + hn)) * 0.75f);
                     px[y * n + x] = C32(c);
                 }
+            });
             t.SetPixels32(px); t.Apply(true, true);
             return t;
         }

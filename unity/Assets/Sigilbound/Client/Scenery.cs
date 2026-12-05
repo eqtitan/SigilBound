@@ -313,11 +313,11 @@ namespace Sigilbound.Client
         public static string LastTiming = "";
 
         // ---------- the Titan's caldera (SCENERY.md section 4, art review H3) ----------
-        // A crater ridge: a ring of basalt wall behind and beside the arena with a thin line of glowing lava at its foot, and
+        // A crater ridge: a ring of basalt wall behind and beside the arena (the lava glows in the floor's seams near its foot), and
         // a lower back wall on the camera side; the floor is the basalt with live lava seams (Core/FloorPaint Basalt).
         // The wall is built in short chunks so the occluder pass can hide a chunk that blocks a camera.
-        public static readonly Vector3 CalderaCentre = new Vector3(0, 0, 6f);
-        public const float CalderaFoot = 17f, CalderaCrest = 19.5f, CalderaOuter = 22f, CalderaFrom = -15f, CalderaTo = 195f;
+        public static readonly Vector3 CalderaCentre = new Vector3(0, 0, FloorPaint.CalderaZ);
+        public const float CalderaFoot = FloorPaint.CalderaFoot, CalderaCrest = 19.5f, CalderaOuter = 22f, CalderaFrom = FloorPaint.CalderaFrom, CalderaTo = FloorPaint.CalderaTo;
         static bool InCalderaWall(float x, float z)
         {
             float dx = x - CalderaCentre.x, dz = z - CalderaCentre.z, r = Mathf.Sqrt(dx * dx + dz * dz);
@@ -327,19 +327,19 @@ namespace Sigilbound.Client
         // The crater closes behind the camera side too (owner, build 715 review: "no visible world edge or horizon curve"): a
         // lower, farther back wall, so the reverse Titan shots (over its shoulder toward the heroes) end in rock, not in the
         // ground plane's edge against the sky.
-        public const float BackFoot = 30f, BackCrest = 32.5f, BackOuter = 36f, BackFrom = 195f, BackTo = 345f;
+        public const float BackFoot = FloorPaint.CalderaBackFoot, BackCrest = 32.5f, BackOuter = 36f, BackFrom = 195f, BackTo = 345f;
         static void Caldera(Transform root, Biome th)
         {
             var parent = new GameObject("Caldera").transform; parent.SetParent(root, false);
             // The lava now runs in the basalt floor's seams (Core/FloorPaint Basalt): the old flat vein planes are gone.
             var rock = Materials.Lit(Color.Lerp(D(th.Rock, 0.9f), Palette.Hex(th.Sil), 0.35f), 0, 0.1f);
-            var glow = Materials.Glow(Palette.Hex("#3a1206"), Palette.Hex("#ff6a1a"), 1.2f);
-            Ridge(parent, "CalderaRidge", "LavaFoot", rock, glow, new System.Random(4242), 14, CalderaFrom, CalderaTo, CalderaFoot, CalderaCrest, CalderaOuter, 4.2f, 1.6f, 1.2f);
-            Ridge(parent, "CalderaBack", "LavaFootBack", rock, glow, new System.Random(5151), 10, BackFrom, BackTo, BackFoot, BackCrest, BackOuter, 2.6f, 1.4f, 0.8f);
+            Ridge(parent, "CalderaRidge", rock, new System.Random(4242), 14, CalderaFrom, CalderaTo, CalderaFoot, CalderaCrest, CalderaOuter, 4.2f, 1.6f, 1.2f);
+            Ridge(parent, "CalderaBack", rock, new System.Random(5151), 10, BackFrom, BackTo, BackFoot, BackCrest, BackOuter, 2.6f, 1.4f, 0.8f);
         }
         // A crater wall from angle `from` to `to` (degrees around CalderaCentre): `chunks` chunks, each a strip of quads across the
-        // wall's profile (foot, shoulder, crest, back), and a glowing lava line along its foot.
-        static void Ridge(Transform parent, string name, string footName, Material rock, Material glow, System.Random rng, int chunks, float from, float to,
+        // wall's profile (foot, shoulder, crest, back). No glowing line along the foot: build 47464036142 showed it as a thin bright
+        // ring round the whole arena, the "horizon curve" the owner asked to lose; the floor's seams run hot near the wall instead.
+        static void Ridge(Transform parent, string name, Material rock, System.Random rng, int chunks, float from, float to,
                           float footR, float crestR, float outerR, float h0, float hRand, float hWave)
         {
             const int per = 5;
@@ -348,7 +348,7 @@ namespace Sigilbound.Client
             for (int i = 0; i <= n; i++) crest[i] = h0 + hRand * (float)rng.NextDouble() + hWave * Mathf.Sin(i * 0.37f);
             for (int c = 0; c < chunks; c++)
             {
-                var verts = new List<Vector3>(); var tris = new List<int>(); var foot = new List<Vector3>(); var footTris = new List<int>();
+                var verts = new List<Vector3>(); var tris = new List<int>();
                 for (int j = 0; j <= per; j++)
                 {
                     int i = c * per + j;
@@ -359,16 +359,11 @@ namespace Sigilbound.Client
                     verts.Add(CalderaCentre + d * (footR + 1.1f + jit * 0.4f) + Vector3.up * h * 0.62f);
                     verts.Add(CalderaCentre + d * (crestR + jit * 0.5f) + Vector3.up * h);
                     verts.Add(CalderaCentre + d * outerR + Vector3.up * h * 0.45f);
-                    foot.Add(CalderaCentre + d * (footR - 0.7f) + Vector3.up * 0.04f);
-                    foot.Add(CalderaCentre + d * (footR + 0.15f) + Vector3.up * 0.04f);
                     if (j == 0) continue;
                     int b0 = (j - 1) * 4, b1 = j * 4;
                     for (int k = 0; k < 3; k++) { tris.AddRange(new[] { b0 + k, b0 + k + 1, b1 + k }); tris.AddRange(new[] { b1 + k, b0 + k + 1, b1 + k + 1 }); }
-                    int f0 = (j - 1) * 2, f1 = j * 2;
-                    footTris.AddRange(new[] { f0, f0 + 1, f1, f1, f0 + 1, f1 + 1 });
                 }
                 Strip(parent, name + c, verts, tris, rock, true);
-                Strip(parent, footName + c, foot, footTris, glow, false);
             }
         }
         static readonly Dictionary<string, Mesh> _calderaMeshes = new Dictionary<string, Mesh>(); // built once (fixed seed)

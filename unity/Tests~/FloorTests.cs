@@ -85,6 +85,24 @@ static class FloorTests
             }
         double glowing = seams / (double)all;
         check(tb.Floor == FloorKind.Basalt && FloorPaint.Wide(tb.Floor) && glowing > 0.004 && glowing < 0.08, $"Titan arena: basalt over the whole field with live lava seams ({glowing:P1} of it glowing)");
+        // under the crater walls the seams run hot in a ragged band (the old glowing foot strip read as a ring, build 47464036142)
+        int nearHot = 0, near = 0, midHot = 0, mid = 0;
+        for (int i = 0; i < 720; i++)
+        {
+            float a = i * 0.5f, ar = a * (float)Math.PI / 180, foot = FloorPaint.WallFoot((float)Math.Cos(ar) * 10, FloorPaint.CalderaZ + (float)Math.Sin(ar) * 10);
+            if (foot > 40) continue;
+            for (float dr = 0; dr < 1.6f; dr += 0.1f)
+            {
+                float rr = foot - 1.6f + dr, x = (float)Math.Cos(ar) * rr, z = FloorPaint.CalderaZ + (float)Math.Sin(ar) * rr;
+                var c = FloorPaint.Texel(tb.Floor, x, z, ground, D(tb.FloorA), D(tb.FloorB), D(tb.FloorC)); near++;
+                if (c.R > 0.5f && c.R > c.B * 2.5f) nearHot++;
+                float rm = foot * 0.5f; x = (float)Math.Cos(ar) * rm; z = FloorPaint.CalderaZ + (float)Math.Sin(ar) * rm;
+                c = FloorPaint.Texel(tb.Floor, x, z, ground, D(tb.FloorA), D(tb.FloorB), D(tb.FloorC)); mid++;
+                if (c.R > 0.5f && c.R > c.B * 2.5f) midHot++;
+            }
+        }
+        double nearShare = nearHot / (double)Math.Max(1, near), midShare = midHot / (double)Math.Max(1, mid);
+        check(nearShare > midShare * 1.5 && nearShare < 0.35, $"Titan arena: the seams glow more under the crater walls ({nearShare:P1}) than mid-floor ({midShare:P1}), as broken seams, not a solid line");
         string root = AppContext.BaseDirectory;
         for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
         if (root != null)
@@ -94,6 +112,9 @@ static class FloorTests
             var sc = Src("Scenery.cs"); var fx = Src("SkillFx.cs");
             check(sc.Contains("\"CalderaBack\"") && !sc.Contains("\"LavaVein\"") && sc.Contains("FloorPaint.Wide(th.Floor) ? WideFloorPx"), "Titan arena: the crater closes behind the camera, no flat lava strips, the field is painted sharp");
             check(!Body(fx, "public void LavaPool(").Contains("GroundFx") && !Body(fx, "public void Heal(").Contains("GroundFx"), "Titan breath and heals: no flat discs on the ground (flames, glow and sparkles instead)");
+            bool flatIn(string head) { var b = Body(fx, head); int i = 0; while ((i = b.IndexOf("GroundFx(", i)) >= 0) { int e = b.IndexOf(";", i); var call = b.Substring(i, e - i); if (!call.Contains("true")) return true; i = e; } return false; }
+            check(!flatIn("public void Buff(") && !flatIn("public void Shield("), "buffs and shields (which often come with a team heal): no flat disc on the ground, only glows that face the camera");
+            check(!sc.Contains("\"LavaFoot") && sc.Contains("CalderaFoot = FloorPaint.CalderaFoot"), "Titan arena: no glowing ring along the crater's foot; the walls stand where the floor's hot seams expect them");
         }
 
         // Home follows the real clock (owner, build 715 review): a warm camp at night, a small one at dusk, none by day; the fire
@@ -101,15 +122,19 @@ static class FloorTests
         check(HomeCampRules.Of(new SceneLight { Mood = Mood.Night, Night = true }) == HomeCampRules.Kind.Night && HomeCampRules.Of(new SceneLight { Mood = Mood.Dusk }) == HomeCampRules.Kind.Dusk
               && HomeCampRules.Of(new SceneLight { Mood = Mood.Day }) == HomeCampRules.Kind.None && HomeCampRules.FireIntensity(HomeCampRules.Kind.Night) > HomeCampRules.FireIntensity(HomeCampRules.Kind.Dusk),
               "Home camp: night is the warm camp, dusk a smaller one, day none");
-        double feet = HomeCampRules.ScreenY(0, HomeLayout.LineupNearZ), flameTop = HomeCampRules.ScreenY(HomeCampRules.FireFlameTop, HomeCampRules.Fire[2]), fireBase = HomeCampRules.ScreenY(0, HomeCampRules.Fire[2]);
-        check(flameTop > feet && fireBase < 0.86 && HomeCampRules.TorchX > HomeLayout.LineupHalfW && HomeCampRules.MoonYaw == 180f,
-              $"Home camp: the fire shows under the team's feet (flame top {flameTop:0.00} below feet {feet:0.00}, base {fireBase:0.00}), torches past the lineup, the moon behind the team");
+        double gap = HomeCampRules.FrontRowZ - HomeCampRules.Fire[2];
+        check(HomeCampRules.Fire[0] == 0 && gap > 0.6 && gap < 1.2 && HomeCampRules.TorchX > HomeLayout.LineupHalfW && HomeCampRules.MoonYaw == 180f && HomeCampRules.CampEdgeGlow < 1.25f /* NightLights.EdgeShipped */,
+              $"Home camp: the fire just in front of the front row ({gap:0.0} m), torches past the lineup, the moon behind the team, a subtler element glow than battles");
         if (root != null)
         {
             string Src2(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
             var ar = Src2("Arena.cs");
             check(ar.Contains("HomeCamp.Build(_scenery.transform, li, tier)") && ar.Contains("(home ? \"|home\" : \"\")") && Src2("App.cs").Contains("home: true") && Src2("BattleController.cs").Contains("home: true"),
                   "Home camp: built for Home only (battles in the same chapter never get it), kept with the menu arena");
+            var tc = Src2("App.TeamCamera.cs");
+            check(tc.Contains("HomeCamp.FireAt") && tc.Contains($"0.{(int)Math.Round(HomeCampRules.FrontRowZ * 100)}f + (i % 2)")
+                  && ar.IndexOf("NightLights.Build(_scenery.transform") < ar.LastIndexOf("CampLight(camp)") && ar.Contains("keptCamp"),
+                  "Home camp: the team camera frames the fire with the team (build 47464036142 left it under the nav bar), the camp light comes after the night lights, a kept arena brings its fire back");
         }
 
         // the least floor value at dusk and night, on every campaign stage
@@ -148,7 +173,8 @@ static class FloorTests
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
-                    float wx = (x / (N - 1f) * 2 - 1) * FloorPaint.Half, wz = -(y / (N - 1f) * 2 - 1) * FloorPaint.Half;
+                    float half = FloorPaint.Wide(b.Floor) ? 26f : FloorPaint.Half;   // a wide floor: out to the crater walls
+                    float wx = (x / (N - 1f) * 2 - 1) * half, wz = -(y / (N - 1f) * 2 - 1) * half + (FloorPaint.Wide(b.Floor) ? FloorPaint.CalderaZ : 0);
                     float e = MathF.Sqrt((wx / 5.4f) * (wx / 5.4f) + ((wz - 0.6f) / 5f) * ((wz - 0.6f) / 5f));
                     var ground = FloorRgb.Lerp(g1, worn, FloorPaint.Smooth(1.42f, 1.0f, e) * 0.92f) * (0.9f + 0.2f * FloorPaint.Fbm(wx * 1.6f, wz * 1.6f, 53, 3));
                     var c = FloorPaint.Texel(b.Floor, wx, wz, ground, a, bb, cc) * 2.2f;   // roughly the lit battle (key x floor lift)

@@ -10,16 +10,22 @@ namespace Sigilbound.Core
         public enum Kind { None, Dusk, Night }
         public static Kind Of(SceneLight li) => li == null ? Kind.None : li.Night ? Kind.Night : li.Mood == Mood.Dusk ? Kind.Dusk : Kind.None;
 
-        // Where (Home's menu camera, HomeLayout.MenuEye, looks at the team on z 0.6-1.1): the fire in front of the team,
-        // low on the screen under their feet; the torches just past the widest lineup's ends, a little behind it.
-        public static readonly double[] Fire = { 0, 0, -1.5 };
+        // Where: the fire just in front of the team's front row (App.TeamCamera: rows at z 0.25 and 1.1), and Home's team camera
+        // fits the fire too, so it is always on screen (build 47464036142: at z -1.5 the fitted camera left it under the nav bar);
+        // the torches just past the widest lineup's ends, a little behind it.
+        public static readonly double[] Fire = { 0, 0, -0.7 };
+        public const double FrontRowZ = 0.25;
         public const double FireFlameTop = 0.9, TorchX = 3.75, TorchZ = 1.9;
         // The fire's light: warm, from in front and below the faces.
         public static readonly double[] FireColor = { 1.0, 0.6, 0.3 };
         public static double FireIntensity(Kind k) => k == Kind.Night ? 2.6 : k == Kind.Dusk ? 1.3 : 0;
         public const double FireRange = 9, FireHeight = 0.7, TorchIntensity = 0.9, TorchRange = 4.5;
         // The heroes' fill (the character shaders' _SigilFillColor, no light cost): warm firelight on the camera side.
-        public static double Fill(Kind k) => k == Kind.Night ? 0.6 : k == Kind.Dusk ? 0.3 : 0;
+        public static double Fill(Kind k) => k == Kind.Night ? 0.9 : k == Kind.Dusk ? 0.4 : 0;
+        // The element-colour night edge glow (NightLights.EdgeGlow 1.25) at the camp: the firelight carries the faces now, and at
+        // full strength the glow turned the team cool and neon (build 47464036142), so the camp keeps it subtle.
+        public const float CampEdgeGlow = 0.6f;
+        public const float FlameNight = 1.3f, FlameDusk = 0.8f;
         public static readonly double[] FillColor = { 1.0, 0.68, 0.42 };
         // The moon behind the team (light travelling toward the camera): a cool rim on backs and shoulders.
         public const float MoonPitch = 32f, MoonYaw = 180f;

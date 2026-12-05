@@ -13,13 +13,16 @@ namespace Sigilbound.Client
         static readonly int ExtraId = Shader.PropertyToID("_SigilExtraLights");
         readonly List<Light> _lights = new List<Light>(); readonly List<float> _base = new List<float>();
         public static string Summary = "";
+        // Where the campfire stands while Home has one (App.TeamCamera fits it with the team), else null.
+        public static Vector3? FireAt;
+        public Vector3 Fire;   // this camp's fire (a kept menu arena brings it back)
 
         static Vector3 V(double[] p) => new Vector3((float)p[0], (float)p[1], (float)p[2]);
         static Color C(double[] c, double k = 1) => new Color((float)(c[0] * k), (float)(c[1] * k), (float)(c[2] * k));
 
         public static void Build(Transform scenery, SceneLight li, int tier)
         {
-            Summary = "";
+            Summary = ""; FireAt = null;
             var kind = HomeCampRules.Of(li);
             if (kind == HomeCampRules.Kind.None) return;
             var root = new GameObject("HomeCamp"); root.transform.SetParent(scenery, false);
@@ -51,7 +54,8 @@ namespace Sigilbound.Client
                 bed.transform.localPosition = at + new Vector3(0, 0.03f, 0); bed.transform.localScale = new Vector3(0.62f, 0.09f, 0.62f);
                 bed.GetComponent<Renderer>().sharedMaterial = ember;
             }
-            Flame(root.transform, at + new Vector3(0, 0.12f, 0), kind == HomeCampRules.Kind.Night ? 1f : 0.7f, tier);
+            Flame(root.transform, at + new Vector3(0, 0.12f, 0), kind == HomeCampRules.Kind.Night ? HomeCampRules.FlameNight : HomeCampRules.FlameDusk, tier);
+            FireAt = at; camp.Fire = at;
             camp.Add(root.transform, at + Vector3.up * (float)HomeCampRules.FireHeight, (float)HomeCampRules.FireIntensity(kind), (float)HomeCampRules.FireRange);
             // two torches beside the team
             if (SceneryKit.Ready && ramp != null)

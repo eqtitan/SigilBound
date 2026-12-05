@@ -261,6 +261,15 @@ namespace Sigilbound.Core
         // Owner, build 715 review: "a proper volcanic arena floor" (it was a flat grey void). Painted over all 90 m (Wide), so
         // there is no patch and no fade: the high Titan cameras see far past 14 m.
         public static bool Wide(FloorKind k) => k == FloorKind.Basalt;
+        // The crater (Client/Scenery Caldera uses these): its centre, the main wall's foot radius and arc (degrees round the
+        // centre, 0 = +x), and the lower back wall's foot on the camera side. Near a wall's foot the seams run hot in a ragged
+        // band, so the lava meets the rock without a drawn line (build 47464036142: the old glowing foot strip read as a ring).
+        public const float CalderaZ = 6f, CalderaFoot = 17f, CalderaFrom = -15f, CalderaTo = 195f, CalderaBackFoot = 30f;
+        public static float WallFoot(float x, float z)
+        {
+            float a = (float)(Math.Atan2(z - CalderaZ, x) * 180 / Math.PI); if (a < -90f) a += 360f;
+            return a >= CalderaFrom && a <= CalderaTo ? CalderaFoot : CalderaBackFoot;
+        }
         static FloorRgb Basalt(float x, float z, FloorRgb rock, FloorRgb dark, FloorRgb ash)
         {
             Cells(x, z, 1.7f, 421, 0.9f, out float f1, out float f2, out int ix, out int iz, out _, out _);
@@ -271,6 +280,8 @@ namespace Sigilbound.Core
             c = c * (0.75f + 0.25f * Smooth(0.04f, 0.25f, edge));                                            // plates dip toward the seams
             c = FloorRgb.Lerp(c, ash, Smooth(0.58f, 0.72f, Fbm(x * 0.25f + 3f, z * 0.25f, 431, 4)) * 0.55f);   // drifts of pale ash
             float hot = Smooth(0.42f, 0.56f, Fbm(x * 0.12f + 9f, z * 0.12f, 433, 3));                         // live seams in broad bands
+            float r = (float)Math.Sqrt(x * x + (z - CalderaZ) * (z - CalderaZ)), foot = WallFoot(x, z);
+            hot = Math.Max(hot, Smooth(foot - 3.4f, foot - 0.9f, r + (Fbm(x * 0.5f, z * 0.5f, 435, 3) - 0.5f) * 3f));   // hot under the walls
             float seam = 1 - Smooth(0.03f, 0.075f, edge), core = 1 - Smooth(0.008f, 0.03f, edge);
             c = FloorRgb.Lerp(c, dark * 0.6f, seam);                                                          // the cooled lip
             c = FloorRgb.Lerp(c, FloorRgb.Lerp(Ember, new FloorRgb(1f, 0.72f, 0.3f), core * 0.6f), core * hot);   // molten in the hot bands

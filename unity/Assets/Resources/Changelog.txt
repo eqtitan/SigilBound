@@ -11,7 +11,7 @@ change: Arena floors now fade into the ground stone by stone, with no hard edge,
 change: Saltreach Harbor has new boarded crates and rope-bound pier posts.
 change: The Titan fights on a volcanic floor of cracked basalt with glowing lava seams, inside a closed crater.
 change: The Titan's fire breath leaves the ground burning instead of flat glowing discs under your heroes.
-change: Healing shows as a soft green light and rising sparkles around the hero, with no ring on the ground.
+change: Healing shows as a soft green light and rising sparkles around the hero. Heals, shields and buffs no longer draw rings on the ground.
 new: Home follows your time of day. At dusk and night your team gathers at a warm campfire with torches, under the moon.
 
 ## 2026-12-04 | Brighter battles and a new Sigil Forge
