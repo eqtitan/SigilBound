@@ -1542,7 +1542,117 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
 
-## L153 - An upright neck rest pitched Nettle's head into his chest in every shared clip
+## L153 - "Access token is unavailable" is printed by green Unity runs too; the licence flake's real line is "assigned no seat"
+- Status: solved
+- Systems: ci
+- Symptom: the week of 2026-12-01 Unity jobs failed with what looked like licence trouble ("Access token is unavailable", "assigned no seat"); the APK job's retry covered only Maven's 429, linux-preview and windows had no retry at all, and a failed job meant a whole re-run by hand.
+- Cause: two different lines. "[Licensing::Module] Error: Access token is unavailable; failed to update" appears in every run, green ones included (run 47414855830 linux-preview, build 713), before the client refreshes its token, so it explains nothing; the six failures that showed it (e.g. run 47394524887) were smoke failures. The real flake is game-ci's "Unity processed the activation request but assigned no seat" / "did not grant a Personal seat" (run 47268870062 attempt 1, android): activation fails before Unity starts, so BuildScript never writes unity/Builds/build-errors.txt. A re-run (attempt 2) passed.
+- Fix: tools/ci/unity-build-why.sh, used after the first build step of android, linux-preview and windows (continue-on-error): no build-errors.txt = Unity stopped before the build script (licence, image, start-up) -> one retry after 2 minutes; a 429 in the file -> one retry after 3 minutes; any other error fails at once. The auto-revert re-runs a failed main run once when a job log has the seat line, a Maven 429 or a smoke tour that only hung (tools/release/rollback-core.mjs FLAKES), and never reverts for it.
+- Prevention: match a flake on the line that only failing runs print; check it against a green run's log first. CiWorkflowTests require the retry in all three Unity jobs; rollback-core.test.mjs pins the signatures, including that "Access token is unavailable" alone is not one.
+- Related: L005, L045, L024
+- Evidence: runs 47268870062 (attempt 1 seat failure), 47414855830 and 47394524887 (token line in green and smoke-failed runs); tools/ci/unity-build-why.sh
+
+## L154 - Reverting a stage merge by merge conflicts on shared docs; restore the files to the good build instead
+- Status: solved
+- Systems: ci, tests
+- Symptom: the first auto-revert dry run against build 591 (four merges after build 590) stopped with a conflict: `git revert -m 1` of the newest merge applied, the next one conflicted, first on today's main and then even on the failing commit itself.
+- Cause: (1) reverting on top of main reverted against two days of later work; (2) the stage's merges and a docs-only merge between them edited the same docs (LESSONS.md and the like), so undoing them one by one, skipping the docs merge, has no clean order.
+- Fix: one commit on the failing commit that puts every file the undone merges changed back to the tagged good build (git checkout <good> -- <files>; deleted when the good build lacked it), except files a kept docs commit also changed, which keep main's version (rollback-core.mjs revertPlan). Kept commits touch no build path by definition, so every build file is restored exactly: the build 577 replay (7 merges) gave build paths byte-identical to build 570.
+- Prevention: rollback-core.test.mjs covers revertPlan; ROLLBACK.md tells people to revert by restoring files from the build-NNN tag. Prove a revert tool on real history with --dry-run --as-of-run before trusting it.
+- Related: L013, L079
+- Evidence: side-session-notes rollback-dryruns A-591.txt and C-577.txt; tools/release/auto-revert.mjs makeRevertBranch
+
+## L155 - What the workflow token does starts no workflow: a bot's revert PR gets no checks and its merge no build
+- Status: decision
+- Systems: ci
+- Symptom: design check for the auto-revert (2026-12-04): a revert PR opened and merged with GITHUB_TOKEN would sit with no checks forever, and its merge to main would publish nothing.
+- Cause: GitHub's rule: events caused by GITHUB_TOKEN (push, pull_request, merge, tag) start no new workflow runs, except workflow_dispatch and repository_dispatch; workflow_run chains are also limited in depth.
+- Fix: the auto-revert dispatches the Unity workflow itself: task checks-only (new: the checks job alone, no Unity licence) on the revert branch, and task build-apk on main after the merge; a half-hourly schedule moves a revert along if a workflow_run event never arrives. No personal token or app needed.
+- Prevention: any automation that pushes or merges with the workflow token must dispatch the builds it needs and have a scheduled fallback; ROLLBACK.md explains it.
+- Related: L005, L079, L154
+- Evidence: .github/workflows/sigilbound-rollback.yml, sigilbound-unity.yml task checks-only, tools/release/auto-revert.mjs act()
+
+## L156 - The 0.25 s per-action hit-stop cap was a constant nothing enforced
+- Status: solved
+- Systems: animation, tests
+- Symptom: motion audit 2026-12-04: a 4-hit daggers flurry with a crit kill held 0.26 s, a 5-hit one 0.30 s, and a counter landing during an action added its own stop on top; the test "hit-stop: capped at 0.25 s" passed throughout.
+- Cause: `Impact.MaxHitStop` (MECHANICS.md 4.1) was declared and tested only as a number; each hold in ShowEvents was computed per contact with no running total, so the rule lived in the doc and in a constant, never in the code path that holds.
+- Fix: `Impact.StopBudget` per action (cap 0.25 x speed^0.45 scaled; holds starting on one frame overlap and cost it once); every hold in ShowEvents (contact, multi-hit, counter, fallback) goes through `GrantStop`; each action logs `SBBEAT action stop= cap=` and tools/unity-smoke-check.sh fails one over its cap.
+- Prevention: AnimStandardTests simulates 1-6 hits, with and without a counter, at 1x/2x/3x against the budget and checks every hold in BattleController is granted from it. A cap is enforced where the time is spent and measured in the real build, never only declared (same family as L118: test the source, not the constant).
+- Related: L118, L119
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Impact.cs StopBudget; fix/motion-gates
+
+## L157 - The beat tour measured whatever its 20 seconds happened to contain: only ultimates
+- Status: solved
+- Systems: animation, ci, qa
+- Symptom: the stage 12 beat tour (run 47398702070) logged 5 contacts, all ultimates (frames 181-830); no basic strike, counter, Solenne or Titan blow had ever been measured, yet the gate said "ok: every hit cue within one frame".
+- Cause: auto battles start with every ultimate ready, so a 20 s recording of a fresh fight is all ultimates; the gate counted pairs (2 or more) and never asked which kinds of action it had seen.
+- Fix: the tour records two more segments (beats-basics: skills 2-3 on cooldown and the team holding Counter, led by Solenne; beats-titan: the Titan practice fight), the first one unchanged for frame-matched comparisons; counters and the Titan's blows log their contact on the blow's frame; the gate requires 2 basic strikes, a counter, Solenne and a Titan blow, and pairs contacts with cues only inside a segment (a stale contact from one segment once could pair with the next segment's cue).
+- Prevention: a real-build tour states what it must cover and its gate checks the coverage, not only the count (as L128: read what a gate measured).
+- Related: L119, L128
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Client/ShotsMode.cs BeatSegment; tools/unity-smoke-check.sh beat block
+
+## L158 - Android Back's "Retreat?" dialog left the battle running, so the best-time clock ran under it
+- Status: solved
+- Systems: runtime, ui
+- Symptom: stage 12 gate (inhouse-2026-12-04-49bd567.md part 2c item 2): Back opened "Retreat?" but the fight and its clock went on behind it. "Leave battle" on the pause panel didn't have the problem, because the game was already paused.
+- Cause: the dialog had two ways in. The pause panel's way was already paused; `BackPressed` opened the same modal straight from live play and nothing paused it.
+- Fix: `AskRetreat` pauses when it isn't paused already and remembers that it did (`_retreatHold`). `DrawHud` resumes at the battle speed once the dialog closes without a retreat (Stay, or Back again). Opened from the pause panel, it stays paused.
+- Prevention: anything that interrupts a timed battle (dialogs, Back, app focus) goes through one pause path. When a time is compared, list every way into a dialog, not only the button path.
+- Related: L146, L150
+- Evidence: Client/BattleController.cs AskRetreat, ResumeAfterRetreat
+
+## L159 - An HD model that loaded fine earlier was evicted while its figure waited to build ("SBMODEL hd corvan: FAILED")
+- Status: solved
+- Systems: runtime, hero-models
+- Symptom: Corvan's HD model loaded fine, then later in the same run one figure logged "hd corvan: FAILED, falling back" and showed the stand-in.
+- Cause: `BuildHd` finds the cached model, then waits for a heavy-work frame (`HeavySlot`, step 149) before it counts itself in `Live`. In that wait the entry is idle, with the old `Used` time from when it was last shown. The battle start's `TrimSoon` (or another model finishing its load) ran `EvictIdle`, which frees the least recently used idle entries first, so Corvan went. The second lookup failed and the figure fell back.
+- Fix: a figure claims the entry before waiting (`HdEntry.Claimed`, and `Used` refreshed). `CachePolicy.Holding` counts a claim within 10 s as one user, so eviction skips it. A fresh load is claimed too. The early exits now trace why ("evicted while waiting to build", "its figure was removed").
+- Prevention: a cache entry is marked in use from the moment a consumer gets it, not after its first yield. CachePolicyTests has the case: an old, claimed model survives a trim.
+- Related: L032, L102
+- Evidence: Client/HeroModels.cs BuildHd, EvictIdle; Core/CachePolicy.cs Holding; Tests~/CachePolicyTests.cs
+
+## L160 - The clip tour guessed heroes from any "own" capitalized word: shared words hid heroes, place words added them
+- Status: solved
+- Systems: tests, ci
+- Symptom: "Tallow" (Ember Tallow and Tallow Firth) toured neither hero by that word, and a What's New line about "the Ember Orchard" would tour the Orchard Warden. "Gale heroes" toured Gale Stormbearer.
+- Cause: `ClipTour.HeroesNamed` treated any capitalized word that appears in only one hero's name as that hero's name. That holds for no fixed set of words: places, elements and modes share them.
+- Fix: a hero is named by its full name, or by a word in the kept `ClipTour.Aliases` list (first names that are only names), and only when that word is in exactly one hero's name. The workflow's `clip_heroes` input (from PR #93) can name any batch by hand.
+- Prevention: TearCheckTests: two heroes sharing a word are both toured when named in full, place and element words tour nobody, and every alias is a word of exactly one hero's name. When matching names in free text, use an explicit list, not a uniqueness guess.
+- Related: L128
+- Evidence: Core/Rig/TearCheck.cs ClipTour.HeroesNamed, Aliases; Tests~/TearCheckTests.cs
+
+## L161 - The hero page sized its 3D stage in UI units while the camera framed the hero by screen fraction
+- Status: solved
+- Systems: ui
+- Symptom: B8 (stage 11 and 12 gates): on phone portrait the Level panel covered the hero below the shoulders, and the "Drag to spin" hint sat on their legs under the panel.
+- Cause: DrawHero left a fixed 230-unit gap, while the menu camera (fixed vertical FOV) put the hero at the same fraction of the screen height. A tall portrait screen has more units, so the panel started higher on the hero.
+- Fix: in portrait the stage is 42% of the content height, and the camera is fitted to the whole hero, turned any way, inside that band (`App.FitHeroCamera`, the same `BattleLine.Fit` the Home team camera uses). The hint sits under the feet. A 6-star hero shows "Fully ascended!" and no disabled "Rank Up to 7★" (B6).
+- Prevention: when UI leaves room for something drawn in 3D, fit the camera to that room (NDC box). Don't trust a fixed gap to line up with a fixed camera at every shape.
+- Related: L143, L142
+- Evidence: Client/Screens.cs DrawHero; Client/App.TeamCamera.cs FitHeroCamera
+
+## L162 - `node --test tools/release/` passed on the laptop and failed every CI checks job: Node 22 reads a folder as a module
+- Status: solved
+- Systems: ci, tests
+- Symptom: PR #110 (rollback) was red from its first push (run 47433073680), and once stage 15 merged it, every step's checks job failed too (runs 47436354877, 47436356220, 47436353352), as did each PR's stage-labels run: "Cannot find module '.../tools/release'". Locally the same command passed 17 tests.
+- Cause: the laptop runs Node 26, where `node --test <folder>` runs the tests inside it; the workflows pin Node 22 (setup-node), which treats the argument as a module path. The PR was opened without a green checks run, and the release train merged it into the stage before reading its own CI.
+- Fix: both workflows run `node --test tools/release/*.test.mjs` (the shell expands the files; works on every Node version); stage 15 step 1 commit 6f2761a, carried into steps 2 and 3 by merges.
+- Prevention: the release train reads each PR's latest checks conclusion before cutting a stage, and a red PR is fixed on its own step first. New CI commands are tried on the runner's Node version (the setup-node line), not only on the laptop's.
+- Related: L001, L005
+- Evidence: runs 47433073680, 47436354877, 47436354982; .github/workflows/sigilbound-unity.yml checks job; .github/workflows/sigilbound-pr-labels.yml
+
+## L163 - A layout gate that failed in one build and passed in the next: the placer could still return a spot on a bar
+- Status: solved
+- Systems: ui, runtime, tests
+- Symptom: the stage 15 layout gate logged "matrix-battle-10-6-start numbersOnBars=1 BROKEN" at 2520x1080 and 2048x1536 (run 47433832882, PR #111); main's own build passed the same shapes, and the offline number test passed throughout.
+- Cause: two timing holes. (1) NumberLayout.PlaceBattle's last resort, when every shrunk spot was taken, returned the full-size spot ON a bar, so a random spread or one extra live number decided the count. (2) Numbers are placed once, in screen pixels; at a battle's start the camera backs off and bars find new room as models load, so a bar could move onto a number already floating, and the count ran in the same frame.
+- Fix: bars (with the intent chips inside them) are hard obstacles: PlaceBattle tries each size with the other numbers, then each size ignoring the numbers, then just above the bar row over the unit (if still not an Orphan), else show=false and Vfx does not draw it. Vfx.KeepOffBars, called by BattleController right after it sets the bars and before it counts, reflows any live number a bar now covers from its re-projected anchor (NumberLayout.Reflow) or removes it.
+- Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
+- Related: L127, L001
+- Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - An upright neck rest pitched Nettle's head into his chest in every shared clip
 - Status: solved
 - Systems: hero-models, rig-runtime, character-td
 - Symptom: Nettle's re-rig (arms fixed) showed his head bowed down with the snout hidden and the cheek fur stretched into a sheet in Sword_Attack, Crouch_Idle and Sword_Idle; the shipped model's head was rolled sideways in the same frames.
@@ -1552,7 +1662,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L065, L071, L072, L019, L033
 - Evidence: branch aaa/nettle-rerig (commit 9f679a04), run 47250843820; i3d_landmarks_portrait.py BATCH["nettle"], _libspine
 
-## L154 - Image-to-3D bodies came back with their hidden side guessed pale or black
+## L165 - Image-to-3D bodies came back with their hidden side guessed pale or black
 - Status: solved
 - Systems: art-pipeline, hero-models
 - Symptom: from behind, remodelled Holt's whole right side and pelt back were pale grey, Odo's frog hood back and bare back near-black and Barley's fleece back grey; at battle distance they read as a different costume from the front.
@@ -1562,7 +1672,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L098, L104
 - Evidence: branch aaa/remodels-4 (commit 3570ad46), run 47257375069; docs/sigilbound/art/aaa/remodels-1203/
 
-## L155 - Steel glared white at night: the metal reflection used a fixed daylight studio
+## L166 - Steel glared white at night: the metal reflection used a fixed daylight studio
 - Status: solved
 - Systems: hero-models, sky
 - Symptom: owner report: Ulfgar's blade turns white at night.
@@ -1572,7 +1682,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L104, L060, L023
 - Evidence: branch aaa/small-fixes-7 (commit 65c1da93), run 47261165215
 
-## L156 - Pieces bound to a bone they don't sit on: a spearhead on the other hand, studs on the chest, fingertips on the thighs
+## L167 - Pieces bound to a bone they don't sit on: a spearhead on the other hand, studs on the chest, fingertips on the thighs
 - Status: solved
 - Systems: hero-models, character-td, tooling
 - Symptom: Rook's spare spearhead floated a metre from him in every clip; Bastian's shoulder-band studs hung in the air when he swung; remodelled Holt's claw tips and Odo's fingertips stayed at the hips; Nettle's left fist and grip rode the pelvis and thigh.
@@ -1582,7 +1692,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L129, L123, L065, L091
 - Evidence: branches aaa/nettle-rerig, aaa/remodels-4, aaa/small-fixes-7; piece_seat.json rook/bastian
 
-## L157 - Trimming heroes into their rarity bands: LOD1 hits a floor of tiny pieces, and image-to-3D soups don't simplify
+## L168 - Trimming heroes into their rarity bands: LOD1 hits a floor of tiny pieces, and image-to-3D soups don't simplify
 - Status: open
 - Systems: hero-models, build-pipeline, tooling
 - Symptom: after decimate-hd.mjs trimmed Bastian 25.0k -> 18.8k, his LOD1 stayed at ~11.6k triangles = 62% of LOD0 (the LOD1 test allows 30-60%); Augustin would not go under 24.4k at any error.
@@ -1592,7 +1702,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L085, L116, L074
 - Evidence: branch aaa/small-fixes-7 (decimate-hd.mjs, prepare-models makeLod1)
 
-## L158 - A fur mantle fused into an image-to-3D body tears in overhead swings, and no weight rule fixes it
+## L169 - A fur mantle fused into an image-to-3D body tears in overhead swings, and no weight rule fixes it
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: Holt's remodel (aaa/remodels-4) passed offline review with a note, but in two real builds (runs 47257375069 and 47268870062) his shoulder pelt stretched into floating shards in Sword_Attack frames 2-3, front and back (area 3024).
@@ -1600,19 +1710,19 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: the body was generated again without the mantle (nano-banana edit of the body image, the concept as reference) and the mantle generated alone as a ring with an open neck hole; accessory_attach.py's new `mantle` socket puts it round the neck, rigid on spine_03 (--size 1.1, --fwd 0.05, --lift 0.06); i3d_refit drops chips under 300 vertices on Holt. Sword_Attack 3028 -> 2282 offline with no shards in any frame; Holt was taken out of #96 meanwhile (owner, 2026-12-04).
 - Prevention: generate every collar, mantle, pauldron or hood that stands off the body as its own item (art pipeline 1b), even when it looks like part of the outfit. When the first weight rule only moves a tear, stop tuning and rebuild the part separately. A mantle narrower than the shoulders hides inside the body: size it from the shoulder cross-section, not the shoulder joints.
 - Related: L131, L039, L008
-- Evidence: docs/sigilbound/art/aaa/remodels-1203/holt_before_after.jpg; unity/Tools~/blenderforge/accessory_attach.py (mantle); unity/Tools~/blenderforge/build_remodels_1203.sh; side-session-notes holt-pelt-2026-12-04.md. Note: PR #95 and #97 also use L158; whichever merges later renumbers (L013).
+- Evidence: docs/sigilbound/art/aaa/remodels-1203/holt_before_after.jpg; unity/Tools~/blenderforge/accessory_attach.py (mantle); unity/Tools~/blenderforge/build_remodels_1203.sh; side-session-notes holt-pelt-2026-12-04.md. Note: PR #95 and #97 also use L169; whichever merges later renumbers (L013).
 
-## L159 - A hero's three identity sources disagree: the portrait, the hero sheet and the shipped model
+## L170 - A hero's three identity sources disagree: the portrait, the hero sheet and the shipped model
 - Status: decision
 - Systems: art-pipeline, hero-models
 - Symptom: preparing remodel wave 1, Mira's portrait shows brown hair and a big scallop-shell shield, her hero sheet (`art/heroes/mira.md`) says a teal ponytail and a round shell-studded shield, and the shipped kit model has teal hair, a small round shield and a long stick. Pell (brown hair vs copper), Ysolde (short brown bob and two chain flails vs long crimson hair and a whip), Hask (no emblem vs a stag-antler emblem) and Kettle (two hooks vs one) differ the same way.
 - Cause: the portraits were generated after the hero sheets and drifted from them; the kit builder followed the sheets. Players see the portrait on every card and summon screen.
 - Fix: concepts are made with the portrait as the image reference (`fal_image.py --ref portrait_<id>.jpg`): option A follows the portrait exactly, option B keeps the sheet or shipped-model detail where they differ, and the owner picks (remodels/wave1/README.md).
 - Prevention: before a remodel prompt, lay the portrait, the hero sheet's Concept section and a render of the shipped model side by side and list the differences; never let a text description silently override the portrait (ART_DIRECTION 1.5). After the pick, update the hero sheet to match.
-- Related: L009, L154
+- Related: L009, L165
 - Evidence: docs/sigilbound/art/remodels/wave1/*_options.jpg; docs/sigilbound/art/aaa/common-3/mira_all_front.jpg (shipped Mira)
 
-## L160 - Every new worktree fails the art setup check: the bpy venv lives in the worktree, and system Python has no Pillow
+## L171 - Every new worktree fails the art setup check: the bpy venv lives in the worktree, and system Python has no Pillow
 - Status: solved
 - Systems: art-pipeline, tooling
 - Symptom: `tools/art-setup.ps1 -Unattended -Check` failed "venv missing" in a fresh worktree although the laptop had passed before, and `sheet.py` failed with "No module named PIL" under the system Python 3.13.
@@ -1622,7 +1732,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L130, L143
 - Evidence: this session's setup log (`~/.sigilbound/art-setup.log`, no keys)
 
-## L161 - A hard edge in a weight rule stretches into a band: grade rigid and blended shares instead
+## L172 - A hard edge in a weight rule stretches into a band: grade rigid and blended shares instead
 - Status: solved
 - Systems: hero-models, character-td, art-pipeline
 - Symptom: remodel wave 1 (2026-12-04). Kettle's long coat tore 2600 cm2 between his legs in Jog, Hit_Kneel and Death01 with a constant pelvis share (0.5-0.7) on the coat; Mira's coat tore 1300 cm2 at the knee; Ysolde stretched 1558 cm2 in a band at 1.18 m (where a "chest 70% to spine_03" rule ended) and at 1.55 m (where a rigid head began).
@@ -1632,52 +1742,52 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L018, L047, L146
 - Evidence: unity/Tools~/blenderforge/build_remodels_w1.sh, BATCH kettle/mira/ysolde/wren; scratchpad tear views (kettle_tz, ys_tv)
 
-## L162 - Bone heat gives cloth to the nearest bone, not its own: jaws on the collarbones, skirt edges on the hands
+## L173 - Bone heat gives cloth to the nearest bone, not its own: jaws on the collarbones, skirt edges on the hands
 - Status: solved
 - Systems: hero-models, character-td, art-pipeline
 - Symptom: remodel wave 1. Ysolde and Wren read with their heads tipped back in every idle; Ysolde's chest arched back; dark shards flew round Ysolde's fists and knees.
 - Cause: i3d_rig's bone heat weights by distance: the jaw and bob ends (1.45-1.62 m) were 74% (Ysolde) and 65% (Wren) on the clavicles, her bodice 43% on the clavicles, and the skirt's side edges (0.56-0.80 m) and two loose back tails nearest the hanging hands went to the hands. The T-pose tear then cut those skirt bits loose and the fists carried them.
-- Fix: rigid Head above the chin (graded below, L161), the chest graded onto spine_03, skirt sides and tails rigid on the pelvis, and i3d_refit minIsland 300 for the chips the tear had already cut.
+- Fix: rigid Head above the chin (graded below, L172), the chest graded onto spine_03, skirt sides and tails rigid on the pelvis, and i3d_refit minIsland 300 for the chips the tear had already cut.
 - Prevention: after every i3d rig, print the dominant bone per height band (a 1.45-1.62 m band under 50% Head, or a chest band mostly clavicles, is a fault) and list the separate pieces with their bones (anything on a hand bone that is not the hand or its item is a fault). A head that "looks up" while every bone matches another hero's is weights or facing (L048), never the clip.
 - Related: L065, L071, L048
 - Evidence: BATCH ysolde/wren rules; tear_check "float" pieces before/after (309 and 150 vertices on the hands -> none)
 
-## L163 - Arms generated against the body tear at the flanks; regenerate the base body in an A-pose
+## L174 - Arms generated against the body tear at the flanks; regenerate the base body in an A-pose
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: remodel wave R1. Wenna's first base body (turtle, arms hanging against her hips) tore 7700 cm2 along both flanks in Sword_Attack and Jog offline; hand and wrist rigid rules did not help. Marrow's raised casting arm read as a flat strip from behind in Spell_Simple_Shoot.
 - Cause: TRELLIS joins arms that touch the torso into one surface, so bone heat splits that surface between arm and spine and every arm swing stretches it. The concept pose ("arms slightly away") is not enough on squat or bulky characters.
 - Fix: Wenna's body was edited from her own body image (fal nano-banana, the body as the only reference) to a standard A-pose: "both arms held out to the sides and angled DOWN 40 degrees below horizontal ... hands at the height of her belt, never above the shoulders". 7727 -> 3076 cm2, the flanks clean. "Raised out at 45 degrees" gave a Y-pose with the hands above the head; three tries for Marrow (with and without Wenna's A-pose as a second, pose-only reference) kept his arms down, so he kept his first body and the arm is judged in the real build.
 - Prevention: before TRELLIS, check the body image for daylight between each arm and the torso from armpit to hand; if there is none, edit the body to the A-pose wording above first (4c) instead of tuning weights. Read xsec at mid-height: one continuous span from arm to arm means fused arms.
-- Related: L162, L161, L131
+- Related: L173, L172, L131
 - Evidence: unity/Tools~/artgen/sources/wenna/wenna_body_prompt.txt (and wenna_body_v1_cut.png); tear_check wenna 7727 -> 3076; docs/sigilbound/art/remodels/r1/README.md
 
-## L164 - A part made to sit on the back needs turning, seating on the back surface and the right bone
+## L175 - A part made to sit on the back needs turning, seating on the back surface and the right bone
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: remodel wave R1. Wenna's shell came out of TRELLIS lying dome-up along the depth axis (scaled by its depth and floating 15 cm behind her); Fennick's rocket pack and Astrid's wings hung 10 cm off their backs; in idle the shell rode up over her head.
 - Cause: TRELLIS picks its own axes for an object seen from behind (L048); accessory_attach's back socket centred the item at a fixed offset from spine_03 and ignored the body; the deepest back point in the item's height range was hair or a hump; a squat turtle's back is weighted to spine_01/02, so a shell on spine_03 swings apart from it.
 - Fix: accessory_attach.py rigid items take --pitch / --yaw (turn first), --lift / --fwd, and --bone; the back socket seats the item's front face 1.5 cm into the back surface, using the median over 4 cm slices of the deepest back point (hair and humps ignored). Wenna: --pitch -90 --bone spine_02 --lift 0.17 --fwd -0.06; Fennick --yaw -90 --lift 0.15; Astrid --yaw 180. The loose/float flags on all three cleared.
 - Prevention: render a raw back item from front, side, top and back before attaching it, and pick --pitch/--yaw from that; bind a back part to the spine bone that carries most of the back's weight (the refit's dominant-bone line), not always spine_03.
-- Related: L048, L158, L091
+- Related: L048, L169, L091
 - Evidence: unity/Tools~/blenderforge/accessory_attach.py (back seat, --pitch/--yaw/--bone); build_remodels_r1.sh; tear_check loose 1244/876/992 -> 0
 
-## L165 - A shield on the forearm socket faced along the arm: a tray under the hand, not strapped on the outer forearm
+## L176 - A shield on the forearm socket faced along the arm: a tray under the hand, not strapped on the outer forearm
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: owner, approving remodel wave 1 (2026-12-04): "shields go on the outer forearm". Hask's heater and Mira's scallop hung flat under the hand like a tray in Idle (top view: the face pointing at the floor) yet looked right in Sword_Idle, where the forearm points forward; offline sweeps, the tear gate and the real build all passed them.
 - Cause: accessory_attach's `shield_arm` turned the shield's face to +X, the forearm's own axis in the bind T-pose, so the shield sat across the arm like a disc on a stick. No check looks at which way a rigid item faces.
 - Fix: new `shield` socket: the shield's back on the back of the forearm (the side facing up in the T-pose, out when the arm hangs), face out, its top toward the elbow (point-up looked wrong on Hask's heater), seated on the measured forearm surface; `--shield-roll` turns the side if a rig differs. Hask and Mira rebuilt with it; owner rule written into the character-td skill, the art-pipeline skill, SKELETON_LIBRARY and the remodel brief.
 - Prevention: every shield uses `shield`; review it from the side and the top in Idle_Loop (arm hanging) as well as Sword_Idle: face out, strapped to the outer forearm, point down. Brega (12-03, `shield_arm`) needs the same rebuild.
-- Related: L091, L164, L008
+- Related: L091, L175, L008
 - Evidence: unity/Tools~/blenderforge/accessory_attach.py (shield); build_remodels_w1.sh; docs/sigilbound/art/remodels/wave1/owner/
 
-## L166 - Real-build faults no weight rule fixed: a T-pose body from the concept, thumbs on the hands, a robe on chains
+## L177 - Real-build faults no weight rule fixed: a T-pose body from the concept, thumbs on the hands, a robe on chains
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: R1's real build (47464730497): a pale band over Marrow's hip in Sword_Attack's lunge, a thin flap off Wenna's right wrist in Hit_Kneel, and Lune's knee-length robe standing up stiffly when she lay in Death01. Four weight rules on Marrow and two on Wenna each left the fault in place (or traded it for holes).
 - Cause: Marrow's arms hung with the fists on his hips (one surface at 0.76-0.86 m), and his body was decimated from 19k to 15k so the hip was a few big triangles. Wenna's thumbs hang below the wrist (x 0.75-0.83, i3d_xsec) inside the zone bone heat splits between hand and forearm. Lune's robe was graded onto the pelvis only, so it never swings or lies down.
 - Fix: Marrow's body was generated again from his CONCEPT (not his body image) as a "strict T-POSE, arms stretched straight out sideways" (marrow_body_prompt.txt): it worked first time after three "edit the body to an A-pose" tries kept his arms down. Full TRELLIS detail (no decimation); its thumbs (separate islands) locked to the hands; the red molten wash TRELLIS guessed for his hidden back repainted to stone with i3d_repaint_pale --hot (crack lines kept). Wenna: hands with thumbs rigid from x 0.78, graded in over 0.62-0.78 (loose 51 -> 0, holes 863 -> 5). Lune: the robe's front and back below the hips picked by physics_rig boxes (split at z 0, no cut: `cut` shredded a full robe into strips), on cape chains from the pelvis with the floor band (SpringRigs lune:cape).
 - Prevention: when the body image keeps the arms down, regenerate from the concept with T-pose wording; read xsec at the hands for thumb spans in front of the wrist and put them on the hand rule; a robe or skirt that must lie down needs chains (boxes for fused panels without `cut`, or the gown wave's separate cloth).
-- Related: L163, L161, L154, L040, L043
+- Related: L174, L172, L165, L040, L043
 - Evidence: BATCH marrow/wenna; models/physics/overrides.json lune; build_remodels_r1.sh (repaint --hot); docs/sigilbound/art/remodels/r1/README.md

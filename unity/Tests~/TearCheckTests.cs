@@ -98,8 +98,19 @@ static class TearCheckTests
         var stage = Changelog.Parse("## 2026-12-02 | Numbers\nfix: numbers.\n## 2026-12-01 | Wings\nfix: Gale Stormbearer's wings.\n## 2026-11-30 | Old\nfix: Corran.\n");
         check(ClipTour.HeroesNamed(ClipTour.Newest(stage), heroes).SequenceEqual(new[] { "stormbearer" }), "cliptour: a stage's merges from the day before are toured too, not only the top date (L128)");
         var named = ClipTour.HeroesNamed(newest, heroes);
-        check(named.SequenceEqual(new[] { "stormbearer", "corran", "wren" }), "cliptour: heroes named in order of mention, by full name or an own capitalized word (got " + string.Join(",", named) + ")");
+        check(named.SequenceEqual(new[] { "stormbearer", "corran", "wren" }), "cliptour: heroes named in order of mention, by full name or an alias (got " + string.Join(",", named) + ")");
         check(!ClipTour.HeroesNamed(Changelog.Parse("## d | x\nfix: Hollow and Sister and the wren.\n"), heroes).Any(), "cliptour: shared or title words and lower-case words name no hero");
+        // Full names or the alias list (stage 12 follow-up): a word two names share no longer hides a hero named in full, and a
+        // place or element word that is also in one hero's name tours nobody.
+        var fire = new[] { new HeroDef { Id = "ember", Name = "Ember Tallow" }, new HeroDef { Id = "tallow", Name = "Tallow Firth" }, new HeroDef { Id = "warden", Name = "Orchard Warden" },
+                           new HeroDef { Id = "stormbearer", Name = "Gale Stormbearer" }, new HeroDef { Id = "corran", Name = "Corran Hollowhorn" } };
+        var both = ClipTour.HeroesNamed(Changelog.Parse("## d | Candles\nfix: Ember Tallow's wax and Tallow Firth's torch.\n"), fire);
+        check(both.SequenceEqual(new[] { "ember", "tallow" }), "cliptour: two heroes who share a word are both toured when named in full (got " + string.Join(",", both) + ")");
+        var places = ClipTour.HeroesNamed(Changelog.Parse("## d | Orchard\nnew: the Ember Orchard's best times; Gale heroes hit harder; Tallow candles.\n"), fire);
+        check(places.Count == 0, "cliptour: 'Ember Orchard', 'Gale' and a shared 'Tallow' tour nobody (got " + string.Join(",", places) + ")");
+        check(ClipTour.HeroesNamed(Changelog.Parse("## d | x\nfix: Corran's staff.\n"), fire).SequenceEqual(new[] { "corran" }), "cliptour: an alias names its one hero");
+        var badAlias = ClipTour.Aliases.Where(w => GameData.Heroes.Count(h => h.Name.Split(' ', '-', ',').Contains(w)) != 1).ToList();
+        check(badAlias.Count == 0, "cliptour: every alias is a word of exactly one hero's name: " + string.Join(" ", badAlias));
 
         string dir = AppContext.BaseDirectory, root = null;
         for (int i = 0; i < 8 && dir != null && root == null; i++, dir = Path.GetDirectoryName(dir))
