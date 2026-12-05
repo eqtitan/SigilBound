@@ -49,13 +49,16 @@ namespace Sigilbound.Core
             var u = now.ToUniversalTime();
             return u.Date.AddDays(1) - u;
         }
+        // Hours and minutes to the real reset, "5h 12m" (owner, build 715 review: rounding up to whole hours read "24h" for
+        // most of the first hour after the reset, as if the timer were 24 h from the claim). Minutes are rounded up, so 59m30s
+        // left reads "1h", not "60m"; whole hours drop the minutes.
         public static string Countdown(DateTime now)
         {
             var t = ResetIn(now);
-            // Minutes rounded up first: 59m30s left reads "1h", not "60m" (stage 12 QA note).
             int mins = Math.Max(1, (int)Math.Ceiling(t.TotalMinutes - 1e-9));
-            if (mins >= 60) return $"{(int)Math.Ceiling(mins / 60.0 - 1e-9)}h";
-            return $"{mins}m";
+            if (mins < 60) return $"{mins}m";
+            int h = mins / 60, m = mins % 60;
+            return m == 0 ? $"{h}h" : $"{h}h {m}m";
         }
 
         // Every daily quest claimed: the card collapses to one line.

@@ -133,7 +133,8 @@ namespace Sigilbound.Client
         sealed class Num
         {
             public Transform T; public TextMesh Main, Shadow, Tag, TagShadow; public TextMesh[] OutMain, OutTag;
-            public NumBox Box; public float Depth, Rise, Age, Life, Up, MainW, TagW, AX, AY, H, Th; public Color C, TagC;
+            public NumBox Box; public float Depth, Rise, Age, Life, Up, MainW, TagW, AX, AY, H, Th, Lift; public Color C, TagC;
+            public bool Word;   // a status word: its own slot above the numbers (NumberLayout.WordLift)
             public Vector3 W;   // its anchor in the world: re-projected when its bar moves under it (KeepOffBars)
         }
         readonly List<Num> _nums = new List<Num>();
@@ -171,7 +172,7 @@ namespace Sigilbound.Client
                 if (sp.z > 0.1f) { n.AX = sp.x; n.AY = sp.y; }
                 _live.Clear(); foreach (var o in _nums) if (o != n && o.T != null) _live.Add(new NumBox(o.Box.X, o.Box.Y + o.Up, o.Box.W, o.Box.H));
                 var box = n.Box; double rise = n.Rise;
-                if (!Core.NumberLayout.Reflow(ref box, ref rise, k, n.AX, n.AY, _live, Screen.width, Screen.height, TopBand, Plates))
+                if (!Core.NumberLayout.Reflow(ref box, ref rise, k, n.AX, n.AY + n.Lift, _live, Screen.width, Screen.height, TopBand, Plates))
                 {
                     _nums.RemoveAt(i); Destroy(n.T.gameObject); n.T = null;   // Float sees T == null and stops
                     continue;
@@ -181,6 +182,41 @@ namespace Sigilbound.Client
             }
         }
         float TopBand => Mathf.Max(Screen.height * 0.12f, TopPx);
+
+        // The numbers on screen as obstacles for a new one: numbers of the same kind where they are now, the other kind (words
+        // for a number, numbers for a word) as the whole band they still have to rise through.
+        void LiveFor(bool word, Num except)
+        {
+            _live.Clear();
+            foreach (var n in _nums)
+            {
+                if (n == except || n.T == null) continue;
+                var now = new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H);
+                _live.Add(n.Word == word ? now : Core.NumberLayout.Swept(now, n.Rise * (1 - Mathf.Clamp01(n.Age / n.Life))));
+            }
+        }
+        readonly List<NumBox> _otherKind = new List<NumBox>();
+        // Whether a word box (with its rise) would cross a number's remaining band: then it is not drawn (never overlapping).
+        bool CrossesNumbers(NumBox b, double rise, Num except)
+        {
+            _otherKind.Clear();
+            foreach (var n in _nums)
+                if (n != except && n.T != null && !n.Word)
+                    _otherKind.Add(Core.NumberLayout.Swept(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H), n.Rise * (1 - Mathf.Clamp01(n.Age / n.Life))));
+            return Core.NumberLayout.OnBars(b, rise, _otherKind);
+        }
+
+        // A number follows the point it was placed for when the camera moves (the Titan's cinematic camera: "174 RESIST" floated
+        // in empty sky, build 715) and is hidden while that point is off screen or behind the camera.
+        bool Follow(Num n)
+        {
+            var sp = _cam.WorldToScreenPoint(n.W);
+            if (sp.z <= 0.1f || sp.x < 0 || sp.x > Screen.width || sp.y < 0 || sp.y > Screen.height) return false;
+            float dx = sp.x - n.AX, dy = sp.y - n.AY;
+            if (Mathf.Abs(dx) + Mathf.Abs(dy) > 0.5f) { n.Box = new NumBox(n.Box.X + dx, n.Box.Y + dy, n.Box.W, n.Box.H); n.AX = sp.x; n.AY = sp.y; }
+            n.Depth = sp.z;
+            return true;
+        }
         public int NumbersOnStillBars()
         {
             var live = new List<NumBox>(_nums.Count);
@@ -225,21 +261,24 @@ namespace Sigilbound.Client
                 g.anchors.Add(new Vector2(sp.x, sp.y));
                 float gx = 0, gy = float.MinValue; foreach (var a in g.anchors) { gx += a.x; gy = Mathf.Max(gy, a.y); }
                 gx /= g.anchors.Count;
-                _live.Clear(); foreach (var n in _nums) if (n != g.num) _live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
-                // At its drawn size; when the group has no spot off the bars it keeps the one it has.
-                var gb = Core.NumberLayout.PlaceBattle(gx, gy, g.num.Box.W, g.num.Box.H, _live, Screen.width, Screen.height, top, g.num.Rise, 0, Plates, out double gr, out _, out bool gShow);
-                if (gShow) { g.num.Box = gb; g.num.Rise = (float)gr; g.num.AX = gx; g.num.AY = gy; }
+                LiveFor(true, g.num);
+                // At its drawn size, in the word slot; when the group has no spot off the bars and the numbers it keeps the one it has.
+                float gl = (float)Core.NumberLayout.WordLift(g.num.Box.H);
+                var gb = Core.NumberLayout.PlaceBattle(gx, gy + gl, g.num.Box.W, g.num.Box.H, _live, Screen.width, Screen.height, top, g.num.Rise, 0, Plates, out double gr, out _, out bool gShow);
+                if (gShow && !CrossesNumbers(gb, gr, g.num)) { g.num.Box = gb; g.num.Rise = (float)gr; g.num.AX = gx; g.num.AY = gy; g.num.Lift = gl; }
                 Place(g.num, h, th);
                 return;
             }
-            _live.Clear(); foreach (var n in _nums) _live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H)); // where each is now
-            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y, w, boxH, _live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates, out double riseUsed, out double shrink, out bool show);
+            LiveFor(word, null);
+            float lift = word ? (float)Core.NumberLayout.WordLift(boxH) : 0;   // a status word starts in its own slot above the numbers
+            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y + lift, w, boxH, _live, Screen.width, Screen.height, top, rise, word ? 0 : Random.Range(-1f, 1f), Plates, out double riseUsed, out double shrink, out bool show);
             if (!show) return;   // no spot off the bars near its unit: not drawn rather than drawn on a bar (stage 15 gate)
+            if (word && CrossesNumbers(box, riseUsed, null)) return;   // a word never lies across a number (build 715)
             if (shrink < 1) { float k = (float)shrink; h *= k; th *= k; mainW *= k; tagW *= k; }   // drawn smaller to fit between the bars (candidate 3)
 
             var go = new GameObject("num");
             var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = (float)riseUsed, Life = 0.95f, C = color, TagC = tagColor ?? color,
-                                MainW = mainW, TagW = tagW, AX = sp.x, AY = sp.y, H = h, Th = th, W = anchor };
+                                MainW = mainW, TagW = tagW, AX = sp.x, AY = sp.y, H = h, Th = th, W = anchor, Word = word, Lift = lift };
             num.OutMain = new TextMesh[4]; for (int i = 0; i < 4; i++) num.OutMain[i] = Line(go.transform, text, 99);
             num.Shadow = Line(go.transform, text, 100); num.Main = Line(go.transform, text, 101);
             if (th > 0)
@@ -297,6 +336,7 @@ namespace Sigilbound.Client
             for (n.Age = 0; n.Age < n.Life && n.T != null; n.Age += Time.deltaTime)
             {
                 float k = n.Age / n.Life, a = k < 0.65f ? 1 : 1 - (k - 0.65f) / 0.35f;
+                if (!Follow(n)) a = 0;   // its unit is off screen (a cinematic camera): hidden, not floating in the sky
                 Place(n, h, th);
                 Color C(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
                 var outline = new Color(0.03f, 0.02f, 0.05f, a * 0.95f);

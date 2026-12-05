@@ -181,14 +181,16 @@ static class BattleLineTests
             for (int i = 0; i < 4; i++)
             {
                 var p = BattleLine.TitanAlly(i, widths, 1);
-                foreach (double k in new[] { -0.45, 0.45 })
-                {
-                    var q = BattleLine.Ndc(v, aspect, p + right * k + new V3(0, 1.0, 0));
-                    sides &= q != null && Math.Abs(q.Value.x) <= BattleLine.TitanEdge + 1e-6;
-                }
+                // A held-out axe or a cape (TitanReach, build 715: Ulfgar's ran off the left), at mid height and head height.
+                foreach (double k in new[] { -BattleLine.TitanReach, BattleLine.TitanReach })
+                    foreach (double y in new[] { 1.0, 2.3 })
+                    {
+                        var q = BattleLine.Ndc(v, aspect, p + right * k + new V3(0, y, 0));
+                        sides &= q != null && Math.Abs(q.Value.x) <= BattleLine.TitanEdge + 1e-6;
+                    }
             }
-            check(sides && pulled <= BattleLine.TitanPullStep * BattleLine.TitanPullSteps && Math.Abs(v.Fov - shipped.Fov) < 1e-9 && (v.Target - shipped.Target).Length < 1e-9,
-                  $"Titan at {name}: the shipped worm camera, backed off {pulled:0.00} m along its line of sight, no hero touching the sides");
+            check(sides && pulled >= BattleLine.TitanBaseBack && pulled <= BattleLine.TitanBaseBack + BattleLine.TitanPullStep * BattleLine.TitanPullSteps && Math.Abs(v.Fov - shipped.Fov) < 1e-9 && (v.Target - shipped.Target).Length < 1e-9,
+                  $"Titan at {name}: the shipped worm camera, backed off {pulled:0.00} m along its line of sight, no hero's weapon or cape within {1 - BattleLine.TitanEdge:0%} of the sides");
         }
     }
 
@@ -322,6 +324,16 @@ static class BattleLineTests
         var caged = NumberLayout.PlaceBattle(500, 480, 120, 40, new List<NumBox>(), 1000, 1000, 80, 40, 0, cage, out var cr, out _, out bool cShow);
         check(!cShow || (NumberLayout.OnPlates(new[] { caged, new NumBox(caged.X, caged.Y + cr, caged.W, caged.H) }, cage) == 0),
               "numbers: one with bars on every side is skipped or put above the bar row, never on a bar");
+        // Status words in their own slot (build 715): WordRows above a number's start, clear of a number rising from the same
+        // anchor for its whole rise, and still the unit's own (not an Orphan) at the top of its own rise.
+        {
+            double h = 44, rise = NumberLayout.Rise * h, ax = 1000, ay = 500;
+            var num = NumberLayout.PlaceBattle(ax, ay, 120, h, new List<NumBox>(), 2000, 1000, 80, rise, 0, new List<NumBox>(), out var nr);
+            var band = new List<NumBox> { NumberLayout.Swept(num, nr) };
+            var word = NumberLayout.PlaceBattle(ax, ay + NumberLayout.WordLift(h), 300, h, band, 2000, 1000, 80, rise, 0, new List<NumBox>(), out var wr, out _, out bool ws);
+            check(ws && !NumberLayout.OnBars(word, wr, band) && !NumberLayout.Orphan(new NumBox(word.X, word.Y + wr, word.W, word.H), ax, ay, h),
+                  "numbers: a status word starts in its own slot above the numbers, never across one, and stays with its unit");
+        }
     }
 
     // ---------- the client uses the rules, and the build fails on them ----------

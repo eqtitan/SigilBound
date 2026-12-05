@@ -201,7 +201,9 @@ namespace Sigilbound.Core
         public const double PullStep = 0.12, MaxPull = 6;
 
         // ---------- Titan fights ----------
-        public const double TitanSqueeze = 0.8, TitanEdge = 0.94, TitanPullStep = 0.35;
+        // TitanEdge 0.9 and TitanReach (owner, build 715 review: Ulfgar's axe and cape ran off the left edge): the side check
+        // counts a hero's weapon and cape, not only the shoulders, and keeps a little more margin.
+        public const double TitanSqueeze = 0.8, TitanEdge = 0.9, TitanPullStep = 0.35, TitanReach = 1.1, TitanBaseBack = 0.5;   // always backed off this much
         public const int TitanPullSteps = 16;
         // An ally's spot in a Titan fight: the shipped slot, TitanSqueeze closer to the team's middle.
         public static V3 TitanAlly(int i, IList<double> widths, double maxWidth)
@@ -209,8 +211,9 @@ namespace Sigilbound.Core
             var p = BattleLayout.Slot(true, i, widths, maxWidth); var mid = BattleLayout.TeamCentre;
             return new V3(mid.X + (p.X - mid.X) * TitanSqueeze, p.Y, p.Z);
         }
-        // The shipped Titan view (key), backed off until every hero (shoulders 0.65 m either side, head 2.3 m) is inside
-        // TitanEdge of the width; the worm view crops the legs by design, so only the sides count.
+        // The shipped Titan view (key), backed off until every hero (weapon and cape TitanReach m either side, times its
+        // line-up width; head 2.3 m) is inside TitanEdge of the width; the worm view crops the legs by design, so only the
+        // sides count. The client also measures the real renderers (weapons, capes) and backs off further if one is out.
         public static (CamView view, double pulled) TitanView(string key, double aspect, IList<double> allyWidths, double maxWidth)
         {
             var v = BattleLayout.View(key, aspect, true);
@@ -219,14 +222,17 @@ namespace Sigilbound.Core
             for (int i = 0; i < allyWidths.Count; i++)
             {
                 var p = TitanAlly(i, allyWidths, maxWidth);
-                foreach (double k in new[] { -0.65, 0.65 }) { pts.Add(p + side * k); pts.Add(p + side * k + new V3(0, 2.3, 0)); }
+                double reach = TitanReach * Math.Max(1, allyWidths[i]);
+                foreach (double k in new[] { -reach, reach }) { pts.Add(p + side * k); pts.Add(p + side * k + new V3(0, 2.3, 0)); }
             }
             for (int s = 0; s <= TitanPullSteps; s++)
             {
-                var c = Pulled(v, TitanPullStep * s);
-                if (InFrame(pts, c, aspect, TitanEdge, 99)) return (c, TitanPullStep * s);
+                double m = TitanBaseBack + TitanPullStep * s;
+                var c = Pulled(v, m);
+                if (InFrame(pts, c, aspect, TitanEdge, 99)) return (c, m);
             }
-            return (Pulled(v, TitanPullStep * TitanPullSteps), TitanPullStep * TitanPullSteps);
+            double most = TitanBaseBack + TitanPullStep * TitanPullSteps;
+            return (Pulled(v, most), most);
         }
     }
 

@@ -5,6 +5,17 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Home and battle polish
+fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
+fix: "Resets in" and "Tomorrow in" now count down to the real daily reset, like "5h 12m".
+change: Rewards show as a small banner under your currencies, coins fly to your gold and it counts up.
+change: "Claimed" and "Done" look the same everywhere: the button's frame, dimmed, with a check.
+change: When every daily quest is done, the card shrinks to one line.
+change: Battle status icons show how many of the same effect a unit has as a small number on the icon. Hold the bar to see them all.
+fix: Words like "2 debuffs cleansed" sit above the damage numbers instead of on top of them.
+fix: During the Titan's close-up camera, numbers stay on the unit that was hit.
+fix: The Titan fight's camera sits a little further back, so weapons and capes stay on screen.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

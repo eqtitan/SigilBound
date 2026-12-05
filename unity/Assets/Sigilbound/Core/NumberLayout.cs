@@ -243,6 +243,13 @@ namespace Sigilbound.Core
             return dx > NearX * h + slack || dy > NearUp * step + Rise * h + slack || dy < -NearDown * step - slack;
         }
 
+        // Status words get their own slot WordRows rows above the numbers' start (owner, build 715 review: "2 debuffs cleansed"
+        // sat across "+3,612" and "+2,676"), and each kind keeps off the other's whole remaining rise (Swept).
+        public const int WordRows = 2;
+        public static double WordLift(double h) => WordRows * h * (1 + Pad);
+        // A box with "left" still to rise, as the band it will sweep.
+        public static NumBox Swept(NumBox now, double left) => new NumBox(now.X, now.Y + left / 2, now.W, now.H + left);
+
         // Status words ("Turn Meter +25%", "Stun") as opposed to numbers: the same word on several units in one instant is
         // drawn once, over the group (Vfx.Number). Damage, heals and CRIT lines are never merged.
         public const double MergeWindow = 0.3;   // seconds

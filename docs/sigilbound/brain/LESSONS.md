@@ -1650,3 +1650,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - A countdown rounded up to whole hours read "24h" for the first hour after the reset, like a timer from the claim
+- Status: solved
+- Systems: ui, tests
+- Symptom: owner's build 715 review: "Tomorrow in 24h" and "resets in 24h" right after claiming, read as 24 h from the claim rather than the real daily reset.
+- Cause: HomeNext.Countdown rounded the minutes up to whole hours (an earlier QA note wanted 59m30s to read "1h"); just after UTC midnight that is 23h+ and showed "24h". The owner's evening is just after UTC midnight, so the bug showed every evening and the test (fixed at 19:20 UTC) never saw it.
+- Fix: hours and minutes, "5h 12m" (minutes rounded up, whole hours drop the minutes); the login and quest lines both use it.
+- Prevention: StageATextTests checks a time just after the reset ("23h 3m") as well as mid-day. A countdown is tested at both ends of its range, not only at one convenient time; a time-zone-dependent display is checked at the owner's local evening.
+- Related: L038
+- Evidence: owner screenshots 809baf90, 1fbf58a1 (build 715); Core/HomeNext.cs Countdown; fix/beta-715-ui
+
+## L165 - Screen-space numbers stayed where they were placed while the camera cut away
+- Status: solved
+- Systems: ui, runtime
+- Symptom: owner's build 715 review: during the Titan's cinematic camera "174 RESIST" and "182 WEAK" floated in empty sky; the units they belonged to were elsewhere on screen.
+- Cause: Vfx places a number once, in screen pixels, from its anchor's projection at hit time; nothing re-projected it, so any camera move (a cinematic cut, the start pull-back) left it behind. Same root as L163's moving bars.
+- Fix: each number keeps its world anchor and follows its projection every frame (Vfx.Follow); while the anchor is off screen or behind the camera it is hidden.
+- Prevention: anything drawn in screen space for a world object keeps the world point and re-projects it each frame, or is cleared on a camera cut. UxRulesTests ux rule 11 checks the follow and the hide.
+- Related: L163
+- Evidence: owner screenshot 21f0cab8 (build 715); Client/Vfx.cs Follow; fix/beta-715-ui

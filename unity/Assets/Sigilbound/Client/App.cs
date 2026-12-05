@@ -177,6 +177,64 @@ namespace Sigilbound.Client
         void OnApplicationQuit() => Save();
 
         public void Toast(string text) => _toasts.Add((text, Time.unscaledTime + 2.4f));
+
+        // A reward (owner, build 715 review): a small banner just under the currency bar for RewardSecs, never over the
+        // buttons (the bottom toast sat on How to play and Continue), coins flying from the tapped button to the gold chip,
+        // and the gold amount counting up as they land. from: the tapped button, in the caller's GUI space (it may be
+        // inside a scroll view; converted here).
+        public const float RewardSecs = 3f, CoinFly = 0.65f, CountUp = 0.7f;
+        readonly List<(string text, float until)> _rewards = new List<(string, float)>();
+        readonly List<(Vector2 from, float t0)> _coins = new List<(Vector2, float)>();
+        float _topBarBottom = 52, _goldFrom = -1, _goldAt;
+        Rect _goldChip;
+        public void RewardToast(string text, Reward rw, Rect from)
+        {
+            _rewards.Add((text, Time.unscaledTime + RewardSecs));
+            if (rw == null || rw.Gold <= 0) return;
+            var p = GUIUtility.GUIToScreenPoint(from.center);
+            Vector2 u = GUI.matrix.inverse.MultiplyPoint3x4(new Vector3(p.x, p.y, 0));   // screen to Ui units (outside any clip)
+            float now = Time.unscaledTime;
+            for (int i = 0; i < CoinCount; i++) _coins.Add((u, now + i * 0.05f));
+            _goldFrom = Mathf.Max(0, G.S.gold - rw.Gold); _goldAt = now + CoinFly;
+        }
+        public const int CoinCount = 8;
+        // The gold chip's amount while coins are landing: from the old amount up to the new one over CountUp.
+        long GoldShown()
+        {
+            if (_goldFrom < 0) return G.S.gold;
+            float k = (Time.unscaledTime - _goldAt) / CountUp;
+            if (k >= 1) { _goldFrom = -1; return G.S.gold; }
+            return k <= 0 ? (long)_goldFrom : (long)Mathf.Lerp(_goldFrom, G.S.gold, k);
+        }
+        void DrawRewards(Rect safe)
+        {
+            float now = Time.unscaledTime;
+            _rewards.RemoveAll(t => t.until < now);
+            float y = _topBarBottom + 6;
+            for (int i = _rewards.Count - 1; i >= 0; i--)
+            {
+                float tw = Mathf.Min(UiLayout.ToastWidth(safe.width), 420), left = _rewards[i].until - now;
+                var r = new Rect(safe.center.x - tw / 2, y, tw, 30);
+                var keep = GUI.color; GUI.color = new Color(1, 1, 1, Mathf.Clamp01(left / 0.3f) * Mathf.Clamp01((RewardSecs - left) / 0.15f));
+                Ui.Panel(r, new Color(0.08f, 0.06f, 0.03f, 0.92f), Palette.Gold, 9);
+                Icons.Draw(new Rect(r.x + 10, r.center.y - 8, 16, 16), Icon.Check, Palette.Good);
+                Ui.Text(new Rect(r.x + 30, r.y, r.width - 40, r.height), _rewards[i].text, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+                GUI.color = keep;
+                y += 34;
+            }
+            if (_goldChip.width <= 0) { _coins.Clear(); return; }
+            var to = new Vector2(_goldChip.x + 15, _goldChip.center.y);
+            for (int i = _coins.Count - 1; i >= 0; i--)
+            {
+                float k = (now - _coins[i].t0) / CoinFly;
+                if (k >= 1) { _coins.RemoveAt(i); continue; }
+                if (k < 0) continue;
+                float e = k * k * (3 - 2 * k), lift = Mathf.Sin(k * Mathf.PI) * 60;   // eased, on an arc
+                var p = Vector2.Lerp(_coins[i].from, to, e) + new Vector2(((i % 3) - 1) * 14 * (1 - k), -lift);
+                float s = Mathf.Lerp(18, 13, k);
+                Icons.Currency(new Rect(p.x - s / 2, p.y - s / 2, s, s), Icons.Cur.Gold);
+            }
+        }
         public void Modal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { _modalTitle = title; _modalHeight = height; _modalBody = body; _modalMaxW = maxWidth; _modalClosable = false; ModalSerial++; }
         // An information modal (tips, help, the status legend, What's New): a 48 dp close X in its corner and a tap
         // outside closes it too. Confirms and results stay plain Modals (they need an answer). Design rule 6.
@@ -515,12 +573,14 @@ namespace Sigilbound.Client
             // Currency chips: a drawn icon (Icons.cs) plus the amount. A tap (or press and hold) says what it is and where
             // more comes from (owner's choices, 2026-12-02: Worn, Mystic and Radiant differed by colour only).
             float chipsEnd = (Ui.Landscape ? sc.xMax : Mathf.Min(Ui.W - 8, sc.xMax)) - Mathf.Max(44, Ui.Tap) - 6;
+            _topBarBottom = bar.yMax; _goldChip = default;
             void Chip(Icons.Cur cur, long amount, string key)
             {
                 string text = Ui.Fmt(amount); var c = Icons.CurColor(cur);
                 var w = Mathf.Max(48, text.Length * 7.4f + 30);
                 if (x + w > chipsEnd) return;   // a narrow portrait bar drops the last chips rather than run under the menu
                 var cr = new Rect(x, r.y + 8, w, 28);
+                if (cur == Icons.Cur.Gold) _goldChip = cr;
                 Ui.Panel(cr, Palette.Well, Palette.Bronze, 13);
                 // The same picture as everywhere else for this item (Icons.Currency: painted, vector fallback).
                 Icons.Currency(new Rect(x + 7, r.y + 14, 16, 16), cur);
@@ -528,7 +588,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(cr.x, r.y, cr.width, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
                 x += w + 5;
             }
-            Chip(Icons.Cur.Gold, G.S.gold, "gold");
+            Chip(Icons.Cur.Gold, GoldShown(), "gold");   // counts up as reward coins land (RewardToast)
             Chip(Icons.Cur.WornShard, G.S.shardCommon, "worn");
             Chip(Icons.Cur.MysticShard, G.S.shardMystic, "mystic");
             Chip(Icons.Cur.RadiantShard, G.S.shardRadiant, "radiant");
@@ -650,6 +710,7 @@ namespace Sigilbound.Client
                 }
                 _modalBody?.Invoke(new Rect(box.x + 16, box.y + 56, box.width - 32, box.height - 72));
             }
+            DrawRewards(safe);
             _toasts.RemoveAll(t => t.until < Time.unscaledTime);
             float y = Ui.Safe.yMax - 120;
             for (int i = _toasts.Count - 1; i >= 0; i--)

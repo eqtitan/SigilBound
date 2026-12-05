@@ -129,6 +129,29 @@ namespace Sigilbound.Client
             return new Rect(x0, y, Mathf.Max(0, w), size);
         }
 
+        // A unit bar's icon row (BattleController.Bars): one entry per kind of effect, buffs first, with how many of it the
+        // unit carries (several instances, or one with Stacks). The Form effect shows on the level badge, not here.
+        public const int BarMax = 3;
+        public static List<(FxType type, int count)> Group(IList<Effect> effects)
+        {
+            var list = new List<(FxType, int)>();
+            for (int pass = 0; pass < 2; pass++)
+                foreach (var e in effects)
+                {
+                    if (e.Type == FxType.Form || FxDef.IsBuff(e.Type) != (pass == 0)) continue;
+                    int n = Mathf.Max(1, e.Stacks), at = list.FindIndex(x => x.Item1 == e.Type);
+                    if (at >= 0) list[at] = (e.Type, list[at].Item2 + n); else list.Add((e.Type, n));
+                }
+            return list;
+        }
+        // Every effect on the bar, for the hold hint ("Attack Up x3 · Shield · Poison").
+        public static string DescribeAll(List<(FxType type, int count)> kinds)
+        {
+            var parts = new List<string>();
+            foreach (var (t, n) in kinds) parts.Add(n > 1 ? $"{SkillText.EffectShort(t)} x{n}" : SkillText.EffectShort(t));
+            return string.Join(" · ", parts);
+        }
+
         // The legend modal: every icon, its name and what it does, in two columns.
         public static void ShowLegend(App app)
         {

@@ -177,7 +177,29 @@ namespace Sigilbound.Client
                     if (r != null && r.enabled && (r is SkinnedMeshRenderer || r is MeshRenderer)) top = Mathf.Max(top, Mathf.Min(r.bounds.max.y, cap));
             }
             var t = new Vector3(feet.x, top, feet.z);
-            return ScreenBox(cam, feet - side * hw, feet + side * hw, t - side * hw, t + side * hw, out _);
+            var box = ScreenBox(cam, feet - side * hw, feet + side * hw, t - side * hw, t + side * hw, out _);
+            // A Titan fight's side check counts weapons and capes (owner, build 715: Ulfgar's axe and cape ran off the left):
+            // the renderers' sideways extent, at most TitanReach x line-up width from the feet, widens the box.
+            if (IsTitan && u.Ally && v.Model != null && _rends.TryGetValue(v, out var rr) && rr != null)
+            {
+                float reach = (float)BattleLine.TitanReach * Mathf.Max(1f, (float)Creatures.LineupWidth(u.Template.Id)), lo = 0, hi = 0;
+                foreach (var r in rr)
+                {
+                    if (r == null || !r.enabled || !(r is SkinnedMeshRenderer || r is MeshRenderer)) continue;
+                    var b = r.bounds;
+                    for (int c = 0; c < 8; c++)
+                    {
+                        var p = new Vector3((c & 1) == 0 ? b.min.x : b.max.x, b.center.y, (c & 2) == 0 ? b.min.z : b.max.z);
+                        float d = Vector3.Dot(p - feet, side);
+                        lo = Mathf.Min(lo, Mathf.Max(-reach, d)); hi = Mathf.Max(hi, Mathf.Min(reach, d));
+                    }
+                }
+                float mid = (feet.y + top) / 2;
+                var wide = ScreenBox(cam, feet + side * lo + Vector3.up * (mid - feet.y), feet + side * hi + Vector3.up * (mid - feet.y), t + side * lo, t + side * hi, out _);
+                float x0 = Mathf.Min(box.X, wide.X), x1 = Mathf.Max(box.X + box.W, wide.X + wide.W);
+                box = new PlateBox(x0, box.Y, x1 - x0, box.H);
+            }
+            return box;
         }
 
         // Lays out, measures and draws one bar per living unit. hudBottom: the slim HUD's bottom (bars stay under it).
@@ -356,25 +378,31 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX), iS + 4), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
             else if (u.Effects.Count > 0 && !(u.Effects.Count == 1 && u.Effects[0].Type == FxType.Form))
             {
-                // Up to three status icons (buffs first), "+N" when there are more; a fresh one pops.
-                int shown = 0, more = 0, total = 0;
-                foreach (var e0 in u.Effects) if (e0.Type != FxType.Form) total++;
-                for (int pass = 0; pass < 2; pass++)
-                    foreach (var e in u.Effects)
+                // One icon per kind of effect (buffs first), up to StatusIcons.BarMax; the same buff stacked shows its count as a
+                // small number badge in the icon's top-right corner. No "+3" text (owner, build 715 review: "+3" read as a stat
+                // bonus). Holding the bar lists every effect (the hint over the whole bar; an icon's own hint names just it).
+                var kinds = StatusIcons.Group(u.Effects);
+                if (kinds.Count > 0) Ui.Hint(r, StatusIcons.DescribeAll(kinds));
+                int shown = 0;
+                foreach (var (type, count) in kinds)
+                {
+                    if (shown >= StatusIcons.BarMax || iconsX + (shown + 1) * (iS + 2) > rightEnd) break;
+                    var ir = new Rect(iconsX + shown * (iS + 2), iy, iS, iS);
+                    float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
+                    if (pop > 0) ir = new Rect(ir.x - pop * 2, ir.y - pop * 2, ir.width + pop * 4, ir.height + pop * 4);
+                    Ui.Hint(ir, StatusIcons.Describe(type));
+                    Ui.Round(ir, new Color(0.05f, 0.04f, 0.07f, 0.85f), FxDef.IsBuff(type) ? Palette.Gold : Palette.Bad, 3);
+                    var tex = StatusIcons.Get(type);
+                    if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
+                    if (count > 1)
                     {
-                        if (e.Type == FxType.Form || FxDef.IsBuff(e.Type) != (pass == 0)) continue;   // the form shows on the level badge
-                        // The "+N" text keeps 20 units clear before the shield chip (a "+1" ran into it: stage 12 art gate).
-                        if (shown >= 3 || iconsX + (shown + 1) * (iS + 2) > rightEnd - (shown + 1 < total ? 20 : 0)) { more++; continue; }
-                        var ir = new Rect(iconsX + shown * (iS + 2), iy, iS, iS);
-                        float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == e.Type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
-                        if (pop > 0) ir = new Rect(ir.x - pop * 2, ir.y - pop * 2, ir.width + pop * 4, ir.height + pop * 4);
-                        Ui.Hint(ir, StatusIcons.Describe(e.Type));
-                        Ui.Round(ir, new Color(0.05f, 0.04f, 0.07f, 0.85f), FxDef.IsBuff(e.Type) ? Palette.Gold : Palette.Bad, 3);
-                        var tex = StatusIcons.Get(e.Type);
-                        if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
-                        shown++;
+                        float nb = Mathf.Max(10, iS * 0.62f);
+                        var n = new Rect(ir.xMax - nb * 0.6f, ir.y - nb * 0.4f, nb, nb);
+                        Ui.Round(n, new Color(0.07f, 0.05f, 0.09f, 0.95f), FxDef.IsBuff(type) ? Palette.Gold : Palette.Bad, Mathf.RoundToInt(nb / 2));
+                        Ui.Text(n, NumText.Of(count), Mathf.Max(9, Mathf.RoundToInt(nb * 0.8f)), Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
                     }
-                if (more > 0) Ui.Text(new Rect(iconsX + shown * (iS + 2), iy - 1, 22, iS + 2), NumText.Plus(more), 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+                    shown++;
+                }
             }
             // Badge, then HP over a thin turn-meter strip (and the break meter), on one dark backing.
             var back = new Rect(r.x, by, r.width, bS);
