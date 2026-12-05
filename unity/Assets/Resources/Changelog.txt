@@ -62,6 +62,7 @@ new: Renown, your account level, grows from quests, logins, first clears and ach
 new: Weekly and monthly quests on top of the dailies, with bigger rewards: Mystic and Radiant Shards, Skill Tomes and gold. Finish all your dailies on 5 days a week, or 20 days a month, for extra.
 change: Quests has tabs now: Daily, Weekly and Monthly. Each tab shows when it resets and how many rewards are waiting. Tap the Quests title on Home to open it.
 
+balance: Already beaten some of those bosses? You get their Skill Tomes once, the next time you open the game.
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
