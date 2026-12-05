@@ -158,10 +158,12 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(r.x + 12, ty + 29, tw, 18), $"{prog} · {a.Reward}", 11, Palette.Dim);
                 // A disabled button names its state (rule 5): the progress, as on the Home quests.
                 string shortProg = a.Goal >= 1000 ? $"{Mathf.FloorToInt(100f * Mathf.Min(1f, v / (float)a.Goal))}%" : $"{Mathf.Min(v, a.Goal)}/{a.Goal}";
-                if (Ui.Button(new Rect(bx, r.center.y - Mathf.Min(tap, r.height - 8) / 2, 80, Mathf.Min(tap, r.height - 8)), claimed ? "Done" : ready ? "Claim" : shortProg, Ui.Kind.Primary, 13, ready))
+                var ab = new Rect(bx, r.center.y - Mathf.Min(tap, r.height - 8) / 2, 80, Mathf.Min(tap, r.height - 8));
+                if (!ready) Ui.StatePlate(ab, claimed ? "Done" : shortProg, claimed);   // the one finished / in-progress look (build 715)
+                else if (Ui.Button(ab, "Claim", Ui.Kind.Primary, 13))
                 {
                     var rw = G.ClaimAch(a.Id);
-                    if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{a.Name}: {rw}"); }
+                    if (rw != null) { Save(); Sound.I?.Play("coin"); RewardToast($"{a.Name}: {rw}", rw, ab); }
                 }
             }
             Scroller.End();

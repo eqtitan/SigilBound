@@ -274,6 +274,10 @@ namespace Sigilbound.Core
         }
         // Home's cards: login 64 tall, achievements 58, quests 40 plus a 48-unit row each, 8 apart.
         public const float LoginH = 64, AchievementsH = 58, QuestRowH = 47, HomeGap = 8;
+        public const float QuestPlateGap = 8;
+        // Hero page: units between the "Drag to spin" hint's bottom and the Level panel's rect; the panel's painted frame
+        // reaches ~7 units above the rect (Skin.DrawFrame around), so 20 leaves a clear gap (stage 15 QA S4-1).
+        public const float HeroHintGap = 20;   // the gap between two quest rows' plates (build 715: they touched)
         public static float QuestsH(int quests) => 40 + quests * QuestRowH + 6;   // + part of the frame's bottom band (step 138: rows stay off it)
         // The compact column's content: login, achievements, quests, then the help chips.
         public static float HomeColumnH(int quests, float chipsH) => LoginH + HomeGap + AchievementsH + HomeGap + QuestsH(quests) + HomeGap + chipsH;

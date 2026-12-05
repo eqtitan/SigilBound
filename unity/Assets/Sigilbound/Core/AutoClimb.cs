@@ -5,6 +5,8 @@
 //   Hard    -> the next Hard stage, while it is unlocked (the Normal stage must be cleared)
 //   Dungeon -> the next floor of the same dungeon, while today's winning runs remain
 //   Arena   -> the next opponent (same slot: Easy, Even or Hard), while today's fights remain
+//   Orchard -> the next Ember Orchard stage (owner request 2026-12-04), while it is open, up to stage 100; it also stops
+//              when the 100th Mythical Seed is in hand (Ashmira can be awakened: the Orchard screen has the button)
 // Climb and Replay (same stage again) are mutually exclusive; Climb keeps Auto battle on while it runs.
 // Between fights nothing else happens: no upgrades, no team changes.
 using System;
@@ -13,10 +15,10 @@ using static Sigilbound.Core.GameData;
 
 namespace Sigilbound.Core
 {
-    public enum ClimbArea { Normal, Hard, Dungeon, Arena }
+    public enum ClimbArea { Normal, Hard, Dungeon, Arena, Orchard }
 
     // Why a climb stopped (None while it goes on).
-    public enum ClimbStop { None, Lost, ReachedEnd, Locked, OutOfRuns, OutOfTries, ByPlayer, NeedsYou }
+    public enum ClimbStop { None, Lost, ReachedEnd, Locked, OutOfRuns, OutOfTries, ByPlayer, NeedsYou, AwakenReady }
 
     public readonly struct ClimbTarget
     {
@@ -54,6 +56,15 @@ namespace Sigilbound.Core
                     if (next >= Trials.DungeonFloors) return ClimbTarget.Stop(ClimbStop.ReachedEnd);
                     if (g.DungeonRunsLeft(dungeon) <= 0) return ClimbTarget.Stop(ClimbStop.OutOfRuns);
                     if (!g.CanEnterFloor(dungeon, next)) return ClimbTarget.Stop(ClimbStop.Locked);
+                    return ClimbTarget.Go(next);
+                }
+                case ClimbArea.Orchard:
+                {
+                    int next = current + 1;
+                    if (next >= Game.OrchardStages) return ClimbTarget.Stop(ClimbStop.ReachedEnd);
+                    // Ashmira's awakening needs the player (it is a choice on the Orchard screen, not a fight).
+                    if (g.CanBuildMythical) return ClimbTarget.Stop(ClimbStop.AwakenReady);
+                    if (!g.OrchardStageOpen(next)) return ClimbTarget.Stop(ClimbStop.Locked);
                     return ClimbTarget.Go(next);
                 }
                 default:
@@ -99,6 +110,7 @@ namespace Sigilbound.Core
             ClimbArea.Normal => $"Stage {Game.StageLabel(index)}",
             ClimbArea.Hard => $"Hard {Game.StageLabel(index)}",
             ClimbArea.Dungeon => $"{Trials.Dungeon(dungeon).Name} floor {index + 1}",
+            ClimbArea.Orchard => Game.OrchardLabel(index),
             _ => string.IsNullOrEmpty(rival) ? "the arena" : $"vs {rival}",
         };
 
@@ -107,6 +119,7 @@ namespace Sigilbound.Core
             ClimbArea.Normal => "Campaign",
             ClimbArea.Hard => "Hard campaign",
             ClimbArea.Dungeon => Trials.Dungeon(dungeon).Name,
+            ClimbArea.Orchard => "Ember Orchard",
             _ => "Arena",
         };
 
@@ -120,6 +133,7 @@ namespace Sigilbound.Core
             ClimbStop.OutOfTries => "Out of arena fights for today",
             ClimbStop.ByPlayer => "Stopped by you",
             ClimbStop.NeedsYou => "Stopped: a message needs you",
+            ClimbStop.AwakenReady => "100 Mythical Seeds! Awaken Ashmira in the Orchard",
             _ => "Climbing",
         };
     }

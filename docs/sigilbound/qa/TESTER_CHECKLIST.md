@@ -18,7 +18,8 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 ## 1. New in this build (please check these first)
 - [ ] **Battles** now show both teams in a line from your team's side. Is every hero fully on screen, in portrait and
       landscape, feet and sides included? (Build 669 cut the front hero at the bottom in landscape and the outer heroes at the
-      sides in portrait; this build frames them whole.)
+      sides in portrait. Stage 15 still cut the front-right hero's robe and turn ring at the bottom in landscape; this build
+      frames the ground under the front hero too. Tell us if any hero's feet, hem or ring is still cut off.)
 - [ ] One slim bar over each head: can you read level, health, turn meter and effects? Is it ever on top of a hero?
 - [ ] The glowing ring under a hero shows whose turn it is. Easy to follow without the old turn bar?
 - [ ] **Pause** (top left) now holds Status effects, Replay, Auto Climb and Leave battle. Does each one work with one tap?

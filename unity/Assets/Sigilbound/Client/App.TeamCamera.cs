@@ -23,6 +23,7 @@ namespace Sigilbound.Client
         const float WallYaw = 14f;   // the board's face (local -Z) turned toward the camera and the team
         public const float TeamPitch = 11f, TeamFov = 30f;
         const float PortraitTeamTop = 130f, PortraitTeamBottom = 130f;   // units under the top bar / above the nav kept for the title, chips and the two buttons
+        public const float PortraitTeamHalfW = 0.85f;   // metres either side of a hero the portrait Home fit keeps (shields, robes: S4-2)
 
         // Portrait Home too (B11, build 669: at 19.5:9 to 21:9 portrait the outer heroes were half off the sides).
         bool TeamScreen => !_shotNoUi && _shotLineup == null && (Screen == ScreenId.Home || (Ui.Landscape && Screen == ScreenId.Friends && FriendsSoonShown));
@@ -70,7 +71,10 @@ namespace Sigilbound.Client
             {
                 if (!v) continue;
                 var p = v.Home;
-                foreach (float k in new[] { -0.55f, 0.55f }) { pts.Add(new V3(p.x + k, 0, p.z)); pts.Add(new V3(p.x + k, 2.45, p.z)); }
+                // Portrait Home (stage 15 QA S4-2: at 21:9 the outer heroes' shield and robe touched the screen sides): the fit
+                // keeps PortraitTeamHalfW of each hero's width, not the bare 0.55 m of their shoulders.
+                float hw = Ui.Landscape ? 0.55f : PortraitTeamHalfW;
+                foreach (float k in new[] { -hw, hw }) { pts.Add(new V3(p.x + k, 0, p.z)); pts.Add(new V3(p.x + k, 2.45, p.z)); }
             }
             if (friends)
             {

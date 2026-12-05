@@ -124,7 +124,7 @@ static class UxRulesTests
         check(Words.Unlock("1-6") == "Clear stage 1-6 to unlock" && unlock.All(l => Regex.IsMatch(l, "^Clear (stage|floor|Hard) .* to unlock")) && Regex.Matches(all, @"Words\.Unlock\(").Count >= 5,
             $"ux rule 5: one unlock phrasing, \"Clear stage X to unlock\" ({unlock.Count} literal(s) checked)");
         var ach = Method(extras, "void DrawAchievements(Rect area)");
-        check(ach.Contains("ready ? \"Claim\" : shortProg") && trials.Contains("y += 12;") && !trials.Contains("GUI.color = col"),
+        check(ach.Contains("claimed ? \"Done\" : shortProg") && trials.Contains("y += 12;") && !trials.Contains("GUI.color = col"),
             "ux rule 5: a disabled Claim names its progress; the Trials footer sits below the cards' frames");
 
         // ---------- rule 6: modals ----------
@@ -173,6 +173,28 @@ static class UxRulesTests
         var heroPage = Method(screens, "void DrawHero(Rect area)");
         check(heroPage.Contains("bool maxed = atCap && h.stars >= MaxStars;") && heroPage.Contains("if (!maxed && Ui.Button(") && heroPage.Contains("_heroBox = Ui.Landscape ?"),
             "ux rule 9: a 6-star hero shows no Rank Up button; portrait fits the hero into the stage above the Level panel (B8)");
+        // Owner's build 715 review (beta UI fixes).
+        string vfx715 = Src("Vfx.cs"), bars715 = Src("BattleController.Bars.cs"), si715 = Src("StatusIcons.cs"), ach715 = Src("ExtrasScreens.cs");
+        check(app.Contains("public void RewardToast(string text, Reward rw, Rect from)") && app.Contains("_topBarBottom + 6") && app.Contains("Chip(Icons.Cur.Gold, GoldShown(), \"gold\")")
+              && screens.Contains("RewardToast(\"Quest complete: \" + rw, rw, qb)") && screens.Contains("RewardToast(\"Login reward: \" + rw, rw, cb)") && ach715.Contains("RewardToast($\"{a.Name}: {rw}\", rw, ab)"),
+            "ux rule 11: a reward is a banner under the currency bar (not over the buttons), coins fly to the gold chip and the amount counts up");
+        check(ach715.Contains("Ui.StatePlate(ab, claimed ? \"Done\" : shortProg, claimed)"), "ux rule 11: achievements use the one painted Done / in-progress plate");
+        check(bars715.Contains("StatusIcons.Group(u.Effects)") && !bars715.Contains("NumText.Plus(more)") && bars715.Contains("Ui.Hint(r, StatusIcons.HoldLine(") && si715.Contains("public const int BarMax = 3;"),
+            "ux rule 11: bar status icons: one per kind with a count badge, up to 3, no \"+N\" text; holding the bar lists them all");
+        check(vfx715.Contains("Core.NumberLayout.WordLift(boxH)") && vfx715.Contains("if (word && CrossesNumbers(box, riseUsed, null)) return;") && vfx715.Contains("if (!Follow(n)) a = 0;"),
+            "ux rule 11: status words take their own slot above the numbers and never cross one; numbers follow their unit through a cinematic camera, hidden off screen");
+        check(!bars715.Contains("Icons.Draw(new Rect(sr.x + 2, sr.y + 1, iS, iS), Icon.Shield") && !bars715.Contains("var shv = u.Shield;") && bars715.Contains("Ui.Solid(ShieldFill)")
+              && bars715.Contains("hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp)") && si715.Contains("$\"Shield {NumText.Full(shield)}"),
+            "ux rule 11: a shield is a translucent overlay on the HP bar sized by its amount (no value chip); holding the bar says its value");
+        check(bars715.Contains("// A boss (the Titan too) shows a bone skull") && bars715.Contains("Icon.Skull, Palette.Hex(\"#f4ecdc\"));") && bars715.Contains("Ui.Hint(badge, $\"Boss · level {u.Level}\");")
+              && bars715.Contains("else Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level)") && Sigilbound.Core.UnitBar.BossSkull > 0.6f && Sigilbound.Core.UnitBar.BossSkull <= 0.95f,
+            "ux rule 11: a boss (the Titan too) shows a bone skull on its element badge in place of the level; holding it says the level; other units keep the number (owner note 9, option A)");
+        // Stage 15 QA notes (S4-1, S4-2).
+        string cam15 = Src("App.TeamCamera.cs");
+        check(heroPage.Contains("y - 16 - UiLayout.HeroHintGap") && heroPage.Contains("stage - 22 - UiLayout.HeroHintGap") && Sigilbound.Core.UiLayout.HeroHintGap >= 18,
+            "ux rule 12: the hero page's \"Drag to spin\" hint ends well above the Level panel's painted frame (S4-1)");
+        check(Method(screens, "void HomeTabs(Rect r)").Contains("<= Ui.MinText) tabs[0].label = \"Login\";") && cam15.Contains("float hw = Ui.Landscape ? 0.55f : PortraitTeamHalfW;"),
+            "ux rule 12: a narrow Home tab says \"Login\" instead of overflowing its frame; the portrait Home fit keeps the outer heroes' shields and robes inside the sides (S4-2)");
         check(hudSlim.Contains("CooldownText(cd)") && !bc.Contains("ready in") && hudSlim.Contains("SkillIcon(") && hudSlim.Contains("ShortNames("),
             "ux rule 8: skill buttons show the same icon, short name and \"N turns\" in both orientations");
         var tallPrep = Method(screens, "void DrawPrep(Rect area)");
