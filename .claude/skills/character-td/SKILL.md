@@ -131,6 +131,7 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - Prefers remodels with shorter cloth over weight hacks on long robes; options sheet first, fal only after the pick.
 - Rebuilds must not change anything but what was asked: an outfit that changes colour or gains a skirt in a headgear pass is a regression (legacy_look.json).
 - Changelog must not claim a fix the tester can still see (L010).
+- Hair moved down: what sits on or above the head (halos, crowns, circlets, antlers, hats) moves down with it by the hair's own drop, as one rigid assembly, so it keeps its place relative to the hair; lift it back only where it would cut into the skull or horns (owner 2026-12-04, batch B review). piece_fix hairDown ride.
 - Favour fixes that carry over to the skeleton-library rebuild (mesh/material clean-up) over weight tweaks.
 
 - Art: the proxy key only works on Gemini's OpenAI-compatible images/generations (text-to-image); image-conditioned edits are not available, so a "make it real" pass is a re-generation from a precise description of the pick - compare side by side and stop for the owner if it drifts. gemini-3-pro-image-preview gives the high-detail realistic look (n=1 per call).
@@ -177,3 +178,4 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - 2026-12-04 aaa/paint-ulfgar-morwenna (owner round 6): Morwenna's bald scalp was a hair shell placed too high - piece_fix hairDown (move shell + crown down, tilted, x/z 1.06) replaced five rounds of hair caps and scalp paint. Check hair shell placement first.
 - 2026-12-04 aaa/hair-batch-a: hair batch A (9 kit heroes) by piece_fix hairDown rel mode; circlets ride with the hair and are pushed out onto the brow per sector (rings: true); shell = high island that also hangs below the scalp top (halo trap); head sheets framed on the Head bone (L154).
 - 2026-12-04 aaa/hair-batch-b: hair batch B (8 kit heroes; Azura waits for #114): hat mode hangBelow 0.08 (helmet/plume trap), crown: false for a floating halo (Aelira) (L154).
+- 2026-12-04 aaa/hair-batch-b (owner review): head objects ride down with the hair (ride: assembly by touching boxes + pieces inside, one drop, lifted in 2 mm steps off the skin); Aelira's halo 4.7 cm; seated helmets/hat cannot drop (0-0.3 cm) and stay.

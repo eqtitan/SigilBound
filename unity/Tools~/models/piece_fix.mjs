@@ -45,14 +45,14 @@ const FIXES = {
   seraphine: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   ondessa: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   // hair batch B (owner approved batch A, 2026-12-04): the same move; rings: a circlet or band on the hair rides with it
-  ottavia: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
-  clemence: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
-  ysabeau: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],   // helmets and a hat (Ottavia, Clemence, Ysabeau): the hat stays, the hair moves down under it (as Hettie)
+  ottavia: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  clemence: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  ysabeau: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],   // helmets and a hat (Ottavia, Clemence, Ysabeau): the hair moves down under it and the hat rides down with it (owner)
   imogen: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   tindra: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   ysolde: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   solenne: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
-  aelira: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, crown: false, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],   // her halo and antler crown float level between the horns: only the hair moves
+  aelira: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, crown: false, ride: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],   // her halo and antler crown move down level with the hair (owner: objects above the head move equally); the horns stay
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -88,7 +88,7 @@ for (const op of FIXES[hero]) {
     // offsets from Morwenna's absolute values (scalp top 1.766, z -0.113 .. 0.112)
     const f = scalpFrame();
     if (op.dropFringe?.rel) Object.assign(op.dropFringe, { bone: "Head", y: [f.top - 0.166, f.top + 0.034], zMax: f.zmin + 0.153, open: 2, shellAbove: f.top - 0.016 });
-    if (op.hairDown?.rel) Object.assign(op.hairDown, { shellAbove: f.top + (op.hairDown.shellAboveOffset ?? 0.034), crownMinY: f.top - 0.006, ...(op.hairDown.rings ? { ringMinY: f.top - 0.13, ringDyFront: 0 } : {}), zBack: f.zmin + 0.003, zFront: f.zmax - 0.012 });
+    if (op.hairDown?.rel) Object.assign(op.hairDown, { shellAbove: f.top + (op.hairDown.shellAboveOffset ?? 0.034), crownMinY: f.top - 0.006, ...(op.hairDown.rings ? { ringMinY: f.top - 0.13, ringDyFront: 0 } : {}), top: f.top, ...(op.hairDown.ride === "hat" ? { rideMinY: f.top - 0.10 } : {}), zBack: f.zmin + 0.003, zFront: f.zmax - 0.012 });
     console.log(`${hero}: scalp top ${f.top.toFixed(3)} m, z ${f.zmin.toFixed(3)} .. ${f.zmax.toFixed(3)}`);
   }
   if (op.drop) {
@@ -165,6 +165,34 @@ for (const op of FIXES[hero]) {
       let mx = 0; for (const c of ringSet) for (const i of verts.get(c)) { const p = pos(i), d = sm[ang(p)]; if (d <= 0) continue; const r = rad(p); mx = Math.max(mx, d);
         P.setElement(i, [cx + (p[0] - cx) * (r + d) / r, p[1], cz + (p[2] - cz) * (r + d) / r]); }
       console.log(`${hero}: circlet moved out onto the head by up to ${(mx * 100).toFixed(1)} cm`);
+    }
+    if (o.ride) {
+      // owner 2026-12-04 (batch B review): "if there are objects above the head ... the hair needed to move down than so
+      // should the objects equally move down". Every Head piece reaching above the scalp top whose lowest point is above
+      // rideMinY (horns rooted in the head start lower and stay; a hat with its plume reaches down to top - 0.10), plus the
+      // pieces inside its box (bands, beads), moves down as one rigid piece by the hair's own drop at its centre, then is
+      // lifted back in 2 mm steps while any vertex sits inside the skin (per 5-degree sector and 1 cm height of the scalp).
+      const minY = o.rideMinY ?? (o.top - 0.01), done = new Set(move);
+      const NA = 72, ang = (p) => Math.floor(((Math.atan2(p[2] - cz, p[0] - cx) / (2 * Math.PI) + 1) % 1) * NA) % NA, rad = (p) => Math.hypot(p[0] - cx, p[2] - cz);
+      const skin = new Map(); for (const i of verts.get(scalp)) { const p = pos(i), k = ang(p) + "," + Math.floor(p[1] * 100); skin.set(k, Math.max(skin.get(k) || 0, rad(p))); }
+      const inside = (p) => { const r = skin.get(ang(p) + "," + Math.floor(p[1] * 100)); return r !== undefined && rad(p) < r - 0.002; };
+      const box = (c) => { const b = [9, 9, 9, -9, -9, -9]; for (const i of verts.get(c)) { const p = pos(i); for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], p[k]); b[k + 3] = Math.max(b[k + 3], p[k]); } } return b; };
+      const lead = [...verts.keys()].filter((c) => !done.has(c) && c !== scalp && (() => { const b = box(c); return b[4] > o.top && b[1] > minY; })());
+      // an assembly (a halo with its antlers and beads, a helmet with its plume) moves as one: lead pieces whose boxes touch
+      // (1 cm) join one group, the group's box takes in what sits inside it
+      const near = (p, q) => [0, 1, 2].every((k) => p[k] <= q[k + 3] + 0.01 && q[k] <= p[k + 3] + 0.01);
+      const groups = []; for (const c of lead) { const bc = box(c), hit = groups.filter((g) => g.some((d) => near(box(d), bc))); const m = [c, ...hit.flat()]; for (const h of hit) groups.splice(groups.indexOf(h), 1); groups.push(m); }
+      const gbox = (g) => g.map(box).reduce((p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.min(p[2], q[2]), Math.max(p[3], q[3]), Math.max(p[4], q[4]), Math.max(p[5], q[5])]);
+      for (const g of groups) { const b = gbox(g); for (const c of verts.keys()) if (!done.has(c) && c !== scalp && !lead.includes(c) && !groups.some((h) => h.includes(c))) { const q = box(c); if (q[0] >= b[0] - 0.02 && q[1] >= b[1] - 0.02 && q[2] >= b[2] - 0.02 && q[3] <= b[3] + 0.02 && q[4] <= b[4] + 0.02 && q[5] <= b[5] + 0.02) g.push(c); } }
+      for (const g of groups) {
+        const b = gbox(g), zc = (b[2] + b[5]) / 2, t = Math.min(1, Math.max(0, (zc - o.zBack) / (o.zFront - o.zBack)));
+        let dy = o.dyBack + (o.dyFront - o.dyBack) * t; const want = dy;
+        const vs = g.flatMap((c) => [...verts.get(c)]), P0 = vs.map((i) => pos(i));
+        while (dy > 0 && P0.some((p) => inside([p[0], p[1] - dy, p[2]]))) dy -= 0.002;
+        dy = Math.max(0, dy); vs.forEach((i, k) => P.setElement(i, [P0[k][0], P0[k][1] - dy, P0[k][2]]));
+        for (const c of g) done.add(c);
+        console.log(`${hero}: head piece (${vs.length} vertices, top ${b[4].toFixed(3)} m) moved down ${(dy * 100).toFixed(1)} cm (hair drop there ${(want * 100).toFixed(1)} cm)`);
+      }
     }
     console.log(`${hero}: hair shell + ${move.length - 1} crown pieces moved down (${o.dyBack} m at the back to ${o.dyFront} m at the front, x/z x${o.scaleXZ}): ${moved} vertices`);
   }
