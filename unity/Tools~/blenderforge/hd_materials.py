@@ -38,6 +38,10 @@ def tri_fill(uv, F, sel_faces, n=N):
 
 LOOKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Assets/Sigilbound/Core/Looks.cs")
 METAL_GEAR = ("helm", "crown", "circlet")
+# Heroes whose body armour is painted metal (owner 2026-12-05, Lucan's gold plate): every face whose dominant bone is not
+# one of these prefixes counts as armour; inside it only texels that read as gold (shaded gold included: value floor 0.35
+# instead of 0.60) or light silver turn metal
+ARMOUR = {"lucan": ("sb_", "Head")}
 
 def look(hid):
     """Gear and hair colour from the game's Looks table (kit heroes)."""
@@ -75,14 +79,23 @@ def accessories(h, P0, hid=None, tex=None):
 def mat_map(h, tex, hid=None):
     P0, _ = h.skin()
     acc = accessories(h, P0, hid, tex)
-    if acc.sum() == 0: return None, 0
+    if acc.sum() == 0 and hid not in ARMOUR: return None, 0
     fsel = np.all(acc[h.F], 1)
     cover = tri_fill(h.UV % 1.0, h.F, fsel)
+    armour = None
+    if hid in ARMOUR:
+        dom = h.J[np.arange(len(h.J)), h.W.argmax(1)]
+        fb = np.array([h.jnames[dom[f[0]]] for f in h.F])
+        asel = ~np.array([any(b.startswith(p) for p in ARMOUR[hid]) for b in fb]) & ~fsel
+        armour = tri_fill(h.UV % 1.0, h.F, asel)
     t = np.asarray(Image.fromarray(tex).resize((N, N), Image.BILINEAR).convert("HSV")).astype(float) / 255
     hh, ss, vv = t[..., 0], t[..., 1], t[..., 2]
     steel = (ss < 0.18) & (vv > 0.35) & (vv < 0.88)   # grey steel; near-white paint and bone stay matte
     gold = (hh > 0.10) & (hh < 0.19) & (ss > 0.40) & (vv > 0.60)   # bright yellow gold; orange-brown wood stays matte
     metal = cover & (steel | gold)
+    if armour is not None:
+        metal |= armour & (hh > 0.08) & (hh < 0.19) & (ss > 0.35) & (vv > 0.35)   # painted gold plate, shaded parts too
+        metal |= armour & (ss < 0.18) & (vv > 0.45) & (vv < 0.9)   # painted silver plate (light grey only: dark leather stays matte)
     if metal.mean() < 0.0005: return None, 0
     img = np.zeros((N, N, 3), np.uint8)
     # Half metal, very smooth: the painted shader has no reflection probe, so full metal goes dark; this keeps the

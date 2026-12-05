@@ -1667,3 +1667,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention (owner): check a hair shell's PLACEMENT (its lower edge against the hairline, the gap under it) before painting or adding hair; in the roster bare-scalp check look for "hair shell sits high" first.
 - Prevention (more): measure cape-vs-body clearance in the rest pose before blaming the solver; select a cape by its island, not its chain bones; on coarse kit heads decide hair per texel by its 3D point, never per triangle; render hair checks with specular off (a flat dark patch reads as bare skin under the viewer's highlight); when a repaint follows a line, paint the chart padding too; find what the eye sees by sampling every texel of a triangle, not its centre.
 - Evidence: branch aaa/paint-ulfgar-morwenna; docs/sigilbound/art/rollout/model-finish/ulfgar_repaint_before_after.jpg, morwenna_nape_before_after.jpg
+
+## L165 - A texel-colour pick on a kit plate left black specks: judge whole pieces, then tint every texel
+- Status: solved
+- Systems: character-td, art-pipeline
+- Symptom: Lucan's gold repaint (owner 2026-12-05, portrait match) - the first passes left black blotches on the pauldrons, forearms, greaves and boots, and a per-triangle pick (centre texel) gave a gold/black checkerboard on the boots.
+- Cause: the kit bake paints straps, seams and shading lines on each plate piece in the same dark brown as the leather, so no chroma/luminance threshold separates them per texel, and a triangle's centre often lands on one of those lines.
+- Fix: albedo_recolor.py "byPiece": each welded piece is judged by the median colour of its triangles' centres, then every texel of a chosen piece is tinted (tint mode keeps the painted detail). Lucan: plate pieces with median L <= 0.13, sat <= 0.5 -> gold #ad8636; mid-grey pieces (L 0.14-0.26) -> silver #aab0b9; pelvis pieces left out so the leather shorts stay. hd_materials ARMOUR picks gold and light silver texels on the armour as metal (11.2% of the map).
+- Prevention: before thresholding texels on a kit hero, list its pieces (glb_io.components) with median colour and dominant bone - kit parts are pieces, so choose pieces, not texels; check close-ups of boots and forearms, where the straps are.
+- Related: L164, L023
+- Evidence: (offline sheet; real build pending) branch aaa/lucan-gold; docs/sigilbound/art/rollout/model-finish/lucan/lucan_gold_before_after.jpg

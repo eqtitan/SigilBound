@@ -108,6 +108,16 @@ def main():
             pv = np.zeros(len(h.V), bool)
             for _, s in props(h, h.V, h.F): pv |= s
             sel &= ~pv[h.F].any(1)
+        if r.get("byPiece"):
+            # judge each welded piece by the median colour of its triangles' centres (Lucan: plate pieces carry dark straps
+            # and seams that share their colour with the leather, so texel colour alone leaves black specks); every texel
+            # of a chosen piece changes - tint mode keeps its painted detail
+            Uc = h.UV[h.F].mean(1) % 1.0; cc = A[np.clip((Uc[:, 1] * H).astype(int), 0, H - 1), np.clip((Uc[:, 0] * W).astype(int), 0, W - 1)]
+            pc = G.components(h.F, G.weld(h.V)); ok = np.zeros(pc.max() + 1, bool)
+            for c in np.unique(pc[sel]):
+                m = np.median(cc[pc == c], 0); Lm = m @ [0.299, 0.587, 0.114]; Sm = (m.max() - m.min()) / max(m.max(), 1e-6)
+                ok[c] = r.get("lumMin", 0) <= Lm <= r.get("lumMax", 1) and Sm <= r.get("satMax", 1)
+            sel &= ok[pc]
         if r.get("box"):
             x0, x1, y0, y1, z0, z1 = r["box"]
             sel &= (C[:, 0] >= x0) & (C[:, 0] <= x1) & (C[:, 1] >= y0) & (C[:, 1] <= y1) & (C[:, 2] >= z0) & (C[:, 2] <= z1)
@@ -152,8 +162,9 @@ def main():
         else:
             cov = dilate(raster_tris(h.UV, h.F, sel, W, H), r.get("pad", 2))
         pick = cov & ~done
-        pick &= (L >= r.get("lumMin", 0)) & (L <= r.get("lumMax", 1)) & (S >= r.get("satMin", 0)) & (S <= r.get("satMax", 1))
-        pick &= (mx - mn) <= r.get("chromaMax", 1)
+        if not r.get("byPiece"):
+            pick &= (L >= r.get("lumMin", 0)) & (L <= r.get("lumMax", 1)) & (S >= r.get("satMin", 0)) & (S <= r.get("satMax", 1))
+            pick &= (mx - mn) <= r.get("chromaMax", 1)
         if r.get("hue"):
             hh = np.vectorize(lambda r_, g_, b_: colorsys.rgb_to_hsv(r_, g_, b_)[0])(A[..., 0][pick], A[..., 1][pick], A[..., 2][pick])
             lo, hi = r["hue"]; ok = (hh >= lo) & (hh <= hi) if lo <= hi else (hh >= lo) | (hh <= hi)

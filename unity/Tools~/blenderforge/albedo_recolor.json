@@ -6,5 +6,13 @@
       { "name": "cape", "chainIsland": true, "target": "#2a3a52", "mode": "tint", "range": [0.7, 1.3], "pad": 3 },
       { "name": "plate", "notBones": ["sb_"], "notProps": true, "lumMax": 0.42, "chromaMax": 0.035, "target": "#8a9aac", "mode": "tint", "soft": 0.1, "range": [0.55, 1.3], "pad": 2 }
     ]
+  },
+  "lucan": {
+    "note": "owner 2026-12-05 (Lucan is the day-30 login prize): match the portrait - the near-black kit plate pieces and the bronze helm become polished gold (#ad8636), the mid-grey sleeves and tassets polished silver (#aab0b9), both real metal via hd_materials ARMOUR; whole pieces are judged by their median colour (byPiece) so dark straps and seams on a plate piece turn too (no black specks); leather, the white cape, the stained-glass shield and the mace stay",
+    "rules": [
+      { "name": "plate", "notBones": ["sb_", "Head", "pelvis"], "notProps": true, "byPiece": true, "lumMax": 0.13, "satMax": 0.5, "target": "#ad8636", "mode": "tint", "soft": 0.04, "range": [0.45, 1.6], "pad": 2 },
+      { "name": "silver", "notBones": ["sb_", "Head", "pelvis"], "notProps": true, "byPiece": true, "lumMin": 0.14, "lumMax": 0.26, "satMax": 0.3, "target": "#aab0b9", "mode": "tint", "soft": 0.04, "range": [0.45, 1.5], "pad": 2 },
+      { "name": "helm", "bones": ["Head"], "notProps": true, "lumMax": 0.42, "satMin": 0.25, "hue": [0.08, 0.2], "target": "#ad8636", "mode": "tint", "soft": 0.04, "range": [0.45, 1.6], "pad": 2 }
+    ]
   }
 }
