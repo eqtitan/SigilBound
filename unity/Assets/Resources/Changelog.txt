@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | What's next
+new: Under the Home title, a line says what to do next: fill an empty team slot, when the next mode opens, which hero to rank up and how much fodder it has, or essence to trade. Tap it to go there.
 ## 2026-12-04 | A smoother first hour
 new: A hero you summon joins your team by itself when the team has an empty slot.
 new: The tutorial shows you how to train a hero with gold.
