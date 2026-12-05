@@ -9,6 +9,10 @@
 //      lowerarm_roll_<s> gets the whole roll: rigid items on the forearm (a cauldron, a bracer) turn exactly as the clip says.
 // A frame no clip wrote (lowerarm still holds what this wrote last) is left alone, so nothing builds up or freezes. Tools~/models/tear_check.mjs
 // does the same offline (keep them equal).
+// The helpers' share follows the roll continuously: a crossfade from the attack's peak roll (~168 degrees) into a hit clip
+// crosses 180, where the shortest-way twist flips sign; the angle is kept on last frame's side (up to 240 degrees), so the
+// forearm skin does not flick for a frame (review 2026-12-05). The hand and rigid items get the same rotation either way.
+// One frame on its own (no history) gives the shortest-way angle, as tear_check.mjs measures.
 using UnityEngine;
 
 namespace Sigilbound.Client
@@ -16,7 +20,7 @@ namespace Sigilbound.Client
     [DefaultExecutionOrder(50)]   // after the Animation, HumanoidRig (-50) and RigExtras (0); before BodyPhysics and SpringBones
     public sealed class ForearmTwist : MonoBehaviour
     {
-        sealed class Side { public Transform Lo, Hand, T1, T2, Roll; public Quaternion Rest, Last; public Vector3 Axis; }
+        sealed class Side { public Transform Lo, Hand, T1, T2, Roll; public Quaternion Rest, Last; public Vector3 Axis; public float Prev; }
         Side[] _sides = new Side[0];
 
         public static bool Needed(Transform model) =>
@@ -50,6 +54,16 @@ namespace Sigilbound.Client
             return t.w < 0 ? new Quaternion(-t.x, -t.y, -t.z, -t.w) : t;
         }
 
+        // The signed angle (degrees) of twist t about axis a, moved by whole turns to lie nearest prev (within +-240).
+        public static float Unwrapped(Quaternion t, Vector3 a, float prev)
+        {
+            float ang = 2f * Mathf.Atan2(t.x * a.x + t.y * a.y + t.z * a.z, t.w) * Mathf.Rad2Deg;
+            while (ang - prev > 180f) ang -= 360f;
+            while (ang - prev < -180f) ang += 360f;
+            if (ang > 240f) ang -= 360f; else if (ang < -240f) ang += 360f;
+            return ang;
+        }
+
         // A fraction of a twist: the same axis, f times the angle.
         public static Quaternion Part(Quaternion t, float f)
         {
@@ -70,8 +84,9 @@ namespace Sigilbound.Client
                 s.Lo.localRotation = s.Last = s.Rest * (rel * Quaternion.Inverse(tw));
                 s.Hand.localRotation = tw * s.Hand.localRotation;
                 s.Hand.localPosition = tw * s.Hand.localPosition;
-                s.T1.localRotation = Part(tw, 1f / 3f);
-                s.T2.localRotation = Part(tw, 2f / 3f);
+                s.Prev = Unwrapped(tw, s.Axis, s.Prev);
+                s.T1.localRotation = Quaternion.AngleAxis(s.Prev / 3f, s.Axis);
+                s.T2.localRotation = Quaternion.AngleAxis(s.Prev * 2f / 3f, s.Axis);
                 if (s.Roll != null) s.Roll.localRotation = tw;
             }
         }
