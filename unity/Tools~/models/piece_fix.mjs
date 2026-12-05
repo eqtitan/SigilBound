@@ -33,6 +33,17 @@ const FIXES = {
     // high (bald scalp under it); moved down onto the natural hairline, tilted (more at the back, less at the front), with the
     // crown that sits on it
     { hairDown: { shellAbove: 1.8, crownMinY: 1.76, dyBack: 0.065, dyFront: 0.025, zBack: -0.11, zFront: 0.1, scaleXZ: 1.06 } }],
+  // hair-shell batch A (owner 2026-12-04: Morwenna's fix on the heroes with the same kit hair shell, its back edge +6.8-6.9 cm over
+  // the nape in scalp_check.py): her values, relative to each hero's own scalp
+  clover: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  orla: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  hettie: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],   // cap: hair compressed under it, the cap stays
+  lyra: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  selene: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  isla: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  liora: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  seraphine: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  ondessa: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -49,7 +60,28 @@ const nv = P.getCount(), ej = [0, 0, 0, 0], ew = [0, 0, 0, 0], el = [0, 0, 0];
 const dom = new Int32Array(nv);
 for (let i = 0; i < nv; i++) { J.getElement(i, ej); W.getElement(i, ew); let k = 0; for (let q = 1; q < 4; q++) if (ew[q] > ew[k]) k = q; dom[i] = ej[k]; }
 
+// the scalp's frame (rel ops: hair-shell batches, owner 2026-12-04): the largest welded island of triangles wholly on Head,
+// its top height and its front/back depth, so one set of offsets fits heroes of any height
+function scalpFrame() {
+  const hb = jn.indexOf("Head"), idx = I.getArray(), nt = idx.length / 3, p = [0, 0, 0];
+  const key = (i) => { P.getElement(i, p); return `${Math.round(p[0] * 1e4)},${Math.round(p[1] * 1e4)},${Math.round(p[2] * 1e4)}`; };
+  const kid = new Map(), K = new Int32Array(nv); for (let i = 0; i < nv; i++) { const k = key(i); if (!kid.has(k)) kid.set(k, kid.size); K[i] = kid.get(k); }
+  const par = Int32Array.from({ length: kid.size }, (_, i) => i), find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  for (let t = 0; t < nt; t++) { const a = find(K[idx[3 * t]]); par[find(K[idx[3 * t + 1]])] = a; par[find(K[idx[3 * t + 2]])] = a; }
+  const cnt = new Map(); for (let t = 0; t < nt; t++) { const v = [idx[3 * t], idx[3 * t + 1], idx[3 * t + 2]]; if (v.every((i) => dom[i] === hb)) { const c = find(K[v[0]]); cnt.set(c, (cnt.get(c) || 0) + 1); } }
+  const sc = [...cnt].sort((a, b) => b[1] - a[1])[0][0];
+  let top = -9, zmin = 9, zmax = -9;
+  for (let i = 0; i < nv; i++) if (find(K[i]) === sc) { P.getElement(i, p); top = Math.max(top, p[1]); zmin = Math.min(zmin, p[2]); zmax = Math.max(zmax, p[2]); }
+  return { top, zmin, zmax };
+}
 for (const op of FIXES[hero]) {
+  if (op.dropFringe?.rel || op.hairDown?.rel) {
+    // offsets from Morwenna's absolute values (scalp top 1.766, z -0.113 .. 0.112)
+    const f = scalpFrame();
+    if (op.dropFringe?.rel) Object.assign(op.dropFringe, { bone: "Head", y: [f.top - 0.166, f.top + 0.034], zMax: f.zmin + 0.153, open: 2, shellAbove: f.top - 0.016 });
+    if (op.hairDown?.rel) Object.assign(op.hairDown, { shellAbove: f.top + (op.hairDown.shellAboveOffset ?? 0.034), crownMinY: f.top - 0.006, ...(op.hairDown.rings ? { ringMinY: f.top - 0.13, ringDyFront: 0 } : {}), zBack: f.zmin + 0.003, zFront: f.zmax - 0.012 });
+    console.log(`${hero}: scalp top ${f.top.toFixed(3)} m, z ${f.zmin.toFixed(3)} .. ${f.zmax.toFixed(3)}`);
+  }
   if (op.drop) {
     const b = jn.indexOf(op.drop.bone); if (b < 0) throw new Error(`no bone ${op.drop.bone}`);
     const idx = I.getArray(), keep = [];
@@ -80,14 +112,47 @@ for (const op of FIXES[hero]) {
       if (!verts.has(c)) verts.set(c, new Set()); for (const i of v) verts.get(c).add(i);
     }
     const scalp = [...headTris].sort((a, b) => b[1] - a[1])[0][0];
-    const shell = [...above].filter(([c]) => c !== scalp).sort((a, b) => b[1] - a[1])[0][0];
+    // the hair also hangs down past the scalp top (a halo or crown floating above the head does not)
+    let stop = -9; for (const i of verts.get(scalp)) stop = Math.max(stop, pos(i)[1]);
+    const hangs = (c) => [...verts.get(c)].some((i) => pos(i)[1] < stop - 0.03);
+    const cand = [...above].filter(([c]) => c !== scalp).sort((a, b) => b[1] - a[1]);
+    const shell = (cand.find(([c]) => hangs(c)) || cand[0])[0];
     const move = [shell];
-    for (const [c, vs] of verts) if (c !== scalp && c !== shell && [...vs].every((i) => pos(i)[1] > o.crownMinY)) move.push(c);
     let cx = 0, cz = 0, n = 0; for (const i of verts.get(scalp)) { const p = pos(i); cx += p[0]; cz += p[2]; n++; } cx /= n; cz /= n;
+    // a circlet or headband seated on the hair goes all the way round the head axis (both sides in x and in z) above
+    // ringMinY: it rides down with the hair, or it floats where the hair used to be (batch A sheet, Lyra/Selene/Isla)
+    const rings = (vs) => { if (o.ringMinY === undefined) return false; let x0 = 9, x1 = -9, z0 = 9, z1 = -9;
+      for (const i of vs) { const p = pos(i); if (p[1] < o.ringMinY) return false; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
+      return x0 < cx - 0.025 && x1 > cx + 0.025 && z0 < cz - 0.025 && z1 > cz + 0.025; };
+    for (const [c, vs] of verts) if (c !== scalp && c !== shell && ([...vs].every((i) => pos(i)[1] > o.crownMinY) || rings(vs))) move.push(c);
+    // the stars and gems set on a circlet: islands inside the moved circlet's box (1 cm margin) ride with it
+    const ringSet = new Set(move.slice(1).filter((c) => rings(verts.get(c))));
+    for (const r of [...ringSet]) {
+      const bb = [9, 9, 9, -9, -9, -9]; for (const i of verts.get(r)) { const p = pos(i); for (let k = 0; k < 3; k++) { bb[k] = Math.min(bb[k], p[k] - 0.01); bb[k + 3] = Math.max(bb[k + 3], p[k] + 0.01); } }
+      for (const [c, vs] of verts) if (!move.includes(c) && c !== scalp && [...vs].every((i) => { const p = pos(i); return p.every((v, k) => v >= bb[k] && v <= bb[k + 3]); })) { move.push(c); ringSet.add(c); }
+    }
     let moved = 0;
+    // a circlet keeps its front on the brow (ringDyFront, 0: moved 2.5 cm down there it sank into Lyra's forehead) and tilts
+    // back with the hair
     for (const c of move) for (const i of verts.get(c)) {
-      const p = pos(i), t = Math.min(1, Math.max(0, (p[2] - o.zBack) / (o.zFront - o.zBack))), dy = o.dyBack + (o.dyFront - o.dyBack) * t;
+      const f1 = ringSet.has(c) ? (o.ringDyFront ?? o.dyFront) : o.dyFront;
+      const p = pos(i), t = Math.min(1, Math.max(0, (p[2] - o.zBack) / (o.zFront - o.zBack))), dy = o.dyBack + (f1 - o.dyBack) * t;
       P.setElement(i, [cx + (p[0] - cx) * o.scaleXZ, p[1] - dy, cz + (p[2] - cz) * o.scaleXZ]); moved++;
+    }
+    if (ringSet.size) {
+      // then the circlet sits ON the head: per 5-degree sector round the head axis, the ring moves out by its deepest
+      // vertex's shortfall below the skin (the fringe hangs in front of it by design, the back hair moved with it) (+4 mm), smoothed over the next sectors, so the tube keeps its shape
+      // and follows the brow (moved down it sank into the forehead, Lyra/Selene/Isla close-ups); its gems use their sector
+      const NA = 72, ang = (p) => Math.floor(((Math.atan2(p[2] - cz, p[0] - cx) / (2 * Math.PI) + 1) % 1) * NA) % NA, rad = (p) => Math.hypot(p[0] - cx, p[2] - cz);
+      const body = new Map(); // "sector,cm" -> max radius
+      for (const c of [scalp]) for (const i of verts.get(c)) { const p = pos(i), k = ang(p) + "," + Math.floor(p[1] * 100); body.set(k, Math.max(body.get(k) || 0, rad(p))); }
+      const need = (p) => { let m = 0; const a0 = ang(p), h0 = Math.floor(p[1] * 100); for (let da = -1; da <= 1; da++) for (let dh = -1; dh <= 1; dh++) m = Math.max(m, body.get(((a0 + da + NA) % NA) + "," + (h0 + dh)) || 0); return m + 0.004; };
+      const def = new Float64Array(NA);
+      for (const c of ringSet) for (const i of verts.get(c)) { const p = pos(i); def[ang(p)] = Math.max(def[ang(p)], need(p) - rad(p)); }
+      const sm = def.map((_, k) => Math.max(def[k], 0.5 * def[(k + 1) % NA], 0.5 * def[(k + NA - 1) % NA]));
+      let mx = 0; for (const c of ringSet) for (const i of verts.get(c)) { const p = pos(i), d = sm[ang(p)]; if (d <= 0) continue; const r = rad(p); mx = Math.max(mx, d);
+        P.setElement(i, [cx + (p[0] - cx) * (r + d) / r, p[1], cz + (p[2] - cz) * (r + d) / r]); }
+      console.log(`${hero}: circlet moved out onto the head by up to ${(mx * 100).toFixed(1)} cm`);
     }
     console.log(`${hero}: hair shell + ${move.length - 1} crown pieces moved down (${o.dyBack} m at the back to ${o.dyFront} m at the front, x/z x${o.scaleXZ}): ${moved} vertices`);
   }
