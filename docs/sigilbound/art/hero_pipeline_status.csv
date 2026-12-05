@@ -59,14 +59,14 @@ hobb,kit,P1,-,-,-,-,-,-,-,-,1.17,1.17,,
 hollis,kit,P1,-,-,-,-,-,-,-,-,1.08,1.08,,
 holt,i3d,P1,-,-,-,-,-,-,-,-,13.48,13.48,remodel-programme (its shipped remodel; regenerates through P0),missing surfaces (worst under)
 ignis,kit,P1,-,-,-,-,-,-,-,-,0.39,0.39,,
-ilsabet,kit,P1,-,-,-,-,-,-,-,-,4.71,4.71,must-fix-models (hair),missing surfaces (worst q_fl)
+ilsabet,kit,P1,-,-,-,-,-,-,-,-,4.71,4.71,hero-solids (flail and hand: after Juno); must-fix-models (hair),missing surfaces (worst q_fl); flail ball visibly faceted and no handle (the chain leaves an open hand); left hand a stiff claw (action-sets reviewers; real build 47546367580)
 imogen,kit,P1,-,-,-,-,-,-,-,-,0.57,0.57,remodel-programme (queued G1 gowns),
 isla,kit,P1,-,-,-,-,-,-,-,-,1.76,1.76,,look: openings or brims
 ivo,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build; large flat white block on his back (rover; untrimmed real build 47525143786); holder to be set by the lead
 jasper,i3d,P1,-,-,-,-,-,-,-,-,3.97,3.97,regen-b (P0 rebuild queue),missing surfaces (worst side_r)
 jory,kit,P1,-,-,-,-,-,-,-,-,0.60,0.60,,
 juno,kit,P1,-,-,-,-,-,-,-,-,0.13,0.13,hero-solids (queued after Odo; lead 2026-12-05),veil top: her orange hair pokes through the white veil in several spots front and back (real build 47525143786; confirmed at 3x). Larger fault: PORTRAIT MISMATCH - her card shows no veil and a dark brown bob and a red wrap robe with a gold collar; the model has a white veil and orange hair. So a rebuild from the portrait (a gown hero: the gown-wave recipe fits) and not a veil re-seat; routing with the lead
-kaelith,kit,P1,-,-,-,-,-,-,-,-,0.28,0.28,regen-a (purple disc); gear-physics changes her GLB on claude/gear-physics-2,flat purple disc behind the head; gown splits over the legs when lying; check wings on build 47510713869
+kaelith,kit,P1,-,-,-,-,-,-,-,-,0.28,0.28,regen-a (Legendary: after Seraphine); gear-physics changes her GLB on claude/gear-physics-2,flat purple disc behind the head; gown splits over the legs when lying; check wings on build 47510713869; gown fully rigid; bodice sits in a ring gap at the waist; left hand a stiff claw (action-sets reviewers; real build 47546367580); needs cloth chains
 kaija,kit,P1,-,-,-,-,-,-,-,-,0.47,0.47,,
 kaito,kit,P1,-,-,-,-,-,-,-,-,1.24,1.24,,
 kasimir,kit,P1,-,-,-,-,-,-,-,-,1.71,1.71,,look: openings or brims
@@ -124,7 +124,7 @@ sable,kit,P1,-,-,-,-,-,-,-,-,0.23,0.23,,
 saoirse,kit,P1,-,-,-,-,-,-,-,-,0.53,0.53,,
 saskia,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the left arm and body; loose shards and blade strand remain,-,-,-,-,-,-,-,12.90,12.90,hero-solids (P0 proof hero; route b next),missing surfaces (worst top)
 selene,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612); triage (must-fix): maps are clean offline so not texture; provisional mesh or rig (legs through the gown or slit insides); confirm on real frames (runs R3 and E2)
-seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,regen-a (after its current heroes); hair stays with must-fix,open slit down the centre back of the gown; gap at the waist when she arches; dark smudges on the white dress at chest and waist (performance session; build 47514402612)
+seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,regen-a (Legendary: next after Wynn and Azura); hair stays with must-fix,open slit down the centre back of the gown; gap at the waist when she arches; dark smudges on the white dress at chest and waist (performance session; build 47514402612); gown is a rigid cone (action-sets reviewers; real build 47546367580); needs cloth chains
 sienna,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
 silas,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,regen-b (portrait mismatch; route b),portrait: long tied-back hair; model is short with shaved sides
 solenne,kit,P1,-,-,-,-,-,-,-,-,0.90,0.90,,
@@ -157,4 +157,4 @@ wystan,i3d,P1,-,-,-,-,-,-,-,-,4.17,4.17,regen-a (P0 rebuild queue),missing surfa
 ysabeau,kit,P1,-,-,-,-,-,-,-,-,0.44,0.44,,
 ysolde,kit,P1,-,-,-,-,-,-,-,-,1.79,1.79,incoming model (wave 1 #113),look: openings or brims
 ysra,kit,P1,-,-,-,-,-,-,-,-,0.62,0.62,,
-zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (after its current heroes); hair stays with must-fix,thin floating strands beside the head
+zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (Legendary: after Pike round 2); hair stays with must-fix,thin floating strands beside the head; white blotches on both upper sleeves (action-sets reviewers; real build 47546367580); triage paint or under-layer before any regeneration
