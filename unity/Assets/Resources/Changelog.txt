@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Prepare fodder
+new: Rank Up has a Prepare fodder button: when a hero needs more heroes of its star to rank up, it turns your spare duplicates into them in one go (never locked, team, geared, Epic or better, or last copies).
+change: Rank Up All now ranks up your team first, then saved teams, then the rest.
+change: A hero at max level always opens Rank Up, and its page counts the safe fodder you have.
 ## 2026-12-04 | A smoother first hour
 new: A hero you summon joins your team by itself when the team has an empty slot.
 new: The tutorial shows you how to train a hero with gold.
