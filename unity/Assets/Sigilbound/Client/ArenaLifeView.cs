@@ -116,8 +116,11 @@ namespace Sigilbound.Client
         static Mesh Wing()
         {
             if (_wing != null) return _wing;
-            var v = new[] { new Vector3(0, 0, 0.3f), new Vector3(1, 0, 0.1f), new Vector3(0.9f, 0, -0.25f), new Vector3(0, 0, -0.35f) };
-            _wing = new Mesh { name = "CritterWing", vertices = v, triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 } }; _wing.RecalculateNormals();
+            // Two sided with its own vertices per side: shared vertices made RecalculateNormals average the faces to zero, and
+            // the wings rendered pure black under any light or fog (build 47498048917, the Stormcrown fog).
+            var p = new[] { new Vector3(0, 0, 0.3f), new Vector3(1, 0, 0.1f), new Vector3(0.9f, 0, -0.25f), new Vector3(0, 0, -0.35f) };
+            var v = new[] { p[0], p[1], p[2], p[3], p[0], p[1], p[2], p[3] };
+            _wing = new Mesh { name = "CritterWing", vertices = v, triangles = new[] { 0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6 } }; _wing.RecalculateNormals();
             return _wing;
         }
         static Transform Part(Transform parent, Mesh mesh, Material m, Vector3 pos, Vector3 scale)

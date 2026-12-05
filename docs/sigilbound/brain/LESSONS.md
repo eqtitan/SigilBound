@@ -1725,6 +1725,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: build 47486805770 (#118 arena life) passed and logged plants and creatures in all six arenas, but four of the six arena-life shots and all 40 frames of the motion clip showed the Defeat panel over the arena.
 - Cause: the tour left the speed at 3x from the earlier battle-result fight, and its level-2 team fought stage 2 of chapters 7-15 (foes level 37-60), so it fell in 4-7 s, before the 2.5 s wait and the clip were over. The log lines only proved the scenery was built, not that it was visible.
 - Fix: the arena-life fights reset the speed to 1x and set every foe's attack to 1, so the foes still act but nobody falls during the shots and the clip.
-- Prevention: a tour fight staged for scenery must control its outcome (speed and foe attack) and not inherit settings from the step before; look at every shot before calling a build proven, since log counts can pass while the frame shows a modal.
+- Also: the next build (47498048917) still lost the Forge fight (its damage is not attack-based; the tour now gives the team 100x health) and showed the birds as pure-black shapes in the fog: the wing mesh was two-sided on shared vertices, so RecalculateNormals averaged the faces to zero. A two-sided procedural mesh needs its own vertices per side.
+- Prevention: a tour fight staged for scenery must control its outcome (speed, foe attack and the team's health) and not inherit settings from the step before; look at every shot before calling a build proven, since log counts can pass while the frame shows a modal.
 - Related: L004, L170
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (arena life loop)
