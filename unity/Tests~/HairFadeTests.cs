@@ -34,6 +34,12 @@ static class HairFadeTests
               && loader.Contains("new Texture2D(2, 2, TextureFormat.RGBA32, true, true)") && models.Contains("HairFade.Apply(e.Mat, id,"),
             "hair fade: a hero gets the fade only when its mesh has the hair UV and vertex colours; the tile loads linear; every HD hero material goes through HairFade.Apply");
 
+        // CI's shader check compiles each pass from a temp file: the shader's folder must be an include path, or the relative
+        // #include "SigilHairFade.hlsl" is not found (run 47488831229, L167).
+        var sc = File.ReadAllText(Path.Combine(root, "Tools~", "shadercheck", "shadercheck.py"));
+        check(sc.Contains("sdir = os.path.dirname(os.path.abspath(shader))") && sc.Contains("\"-I\", sdir"),
+            "hair fade: the CI shader check passes the shader's own folder to DXC as an include path (relative #include)");
+
         string res = Path.Combine(root, "Assets", "Resources");
         string tintPath = Path.Combine(res, "HairTint.txt"), tilePath = Path.Combine(res, "HairFadeTile.bytes");
         if (File.Exists(tintPath))
