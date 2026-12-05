@@ -52,5 +52,8 @@ static class StanceTests
         check(cv.Contains("StanceLayer.Attach(view);"), "stance: every view of a hero with a stance gets the layer (hero page, battle, Home)");
         check(sl.Contains("bool idle = _m.Idling;") && hm.Contains("public bool Idling"), "stance: the layer holds only while the idle plays (also after a strike hands back to it)");
         check(sl.Contains("GetComponent<HomeLife>() == null"), "stance: on Home the weapon stays HomeLife's");
+        check(sl.Contains("StartsWith(\"Hit_\""), "stance: the trident stays upright through hit reactions (Hit_Chest swung it through her legs)");
+        check(sl.Contains("lean - (float)_s.HeadLean, 0f,"), "stance: the head only straightens a forward lean (it never tips a leaned-back head forward)");
+        check(s != null && s.ChinUp > 0 && s.ChinUp <= HeroStance.MaxChinUp, "stance: Maelis lifts her chin a little");
     }
 }

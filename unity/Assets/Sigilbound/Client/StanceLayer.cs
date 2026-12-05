@@ -12,7 +12,7 @@ namespace Sigilbound.Client
     {
         CharacterView _v; HeroModel _m; HeroStance _s;
         Transform _chest, _clavL, _clavR, _neck, _head, _hand, _upper, _lower;
-        Vector3 _axis; bool _upright, _right, _grip; float _reach, _back, _w;
+        Vector3 _axis; bool _upright, _right, _grip; float _reach, _back, _w, _ww;
 
         public static void Attach(CharacterView v)
         {
@@ -45,9 +45,13 @@ namespace Sigilbound.Client
             Bind();
             if (_m == null || _chest == null) return;
             bool idle = _m.Idling;
+            // the weapon also stays upright through hit reactions: Hit_Chest's recovery swung a mid-shaft trident diagonally
+            // through the legs (reviewer, build e4aaaf1f; the raw clip does it too, offline)
+            bool hit = !idle && _m.Current != null && _m.Current.StartsWith("Hit_", System.StringComparison.Ordinal);
             _w = Mathf.MoveTowards(_w, idle ? 1f : 0f, Time.deltaTime / (float)HeroStance.Fade);
-            if (_w <= 0.001f) return;
-            float w = _w * _w * (3f - 2f * _w);
+            _ww = Mathf.MoveTowards(_ww, idle || hit ? 1f : 0f, Time.deltaTime / (float)HeroStance.Fade);
+            if (_w <= 0.001f && _ww <= 0.001f) return;
+            float w = _w * _w * (3f - 2f * _w), ww = _ww * _ww * (3f - 2f * _ww);
             var root = transform; Vector3 up = Vector3.up, right = root.right, fwd = root.forward;
             // chest up: the upper spine pitches back (AngleAxis about the hero's right with a positive angle tips it forward)
             float chest = Mathf.Min((float)_s.Chest, (float)HeroStance.MaxChest) * w;
@@ -65,12 +69,15 @@ namespace Sigilbound.Client
             {
                 var d = _head.position - _neck.position;
                 float lean = Mathf.Atan2(Vector3.Dot(d, fwd), Vector3.Dot(d, up)) * Mathf.Rad2Deg;
-                float fix = Mathf.Clamp(lean - (float)_s.HeadLean, -(float)HeroStance.MaxHeadTurn, (float)HeroStance.MaxHeadTurn) * w;
+                // only a forward lean is corrected (Maelis's standing idle already leans back; v1 tipped her head forward)
+                float fix = Mathf.Clamp(lean - (float)_s.HeadLean, 0f, (float)HeroStance.MaxHeadTurn) * w;
                 _neck.rotation = Quaternion.AngleAxis(-fix, right) * _neck.rotation;
+                // chin up a little (the face's pitch is the head bone's own)
+                if (_s.ChinUp > 0) _head.rotation = Quaternion.AngleAxis(-Mathf.Min((float)_s.ChinUp, (float)HeroStance.MaxChinUp) * w, right) * _head.rotation;
             }
             // the weapon hand rises so the upright weapon's butt rests on the ground: a two-joint reach (upper arm, forearm) to a
             // grip out and forward of the shoulder, the elbow out and back
-            if (_grip && _upright && _upper != null && _lower != null)
+            if (_grip && _upright && _upper != null && _lower != null && w > 0.001f)
             {
                 float scale = _m.Root.transform.lossyScale.y;
                 Vector3 side = _right ? right : -right, S = _upper.position;
@@ -97,7 +104,7 @@ namespace Sigilbound.Client
                 var local = WeaponRest.Target(_upright, _right, _reach * scale, handY, _back * scale);
                 var target = (right * (float)local.X + up * (float)local.Y + fwd * (float)local.Z).normalized;
                 var turn = Quaternion.FromToRotation(_hand.rotation * _axis, target);
-                _hand.rotation = Quaternion.Slerp(Quaternion.identity, turn, w) * _hand.rotation;
+                _hand.rotation = Quaternion.Slerp(Quaternion.identity, turn, ww) * _hand.rotation;
             }
         }
     }

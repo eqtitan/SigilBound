@@ -11,10 +11,10 @@ namespace Sigilbound.Core
 {
     public sealed class HeroStance
     {
-        public double Chest, Shoulders, HeadLean; public bool Weapon;
+        public double Chest, Shoulders, HeadLean, ChinUp; public bool Weapon;
         // the weapon hand rises so the upright weapon's butt rests on the ground (two-joint arm reach), out and forward of the shoulder
         public const double GripOut = 0.2, GripForward = 0.16, MaxGripRise = 0.3;
-        public const double MaxChest = 15, MaxShoulders = 15, MaxHeadTurn = 20, Fade = 0.25;
+        public const double MaxChest = 15, MaxShoulders = 15, MaxHeadTurn = 20, MaxChinUp = 10, Fade = 0.25;
 
         public static readonly Dictionary<string, HeroStance> Table = new Dictionary<string, HeroStance>
         {
@@ -22,7 +22,8 @@ namespace Sigilbound.Core
             // fighting crouch with the head pushed 15 degrees forward; she now idles standing (HeroAnim.HdOverrides) with this layer.
             // Shoulders stay as the clip has them: turning the clavicles back stretched her shell pauldrons (71 triangles past 30%
             // offline); the chest pitch already draws them back. Her grip rises about 17 cm so the trident stands planted.
-            ["maelis"] = new HeroStance { Chest = 8, Shoulders = 0, HeadLean = 3, Weapon = true },
+            // Reviewer (build e4aaaf1f): chin read tucked; the head now only straightens a forward lean and the chin lifts 6 degrees.
+            ["maelis"] = new HeroStance { Chest = 8, Shoulders = 0, HeadLean = 3, ChinUp = 6, Weapon = true },
         };
 
         public static bool TryGet(string heroId, out HeroStance s) => Table.TryGetValue(heroId ?? "", out s);

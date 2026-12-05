@@ -784,7 +784,7 @@ namespace Sigilbound.Client
         }
 
         // A hero's bearing (HeroStance, owner review 2026-12-05: "Maelis needs a stance of confidence"): Maelis on the hero page (two
-        // stills a breath apart, then 4 s recorded at HomeFps into stance/), then a Titan practice fight held after the arrival so
+        // stills a breath apart, then 4 s recorded at HomeFps into stance/), then campaign stage 1 held before the first turn so
         // the whole team idles in the battle view (stance-battle). Throwaway save, nothing written.
         public static readonly string[] StanceTeam = { "maelis", "aldric", "azura", "vaelith" };
         IEnumerator StanceTour()
@@ -813,7 +813,8 @@ namespace Sigilbound.Client
                 }
                 CloseModal(); Go(ScreenId.Home);
                 G = TourGame(StanceTeam); _lineupKey = "";
-                Battle.Begin(BattleSpec.TitanPractice()); Battle.HoldTurns = true;
+                // a lit campaign stage (the Titan arena showed her backlit from behind), held before the first turn
+                Battle.Begin(0); Battle.HoldTurns = true;
                 float w2 = Time.realtimeSinceStartup + 60f;
                 while (Time.realtimeSinceStartup < w2 && Battle.InProgress && !Battle.TurnsHeld) yield return null;
                 yield return new WaitForSecondsRealtime(1.5f); yield return Shot("stance-battle");
