@@ -18,6 +18,7 @@
 + unity/Assets/Sigilbound/Core/Orchard.cs
 + unity/Assets/Sigilbound/Core/Retention.cs
 + unity/Assets/Sigilbound/Core/CalendarRenown.cs
++ unity/Assets/Sigilbound/Core/LoginGuard.cs
 
 # The sims themselves, the gate and this list
 + unity/Tests~/CombatStats.cs
@@ -77,6 +78,7 @@
 - unity/Assets/Sigilbound/Core/TextFit.cs
 - unity/Assets/Sigilbound/Core/Tips.cs
 - unity/Assets/Sigilbound/Core/TitanSpec.cs
+- unity/Assets/Sigilbound/Core/TopBarFit.cs
 - unity/Assets/Sigilbound/Core/UiCache.cs
 - unity/Assets/Sigilbound/Core/UiLayout.cs
 - unity/Assets/Sigilbound/Core/UnitFrame.cs

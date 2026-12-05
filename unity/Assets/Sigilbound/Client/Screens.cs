@@ -217,13 +217,38 @@ namespace Sigilbound.Client
             int day = G.CalendarShownDay; var ms = Calendar.MilestoneOn(day); var next = G.CalendarNextMilestone;
             string today = ms != null && Hero(ms.Hero) != null ? Hero(ms.Hero).Name : Calendar.CellReward(day).ToString();
             string soon = next != null && next != ms && Hero(next.Hero) != null ? $" · {Hero(next.Hero).ShortName} in {G.DaysUntil(next)} day{(G.DaysUntil(next) == 1 ? "" : "s")}" : "";
-            Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - bw - 24, 24), $"Login Calendar · Day {day}", 16, Palette.Text, FontStyle.Bold);
-            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - bw - 24, 22), login ? today + soon : HomeNext.LoginWaitLine(G, G.Now()), 13, Palette.Dim);
-            var cb = new Rect(r.xMax - bw - 10, r.center.y - bh / 2, bw, bh);
+            // Text inside the frame's content rect, left of the button; each line picks the longest wording that fits, so
+            // the milestone countdown is never the part cut (stage 13 gate: "Login Calendar · D…", "… · Lucan…").
+            var inner = Ui.CardContent(r);
+            var cb = new Rect(Mathf.Min(r.xMax - bw - 10, inner.xMax - bw), r.center.y - bh / 2, bw, bh);
+            float tx = inner.x + 2, tw = cb.x - 8 - tx;
+            Ui.Text(new Rect(tx, r.y + 8, tw, 24), FirstFit(tw, 16, $"Login Calendar · Day {day}", $"Calendar · Day {day}", $"Day {day}"), 16, Palette.Text, FontStyle.Bold);
+            string line2;
+            if (!login) line2 = HomeNext.LoginWaitLine(G, G.Now());
+            else
+            {
+                string todayShort = ms != null && Hero(ms.Hero) != null ? Hero(ms.Hero).ShortName : RewardShort(Calendar.CellReward(day));
+                string soonShort = soon.Length > 0 ? $" · {Hero(next.Hero).ShortName} in {G.DaysUntil(next)}d" : "";
+                line2 = FirstFit(tw, 13, today + soon, todayShort + soon, todayShort + soonShort, todayShort);
+            }
+            Ui.Text(new Rect(tx, r.y + 32, tw, 22), line2, 13, Palette.Dim);
             if (login) { if (Ui.Button(cb, "Claim", Ui.Kind.Primary, 14)) ClaimCalendarNow(); }
             else DonePlate(cb, "Claimed");
             if (Ui.Button(new Rect(r.x, r.y, cb.x - 4 - r.x, r.height), "", Ui.Kind.Ghost)) OpenCalendar();
         }
+
+        // The first wording that fits width at size (else the last, which Ui.Text shrinks or cuts as a last resort).
+        static string FirstFit(float width, int size, params string[] options)
+        {
+            foreach (var o in options) if (Ui.MeasureText(o, size) <= width) return o;
+            return options[options.Length - 1];
+        }
+        // A cell's reward in short words: "6k gold, 2 Worn".
+        static string RewardShort(Reward r) => string.Join(", ", RewardParts(r).Select(p => p.cur switch
+        {
+            Icons.Cur.Gold => $"{p.amount} gold", Icons.Cur.WornShard => $"{p.amount} Worn", Icons.Cur.MysticShard => $"{p.amount} Mystic",
+            Icons.Cur.RadiantShard => $"{p.amount} Radiant", Icons.Cur.Tome => $"{p.amount} Tome", _ => $"{p.amount} essence",
+        }));
 
         Vector2 _questScroll;
         // The banner sits on the card and never scrolls; the rows go in the frame's content rect (the buttons stay off the
@@ -232,7 +257,8 @@ namespace Sigilbound.Client
         {
             Ui.Card(r);
             var inner = Ui.CardContent(r);
-            Ui.Banner(new Rect(r.center.x - 110, r.y + 6, 220, 26), "Quests", 15);
+            float bannerW = QuestsBannerW(r.width);
+            Ui.Banner(new Rect(r.center.x - bannerW / 2, r.y + 6, bannerW, 26), "Quests", 15);
             QuestsHeaderLink(r);
             if (HomeNext.QuestsAllDone(G))
             {
@@ -265,6 +291,9 @@ namespace Sigilbound.Client
         // The Quests card's title row is the one way into the Quests screen (owner 2026-12-04: one Quests entry point with
         // Daily / Weekly / Monthly tabs): a chevron, and the weekly and monthly rewards waiting as its badge. No extra row,
         // so the compact Home column still fits 800x600 (ux rule 12).
+        // The ribbon leaves 66 units at each end for the ">" and the waiting count (stage 13 gate: on the 4:3 tablet the
+        // arrow sat on the ribbon's tail).
+        public static float QuestsBannerW(float cardW) => Mathf.Clamp(cardW - 2 * 66, 90, 220);
         void QuestsHeaderLink(Rect r)
         {
             var hr = new Rect(r.x, r.y, r.width, 38);

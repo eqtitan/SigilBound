@@ -91,9 +91,7 @@ namespace Sigilbound.Core
             AddRenown(id == "all" ? Renown.DailyAll : Renown.DailyQuest);
             return q.Reward;
         }
-        // One claim per UTC day, and only on a later day than the last claim (stage R2: the calendar pays heroes, so a
-        // clock moved back and forth between two dates must not claim twice). A malformed date reads as "never claimed".
-        public bool LoginAvailable => !IsUtcDate(S.loginLast) || string.CompareOrdinal(Today, S.loginLast) > 0;
+        // LoginAvailable and the calendar's clock rules live in Core/LoginGuard.cs. A malformed date reads as "never claimed".
         static bool IsUtcDate(string d) => d != null && d.Length == 10 && d[4] == '-' && d[7] == '-' && char.IsDigit(d[0]) && char.IsDigit(d[9]);
         // The login calendar (Core/CalendarRenown.cs, RETENTION.md section 2) replaced the 7-day cycle in stage R2;
         // GameData.LoginRewards stays as the web game's table (ParityTests). A milestone day returns an empty reward.

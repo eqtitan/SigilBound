@@ -57,6 +57,7 @@ namespace Sigilbound.Client
             UnityEngine.Screen.autorotateToLandscapeRight = true;
             UnityEngine.Screen.orientation = ScreenOrientation.AutoRotation;
             UnityEngine.Screen.sleepTimeout = SleepTimeout.SystemSetting; // kept awake only in battle (UpdatePower)
+            Game.DefaultUptime = DeviceUptime.Read; // the login calendar's elapsed-time guard (Core/LoginGuard.cs)
             G = new Game(Load());
             G.EnsureDaily();
             MigrateRetentionNow();
@@ -509,6 +510,9 @@ namespace Sigilbound.Client
             DrawModalAndToasts();
         }
 
+        // The top bar's last layout (ShotsMode logs it as SBTOPBAR).
+        public TopBarLayout TopBar { get; private set; }
+
         // Carved top bar with a gold rule: currencies and the settings button.
         void DrawTopBar(Rect r)
         {
@@ -522,27 +526,33 @@ namespace Sigilbound.Client
             // Currency chips: a drawn icon (Icons.cs) plus the amount. A tap (or press and hold) says what it is and where
             // more comes from (owner's choices, 2026-12-02: Worn, Mystic and Radiant differed by colour only).
             float chipsEnd = (Ui.Landscape ? sc.xMax : Mathf.Min(Ui.W - 8, sc.xMax)) - Mathf.Max(44, Ui.Tap) - 6;
-            void Chip(Icons.Cur cur, long amount, string key)
+            // Owner decision "Fit all" (stage 13 gate): the level and every currency always fit on the row. Core/TopBarFit
+            // condenses the chips (short amounts, smaller icons, tighter padding, never smaller text) until they do.
+            bool lvChip = G.S.started;
+            var curs = new[] { (Icons.Cur.Gold, (long)G.S.gold, "gold"), (Icons.Cur.WornShard, (long)G.S.shardCommon, "worn"), (Icons.Cur.MysticShard, (long)G.S.shardMystic, "mystic"),
+                               (Icons.Cur.RadiantShard, (long)G.S.shardRadiant, "radiant"), (Icons.Cur.Essence, (long)G.S.essence, "essence"), (Icons.Cur.Tome, (long)G.S.tomes, "tomes") };
+            int n0 = lvChip ? 1 : 0;
+            var full = new string[curs.Length + n0]; var shortT = new string[full.Length];
+            if (lvChip) full[0] = shortT[0] = $"Lv {G.RenownLevel}";
+            for (int i = 0; i < curs.Length; i++) { full[i + n0] = Ui.Fmt(curs[i].Item2); shortT[i + n0] = TopBarFit.Compact(curs[i].Item2); }
+            var fit = TopBarFit.Layout(chipsEnd - x, full, shortT, Ui.MeasureText, lvChip);
+            TopBar = fit;
+            for (int i = 0; i < full.Length; i++)
             {
-                string text = Ui.Fmt(amount); var c = Icons.CurColor(cur);
-                var w = Mathf.Max(48, text.Length * 7.4f + 30);
-                if (x + w > chipsEnd) return;   // a narrow portrait bar drops the last chips rather than run under the menu
+                float w = fit.Widths[i];
+                if (x + w > chipsEnd + 0.5f) break;   // only past TopBarFit's last level (amounts no real save reaches)
+                if (lvChip && i == 0) { RenownChip(x, r.y + 8, w, fit); x += w + fit.Gap; continue; }
+                var (cur, amount, key) = curs[i - n0];
+                string text = fit.Texts[i]; var c = Icons.CurColor(cur);
                 var cr = new Rect(x, r.y + 8, w, 28);
                 Ui.Panel(cr, Palette.Well, Palette.Bronze, 13);
                 // The same picture as everywhere else for this item (Icons.Currency: painted, vector fallback).
-                Icons.Currency(new Rect(x + 7, r.y + 14, 16, 16), cur);
-                Ui.Text(new Rect(x + 24, r.y + 8, w - 30, 28), text, 12, c, FontStyle.Bold, TextAnchor.MiddleCenter);
-                if (Ui.Button(new Rect(cr.x, r.y, cr.width, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
-                x += w + 5;
+                Icons.Currency(new Rect(x + fit.PadL, r.y + 22 - fit.Icon / 2, fit.Icon, fit.Icon), cur);
+                float tx = x + fit.PadL + fit.Icon + (fit.Level == 0 ? 1 : 2);
+                Ui.Text(new Rect(tx, r.y + 8, cr.xMax - fit.PadR - tx + (fit.Level == 0 ? 0 : 2), 28), text, TopBarFit.TextPx, c, FontStyle.Bold, TextAnchor.MiddleCenter);
+                if (Ui.Button(new Rect(cr.x, r.y, cr.width + fit.Gap, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
+                x += w + fit.Gap;
             }
-            // Renown first: the player's level, a profile chip beside the currencies (owner 2026-12-04).
-            if (G.S.started) { float rw = RenownChip(x, r.y + 8, chipsEnd); if (rw > 0) x += rw + 5; }
-            Chip(Icons.Cur.Gold, G.S.gold, "gold");
-            Chip(Icons.Cur.WornShard, G.S.shardCommon, "worn");
-            Chip(Icons.Cur.MysticShard, G.S.shardMystic, "mystic");
-            Chip(Icons.Cur.RadiantShard, G.S.shardRadiant, "radiant");
-            Chip(Icons.Cur.Essence, G.S.essence, "essence");
-            Chip(Icons.Cur.Tome, G.S.tomes, "tomes");
             // The menu button: 44 wide and the bar's full height to tap, the plate as before.
             float mx1 = Ui.Landscape ? sc.xMax : Mathf.Min(Ui.W - 8, sc.xMax);
             var menu = new Rect(mx1 - 38, r.y + 6, 38, 32);

@@ -134,7 +134,7 @@ namespace Sigilbound.Core
             MigrateRetention(); // before the day moves on (Renown counts login days already claimed)
             int day = S.loginDay + 1;
             var c = new CalendarClaim { Day = day, Milestone = Calendar.MilestoneOn(day) };
-            S.loginDay = day; S.loginLast = Today;
+            S.loginDay = day; RecordLoginClaim(); // loginLast = today (Core/LoginGuard.cs)
             if (c.Milestone != null && Hero(c.Milestone.Hero) != null)
             {
                 c.Reward = new Reward();

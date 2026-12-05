@@ -161,6 +161,9 @@ namespace Sigilbound.Client
                 Go(s);
                 yield return Shot(s.ToString().ToLowerInvariant());
             }
+            // The states a screen's first open never shows (stage 13 gate, L175): the Weekly and Monthly tabs with a reward
+            // ready, today's milestone claimed (the "joins you" pop-up), and the calendar once today is claimed.
+            yield return RetentionStates("");
             // Sub-screens the UI/UX consistency review could only read from code: hero detail, equip, the Titan,
             // dungeons, the arena and its team setup (the arena opens at stage 12: pretend for these shots).
             if (G.S.heroes.Count > 0)
@@ -442,6 +445,7 @@ namespace Sigilbound.Client
                 Go(s);
                 yield return Shot("phone-" + s.ToString().ToLowerInvariant());
             }
+            yield return RetentionStates("phone-");
             if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("phone-hero"); }
             int keepTrials = G.S.cleared; G.S.cleared = System.Math.Max(G.S.cleared, Trials.ArenaUnlock);
             Go(ScreenId.Trials); Go(ScreenId.Titan); yield return Shot("phone-titan");
@@ -517,6 +521,12 @@ namespace Sigilbound.Client
                 Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
             }
+            ShotLog($"SBTOPBAR {shape} level={TopBar?.Level} fits={TopBar?.Fits} total={TopBar?.Total:0} chips={TopBar?.Widths.Length}");
+            // The Quests tabs past Daily and the calendar once today is claimed, at every shape (L175).
+            G.BumpQuest("win", 40);
+            for (int tab = 1; tab <= 2; tab++) { _questsTab = tab; _scroll = Vector2.zero; Go(ScreenId.Quests); yield return new WaitForSecondsRealtime(0.4f); yield return Snap(tab == 1 ? "quests-weekly" : "quests-monthly"); }
+            _questsTab = 0;
+            G.ClaimCalendar(); Go(ScreenId.Calendar); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("calendar-claimed");
             foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
@@ -1994,6 +2004,26 @@ namespace Sigilbound.Client
             string why = hy < 0.4f ? "head on the ground" : hy > 1.3f ? "head too high" : hx > 0.8f ? "head off the body"
                        : top > 2.3f ? "stretched up" : wide > 2.6f ? "stretched sideways or bind pose" : null;
             ShotLog($"SBBOUNDS {shot} head={hy:0.00}/{hx:0.00} top={top:0.00} wide={wide:0.00} " + (why == null ? "ok" : "BAD " + why));
+        }
+
+        // Stage 13 retention states for the main and phone tours (prefix "" or "phone-"): the Weekly and Monthly quest tabs
+        // with rewards ready, today's milestone claimed (day 7: the "Selene joins you" pop-up) and the calendar after it.
+        IEnumerator RetentionStates(string prefix)
+        {
+            G.BumpQuest("win", 40); // weekly and monthly win quests move; some become ready
+            ShotLog($"SBQUESTS weeklyReady={G.PeriodReadyCount(Period.Weekly)} monthlyReady={G.PeriodReadyCount(Period.Monthly)}");
+            for (int tab = 1; tab <= 2; tab++)
+            {
+                _questsTab = tab; _scroll = Vector2.zero; Go(ScreenId.Quests);
+                yield return Shot(prefix + (tab == 1 ? "quests-weekly" : "quests-monthly"));
+            }
+            _questsTab = 0;
+            Go(ScreenId.Calendar);
+            ClaimCalendarNow();   // day 7: Selene joins (the milestone pop-up)
+            ShotLog($"SBCALENDAR claimed day={G.S.loginDay} modal={ModalOpen}");
+            yield return Shot(prefix + "calendar-milestone");
+            CloseModal();
+            yield return Shot(prefix + "calendar-claimed");
         }
 
         IEnumerator Shot(string name)

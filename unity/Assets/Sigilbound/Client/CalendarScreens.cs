@@ -1,7 +1,8 @@
 // Login calendar and Renown screens (PLAN step 156 stage R2; RETENTION.md sections 6.2 and 6.4). Rules in
 // Core/CalendarRenown.cs, layout in Core/CalendarLayout.cs (checked at every display shape in Tests~ RetentionTests).
 // Every state has an icon and a word (claimed: a check and "Claimed"; today: a thick frame and "Today"; ready: "Claim";
-// locked: a lock and "Lv 25"), never colour alone.
+// locked: a lock and "Lv 25"), never colour alone. A claimed milestone cell keeps the hero's name in its foot and shows the
+// check beside the day number.
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -38,21 +39,21 @@ namespace Sigilbound.Client
             if (r.Essence > 0) p.Add((Icons.Cur.Essence, r.Essence.ToString()));
             return p;
         }
-        // Draws the parts centred on one line inside r.
+        // Draws the parts centred on one line inside r, or one a row when one line would not fit (Core
+        // CalendarLayout.RewardRows; widths measured with the real font, so an icon never sits on an amount).
         static void DrawRewardParts(Rect r, Reward rw, int size, Color text)
         {
             var parts = RewardParts(rw);
             if (parts.Count == 0) return;
-            float icon = Mathf.Min(14, r.height), gap = 3;
-            float[] tw = parts.Select(p => (float)Accessibility.ApproxWidth(p.amount, size, false) + 2).ToArray();
-            float total = parts.Count * (icon + 2) + tw.Sum() + (parts.Count - 1) * gap;
-            float x = r.center.x - total / 2;
+            float icon = Mathf.Min(14, r.height), gap = 4;
+            float[] tw = parts.Select(p => (float)Ui.MeasureText(p.amount, size) + 1).ToArray();
+            var rows = CalendarLayout.RewardRows(Ui.ToBox(r), parts.Count, tw, ref icon, ref gap, out bool two);
+            if (two) icon = Mathf.Min(icon, r.height / parts.Count);
             for (int i = 0; i < parts.Count; i++)
             {
-                Icons.Currency(new Rect(x, r.center.y - icon / 2, icon, icon), parts[i].cur);
-                x += icon + 2;
-                Ui.Text(new Rect(x, r.y, tw[i] + 2, r.height), parts[i].amount, size, text, FontStyle.Bold);
-                x += tw[i] + gap;
+                var b = Ui.ToRect(rows[i]);
+                Icons.Currency(new Rect(b.x, b.center.y - icon / 2, icon, icon), parts[i].cur);
+                Ui.Text(new Rect(b.x + icon + 2, b.y, tw[i] + 2, b.height), parts[i].amount, size, text, FontStyle.Bold);
             }
         }
 
@@ -101,31 +102,38 @@ namespace Sigilbound.Client
             var ms = Calendar.MilestoneOn(day);
             var hero = ms != null ? Hero(ms.Hero) : null;
             Color edge = today ? Palette.TrimHi : hero != null ? Palette.Rarity(hero.Rarity) : Palette.Line;
-            // A plain rounded cell: the painted small-card frame put its corner art on the day number and "Claimed" (run 46810313185).
+            // The painted small-card frame like the other cards, at a thin scale and inside the cell (L172: drawn around a
+            // small cell, the frame covered its text); everything sits in the bands inside the frame (Core CalendarLayout.Cell).
             Ui.Round(r, claimed ? Palette.CardAlt : Palette.Card, edge, 8);
+            Skin.DrawFrame(r, "card_small", CalendarLayout.CellFrameK, false);
+            if (hero != null) Ui.Round(new Rect(r.x + 6, r.yMax - 4, r.width - 12, 2), Palette.Rarity(hero.Rarity), null, 1); // a rarity rule along the foot
             if (today) { Ui.Round(new Rect(r.x - 2, r.y - 2, r.width + 4, 3), Palette.TrimHi, null, 1); Ui.Round(new Rect(r.x - 2, r.yMax - 1, r.width + 4, 3), Palette.TrimHi, null, 1); Ui.Round(new Rect(r.x - 2, r.y, 3, r.height), Palette.TrimHi, null, 1); Ui.Round(new Rect(r.xMax - 1, r.y, 3, r.height), Palette.TrimHi, null, 1); } // the thick "today" frame
-            float line = Mathf.Min(16, r.height / 3.3f);
-            Ui.Text(new Rect(r.x + 5, r.y + 2, r.width - 10, line), day.ToString(), 11, claimed ? Palette.Dim : Palette.Text, FontStyle.Bold);
-            var mid = new Rect(r.x + 3, r.y + 2 + line, r.width - 6, r.height - 4 - line * 2);
+            var c = CalendarLayout.Cell(Ui.ToBox(r), Ui.CardBorder);
+            Rect top = Ui.ToRect(c.Top), mid = Ui.ToRect(c.Mid), foot = Ui.ToRect(c.Foot);
+            Ui.Text(top, day.ToString(), 11, claimed ? Palette.Dim : Palette.Text, FontStyle.Bold);
             if (hero != null)
             {
-                float th = Mathf.Min(mid.height, 22);
-                bool face = Portraits.Thumb(new Rect(r.x + r.width - th - 6, r.y + 4, th, th), hero.Id, Palette.Rarity(hero.Rarity));
-                Ui.Text(mid, hero.ShortName, 11, Palette.Rarity(hero.Rarity), FontStyle.Bold, TextAnchor.MiddleCenter);
-                if (!face) Icons.Draw(new Rect(r.xMax - 18, r.y + 4, 12, 12), Icon.Crown, Palette.Rarity(hero.Rarity));
+                // A milestone: the portrait in the middle band, the name in the foot (never on the portrait: stage 13 gate),
+                // and the state beside the day number (a check when claimed, "Today" on its day).
+                float th = Mathf.Min(mid.height, mid.width - 4);
+                if (!Portraits.Thumb(new Rect(mid.center.x - th / 2, mid.center.y - th / 2, th, th), hero.Id, Palette.Rarity(hero.Rarity)))
+                    Icons.Draw(new Rect(mid.center.x - 7, mid.center.y - 7, 14, 14), Icon.Crown, Palette.Rarity(hero.Rarity));
+                if (claimed) Icons.Draw(new Rect(top.xMax - 11, top.center.y - 5, 10, 10), Icon.Check, Palette.Good);
+                else if (today) Ui.Text(new Rect(top.x + 14, top.y, top.width - 14, top.height), "Today", 11, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleRight);
+                Ui.Text(foot, hero.ShortName, 11, claimed ? Palette.Dim : Palette.Rarity(hero.Rarity), FontStyle.Bold, TextAnchor.MiddleCenter);
+                return;
             }
-            else DrawRewardParts(mid, Calendar.CellReward(day), 12, claimed ? Palette.Dim : Palette.Text);
-            var foot = new Rect(r.x + 3, r.yMax - line - 2, r.width - 6, line);
+            DrawRewardParts(mid, Calendar.CellReward(day), 12, claimed ? Palette.Dim : Palette.Text);
             if (claimed)
             {
-                Icons.Draw(new Rect(foot.x + 2, foot.center.y - 5, 10, 10), Icon.Check, Palette.Good);
-                Ui.Text(new Rect(foot.x + 14, foot.y, foot.width - 14, foot.height), "Claimed", 11, Palette.Good);
+                Icons.Draw(new Rect(foot.x + 1, foot.center.y - 5, 10, 10), Icon.Check, Palette.Good);
+                Ui.Text(new Rect(foot.x + 12, foot.y, foot.width - 12, foot.height), "Claimed", 11, Palette.Good);
             }
             else if (today) Ui.Text(foot, "Today", 11, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleCenter);
-            else if (hero != null) Ui.Text(foot, hero.Rarity.ToString(), 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
         }
 
-        // The next milestone hero: portrait, name, rarity and role, and "in 18 days" (or "after the last milestone").
+        // The next milestone hero: portrait, when it comes, name, rarity, element and role; on a tall panel (wide screens,
+        // tablets) also its ultimate, the rule ("days logged in, not a streak") and the milestone after it.
         void CalendarPanel(Rect r)
         {
             Ui.Card(r);
@@ -138,17 +146,28 @@ namespace Sigilbound.Client
                 return;
             }
             bool tall = inner.height >= 140;
-            float ph = tall ? Mathf.Min(96, inner.height - 70) : Mathf.Min(64, inner.height - 8), pw = ph * 0.75f;
+            float ph = tall ? Mathf.Clamp(inner.height - 190, 72, 150) : Mathf.Min(64, inner.height - 8), pw = ph * 0.75f;
+            if (tall && pw > inner.width - 16) { pw = inner.width - 16; ph = pw / 0.75f; }
             var pic = tall ? new Rect(inner.center.x - pw / 2, inner.y + 4, pw, ph) : new Rect(inner.x + 4, inner.center.y - ph / 2, pw, ph);
             if (!Portraits.Card(pic, hero.Id, Palette.Rarity(hero.Rarity))) Ui.ElementBadge(new Rect(pic.center.x - 16, pic.center.y - 16, 32, 32), hero.Element, Palette.Rarity(hero.Rarity));
             int days = G.DaysUntil(m);
             string when = days == 0 ? "Today" : days == 1 ? "Tomorrow" : $"In {days} days";
-            var tx = tall ? new Rect(inner.x + 4, pic.yMax + 6, inner.width - 8, 18) : new Rect(pic.xMax + 10, inner.y + 4, inner.xMax - pic.xMax - 14, 18);
+            var tx = tall ? new Rect(inner.x + 4, pic.yMax + 6, inner.width - 8, 18) : new Rect(pic.xMax + 10, inner.y + 2, inner.xMax - pic.xMax - 14, 18);
             TextAnchor a = tall ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
-            Ui.Text(tx, $"Day {m.Day} hero · {when}", 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 19;
-            Ui.Text(tx, hero.Name, 14, Palette.Rarity(hero.Rarity), FontStyle.Bold, a); tx.y += 19;
-            Ui.Text(tx, $"{hero.Rarity} · {hero.Element} · {RoleName(hero.Role)}", 12, Palette.Dim, FontStyle.Normal, a);
-            if (!tall && tx.yMax + 20 <= inner.yMax) { tx.y += 19; Ui.Text(tx, "Days logged in count, not a streak.", 11, Palette.Dim, FontStyle.Normal, a); }
+            float bottom = inner.yMax;
+            bool Room(float h) => tx.y + h <= bottom + 0.5f;
+            // "Day 30 hero · In 11 days" on one line when it fits, else on two (the tablet cut "In 11 days": stage 13 gate).
+            string head = $"Day {m.Day} hero · {when}";
+            if (Ui.MeasureText(head, 12) <= tx.width) { Ui.Text(tx, head, 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 19; }
+            else { Ui.Text(tx, $"Day {m.Day} hero", 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 17; Ui.Text(tx, when, 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 19; }
+            if (Room(18)) { Ui.Text(tx, hero.Name, 14, Palette.Rarity(hero.Rarity), FontStyle.Bold, a); tx.y += 19; }
+            if (Room(18)) { Ui.Text(tx, $"{hero.Rarity} · {hero.Element} · {RoleName(hero.Role)}", 12, Palette.Dim, FontStyle.Normal, a); tx.y += 19; }
+            var ult = hero.Skills?.LastOrDefault(k => k.Cooldown > 0);
+            if (tall && ult != null && Room(18)) { Ui.Text(tx, $"Ultimate: {ult.Name}", 12, Palette.Text, FontStyle.Normal, a); tx.y += 19; }
+            if (Room(18)) { var rule = new Rect(tx.x, tx.y, tx.width, tall ? 34 : 18); Ui.Text(rule, "Days logged in count, not a streak.", 12, Palette.Dim, FontStyle.Normal, tall ? TextAnchor.UpperCenter : a, tall); tx.y += tall ? 36 : 19; }
+            var after = Calendar.Milestones.FirstOrDefault(x => x.Day > m.Day);
+            var afterHero = after != null ? Hero(after.Hero) : null;
+            if (tall && afterHero != null && Room(18)) Ui.Text(tx, $"Then {afterHero.ShortName} on day {after.Day}", 12, Palette.Dim, FontStyle.Normal, a);
         }
 
         void ClaimCalendarNow()
@@ -181,10 +200,15 @@ namespace Sigilbound.Client
             if (Ui.ScreenHeader(Ui.ToRect(L.Header), "Renown")) GoBack();
             int lv = G.RenownLevel; var (have, need) = G.RenownProgress;
             var badge = Ui.ToRect(L.Badge);
-            Ui.Panel(new Rect(badge.x - 6, badge.y - 4, badge.width + 12, L.Bar.YMax - badge.y + 12)); // readable over the 3D team
-            Ui.Text(new Rect(badge.x, badge.y, badge.width * 0.5f, badge.height), $"Level {lv}", 20, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-            Ui.Text(new Rect(badge.x + badge.width * 0.5f, badge.y, badge.width * 0.5f, badge.height), $"{have:N0} / {need:N0} to level {lv + 1}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleRight);
-            Ui.Bar(Ui.ToRect(L.Bar), need > 0 ? have / (float)need : 0, Palette.Gold);
+            // Panels sit far enough in that their painted corners stay on screen, and text sits inside the gold inner edge
+            // (stage 13 gate: corners clipped at the portrait edge, "50 / 275 to level 6" on the frame line on desktop).
+            var lvPanel = RenownPanel(new Rect(badge.x, badge.y - 4, badge.width, L.Bar.YMax - badge.y + 12), area.x, out var lvIn);
+            Ui.Text(new Rect(lvIn.x, badge.y, lvIn.width * 0.45f, badge.height), $"Level {lv}", 20, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
+            Ui.Text(new Rect(lvIn.x + lvIn.width * 0.45f, badge.y, lvIn.width * 0.55f, badge.height), $"{have:N0} / {need:N0} to level {lv + 1}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleRight);
+            // The bar on a visible empty track (a bronze edge around a lighter well), so the part still to earn reads too.
+            var bar = new Rect(lvIn.x, L.Bar.Y, lvIn.width, L.Bar.H);
+            Ui.Round(new Rect(bar.x - 1, bar.y - 1, bar.width + 2, bar.height + 2), Palette.Bronze, null, 4);
+            Ui.Bar(bar, need > 0 ? have / (float)need : 0, Palette.Gold, Palette.Hex("#3b3026"));
 
             // The strip: every 5 levels, scrolled to the next reward; arrows page it (48 dp targets at both ends).
             int top = G.RenownStripTop, count = top / Renown.RewardEvery;
@@ -205,12 +229,15 @@ namespace Sigilbound.Client
             if (Ui.Button(new Rect(row.x, row.y, aw * 1.6f, aw), "Earlier", Ui.Kind.Secondary, 13, _renownX > 0)) _renownX = Mathf.Max(0, _renownX - step);
             if (Ui.Button(new Rect(row.xMax - aw * 1.6f, row.y, aw * 1.6f, aw), "Later", Ui.Kind.Secondary, 13, _renownX < maxX)) _renownX = Mathf.Min(maxX, _renownX + step);
             int ready = G.RenownReadyCount;
-            Ui.Text(new Rect(row.x + aw * 1.6f + 8, row.y, row.width - aw * 3.2f - 16, aw), ready > 0 ? $"{ready} reward{(ready == 1 ? "" : "s")} ready" : "A reward every 5 levels", 12, ready > 0 ? Palette.TrimHi : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleCenter);
+            // Between the arrows, on its own plate: the 3D team behind showed through and crossed the words (stage 13 gate).
+            var mid = new Rect(row.x + aw * 1.6f + 8, row.y + 6, row.width - aw * 3.2f - 16, aw - 12);
+            Ui.Round(mid, new Color(Palette.Well.r, Palette.Well.g, Palette.Well.b, Ui.HudBacking), Palette.Line, 8);
+            Ui.Text(new Rect(mid.x + 6, mid.y, mid.width - 12, mid.height), ready > 0 ? $"{ready} reward{(ready == 1 ? "" : "s")} ready" : "A reward every 5 levels", 12, ready > 0 ? Palette.TrimHi : Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
 
             // Where Renown comes from (once a day or once ever, so replaying a stage all night earns nothing more).
             float y = row.yMax + 12;
-            Ui.Panel(new Rect(strip.x - 6, y - 4, strip.width + 12, 24 + 8 * 20 + 12)); // readable over the 3D team
-            Ui.Text(new Rect(strip.x + 4, y, strip.width - 8, 20), "How to earn Renown", 14, Palette.Text, FontStyle.Bold); y += 24;
+            RenownPanel(new Rect(strip.x, y - 4, strip.width, 24 + 8 * 20 + 12), area.x, out var srcIn); // readable over the 3D team
+            Ui.Text(new Rect(srcIn.x, y, srcIn.width, 20), "How to earn Renown", 14, Palette.Text, FontStyle.Bold); y += 24;
             var src = new (string what, string amount)[]
             {
                 ("Daily quest · finish all", $"{Renown.DailyQuest} · {Renown.DailyAll}"), ("Daily login", $"{Renown.Login}"),
@@ -220,11 +247,24 @@ namespace Sigilbound.Client
             };
             foreach (var (what, amount) in src)
             {
-                Ui.Text(new Rect(strip.x + 6, y, strip.width - 96, 20), what, 12, Palette.Text);
-                Ui.Text(new Rect(strip.xMax - 88, y, 80, 20), amount, 12, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleRight);
+                Ui.Text(new Rect(srcIn.x, y, srcIn.width - 74, 20), what, 12, Palette.Text);
+                Ui.Text(new Rect(srcIn.xMax - 70, y, 70, 20), amount, 12, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleRight);
                 y += 20;
             }
             Scroller.End();
+        }
+
+        // A plain painted panel for want (x and width, in the scroll view's coordinates, whose left edge is ox on screen),
+        // moved in so its frame stays on screen; inner: where text may go.
+        Rect RenownPanel(Rect want, float ox, out Rect inner)
+        {
+            var (reachOut, reachIn) = Skin.FrameReach(want);
+            var sc = Ui.SafeContent(0); sc.x -= ox;
+            float x0 = Mathf.Max(want.x, Mathf.Max(Ui.Left - ox, sc.x) + reachOut), x1 = Mathf.Min(want.xMax, Mathf.Min(Ui.Left - ox + Ui.FullW, sc.xMax) - reachOut);
+            var r = new Rect(x0, want.y, x1 - x0, want.height);
+            Ui.Panel(r);
+            inner = new Rect(r.x + reachIn, r.y, r.width - 2 * reachIn, r.height);
+            return r;
         }
 
         void RenownCard(Rect r, int level)
@@ -272,22 +312,27 @@ namespace Sigilbound.Client
             }
         }
 
-        // The top bar's profile chip (owner 2026-12-04: Renown sits next to the currencies, not on Home): a crown, "Lv 12",
-        // a thin bar and the count of level rewards ready. A tap opens Renown (levels, rewards, where Renown comes from).
-        // Returns its width; the bar drops it when there is no room, like the last currency chips.
-        float RenownChip(float x, float y, float end)
+        // The top bar's profile chip (owner 2026-12-04: Renown sits next to the currencies, not on Home): "Lv 12", a thin bar
+        // and the count of level rewards ready. A tap opens Renown (levels, rewards, where Renown comes from).
+        // The Renown chip at the start of the top bar (width from Core/TopBarFit). Condensed, it drops the crown and keeps
+        // "Lv 5". The red ready count sits on the chip's top-right corner, inside the bar, so the screen edge never cuts it.
+        void RenownChip(float x, float y, float w, TopBarLayout fit)
         {
             string text = $"Lv {G.RenownLevel}"; var (have, need) = G.RenownProgress;
-            float w = Mathf.Max(56, text.Length * 7.4f + 30);
-            if (x + w > end) return 0;
             var cr = new Rect(x, y, w, 28);
             Ui.Panel(cr, Palette.Well, Palette.Trim, 13);
-            Icons.Draw(new Rect(x + 7, y + 6, 16, 16), Icon.Crown, Palette.TrimHi);
-            Ui.Text(new Rect(x + 24, y, w - 30, 26), text, 12, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleCenter);
-            Ui.Bar(new Rect(x + 10, cr.yMax - 5, w - 20, 2), need > 0 ? have / (float)need : 0, Palette.Gold);
-            Ui.Badge(new Vector2(cr.xMax - 2, y - 2), G.RenownReadyCount);
-            if (Ui.Button(new Rect(x, y - 8, w, Mathf.Max(44, Ui.Tap)), "", Ui.Kind.Ghost)) OpenRenown();
-            return w;
+            if (fit.Level == 0)
+            {
+                Icons.Draw(new Rect(x + 7, y + 6, 16, 16), Icon.Crown, Palette.TrimHi);
+                Ui.Text(new Rect(x + 24, y, w - 30, 26), text, TopBarFit.TextPx, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleCenter);
+            }
+            else Ui.Text(new Rect(x + 2, y, w - 4, 26), text, TopBarFit.TextPx, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleCenter);
+            Ui.Bar(new Rect(x + 8, cr.yMax - 5, w - 16, 2), need > 0 ? have / (float)need : 0, Palette.Gold);
+            Ui.Badge(RenownBadgeCentre(cr), G.RenownReadyCount, RenownBadgeH);
+            if (Ui.Button(new Rect(x, y - 8, w + fit.Gap, Mathf.Max(44, Ui.Tap)), "", Ui.Kind.Ghost)) OpenRenown();
         }
+        // The ready-count badge: 16 tall, its top 1 unit below the bar's top edge (the chip starts 8 below it).
+        public const float RenownBadgeH = 16f;
+        public static Vector2 RenownBadgeCentre(Rect chip) => new Vector2(chip.xMax - 3, chip.y - 7 + 1 + RenownBadgeH / 2);
     }
 }

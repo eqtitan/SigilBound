@@ -44,14 +44,28 @@ namespace Sigilbound.Client
             float l = b.left * k, rr = b.right * k, tp = b.top * k, bt = b.bottom * k;
             if (l + rr > r.width) { float s = r.width / (l + rr); l *= s; rr *= s; }
             var n = NineSlice.Of(r.x, r.y, r.width, r.height, l, rr, tp, bt, t.width, t.height, b.left, b.right, b.top, b.bottom); // no per-draw arrays
+            var e = Snap(n);
             for (int i = 0; i < 3; i++)
                 for (int j = 0; j < 3; j++)
                 {
-                    var dst = new Rect(n.X(i), n.Y(j), n.X(i + 1) - n.X(i), n.Y(j + 1) - n.Y(j));
+                    var dst = new Rect(EX(e, i), EY(e, j), EX(e, i + 1) - EX(e, i), EY(e, j + 1) - EY(e, j));
                     if (dst.width <= 0 || dst.height <= 0) continue;
                     GUI.DrawTextureWithTexCoords(dst, t, new Rect(n.U(i), n.V(j + 1), n.U(i + 1) - n.U(i), n.V(j) - n.V(j + 1)));
                 }
         }
+
+        // The nine pieces' edges moved onto whole screen pixels. Edges between pieces at fractional pixels left a 1 px dark
+        // seam where neither piece covered the pixel (stage 13 gate: a dark line through the Renown panels and cards).
+        struct Edges { public float X0, X1, X2, X3, Y0, Y1, Y2, Y3; }
+        static float SnapX(float x) => GUIUtility.ScreenToGUIPoint(new Vector2(Mathf.Round(GUIUtility.GUIToScreenPoint(new Vector2(x, 0)).x), 0)).x;
+        static float SnapY(float y) => GUIUtility.ScreenToGUIPoint(new Vector2(0, Mathf.Round(GUIUtility.GUIToScreenPoint(new Vector2(0, y)).y))).y;
+        static Edges Snap(NineSlice n) => new Edges
+        {
+            X0 = SnapX(n.X(0)), X1 = SnapX(n.X(1)), X2 = SnapX(n.X(2)), X3 = SnapX(n.X(3)),
+            Y0 = SnapY(n.Y(0)), Y1 = SnapY(n.Y(1)), Y2 = SnapY(n.Y(2)), Y3 = SnapY(n.Y(3)),
+        };
+        static float EX(in Edges e, int i) => i == 0 ? e.X0 : i == 1 ? e.X1 : i == 2 ? e.X2 : e.X3;
+        static float EY(in Edges e, int i) => i == 0 ? e.Y0 : i == 1 ? e.Y1 : i == 2 ? e.Y2 : e.Y3;
 
         // A painted frame (panel, card): borders at texture size, shrunk on small rects so the ornate
         // corners never overlap (a 60 px card would otherwise fold its 76 px corners over each other).
@@ -72,10 +86,11 @@ namespace Sigilbound.Client
             r = new Rect(r.x - pad, r.y - pad, r.width + 2 * pad, r.height + 2 * pad);
             float l = b.left * k, rr = b.right * k, tp = b.top * k, bt = b.bottom * k;
             var n = NineSlice.Of(r.x, r.y, r.width, r.height, l, rr, tp, bt, t.width, t.height, b.left, b.right, b.top, b.bottom);
+            var e = Snap(n);
             for (int i = 0; i < 3; i++)
                 for (int j = 0; j < 3; j++)
                 {
-                    var dst = new Rect(n.X(i), n.Y(j), n.X(i + 1) - n.X(i), n.Y(j + 1) - n.Y(j));
+                    var dst = new Rect(EX(e, i), EY(e, j), EX(e, i + 1) - EX(e, i), EY(e, j + 1) - EY(e, j));
                     if (dst.width <= 0 || dst.height <= 0) continue;
                     var keep = GUI.color;
                     if (i == 1 && j == 1) GUI.color = keep * new Color(0.62f, 0.62f, 0.66f, 1f); // a darker centre so text reads
@@ -106,6 +121,17 @@ namespace Sigilbound.Client
 
         // The frame's borders for Core/UiLayout (FrameScale, FrameInner), cached per name.
         static readonly Dictionary<string, UiLayout.Border9> _b9 = new Dictionary<string, UiLayout.Border9>();
+        // How far a big panel's painted frame (DrawFrame, around = true) reaches past its rect, and how far in from the
+        // rect its gold inner edge sits: put the rect at least Out from the screen edge and text at least In inside it.
+        public static (float Out, float In) FrameReach(Rect r, string name = "panel")
+        {
+            if (Tex(name) == null) return (2, 8);
+            var b = Border(name, 24);
+            float k = UiLayout.FrameScale(r.width, r.height, Border9(name), 0.5f), band = Mathf.Max(b.left, b.right) * k;
+            float pad = Mathf.Min(b.left, b.top) * k * 0.55f;
+            return (pad + 1, band - pad + 6);
+        }
+
         public static UiLayout.Border9 Border9(string name)
         {
             if (!_b9.TryGetValue(name, out var v)) { var o = Border(name, 24); _b9[name] = v = new UiLayout.Border9(o.left, o.top, o.right, o.bottom); }

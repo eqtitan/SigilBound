@@ -70,6 +70,43 @@ namespace Sigilbound.Core
             return b;
         }
 
+        // A day cell's painted small-card frame (skin card_small) at a thin scale, drawn inside the cell (around = false,
+        // L172), and the three bands inside it: the day number (and a milestone's state mark), the reward or the
+        // milestone hero's portrait, and the foot (Claimed / Today / the hero's name).
+        public const float CellFrameK = 0.07f, CellLine = 13; // about a 4.5-unit frame: room for three bands in a 52-unit cell
+        public struct CellBands { public Box Inner, Top, Mid, Foot; }
+        public static CellBands Cell(Box cell, UiLayout.Border9 frame)
+        {
+            var c = new CellBands { Inner = UiLayout.FrameInner(cell, frame, CellFrameK) };
+            var i = c.Inner; float line = Math.Min(CellLine, i.H / 3.2f);
+            c.Top = new Box(i.X + 1, i.Y, i.W - 2, line);
+            c.Foot = new Box(i.X + 1, i.YMax - line, i.W - 2, line);
+            c.Mid = new Box(i.X, c.Top.YMax + 1, i.W, Math.Max(0, c.Foot.Y - c.Top.YMax - 2));
+            return c;
+        }
+        // Reward parts (icon + amount) on one line when they fit, else one part a row; widths from measure.
+        // A tight fallback before stacking: 11-unit icons, 2 between parts (the shortest portrait cells).
+        public const float TightIcon = 11, TightGap = 2;
+        public static Box[] RewardRows(Box mid, int parts, float[] textW, ref float icon, ref float gap, out bool twoRows)
+        {
+            float wide = 0; for (int i = 0; i < parts; i++) wide += icon + 2 + textW[i] + (i > 0 ? gap : 0);
+            if (wide > mid.W && !(parts > 1 && mid.H >= parts * Math.Min(icon, 12))) { icon = Math.Min(icon, TightIcon); gap = Math.Min(gap, TightGap); }
+            float one = 0; for (int i = 0; i < parts; i++) one += icon + 2 + textW[i] + (i > 0 ? gap : 0);
+            twoRows = one > mid.W && parts > 1 && mid.H >= parts * Math.Min(icon, 12);
+            var boxes = new Box[parts];
+            if (!twoRows)
+            {
+                float x = mid.X + (mid.W - one) / 2;
+                for (int i = 0; i < parts; i++) { boxes[i] = new Box(x, mid.Y, icon + 2 + textW[i], mid.H); x += boxes[i].W + gap; }
+            }
+            else
+            {
+                float rh = mid.H / parts;
+                for (int i = 0; i < parts; i++) { float w = icon + 2 + textW[i]; boxes[i] = new Box(mid.X + (mid.W - w) / 2, mid.Y + i * rh, w, rh); }
+            }
+            return boxes;
+        }
+
         public const float CardMinW = 100, CardH = 132, Visible = 3;
         public static RenownBoxes Renown(Box area, float tap, float pad = 12)
         {

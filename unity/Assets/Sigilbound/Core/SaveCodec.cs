@@ -117,6 +117,14 @@ namespace Sigilbound.Core
             s.pityMystic = Json.Int(pity, "mystic"); s.pityRadiant = Json.Int(pity, "radiant");
             var login = Json.Obj(root, "login");
             s.loginLast = Json.Str(login, "last"); s.loginDay = Json.Int(login, "day");
+            // Core/LoginGuard.cs (stage 13 fixes): optional; a save without them has no guard yet.
+            s.loginRecent = (Json.Arr(login, "recent") ?? new List<object>()).OfType<string>().Where(x => x.Length == 10).Distinct().Take(Game.LoginRecentKeep).ToList();
+            var guard = Json.Obj(login, "guard");
+            s.loginGuard = guard == null ? new LoginGuardSave() : new LoginGuardSave
+            {
+                boot = Json.Str(guard, "boot"), anchorUp = Json.Long(guard, "aUp"), anchorWall = Json.Long(guard, "aWall"),
+                claimBoot = Json.Str(guard, "cBoot"), nextUp = Json.Long(guard, "nextUp"),
+            };
 
             var d = Json.Obj(root, "daily");
             if (d != null)
@@ -324,7 +332,15 @@ namespace Sigilbound.Core
             if (s.ach.Count > 0 || root.ContainsKey("ach")) { var a = new Dictionary<string, object>(); foreach (var id in s.ach) a[id] = 1; root["ach"] = a; }
             if (s.teams.Count > 0 || root.ContainsKey("teams")) root["teams"] = s.teams.Select(t => (object)t.uids.Select(u => (object)u).ToList()).ToList();
             root["pity"] = new Dictionary<string, object> { ["mystic"] = s.pityMystic, ["radiant"] = s.pityRadiant };
-            root["login"] = new Dictionary<string, object> { ["last"] = s.loginLast, ["day"] = s.loginDay };
+            var loginJ = new Dictionary<string, object> { ["last"] = s.loginLast, ["day"] = s.loginDay };
+            if (s.loginRecent != null && s.loginRecent.Count > 0) loginJ["recent"] = s.loginRecent.Select(x => (object)x).ToList();
+            if (s.loginGuard != null && !s.loginGuard.IsEmpty)
+                loginJ["guard"] = new Dictionary<string, object>
+                {
+                    ["boot"] = s.loginGuard.boot ?? "", ["aUp"] = s.loginGuard.anchorUp, ["aWall"] = s.loginGuard.anchorWall,
+                    ["cBoot"] = s.loginGuard.claimBoot ?? "", ["nextUp"] = s.loginGuard.nextUp,
+                };
+            root["login"] = loginJ;
 
             var d = s.daily;
             if (d == null || string.IsNullOrEmpty(d.date)) root["daily"] = null;

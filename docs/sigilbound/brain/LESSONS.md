@@ -1761,3 +1761,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: on a release train run the full Tests~ suite after every step, not only on the tip: a step that adds a Core file must classify it in balance-paths.txt. Make stage worktrees in the session scratchpad, never beside the session's own worktree, and do not use shell writes to get round a guard.
 - Related: L168, L029, L001
 - Evidence: stage/13 steps 3-5; unity/Tests~/fixtures/balance-paths.txt; .claude/skills/release-train/SKILL.md log 2026-12-04
+
+## L175 - Tours shot only each screen's default tab and state, so Weekly, Monthly, claimed and pop-up states shipped unseen
+- Status: solved
+- Systems: qa, ci, ui
+- Symptom: the stage 13 gate (build 858) found no shot of the Quests Weekly or Monthly tab, the calendar after a claim, or the "Selene joins you" milestone pop-up. Tests covered their logic, but no one had looked at them in a real build; the art gate could only judge the Daily tab and the unclaimed calendar.
+- Cause: the tours loop over ScreenId values with Go(screen) and shoot what opens first. A screen's other tabs, its state after the main action and the pop-ups that action raises are never reached by that loop.
+- Fix: ShotsMode.RetentionStates shoots quests-weekly, quests-monthly (with rewards ready), calendar-milestone (claiming day 7 raises the pop-up) and calendar-claimed in the main and phone tours; the matrix tour snaps the two tabs and the claimed calendar at every shape. StageGateUiTests checks the tour names stay.
+- Prevention: a screen with tabs, a claimed or empty state, or a pop-up gets one tour shot per tab and per state in the same PR as the feature (with L139: also in the phone and matrix tours). A gate report lists the states it could not see; each one becomes a shot.
+- Related: L139, L141, L149, L004
+- Evidence: scratchpad gates/stage13-qa.md (2b, 6), stage13-art.md; unity/Assets/Sigilbound/Client/ShotsMode.cs RetentionStates; unity/Tests~/StageGateUiTests.cs
+
+## L176 - A date-order guard had no way out for a clock set into the future; the fix also had to limit the date-forward cheat
+- Status: solved
+- Systems: economy, save, tests, runtime
+- Symptom: QA S3-1 on build 858: after one claim with the phone date a year ahead, setting the date back made every real day say "Claimed · come back tomorrow" until that future date (Game.LoginAvailable was Today > loginLast). The owner then asked that moving the date forward can't claim more days than real time allows.
+- Cause: L171 fixed a two-date toggle by requiring a later date than the last claim, which turned one wrong clock into a lockout as long as the clock was wrong. Dates alone can't tell "clock fixed" from "clock moved to cheat"; only a clock the player can't set (uptime since boot) can.
+- Fix: Core/LoginGuard.cs. Dates: a claim needs a day that is neither the last claim nor one of the 14 before it (save "login.recent"); a last claim dated after today is a clock change, so today claims once and becomes the last claim. Elapsed time: the client gives Game.Uptime (Android elapsedRealtime, which counts deep sleep, with Settings.Global boot_count as the boot id; elsewhere per process). Within one boot the login date can't run ahead of the first reading plus uptime (10 minutes of slack), and after a claim the next waits until that claim's midnight has passed in uptime ("login.guard"). A fixed 20-hour gap was rejected: it would block an honest 23:55 then 00:05 player. A reboot starts a new anchor, which costs a cheater a reboot per extra day. Saves without the new keys read as "no guard yet".
+- Prevention: any once-a-day or once-a-period rule has tests for honest play at both sides of midnight, a reboot, a clock moved forward many times in one session, a clock set back, and a save whose last date is in the future (LoginGuardTests). Compare dates with a way out: a guard that refuses "until date X" must say what happens when X is wrong.
+- Related: L171, L170, L113
+- Evidence: scratchpad gates/stage13-qa.md S3-1 and Qa.cs check 3; unity/Assets/Sigilbound/Core/LoginGuard.cs; unity/Assets/Sigilbound/Client/DeviceUptime.cs; unity/Tests~/LoginGuardTests.cs
+
+## L177 - Diffing two tours by file name paired the wrong screens once a stage added shots
+- Status: solved
+- Systems: qa, ci, tooling
+- Symptom: comparing stage 13's smoke shots with build 848's by file name compared different screens from shot 10 on: stage 13 added 10-quests, 11-calendar and 12-renown, so every later number moved by three and the diff looked like a regression everywhere.
+- Cause: tour file names start with a running shot number ("47-gallery-19.png"); the number is a position, not a name, and any added or removed shot shifts it.
+- Fix: the art gate stripped the number prefix ("^[0-9]+-") before pairing the 441 PNGs, then diffed by the rest of the name.
+- Prevention: any tour comparison (gate, diff script, contact sheet) pairs shots by name with the shot-number prefix removed, and reports names only in one run as added or removed rather than as changed. Stage 13's own new shots (L175) shift the numbers again.
+- Related: L128, L160, L175
+- Evidence: scratchpad gates/stage13-art.md (Method); gates/s13/ncand and nmain (renamed copies)

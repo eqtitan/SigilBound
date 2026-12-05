@@ -138,14 +138,27 @@ namespace Sigilbound.Client
 
         // The one count badge (rule: one red "something to collect" badge): a red disc with the number, anchored
         // by its centre. Counts of tries or runs left are plain text in their card instead.
-        public static void Badge(Vector2 centre, int n)
+        public static void Badge(Vector2 centre, int n, float h = 20)
         {
             if (n <= 0) return;
             string t = n > 99 ? "99+" : n.ToString();
-            float w = Mathf.Max(20, 10 + t.Length * 8);
-            var b = new Rect(centre.x - w / 2, centre.y - 10, w, 20);
-            Round(b, Palette.Bad, Palette.Hex("#2a0d0d"), 10);
+            float w = Mathf.Max(h, h / 2 + t.Length * (h * 0.4f));
+            var b = new Rect(centre.x - w / 2, centre.y - h / 2, w, h);
+            Round(b, Palette.Bad, Palette.Hex("#2a0d0d"), Mathf.RoundToInt(h / 2));
             Text(b, t, 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+        }
+        // A one-line text's width in units at a size, for layout math in Core (TopBarFit): the real font when there is one.
+        // Measured at the player's text size (Sized), bold, never under the font-free estimate.
+        static GUIStyle _measure; static readonly GUIContent _measureText = new GUIContent();
+        public static double MeasureText(string text, int px)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            px = Sized(px);
+            double approx = Sigilbound.Core.Accessibility.ApproxWidth(text, px, false);
+            if (_font == null) return approx;
+            _measure ??= new GUIStyle { font = _font, fontStyle = FontStyle.Bold, richText = false, padding = new RectOffset(0, 0, 0, 0) };
+            _measure.fontSize = px; _measureText.text = text;
+            return System.Math.Max(_measure.CalcSize(_measureText).x, approx);
         }
 
         // A neutral dot (not red): something is waiting there (the Trials tab's tries and runs), nothing to claim.

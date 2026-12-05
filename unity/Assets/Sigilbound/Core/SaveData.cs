@@ -81,6 +81,8 @@ namespace Sigilbound.Core
         public List<TeamPreset> teams = new List<TeamPreset>(); // team presets (3 slots)
         public int pityMystic, pityRadiant;
         public string loginLast = ""; public int loginDay;
+        // Core/LoginGuard.cs: earlier claim dates (never claimed twice) and the elapsed-time guard ("login": "recent", "guard").
+        public List<string> loginRecent = new List<string>(); public LoginGuardSave loginGuard = new LoginGuardSave();
         public DailySave daily = new DailySave();
         public SettingsSave settings = new SettingsSave();
         public ModesSave modes = new ModesSave();

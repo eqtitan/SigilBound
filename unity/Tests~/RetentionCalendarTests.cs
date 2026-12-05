@@ -54,7 +54,8 @@ static partial class RetentionTests
 
         // ---- claims: days logged in, not a streak; milestone heroes on their days ----
         var day0 = new DateTime(2026, 12, 2, 9, 0, 0, DateTimeKind.Utc); var clock = day0;
-        var g = new Game(seed: 11) { Now = () => clock };
+        long up = 60_000; const long DayMs = 86_400_000L; // device uptime in one boot (Core/LoginGuard.cs): real time passing
+        var g = new Game(seed: 11) { Now = () => clock, Uptime = () => ("b1", up) };
         g.StartWith("ysolde"); g.EnsureDaily();
         int heroes0 = g.S.heroes.Count, gold0 = g.S.gold;
         check(g.MigrateRetention().Count == 0 && g.RenownXp == 0 && g.CalendarNextMilestone.Hero == "selene" && g.DaysUntil(g.CalendarNextMilestone) == 6,
@@ -62,15 +63,15 @@ static partial class RetentionTests
         var c1 = g.ClaimCalendar();
         check(c1 != null && c1.Day == 1 && c1.Reward.Gold == 3000 && g.S.gold == gold0 + 3000 && g.ClaimCalendar() == null && g.ClaimLogin() == null && g.RenownXp == Renown.Login && g.DaysUntil(g.CalendarNextMilestone) == 6,
             "calendar: day 1 pays 3,000 gold and 10 Renown once a day; Selene is still 6 days away");
-        clock = clock.AddDays(4); // missed three days: nothing resets
+        clock = clock.AddDays(4); up += 4 * DayMs; // missed three days: nothing resets
         var c2 = g.ClaimCalendar();
         check(c2.Day == 2 && c2.Reward.Common == 3, "calendar: after missing days the next claim is day 2 (days logged in, never a streak)");
         clock = clock.AddDays(-2);
-        check(!g.LoginAvailable && g.ClaimCalendar() == null, "calendar: a clock moved back to an earlier date can't claim again");
+        check(!g.LoginAvailable && g.ClaimCalendar() == null, "calendar: a clock moved back to an earlier date in the same session can't claim again");
         clock = clock.AddDays(2);
         check(!g.LoginAvailable, "calendar: back on the day already claimed, nothing more");
-        for (int d = 3; d <= 6; d++) { clock = clock.AddDays(1); g.ClaimCalendar(); }
-        clock = clock.AddDays(1);
+        for (int d = 3; d <= 6; d++) { clock = clock.AddDays(1); up += DayMs; g.ClaimCalendar(); }
+        clock = clock.AddDays(1); up += DayMs;
         int seleneBefore = g.S.heroes.Count(h => h.id == "selene"); g.AddHero("selene"); // a summoned Selene doesn't stop the milestone
         int goldBefore = g.S.gold;
         var c7 = g.ClaimCalendar();
@@ -78,10 +79,10 @@ static partial class RetentionTests
               && c7.Reward.Gold == 0 && c7.Reward.Radiant == 0 && g.S.retention.calendar.milestones.SequenceEqual(new[] { "selene" }),
             "calendar: day 7 gives Selene at her natural stars instead of the cell's Radiant Shard, even to a player who already owns her");
         check(g.CalendarNextMilestone.Hero == "lucan" && g.DaysUntil(g.CalendarNextMilestone) == 23, "calendar: then Lucan shows \"in 23 days\"");
-        for (int d = 8; d <= 30; d++) { clock = clock.AddDays(1); g.ClaimCalendar(); }
+        for (int d = 8; d <= 30; d++) { clock = clock.AddDays(1); up += DayMs; g.ClaimCalendar(); }
         check(g.S.loginDay == 30 && g.S.heroes.Any(h => h.id == "lucan") && g.S.retention.calendar.milestones.SequenceEqual(new[] { "selene", "lucan" }) && g.RenownXp == 30 * Renown.Login,
             "calendar: day 30 gives Lucan; 30 claims give 300 Renown");
-        clock = clock.AddDays(1);
+        clock = clock.AddDays(1); up += DayMs;
         var c31 = g.ClaimCalendar();
         check(c31.Day == 31 && c31.Reward.Gold == 3000 && g.CalendarShownDay == 31 && Calendar.PageOf(g.CalendarShownDay) == 1 && g.CalendarNextMilestone.Hero == "seraphine",
             "calendar: day 31 starts page 2 with day 1's reward; Seraphine (day 60) is next");
@@ -92,6 +93,9 @@ static partial class RetentionTests
         var gg = new Game(seed: 3) { Now = () => clock }; gg.StartWith("ysolde"); gg.MigrateRetention(); gg.S.loginDay = 6; gg.S.retention.calendar.milestones.Add("selene");
         int sel = gg.S.heroes.Count(h => h.id == "selene"); var again = gg.ClaimCalendar();
         check(again.Day == 7 && again.Hero == null && gg.S.heroes.Count(h => h.id == "selene") == sel, "calendar: a milestone already granted is not granted again");
+
+        LoginClock(check); // the calendar's clock rules (LoginGuardTests.cs)
+        GateLayout(check); // stage 13 gate layout fixes (StageGateUiTests.cs)
 
         // ---- Renown: sources and caps ----
         var r = new Game(seed: 21) { Now = () => day0 }; r.StartWith("ysolde"); r.EnsureDaily(); r.MigrateRetention();
@@ -226,8 +230,8 @@ static partial class RetentionTests
                 string app = Src("App.cs"), home = Src("Screens.cs"), cal = Src("CalendarScreens.cs");
                 check(app.Contains("PopupQueue.CalendarDue(G.LoginAvailable, CalendarAutoDay, G.Today)") && cal.Contains("PlayerPrefs.SetString(KCalendarAuto, value)") && home.Contains("OpenCalendar();"),
                     "calendar: the pop-up uses CalendarDue with the day kept on the device; the login card opens it any time");
-                int bar = app.IndexOf("void DrawTopBar(Rect r)"), chip = app.IndexOf("RenownChip(x, r.y + 8, chipsEnd)"), gold = app.IndexOf("Chip(Icons.Cur.Gold, G.S.gold");
-                check(bar > 0 && chip > bar && chip < gold && !home.Contains("RenownBadge(") && !home.Contains("RenownRow(") && cal.Contains("OpenRenown();"),
+                int bar = app.IndexOf("void DrawTopBar(Rect r)"), chip = app.IndexOf("RenownChip(x, r.y + 8, w, fit)"), gold = app.IndexOf("(Icons.Cur.Gold, (long)G.S.gold");
+                check(bar > 0 && chip > bar && gold > bar && app.Contains("if (lvChip) full[0] = shortT[0] = $\"Lv {G.RenownLevel}\"") && !home.Contains("RenownBadge(") && !home.Contains("RenownRow(") && cal.Contains("OpenRenown();"),
                     "renown: a profile chip in the top bar beside the currencies (tap for details), not on Home's title row or a landscape row");
             }
         }
