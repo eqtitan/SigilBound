@@ -7,11 +7,5 @@
       { "name": "plate", "notBones": ["sb_"], "notProps": true, "lumMax": 0.42, "chromaMax": 0.035, "target": "#8a9aac", "mode": "tint", "soft": 0.1, "range": [0.55, 1.3], "pad": 2 },
       { "name": "plate specks", "notBones": ["sb_"], "notProps": true, "lumMax": 0.25, "chromaMax": 0.09, "hue": [0.3, 0.9], "target": "#8a9aac", "mode": "tint", "soft": 0.1, "range": [0.55, 1.3], "pad": 1 }
     ]
-  },
-  "morwenna": {
-    "note": "brief: long black-violet hair #120a1a (target = the hair shell's own baked colour, median #242225); the shipped bake left the back of the skull below the hair cap as bare ash-grey skin (screenshot review). Paint it as hair above the hairline in models/hair_cap.json (the hair cap geometry copies those texels).",
-    "rules": [
-      { "name": "hairline", "bones": ["Head"], "hairline": "morwenna", "lumMin": 0.18, "target": "#242225", "mode": "tint", "range": [0.8, 1.2], "pad": 2 }
-    ]
   }
 }

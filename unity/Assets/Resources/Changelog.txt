@@ -9,7 +9,7 @@
 new: Ulfgar shows his face under an open winged helm, with a long silver beard in beaded braids and silver hair, as in his portrait.
 fix: Ulfgar wears slate-blue plate and a storm-blue cape, as in his portrait, instead of black plate and a blank white cape.
 fix: Ulfgar's cape hangs clear of his back armour instead of passing into it.
-fix: Morwenna's hair now comes down round her ears and covers the back of her head.
+fix: Morwenna's hair sits properly on her head, down round her ears and the back of her neck, instead of perched too high.
 
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.
