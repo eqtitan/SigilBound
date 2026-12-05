@@ -458,12 +458,29 @@ def species(c, arm, mats):
 
 def decimate_to(obj, tris):
     n = sum(len(p.vertices) - 2 for p in obj.data.polygons)
+    keep = obj.vertex_groups.get("sb_keep")   # thin gold trim, medallions, emblems (kit_trim.py): never collapsed
+    gold = None
+    if n > tris and keep is not None:
+        # split the protected pieces off, decimate the rest to what is left of the budget, join them back (a weighted
+        # decimate with the group left black star-shaped shards where small pieces collapsed - review 2)
+        for x in bpy.context.selected_objects: x.select_set(False)
+        obj.select_set(True); bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="DESELECT")
+        obj.vertex_groups.active_index = keep.index; bpy.ops.object.vertex_group_select()
+        bpy.ops.mesh.separate(type="SELECTED"); bpy.ops.object.mode_set(mode="OBJECT")
+        gold = next(o for o in bpy.context.selected_objects if o != obj)
+        tris -= sum(len(p.vertices) - 2 for p in gold.data.polygons)
+        n = sum(len(p.vertices) - 2 for p in obj.data.polygons)
     if n > tris:
         d = obj.modifiers.new("Dec", "DECIMATE"); d.ratio = tris / n
         for x in bpy.context.selected_objects: x.select_set(False)
         obj.select_set(True); bpy.context.view_layer.objects.active = obj
         bpy.ops.object.modifier_move_to_index(modifier="Dec", index=0)
         bpy.ops.object.modifier_apply(modifier="Dec")
+    if gold is not None:
+        for x in bpy.context.selected_objects: x.select_set(False)
+        gold.select_set(True); obj.select_set(True); bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.join()
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
 
 def bake(obj, size, out_dir, hid):
@@ -583,6 +600,7 @@ def main():
         bpy.data.objects.remove(o, do_unlink=True)  # leftovers (e.g. a helper Icosphere) must not ship
     raw = sum(len(p.vertices) - 2 for p in hero.data.polygons)
     tris = decimate_to(hero, a.tris)
+    if hero.vertex_groups.get("sb_keep") is not None: hero.vertex_groups.remove(hero.vertex_groups["sb_keep"])   # not a bone: never exported
     paths = bake(hero, a.tex, a.out, a.hero)
     kb = export(arm, hero, os.path.join(a.out, f"SB_Hero_{a.hero}_HD.glb"))
     t1 = kb1 = 0

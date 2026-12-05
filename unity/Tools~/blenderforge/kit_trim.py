@@ -88,11 +88,16 @@ def ribbon(pts, nrm, w, th, mat, closed, segs=6, name="Kit_Trim"):
         t = (b - a); t = t.normalized() if t.length > 1e-9 else Vector((0, 0, 1))
         n = (n - t * n.dot(t)); n = n.normalized() if n.length > 1e-9 else Vector((0, 0, 1))
         bi = t.cross(n)
-        rings.append([bm.verts.new(p + n * th * math.sin(k / segs * 2 * math.pi) + bi * w * math.cos(k / segs * 2 * math.pi)) for k in range(segs)])
+        if segs == 3:   # open band: edge, raised middle, edge (4 triangles a step; it lies on the plate, no underside)
+            rings.append([bm.verts.new(p - bi * w - n * th), bm.verts.new(p + n * th), bm.verts.new(p + bi * w - n * th)])
+        else:
+            rings.append([bm.verts.new(p + n * th * math.sin(k / segs * 2 * math.pi) + bi * w * math.cos(k / segs * 2 * math.pi)) for k in range(segs)])
     for i in range(L if closed else L - 1):
         A, B = rings[i], rings[(i + 1) % L]
-        for k in range(segs): bm.faces.new((A[k], A[(k + 1) % segs], B[(k + 1) % segs], B[k]))
-    if not closed:
+        for k in range(segs if segs != 3 else 2):
+            q = (A[k], A[(k + 1) % segs], B[(k + 1) % segs], B[k])
+            bm.faces.new(q if segs != 3 else q[::-1])
+    if not closed and segs != 3:
         for R in (rings[0], rings[-1][::-1]): bm.faces.new(R[::-1])
     bm.normal_update()
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
@@ -205,10 +210,16 @@ def plate_trim(c, arm, U):
             _, i, _ = kd.find(p)
             w = W[i] if i < len(W) else {}
             return w or {"spine_03": 1.0}
-        U.bind(t, arm, weights); t["sb_piece"] = "trim:" + o.get("sb_slot", "?")
+        U.bind(t, arm, weights); t["sb_piece"] = "trim:" + o.get("sb_slot", "?"); _keep(t)
         made.append(t)
     print(f"[trim] {c['id']}: {len(made)} rim sets on {len(srcs)} plate meshes")
     return made
+
+
+def _keep(o):
+    """Mark every vertex of a thin gold piece so ubc.decimate_to leaves it whole (bands 2-3 texels wide broke into dashes)."""
+    g = o.vertex_groups.new(name="sb_keep"); g.add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
+    print(f"[keep] {o.get('sb_piece', o.name)}: {sum(len(p.vertices) - 2 for p in o.data.polygons)} tris")
 
 
 def _islands(bm):
@@ -260,18 +271,13 @@ def emblems(c, arm, U):
                 if os.environ.get("SB_EMBLEM_DEBUG"): print("[emblem] island", o.get("sb_slot"), len(isl), [round(x, 3) for x in d], [round(x, 3) for x in (lo + hi) / 2])
                 if not (0.04 < s[2] < 0.1 and s[1] > 0.8 * s[2] and s[0] < 0.6 * s[2]): continue   # a round boss disc
                 k = min(range(3), key=lambda i: d[i]); cen = (lo + hi) / 2; R = s[2] / 2
+                if k != 1: continue   # side knobs under the armpit would meet the arm: front and back medallions only
                 out = Vector((0, 0, 0)); out[k] = 1.0 if cen[k] > (0.02 if k == 1 else 0.0) else -1.0
                 cen = cen + out * (d[k] / 2 - R * 0.72 + 0.002)   # the cap/ring below sit R*0.72 out from here
                 M = G.frame(out)
-                cap = G.lathe([(0.0, R * 0.36), (R * 0.45, R * 0.31), (R * 0.74, R * 0.17), (R * 0.82, R * 0.02), (R * 0.82, -R * 0.2), (0.0, -R * 0.2)], gold, center=cen + out * R * 0.72, segs=20, M=M)
-                ring = G.lathe([(R * 0.86, -R * 0.05), (R * 1.0, 0.0), (R * 1.0, R * 0.08), (R * 0.86, R * 0.1)], gold, center=cen + out * R * 0.66, segs=24, M=M)
-                petals = []
-                for k in range(8):
-                    a = k / 8 * 2 * math.pi
-                    u = M @ Vector((math.cos(a), math.sin(a), 0)); w_ = M @ Vector((-math.sin(a), math.cos(a), 0))
-                    base_ = cen + out * (R * 0.72 + R * 0.3) + u * R * 0.12
-                    petals.append(G.extrude([(0.0, -R * 0.09), (R * 0.42, 0.0), (0.0, R * 0.09)], R * 0.06, gold, base_, u, w_))
-                b = G.join([cap, ring] + petals, "Kit_Emblem"); U.bind(b, arm, weights); b["sb_piece"] = "emblem:boss"; made.append(b); n += 1
+                cap = G.lathe([(0.0, R * 0.36), (R * 0.45, R * 0.31), (R * 0.74, R * 0.17), (R * 0.82, R * 0.02), (R * 0.82, -R * 0.2), (0.0, -R * 0.2)], gold, center=cen + out * R * 0.72, segs=14, M=M)
+                ring = G.lathe([(R * 0.86, -R * 0.05), (R * 1.0, 0.0), (R * 1.0, R * 0.08), (R * 0.86, R * 0.1)], gold, center=cen + out * R * 0.66, segs=14, M=M)
+                b = G.join([cap, ring], "Kit_Emblem"); U.bind(b, arm, weights); _keep(b); b["sb_piece"] = "emblem:boss"; made.append(b); n += 1   # no petals: decimation crumpled them (review 2)
             bm.free()
         print(f"[emblem] {c['id']}: {n} gold bosses")
     if spec.get("chest_star"):
@@ -308,6 +314,6 @@ def emblems(c, arm, U):
         me = bpy.data.meshes.new("Kit_Emblem"); bm.to_mesh(me); bm.free()
         so = bpy.data.objects.new("Kit_Emblem", me); bpy.context.scene.collection.objects.link(so); me.materials.append(gold)
         disc = G.lathe([(0.0, 0.0), (0.016, 0.0), (0.016, 0.004), (0.011, 0.007), (0.0, 0.008)], gold, center=proj(0, 0, th), segs=16, M=G.frame(Vector((0, -1, 0))))
-        s = G.join([so, disc], "Kit_Emblem"); U.bind(s, arm, weights); s["sb_piece"] = "emblem:chest star"; made.append(s)
+        s = G.join([so, disc], "Kit_Emblem"); U.bind(s, arm, weights); _keep(s); s["sb_piece"] = "emblem:chest star"; made.append(s)
         print(f"[emblem] {c['id']}: chest star at z {zc:.3f}")
     return made
