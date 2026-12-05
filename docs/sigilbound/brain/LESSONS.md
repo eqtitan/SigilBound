@@ -2143,3 +2143,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: every check line carries the count of what it measured. A zero count on a screen known to contain the thing is a failure, not a pass. Print a measurement before anything resets it. Compare L151 (a stale verdict logged as fresh).
 - Related: L151, L178, L142
 - Evidence: notes folder stage13-qa-r3.md N3-N9; run 47500741768 matrix shots.log (frames=0 everywhere); unity/Tests~/StageGateUiTests.cs "QA r3"
+
+## L213 - "The arm thins to a thread" was the mesh, not the weights: two rounds of re-skinning could not fix an arm that is an open sheet at rest
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: stage 17 art gate (run 47545352077): in Sword_Attack 1-3 Holt's striking arm thins to a skin-coloured thread and the forearm hangs away from the shoulder; Nettle's arm reads as sleeve, strand, separate hand, with shards round the torso. SBTEAR reads loose=0 and passes both. Both had already had a weight fix for this clip (weight smoothing on Holt, a full re-rig on Nettle).
+- Cause: in the rest pose, before any clip, both arms are open sheets with ragged edges and gaps (Holt's upper arms: 172-181 triangles, open-sheet score 0.62-0.63 where 0 is a closed tube; seen from the front with culling on they are thin strips), and Nettle's whole body is shards with holes. The image-to-3D mesh only has the side the concept image showed, and the arms were unposed from the generated pose. Posing only turns the open side to the camera; the detector measures stretch and loose pieces, not missing volume.
+- Fix: none shipped. Tried models/arm_fill.mjs (a closed tube under the sheet from shoulder to wrist, bending at the elbow): it closes the volume and joins Holt's forearm, but painted from the arm's own texels it is a black pipe on Holt and orange and white on Nettle. A solid arm needs its own unwrap and paint, or the arm regenerated as a separate closed part (art-pipeline 1b). The two models are unchanged.
+- Prevention: before any weight work on a limb, render the REST pose with back-face culling on, from the front and from below, and measure whether the limb is closed (summed face normals over area, near 0 for a tube). If it is an open sheet, stop: it is a remodel, not a rig fix. The tear gate needs a volume check to catch this class.
+- Related: L008, L065, L171
+- Evidence: fix/holt-nettle-attack-arms models/arm_fill.mjs; stage 17 frames 1213, 1214, 1303, 1304 (Holt), 1406, 1497, 1498 (Nettle)
