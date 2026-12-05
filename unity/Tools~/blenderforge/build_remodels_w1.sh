@@ -18,7 +18,7 @@ for H1 in ${@:-hask pell ysolde wren kettle mira}; do
   TURN=""; [ "$H1" = ysolde ] && TURN=180   # her TRELLIS body came back facing +Y, its back to the front camera (L048)
   I3D_TURN="$TURN" run "$HERE/i3d_prep.py" -- "$P/${H1}_body.glb" "$H1" "$W/$H1/prep" | grep -E '^\[prep\] (tris|turned)'
   C="$W/$H1/prep/${H1}_clean.blend"
-  # the sides TRELLIS guessed (L154): Wren's hood back came out pale lilac and her habit back purple
+  # the sides TRELLIS guessed (L165): Wren's hood back came out pale lilac and her habit back purple
   case $H1 in
     wren) run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box -1 1 0.0 1 1.40 1.9 --ref -0.24 -0.12 -1 0.0 1.45 1.75 --ref -0.24 0.24 -1 1 1.76 1.9 --ref-all --vmin 0.3 --smax 0.45
           run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box -1 1 0.05 1 0.26 1.40 --ref -0.15 0.15 -1 -0.1 0.40 1.10 --ref-all --vmin 0.12 --smax 0.65 ;;

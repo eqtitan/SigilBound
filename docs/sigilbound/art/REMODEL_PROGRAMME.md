@@ -32,7 +32,7 @@ Per hero budget at band: Common 8-12k, Rare 12-15k, Epic 15-19k, Legendary 19-24
 Maps stay 1024 for Common and Rare; Epic and Legendary are generated at 2048 sources but ship at 1024 until Play Asset
 Delivery is decided (POLY_BUDGET_AUDIT texture decision).
 
-Build on the remodel tools of `aaa/remodels-4` (Holt, Odo, Barley): `i3d_repaint_pale.py` for the hidden side TRELLIS guesses pale or black (L154), the `mantle` socket for collars and pauldrons that stand off the body (L158), and its `build_remodels_1203.sh` as the per-hero build script pattern.
+Build on the remodel tools of `aaa/remodels-4` (Holt, Odo, Barley): `i3d_repaint_pale.py` for the hidden side TRELLIS guesses pale or black (L165), the `mantle` socket for collars and pauldrons that stand off the body (L169), and its `build_remodels_1203.sh` as the per-hero build script pattern.
 
 Pipeline traps that apply to every hero: weapons held down at the side, never on a shoulder (L009); legs apart; no
 flames, mist or particles in the concept (fire is VFX, not mesh); items whose parts must move (chains, lanterns on
