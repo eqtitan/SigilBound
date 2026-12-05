@@ -92,13 +92,14 @@ export function groupExceptions(list) {
 
 // ---------- breaks, tours, perf ----------
 // Tags whose BAD / BROKEN / FAIL lines are build breaks (frame-level visual checks and the layout gate).
-export const BREAK_TAGS = ['SBLAYOUT', 'SBTEAR', 'SBTEAR-HERO', 'SBMOVE', 'SBBOUNDS', 'SBCAPE', 'SBBEAT', 'SBPLATES', 'SBFIT', 'SBFRAME', 'SBNIGHTFRAME', 'SBPOSE', 'SBRESULTS', 'SBFORM', 'SBBUDGET', 'SBSAVE', 'SBPUZZLE'];
+export const BREAK_TAGS = ['SBLAYOUT', 'SBTEAR', 'SBTEAR-HERO', 'SBMOVE', 'SBBOUNDS', 'SBCAPE', 'SBBEAT', 'SBPLATES', 'SBFIT', 'SBFRAME', 'SBNIGHTFRAME', 'SBPOSE', 'SBRESULTS', 'SBFORM', 'SBBUDGET', 'SBSAVE', 'SBPUZZLE', 'SBPOPUP'];   // SBPOPUP: a pop-up's text above its button (BROKEN or overflow>0)
 const TAG_RE = /^(SB[A-Z]+(?:-[A-Z]+)?)\b/;
 
 // A break: the line itself says BAD / BROKEN / FAIL (what the smoke gate fails on).
 export function isBreak(tag, line) {
   if (/\b(BAD|BROKEN|FAIL(ED)?)\b/.test(line)) return true;
   if (tag === 'SBLAYOUT') return /\bnumbersOnBars=[1-9]/.test(line);
+  if (tag === 'SBPOPUP') return /\boverflow=[1-9]/.test(line);
   return false;
 }
 // Watch items: not gate failures, but what a reviewer should look at (text cut off, plates overlapping).

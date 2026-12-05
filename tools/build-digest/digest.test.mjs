@@ -68,6 +68,8 @@ test('exceptions are found in a Unity player.log, with Sigilbound code flagged a
 test('breaks are what the gate fails on; cut text and plate overlaps are watch items', () => {
   assert.ok(isBreak('SBLAYOUT', 'SBLAYOUT matrix-battle-10-6-start inProgress=True numbersOnBars=1 hud=on BROKEN'));
   assert.ok(isBreak('SBTEAR-HERO', 'SBTEAR-HERO ulfgar - BAD model did not load'));
+  assert.ok(!isBreak('SBPOPUP', 'SBPOPUP phone-calendar-milestone room=56 overflow=0'));   // stage/17's line
+  assert.ok(isBreak('SBPOPUP', 'SBPOPUP phone-calendar-milestone room=56 overflow=12') && isBreak('SBPOPUP', 'SBPOPUP x room=40 overflow=3 BROKEN'));
   assert.ok(!isBreak('SBFIT', 'SBFIT matrix-home cut=1 0/17 claimed'));
   assert.ok(isWatch('SBFIT', 'SBFIT matrix-home cut=1 0/17 claimed') && !isWatch('SBFIT', 'SBFIT matrix-modes cut=0'));
   assert.ok(isWatch('SBPLATES', 'SBPLATES x plates=7 overlaps=0 numbersOnPlates=1') && !isWatch('SBPLATES', 'SBPLATES x plates=7 overlaps=0 numbersOnPlates=0'));
