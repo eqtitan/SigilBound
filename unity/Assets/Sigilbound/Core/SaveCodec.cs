@@ -117,6 +117,14 @@ namespace Sigilbound.Core
             s.pityMystic = Json.Int(pity, "mystic"); s.pityRadiant = Json.Int(pity, "radiant");
             var login = Json.Obj(root, "login");
             s.loginLast = Json.Str(login, "last"); s.loginDay = Json.Int(login, "day");
+            // Core/LoginGuard.cs (stage 13 fixes): optional; a save without them has no guard yet.
+            s.loginRecent = (Json.Arr(login, "recent") ?? new List<object>()).OfType<string>().Where(x => x.Length == 10).Distinct().Take(Game.LoginRecentKeep).ToList();
+            var guard = Json.Obj(login, "guard");
+            s.loginGuard = guard == null ? new LoginGuardSave() : new LoginGuardSave
+            {
+                boot = Json.Str(guard, "boot"), anchorUp = Json.Long(guard, "aUp"), anchorWall = Json.Long(guard, "aWall"),
+                claimBoot = Json.Str(guard, "cBoot"), nextUp = Json.Long(guard, "nextUp"),
+            };
 
             var d = Json.Obj(root, "daily");
             if (d != null)
@@ -174,6 +182,26 @@ namespace Sigilbound.Core
             // Best battle times (Core/BestTimes.cs): "best" from save version 2; a version 1 save simply has none yet.
             s.best = Game.BestFrom(Json.Obj(root, "best"));
 
+            // Weekly and monthly quests (Unity only, Core/Retention.cs): "retention": { "weekly": { "week": "2026-11-30",
+            // "n": { "win": 31 }, "claimed": ["w_gear15"] }, "monthly": { "month": "2026-12", ... } }. Missing or malformed
+            // reads as empty; Game.EnsurePeriods starts the current week and month.
+            var ret = Json.Obj(root, "retention");
+            s.retention = new RetentionSave { weekly = PeriodFrom(Json.Obj(ret, "weekly"), "week"), monthly = PeriodFrom(Json.Obj(ret, "monthly"), "month") };
+            // Stage R2 (Core/CalendarRenown.cs): "calendar": { "milestones": ["selene"] }, "renown": { "xp": 5120,
+            // "claimed": [5, 10], "winsDay": "2026-12-01", "winsToday": 12 }. A missing block stays null so
+            // Game.MigrateRetention fills it once from what the save proves; malformed values read as safe ones.
+            var cal = Json.Obj(ret, "calendar");
+            if (cal != null)
+                s.retention.calendar = new CalendarSave { milestones = (Json.Arr(cal, "milestones") ?? new List<object>()).OfType<string>().Distinct().ToList() }; // ids a newer build knows are kept
+            var ren = Json.Obj(ret, "renown");
+            if (ren != null)
+                s.retention.renown = new RenownSave
+                {
+                    xp = Math.Max(0, Json.Int(ren, "xp")),
+                    claimed = (Json.Arr(ren, "claimed") ?? new List<object>()).OfType<double>().Where(v => v >= Renown.RewardEvery && v <= 100000 && v % Renown.RewardEvery == 0).Select(v => (int)v).Distinct().OrderBy(v => v).ToList(),
+                    winsDay = Json.Str(ren, "winsDay"), winsToday = Clamp(Json.Int(ren, "winsToday"), 0, Renown.WinCapPerDay),
+                };
+
             var m = Json.Obj(root, "modes");
             if (m != null)
             {
@@ -199,6 +227,27 @@ namespace Sigilbound.Core
             return s;
         }
         static int Clamp(int v, int lo, int hi) => Math.Max(lo, Math.Min(hi, v));
+
+        static PeriodSave PeriodFrom(Dictionary<string, object> o, string keyName)
+        {
+            var p = new PeriodSave();
+            if (o == null) return p;
+            p.key = Json.Str(o, keyName);
+            var n = Json.Obj(o, "n");
+            if (n != null) foreach (var kv in n) { int v = Json.Int(n, kv.Key); if (v > 0) p.n.Add(new CounterSave { id = kv.Key, n = v }); }
+            p.claimed = (Json.Arr(o, "claimed") ?? new List<object>()).OfType<string>().Distinct().ToList();
+            return p;
+        }
+        // Keys a newer build added inside a period object are kept (it starts from the source object).
+        static Dictionary<string, object> PeriodJson(PeriodSave p, string keyName, Dictionary<string, object> src)
+        {
+            var o = src ?? new Dictionary<string, object>();
+            o[keyName] = p.key;
+            var n = new Dictionary<string, object>(); foreach (var c in p.n) if (c.n > 0) n[c.id] = c.n;
+            o["n"] = n;
+            o["claimed"] = p.claimed.Select(x => (object)x).ToList();
+            return o;
+        }
 
         // "roster": { presets: [{name, rarity, stars, element, role, minLv, maxLv, dupes, keep, protect}], active,
         // sort, rankTarget, rankTeamOnly }. Missing or bad values fall back to the safe defaults; every preset loads
@@ -283,7 +332,15 @@ namespace Sigilbound.Core
             if (s.ach.Count > 0 || root.ContainsKey("ach")) { var a = new Dictionary<string, object>(); foreach (var id in s.ach) a[id] = 1; root["ach"] = a; }
             if (s.teams.Count > 0 || root.ContainsKey("teams")) root["teams"] = s.teams.Select(t => (object)t.uids.Select(u => (object)u).ToList()).ToList();
             root["pity"] = new Dictionary<string, object> { ["mystic"] = s.pityMystic, ["radiant"] = s.pityRadiant };
-            root["login"] = new Dictionary<string, object> { ["last"] = s.loginLast, ["day"] = s.loginDay };
+            var loginJ = new Dictionary<string, object> { ["last"] = s.loginLast, ["day"] = s.loginDay };
+            if (s.loginRecent != null && s.loginRecent.Count > 0) loginJ["recent"] = s.loginRecent.Select(x => (object)x).ToList();
+            if (s.loginGuard != null && !s.loginGuard.IsEmpty)
+                loginJ["guard"] = new Dictionary<string, object>
+                {
+                    ["boot"] = s.loginGuard.boot ?? "", ["aUp"] = s.loginGuard.anchorUp, ["aWall"] = s.loginGuard.anchorWall,
+                    ["cBoot"] = s.loginGuard.claimBoot ?? "", ["nextUp"] = s.loginGuard.nextUp,
+                };
+            root["login"] = loginJ;
 
             var d = s.daily;
             if (d == null || string.IsNullOrEmpty(d.date)) root["daily"] = null;
@@ -342,6 +399,31 @@ namespace Sigilbound.Core
             // Best times: written only once one is recorded, which also makes it a version 2 save.
             if (s.best != null && s.best.Count > 0) { root["best"] = Game.BestTo(s.best); root["v"] = Math.Max(s.v, BestTimes.SaveVersion); }
             if (!string.IsNullOrEmpty(s.gameVersion)) root["gameVersion"] = s.gameVersion;
+            // Weekly and monthly quests: written once used, or when the source save had the key (saves without it stay
+            // as they were); sub-keys a newer build added (calendar, renown, market, hunts) are kept.
+            if (s.retention != null && (!s.retention.IsDefault || root.ContainsKey("retention")))
+            {
+                var ret = Json.Obj(root, "retention") ?? new Dictionary<string, object>();
+                ret["weekly"] = PeriodJson(s.retention.weekly ?? new PeriodSave(), "week", Json.Obj(ret, "weekly"));
+                ret["monthly"] = PeriodJson(s.retention.monthly ?? new PeriodSave(), "month", Json.Obj(ret, "monthly"));
+                // Calendar and Renown (stage R2), written once migrated; unknown fields inside them are kept.
+                if (s.retention.calendar != null)
+                {
+                    var c = Json.Obj(ret, "calendar") ?? new Dictionary<string, object>();
+                    c["milestones"] = s.retention.calendar.milestones.Select(x => (object)x).ToList();
+                    ret["calendar"] = c;
+                }
+                if (s.retention.renown != null)
+                {
+                    var rn = Json.Obj(ret, "renown") ?? new Dictionary<string, object>();
+                    rn["xp"] = s.retention.renown.xp;
+                    rn["claimed"] = s.retention.renown.claimed.Select(x => (object)x).ToList();
+                    rn["winsDay"] = s.retention.renown.winsDay ?? "";
+                    rn["winsToday"] = s.retention.renown.winsToday;
+                    ret["renown"] = rn;
+                }
+                root["retention"] = ret;
+            }
 
             if (s.modes != null && s.modes.initialized)
             {

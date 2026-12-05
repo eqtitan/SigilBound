@@ -210,6 +210,126 @@ jobs:
           [ "$PARITY" = failure ] && echo "::warning::Web rules parity drifted (see the step above)." || true
           [ "$HEROART" = failure ] && echo "::warning::Web hero art drifted (see the step above)." || true
 
+  # Balance sims (L006, L020, L090; PERF_QA_STANDARD section 5): when a change touches a "+" path of
+  # unity/Tests~/fixtures/balance-paths.txt (combat, roster, enemy pools, speed, curves, economy, the sims themselves),
+  # sims runs `-- campaign 200` (every stage: the whole campaign takes under a minute, so picking stages saves nothing
+  # and would miss ripples like L020's), `-- roles` and `-- titandmg` on the change and on its base commit, and SimGate
+  # fails the job when the change leaves a band (strong lineup 50%+ on every stage, mid lineup 25%+ on every stage but
+  # the finale, every role 44-56%, Titan 125k / 180k tier reach 30-60% / 5-25%). The job summary has the before/after
+  # table. Docs-only and art-only changes skip it (sims-scope says why in its log).
+  sims-scope:
+    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+      base: ${{ steps.scope.outputs.base }}
+      reason: ${{ steps.scope.outputs.reason }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            unity/Tests~/fixtures
+      - name: Does this change touch combat, roster, enemy-pool, speed, curve or economy code?
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          LIST="unity/Tests~/fixtures/balance-paths.txt"
+          base=""
+          if [ "$EVENT" = pull_request ]; then
+            base=$(git rev-parse -q --verify 'HEAD^1' || true)   # the PR merge commit's first parent: the base branch tip
+          elif [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            git fetch -q --no-tags --depth=1 origin "$BEFORE" && base="$BEFORE" || base=""
+          fi
+          if [ -z "$base" ]; then
+            reason="no base commit to compare with ($EVENT), so the sims run"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            hits=$(git diff --name-only "$base" HEAD | awk -v list="$LIST" '
+              BEGIN { while ((getline l < list) > 0) { sub(/\r$/, "", l); if (substr(l, 1, 2) == "+ ") p[++n] = substr(l, 3) } }
+              { for (i = 1; i <= n; i++) if ($0 == p[i] || (substr(p[i], length(p[i])) == "/" && index($0, p[i]) == 1)) { print; break } }')
+            if [ -n "$hits" ]; then
+              reason="balance paths changed: $(echo "$hits" | head -5 | tr '\n' ' ')"
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              reason="no balance path changed (see $LIST), so the sims are skipped"
+              echo "run=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          echo "$reason"
+
+  sims:
+    needs: sims-scope
+    if: needs.sims-scope.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE: ${{ needs.sims-scope.outputs.base }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+          # Only what the Tests~ project compiles and copies (Core, Tests~, the CC0 models and anims_ual.json): 6 MB, not 585.
+          sparse-checkout: |
+            unity/Tests~
+            unity/Assets/Sigilbound/Core
+            unity/Assets/StreamingAssets/Models
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build the sims for this change and for its base commit
+        run: |
+          set -uo pipefail
+          dotnet build -c Release -v q -nologo unity/Tests~ || exit 1
+          if [ -n "$BASE" ]; then
+            if git fetch -q --no-tags --depth=1 origin "$BASE" \
+              && git worktree add -q --no-checkout --detach "$RUNNER_TEMP/base" "$BASE" \
+              && git -C "$RUNNER_TEMP/base" sparse-checkout set --cone 'unity/Tests~' unity/Assets/Sigilbound/Core unity/Assets/StreamingAssets/Models \
+              && git -C "$RUNNER_TEMP/base" reset -q --hard \
+              && dotnet build -c Release -v q -nologo "$RUNNER_TEMP/base/unity/Tests~"; then
+              echo "Base $BASE built."
+            else
+              echo "::warning title=Balance sims::The base commit $BASE could not be built; the bands are checked on this change only."
+              rm -rf "$RUNNER_TEMP/base"
+            fi
+          fi
+      - name: Run campaign 200, roles and titandmg (this change and its base side by side)
+        run: |
+          sims() {  # $1 repo dir, $2 output dir; the three probes in parallel (the runner has 4 cores)
+            mkdir -p "$2"; cd "$1/unity/Tests~" || return
+            dotnet run -c Release --no-build -- campaign 200 > "$2/campaign.txt" 2>&1 &
+            dotnet run -c Release --no-build -- roles > "$2/roles.txt" 2>&1 &
+            dotnet run -c Release --no-build -- titandmg > "$2/titan.txt" 2>&1 &
+            wait
+          }
+          SIMS="$RUNNER_TEMP/sims"; start=$SECONDS
+          sims "$GITHUB_WORKSPACE" "$SIMS/head" &
+          [ -d "$RUNNER_TEMP/base" ] && sims "$RUNNER_TEMP/base" "$SIMS/base" &
+          wait
+          echo "Sims took $((SECONDS - start)) s."
+          tail -n 3 "$SIMS"/*/*.txt
+      - name: Check the bands (SimGate) and write the before/after table
+        env:
+          REASON: ${{ needs.sims-scope.outputs.reason }}
+        run: |
+          SIMS="$RUNNER_TEMP/sims"
+          echo "Why the sims ran: $REASON" >> "$GITHUB_STEP_SUMMARY"
+          dotnet run -c Release --no-build --project unity/Tests~ -- simgate "$SIMS/head" "$SIMS/base" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep the raw sim output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-sims
+          path: ${{ runner.temp }}/sims/
+          if-no-files-found: warn
+          retention-days: 14
+
   secrets:
     if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk' || inputs.task == 'proof'
     runs-on: ubuntu-latest
@@ -523,7 +643,7 @@ jobs:
         # reach DONE is a warning. Shots go to unity-smoke/phone-portrait and unity-smoke/phone-landscape.
         if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
         run: |
-          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; POPUP_BAD=0
           for shape in portrait:720x1600 landscape:1600x720; do
             name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
             OUT="$PWD/unity-smoke/phone-$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
@@ -531,9 +651,11 @@ jobs:
               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPhone -sbMobileScale || echo "player exited with $?"
             echo "Phone tour $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET' "$OUT/shots.log" || true
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET|^SBPOPUP' "$OUT/shots.log" || true
             else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
+            if grep -q '^SBPOPUP .*BROKEN' "$OUT/shots.log" 2>/dev/null; then echo "::error::A pop-up's text does not fit above its button at phone $name (SBPOPUP)"; POPUP_BAD=1; fi
           done
+          [ "$POPUP_BAD" = 0 ]
       - name: Display matrix (each fixed screen at every display shape; UI_LAYOUT.md, PLAN step 138)
         # One short run per shape in Core/DisplayShapes.Matrix (-sbShotsMatrix=<name>, about 1-2 minutes each): phones at
         # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 both ways round, a 4:3 tablet both ways round
@@ -551,8 +673,9 @@ jobs:
             OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
             LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" || echo "player exited with $?"
             echo "Matrix $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBPLATES|^SBFLASH|^SBLAYOUT' "$OUT/shots.log" || true
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBPLATES|^SBFLASH|^SBLAYOUT|^SBFRAME|^SBTOPBAR' "$OUT/shots.log" || true
               if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
+              if grep -q '^SBFRAME .*BROKEN' "$OUT/shots.log"; then echo "::error::Painted frames drawn away from their rects at $name (SBFRAME; L178)"; LAYOUT_BAD=1; fi
             else echo "::warning::Matrix tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
           done
           if [ "$LAYOUT_BAD" = 1 ]; then echo "layout=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
