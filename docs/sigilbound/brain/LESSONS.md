@@ -1801,3 +1801,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: StageGateUiTests simulates groups and scroll views at scale 2.25 (also with a mis-scaled offset) and requires under 1 px movement; never round-trip through ScreenToGUIPoint for drawing. A change to a shared painter (Skin, Ui) is reviewed on every screen against the previous candidate, not only on the screen it was made for.
 - Related: L176, L172, L028, L004, L148
 - Evidence: scratchpad gates/stage13-art-r2.md and gates/s13r2/ev; unity/Assets/Sigilbound/Core/PixelSnap.cs; unity/Assets/Sigilbound/Client/Skin.cs; unity/Tests~/StageGateUiTests.cs
+
+## L179 - A held staff is part of the body mesh, so it follows the hand through the floor when the hero falls
+- Status: open
+- Systems: animation, hero-models
+- Symptom: Lune's review (aaa/lune-r1b-fix): in Death01 and Defeat_Slump her staff passed through the ground beside her.
+- Cause: image-to-3D heroes carry their weapon inside the body mesh, skinned to the hand. A clip made for an empty-handed or short-weaponed rig drops the hand to the floor; a long prop pointing down from it goes under the ground. Nothing knew the prop was there.
+- Fix: fix/prop-drop: Core/Kit/PropDrop (an opt-in list of heroes; the prop's axis measured from the skinned mesh at runtime: vertices weighted to the hand or fingers past 22 cm, main axis toward the head, the wider end for a mid-shaft grip) and Client/PropDropLayer: while a death or defeat clip plays the prop hand turns so the prop lies flat in its heading, the head tilted just enough to rest on the floor, eased in over 0.35 s.
+- Prevention: a long held prop is checked in every lying clip (death, defeat, the knee drop); when one cuts the floor, add the hero to PropDrop.Heroes rather than editing the shared clip. Measuring the prop from the mesh at runtime keeps the fix valid after a remodel.
+- Related: L008
+- Evidence: Tests~/PropDropTests.cs; the hero's clip tour Death01 and Defeat_Slump frames
