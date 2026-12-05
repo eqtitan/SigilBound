@@ -65,14 +65,27 @@ except what it already dropped (normal maps, metal reflection).
      (`Arena.ClearStage`, own restore list), because the low camera otherwise looks straight into the menu forest
      (run 47457182556: a bush read as a lump behind Vex and Ulfgar; L167);
    - turntable: after 8 s untouched the hero turns at 12 deg/s; a touch stops it; off with Reduce motion.
-   - close-up: a Close-up button frames face and torso (owner, #107 sheet) with a 20 deg lens, framed below the button (no hint), and a
-     Gaussian depth of field from 1.8 m behind the hero (full at 5.5 m, so a reaching sword stays sharp; High/Ultra, PostFx.SetHeroFocus); the card is only 20% element-tinted and the
-     halo 35% toward white, so a hero dressed in their element colour (Vex) separates from it (L169).
-   - dark paint (all screens): near-black albedo is lifted toward linear 0.032 by a pure gain (at most x2.4, hue kept) and
-     dark pixels get a stronger rim and a little more kicker; the kicker eases off on bright paint (`kDarkFloor`, `kDarkGainMax`, `kDarkLo`/`kDarkHi`, `kDarkRim`, `kDarkKick`, `kKickBright`; L169).
+   - close-up: the Close-up button (third in the Lock / Release row) frames head and shoulders. The stage then runs down
+     to the bottom bar; the camera has a 20 deg lens, looks from just below eye level, follows the hero's Head bone (the
+     HeadTop marker is fixed at standing height, so crouched heroes were framed with the head out of frame) and keeps the
+     head in the upper half. A Gaussian depth of field starts 1.8 m behind the hero (full at 5.5 m, so a reaching sword
+     stays sharp; High/Ultra, `PostFx.SetHeroFocus`). `_SigilClose` adds a faint front light on near-black paint so black
+     helmets show their planes (`kCloseForm`). The smoke tours shoot it as `shade-<id>-page-close` and `clip-<id>-face`.
+   - backdrop colours: the card is only 20% element-tinted and the halo 50% toward white, so a hero dressed in their
+     element colour (Vex) separates from it; the gradients are 16-bit float textures and the camera dithers its output
+     (Medium and up), so the soft falloff shows no rings (L169).
+   - dark paint (all screens): near-black albedo is lifted toward linear 0.026 by a pure gain (at most x1.9, hue kept);
+     dark pixels get a stronger element rim and a little more kicker, but only at true silhouette edges (`kDarkFloor`,
+     `kDarkGainMax`, `kDarkLo`/`kDarkHi`, `kDarkRim`, `kDarkKick`; L169).
+   - edges (all screens): the rim normal leans on the body-capsule direction to stop facet speckle, but that direction
+     lies sideways on any part held off the body axis (a club, a cloak train). Every edge term therefore takes its facing
+     from the surface's own normal as well (`kEdgeTrue`), and the studio kicker lights a surface in its own colour
+     (`kKickBody`, `kKickFloor`, `kKickCap`, `kKickTint`, `kKickBright`): as an added near-white light it turned dark
+     props pale. The metal reflection keeps the metal's own colour (`kEnvLift`). The gold guess is 0.5 (`kGoldShine`):
+     at 0.8 saturated yellow cloth read as glossy metal.
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
-`kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`).
+`kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`, and the ones named above).
 
 ## 3. Proof
 
