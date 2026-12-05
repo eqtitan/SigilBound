@@ -156,9 +156,9 @@ mungo area=614 loose=0 still=56 sunk=15 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
 # nettle 2026-12-05 (fix/holt-nettle-attack-arms, lesson L213): regenerated from his portrait (new body, pack, daggers and tail as separate
-# parts, the tail on Tail chain sb_30): area 7042 -> 40 (connected skin, nothing visible), holes 3341 -> 0. sunk 38 -> 62 lying in Death01 (the pack and the tail under him, no
+# parts, the tail on Tail chain sb_30): area 7042 -> 73 (connected skin, nothing visible), holes 3341 -> 4. sunk 38 -> 71 lying in Death01 (the pack and the tail under him, no
 # springs offline; the old model read 24 in the real build at an offline 38): he joins LegacyGroundClamp, so sunk is not judged.
-nettle area=40 loose=0 still=0 sunk=62 float=0 holes=0
+nettle area=73 loose=0 still=0 sunk=71 float=0 holes=4
 neve area=16161 loose=0 still=0 sunk=17 float=187 holes=885
 nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
 nyssa area=1775 loose=0 still=0 sunk=50 float=43 holes=955

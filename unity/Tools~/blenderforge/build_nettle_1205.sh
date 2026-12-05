@@ -11,7 +11,7 @@ HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"; P="$HERE/../artgen/sources/nettle
 PY="$HERE/bpyenv/bin/python"; [ -x "$PY" ] || PY="$HERE/bpyenv/Scripts/python.exe"
 run() { "$PY" -c "import bpy, runpy, sys; sys.argv = sys.argv[1:]; sys.path.insert(0, '$HERE'); runpy.run_path(sys.argv[0], run_name='__main__')" "$@"; }
 W="$(wp "$(mktemp -d)")"; H1=nettle; mkdir -p "$W/prep" "$W/rig" "$W/fit" "$W/acc" "$W/fl"
-run "$HERE/i3d_prep.py" -- "$P/nettle_body2.glb" $H1 "$W/prep" | grep '^\[prep\] tris'
+run "$HERE/i3d_prep.py" -- "$P/nettle_body3.glb" $H1 "$W/prep" | grep '^\[prep\] tris'
 # the back of the hood: TRELLIS guessed it pale grey; repaint it as the hood's orange fur (the ears' white fronts and the
 # face ruff are in front of y 0.06 and stay)
 run "$HERE/i3d_repaint_pale.py" -- "$W/prep/${H1}_clean.blend" "$W/prep/${H1}_clean.blend" --box -0.3 0.3 0.06 1 1.42 1.9   --ref -0.12 0.12 -0.10 0.05 1.68 1.80 --vmin 0.12 --smax 0.55 | grep -F '[repaint]'
@@ -28,16 +28,13 @@ run "$HERE/accessory_attach.py" -- "$W/fit/SB_Hero_${H1}_HD.glb" "$W/acc" $H1 "$
 from PIL import Image; import numpy as np, sys
 p = sys.argv[1]; im = np.asarray(Image.open(p).convert('RGB')).astype(float); H, AW = im.shape[:2]; W = AW * 2 // 3
 sq = im[0:H // 2, W:W + W // 2]; m = sq.sum(2) > 30
-lum = sq.mean(2, keepdims=True); tgt = np.array([78.0, 50.0, 32.0]); ref = np.median(lum[m])
+lum = sq.mean(2, keepdims=True); tgt = np.array([64.0, 41.0, 26.0]); ref = np.median(lum[m])
 out = np.clip(tgt * np.clip(0.55 + 0.45 * lum / max(ref, 1), 0, 1.35), 0, 255); green = (sq[..., 1] > sq[..., 0] * 0.95)   # the bedroll stays green
 sq[m & ~green] = out[m & ~green]; im[0:H // 2, W:W + W // 2] = sq
 Image.fromarray((im + 0.5).astype('uint8')).save(p, quality=90); print('[pack] recoloured', int((m & ~green).sum()), 'texels')
 " "$W/acc/SB_Hero_${H1}_HD_albedo.jpg"
 cd "$HERE/../models"
 node compress-hd.mjs "$W/acc" | tail -1
-# eyes: the generator laid his hair fringe over them; paint them under the fringe as in his portrait (paint_eyes.py), before
-# compress-textures re-encodes the albedo (the APK test checks every shipped albedo went through it)
-"$PY" "$HERE/paint_eyes.py" "$W/acc/SB_Hero_${H1}_HD.glb" "$W/acc/SB_Hero_${H1}_HD_albedo.jpg" "$W/acc/SB_Hero_${H1}_HD_albedo.jpg"   --eyes -0.036,1.565 0.036,1.565 --size 0.0145,0.0072 --iris 96,140,58
 "$PY" compress-textures.py "$W/acc" | tail -1
 rm -f heroes_hd/SB_Hero_${H1}_HD_*
 cp "$W/acc/SB_Hero_${H1}_HD.glb" "$W/acc/SB_Hero_${H1}_HD_albedo.jpg" heroes_hd/

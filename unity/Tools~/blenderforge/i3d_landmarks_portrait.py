@@ -565,15 +565,15 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
     "glow_hue": (400, 400)}
 # Regenerated 2026-12-05 (stage 17 art gate, lesson L213): the 12-03 source above was rebuilt from an already torn model
 # (loose triangles), so his arms and torso stayed shards whatever the weights. New body from his portrait without its
-# accessories (artgen/sources/nettle/nettle_body2.glb: fox-head hood with an orange snout, cream sleeves, orange tunic, closed fists;
-# the first body's hood had a black visor and open hands, and its dagger lost its blade in 3D: review 2026-12-05);
+# accessories (artgen/sources/nettle/nettle_body3.glb: the fox hood pushed back like a cap so his face, green eyes and grin are open,
+# cream sleeves, orange tunic, closed fists; earlier bodies hid his face under the hood's snout or had a black visor and open hands);
 # pack, daggers and tail are separate items (accessory_attach.py). Joints read off the new body's cross-sections.
 BATCH["nettle"] = {**_STD, "max_tris": 8000, "fan_fill": True, "fill_max": 2.0,
-    "joints": {**_libspine((0.90, 0.99, 1.10, 1.23, 1.40, 1.47, 1.78), -0.03),
-               **_limbs((0.15, 0.02, 1.36), (0.25, 0.07, 1.07), (0.30, 0.02, 0.89), (0.31, -0.04, 0.76),
-                        (0.10, -0.02, 0.85), (0.16, 0.04, 0.47), (0.22, 0.06, 0.11), (0.27, -0.17, 0.02))},
-    "rigid": [("Head", lambda p: p.z > 1.60),   # the fox hood and its ears move with the head
+    "joints": {**_libspine((0.85, 0.94, 1.05, 1.17, 1.31, 1.38, 1.78), 0.0),
+               **_limbs((0.14, 0.04, 1.29), (0.24, 0.08, 1.04), (0.29, 0.04, 0.88), (0.30, -0.02, 0.75),
+                        (0.10, 0.0, 0.80), (0.15, 0.04, 0.45), (0.20, 0.05, 0.11), (0.26, -0.17, 0.02))},
+    "rigid": [("Head", lambda p: p.z > 1.50),   # the fox hood (pushed back like a cap, its snout above the forehead) and ears
               # the fists hang beside the tunic's hem: bone heat must not give their knuckles to the thighs
-              ("hand_l", lambda p: p.x > 0.25 and 0.70 < p.z < 0.88), ("hand_r", lambda p: p.x < -0.25 and 0.70 < p.z < 0.88)],
+              ("hand_l", lambda p: p.x > 0.24 and 0.68 < p.z < 0.86), ("hand_r", lambda p: p.x < -0.24 and 0.68 < p.z < 0.86)],
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
