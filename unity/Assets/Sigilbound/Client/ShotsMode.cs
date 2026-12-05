@@ -291,8 +291,9 @@ namespace Sigilbound.Client
             foreach (var (c, label) in new[] { (10, "life-harbor"), (11, "life-fens"), (13, "life-ember"), (14, "life-coast"), (6, "life-crown"), (9, "life-forge") })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
-                G.S.settings.auto = false;
+                G.S.settings.auto = false; G.S.settings.speed = 1;   // build 47486805770: at 3x the level-2 team fell in 7 s and the Defeat panel covered the shots
                 Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + 1));
+                if (Battle.Engine != null) foreach (var w in Battle.Engine.Waves) foreach (var u in w) u.Atk = 1;   // the foes still act, but nobody falls during the shots and the clip
                 yield return new WaitForSecondsRealtime(2.5f);
                 ShotLog($"SBLIFE {label} {GameData.Chapters[c]}: {ArenaLifeView.Summary}");
                 yield return Shot(label);

@@ -1710,11 +1710,21 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/qa/evidence/arena-life-mockup/; unity/Tools~/scenery/mockup.py, arena_life.py; unity/Tests~ floortex
 
 ## L170 - Arena life in the game: instancing variants are stripped unless a built material asks for them, and later layout steps starve earlier budgets
-- Status: open
+- Status: solved
 - Systems: scenes, perf, build-pipeline, tests
 - Symptom: building the owner-approved arena life (#118): the plan to draw plants with Graphics.RenderMeshInstanced on runtime copies of the ramp material would have rendered nothing in a build (Unity strips INSTANCING_ON variants no material in the build uses); the first layout pass gave Stormcrown 4 no frame props at all (the scatter had spent the stage's triangle budget first); the floors' "single stones on soil" check failed once the ground detail littered the soil.
 - Cause: runtime-created materials never count for variant stripping (ProjectSettings are CI defaults: Strip Unused). SceneGen spends one triangle budget in order, so whatever runs last gets what is left. The border check defined soil as "exactly the ground colour".
-- Fix: Editor/UrpSetup creates SceneryInstanced(.Glow).mat in Resources with enableInstancing on; ArenaLifeView falls back to plain swaying renderers when SystemInfo.supportsInstancing is false. LifeProps run before the scatter. The border check judges the floor with FloorPaint.Detail off.
+- Fix: Editor/UrpSetup creates SceneryInstanced(.Glow).mat in Resources with enableInstancing on; ArenaLifeView falls back to plain swaying renderers when SystemInfo.supportsInstancing is false. LifeProps run before the scatter. The border check judges the floor with FloorPaint.Detail off. Proven in build 47486805770: every floored arena logs instanced plants (104-150 clumps).
 - Prevention: any runtime-only shader feature (instancing, a keyword) needs a Resources material with it; place the pieces you promised the owner before the filler that competes for the same budget; a test that compares to the bare ground must say which layers it means.
 - Related: L169, L168, L166
 - Evidence: unity/Assets/Sigilbound/Client/ArenaLifeView.cs; unity/Assets/Sigilbound/Editor/UrpSetup.cs; unity/Tests~/ArenaLifeTests.cs
+
+## L171 - A shot tour that stages real fights with a weak team photographs the Defeat panel
+- Status: solved
+- Systems: tests, scenes, build-pipeline
+- Symptom: build 47486805770 (#118 arena life) passed and logged plants and creatures in all six arenas, but four of the six arena-life shots and all 40 frames of the motion clip showed the Defeat panel over the arena.
+- Cause: the tour left the speed at 3x from the earlier battle-result fight, and its level-2 team fought stage 2 of chapters 7-15 (foes level 37-60), so it fell in 4-7 s, before the 2.5 s wait and the clip were over. The log lines only proved the scenery was built, not that it was visible.
+- Fix: the arena-life fights reset the speed to 1x and set every foe's attack to 1, so the foes still act but nobody falls during the shots and the clip.
+- Prevention: a tour fight staged for scenery must control its outcome (speed and foe attack) and not inherit settings from the step before; look at every shot before calling a build proven, since log counts can pass while the frame shows a modal.
+- Related: L004, L170
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (arena life loop)

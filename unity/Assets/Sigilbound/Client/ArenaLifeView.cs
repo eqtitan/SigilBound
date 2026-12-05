@@ -138,8 +138,8 @@ namespace Sigilbound.Client
                 case CritterKind.Gull:
                 case CritterKind.Hawk:
                 {
-                    var m = Materials.Lit(s.Kind == CritterKind.Gull ? new Color(0.9f, 0.9f, 0.88f) : new Color(0.24f, 0.18f, 0.13f), 0, 0.1f);
-                    float k = s.Kind == CritterKind.Gull ? 1f : 1.25f;
+                    var m = Materials.Lit(s.Kind == CritterKind.Gull ? new Color(0.9f, 0.9f, 0.88f) : new Color(0.56f, 0.45f, 0.33f), 0, 0.1f);   // a tawny hawk: the dark brown read as black specks in the Stormcrown fog (build 47486805770)
+                    float k = s.Kind == CritterKind.Gull ? 1f : 1.6f;
                     Part(go.transform, Ico(), m, Vector3.zero, new Vector3(0.09f, 0.08f, 0.26f) * k);
                     c.Parts = new[] { Part(go.transform, Wing(), m, new Vector3(0.05f, 0, 0) * k, new Vector3(0.5f, 1, 0.45f) * k), Part(go.transform, Wing(), m, new Vector3(-0.05f, 0, 0) * k, new Vector3(-0.5f, 1, 0.45f) * k) };
                     break;
