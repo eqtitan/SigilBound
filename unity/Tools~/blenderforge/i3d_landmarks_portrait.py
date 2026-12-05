@@ -513,6 +513,11 @@ BATCH["odo"] = {**_STD,
     # (fifth review).
     "blend": [("spine_01", lambda p: 0.85 * _ramp(p.z, 0.66, 0.78) * _ramp(0.34 - abs(p.x), 0.0, 0.08), lambda p: p.y < 0.02 and 0.66 < p.z <= 0.94 and abs(p.x) < 0.34),
               ("spine_02", lambda p: 0.85 * _ramp(1.12 - p.z, 0.0, 0.08) * _ramp(0.34 - abs(p.x), 0.0, 0.08), lambda p: p.y < 0.02 and 0.94 < p.z < 1.12 and abs(p.x) < 0.34),
+              # the pecs ride the chest: the belly rule stops at 1.12 and the shoulder-top rule starts at 1.27, and in that
+              # gap the heat weights gave the front of the chest to the upper arms (sixth review: a pale slab on each
+              # arm, the nipples travelling with the arms). Front of the chest only (y < -0.04), soft on every side.
+              ("spine_03", lambda p: 0.9 * _ramp(p.z, 1.04, 1.12) * _ramp(1.33 - p.z, 0.0, 0.06) * _ramp(0.44 - abs(p.x), 0.0, 0.08) * _ramp(-0.04 - p.y, 0.0, 0.06),
+               lambda p: p.y < -0.04 and 1.04 < p.z < 1.33 and abs(p.x) < 0.44),
               # the strap and mantle over the tops of the shoulders ride the chest, not the arms (third review: the strap
               # stretched down to the left wrist in Death01)
               ("spine_03", lambda p: 0.9 * _ramp(p.z, 1.27, 1.33) * _ramp(0.36 - abs(p.x), 0.0, 0.08), lambda p: abs(p.x) < 0.36 and 1.27 < p.z < 1.46),

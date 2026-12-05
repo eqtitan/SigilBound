@@ -17,10 +17,10 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/odo_body.glb" odo "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero odo --clean "$W/prep/odo_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_odo_HD.glb" "$W/acc" odo "$W/p0/odo_club.glb:back" \
-  --size odo_club=1.15 --tris odo_club=1500 | grep '^\[acc\]'
+  --size odo_club=1.02 --tris odo_club=1500 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_odo_HD_albedo.jpg" "$W/tilt/"
-node piece_tilt.mjs "$W/acc/SB_Hero_odo_HD.glb" "$W/tilt/SB_Hero_odo_HD.glb" spine_03 55 0.06 -0.20 -0.10 1.7 --cap-wood --to spine_02
+node piece_tilt.mjs "$W/acc/SB_Hero_odo_HD.glb" "$W/tilt/SB_Hero_odo_HD.glb" spine_03 50 0.03 -0.16 -0.12 1.9 --cap-wood --to spine_02   # 1.02 m, steeper and further back: at 1.15 m its low end went through the left wrist in the walk (sixth review)
 "$SYS_PY" - "$W/tilt/SB_Hero_odo_HD_albedo.jpg" <<'PYEOF'
 # the club's moss (atlas right third) from lime to dull olive, as on his portrait
 import sys, colorsys
