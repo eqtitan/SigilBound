@@ -257,6 +257,72 @@ static class TelemetryTests
               "feedback: sharing the picture adds no Android permission (MediaStore on Android 10+, text only below) " + string.Join(", ", permHits));
         check(set.Contains("FeedbackStore.CategoryLabels") && set.Contains("\"Attach this screenshot\"") && set.Contains("\"Attach my play log\"") && set.Contains("DropFeedbackShot()"),
               "feedback: the dialog has a kind, picture, error, phone check and play log choices, and frees the picture");
+
+        UploadChecks(check, root, hooks);
+    }
+
+    // ---------- the post-v1 upload (owner GO 2026-12-05; draft until then): Core/TelemetryUpload.cs, Client/TelemetryUpload.cs,
+    // functions/api/t + functions-lib/telemetry-ingest.mjs ----------
+    static void UploadChecks(Action<bool, string> check, string root, string hooks)
+    {
+#pragma warning disable CS0162
+        check(TelemetryConfig.Upload == false && TelemetryConfig.Endpoint == "" && TelemetryConfig.IngestKey == "",
+              "upload: still off (Upload false, no endpoint, no key in the repo); the owner sets it up after v1");
+#pragma warning restore CS0162
+        string id = "0123456789abcdef0123456789abcdef";
+        check(TelemetryUploadPlan.IdOk(id) && !TelemetryUploadPlan.IdOk(id.ToUpperInvariant()) && !TelemetryUploadPlan.IdOk("me@example.com") && !TelemetryUploadPlan.IdOk(id + "0"),
+              "upload: the only id is the 32-hex random install id");
+        check(!TelemetryUploadPlan.Ready(false, "https://x.example/api/t", id) && !TelemetryUploadPlan.Ready(true, "", id) && !TelemetryUploadPlan.Ready(true, "http://x.example/api/t", id)
+              && !TelemetryUploadPlan.Ready(true, "https://x.example/api/t", null) && TelemetryUploadPlan.Ready(true, "https://x.example/api/t", id),
+              "upload: sends only with a yes, an https endpoint and an install id");
+        var q = Enumerable.Range(0, 1000).Select(i => $"{{\"e\":\"feature_first_use\",\"t\":{1796000000 + i},\"s\":1,\"n\":{i},\"feature\":\"campaign\"}}").ToList();
+        var body = TelemetryUploadPlan.NextBatch(q, id, out int n);
+        check(n == TelemetryUploadPlan.MaxBatch && body.StartsWith("{\"v\":1,\"id\":\"" + id + "\",\"events\":[{\"e\":") && body.EndsWith("}]}") && System.Text.Encoding.UTF8.GetByteCount(body) <= TelemetryUploadPlan.MaxBytes
+              && Json.Parse(body) is System.Collections.Generic.Dictionary<string, object> d && Json.Arr(d, "events").Count == n,
+              $"upload: a batch is valid JSON with at most {TelemetryUploadPlan.MaxBatch} events under {TelemetryUploadPlan.MaxBytes / 1024} KB");
+        var big = Enumerable.Range(0, 300).Select(i => "{\"e\":\"x\",\"pad\":\"" + new string('a', 400) + "\"}").ToList();
+        TelemetryUploadPlan.NextBatch(big, id, out int nb);
+        check(nb > 0 && nb < 300 && TelemetryUploadPlan.NextBatch(new List<string>(), id, out int n0) == null && n0 == 0, $"upload: the byte cap splits big batches ({nb} of 300 fit)");
+        var capped = TelemetryUploadPlan.Cap(Enumerable.Range(0, 2500).Select(i => "{\"n\":" + i + "}").Concat(new[] { "", "garbage" }).ToList());
+        check(capped.Count == TelemetryUploadPlan.MaxQueue && capped[0] == "{\"n\":500}" && capped.Last() == "{\"n\":2499}", "upload: the queue keeps the newest 2000 lines and drops junk");
+        check(TelemetryUploadPlan.Classify(200, false) == UploadOutcome.Sent && TelemetryUploadPlan.Classify(400, false) == UploadOutcome.DropBatch && TelemetryUploadPlan.Classify(413, false) == UploadOutcome.DropBatch
+              && TelemetryUploadPlan.Classify(403, false) == UploadOutcome.DropBatch && TelemetryUploadPlan.Classify(429, false) == UploadOutcome.Retry && TelemetryUploadPlan.Classify(503, false) == UploadOutcome.Retry
+              && TelemetryUploadPlan.Classify(0, true) == UploadOutcome.Retry,
+              "upload: sent on 2xx, dropped when the server will never take it, kept and retried when busy or offline");
+        check(TelemetryUploadPlan.BackoffSec(0) == 0 && TelemetryUploadPlan.BackoffSec(1) == 60 && TelemetryUploadPlan.BackoffSec(3) == 240 && TelemetryUploadPlan.BackoffSec(40) == TelemetryUploadPlan.MaxRetrySec,
+              "upload: back-off doubles from a minute up to six hours");
+        check(TelemetryUploadPlan.ForgetPayload(id) == "{\"v\":1,\"id\":\"" + id + "\"}" && TelemetryUploadPlan.ForgetPayload("x") == null, "upload: forget sends only the install id");
+
+        // The sender: tester builds only, no address or key in code, two headers, gated in the hooks.
+        string upPath = Path.Combine(root, "Assets", "Sigilbound", "Client", "TelemetryUpload.cs");
+        string up = File.ReadAllText(upPath);
+        bool storeEmpty = StoreBuildTests.Visible(up, true).Split('\n').All(l => l.Trim().Length == 0 || l.TrimStart().StartsWith("//"));
+        int headers = Regex.Matches(up, @"SetRequestHeader\(").Count;
+        check(storeEmpty && !up.Contains("http://") && !up.Contains("https://") && headers == 2 && up.Contains("SetRequestHeader(\"content-type\"") && up.Contains("SetRequestHeader(\"x-sb-key\"")
+              && !Regex.IsMatch(up, "deviceUniqueIdentifier|AdvertisingId|ANDROID_ID|SystemInfo\\.") ,
+              "upload: Client/TelemetryUpload.cs is compiled out of the store build, has no address or key in code, sends two headers and no device data");
+        var hooksStore = StoreBuildTests.Visible(hooks, true);
+        check(hooks.Contains("TelemetryUploadPlan.Ready(T.UploadAllowed, TelemetryConfig.Endpoint, InstallId)") && !hooksStore.Contains("TelemetryUpload.Flush") && !hooksStore.Contains("TelemetryUpload.Forget")
+              && hooks.Contains("ForgetAndDrop(InstallId); PlayerPrefs.DeleteKey(PrefInstallId);") && hooks.Contains("if (T != null && T.UploadAllowed) lock (_pendingUp)"),
+              "upload: the hooks queue only with a yes, send only when Ready, never in the store build, and a no forgets the old id and drops the queue");
+
+        // The server's event list is the game's (functions-lib/telemetry-ingest.mjs FIELDS and INT_FIELDS).
+        string js = null;
+        for (var dir = new DirectoryInfo(root); dir != null && js == null; dir = dir.Parent) { var p = Path.Combine(dir.FullName, "functions-lib", "telemetry-ingest.mjs"); if (File.Exists(p)) js = File.ReadAllText(p); }
+        if (js == null) { check(true, "upload: functions-lib not found here (skipped)"); return; }
+        var fieldsBlock = js.Substring(js.IndexOf("export const FIELDS = {", StringComparison.Ordinal)); fieldsBlock = fieldsBlock.Substring(0, fieldsBlock.IndexOf("};", StringComparison.Ordinal));
+        var server = Regex.Matches(fieldsBlock, @"(\w+): \[([^\]]*)\]").Cast<Match>().ToDictionary(m => m.Groups[1].Value, m => Regex.Matches(m.Groups[2].Value, "'([^']+)'").Cast<Match>().Select(x => x.Groups[1].Value).ToArray());
+        var ints = Regex.Matches(Regex.Match(js, @"INT_FIELDS = new Set\(\[([^\]]*)\]").Groups[1].Value, "'([^']+)'").Cast<Match>().Select(x => x.Groups[1].Value).ToHashSet();
+        var diff = TelemetryEvents.Fields.Where(kv => !server.TryGetValue(kv.Key, out var f) || !f.SequenceEqual(kv.Value)).Select(kv => kv.Key)
+            .Concat(server.Keys.Where(k => !TelemetryEvents.Fields.ContainsKey(k))).ToList();
+        check(diff.Count == 0 && ints.SetEquals(TelemetryEvents.IntFields) && js.Contains($"SCHEMA_VERSION = {TelemetryUploadPlan.SchemaVersion}") && js.Contains($"MAX_EVENTS_PER_BATCH = {TelemetryUploadPlan.MaxBatch}"),
+              "upload: the server accepts exactly the game's events, fields, integer fields, schema version and batch size " + string.Join(", ", diff));
+        string tsPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar)) ?? root, "functions", "api", "t", "[[path]].ts");   // root is the unity folder
+        string ts = File.Exists(tsPath) ? File.ReadAllText(tsPath) : null;
+        check(ts != null, "upload: functions/api/t/[[path]].ts exists");
+        if (ts == null) return;
+        check(!Regex.IsMatch(ts + js, "CF-Connecting-IP|cf-connecting-ip|x-forwarded-for|user-agent|request\\.cf|\\.cf\\.country", RegexOptions.IgnoreCase),
+              "upload: the server never reads an IP address, user agent or country");
     }
 
     // Splits an argument list at top-level commas (not inside parentheses or quotes).

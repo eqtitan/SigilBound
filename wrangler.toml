@@ -11,3 +11,10 @@ compatibility_date = "2025-07-18"
 # binding = "SIGIL_DB"
 # database_name = "sigilbound"
 # database_id = "PASTE-DATABASE-ID-HERE"
+
+# Play telemetry (functions/api/t, post-v1, owner action): a SEPARATE D1 database bound as SIGIL_TELEMETRY.
+# Until it is bound, /api/t answers 503 and stores nothing. See docs/sigilbound/design/ANALYTICS_AND_PLAYTEST.md 8.1.
+# [[d1_databases]]
+# binding = "SIGIL_TELEMETRY"
+# database_name = "sigilbound-telemetry"
+# database_id = "PASTE-DATABASE-ID-HERE"
