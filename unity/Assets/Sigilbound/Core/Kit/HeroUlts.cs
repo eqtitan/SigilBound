@@ -102,7 +102,7 @@ namespace Sigilbound.Core
             // (support and area ones at their release key: Ripen 20/42, Requiem 20/48, Tempest's slam 22/42, Eclipse Tide 20/48)
             ["Sig_Ashmira_Ripen"] = 0.476, ["Sig_Ashmira_Pyre"] = 0.5,
             ["Sig_Zephyrine_ThousandWinds"] = 0.202, ["Sig_Seraphine_Requiem"] = 0.417, ["Sig_Stormbearer_Tempest"] = 0.524,
-            ["Sig_Ilsabet_Starfall"] = 0.478, ["Sig_Kaelith_EclipseTide"] = 0.417,
+            ["Sig_Ilsabet_Starfall"] = 0.489, ["Sig_Kaelith_EclipseTide"] = 0.417,
         };
         // Clips that run in to the target first on a single-target melee ultimate (the rest play in place).
         public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind",

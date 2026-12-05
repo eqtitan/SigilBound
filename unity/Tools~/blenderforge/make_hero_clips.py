@@ -217,6 +217,22 @@ def open_hand(side, amount=0.22):  # a relaxed, slightly curled open hand (caste
 def roll_hand(side, deg):  # turn the hand about the forearm (a twirl of what it holds)
     turn("hand_" + side, Quaternion((tail("lowerarm_" + side) - head("lowerarm_" + side)).normalized(), math.radians(deg)))
 
+def face_shield(d, side="l"):
+    """Roll the forearm about its own axis so a shield bound to it faces d (the shield's face is the forearm's rest up,
+    world +Z in the T-pose: unrolled, a forearm pointed forward holds it flat like a tray)."""
+    pb = arm.pose.bones["lowerarm_" + side]
+    n = ((mw @ pb.matrix).to_quaternion() @ (mw @ pb.bone.matrix_local).to_quaternion().inverted()) @ Z
+    ax = (tail("lowerarm_" + side) - head("lowerarm_" + side)).normalized()
+    a = (n - ax * n.dot(ax)).normalized(); t = (d - ax * d.dot(ax)).normalized()
+    ang = a.angle(t) if a.length > 0 and t.length > 0 else 0.0
+    turn("lowerarm_" + side, Quaternion(ax, ang if a.cross(t).dot(ax) > 0 else -ang))
+
+def spin_held(side, deg):  # turn the hand about the held prop's own axis (a staff turned in the fingers)
+    turn("hand_" + side, Quaternion(blade(side), math.radians(deg)))
+
+def flail(d):  # Ilsabet's flail: the ball hangs off the little-finger side of the fist, so the chain leads along -blade
+    point_weapon("r", -d)
+
 def turn_body(deg):  # the whole body about the vertical (spins), after the pose is built
     rot("pelvis", Z, deg)
 
@@ -271,25 +287,30 @@ finish_pose(); key(21)
 ash_warden(); key(27)
 finish()
 
-# ---- Pomegranate Grace (form 1 support): cradled at the heart, then raised to the sky on her toes. Release 11/36.
+# ---- Pomegranate Grace (form 1 support): cradled at the heart, then raised to the sky on her toes, the free arm open
+# low with the palm up, chest arched; the hold keeps rising and sways, the free arm leads the way down. Release 11/36.
 new_action("Sig_Ashmira_Grace")
 ash_warden(); key(0)
 reset(); narrow(0.06); lean(8); nod(14)
 arm_to("r", V(-0.35, -0.8, -0.45), V(0.6, -0.6, 0.45)); arm_to("l", V(0.35, -0.8, -0.45), V(-0.6, -0.6, 0.4))
 finish_pose(); key(5)
-reset(); narrow(0.0, toes=0.07); lean(-10); nod(-22)
-arm_to("r", V(-0.25, -0.15, 1), V(-0.05, -0.1, 1)); arm_to("l", V(0.95, -0.2, 0.1), V(0.9, -0.3, 0.3))
+reset(); narrow(0.0, toes=0.06); lean(-12); nod(-22)
+arm_to("r", V(-0.25, -0.2, 1), V(-0.05, -0.15, 1)); arm_to("l", V(0.8, -0.3, -0.45), V(0.6, -0.65, 0.1))
 finish_pose(); key(11)
-reset(); narrow(0.0, sway=0.02, toes=0.06); lean(-8); tilt(4); nod(-18, roll=6)
-arm_to("r", V(-0.3, -0.2, 1), V(0.0, -0.15, 1)); arm_to("l", V(0.95, -0.15, 0.2), V(0.9, -0.2, 0.4))
-finish_pose(); key(19)
-reset(); narrow(0.02); lean(2); arm_to("r", V(-0.35, -0.3, -0.3), V(-0.1, -0.8, 0.3)); arm_to("l", V(0.5, -0.2, -0.8), V(0.3, -0.5, -0.6))
-finish_pose(); key(27)
+reset(); narrow(0.0, sway=0.02, toes=0.08); lean(-15); tilt(5); nod(-20, roll=6)
+arm_to("r", V(-0.15, -0.25, 1), V(0.05, -0.2, 1)); arm_to("l", V(0.75, -0.35, -0.4), V(0.5, -0.75, 0.2))
+finish_pose(); key(17)
+reset(); narrow(0.0, sway=-0.015, toes=0.07); lean(-11); tilt(-3); nod(-16, roll=-4)
+arm_to("r", V(-0.3, -0.2, 1), V(-0.1, -0.2, 0.95)); arm_to("l", V(0.7, -0.3, -0.6), V(0.4, -0.7, -0.1))
+finish_pose(); key(22)
+reset(); narrow(0.02, toes=0.02); lean(-3); arm_to("r", V(-0.4, -0.35, 0.4), V(-0.1, -0.6, 0.75)); arm_to("l", V(0.45, -0.15, -0.9), V(0.2, -0.45, -0.85))
+finish_pose(); key(28)
 ash_warden(); key(36)
 finish()
 
-# ---- Ripen (form 1 support ultimate): down to one knee, the pomegranate pressed to the earth, then a surge of life:
-# she rises onto her toes with both arms sweeping up and wide. Release 20/42 (0.67 s). The ignition follows it.
+# ---- Ripen (form 1 support ultimate): down to one knee, the pomegranate pressed to the earth, then a surge of life in
+# two beats (a half rise, then up onto her toes), the pomegranate arm higher than the open one, the hold breathing,
+# the free arm leading the way down. Release 20/42 (0.67 s). The ignition follows it.
 new_action("Sig_Ashmira_Ripen")
 ash_warden(); key(0)
 reset(); kneel_r(); lean(26); nod(20)
@@ -297,39 +318,50 @@ arm_to("r", V(-0.25, -0.55, -1), V(-0.05, -0.35, -1)); arm_to("l", V(0.3, -0.6, 
 finish_pose(); key(7)
 reset(); kneel_r(); lean(30); nod(24); arm_to("r", V(-0.2, -0.6, -1), V(0, -0.3, -1)); arm_to("l", V(0.25, -0.65, -0.7), V(0, -0.35, -0.9))
 finish_pose(); key(13)
+reset(); crouch(0.2, 0.0, 0.1); lean(8); nod(2); arm_to("r", V(-0.6, -0.55, 0.1), V(-0.45, -0.5, 0.5)); arm_to("l", V(0.6, -0.5, -0.25), V(0.5, -0.6, 0.1))
+finish_pose(); key(17)
 reset(); narrow(0.0, toes=0.08); lean(-16); nod(-26)
-arm_to("r", V(-0.7, -0.15, 0.75), V(-0.45, -0.1, 1)); arm_to("l", V(0.7, -0.15, 0.75), V(0.45, -0.1, 1))
+arm_to("r", V(-0.45, -0.15, 0.9), V(-0.25, -0.1, 1)); arm_to("l", V(0.8, -0.2, 0.45), V(0.6, -0.15, 0.75))
 finish_pose(); key(20)                                                                                   # release
-reset(); narrow(0.0, toes=0.07); lean(-12); nod(-20); arm_to("r", V(-0.75, -0.1, 0.7), V(-0.5, -0.1, 1)); arm_to("l", V(0.75, -0.1, 0.7), V(0.5, -0.1, 1))
-finish_pose(); key(27)
-reset(); narrow(0.02); lean(-2); arm_to("r", V(-0.6, -0.2, -0.3), V(-0.3, -0.6, 0.2)); arm_to("l", V(0.6, -0.2, -0.4), V(0.3, -0.5, -0.4))
-finish_pose(); key(35)
+reset(); narrow(0.0, sway=0.02, toes=0.08); lean(-18); tilt(4); nod(-28, roll=5)
+arm_to("r", V(-0.4, -0.15, 0.92), V(-0.2, -0.1, 1)); arm_to("l", V(0.82, -0.2, 0.4), V(0.62, -0.15, 0.72))
+finish_pose(); key(25)
+reset(); narrow(0.0, sway=0.0, toes=0.06); lean(-13); nod(-22); arm_to("r", V(-0.5, -0.15, 0.85), V(-0.3, -0.1, 1)); arm_to("l", V(0.75, -0.2, 0.3), V(0.55, -0.2, 0.6))
+finish_pose(); key(29)
+reset(); narrow(0.01, toes=0.03); lean(-8); nod(-12); arm_to("r", V(-0.55, -0.2, 0.7), V(-0.35, -0.2, 0.9)); arm_to("l", V(0.55, -0.25, -0.6), V(0.25, -0.6, -0.4))
+finish_pose(); key(33)
+reset(); narrow(0.02); lean(-2); arm_to("r", V(-0.5, -0.25, -0.55), V(-0.2, -0.65, 0.35)); arm_to("l", V(0.4, -0.15, -0.9), V(0.15, -0.45, -0.85))
+finish_pose(); key(37)
 ash_warden(); key(42)
 finish()
 
-# ---- The ignition (form change, 0.8 s): from arms high she folds in round the fire, then bursts it out (arms flung
-# wide and down, chest open, head back) and lands in the Ember Queen's stance.
+# ---- The ignition (form change, 0.8 s): from her Ripen finish she folds in round the fire, then bursts it out: the
+# blade arm flung out and down to 40 degrees below level first, the other arm two frames behind, chest open, head back;
+# she lands in the Ember Queen's stance.
 new_action("Sig_Ashmira_Ignite")
-reset(); narrow(0.0, toes=0.07); lean(-12); nod(-20); arm_to("r", V(-0.7, -0.1, 0.75), V(-0.45, -0.1, 1)); arm_to("l", V(0.7, -0.1, 0.75), V(0.45, -0.1, 1))
+reset(); narrow(0.0, toes=0.07); lean(-14); nod(-22); arm_to("r", V(-0.45, -0.15, 0.9), V(-0.25, -0.1, 1)); arm_to("l", V(0.8, -0.2, 0.45), V(0.6, -0.15, 0.75))
 finish_pose(); key(0)
 reset(); crouch(0.2, 0.0, 0.1); lean(30); nod(26)
 arm_to("r", V(-0.3, -0.85, -0.3), V(0.85, -0.4, 0.2)); arm_to("l", V(0.3, -0.85, -0.3), V(-0.85, -0.4, 0.25))
 finish_pose(); key(7)
-reset(); legs(0.2, 0.2, -0.04, 0.0, wide=0.14); hips(0, 0, 0.05); lean(-24); nod(-30)
-arm_to("r", V(-0.75, 0.35, 0.55), V(-0.6, 0.4, 0.8)); arm_to("l", V(0.75, 0.35, 0.55), V(0.6, 0.4, 0.8))
-finish_pose(); key(13)                                                                                   # the burst
-reset(); legs(0.3, 0.26, 0.06, 0.0, wide=0.13); lean(-14); nod(-18)
-arm_to("r", V(-0.8, 0.35, 0.2), V(-0.7, 0.45, 0.35)); arm_to("l", V(0.8, 0.3, 0.2), V(0.7, 0.4, 0.35))
-finish_pose(); key(17)
+reset(); legs(0.22, 0.2, -0.02, 0.0, wide=0.14); hips(0, 0, 0.04); lean(-22); nod(-28)
+arm_to("r", V(-0.75, 0.2, -0.6), V(-0.7, 0.3, -0.65)); arm_to("l", V(0.55, -0.45, -0.4), V(0.2, -0.75, 0.1))
+finish_pose(); key(12)                                                                                   # the burst
+reset(); legs(0.28, 0.24, 0.04, 0.0, wide=0.14); lean(-18); nod(-22)
+arm_to("r", V(-0.7, 0.3, -0.65), V(-0.6, 0.45, -0.65)); arm_to("l", V(0.75, 0.25, -0.6), V(0.65, 0.35, -0.65))
+finish_pose(); key(15)
+reset(); legs(0.36, 0.3, 0.1, 0.0, wide=0.13); lean(2); nod(-10); twist(-6)
+arm_to("r", V(-0.55, 0.35, -0.75), V(-0.35, 0.55, -0.75)); arm_to("l", V(0.5, -0.45, -0.7), V(0.2, -0.9, 0.0))
+finish_pose(); key(19)
 ash_queen(); key(24)
 finish()
 
-# ---- Ember Queen idle (loop, 2 s): coiled, the blade low behind her, breathing and shifting her weight.
+# ---- Ember Queen idle (loop, 2 s): coiled, the blade low behind her, breathing deep and shifting her weight.
 new_action("Sig_Ashmira_QueenIdle")
 ash_queen(0.0, 0.0); key(0)
-ash_queen(1.5, 0.015); key(16)
-ash_queen(2.5, 0.0); key(30)
-ash_queen(1.2, -0.015); key(45)
+ash_queen(3.0, 0.03); key(16)
+ash_queen(5.0, 0.0); key(30)
+ash_queen(2.5, -0.03); key(45)
 ash_queen(0.0, 0.0); key(60)
 finish()
 
@@ -374,17 +406,23 @@ finish_pose(open_l=False); open_hand("l", 0.5); key(29)
 ash_queen(); key(40)
 finish()
 
-# ---- Heart of the Pyre (form 2 ultimate, runs in): gathers low with the blade reversed, leaps, turns the blade down
-# overhead, and plunges it into the ground before the target. Impact 22/42 (0.73 s).
+# ---- Heart of the Pyre (form 2 ultimate, runs in): gathers low with the blade reversed, leaps with the left knee tucked
+# and the right leg trailing, back arched, the blade held reversed overhead in both hands, and plunges it into the
+# ground before the target. Impact 21-22/42 (0.70 s, measured).
+def pyre_air(z, ahead, arch):
+    _feet.clear()
+    aim("thigh_l", V(0.06, -1, 0.15)); aim("calf_l", V(0, 0.35, -1)); aim("foot_l", V(0, -0.3, -1))
+    aim("thigh_r", V(-0.05, 0.45, -1)); aim("calf_r", V(0, 1, -0.45)); aim("foot_r", V(0, 0.6, -1))
+    move("pelvis", Vector((0, -ahead, z))); lean(-arch); nod(-arch * 0.6)
 new_action("Sig_Ashmira_Pyre")
 ash_queen(); key(0)
 reset(); crouch(0.3, 0.05, 0.12); lean(26); nod(10)
 arm_to("r", V(-0.4, 0.2, -0.9), V(0.3, -0.5, -0.8)); point_weapon("r", V(0.0, 0.3, -1)); arm_to("l", V(0.3, -0.3, -0.9), V(-0.3, -0.6, -0.7))
 finish_pose(open_l=False); open_hand("l", 0.5); key(8)
-reset(); airborne(0.5, 0.1, 0.7); lean(-12); nod(-14)
+reset(); pyre_air(0.4, 0.1, 14)
 arm_to("r", V(-0.15, 0.25, 1), V(0.25, 0.2, 1)); point_weapon("r", V(0, -0.2, -1)); arm_to("l", V(0.15, 0.25, 1), V(-0.25, 0.2, 1))
 finish_pose(weapon_l=True); key(14)
-reset(); airborne(0.62, 0.22, 0.75); lean(-18); nod(-10)
+reset(); pyre_air(0.5, 0.22, 20)
 arm_to("r", V(-0.12, 0.35, 1), V(0.2, 0.35, 0.95)); point_weapon("r", V(0, 0.1, -1)); arm_to("l", V(0.12, 0.35, 1), V(-0.2, 0.35, 0.95))
 finish_pose(weapon_l=True); key(18)
 reset(); kneel_r(0.35); lean(34); nod(14)
@@ -397,69 +435,78 @@ finish_pose(open_l=False); open_hand("l", 0.45); key(34)
 ash_queen(); key(42)
 finish()
 
-# ---- Victory (both forms, held at the end): a little crouch, the pomegranate raised high on her toes, then lowered
-# beside her face with her left fist on her hip, weight on one leg, head tilted.
+# ---- Victory (both forms, held at the end): a little crouch, the hand raised high on her toes, then lowered beside her
+# face with the held item pointing up and out (the seed-blade clears her face in form 2), her left fist on her hip,
+# weight over her left leg, head tilted.
 new_action("Sig_Ashmira_Win")
 ash_warden(); key(0)
 reset(); narrow(0.08); lean(6); arm_to("r", V(-0.3, -0.3, -0.9), V(-0.1, -0.7, -0.6)); hang("l", 0.2); finish_pose(); key(8)
-reset(); narrow(0.0, toes=0.08); lean(-10); nod(-24); arm_to("r", V(-0.15, -0.1, 1), V(0.0, -0.05, 1)); arm_to("l", V(0.6, 0.0, -0.4), V(0.4, -0.2, -0.6))
+reset(); narrow(0.0, toes=0.08); lean(-10); nod(-24); arm_to("r", V(-0.15, -0.1, 1), V(0.0, -0.05, 1)); point_weapon("r", V(-0.1, 0.0, 1)); arm_to("l", V(0.6, 0.0, -0.4), V(0.4, -0.2, -0.6))
 finish_pose(); key(15)
-reset(); narrow(0.0, sway=0.03); tilt(-6); lean(-3); nod(-4, yaw=-10, roll=8)
-arm_to("r", V(-0.5, -0.35, 0.35), V(0.5, -0.4, 0.75)); hip_hand("l"); finish_pose(); key(26)
-reset(); narrow(0.0, sway=0.035); tilt(-7); lean(-3); nod(-3, yaw=-12, roll=9)
-arm_to("r", V(-0.5, -0.35, 0.32), V(0.5, -0.4, 0.72)); hip_hand("l"); finish_pose(); key(40)
+reset(); narrow(0.0, sway=0.05); feet(l=(0.0, -0.02), r=(-0.08, 0.05)); tilt(-6); lean(-3); nod(-4, yaw=-10, roll=8)
+arm_to("r", V(-0.65, -0.3, 0.3), V(-0.1, -0.35, 0.95)); point_weapon("r", V(-0.5, 0.05, 0.85)); hip_hand("l"); finish_pose(); key(26)
+reset(); narrow(0.0, sway=0.055); feet(l=(0.0, -0.02), r=(-0.08, 0.05)); tilt(-7); lean(-3); nod(-3, yaw=-12, roll=9)
+arm_to("r", V(-0.65, -0.3, 0.28), V(-0.1, -0.35, 0.93)); point_weapon("r", V(-0.5, 0.05, 0.85)); hip_hand("l"); finish_pose(); key(40)
 finish()
 
-# ---- Flourish (form 1, hero page): the pomegranate lifted to her face and rolled in her fingers, a glance at it.
+# ---- Flourish (form 1, hero page): weight onto one hip, the pomegranate lifted to her face and rolled in her fingers,
+# her head tilting toward it, the free hand settling on her hip, then back.
 new_action("Sig_Ashmira_Flourish")
 ash_warden(); key(0)
-reset(); narrow(0.02, 0.015); lean(2); nod(10, yaw=-10, roll=-6); arm_to("r", V(-0.35, -0.6, -0.4), V(0.3, -0.7, 0.55)); hang("l", 0.18)
-finish_pose(); key(14)
-reset(); narrow(0.02, 0.02); lean(2); nod(12, yaw=-12, roll=-8); arm_to("r", V(-0.35, -0.6, -0.4), V(0.3, -0.7, 0.55)); roll_hand("r", 110); hang("l", 0.18)
-finish_pose(); key(28)
-reset(); narrow(0.02, 0.015); lean(2); nod(8, yaw=-6, roll=-4); arm_to("r", V(-0.35, -0.6, -0.4), V(0.3, -0.7, 0.55)); roll_hand("r", 220); hang("l", 0.18)
-finish_pose(); key(42)
+reset(); narrow(0.02, 0.035); tilt(-4); lean(2); nod(10, yaw=-12, roll=-8); arm_to("r", V(-0.35, -0.6, -0.4), V(0.3, -0.7, 0.55)); hang("l", 0.2)
+finish_pose(); key(12)
+reset(); narrow(0.02, 0.045); tilt(-6); lean(3); nod(14, yaw=-16, roll=-12); arm_to("r", V(-0.35, -0.6, -0.4), V(0.3, -0.7, 0.55)); roll_hand("r", 110); hip_hand("l")
+finish_pose(); key(26)
+reset(); narrow(0.02, 0.04); tilt(-5); lean(2); nod(12, yaw=-14, roll=-10); arm_to("r", V(-0.35, -0.55, -0.35), V(0.3, -0.65, 0.6)); roll_hand("r", 220); hip_hand("l")
+finish_pose(); key(40)
+reset(); narrow(0.02, 0.015); tilt(-1); nod(4, yaw=-4); arm_to("r", V(-0.3, -0.35, -0.85), V(-0.1, -0.85, -0.2)); hang("l", 0.2)
+finish_pose(); key(52)
 ash_warden(); key(64)
 finish()
 
-
-# ==================================================================== ZEPHYRINE (Legendary, katana, Gale)
-# A wind dancer: light on her feet, iai draws, spins, the cape and ponytail always moving.
+# ==================================================================== ZEPHYRINE (Legendary, twin katanas, Gale)
+# A wind dancer with a blade in each hand: light on her feet, iai draws, spins, the cape and ponytail always moving.
 def zep_ready():
     reset(); legs(0.3, 0.26, 0.08, 0.0, wide=0.1); twist(-10); lean(6)
     arm_to("r", V(-0.25, -0.3, -1), V(0.25, -1, -0.15)); point_weapon("r", V(0.35, -0.6, 0.65))
-    arm_to("l", V(0.3, -0.35, -0.9), V(-0.2, -1, -0.1)); nod(-4)
-    finish_pose(weapon_l=False, open_l=False); open_hand("l", 0.35)
+    arm_to("l", V(0.3, -0.35, -0.9), V(-0.2, -1, -0.1)); point_weapon("l", V(0.25, -0.75, -0.45)); nod(-4)
+    finish_pose(weapon_l=True)
 
-# ---- Wind Edge (strike): an iai draw from the left hip into a flat cut across at full reach. Contact about 7/24.
+# ---- Wind Edge (strike): an iai draw from the left hip into a flat cut at chest height at full reach, the left blade
+# trailing low behind; the follow-through carries out to her right at shoulder height. Contact measured (about 7/24).
 new_action("Sig_Zephyrine_WindEdge")
 zep_ready(); key(0)
 reset(); legs(0.36, 0.32, 0.14, 0.0, wide=0.1); twist(-38); lean(12)
-arm_to("r", V(0.45, -0.7, -0.6), V(0.85, 0.2, -0.45)); point_weapon("r", V(0.2, 0.9, -0.2)); arm_to("l", V(0.4, -0.2, -0.9), V(-0.2, -0.6, -0.4))
-nod(-2, yaw=-18); finish_pose(open_l=False); open_hand("l", 0.4); key(4)
-reset(); legs(0.75, 0.6, 0.2, 0.36, wide=0.1); twist(30); lean(14)
-arm_to("r", V(-0.2, -1, 0.05), V(-0.3, -1, 0.0)); point_weapon("r", V(-0.7, -0.7, 0.05)); arm_to("l", V(0.45, 0.3, -0.85), V(0.15, -0.35, -0.9))
-nod(-2, yaw=4); finish_pose(open_l=False); open_hand("l", 0.3); key(7)                                    # contact
-reset(); legs(0.75, 0.6, 0.2, 0.36, wide=0.1); twist(46); lean(12)
-arm_to("r", V(-0.6, 0.1, 0.75), V(-0.25, 0.45, 0.85)); point_weapon("r", V(0.2, 0.9, -0.3)); arm_to("l", V(0.4, 0.3, -0.85), V(0.1, -0.4, -0.9))
-finish_pose(open_l=False); open_hand("l", 0.3); key(11)
-reset(); legs(0.5, 0.4, 0.12, 0.15, wide=0.1); twist(16); lean(8)
-arm_to("r", V(-0.6, -0.4, -0.6), V(-0.3, -0.8, 0.4)); point_weapon("r", V(-0.2, 0.2, 1)); roll_hand("r", 160); arm_to("l", V(0.4, -0.3, -0.85), V(-0.1, -0.9, -0.2))
-finish_pose(open_l=False); open_hand("l", 0.35); key(16)
+arm_to("r", V(0.45, -0.7, -0.6), V(0.85, 0.2, -0.45)); point_weapon("r", V(0.2, 0.9, -0.2)); arm_to("l", V(0.4, -0.2, -0.9), V(-0.2, -0.6, -0.4)); point_weapon("l", V(-0.2, -0.6, -0.7))
+nod(-2, yaw=-18); finish_pose(weapon_l=True); key(4)
+reset(); legs(0.75, 0.6, 0.2, 0.36, wide=0.1); twist(28); lean(12)
+arm_to("r", V(-0.15, -1, 0.12), V(-0.2, -1, 0.06)); point_weapon("r", V(-0.5, -0.85, 0.0)); arm_to("l", V(0.45, 0.3, -0.85), V(0.2, 0.5, -0.8)); point_weapon("l", V(0.2, 0.9, -0.3))
+nod(-2, yaw=4); finish_pose(weapon_l=True); key(7)                                                       # contact
+reset(); legs(0.75, 0.6, 0.2, 0.36, wide=0.1); twist(40); lean(10)
+arm_to("r", V(-0.95, -0.2, 0.1), V(-0.9, 0.15, 0.1)); point_weapon("r", V(-0.6, 0.75, 0.05)); arm_to("l", V(0.35, -0.7, -0.6), V(-0.2, -0.95, 0.1)); point_weapon("l", V(-0.3, -0.9, 0.2))
+finish_pose(weapon_l=True); key(11)
+reset(); legs(0.5, 0.4, 0.12, 0.15, wide=0.1); twist(14); lean(8)
+arm_to("r", V(-0.6, -0.4, -0.6), V(-0.3, -0.8, 0.4)); point_weapon("r", V(-0.2, 0.2, 1)); roll_hand("r", 160); arm_to("l", V(0.4, -0.3, -0.85), V(-0.1, -0.9, -0.2)); point_weapon("l", V(0.2, -0.7, -0.5))
+finish_pose(weapon_l=True); key(16)
 zep_ready(); key(24)
 finish()
 
-# ---- Gale Dance (area skill + haste for allies): up on her toes, a full pirouette with the blade at arm's length
-# (release 11), landing low with the blade swept down.
+# ---- Gale Dance (area skill + haste for allies): the right blade out at shoulder height, the left blade low at her hip;
+# a pirouette on her left foot with the right knee lifted (release 11); she lands in a low lunge, both blades swept low
+# to her right.
+def zep_spin_legs():
+    narrow(0.0, toes=0.07); _feet.pop("r", None)
+    aim("thigh_r", V(-0.12, -0.9, -0.35)); aim("calf_r", V(0, 0.45, -1)); aim("foot_r", V(0, -0.2, -1))
 new_action("Sig_Zephyrine_GaleDance")
 zep_ready(); key(0)
-reset(); narrow(0.0, toes=0.06); lean(-6); arm_to("r", V(-1, -0.1, 0.45), V(-0.9, -0.15, 0.6)); point_weapon("r", V(-0.8, 0.0, 0.7))
-arm_to("l", V(0.45, -0.1, 0.9), V(0.1, -0.1, 1)); nod(-10); finish_pose(open_l=False); open_hand("l", 0.25); key(5)
+reset(); zep_spin_legs(); lean(-6); arm_to("r", V(-1, -0.15, 0.05), V(-1, -0.2, 0.1)); point_weapon("r", V(-0.9, -0.3, 0.3))
+arm_to("l", V(0.5, 0.3, -0.8), V(0.1, -0.3, -0.9)); point_weapon("l", V(0.2, 0.5, -0.85)); nod(-10); finish_pose(weapon_l=True); key(5)
 for k, a in enumerate((70, 150, 230, 300, 360)):
-    reset(); narrow(0.0, toes=0.07); lean(-4); arm_to("r", V(-1, -0.05, 0.3), V(-1, -0.1, 0.35)); point_weapon("r", V(-1, 0.1, 0.35))
-    arm_to("l", V(0.4, -0.1, 0.9), V(0.05, -0.1, 1)); nod(-8); turn_body(a); finish_pose(open_l=False); open_hand("l", 0.25); key(7 + k * 3)
-reset(); crouch(0.22, 0.05, 0.12); lean(18); arm_to("r", V(-0.7, -0.5, -0.5), V(-0.5, -0.6, -0.6)); point_weapon("r", V(-0.6, -0.2, -0.8))
-arm_to("l", V(0.8, 0.2, -0.3), V(0.8, 0.3, -0.1)); nod(-6); finish_pose(open_l=False); open_hand("l", 0.3); key(25)
+    reset(); zep_spin_legs(); lean(-4); arm_to("r", V(-1, -0.05, 0.08), V(-1, -0.1, 0.1)); point_weapon("r", V(-1, 0.1, 0.15))
+    arm_to("l", V(0.5, 0.3, -0.8), V(0.1, -0.3, -0.9)); point_weapon("l", V(0.2, 0.5, -0.85)); nod(-8); turn_body(a); finish_pose(weapon_l=True); key(7 + k * 3)
+reset(); legs(0.62, 0.5, 0.24, 0.15, wide=0.1); lean(18); twist(-18)
+arm_to("r", V(-0.7, -0.5, -0.5), V(-0.5, -0.6, -0.6)); point_weapon("r", V(-0.6, -0.2, -0.8))
+arm_to("l", V(0.4, -0.6, -0.6), V(-0.3, -0.9, -0.2)); point_weapon("l", V(-0.5, -0.6, -0.5)); nod(-6); finish_pose(weapon_l=True); key(25)
 zep_ready(); key(36)
 finish()
 
@@ -470,34 +517,34 @@ new_action("Sig_Zephyrine_ThousandWinds")
 zep_ready(); key(0)
 reset(); crouch(0.26, 0.0, 0.12); twist(-34); lean(22)
 arm_to("r", V(0.5, -0.6, -0.6), V(0.85, 0.3, -0.4)); point_weapon("r", V(0.3, 0.9, -0.2)); arm_to("l", V(0.4, -0.3, -0.9), V(-0.1, -0.7, -0.5))
-finish_pose(open_l=False); open_hand("l", 0.4); key(7)
+finish_pose(weapon_l=True); key(7)
 reset(); legs(0.8, 0.65, 0.22, 0.45, wide=0.1); twist(32); lean(16)
 arm_to("r", V(-0.18, -1, 0.04), V(-0.3, -1, 0.0)); point_weapon("r", V(-0.7, -0.7, 0.0)); arm_to("l", V(0.45, 0.3, -0.85), V(0.15, -0.35, -0.9))
-finish_pose(open_l=False); open_hand("l", 0.3); key(10)                                                  # hit 1 (impact)
+finish_pose(weapon_l=True); key(10)                                                  # hit 1 (impact)
 reset(); legs(0.6, 0.5, 0.16, 0.4, wide=0.1); twist(44); lean(10)
 arm_to("r", V(-0.95, -0.2, 0.15), V(-0.9, 0.3, 0.15)); point_weapon("r", V(-0.4, 0.9, 0.2)); arm_to("l", V(0.4, -0.5, -0.75), V(-0.2, -0.9, -0.2))
-finish_pose(open_l=False); open_hand("l", 0.3); key(15)
+finish_pose(weapon_l=True); key(15)
 reset(); legs(-0.55, -0.45, 0.18, 0.42, wide=0.1); twist(-30); lean(12)
 arm_to("r", V(0.25, -1, 0.1), V(0.6, -0.8, 0.1)); point_weapon("r", V(0.9, -0.3, 0.05)); arm_to("l", V(0.7, 0.4, -0.5), V(0.6, 0.5, -0.4))
-finish_pose(open_l=False); open_hand("l", 0.3); key(19)                                                  # hit 2: backhand
+finish_pose(weapon_l=True); key(19)                                                  # hit 2: backhand
 reset(); crouch(0.24, 0.4, 0.12); twist(-10); lean(24)
 arm_to("r", V(-0.3, -0.5, -0.8), V(-0.1, -0.4, -0.9)); point_weapon("r", V(0, -0.6, -0.8)); arm_to("l", V(0.5, 0.2, -0.8), V(0.4, 0.1, -0.9))
-finish_pose(open_l=False); open_hand("l", 0.3); key(24)
+finish_pose(weapon_l=True); key(24)
 reset(); legs(0.3, 0.2, 0.0, 0.42, wide=0.08); hips(0, 0, 0.06); twist(8); lean(-14)
 arm_to("r", V(-0.25, -0.6, 0.8), V(-0.1, -0.45, 0.9)); point_weapon("r", V(0, -0.2, 1)); arm_to("l", V(0.6, 0.3, -0.6), V(0.5, 0.3, -0.7))
-finish_pose(open_l=False); open_hand("l", 0.3); key(28)                                                  # hit 3: rising cut
+finish_pose(weapon_l=True); key(28)                                                  # hit 3: rising cut
 for k, a in enumerate((90, 180, 270, 360)):
     reset(); airborne(0.4 + 0.05 * k, 0.42, 0.65)
     arm_to("r", V(-0.15, 0.05, 1), V(0.1, 0.05, 1)); point_weapon("r", V(0, 0.3, 0.95))           # blade straight up: a small radius
-    arm_to("l", V(0.35, -0.6, -0.6), V(-0.8, -0.5, 0.3)); turn_body(a); finish_pose(open_l=False); open_hand("l", 0.4); key(30 + k * 2)
+    arm_to("l", V(0.35, -0.6, -0.6), V(-0.8, -0.5, 0.3)); turn_body(a); finish_pose(weapon_l=True); key(30 + k * 2)
 reset(); airborne(0.5, 0.42, 0.6); lean(-10); arm_to("r", V(-0.15, 0.2, 1), V(0.05, 0.3, 0.95)); point_weapon("r", V(0, 0.6, 0.7))
-arm_to("l", V(0.5, -0.4, -0.5), V(0.2, -0.8, -0.3)); finish_pose(open_l=False); open_hand("l", 0.35); key(37)
+arm_to("l", V(0.5, -0.4, -0.5), V(0.2, -0.8, -0.3)); finish_pose(weapon_l=True); key(37)
 reset(); kneel_r(0.42); lean(30); twist(6)
 arm_to("r", V(-0.1, -1, -0.5), V(-0.05, -0.8, -0.6)); point_weapon("r", V(0, -0.5, -0.9)); arm_to("l", V(0.55, 0.55, 0.6), V(0.4, 0.6, 0.7))
-finish_pose(open_l=False); open_hand("l", 0.25); key(42)                                                  # hit 4: finisher
+finish_pose(weapon_l=True); key(42)                                                  # hit 4: finisher
 key(46)
 reset(); legs(0.4, 0.3, 0.1, 0.2, wide=0.1); lean(8); arm_to("r", V(-0.3, -0.3, -0.9), V(0.1, -1, -0.1)); point_weapon("r", V(0.3, -0.6, 0.6))
-arm_to("l", V(0.3, -0.3, -0.9), V(-0.1, -0.9, -0.2)); finish_pose(open_l=False); open_hand("l", 0.35); key(51)
+arm_to("l", V(0.3, -0.3, -0.9), V(-0.1, -0.9, -0.2)); finish_pose(weapon_l=True); key(51)
 zep_ready(); key(57)
 finish()
 
@@ -505,13 +552,13 @@ finish()
 new_action("Sig_Zephyrine_Win")
 zep_ready(); key(0)
 reset(); legs(0.35, 0.3, 0.1, 0.05, wide=0.1); twist(22); lean(6); arm_to("r", V(-0.9, -0.3, -0.2), V(-0.9, 0.2, -0.3)); point_weapon("r", V(-0.4, 0.4, -0.8))
-arm_to("l", V(0.4, -0.2, -0.9), V(0, -0.5, -0.8)); finish_pose(open_l=False); open_hand("l", 0.35); key(8)
+arm_to("l", V(0.4, -0.2, -0.9), V(0, -0.5, -0.8)); finish_pose(weapon_l=True); key(8)
 reset(); narrow(0.0, sway=-0.03); tilt(5); lean(-4); nod(-8, yaw=20)
 arm_to("r", V(-0.35, 0.15, -1), V(0.5, -0.6, 0.4)); point_weapon("r", V(0.1, 0.5, -0.9)); roll_hand("r", 180)
-arm_to("l", V(0.3, -0.1, -1), V(0.05, -0.3, -1)); finish_pose(open_l=False); open_hand("l", 0.3); key(20)
+arm_to("l", V(0.3, -0.1, -1), V(0.05, -0.3, -1)); finish_pose(weapon_l=True); key(20)
 reset(); narrow(0.0, sway=-0.035); tilt(6); lean(-5); nod(-10, yaw=22)
 arm_to("r", V(-0.35, 0.15, -1), V(0.5, -0.6, 0.4)); point_weapon("r", V(0.1, 0.5, -0.9)); roll_hand("r", 180)
-arm_to("l", V(0.3, -0.1, -1), V(0.05, -0.3, -1)); finish_pose(open_l=False); open_hand("l", 0.3); key(40)
+arm_to("l", V(0.3, -0.1, -1), V(0.05, -0.3, -1)); finish_pose(weapon_l=True); key(40)
 finish()
 
 # ---- Flourish: the katana spun once round her hand, then a flick of the head (ponytail) back to the ready stance.
@@ -520,7 +567,7 @@ zep_ready(); key(0)
 for k, d in enumerate((0, 120, 240, 360)):
     reset(); legs(0.3, 0.26, 0.08, 0.0, wide=0.1); twist(-14); lean(5)
     arm_to("r", V(-0.45, -0.45, -0.7), V(-0.2, -1, 0.25)); point_weapon("r", V(-0.3, -0.5, 0.8)); roll_hand("r", d)
-    arm_to("l", V(0.3, -0.35, -0.9), V(-0.2, -1, -0.1)); nod(-6 if k < 3 else 4, yaw=(-14 if k < 3 else 16)); finish_pose(open_l=False); open_hand("l", 0.35)
+    arm_to("l", V(0.3, -0.35, -0.9), V(-0.2, -1, -0.1)); nod(-6 if k < 3 else 4, yaw=(-14 if k < 3 else 16)); finish_pose(weapon_l=True)
     key(8 + k * 4)
 zep_ready(); key(38)
 finish()
@@ -533,16 +580,17 @@ def ser_idle(sway=0.0):
     arm_to("r", V(-0.3, -0.2, -0.95), V(-0.15, -0.85, -0.4)); arm_to("l", V(0.15, -0.15, -1), V(-0.3, -0.6, -0.5)); nod(4)
     finish_pose(weapon_r=True); open_hand("l", 0.3)
 
-# ---- Bell Toll (attack cast): the bell lifted high out to her side, then struck down toward the foe (release 11).
+# ---- Bell Toll (attack cast): the bell lifted high (70 degrees) with her chest turned away, then struck down toward the
+# foe to below level with a lean and a snap of the wrist (release 11), a rebound, and back.
 new_action("Sig_Seraphine_BellToll")
 ser_idle(); key(0)
-reset(); narrow(0.0, sway=0.02, toes=0.04); lean(-6); twist(-18); arm_to("r", V(-0.8, 0.1, 0.6), V(-0.5, 0.1, 1)); arm_to("l", V(0.5, -0.4, -0.7), V(0.2, -0.8, -0.3))
-nod(-8, yaw=-10); finish_pose(); key(6)
-reset(); narrow(0.04); lean(10); twist(14); arm_to("r", V(-0.2, -1, 0.0), V(-0.05, -0.9, -0.45)); arm_to("l", V(0.45, 0.25, -0.8), V(0.3, 0.1, -1))
-nod(4); finish_pose(); key(11)                                                                           # release
-reset(); narrow(0.03); lean(6); twist(10); arm_to("r", V(-0.25, -1, 0.15), V(-0.1, -0.9, -0.2)); arm_to("l", V(0.45, 0.2, -0.85), V(0.3, 0.1, -1))
+reset(); narrow(0.0, sway=0.02, toes=0.04); lean(-8); twist(-26); arm_to("r", V(-0.55, 0.15, 0.85), V(-0.35, 0.1, 1)); arm_to("l", V(0.5, -0.4, -0.7), V(0.2, -0.8, -0.3))
+nod(-10, yaw=-12); finish_pose(); key(6)
+reset(); narrow(0.04); lean(14); twist(16); arm_to("r", V(-0.25, -0.85, -0.45), V(-0.1, -0.85, -0.5)); roll_hand("r", -25); arm_to("l", V(0.45, 0.25, -0.8), V(0.3, 0.1, -1))
+nod(6); finish_pose(); key(11)                                                                           # release
+reset(); narrow(0.03); lean(9); twist(12); arm_to("r", V(-0.3, -0.9, -0.1), V(-0.15, -0.9, 0.1)); arm_to("l", V(0.45, 0.2, -0.85), V(0.3, 0.1, -1))
 finish_pose(); key(15)
-reset(); narrow(0.02, -0.01); lean(3); arm_to("r", V(-0.3, -0.5, -0.7), V(-0.15, -0.9, -0.1)); arm_to("l", V(0.2, -0.1, -1), V(-0.2, -0.6, -0.6))
+reset(); narrow(0.02, -0.01); lean(3); twist(3); arm_to("r", V(-0.3, -0.5, -0.7), V(-0.15, -0.9, -0.1)); arm_to("l", V(0.2, -0.1, -1), V(-0.2, -0.6, -0.6))
 finish_pose(); open_hand("l", 0.3); key(21)
 ser_idle(); key(30)
 finish()
@@ -564,18 +612,19 @@ finish_pose(); open_hand("l", 0.3); key(31)
 ser_idle(); key(40)
 finish()
 
-# ---- Requiem (support ultimate): the bell swung down and back as she coils, then round in a full circle overhead
-# (wings open with her chest) and held high, the other arm flung wide, head back (release 20/48, 0.67 s).
+# ---- Requiem (support ultimate): the bell swung down and back as she coils, then round in a circle in front of her and
+# up (the path passes before her face, clear of the halo), held high, the other arm flung wide, head back
+# (release 20/48, 0.67 s).
 new_action("Sig_Seraphine_Requiem")
 ser_idle(); key(0)
 reset(); narrow(0.06); lean(16); twist(-24); nod(14); arm_to("r", V(-0.4, 0.75, -0.55), V(-0.3, 0.8, -0.4)); arm_to("l", V(0.4, -0.6, -0.6), V(0.0, -0.9, -0.3))
 finish_pose(); key(8)
-for k, (u, l) in enumerate(((V(-0.85, -0.3, 0.2), V(-0.9, -0.2, 0.4)), (V(-0.4, -0.1, 1), V(-0.2, 0.1, 1)), (V(0.1, 0.2, 1), V(0.3, 0.3, 0.9)))):
-    reset(); narrow(0.0, toes=0.03 + 0.02 * k); lean(4 - 8 * k); twist(-10 + 12 * k); nod(4 - 10 * k)
+for k, (u, l) in enumerate(((V(-0.85, -0.45, 0.2), V(-0.85, -0.45, 0.35)), (V(-0.4, -0.6, 0.7), V(-0.2, -0.65, 0.75)), (V(0.0, -0.55, 0.85), V(0.2, -0.6, 0.75)))):
+    reset(); narrow(0.0, toes=0.03 + 0.02 * k); lean(4 - 8 * k); twist(-10 + 12 * k); nod(4 - 8 * k)
     arm_to("r", u, l); arm_to("l", V(0.6, -0.3, -0.5 + 0.4 * k), V(0.5, -0.3, -0.3 + 0.4 * k)); finish_pose(); open_hand("l", 0.25); key(12 + k * 3)
-reset(); narrow(0.0, toes=0.08); lean(-16); nod(-28); arm_to("r", V(-0.3, -0.1, 1), V(-0.15, -0.05, 1)); arm_to("l", V(1, -0.15, 0.25), V(1, -0.2, 0.35))
+reset(); narrow(0.0, toes=0.08); lean(-14); nod(-24); arm_to("r", V(-0.3, -0.4, 0.88), V(-0.15, -0.35, 0.93)); arm_to("l", V(0.95, -0.2, 0.3), V(0.9, -0.25, 0.4))
 finish_pose(); open_hand("l", 0.15); key(20)                                                             # release
-reset(); narrow(0.0, toes=0.07); lean(-13); nod(-24); arm_to("r", V(-0.32, -0.1, 1), V(-0.17, -0.05, 1)); arm_to("l", V(1, -0.15, 0.22), V(1, -0.2, 0.3))
+reset(); narrow(0.0, sway=0.015, toes=0.07); lean(-12); tilt(3); nod(-21); arm_to("r", V(-0.32, -0.38, 0.88), V(-0.17, -0.33, 0.93)); arm_to("l", V(0.93, -0.2, 0.25), V(0.88, -0.25, 0.35))
 finish_pose(); open_hand("l", 0.15); key(31)
 reset(); narrow(0.03); lean(2); arm_to("r", V(-0.45, -0.35, -0.5), V(-0.2, -0.8, 0.1)); arm_to("l", V(0.4, -0.2, -0.85), V(0.1, -0.6, -0.6))
 finish_pose(); open_hand("l", 0.3); key(40)
@@ -613,23 +662,25 @@ finish()
 def storm_guard(breath=0.0):
     reset(); legs(0.32, 0.3, 0.1 + breath, 0.0, wide=0.13); twist(14); lean(6)
     arm_to("l", V(0.25, -0.75, -0.6), V(-0.35, -0.9, 0.15))                   # shield forward, across the chest
+    face_shield(V(0.25, -1, 0.1))
     arm_to("r", V(-0.35, 0.05, -1), V(-0.15, -0.8, 0.3)); point_weapon("r", V(-0.1, -0.5, 0.85))
     nod(-4); finish_pose(weapon_l=True)
 
-# ---- Gale Bash (strike): the shield pulled in and driven out at full reach with a step (contact about 9/27).
+# ---- Gale Bash (strike): the shield pulled in to his chest, then driven out face-first with a step, the forearm across
+# his body so the face meets the foe (contact measured), held, and back to the guard.
 new_action("Sig_Stormbearer_GaleBash")
 storm_guard(); key(0)
-reset(); legs(0.3, 0.32, 0.14, -0.04, wide=0.13); twist(-22); lean(4)
-arm_to("l", V(0.5, 0.1, -0.85), V(-0.2, -0.95, 0.25)); arm_to("r", V(-0.4, 0.25, -0.9), V(-0.2, -0.6, 0.5)); point_weapon("r", V(-0.1, -0.3, 0.95))
+reset(); legs(0.3, 0.32, 0.14, -0.06, wide=0.13); twist(-26); lean(2)
+arm_to("l", V(0.6, 0.2, -0.75), V(-0.55, -0.75, 0.25)); face_shield(V(0.3, -1, 0)); arm_to("r", V(-0.4, 0.25, -0.9), V(-0.2, -0.6, 0.5)); point_weapon("r", V(-0.1, -0.3, 0.95))
 nod(-6); finish_pose(weapon_l=True); key(6)
-reset(); legs(0.7, 0.55, 0.18, 0.32, wide=0.13); twist(26); lean(12)
-arm_to("l", V(0.1, -1, -0.1), V(0.0, -1, 0.0)); arm_to("r", V(-0.5, 0.3, -0.8), V(-0.3, -0.4, 0.6)); point_weapon("r", V(-0.2, -0.2, 0.95))
+reset(); legs(0.75, 0.6, 0.2, 0.34, wide=0.13); twist(22); lean(12)
+arm_to("l", V(0.45, -0.88, -0.1), V(-0.85, -0.5, 0.05)); face_shield(V(0, -1, 0)); arm_to("r", V(-0.5, 0.3, -0.8), V(-0.3, -0.4, 0.6)); point_weapon("r", V(-0.2, -0.2, 0.95))
 nod(-2); finish_pose(weapon_l=True); key(9)                                                               # contact
-reset(); legs(0.7, 0.55, 0.19, 0.32, wide=0.13); twist(24); lean(13)
-arm_to("l", V(0.12, -1, -0.15), V(-0.05, -1, -0.05)); arm_to("r", V(-0.5, 0.3, -0.8), V(-0.3, -0.4, 0.6)); point_weapon("r", V(-0.2, -0.2, 0.95))
+reset(); legs(0.75, 0.6, 0.21, 0.35, wide=0.13); twist(20); lean(14)
+arm_to("l", V(0.45, -0.88, -0.12), V(-0.85, -0.5, 0.02)); face_shield(V(0, -1, 0.05)); arm_to("r", V(-0.5, 0.3, -0.8), V(-0.3, -0.4, 0.6)); point_weapon("r", V(-0.2, -0.2, 0.95))
 finish_pose(weapon_l=True); key(13)
-reset(); legs(0.45, 0.4, 0.12, 0.12, wide=0.13); twist(18); lean(8)
-arm_to("l", V(0.2, -0.8, -0.55), V(-0.3, -0.9, 0.15)); arm_to("r", V(-0.4, 0.1, -0.95), V(-0.2, -0.7, 0.4)); point_weapon("r", V(-0.1, -0.4, 0.9))
+reset(); legs(0.45, 0.4, 0.12, 0.12, wide=0.13); twist(16); lean(8)
+arm_to("l", V(0.3, -0.8, -0.5), V(-0.45, -0.85, 0.15)); face_shield(V(0.2, -1, 0.1)); arm_to("r", V(-0.4, 0.1, -0.95), V(-0.2, -0.7, 0.4)); point_weapon("r", V(-0.1, -0.4, 0.9))
 finish_pose(weapon_l=True); key(19)
 storm_guard(); key(27)
 finish()
@@ -639,13 +690,13 @@ finish()
 new_action("Sig_Stormbearer_Aegis")
 storm_guard(); key(0)
 reset(); legs(0.25, 0.22, 0.04, 0.0, wide=0.13); lean(-10); nod(-14)
-arm_to("l", V(0.35, -0.3, 0.9), V(0.0, -0.4, 0.9)); arm_to("r", V(-0.35, 0.0, 1), V(-0.15, -0.1, 1)); point_weapon("r", V(0, 0.1, 1))
+arm_to("l", V(0.35, -0.3, 0.9), V(0.0, -0.4, 0.9)); face_shield(V(0, -1, 0.3)); arm_to("r", V(-0.35, 0.0, 1), V(-0.15, -0.1, 1)); point_weapon("r", V(0, 0.1, 1))
 finish_pose(weapon_l=True); key(6)
 reset(); legs(0.5, 0.45, 0.24, 0.05, wide=0.18); lean(16); nod(-18)
-arm_to("l", V(0.15, -0.9, -0.55), V(0.0, -0.4, -1)); arm_to("r", V(-0.6, 0.1, -0.5), V(-0.4, -0.5, 0.4)); point_weapon("r", V(-0.3, -0.3, 0.9))
+arm_to("l", V(0.15, -0.9, -0.55), V(0.0, -0.4, -1)); face_shield(V(0, -1, 0)); arm_to("r", V(-0.6, 0.1, -0.5), V(-0.4, -0.5, 0.4)); point_weapon("r", V(-0.3, -0.3, 0.9))
 finish_pose(weapon_l=True); key(11)                                                                       # release: planted
 reset(); legs(0.5, 0.45, 0.25, 0.05, wide=0.18); lean(10); nod(-26)
-arm_to("l", V(0.15, -0.9, -0.55), V(0.0, -0.4, -1)); arm_to("r", V(-0.6, 0.2, -0.4), V(-0.4, -0.4, 0.5)); point_weapon("r", V(-0.3, -0.2, 0.95))
+arm_to("l", V(0.15, -0.9, -0.55), V(0.0, -0.4, -1)); face_shield(V(0, -1, 0)); arm_to("r", V(-0.6, 0.2, -0.4), V(-0.4, -0.4, 0.5)); point_weapon("r", V(-0.3, -0.2, 0.95))
 finish_pose(weapon_l=True); key(22)
 storm_guard(); key(34)
 finish()
@@ -655,7 +706,7 @@ finish()
 new_action("Sig_Stormbearer_Tempest")
 storm_guard(); key(0)
 reset(); legs(0.3, 0.28, 0.02, 0.0, wide=0.14); lean(-12); nod(-16)
-arm_to("r", V(-0.25, 0.1, 1), V(-0.1, 0.05, 1)); point_weapon("r", V(0, 0.2, 1)); arm_to("l", V(0.7, -0.3, 0.55), V(0.5, -0.5, 0.65))
+arm_to("r", V(-0.25, 0.1, 1), V(-0.1, 0.05, 1)); point_weapon("r", V(0, 0.2, 1)); arm_to("l", V(0.7, -0.3, 0.55), V(0.5, -0.5, 0.65)); face_shield(V(0.4, -1, 0.2))
 finish_pose(weapon_l=True); key(8)
 for k, a in enumerate((90, 180, 270, 360)):
     reset(); legs(0.4, 0.4, 0.14, 0.0, wide=0.15); lean(4)
@@ -665,7 +716,7 @@ reset(); legs(0.4, 0.4, 0.2, 0.05, wide=0.15); lean(-8); nod(-10)
 arm_to("r", V(-0.15, -0.3, 1), V(0.05, -0.4, 0.9)); point_weapon("r", V(0, -0.2, 1)); arm_to("l", V(0.6, -0.5, -0.4), V(0.2, -0.9, 0.1))
 finish_pose(weapon_l=True); key(18)
 reset(); kneel_r(0.15); lean(28); nod(-6)
-arm_to("r", V(-0.1, -1, -0.5), V(0.0, -0.75, -0.75)); point_weapon("r", V(0, -0.2, -1)); arm_to("l", V(0.35, -0.6, -0.6), V(-0.2, -0.9, 0.2))
+arm_to("r", V(-0.15, -0.9, -0.1), V(-0.05, -0.6, -0.6)); point_weapon("r", V(0, -0.75, -0.65))      # angled: only the tip bites; arm_to("l", V(0.35, -0.6, -0.6), V(-0.2, -0.9, 0.2))
 finish_pose(weapon_l=True); key(22)                                                                       # impact
 key(28)
 reset(); legs(0.45, 0.4, 0.16, 0.08, wide=0.14); lean(12); arm_to("r", V(-0.4, -0.2, -0.9), V(-0.2, -0.7, 0.3)); point_weapon("r", V(-0.1, -0.5, 0.8))
@@ -699,22 +750,22 @@ arm_to("l", V(0.25, -0.75, -0.6), V(-0.35, -0.9, 0.15)); arm_to("r", V(-0.35, 0.
 finish_pose(weapon_l=True); key(10)
 for k in range(2):
     reset(); legs(0.32, 0.3, 0.1, 0.0, wide=0.13); twist(18); lean(6)
-    arm_to("l", V(0.25, -0.75, -0.55), V(-0.35, -0.9, 0.2)); arm_to("r", V(-0.1, -0.7, -0.6), V(0.5, -0.7, 0.3)); point_weapon("r", V(0.6, -0.5, 0.5))
+    arm_to("l", V(0.25, -0.75, -0.55), V(-0.35, -0.9, 0.2)); arm_to("r", V(-0.1, -0.7, -0.6), V(0.5, -0.7, 0.3)); point_weapon("r", V(0.75, -0.45, 0.35))
     finish_pose(weapon_l=True); key(16 + k * 6)
     reset(); legs(0.32, 0.3, 0.1, 0.0, wide=0.13); twist(18); lean(6)
     arm_to("l", V(0.25, -0.75, -0.55), V(-0.35, -0.9, 0.2)); arm_to("r", V(-0.15, -0.6, -0.7), V(0.4, -0.75, 0.45)); point_weapon("r", V(0.5, -0.5, 0.7))
     finish_pose(weapon_l=True); key(19 + k * 6)
-for k, yaw in enumerate((28, -28)):
-    storm_guard(); nod(0, yaw=yaw); key(34 + k * 12)
+for k, yaw in enumerate((30, -30)):
+    storm_guard(); twist(yaw * 0.45); nod(0, yaw=yaw * 0.7); hips(0.02 if yaw > 0 else -0.02); key(34 + k * 12)
 storm_guard(); key(66)
 finish()
 
 
-# ==================================================================== ILSABET (Legendary, comet hammer, Flame)
-# Heavy and fierce: big wind-ups, the hammer's weight pulls her through every swing, slams that shake the ground.
+# ==================================================================== ILSABET (Legendary, comet flail, Flame)
+# Heavy and fierce: big wind-ups, the flail's ball leads every swing (flail() aims the chain), slams that shake the ground.
 def ils_idle(breath=0.0):
     reset(); legs(0.3, 0.28, 0.08 + breath, 0.0, wide=0.12); twist(-8); lean(5)
-    arm_to("r", V(-0.45, 0.2, -0.85), V(0.2, -0.3, 0.95)); point_weapon("r", V(0.3, 0.5, 0.8))     # hammer on the shoulder
+    arm_to("r", V(-0.45, 0.2, -0.85), V(0.2, -0.3, 0.95)); flail(V(0.1, 0.85, 0.35))     # flail over the shoulder, ball behind
     arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-3)
     finish_pose(open_l=False); grip("l", 0.6)
 
@@ -723,17 +774,17 @@ def ils_idle(breath=0.0):
 new_action("Sig_Ilsabet_CometLash")
 ils_idle(); key(0)
 reset(); legs(0.3, 0.34, 0.12, -0.06, wide=0.12); twist(-36); lean(-10); nod(-8)
-arm_to("r", V(-0.45, 0.55, 0.7), V(-0.2, 0.75, 0.6)); point_weapon("r", V(0.0, 0.9, 0.0)); arm_to("l", V(-0.2, 0.1, 0.95), V(-0.4, 0.4, 0.8))
+arm_to("r", V(-0.45, 0.55, 0.7), V(-0.2, 0.75, 0.6)); flail(V(0.0, 0.9, 0.0)); arm_to("l", V(-0.2, 0.1, 0.95), V(-0.4, 0.4, 0.8))
 finish_pose(weapon_l=True); key(6)
 reset(); legs(0.75, 0.6, 0.22, 0.34, wide=0.12); twist(22); lean(22)
-arm_to("r", V(-0.1, -1, 0.1), V(0.0, -1, -0.05)); point_weapon("r", V(0.0, -0.9, 0.3)); arm_to("l", V(0.1, -1, 0.1), V(-0.05, -1, -0.05))
+arm_to("r", V(-0.1, -1, 0.1), V(0.0, -1, -0.05)); flail(V(0.0, -0.9, 0.3)); arm_to("l", V(0.1, -1, 0.1), V(-0.05, -1, -0.05))
 finish_pose(weapon_l=True); key(11)                                                                      # contact
 reset(); legs(0.75, 0.6, 0.27, 0.36, wide=0.12); twist(20); lean(34)
-arm_to("r", V(-0.1, -0.6, -0.8), V(0.0, -0.4, -0.9)); point_weapon("r", V(0.0, -0.4, -1)); arm_to("l", V(0.1, -0.6, -0.8), V(0.0, -0.4, -0.9))
+arm_to("r", V(-0.1, -0.6, -0.8), V(0.0, -0.4, -0.9)); flail(V(0.0, -0.4, -1)); arm_to("l", V(0.1, -0.6, -0.8), V(0.0, -0.4, -0.9))
 finish_pose(weapon_l=True); key(15)
 key(19)
 reset(); legs(0.45, 0.4, 0.14, 0.12, wide=0.12); twist(-6); lean(10)
-arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); point_weapon("r", V(0.2, 0.2, 1)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
+arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); flail(V(0.2, 0.2, 1)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(25)
 ils_idle(); key(32)
 finish()
@@ -743,20 +794,20 @@ finish()
 new_action("Sig_Ilsabet_MeteorRing")
 ils_idle(); key(0)
 reset(); crouch(0.2, 0.0, 0.14); twist(-40); lean(16)
-arm_to("r", V(-0.8, 0.5, -0.35), V(-0.7, 0.7, -0.2)); point_weapon("r", V(-0.4, 0.9, 0)); arm_to("l", V(-0.4, 0.4, -0.8), V(-0.6, 0.6, -0.5))
+arm_to("r", V(-0.8, 0.5, -0.35), V(-0.7, 0.7, -0.2)); flail(V(-0.4, 0.9, 0)); arm_to("l", V(-0.4, 0.4, -0.8), V(-0.6, 0.6, -0.5))
 finish_pose(weapon_l=True); key(6)
 for k, a in enumerate((60, 150, 240, 330)):
     reset(); legs(0.36, 0.36, 0.16, 0.0, wide=0.15); lean(-6)
-    arm_to("r", V(-0.75, -0.65, 0.0), V(-0.6, -0.8, 0.05)); point_weapon("r", V(-0.5, -0.85, 0.1)); arm_to("l", V(-0.6, -0.7, -0.05), V(-0.5, -0.85, 0.0))
+    arm_to("r", V(-0.75, -0.65, 0.0), V(-0.6, -0.8, 0.05)); flail(V(-0.5, -0.85, 0.1)); arm_to("l", V(-0.6, -0.7, -0.05), V(-0.5, -0.85, 0.0))
     turn_body(a); finish_pose(weapon_l=True); key(9 + k * 2)                                              # wave 1 at 11
 reset(); legs(0.36, 0.36, 0.06, 0.0, wide=0.15); lean(-14); nod(-12)
-arm_to("r", V(-0.2, 0.1, 1), V(-0.05, 0.25, 0.95)); point_weapon("r", V(0, 0.6, 0.6)); arm_to("l", V(0.2, 0.1, 1), V(0.05, 0.25, 0.95))
+arm_to("r", V(-0.2, 0.1, 1), V(-0.05, 0.25, 0.95)); flail(V(0, 0.6, 0.6)); arm_to("l", V(0.2, 0.1, 1), V(0.05, 0.25, 0.95))
 finish_pose(weapon_l=True); key(18)
 reset(); legs(0.6, 0.55, 0.3, 0.12, wide=0.15); lean(34); nod(4)
-arm_to("r", V(-0.1, -0.85, -0.55), V(0.0, -0.5, -0.85)); point_weapon("r", V(0, -0.4, -1)); arm_to("l", V(0.1, -0.85, -0.55), V(0.0, -0.5, -0.85))
+arm_to("r", V(-0.1, -0.85, -0.55), V(0.0, -0.5, -0.85)); flail(V(0, -0.4, -1)); arm_to("l", V(0.1, -0.85, -0.55), V(0.0, -0.5, -0.85))
 finish_pose(weapon_l=True); key(22)                                                                      # wave 2
 key(27)
-reset(); legs(0.4, 0.38, 0.14, 0.05, wide=0.13); lean(10); arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); point_weapon("r", V(0.2, 0.2, 1))
+reset(); legs(0.4, 0.38, 0.14, 0.05, wide=0.13); lean(10); arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); flail(V(0.2, 0.2, 1))
 arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8)); finish_pose(open_l=False); grip("l", 0.6); key(34)
 ils_idle(); key(42)
 finish()
@@ -766,37 +817,39 @@ finish()
 new_action("Sig_Ilsabet_Starfall")
 ils_idle(); key(0)
 reset(); crouch(0.3, 0.0, 0.12); lean(24); twist(-14)
-arm_to("r", V(-0.3, 0.3, -0.9), V(-0.1, 0.5, -0.85)); point_weapon("r", V(0, 0.8, -0.5)); arm_to("l", V(-0.1, 0.25, -0.95), V(-0.2, 0.45, -0.85))
+arm_to("r", V(-0.3, 0.3, -0.9), V(-0.1, 0.5, -0.85)); flail(V(0, 0.8, -0.5)); arm_to("l", V(-0.1, 0.25, -0.95), V(-0.2, 0.45, -0.85))
 finish_pose(weapon_l=True); key(7)
 reset(); airborne(0.55, 0.1, 0.55); lean(-20); nod(-18)
-arm_to("r", V(-0.15, 0.4, 0.9), V(0.05, 0.6, 0.8)); point_weapon("r", V(0, 0.95, 0.2)); arm_to("l", V(0.15, 0.4, 0.9), V(-0.05, 0.6, 0.8))
+arm_to("r", V(-0.15, 0.4, 0.9), V(0.05, 0.6, 0.8)); flail(V(0, 0.95, 0.2)); arm_to("l", V(0.15, 0.4, 0.9), V(-0.05, 0.6, 0.8))
 finish_pose(weapon_l=True); key(13)
 reset(); airborne(0.68, 0.25, 0.7); lean(-28); nod(-14)
-arm_to("r", V(-0.12, 0.55, 0.8), V(0.0, 0.8, 0.55)); point_weapon("r", V(0, 0.9, -0.3)); arm_to("l", V(0.12, 0.55, 0.8), V(0.0, 0.8, 0.55))
+arm_to("r", V(-0.12, 0.55, 0.8), V(0.0, 0.8, 0.55)); flail(V(0, 0.9, -0.3)); arm_to("l", V(0.12, 0.55, 0.8), V(0.0, 0.8, 0.55))
 finish_pose(weapon_l=True); key(18)
+reset(); airborne(0.35, 0.33, 0.5); lean(10); arm_to("r", V(-0.1, -0.55, 0.85), V(0.0, -0.75, 0.6)); flail(V(0, -0.3, 0.95)); arm_to("l", V(0.1, -0.55, 0.85), V(0.0, -0.75, 0.6))
+finish_pose(weapon_l=True); key(21)
 reset(); legs(0.7, 0.6, 0.34, 0.4, wide=0.14); lean(38); nod(6)
-arm_to("r", V(-0.08, -1, -0.35), V(0.0, -0.8, -0.65)); point_weapon("r", V(0, -0.3, -1)); arm_to("l", V(0.08, -1, -0.35), V(0.0, -0.8, -0.65))
+arm_to("r", V(-0.08, -1, -0.35), V(0.0, -0.8, -0.65)); flail(V(0, -0.3, -1)); arm_to("l", V(0.08, -1, -0.35), V(0.0, -0.8, -0.65))
 finish_pose(weapon_l=True); key(23)                                                                      # impact
 key(29)
 reset(); legs(0.45, 0.4, 0.16, 0.15, wide=0.13); lean(12); twist(-6)
-arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); point_weapon("r", V(0.2, 0.2, 1)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
+arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); flail(V(0.2, 0.2, 1)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(37)
 ils_idle(); key(46)
 finish()
 
-# ---- Victory (held): the hammer swung round and planted head-down before her, both hands stacked on the haft's end,
-# chin up, weight on one hip.
+# ---- Victory (held): the flail swung up and slung over her right shoulder, ball behind her, left fist on her hip,
+# weight on one leg, chin up.
 new_action("Sig_Ilsabet_Win")
 ils_idle(); key(0)
-reset(); legs(0.3, 0.28, 0.12, 0.0, wide=0.12); twist(-20); lean(10)
-arm_to("r", V(-0.7, 0.2, -0.3), V(-0.5, -0.3, 0.5)); point_weapon("r", V(-0.4, 0.4, 0.8)); arm_to("l", V(0.3, -0.2, -0.9), V(0.1, -0.5, -0.8))
+reset(); legs(0.3, 0.28, 0.12, 0.0, wide=0.12); twist(-20); lean(8)
+arm_to("r", V(-0.75, -0.4, 0.2), V(-0.5, -0.6, 0.6)); flail(V(-0.6, -0.5, 0.6)); arm_to("l", V(0.3, -0.2, -0.9), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(9)
-reset(); narrow(0.0, sway=0.03); tilt(-5); lean(-2); nod(-10, yaw=-6)
-arm_to("r", V(-0.15, -0.75, -0.65), V(0.25, -0.8, -0.45)); point_weapon("r", V(0, 0.15, -1)); arm_to("l", V(0.2, -0.75, -0.65), V(-0.3, -0.8, -0.4))
-finish_pose(weapon_l=True); key(20)
-reset(); narrow(0.0, sway=0.035); tilt(-6); lean(-2); nod(-11, yaw=-7)
-arm_to("r", V(-0.15, -0.75, -0.65), V(0.25, -0.8, -0.45)); point_weapon("r", V(0, 0.15, -1)); arm_to("l", V(0.2, -0.75, -0.65), V(-0.3, -0.8, -0.4))
-finish_pose(weapon_l=True); key(40)
+reset(); narrow(0.0, sway=0.03); tilt(-5); lean(-3); nod(-10, yaw=-6)
+arm_to("r", V(-0.5, 0.05, -0.85), V(0.15, -0.4, 0.9)); flail(V(0.25, 0.9, 0.25)); hip_hand("l")
+finish_pose(open_l=False); key(20)
+reset(); narrow(0.0, sway=0.036); tilt(-6); lean(-3); nod(-11, yaw=-7)
+arm_to("r", V(-0.5, 0.05, -0.85), V(0.15, -0.4, 0.9)); flail(V(0.27, 0.9, 0.22)); hip_hand("l")
+finish_pose(open_l=False); key(40)
 finish()
 
 # ---- Flourish: the hammer twirled once in her fist, slung back onto her shoulder, and a roll of the neck.
@@ -804,7 +857,7 @@ new_action("Sig_Ilsabet_Flourish")
 ils_idle(); key(0)
 for k, d in enumerate((0, 120, 240, 360)):
     reset(); legs(0.3, 0.28, 0.09, 0.0, wide=0.12); twist(-4); lean(4)
-    arm_to("r", V(-0.55, -0.35, -0.65), V(-0.3, -0.95, 0.1)); point_weapon("r", V(-0.3, -0.4, 0.85)); roll_hand("r", d)
+    arm_to("r", V(-0.55, -0.35, -0.65), V(-0.3, -0.95, 0.1)); flail(V(-0.3, -0.4, 0.85)); roll_hand("r", d)
     arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-6); finish_pose(open_l=False); grip("l", 0.6); key(8 + k * 4)
 ils_idle(); key(30)
 ils_idle(); nod(-6, roll=14); key(38)
@@ -813,72 +866,77 @@ ils_idle(); key(56)
 finish()
 
 
-# ==================================================================== KAELITH (Legendary, shadow orb, Hp)
-# A shadow queen in a long gown: regal, slow, the gestures large and deliberate; the orb in her right hand.
+# ==================================================================== KAELITH (Legendary, shadow staff, Hp)
+# A shadow queen in a long gown with great bat wings: regal, slow, the gestures large and deliberate. Her long staff is in
+# her right hand and is aimed on every pose (upright at rest, its head at the foe on a release), never across her body.
+# Her wings carry no bones, so they cannot flare (a model change, not a clip one).
 def kae_idle(sway=0.0):
     reset(); narrow(0.02, sway); lean(-2); nod(-4)
-    arm_to("r", V(-0.35, -0.3, -0.9), V(-0.2, -0.85, 0.1)); arm_to("l", V(0.25, -0.05, -1), V(0.1, -0.35, -0.95))
+    arm_to("r", V(-0.45, -0.2, -0.88), V(-0.2, -0.6, 0.35)); point_weapon("r", V(-0.05, -0.05, 1))
+    arm_to("l", V(0.25, -0.05, -1), V(0.1, -0.35, -0.95))
     finish_pose(weapon_r=True); open_hand("l", 0.35)
 
-# ---- Shadow Orb (attack, drain): the orb drawn back to her shoulder, pushed out at the foe (release 11), then the hand
-# closes and pulls back to her chest, drawing life (the drain).
+# ---- Shadow Orb (attack, drain): the staff drawn back and up, its head swung down at the foe (release 11), then she
+# pulls it back upright toward her chest as she draws the life out (the drain).
 new_action("Sig_Kaelith_ShadowOrb")
 kae_idle(); key(0)
-reset(); narrow(0.03, sway=-0.015); twist(-20); lean(-4); arm_to("r", V(-0.55, 0.35, -0.45), V(0.3, -0.3, 0.9)); arm_to("l", V(0.45, -0.6, -0.55), V(0.2, -0.9, -0.1))
-nod(-6, yaw=-8); finish_pose(); open_hand("l", 0.3); key(6)
-reset(); narrow(0.04, sway=0.015); twist(16); lean(8); arm_to("r", V(-0.15, -1, 0.15), V(-0.05, -1, 0.2)); arm_to("l", V(0.4, 0.2, -0.85), V(0.2, 0.0, -1))
-nod(0); finish_pose(); open_hand("l", 0.25); key(11)                                                     # release
-reset(); narrow(0.03); twist(6); lean(2); arm_to("r", V(-0.3, -0.75, -0.45), V(0.55, -0.6, 0.55)); arm_to("l", V(0.35, 0.0, -0.95), V(0.1, -0.3, -0.95))
-nod(-6); finish_pose(); open_hand("l", 0.3); key(18)
+reset(); narrow(0.03, sway=-0.015); twist(-18); lean(-6); arm_to("r", V(-0.6, 0.25, -0.2), V(-0.3, -0.2, 0.95)); point_weapon("r", V(-0.1, 0.45, 0.9))
+arm_to("l", V(0.45, -0.6, -0.55), V(0.2, -0.9, -0.1)); nod(-6, yaw=-8); finish_pose(); open_hand("l", 0.3); key(6)
+reset(); narrow(0.04, sway=0.015); twist(14); lean(8); arm_to("r", V(-0.35, -0.95, 0.05), V(-0.2, -1, 0.15)); point_weapon("r", V(-0.05, -1, 0.3))
+arm_to("l", V(0.45, 0.2, -0.85), V(0.2, 0.0, -1)); nod(0); finish_pose(); open_hand("l", 0.2); key(11)          # release
+reset(); narrow(0.03); twist(6); lean(2); arm_to("r", V(-0.5, -0.45, -0.6), V(-0.2, -0.7, 0.6)); point_weapon("r", V(-0.05, -0.15, 1))
+arm_to("l", V(0.3, -0.7, -0.6), V(-0.4, -0.75, 0.4)); nod(-6); finish_pose(); open_hand("l", 0.6); key(18)       # the drain: left hand claws in
 kae_idle(); key(30)
 finish()
 
-# ---- Night Regalia (taunt + regeneration on herself): her arms spread wide and lifted, chest out, chin raised in
-# challenge (release 11), the cape opening behind her.
+# ---- Night Regalia (taunt + regeneration on herself): the staff raised high in a wide V with her free arm, chest out,
+# chin raised in challenge (release 11).
 new_action("Sig_Kaelith_Regalia")
 kae_idle(); key(0)
-reset(); narrow(0.05); lean(8); nod(12); arm_to("r", V(-0.4, -0.6, -0.7), V(0.4, -0.7, 0.3)); arm_to("l", V(0.4, -0.6, -0.7), V(-0.4, -0.7, 0.3))
-finish_pose(); open_hand("l", 0.4); key(6)
-reset(); narrow(0.0, toes=0.04); lean(-12); nod(-16); arm_to("r", V(-0.8, -0.2, 0.7), V(-0.6, -0.2, 0.9)); arm_to("l", V(0.8, -0.2, 0.7), V(0.6, -0.2, 0.9))
-finish_pose(); open_hand("l", 0.2); key(11)                                                              # release
-reset(); narrow(0.0, toes=0.035); lean(-10); nod(-14); arm_to("r", V(-0.8, -0.18, 0.65), V(-0.62, -0.18, 0.85)); arm_to("l", V(0.8, -0.18, 0.65), V(0.62, -0.18, 0.85))
-finish_pose(); open_hand("l", 0.2); key(22)
+reset(); narrow(0.05); lean(8); nod(12); arm_to("r", V(-0.45, -0.5, -0.75), V(-0.2, -0.7, 0.5)); point_weapon("r", V(-0.1, -0.2, 1))
+arm_to("l", V(0.4, -0.6, -0.7), V(-0.4, -0.7, 0.3)); finish_pose(); open_hand("l", 0.4); key(6)
+reset(); narrow(0.0, toes=0.04); lean(-12); nod(-16); arm_to("r", V(-0.8, -0.2, 0.7), V(-0.6, -0.2, 0.9)); point_weapon("r", V(-0.3, -0.1, 1))
+arm_to("l", V(0.8, -0.2, 0.7), V(0.6, -0.2, 0.9)); finish_pose(); open_hand("l", 0.2); key(11)                   # release
+reset(); narrow(0.0, toes=0.035); lean(-10); nod(-14); arm_to("r", V(-0.8, -0.18, 0.65), V(-0.62, -0.18, 0.85)); point_weapon("r", V(-0.3, -0.1, 1))
+arm_to("l", V(0.8, -0.18, 0.65), V(0.62, -0.18, 0.85)); finish_pose(); open_hand("l", 0.2); key(22)
 kae_idle(); key(36)
 finish()
 
-# ---- Eclipse Tide (area ultimate, drain): both arms raised high (the orb lifted, head back), swept down round her
-# sides and thrust out low and wide at the foes (release 20/48, 0.67 s), fingers clawing back as the tide drains them.
+# ---- Eclipse Tide (area ultimate, drain): the staff raised high in both hands, head back; swung down at her side, hands
+# in front of her hips; then the staff thrust out at the foes, her free hand flung open (release 20/48, 0.67 s), and
+# the free hand clawing back as the tide drains them; the staff returns upright.
 new_action("Sig_Kaelith_EclipseTide")
 kae_idle(); key(0)
-reset(); narrow(0.0, toes=0.05); lean(-14); nod(-22); arm_to("r", V(-0.25, -0.05, 1), V(-0.05, -0.05, 1)); arm_to("l", V(0.25, -0.05, 1), V(0.05, -0.05, 1))
-finish_pose(); open_hand("l", 0.25); key(9)
-reset(); narrow(0.03); lean(-4); nod(-8); arm_to("r", V(-0.8, 0.3, -0.5), V(-0.6, 0.4, -0.7)); arm_to("l", V(0.8, 0.3, -0.5), V(0.6, 0.4, -0.7))
-finish_pose(); open_hand("l", 0.25); key(15)
-reset(); narrow(0.06); lean(16); nod(-2); arm_to("r", V(-0.55, -0.85, -0.25), V(-0.5, -0.9, -0.1)); arm_to("l", V(0.55, -0.85, -0.25), V(0.5, -0.9, -0.1))
-finish_pose(); open_hand("l", 0.1); key(20)                                                              # release
-reset(); narrow(0.06); lean(14); nod(-4); arm_to("r", V(-0.55, -0.8, -0.3), V(-0.45, -0.85, -0.15)); arm_to("l", V(0.55, -0.8, -0.3), V(0.45, -0.85, -0.15))
-finish_pose(); open_hand("l", 0.6); key(28)
-reset(); narrow(0.04); lean(4); nod(-6); arm_to("r", V(-0.35, -0.8, -0.5), V(0.55, -0.6, 0.5)); arm_to("l", V(0.35, -0.8, -0.5), V(-0.55, -0.6, 0.5))
-finish_pose(); open_hand("l", 0.6); key(37)
+reset(); narrow(0.0, toes=0.05); lean(-14); nod(-22); arm_to("r", V(-0.25, -0.05, 1), V(-0.05, -0.05, 1)); point_weapon("r", V(0, 0.05, 1))
+arm_to("l", V(0.2, -0.05, 1), V(-0.05, -0.05, 1)); finish_pose(weapon_l=True); key(9)
+reset(); narrow(0.03); lean(4); nod(-6); arm_to("r", V(-0.55, -0.45, -0.7), V(-0.3, -0.85, -0.3)); point_weapon("r", V(-0.7, -0.2, 0.7))
+arm_to("l", V(0.45, -0.5, -0.7), V(0.2, -0.85, -0.3)); finish_pose(); open_hand("l", 0.4); key(15)
+reset(); narrow(0.06); lean(14); nod(-2); arm_to("r", V(-0.3, -0.95, -0.1), V(-0.15, -1, 0.0)); point_weapon("r", V(-0.1, -1, 0.15))
+arm_to("l", V(0.6, -0.8, -0.1), V(0.55, -0.85, 0.05)); finish_pose(); open_hand("l", 0.1); key(20)                # release
+reset(); narrow(0.06); lean(12); nod(-4); arm_to("r", V(-0.3, -0.92, -0.15), V(-0.15, -0.98, 0.05)); point_weapon("r", V(-0.1, -0.95, 0.3))
+arm_to("l", V(0.55, -0.7, -0.4), V(-0.2, -0.8, 0.35)); finish_pose(); open_hand("l", 0.65); key(28)
+reset(); narrow(0.04); lean(4); nod(-6); arm_to("r", V(-0.45, -0.35, -0.8), V(-0.2, -0.7, 0.5)); point_weapon("r", V(-0.05, -0.1, 1))
+arm_to("l", V(0.35, -0.75, -0.55), V(-0.5, -0.65, 0.45)); finish_pose(); open_hand("l", 0.6); key(37)
 kae_idle(); key(48)
 finish()
 
-# ---- Victory (held): one hand on her hip, the orb raised beside her face, looking down her nose at the fallen.
+# ---- Victory (held): one hand on her hip, the staff planted upright out at her side, looking down her nose at the fallen.
 new_action("Sig_Kaelith_Win")
 kae_idle(); key(0)
 reset(); narrow(0.0, sway=-0.03); tilt(5); lean(-6); nod(10, yaw=12, roll=6)
-arm_to("r", V(-0.55, -0.3, 0.25), V(0.25, -0.45, 0.85)); hip_hand("l"); finish_pose(open_l=False); key(16)
+arm_to("r", V(-0.85, -0.1, -0.5), V(-0.15, -0.2, 1)); point_weapon("r", V(-0.05, 0.0, 1)); hip_hand("l"); finish_pose(open_l=False); key(16)
 reset(); narrow(0.0, sway=-0.034); tilt(5.5); lean(-6); nod(11, yaw=13, roll=7)
-arm_to("r", V(-0.55, -0.3, 0.25), V(0.25, -0.45, 0.85)); hip_hand("l"); finish_pose(open_l=False); key(40)
+arm_to("r", V(-0.85, -0.1, -0.5), V(-0.15, -0.2, 1)); point_weapon("r", V(-0.05, 0.0, 1)); hip_hand("l"); finish_pose(open_l=False); key(40)
 finish()
 
-# ---- Flourish: the orb lifted before her eyes and turned slowly as she gazes into it, then lowered.
+# ---- Flourish: the staff held upright before her, its head at eye level, turned slowly in her fingers as she gazes
+# into it, then lowered.
 new_action("Sig_Kaelith_Flourish")
 kae_idle(); key(0)
-reset(); narrow(0.02, 0.012); lean(-1); nod(6, yaw=-6); arm_to("r", V(-0.3, -0.75, -0.45), V(0.3, -0.75, 0.55)); arm_to("l", V(0.25, -0.05, -1), V(0.1, -0.35, -0.95))
-finish_pose(); open_hand("l", 0.35); key(16)
-reset(); narrow(0.02, 0.014); lean(-1); nod(8, yaw=-8); arm_to("r", V(-0.3, -0.75, -0.45), V(0.3, -0.75, 0.55)); roll_hand("r", 140); arm_to("l", V(0.25, -0.05, -1), V(0.1, -0.35, -0.95))
-finish_pose(); open_hand("l", 0.35); key(36)
+for k, d in enumerate((0, 90, 180)):
+    reset(); narrow(0.02, 0.015 + 0.003 * k); tilt(-3); lean(-2); nod(-6 + 2 * k, yaw=-12, roll=-6)
+    arm_to("r", V(-0.25, -0.85, -0.3), V(0.05, -0.75, 0.65)); point_weapon("r", V(0, -0.1, 1)); spin_held("r", d)
+    arm_to("l", V(0.15, -0.85, -0.25), V(-0.45, -0.55, 0.7)); finish_pose(); open_hand("l", 0.25); key(14 + k * 11)
 kae_idle(); key(56)
 finish()
 
