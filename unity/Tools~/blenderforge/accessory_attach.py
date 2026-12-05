@@ -846,8 +846,9 @@ def main():
                 grip_f = a.grip.get(key, 0.2)
                 gc = [p for p in P if abs((p.z - lo.z) / L - grip_f) < 0.03]
                 gx = sum(p.x for p in gc) / len(gc); gy = sum(p.y for p in gc) / len(gc); gz = lo.z + grip_f * L
-                d = (head(bname) - head("lowerarm" + bname[4:])).normalized()
-                palm = head(bname) + d * 0.06 + Vector((0, 0, -0.015))
+                hb = SOCKETS[sock][0]   # the socket's own hand bone places the item even when --bone binds it elsewhere (Wenna's club rides the forearm)
+                d = (head(hb) - head("lowerarm" + hb[4:])).normalized()
+                palm = head(hb) + d * 0.06 + Vector((0, 0, -0.015))
                 R = Matrix.Rotation(math.radians(90), 4, "X")   # up (+Z) -> forward (-Y)
                 if key in a.along:
                     # --along (Wren's lantern, wave 1): up (+Z) -> back toward the wrist (-d), so the item hangs below the fist
