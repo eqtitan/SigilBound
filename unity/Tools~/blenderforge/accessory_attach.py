@@ -76,7 +76,7 @@ def args():
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--skirt", default="", help="procedural robe skirt textured with this swatch image (add_skirt)")
-    ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
+    ap.add_argument("--skirt-tuck", action="store_true", help="skirt: the top ring starts inside the body (no open rim at the waist)"); ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
     ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
@@ -446,6 +446,9 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for i in range(R + 1):
         t = i / R; z = z0 + (z1 - z0) * t
         rx, ryf, ryb = section(z); m = 0.025 + 0.05 * t   # clearance grows toward the hem (legs swing under it)
+        # --skirt-tuck (gown wave G1): the top ring starts INSIDE the body and the next one just outside it, so the skirt comes out
+        # from under the bodice or belt instead of standing off the waist as an open hoop with a dark gap (three G1 reviews)
+        if a.skirt_tuck and i < 2: m = -0.014 if i == 0 else 0.010
         rx, ryf, ryb = max(rx + m, rx_prev), max(ryf + m, ryf_prev), max(ryb + m, ryb_prev)
         if i == R: rx, ryf, ryb = max(rx, rings[0][1] * 1.25), max(ryf, rings[0][2] * 1.25), max(ryb, rings[0][3] * 1.25)
         rx_prev, ryf_prev, ryb_prev = rx, ryf, ryb
