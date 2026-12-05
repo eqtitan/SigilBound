@@ -58,7 +58,9 @@ on:
     branches: [main]
     paths: ["unity/**", "public/game/models/**", "public/game/version.js", ".github/workflows/sigilbound-unity.yml"]
   pull_request:
-    paths: ["unity/**", "public/game/models/**", ".github/workflows/sigilbound-unity.yml"]
+    # tools/, the brain and the merge rules too: the checks job tests them (release logic, BrainTests), and a PR that touched
+    # only those never got a checks run, so the release train could not tell it was green (L164).
+    paths: ["unity/**", "public/game/models/**", ".github/workflows/sigilbound-unity.yml", "tools/**", "docs/sigilbound/brain/**", ".gitattributes"]
   workflow_dispatch:
     inputs:
       task:

@@ -76,6 +76,8 @@ static class CiWorkflowTests
             && Regex.IsMatch(lp, @"Perf tour[\s\S]{0,800}if: [^\n]*inputs\.task != 'proof'")
             && Regex.IsMatch(lp, @"name: Smoke tour[\s\S]*CLIP_HEROES: [^\n]*inputs\.clip_heroes") && Regex.IsMatch(y, @"\n      clip_heroes:\n"),
             "ci workflow: a proof publishes nothing, skips the night and perf tours, and keeps clip_heroes");
+        check(Regex.IsMatch(y, @"\n  pull_request:\n(    #[^\n]*\n)*    paths: \[[^\]\n]*""tools/\*\*""[^\]\n]*""docs/sigilbound/brain/\*\*""[^\]\n]*""\.gitattributes""\]"),
+            "ci workflow: a PR that touches only tools/, the brain or the merge rules still gets a checks run");
         // The display matrix runs as its own job beside the smoke tour (L164), and still holds the publish.
         string dm = Job("display-matrix");
         check(dm.Contains("-sbShotsMatrix=\"$name\"") && !lp.Contains("-sbShotsMatrix") && Regex.IsMatch(dm, @"\n    needs: \[checks, secrets, android\]\n") && !Regex.IsMatch(dm, @"\n    needs: [^\n]*linux-preview"),
