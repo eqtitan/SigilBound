@@ -462,6 +462,29 @@ namespace Sigilbound.Client
             Scroller.End();
         }
 
+        // Hero skins (Core/Skins.cs): a painted card under the Level panel with one chip per look (the base look first); the
+        // chosen one is lit. Picking saves at once and the figure above rebuilds in it (the lineup key holds the skin).
+        static float SkinCardH(float tap) => 28 + tap + 32;   // title, chips, and the painted frame round them
+        void DrawSkinPicker(HeroSave h, ref float y, float tap)
+        {
+            var r = Row(ref y, SkinCardH(tap));
+            Ui.Card(r);
+            var c = Ui.CardContent(r);   // inside the painted frame (UI style guide: big feature panels)
+            var chosen = Skins.Chosen(G.S, h.id);
+            Ui.Text(new Rect(c.x, c.y, c.width, 22), "Look", 15, Palette.Text, FontStyle.Bold);
+            Ui.Text(new Rect(c.x + 56, c.y, c.width - 56, 22), chosen?.Blurb ?? "", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleRight);
+            var opts = new System.Collections.Generic.List<(string key, string name)> { (null, Skins.BaseName(h.id)) };
+            foreach (var sk in Skins.For(h.id)) opts.Add((sk.Key, sk.Name));
+            float cw = (c.width - 8 * (opts.Count - 1)) / opts.Count;
+            for (int i = 0; i < opts.Count; i++)
+            {
+                bool on = opts[i].key == chosen?.Key;
+                var b = new Rect(c.x + i * (cw + 8), c.y + 28, cw, Mathf.Min(tap, c.yMax - c.y - 28));
+                if (Ui.Button(b, opts[i].name, on ? Ui.Kind.ChipOn : Ui.Kind.Chip, 13) && !on && Skins.Choose(G.S, h.id, opts[i].key))
+                { Save(); Toast(opts[i].key == null ? $"{Hero(h.id).ShortName}: {opts[i].name}" : $"{Hero(h.id).ShortName} wears {opts[i].name}"); }
+            }
+        }
+
         void DrawHero(Rect area)
         {
             var h = G.HeroByUid(_heroUid);
@@ -471,7 +494,7 @@ namespace Sigilbound.Client
             // Where the hero stands in 3D. Portrait (B8): a taller stage, and the camera fits the whole hero into it
             // (App.TeamCamera.cs FitHeroCamera), so the Level panel no longer hides them below the shoulders.
             float stage = Ui.Landscape ? 230 : Mathf.Max(230, area.height * 0.42f);
-            float content = 300 + (stage - 230) + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
+            float content = 300 + (stage - 230) + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22) + (Skins.Has(h.id) ? SkinCardH(tap) + 10 : 0);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             // The shared header (Back + title); Lock and Release on the row under it, both 48 dp.
@@ -510,6 +533,8 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(r.x + 14, r.y + 50, r.width / 2 - 19, tap), $"Train +1 · {Ui.Fmt(lvlCost)}", Ui.Kind.Secondary, 13, G.S.gold >= lvlCost)) { G.Train(h, false); Save(); }
                 if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 50, r.width / 2 - 19, tap), $"Train to {cap} · {Ui.Fmt(maxCost)}", Ui.Kind.Secondary, 13, G.S.gold >= maxCost)) { G.Train(h, true); Save(); }
             }
+
+            if (Skins.Has(h.id)) DrawSkinPicker(h, ref y, tap);
 
             r = Row(ref y, 110);
             Ui.Card(r);

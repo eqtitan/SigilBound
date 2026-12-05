@@ -5,6 +5,16 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Hero looks
+new: Heroes can have more than one look. Pick it under Look on the hero page; it shows in battle, on Home and on the hero page.
+new: Ulfgar's original silver plate is back as a look, beside his new slate plate.
+
+## 2026-12-04 | Ulfgar and Morwenna repainted
+new: Ulfgar shows his face under an open winged helm, with a long silver beard in beaded braids and silver hair, as in his portrait.
+fix: Ulfgar wears slate-blue plate and a storm-blue cape, as in his portrait, instead of black plate and a blank white cape.
+fix: Ulfgar's cape hangs clear of his back armour instead of passing into it.
+fix: Morwenna's hair sits properly on her head, down round her ears and the back of her neck, instead of perched too high.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

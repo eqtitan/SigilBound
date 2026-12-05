@@ -838,6 +838,7 @@ namespace Sigilbound.Client
             ("leofric", null, null, false),        // Legendary batch 1 (step 152): capes on chains, as Aldric
             ("pyrrhus", null, null, false),
             ("stormbearer", null, null, false),
+            ("ulfgar", "Sword_Attack", null, true),   // owner 2026-12-04: the cape passed into his back plate (cape_clear.py + inflate)
         };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
@@ -1285,12 +1286,17 @@ namespace Sigilbound.Client
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
             CloseModal();
             RigProfiles.ForceLegacy = false;
-            var heroes = ClipCheckHeroes();
+            // Hero skins (Core/Skins.cs): each named hero's skins are toured right after it as "<hero>__<skin>", worn for that
+            // entry only (the tear lines and shots carry the skin key; tear_baseline.txt has a line per skin).
+            var heroes = ClipCheckHeroes().SelectMany(h => new[] { h }.Concat(Skins.For(h).Select(sk => sk.FileKey))).ToList();
             for (int hi = 0; hi < heroes.Count; hi++)
             {
-                var id = heroes[hi]; bool shoot = hi < ClipShotHeroes;
+                var entry = heroes[hi]; var id = Skins.HeroOfFile(entry); bool shoot = hi < ClipShotHeroes;
                 var def = GameData.Hero(id);
-                if (def == null) { ShotLog($"clipcheck {id}: no such hero"); continue; }
+                if (def == null) { ShotLog($"clipcheck {entry}: no such hero"); continue; }
+                string prevSkin = Skins.ChosenKey(G.S, id);
+                Skins.Choose(G.S, id, entry != id ? entry.Substring(id.Length + Skins.FileSep.Length) : null);
+                try {
                 float wait;
                 if (shoot)
                 {
@@ -1302,7 +1308,7 @@ namespace Sigilbound.Client
                     yield return new WaitForSecondsRealtime(2f);
                     while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
                     yield return new WaitForSecondsRealtime(2f);   // the idle settles into its pose
-                    yield return Shot($"clip-{id}-detail");
+                    yield return Shot($"clip-{entry}-detail");
                 }
                 // alone on the arena, every clip
                 _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
@@ -1311,11 +1317,11 @@ namespace Sigilbound.Client
                 var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
                 wait = Time.realtimeSinceStartup + 40f;
                 while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
-                if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); ShotLog($"SBTEAR-HERO {id} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
+                if (v == null || v.Hero == null) { ShotLog($"clipcheck {entry}: model did not load"); ShotLog($"SBTEAR-HERO {entry} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
                 var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
-                ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
+                ShotLog($"clipcheck {entry}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height);
                 float floorY = v.transform.position.y, wArea = 0, wSunk = 0; int wLoose = 0, wStill = 0, frames = 0;
@@ -1324,7 +1330,7 @@ namespace Sigilbound.Client
                     if (probe == null) return;
                     var f = probe.Measure(floorY); frames++;
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
-                    ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
+                    ShotLog($"SBTEAR {entry} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
                 }
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
@@ -1343,9 +1349,9 @@ namespace Sigilbound.Client
                             m.Pose(clip, PilotFrames[k]);
                             if (shoot)
                             {
-                                LogPose("check", id, clip, k, clip, v);
+                                LogPose("check", entry, clip, k, clip, v);
                                 string c = clip; int kk = k;
-                                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
+                                yield return ShotCrop($"clip-{entry}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
                             }
                             else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
                         }
@@ -1353,13 +1359,14 @@ namespace Sigilbound.Client
                 if (probe != null)
                 {
                     var tm = probe.Mesh;
-                    ShotLog($"SBTEAR-HERO {id} area={wArea:0} loose={wLoose} still={wStill} sunk={wSunk:0} float={tm.Float} holes={tm.Holes:0} frames={frames} verts={tm.Verts} spring={probe.SpringVerts} unit={tm.Unit:0.000} tier={Quality.I?.TierName}");
+                    ShotLog($"SBTEAR-HERO {entry} area={wArea:0} loose={wLoose} still={wStill} sunk={wSunk:0} float={tm.Float} holes={tm.Holes:0} frames={frames} verts={tm.Verts} spring={probe.SpringVerts} unit={tm.Unit:0.000} tier={Quality.I?.TierName}");
                     probe.Dispose();
                 }
-                else ShotLog($"SBTEAR-HERO {id} - BAD no readable skinned mesh");
+                else ShotLog($"SBTEAR-HERO {entry} - BAD no readable skinned mesh");
                 Arena.ClearOverride();
                 Destroy(v.gameObject);
                 yield return null;
+                } finally { Skins.Choose(G.S, id, prevSkin); }
             }
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }

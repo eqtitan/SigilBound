@@ -100,7 +100,7 @@ namespace Sigilbound.Core
         public static float Radius(string heroId, ColliderSpec c, float len, float girth)
         {
             float fallback = StandardRadius(c, len, girth);
-            if (heroId != null && BodyColliderData.ById.TryGetValue(heroId, out var r))
+            if (heroId != null && Skins.Lookup(BodyColliderData.ById, heroId, out var r)) // a skin key falls back to its hero (Core/Skins.cs)
             {
                 int i = BodyColliderData.Names.IndexOf(c.Name);
                 if (i >= 0 && i < r.Length && r[i] > 0) return r[i];

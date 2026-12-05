@@ -173,6 +173,11 @@ namespace Sigilbound.Core
 
             // Best battle times (Core/BestTimes.cs): "best" from save version 2; a version 1 save simply has none yet.
             s.best = Game.BestFrom(Json.Obj(root, "best"));
+            // Skins (Core/Skins.cs): "skins": { "ulfgar": "silver" }. Every string entry is kept, even a skin this build
+            // doesn't know (a newer build wrote it), so it survives the round trip; Skins.Chosen ignores it here.
+            s.skins = new Dictionary<string, string>();
+            var sk = Json.Obj(root, "skins");
+            if (sk != null) foreach (var kv in sk) if (kv.Value is string sv && sv.Length > 0 && sv.Length <= 40) s.skins[kv.Key] = sv;
 
             var m = Json.Obj(root, "modes");
             if (m != null)
@@ -341,6 +346,9 @@ namespace Sigilbound.Core
             }
             // Best times: written only once one is recorded, which also makes it a version 2 save.
             if (s.best != null && s.best.Count > 0) { root["best"] = Game.BestTo(s.best); root["v"] = Math.Max(s.v, BestTimes.SaveVersion); }
+            // Skins: written only when a hero wears one (saves without it stay as they were).
+            if (s.skins != null && s.skins.Count > 0) { var skins = new Dictionary<string, object>(); foreach (var kv in s.skins) skins[kv.Key] = kv.Value; root["skins"] = skins; }
+            else root.Remove("skins");
             if (!string.IsNullOrEmpty(s.gameVersion)) root["gameVersion"] = s.gameVersion;
 
             if (s.modes != null && s.modes.initialized)

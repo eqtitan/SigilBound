@@ -269,7 +269,11 @@ if (fs.existsSync(hdSrc)) {
   // Textures: one KTX2 per map. index_ktx.txt lists "<id> <maps>" (a albedo, n normal, m mask, o ambient occlusion) so the game asks for no missing file.
   const jobs = [], lines = [];
   const read = (p) => (p ? fs.readFileSync(p) : null);
-  for (const id of ids) {
+  // Hero skins (Core/Skins.cs): "<hero>__<skin>" textures on the hero's own mesh ship without a GLB of their own; the
+  // game reads each map this lists for the skin and takes the rest from the hero.
+  const texOnly = [...texOf.keys()].filter((k) => !ids.includes(k) && k.includes("__") && ids.includes(k.split("__")[0])).sort();
+  if (texOnly.length) console.log(`Skin textures on their hero's mesh: ${texOnly.join(", ")}`);
+  for (const id of [...ids, ...texOnly]) {
     const e = texOf.get(id); if (!e || !e.albedo) continue;
     const mine = [];
     const add = (kind, map, parts, job) => { const key = ktxKey(kind, parts); jobs.push({ key, kind, name: `${id} ${map}`, ...job }); mine.push({ key, map }); };

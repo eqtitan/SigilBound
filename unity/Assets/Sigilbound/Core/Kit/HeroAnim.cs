@@ -55,7 +55,7 @@ namespace Sigilbound.Core
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
-            if (heroId == null || !HdOverrides.TryGetValue(heroId, out var o) || o.Run == null) return HdAliases;
+            if (heroId == null || !Skins.Lookup(HdOverrides, heroId, out var o) || o.Run == null) return HdAliases;
             var d = new Dictionary<string, string>(HdAliases) { ["Run"] = o.Run, ["Run_Back"] = o.Run };
             return d;
         }
@@ -104,7 +104,7 @@ namespace Sigilbound.Core
             // Desync: breathing speed varies +/-8% by hero id, so a lineup never breathes in sync.
             int hsh = 17; foreach (char ch in heroId) hsh = hsh * 31 + ch;
             st.IdleSpeed = 0.92f + (System.Math.Abs(hsh) % 1000) / 1000f * 0.16f;
-            if (HdOverrides.TryGetValue(heroId, out var ov))
+            if (Skins.Lookup(HdOverrides, heroId, out var ov))
             {
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;

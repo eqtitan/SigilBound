@@ -704,12 +704,20 @@ namespace Sigilbound.Client
         // The LOD1 mesh (about 45% of the triangles, PLAN P2-2) on Low and Medium, and for Hollow enemies on every
         // tier (they stand farther from the camera). The LOD is part of the key, so a tier change never reuses a
         // model loaded at the other detail. Heroes without a LOD1 file load the full mesh under the "|l1" key.
-        static string HdKey(string id, Element el, bool titan, bool hollow)
+        // Hero skins (Core/Skins.cs): the player's own heroes wear their chosen skin; Hollow copies, arena rivals and the Titan
+        // never do. Set by App (the save can be replaced by an import, so it is read each time).
+        public static Func<SaveData> SaveOf;
+        public static string SkinOf(Unit unit) => unit != null && unit.Ally && !unit.Rival && !unit.Titan && unit.Template != null ? Skins.ChosenKey(SaveOf?.Invoke(), unit.Template.Id) : null;
+        // A skin's own maps ship as KTX2 under "<hero>__<skin>" (prepare-models); without them the hero's own are used.
+        static bool HasTextures(string fileKey) => _hdKtx != null && _hdKtx.ContainsKey(fileKey);
+        static string HdKey(string id, Element el, bool titan, bool hollow, string skin = null)
         {
             string k = titan ? $"titan|{el}" : hollow ? id + "|hollow" : id; // the Titan's runes take its current element
+            if (!titan && !hollow && !string.IsNullOrEmpty(skin)) k += "|s:" + skin;
+            string gk = !titan && !hollow && _hd != null && _hd.Contains(Skins.FileKey(id, skin)) ? Skins.FileKey(id, skin) : id; // whose GLB (and LOD files) it loads
             // LOD level by tier, enemy and crowd (Core.HdLodRule, step 154): a hero without that LOD file takes the next finer one.
             int level = HdLodRule.Level(Tier, hollow, titan, Crowd);
-            if (_hdLod1 != null && _hdLod2 != null) level = HdLodRule.Available(level, _hdLod1.Contains(id), _hdLod2.Contains(id));
+            if (_hdLod1 != null && _hdLod2 != null) level = HdLodRule.Available(level, _hdLod1.Contains(gk), _hdLod2.Contains(gk));
             if (level == 2) k += "|l2"; else if (level == 1 || (!titan && (hollow || Tier <= 1))) k += "|l1";
             return Tier == 0 ? k + "|lo" : k;
         }
@@ -985,39 +993,48 @@ namespace Sigilbound.Client
 
         // Reads and parses one high-detail model and its textures into the cache (a shared job: it runs
         // once per model, survives the view that asked for it, and can be started early by Preload).
-        static IEnumerator LoadHd(string id, string cacheKey, Element el, bool hollow)
+        static IEnumerator LoadHd(string id, string cacheKey, Element el, bool hollow, string skin = null)
         {
             if (_hdLibs.ContainsKey(cacheKey)) yield break;
             {
                 byte[] glb = null, alb = null, nrm = null, glow = null, maskb = null, lodb = null, matb = null, aob = null;
                 bool low = cacheKey.EndsWith("|lo");
-                int lodLevel = cacheKey.Contains("|l2") && _hdLod2 != null && _hdLod2.Contains(id) ? 2 : (cacheKey.Contains("|l1") || cacheKey.Contains("|l2")) && _hdLod1 != null && _hdLod1.Contains(id) ? 1 : 0;
+                // A skin (Core/Skins.cs) reads its own GLB and maps where it ships them, each falling back to the hero's.
+                string fk = hollow ? id : Skins.FileKey(id, skin);
+                string glbId = _hd.Contains(fk) ? fk : id;
+                string texId = HasTextures(fk) ? fk : id;
+                int lodLevel = cacheKey.Contains("|l2") && _hdLod2 != null && _hdLod2.Contains(glbId) ? 2 : (cacheKey.Contains("|l1") || cacheKey.Contains("|l2")) && _hdLod1 != null && _hdLod1.Contains(glbId) ? 1 : 0;
                 bool wantLod = lodLevel > 0;
-                string maps = null;
-                bool ktx = KtxAvailable && _hdKtx != null && _hdKtx.TryGetValue(id, out maps);
-                yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD.glb"), b => glb = b);
-                if (wantLod) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_LOD{lodLevel}.sbl"), b => lodb = b, true);
+                string maps = null, baseMaps = null;
+                bool ktx = KtxAvailable && _hdKtx != null && _hdKtx.TryGetValue(texId, out maps);
+                if (ktx && texId != id) _hdKtx.TryGetValue(id, out baseMaps);
+                // The KTX2 file of one map: the skin's when it ships that map, else the hero's own (null: neither has it).
+                string Map(string letter, string map) => maps.Contains(letter) ? $"SB_Hero_{texId}_HD_{map}.ktx2" : baseMaps != null && baseMaps.Contains(letter) ? $"SB_Hero_{id}_HD_{map}.ktx2" : null;
+                if (texId != id || glbId != id) Trace($"hd {id} skin {skin}: glb {glbId}, maps {texId}");
+                yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{glbId}_HD.glb"), b => glb = b);
+                if (wantLod) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{glbId}_HD_LOD{lodLevel}.sbl"), b => lodb = b, true);
                 if (ktx)
                 {
                     // KTX2 (prepare-models.mjs): transcoded to a GPU format on a worker, no decode on the main thread,
                     // and the mask is built ahead of time.
-                    yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_albedo.ktx2"), b => alb = b, true);
-                    if (!low && maps.Contains("n")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_normal.ktx2"), b => nrm = b, true);
-                    if (maps.Contains("m")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_mask.ktx2"), b => maskb = b, true);
-                    if (!low && maps.Contains("o")) yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_ao.ktx2"), b => aob = b, true);
+                    yield return ReadRaw(Path.Combine("heroes_hd", $"SB_Hero_{texId}_HD_albedo.ktx2"), b => alb = b, true);
+                    string nf = Map("n", "normal"), mf = Map("m", "mask"), of = Map("o", "ao");
+                    if (!low && nf != null) yield return ReadRaw(Path.Combine("heroes_hd", nf), b => nrm = b, true);
+                    if (mf != null) yield return ReadRaw(Path.Combine("heroes_hd", mf), b => maskb = b, true);
+                    if (!low && of != null) yield return ReadRaw(Path.Combine("heroes_hd", of), b => aob = b, true);
                 }
                 else
                 {
                     // Textures ship as JPEG (blenderforge/compress); PNG is still read for older builds.
-                    yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_albedo.jpg"), b => alb = b);
-                    if (alb == null) yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_albedo.png"), b => alb = b);
+                    yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{texId}_HD_albedo.jpg"), b => alb = b);
+                    if (alb == null) yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{texId}_HD_albedo.png"), b => alb = b);
                     if (!low) // Low draws no normal maps (SetLowDetail), so it doesn't load them
                     {
-                        yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_normal.jpg"), b => nrm = b);
-                        if (nrm == null) yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_normal.png"), b => nrm = b);
+                        yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{texId}_HD_normal.jpg"), b => nrm = b);
+                        if (nrm == null) yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{texId}_HD_normal.png"), b => nrm = b);
                     }
-                    yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_glow.png"), b => glow = b);
-                    if (_hdMat != null && _hdMat.Contains(id)) yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{id}_HD_mat.png"), b => matb = b);
+                    yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{texId}_HD_glow.png"), b => glow = b);
+                    if (_hdMat != null && _hdMat.Contains(texId)) yield return ReadBytes(Path.Combine("heroes_hd", $"SB_Hero_{texId}_HD_mat.png"), b => matb = b);
                 }
                 if (glb == null || alb == null) { yield break; }
                 HdLod lod = null;
@@ -1272,18 +1289,19 @@ namespace Sigilbound.Client
             foreach (var u in units)
             {
                 var (id, el, titan, hollow) = u;
-                string key = HdKey(id, el, titan, hollow);
-                Kick("preload:" + key, () => PreloadOne(titan ? null : id, key, el, hollow));
+                string skin = titan || hollow ? null : Skins.ChosenKey(SaveOf?.Invoke(), id); // the player's heroes, in their chosen skin
+                string key = HdKey(id, el, titan, hollow, skin);
+                Kick("preload:" + key, () => PreloadOne(titan ? null : id, key, el, hollow, skin));
             }
         }
         // id null: the Titan, whose model id comes from titan.json (read with the index).
-        static IEnumerator PreloadOne(string id, string key, Element el, bool hollow)
+        static IEnumerator PreloadOne(string id, string key, Element el, bool hollow, string skin = null)
         {
             yield return EnsureHdIndex();
             if (id == null) id = TitanSpec.Current.Model;
             if (_hd == null || !_hd.Contains(id)) yield break;
             yield return EnsureLibrary("ubc");
-            yield return Shared("hd:" + key, () => LoadHd(id, key, el, hollow));
+            yield return Shared("hd:" + key, () => LoadHd(id, key, el, hollow, skin));
             if (!_hdLibs.ContainsKey(key) && _jobs.TryGetValue("hd:" + key, out var fin) && fin) _jobs.Remove("hd:" + key); // retry on the next request
         }
         // Starts a shared job without waiting for it.
@@ -1308,11 +1326,12 @@ namespace Sigilbound.Client
         static IEnumerator BuildHd(Unit unit, BodySpec body, Transform parent, Action<HeroModel> done, string hdId = null, bool hollow = false, bool titan = false)
         {
             string id = hdId ?? unit.Template.Id;
-            string cacheKey = HdKey(id, unit.El, titan, hollow);
+            string skin = titan || hollow ? null : SkinOf(unit);
+            string cacheKey = HdKey(id, unit.El, titan, hollow, skin);
             yield return EnsureLibrary("ubc");
             var lib = Lib("ubc");
             if (lib == null || lib.Failed || parent == null) { done(null); yield break; }
-            yield return Shared("hd:" + cacheKey, () => LoadHd(id, cacheKey, unit.El, hollow));
+            yield return Shared("hd:" + cacheKey, () => LoadHd(id, cacheKey, unit.El, hollow, skin));
             if (!_hdLibs.TryGetValue(cacheKey, out var bk)) { ForgetHdJobs(cacheKey); done(null); yield break; }
             // Claim it before waiting for a heavy-work frame: an idle model loaded earlier in the run has an old Used time, and
             // the battle start's trim (or another model's load) evicted it during that wait, so the figure fell back to the
@@ -1381,7 +1400,9 @@ namespace Sigilbound.Client
             // Skeleton library (Core.RigProfiles, docs/sigilbound/art/SKELETON_LIBRARY.md): a migrated hero plays the shared
             // Humanoid clips on its own avatar (HumanoidRig); no RigExtras, no DigitigradeLegs, no per-hero clip overrides.
             // If the avatar or the baked clips are missing, the hero falls back to the legacy path below.
-            string profileId = titan ? "titan" : id;
+            // A skin (Core/Skins.cs) looks up its own rig, spring and clip-override entries first, then the hero's.
+            string rigKey = Skins.FileKey(id, skin);
+            string profileId = titan ? "titan" : rigKey;
             HumanoidRig hr = RigProfiles.Migrated(profileId) ? HumanoidRig.Setup(root, holder, RigProfiles.Of(profileId)) : null;
             Trace($"{id}: rig {(hr != null ? "humanoid " + hr.Profile.Skeleton : RigProfiles.Of(profileId) != null ? "LEGACY (humanoid setup failed)" : "legacy")}");
             // Physics standard (Core/Rig/RigPhysics.cs): body colliders and chains on every library rig.
@@ -1422,7 +1443,7 @@ namespace Sigilbound.Client
             // chains of its own). Spring chains in the GLB (sb_* nodes: capes, skirts, tails, hair) collide with it.
             var bodyPhys = root.GetComponent<BodyPhysics>();
             if (bodyPhys == null) { bodyPhys = root.AddComponent<BodyPhysics>(); bodyPhys.Init(holder, RigProfiles.Legacy(profileId)); }
-            if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id, bodyPhys);
+            if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, rigKey, bodyPhys);
             if (Companion.Needed(holder)) root.AddComponent<Companion>().Init(holder);   // a companion in the GLB (Gloam's Wisp)
             if (titan)
             {
@@ -1471,7 +1492,7 @@ namespace Sigilbound.Client
                 model = new HeroModel(holder.gameObject, hr, titan ? (float)(spec.HornWorld / spec.ViewScale) : 2.3f * hgt, style, titan ? TitanAliases() : AnimStyle.HdAliases);
             }
             else model = titan ? new HeroModel(holder.gameObject, anim, (float)(spec.HornWorld / spec.ViewScale), AnimStyle.TitanHd, TitanAliases())
-                               : new HeroModel(holder.gameObject, anim, 2.3f * hgt, AnimStyle.Hd(id), AnimStyle.HdAliasesFor(id));
+                               : new HeroModel(holder.gameObject, anim, 2.3f * hgt, AnimStyle.Hd(id), AnimStyle.HdAliasesFor(rigKey));
             var shown = Reveal(holder, model);
             setupMs += PerfLog.Ms(setupT0);
             Debug.Log($"SBPERF fig {cacheKey}: instantiate {instCtx.Ms:0.0} ms, set-up {setupMs:0.0} ms ({(hr != null ? "humanoid" : "legacy")} rig)");
