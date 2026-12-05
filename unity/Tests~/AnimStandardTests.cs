@@ -19,7 +19,11 @@ static class AnimStandardTests
     // Clips whose contact the hand measure finds (a strike or a melee ultimate). Casts and flurries (Ult_Channel,
     // Ult_Blessing, Ult_Twirl, Ult_Volley, Ult_TwinFlurry) are judged frame by frame; their window is still checked.
     static readonly string[] Measured = { "Sword_Attack", "Punch_Jab", "Punch_Cross", "Spear_Thrust",
-        "Ult_LeapSlam", "Ult_Overhead", "Ult_DashStrike", "Ult_Uppercut", "Ult_GroundPound", "Ult_Whirlwind" };
+        "Ult_LeapSlam", "Ult_Overhead", "Ult_DashStrike", "Ult_Uppercut", "Ult_GroundPound", "Ult_Whirlwind",
+        // heroes' own strikes and melee ultimates (HeroActions, blenderforge/make_hero_clips.py)
+        "Sig_Ashmira_SeedBlade", "Sig_Zephyrine_WindEdge", "Sig_Stormbearer_GaleBash", "Sig_Ilsabet_CometLash",
+        "Sig_Ashmira_Pyre", "Sig_Zephyrine_ThousandWinds", "Sig_Ilsabet_Starfall",
+        "Sig_Ashmira_RisingCut", "Sig_Zephyrine_TwinCut", "Sig_Stormbearer_StormThrust", "Sig_Ilsabet_Backswing" };
 
     public static void Run(Action<bool, string> check)
     {
@@ -178,7 +182,7 @@ static class AnimStandardTests
     }
 
     // ---- the clip file: lengths and forward kinematics of the weapon hands ----
-    static Dictionary<string, double> ClipLengths() => Glb.Load()?.Lengths();
+    internal static Dictionary<string, double> ClipLengths() => Glb.Load()?.Lengths();
 
     sealed class Glb
     {

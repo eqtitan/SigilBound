@@ -1650,3 +1650,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - A Blender round trip of the shared clip file moved Ult_Whirlwind's contact by 2 frames
+- Status: solved
+- Systems: animation, tooling, tests
+- Symptom: after adding 35 hero clips with a make_clips.py-style script (import ubc_anims.glb, add actions, export all), AnimStandardTests failed "Ult_Whirlwind table 0.360 measured 0.380 (-2.0 frames)"; the 59 old clips also came back named "<clip>_Armature" (Blender 4.2 importer, as L106).
+- Cause: re-exporting every clip resamples them; Whirlwind's hand reach has a flat plateau, so float noise moved its first reach maximum. Any round trip can shift a measured contact on a clip nobody meant to touch.
+- Fix: make_hero_clips.py exports only the new Sig_* clips; unity/Tools~/models/merge_clips.mjs copies them into the untouched ubc_anims.glb (gltf-transform, key values copied as they are), so the shared clips stay byte-exact; imported names lose "_Armature".
+- Prevention: add clips to the shared file by merging, never by re-exporting it; AnimStandardTests re-measures every table entry from the file (L118) and catches a moved contact.
+- Related: L118, L106
+- Evidence: branch claude/action-sets-916fd3; node clip_contacts.mjs ubc_anims.glb Ult_Whirlwind (0.360 again after the merge)
+
+## L165 - Lowering the pelvis with fixed leg directions sinks the feet instead of bending the knees
+- Status: solved
+- Systems: animation, character-td
+- Symptom: first action-set mockups: lunges and crouches barely showed; heroes stood almost straight-legged while the pelvis dropped.
+- Cause: make_clips.py-style stance helpers aim thigh and calf along fixed directions, then move the pelvis down or forward; nothing keeps the feet on the floor, so the drop pushes the feet under it (the game's ground clamp hides part of it) and the knees never bend past the authored angle.
+- Fix: make_hero_clips.py plants the feet: a stance names where each foot stands, the pelvis moves, then a two-bone solver aims thigh and calf so the ankle lands on its mark with the knee forward, and the foot is laid flat or rolled onto its toes; moving the hips again re-solves.
+- Prevention: author stances by foot placement (feet(), legs(), crouch() in make_hero_clips.py); probe a key frame's ankle heights before rendering. make_clips.py's shared ultimates still use the old helpers: re-key them on the solver when they are next touched.
+- Related: L046, L118
+- Evidence: make_hero_clips.py _solve(); action-set batch 1 review sheets (scratchpad rev2)
+
+## L166 - Choreography written from Looks.Prop: the real props were a flail, a spear and a staff
+- Status: solved
+- Systems: animation, character-td
+- Symptom: action-set batch 1 clips were written for Ilsabet's "hammer", Stormbearer's sword and Kaelith's "orb"; the renders showed a flail (ball off the little-finger side, so every slam left the ball in the air), a long spear and a long staff swinging across Kaelith's face. An offhand flung level with the weapon arm read as a T-pose. The independent reviewer failed 9 of 15 clips.
+- Cause: Looks.Prop is the weapon family's label (hammer, shield, orb), not the modelled prop; the kit builds what the hero's design text says, and which end of the fist a prop leaves from differs (a flail hangs off the little finger).
+- Fix: rendered every hero first (blenderforge/action_review.py), aimed each prop on every pose (flail() for the chain, the staff upright or at the foe, face_shield() turns a shield's face to the foe), and kept at most one arm level at a time.
+- Prevention: before choreographing a hero, render its idle from the four review cameras and name the prop and the end it leaves the fist from; the reviewer brief names the real props.
+- Related: L008, L004
+- Evidence: scratchpad rev2/*/ review sheets; Fable review batch B (6 PASS, 9 FAIL) and the re-review after the fixes

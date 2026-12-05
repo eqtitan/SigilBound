@@ -16,7 +16,7 @@ namespace Sigilbound.Core
             ["oriel"] = "Ult_Blessing",
             ["vaelith"] = "Ult_DashStrike",
             ["morwenna"] = "Ult_Channel",
-            ["seraphine"] = "Ult_Blessing",
+            ["seraphine"] = "Sig_Seraphine_Requiem",
             ["ulfgar"] = "Ult_LeapSlam",
             ["astrid"] = "Ult_Whirlwind",
             ["caspian"] = "Ult_Blessing",
@@ -37,7 +37,7 @@ namespace Sigilbound.Core
             ["kharra"] = "Ult_GroundPound",
             ["nocturne"] = "Ult_DashStrike",
             ["aelira"] = "Ult_Blessing",
-            ["zephyrine"] = "Ult_Whirlwind",
+            ["zephyrine"] = "Sig_Zephyrine_ThousandWinds",
             ["solenne"] = "Ult_Blessing",
             ["calder"] = "Ult_Blessing",
             ["gideon"] = "Ult_Overhead",
@@ -48,14 +48,14 @@ namespace Sigilbound.Core
             ["wick"] = "Ult_Blessing",
             ["azura"] = "Ult_DashStrike",
             ["pyrrhus"] = "Ult_Overhead",
-            ["kaelith"] = "Ult_Channel",
+            ["kaelith"] = "Sig_Kaelith_EclipseTide",
             ["aurex"] = "Ult_Overhead",
-            ["stormbearer"] = "Ult_Overhead",
+            ["stormbearer"] = "Sig_Stormbearer_Tempest",
             ["vex"] = "Ult_Channel",
             ["saskia"] = "Ult_Blessing",
             ["kasimir"] = "Ult_Whirlwind",
             ["imogen"] = "Ult_Blessing",
-            ["ilsabet"] = "Ult_Overhead",
+            ["ilsabet"] = "Sig_Ilsabet_Starfall",
             ["obrecht"] = "Ult_Whirlwind",
             ["ysabeau"] = "Ult_DashStrike",
             ["wendel"] = "Ult_Blessing",
@@ -68,7 +68,7 @@ namespace Sigilbound.Core
             ["ottavia"] = "Ult_DashStrike",
             ["fabian"] = "Ult_Blessing",
             ["augustin"] = "Ult_Blessing",
-            ["ashmira"] = "Ult_Blessing",   // form 1 "Ripen"; form 2's clip is the form system's
+            ["ashmira"] = "Sig_Ashmira_Ripen",   // form 1 "Ripen" (a support ultimate); form 2's is HeroDef.FormUlt
             ["clemence"] = "Ult_DashStrike",
             ["tindra"] = "Ult_Whirlwind",
             ["ambrose"] = "Ult_Blessing",
@@ -98,9 +98,17 @@ namespace Sigilbound.Core
             ["Ult_Twirl"] = 0.7,
             ["Ult_Blessing"] = 0.62,
             ["Ult_TwinFlurry"] = 0.6,
+            // heroes' own ultimates (HeroActions, blenderforge/make_hero_clips.py; melee ones measured like the shared set)
+            // (support and area ones at their release key: Ripen 20/42, Requiem 20/48, Tempest's slam 22/42, Eclipse Tide 20/48)
+            ["Sig_Ashmira_Ripen"] = 0.476, ["Sig_Ashmira_Pyre"] = 0.5,
+            ["Sig_Zephyrine_ThousandWinds"] = 0.202, ["Sig_Seraphine_Requiem"] = 0.417, ["Sig_Stormbearer_Tempest"] = 0.524,
+            ["Sig_Ilsabet_Starfall"] = 0.489, ["Sig_Kaelith_EclipseTide"] = 0.417,
         };
         // Clips that run in to the target first on a single-target melee ultimate (the rest play in place).
-        public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind" };
+        public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind",
+            "Sig_Ashmira_Pyre", "Sig_Zephyrine_ThousandWinds", "Sig_Ilsabet_Starfall" };
+        // Ultimates a support (ally-targeted) ultimate may play: the shared blessing and the heroes' own support ultimates.
+        public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Seraphine_Requiem" };
         public static string ClipFor(string heroId) => heroId != null && Table.TryGetValue(heroId, out var c) ? c : null;
     }
 }
