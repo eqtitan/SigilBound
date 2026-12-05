@@ -19,6 +19,10 @@ The owner approves every sound by ear. Nothing below ships until the owner has h
   tap's frame, so a sound-only charge would arrive after the picture; it needs a visual charge first (a UI follow-up).
   Per-card reveals in a 10-pull wait for the same reason (the result list appears all at once).
 - `docs/sigilbound/standards/AUDIO_STANDARD.md` written (section 0's gap).
+- Item 2 (UI family) built: `sfx_ui_*` x14 (`make_ui.py`), `Core/UiAudio.cs`; Ui.Button taps (3 variants), chips tick,
+  Back falls, a disabled button answers with a soft deny; login (day 7 bigger), quests, achievements, arena week,
+  essence exchange, training level-ups, gear upgrades and rank-ups have their own sounds; `UiAudioTests`; clips in
+  `laptop_review/audio/ui/`. About 35 KB (perf's model). **Owner GO 2026-12-05, as is.** The battle victory coin is unchanged.
 - APK allowance agreed with perf-devices (2026-12-05, PR #136, PerfBudgets.ApkPlan stage 3): **4.0 MB**, landing after
   rarity bands B1 + B2 (#93, #98) merge. Until then main's estimate stays <= 185.0 MB (about 0.9 MB of room after #119
   and #122), so the summon set (~0.21 MB) and the UI set (~0.15 MB) can go first; voices wait for B1 + B2. Over 4.0 MB:

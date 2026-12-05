@@ -1755,7 +1755,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: make_summon.py shelves everything under 130 Hz down 6 dB (the saturated booms keep their harmonics, which phones do play), turns the booms down, opens the brass filter and raises the bells; summon-measurements.csv records each file's loudness through summon_clips.phone_speaker, and SummonAudioTests requires the phone ladder to rise (0.5 dB tolerance) as well as the full-range one.
 - Prevention: measure every new sound through the phone model as well as full range, and compare the two: a gap over about 1.5 dB means the level lives where phones cannot play it. Give a ladder of sizes a phone-speaker check, not only a loudness target.
 - Related: L170, L171
-- Evidence: unity/Tools~/audio/make_summon.py (build: the 130 Hz shelf), summon_clips.py (phone_speaker), summon-measurements.csv phone_loud400; unity/Tests~/SummonAudioTests.cs
+- Evidence: unity/Tools~/audio/make_summon.py (build: the 130 Hz shelf), summon_clips.py (phone_speaker), summon-measurements.csv phone_loud400; unity/Tests~/SummonAudioTests.cs. Repeat caught by the prevention rule the same day: the first ui_deny (a 150 Hz thump) measured -21 LUFS full range and -40 through the phone model; moved to 440/660 Hz (gap 2.5 dB), and UiAudioTests requires every UI sound within 3 dB on a phone.
 
 ## L174 - Two approved PRs cited an audio standard "section 2" that was never committed
 - Status: solved
