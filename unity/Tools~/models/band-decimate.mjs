@@ -96,9 +96,12 @@ function lockSmallPieces(p, idx, nv, lock) {
   return n;
 }
 
-// The decimation target for a hero from rarity_bands.json and its rarity, or null when it is not listed.
+// The decimation target for a hero from rarity_bands.json and its rarity, or null when it is not listed. A hero on
+// "overUntilRemodel" with a target is trimmed only that far (the band top would break its LOD1 or its tear lines).
 export function bandTarget(bands, rarity, id) {
   if (!bands || !Array.isArray(bands.decimate) || !bands.decimate.includes(id)) return null;
+  const ou = bands.overUntilRemodel && bands.overUntilRemodel[id]; // a partial trim (owner 2026-12-04, L146)
+  if (ou && ou.target) return ou.target;
   const b = bands.bands && bands.bands[rarity];
   return b ? Math.floor(b.max * (bands.trim || 0.98)) : null;
 }
