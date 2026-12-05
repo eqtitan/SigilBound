@@ -2276,3 +2276,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - The shared attack rolls the forearm up to 168 degrees and our skeleton had no twist bones, so elbows pinched to a strap
+- Status: solved
+- Systems: hero-models, rig-runtime, character-td
+- Symptom: Holt and Brega (i3d heroes with thick forearms) pinched at the elbow in Sword_Attack 1-3: the forearm narrowed to a third, a twisted strap at the wrist (candy wrapper).
+- Cause: the clip rolls lowerarm 150-168 degrees about its own axis against the upper arm; with no twist bones, linear blend skinning puts the whole roll at the elbow blend. Steepening the elbow weight blend left a stepped joint and failed review.
+- Fix: Tools~/models/forearm_twist.mjs adds lowerarm_twist_01/02_<s> (1/3, 2/3 along the forearm) and lowerarm_roll_<s> (children of lowerarm, identity rest), shares each forearm vertex's lowerarm weight with the helpers by its place along the forearm, and moves rigid forearm items (a shield, a cauldron) 100% to lowerarm_roll. Client/ForearmTwist.cs (order 50) takes the roll off lowerarm each frame (swing-twist split), gives it to the hand and roll bone exactly and 1/3, 2/3 to the helpers; the helpers' angle stays continuous through crossfades past 180 degrees (kept on last frame's side up to 200, then eased back 24 degrees a frame). tear_check.mjs emulates one frame of it. Run forearm_twist.mjs as a hero build's last step (after face-rig).
+- Prevention: after any rig, measure the forearm section through the attack clips (scratchpad thick.mjs in the PR notes); a hero whose elbow narrows gets twist bones. A hero with twist bones needs its rigid forearm items found on lowerarm_roll by any code that looks for them on lowerarm (PropDrop's shield finder). Check wrists in motion (crossfades into hit clips) in a real build.
+- Related: L008, L039
+- Evidence: fix/holt-nettle-attack-arms (Holt real build 47570257708, Brega review 2026-12-05); branch fix/forearm-twist
