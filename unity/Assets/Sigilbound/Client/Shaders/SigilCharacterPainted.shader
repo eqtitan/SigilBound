@@ -162,6 +162,7 @@ Shader "Sigilbound/CharacterPainted"
             float _SigilStudio;                     // 0..1 hero page studio light (App.HeroCamera eases it in and out)
             float4 _SigilKeyDir, _SigilKeyColor;    // studio key: direction TO the light (world), colour x intensity
             float4 _SigilKickDir, _SigilKickColor;  // back kicker rim: direction TO the light (world), colour x intensity
+            float _SigilClose;                      // 0..1 hero page close-up (App.HeroCamera): a faint front light on dark paint
 
             // Named constants of the upgrade (tuned on the before/after sheet).
             static const float kAoDirect = 0.5;        // share of the AO applied to direct light
@@ -185,6 +186,10 @@ Shader "Sigilbound/CharacterPainted"
             static const float kKickBright = 0.5;      // the kicker eases off on bright paint by up to this share (white shirts, crowns)
             static const float kEnvLift = 0.2;         // share of the lifted highlight colour in the metal reflection (1 = all: pale dark metal)
             static const float kEdgeTrue = 0.8;        // a camera-facing surface counts as at least this "facing" for every edge term
+            static const float kKickBody = 3.0;        // the kicker lights the surface in its own colour: hue x (albedo luminance x this), ...
+            static const float kKickFloor = 0.05;      // ... at least this (so black cloth still gets a tinted edge), at most kKickCap
+            static const float kKickCap = 0.6;
+            static const float kCloseForm = 0.035;     // close-up: front light added on near-black paint so helmets show their planes
             static const float kKickTint = 0.65;       // share of the surface's own hue in the kicker (a white kicker chalked lit edges)
             static const float kRimFacing = 0.3;       // rim left on surfaces that face the camera (the capsule share floods props and cloaks held off the body axis)
 
@@ -311,7 +316,15 @@ Shader "Sigilbound/CharacterPainted"
                 col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + kDarkRim * darkEdge);
                 float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * ao;
                 float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
-                col += _SigilKickColor.rgb * lerp(float3(1.0, 1.0, 1.0), hue, kKickTint) * kick * (0.45 + 0.55 * albedo) * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
+                // The kicker multiplies the surface's colour (reviewer, run 47545360463: as an added near-white it replaced the
+                // colour of a dark prop: Odo's club head from behind read as a white stone, not mossy wood).
+                float lumNow = dot(albedo, float3(0.2126, 0.7152, 0.0722));
+                float3 kickBody = lerp(float3(1.0, 1.0, 1.0), hue, kKickTint) * clamp(lumNow * kKickBody, kKickFloor, kKickCap);
+                col += _SigilKickColor.rgb * kickBody * kick * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
+                // Close-up form light: near-black paint (a black helmet) gets a faint light from the camera's side, in its own
+                // hue, so its planes show; mid and bright paint is untouched (Aldric and Ulfgar were black blobs in close-up).
+                float3 frontDir = normalize(float3(_SigilKeyDir.x * 0.3, 0.35, _SigilKeyDir.z));
+                col += lerp(float3(1.0, 1.0, 1.0), hue, 0.5) * (kCloseForm * _SigilClose * studio * darkness * ao * saturate(dot(n, frontDir) * 0.7 + 0.3));
                 col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft);
 
                 col += _GlowColor.rgb * mask.b;

@@ -30,7 +30,9 @@ namespace Sigilbound.Client
         // The close-up follows the hero's Head bone (HeadTop is a fixed marker at standing height: heroes in a crouched fighting
         // stance had their head low or out of frame, run 47514578421). The window is CloseWindow x the hero's height tall,
         // centred a little above the bone (it sits at the base of the skull); the camera then glides with the head.
-        const float CloseWindow = 0.36f, CloseAboveBone = 0.05f, CloseFollow = 5f;
+        const float CloseWindow = 0.36f, CloseAboveBone = -0.04f, CloseFollow = 5f;   // centred a little under the bone: the head sits in the upper half
+        const float ClosePitch = -2f;   // the close-up looks from just below eye level (from above, a bowed head hid the eyes)
+        static readonly int CloseId = Shader.PropertyToID("_SigilClose"); float _closeLight;
         Transform _heroHead; string _heroHeadKey = ""; Vector3 _closeRef, _closeAt, _closeEye, _closeTarget;
         const float CloseFov = 20f;      // a longer lens for the close-up: flatter, portrait-like proportions
         const float CloseKey = 1f, CloseKick = 1f;   // the close-up's key and kicker, relative to the full-body page (a boost blew whites)
@@ -82,7 +84,7 @@ namespace Sigilbound.Client
                 var pts = new List<V3>();
                 foreach (float k in new[] { -w, w }) { pts.Add(new V3(c.x + k, bottom, c.z)); pts.Add(new V3(c.x + k, ceil, c.z)); }
                 float fov = _heroClose ? CloseFov : HeroFov;
-                var view = BattleLine.Fit(pts, 0, HeroPitch, fov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
+                var view = BattleLine.Fit(pts, 0, _heroClose ? ClosePitch : HeroPitch, fov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
                 Arena.TeamView = (Arena.ToUnity(view.Eye), Arena.ToUnity(view.Target), fov);
                 _closeEye = Arena.TeamView.Value.eye; _closeTarget = Arena.TeamView.Value.target;
             }
@@ -104,6 +106,8 @@ namespace Sigilbound.Client
         {
             _studio = Access.ReduceMotion ? (on ? 1f : 0f) : Mathf.MoveTowards(_studio, on ? 1f : 0f, Time.unscaledDeltaTime * 3f);
             Shader.SetGlobalFloat(StudioId, _studio);
+            _closeLight = Access.ReduceMotion || InShots ? (on && _heroClose ? 1f : 0f) : Mathf.MoveTowards(_closeLight, on && _heroClose ? 1f : 0f, Time.unscaledDeltaTime * 3f);
+            Shader.SetGlobalFloat(CloseId, _closeLight);
             if (_studio <= 0f && !on) { Shader.SetGlobalColor(KickColId, Color.black); return; }
             var el = _lineup.Count == 1 && _lineup[0] && _lineup[0].Unit != null ? Palette.Element(_lineup[0].Unit.El) : Color.white;
             Shader.SetGlobalVector(KeyDirId, new Vector3(-0.5f, 0.7f, -0.55f).normalized);       // upper left, in front of the hero
