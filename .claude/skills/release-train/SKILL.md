@@ -33,16 +33,23 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
    - List open PRs (`gh pr list --state open`) and read STAGES.md.
    - Pick 2-5 PRs for the stage. Player-facing fixes the owner is waiting for come first, then the oldest of a group.
      Prefer PRs that touch different files; PRs of one group (hero batches) go in oldest-first order.
-   - **Reserve lesson ids** for each PR from main's last id (`grep '^## L' docs/sigilbound/brain/LESSONS.md | tail -1`),
-     write them in "Next stage", and tell each PR's session its ids. This ends the renumber-on-merge loop (L013).
+   - **Lesson ids need no reservation and no hand renumbering** (L164): every branch numbers its lessons from main's
+     last id, and `node tools/release/lessons-merge.mjs` gives them their final ids when the stage is built (step 2).
+     Preview a PR with `node tools/release/lessons-merge.mjs origin/<branch> --dry-run`.
    - **Art or not** (owner rule 2026-12-04, ORG.md §6): read each PR's `stage:*` label (or run
      `node tools/release/stage-labels.mjs --prs a,b,c`). All `stage:auto-ok` and no `owner-hold` = an **auto stage**:
      no owner question, it merges at step 4 once every gate passed. Any `stage:art`, `stage:balance` or `stage:store`
      = an **owner stage**: ask with AskUserQuestion: "Stage S: #a, #b, #c. Merge as one stage?" (recommended first).
      Prefer not to mix: an art PR in a stage makes the whole stage wait.
 2. **Build the stage candidate** (owner decision 2026-12-02: test before testers get it). The lead combines the stage
-   on a branch `stage/S` from main: merge each PR in plan order, resolve conflicts (Changelog: main's entries, the
-   PR's on top; renumber lesson ids to the reservation). Each step is a commit, so each PR can later merge at its own
+   on a branch `stage/S` from main: merge each PR in plan order with `git merge --no-ff --no-commit origin/<branch>`, then
+   `node tools/release/lessons-merge.mjs`: it merges LESSONS.md and MAP.md, gives the PR's new lessons the next free
+   ids, rewrites those ids on the lines the PR added in its other files, stages the result and prints the id map (put
+   the map in the stage notes and tell the PR's session). It also moves the PR's new What's New entries to the top of `Changelog.txt` with the
+   merge date (`--date YYYY-MM-DD` to set it). `Tests~/Program.cs`, the why-notes, the character-TD log and the
+   standards index keep both sides by themselves (`.gitattributes` merge=union); `tear_baseline.txt` value lines stay a
+   human decision. Resolve whatever
+   real conflicts remain, then `git commit`. Each step is a commit, so each PR can later merge at its own
    step. Push the steps to the PR branches (each PR's head becomes its step).
 3. **Gate the candidate.** CI `checks` must be green on every step's exact commit (inside a Claude session that is the
    test gate; the owner can also run `tools/run-gates.ps1 -Ref <sha>`). Then one real build (workflow_dispatch) on the
