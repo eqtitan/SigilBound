@@ -30,6 +30,10 @@ The owner approves every sound by ear. Nothing below ships until the owner has h
   Medium/Low (SBBUDGET audio=). The Tests~ "apk budget" line does not see audio (its "rest" is a fixed number), so
   each audio PR also quotes its own seconds x import quality figure; check the android job's real "APK:" line after
   the first audio merge (L080).
+- Size model (perf-devices, PR #136 commit 323a4732, Core/AudioSize): seconds x channels x (32 + 64 x q) kbps / 8 x
+  0.5636, fitted on build 848 (Unity's Vorbis q0.5 is about 36 kbps a channel, not the 64 used in section 8, which runs
+  about 1.8x high). Section 8's 3.3-4.5 MB is probably 2-2.5 MB in the APK; the 4 MB allowance stays. Items 1 and 2
+  (PR #138) come to about 0.15 MB by this model. Once #136 is on main, quote its "apk budget" audio line.
 - Live-ops event cues (live-ops planner, 2026-12-05): keys `music_event_hunt`, `music_event_rift`,
   `music_event_bossrush`, `music_event_titan_season`, `music_event_festival` are signed off; a missing file plays the
   normal music. They belong to item 5 as ~40 s layers over existing tracks (~0.25 MB each); post-launch ones may
