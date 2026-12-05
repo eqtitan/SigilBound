@@ -59,8 +59,12 @@ namespace Sigilbound.Core
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
-            if (heroId == null || !HdOverrides.TryGetValue(heroId, out var o) || o.Run == null) return HdAliases;
-            var d = new Dictionary<string, string>(HdAliases) { ["Run"] = o.Run, ["Run_Back"] = o.Run };
+            var set = HeroActions.For(heroId);
+            string run = set?.Run ?? (heroId != null && HdOverrides.TryGetValue(heroId, out var o) ? o.Run : null), walk = set?.Walk;
+            if (run == null && walk == null) return HdAliases;
+            var d = new Dictionary<string, string>(HdAliases);
+            if (run != null) { d["Run"] = run; d["Run_Back"] = run; }
+            if (walk != null) d["Walk_Loop"] = walk;   // a hero's own walk (HeroActions) answers for the shared one
             return d;
         }
         public static bool HdGrips(string heroId)

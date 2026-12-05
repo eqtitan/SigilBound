@@ -1090,6 +1090,45 @@ wynn_win(26, 0.4); key(32)
 wynn_win(30, 0.8); key(40)
 finish()
 
+# ---- Wynn's falconer hold through the shared clips (regen-a's blocking fix: the bird lies on its side whenever the left
+# fist hangs). Each shared clip is copied frame by frame, every bone as the original, except the left arm, which is
+# re-posed into the falconer hold in the body's facing - so feet, hips and the reaction itself are untouched.
+def chest_yaw_q():
+    fwd = (mw @ arm.pose.bones["spine_03"].matrix).to_quaternion() @ (mw @ arm.pose.bones["spine_03"].bone.matrix_local).to_quaternion().inverted() @ Vector((0, -1, 0))
+    fwd.z = 0
+    if fwd.length < 1e-4: return Quaternion()
+    return Vector((0, -1, 0)).rotation_difference(fwd.normalized())
+
+def falconer_layer(src, name):
+    sa = next((a for a in existing if a.name == src), None)
+    if sa is None: print("[hero-clips] no source clip", src, flush=True); return
+    f0, f1 = int(sa.frame_range[0]), int(sa.frame_range[1])
+    act = new_action(name)
+    curves = {}
+    for fc in sa.fcurves:
+        mt = re.match(r'pose\.bones\["(.+)"\]\.(rotation_quaternion|location|scale)$', fc.data_path)
+        if mt: curves[(mt.group(1), mt.group(2), fc.array_index)] = fc
+    for f in range(f0, f1 + 1):
+        # read the shared clip's own curves (a scene re-evaluation after an action switch kept the last pose)
+        reset()
+        for pb in arm.pose.bones:
+            q = [curves[(pb.name, "rotation_quaternion", i)].evaluate(f) if (pb.name, "rotation_quaternion", i) in curves else pb.rotation_quaternion[i] for i in range(4)]
+            pb.rotation_quaternion = Quaternion(q)
+            if any((pb.name, "location", i) in curves for i in range(3)):
+                pb.location = Vector([curves[(pb.name, "location", i)].evaluate(f) if (pb.name, "location", i) in curves else 0.0 for i in range(3)])
+        upd()
+        # held in the body's facing, not the chest's: the shared jog swings the chest enough to carry the bird across it
+        aim("upperarm_l", V(0.75, -0.45, -0.5)); aim("lowerarm_l", V(0.45, -0.9, 0.02))
+        point_weapon("l", V(0.15, 0, 1)); grip("l", 0.8)
+        for pb in arm.pose.bones:
+            pb.keyframe_insert("rotation_quaternion", frame=f, group=pb.name)
+            if pb.name == "pelvis": pb.keyframe_insert("location", frame=f, group=pb.name)
+    finish()
+
+for src, name in (("Jog_Fwd_Loop", "Sig_Wynn_Run"), ("Walk_Loop", "Sig_Wynn_Walk"), ("Hit_Chest", "Sig_Wynn_Hit"),
+                  ("Hit_Head", "Sig_Wynn_HitHead"), ("Hit_Kneel", "Sig_Wynn_HitKneel")):
+    falconer_layer(src, name)
+
 # ==================================================================== own idles (ACTION_SETS.md: Legendary and each Mythical form)
 # 2 s loops (60 frames) that end on their first pose; feet stay planted (the leg solver re-plants them after every hip move).
 # Each one breathes (chest rise, a small dip) and shifts the weight with the hero's own character; the hero also readies in it.
