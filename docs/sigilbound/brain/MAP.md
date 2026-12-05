@@ -27,7 +27,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 L150 L158 L159 L163 L169 |
 | tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L164 L165 L168 L172 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 |
-| audio | music, ambience beds, crossfades, ducking, positional scene loops: Client/Sound.cs + Sound.Scene.cs, Core/SceneAudioRules.cs, Tools~/audio (scene_audio.py, make_*.py), shared mixer docs/sigilbound/audio/MIXER.md, Tests~/SoundTests.cs + SceneAudioTests.cs; effects: Client/Sound.cs buses and cues, Resources/Audio, Tools~/audio (sfx_fix, sfx_ult, sfx_audit, sfx_render), SfxLoudnessTests, SoundTests, AUDIO_STANDARD, Tests~/SoundTests.cs + SceneAudioTests.cs + SummonAudioTests.cs, summon reveals Core/RevealAudio.cs + Tools~/audio/make_summon.py, standard docs/sigilbound/standards/AUDIO_STANDARD.md | L055 L164 L165 L166 L167 L168 L169 L119 L170 L171 L172 L173 L174 |
+| audio | music, ambience beds, crossfades, ducking, positional scene loops: Client/Sound.cs + Sound.Scene.cs, Core/SceneAudioRules.cs, Tools~/audio (scene_audio.py, make_*.py), shared mixer docs/sigilbound/audio/MIXER.md, Tests~/SoundTests.cs + SceneAudioTests.cs; effects: Client/Sound.cs buses and cues, Resources/Audio, Tools~/audio (sfx_fix, sfx_ult, sfx_audit, sfx_render), SfxLoudnessTests, SoundTests, AUDIO_STANDARD, Tests~/SoundTests.cs + SceneAudioTests.cs + SummonAudioTests.cs, summon reveals Core/RevealAudio.cs + Tools~/audio/make_summon.py, standard docs/sigilbound/standards/AUDIO_STANDARD.md, per-hero ults Core/UltAudio.cs + Tools~/audio/make_hero_ults.py + HeroUltAudioTests | L055 L164 L165 L166 L167 L168 L169 L119 L170 L171 L172 L173 L174 L175 |
 
 ```mermaid
 graph LR
@@ -51,6 +51,7 @@ graph LR
   L119 --> L170[L170 pots and pans: layers summing past full scale]
   L170 --> L171[L171 mono measures 3 LU quiet]
   L170 --> L172[L172 levels drift after limiter and encode]
+  L170 --> L175[L175 a click on the bloom of every ultimate]
   L142 --> L148[L148 edge check missed the bottom and real shapes]
   L011 --> L149[L149 panel on top did not block taps]
   L146 --> L150[L150 clock counted thinking at the speed]
