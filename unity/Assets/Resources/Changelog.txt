@@ -5,8 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-05 | A solid Odo
+## 2026-12-05 | A solid Odo, a new Juno
 fix: Odo is rebuilt as one solid figure: his back is closed, and his club rides upright between his shoulder blades.
+fix: Juno now looks like her card: no veil, a dark bob, a crimson robe with a gold collar and a long skirt that moves.
 
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.

@@ -5,5 +5,6 @@
   "odo": { "eyes": [[-0.0565, 1.6685], [0.0545, 1.6685]], "eye": [0.02, 0.011], "mouth": [0.001, 1.581], "mouthW": 0.15, "chin": 1.436 },
   "hask": { "none": "closed helmet: only a visor slit" },
   "maelis": { "none": "shark head: the face is a fin and a jaw, not a human face; needs its own jaw rig" },
-  "ashmira": { "eyes": [[-0.035, 1.695], [0.0325, 1.695]], "eye": [0.02, 0.01], "mouth": [0.0, 1.636], "mouthW": 0.042, "chin": 1.594 }
+  "ashmira": { "eyes": [[-0.035, 1.695], [0.0325, 1.695]], "eye": [0.02, 0.01], "mouth": [0.0, 1.636], "mouthW": 0.042, "chin": 1.594 },
+  "juno": { "eyes": [[-0.055, 1.7125], [0.034, 1.7125]], "eye": [0.018, 0.008], "mouth": [0.0, 1.636], "mouthW": 0.062, "chin": 1.5925 }
 }

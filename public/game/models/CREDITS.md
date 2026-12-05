@@ -100,6 +100,13 @@ reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same te
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
 
+## Juno Ashveil (regenerated from her portrait card, 2026-12-05)
+
+Juno was rebuilt from a new front image made with Google Gemini (a project-written prompt from her portrait card) and
+turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same terms as above; her face was given a detail pass from two
+Gemini edits of close-up renders of her own model. Her skirt is built in code from a swatch made from her concept. Build:
+`unity/Tools~/blenderforge/build_juno.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/juno/`.
+
 ## Odo Mudlark (regenerated as a solid, 2026-12-05)
 
 Odo was rebuilt from new front images made with Google Gemini (project-written prompts from his portrait card: the body
