@@ -1,7 +1,7 @@
 # Systems map
-
+ L147
 Which lessons belong to which system, and how systems connect. Read the rows for what you are about to touch.
-
+ L147
 | System | What it covers | Lessons |
 |---|---|---|
 | hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L142 L144 L145 L146 |
@@ -64,6 +64,7 @@ graph LR
   L122 --> L145[L145 offline tear line is not an in-game gate]
   L144 --> L146[L146 a 41% band trim is not a 4% trim]
   L145 --> L146
+  L146 --> L147[L147 tear check ok passed visibly damaged trims]
   L018 --> L039[L039 physics standard]
   L036 --> L039
   L039 --> L040[L040 classifier limits]
