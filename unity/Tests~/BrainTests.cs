@@ -28,6 +28,22 @@ static class BrainTests
         var ids = heads.Cast<Match>().Select(m => m.Groups[1].Value).ToList();
         check(ids.Count > 0, "brain: has lessons");
         check(ids.Distinct().Count() == ids.Count, "brain: lesson ids are unique");
+        // Files merged with merge=union (.gitattributes, L164) keep both sides' lines, so the same line from two branches would
+        // stay twice without a conflict: a test suite running twice, or a rule listed twice. No whole-line suite call repeats.
+        var prog = Find("unity/Tests~/Program.cs");
+        if (prog != null)
+        {
+            var calls = Regex.Matches(File.ReadAllText(prog), @"^[ \t]+(\w+)\.Run\(Check\);[ \t]*\r?$", RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            var twice = calls.GroupBy(c => c).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            check(calls.Count > 20 && twice.Count == 0, "brain: no test suite is called twice in Program.cs (a union merge keeps both sides' lines)" + (twice.Count > 0 ? ": " + string.Join(", ", twice) : ""));
+        }
+        var attrs = Find(".gitattributes");
+        if (attrs != null)
+            foreach (var line in File.ReadAllLines(attrs).Where(l => l.Contains("merge=union")))
+            {
+                var uf = Find(line.Split(' ')[0]);
+                check(uf != null && !Regex.IsMatch(File.ReadAllText(uf), @"^(<<<<<<<|=======|>>>>>>>)( |\r?$)", RegexOptions.Multiline), $"brain: {line.Split(' ')[0]} (merge=union) exists and holds no conflict markers");
+            }
         check(ids.Select((id, i) => int.Parse(id.Substring(1)) == i + 1).All(b => b), "brain: lesson ids are sequential from L001");
         string[] fields = { "Status", "Systems", "Symptom", "Cause", "Fix", "Prevention", "Related", "Evidence" };
         var bodies = Regex.Split(text, @"^## L\d{3} - .+$", RegexOptions.Multiline).Skip(1).ToList();
