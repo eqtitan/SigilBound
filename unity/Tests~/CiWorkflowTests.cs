@@ -106,9 +106,9 @@ static class CiWorkflowTests
         check(!Regex.IsMatch(y, @"\$\{[A-Za-z_]+:-[^}\n]*'[^}\n]*\}"), "ci workflow: no apostrophe inside a ${VAR:-default} in a run block (bash reads it as a quote)");
         check(Job("proof-run").Contains("inputs.task == 'proof'") && !Job("proof-run").Contains("needs:"),
             "ci workflow: a proof run is marked by the proof-run job from its start (the auto-revert skips it)");
-        string core = File.ReadAllText(Path.Combine(repo, "tools", "release", "rollback-core.mjs"));
+        string rollbackCore = File.ReadAllText(Path.Combine(repo, "tools", "release", "rollback-core.mjs"));
         string ar = File.ReadAllText(Path.Combine(repo, "tools", "release", "auto-revert.mjs"));
-        check(core.Contains("export const isBuildDispatch") && core.Contains("ran(\"proof-run\")") && ar.Contains("isBuildDispatch("),
+        check(rollbackCore.Contains("export const isBuildDispatch") && rollbackCore.Contains("ran(\"proof-run\")") && ar.Contains("isBuildDispatch("),
             "ci workflow: the auto-revert never counts a proof dispatch on main as a build");
         string rb = Path.Combine(repo, ".github", "workflows", "sigilbound-rollback.yml");
         string rby = File.Exists(rb) ? File.ReadAllText(rb).Replace("\r\n", "\n") : "";
