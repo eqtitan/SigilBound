@@ -1650,3 +1650,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - Vex's flat robe planes were sparse geometry, not normals, and his sleeve shards were one triangle from the arm to the leg
+- Status: open
+- Systems: character-td
+- Symptom: model-finish list (owner, 2026-12-04): large flat facets on Vex's robe (and Azura's gown), and small detached dark shards under Vex's outstretched sleeve. The review note blamed face normals on the image-to-3D soup (the step-133 weld). tear_check showed no loose pieces near the sleeves.
+- Cause: the weld already gives Vex smooth normals at build time, and Azura's gown is only 2% flat-shaded; the planes are geometry (Vex 7,812 positions for 15k triangles, Azura 3 m2 of gown on 2,904 triangles). The shards were one 31 cm triangle with a corner on upperarm_r and two on a thigh (it stretches into a spike whenever the arm moves) plus tatter cards hanging under both sleeves with every corner on the arm bones (they swing out with the arm); both are attached, so the loose-piece check never saw them.
+- Fix: piece_fix.mjs ops dropCross (triangles joining an arm bone and a leg bone) and dropHang (arm-bone triangles wholly below a height); densify.mjs refines edges over a per-hero threshold with curved PN-triangle midpoints, crack-free across UV seams and soup copies, appending vertices so face_lock.json and other index tools still fit. Vex 15,462 -> 21,007 triangles (into the Legendary band), offline tear area 13,312 -> 13,578, no loose pieces; AO re-baked.
+- Prevention: before blaming normals, check the flat share AND the triangle density of the region; look for cross-limb triangles (a corner on an arm and a corner on a leg) when a shard follows an arm; piece ops on a soup run before densify (densify re-cuts triangles).
+- Related: L081, L085, L065
+- Evidence: branch aaa/vex-azura-facets; docs/sigilbound/art/rollout/model-finish/vex_shards_robe_before_after.jpg
