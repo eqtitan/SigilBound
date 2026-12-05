@@ -33,6 +33,9 @@
 # chains and the body (waistband, cape root) in Sword_Attack and Death01, the Leofric case above; sunk 42 offline is the
 # unsimulated cape and skirt lying in Death01 (game 20). Float 2162 in that build was her cape, hanging 6 cm behind her
 # back with nothing joining it; the shoulder mantle's back edge now lies on the cape root (float 0).
+# azura again 2026-12-05 (round 5): area 1847 in Sword_Attack 2 and 5 is her long back hair lengthening along her bent back
+# (its lower end now follows the pelvis; tied to the chest it swung out behind her hip as a block in every idle frame).
+# Frames looked at (tear_view Sword_Attack 2-3 back and battle, colour strips): it reads as hair on her back, nothing torn.
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -47,7 +50,7 @@ aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
-azura area=1201 loose=0 still=0 sunk=42 float=0 holes=0
+azura area=1848 loose=0 still=0 sunk=39 float=0 holes=0
 barley area=23881 loose=0 still=0 sunk=45 float=40 holes=3644
 bastian area=1020 loose=63 still=51 sunk=24 float=256 holes=7819
 benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
