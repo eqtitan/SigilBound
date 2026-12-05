@@ -1,6 +1,6 @@
 # Live ops: the 12-week launch calendar and the systems to run it
 
-Status: **plan and event table written 2026-12-05 (live-ops lane). Waiting on the owner's GO / NO-GO.** Nothing here changes
+Status: **owner GO 2026-12-05 on L1-L6, all as recommended (section 11).** Build LO1-LO4 in order after RETENTION R1-R4. The visible event UI and the Titan Season balance each come back to the owner as a final real-build before/after for GO before they ship. Nothing here changes
 the game yet: `Core/LiveOps.cs` holds the table and its rules, but no screen or game rule reads it, and with no launch date set
 no event is ever active. Every balance and economy number below needs the owner's GO before any stage builds it.
 
@@ -248,7 +248,9 @@ Messages sent with the draft calendar (shared notes: `live-ops-plan.md`). Replie
 
 ## 11. Owner decisions (for the GO / NO-GO)
 
-| # | Decision | Recommendation |
+Owner answer 2026-12-05: **GO on every decision as recommended** (the right-hand column is now the decision; L2 is pause-only).
+
+| # | Decision | Decision (2026-12-05) |
 |---|---|---|
 | L1 | The 12-week calendar and its six featured Legendaries (section 3) | As listed |
 | L2 | Optional signed "disable or delay only" remote file on the GitHub release (7.1) | Yes (store-launch: allowed as data only, with a PRIVACY.md line) |
