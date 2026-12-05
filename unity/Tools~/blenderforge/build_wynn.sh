@@ -104,3 +104,6 @@ echo "built $W/final/SB_Hero_wynn_HD.glb"
 # texels located by rendering side_l/side_r with triangle ids):
 #   python models/seed_repaint.py heroes_hd/SB_Hero_wynn_HD_albedo.jpg 0.483,0.476 0.475,0.448 0.474,0.438 0.477,0.430 0.542,0.219
 #   then compress-textures.py and bake-maps --force.
+# And the pale flecks on the hair crown (located by a top-down triangle-id render of the head):
+#   python models/seed_repaint.py heroes_hd/SB_Hero_wynn_HD_albedo.jpg 0.198,0.025 0.195,0.028 0.428,0.034 0.431,0.033 \
+#     0.246,0.991 0.248,0.987 0.539,0.325 0.540,0.319 0.545,0.323 0.542,0.318 0.543,0.321 0.532,0.306 --sat 0.24 --hi 0.62
