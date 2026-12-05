@@ -36,3 +36,4 @@ Front-facing T-pose, nothing held, mouth closed, the skirt removed or cut at the
 |---|---|---|---|
 | 2026-12-05 | concepts, two per hero | 10 images | 40 c |
 | 2026-12-05 | T-pose base bodies | 5 images | 20 c |
+| 2026-12-05 | part images (helm, shields, swords, bedroll, drum, stick, harps, trident): `parts.jpg` | 11 images | 44 c |
