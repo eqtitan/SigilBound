@@ -47,6 +47,10 @@ name: Sigilbound Unity
 #   build-apk and stage candidate runs always run the whole tour. About 33 minutes instead of 87. The proof-run job marks
 #   the run, so the auto-revert never counts a proof on main as a build. linux-preview may run on the owner's laptop
 #   (input "runner", job pick-runner; tools/runner/README.md); every other job, and every release run, stays on GitHub's runners.
+# - The whole smoke tour runs as two halves side by side (L227): linux-preview shoots the screens half
+#   (-sbShotsHalf=screens) and the motion-tour job the motion half (-sbShotsHalf=motion: beat, pilot, moves, capes,
+#   puzzle, forms, clip check, maps, LOD, faces, low tier). Both are gates: nothing is published unless both passed.
+#   Shots: sigilbound-unity-smoke and sigilbound-unity-motion. A short proof tour has no motion job.
 # - Unity Library cache (L079, L219): keyed by Unity version + packages + the tracked asset tree, computed once before the
 #   build; restored on every ref from main's newest entry, saved on main only after a successful build, and older entries
 #   of the same platform are deleted, so there is one Library per platform (about 4.3 GB of the 10 GB limit).
@@ -121,7 +125,7 @@ jobs:
           TOUR: ${{ (inputs.full_tour || inputs.scenes) && 'the whole tour' || 'the short proof tour (Home, a hero page, a battle, the clip heroes); full_tour runs everything' }}
         run: |
           { echo "### Proof run (no APK, nothing published)"
-            echo "checks, linux-preview (build, smoke tour), display-matrix, layout-tours (battle layout and phone tours)."
+            echo "checks, linux-preview (build, smoke tour), display-matrix, layout-tours (battle layout and phone tours); with full_tour also motion-tour."
             echo "Smoke tour: $TOUR"
             echo "Skipped: android, windows, publish-android, release-check, night and perf tours, unity-preview."
             echo "Clip heroes: ${CLIP:-the newest changelog entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."; } >> "$GITHUB_STEP_SUMMARY"
@@ -732,7 +736,10 @@ jobs:
           if [ -n "$CLIP_HEROES" ]; then
             if [[ "$CLIP_HEROES" =~ ^[a-z]+(,[a-z]+)*$ ]]; then EXTRA+=("-sbClipHeroes=$CLIP_HEROES"); echo "Clip tour heroes: $CLIP_HEROES"; else echo "::error::clip_heroes must be comma-separated lower-case hero ids"; exit 1; fi
           fi
-          if [ -n "$PROOF_SHORT" ]; then EXTRA+=(-sbShotsProof); echo "Short proof tour (Home, a hero page, a battle, the clip heroes); full_tour runs everything"; fi
+          # The whole tour runs as two halves side by side (L227): this step shoots the screens half (every screen, gallery,
+          # battle, story, lairs, skies, scenes, creature, Titan); the motion-tour job shoots the motion passes.
+          if [ -n "$PROOF_SHORT" ]; then EXTRA+=(-sbShotsProof); echo "Short proof tour (Home, a hero page, a battle, the clip heroes); full_tour runs everything"
+          else EXTRA+=(-sbShotsHalf=screens); echo "Screens half of the tour (the motion half runs in the motion-tour job)"; fi
           # Software GL (llvmpipe) is slow but enough for the tour. -force-glcore avoids Vulkan.
           # unity-run-watched.sh = timeout LIMIT, plus: a player whose main thread stopped (ShotsMode's SBSTALL lines) is
           # stopped after 4 minutes, not 25, with every thread's native stack in unity-smoke/stacks.txt (L045, build 229);
@@ -1023,11 +1030,100 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # The motion half of the smoke tour as its own job, beside linux-preview's screens half (L227): the beat tour, pilot tour
+  # and move checks, capes, puzzle, forms, the clip check with its tear detector, maps, LOD, faces and the low-tier battle
+  # (-sbShotsHalf=motion). It is a gate like the screens half: outputs.motion holds the publish. Same start as
+  # display-matrix: waits for linux-preview's Linux build, no Unity, no licence seat, always on a GitHub runner. Skipped
+  # for a short proof tour, which runs its own clip check inside linux-preview.
+  motion-tour:
+    needs: [checks, secrets, android]
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.task == 'proof' && !inputs.full_tour && !inputs.scenes) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      motion: ${{ steps.motion.outputs.motion }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install xvfb and Mesa software OpenGL
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+              xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libglu1-mesa libxrandr2 libxcursor1 libxi6 libxinerama1 libasound2t64 gdb \
+              && break
+            sleep 20
+          done
+          command -v xvfb-run
+      - name: Image readers for the smoke gate's magenta check (tools/shot-magenta.mjs, L101)
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/imgjs" jpeg-js@0.4.4 pngjs@7.0.0
+      - name: Wait for linux-preview's Linux build
+        # As in display-matrix: polls this run's artifacts every 20 s (up to 70 minutes) and stops at once when linux-preview
+        # ended without a build.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for i in $(seq 1 210); do
+            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "sigilbound-linux-preview" and .expired == false)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
+            if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
+            ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
+            if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no motion tour"; exit 1; fi
+            sleep 20
+          done
+          echo "::error::No Linux build after 70 minutes"; exit 1
+      - name: The Linux build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sigilbound-linux-preview
+      - name: Unzip it
+        run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
+      - name: Motion half of the smoke tour (beat, pilot, moves, capes, puzzle, forms, clip check, maps, LOD, faces, low tier)
+        id: motion
+        # Same player, limit, watchdog and gate as the screens half in linux-preview (tools/unity-run-watched.sh,
+        # tools/unity-smoke-check.sh, which asks a "SBHALF motion" log for each of its passes). Shots go to unity-smoke/.
+        timeout-minutes: 75
+        env:
+          CLIP_HEROES: ${{ github.event_name == 'workflow_dispatch' && inputs.clip_heroes || '' }}
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/imgjs/node_modules"
+          OUT="$PWD/unity-smoke"; rm -rf "$OUT" && mkdir -p "$OUT"
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          START=$(date +%s); EXTRA=(-sbShotsHalf=motion); LIMIT=3300
+          # Hero ids only (lower-case letters and commas): the value is passed to the player as one argument, never run.
+          if [ -n "$CLIP_HEROES" ]; then
+            if [[ "$CLIP_HEROES" =~ ^[a-z]+(,[a-z]+)*$ ]]; then EXTRA+=("-sbClipHeroes=$CLIP_HEROES"); echo "Clip tour heroes: $CLIP_HEROES"; else echo "::error::clip_heroes must be comma-separated lower-case hero ids"; exit 1; fi
+          fi
+          LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh "$LIMIT" "$OUT" -- xvfb-run -a -s "-screen 0 1280x720x24" \
+            "$BIN" -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-glcore \
+            -logFile "$OUT/player.log" -sbShots="$OUT" "${EXTRA[@]}" || echo "player exited with $?"
+          TOOK=$(( $(date +%s) - START ))
+          echo "Motion half took $TOOK s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
+          if [ "$TOOK" -gt $(( LIMIT * 8 / 10 )) ]; then echo "::warning title=Motion tour near its limit::The motion half took $TOOK s of its $LIMIT s limit ($(( TOOK * 100 / LIMIT ))%). A slow runner, or the tour has grown (L226)."; fi
+          if bash tools/unity-smoke-check.sh "$OUT"; then
+            echo "motion=passed" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::The motion half of the smoke tour failed (details above; shots and logs in the sigilbound-unity-motion artifact). Nothing is published to unity-latest."
+            exit 1
+          fi
+      - name: Upload the motion shots and logs (every run, pass or fail)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-unity-motion
+          path: unity-smoke/
+          if-no-files-found: warn
+          retention-days: 14
+
   # Publishes the APK that android built, but only once the Linux build of the same commit passed the
   # smoke tour. No Unity, no license seat: it just replaces the files on the unity-latest release.
   publish-android:
-    needs: [android, linux-preview, display-matrix, layout-tours]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.layout-tours.outputs.battle == 'passed' }}
+    needs: [android, linux-preview, display-matrix, layout-tours, motion-tour]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.layout-tours.outputs.battle == 'passed' && needs.motion-tour.outputs.motion == 'passed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -1114,7 +1210,7 @@ jobs:
     # After linux-preview (one Unity job at a time per run) and publish-android (never two jobs editing
     # unity-latest at once). Builds even if the Android build or the smoke failed, so one platform's
     # problem doesn't hide another's; it publishes only when this run's APK was published (L079).
-    needs: [checks, secrets, android, linux-preview, display-matrix, layout-tours, publish-android]
+    needs: [checks, secrets, android, linux-preview, display-matrix, layout-tours, motion-tour, publish-android]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && inputs.task != 'proof' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -1231,7 +1327,7 @@ jobs:
       - name: Publish to the unity-latest release
         # Main only, only when the Linux smoke tour of the same commit passed, and only when this run's APK was published,
         # so the release never holds an APK and a Windows zip of different builds (build 271 + 275, L079).
-        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.layout-tours.outputs.battle == 'passed' && needs.publish-android.result == 'success'
+        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.layout-tours.outputs.battle == 'passed' && needs.motion-tour.outputs.motion == 'passed' && needs.publish-android.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         # Only touches the Windows files, so the Android APKs on the same release stay as they are.

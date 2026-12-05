@@ -67,9 +67,10 @@ export function requestProblems({ branch, sha, remoteSha, heroes, check, skipRea
 }
 
 // The jobs that carry a proof's gates: linux-preview (build + smoke tour), display-matrix (layout at every shape) and
-// layout-tours (battle layout, phone tour). A job the run doesn't have (an older workflow) is not asked for; linux-preview
+// layout-tours (battle layout, phone tour), and motion-tour (the motion half of a whole tour; skipped for a short proof
+// tour). A job the run doesn't have (an older workflow) or skipped is not asked for; linux-preview
 // always is. passed = every one of them that ran ended in success.
-export const PROOF_JOBS = ["linux-preview", "display-matrix", "layout-tours"];
+export const PROOF_JOBS = ["linux-preview", "display-matrix", "layout-tours", "motion-tour"];
 export function proofResult(jobs) {
   const got = PROOF_JOBS.map((n) => (jobs || []).find((j) => j.name === n)).filter((j) => j && j.conclusion !== "skipped");
   const lp = got.find((j) => j.name === "linux-preview");
