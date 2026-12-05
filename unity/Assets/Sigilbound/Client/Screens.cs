@@ -488,13 +488,14 @@ namespace Sigilbound.Client
             // above the Level panel, with a gap. App.HeroCamera frames the hero into _heroStage (NDC now, while Ui.Offset is the
             // column's, L166); FitHeroCamera uses _heroBox when the presentation is off (the A/B tour's before frames).
             float stageY = area.y + y - _scroll.y;
-            _heroStage = NdcBox(area.x + 8, stageY + 4, area.xMax - 8, stageY + stage - 28);
+            // The close-up frames below the stars line and the Close-up button, so horns and crowns never touch them.
+            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 30 + tap : 4), area.xMax - 8, stageY + stage - 28);
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
             // Close-up (owner, #107 sheet: "Ashmira could use a close-up"): face and torso fill the stage; again for the full body.
             // Top right of the stage, under the stars line, outside the hero's tap box (App.UpdateHeroViewer).
             if (!HeroPresentationOff && Ui.Button(new Rect(Ui.W - Pad - 128, y + 26, 128, tap), _heroClose ? "Full body" : "Close-up", Ui.Kind.Chip, 13)) ToggleHeroClose();
             y += stage;
-            Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            if (!_heroClose) Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);   // not over the close-up
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 

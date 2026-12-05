@@ -180,7 +180,9 @@ Shader "Sigilbound/CharacterPainted"
             static const float kDarkFloor = 0.032;     // linear luminance a near-black pixel is lifted toward (about sRGB 0.2)
             static const float kDarkGainMax = 2.4;     // the most a pixel is brightened (pure black stays black: a gain, not an add)
             static const float kDarkLo = 0.012, kDarkHi = 0.07;   // luminance band where "dark" fades out (linear)
-            static const float kDarkRim = 1.3;         // extra rim and kicker on fully dark pixels (x(1 + kDarkRim))
+            static const float kDarkRim = 1.8;         // extra element rim on fully dark pixels (x(1 + kDarkRim)): the battle silhouette
+            static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
+            static const float kKickBright = 0.5;      // the kicker eases off on bright paint by up to this share (white shirts, crowns)
 
             // Hue (0..1), saturation, value of a gamma-space colour (branchless, Sam Hocevar's form).
             float3 Hsv(float3 c)
@@ -288,7 +290,7 @@ Shader "Sigilbound/CharacterPainted"
                 float rim = smoothstep(0.55 - edgeAA, 0.93 + edgeAA, 1.0 - nv) * rimSoft * (0.4 + 0.6 * saturate(nRim.y + 0.4)) * rimLit * ao;
                 col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + kDarkRim * darkness);
                 float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * ao;
-                col += _SigilKickColor.rgb * kick * (0.45 + 0.55 * albedo) * (1.0 + kDarkRim * darkness);
+                col += _SigilKickColor.rgb * kick * (0.45 + 0.55 * albedo) * (1.0 + kDarkKick * darkness) * (1.0 - kKickBright * saturate(lum0 * 1.5));
                 col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft);
 
                 col += _GlowColor.rgb * mask.b;

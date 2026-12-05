@@ -84,7 +84,7 @@ namespace Sigilbound.Client
         // Hero page close-up (owner, #107 sheet): the backdrop and forest behind the hero go soft, like a portrait lens, so
         // the face and armour stand out. focus = metres from the camera to the hero; null = off. High and Ultra only
         // (Medium has no budget for it; Low has no post-processing at all).
-        const float FocusBehind = 0.9f, BlurFull = 4.5f, BlurRadius = 1.6f;   // metres past the hero: blur starts, full at; radius
+        const float FocusBehind = 1.8f, BlurFull = 5.5f, BlurRadius = 1.6f;   // metres past the hero: blur starts (past a reaching sword or a spread cape), full at; radius
         public static void SetHeroFocus(float? focus)
         {
 #if SB_URP

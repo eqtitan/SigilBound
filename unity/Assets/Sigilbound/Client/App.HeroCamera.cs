@@ -28,7 +28,8 @@ namespace Sigilbound.Client
         bool _heroClose;   // the page's close-up: face and torso fill the stage (DrawHero's button; owner, #107 sheet)
         const float CloseFrom = 0.45f;   // the close-up frames from this share of the hero's height up to the head top
         const float CloseFov = 20f;      // a longer lens for the close-up: flatter, portrait-like proportions
-        const float CloseKey = 1.12f, CloseKick = 1.3f;   // the close-up's key and kicker, relative to the full-body page
+        const float CloseKey = 1f, CloseKick = 1f;   // the close-up's key and kicker, relative to the full-body page (a boost blew whites)
+        const float CloseHeadroom = 1.06f;   // the close-up frames this far above the head top: horns, crowns and halos stay clear of the button
         GameObject _heroHalo, _heroPool, _heroCard;
         public const float HeroStageH = 330f;          // DrawHero's 3D strip height (layout units)
         const float HeroClearRadius = 4.7f;            // x hero scale: scenery hidden around the hero on the page (7 m at 1.5)
@@ -63,7 +64,8 @@ namespace Sigilbound.Client
                 float w = (_heroClose ? 0.36f : 0.55f) * scale;   // room for the turntable: arms and weapons swing out
                 float bottom = _heroClose ? top * CloseFrom : 0f;  // close-up: from the waist to the head top
                 var pts = new List<V3>();
-                foreach (float k in new[] { -w, w }) { pts.Add(new V3(p.x + k, bottom, p.z)); pts.Add(new V3(p.x + k, top, p.z)); }
+                float ceil = _heroClose ? top * CloseHeadroom : top;
+                foreach (float k in new[] { -w, w }) { pts.Add(new V3(p.x + k, bottom, p.z)); pts.Add(new V3(p.x + k, ceil, p.z)); }
                 float fov = _heroClose ? CloseFov : HeroFov;
                 var view = BattleLine.Fit(pts, 0, HeroPitch, fov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
                 Arena.TeamView = (Arena.ToUnity(view.Eye), Arena.ToUnity(view.Target), fov);
@@ -85,7 +87,7 @@ namespace Sigilbound.Client
             Shader.SetGlobalColor(KeyColId, new Color(1.0f, 0.95f, 0.86f) * 1.35f * (_heroClose ? CloseKey : 1f));
             Shader.SetGlobalVector(KickDirId, new Vector3(0.6f, 0.45f, 0.75f).normalized);       // behind, right, above
             // Mostly white, a little element: a purple hero in a purple field needs a pale edge to separate (owner: "can't really see Vex").
-            Shader.SetGlobalColor(KickColId, Color.Lerp(new Color(0.82f, 0.88f, 1f), el, 0.22f) * 2.4f * (_heroClose ? CloseKick : 1f) * _studio);
+            Shader.SetGlobalColor(KickColId, Color.Lerp(new Color(0.82f, 0.88f, 1f), el, 0.22f) * 2.1f * (_heroClose ? CloseKick : 1f) * _studio);
         }
 
         void UpdateBackdrop(bool on)
