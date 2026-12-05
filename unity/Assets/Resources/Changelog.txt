@@ -7,6 +7,7 @@
 
 ## 2026-12-04 | Brega's shield
 fix: Brega's ship-wheel shield is strapped to the outside of his forearm, facing out, instead of hanging from his hand.
+fix: Brega stands with both feet on the ground instead of sinking into it, also when kneeling, lunging and falling.
 
 ## 2026-12-04 | Marrow, Fennick, Astrid and Caspian remade
 fix: Marrow, Fennick, Astrid and Caspian are rebuilt from their portraits: no more torn chests, sliced arms or shards flying off when they move.
