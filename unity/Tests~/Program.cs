@@ -166,6 +166,7 @@ static class Program
         SkillTextTests.Run(Check);
         ChangelogTests.Run(Check);
         TearCheckTests.Run(Check);
+        HeroPipelineTests.Run(Check);
         HdClipTests.Run(Check);
         ImpactTests.Run(Check);
         AnimStandardTests.Run(Check);

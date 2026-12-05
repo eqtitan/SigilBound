@@ -235,6 +235,10 @@ export function prepare(bind, tris, unit, spring) {
   for (let t = 0; t < tris.length; t += 3) for (let e = 0; e < 3; e++) bl[t + e] = dist(bind, tris[t + e], tris[t + (e + 1) % 3]);
   const skip = new Uint8Array(tris.length / 3);
   if (spring) for (let t = 0; t < tris.length; t += 3) if (spring[tris[t]] || spring[tris[t + 1]] || spring[tris[t + 2]]) skip[t / 3] = 1;
+  // a face on the same three welded corners as an earlier one (the reverse copy that makes a single-layer cape or a P1
+  // patch two-sided, solid_fill.mjs) is the same surface: measured once (Core/Rig/TearCheck.cs does the same)
+  const seenTri = new Set();
+  for (let t = 0; t < tris.length; t += 3) { const k = [weld[tris[t]], weld[tris[t + 1]], weld[tris[t + 2]]].sort((x, y) => x - y).join(","); if (seenTri.has(k)) skip[t / 3] = 1; else seenTri.add(k); }
   const m = { nv, nw, weld, rep, pid, size, main, tris, bind, bl, unit, skip };
   const wb = new Float64Array(nw * 3); for (let w = 0; w < nw; w++) for (let c = 0; c < 3; c++) wb[w * 3 + c] = bind[rep[w] * 3 + c];
   m.wbind = wb;

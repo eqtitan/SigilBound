@@ -89,6 +89,17 @@ namespace Sigilbound.Core
             for (int t = 0; t < tris.Length; t += 3) for (int e = 0; e < 3; e++) m.BindEdge[t + e] = Dist(worldBind, tris[t + e], tris[t + (e + 1) % 3]);
             m.Skip = new bool[tris.Length / 3];
             if (spring != null) for (int t = 0; t < tris.Length; t += 3) m.Skip[t / 3] = spring[tris[t]] || spring[tris[t + 1]] || spring[tris[t + 2]];
+            // a face on the same three welded corners as an earlier one (the reverse copy that makes a single-layer cape or
+            // a P1 patch two-sided, solid_fill.mjs) is the same surface: measured once (tear_check.mjs does the same)
+            var seenTri = new HashSet<(int, int, int)>();
+            for (int t = 0; t < tris.Length; t += 3)
+            {
+                int x = m.Weld[tris[t]], y = m.Weld[tris[t + 1]], z = m.Weld[tris[t + 2]];
+                if (x > y) (x, y) = (y, x);
+                if (y > z) (y, z) = (z, y);
+                if (x > y) (x, y) = (y, x);
+                if (!seenTri.Add((x, y, z))) m.Skip[t / 3] = true;
+            }
             var mb = new float[nw * 3];
             for (int w = 0; w < nw; w++) for (int c = 0; c < 3; c++) mb[w * 3 + c] = meshBind[m.Rep[w] * 3 + c];
             m.Attached = Touching(m, mb, Attach * meshUnit);

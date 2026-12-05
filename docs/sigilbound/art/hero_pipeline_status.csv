@@ -1,0 +1,160 @@
+hero,kind,phase,p1,p2,p3,p4,p5,p6,see_before,see_now,holder,notes
+abel,kit,P1,-,-,-,-,-,-,1.25,1.25,,
+aelira,kit,P1,-,-,-,-,-,-,0.20,0.20,,
+agathe,kit,P1,-,-,-,-,-,-,0.54,0.54,,
+aldric,kit,P1,-,-,-,-,-,-,0.85,0.85,,
+amber,kit,P1,-,-,-,-,-,-,0.59,0.59,,
+ambrose,kit,P1,-,-,-,-,-,-,1.81,1.81,,look: openings or brims
+ansel,kit,P1,-,-,-,-,-,-,0.64,0.64,,
+ashmira,i3d,P1,-,-,-,-,-,-,0.16,0.16,,
+astrid,i3d,P1,-,-,-,-,-,-,5.55,5.55,,missing surfaces (worst under)
+augustin,i3d,P1,-,-,-,-,-,-,1.48,1.48,,
+aurelia,kit,P1,-,-,-,-,-,-,4.92,4.92,,missing surfaces (worst top)
+auren,kit,P1,-,-,-,-,-,-,0.96,0.96,,
+aurex,i3d,P1,-,-,-,-,-,-,6.17,6.17,,missing surfaces (worst side_r)
+aveline,i3d,P1,-,-,-,-,-,-,1.58,1.58,,look: openings or brims
+azura,kit,P1,-,-,-,-,-,-,2.29,2.29,,look: openings or brims
+barley,i3d,P1,-,-,-,-,-,-,12.94,12.94,,missing surfaces (worst front)
+bastian,kit,P1,-,-,-,-,-,-,0.70,0.70,,
+benedict,i3d,P1,-,-,-,-,-,-,14.21,14.21,,missing surfaces (worst q_br)
+bram,kit,P1,-,-,-,-,-,-,1.03,1.03,,
+brann,kit,P1,-,-,-,-,-,-,1.50,1.50,,look: openings or brims
+brannoc,i3d,P1,-,-,-,-,-,-,6.89,6.89,,missing surfaces (worst q_bl)
+brega,i3d,P1,-,-,-,-,-,-,9.24,9.24,remodel-programme,missing surfaces (worst battle_r)
+briar,kit,P1,-,-,-,-,-,-,1.57,1.57,,look: openings or brims
+calder,kit,P1,-,-,-,-,-,-,1.77,1.77,,look: openings or brims
+caspian,i3d,P1,-,-,-,-,-,-,15.42,15.42,,missing surfaces (worst side_l)
+cinder,kit,P1,-,-,-,-,-,-,0.89,0.89,,
+clemence,kit,P1,-,-,-,-,-,-,0.37,0.37,,
+clover,kit,P1,-,-,-,-,-,-,1.67,1.67,,look: openings or brims
+cole,kit,P1,-,-,-,-,-,-,2.01,2.01,,look: openings or brims
+corran,i3d,P1,-,-,-,-,-,-,6.84,6.84,,missing surfaces (worst under)
+corvan,kit,P1,-,-,-,-,-,-,0.63,0.63,,
+corwin,kit,P1,-,-,-,-,-,-,1.75,1.75,,look: openings or brims
+crusk,i3d,P1,-,-,-,-,-,-,0.70,0.70,,
+dace,kit,P1,-,-,-,-,-,-,1.19,1.19,,
+dorian,kit,P1,-,-,-,-,-,-,0.83,0.83,,
+drift,kit,P1,-,-,-,-,-,-,0.67,0.67,,
+dulcie,kit,P1,-,-,-,-,-,-,0.45,0.45,,
+dunstan,kit,P1,-,-,-,-,-,-,2.02,2.02,remodel-programme,look: openings or brims
+edric,kit,P1,-,-,-,-,-,-,0.46,0.46,,
+elowen,kit,P1,-,-,-,-,-,-,0.92,0.92,,
+ember,kit,P1,-,-,-,-,-,-,0.59,0.59,,
+emeric,kit,P1,-,-,-,-,-,-,1.37,1.37,,
+fabian,kit,P1,-,-,-,-,-,-,0.29,0.29,,
+faelan,kit,P1,-,-,-,-,-,-,4.95,4.95,,missing surfaces (worst top)
+fennick,i3d,P1,-,-,-,-,-,-,10.37,10.37,,missing surfaces (worst side_r)
+gideon,kit,P1,-,-,-,-,-,-,2.80,2.80,,look: openings or brims
+gloam,i3d,P1,-,-,-,-,-,-,4.41,4.41,,missing surfaces (worst under)
+gorrum,kit,P1,-,-,-,-,-,-,1.10,1.10,,
+greta,kit,P1,-,-,-,-,-,-,0.66,0.66,,
+grimsby,kit,P1,-,-,-,-,-,-,1.59,1.59,,look: openings or brims
+hale,kit,P1,-,-,-,-,-,-,1.67,1.67,,look: openings or brims
+hartwin,i3d,P1,-,-,-,-,-,-,12.84,12.84,,missing surfaces (worst under)
+hask,kit,P1,-,-,-,-,-,-,0.76,0.76,,
+hendrick,kit,P1,-,-,-,-,-,-,2.08,2.08,,look: openings or brims
+hettie,kit,P1,-,-,-,-,-,-,0.66,0.66,,
+hilde,kit,P1,-,-,-,-,-,-,0.46,0.46,,
+hobb,kit,P1,-,-,-,-,-,-,1.17,1.17,,
+hollis,kit,P1,-,-,-,-,-,-,1.08,1.08,,
+holt,i3d,P1,-,-,-,-,-,-,13.48,13.48,,missing surfaces (worst under)
+ignis,kit,P1,-,-,-,-,-,-,0.39,0.39,,
+ilsabet,kit,P1,-,-,-,-,-,-,4.71,4.71,,missing surfaces (worst q_fl)
+imogen,kit,P1,-,-,-,-,-,-,0.57,0.57,,
+isla,kit,P1,-,-,-,-,-,-,1.76,1.76,,look: openings or brims
+ivo,kit,P1,-,-,-,-,-,-,2.48,2.48,,look: openings or brims
+jasper,i3d,P1,-,-,-,-,-,-,3.97,3.97,,missing surfaces (worst side_r)
+jory,kit,P1,-,-,-,-,-,-,0.60,0.60,,
+juno,kit,P1,-,-,-,-,-,-,0.13,0.13,,
+kaelith,kit,P1,-,-,-,-,-,-,0.28,0.28,,
+kaija,kit,P1,-,-,-,-,-,-,0.47,0.47,,
+kaito,kit,P1,-,-,-,-,-,-,1.24,1.24,,
+kasimir,kit,P1,-,-,-,-,-,-,1.71,1.71,,look: openings or brims
+kestrel,kit,P1,-,-,-,-,-,-,1.34,1.34,,
+kettle,kit,P1,-,-,-,-,-,-,0.70,0.70,,
+kharra,i3d,P1,-,-,-,-,-,-,16.77,16.77,,missing surfaces (worst side_r)
+lazlo,i3d,P1,-,-,-,-,-,-,9.02,9.02,,missing surfaces (worst battle_l)
+leofric,kit,P1,-,-,-,-,-,-,0.59,0.59,,
+linnet,kit,P1,-,-,-,-,-,-,1.23,1.23,,
+liora,kit,P1,-,-,-,-,-,-,1.07,1.07,,
+loam,kit,P1,-,-,-,-,-,-,2.29,2.29,,look: openings or brims
+lucan,kit,P1,-,-,-,-,-,-,0.80,0.80,,
+lumen,kit,P1,-,-,-,-,-,-,1.08,1.08,,
+lune,i3d,P1,-,-,-,-,-,-,15.01,15.01,remodel-programme,missing surfaces (worst top)
+lyra,kit,P1,-,-,-,-,-,-,0.54,0.54,,
+mabon,kit,P1,-,-,-,-,-,-,0.59,0.59,,
+maelis,i3d,P1,-,-,-,-,-,-,13.88,13.88,,missing surfaces (worst top)
+malachar,kit,P1,-,-,-,-,-,-,0.66,0.66,,
+marisol,kit,P1,-,-,-,-,-,-,0.93,0.93,,
+marrow,i3d,P1,-,-,-,-,-,-,16.92,16.92,,missing surfaces (worst under)
+merrit,kit,P1,-,-,-,-,-,-,1.11,1.11,,
+mira,kit,P1,-,-,-,-,-,-,1.83,1.83,,look: openings or brims
+morag,kit,P1,-,-,-,-,-,-,0.67,0.67,,
+morvoren,i3d,P1,-,-,-,-,-,-,6.36,6.36,,missing surfaces (worst under)
+morwenna,kit,P1,-,-,-,-,-,-,0.26,0.26,,
+mungo,kit,P1,-,-,-,-,-,-,1.44,1.44,,
+nell,i3d,P1,-,-,-,-,-,-,11.16,11.16,,missing surfaces (worst top)
+nerys,kit,P1,-,-,-,-,-,-,0.84,0.84,,
+nettle,i3d,P1,-,-,-,-,-,-,17.71,17.71,,missing surfaces (worst under)
+neve,i3d,P1,-,-,-,-,-,-,6.74,6.74,,missing surfaces (worst front)
+nocturne,kit,P1,-,-,-,-,-,-,0.61,0.61,,
+nyssa,i3d,P1,-,-,-,-,-,-,4.54,4.54,,missing surfaces (worst battle_l)
+nyx,kit,P1,-,-,-,-,-,-,0.54,0.54,,
+obrecht,i3d,P1,-,-,-,-,-,-,11.18,11.18,,missing surfaces (worst top)
+odo,i3d,P1,FAIL 2026-12-05 (x3): review 3 - grey generator texels under the hood flaps show once closed; 1-2 px rims in the arm gaps; reverse copies block LOD1 - with the lead,-,-,-,-,-,17.19,17.19,,GLB kept as main until the lead decides (texel repaint + LOD fix or remodel)
+ondessa,kit,P1,-,-,-,-,-,-,1.32,1.32,,
+oriel,kit,P1,-,-,-,-,-,-,0.20,0.20,,
+orla,kit,P1,-,-,-,-,-,-,0.26,0.26,,
+oswin,kit,P1,-,-,-,-,-,-,1.14,1.14,,
+ottavia,kit,P1,-,-,-,-,-,-,0.17,0.17,,
+pell,kit,P1,-,-,-,-,-,-,0.65,0.65,,
+pernille,kit,P1,-,-,-,-,-,-,1.01,1.01,,
+perpetua,i3d,P1,-,-,-,-,-,-,26.06,26.06,,missing surfaces (worst q_br)
+perrin,kit,P1,-,-,-,-,-,-,1.91,1.91,,look: openings or brims
+pike,kit,P1,-,-,-,-,-,-,0.94,0.94,,
+poppy,i3d,P1,-,-,-,-,-,-,2.41,2.41,,look: openings or brims
+pyrrhus,kit,P1,-,-,-,-,-,-,0.60,0.60,,
+quill,kit,P1,-,-,-,-,-,-,1.25,1.25,,
+rhea,kit,P1,-,-,-,-,-,-,1.27,1.27,,
+rhosyn,kit,P1,-,-,-,-,-,-,6.43,6.43,,missing surfaces (worst q_fl)
+ronan,kit,P1,-,-,-,-,-,-,1.44,1.44,,
+rook,i3d,P1,-,-,-,-,-,-,14.75,14.75,,missing surfaces (worst q_br)
+rowan,kit,P1,-,-,-,-,-,-,1.69,1.69,,look: openings or brims
+sable,kit,P1,-,-,-,-,-,-,0.23,0.23,,
+saoirse,kit,P1,-,-,-,-,-,-,0.53,0.53,,
+saskia,i3d,P1,-,-,-,-,-,-,12.90,12.90,,missing surfaces (worst top)
+selene,kit,P1,-,-,-,-,-,-,0.72,0.72,,
+seraphine,kit,P1,-,-,-,-,-,-,1.81,1.81,,look: openings or brims
+sienna,kit,P1,-,-,-,-,-,-,0.46,0.46,,
+silas,kit,P1,-,-,-,-,-,-,1.67,1.67,,look: openings or brims
+solenne,kit,P1,-,-,-,-,-,-,0.90,0.90,,
+sorrel,kit,P1,-,-,-,-,-,-,1.17,1.17,,
+sprig,kit,P1,-,-,-,-,-,-,0.67,0.67,,
+stormbearer,kit,P1,-,-,-,-,-,-,0.54,0.54,,
+tallow,kit,P1,-,-,-,-,-,-,0.47,0.47,,
+talvo,i3d,P1,-,-,-,-,-,-,2.66,2.66,,look: openings or brims
+tamsin,kit,P1,-,-,-,-,-,-,1.82,1.82,,look: openings or brims
+tansy,i3d,P1,-,-,-,-,-,-,2.69,2.69,,look: openings or brims
+thessaly,kit,P1,-,-,-,-,-,-,6.11,6.11,,missing surfaces (worst top)
+thrain,kit,P1,-,-,-,-,-,-,2.48,2.48,,look: openings or brims
+tilly,kit,P1,-,-,-,-,-,-,1.01,1.01,,
+tindra,kit,P1,-,-,-,-,-,-,0.80,0.80,,
+tobias,kit,P1,-,-,-,-,-,-,1.73,1.73,,look: openings or brims
+ulfgar,kit,P1,-,-,-,-,-,-,0.68,0.68,,
+umbra,kit,P1,-,-,-,-,-,-,0.10,0.10,,
+vaelith,kit,P1,-,-,-,-,-,-,0.72,0.72,,
+velka,kit,P1,-,-,-,-,-,-,0.25,0.25,,
+vesper,kit,P1,-,-,-,-,-,-,0.66,0.66,,
+vessa,i3d,P1,-,-,-,-,-,-,2.05,2.05,,look: openings or brims
+vex,i3d,P1,-,-,-,-,-,-,7.87,7.87,,missing surfaces (worst side_l)
+vorgrim,i3d,P1,-,-,-,-,-,-,8.11,8.11,,missing surfaces (worst under)
+wendel,kit,P1,-,-,-,-,-,-,9.01,9.01,,missing surfaces (worst q_br)
+wenna,i3d,P1,-,-,-,-,-,-,17.64,17.64,remodel-programme,missing surfaces (worst q_fl)
+wick,kit,P1,-,-,-,-,-,-,0.55,0.55,,
+wren,kit,P1,-,-,-,-,-,-,0.50,0.50,,
+wynn,kit,P1,-,-,-,-,-,-,0.87,0.87,,
+wystan,i3d,P1,-,-,-,-,-,-,4.17,4.17,,missing surfaces (worst under)
+ysabeau,kit,P1,-,-,-,-,-,-,0.44,0.44,,
+ysolde,kit,P1,-,-,-,-,-,-,1.79,1.79,,look: openings or brims
+ysra,kit,P1,-,-,-,-,-,-,0.62,0.62,,
+zephyrine,kit,P1,-,-,-,-,-,-,0.94,0.94,,

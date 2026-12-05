@@ -1650,3 +1650,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - A hero "open from behind" was many heroes: the see-through test must use the game's back-face culling, and closing a hole must never join two parts
+- Status: open
+- Systems: hero-models, character-td, art-pipeline, tooling
+- Symptom: the owner saw Odo's back not closed. The model audit's open-edge share and tear_check's "holes" never ranked it as a visible fault. The first P1 sweep, which counted any back face as see-through, flagged every kit brim and double-layer cape.
+- Cause: the hero shader culls back faces (L035), so what the player sees through is wherever the culled render is empty, or lands well behind the true surface. A count of back faces also catches harmless inside-out thin solids (kit brims) and coincident two-layer sheets (capes). Measured the game's way (solid_check.mjs: culled depth more than 2 cm behind the all-faces depth), 38 heroes are red (3 % or more of a view), almost all image-to-3D heroes whose generator never made what it could not see (L087). Odo was 17 %, Perpetua 26 %. Filling every open loop then failed two independent reviews: a loop that runs from a leg to the cape, or along an armpit, made a patch that webbed parts that move apart, and a whole leg as one "part" still webbed the knee crook.
+- Fix: unity/Tools~/models/solid_check.mjs (the P1 metric and sheets), solid_fill.mjs (loops cut into per-segment runs, each closed on itself; same-bone slit bridges; bi-Laplacian fairing; an outline guard that drops any patch triangle outside the original outline, holes counted as inside, in eight poses and twelve views; reverse copies of faces seen from behind), solid_sheet.mjs (before/after sheet, new silhouette in cyan from geometry masks). Odo's third pass is almost clean in shape, but is still FAIL (L165).
+- Prevention: P1 of docs/sigilbound/art/HERO_PIPELINE.md. An independent reviewer judges the sheet against a fixed checklist, and each FAIL loops back to a fresh reviewer. Never close a gap between two bone segments. Compare silhouettes by geometry mask with the same framing, not by pixel colour: pale texels render pure white, and a bounding-box fit shifts when the mesh grows.
+- Related: L035, L087, L064, L091, L097, L122
+- Evidence: claude/hero-solids-1c4b62; docs/sigilbound/art/p1/odo_p1_before_after.jpg; three review reports (lead notes)
+
+## L165 - Closing an image-to-3D hero's holes exposes the generator's grey texels, and reverse copies cost the hero its LOD1
+- Status: open
+- Systems: hero-models, build-pipeline, art-pipeline
+- Symptom: Odo's third P1 pass was solid in shape, but the reviewer saw pale grey slabs under his hood flaps. prepare-models then shipped him with "full mesh only" (no LOD1 or LOD2), so HeroTextureLodTests failed. The model pack test also failed until prepare-models was re-run after the GLB changed.
+- Cause: (1) TRELLIS paints surfaces it never saw a flat pale grey; they were invisible while culled, and a reverse copy or a patch next to them shows them. (2) A reverse copy is a second set of vertices on the same positions, so meshoptimizer sees borders everywhere and can't cut the mesh by a fifth (LOD_MAX 0.8). (3) The prepared .glbz is a copy: a GLB edit after prepare-models leaves a stale pack.
+- Fix: not yet. Odo's GLB stays as main's. Candidates: give exposed faces the texel of their surrounding skin (UV move or atlas repaint); build LOD1 on a position-welded index buffer that keeps each reverse copy with the face it mirrors; or replace single-layer sheets with a real second layer.
+- Prevention: the P1 checklist item 3 (patch colours) covers exposed generator texels too; check `prepare-models` output for "full mesh only" after any P1 fix; always re-run prepare-models right before the tests (L001).
+- Related: L164, L074, L081, L085, L001
+- Evidence: claude/hero-solids-1c4b62; prepare-models "LOD1: ... full mesh only: odo"; review 3 crops (lead notes)
