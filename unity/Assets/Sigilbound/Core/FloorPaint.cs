@@ -289,9 +289,11 @@ namespace Sigilbound.Core
             float rut = MathF.Exp(-(rd / rw) * (rd / rw)), lip = MathF.Exp(-((rd - rw * 1.5f) / 0.06f) * ((rd - rw * 1.5f) / 0.06f));
             c = FloorRgb.Lerp(c, dark * 1.6f, rut * 0.5f);                                                         // the ruts, pressed and damp
             c = c * (1 + 0.1f * lip);                                                                             // the pushed-up lips
-            float wet = rut * Smooth(0.52f, 0.6f, Fbm(x * 0.35f, z * 0.35f + 4f, 609, 3));   // more and longer puddles (reviewer could not find one)                         // water standing in the ruts: sky-grey, not black
-            FloorRgb water = FloorRgb.Lerp(dark * 1.3f, new FloorRgb(0.34f, 0.31f, 0.26f), 0.6f + 0.25f * Fbm(x * 1.5f, z * 0.5f, 629, 2));   // muddy, brown-grey (a sky-blue tint read as a glitch stripe, reviewer)
-            c = FloorRgb.Lerp(c, water, Smooth(0.35f, 0.6f, wet) * 0.8f);
+            float pud = MathF.Exp(-(rd / (rw * 2.2f)) * (rd / (rw * 2.2f))) * Smooth(0.5f, 0.58f, Fbm(x * 0.35f, z * 0.35f + 4f, 609, 3));   // puddles wider than the rut
+            float wet = pud;                         // water standing in the ruts: sky-grey, not black
+            FloorRgb water = FloorRgb.Lerp(dark * 1.3f, new FloorRgb(0.18f, 0.17f, 0.16f), 0.55f + 0.25f * Fbm(x * 1.5f, z * 0.5f, 629, 2));   // muddy, brown-grey (a sky-blue tint read as a glitch stripe, reviewer)
+            c = FloorRgb.Lerp(c, water, Smooth(0.35f, 0.6f, wet) * 0.9f);
+            c = c + new FloorRgb(0.09f, 0.1f, 0.11f) * MathF.Exp(-((wet - 0.38f) / 0.06f) * ((wet - 0.38f) / 0.06f));   // the light wet rim
             float hump = Smooth(0.42f, 0.12f, ad) * Smooth(0.45f, 0.62f, Fbm(x * 0.7f, z * 0.7f, 611, 3));        // grass between the ruts
             c = FloorRgb.Lerp(c, ground * (0.95f + 0.2f * Fbm(x * 9f, z * 9f, 613, 2)), hump * 0.8f);
             float m = Bits(x, z, 0.12f, 615, 0.3f, 0.2f, out float t);                                             // grit and small stones
@@ -329,8 +331,9 @@ namespace Sigilbound.Core
             s = FloorRgb.Lerp(s, dark * 0.6f, Crackle(x, z, 659, 1.8f, 0.01f) * 0.7f);
             s = s * (0.72f + 0.28f * Smooth(-0.01f, -0.09f, sd));                                                    // darker toward the edge: sunk in
             float lipBand = Smooth(-0.07f, -0.02f, sd) * (1 - Smooth(-0.02f, 0f, sd));                                   // a lit edge where the slab meets the soil
-            s = FloorRgb.Lerp(s, slab * 1.35f, lipBand * (u < 0 || v > 0 ? 0.6f : 0.2f));
-            s = FloorRgb.Lerp(s, new FloorRgb(0.88f, 0.92f, 0.97f), Smooth(-0.06f, -0.01f, sd) * Smooth(0.6f, 0.72f, Fbm(x * 3f, z * 3f, 663, 2)) * 0.8f);   // patches of frost rime on the edges (a full rim read as a white frame)
+            bool far = z > pz;                                                                                        // away from the camera
+            s = far ? FloorRgb.Lerp(s, slab * 1.3f, lipBand * 0.5f) : s * (1 - 0.4f * lipBand);                       // lit far wall, shadowed near gap (a lit near edge read as a card on the ground)
+            s = FloorRgb.Lerp(s, new FloorRgb(0.62f, 0.68f, 0.76f), Smooth(-0.06f, -0.01f, sd) * Smooth(0.62f, 0.74f, Fbm(x * 3f, z * 3f, 663, 2)) * 0.45f);   // patches of frost rime on the edges (a full rim read as a white frame)
             float seam = Smooth(-0.015f, 0.02f, sd);
             if (sd > 0.02f) return FloorRgb.Lerp(FloorRgb.Lerp(dark * 1.6f, under, 0.4f), under, Smooth(0.02f, 0.07f, sd));   // the sunk seam: soil, soft
             return Place(s, dark * 1.4f, seam * 0.8f, px, pz, Hash(ix, iz, 661), under);
@@ -349,7 +352,7 @@ namespace Sigilbound.Core
                 float gap = MathF.Min(MathF.Min(u, 1 - u) * (2 * MathF.PI * r / 30f), MathF.Min(r - InlayR0, InlayR1 - r));
                 float m = 1 - Smooth(0.012f, 0.03f, gap);
                 if (h < 0.35f) return FloorRgb.Lerp(dark * 0.9f, ground * 0.9f, Smooth(0.4f, 0.6f, Fbm(x * 4f, z * 4f, 673, 2)));   // a lost piece: soil
-                FloorRgb g = FloorRgb.Lerp(gold, stone, 0.35f) * (0.5f + 0.25f * h) * (0.8f + 0.28f * Fbm(x * 6f, z * 6f, 675, 2));   // worn, dull gold: brighter read as a targeting ring (reviewer)
+                FloorRgb g = FloorRgb.Lerp(gold, stone, 0.2f) * (0.62f + 0.25f * h) * (0.8f + 0.28f * Fbm(x * 6f, z * 6f, 675, 2));   // worn, dull gold: brighter read as a targeting ring (reviewer)
                 g = FloorRgb.Lerp(g, stone * 0.85f, Smooth(0.42f, 0.62f, Fbm(x * 1.5f, z * 1.5f, 677, 3)) * 0.85f);   // worn through to stone in long stretches
                 g = FloorRgb.Lerp(g, dark * 0.6f, Crackle(x, z, 697, 3f, 0.01f) * 0.7f);
                 return FloorRgb.Lerp(g, dark * 0.5f, m);
@@ -369,7 +372,7 @@ namespace Sigilbound.Core
             FloorRgb c = stone * (0.82f + 0.3f * hs) * (0.9f + 0.18f * Fbm(x * 2f, z * 2f, 687, 3)) * (0.8f + 0.2f * Smooth(0.03f, 0.14f, edge));
             c = FloorRgb.Lerp(c, stone * 1.2f, Smooth(0.6f, 0.75f, Fbm(x * 0.4f, z * 0.4f, 689, 3)) * 0.3f);          // sun-bleached
             c = FloorRgb.Lerp(c, dark * 0.5f, Crackle(x, z, 691, 1.3f, 0.011f) * 0.75f);
-            FloorRgb joint = FloorRgb.Lerp(dark * 0.6f, FloorRgb.Lerp(dark, ground * new FloorRgb(0.85f, 1.0f, 0.75f), 0.6f), Smooth(0.45f, 0.6f, Fbm(x * 1.2f, z * 1.2f, 693, 3)));   // muted moss in the joints (bright read as emissive)
+            FloorRgb joint = FloorRgb.Lerp(dark * 0.6f, FloorRgb.Lerp(dark, ground * new FloorRgb(0.7f, 1.08f, 0.55f), 0.75f), Smooth(0.42f, 0.55f, Fbm(x * 1.2f, z * 1.2f, 693, 3)));   // muted moss in the joints (bright read as emissive)
             return Place(c, joint, mortar, cxw, czw, hs, ground);
         }
 
@@ -387,7 +390,7 @@ namespace Sigilbound.Core
                 float a = Smooth(inset - 0.12f, inset, edge);
                 float ang = Hash(ix, iz, 719) * 3.14159f, along = (x - px) * MathF.Cos(ang) + (z - pz) * MathF.Sin(ang);
                 float rimLit = Smooth(inset + 0.14f, inset - 0.02f, edge);                                                  // near the sheet's edge
-                FloorRgb g = FloorRgb.Lerp(FloorRgb.Lerp(dark * 1.3f, glass * 0.85f, 0.55f), glass * 1.55f, rimLit * 0.85f) * (0.9f + 0.16f * Fbm(x * 4f, z * 4f, 713, 2));   // smoky centre, bright rim (reviewer: matte mint stones)   // build 47508590953: the 38% mix read as grey flagstones in the game light
+                FloorRgb g = FloorRgb.Lerp(FloorRgb.Lerp(dark * 1.05f, glass * 0.55f, 0.4f), glass * 1.5f, rimLit * 0.85f) * (0.9f + 0.16f * Fbm(x * 4f, z * 4f, 713, 2));   // smoky centre, bright rim (reviewer: matte mint stones)   // build 47508590953: the 38% mix read as grey flagstones in the game light
                 g = g * (1 + 0.4f * Smooth(0.45f, 0f, MathF.Abs(along - 0.1f)));                                        // the sheen
                 g = FloorRgb.Lerp(g, glass * 1.7f, Crackle(x, z, 715, 3.2f, 0.007f) * 0.7f);                             // crazed: bright fracture lines catch the light
                 g = FloorRgb.Lerp(dark * 1.1f, g, Smooth(inset - 0.12f, inset - 0.05f, edge));                            // the fused rim
@@ -591,7 +594,7 @@ namespace Sigilbound.Core
                 case FloorKind.Barrow:
                     m = Bits(x, z, 0.22f, 731, 0.08f, 0.22f, out t) * (on * 0.4f + off);                                  // a few pale stones
                     r = FloorRgb.Lerp(r, new FloorRgb(0.58f, 0.56f, 0.52f) * (0.7f + 0.3f * t), m * 0.8f);
-                    r = FloorRgb.Lerp(r, new FloorRgb(0.8f, 0.84f, 0.9f) * (0.9f + 0.15f * Fbm(x * 6f, z * 6f, 737, 2)), Smooth(0.64f, 0.72f, Fbm(x * 0.6f, z * 0.6f, 733, 3)) * (on * 0.3f + off * 0.6f));   // cool white frost you can see   // a rime of frost in the hollows
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.6f, 0.66f, 0.74f) * (0.88f + 0.16f * Fbm(x * 6f, z * 6f, 737, 2)), Smooth(0.62f, 0.7f, Fbm(x * 0.6f, z * 0.6f, 733, 3) + (Fbm(x * 9f, z * 9f, 739, 2) - 0.5f) * 0.12f) * (on * 0.08f + off * 0.55f));   // pale blue-grey rime with crackled edges, mostly off the lane (white paint hid combat text)   // a rime of frost in the hollows
                     m = Sticks(x, z, 0.45f, 735, 0.45f, 0.3f, 0.012f) * off;                                              // dead grass blades
                     r = FloorRgb.Lerp(r, c * 1.3f + new FloorRgb(0.06f, 0.05f, 0.02f), m * 0.8f);
                     break;
