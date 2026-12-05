@@ -167,7 +167,10 @@ namespace Sigilbound.Client
             if (locked)
             {
                 Icons.Draw(new Rect(tx, ty + 30, 14, 14), Icon.Lock, Palette.Dim);
-                Ui.Text(new Rect(tx + 18, ty + 29, tw - 18, 18), FirstFit(tw - 18, 12, $"{lockText} · {reward}", $"{lockText} · {rewardShort}"), 12, Palette.Dim);
+                // The lock icon already says "locked": on a narrow phone the line drops "Clear ... to unlock" to "After stage 2-6"
+                // before it cuts the reward (QA r3 N4).
+                string lockShort = Words.LockShort(lockText);
+                Ui.Text(new Rect(tx + 18, ty + 29, tw - 18, 18), FirstFit(tw - 18, 12, $"{lockText} · {reward}", $"{lockText} · {rewardShort}", $"{lockShort} · {rewardShort}"), 12, Palette.Dim);
             }
             // The button already shows "3/5"; the line repeats the count only where the button shows a percentage.
             else Ui.Text(new Rect(tx, ty + 29, tw, 18), goal >= 1000 ? FirstFit(tw, 12, $"{prog} · {reward}", $"{prog} · {rewardShort}") : FirstFit(tw, 12, reward, rewardShort), 12, Palette.Dim);

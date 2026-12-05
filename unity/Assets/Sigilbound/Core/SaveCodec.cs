@@ -116,7 +116,7 @@ namespace Sigilbound.Core
             var pity = Json.Obj(root, "pity");
             s.pityMystic = Json.Int(pity, "mystic"); s.pityRadiant = Json.Int(pity, "radiant");
             var login = Json.Obj(root, "login");
-            s.loginLast = Json.Str(login, "last"); s.loginDay = Json.Int(login, "day");
+            s.loginLast = Json.Str(login, "last"); s.loginDay = Math.Max(0, Math.Min(Calendar.MaxLoginDay, Json.Int(login, "day")));   // a damaged save can't wrap the next claim (QA r3 N9)
             // Core/LoginGuard.cs (stage 13 fixes): optional; a save without them has no guard yet.
             s.loginRecent = (Json.Arr(login, "recent") ?? new List<object>()).OfType<string>().Where(x => x.Length == 10).Distinct().Take(Game.LoginRecentKeep).ToList();
             var guard = Json.Obj(login, "guard");

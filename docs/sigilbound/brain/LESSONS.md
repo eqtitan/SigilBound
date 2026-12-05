@@ -2133,3 +2133,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: one hero per commit in model batches so a batch can be split later; before reviving an old model PR, check whether a remodel branch already replaces the hero; a re-rig that fixes one fault and raises the tear number is not promised until its real frames are reviewed; the landmark file keeps a re-rig as a second BATCH[hero] entry, so diff the whole file, not the first entry.
 - Related: L008, L120
 - Evidence: fix/rerigs-lune-wenna-holt (PR #167); docs/sigilbound/qa/evidence/rerigs-lune-wenna-holt/holt_floor_real_build_47511125108.jpg; run 47511125108
+
+## L212 - A gate line printed after its counters were reset read zero forever, so green proved nothing
+- Status: solved
+- Systems: qa, ci, ui
+- Symptom: stage 13 QA r3 (N6) and the UI art director's batch 1 build: all 351 `SBFRAME` lines read `frames=0 drifted=0 maxPx=0.0`, at every shape and on every screen, while the gate passed.
+- Cause: `ShotsMode.Shot` reset the frame-drift counters just before capturing, and the matrix tour printed the line after `Shot` returned. A drift would still have been caught inside `Shot`, but a clean line could not show that a single frame had been measured.
+- Fix: `Shot` copies the counts before the reset, and `FrameLine` prints that copy. On a matrix menu screen with the painted skin on, `frames=0` is BROKEN. The same PR fixed QA r3 N3 (the claimed label is measured in the button's own label room), N4 (a locked quest row shortens "Clear stage 2-6 to unlock" to "After stage 2-6" before cutting the reward), N5 (the calendar hero panel moves in by its frame's reach), N7 (a pinned calendar page shows its scroll fade) and N9 (login day clamped to 0..Calendar.MaxLoginDay on load). N8 (Quests in a narrow column in phone landscape) is the house 390-unit column and stays.
+- Prevention: every check line carries the count of what it measured. A zero count on a screen known to contain the thing is a failure, not a pass. Print a measurement before anything resets it. Compare L151 (a stale verdict logged as fresh).
+- Related: L151, L178, L142
+- Evidence: notes folder stage13-qa-r3.md N3-N9; run 47500741768 matrix shots.log (frames=0 everywhere); unity/Tests~/StageGateUiTests.cs "QA r3"
