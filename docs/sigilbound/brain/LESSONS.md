@@ -1650,3 +1650,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+## L169 - Per-hero checks and lookups treated a skin's GLB as a new hero
+- Status: solved
+- Systems: tests, hero-models, runtime
+- Symptom: adding SB_Hero_ulfgar__silver_HD.glb (hero skins, #142) failed 4 checks that walk every heroes_hd GLB: spring "settings MISSING", physics "joints outside their colliders" (-5.2 cm), "chains listed in overrides.json", and "measured girth missing ulfgar__silver".
+- Cause: every per-hero table (SpringRigs, RigProfiles, BodyColliderData, HeroAnim.HdOverrides, physics overrides.json) is keyed by hero id, and the checks take the id from the file name. The skin key has no entries, so the skin got default colliders (too fat: joints "inside") and no settings.
+- Fix: Core/Skins.Lookup tries the skin key, then its hero (Skins.HeroOfFile). RigProfiles.Of, SpringRigs.Of, RigPhysics.Radius and the HdOverrides reads use it at runtime, and the four checks use it too. A skin adds its own entry only where its shape differs.
+- Prevention: a new kind of model file next to the heroes (a skin, a variant, an alternate) must go through every place that maps a file name to a hero id. Grep "SB_Hero_*_HD.glb" in Tests~ and the per-hero ById tables before shipping one.
+- Related: L039, L128
+- Evidence: feat/hero-skins (#142); unity/Tests~/PhysicsTests.cs section 6, SpringTests.cs

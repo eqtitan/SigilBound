@@ -170,7 +170,8 @@ static class SpringTests
             int joints = d.RootElement.GetProperty("skins")[0].GetProperty("joints").GetArrayLength();
             bool ok = chains.All(g => g.Count() >= 3 && g.Select(x => int.Parse(x.Split('_')[2])).OrderBy(x => x).SequenceEqual(Enumerable.Range(0, g.Count())));
             // settings: a SpringRigs entry, or the kind defaults for a hero the physics standard rigged (models/physics/overrides.json)
-            bool settings = SpringRigs.Has(id) || PhysicsTests.Overrides(models).ContainsKey(id);
+            // A skin ("ulfgar__silver", Core/Skins.cs) uses its hero's settings unless it has its own.
+            bool settings = SpringRigs.Has(id) || SpringRigs.Has(Skins.HeroOfFile(id)) || Skins.Lookup(PhysicsTests.Overrides(models), id, out _);
             check(ok && joints <= 255 && settings, $"spring: {id} {chains.Count} chains, {joints} joints, settings {(settings ? "found" : "MISSING")}");
         }
         check(SpringRigs.ById.Keys.Select(SpringRigs.HeroOf).All(rigged.Contains), $"spring: every SpringRigs entry is rigged ({string.Join(",", rigged)})");
