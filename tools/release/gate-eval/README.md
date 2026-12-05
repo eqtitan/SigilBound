@@ -46,6 +46,30 @@ What this says, plainly:
 - **Verdict: not adopted for trims** (worse than or mixed against today's gates on every rule). It may still be right
   for what it was built for, open hems on new models; that is not scored here.
 
+## The cape-in-legs check (gear physics), 2026-12-05
+`unity/Tools~/models/cape_legs.mjs --check` on claude/gear-capes (df3823e2, not merged here): plays every standing clip of
+the 18 caped heroes with the game's spring solver and fails when cape cloth goes further into a thigh or calf collider
+than the hero's accepted line (more than 10 extra vertex-frames, or 1 cm deeper). Scored on the cape settings a reviewer
+judged, reproduced here with SB_RIG_SET. Run time 51 to 58 s for all 18; three runs on the shipped settings gave
+identical output.
+
+| reviewed setting (labels from gear physics' reviewers) | reviewer, cloth in the legs | check |
+|---|---|---|
+| try 1 (Gravity 2, wider hips/calves), Ottavia, real build 47547009207 | FAIL: thigh through the cape in Spear_Thrust | **flags** (4,720 against a line of 1,945) |
+| recipe W (wide leg colliders), all 18, every clip opened | better on all 18 (FAIL on a tent, another fault) | passes all 18 |
+| shipped settings, Wick, real build 47519730666 | PASS | passes |
+
+- **Catches 1 of 1, false alarms 0 of 19.** One confirmed fault is very weak evidence of catching; the 19 clean cases
+  are better evidence that it stays quiet.
+- Try 1 also flags the other 17 heroes (every one over its line, kneel and slump). Those were never put in front of a
+  reviewer on those settings, so they are not counted either way.
+- **What it is:** a no-worse-than-today line. Today's lines accept cloth 3 to 8.5 cm inside the legs in hit poses on
+  most caped heroes; a pass does not mean the capes are clear of the legs.
+- **What it cannot see:** a tent (recipe W read 0 and failed review), lying clips (measured, not judged: a body lying
+  on its cape always overlaps), and an outfit wider than the body collider (a knee pad or big boot). A lower number is
+  not better by itself, so it can stop a regression but cannot choose settings.
+- **Verdict:** a regression stop, not a scored gate; its PR stays stage:art.
+
 ## The "visible piece changed" check, 2026-12-05 (bands session's numbers, this set's labels)
 From the trim team's root-cause work: render the untrimmed and the trimmed model with the same framing, and count 3x3
 blocks where a different piece of the model is now in front AND the brightness changed by more than 35. It looks for a
