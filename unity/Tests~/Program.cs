@@ -197,6 +197,7 @@ static class Program
         SaveFixtureTests.Run(Check);
         HeroTextureLodTests.Run(Check);
         HairFadeTests.Run(Check);
+        TwoSidedTests.Run(Check);
         FaceRigTests.Run(Check);
         DigitigradeTests.Run(Check);
         RigLibraryTests.Run(Check);

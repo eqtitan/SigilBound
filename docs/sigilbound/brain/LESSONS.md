@@ -1737,3 +1737,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before repainting a seam, check whether coincident vertices disagree in NORMAL (lighting seam) or in sampled colour (texture seam) - render the close-up without specular and compare both sides of the line; the same split is on every kit hero's neck, so the roster needs the same pass (handed to the solids/pipeline session for its seam gate).
 - Related: L168, L164, L008
 - Evidence: aaa/hair-short; docs/sigilbound/art/rollout/model-finish/hair-fade/neck_seam_before_after.png
+
+## L171 - Single-layer image-to-3D shells were see-through from behind: two-sided by material, not by geometry
+- Status: open
+- Systems: hero-models
+- Symptom: about 33 image-to-3D heroes (Odo, Kharra, Marrow, Obrecht, Maelis, Nettle and others) are 1-8% see-through from some hero page angles: capes, hems and half-shell legs are one layer of front-facing triangles, culled from behind.
+- Cause: image-to-3D meshes model a cloak as a single sheet; the hero shader culls back faces (Cull Back), so the inside of the sheet is not drawn at all.
+- Fix: art/hero-two-sided: heroes listed in Resources/TwoSided.txt get Cull Off on their material (the shader's existing Cull [_Cull]: no extra pass, zero triangles), and the shader flips back-face normals (SV_IsFrontFace) so the inside is lit as the inside, normal map included (the UV-derivative frame follows n0). The hero-solids lane owns the list and closes geometry where a sheet still reads hollow. Open until a real build shows the listed heroes solid.
+- Prevention: for a front-only sheet, prefer the material's cull state with a flipped normal over duplicating triangles; never turn culling off for the Titan (its glow seams are single-sided on purpose).
+- Related: L093
+- Evidence: Client/TwoSided.cs; Client/Shaders/SigilCharacterPainted.shader Frag; Tests~/TwoSidedTests.cs

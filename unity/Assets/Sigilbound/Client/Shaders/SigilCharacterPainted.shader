@@ -153,13 +153,17 @@ Shader "Sigilbound/CharacterPainted"
                 return 0.05 + 0.45 * smoothstep(0.03, 0.17, d) + 0.42 * smoothstep(0.42, 0.6, d) + 0.08 * smoothstep(0.86, 0.98, d);
             }
 
-            half4 Frag(Varyings i) : SV_Target
+            half4 Frag(Varyings i, bool frontFace : SV_IsFrontFace) : SV_Target
             {
                 float4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 clip(base.a - _Cutoff);
                 float4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
                 float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv), _BumpScale);
-                float3 n0 = normalize(i.normalWS);
+                // Two-sided heroes (Client/TwoSided.cs sets Cull Off for single-layer shells: capes, hems, half-shell legs):
+                // a back face is lit as the inside of the cloth, so its normal is flipped. With the default Cull Back every
+                // pixel is a front face and this changes nothing. The UV-derivative frame below follows n0, so the normal
+                // map flips with it.
+                float3 n0 = normalize(i.normalWS) * (frontFace ? 1.0 : -1.0);
                 // Tangent frame from the UV derivatives ("cotangent frame", PLAN step 154). The hero GLBs carry no
                 // TANGENT and glTFast makes none without a glTF material, so the mesh tangent was a constant: every
                 // normal map was applied turned by its UV island's angle. +X = +U, +Y = +V (the OpenGL convention

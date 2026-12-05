@@ -1102,6 +1102,7 @@ namespace Sigilbound.Client
                 e.Mat = HdMaterial(id, albTex, nrmTex, maskTex, el, hollow, cacheKey.StartsWith("titan|"), aoTex);
                 // Fine hair fade: tint and switch only when this hero's mesh carries the hair UV and fade (Client/HairFade.cs).
                 HairFade.Apply(e.Mat, id, gltf.Meshes != null && gltf.Meshes.Count == 1 ? gltf.Meshes.First() : null, hollow);
+                if (!cacheKey.StartsWith("titan|")) TwoSided.Apply(e.Mat, id);   // single-layer shells: both faces (Client/TwoSided.cs)
                 e.Tex.Add(albTex); e.Tex.Add(nrmTex); e.Tex.Add(maskTex); e.Tex.Add(aoTex);
                 _hdLibs[cacheKey] = e;
                 EvictIdle();
