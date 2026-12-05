@@ -509,7 +509,8 @@ def bake(obj, size, out_dir, hid):
     tg = nt.nodes.new("ShaderNodeTexImage"); tg.image = imgs["glow"]; nt.links.new(tg.outputs[0], bsdf.inputs["Emission Color"]); bsdf.inputs["Emission Strength"].default_value = 1.5
     obj.data.materials.clear(); obj.data.materials.append(m)
     for poly in obj.data.polygons: poly.material_index = 0
-    for ca in list(obj.data.color_attributes): obj.data.color_attributes.remove(ca)  # the parts' vertex colours aren't used
+    while len(obj.data.color_attributes):  # the parts' vertex colours aren't used (one at a time: Blender 4.2 invalidates the list on remove)
+        obj.data.color_attributes.remove(obj.data.color_attributes[0])
     return paths
 
 def export(arm, obj, path):

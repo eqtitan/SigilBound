@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Sharper hero art | tester
+new: Settings has "Sharper hero art": the game can download finer textures for a hero's page over Wi-Fi. Sir Aldric Twinshade is the first; more heroes follow.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

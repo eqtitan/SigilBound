@@ -1,2 +1,3 @@
 # Sharper hero art (2048 px maps): <file> <bytes> <sha256>. Written by unity/Tools~/models/hd2048-make.mjs.
 v1
+SB_Hero_aldric_HD2048_albedo.ktx2 751911 4e7bede5fd00b01cfafced4b385015a3a7ad14765718659f80854b3336ed4f2b

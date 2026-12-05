@@ -1,11 +1,92 @@
 {
-  "_comment": "Recipes for hd2048-make.mjs: how each hero's 2048 albedo is rebuilt from sources that are sharper than the shipped 1024 atlas. rect = [x, y, w, h] in the shipped atlas's pixels; src = a GLB whose first texture was scaled down into that rect when the hero was built.",
+  "_comment": "Recipes for hd2048-make.mjs: how each hero's 2048 albedo is rebuilt from sources that are sharper than the shipped 1024 atlas. rect = [x, y, w, h] in the shipped atlas's pixels; src = a GLB whose first texture was scaled down into that rect when the hero was built. Kit heroes use src \"work:<id>_transfer.png\" with perPixel (hd2048-kit.sh). Refused by the tool so far: ashmira (no detail past 1024), seraphine and vaelith (repainted after their kit recipes: ghost lines).",
   "ashmira": {
     "regions": [
-      { "name": "body", "rect": [0, 0, 1024, 1024], "src": "../artgen/sources/ashmira/ashmira_body_hq.glb" },
-      { "name": "cape", "rect": [1024, 0, 512, 512], "src": "../artgen/sources/ashmira/ashmira_cape.glb" },
-      { "name": "pomegranate", "rect": [1024, 512, 256, 256], "src": "../artgen/sources/ashmira/ashmira_pomegranate.glb" },
-      { "name": "blade", "rect": [1280, 512, 256, 256], "src": "../artgen/sources/ashmira/ashmira_blade.glb" }
+      {
+        "name": "body",
+        "rect": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "src": "../artgen/sources/ashmira/ashmira_body_hq.glb"
+      },
+      {
+        "name": "cape",
+        "rect": [
+          1024,
+          0,
+          512,
+          512
+        ],
+        "src": "../artgen/sources/ashmira/ashmira_cape.glb"
+      },
+      {
+        "name": "pomegranate",
+        "rect": [
+          1024,
+          512,
+          256,
+          256
+        ],
+        "src": "../artgen/sources/ashmira/ashmira_pomegranate.glb"
+      },
+      {
+        "name": "blade",
+        "rect": [
+          1280,
+          512,
+          256,
+          256
+        ],
+        "src": "../artgen/sources/ashmira/ashmira_blade.glb"
+      }
+    ]
+  },
+  "aldric": {
+    "regions": [
+      {
+        "name": "atlas",
+        "rect": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "src": "work:aldric_transfer.png",
+        "perPixel": true
+      }
+    ]
+  },
+  "seraphine": {
+    "regions": [
+      {
+        "name": "atlas",
+        "rect": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "src": "work:seraphine_transfer.png",
+        "perPixel": true
+      }
+    ]
+  },
+  "vaelith": {
+    "regions": [
+      {
+        "name": "atlas",
+        "rect": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "src": "work:vaelith_transfer.png",
+        "perPixel": true
+      }
     ]
   }
 }
