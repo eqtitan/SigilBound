@@ -59,7 +59,7 @@ def net_heap(seed):
         v.co.y = max(0.0, v.co.y) * 0.35; v.co *= 1 + 0.18 * mp.noise.noise(v.co * 4 + Vector((seed, 0, 0)))
     add_bm(bm, m, T(0, 0.0, 0) @ S(1.3, 1, 0.9)); m.free()
     for k in range(6):
-        a = rng.uniform(0, math.tau); f = ico(0.05, 1, TRIM); add_bm(bm, f, T(math.cos(a) * 0.45, 0.06, math.sin(a) * 0.32)); f.free()
+        a = rng.uniform(0, math.tau); f = ico(0.05, 0, TRIM); add_bm(bm, f, T(math.cos(a) * 0.45, 0.06, math.sin(a) * 0.32)); f.free()
     return bm
 
 
@@ -185,11 +185,11 @@ def ember_rock(seed):
 # ---------------------------------------------------------------- plants (low, grassy shading, sway in the game)
 def fern(seed):
     rng = random.Random(seed); bm = bmesh.new()
-    for k in range(7):
-        yaw = k / 7 * 360 + rng.uniform(-15, 15); L = rng.uniform(0.45, 0.7)
+    for k in range(5):
+        yaw = k / 5 * 360 + rng.uniform(-15, 15); L = rng.uniform(0.45, 0.7)
         prev = None
-        for s in range(6):
-            t = s / 5; w = 0.09 * math.sin(math.pi * min(1, t * 1.15)) + 0.005
+        for s in range(5):
+            t = s / 4; w = 0.09 * math.sin(math.pi * min(1, t * 1.15)) + 0.005
             p = Vector((L * t, 0.42 * L * math.sin(t * 2.2) , 0))
             l = bm.verts.new(Ry(yaw) @ (p + Vector((0, 0, -w)))); r = bm.verts.new(Ry(yaw) @ (p + Vector((0, 0, w))))
             if prev: bm.faces.new((prev[0], prev[1], r, l)).material_index = LEAF_B
@@ -200,32 +200,32 @@ def fern(seed):
 def flowers(seed):
     """A clump of small flowers: grass blades and stems with five-petal heads (cap row: the theme's accent)."""
     rng = random.Random(seed); bm = bmesh.new()
-    for k in range(7):
-        blade(bm, Vector((rng.uniform(-.1, .1), 0, rng.uniform(-.1, .1))), rng.uniform(0.2, 0.35), 0.03, 0.1, rng.uniform(0, 360), MOSS, segs=2)
     for k in range(5):
+        blade(bm, Vector((rng.uniform(-.1, .1), 0, rng.uniform(-.1, .1))), rng.uniform(0.2, 0.35), 0.03, 0.1, rng.uniform(0, 360), MOSS, segs=1)
+    for k in range(3):
         x, z, h = rng.uniform(-.12, .12), rng.uniform(-.12, .12), rng.uniform(0.22, 0.38)
         st = bmesh.new(); lathe(st, [(0.006, 0), (0.006, h)], 3, MOSS); add_bm(bm, st, T(x, 0, z)); st.free()
-        c = bm.verts.new((x, h, z)); ring = [bm.verts.new((x + math.cos(i / 10 * math.tau) * (0.045 if i % 2 == 0 else 0.02), h + 0.01, z + math.sin(i / 10 * math.tau) * (0.045 if i % 2 == 0 else 0.02))) for i in range(10)]
-        for i in range(10): bm.faces.new((c, ring[i], ring[(i + 1) % 10])).material_index = CAP
+        c = bm.verts.new((x, h, z)); ring = [bm.verts.new((x + math.cos(i / 8 * math.tau) * (0.05 if i % 2 == 0 else 0.022), h + 0.01, z + math.sin(i / 8 * math.tau) * (0.05 if i % 2 == 0 else 0.022))) for i in range(8)]
+        for i in range(8): bm.faces.new((c, ring[i], ring[(i + 1) % 8])).material_index = CAP
     return two_sided(bm)
 
 
 def sea_grass(seed):
     """Marram / sea grass: tall thin wiry blades leaning with the wind."""
     rng = random.Random(seed); bm = bmesh.new()
-    for k in range(14):
-        blade(bm, Vector((rng.uniform(-.15, .15), 0, rng.uniform(-.15, .15))), rng.uniform(0.35, 0.75), 0.018, rng.uniform(0.15, 0.35), rng.uniform(-30, 30), REED, segs=3)
+    for k in range(9):
+        blade(bm, Vector((rng.uniform(-.15, .15), 0, rng.uniform(-.15, .15))), rng.uniform(0.35, 0.75), 0.02, rng.uniform(0.15, 0.35), rng.uniform(-30, 30), REED, segs=2)
     return two_sided(bm)
 
 
 def heather(seed):
     """Low heather cushion: a squashed clump with tiny flower tips (cap row)."""
     bm = bmesh.new()
-    c = canopy_clump(0.22, 1, seed, LEAF_C)
+    c = canopy_clump(0.22, 0, seed, LEAF_C)
     for v in c.verts: v.co.y = max(0, v.co.y) * 0.55
     add_bm(bm, c); c.free()
     rng = random.Random(seed)
-    for k in range(8):
+    for k in range(5):
         t = ico(0.025, 0, CAP); add_bm(bm, t, T(rng.uniform(-.18, .18), rng.uniform(0.08, 0.13), rng.uniform(-.18, .18))); t.free()
     return bm
 
@@ -233,7 +233,7 @@ def heather(seed):
 def ash_grass(seed):
     """Scorched grass for the Ember Groves: dark bent blades, a few with glowing tips."""
     rng = random.Random(seed); bm = bmesh.new()
-    for k in range(10):
+    for k in range(7):
         blade(bm, Vector((rng.uniform(-.12, .12), 0, rng.uniform(-.12, .12))), rng.uniform(0.2, 0.45), 0.03, rng.uniform(0.15, 0.3), rng.uniform(0, 360), EARTH, segs=2)
     two_sided(bm)
     for k in range(1):
@@ -244,11 +244,11 @@ def ash_grass(seed):
 def fungi(seed):
     """A ring of small fungi (the Black Fens' glowing caps: the cap is the glow submesh, as mushrooms)."""
     rng = random.Random(seed); bm = bmesh.new()
-    for k in range(6):
-        a = k / 6 * math.tau + rng.uniform(-0.3, 0.3); s = rng.uniform(0.25, 0.45)
+    for k in range(4):
+        a = k / 4 * math.tau + rng.uniform(-0.3, 0.3); s = rng.uniform(0.25, 0.45)
         m = bmesh.new()
-        lathe(m, [(0.05 * s, 0), (0.04 * s, 0.4 * s)], 5, STEM)
-        lathe(m, [(0.04 * s, 0.36 * s), (0.2 * s, 0.4 * s), (0.12 * s, 0.52 * s), (0.001, 0.55 * s)], 7, GLOW)
+        lathe(m, [(0.05 * s, 0), (0.04 * s, 0.4 * s)], 4, STEM)
+        lathe(m, [(0.04 * s, 0.36 * s), (0.2 * s, 0.4 * s), (0.001, 0.55 * s)], 6, GLOW)
         add_bm(bm, m, T(math.cos(a) * 0.22, 0, math.sin(a) * 0.22)); m.free()
     return bm
 
@@ -339,3 +339,13 @@ LIFE = {
                           plants=[("tuft2", 3), ("ash_grass", 1)],
                           critters=[("mote", 34, (1.0, 0.5, 0.15), 8, "air"), ("salamander", 2, (1.0, 0.45, 0.12), 3, "edge")]),
 }
+
+
+if __name__ == "__main__":
+    # Only the arena life meshes, to append to props.bytes without re-exporting (and drifting) the rest of the kit (L166):
+    #   python arena_life.py OUT.bytes   then   node append_sbp.mjs props.bytes OUT.bytes props.bytes
+    import sys
+    mp.PROPS[:] = list(PROPS.items()) + list(PLANTS.items()); mp.GRASSY.update(PLANTS)
+    stats, _, n = mp.export(sys.argv[-1])
+    for st in stats: print(f"{st[0]:14s} verts {st[1]:5d} tris {st[2]:5d}")
+    print("wrote", n, "bytes")

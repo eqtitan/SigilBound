@@ -245,6 +245,7 @@ namespace Sigilbound.Client
                 // ---- the generated scene (Core/SceneGen): every placement already checked against every camera ----
                 SceneryKit.EnsurePack(GameData.ActOf(chapter) == 1 ? "story_act1" : "story_act2");
                 foreach (var it in layout.Items) PlaceItem(root, it, react);
+                ArenaLifeView.Build(root, layout, _ramp, _glow);   // plants and creatures (Core/ArenaLife)
                 if (react != null)
                 {
                     react.Vents.Add(new Vector3(-6.8f, 0, 8f)); react.Vents.Add(new Vector3(6.8f, 0, 8f));
@@ -335,6 +336,39 @@ namespace Sigilbound.Client
             var rock = Materials.Lit(Color.Lerp(D(th.Rock, 0.9f), Palette.Hex(th.Sil), 0.35f), 0, 0.1f);
             Ridge(parent, "CalderaRidge", rock, new System.Random(4242), 14, CalderaFrom, CalderaTo, CalderaFoot, CalderaCrest, CalderaOuter, 4.2f, 1.6f, 1.2f);
             Ridge(parent, "CalderaBack", rock, new System.Random(5151), 10, BackFrom, BackTo, BackFoot, BackCrest, BackOuter, 2.6f, 1.4f, 0.8f);
+            // basalt boulders along the walls' inner foot and steam rising from the hot band (owner, #118 "Build + Titan crater")
+            if (SceneryKit.Ready && _ramp != null)
+                for (int i = 0; i < ArenaLife.CalderaBoulders.Length; i++)
+                {
+                    var (deg, r, s, mesh) = ArenaLife.CalderaBoulders[i]; var (x, z) = ArenaLife.CalderaAt(deg, r);
+                    Place(parent, mesh, new Vector3((float)x, -0.1f, (float)z), s, i * 71f);
+                }
+            int tier = Quality.I != null ? Quality.I.Tier : 2;
+            foreach (var (deg, r) in ArenaLife.CalderaVents) { var (x, z) = ArenaLife.CalderaAt(deg, r); Steam(parent, new Vector3((float)x, 0.05f, (float)z), tier); }
+        }
+        // A steam vent: soft grey plumes rising and spreading, no decal on the ground.
+        static void Steam(Transform parent, Vector3 at, int tier)
+        {
+            var go = new GameObject("SteamVent"); go.transform.SetParent(parent, false);
+            go.transform.localPosition = at; go.transform.localRotation = Quaternion.Euler(-90, 0, 0);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main; main.loop = true; main.playOnAwake = false; main.prewarm = true; main.maxParticles = 40; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 4.2f); main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1.3f); main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.78f, 0.74f, 0.72f, 0.32f), new Color(0.9f, 0.86f, 0.82f, 0.22f));
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 12; sh.radius = 0.25f;
+            var em = ps.emission; em.rateOverTime = tier == 0 ? 2.5f : 5f;
+            var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World; vel.x = new ParticleSystem.MinMaxCurve(0.25f); vel.y = new ParticleSystem.MinMaxCurve(0f); vel.z = new ParticleSystem.MinMaxCurve(0.1f);
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.8f, 1, 2.6f));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.82f, 0.7f), 0), new GradientColorKey(Color.white, 0.4f) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.15f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0, 1) });
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            var blend = Shader.Find("Sprites/Default");
+            var mat = blend != null ? new Material(blend) : Materials.Unlit(Color.white);
+            mat.mainTexture = MoteTex(false); r.sharedMaterial = mat;
+            ps.Play();
         }
         // A crater wall from angle `from` to `to` (degrees around CalderaCentre): `chunks` chunks, each a strip of quads across the
         // wall's profile (foot, shoulder, crest, back). No glowing line along the foot: build 47464036142 showed it as a thin bright

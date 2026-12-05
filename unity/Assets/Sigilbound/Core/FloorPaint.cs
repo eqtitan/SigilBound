@@ -293,9 +293,9 @@ namespace Sigilbound.Core
         // Over each floor: wear (cracks, puddles, kelp, twigs, rubble chips); round it, on the ground between the floor and the
         // patch edge: litter (pebbles, shells, moss, roots, pine needles, snow, charred sticks), so no stretch near the lane is
         // plain. The litter thins out before the patch edge (EdgeIn), where the patch must equal the plain field. Detail = false
-        // paints the floors as they were (the mockup's "now" column). Off in the game until the owner picks from the mockup
-        // sheet (docs/sigilbound/qa/evidence/arena-life-mockup); Tests~ floortex renders both.
-        public static bool Detail;
+        // paints the floors as they were (the mockup's "now" column; Tests~ floortex renders both). On: the owner chose "Build" on
+        // the mockup sheet (docs/sigilbound/qa/evidence/arena-life-mockup).
+        public static bool Detail = true;
         static FloorRgb Detailed(FloorKind k, float x, float z, FloorRgb r, FloorRgb ground, FloorRgb a, FloorRgb b, FloorRgb c)
         {
             bool wide = k == FloorKind.Basalt;

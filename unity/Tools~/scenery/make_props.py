@@ -644,6 +644,10 @@ PROPS = [
 ]
 
 
+# Names shaded as ground plants (arena_life.py adds its plants).
+GRASSY = set()
+
+
 # ---------------------------------------------------------------- bake + export
 def bake(bm, seed, grassy=False):
     """Triangulates, then returns verts [(pos, normal, shade, row, glow)] and tris per submesh."""
@@ -715,7 +719,7 @@ def export(path):
     meshes = {}
     for name, make in PROPS:
         bm = make()
-        verts, subs = bake(bm, sum(map(ord, name)) % 997, grassy=name.startswith(("tuft", "reeds")))
+        verts, subs = bake(bm, sum(map(ord, name)) % 997, grassy=name.startswith(("tuft", "reeds")) or name in GRASSY)
         bm.free()
         assert len(verts) < 65535, name
         subs = [s for s in subs if s] if subs[1] else [subs[0]]
@@ -740,6 +744,9 @@ def export(path):
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "..", "Assets", "Resources", "Scenery", "props.bytes")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import arena_life   # the arena life kit (frame props and plants for the floored biomes)
+    PROPS.extend(list(arena_life.PROPS.items()) + list(arena_life.PLANTS.items())); GRASSY.update(arena_life.PLANTS)
     stats, _, n = export(out)
     for s in stats: print(f"{s[0]:14s} verts {s[1]:5d} tris {s[2]:5d}")
     print(f"wrote {out}: {n / 1024:.1f} KB, {sum(s[2] for s in stats)} tris total")

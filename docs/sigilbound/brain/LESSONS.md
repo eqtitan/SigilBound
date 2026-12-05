@@ -1708,3 +1708,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: judge additions from the battle camera first, then close up; cluster rather than spread; never use noise iso-lines for cracks; keep a "now" column made by the same pipeline so the comparison is fair, and keep new look switches off in the game (FloorPaint.Detail) until the owner picks.
 - Related: L166, L168, L004
 - Evidence: docs/sigilbound/qa/evidence/arena-life-mockup/; unity/Tools~/scenery/mockup.py, arena_life.py; unity/Tests~ floortex
+
+## L170 - Arena life in the game: instancing variants are stripped unless a built material asks for them, and later layout steps starve earlier budgets
+- Status: open
+- Systems: scenes, perf, build-pipeline, tests
+- Symptom: building the owner-approved arena life (#118): the plan to draw plants with Graphics.RenderMeshInstanced on runtime copies of the ramp material would have rendered nothing in a build (Unity strips INSTANCING_ON variants no material in the build uses); the first layout pass gave Stormcrown 4 no frame props at all (the scatter had spent the stage's triangle budget first); the floors' "single stones on soil" check failed once the ground detail littered the soil.
+- Cause: runtime-created materials never count for variant stripping (ProjectSettings are CI defaults: Strip Unused). SceneGen spends one triangle budget in order, so whatever runs last gets what is left. The border check defined soil as "exactly the ground colour".
+- Fix: Editor/UrpSetup creates SceneryInstanced(.Glow).mat in Resources with enableInstancing on; ArenaLifeView falls back to plain swaying renderers when SystemInfo.supportsInstancing is false. LifeProps run before the scatter. The border check judges the floor with FloorPaint.Detail off.
+- Prevention: any runtime-only shader feature (instancing, a keyword) needs a Resources material with it; place the pieces you promised the owner before the filler that competes for the same budget; a test that compares to the bare ground must say which layers it means.
+- Related: L169, L168, L166
+- Evidence: unity/Assets/Sigilbound/Client/ArenaLifeView.cs; unity/Assets/Sigilbound/Editor/UrpSetup.cs; unity/Tests~/ArenaLifeTests.cs

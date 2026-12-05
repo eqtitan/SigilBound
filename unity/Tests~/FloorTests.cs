@@ -46,6 +46,7 @@ static class FloorTests
 
         // a ragged, stone-shaped border: in the fade band, stone kinds show some stones and some soil
         var flat = new List<string>();
+        FloorPaint.Detail = false;   // the floor's own stones (the ground detail litters the soil on purpose)
         foreach (var b in floors.Where(b => b.Floor != FloorKind.Ash && b.Floor != FloorKind.Mire))
         {
             int stone = 0, soil = 0;
@@ -59,6 +60,7 @@ static class FloorTests
             double share = stone / (double)Math.Max(1, stone + soil);
             if (share < 0.15 || share > 0.85) flat.Add($"{b.Name} {share:0.00}");
         }
+        FloorPaint.Detail = true;
         check(flat.Count == 0, "battle floors: stone floors end in single stones on soil, not a line" + (flat.Count > 0 ? ": " + string.Join(", ", flat) : ""));
 
         // the reviewed faults: ash grey not red (red heroes on red ground), fens mud mid-tone not black, crag light

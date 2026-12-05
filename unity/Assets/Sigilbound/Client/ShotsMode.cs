@@ -286,6 +286,20 @@ namespace Sigilbound.Client
                 LogBudget(label);
                 Battle.End(ScreenId.Home);
             }
+            // Arena life (Core/ArenaLife; owner, #118 "Build + Titan crater"): each floored biome from the battle camera, then a
+            // motion clip of the harbor (40 frames at a fixed 10 fps game clock, 960 px JPEGs in life-clip/) for sway and creatures.
+            foreach (var (c, label) in new[] { (10, "life-harbor"), (11, "life-fens"), (13, "life-ember"), (14, "life-coast"), (6, "life-crown"), (9, "life-forge") })
+            {
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+                G.S.settings.auto = false;
+                Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + 1));
+                yield return new WaitForSecondsRealtime(2.5f);
+                ShotLog($"SBLIFE {label} {GameData.Chapters[c]}: {ArenaLifeView.Summary}");
+                yield return Shot(label);
+                LogBudget(label);
+                if (label == "life-harbor") yield return LifeClip();
+                Battle.End(ScreenId.Home);
+            }
             G.S.settings.auto = true;
 
             // The lair reveal (boss stages): a mid-reveal frame, then the battle view it settles into.
@@ -2042,6 +2056,30 @@ namespace Sigilbound.Client
             string why = hy < 0.4f ? "head on the ground" : hy > 1.3f ? "head too high" : hx > 0.8f ? "head off the body"
                        : top > 2.3f ? "stretched up" : wide > 2.6f ? "stretched sideways or bind pose" : null;
             ShotLog($"SBBOUNDS {shot} head={hy:0.00}/{hx:0.00} top={top:0.00} wide={wide:0.00} " + (why == null ? "ok" : "BAD " + why));
+        }
+
+        // A motion clip: frames at a fixed game clock (Time.captureFramerate), downscaled to 960 px JPEGs, in their own folder
+        // (the tour's numbered shots stay as they are). tools: Tests~ / evidence scripts turn them into a GIF.
+        IEnumerator LifeClip()
+        {
+            var dir = Path.Combine(_shotDir, "life-clip"); Directory.CreateDirectory(dir);
+            int w = 960, h = Mathf.RoundToInt(960f * UnityEngine.Screen.height / Mathf.Max(1, UnityEngine.Screen.width));
+            var rt = RenderTexture.GetTemporary(w, h, 0); var small = new Texture2D(w, h, TextureFormat.RGB24, false);
+            Time.captureFramerate = 10;
+            try
+            {
+                for (int i = 0; i < 40; i++)
+                {
+                    yield return new WaitForEndOfFrame();
+                    var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                    Graphics.Blit(tex, rt); Destroy(tex);
+                    var prev = RenderTexture.active; RenderTexture.active = rt;
+                    small.ReadPixels(new Rect(0, 0, w, h), 0, 0); small.Apply(); RenderTexture.active = prev;
+                    File.WriteAllBytes(Path.Combine(dir, $"{i:00}.jpg"), small.EncodeToJPG(82));
+                }
+                ShotLog($"SBLIFECLIP 40 frames at 10 fps in {dir}");
+            }
+            finally { Time.captureFramerate = 0; RenderTexture.ReleaseTemporary(rt); Destroy(small); }
         }
 
         IEnumerator Shot(string name)

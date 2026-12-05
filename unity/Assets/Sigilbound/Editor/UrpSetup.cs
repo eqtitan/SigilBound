@@ -89,6 +89,16 @@ namespace Sigilbound.EditorTools
                 glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
                 AssetDatabase.CreateAsset(glow, MaterialsDir + "/HeroGlow.mat");
             }
+            // GPU-instancing templates (Client/ArenaLifeView draws the arena plants instanced): a Resources material with
+            // instancing on keeps the INSTANCING_ON variants of the plain and the emissive lit shader in the build.
+            if (AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/SceneryInstanced.mat") == null)
+                AssetDatabase.CreateAsset(new Material(lit) { name = "SceneryInstanced", enableInstancing = true }, MaterialsDir + "/SceneryInstanced.mat");
+            if (AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/SceneryInstancedGlow.mat") == null)
+            {
+                var ig = new Material(lit) { name = "SceneryInstancedGlow", enableInstancing = true };
+                ig.EnableKeyword("_EMISSION"); ig.SetColor("_EmissionColor", Color.white);
+                AssetDatabase.CreateAsset(ig, MaterialsDir + "/SceneryInstancedGlow.mat");
+            }
         }
 
         static void AddAlwaysIncludedShaders()

@@ -13,6 +13,8 @@ change: The Titan fights on a volcanic floor of cracked basalt with glowing lava
 change: The Titan's fire breath leaves the ground burning instead of flat glowing discs under your heroes.
 change: Healing shows as a soft green light and rising sparkles around the hero. Heals, shields and buffs no longer draw rings on the ground.
 new: Home follows your time of day. At dusk and night your team gathers at a warm campfire with torches, under the moon.
+new: These arenas come alive: richer ground, new props, plants swaying in the wind, and gulls, crabs, frogs, butterflies and ember salamanders.
+new: The Titan's crater has basalt boulders and steam rising from the hot rock.
 
 ## 2026-12-04 | Brighter battles and a new Sigil Forge
 change: Battles have a bright, warm key light, real shadows and a lighter floor, so heroes stand out.

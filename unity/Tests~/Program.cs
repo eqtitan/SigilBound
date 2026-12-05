@@ -221,6 +221,7 @@ static class Program
         BattleVisualsTests.Run(Check);
         BattleLightTests.Run(Check);
         FloorTests.Run(Check);
+        ArenaLifeTests.Run(Check);
         BattleLineTests.Run(Check);
         StageATextTests.Run(Check);
         ResultsTimersTests.Run(Check);
