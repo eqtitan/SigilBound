@@ -23,6 +23,9 @@ namespace Sigilbound.Client
         static bool? _inShots;
         public static bool InShots => _inShots ??= !string.IsNullOrEmpty(ShotsArg());
         int _shotCount;
+        // Budget gate (PerfBudgets): lines checked, limits broken; render counters for draws/batches/SetPass (release players have them).
+        int _budgetChecked, _budgetOver; bool _budgetSummaryDone;
+        Unity.Profiling.ProfilerRecorder _recDraws, _recBatches, _recSetPass;
         string _shotDir;
 
         static string ShotsArg()
@@ -116,6 +119,8 @@ namespace Sigilbound.Client
 
         void ShotLog(string line)
         {
+            // Every tour ends with a summary of the budget checks (PerfBudgets, PERF_BUDGETS.md); the smoke check needs it.
+            if (line.StartsWith("DONE ", StringComparison.Ordinal) && !_budgetSummaryDone) { _budgetSummaryDone = true; ShotLog($"SBBUDGETS checked={_budgetChecked} over={_budgetOver} (docs/sigilbound/standards/PERF_BUDGETS.md)"); }
             Debug.Log("SBSHOTS " + line);
             _watch?.Step(line, Now);
             try { lock (_shotsLogLock) File.AppendAllText(Path.Combine(_shotDir, "shots.log"), line + "\n"); } catch (Exception) { }
@@ -133,6 +138,8 @@ namespace Sigilbound.Client
             if (NightArg()) { yield return NightTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
             if (PerfArg()) { yield return PerfShots(); yield break; }
             if (LayoutArg()) { yield return LayoutTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
+            if (StoreArg()) { yield return StoreTour(); yield break; }   // Google Play frames (ShotsMode.Store.cs)
+            if (TrailerArg()) { yield return TrailerTour(); yield break; }   // Google Play trailer clips (ShotsMode.Trailer.cs)
             PinTier(TierArg("High"), "main tour");
             // Fresh game, beginner tips held back so they don't cover every screen (one is shot on purpose).
             G = new Game(new SaveData());
@@ -209,6 +216,7 @@ namespace Sigilbound.Client
             CloseModal();
             OpenSettings();
             yield return Shot("settings");
+            yield return PlaytestScreens(n => Shot(n));
             // PLAN step 147: Settings > Credits > Licences, the top and the licence texts further down.
             OpenLicences(); yield return Shot("licences");
             _licScroll.y = _licTotal * 0.55f; yield return Shot("licences-text");
@@ -449,10 +457,13 @@ namespace Sigilbound.Client
             if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("phone-hero"); }
             int keepTrials = G.S.cleared; G.S.cleared = System.Math.Max(G.S.cleared, Trials.ArenaUnlock);
             Go(ScreenId.Trials); Go(ScreenId.Titan); yield return Shot("phone-titan");
+            // "Its moves" and the daily-element note, lower on the screen (story fixes: the player-side move text must fit).
+            _scroll = new Vector2(0, 520); yield return new WaitForSecondsRealtime(0.3f); yield return Shot("phone-titan-moves"); _scroll = Vector2.zero;
             Go(ScreenId.Trials); Go(ScreenId.Dungeon); yield return Shot("phone-dungeon");
             G.S.cleared = keepTrials;
             Go(ScreenId.Campaign); _chapterOpen = 0; yield return Shot("phone-campaign-stages"); _chapterOpen = -1;
             yield return OrchardScreens(n => Shot("phone-" + n));
+            yield return PlaytestScreens(n => Shot("phone-" + n));
             OpenPrep(0, false, ScreenId.Campaign); yield return Shot("phone-prep"); CloseModal();
             G.S.settings.auto = true; G.S.settings.speed = 1;
             Battle.Begin(0);
@@ -513,7 +524,7 @@ namespace Sigilbound.Client
                 Ui.Cut.Clear(); Skin.ResetFrameCheck();
                 yield return Shot("matrix-" + name);
                 ShotLog(FrameLine("matrix-" + name));
-                ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
+                ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(Loc.IsPseudo ? 64 : 12)) : "")}");
             }
             // Calendar day 19 of page 1 (Lucan on day 30 next) and Renown from the save, level 5 claimed (stage R2).
             G.S.loginDay = 18; G.S.loginLast = ""; G.MigrateRetention(); G.ClaimRenown(5);
@@ -539,6 +550,7 @@ namespace Sigilbound.Client
             yield return Snap("campaign-ch10");
             _chapterOpen = -1; _act = 0;
             yield return OrchardScreens(n => Snap(n));
+            yield return PlaytestScreens(n => Snap(n));
             G.S.settings.auto = true; G.S.settings.speed = 1;
             int keepFlashes = SkillFx.FlashesShown;
             foreach (var (idx, label) in new[] { (GameData.StagesPerChapter * 10 - 1, "10-6"), (GameData.StagesPerChapter * 10, "11-1") })
@@ -568,12 +580,29 @@ namespace Sigilbound.Client
         // The Ember Orchard's screens at this tour's screen shape (in-house report on build 628: they were shot at desktop scale
         // only, L139): the Orchard part way through (87/100: the opening scroll must reach Grove 9), the "MYTHICAL!" awakening
         // pop-up and the Mythical hero's page. Throwaway progress; the hero and the old state are put back.
+        // The feedback dialog (with the real screenshot of Home behind it) and the play-data consent question, which today
+        // only shows when an upload service is built in. New screens join every tour in the same PR (L139).
+        IEnumerator PlaytestScreens(Func<string, IEnumerator> snap)
+        {
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+            _feedbackScreen = "Home";
+            yield return Feedback.Capture(OpenFeedback);
+            yield return snap("feedback");
+            CloseModal(); DropFeedbackShot();
+            ShowConsent(); yield return snap("consent");
+            _consentDetails = true; yield return snap("consent-details");
+            CloseModal(); _consentDetails = false;
+        }
+
         IEnumerator OrchardScreens(Func<string, IEnumerator> snap)
         {
             var keepOrchard = G.S.orchard; int keepCleared = G.S.cleared;
             G.S.cleared = Math.Max(G.S.cleared, Game.OrchardKeyStage + 1);
             if (G.S.modes != null && !G.S.modes.tips.Contains(OrchardTip)) G.S.modes.tips.Add(OrchardTip);
             G.S.orchard = new OrchardSave { cleared = 87, seeds = 87 };
+            // The 14-6 "A secret path opens" pop-up (story text, hook A), then the Orchard with the current grove open (its line).
+            Go(ScreenId.Campaign); OrchardRevealModal(); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("orchard-reveal");
             CloseModal(); _groveOpen = -1; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(0.5f);
             yield return snap("orchard");
             // The top of the screen at scroll 0 (QA build 631, L141): the title, the intro plate (B4) and the Seeds card with its
@@ -849,13 +878,17 @@ namespace Sigilbound.Client
             ("kaija", "Ult_Uppercut", null, false),          // 4-bone chains: 3 let the knee through the hem at the end of this clip
             ("wick", null, null, false),
             ("nocturne", null, null, false),
-            ("clemence", "Ult_DashStrike", new[] { 0.45f, 0.6f, 0.75f }, true),  // note: f18 back, wide stance, cape arches round the leg
+            ("clemence", "Sword_Attack", null, true),   // the lunge where her cape jutted out as a stiff sheet over her leg (run 47271299069; clemence:cape, 2026-12-04)
             ("ottavia", "Spear_Thrust", new[] { 0.7f, 0.87f, 1.0f }, false),     // note: f26 soft crease at the hem (side)
             ("aurelia", null, null, false),
             ("leofric", null, null, false),        // Legendary batch 1 (step 152): capes on chains, as Aldric
             ("pyrrhus", null, null, false),
             ("stormbearer", null, null, false),
+            ("ysabeau", null, null, false),        // wings on chains: lying flat in Death01 / Defeat (FloorBand 0.25, 2026-12-03)
         };
+        // Heroes whose lying pose is also shot from the front and from behind at the battle camera's height (33 degrees), at
+        // the end of Death01 and of Defeat: a wing or cape propping the body up reads from the side the camera sees in battle.
+        static readonly System.Collections.Generic.HashSet<string> CapeLyingAround = new System.Collections.Generic.HashSet<string> { "ysabeau" };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
 
@@ -964,6 +997,14 @@ namespace Sigilbound.Client
                     // lying still: the same pose from high above (70 degrees) - from the battle camera's 33 degrees a cape
                     // flat under the body and a cape missing look the same (L043)
                     el = 70f * Mathf.Deg2Rad; yield return Frame("death-2-top", true); el = 33f * Mathf.Deg2Rad;
+                    if (CapeLyingAround.Contains(id)) { az = 0f; yield return Frame("death-2-front", true); az = 180f; yield return Frame("death-2-back", true); az = 90f; }
+                }
+                // Defeat (the battle-lost fall): its end frame from the front and from behind
+                if (CapeLyingAround.Contains(id) && Begin(m.Style.Defeat, false, true))
+                {
+                    float len = m.Length(m.Style.Defeat);
+                    yield return Advance(len * 0.95f);
+                    az = 0f; yield return Frame("defeat-end-front", true); az = 180f; yield return Frame("defeat-end-back", true); az = 90f;
                 }
                 ShotLog($"capes {id}: done in {Time.realtimeSinceStartup - t0:0.0} s");
                 Arena.ClearOverride();
@@ -1119,10 +1160,14 @@ namespace Sigilbound.Client
         static string[] ClipCheckOverride;
         const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipTourMax = 24;
 
+        // A short hand-picked list (-sbClipHeroes / the workflow's clip_heroes, at most ClipBothSidesList heroes) is shot from
+        // both sides: a targeted proof (kit gowns lying in Death01, 2026-12-04) needs the back of every hero, not of the first two.
+        const int ClipBothSidesList = 3;
+        bool _clipExplicit;
         System.Collections.Generic.List<string> ClipCheckHeroes()
         {
             foreach (var a in Environment.GetCommandLineArgs())
-                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) return a.Substring(14).Split(',').Where(s => s.Length > 0).ToList();
+                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) { _clipExplicit = true; return a.Substring(14).Split(',').Where(s => s.Length > 0).ToList(); }
             if (ClipCheckOverride != null) return ClipCheckOverride.ToList();
             var newest = ClipTour.Newest(ChangelogAll());
             var ids = ClipTour.HeroesNamed(newest, GameData.Heroes);
@@ -1303,6 +1348,7 @@ namespace Sigilbound.Client
             CloseModal();
             RigProfiles.ForceLegacy = false;
             var heroes = ClipCheckHeroes();
+            int bothSides = _clipExplicit && heroes.Count <= ClipBothSidesList ? heroes.Count : ClipCheckBothSides;
             for (int hi = 0; hi < heroes.Count; hi++)
             {
                 var id = heroes[hi]; bool shoot = hi < ClipShotHeroes;
@@ -1345,7 +1391,7 @@ namespace Sigilbound.Client
                 }
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
-                var sides = !shoot ? new[] { ("measure", 55f) } : hi < ClipCheckBothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
+                var sides = !shoot ? new[] { ("measure", 55f) } : hi < bothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
                 foreach (var (side, azDeg) in sides)
                 {
                     float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
@@ -1613,6 +1659,7 @@ namespace Sigilbound.Client
             {
                 ["High"] = round, ["Medium"] = round, ["Low"] = round,
             };
+            var nightOff = new System.Collections.Generic.Dictionary<string, float>();
             foreach (var tier in new[] { "High", "Medium", "Low" })
             {
                 PinTier(tier, "night lighting comparison");
@@ -1634,6 +1681,9 @@ namespace Sigilbound.Client
                         var ft = new System.Collections.Generic.List<float>();
                         for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
                         ft.Sort(); ShotLog($"SBNIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
+                        // Night lighting's frame budget (PerfBudgets "night-lights"): the shipped version against "off", same shot.
+                        if (tag == "off") nightOff[k.name + tier] = ft[ft.Count / 2];
+                        else if (nightOff.TryGetValue(k.name + tier, out var offMs)) BudgetLog(PerfBudgets.FrameCostLine("night-lights", k.name, tier, offMs, ft[ft.Count / 2]));
                         if (k.name == "lighthouse" && tier == "High") { yield return new WaitForSecondsRealtime(2.2f); yield return Shot(name + "-sweep"); }
                         Battle.End(ScreenId.Home);
                     }
@@ -1890,8 +1940,45 @@ namespace Sigilbound.Client
                 }
                 Battle.End(ScreenId.Home);
             }
+            yield return NightHeroStop();
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
+        }
+
+        // Night metal (CharacterPainted _SigilEnvNight, 2026-12-03): a night battle stop with Ulfgar in the team, shot from
+        // the battle camera and close on him with his blade in frame - his steel must read as dim moonlit metal, not white.
+        // Logged as "SBNIGHTHERO <hero> night <bool> envNight <0|1> found <bool>". A throwaway hero in the throwaway save;
+        // the team is put back afterwards.
+        static readonly string[] NightHeroes = { "ulfgar" };
+        IEnumerator NightHeroStop()
+        {
+            var keepTeam = new System.Collections.Generic.List<int>(G.S.team);
+            G.S.team.Clear();
+            foreach (var id in NightHeroes) { var h = G.AddHero(id); h.stars = 5; h.level = GameData.MaxLevelFor(5); G.S.team.Add(h.uid); }
+            foreach (var uid in keepTeam) if (G.S.team.Count < 4 && !G.S.team.Contains(uid)) G.S.team.Add(uid);
+            _lineupKey = "";
+            SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-hero";
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+            Battle.Begin(BattleSpec.ForStage(1));
+            float wait = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(x => x == null || x.Hero != null))) yield return null;
+            yield return new WaitForSecondsRealtime(2.5f);
+            foreach (var id in NightHeroes)
+            {
+                var v = Battle.Views.FirstOrDefault(x => x != null && x.Unit != null && x.Unit.Ally && x.Unit.Template != null && x.Unit.Template.Id == id);
+                ShotLog($"SBNIGHTHERO {id} night {(Arena.Light != null && Arena.Light.Night ? "true" : "false")} envNight {Shader.GetGlobalFloat("_SigilEnvNight"):0} found {(v != null && v.Hero != null ? "true" : "false")}");
+                yield return Shot($"night-{id}-battle");
+                if (v == null) continue;
+                // close: chest height, three-quarter front from the side the hero faces, wide enough for a raised blade
+                var p = v.transform.position; var fwd = v.transform.forward; fwd.y = 0; fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+                var side = Vector3.Cross(Vector3.up, fwd);
+                var look = p + Vector3.up * 1.0f;
+                for (int f = 0; f < 3; f++) { Arena.Override(look + (fwd * 0.82f + side * 0.57f) * 3.6f + Vector3.up * 1.3f, look, 34f, 1f); yield return null; }
+                yield return Shot($"night-{id}-close");
+                Arena.ClearOverride();
+            }
+            Battle.End(ScreenId.Home);
+            G.S.team.Clear(); G.S.team.AddRange(keepTeam); _lineupKey = "";
         }
 
         // Scene budget probe (PLAN step 81): what the current frame asks of a phone. Logged as
@@ -1942,7 +2029,19 @@ namespace Sigilbound.Client
             foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None)) if (a.isPlaying) audio++;
             // tier= is the GAME tier (Quality.I, what picks LOD1, render scale and skinning); unity= is Unity's quality level
             // name, which this line used to print as "tier" (L076).
-            ShotLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio}");
+            // scenery= (arena triangles) and the render counters draws/batches/setpass (n/a when the player has none) close the line;
+            // every field is checked against PerfBudgets for the game tier, and each broken limit is an SBOVER line (smoke gate).
+            if (!_recDraws.Valid) { _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"); _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count"); _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count"); }
+            string Rc(Unity.Profiling.ProfilerRecorder r) => r.Valid && r.LastValue > 0 ? r.LastValue.ToString() : "n/a";
+            BudgetLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio} scenery={scenery} draws={Rc(_recDraws)} batches={Rc(_recBatches)} setpass={Rc(_recSetPass)}");
+        }
+
+        // Logs a budget line (SBBUDGET, SBLIFE, SBFRAMECOST) and an "SBOVER <why>" line for every PerfBudgets limit it breaks.
+        void BudgetLog(string line)
+        {
+            ShotLog(line);
+            _budgetChecked++;
+            foreach (var o in PerfBudgets.Check(line)) { _budgetOver++; ShotLog("SBOVER " + o); }
         }
 
         // Pose sanity per gallery hero (in-house report on build 180: Tansy smeared into a sheet with her head on

@@ -70,6 +70,7 @@ namespace Sigilbound.Client
             Quality.I.Apply();
             Quality.Notice = Toast; // thermal fallback messages
             Access.Warm();          // Settings > Accessibility (device preferences)
+            Lang.Warm();            // the language: English until translations ship (Core/Loc.cs)
             Vfx.ShakeSetting = () => Access.Shake; // Settings > Accessibility: Screen shake, off with Reduce motion
             PerfOverlay.Sync();     // debug FPS / draw-call overlay, if turned on in Settings
             Vfx.Create(Arena.Cam);
@@ -92,6 +93,9 @@ namespace Sigilbound.Client
             StartShotsIfAsked(); // -sbShots=DIR: screenshot tour (ShotsMode.cs)
             PreloadModels();
             ShowLoadProblem();
+            // Play telemetry (TelemetryHooks.cs): records only with the tester's Play log switch on; nothing is sent.
+            TelemetryHooks.CurrentScreen = () => Screen.ToString();
+            TelemetryHooks.SessionStart(_firstLaunch);
         }
 
         // Starts loading the high-detail models the player will see first (the menu lineup: the team, or
@@ -175,9 +179,9 @@ namespace Sigilbound.Client
             return true;
         }
         public string ExportSaveCode() { Save(); return SaveCodec.ToCode(G.S); }
-        void OnApplicationPause(bool paused) { if (paused) Save(); }
+        void OnApplicationPause(bool paused) { if (paused) Save(); TelemetryHooks.Pause(paused); }
         void OnApplicationFocus(bool focused) => Background.OnFocus(focused);
-        void OnApplicationQuit() => Save();
+        void OnApplicationQuit() { Save(); TelemetryHooks.Quit(); }
 
         public void Toast(string text) => _toasts.Add((text, Time.unscaledTime + 2.4f));
         public void Modal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { _modalTitle = title; _modalHeight = height; _modalBody = body; _modalMaxW = maxWidth; _modalClosable = false; ModalSerial++; }
@@ -203,7 +207,7 @@ namespace Sigilbound.Client
             if (FriendsScreen(s)) s = ScreenId.Home; // no Friends screens in Play Store builds (v1)
 #endif
             if (s != Screen && ManyWaysIn(s) && TabRoot(Screen)) _cameFrom[s] = Screen;
-            if (s != Screen) { PerfLog.ScreenChanged(); HeroModels.TrimSoon(); } // let go of hero models the new screen doesn't show
+            if (s != Screen) { PerfLog.ScreenChanged(); HeroModels.TrimSoon(); var feat = TelemetryHooks.FeatureOf(s); if (feat != null) TelemetryHooks.Feature(feat); } // let go of hero models the new screen doesn't show
             Screen = s; _scroll = Vector2.zero; CloseModal();
             _rp = RosterPanel.None; // a roster panel closes when you go anywhere (RosterUi.cs)
         }
@@ -211,6 +215,7 @@ namespace Sigilbound.Client
         void Update()
         {
             Scroller.Tick();
+            TelemetryHooks.Tick();
             if (Input.GetKeyDown(KeyCode.Escape)) Back(); // Android back button
             if (Screen != ScreenId.Battle) UpdateLineup();
             if (Arena != null) Arena.MenuShift = Screen == ScreenId.Home && Ui.Landscape && !_shotNoUi && _shotLineup == null ? _homeShiftX : 0f;
@@ -285,6 +290,7 @@ namespace Sigilbound.Client
                 UpdateAvailable = Updater.LatestBuild > 0,
                 SkyAskPending = SkySun.AskPending(G.S.cleared),
                 CalendarPending = !NoSave && G.S.started && PopupQueue.CalendarDue(G.LoginAvailable, CalendarAutoDay, G.Today),
+                ConsentPending = !NoSave && TelemetryHooks.ShouldAskConsent,
                 SinceClose = Time.unscaledTime - _modalClosedAt,
             };
             var next = PopupQueue.Next(ctx);
@@ -296,6 +302,7 @@ namespace Sigilbound.Client
                 case Popup.Calendar: CalendarAutoDay = G.Today; OpenCalendar(); break; // first launch of the day (RETENTION.md 6.2)
                 case Popup.Act2Intro: ShowAct2Intro(); break;
                 case Popup.SkyAsk: ShowSkyAsk(); break;
+                case Popup.Consent: ShowConsent(); break;
                 case Popup.Tip:
                     var tip = Tips.Next(G, Screen == ScreenId.Home, inBattle);
                     if (tip == null) break;

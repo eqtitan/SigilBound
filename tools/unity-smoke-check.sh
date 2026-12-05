@@ -8,6 +8,8 @@
 #     (hero models actually loaded and animated, not stand-ins); with the scene tour (-sbShotsScenes,
 #     shots.log says "scenes on") also every scene-* line (47 stops: 15 chapters x 3, plus 2 Hard lairs),
 #   - the Titan's pose is sane in every Titan shot (SBBOUNDS titan-*)
+#   - every budget line is within its tier's limits (no SBOVER in any shots.log under DIR) and the main tour logged
+#     its SBBUDGETS summary (Core/PerfBudgets.cs, docs/sigilbound/standards/PERF_BUDGETS.md)
 #   - every gallery hero's pose is sane: shots.log has SBBOUNDS lines and none says BAD (a body flung
 #     into the sky or smeared into a sheet still counts as a "real model" with skinned>0; build 180),
 #   - with the capes step (shots.log says "capes tour on"): SBCAPE lines, and every one says active=true (the spring
@@ -82,6 +84,19 @@ if [ -f "$SHOTS" ]; then
       if [ -z "$n" ] || [ "$n" -le 0 ]; then bad "$l"; else echo "ok: $l"; fi
     done <<<"$lines"
   done
+fi
+
+# Performance budgets (Core/PerfBudgets.cs, docs/sigilbound/standards/PERF_BUDGETS.md): the tour checks every SBBUDGET,
+# SBLIFE and SBFRAMECOST line against its game tier's limits and logs "SBOVER <why>" for each one broken. Any SBOVER in
+# this tour or the sub-tours stored under it (phone, matrix, perf, night...) fails the build; the main tour must say how
+# many lines it checked (SBBUDGETS), so the gate cannot vanish unnoticed.
+if [ -f "$SHOTS" ]; then
+  sum=$(grep -m 1 '^SBBUDGETS ' "$SHOTS" || true)
+  if [ -z "$sum" ]; then bad "no SBBUDGETS line in shots.log (the performance budget check did not run)"
+  else echo "ok: $sum"; fi
+  over=$(find "$DIR" -name shots.log -exec grep -H '^SBOVER ' {} + 2>/dev/null || true)
+  if [ -n "$over" ]; then bad "over the performance budget (PERF_BUDGETS.md):"; head -n 20 <<<"$over" | sed 's/^/    /'
+  else echo "ok: no shot over its tier's performance budget (SBOVER)"; fi
 fi
 
 if [ -f "$SHOTS" ]; then

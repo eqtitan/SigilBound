@@ -1,0 +1,41 @@
+// The play-data consent question (design: docs/sigilbound/design/ANALYTICS_AND_PLAYTEST.md, "Consent"). Asked once per
+// wording version through the pop-up queue (Core/PopupQueue Popup.Consent), never on a first launch, never in battle.
+// Today it never shows: TelemetryConfig.Upload is false, so there is nothing to consent to (Telemetry.ShouldAsk).
+// Rules: "No thanks" and "Share" are the same size and weight (no nudging); closing the dialog any other way is not a
+// yes; the answer can be changed in Settings > Privacy.
+using UnityEngine;
+using Sigilbound.Core;
+
+namespace Sigilbound.Client
+{
+    public sealed partial class App
+    {
+        bool _consentDetails;
+
+        void ShowConsent()
+        {
+            _consentDetails = false;
+            Modal(ConsentText.Title, Mathf.Min(Ui.Safe.height - 40, 360), DrawConsent);
+        }
+
+        void DrawConsent(Rect b)
+        {
+            float t = Tap, y = b.y;
+            if (!_consentDetails)
+            {
+                Ui.Text(new Rect(b.x, y, b.width, 70), ConsentText.Body, 14, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true); y += 72;
+                Ui.Text(new Rect(b.x, y, b.width, 40), ConsentText.Never, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true); y += 42;
+                Ui.Text(new Rect(b.x, y, b.width, 22), ConsentText.Later, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            }
+            else
+            {
+                foreach (var d in ConsentText.Details) { Ui.Text(new Rect(b.x, y, b.width, 30), "• " + d, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true); y += 30; }
+            }
+            if (Ui.Button(new Rect(b.x, b.yMax - 2 * t - 8, b.width, t), _consentDetails ? "Back" : "What is shared", Ui.Kind.Ghost, 13)) _consentDetails = !_consentDetails;
+            float w = (b.width - 8) / 2, by = b.yMax - t;
+            // Same kind for both answers: the choice is the player's, the design doesn't lean on it.
+            if (Ui.Button(new Rect(b.x, by, w, t), ConsentText.No, Ui.Kind.Secondary, 13)) { TelemetryHooks.SetConsent(false); CloseModal(); Toast("Play data stays off"); }
+            if (Ui.Button(new Rect(b.x + w + 8, by, w, t), ConsentText.Yes, Ui.Kind.Secondary, 13)) { TelemetryHooks.SetConsent(true); CloseModal(); Toast("Thanks! Change it any time in Settings"); }
+        }
+    }
+}
