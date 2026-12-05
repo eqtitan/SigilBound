@@ -865,6 +865,9 @@ namespace Sigilbound.Client
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
             CloseModal();
             _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true; _lineupKey = "";
+            // an empty lineup has the key "", the same as the reset key above, so UpdateLineup returned early and the home team
+            // stayed standing in the shot, in front of the hero (seen in runs 47501235035 and 47510713869): clear it by hand
+            ClearLineup();
             Go(ScreenId.Home);
             RigProfiles.ForceLegacy = false;
             var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
