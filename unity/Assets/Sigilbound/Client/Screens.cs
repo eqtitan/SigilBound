@@ -654,6 +654,7 @@ namespace Sigilbound.Client
             var res = G.Summon(s, n);
             if (res.Count == 0) { Toast("Not enough shards."); return; }
             Save();
+            TelemetryHooks.Summon(s.ToString(), res.Select(h => Hero(h.id).Rarity));
             var best = res.Max(h => Hero(h.id).Rarity);
             // audio.js / ui.js: a low cast, then a fanfare by the best rarity.
             Sound.I?.Play("cast", 0.5f, 0.6f, 0);
