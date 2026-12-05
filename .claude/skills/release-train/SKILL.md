@@ -31,6 +31,12 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
 ## Running a stage
 1. **Plan** (lead session):
    - List open PRs (`gh pr list --state open`) and read STAGES.md.
+   - `node tools/release/stage-plan.mjs` (about 4 minutes, changes nothing) trial-merges every ready `stage:auto-ok` PR,
+     oldest first, and prints the set that merges clean as one stage, the PRs that really conflict and with which PR,
+     and why the rest are not ready (checks, drafts, owner labels, stacked on another branch, no label). `--any` plans
+     an owner stage, `--prs a,b,c` checks a hand-picked set, `--max N` caps the size (L215). It then compiles the merged
+     tree (test project, Client, Editor, Client with SB_STORE) and leaves out a PR that merges clean as text but breaks
+     the build, with the compiler's error; `--no-compile` skips that. It does not run the tests.
    - Pick 2-5 PRs for the stage. Player-facing fixes the owner is waiting for come first, then the oldest of a group.
      Prefer PRs that touch different files; PRs of one group (hero batches) go in oldest-first order.
    - **Lesson ids need no reservation and no hand renumbering** (L179): every branch numbers its lessons from main's
@@ -49,7 +55,11 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
    merge date (`--date YYYY-MM-DD` to set it). `Tests~/Program.cs`, the why-notes, the character-TD log and the
    standards index keep both sides by themselves (`.gitattributes` merge=union); `tear_baseline.txt` value lines stay a
    human decision. Resolve whatever
-   real conflicts remain, then `git commit`. Each step is a commit, so each PR can later merge at its own
+   real conflicts remain, then `git commit`. **Direction:** the tool renumbers the lessons of the branch being merged,
+   so a stage lands on main by merging the stage INTO main's tip. When main (or a stage) has to go into a PR or stage
+   branch, run `node tools/release/lessons-merge.mjs --update-branch`: the mainline's ids stay and that branch's own
+   lessons move. The tool refuses to run the normal way when the branch being merged is main. It also files each new
+   lesson in the MAP.md rows its "Systems:" line names. Each step is a commit, so each PR can later merge at its own
    step. Push the steps to the PR branches (each PR's head becomes its step).
 3. **Gate the candidate.** CI `checks` must be green on every step's exact commit (inside a Claude session that is the
    test gate; the owner can also run `tools/run-gates.ps1 -Ref <sha>`). Then one real build (workflow_dispatch) on the

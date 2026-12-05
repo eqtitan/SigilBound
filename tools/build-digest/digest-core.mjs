@@ -92,13 +92,14 @@ export function groupExceptions(list) {
 
 // ---------- breaks, tours, perf ----------
 // Tags whose BAD / BROKEN / FAIL lines are build breaks (frame-level visual checks and the layout gate).
-export const BREAK_TAGS = ['SBLAYOUT', 'SBTEAR', 'SBTEAR-HERO', 'SBMOVE', 'SBBOUNDS', 'SBCAPE', 'SBBEAT', 'SBPLATES', 'SBFIT', 'SBFRAME', 'SBNIGHTFRAME', 'SBPOSE', 'SBRESULTS', 'SBFORM', 'SBBUDGET', 'SBSAVE', 'SBPUZZLE'];
+export const BREAK_TAGS = ['SBLAYOUT', 'SBTEAR', 'SBTEAR-HERO', 'SBMOVE', 'SBBOUNDS', 'SBCAPE', 'SBBEAT', 'SBPLATES', 'SBFIT', 'SBFRAME', 'SBNIGHTFRAME', 'SBPOSE', 'SBRESULTS', 'SBFORM', 'SBBUDGET', 'SBSAVE', 'SBPUZZLE', 'SBPOPUP'];   // SBPOPUP: a pop-up's text above its button (BROKEN or overflow>0)
 const TAG_RE = /^(SB[A-Z]+(?:-[A-Z]+)?)\b/;
 
 // A break: the line itself says BAD / BROKEN / FAIL (what the smoke gate fails on).
 export function isBreak(tag, line) {
   if (/\b(BAD|BROKEN|FAIL(ED)?)\b/.test(line)) return true;
   if (tag === 'SBLAYOUT') return /\bnumbersOnBars=[1-9]/.test(line);
+  if (tag === 'SBPOPUP') return /\boverflow=[1-9]/.test(line);
   return false;
 }
 // Watch items: not gate failures, but what a reviewer should look at (text cut off, plates overlapping).
@@ -164,6 +165,62 @@ export function analyse(sources) {
     shots: [...new Set(shots)].sort(), shotCounts, over: dedupe(over), clipHeroes, exceptions: groupExceptions(exceptions) };
 }
 const dedupe = (xs) => { const s = new Set(); return xs.filter((x) => (s.has(x.line) ? false : (s.add(x.line), true))); };
+
+// ---------- the smoke check's accepted lines (tools/unity-smoke-check.sh), so the digest counts what the gate counts ----------
+// move_baseline.txt: "<hero> <clip> <accepted cm>"; a BAD move passes when its failing measure (intersect= for a limb
+// through the body, slide= for foot sliding) is within 0.3 cm of the accepted cm.
+export function parseMoveBaseline(text) {
+  const m = new Map();
+  for (const raw of String(text ?? '').split(/\r?\n/)) { const f = raw.replace(/#.*/, '').trim().split(/\s+/); if (f.length >= 3 && !isNaN(+f[2])) m.set(f[0] + ' ' + f[1], +f[2]); }
+  return m;
+}
+export function moveAccepted(line, base) {
+  const p = /^SBMOVE (\S+) (\S+) (.*)$/.exec(line); if (!p) return false;
+  const acc = base.get(p[1] + ' ' + p[2]); if (acc === undefined) return false;
+  let got = 0;
+  if (/limb through body/.test(p[3])) { const v = /\bintersect=(\d+(?:\.\d+)?)/.exec(p[3]); if (v) got = Math.max(got, +v[1]); }
+  if (/foot sliding/.test(p[3])) { const v = /\bslide=(\d+(?:\.\d+)?)/.exec(p[3]); if (v) got = Math.max(got, +v[1]); }
+  return got <= acc + 0.3 + 1e-9;
+}
+// tear_baseline.txt: "<hero> area=.. loose=.. ..."; TearCheck.Over's margins: area x1.25 + 50, loose/still/float + 8,
+// sunk + 10, holes x1.1 + 20 (no line = zeros). A hero whose model didn't load logs "- BAD".
+export function parseTearBaseline(text) {
+  const m = new Map();
+  for (const raw of String(text ?? '').split(/\r?\n/)) {
+    const f = raw.replace(/#.*/, '').trim().split(/\s+/); if (f.length < 2) continue;
+    const o = {}; for (const kv of f.slice(1)) { const [k, v] = kv.split('='); if (v !== undefined) o[k] = +v; } m.set(f[0], o);
+  }
+  return m;
+}
+export function tearOver(line, base) {
+  const p = /^SBTEAR-HERO (\S+) (.*)$/.exec(line); if (!p) return null;
+  if (/^- /.test(p[2])) return p[2].replace(/^- /, '');
+  const M = {}; for (const kv of p[2].split(/\s+/)) { const [k, v] = kv.split('='); if (v !== undefined) M[k] = +v; }
+  const B = base.get(p[1]) ?? {}; const b = (k) => B[k] ?? 0; const g = (k) => M[k] ?? 0; let why = '';
+  if (g('area') > b('area') * 1.25 + 50) why += ` area ${g('area')}>${b('area')}`;
+  for (const k of ['loose', 'still', 'float']) if (g(k) > b(k) + 8) why += ` ${k} ${g(k)}>${b(k)}`;
+  if (g('sunk') > b('sunk') + 10) why += ` sunk ${g('sunk')}>${b('sunk')}`;
+  if (g('holes') > b('holes') * 1.1 + 20) why += ` holes ${g('holes')}>${b('holes')}`;
+  return why ? 'OVER' + why : null;
+}
+// Moves accepted lines out of the counted breaks into a.accepted; SBTEAR-HERO breaks become exactly the heroes over
+// their line. Without baseline texts (null) nothing changes.
+export function applyBaselines(a, moveText, tearText) {
+  a.accepted = a.accepted ?? new Map();
+  if (moveText != null && a.breaks.has('SBMOVE')) {
+    const base = parseMoveBaseline(moveText); const keep = []; const acc = [];
+    for (const b of a.breaks.get('SBMOVE')) (moveAccepted(b.line, base) ? acc : keep).push(b);
+    if (keep.length) a.breaks.set('SBMOVE', keep); else a.breaks.delete('SBMOVE');
+    if (acc.length) a.accepted.set('SBMOVE (move_baseline.txt)', acc);
+  }
+  if (tearText != null && a.tears.length) {
+    const base = parseTearBaseline(tearText); const over = [];
+    for (const t of a.tears) { t.over = tearOver(t.line, base); t.bad = !!t.over; if (t.over) over.push({ src: t.src, line: `${t.line} ${t.over.startsWith('OVER') ? t.over : 'BAD ' + t.over}` }); }
+    if (over.length) a.breaks.set('SBTEAR-HERO', over); else a.breaks.delete('SBTEAR-HERO');
+    a.tears.sort((x, y) => (y.bad - x.bad) || (y.area - x.area));
+  }
+  return a;
+}
 
 // ---------- gate rows (one per gate signal, Release Captain's page order) ----------
 export const FRAME_TAGS = ['SBMOVE', 'SBBOUNDS', 'SBCAPE', 'SBBEAT', 'SBFRAME', 'SBNIGHTFRAME', 'SBPOSE'];
@@ -317,6 +374,10 @@ export function render(a, meta = {}) {
     if (xs.length > 6) L.push(`  - ...and ${xs.length - 6} more`);
   }
   for (const o of a.over.slice(0, 6)) L.push(`- SBOVER [${o.src}] ${code(o.line.slice(0, 200))}`);
+  for (const [what, xs] of (a.accepted ?? new Map()).entries()) {
+    L.push(`- Accepted by ${what}, not counted (the smoke check passes them): ${xs.length}`);
+    for (const b of xs.slice(0, 4)) L.push(`  - [${b.src}] ${code(b.line.slice(0, 160))}`);
+  }
   if (a.fails.length) { L.push('- **Smoke check FAIL lines**'); for (const f of a.fails.slice(0, 8)) L.push(`  - ${f.slice(0, 220)}`); }
   const nWatch = [...a.watch.values()].reduce((n, x) => n + x.length, 0);
   if (nWatch) {

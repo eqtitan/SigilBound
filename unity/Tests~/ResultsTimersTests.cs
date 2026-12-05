@@ -15,6 +15,28 @@ static class ResultsTimersTests
         var g = new Game(new SaveData()) { Now = () => now };
         g.StartWith(GameData.Starters[0]);
 
+        // Owner decision tomes-week1 (option A): 1 Skill Tome on each Act I boss first clear, never on a replay, never in Act II.
+        {
+            int tomes = Enumerable.Range(0, GameData.ClassicStages).Sum(i => Game.StageRewards(i, true).Tome);
+            bool replays = Enumerable.Range(0, GameData.TotalStages).All(i => Game.StageRewards(i, false).Tome == 0);
+            bool act2 = Enumerable.Range(GameData.ClassicStages, GameData.TotalStages - GameData.ClassicStages).All(i => Game.StageRewards(i, true).Tome == 0);
+            bool bossesOnly = Enumerable.Range(0, GameData.ClassicStages).All(i => Game.StageRewards(i, true).Tome == (Game.IsBossStage(i) ? 1 : 0));
+            // Owner decision tomes-backpay: once, to saves that cleared bosses before the reward; never to a new save; survives save/load.
+            var old = new SaveData { started = true, cleared = 25 };              // an existing save past 4-6: 4 Act I bosses beaten
+            var og = new Game(old);
+            int paid = og.BackpayBossTomes(), again = og.BackpayBossTomes();
+            var re = new Game(SaveCodec.FromJson(SaveCodec.ToJson(og.S)));
+            int afterLoad = re.BackpayBossTomes();
+            var far = new Game(new SaveData { started = true, cleared = GameData.TotalStages });   // past Act II: Act I bosses only
+            int farPaid = far.BackpayBossTomes();
+            var fresh = new Game(new SaveData()); fresh.StartWith(GameData.Starters[0]);
+            int freshPaid = fresh.BackpayBossTomes();
+            check(paid == 4 && old.tomes == 4 && again == 0 && afterLoad == 0 && re.S.bossTomesBackpaid && farPaid == 10 && freshPaid == 0,
+                $"back-pay: an existing save gets its Act I boss Tomes once (4 at 4-6, 10 past Act I), never twice, not again after a save/load, never to a new save (got {paid}/{again}/{afterLoad}/{farPaid}/{freshPaid})");
+            check(Game.BackpayToast(4) == "+4 Skill Tomes: one for each Act I boss you have already beaten" && Game.BackpayToast(1).StartsWith("+1 Skill Tome:"), "back-pay: the toast names the reward");
+            check(tomes == 10 && replays && act2 && bossesOnly, $"rewards: 1 Skill Tome on each Act I boss first clear, 10 in all, none on replays or in Act II (got {tomes})");
+        }
+
         // ---------- best times ----------
         string key = BestTimes.Orchard(9);
         var a = g.RecordTime(key, 92.04, 16187, "ulfgar,morwenna");

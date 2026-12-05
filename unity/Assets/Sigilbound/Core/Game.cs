@@ -415,9 +415,25 @@ namespace Sigilbound.Core
                 r.Common = 1;
                 if (IsBossStage(idx)) { r.Mystic = 1; r.Gold *= 3; }
                 if (IsBossStage(idx) && (idx + 1) % (StagesPerChapter * 3) == 0) r.Radiant = 1;
+                // Owner decision tomes-week1 (2026-12-05, option A): 1 Skill Tome on each Act I boss first clear, so skill upgrades
+                // open in week 1 (FTUE_AND_PACING.md section 12). First clears only: replays never pay it. 10 Tomes in all.
+                if (IsBossStage(idx) && idx < ClassicStages) r.Tome += Curve.ActIBossFirstClearTome;
             }
             return r;
         }
+        // Owner decision tomes-backpay: a save that cleared Act I bosses before their first-clear Skill Tome existed gets those
+        // Tomes once, on its next launch. The save flag makes it once-only; the count is the Act I bosses already cleared.
+        public int BossTomesOwed => S.bossTomesBackpaid || !S.started ? 0
+            : Enumerable.Range(0, Math.Min(S.cleared, ClassicStages)).Count(IsBossStage) * Curve.ActIBossFirstClearTome;
+        public int BackpayBossTomes()
+        {
+            if (S.bossTomesBackpaid || !S.started) return 0;
+            int n = BossTomesOwed;
+            S.bossTomesBackpaid = true; S.tomes += n;
+            return n;
+        }
+        public static string BackpayToast(int n) => $"+{n} {TomeName(n)}: one for each Act I boss you have already beaten";
+
         public GearSave RollStageGear(int idx)
         {
             double chance = IsBossStage(idx) ? 0.9 : 0.45;
@@ -474,6 +490,7 @@ namespace Sigilbound.Core
             S.team = new List<int> { a.uid, b.uid, c.uid };
             foreach (var h in new[] { a, b, c }) Equip(h, MakeGear(1, Slot.Weapon));
             S.started = true;
+            S.bossTomesBackpaid = true;   // a new save earns the boss Tomes as it plays: nothing to back-pay
         }
     }
 }

@@ -149,6 +149,7 @@ namespace Sigilbound.Client
             Go(ScreenId.Intro);
             yield return new WaitForSecondsRealtime(12f); // models (slow on software GL), arena and fonts settle
             yield return Shot("intro");
+            if (ProofArg()) { yield return ProofTour(); yield break; }
 
             G.StartWith(GameData.Starters[0]);
             Go(ScreenId.Home);
@@ -381,6 +382,56 @@ namespace Sigilbound.Client
             Application.Quit(0);
         }
 
+        // The proof tour (-sbShotsProof; CI task=proof, docs/sigilbound/studio/PROOFS.md): only what an agent's proof reads.
+        // A fixed short core (Home, one hero page, one battle with its SBBUDGET line), the proof's heroes on the Home
+        // line-up with their pose check (SBBOUNDS), then the clip check of those heroes (hero page, every clip frame, the
+        // tear detector). The heroes are the clip check's: -sbClipHeroes, else the newest What's New entry. Everything else
+        // the main tour does (every screen, the whole gallery, story stops, lairs, skies, the Titan, the beat, pilot, cape,
+        // puzzle, form, maps, LOD, face and low-tier passes) is left to full builds and stage candidates, so
+        // tools/unity-smoke-check.sh asks less of a tour that logged "proof tour on".
+        static bool ProofArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsProof");
+        IEnumerator ProofTour()
+        {
+            ShotLog("proof tour on");
+            G.StartWith(GameData.Starters[0]);
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(3f);
+            yield return Shot("home");
+            if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("hero"); }
+
+            var heroes = ClipCheckHeroes().Where(id => id != "titan" && GameData.Hero(id) != null).Distinct().ToList();
+            ShotLog($"SBPROOF heroes={heroes.Count}: {string.Join(" ", heroes)}");
+            _shotNoUi = true;
+            for (int b = 0; b < heroes.Count; b += 4)
+            {
+                _shotLineup = heroes.Skip(b).Take(4).ToList();
+                Go(ScreenId.Home);
+                yield return null; yield return null;
+                float wait = Time.realtimeSinceStartup + 25f;
+                while (Time.realtimeSinceStartup < wait && !_lineup.All(v => v != null && v.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(1.5f);
+                ShotLog($"gallery {string.Join(",", _shotLineup)}: {_lineup.Count(v => v != null && v.Hero != null)}/{_lineup.Count} real models");
+                LogBounds();
+                yield return Shot($"gallery-{b / 4 + 1}");
+            }
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            Go(ScreenId.Home);
+
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            Battle.Begin(0);
+            yield return new WaitForSecondsRealtime(2.5f);
+            yield return Shot("battle-start");
+            yield return new WaitForSecondsRealtime(4f);
+            yield return Shot("battle-mid");
+            LogBudget("battle-mid");
+            Battle.End(ScreenId.Home);
+
+            yield return ClipCheckTour();
+            ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
+            Application.Quit(0);
+        }
+
         // One battle at the Low tier at the end of the main tour (the tour itself is pinned to High): the look and the
         // budget of the lightest tier, shot after everything else so no other check runs on a mid-tour tier change.
         IEnumerator LowTierPass()
@@ -574,11 +625,14 @@ namespace Sigilbound.Client
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
             }
-            _act = 1; Go(ScreenId.Campaign); _chapterOpen = -1; yield return new WaitForSecondsRealtime(0.4f);
+            // Act I with every chapter closed (99), then chapter 10 open and scrolled into view. In portrait the campaign is a
+            // list that opens the furthest chapter by default and draws it below the fold, so both shots used to be the top of
+            // the same list (access-l10n, run 47503687463: 10-matrix-campaign-ch10 a copy of 09).
+            _act = 1; Go(ScreenId.Campaign); _chapterOpen = 99; _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-act1");
-            _chapterOpen = 9; yield return new WaitForSecondsRealtime(0.4f);
+            _chapterOpen = 9; _scrollToOpen = true; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-ch10");
-            _chapterOpen = -1; _act = 0;
+            _chapterOpen = -1; _act = 0; _scroll = Vector2.zero; _scrollToOpen = false;
             yield return OrchardScreens(n => Snap(n));
             yield return PlaytestScreens(n => Snap(n));
             yield return CodexShot(n => Snap(n));
@@ -642,8 +696,12 @@ namespace Sigilbound.Client
             yield return snap("orchard");
             // The top of the screen at scroll 0 (QA build 631, L141): the title, the intro plate (B4) and the Seeds card with its
             // button beside the portrait (B2).
+            // Only when the screen opened scrolled down: landscape (and any shape where the grove fits) opens at the title, so a
+            // second shot would repeat "orchard" and trip the matrix's SBSHOTDIFF SAME gate (first combined run 47561313182).
+            bool openedScrolled = _scroll.y > 1f;
             _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(0.3f);
-            yield return snap("orchard-top");
+            if (openedScrolled) yield return snap("orchard-top");
+            else ShotLog("SBSHOT orchard-top skipped: the Orchard opened at the top (same as orchard)");
             G.S.orchard = new OrchardSave { cleared = 100, seeds = 100 }; AwakenMythical(); yield return new WaitForSecondsRealtime(0.5f);
             yield return snap("orchard-mythical");
             CloseModal();
@@ -1453,6 +1511,7 @@ namespace Sigilbound.Client
                             if (shoot)
                             {
                                 LogPose("check", id, clip, k, clip, v);
+                                if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
                                 string c = clip; int kk = k;
                                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
                             }
@@ -1590,6 +1649,19 @@ namespace Sigilbound.Client
                 yield return null;
             }
             ShotLog($"SBMOVE-TOTAL checked={total} bad={bad}");
+        }
+
+        // Every renderer alive under the hero's view in its lying frames (2026-12-05: two dark wedges showed beside Ashmira in
+        // Death01 frames 4-5 that her mesh does not have): name, path under the view, mesh, enabled, bounds. SBRENDER lines.
+        void LogRenderers(string id, string clip, int k, CharacterView v)
+        {
+            foreach (var r in v.GetComponentsInChildren<Renderer>(true))
+            {
+                string path = r.name; for (var t = r.transform.parent; t != null && t != v.transform; t = t.parent) path = t.name + "/" + path;
+                string mesh = r is SkinnedMeshRenderer sm ? (sm.sharedMesh != null ? sm.sharedMesh.name + " v" + sm.sharedMesh.vertexCount : "-") : r.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh != null ? mf.sharedMesh.name + " v" + mf.sharedMesh.vertexCount : r.GetType().Name;
+                var b = r.bounds;
+                ShotLog($"SBRENDER {id} {clip} {k} {path} mesh={mesh} on={(r.enabled && r.gameObject.activeInHierarchy ? 1 : 0)} c={b.center.x:0.00},{b.center.y:0.00},{b.center.z:0.00} s={b.size.x:0.00},{b.size.y:0.00},{b.size.z:0.00}");
+            }
         }
 
         void LogPose(string pass, string id, string state, int k, string clip, CharacterView v)
@@ -2188,6 +2260,22 @@ namespace Sigilbound.Client
         static int _shotFrames, _shotDrifted; static float _shotDriftMax;
         static string FrameLine(string shot, bool mustMeasure = false) => $"SBFRAME {shot} frames={_shotFrames} drifted={_shotDrifted} maxPx={_shotDriftMax:0.0}{(_shotDrifted > 0 || (mustMeasure && Skin.On && Skin.Any && _shotFrames == 0) ? " BROKEN" : "")}";
 
+        float[] _prevThumb; string _prevThumbName;
+        public const float ShotSameMax = 0.004f;   // mean grey difference under 0.4%: the same screen
+        public const int ThumbW = 64, ThumbH = 36;
+        static float[] Thumb(Texture2D t)
+        {
+            var px = t.GetPixels32(); var th = new float[ThumbW * ThumbH];
+            for (int y = 0; y < ThumbH; y++)
+                for (int x = 0; x < ThumbW; x++)
+                {
+                    var c = px[(y * t.height / ThumbH + t.height / ThumbH / 2) * t.width + x * t.width / ThumbW + t.width / ThumbW / 2];
+                    th[y * ThumbW + x] = (c.r * 0.3f + c.g * 0.59f + c.b * 0.11f) / 255f;
+                }
+            return th;
+        }
+        static float ThumbDiff(float[] a, float[] b) { float s = 0; for (int i = 0; i < a.Length; i++) s += Mathf.Abs(a[i] - b[i]); return s / a.Length; }
+
         IEnumerator Shot(string name)
         {
             yield return new WaitForSecondsRealtime(0.8f);
@@ -2198,6 +2286,14 @@ namespace Sigilbound.Client
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
+                // Two matrix shots in a row that look the same mean a tour step didn't change the screen (SBSHOTDIFF ... SAME
+                // fails the matrix step). Compared on a small grey thumbnail, so the idling 3D scene behind the menus doesn't count.
+                if (name.StartsWith("matrix-"))
+                {
+                    var th = Thumb(tex);
+                    if (_prevThumb != null) { float d = ThumbDiff(th, _prevThumb); ShotLog($"SBSHOTDIFF {name} vs {_prevThumbName} {d * 100:0.00}%{(d < ShotSameMax ? " SAME" : "")}"); }
+                    _prevThumb = th; _prevThumbName = name;
+                }
                 _shotCount++;
                 var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png");
                 File.WriteAllBytes(path, tex.EncodeToPNG());

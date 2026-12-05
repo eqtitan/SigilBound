@@ -33,6 +33,7 @@ namespace Sigilbound.Client
         public BattleController Battle;
 
         // screen state
+        bool _scrollToOpen;   // the portrait campaign list scrolls its open chapter into view once (screenshot tours)
         int _heroUid; GameData.Slot _slot; int _chapterOpen = -1; int _prepStage = -1; bool _prepTitan, _prepPractice; ScreenId _prepBack;
         Vector2 _scroll; // the hero-list sort (_sort) is saved: RosterUi.cs
         readonly List<CharacterView> _lineup = new List<CharacterView>();
@@ -338,6 +339,8 @@ namespace Sigilbound.Client
             // (GitHub APK, Windows); the Play Store build (SB_STORE) doesn't compile this (StoreBuildTests).
             if (!NoSave && G.S.started && G.GrantTesterGift()) { Save(); Debug.Log("SBPUZZLE granted (tester build)"); }
 #endif
+            // Owner decision tomes-backpay: Act I boss Tomes for bosses beaten before the reward existed, once, with a toast.
+            if (!NoSave && G.S.started && !G.S.bossTomesBackpaid) { int bt = G.BackpayBossTomes(); Save(); if (bt > 0) Toast(Game.BackpayToast(bt)); }
             var ctx = new PopupContext
             {
                 ModalOpen = ModalOpen, TutorialBlocking = Tutorial.Blocking, FirstLaunch = _firstLaunch,
