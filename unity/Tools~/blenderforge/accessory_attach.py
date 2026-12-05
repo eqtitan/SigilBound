@@ -481,7 +481,7 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for j in range(S):
         strip(g0[0][j], g0[0][j + 1], g1[0][j], g1[0][j + 1], (j / S, 0), ((j + 1) / S, 0))
         strip(g0[R][j + 1], g0[R][j], g1[R][j + 1], g1[R][j], ((j + 1) / S, 1), (j / S, 1))
-    for i in range(R):
+    for i in range(R if gap > 1e-4 else 0):   # a full ring (--skirt-gap 0) has no front edges: its seam is welded below
         strip(g0[i + 1][0], g0[i][0], g1[i + 1][0], g1[i][0], (0, (i + 1) / R), (0, i / R))
         strip(g0[i][S], g0[i + 1][S], g1[i][S], g1[i + 1][S], (1, i / R), (1, (i + 1) / R))
     bm.normal_update()
