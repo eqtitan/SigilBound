@@ -28,7 +28,7 @@ the final check for every sound.
 | Ambience beds, positional loops | `amb_*`, `amb_pt_*` | -24 LUFS integrated, +-2 | <= -3 dBTP |
 | Battle one-shots (hits, armour, swings, casts, statuses, deaths, crits) | `sfx_hit_*`, `sfx_armour_*`, `sfx_swing_*`, ... | loudest 400 ms -13 LUFS, +-2; heavier weapons louder | <= -1 dBTP |
 | Stings, set-pieces, ultimates | `sfx_ult_*`, `sfx_titan_*`, `sfx_lair_*`, `music_victory`, ... | loudest 400 ms -11 LUFS, +-2 | <= -1 dBTP |
-| UI taps, confirms, rewards | `sfx_tap`, `sfx_confirm`, `sfx_reward`, `coin`, `level_up` | loudest 400 ms -20 LUFS, +-2 | <= -6 dBTP |
+| UI taps, confirms, rewards | `sfx_tap`, `sfx_confirm`, `sfx_reward`, `coin`, `level_up`; the `sfx_ui_*` family | taps, Back, toggles, deny: loudest 400 ms -20 LUFS, +-2; rewards, level and rank up, login claims rise with what they give from -19 to -16, never over -15; audible on a phone (within 3 dB) | <= -6 dBTP |
 | Summon reveals | `sfx_reveal_<rarity>` | rising by rarity inside the stings row: -13.2, -11.8, -10.6, -10.1, -9.5 (+-0.5); louder and longer each step, on a phone speaker too | <= -1 dBTP |
 
 ## 3. The mixer (code, no AudioMixer asset; details in MIXER.md)
