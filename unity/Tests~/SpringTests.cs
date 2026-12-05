@@ -135,6 +135,33 @@ static class SpringTests
             check(us < 100, $"spring: 36 joints x 4 capsules cost {us:0.0} us per frame on this machine, best of 3 (budget 100 us)");
         }
 
+        // 6b. world inertia (SpringRig.Inertia, SpringSolver.Carry; docs/sigilbound/art/GEAR_PHYSICS.md 5): the holder's own
+        //     motion (run-in, knockback, turns, hero page spin) reaches the cloth; off at Inertia 0, never on a teleport
+        {
+            SpringSolver Run2(float inertia, Func<int, (SQuat, SVec)?> carry, int frames = 60)
+            {
+                var s = Rig(8, new SpringRig { Stiffness = 2.2f, Drag = 0.55f, JointRadius = 0.025f, MaxAngle = 30f, Inertia = inertia });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.9f, 0) }; var none = new SCapsule[0];
+                for (int f = 0; f < frames; f++) { var c = carry(f); if (c.HasValue) s.Carry(c.Value.Item1, c.Value.Item2); s.Update(1 / 60f, ar, ap, none, 0, false); }
+                return s;
+            }
+            float MeanZ(SpringSolver s) { float z = 0; for (int i = 0; i < s.Joints; i++) z += s.Tail(i).Z; return z / s.Joints; }
+            float Gap(SpringSolver x, SpringSolver y) { float g = 0; for (int i = 0; i < x.Joints; i++) g = Math.Max(g, QDist(x.Local[i], y.Local[i])); return g; }
+            Func<int, (SQuat, SVec)?> run = f => f >= 20 ? (SQuat.Identity, new SVec(0, 0, -2.6f / 60f)) : ((SQuat, SVec)?)null;   // runs forward (+z) at 2.6 m/s
+            var still = Run2(1f, f => null); var off = Run2(0f, run); var on = Run2(0.8f, run);
+            check(Gap(still, off) == 0f, "spring: Inertia 0 ignores the holder's motion (cloth exactly as before world inertia)");
+            check(MeanZ(still) - MeanZ(on) > 0.02f, $"spring: with world inertia a running hero's cloth trails behind ({(MeanZ(still) - MeanZ(on)) * 100:0.0} cm)");
+            var jump = Run2(1f, f => f == 30 ? (SQuat.Identity, new SVec(0, 0, -1.2f)) : ((SQuat, SVec)?)null);
+            float h90 = (float)Math.Sqrt(0.5);
+            var snap = Run2(1f, f => f == 30 ? (new SQuat(0, h90, 0, h90), new SVec(0, 0, 0)) : ((SQuat, SVec)?)null);
+            check(Gap(still, jump) == 0f && Gap(still, snap) == 0f, "spring: a teleport (1.2 m) or a snapped 90-degree turn is not carried (CarryLimit)");
+            var spin = Run2(1f, f => f >= 20 ? (new SQuat(0, (float)Math.Sin(0.05), 0, (float)Math.Cos(0.05)), new SVec(0, 0, 0)) : ((SQuat, SVec)?)null);
+            check(Gap(still, spin) > 1e-4f && Enumerable.Range(0, spin.Joints).All(i => !float.IsNaN(spin.Tail(i).X)), "spring: a hero page spin swings the cloth out (no NaN)");
+            var a2 = Run2(0.8f, run); check(Gap(on, a2) == 0f, "spring: world inertia stays deterministic");
+            check(ChainKinds.Defaults(ChainKind.Cape).Inertia > 0 && ChainKinds.Defaults(ChainKind.Hair).Inertia > 0 && ChainKinds.Defaults(ChainKind.Tail).Inertia > 0,
+                  "spring: capes, hair and tails keep world inertia by default (GEAR_PHYSICS.md 5)");
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {

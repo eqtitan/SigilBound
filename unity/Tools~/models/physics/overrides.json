@@ -171,10 +171,16 @@
   "why": "the moving part is a short shoulder cape that folds into a sharp crease (Jog f14); legs through the gown unchanged"
  },
  "kaelith": {
-  "chains": [],
-  "batch": 2,
-  "verdict": "REVERT",
-  "why": "the 'hair' is a hood mass: its back edge breaks into shards and a spike shows beside the face"
+  "chains": [
+   "wing"
+  ],
+  "batch": "gear-1",
+  "verdict": "pending (gear physics batch 1: reviewer, then owner)",
+  "note": "her two ragged wraith wings are separate kit pieces behind the shoulders: one soft-wing chain each (3 bones, sb_35/36), colliding with head, torso and arms; the old batch-2 REVERT was about her hood, not the wings",
+  "wing": {
+   "J": 3,
+   "ribs": 0.15
+  }
  },
  "drift": {
   "chains": [],
@@ -331,5 +337,19 @@
   },
   "verdict": "pending (AAA rollout, Epic batch 3: live editor sweep and a real build)",
   "note": "her 2 m fan wings are one low-poly piece (109 welded vertices, under the classifier's 150 floor), rigid on spine_03: they swung over her head and sank under the floor in Death01. Picked by box, one soft-wing chain per side (split_x), not tucked (the halves share the middle seam, which stays on spine_03)"
+ },
+ "talvo": {
+  "chains": [
+   "tail"
+  ],
+  "batch": "gear-1",
+  "verdict": "pending (gear physics batch 1: reviewer, then owner)",
+  "note": "the rig already has tail_01..06 (rig-time landmarks), which RigExtras only swayed on a timer, through the legs and the floor: physics_rig turns them into one Tail-kind chain sb_30 (hips, thighs, calves, ground)"
+ },
+ "vorgrim": {
+  "chains": [],
+  "batch": "gear-1",
+  "verdict": "REVERT (gear batch 1: two reviewer FAILs)",
+  "why": "his tail curls up off the floor: with FloorBand its joints cross the band and the tail flips between curled and flat in idle; with the plain ground the curled rest stands up out of his lying body in Death01. Needs a floor band with hysteresis (or a lying rest) in the solver first; tail stays on the RigExtras timer sway"
  }
 }

@@ -13,3 +13,7 @@ Appended by the Studio Director at the end of each finished task (ORG.md §5). T
   build one click away, tag every build that shipped, and let a robot undo a broken merge before a human is awake. The
   robot is only safe with hard limits (never undo an undo, never go past the last good build, one at a time), and it
   is only trusted after it has been replayed on real past failures.
+- 2026-12-05 · gear physics · **Cloth has to feel the character's travel, not only its pose.** Studios run a cheap "secondary
+  motion" layer on capes, hair and tails: spring chains with colliders, a swing limit and world inertia, capped per quality
+  tier. Ours simulated inside the hero's own box, so a sprinting hero's cape hung still. And they only put free parts on
+  chains: cloth fused to the body is separated or remodelled first, because a chain on fused cloth tears it.

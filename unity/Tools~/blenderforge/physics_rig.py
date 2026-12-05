@@ -185,6 +185,22 @@ class Builder:
                 if len(vs) > 200 or m[vs].mean() < 0.9 or np.ptp(P[vs], axis=0).max() < o["spars"]: continue
                 if np.mean([d == anchor for d in dom[vs]]) < 0.9: continue
                 groups[0] = np.r_[groups[0], vs]
+        if o.get("ribs") and groups:
+            # gear physics batch 1 (Kaelith's ragged wings, L126 again): with two wing pieces the ribs of BOTH wings are
+            # separate islands outside the classifier's wing mask; each rib (an anchor-rigid island of <= 200 vertices and
+            # at least "ribs" m long, inside a wing's bounds + 5 cm) rides the wing whose bounds hold most of it
+            dom = self.body.dom; have = set(ids)
+            lo = [P[g].min(0) - 0.05 for g in groups]; hi = [P[g].max(0) + 0.05 for g in groups]
+            for il in np.unique(isl[isl >= 0]):
+                if il in have: continue
+                vs = np.nonzero(isl == il)[0]
+                if len(vs) > 200 or np.ptp(P[vs], axis=0).max() < o["ribs"]: continue
+                if np.mean([d == anchor for d in dom[vs]]) < 0.9: continue
+                inside = [float(np.all((P[vs] >= lo[g]) & (P[vs] <= hi[g]), axis=1).mean()) for g in range(len(groups))]
+                g = int(np.argmax(inside))
+                if inside[g] < 0.6: continue
+                groups[g] = np.r_[groups[g], vs]; have.add(il)
+                self.report.append(dict(kind="wing-rib", wing=g, verts=int(len(vs))))
         if o.get("split_x"):
             # one piece that holds both wings (Ysabeau's fan, joined behind the spine): a chain per side of the anchor,
             # each rooted at its own point nearest the anchor; the shared middle stays on the anchor (the root band)

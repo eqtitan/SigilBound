@@ -90,6 +90,27 @@ namespace Sigilbound.Core
 
         public void Reset() { _started = false; _acc = 0; }
 
+        // World inertia (GEAR_PHYSICS.md 5). The chains are simulated in the hero holder's space, so the holder's own motion
+        // (the battle's run-in and knockback, turning, the hero page spin) never reached the cloth: a running hero's cape
+        // hung like a board. The holder moved from its last frame to this one: a point held still in the world moves from p
+        // to r * p + t in holder space. Carry moves the simulated tails (and their history, so no velocity is invented) that
+        // far times Rig.Inertia, then the normal steps pull them back with their stiffness: the cloth trails a run, flicks on
+        // a knockback and swings out on a spin. Call it once per frame before Update; it does nothing at Inertia 0, before
+        // the first step, or for a jump the holder did not travel (CarryLimit: a spawn, a teleport, a snapped turn).
+        public const float CarryMaxMove = 0.5f, CarryMaxTurnDeg = 60f;
+        public static bool CarryLimit(SQuat r, SVec t) =>
+            t.Length <= CarryMaxMove && Math.Abs(r.W) >= (float)Math.Cos(CarryMaxTurnDeg * Math.PI / 360.0);
+        public void Carry(SQuat r, SVec t)
+        {
+            float s = Rig.Inertia;
+            if (s <= 0f || !_started || !CarryLimit(r, t)) return;
+            for (int i = 0; i < _cur.Length; i++)
+            {
+                _cur[i] = _cur[i] + (r.Rotate(_cur[i]) + t - _cur[i]) * s;
+                _prev[i] = _prev[i] + (r.Rotate(_prev[i]) + t - _prev[i]) * s;
+            }
+        }
+
         // anchorRot/anchorPos: the chain roots' parents in model space (after the clip and RigExtras).
         // Returns the number of fixed steps run (0 when the frame was shorter than a step: the bones are re-aimed).
         public int Update(float dt, SQuat[] anchorRot, SVec[] anchorPos, SCapsule[] caps, int nCaps, bool kinematic)
