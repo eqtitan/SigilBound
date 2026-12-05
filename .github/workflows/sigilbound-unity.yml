@@ -109,7 +109,7 @@ jobs:
           { echo "### Proof run (no APK, nothing published)"
             echo "checks + linux-preview: build, smoke tour (clip and tear checks), layout tour, phone tour, display matrix."
             echo "Skipped: android, windows, publish-android, release-check, night and perf tours, unity-preview."
-            echo "Clip heroes: ${CLIP:-newest What's New entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."; } >> "$GITHUB_STEP_SUMMARY"
+            echo "Clip heroes: ${CLIP:-the newest changelog entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."; } >> "$GITHUB_STEP_SUMMARY"
 
   # Where linux-preview runs. Only a proof dispatch can use the owner's laptop (labels self-hosted + sigilbound-proof,
   # tools/runner/README.md); push, PR, build-apk and every other task always get ubuntu-latest. "auto" asks GitHub whether

@@ -76,6 +76,8 @@ static class CiWorkflowTests
             && Regex.IsMatch(lp, @"Perf tour[\s\S]{0,800}if: [^\n]*inputs\.task != 'proof'")
             && Regex.IsMatch(lp, @"name: Smoke tour[\s\S]*CLIP_HEROES: [^\n]*inputs\.clip_heroes") && Regex.IsMatch(y, @"\n      clip_heroes:\n"),
             "ci workflow: a proof publishes nothing, skips the night and perf tours, and keeps clip_heroes");
+        // A ' inside ${VAR:-default} opens a quote in bash: proof-run's first version failed on "What's" (run 47499433458).
+        check(!Regex.IsMatch(y, @"\$\{[A-Za-z_]+:-[^}\n]*'[^}\n]*\}"), "ci workflow: no apostrophe inside a ${VAR:-default} in a run block (bash reads it as a quote)");
         check(Job("proof-run").Contains("inputs.task == 'proof'") && !Job("proof-run").Contains("needs:"),
             "ci workflow: a proof run is marked by the proof-run job from its start (the auto-revert skips it)");
         string core = File.ReadAllText(Path.Combine(repo, "tools", "release", "rollback-core.mjs"));
