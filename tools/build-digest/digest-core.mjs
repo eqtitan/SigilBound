@@ -275,7 +275,7 @@ export function render(a, meta = {}) {
     } else L.push('- Tests~ "apk budget" estimate: not in these logs');
     L.push(`- Distance to the lines: ${APK_LINES_MB.map((x) => `${x.toFixed(1)} MB: ${(x - actMb).toFixed(1)} MB${x - actMb < 0 ? ' **over**' : ''}`).join(' · ')} · gate ${mb(APK_GATE)}: ${(APK_GATE / 1e6 - actMb).toFixed(1)} MB · Play ${mb(APK_PLAY)}: ${(APK_PLAY / 1e6 - actMb).toFixed(1)} MB`);
     if (base?.apkBytes) { const d = (a.apkBytes - base.apkBytes) / 1e6; L.push(`- vs build ${base.build}: ${d >= 0 ? '+' : ''}${d.toFixed(2)} MB`); }
-  } else L.push(`- Actual: not in these logs (the android job didn't run or its size didn't reach this job)${a.apkEstimateMb ? ` · Tests~ estimate ${a.apkEstimateMb.toFixed(1)} MB` : ''}`);
+  } else L.push(`- No APK in this run (the android job was skipped, as in a proof run, or its size didn't reach this job)${a.apkEstimateMb ? ` · Tests~ estimate ${a.apkEstimateMb.toFixed(1)} MB` : ''}`);
   L.push('');
   // 4. what changed
   L.push(`## What changed${meta.sinceLabel ? ` since ${meta.sinceLabel}` : base ? ` since build ${base.build}` : ''}`);

@@ -648,7 +648,7 @@ jobs:
             gh release create unity-preview Sigilbound-Linux.zip --prerelease --title "Sigilbound (Unity) Linux preview" --notes "$NOTES"
           fi
       - name: Keep this build's digest as the next builds' baseline (main, smoke passed; tools/build-digest --compare)
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' && steps.smoke.outputs.smoke == 'passed' }}
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' && inputs.task != 'proof' && steps.smoke.outputs.smoke == 'passed' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

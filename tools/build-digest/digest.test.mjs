@@ -3,6 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanLine, crashHash, normaliseFrame, parseExceptions, analyse, render, isBreak, isWatch, plain, parseChangelog, newestEntries, testerChecklist, gates, toJson, changelogSince, entryKey } from './digest-core.mjs';
 
+test('a proof run (android skipped): no APK is reported as such, not as an error', () => {
+  const a = analyse([{ name: 'main', kind: 'shots', lines: ['DONE 5'] }]);
+  const page = render(a, { run: '2', task: 'proof', changelog: [] });
+  assert.match(page, /- No APK in this run \(the android job was skipped, as in a proof run/);
+  assert.match(page, /\| Smoke check FAIL \/ CI errors \| 0 \|/);
+  assert.equal(toJson(a, { task: 'proof' }, []).apkBytes, null);
+});
+
 const unityA = 'Sigilbound.Client.CharacterView.Attack (UnityEngine.Vector3 dir) (at Assets/Sigilbound/Client/CharacterView.cs:412)\n' +
   'Sigilbound.Client.BattleController+<Turn>d__57.MoveNext () (at Assets/Sigilbound/Client/BattleController.cs:880)\n' +
   'UnityEngine.SetupCoroutine.InvokeMoveNext (System.Collections.IEnumerator enumerator, System.IntPtr returnValueAddress) (at <a1b2c3>:0)';
