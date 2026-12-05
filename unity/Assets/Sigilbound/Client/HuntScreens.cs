@@ -57,7 +57,9 @@ namespace Sigilbound.Client
             float tx = pr.xMax + 10, tw = banIn.xMax - tx;
             Ui.Text(new Rect(tx, banIn.y, tw, 22), t.Name, Ui.FitSize(t.Name, tw, 16, 12, true), Palette.Rarity(t.Rarity), FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
             string kind = $"{t.Rarity} · {ElName(t.Element)} · {RoleName(t.Role)}";
-            Ui.Text(new Rect(tx, banIn.y + 22, tw, 18), kind, Ui.FitSize(kind, tw, 12, 10), Palette.Dim); // fits longer translations (access-l10n)
+            // The element word in its colour like the hero list (UI art director); fitted on the plain text (access-l10n).
+            string kindShown = $"{t.Rarity} · {Ui.ColorTag(ElName(t.Element), Palette.Element(t.Element))} · {RoleName(t.Role)}";
+            Ui.Text(new Rect(tx, banIn.y + 22, tw, 18), kindShown, Ui.FitSize(kind, tw, 12, 10), Palette.Dim);
             Ui.Text(new Rect(tx, banIn.y + 42, tw, banIn.height - 42), Hunts.Hook(e.Id, t.ShortName), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
 
             // Dates in plain words.
