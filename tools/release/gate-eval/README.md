@@ -46,6 +46,29 @@ What this says, plainly:
 - **Verdict: not adopted for trims** (worse than or mixed against today's gates on every rule). It may still be right
   for what it was built for, open hems on new models; that is not scored here.
 
+## The "visible piece changed" check, 2026-12-05 (bands session's numbers, this set's labels)
+From the trim team's root-cause work: render the untrimmed and the trimmed model with the same framing, and count 3x3
+blocks where a different piece of the model is now in front AND the brightness changed by more than 35. It looks for a
+layer underneath poking through, which is what the trim damage turned out to be. Flag rule (theirs, fixed before this
+scoring): worst view over 10 blocks. The numbers are from their sweep of every hero at the old trims (shared notes,
+trim-sheets/rootcause); they were not re-run here, so there is no run time yet, and it is not in the tool.
+
+| cases | catches | false alarms |
+|---|---|---|
+| every trim case with a number (8 damaged, 21 clean heroes) | 7 of 8 | 9 of 21 |
+| unseen cases only (reviewed from behind; 8 controls count as clean) | 5 of 6 | 4 of 21 |
+| gates today, same unseen cases | 0 of 6 | 0 of 21 |
+
+- **Catches:** Quill at 14.7k (64), Corvan (150), Grimsby (197), Ivo (81), Wynn (122), Rowan (82), Kaito (11, only just).
+  **Misses** Merrit (0: his damage shows in poses the sweep does not render). Dulcie has no number.
+- **False alarms** on the unseen cases: Kasimir (365), Pernille (128), Juno (109: her veil holes are in both builds),
+  Clover (34). On first-round cases: Hettie (441), Nerys (106), Agathe (84), Aurelia (49), Lyra (41). Several of those
+  first-round heroes were only seen from the front, so some of these may be damage the eye missed, not false alarms.
+- **Verdict by the rule: mixed** (more catches and more false alarms), so it is **not a gate**. It is the first check
+  that sees this damage at all, and it names the frame to look at, so it is used as a **finder**: every hero it flags
+  gets the by-eye back review first. The by-eye rule above stays the verdict.
+- Next: run it in the tool on the game's own frames (more poses), and re-review Kasimir and the first-round flags.
+
 ## Score on 2026-12-05, third count (51 cases: 13 FAIL, 38 PASS)
 27 cases were added from the second round of trim builds (21, then 6 Epics: Rowan and Kaito damaged, four clean),
 after every threshold here was set, all with one fixed crop
