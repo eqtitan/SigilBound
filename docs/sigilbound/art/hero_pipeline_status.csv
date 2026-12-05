@@ -1,12 +1,12 @@
 hero,kind,phase,p1,p2,p3,p4,p5,p6,owner,sent_back,see_before,see_now,holder,notes
-abel,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,,
+abel,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,must-fix-models (fade stack #130),sky shows between fringe and forehead: skull cut away under a single-sided hair shell (also ivo and the short-hair kit heads)
 aelira,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,,
 agathe,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,
 aldric,kit,P1,-,-,-,-,-,-,-,-,0.85,0.85,,
 amber,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,must-fix-models (hair); dark gaps beside the hair locks from behind to check,
 ambrose,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,,look: openings or brims
 ansel,kit,P1,-,-,-,-,-,-,-,-,0.64,0.64,,
-ashmira,i3d,P1,-,-,-,-,-,-,-,-,0.16,0.16,,
+ashmira,i3d,P1,-,-,-,-,-,-,-,-,0.16,0.16,regen-b (textures and cape corners),pale see-through holes at both lower cape corners (action-sets review)
 astrid,i3d,P1,-,-,-,-,-,-,-,-,5.55,5.55,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst under)
 augustin,i3d,P1,-,-,-,-,-,-,-,-,1.48,1.48,,
 aurelia,kit,P1,-,-,-,-,-,-,-,-,4.92,4.92,remodel-programme (queued G1 gowns),missing surfaces (worst top)
@@ -62,11 +62,11 @@ ignis,kit,P1,-,-,-,-,-,-,-,-,0.39,0.39,,
 ilsabet,kit,P1,-,-,-,-,-,-,-,-,4.71,4.71,must-fix-models (hair),missing surfaces (worst q_fl)
 imogen,kit,P1,-,-,-,-,-,-,-,-,0.57,0.57,remodel-programme (queued G1 gowns),
 isla,kit,P1,-,-,-,-,-,-,-,-,1.76,1.76,,look: openings or brims
-ivo,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,,look: openings or brims
+ivo,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,must-fix-models (fade stack #130),sky shows between fringe and forehead: skull cut away under a single-sided hair shell
 jasper,i3d,P1,-,-,-,-,-,-,-,-,3.97,3.97,regen-b (P0 rebuild queue),missing surfaces (worst side_r)
 jory,kit,P1,-,-,-,-,-,-,-,-,0.60,0.60,,
 juno,kit,P1,-,-,-,-,-,-,-,-,0.13,0.13,,
-kaelith,kit,P1,-,-,-,-,-,-,-,-,0.28,0.28,,
+kaelith,kit,P1,-,-,-,-,-,-,-,-,0.28,0.28,regen-a (purple disc); gear-physics changes her GLB on claude/gear-physics-2,flat purple disc behind the head; gown splits over the legs when lying; check wings on build 47510713869
 kaija,kit,P1,-,-,-,-,-,-,-,-,0.47,0.47,,
 kaito,kit,P1,-,-,-,-,-,-,-,-,1.24,1.24,,
 kasimir,kit,P1,-,-,-,-,-,-,-,-,1.71,1.71,,look: openings or brims
@@ -109,7 +109,7 @@ oswin,kit,P1,-,-,-,-,-,-,-,-,1.14,1.14,,
 ottavia,kit,P1,-,-,-,-,-,-,-,-,0.17,0.17,,
 pell,kit,P1,-,-,-,-,-,-,-,-,0.65,0.65,incoming model (wave 1 #113),
 pernille,kit,P1,-,-,-,-,-,-,-,-,1.01,1.01,,
-perpetua,i3d,P1,-,-,-,-,-,-,-,-,26.06,26.06,regen-a (P0 rebuild queue),missing surfaces (worst q_br)
+perpetua,i3d,P1,-,-,-,-,-,-,-,-,26.06,26.06,regen-a (P0 rebuild queue),missing surfaces; floating shards at the hands; near-black body; sinks when lying (gear-physics review)
 perrin,kit,P1,-,-,-,-,-,-,-,-,1.91,1.91,,look: openings or brims
 pike,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (portrait mismatch; route b),portrait: tricorn and shaggy hair; model has a blue cap
 poppy,i3d,P1,-,-,-,-,-,-,-,-,2.41,2.41,,look: openings or brims
@@ -124,7 +124,7 @@ sable,kit,P1,-,-,-,-,-,-,-,-,0.23,0.23,,
 saoirse,kit,P1,-,-,-,-,-,-,-,-,0.53,0.53,,
 saskia,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the left arm and body; loose shards and blade strand remain,-,-,-,-,-,-,-,12.90,12.90,hero-solids (P0 proof hero; route b next),missing surfaces (worst top)
 selene,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,,
-seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,,look: openings or brims
+seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,regen-a (after its current heroes); hair stays with must-fix,open slit down the centre back of the gown; gap at the waist when she arches
 sienna,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
 silas,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,regen-b (portrait mismatch; route b),portrait: long tied-back hair; model is short with shaved sides
 solenne,kit,P1,-,-,-,-,-,-,-,-,0.90,0.90,,
@@ -147,7 +147,7 @@ velka,kit,P1,-,-,-,-,-,-,-,-,0.25,0.25,,
 vesper,kit,P1,-,-,-,-,-,-,-,-,0.66,0.66,,
 vessa,i3d,P1,-,-,-,-,-,-,-,-,2.05,2.05,,look: openings or brims
 vex,i3d,P1,-,-,-,-,-,-,-,-,7.87,7.87,incoming model (#112),missing surfaces (worst side_l)
-vorgrim,i3d,P1,-,-,-,-,-,-,-,-,8.11,8.11,regen-a (P0 rebuild queue),missing surfaces (worst under)
+vorgrim,i3d,P1,-,-,-,-,-,-,-,-,8.11,8.11,regen-a (P0 rebuild queue),gaps at knee and hip in Jog; sword breaks up in Sword_Attack; sinks when lying (gear-physics review)
 wendel,kit,P1,-,-,-,-,-,-,-,-,9.01,9.01,regen-b (P0 rebuild queue),missing surfaces (worst q_br)
 wenna,i3d,P1,-,-,-,-,-,-,-,-,17.64,17.64,remodel-programme (aaa/remodel-r1b),missing surfaces (worst q_fl)
 wick,kit,P1,-,-,-,-,-,-,-,-,0.55,0.55,,
@@ -157,4 +157,4 @@ wystan,i3d,P1,-,-,-,-,-,-,-,-,4.17,4.17,regen-a (P0 rebuild queue),missing surfa
 ysabeau,kit,P1,-,-,-,-,-,-,-,-,0.44,0.44,,
 ysolde,kit,P1,-,-,-,-,-,-,-,-,1.79,1.79,incoming model (wave 1 #113),look: openings or brims
 ysra,kit,P1,-,-,-,-,-,-,-,-,0.62,0.62,,
-zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,,
+zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (after its current heroes); hair stays with must-fix,thin floating strands beside the head
