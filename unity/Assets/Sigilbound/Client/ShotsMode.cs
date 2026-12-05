@@ -2073,7 +2073,7 @@ namespace Sigilbound.Client
             Time.captureFramerate = 10;
             try
             {
-                for (int i = 0; i < 40; i++)
+                for (int i = 0; i < 30; i++)   // 3 s: 40 frames pushed the smoke tour toward its 40-minute limit (build 47567722779)
                 {
                     yield return new WaitForEndOfFrame();
                     var tex = ScreenCapture.CaptureScreenshotAsTexture();
@@ -2082,7 +2082,7 @@ namespace Sigilbound.Client
                     small.ReadPixels(new Rect(0, 0, w, h), 0, 0); small.Apply(); RenderTexture.active = prev;
                     File.WriteAllBytes(Path.Combine(dir, $"{i:00}.jpg"), small.EncodeToJPG(82));
                 }
-                ShotLog($"SBLIFECLIP 40 frames at 10 fps in {dir}");
+                ShotLog($"SBLIFECLIP 30 frames at 10 fps in {dir}");
             }
             finally { Time.captureFramerate = 0; RenderTexture.ReleaseTemporary(rt); Destroy(small); }
         }
