@@ -106,6 +106,24 @@ export function mergeMap(baseText, oursText, theirsText, map) {
   return out.join(eol);
 }
 
+// File lessons in the rows their own "- Systems: a, b" line names (stage 18: six new lessons were in MAP.md's graph but
+// in no system row, because their branches added the graph edge only). ids: the lessons to file (the ones this merge
+// added). Returns the map text and the system names that have no row (reported, not invented).
+export function fileRows(mapText, lessonsText, ids) {
+  const eol = mapText.includes("\r\n") ? "\r\n" : "\n", lines = mapText.replace(/\r\n/g, "\n").split("\n"), unknown = [];
+  const sys = new Map(parseLessons(lessonsText).lessons.map((l) => [l.id, (/^- Systems:\s*(.+)$/m.exec(l.text)?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean)]));
+  const rowAt = (name) => lines.findIndex((l) => { const c = l.split("|"); return c.length >= 5 && c[0].trim() === "" && c[1].trim() === name; });
+  let filed = 0;
+  for (const id of ids) for (const name of sys.get(id) ?? []) {
+    const i = rowAt(name);
+    if (i < 0) { unknown.push(id + ": " + name); continue; }
+    const cells = lines[i].split("|"), last = cells.length - 2;                       // "| name | covers | ids |" -> ["", name, covers, ids, ""]
+    if (cells[last].split(/\s+/).includes(id)) continue;
+    cells[last] = " " + (cells[last].trim() + " " + id).trim() + " "; lines[i] = cells.join("|"); filed++;
+  }
+  return { text: lines.join(eol), filed, unknown };
+}
+
 // Another file of the branch: rewrite the branch's new ids, but only on lines the branch added (addedLines: the "+" lines of
 // its diff against the base, without the "+"). A line main already had keeps its ids: there L179 is main's own lesson.
 export function remapAddedLines(text, addedLines, map) {
@@ -153,10 +171,13 @@ export function mergeChangelog(baseText, oursText, theirsText, date) {
 }
 
 // Checks on a merged brain: ids unique and sequential from L001, every lesson linked from MAP.md (BrainTests' rules).
-export function verify(lessonsText, mapText) {
+export function verify(lessonsText, mapText, added = []) {
   const ids = parseLessons(lessonsText).lessons.map((l) => l.id), problems = [];
   ids.forEach((id, i) => { if (num(id) !== i + 1) problems.push(`${id} at position ${i + 1} (ids must run L001, L002, ... with no gap or repeat)`); });
   const linked = new Set(mapText.match(/\bL\d{3,}\b/g) ?? []);
   for (const id of ids) if (!linked.has(id)) problems.push(`${id} is not linked from MAP.md`);
+  // a lesson this merge added must sit in a system ROW, not only in the graph
+  const inRows = new Set(mapText.replace(/\r\n/g, "\n").split("\n").filter((l) => /^\|/.test(l)).join(" ").match(/\bL\d{3,}\b/g) ?? []);
+  for (const id of added) if (!inRows.has(id)) problems.push(`${id} is in no system row of MAP.md (its "Systems:" line names no row that exists)`);
   return problems.slice(0, 12);
 }

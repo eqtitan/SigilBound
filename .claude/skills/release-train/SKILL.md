@@ -55,7 +55,11 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
    merge date (`--date YYYY-MM-DD` to set it). `Tests~/Program.cs`, the why-notes, the character-TD log and the
    standards index keep both sides by themselves (`.gitattributes` merge=union); `tear_baseline.txt` value lines stay a
    human decision. Resolve whatever
-   real conflicts remain, then `git commit`. Each step is a commit, so each PR can later merge at its own
+   real conflicts remain, then `git commit`. **Direction:** the tool renumbers the lessons of the branch being merged,
+   so a stage lands on main by merging the stage INTO main's tip. When main (or a stage) has to go into a PR or stage
+   branch, run `node tools/release/lessons-merge.mjs --update-branch`: the mainline's ids stay and that branch's own
+   lessons move. The tool refuses to run the normal way when the branch being merged is main. It also files each new
+   lesson in the MAP.md rows its "Systems:" line names. Each step is a commit, so each PR can later merge at its own
    step. Push the steps to the PR branches (each PR's head becomes its step).
 3. **Gate the candidate.** CI `checks` must be green on every step's exact commit (inside a Claude session that is the
    test gate; the owner can also run `tools/run-gates.ps1 -Ref <sha>`). Then one real build (workflow_dispatch) on the
