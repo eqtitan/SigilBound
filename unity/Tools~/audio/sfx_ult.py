@@ -5,7 +5,7 @@
 Synthesized from scratch in numpy (noise, sines, saws, filters; no samples, no third-party material), so they
 belong to the project. Shape, the same for every element so they all land with the game's timing: a 0.45 s
 gathering swell from the wind-up, a low bloom at 0.45 s (the earliest an ultimate's contact lands), then the
-element's texture decaying to 2.4 s under the hits. The hits themselves stay the weapon and armour layers; the
+element's texture decaying to 2.4 s (Shadow 3.4 s, a longer dark tail) under the hits. The hits themselves stay the weapon and armour layers; the
 signature carries the element and the size, and Sound.Ult ducks the music, ambience and the other effects
 under it. Kept out of the clang band (2-5 kHz under -9 dB of the file) on purpose; stereo, levelled to the
 stings row (loudest 400 ms -11 LUFS as played, true peak under -1.6 dBTP).
@@ -111,38 +111,65 @@ def light():
     return stereo(mid, shimmer * 0.4 + pad * 0.3, np.roll(shimmer, 911) * 0.4 - pad * 0.3)
 
 
-def _whisper(seed, at, dur, rise=True):
-    """A breathy 'hhaah' made of noise through two vowel formants, swelling in (a reversed whisper) or fading out."""
+def _length(sec):
+    """Re-time the module's clock (DUR, n, t) for a signature of its own length; returns the old length."""
+    global DUR, n, t
+    old = DUR; DUR = sec; n = int(DUR * SR); t = np.arange(n) / SR
+    return old
+
+
+def _whisper(seed, at, dur, rise=True, close=1.0):
+    """A whispered phrase: noise through three vowel formants in the phone band (400 Hz - 3 kHz), cut into 3-6 syllables
+    a second (speech rhythm), each syllable starting on a soft 'h' or 's' breath. rise: swelling in (a reversed whisper);
+    otherwise fading away. close: more of the 1-3 kHz presence that makes a voice sound near the ear."""
     r = rng(seed); x = noise(seed + 1)
-    f1, f2 = r.uniform(450, 650), r.uniform(1100, 1500)
-    x = bp(x, f1 * 0.8, f1 * 1.25) + 0.7 * bp(x, f2 * 0.85, f2 * 1.2) + 0.25 * bp(x, 1800, 2600)
+    f1, f2, f3 = r.uniform(420, 700), r.uniform(1050, 1600), r.uniform(2200, 2700)
+    x = bp(x, f1 * 0.82, f1 * 1.22) + (0.7 + 0.3 * close) * bp(x, f2 * 0.86, f2 * 1.16) + 0.35 * close * bp(x, f3 * 0.9, f3 * 1.1)
     tt = (t - at) / dur; inside = (tt >= 0) & (tt < 1); tc = np.clip(tt, 0, 1)
-    shape = np.where(inside, (tc ** 2.5 if rise else (1 - tc) ** 2) * np.sin(np.pi * tc) ** 0.3, 0)
-    flutter = 1 + 0.35 * np.sin(2 * np.pi * r.uniform(5, 9) * t + r.uniform(0, 6))   # the breath catches
-    return x * shape * flutter
+    shape = np.where(inside, (tc ** 2.0 if rise else (1 - tc) ** 1.6) * np.sin(np.pi * tc) ** 0.25, 0)
+    rate = r.uniform(3.5, 6.0); ph = np.cumsum(rate * (1 + 0.25 * np.sin(2 * np.pi * 0.7 * t + r.uniform(0, 6)))) / SR
+    syll = np.clip(np.sin(2 * np.pi * ph), 0, None) ** 0.6   # syllables: on, off, on ...
+    if rise: syll = syll[::-1].copy()                          # a reversed phrase: each syllable swells and snaps off
+    return x * shape * (0.25 + 0.75 * syll)
+
+
+SHADOW_SEC = 3.4   # longer than the others: the dark tail lingers (owner, 2026-12-04: "Spookier")
 
 
 def shadow():
-    # Spooky (owner, 2026-12-04: "make ult shadow spooky"): a low breathy drone that beats against itself, reversed
-    # whispers crawling in from both sides before the bloom, a detuned minor-second and tritone cluster sinking in pitch,
-    # a faint wavering wail, and a slow dark tail of whispers trailing away. The bloom is a soft, deep thud, not a crack.
-    sink = np.interp(t, [0, HIT, DUR], [1.0, 1.0, 0.94])   # everything tonal slides down 6 % after the bloom
-    drone = (np.sin(2 * np.pi * np.cumsum(41.2 * sink) / SR) + np.sin(2 * np.pi * np.cumsum(41.9 * sink) / SR)) * 0.5   # 0.7 Hz beating
-    breath = lp(bp(noise(41), 70, 420), 380) * (1 + 0.5 * np.sin(2 * np.pi * 0.9 * t))   # air through the drone, slowly breathing
-    low = (drone * 0.8 + breath * 0.9) * env([(0, 0.1), (HIT, 0.9), (1.2, 0.75), (DUR, 0)])
-    cluster = sum(a * saw(f * 1.0, d, 50 + i) for i, (f, a, d) in enumerate(((55.0, 1, 0), (58.27, 0.8, 0.003), (77.78, 0.6, -0.004), (110.0, 0.35, 0.002))))
-    cluster = lp(cluster, 700) * env([(0, 0), (HIT, 0.35), (1.4, 0.3), (DUR, 0)]) * 0.35
-    wail_f = np.interp(t, [0, HIT, DUR], [740, 700, 560]) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * t))
-    wail = (np.sin(2 * np.pi * np.cumsum(wail_f) / SR) + 0.6 * np.sin(2 * np.pi * np.cumsum(wail_f * 1.059) / SR)) * env([(0, 0), (0.3, 0), (HIT, 0.05), (1.5, 0.06), (DUR, 0)])
-    whis_l = sum(_whisper(60 + k, at, d, True) for k, (at, d) in enumerate(((0.0, 0.47), (0.12, 0.34))))
-    whis_r = sum(_whisper(70 + k, at, d, True) for k, (at, d) in enumerate(((0.05, 0.42), (0.18, 0.28))))
-    tail_l = sum(_whisper(80 + k, at, d, False) for k, (at, d) in enumerate(((0.75, 0.7), (1.45, 0.8))))
-    tail_r = sum(_whisper(90 + k, at, d, False) for k, (at, d) in enumerate(((1.0, 0.75), (1.7, 0.65))))
-    rev = lp(noise(43), 900) * np.where(t < HIT, np.exp((t - HIT) / 0.15), 0) * 0.8   # a dark reversed swell into the bloom
-    thud = boom(52, 30, 0.9, seed=44)
-    mid = low * 0.6 + cluster + rev + thud * 1.0 + wail * 2.0
-    wl = whis_l * 1.6 + tail_l * 1.2; wr = whis_r * 1.6 + tail_r * 1.2   # the whispers carry it on a phone speaker (no sub there)
-    return np.stack([mid + wl + wail * 0.6, mid + wr - wail * 0.6], 1)
+    # Spookier (owner, 2026-12-04, after "make ult shadow spooky"). A ghostly in-breath and a wail rising into the bloom,
+    # many close reversed whispers crawling in from both sides in the phone band, a soft deep thud, then a long dark tail:
+    # the drone sinking and beating, the minor-second and tritone cluster smearing down, the wail falling away and
+    # whispers fading out on alternate sides until 3.4 s.
+    old = _length(SHADOW_SEC)
+    try:
+        sink = np.interp(t, [0, HIT, DUR], [1.0, 1.0, 0.9])   # everything tonal slides down 10 % after the bloom
+        drone = (np.sin(2 * np.pi * np.cumsum(41.2 * sink) / SR) + np.sin(2 * np.pi * np.cumsum(41.9 * sink) / SR)) * 0.5   # 0.7 Hz beating
+        rumble = lp(bp(noise(41), 60, 380), 300) * (1 + 0.5 * np.sin(2 * np.pi * 0.6 * t))
+        low = (drone * 0.8 + rumble * 0.9) * env([(0, 0.05), (HIT, 0.8), (1.4, 0.7), (2.6, 0.45), (DUR, 0)])
+        cluster = sum(a * saw(f, d, 50 + i) for i, (f, a, d) in enumerate(((55.0, 1, 0), (58.27, 0.8, 0.003), (77.78, 0.6, -0.004), (110.0, 0.35, 0.002))))
+        cluster = lp(cluster * sink, 600) * env([(0, 0), (HIT, 0.3), (1.6, 0.3), (DUR, 0)]) * 0.35
+        # the ghostly in-breath: breath noise through an 'oo' formant, swelling into the bloom, then cut
+        inhale = (bp(noise(45), 300, 900) + 0.6 * bp(noise(46), 900, 1600)) * np.where(t < HIT, np.clip(t / HIT, 0, 1) ** 2.2, 0)
+        # the wail: two detuned voices (a minor second apart) rising into the bloom with a slow vibrato, then falling away
+        wf = np.interp(t, [0, HIT, 1.2, DUR], [380, 820, 700, 330]) * (1 + 0.018 * np.sin(2 * np.pi * 5.2 * t))
+        wail = np.sin(2 * np.pi * np.cumsum(wf) / SR) + 0.7 * np.sin(2 * np.pi * np.cumsum(wf * 1.059) / SR) + 0.25 * np.sin(2 * np.pi * np.cumsum(wf * 2) / SR)
+        wail *= env([(0, 0), (0.1, 0.03), (HIT, 0.11), (0.7, 0.06), (1.6, 0.07), (2.8, 0.035), (DUR, 0)])
+        # whispers: six reversed phrases before the bloom, close; six fading phrases on alternate sides after it
+        pre = [(0.0, 0.46), (0.06, 0.4), (0.12, 0.34), (0.03, 0.43), (0.15, 0.31), (0.2, 0.26)]
+        pre_l = sum(_whisper(60 + k, at, d, True, 1.0) for k, (at, d) in enumerate(pre[0::2]))
+        pre_r = sum(_whisper(70 + k, at, d, True, 1.0) for k, (at, d) in enumerate(pre[1::2]))
+        post = [(0.6, 0.8), (0.95, 0.9), (1.3, 0.9), (1.7, 1.0), (2.1, 1.0), (2.5, 0.85)]
+        post_l = sum(_whisper(80 + k, at, d, False, 0.8) for k, (at, d) in enumerate(post[0::2]))
+        post_r = sum(_whisper(90 + k, at, d, False, 0.8) for k, (at, d) in enumerate(post[1::2]))
+        fade = env([(0, 1), (1.2, 1), (DUR, 0.45)])   # the tail darkens and recedes: later whispers quieter
+        rev = lp(noise(43), 900) * np.where(t < HIT, np.exp((t - HIT) / 0.15), 0) * 0.7   # a dark reversed swell into the bloom
+        thud = boom(50, 28, 1.1, seed=44)
+        mid = low * 0.55 + cluster + rev + thud + wail * 2.2 + inhale * 0.5
+        wl = pre_l * 2.2 + post_l * 2.3 * fade; wr = pre_r * 2.2 + post_r * 2.3 * fade   # the whispers carry it on a phone speaker
+        return np.stack([mid + wl + wail * 0.5, mid + wr - wail * 0.5], 1)
+    finally:
+        _length(old)
 
 
 def finish(x):

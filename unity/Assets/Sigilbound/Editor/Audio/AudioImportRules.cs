@@ -32,7 +32,7 @@ namespace Sigilbound.EditorTools
             if (ai == null) return;
             bool longOne = file.StartsWith("sfx_titan_", StringComparison.Ordinal) || file.StartsWith("sfx_earthsplit", StringComparison.Ordinal) || file.StartsWith("sfx_meteor", StringComparison.Ordinal)
                 || file.StartsWith("sfx_lair_", StringComparison.Ordinal)   // lair set-pieces: long rings and halls
-                || file.StartsWith("sfx_ult_", StringComparison.Ordinal);   // ultimate signatures: 2.4 s stereo
+                || file.StartsWith("sfx_ult_", StringComparison.Ordinal);   // ultimate signatures: 2.4-3.4 s stereo
             ai.forceToMono = false;
             // Every clip loads in the background (performance review #4): the short one-shots are decoded to PCM
             // on load, which used to stall the main thread for the whole set at start-up (Sound.Warm).
