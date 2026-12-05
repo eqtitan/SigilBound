@@ -526,11 +526,14 @@ BATCH["fabian"] = {**_STD,
     "joints": _hum((0.70, 0.80, 0.93, 1.10, 1.42, 1.50, 1.88), (0.30, 1.33),
                    ((0.45, 0.0, 1.08), (0.50, -0.18, 0.95), (0.60, -0.42, 1.00)), ((-0.42, 0.02, 1.05), (-0.50, -0.03, 0.78), (-0.63, -0.05, 0.70)),
                    (0.13, 0.62), ((0.20, 0.33), (-0.17, 0.33)), ((0.29, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.30, -0.20, 0.02), (-0.23, -0.20, 0.02))),
-    "rigid": [("Head", lambda p: p.z > 1.50)],   # skull, hair top and the pointed ears
+    "rigid": [("Head", lambda p: p.z > 1.50),   # skull, hair top and the pointed ears
+              # the beard hangs from the jaw: on the head down to its lower third (it folded inside out on the chest when
+              # the head turned in Sword_Attack while it rode spine_03 and the arms)
+              ("Head", lambda p: abs(p.x) < 0.20 and p.y < -0.04 and 1.15 < p.z <= 1.50)],
     "blend": [("pelvis", _ramp(0.55, 0.88, 0.6), lambda p: 0.52 < p.z < 0.88 and abs(p.x) < 0.42 and p.y <= 0.0),   # jacket front flaps
               ("pelvis", _ramp(0.55, 0.92, 0.9), lambda p: 0.52 < p.z < 0.92 and abs(p.x) < 0.45 and p.y > 0.0),     # jacket back flaps
               ("spine_03", 0.6, lambda p: p.y > 0.08 and 0.98 < p.z < 1.35 and abs(p.x) < 0.26),                    # shoulder blades
-              ("spine_03", _ramp(1.18, 1.50, 0.7), lambda p: abs(p.x) < 0.18 and p.y < -0.05 and 1.0 < p.z < 1.50),  # beard
+              ("spine_03", _ramp(0.98, 1.15, 0.6), lambda p: abs(p.x) < 0.18 and p.y < -0.05 and 0.95 < p.z <= 1.15),  # beard tip and clasp
               ("spine_03", _ramp(1.28, 1.50, 0.6), lambda p: p.y > 0.12 and 1.18 < p.z <= 1.50),                    # hair down the back
               ("spine_03", _ramp(1.27, 1.50, 1.0), lambda p: 0.13 < abs(p.x) < 0.36 and 1.22 < p.z <= 1.50 and p.y > -0.12)],  # collar
     "glow_hue": (400, 400)}
