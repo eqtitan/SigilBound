@@ -2,8 +2,8 @@
 
 Owner direction (2026-12-05): "Make part of the review process the action sequences of each hero. Common can share most action
 sequences; as the rarity goes up, the more unique and dynamic the actions should be." This file is the standard: what each rarity
-tier's heroes must play, how it is checked, and the tools that make it. It sits beside `standards/ANIMATION_STANDARD.md` (how every
-clip must feel) and `MECHANICS.md` (timings, families, roles). The hero review flow (`HERO_PIPELINE.md`, the hero-solids lane)
+tier's heroes must play, how it is checked, and the tools that make it. It sits beside `ANIMATION_STANDARD.md` (how every
+clip must feel) and `MECHANICS.md` (timings, families, roles). The hero review flow (`../art/HERO_PIPELINE.md` phase P5, the hero-solids lane)
 checks each hero's action set against its tier here. Owned by the character-mechanics lane.
 
 ## 1. Where we start (audit, 2026-12-05)
@@ -54,7 +54,10 @@ ultimate camera).
 
 ## 3. How it is checked
 
-- **ActionSetTests** (Tests~) reads the computed action set of every hero and counts the rules in the table: Rare touches, Epic and
+- **The per-hero data is `Core/Kit/HeroActions.cs`** (the action-sets builder lane): each hero's set, form sets and timings.
+  **`Tests~/HeroActionTests.cs`** checks that every built hero's set holds what its tier requires here and that the game plays it.
+
+- **ActionSetTests** (Tests~), roster-wide, reads the computed action set of every hero and counts the rules in the table: Rare touches, Epic and
   Legendary clip sharing, Legendary event-keyed VFX. It starts as a **ratchet**: today's numbers are the baseline, a change that
   makes any tier less unique fails, and each rollout step lowers the baseline. It becomes a hard gate when a tier is complete.
 - **The animated mockup is the real build.** Each hero's review uses the build's clip tour (`clip_heroes=<id>`): a GIF of idle,
