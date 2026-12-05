@@ -1,7 +1,8 @@
 # Analytics, crash reporting and the playtest loop
 
 _Owner: playtest-analytics lane. Written 2026-12-05. Status: **built with no account needed and switched off**.
-Design picked by the lane with store-launch (section 9); waiting for the owner's final GO on the service and the wording._
+Design picked by the lane with store-launch (section 9). **Owner GO 2026-12-05** on the service (Cloudflare Worker + D1,
+after v1) and the consent wording (option A exactly, two equal buttons). The Play Store build collects nothing in v1._
 
 ## 1. Goal and where we are
 
@@ -139,6 +140,19 @@ another SDK).
 
 ## 8. Owner actions (not done; only the owner can do these)
 
+### 8.1 After v1 ships: the Cloudflare sign-up checklist (owner GO 2026-12-05; do not start before v1)
+1. In the existing Cloudflare account (the one that runs `sigilbound.pages.dev`): Workers & Pages > D1 > create a
+   database, for example `sigilbound-telemetry`.
+2. Create a Worker (for example `sigilbound-telemetry`) and bind the D1 database to it. Give it a route such as `/t`
+   on the existing domain, or its `workers.dev` address.
+3. If the Worker checks an ingest key: make a random key in the Cloudflare dashboard (Worker secret) and the same value
+   as a GitHub Actions secret (for example `SB_TELEMETRY_KEY`). Never paste it into the repo, a chat or the brain.
+4. Tell the lead it's done (the database name, the Worker address and the secret's name, never its value).
+5. Engineering then writes the Worker code and schema (in the repo, no secrets), the upload sink, the PRIVACY.md and
+   Data safety update (store-launch, same PR), and flips `TelemetryConfig.Upload`. Tester builds first, the store build only after the form is updated.
+
+The general list:
+
 1. **Pick a service** (section 9). For A: in the existing Cloudflare account, create a D1 database and a Worker route
    (for example `/t` on the existing domain). For B: link a UGS project in the Unity dashboard. For C: create a Firebase project.
 2. **Keys stay out of the repo.** An ingest key, if any, goes in a GitHub Actions secret and is written into the build
@@ -148,7 +162,7 @@ another SDK).
 5. After 1-4, engineering flips `TelemetryConfig.Upload`, adds the upload sink and its tests, bumps `PolicyVersion` if
    the wording changed, and ships it in its own stage.
 
-## 9. The picked design (lane + store-launch, 2026-12-05; owner's final GO pending)
+## 9. The picked design (lane + store-launch, 2026-12-05; owner GO 2026-12-05)
 
 The owner rule of 2026-12-05 asked the lanes to agree among themselves and send one summary for a final GO.
 
@@ -159,8 +173,8 @@ The owner rule of 2026-12-05 asked the lanes to agree among themselves and send 
 3. **After v1 (needs the owner's sign-up and GO):** **option A**, first-party Cloudflare Worker + D1, opt-in with
    **consent wording A**, **90 days** of raw events then daily totals. It goes to tester builds first, then the store
    build only together with the PRIVACY.md and Data safety update in section 7.
-4. **Owner GO needed on:** the service (A) and the consent wording (A). Owner-only steps: create the D1 database and
-   the Worker route in the existing Cloudflare account, and store any ingest key as a GitHub secret.
+4. **Owner GO given 2026-12-05** on the service (A) and the consent wording (A, exactly as in section 5, two equal
+   buttons). The owner-only steps wait until after v1 (section 8.1).
 
 Alternatives kept on file: B Unity Gaming Services, C Firebase, consent wording B, retention 30 days or 12 months.
 

@@ -32,7 +32,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 ```mermaid
 graph LR
   L159 --> L164[L164 lazy session start cleared the error counter]
-  L145 --> L165[L165 source-grep rules caught words in new code]
+  L145 --> L165[L165 text-reading checks caught new code]
   L148 --> L152[L152 all-shapes gate: bars without room, Titan waist crop]
   L005 --> L153[L153 licence seat flake vs token noise]
   L153 --> L155[L155 workflow token starts no runs]

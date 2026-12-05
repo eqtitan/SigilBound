@@ -1661,12 +1661,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L159
 - Evidence: Tests~/TelemetryTests.cs (errors keep type, hash...); Core/Telemetry.cs
 
-## L165 - Source-grep rules caught words in new code: "already in" in a comment, a "friends" feature name in the store build, a pop-up added after the sky question
+## L165 - Text-reading checks caught new code: "already in" in a comment, a "friends" feature name in the store build, a pop-up after the sky question, a What's New entry with no hero
 - Status: solved
 - Systems: tests, ui, telemetry
-- Symptom: the first full run of the telemetry branch failed three older checks: ux rule 8 (`!bc.Contains("ready in")`), the store scan ("Friends" in TelemetryHooks.cs and Telemetry.cs) and "sky popup: listed just before the update banner".
-- Cause: these checks read source text. A comment "already in the play log" contains "ready in". The store scan bans the literal `"Friends"` case-insensitively, so the feature token `"friends"` matched. The pop-up order test pins SkyAsk right before the update banner, so a new pop-up can't go between them.
-- Fix: the comment was reworded; the friends and chat feature names and the Friends/Chat screen mapping sit inside `#if !SB_STORE`; Popup.Consent goes just before SkyAsk.
+- Symptom: the first full run of the telemetry branch failed three older checks: ux rule 8 (`!bc.Contains("ready in")`), the store scan ("Friends" in TelemetryHooks.cs and Telemetry.cs) and "sky popup: listed just before the update banner". Adding the branch's What's New entries on top then failed "cliptour: the newest What's New entries name at least one hero today".
+- Cause: these checks read source text. A comment "already in the play log" contains "ready in". The store scan bans the literal `"Friends"` case-insensitively, so the feature token `"friends"` matched. The pop-up order test pins SkyAsk right before the update banner, so a new pop-up can't go between them. The clip-tour check required the newest changelog window to name a hero, so any non-hero entry on top (feedback, docs, tools) failed it: the check depended on what merged last.
+- Fix: the comment was reworded; the friends and chat feature names and the Friends/Chat screen mapping sit inside `#if !SB_STORE`; Popup.Consent goes just before SkyAsk. TearCheckTests now requires heroes somewhere in the real file and a proper newest window, and prints (doesn't require) the heroes toured now.
 - Prevention: when adding code to files that source-grep tests read (BattleController, App, the Client folder for the store scan, PopupQueue), run the full suite before the first push and read the failing check's pattern rather than the message. Names of tester-only features go inside `#if !SB_STORE` from the start.
 - Related: L145, L001
 - Evidence: Tests~/UxRulesTests.cs ux rule 8; Tests~/StoreBuildTests.cs banned list; Tests~/PolishTests.cs sky popup
