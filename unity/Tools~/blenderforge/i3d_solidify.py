@@ -41,6 +41,16 @@ bm = bmesh.new(); bm.from_mesh(hi.data); bmesh.ops.remove_doubles(bm, verts=bm.v
 grow = 0.8 * VOX
 m = hi.modifiers.new("s", "SOLIDIFY"); m.thickness = 2 * grow; m.offset = 0.0; m.use_even_offset = False
 bpy.ops.object.modifier_apply(modifier="s")
+# interior fill from the driver (enclosed space as solid voxels, one voxel under the surface): joined in, so the remesh
+# unions it with the shell and no inner wall or hollow is left behind a slit
+fp = os.path.join(D, "fill_pos.f32")
+if os.path.exists(fp) and os.path.getsize(fp) > 0:
+    fill = mk("fill", np.fromfile(fp, np.float32).reshape(-1, 3), np.fromfile(os.path.join(D, "fill_idx.u32"), np.uint32).reshape(-1, 3))
+    # weld the voxel faces into a closed surface first: as loose quads the remesh would treat them as open sheets
+    fb = bmesh.new(); fb.from_mesh(fill.data); bmesh.ops.remove_doubles(fb, verts=fb.verts, dist=VOX * 0.05); fb.to_mesh(fill.data); fb.free()
+    for o in bpy.context.scene.objects: o.select_set(False)
+    fill.select_set(True); hi.select_set(True); bpy.context.view_layer.objects.active = hi
+    bpy.ops.object.join(); act(hi)
 hi.data.remesh_voxel_size = VOX; hi.data.remesh_voxel_adaptivity = 0.0
 bpy.ops.object.voxel_remesh()
 m = hi.modifiers.new("d", "DISPLACE"); m.mid_level = 0.0; m.strength = -grow
@@ -73,11 +83,15 @@ log("after cavity/chip removal", len(hi.data.vertices), "verts", len(hi.data.pol
 lo = hi.copy(); lo.data = hi.data.copy(); lo.name = "lo"; bpy.context.scene.collection.objects.link(lo); act(lo)
 m = lo.modifiers.new("dec", "DECIMATE"); m.ratio = min(1.0, TARGET / max(1, len(lo.data.polygons))); m.use_collapse_triangulate = True
 bpy.ops.object.modifier_apply(modifier="dec")
+# a collapse can fold a triangle over; a folded face shows as a see-through speck under back-face culling
+bm = bmesh.new(); bm.from_mesh(lo.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(lo.data); bm.free(); lo.data.update()
 log("decimated to", len(lo.data.polygons), "tris")
 
 # ---- 3. UVs
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.006)
+bpy.ops.uv.smart_project(angle_limit=math.radians(78), island_margin=0.0015, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+bpy.ops.uv.select_all(action="SELECT")
+bpy.ops.uv.pack_islands(margin=0.0015)
 bpy.ops.object.mode_set(mode="OBJECT")
 
 # ---- source lookups
@@ -121,12 +135,23 @@ hn = np.empty(len(hi.data.vertices) * 3, np.float32); hi.data.vertices.foreach_g
 ht = np.empty(len(hi.data.polygons) * 3, np.int32); hi.data.polygons.foreach_get("vertices", ht); ht = ht.reshape(-1, 3)
 fi, loc, dist = nearest(hv); bc = bary(fi, loc); ok = reliable(fi, dist, hn)
 hcol = {k: sample(img, src_uv(fi, bc)).astype(np.float64) for k, img in maps.items()}
-log("dense colours: %d verts, %.1f%% reliable" % (len(hv), 100 * ok.mean()))
 ed = np.concatenate([ht[:, [0, 1]], ht[:, [1, 2]], ht[:, [2, 0]]]); ed = np.concatenate([ed, ed[:, ::-1]])
 NV = len(hv)
 def nsum(c, e):   # per-vertex sum of neighbour colours and neighbour count over edge list e (bincount: fast)
     s = np.stack([np.bincount(e[:, 0], weights=c[e[:, 1], ch], minlength=NV) for ch in range(c.shape[1])], 1)
     return s, np.bincount(e[:, 0], minlength=NV).astype(np.float64)
+# generator grey: the image-to-3D texture paints what it never saw a pale neutral grey. A vertex that is pale and
+# neutral while the painted surface round it (colours blurred over about 40 rings) is clearly coloured is treated as
+# unpainted and inpainted like a hole (L166). Real pale parts (steel, white hair) sit among pale neighbours and stay.
+if "albedo" in hcol:
+    c0 = hcol["albedo"][:, :3]; blur = c0.copy()
+    for _ in range(40):   # about 15-20 cm of context: a pale patch 10 cm wide must still see the colour round it
+        s, n = nsum(blur, ed); blur = s / np.maximum(1, n)[:, None]
+    sat = lambda c: (c.max(1) - c.min(1)) / np.maximum(1e-6, c.max(1))
+    grey = (sat(c0) < 0.16) & (c0.mean(1) > 0.45) & (sat(blur) > 0.18)
+    log("generator-grey vertices: %d (%.2f%%)" % (grey.sum(), 100 * grey.mean()))
+    ok &= ~grey
+log("dense colours: %d verts, %.1f%% reliable" % (len(hv), 100 * ok.mean()))
 bad = ~ok
 if bad.any() and ok.any():
     for k in hcol:
@@ -142,6 +167,7 @@ if bad.any() and ok.any():
             c[bad] = (s[bad] / np.maximum(1, n[bad])[:, None])
         hcol[k] = c
 log("inpaint done")
+hok = ok.copy()
 hi_bvh = BVHTree.FromPolygons([Vector(p) for p in hv.tolist()], ht.tolist())
 
 # ---- lo arrays, split at UV seams
@@ -183,11 +209,14 @@ for a, b, c in tri.tolist():
 ys, xs = np.nonzero(cover); tp = tex_pos[ys, xs]; tn = tex_nrm[ys, xs]
 tn /= np.maximum(1e-9, np.linalg.norm(tn, axis=1))[:, None]
 fi, loc, dist = nearest(tp); bc = bary(fi, loc); ok = reliable(fi, dist, tn); suv = src_uv(fi, bc)
+# a texel also counts as unpainted when the dense surface there does (generator grey, inpainted regions)
+hall = np.zeros(len(tp), np.int64); fnh = hi_bvh.find_nearest
+for i, p in enumerate(tp.tolist()):
+    k = fnh(p)[2]; hall[i] = 0 if k is None else k
+ok &= hok[ht[hall]].sum(1) >= 2
 log("texels: %d covered (%.0f%% of the atlas), %.1f%% reliable" % (len(tp), 100 * cover.mean(), 100 * ok.mean()))
 # inpainted colour for the unreliable texels: mean of the nearest dense face's corners
-badi = np.nonzero(~ok)[0]; hface = np.zeros(len(badi), np.int64); fnh = hi_bvh.find_nearest
-for i, p in enumerate(tp[badi].tolist()):
-    k = fnh(p)[2]; hface[i] = 0 if k is None else k
+badi = np.nonzero(~ok)[0]; hface = hall[badi]
 for name, img in maps.items():
     col = sample(img, suv).astype(np.float64)
     if len(badi): col[badi] = hcol[name][ht[hface]].mean(1)
