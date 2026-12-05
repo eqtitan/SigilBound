@@ -55,6 +55,9 @@ namespace Sigilbound.Core
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
+            // fox hood: the daggers' crouching idle bows his head, so the hood's snout hid his whole face from the battle
+            // camera; standing idle keeps his head up and his eyes show under the snout (2026-12-05, L213)
+            ["nettle"] = new ClipOverride { Idle = "Idle_Loop" },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {

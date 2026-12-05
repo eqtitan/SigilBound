@@ -6,7 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-05 | Nettle remade, Holt's and Brega's arms
-fix: Nettle is remade from his portrait: a boy in a fox-head hood, whole arms and body when he strikes, his pack, daggers and a swinging fox tail.
+fix: Nettle is remade from his portrait: a boy in a fox-head hood, whole arms and body when he strikes, his pack, daggers and a swinging fox tail. He stands upright between turns, so his face shows under the hood.
 fix: Holt's arms are whole and bear-thick when he swings, instead of thinning to a strip with the forearm coming away.
 fix: Brega's forearm no longer pinches at the elbow when he swings his hammer.
 
