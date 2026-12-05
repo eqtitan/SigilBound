@@ -184,3 +184,4 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - 2026-12-04 aaa/hair-batch-b: Aelira's horns reshaped by models/horn_shape.mjs (swept back, ridged, sharp; one-texel UV on kit atlases; normalized normals/UVs read via getElement) (L165).
 - 2026-12-04 aaa/hair-batch-d: batch D (10 kit heroes) on the batch C rules, no tool change (L165).
 - 2026-12-04 aaa/hair-batch-e: batch E: hair_cap.mjs fillTop closes the kit's cut-away skull under short crests (see-through from behind), then the close-cropped cap; Hobb bald by design; production-ready standard (owner): fix every visible fault, new parts included, before the sheet (L165).
+- 2026-12-05 aaa/hair-batch-e: fine fade approved: models/hair_fade_uv.mjs (TEXCOORD_1 tiled hair UV, COLOR_0 fade+flag) + blenderforge/hair_fade_tile.py (shared tile); shader/loader by the hero-shading session; batch E rebuilt at 4 mm with the scalp left as skin (L165).
