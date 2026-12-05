@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "made": "2026-12-05",
  "note": "Labelled real cases for scoring the hero gates. Measurements are recorded from real builds and tools; see README.md. Never edit a label to make a check look better: add a case. Frame paths are from the repo root (docs evidence images are not art for the stage labels). Round 2 cases (round: 2) were added after the checks' thresholds were set, all with one fixed crop rule (back view, head and upper back): they are the unseen test.",
  "cases": [
@@ -1700,6 +1700,240 @@
     "before": "docs/sigilbound/qa/evidence/gate-eval/r2-dulcie-back-before.jpg",
     "after": "docs/sigilbound/qa/evidence/gate-eval/r2-dulcie-back-after.jpg",
     "frame": "clip-dulcie-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-rowan-back",
+   "hero": "rowan",
+   "label": "FAIL",
+   "round": 2,
+   "what": "skin colour shows through on the back of the right shoulder, where sleeve meets cloak, after a 12% trim (standing, walking, running)",
+   "source": "independent reviewer, Epics set 2 sheet (2026-12-05), full-size frames; reviewer report r2-E2-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47545153742",
+    "tear": {
+     "area": 713,
+     "loose": 0,
+     "still": 62,
+     "sunk": 20,
+     "float": 0,
+     "holes": 10964,
+     "verts": 28659
+    }
+   },
+   "after": {
+    "run": "47545188419",
+    "tear": {
+     "area": 624,
+     "loose": 0,
+     "still": 62,
+     "sunk": 17,
+     "float": 0,
+     "holes": 10964,
+     "verts": 25125
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-rowan-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-rowan-back-after.jpg",
+    "frame": "clip-rowan-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-kaito-back",
+   "hero": "kaito",
+   "label": "FAIL",
+   "round": 2,
+   "what": "skin colour shows through the sleeve at the back of the left elbow after an 8% trim (standing, when hit); missed by the sheet maker, found by the reviewer",
+   "source": "independent reviewer, Epics set 2 sheet (2026-12-05), full-size frames; reviewer report r2-E2-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47545153742",
+    "tear": {
+     "area": 311,
+     "loose": 0,
+     "still": 149,
+     "sunk": 24,
+     "float": 0,
+     "holes": 7466,
+     "verts": 28515
+    }
+   },
+   "after": {
+    "run": "47545188419",
+    "tear": {
+     "area": 311,
+     "loose": 0,
+     "still": 149,
+     "sunk": 16,
+     "float": 0,
+     "holes": 7466,
+     "verts": 26233
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-kaito-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-kaito-back-after.jpg",
+    "frame": "clip-kaito-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-thrain-back",
+   "hero": "thrain",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 12% trim (ragged head band edge is in both builds)",
+   "source": "independent reviewer, Epics set 2 sheet (2026-12-05), full-size frames; reviewer report r2-E2-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47545153742",
+    "tear": {
+     "area": 764,
+     "loose": 0,
+     "still": 103,
+     "sunk": 12,
+     "float": 8,
+     "holes": 3385,
+     "verts": 25224
+    }
+   },
+   "after": {
+    "run": "47545188419",
+    "tear": {
+     "area": 764,
+     "loose": 0,
+     "still": 103,
+     "sunk": 4,
+     "float": 8,
+     "holes": 3385,
+     "verts": 22140
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-thrain-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-thrain-back-after.jpg",
+    "frame": "clip-thrain-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-kasimir-back",
+   "hero": "kasimir",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 12% trim",
+   "source": "independent reviewer, Epics set 2 sheet (2026-12-05), full-size frames; reviewer report r2-E2-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47545153742",
+    "tear": {
+     "area": 735,
+     "loose": 0,
+     "still": 0,
+     "sunk": 16,
+     "float": 0,
+     "holes": 17103,
+     "verts": 31024
+    }
+   },
+   "after": {
+    "run": "47545188419",
+    "tear": {
+     "area": 700,
+     "loose": 0,
+     "still": 0,
+     "sunk": 10,
+     "float": 0,
+     "holes": 17103,
+     "verts": 27316
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-kasimir-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-kasimir-back-after.jpg",
+    "frame": "clip-kasimir-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-ottavia-back",
+   "hero": "ottavia",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 19% trim; hat out of frame in most back views, checked in the attack frame",
+   "source": "independent reviewer, Epics set 2 sheet (2026-12-05), full-size frames; reviewer report r2-E2-reviewer.md",
+   "confidence": "medium",
+   "before": {
+    "run": "47545153742",
+    "tear": {
+     "area": 330,
+     "loose": 0,
+     "still": 0,
+     "sunk": 6,
+     "float": 0,
+     "holes": 3474,
+     "verts": 23702
+    }
+   },
+   "after": {
+    "run": "47545188419",
+    "tear": {
+     "area": 106,
+     "loose": 0,
+     "still": 0,
+     "sunk": 3,
+     "float": 0,
+     "holes": 3468,
+     "verts": 19257
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-ottavia-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-ottavia-back-after.jpg",
+    "frame": "clip-ottavia-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-selene-back",
+   "hero": "selene",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 17% trim (skirt slit is in both builds)",
+   "source": "independent reviewer, Epics set 2 sheet (2026-12-05), full-size frames; reviewer report r2-E2-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47545153742",
+    "tear": {
+     "area": 794,
+     "loose": 0,
+     "still": 0,
+     "sunk": 15,
+     "float": 38,
+     "holes": 4968,
+     "verts": 23877
+    }
+   },
+   "after": {
+    "run": "47545188419",
+    "tear": {
+     "area": 579,
+     "loose": 0,
+     "still": 0,
+     "sunk": 21,
+     "float": 38,
+     "holes": 4968,
+     "verts": 19777
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-selene-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-selene-back-after.jpg",
+    "frame": "clip-selene-back-Idle_Loop-0.jpg",
     "area": "head and upper back from behind (fixed crop rule)"
    }
   }

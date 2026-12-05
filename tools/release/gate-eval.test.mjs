@@ -76,13 +76,13 @@ test("the case file: 15 or more real cases, both labels, a source on each, every
 test("today's score is the recorded one: a change to a gate or a case shows up here (update README.md with it)", () => {
   const cases = loadCases(), none = () => null;
   const tear = score(cases, runCheck("tear-line", cases, none)), see = score(cases, runCheck("see-through-0.3", cases, none)), today = score(cases, runSet(SETS["gates today"], cases, none));
-  assert.deepEqual([tear.judged, tear.catches.length, tear.fails, tear.falseAlarms.length, tear.passes], [39, 1, 8, 1, 31]);
+  assert.deepEqual([tear.judged, tear.catches.length, tear.fails, tear.falseAlarms.length, tear.passes], [45, 1, 10, 1, 35]);
   assert.deepEqual(tear.falseAlarms, ["ivo-lunge"]);
   assert.deepEqual([see.judged, see.catches.length, see.falseAlarms.length], [5, 3, 1]);
-  assert.deepEqual([today.judged, today.catches.length, today.fails, today.falseAlarms.length, today.passes], [44, 4, 11, 2, 33]);
-  assert.deepEqual(today.misses, ["quill-trim-back", "corvan-trim-hair", "dulcie-trim-apron", "r2-grimsby-back", "r2-ivo-back", "r2-wynn-back", "r2-merrit-back"]);
+  assert.deepEqual([today.judged, today.catches.length, today.fails, today.falseAlarms.length, today.passes], [50, 4, 13, 2, 37]);
+  assert.deepEqual(today.misses, ["quill-trim-back", "corvan-trim-hair", "dulcie-trim-apron", "r2-grimsby-back", "r2-ivo-back", "r2-wynn-back", "r2-merrit-back", "r2-rowan-back", "r2-kaito-back"]);
   // The sunk margin change (+10 to +25, 2026-12-05). On the first 24 cases it was "better" (same catches, 4 fewer false
-  // alarms). With the 21 round-2 cases it is "mixed": the old margin also flagged Grimsby and Wynn, whose sunk rose 16 and
+  // alarms). With the round-2 cases it is "mixed": the old margin also flagged Grimsby and Wynn, whose sunk rose 16 and
   // 12 points, and nine clean cases, among them Corvan and Abel as the SAME untrimmed model in two builds (+18, +13).
   // The record is kept as it is: the two extra flags are sunk moving between builds, not the damage (which is in the
   // hair and on the back), but the rule calls that a person's decision, not a win.
@@ -98,9 +98,9 @@ test("unseen cases: the candidate image checks are scored on cases added after t
   const loader = imageLoader();
   if (!loader.ok) return t.skip("jpeg-js not installed (npm ci in unity/Tools~/models)");
   const cases = loadCases(), r = evaluate(cases, loader, 1), u = r.unseen;
-  assert.deepEqual([u.cases, u.fail, u.pass], [21, 4, 17]);
+  assert.deepEqual([u.cases, u.fail, u.pass], [27, 6, 21]);
   assert.ok(cases.filter((c) => c.round === 2).every((c) => c.frames && c.frames.area.includes("fixed crop rule")));
-  // Recorded 2026-12-05: on unseen cases the gates in use catch none of the four new faults, and the candidate set
+  // Recorded 2026-12-05: on unseen cases the gates in use catch none of the six new faults, and the candidate set
   // catches one (Ivo) with one false alarm (Quill after his fix, on the holes rise). That is "mixed": not adopted.
   assert.deepEqual([u.sets["gates today"].catches.length, u.sets["gates today"].falseAlarms.length], [0, 0]);
   assert.deepEqual(u.sets["candidate set"].catches, ["r2-ivo-back"]);
