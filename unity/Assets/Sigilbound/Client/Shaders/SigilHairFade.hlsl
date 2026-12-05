@@ -1,0 +1,38 @@
+// Fine hair fade (technical artist, 2026-12-05; owner-approved mock-up docs/sigilbound/art/rollout/model-finish/hair-batch-e/
+// kasimir_fine_fade_mockup.png): on a short-haired hero's close-cropped hair layer, one shared 256 px tile of fine hairs,
+// tinted per hero (_HairTint), darker at the roots, each hair kept only where the local fade (vertex COLOR_0.R) passes that
+// hair's threshold, so the hairs thin out toward the hairline and the scalp shows between them. The layer's own pixels are
+// cut out (clip, which this shader already does for alpha), so there is no extra pass and no blending.
+// Inputs per vertex: TEXCOORD1 = tiled hair UV, COLOR.r = fade, COLOR.g = hair-layer flag. Material: _HairFade (1 only
+// when the mesh has both attributes, Client/HairFade.cs), _HairTint. Global: _SigilHairTile (R hair coverage, G per-hair
+// threshold, B position along the hair: 0 root, 1 tip; linear, repeat).
+#ifndef SIGIL_HAIR_FADE_INCLUDED
+#define SIGIL_HAIR_FADE_INCLUDED
+
+TEXTURE2D(_SigilHairTile); SAMPLER(sampler_SigilHairTile);
+
+static const float kHairTexels = 256.0;   // the tile's size: footprint for the far blend
+static const float kHairRoot = 0.55;      // colour at the root (B = 0); the tip (B = 1) is kHairRoot + kHairGain
+static const float kHairGain = 0.6;       // root-to-tip brightening: tint x (0.55 + 0.6 B), as in the approved mock-up
+static const float kHairSpread = 0.2;     // per-hair brightness spread (from the threshold channel)
+
+// hair: xy tiled UV, z fade, w flag (interpolated). Call after the albedo's own clip, before lighting; returns the albedo to
+// light. The UV derivatives are taken first, outside any branch (no implicit gradients inside flow control: fxc and mobile GLSL refuse or misbehave).
+float3 SigilHairFade(float4 hair, float3 albedo)
+{
+    float2 dx = ddx(hair.xy), dy = ddy(hair.xy);
+    if (_HairFade * hair.w > 0.5)
+    {
+        float4 t = SAMPLE_TEXTURE2D_GRAD(_SigilHairTile, sampler_SigilHairTile, hair.xy, dx, dy);
+        // From afar (two or more tile texels per pixel) single hairs would sparkle: blend toward a solid layer whose edge
+        // follows the fade's middle, smoothly, so the hairline stays where it was.
+        float far = saturate(sqrt(max(dot(dx, dx), dot(dy, dy))) * kHairTexels - 1.0);
+        float cover = lerp(t.r, 1.0, far), threshold = lerp(t.g, 0.5, far);   // a hair where coverage > 0.25 (HAIR_FADE.md)
+        clip(min(cover - 0.25, hair.z - threshold));
+        float shade = (kHairRoot + kHairGain * lerp(t.b, 0.5, far)) * (1.0 + kHairSpread * (t.g - 0.5) * (1.0 - far));
+        return _HairTint.rgb * shade;
+    }
+    return albedo;
+}
+
+#endif
