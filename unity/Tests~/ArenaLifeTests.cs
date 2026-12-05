@@ -17,7 +17,7 @@ static class ArenaLifeTests
         check(missing.Count == 0, $"arena life: every floored arena has props, plants and creatures ({floored.Count} biomes{(missing.Count > 0 ? "; missing " + string.Join(", ", missing) : "")})");
         var noMesh = ArenaLife.AllMeshes().Distinct().Where(m => !SceneMeshes.Has(m)).ToList();
         check(noMesh.Count == 0, $"arena life: every prop and plant mesh is in the kit{(noMesh.Count > 0 ? " (missing " + string.Join(", ", noMesh) + ")" : "")}");
-        check(ArenaLife.Of(Biomes.Of(0, true)) == null && ArenaLife.Of(Biomes.ByIndex(0)) == null, "arena life: only the floored arenas (the Titan has its own crater pieces)");
+        check(ArenaLife.Of(Biomes.Of(0, true)) == null && ArenaLife.Of(Biomes.ByIndex(1)) == null, "arena life: only the floored arenas (the Titan has its own crater pieces)");
 
         // every stage of every floored chapter, Low and High (+ Ultra once): the rules hold
         var bad = new List<string>(); double minShare = 1; int minProps = int.MaxValue, minPlants = int.MaxValue, maxTris = 0, maxPlants = 0; string thin = "";

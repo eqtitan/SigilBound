@@ -1728,3 +1728,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a tour fight staged for scenery must control its outcome (speed and foe attack) and not inherit settings from the step before; look at every shot before calling a build proven, since log counts can pass while the frame shows a modal.
 - Related: L004, L170
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (arena life loop)
+
+## L172 - A light floor can fail the lane-contrast rule: the ground must sit 12 L* from the heroes' mid-tone, not just be light
+- Status: solved
+- Systems: scenes, tests
+- Symptom: biome floors batch 2 (stacked on #118): the first Bellspire sandstone (#c8b48e) and Glass Desert sand (#d6c8a4) failed SceneGenTests "the lane reads on every stage" at L* 52-60 against the heroes' mid-tone L* 62.
+- Cause: the rule wants value contrast either way, and a mid-light floor lands right on the hero mid-tone; the old grass worn rings were darker. Batch 1's light floors (Stormcrown crag) cleared it only by being much lighter.
+- Fix: weathered, sun-dulled tones (#a49270, #ab9e7e), with the gold inlay and glass as the accents.
+- Prevention: before picking a floor's main tone, check SceneGen.LaneValues for its chapters: aim for ground L* 50 or under (or 74 or over), not the 52-72 band round the hero mid-tone.
+- Related: L168, L104
+- Evidence: unity/Assets/Sigilbound/Core/Biomes.cs; unity/Tests~/SceneGenTests.cs; docs/sigilbound/qa/evidence/biome-floors-batch2/

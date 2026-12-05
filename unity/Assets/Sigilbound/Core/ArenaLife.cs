@@ -63,6 +63,31 @@ namespace Sigilbound.Core
                 Plants = new[] { ("heather", 3), ("flowers", 2), ("tuft1", 1) },
                 Critters = new[] { (CritterKind.Hawk, 2), (CritterKind.Butterfly, 4) },
             },
+            // batch 2 floors: Thornwick Road, Wraithmoor Barrows, Bellspire Ruins, the Glass Desert (props-kit meshes only)
+            ["dusk forest"] = new LifeSpec
+            {
+                Props = new[] { ("log_moss", 2), ("stump", 2), ("bush0", 2), ("rock1", 2), ("dead0", 1) },
+                Plants = new[] { ("fern", 3), ("flowers", 1), ("tuft0", 2) },
+                Critters = new[] { (CritterKind.Butterfly, 3), (CritterKind.Hawk, 1) },
+            },
+            ["wraithmoor barrows"] = new LifeSpec
+            {
+                Props = new[] { ("stone0", 2), ("stone1", 1), ("cairn", 2), ("dead1", 1), ("rock2", 2), ("mound", 1) },
+                Plants = new[] { ("heather", 3), ("tuft1", 2) },
+                Critters = new[] { (CritterKind.Hawk, 2) },
+            },
+            ["gold ruins"] = new LifeSpec
+            {
+                Props = new[] { ("rubble", 2), ("column1", 1), ("column2", 1), ("debris0", 1), ("debris1", 1), ("wall0", 1), ("bush0", 1) },
+                Plants = new[] { ("flowers", 2), ("fern", 1), ("tuft0", 2) },
+                Critters = new[] { (CritterKind.Butterfly, 4), (CritterKind.Hawk, 1) },
+            },
+            ["glass desert"] = new LifeSpec
+            {
+                Props = new[] { ("crystal0", 2), ("crystal1", 2), ("rock3", 2), ("dead0", 1), ("debris1", 1) },
+                Plants = new[] { ("tuft2", 3), ("ash_grass", 1) },
+                Critters = new[] { (CritterKind.Salamander, 2), (CritterKind.Hawk, 1) },
+            },
             ["burning ruins"] = new LifeSpec
             {
                 Props = new[] { ("rubble", 3), ("column1", 1), ("ember_rock", 2), ("debris0", 1), ("debris1", 1) },

@@ -16,7 +16,7 @@ using System;
 
 namespace Sigilbound.Core
 {
-    public enum FloorKind { None, Forge, Quay, Shingle, Crag, Ash, Mire, Basalt }
+    public enum FloorKind { None, Forge, Quay, Shingle, Crag, Ash, Mire, Basalt, Road, Barrow, Paving, Glass }
 
     public struct FloorRgb
     {
@@ -69,6 +69,10 @@ namespace Sigilbound.Core
                 case FloorKind.Crag: r = Crag(x, z, ground, a, b, c); break;
                 case FloorKind.Ash: r = Ash(x, z, ground, a, b, c); break;
                 case FloorKind.Mire: r = Mire(x, z, ground, a, b, c); break;
+                case FloorKind.Road: r = Road(x, z, ground, a, b, c); break;
+                case FloorKind.Barrow: r = Barrow(x, z, ground, a, b, c); break;
+                case FloorKind.Paving: r = Paving(x, z, ground, a, b, c); break;
+                case FloorKind.Glass: r = Glass(x, z, ground, a, b, c); break;
                 case FloorKind.Basalt: { var bs = Basalt(x, z, a, b, c); return Detail ? Detailed(k, x, z, bs, bs, a, b, c) : bs; }   // the whole field, no fade (Wide)
                 default: return ground;
             }
@@ -258,6 +262,128 @@ namespace Sigilbound.Core
             return FloorRgb.Lerp(ground, c, cov);
         }
 
+        // ---------- batch 2 (PLAN: the plain campaign biomes; agents' call under the owner's final-say rule) ----------
+        // Coverage kinds (Road, Barrow, Glass) fade into the ground like the ash and the mire; Paving drops whole slabs (Place).
+        public static bool Coverage(FloorKind k) => k == FloorKind.Ash || k == FloorKind.Mire || k == FloorKind.Road || k == FloorKind.Barrow || k == FloorKind.Glass;
+        static float Cover(float x, float z, uint seed) => 1 - Smooth(0.25f, 0.8f, Fade(x, z) + (Fbm(x * 1.3f, z * 1.3f, seed, 3) - 0.5f) * 0.45f);
+
+        // ---------- Thornwick Road (dusk forest): a packed-earth road across the arena with two wagon ruts ----------
+        // The road runs along x through the middle of the lane (both teams stand on it), wobbling a little; the ruts hold
+        // water in places, a grassy hump runs between them, and fallen leaves gather on the shoulders. ("Follow the wagon
+        // tracks", chapter 1's story line.)
+        public const float RoadZ = 0.6f, RoadHalf = 3.0f, RutGauge = 0.78f;
+        static FloorRgb Road(float x, float z, FloorRgb ground, FloorRgb earth, FloorRgb dark, FloorRgb leaf)
+        {
+            float zc = RoadZ + 0.45f * MathF.Sin(x * 0.11f + 1.3f) + (Fbm(x * 0.15f, 3f, 601, 2) - 0.5f) * 0.6f;
+            float d = z - zc, ad = MathF.Abs(d);
+            FloorRgb c = earth * (0.84f + 0.26f * Fbm(x * 0.45f, z * 0.45f, 603, 4)) * (0.92f + 0.14f * Fbm(x * 5f, z * 5f, 605, 2));
+            c = FloorRgb.Lerp(c, earth * 1.08f, Smooth(2.6f, 0.4f, ad) * 0.35f);                                    // trodden harder in the middle
+            float wob = (Fbm(x * 0.5f, z * 0.9f, 607, 3) - 0.5f) * 0.3f;
+            float rw = 0.15f * (0.7f + 0.6f * Fbm(x * 0.6f, z * 0.3f, 627, 2));                                   // the ruts widen and narrow
+            float rd = MathF.Abs(ad - RutGauge + wob);
+            float rut = MathF.Exp(-(rd / rw) * (rd / rw)), lip = MathF.Exp(-((rd - rw * 1.5f) / 0.06f) * ((rd - rw * 1.5f) / 0.06f));
+            c = FloorRgb.Lerp(c, dark * 1.6f, rut * 0.5f);                                                         // the ruts, pressed and damp
+            c = c * (1 + 0.1f * lip);                                                                             // the pushed-up lips
+            float wet = rut * Smooth(0.6f, 0.68f, Fbm(x * 0.35f, z * 0.35f + 4f, 609, 3));                         // water standing in the ruts: sky-grey, not black
+            FloorRgb water = FloorRgb.Lerp(dark * 1.3f, new FloorRgb(0.2f, 0.23f, 0.27f), 0.6f + 0.25f * Fbm(x * 1.5f, z * 0.5f, 629, 2));   // the dusk sky in it
+            c = FloorRgb.Lerp(c, water, Smooth(0.35f, 0.6f, wet) * 0.8f);
+            float hump = Smooth(0.42f, 0.12f, ad) * Smooth(0.45f, 0.62f, Fbm(x * 0.7f, z * 0.7f, 611, 3));        // grass between the ruts
+            c = FloorRgb.Lerp(c, ground * (0.95f + 0.2f * Fbm(x * 9f, z * 9f, 613, 2)), hump * 0.8f);
+            float m = Bits(x, z, 0.12f, 615, 0.3f, 0.2f, out float t);                                             // grit and small stones
+            c = FloorRgb.Lerp(c, earth * (0.7f + 0.6f * t), m * 0.8f);
+            float shoulder = Smooth(RoadHalf - 1.4f, RoadHalf, ad);
+            c = FloorRgb.Lerp(c, leaf * (0.75f + 0.4f * Fbm(x * 3f, z * 3f, 617, 2)), shoulder * Smooth(0.5f, 0.65f, Fbm(x * 0.8f, z * 0.8f, 619, 3)) * 0.7f);
+            // a road, not a clearing: it runs out along x to the square guard instead of ending in the lane's ellipse
+            float cov = (1 - Smooth(RoadHalf - 0.3f, RoadHalf + 0.7f, ad + (Fbm(x * 1.1f, z * 1.1f, 621, 3) - 0.5f) * 0.9f))
+                      * (1 - Smooth(SquareIn - 1.2f, SquareIn + 0.4f, MathF.Abs(x) + (Fbm(x * 0.9f, z * 0.9f, 623, 3) - 0.5f) * 0.8f));
+            return FloorRgb.Lerp(ground, c, cov);
+        }
+
+        // ---------- Wraithmoor Barrows: trodden turf with sunken, lichened grave slabs and frost in the hollows ----------
+        static FloorRgb Barrow(float x, float z, FloorRgb ground, FloorRgb slab, FloorRgb dark, FloorRgb turf)
+        {
+            FloorRgb c = turf * (0.82f + 0.3f * Fbm(x * 0.5f, z * 0.5f, 631, 4)) * (0.9f + 0.18f * Fbm(x * 7f, z * 7f, 633, 2));
+            float bare = Smooth(0.55f, 0.68f, Fbm(x * 0.4f + 2f, z * 0.4f, 635, 4));                                // worn to earth
+            c = FloorRgb.Lerp(c, dark * 2.4f * (0.85f + 0.3f * Fbm(x * 4f, z * 4f, 637, 2)), bare * 0.6f);
+            float cov = Cover(x, z, 639);
+            FloorRgb under = FloorRgb.Lerp(ground, c, cov);
+            // grave slabs: a rotated rectangle in some cells of a 1.7 m grid, cracked, lichened, sunk with a dark soil seam
+            Cells(x, z, 1.7f, 641, 0.6f, out _, out _, out int ix, out int iz, out float px, out float pz);
+            float h = Hash(ix, iz, 643);
+            if (h > 0.3f || Cover(px, pz, 639) < 0.45f) return under;                                             // slabs only on the trodden ground
+            float ang = (Hash(ix, iz, 645) - 0.5f) * 0.7f, ca = MathF.Cos(ang), sa = MathF.Sin(ang);
+            float ex = x - px, ez = z - pz, u = ex * ca + ez * sa, v = -ex * sa + ez * ca;
+            float hw = 0.5f + 0.2f * Hash(ix, iz, 647), hh = 0.3f + 0.1f * Hash(ix, iz, 649);
+            float sd = MathF.Max(MathF.Abs(u) - hw, MathF.Abs(v) - hh) + (Fbm(x * 6f, z * 6f, 651, 2) - 0.5f) * 0.03f;
+            if (sd > 0.06f) return under;
+            float tone = 0.8f + 0.3f * Hash(ix, iz, 653);
+            FloorRgb s = slab * tone * (0.88f + 0.2f * Fbm(x * 3f, z * 3f, 655, 3)) * (0.8f + 0.2f * Smooth(0f, -0.06f, sd));
+            s = FloorRgb.Lerp(s, slab * new FloorRgb(0.78f, 0.9f, 0.62f), Smooth(0.6f, 0.7f, Fbm(x * 2f + ix, z * 2f, 657, 3)) * 0.65f);   // lichen
+            s = FloorRgb.Lerp(s, dark * 0.6f, Crackle(x, z, 659, 1.8f, 0.01f) * 0.7f);
+            float seam = Smooth(-0.015f, 0.02f, sd);
+            if (sd > 0.02f) return FloorRgb.Lerp(FloorRgb.Lerp(dark * 1.6f, under, 0.4f), under, Smooth(0.02f, 0.07f, sd));   // the sunk seam: soil, soft
+            return Place(s, dark * 1.4f, seam * 0.8f, px, pz, Hash(ix, iz, 661), under);
+        }
+
+        // ---------- Bellspire Ruins: cracked sandstone flags, grass in the joints, missing slabs, a worn gold-inlay circle ----------
+        public const float InlayR0 = 2.15f, InlayR1 = 2.45f;
+        static FloorRgb Paving(float x, float z, FloorRgb ground, FloorRgb stone, FloorRgb dark, FloorRgb gold)
+        {
+            float r = MathF.Sqrt(x * x + (z - 0.6f) * (z - 0.6f));
+            if (r > InlayR0 && r < InlayR1)
+            {
+                // the inlay: a ring of curved gold-stone segments, worn and with pieces missing
+                float a = MathF.Atan2(z - 0.6f, x) / (2 * MathF.PI) * 30f, seg = MathF.Floor(a), u = a - seg;
+                float h = Hash((int)seg, 3, 671);
+                float gap = MathF.Min(MathF.Min(u, 1 - u) * (2 * MathF.PI * r / 30f), MathF.Min(r - InlayR0, InlayR1 - r));
+                float m = 1 - Smooth(0.012f, 0.03f, gap);
+                if (h < 0.35f) return FloorRgb.Lerp(dark * 0.9f, ground * 0.9f, Smooth(0.4f, 0.6f, Fbm(x * 4f, z * 4f, 673, 2)));   // a lost piece: soil
+                FloorRgb g = gold * (0.6f + 0.3f * h) * (0.8f + 0.28f * Fbm(x * 6f, z * 6f, 675, 2));
+                g = FloorRgb.Lerp(g, stone * 0.85f, Smooth(0.42f, 0.62f, Fbm(x * 1.5f, z * 1.5f, 677, 3)) * 0.85f);   // worn through to stone in long stretches
+                g = FloorRgb.Lerp(g, dark * 0.6f, Crackle(x, z, 697, 3f, 0.01f) * 0.7f);
+                return FloorRgb.Lerp(g, dark * 0.5f, m);
+            }
+            const float S = 1.2f;
+            float row = MathF.Floor(z / S), off = 0.5f * Repeat(row, 2);
+            float sx = x / S + off, col = MathF.Floor(sx), uu = sx - col, vv = z / S - row;
+            bool half = Hash((int)col, (int)row, 679) < 0.3f;                                                      // some flags split in two
+            if (half) { uu = uu < 0.5f ? uu * 2 : (uu - 0.5f) * 2; }
+            float w = half ? S * 0.5f : S;
+            float edge = MathF.Min(MathF.Min(uu, 1 - uu) * w, MathF.Min(vv, 1 - vv) * S) + (Fbm(x * 5f, z * 5f, 681, 2) - 0.5f) * 0.03f;
+            float mortar = 1 - Smooth(0.02f, 0.045f, edge);
+            float hs = Hash((int)(col * 2 + (half && sx - col >= 0.5f ? 1 : 0)), (int)row, 683);
+            float cxw = (col + 0.5f - off) * S, czw = (row + 0.5f) * S;
+            FloorRgb under = ground * (0.9f + 0.2f * Fbm(x * 8f, z * 8f, 685, 2));
+            if (hs < 0.07f && r > InlayR1 + 0.6f && Fade(cxw, czw) < 0.4f) return FloorRgb.Lerp(under, dark * 1.2f, Smooth(0.08f, 0f, edge) * 0.6f);   // a missing flag
+            FloorRgb c = stone * (0.82f + 0.3f * hs) * (0.9f + 0.18f * Fbm(x * 2f, z * 2f, 687, 3)) * (0.8f + 0.2f * Smooth(0.03f, 0.14f, edge));
+            c = FloorRgb.Lerp(c, stone * 1.2f, Smooth(0.6f, 0.75f, Fbm(x * 0.4f, z * 0.4f, 689, 3)) * 0.3f);          // sun-bleached
+            c = FloorRgb.Lerp(c, dark * 0.5f, Crackle(x, z, 691, 1.3f, 0.011f) * 0.75f);
+            FloorRgb joint = FloorRgb.Lerp(dark * 0.6f, ground * new FloorRgb(0.9f, 1.15f, 0.8f), Smooth(0.45f, 0.6f, Fbm(x * 1.2f, z * 1.2f, 693, 3)));   // grass in the joints
+            return Place(c, joint, mortar, cxw, czw, hs, ground);
+        }
+
+        // ---------- the Glass Desert: rippled sand with fused glass plates and shards ----------
+        static FloorRgb Glass(float x, float z, FloorRgb ground, FloorRgb sand, FloorRgb dark, FloorRgb glass)
+        {
+            FloorRgb c = sand * (0.88f + 0.18f * Fbm(x * 0.4f, z * 0.4f, 701, 4));
+            c = c * (1 + 0.07f * MathF.Sin((x * 0.3f + z) * 6.5f + Fbm(x * 0.5f, z * 0.5f, 703, 3) * 6f));         // wind ripples
+            Cells(x, z, 1.8f, 705, 0.85f, out float f1, out float f2, out int ix, out int iz, out float px, out float pz);
+            float h = Hash(ix, iz, 707), edge = (f2 - f1) * 0.5f + (Fbm(x * 3f, z * 3f, 711, 2) - 0.5f) * 0.08f;
+            float inset = 0.16f + 0.14f * Hash(ix, iz, 709);
+            if (h > 0.62f && edge > inset - 0.12f)
+            {
+                // a fused sheet: the cell's shape inset, sand seen through a pale green-blue, crazed, a soft sheen across
+                float a = Smooth(inset - 0.12f, inset, edge);
+                float ang = Hash(ix, iz, 719) * 3.14159f, along = (x - px) * MathF.Cos(ang) + (z - pz) * MathF.Sin(ang);
+                FloorRgb g = FloorRgb.Lerp(sand * 0.78f, glass, 0.38f) * (0.9f + 0.16f * Fbm(x * 4f, z * 4f, 713, 2));
+                g = g * (1 + 0.18f * Smooth(0.5f, 0f, MathF.Abs(along - 0.1f)));                                        // the sheen
+                g = FloorRgb.Lerp(g, dark * 0.8f, Crackle(x, z, 715, 3.2f, 0.007f) * 0.75f);                             // crazed
+                g = FloorRgb.Lerp(dark * 1.1f, g, Smooth(inset - 0.12f, inset - 0.05f, edge));                            // the fused rim
+                c = FloorRgb.Lerp(c, g, a + (1 - a) * Smooth(inset - 0.12f, inset - 0.09f, edge));
+            }
+            return FloorRgb.Lerp(ground, c, Cover(x, z, 717));
+        }
+
         // ---------- the Titan caldera: cooled basalt plates split by glowing lava seams, ash dust, the whole field ----------
         // Owner, build 715 review: "a proper volcanic arena floor" (it was a flat grey void). Painted over all 90 m (Wide), so
         // there is no patch and no fade: the high Titan cameras see far past 14 m.
@@ -359,6 +485,34 @@ namespace Sigilbound.Core
                     r = FloorRgb.Lerp(r, b * 0.7f + new FloorRgb(0.06f, 0.08f, 0.07f), m * 0.85f);
                     r = r + new FloorRgb(0.07f, 0.08f, 0.07f) * PuddleRim(x, z, 565, 0.32f) * off;
                     r = FloorRgb.Lerp(r, b * 1.3f, Roots(x, z, 567) * off * 0.85f);                                      // roots
+                    break;
+                case FloorKind.Road:
+                    m = Bits(x, z, 0.2f, 721, 0.2f, 0.2f, out t) * (on * 0.3f + off) * 0.75f;                                    // fallen leaves: amber, rust, a little green
+                    r = FloorRgb.Lerp(r, (t < 0.4f ? c : t < 0.75f ? c * new FloorRgb(0.85f, 0.6f, 0.5f) : new FloorRgb(0.42f, 0.4f, 0.16f)) * (0.75f + 0.45f * t), m * 0.9f);
+                    m = Sticks(x, z, 0.8f, 723, 0.4f, 0.45f, 0.02f) * (on * 0.5f + off);                                 // twigs
+                    r = FloorRgb.Lerp(r, b * 1.2f, m * 0.8f);
+                    r = FloorRgb.Lerp(r, b * 1.4f, Roots(x, z, 725) * off * 0.7f);                                      // roots at the verges
+                    break;
+                case FloorKind.Barrow:
+                    m = Bits(x, z, 0.22f, 731, 0.08f, 0.22f, out t) * (on * 0.4f + off);                                  // a few pale stones
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.58f, 0.56f, 0.52f) * (0.7f + 0.3f * t), m * 0.8f);
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.56f, 0.6f, 0.64f) * (0.9f + 0.15f * Fbm(x * 6f, z * 6f, 737, 2)), Smooth(0.66f, 0.76f, Fbm(x * 0.6f, z * 0.6f, 733, 3)) * (on * 0.15f + off * 0.3f));   // a rime of frost in the hollows
+                    m = Sticks(x, z, 0.45f, 735, 0.45f, 0.3f, 0.012f) * off;                                              // dead grass blades
+                    r = FloorRgb.Lerp(r, c * 1.3f + new FloorRgb(0.06f, 0.05f, 0.02f), m * 0.8f);
+                    break;
+                case FloorKind.Paving:
+                    m = Bits(x, z, 0.24f, 741, 0.2f, 0.22f, out t) * (on * 0.45f + off);                                  // fallen chips of the flags
+                    r = FloorRgb.Lerp(r, a * (0.75f + 0.45f * t), m);
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.24f, 0.32f, 0.14f) * (0.8f + 0.4f * Fbm(x * 8f, z * 8f, 743, 2)), Smooth(0.6f, 0.68f, Fbm(x * 0.8f, z * 0.8f, 745, 3)) * (on * 0.35f + off * 0.6f));   // moss
+                    m = Bits(x, z, 0.22f, 747, 0.18f, 0.2f, out t) * off;                                                // leaves
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.5f, 0.36f, 0.14f) * (0.7f + 0.5f * t), m * 0.85f);
+                    break;
+                case FloorKind.Glass:
+                    m = Bits(x, z, 0.14f, 751, 0.22f, 0.18f, out t) * (on * 0.35f + off);                                 // glass shards
+                    r = FloorRgb.Lerp(r, c * (0.9f + 0.4f * t), m * 0.85f);
+                    m = Bits(x, z, 0.13f, 753, 0.1f, 0.2f, out t) * off;                                                  // dark grit
+                    r = FloorRgb.Lerp(r, b * (0.9f + 0.4f * t), m * 0.7f);
+                    r = r * (1 + 0.06f * MathF.Sin((x * 0.25f + z) * 10f + Fbm(x * 0.6f, z * 0.6f, 755, 2) * 5f) * off);   // fine ripples past the floor
                     break;
                 case FloorKind.Basalt:
                     m = Bits(x, z, 0.4f, 571, 0.12f, 0.2f, out t);                                                       // pumice and spatter

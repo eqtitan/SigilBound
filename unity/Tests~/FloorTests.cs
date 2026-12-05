@@ -21,6 +21,8 @@ static class FloorTests
               $"battle floors: {floors.Count} biomes have a floor, each with its colours ({string.Join(", ", floors.Select(b => b.Name + ":" + b.Floor))})");
         string[] batch1 = { "black fens", "storm coast", "saltreach harbor", "stormcrown crag", "ember groves", "burning ruins" };
         check(batch1.All(n => floors.Any(b => b.Name == n)), "battle floors: batch 1 (Black Fens, Storm Coast, Saltreach Harbor, Stormcrown, Ember Groves, the Forge) all have one");
+        string[] batch2 = { "dusk forest", "wraithmoor barrows", "gold ruins", "glass desert" };
+        check(batch2.All(n => floors.Any(b => b.Name == n)), "battle floors: batch 2 (Thornwick Road, Wraithmoor Barrows, Bellspire Ruins, the Glass Desert) all have one");
 
         // covers the fighting area: no fade inside the ring where the units stand (ellipse 0.7 of the lane)
         bool covered = true;
@@ -47,7 +49,7 @@ static class FloorTests
         // a ragged, stone-shaped border: in the fade band, stone kinds show some stones and some soil
         var flat = new List<string>();
         FloorPaint.Detail = false;   // the floor's own stones (the ground detail litters the soil on purpose)
-        foreach (var b in floors.Where(b => b.Floor != FloorKind.Ash && b.Floor != FloorKind.Mire))
+        foreach (var b in floors.Where(b => !FloorPaint.Coverage(b.Floor) && !FloorPaint.Wide(b.Floor)))
         {
             int stone = 0, soil = 0;
             for (float x = -6.2f; x <= 6.2f; x += 0.05f)
