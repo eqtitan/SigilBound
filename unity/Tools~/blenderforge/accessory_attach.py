@@ -87,6 +87,7 @@ def args():
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
     ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-back", type=float, default=0.0, help="m: cap on the body depth behind the spine that the skirt wraps (Azura: long hair down her back was measured as body, and the waist ring stood 12 cm off her lower back like a bustle; 0 = no cap)"); ap.add_argument("--skirt-tuck", type=float, default=0.0, help="m: the top ring sits this far INSIDE the body (Azura: the top rim read as a shelf at the waist; 0 = 2.5 cm clear)"); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
+    ap.add_argument("--yoke-wide", type=float, default=1.0, help="chain cape: the top band this many times wider, fading to 1 by mid-cape (to the shoulder line)")
     ap.add_argument("--yoke-seat", action="store_true", help="chain cape: its top band is drawn in onto the back and shoulders (1.2 cm off), fading out 30 cm down")
     ap.add_argument("--pauldrons", default="", help="procedural layered shoulder pauldrons grown from the body's shoulder surface, textured with this swatch image (add_pauldrons)")
     ap.add_argument("--pauldron-rim", default="92,100,128", help="R,G,B of the plates' rim walls")
@@ -1134,6 +1135,8 @@ def main():
             cx = (lo.x + hi.x) / 2
             for v in o.data.vertices:
                 fl = 1 + a.flare * (1 - (v.co.z - lo.z) / (hi.z - lo.z))   # A-line: wider toward the hem
+                if a.yoke_wide != 1.0:   # --yoke-wide: the top as wide as the shoulders (Ashmira: from the back her shoulders showed beside it), fading out by mid-cape
+                    tz = min(max(((v.co.z - lo.z) / (hi.z - lo.z) - 0.5) / 0.5, 0.0), 1.0); fl *= 1 + (a.yoke_wide - 1) * tz * tz * (3 - 2 * tz)
                 v.co = Vector(((v.co.x - cx) * kx * fl, (v.co.y - lo.y) * ky, bot_z + (v.co.z - lo.z) * kz))
             P = [v.co.copy() for v in o.data.vertices]
             # the body's back surface (tail included): the cape drapes over it. Required outward offset per (x, z) cell,

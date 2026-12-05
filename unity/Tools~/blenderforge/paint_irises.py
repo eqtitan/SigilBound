@@ -8,7 +8,7 @@ import argparse
 import numpy as np
 from PIL import Image
 ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("out")
-ap.add_argument("--iris", default="238,178,44"); ap.add_argument("--eye", action="append", default=[])
+ap.add_argument("--iris", default="238,178,44"); ap.add_argument("--pupil", type=float, default=0.38, help="pupil radius / iris radius"); ap.add_argument("--eye", action="append", default=[])
 ap.add_argument("--sclera", default="206,180,176"); ap.add_argument("--irisr", type=float, default=1.22, help="iris radius / half height: over 1, the lids cover its top and bottom (half-lidded)"); ap.add_argument("--lash", default="34,14,26")
 a = ap.parse_args()
 im = np.asarray(Image.open(a.src).convert("RGB")).astype(np.float32); H, W = im.shape[:2]
@@ -24,7 +24,7 @@ for spec in a.eye:
     r = hh * a.irisr; d = np.hypot(xx - cx, v + hh * 0.10); t = np.clip(d / r, 0, 1)
     ic = iris[None, None, :] * (1.10 - 0.42 * t[..., None] ** 2.0)
     ic = np.where((t > 0.84)[..., None], iris * 0.40, ic)     # limbal ring
-    ic = np.where((d < r * 0.38)[..., None], np.array([30.0, 16.0, 14.0]), ic)   # pupil
+    ic = np.where((d < r * a.pupil)[..., None], np.array([18.0, 8.0, 6.0]), ic)   # pupil
     hl = np.hypot(xx - (cx - r * 0.34), v + r * 0.40) < r * 0.17
     ic = np.where(hl[..., None], np.array([255.0, 248.0, 226.0]), ic)
     k = np.clip((r - d) / 2.0, 0, 1)[..., None]; col = col * (1 - k) + ic * k

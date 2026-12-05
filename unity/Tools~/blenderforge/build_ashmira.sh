@@ -34,7 +34,7 @@ cp "$P/cape2/ashmira_cape2.glb" "$W/ashmira_cape.glb"   # the item keeps the key
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_ashmira_HD.glb" "$W/acc" ashmira \
   "$W/ashmira_cape.glb:back:chain" "$P/ashmira_pomegranate.glb:hand_r:form1" "$P/ashmira_blade.glb:hand_r:form2" \
   --size ashmira_pomegranate=0.14 --grip ashmira_pomegranate=0.5 --size ashmira_blade=0.62 --grip ashmira_blade=0.12 \
-  --tris ashmira_pomegranate=1000 --tris ashmira_blade=1800 --hem 0.25 --tail 170,38,44 --tail-under --yoke-seat \
+  --tris ashmira_pomegranate=1000 --tris ashmira_blade=1800 --hem 0.25 --tail 170,38,44 --tail-under --yoke-seat --yoke-wide 1.5 \
   --planar "ashmira_cape=$P/cape2/ashmira_cape2_cut.png" | grep '^\[acc\]'
 cd "$HERE/../models"
 node compress-hd.mjs "$W/acc" | tail -1
@@ -67,7 +67,7 @@ node project_paint.mjs inpaint ashmira "$I/3" --bones lowerarm_l,upperarm_l --bo
 cp "$I/3/SB_Hero_ashmira_HD_albedo.jpg" heroes_hd/SB_Hero_ashmira_HD_albedo.jpg
 "$IPY" compress-textures.py heroes_hd | tail -1
 # gold eyes as in her portrait (lead, 2026-12-05): the stored paint (closeup/eyes_paint.png, drawn by paint_irises.py
-#   --eye 172,176,112,31 --eye 828,176,112,31 on this eye render) projected onto the head, colour up to a 60 px radius
+#   --iris 236,138,30 --pupil 0.5 --irisr 1.3 --eye 172,176,112,31 --eye 828,176,112,31 on this eye render: the portrait's amber, readable pupil) projected onto the head, colour up to a 60 px radius
 E="$W/eyes"; mkdir -p "$E"; cp heroes_hd/SB_Hero_ashmira_HD_albedo.jpg "$E/base.jpg"
 node project_paint.mjs render ashmira "$E" eyes=0,0,0,1.655,0.03,0.06 --albedo "$E/base.jpg" > /dev/null
 node project_paint.mjs bake ashmira "$E" "eyes=$C/eyes_paint.png@3@Head@60" --radius 16 --size 2048 --albedo "$E/base.jpg" | tail -1
