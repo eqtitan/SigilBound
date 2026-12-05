@@ -58,3 +58,10 @@ Smoke SBTEAR-HERO, untrimmed: hask 1447, pell 32, ysolde 390, wren 608, kettle 1
 Owner sheets (`owner/<id>_before_after.jpg`): BEFORE = main's shipped model, offline render (hero page front/back, battle front/back); AFTER = real-build hero page and battle shots. The tour films only the first two heroes (Hask, Pell) from behind, so the other four's back views and every hero page back are offline renders of the new model, labelled as such.
 
 - Wren's sunk line: the same model measured sunk 16, 17, 20 and 30 in four real builds (runs 47447576929, 47471029849, 47464730497, 47475611197), all from her lying frames (Defeat_Slump 4-5, Death01 3-5). The frames show her lying flat on the floor, so the line holds the highest real value, 30: measurement scatter, not a fault.
+
+## 2026-12-05: Kettle held out of wave 1 (owner rule: every model matches its portrait card)
+Kettle's new model lost his long stringy hair and his face under a wide low hat brim, so it does not match his card. Owner:
+"Yes, match portraits". On this branch Kettle is main's model again (model files, tear line, colliders; his face-rig, face-lock
+and physics entries removed); Hask, Pell, Ysolde, Wren and Mira ship as approved. His rebuild (T-pose body with long hair and a
+tall hat) continues on aaa/remodel-r1b: sources/kettle/kettle_body_v3.*, and the notes kettle-mira-portrait-match.md.
+Mira was checked too: brown ponytail as on her card; the teal hair is main's old model.
