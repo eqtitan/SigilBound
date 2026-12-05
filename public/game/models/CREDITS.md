@@ -103,6 +103,10 @@ image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; 
 Remodel wave 1 (2026-12-04): Hask the Unbowed, Pell Cinderbrook, Ysolde Emberlash, Sister Wren, Kettle Gravejaw and Mira
 Saltwhistle the same way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each held
 item its own image and fal.ai `fal-ai/trellis` mesh); Ysolde's flail chains are procedural links; same terms.
+Remodel wave R1 (repairs, 2026-12-04): Marrow Cinderhulk, Fennick Sootpaw, Astrid Windrider and Caspian Deepwell the same
+way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each separate part - Fennick's
+rocket pack and pole, Marrow's pillar, Astrid's glider wings and spear, Caspian's trident - its own image and fal.ai `fal-ai/trellis`
+mesh; Marrow's body was made again in a T-pose from his concept); same terms.
 
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
