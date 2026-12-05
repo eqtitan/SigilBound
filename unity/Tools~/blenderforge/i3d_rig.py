@@ -331,6 +331,21 @@ def main():
             if bn not in [n_ for n_, _ in ws]: vg[bn].add([v.index], share, "REPLACE")
             else: body.vertex_groups[bn].add([v.index], dict(ws)[bn] / tot * (1 - share) + share, "REPLACE")
             soft += 1
+    # strips (opt-in, Azura 2026-12-05): (bone names, test) - vertices passing the test lose their weight on those bones and
+    # the rest is renormalised. Her A-pose forearms hang beside the hips, and ~10 sleeve vertices per arm took 6-14% pelvis
+    # from the automatic weights: turned into the T-pose they lagged behind as a 24 cm thorn under each elbow.
+    stripped = 0
+    for bones_, test in L.get("strip", []):
+        for v in body.data.vertices:
+            if not test(mw @ v.co): continue
+            ws = [(body.vertex_groups[g.group].name, g.weight) for g in v.groups]
+            keep = [(n_, w) for n_, w in ws if n_ not in bones_]; tot = sum(w for _, w in keep)
+            if len(keep) == len(ws) or tot <= 1e-6: continue
+            for n_, w in ws:
+                if n_ in bones_: body.vertex_groups[n_].remove([v.index])
+                else: body.vertex_groups[n_].add([v.index], w / tot, "REPLACE")
+            stripped += 1
+    if stripped: print(f"[i3d] {a.hero}: stripped stray weights from {stripped} vertices")
     print(f"[i3d] {a.hero}: heat-filled {filled}, rigid {forced}, blended {soft}")
 
     # --- pose A2 back to A1's rest and apply: the mesh moves into the T-pose ---

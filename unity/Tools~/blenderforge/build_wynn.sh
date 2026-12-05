@@ -92,7 +92,7 @@ cp "$W/acc/SB_Hero_wynn_HD_albedo.jpg" "$W/t1/"; cp "$W/acc/SB_Hero_wynn_HD_albe
 node piece_tilt.mjs "$W/acc/SB_Hero_wynn_HD.glb" "$W/t1/SB_Hero_wynn_HD.glb" spine_03 15 0 0 0.015 --to spine_02 | tail -1
 # on spine_03, not clavicle_l: the clavicle tipped the bird into his hair when the left arm rose (round-3 rig review);
 # smaller and further out and back so it sits below his eye line from the battle-left camera (round-3 art review)
-node piece_tilt.mjs "$W/t1/SB_Hero_wynn_HD.glb" "$W/final/SB_Hero_wynn_HD.glb" Head 0 0.27 -0.34 -0.02 --to spine_03 | tail -1
+node piece_tilt.mjs "$W/t1/SB_Hero_wynn_HD.glb" "$W/final/SB_Hero_wynn_HD.glb" Head 0 0.27 -0.345 -0.04 --to spine_03 | tail -1
 # own bones for the two back parts (anim-polish's floor rule swings acc_ bones clear of the ground in lying clips: the
 # quiver cut through the floor in Death01, lead's check on run 47546412323). Nothing moves until the client drives them.
 mv "$W/final/SB_Hero_wynn_HD.glb" "$W/t1/t2.glb"

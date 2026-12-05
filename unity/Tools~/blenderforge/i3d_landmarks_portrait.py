@@ -565,16 +565,20 @@ BATCH["azura"] = {**_STD,
                    ((0.25, 0.02, 1.18), (0.30, 0.02, 0.97), (0.32, 0.02, 0.86)), ((-0.25, 0.02, 1.18), (-0.30, 0.02, 0.97), (-0.32, 0.02, 0.86)),
                    (0.08, 0.92), ((0.06, 0.52), (-0.16, 0.52)), ((0.10, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.11, -0.15, 0.02), (-0.24, -0.15, 0.02))),
     "rigid": [("Head", lambda p: p.z > 1.56)],   # head, crown and the hair on the skull
-    # The long hair down her back goes with the chest only between her shoulder blades (share up to 0.8 from z 1.12 to
-    # 1.30, fading out to the head at 1.56). Its lower end, and the dress under it, go with the pelvis like the rest of
+    # The long hair down her back goes with the chest only between her shoulder blades (share rising to 0.8 from z 1.08 to
+    # 1.35, fading out to the head at 1.56). Its lower end, and the dress under it, go with the pelvis like the rest of
     # the hips. Rounds 3-4: with the whole tail 80% on spine_03 down to z 1.0, its tip and ~17 dress vertices under it
     # swung 10 cm out behind her hip whenever the chest leaned (Idle_Loop every frame, 36 cm in Sword_Attack): a navy
     # block clear of the skirt top. (Round 3 blamed thigh weights; those were real, 100 vertices, but not the block.)
-    "blend": [("spine_03", lambda p: 0.8 * max(0.0, min(1.0, (p.z - 1.12) / 0.18, (1.56 - p.z) / 0.20)), lambda p: p.y > 0.06 and 1.12 < p.z <= 1.56 and abs(p.x) < 0.2),
+    "blend": [("spine_03", lambda p: 0.8 * max(0.0, min(1.0, (p.z - 1.08) / 0.27, (1.56 - p.z) / 0.20)), lambda p: p.y > 0.06 and 1.08 < p.z <= 1.56 and abs(p.x) < 0.2),   # a long ramp (1.08-1.35): at 1.12-1.30 the hair turned one hard corner in the Sword_Attack bow
               # hips, lower back and the hair tip above the hip joints go with the pelvis, not the thighs or the chest.
               # Full share from z 0.98 to 1.08, ramping in from 0.90 and out by 1.16. |x| < 0.175 (her waist is 0.16
               # wide): her A-pose elbows and forearms hang at x 0.19-0.30 beside the hips (0.28 caught them: a sheet
               # from wrist to waist in Sword_Attack).
               ("pelvis", lambda p: max(0.0, min(1.0, (p.z - 0.90) / 0.08, (1.16 - p.z) / 0.08)), lambda p: 0.90 < p.z < 1.16 and abs(p.x) < 0.175)],
+    # the arms hang at |x| > 0.195 beside the hips in her A-pose: no pelvis, thigh or lower-spine weight on them
+    # (round-5 motion review: a thorn under each elbow in every cast frame)
+    "strip": [(("pelvis", "thigh_l", "thigh_r", "spine_01"), lambda p: 0.80 < p.z < 1.40 and (abs(p.x) > 0.195 or (abs(p.x) > 0.165 and p.z > 1.08))),   # above the hip flare her waist is under 0.16 wide: the inner elbows sit at 0.17-0.20
+              (("pelvis", "thigh_l", "thigh_r"), lambda p: abs(p.x) > 0.148 and 1.10 < p.z < 1.40)],
     "glow_hue": (180, 220)}
 LANDMARKS.update(BATCH)

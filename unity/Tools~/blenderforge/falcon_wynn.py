@@ -23,9 +23,11 @@ img = np.zeros((N, N, 3), np.float32)
 img[:, :N // 2] = (0.95, 0.96, 0.98)
 # lower left quadrant: the wings, back and tail - mid grey with a few bold dark bars (round 6: fine flecks vanished at
 # battle size and the bird read as a white tag; the portrait's falcon has grey-barred wings)
-img[N // 2:, :N // 2] = (0.60, 0.62, 0.68)
-for k in range(5):
-    y0 = N // 2 + 8 + k * 24; img[y0:y0 + 9, :N // 2] = (0.20, 0.21, 0.25)
+img[N // 2:, :N // 2] = (0.88, 0.89, 0.93)
+# round 7 polish: pale grey bars, thin, on near-white (the bold navy bars read zebra from battle-left; the portrait's
+# bird is lightly flecked white). The dark stays on the wing tips and tail end.
+for k in range(6):
+    y0 = N // 2 + 8 + k * 20; img[y0:y0 + 5, :N // 2] = (0.58, 0.60, 0.67)
 img[:N // 2, N // 2:] = (0.92, 0.68, 0.16)                  # yellow
 img[N // 2:, N // 2:3 * N // 4] = (0.07, 0.07, 0.08)        # dark (eyes, beak tip, claws)
 img[N // 2:, 3 * N // 4:] = (0.30, 0.31, 0.35)              # wing tips and tail bars
@@ -75,7 +77,7 @@ blob((0, -0.172, 0.782), (0.036, 0.058, 0.036), "yellow", rot=rx(25), seg=8, rin
 blob((0, -0.222, 0.750), (0.020, 0.026, 0.036), "dark", rot=rx(40), seg=6, rings=4)
 # folded wings: their own shapes standing proud of the body, shoulders showing from the front, tips crossing the tail
 for s in (1, -1):
-    blob((s * 0.175, 0.045, 0.420), (0.055, 0.135, 0.320), "fleck", rot=ry(s * -9) @ rx(-16), seg=10, rings=7, tipregion="dark", tipbelow=0.17)
+    blob((s * 0.150, 0.050, 0.420), (0.055, 0.135, 0.320), "fleck", rot=ry(s * -7) @ rx(-16), seg=10, rings=7, tipregion="dark", tipbelow=0.17)
 # tail: a flat barred wedge continuing the back's line below the wing tips
 blob((0, 0.090, 0.165), (0.085, 0.040, 0.200), "fleck", rot=rx(-10), seg=8, rings=6, tipregion="dark", tipbelow=0.02)
 # legs and feet: feathered thighs, yellow toes

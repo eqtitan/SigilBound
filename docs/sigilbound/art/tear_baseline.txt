@@ -35,7 +35,9 @@
 # back with nothing joining it; the shoulder mantle's back edge now lies on the cape root (float 0).
 # azura again 2026-12-05 (round 5): area 1847 in Sword_Attack 2 and 5 is her long back hair lengthening along her bent back
 # (its lower end now follows the pelvis; tied to the chest it swung out behind her hip as a block in every idle frame).
-# Frames looked at (tear_view Sword_Attack 2-3 back and battle, colour strips): it reads as hair on her back, nothing torn.
+# Frames looked at (tear_view Sword_Attack 2-3 back and battle, colour strips; motion review round 5 with the cape hidden):
+# nothing torn. The hair folds where its chest part meets its pelvis part and lifts off her back in the bow; both battle
+# cameras hide that behind the cape. Check Sword_Attack from behind in a real build, where the cape swings.
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
