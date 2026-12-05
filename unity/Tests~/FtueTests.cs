@@ -44,7 +44,7 @@ static class FtueTests
         var c6 = New(); c6.S.team.Add(c6.AddHero("pell").uid); c6.S.gold = 0;
         foreach (var h in c6.Team) h.level = MaxLevelFor(h.stars);
         var a6 = StrengthAdvice.For(c6, 11);
-        check(a6.Kind == AdviceKind.Fodder && a6.Text.Contains("other"), $"ftue C: capped without fodder says what the rank-up needs ({a6.Text})");
+        check(a6.Kind == AdviceKind.Fodder && a6.Text.Contains("other") && !a6.Text.Contains("★"), $"ftue C: capped without fodder says what the rank-up needs ({a6.Text})");
         var c7 = New(); c7.S.team.Add(c7.AddHero("pell").uid); c7.S.gold = 0;
         foreach (var h in c7.Team) h.level = 9;
         check(StrengthAdvice.For(c7, 2).Kind == AdviceKind.Replay, "ftue C: nothing else to fix: replay for XP and gold");
@@ -84,7 +84,7 @@ static class FtueTests
 
         // ---- E (display): dungeon floors show the real level and the stars they need ----
         check(Enumerable.Range(0, Trials.DungeonFloors).All(f => Trials.FloorLevel(f) <= 50 && Trials.FloorLevel(f) == Game.Grade(Trials.DungeonIdx(f)).Level), "ftue E: a floor's level is its enemies' real level (never above 50)");
-        check(Trials.FloorLevel(9) == 50 && Trials.FloorStars(9) == 5 && Trials.FloorStars(0) == 1 && Trials.FloorLabel(9) == "Lv 50 · Rec. 5★", $"ftue E: floor 10 reads {Trials.FloorLabel(9)} (was Lv 56, boss 58)");
+        check(Trials.FloorLevel(9) == 50 && Trials.FloorStars(9) == 5 && Trials.FloorStars(0) == 1 && Trials.FloorLabel(9) == "Lv 50 · 5-star suggested", $"ftue E: floor 10 reads {Trials.FloorLabel(9)} (was Lv 56, boss 58)");
         check(Enumerable.Range(0, Trials.DungeonFloors).All(f => Trials.DungeonWaves(DungeonKey.Trial, f, Element.Flame).SelectMany(w => w).All(e => e.ShownLevel == Trials.FloorLevel(f) && e.Level == Trials.FloorLevel(f))), "ftue E: the enemies' level plates match the floor list and their real level");
 
         // The client wires it: the campaign defeat uses StrengthAdvice, the hero page reports Train to the tutorial, and the

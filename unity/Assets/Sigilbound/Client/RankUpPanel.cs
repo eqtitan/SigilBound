@@ -265,7 +265,7 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(c.x + 14, c.y + 8, c.width - 28, 22), $"Safe fodder: {ready} of {h.stars} ready", 14, Palette.Text, FontStyle.Bold);
             int makes = h.stars - ready - plan.Short;
             string what = plan.Steps.Count == 0
-                ? (plan.GoldShort ? "Not enough gold to make more yet." : $"No spare heroes to make {h.stars}★ fodder from yet. Summon more, then come back.")
+                ? (plan.GoldShort ? "Not enough gold to make more yet." : $"No spare heroes to make {h.stars}-star fodder from yet. Summon more, then come back.")
                 : $"Prepare makes {makes} from spare heroes: {plan.Steps.Count} rank-ups, {plan.FodderUsed} heroes used, {Ui.Fmt(plan.Gold)} gold." +
                   (plan.Short > 0 ? $" Still {plan.Short} short ({(plan.GoldShort ? "gold" : "spare heroes")})." : "");
             Ui.Text(new Rect(c.x + 14, c.y + 32, c.width - 28, 56), what, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);

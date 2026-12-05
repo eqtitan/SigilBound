@@ -63,7 +63,7 @@ namespace Sigilbound.Core
         // probe's rule (one star per 10 levels, 5 at most). Floors 9 and 10 are both level 50; 10 hits harder (boss floor).
         public static int FloorLevel(int floor) => Game.Grade(DungeonIdx(floor)).Level;
         public static int FloorStars(int floor) => Math.Max(1, Math.Min(5, (FloorLevel(floor) + 9) / 10));
-        public static string FloorLabel(int floor) => $"Lv {FloorLevel(floor)} · Rec. {FloorStars(floor)}★";
+        public static string FloorLabel(int floor) => $"Lv {FloorLevel(floor)} · {FloorStars(floor)}-star suggested";   // no star glyph in label text (UI rule 10)
 
         public static List<List<EnemySpec>> DungeonWaves(DungeonKey key, int floor, Element todayEl)
         {

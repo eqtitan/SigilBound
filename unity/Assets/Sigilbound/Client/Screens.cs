@@ -669,7 +669,7 @@ namespace Sigilbound.Client
             if (best >= Rarity.Epic) Vfx.I.Shake(0.15f);
             // A single pull with a painted portrait gets the card reveal above its line.
             bool card = res.Count == 1 && Portraits.Get(res[0].id) != null;
-            Modal(best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", 120 + res.Count * 26 + 60 + (card ? 250 : 0) + (joined.Count > 0 ? 26 : 0), b =>
+            Modal(best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", 120 + res.Count * 26 + 60 + (card ? 250 : 0) + (joined.Count > 0 ? 44 : 0), b =>
             {
                 float top = 0;
                 if (card) { float cw = 180, ch = 240; Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), res[0].id, Palette.Rarity(Hero(res[0].id).Rarity)); top = ch + 10; }
@@ -679,7 +679,7 @@ namespace Sigilbound.Client
                     Ui.Text(new Rect(b.x, b.y + top + i * 26, b.width, 24), $"{Ui.ColorTag(Ui.Stars(res[i].stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.Rarity(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
                 // A summon that filled an empty team slot says so (FTUE change A): one line, names shortened to fit.
-                if (joined.Count > 0) Ui.Text(new Rect(b.x, b.y + top + res.Count * 26 + 4, b.width, 22), $"{string.Join(", ", joined.Select(j => Hero(j.id).ShortName))} joined your team", 13, Palette.Gold, FontStyle.Normal, TextAnchor.MiddleCenter);
+                if (joined.Count > 0) Ui.Text(new Rect(b.x, b.y + top + res.Count * 26 + 4, b.width, 40), $"{string.Join(", ", joined.Select(j => Hero(j.id).ShortName))} joined your team!", 13, Palette.Gold, FontStyle.Normal, TextAnchor.MiddleCenter, true);   // two lines: long names, other languages
                 bool again = G.ShardCount(s) >= n; float tp = Mathf.Max(44, Ui.Tap);
                 var row = again ? new[] { ("OK", UiRole.Secondary, true), ($"Again ×{n}", UiRole.Primary, true) } : new[] { ("OK", UiRole.Primary, true) };
                 int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), row);
