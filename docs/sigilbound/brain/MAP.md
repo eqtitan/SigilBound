@@ -1,4 +1,4 @@
-# L181 L182 L179 L179 L180 L181 L182 L179 L180 L179 L180 L181 Systems map
+# L183 L183 L183 L183 L181 L182 L179 L179 L180 L181 L182 L179 L180 L179 L180 L181 Systems map
 
 Which lessons belong to which system, and how systems connect. Read the rows for what you are about to touch.
 
@@ -33,6 +33,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 ```mermaid
 graph LR
+  L179 --> L183[L183 capes inside the legs in the kneel: two reviews missed it]
   L039 --> L179[L179 the hero's travel never reached the spring chains]
   L043 --> L180[L180 curled tail flips in the floor band]
   L126 --> L181[L181 wing ribs outside the wing part, two wings]

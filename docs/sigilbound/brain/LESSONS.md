@@ -1841,3 +1841,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: the offline preview is a candidate finder for lying poses, not proof: for any change to how gear lies on the floor, the batch is not done until a real-build top view of the lying pose shows it (the gear pass's death-2-top frame).
 - Related: L100, L180, L043
 - Evidence: shared notes gear-physics/owner-47519730666/frames/*-gear-kaelith-death-2-top.jpg; scratchpad kl2/end.jpg (preview)
+
+## L183 - Two reviews passed capes that sat 3-8 cm inside the legs: nobody looked at the kneel
+- Status: solved
+- Systems: character-td, rig-runtime, tests, ci
+- Symptom: gear batch B gave 18 capes gravity so they hang in the idle (the values that had passed on Ulfgar and Lucan). An offline reviewer passed all 18 and a real-build reviewer failed only Ottavia (thigh through the cape in Spear_Thrust). A measure written afterwards showed every one of the 18 with cape cloth 3-8 cm inside the legs in Hit_Kneel and Defeat_Slump, and several in hit and cast clips, where the shipped settings had none.
+- Cause: the review sets were idle, run and death (offline) and the 13 live frames of the gear pass (real build): no kneel, no slump. A cape with no gravity stands off the legs; a hanging cape drapes onto bent legs, and 12 cm calf colliders with 3 bones per chain let the cloth between the joints through. The builder (me) also told the lead "12 heroes are clean inside the rest rule" from a sweep that had only tested six; the full table showed four.
+- Fix: a sweep of 13 settings x 18 heroes over every clip each plays picked recipe W (Gravity 1, MaxAngle 16, ThighR 0.22, CalfR 0.24, FootR 0.15): 0 cloth in the legs for 17 heroes, 13 vertex-frames for Ottavia, against 4-1931 on the shipped defaults. The wide colliders break PhysicsTests' rest-clearance rule, so the rule now lets a cape past it only for heroes listed in cape_legs_baseline.txt, and `cape_legs.mjs --check` runs in the checks job and fails the build when a listed hero goes over its line.
+- Prevention: a settings change is reviewed on EVERY clip type the hero plays (kneel, slump, hit, strike, cast as well as idle, run, death), front and back; and a fault two reviews can miss gets a number and a gate. State a count only from the full table, never from a sample.
+- Related: L179, L180, L008, L039
+- Evidence: real build 47547009207; docs/sigilbound/art/cape_legs_baseline.txt; unity/Tools~/models/cape_legs.mjs

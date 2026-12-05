@@ -316,6 +316,11 @@ static class PhysicsTests
         if (models == null) { bool ci = Environment.GetEnvironmentVariable("CI") == "true"; check(!ci, "physics: models not found here" + (ci ? "" : " (skipped)")); return; }
         int heroes = 0, complete = 0, sane = 0, data = 0, rigged = 0; var bad = new List<string>(); var noData = new List<string>();
         var ov = Overrides(models); int nBody = RigPhysics.BodySet(SkeletonKind.Biped).Count;
+        // heroes whose cape may use wide leg colliders (see the rest rule below): the lines of cape_legs_baseline.txt
+        var capeLegsFile = Path.Combine(models, "..", "..", "..", "..", "docs", "sigilbound", "art", "cape_legs_baseline.txt");
+        var capeLegs = new HashSet<string>(File.Exists(capeLegsFile) ? File.ReadAllLines(capeLegsFile).Where(l => l.Length > 0 && l[0] != '#' && l.Contains(" n=")).Select(l => l.Split(' ')[0]) : new string[0]);
+        check(capeLegs.Count > 0 && File.ReadAllText(Path.Combine(models, "..", "..", "..", "..", ".github", "workflows", "sigilbound-unity.yml")).Contains("cape_legs.mjs --check"),
+              $"physics: the cape-in-legs check runs in the checks job and lists {capeLegs.Count} heroes (cape_legs_baseline.txt)");
         foreach (var f in Directory.GetFiles(models, "SB_Hero_*_HD.glb").OrderBy(x => x))
         {
             var id = Path.GetFileName(f).Substring(8); id = id.Substring(0, id.Length - 7);
@@ -353,7 +358,12 @@ static class PhysicsTests
                     foreach (var sh in set)
                     {
                         if ((sh.G & mask) == 0) continue;
-                        float r = sh.G == BodyGroup.Thighs && rig.ThighR > 0 ? rig.ThighR : sh.G == BodyGroup.Calves && rig.CalfR > 0 ? rig.CalfR : sh.R + rig.Inflate;
+                        // Gear batch B: a cape may widen ThighR / CalfR past this rest rule to carry hanging cloth over bent legs, but ONLY
+                        // for a hero with a line in docs/sigilbound/art/cape_legs_baseline.txt, where the checks job's cape_legs.mjs --check
+                        // proves the cloth stays out of the legs in every clip. Such a cape is checked here against the hero's own measured
+                        // colliders (the rigging guard); every other chain keeps the full rule.
+                        bool wideCape = kind == ChainKind.Cape && capeLegs.Contains(id);
+                        float r = wideCape ? sh.R + rig.Inflate : sh.G == BodyGroup.Thighs && rig.ThighR > 0 ? rig.ThighR : sh.G == BodyGroup.Calves && rig.CalfR > 0 ? rig.CalfR : sh.R + rig.Inflate;
                         float gap = SegDist(p, rest.Pos[sh.A], rest.Pos[sh.B]) - r - rig.JointRadius;
                         if (gap < worst) { worst = gap; where = $"{bones[k]} in {sh.Name}"; }
                     }

@@ -124,6 +124,8 @@ jobs:
         run: node tools/works-board.mjs --check
       - name: Prepare hero models (so the APK budget and packed-model checks run; CI fails them if skipped)
         run: (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
+      - name: Cape cloth stays out of the legs (every clip each listed hero plays, the game's spring solver; cape_legs_baseline.txt)
+        run: node unity/Tools~/models/cape_legs.mjs --check
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
         run: dotnet run -c Release --project unity/Tests~
       - name: Release logic tests (auto-revert decisions and the art label; node --test tools/release)

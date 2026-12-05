@@ -32,7 +32,7 @@ velocity lost per 1/60 s step. Wind is not in the runtime yet (section 5.6).
 
 | Class (items) | Kind, chain no. | Chains x bones | Stiffness | Drag | Gravity | Joint r | Swing limit | Floor | Inertia |
 |---|---|---|---|---|---|---|---|---|---|
-| Cape, cloak, long mantle, tabard panel | Cape 20-29 | 5-7 x 3 (4 for a wide stance, L039) | 2.2 | 0.55 | 2 (per-hero entries, gear-B: with gravity 0 a cape keeps the spine's lean and stands out stiff in the idle; the kind default stays 0 until every caped hero has an entry) | 2.5 cm | 20 deg with gravity (12 without) | FloorBand 5 cm | 0.8 |
+| Cape, cloak, long mantle, tabard panel | Cape 20-29 | 5-7 x 3 (4 for a wide stance, L039) | 2.2 | 0.55 | 1 (per-hero entries, gear-B recipe W: with gravity 0 a cape keeps the spine's lean and stands out stiff in the idle; gravity 2 drapes it into bent legs) | 2.5 cm | 16 deg with gravity (12 without) | FloorBand 5 cm | 0.8 |
 | Robe / gown skirt, coat tails, kilt | Skirt 0-19 | ring of 8-12 x 3 | 1.5 | 0.45 | 0 | 3 cm | - | ground | 0.5 |
 | Long hair, braid, ponytail, long plume | Hair 40-49 | 1-5 x 2-3 | 2.5 | 0.5 | 0.1 | 2 cm | 35 deg | ground | 0.8 |
 | Tail (short) | Tail 30-34 | 1 x 4-7 | 2.0 | 0.35 | 0 | 4 cm | - | ground | 0.6 |
@@ -62,6 +62,10 @@ body on every swing).
 - Knee pads, big boots: `ThighR` / `CalfR` for that hero (Gloam 19 / 16 cm).
 - A tail or seat under a cape: `HipR` sphere on the pelvis (Augustin 15 cm).
 - Toes under a hem: `FootR` capsule foot -> ball.
+- **Hanging capes need wide leg colliders, and a number to prove them.** A cape with gravity hangs onto bent legs (kneel,
+  slump, lunge). Recipe W widens ThighR / CalfR / FootR past the rest-clearance rule; that is allowed only for a hero with a
+  line in `cape_legs_baseline.txt`, where `node unity/Tools~/models/cape_legs.mjs --check` (checks job, every clip the hero
+  plays, the game's solver) fails the build if cape cloth goes more than 1.5 cm into the legs beyond the hero's line.
 - **Ground / floor band:** anything that reaches within 30 cm of the floor in any clip collides with the ground. Items
   that lie on the floor when the hero lies down or rests (capes, wings, floor-resting tails) use `FloorBand` so they lie
   flat instead of being squeezed (L043). Judge lying frames with the floor drawn.
@@ -132,5 +136,5 @@ turns, deterministic, on by default for capes, hair and tails), every chained he
 | gear-1+2 combined | kaelith | real build 47501235035: reviewer FAIL on her lying frames (a wing piece upright over her body in Death01 and Defeat_Slump; no tear at the wing roots). Fix: `LieHeight` 50 cm on her wings, so both whole wings lie on the floor once she is down | fixed offline; needs the combined build (branch claude/gear-physics-2) and a new reviewer on its frames |
 | gear-A (branch claude/gear-physics-A: what passed the real build) | talvo, vorgrim, world inertia for every chained hero | real build 47519730666, reviewer (Opus) PASS: Talvo, Vorgrim (note: the lying curl rises about a body-thickness at the hip), Wick (cape trails in the run). Ysabeau's run frames pass; her lying fan wing standing up is on main already and is not changed by this batch | owner GO / NO-GO |
 | held | kaelith, perpetua | Kaelith: lying wings vanished under the floor in the game (offline they lie on top; needs an editor check, L182). Perpetua: body sinks when lying, so the tail on the floor could not be judged | back to gear-2 |
-| gear-B (branch claude/gear-capes, stacked on gear-A) | wick nocturne imogen sprig aurelia tallow dunstan kaija hilde bastian clemence ottavia ilsabet aldric dorian leofric pyrrhus stormbearer | capes that ran on the kind defaults (gravity 0) stood out stiff in the idle: per-hero cape entries with Gravity 2, MaxAngle 20, Inflate 5 cm, hip / calf / foot colliders (the values that passed on Ulfgar and Lucan; Imogen CalfR 11 cm) | offline reviewer PASS on all 18 (2026-12-05); real build and owner pending. To check in the build: front view (cape between the legs), rear calf under the cape in the crouched idle |
+| gear-B (branch claude/gear-capes, stacked on gear-A) | wick nocturne imogen sprig aurelia tallow dunstan kaija hilde bastian clemence ottavia ilsabet aldric dorian leofric pyrrhus stormbearer | capes on the kind defaults (gravity 0) stood out stiff in the idle. Recipe W per hero: Gravity 1, MaxAngle 16, Inflate 5 cm, ThighR 0.22, CalfR 0.24, FootR 0.15. First try (Gravity 2, 12 cm calves, the Ulfgar/Lucan values) failed real build 47547009207: Ottavia's thigh through her cape, and every cape 3-8 cm inside the legs in Hit_Kneel / Defeat_Slump | cape cloth in the legs: 0 for 17 heroes, 13 vertex-frames for Ottavia (shipped defaults: 4-1931); idle hangs ~20 cm closer. Reviewer and real build pending |
 | gear-B | kaelith | wings on soft-wing chains again; lying, they ease back to their animated pose and hold it (LieHeight without FloorBand): lying frames are pixel-identical to main offline | real build and a new reviewer pending |

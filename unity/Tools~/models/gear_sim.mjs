@@ -59,9 +59,10 @@ function readRigs() {
 }
 export function rigOf(id, kind) {
   const R = readRigs(), D = readDefaults();
+  if (process.env.SB_KIND_DEFAULTS) return D[kind];   // ignore per-hero entries: the kind's defaults (a before/after of settings)
   return R[`${id}:${kind}`] || R[id] || D[kind];
 }
-function radiiOf(id) {
+export function radiiOf(id) {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "BodyColliderData.cs"), "utf8");
   const m = src.match(new RegExp(`\\["${id}"\\]\\s*=\\s*new\\[\\]\\s*\\{([^}]*)\\}`));
   return m ? m[1].split(",").map((s) => parseFloat(s)) : null;
@@ -221,6 +222,7 @@ export function buildRig(h, id, opts = {}) {
       joints.push(t); lpos.push(n.translation || [0, 0, 0]); lrot.push(n.rotation || [0, 0, 0, 1]); axis.push(h.j.nodes[bones[s + 1]].translation || [0, 0, 0]);
     }
     const rig = { ...rigOf(id, kind) }; if (opts.inertia !== undefined) rig.Inertia = opts.inertia;
+    if (process.env.SB_RIG_SET) for (const kv of process.env.SB_RIG_SET.split(',')) { const [k, v] = kv.split('='); rig[k] = +v; }   // try settings: SB_RIG_SET=Gravity=1.2,CalfR=0.16
     const mask = rig.Mask ? rig.Mask : MASK[kind];
     const caps = bodies.filter((b) => b.g & mask).map((b) => ({ ...b, R: b.g === G.Thighs && rig.ThighR > 0 ? rig.ThighR : b.g === G.Calves && rig.CalfR > 0 ? rig.CalfR : b.r + rig.Inflate }));
     const extra = [];
@@ -387,6 +389,7 @@ export function simulate(id, opts = {}) {
       applySprings(h, world, rig, d, kin, st);
       if (s % 2 === 0) {
         const P = skinAll(h, world);
+        if (opts.onFrame) opts.onFrame({ h, P, clip, step: s, world });
         for (const v of views) {
           // the camera follows the hero (the floor slides) so the cloth motion stays in frame
           const img = render(h, P, alb, cams[v], 0);
