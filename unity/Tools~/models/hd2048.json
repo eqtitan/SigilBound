@@ -1,0 +1,11 @@
+{
+  "_comment": "Recipes for hd2048-make.mjs: how each hero's 2048 albedo is rebuilt from sources that are sharper than the shipped 1024 atlas. rect = [x, y, w, h] in the shipped atlas's pixels; src = a GLB whose first texture was scaled down into that rect when the hero was built.",
+  "ashmira": {
+    "regions": [
+      { "name": "body", "rect": [0, 0, 1024, 1024], "src": "../artgen/sources/ashmira/ashmira_body_hq.glb" },
+      { "name": "cape", "rect": [1024, 0, 512, 512], "src": "../artgen/sources/ashmira/ashmira_cape.glb" },
+      { "name": "pomegranate", "rect": [1024, 512, 256, 256], "src": "../artgen/sources/ashmira/ashmira_pomegranate.glb" },
+      { "name": "blade", "rect": [1280, 512, 256, 256], "src": "../artgen/sources/ashmira/ashmira_blade.glb" }
+    ]
+  }
+}

@@ -294,6 +294,19 @@ namespace Sigilbound.Client
                 Toast("Graphics: " + (i == 0 ? "Auto" : qKeys[i]));
             });
 
+            // Sharper hero art: 2048 px maps downloaded after install (Client/HdMaps2048.cs); not in Play Store builds.
+            if (HdMaps2048.Available)
+            {
+                string hdSub = "Downloads sharper textures for your best heroes' pages (about 35 MB). High and Ultra graphics only.";
+                if (HdMaps2048.Status.Length > 0) hdSub += " " + HdMaps2048.Status + ".";
+                SettingRow(ref y, b, "Sharper hero art", hdSub);
+                Chips(ref y, b, new[] { "Wi-Fi only", "Always", "Off" }, (int)HdMaps2048.Mode, i =>
+                {
+                    HdMaps2048.Mode = (Sigilbound.Core.Hd2048Mode)i;
+                    Toast("Sharper hero art: " + new[] { "on Wi-Fi", "on any connection", "off" }[i]);
+                });
+            }
+
             SettingRow(ref y, b, "Performance overlay", "Shows frame rate and draw calls. For testing; saved on this device.");
             Chips(ref y, b, new[] { "Off", "On" }, PerfOverlay.Enabled ? 1 : 0, i => PerfOverlay.Enabled = i == 1);
 

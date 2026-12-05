@@ -380,6 +380,10 @@ namespace Sigilbound.Client
         sealed class Loader : MonoBehaviour { void Update() => TickUnload(); }
         static Loader _loader;
         static readonly Dictionary<string, bool> _jobs = new Dictionary<string, bool>(); // key -> finished
+        // True while any model or library is loading: background work (Client/HdMaps2048 downloads) waits for it.
+        public static bool Loading { get { foreach (var j in _jobs) if (!j.Value) return true; return false; } }
+        // One KTX2 map for a caller outside the hero cache (the downloaded 2048 maps, Client/HdMaps2048.cs).
+        internal static IEnumerator LoadKtxMap(byte[] bytes, bool linear, Action<Texture2D> done) => LoadKtx(bytes, linear, done, _ => { });
 
         static IEnumerator Shared(string key, Func<IEnumerator> work)
         {

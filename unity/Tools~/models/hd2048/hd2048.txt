@@ -1,0 +1,2 @@
+# Sharper hero art (2048 px maps): <file> <bytes> <sha256>. Written by unity/Tools~/models/hd2048-make.mjs.
+v1
