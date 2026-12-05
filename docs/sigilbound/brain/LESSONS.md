@@ -1641,3 +1641,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after every i3d rig, print the dominant bone per height band (a 1.45-1.62 m band under 50% Head, or a chest band mostly clavicles, is a fault) and list the separate pieces with their bones (anything on a hand bone that is not the hand or its item is a fault). A head that "looks up" while every bone matches another hero's is weights or facing (L048), never the clip.
 - Related: L065, L071, L048
 - Evidence: BATCH ysolde/wren rules; tear_check "float" pieces before/after (309 and 150 vertices on the hands -> none)
+
+## L163 - Arms generated against the body tear at the flanks; regenerate the base body in an A-pose
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: remodel wave R1. Wenna's first base body (turtle, arms hanging against her hips) tore 7700 cm2 along both flanks in Sword_Attack and Jog offline; hand and wrist rigid rules did not help. Marrow's raised casting arm read as a flat strip from behind in Spell_Simple_Shoot.
+- Cause: TRELLIS joins arms that touch the torso into one surface, so bone heat splits that surface between arm and spine and every arm swing stretches it. The concept pose ("arms slightly away") is not enough on squat or bulky characters.
+- Fix: Wenna's body was edited from her own body image (fal nano-banana, the body as the only reference) to a standard A-pose: "both arms held out to the sides and angled DOWN 40 degrees below horizontal ... hands at the height of her belt, never above the shoulders". 7727 -> 3076 cm2, the flanks clean. "Raised out at 45 degrees" gave a Y-pose with the hands above the head; three tries for Marrow (with and without Wenna's A-pose as a second, pose-only reference) kept his arms down, so he kept his first body and the arm is judged in the real build.
+- Prevention: before TRELLIS, check the body image for daylight between each arm and the torso from armpit to hand; if there is none, edit the body to the A-pose wording above first (4c) instead of tuning weights. Read xsec at mid-height: one continuous span from arm to arm means fused arms.
+- Related: L162, L161, L131
+- Evidence: unity/Tools~/artgen/sources/wenna/wenna_body_prompt.txt (and wenna_body_v1_cut.png); tear_check wenna 7727 -> 3076; docs/sigilbound/art/remodels/r1/README.md
+
+## L164 - A part made to sit on the back needs turning, seating on the back surface and the right bone
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: remodel wave R1. Wenna's shell came out of TRELLIS lying dome-up along the depth axis (scaled by its depth and floating 15 cm behind her); Fennick's rocket pack and Astrid's wings hung 10 cm off their backs; in idle the shell rode up over her head.
+- Cause: TRELLIS picks its own axes for an object seen from behind (L048); accessory_attach's back socket centred the item at a fixed offset from spine_03 and ignored the body; the deepest back point in the item's height range was hair or a hump; a squat turtle's back is weighted to spine_01/02, so a shell on spine_03 swings apart from it.
+- Fix: accessory_attach.py rigid items take --pitch / --yaw (turn first), --lift / --fwd, and --bone; the back socket seats the item's front face 1.5 cm into the back surface, using the median over 4 cm slices of the deepest back point (hair and humps ignored). Wenna: --pitch -90 --bone spine_02 --lift 0.17 --fwd -0.06; Fennick --yaw -90 --lift 0.15; Astrid --yaw 180. The loose/float flags on all three cleared.
+- Prevention: render a raw back item from front, side, top and back before attaching it, and pick --pitch/--yaw from that; bind a back part to the spine bone that carries most of the back's weight (the refit's dominant-bone line), not always spine_03.
+- Related: L048, L158, L091
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (back seat, --pitch/--yaw/--bone); build_remodels_r1.sh; tear_check loose 1244/876/992 -> 0

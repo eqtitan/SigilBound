@@ -44,7 +44,7 @@ amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575
 ambrose area=538 loose=0 still=49 sunk=16 float=128 holes=3106
 ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
 ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
-astrid area=3246 loose=27 still=0 sunk=78 float=174 holes=1806
+astrid area=555 loose=0 still=0 sunk=23 float=0 holes=49
 augustin area=2910 loose=0 still=0 sunk=74 float=44 holes=86
 aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
@@ -60,7 +60,7 @@ brannoc area=12625 loose=0 still=0 sunk=67 float=27 holes=1016
 brega area=464 loose=0 still=0 sunk=60 float=44 holes=34
 briar area=72 loose=0 still=228 sunk=19 float=0 holes=12456
 calder area=567 loose=0 still=64 sunk=13 float=20 holes=7057
-caspian area=379 loose=0 still=0 sunk=70 float=178 holes=2381
+caspian area=2132 loose=0 still=0 sunk=100 float=0 holes=7
 cinder area=374 loose=0 still=41 sunk=12 float=80 holes=6102
 clemence area=105 loose=0 still=0 sunk=23 float=16 holes=4767
 clover area=96 loose=0 still=0 sunk=15 float=103 holes=3180
@@ -80,7 +80,7 @@ ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
 emeric area=332 loose=0 still=147 sunk=14 float=46 holes=7237
 fabian area=520 loose=0 still=0 sunk=19 float=0 holes=4897
 faelan area=339 loose=0 still=43 sunk=9 float=0 holes=11841
-fennick area=13665 loose=449 still=0 sunk=97 float=399 holes=4316
+fennick area=32 loose=0 still=0 sunk=98 float=15 holes=16
 gideon area=734 loose=0 still=0 sunk=10 float=0 holes=9265
 gloam area=7870 loose=0 still=1300 sunk=70 float=1300 holes=1632
 gorrum area=465 loose=0 still=0 sunk=10 float=0 holes=7696
@@ -117,13 +117,13 @@ liora area=3066 loose=0 still=0 sunk=17 float=0 holes=5709
 loam area=614 loose=0 still=44 sunk=16 float=22 holes=2521
 lucan area=441 loose=0 still=0 sunk=14 float=0 holes=9487
 lumen area=724 loose=0 still=0 sunk=11 float=16 holes=5199
-lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
+lune area=1377 loose=0 still=0 sunk=61 float=1892 holes=373
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
 mabon area=413 loose=0 still=0 sunk=17 float=0 holes=3653
 maelis area=1896 loose=0 still=0 sunk=54 float=111 holes=1391
 malachar area=522 loose=0 still=0 sunk=11 float=128 holes=5697
 marisol area=120 loose=0 still=0 sunk=17 float=0 holes=4207
-marrow area=674 loose=0 still=0 sunk=42 float=1812 holes=2383
+marrow area=1558 loose=0 still=0 sunk=58 float=0 holes=78
 merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
 mira area=254 loose=0 still=0 sunk=43 float=858 holes=381
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
@@ -187,7 +187,7 @@ vessa area=0 loose=0 still=0 sunk=0 float=13 holes=639
 vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
 vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
 wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
-wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
+wenna area=3076 loose=0 still=0 sunk=92 float=51 holes=863
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=673 loose=0 still=0 sunk=25 float=9 holes=621
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297

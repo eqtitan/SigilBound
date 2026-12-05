@@ -62,7 +62,7 @@ Who owns what (lead, 2026-12-04): heroes in `overUntilRemodel` belong to this pr
 | Wave | Heroes |
 |--:|---|
 | 1 | hask, wren, pell, kettle, mira, ysolde |
-| R1 (repairs) | wenna, fennick, lune, marrow, astrid, caspian: failed stage 14 art gate with real in-game tears and their re-rig PRs (#80, #82) were pulled (owner, 2026-12-04); they ship torn until this lands, so R1 goes before wave 2. Concepts: `remodels/r1/` |
+| R1 (repairs) | wenna, fennick, lune, marrow, astrid, caspian: failed stage 14 art gate with real in-game tears and their re-rig PRs (#80, #82) were pulled (owner, 2026-12-04); they ship torn until this lands, so R1 goes before wave 2. Concepts: `remodels/r1/`. Owner picks (2026-12-04): Wenna A, Fennick A, Lune B, Marrow A, Astrid B, Caspian A; built on aaa/remodel-r1 (separate parts, build table in `remodels/r1/README.md`), real-build proof pending |
 | 2 | tamsin, maelis, gorrum, lumen, velka, nyx |
 | 3 | obrecht, aurex, nyssa, kharra, morvoren, hartwin |
 | 4 | vessa, aveline, vorgrim, hollis, ronan, bram |

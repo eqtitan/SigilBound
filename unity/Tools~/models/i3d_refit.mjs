@@ -82,6 +82,8 @@ for (const h of ["holt", "odo"]) FITS[h].minIsland = 60;
 FITS.holt.minIsland = 300;   // the pelt-free body (2026-12-04): chips of 100-200 unwelded vertices beside the hips and on a clavicle
 // Remodel wave 1 (2026-12-04, separate-parts builds): the same pelvis-only fit before accessory_attach.py.
 for (const h of ["hask", "pell", "ysolde", "wren", "kettle", "mira"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };
+// remodel wave R1 (repairs, 2026-12-04): separate-parts rebuilds of the heroes whose re-rigs tore in stage 14
+for (const h of ["wenna", "fennick", "lune", "marrow", "astrid", "caspian"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };
 // Ysolde: skirt-side chips (45-270 vertices) cut loose by the T-pose tear showed as dark shards by her knees and fists
 FITS.ysolde.minIsland = 300;
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.

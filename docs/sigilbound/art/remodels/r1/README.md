@@ -1,4 +1,4 @@
-# Remodel wave R1 (repairs): concepts for the owner's pick (2026-12-04)
+# Remodel wave R1 (repairs, 2026-12-04): owner picks Wenna A, Fennick A, Lune B, Marrow A, Astrid B, Caspian A
 
 Heroes: **wenna, fennick, lune, marrow, astrid, caspian**. They failed stage 14's art gate with real in-game tears (run
 47431487172), and the owner pulled their re-rig PRs (#80, #82). They ship with these tears until this wave lands, so it
@@ -30,8 +30,33 @@ owl staff, pillar, wings, trident), TRELLIS, rig, physics (Astrid's wing chains)
 every clip frame by frame, before/after sheets for the owner, then a real build. Facing is checked from four sides before
 landmarks (L048), weight-rule edges are graded (wave 1's lesson on aaa/remodel-wave1).
 
+## Build (branch aaa/remodel-r1, after the owner's pick)
+
+Rebuild: `cd unity/Tools~/blenderforge && bash build_remodels_r1.sh WORK_DIR` (STAGE=rig stops before shipping), then
+`physics_rig.py` for Astrid's wings (overrides.json). Offline numbers are `tear_check.mjs`; the real build is the gate (L145).
+
+| Hero | Rarity / tris | Parts (each its own mesh) | Offline tear: area cm2 (main's line) | Notes for the real build |
+|---|---|---|--:|---|
+| Wenna | Rare / 14.5k | shell rigid on spine_02, seated on her back; coral club on hand_r | 3076 (2426) | body regenerated in an A-pose (L163: arms against her sides tore 7727); a harness-strap end lifts off her left shoulder in Hit_Kneel |
+| Fennick | Rare / 12.9k | rocket pack rigid on spine_03; firework pole on hand_r | 32 (13665) | clean offline |
+| Lune | Epic / 16.6k | feather mantle ring (mantle socket, L158); owl staff on hand_r | 1377 (10435) | knee-length robe graded onto the pelvis; the lower legs are separate pieces under the robe hem (float, by design) |
+| Marrow | Epic / 16.1k | broken pillar rigid on hand_r | 1558 (674) | first body kept (three A-pose edits kept his arms down); watch the raised casting arm from behind (Spell_Simple_Shoot) |
+| Astrid | Epic / 14.9k | glider wings seated on her back, a soft-wing chain per side (SpringRigs astrid:softwings); spear on hand_r | 555 (3246) | 1% under the Epic band: her body mesh is used in full |
+| Caspian | Epic / 15.5k | trident rigid on hand_r; helmet and corals rigid on Head | 2132 (379) | the neck ring under the helmet stretches in head turns (graded); visually clean in the sweep |
+
+Main's lines are the old models as they ship (their tears were real in the stage 14 build); the R1 lines in
+`docs/sigilbound/art/tear_baseline.txt` are the new offline values, to be replaced by the real build's.
+
+Offline after-sheets (front, back, hero page; Idle, Sword_Attack, Jog, Hit_Kneel): `after/<id>_after.jpg`. The owner's
+before/after sheets come from the real build's smoke shots.
+
 ## Spend
 
 | Date | What | Calls | Cost |
 |---|---|--:|--:|
 | 2026-12-04 | R1 concepts, 2 per hero, plus Marrow A again (the first lost his pillar) | 13 images | 52 c |
+| 2026-12-04 | parts: 6 bodies + 10 items, Fennick's pack again (the first had him in it) | 17 images | 68 c |
+| 2026-12-04 | Wenna's body in an A-pose (3 tries) and Marrow's (3 tries, not used) | 6 images | 24 c |
+| 2026-12-04 | TRELLIS: 16 parts + Wenna's new body | 17 models | 34 c |
+
+Total R1: 52 + 68 + 24 + 34 = **178 c**.
