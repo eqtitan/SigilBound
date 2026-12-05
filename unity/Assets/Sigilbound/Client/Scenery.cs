@@ -133,7 +133,7 @@ namespace Sigilbound.Client
                     Color g1 = D(th.Grass, AG), g2 = D(th.Grass2, AG), wn = D(th.Worn, AG * 0.9f), rk = D(th.Rock, 0.5f), wt0 = D(th.Worn, 0.25f);
                     uint fs = layout != null ? layout.Seed % 97u : (uint)(chapter % 7); bool ruins = th.Ruins; float wz0 = waterZ, ln = layout?.Light.LaneTint ?? 1f, lf = layout?.Light.LaneLift ?? 1f; var fk = th.Floor;
                     var quick = Keep(SceneryPaint.Ground(g1, g2, wn, rk, fs, ruins, wt0, wz0, horizon, n: ArenaFloorQuickPx, extent: ArenaFloorHalf, path: path, world: tint, lane: ln, lift: lf, spots: spots, floor: fk, fa: fa, fb: fb, fc: fc));
-                    _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = quick });
+                    _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "ArenaFloorPaint", mainTexture = quick });
                     if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", quick);
                     var hz = horizon; float tw = tint; var sp = spots;
                     FloorUpgrade.Start(_arenaFloorMat, ++_floorJob, () => SceneryPaint.GroundPixels(g1, g2, wn, rk, fs, ruins, wt0, wz0, hz,
