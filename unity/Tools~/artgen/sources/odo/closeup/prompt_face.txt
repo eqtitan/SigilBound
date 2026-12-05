@@ -1,0 +1,7 @@
+Image 1 is an unlit texture render of a 3D game character's face seen straight from the front, framed inside his green frog hood: Odo Mudlark, a huge, round marsh brawler with a broad, heavy-jowled face and warm tan skin. Image 2 is his official portrait, for his expression, eyes and painting style only.
+
+Task: paint over image 1 like a texture artist doing a detail pass. The output must line up pixel for pixel with image 1 when laid on top of it: the same square framing and zoom, the face exactly as large and in exactly the same place, the eyes, nose, mouth line, chin, jowls and the hood edge at the same positions and sizes. Do not recompose, re-centre, zoom out, crop or tidy the outline. Keep the hood exactly as it is.
+
+Expression, as on his portrait: a stern, grumpy scowl. Heavy dark brows drawn down and together over the eyes; small but clearly readable eyes with visible whites and dark-brown irises looking ahead; the mouth a firm, flat, slightly down-turned closed line, NOT a smile; a few deep frown lines between the brows. Keep the round red nose, the heavy jowls and the stubble-free warm tan skin; remove the faceted, blotchy look and the pale patch on his left cheek; the lower face should be the same warm tan as the rest.
+
+Lighting: flat, even, texture-like: no cast shadows, no rim light, no darker half of the face.

@@ -3,7 +3,9 @@
 // the hero at N times through each clip-check clip and prints the smallest distance from any prop vertex (the
 // accessory: textured from the atlas's right third and bound 100 % to one bone) to any vertex of the arms, hands, head
 // and legs. A back prop passes with at least MIN cm everywhere (default 3).
-//   node prop_clearance.mjs HERO|FILE.glb [--n 24] [--min 3]      exit 1 when under MIN
+//   node prop_clearance.mjs HERO|FILE.glb [--n 24] [--min 3] [--skip hand_r,lowerarm_r]      exit 1 when under MIN
+// --skip: bone prefixes left out of the body (a HAND-held prop is meant to touch its own hand and forearm).
+// --trunk: also measure the trunk (pelvis, spine, clavicles): for a hand-held prop that swings across the belly.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,10 +13,12 @@ import { loadAll } from "./solid_check.mjs";
 import { skin } from "./tear_check.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? +argv[i + 1] : d; };
-const arg = argv.find((a) => !a.startsWith("--") && isNaN(+a));
+const arg = argv.find((a, i) => !a.startsWith("--") && isNaN(+a) && argv[i - 1] !== "--skip");
 const file = arg.endsWith(".glb") ? arg : path.join(HERE, "heroes_hd", `SB_Hero_${arg}_HD.glb`);
 const id = (path.basename(file, ".glb").match(/^SB_Hero_(.+)_HD$/) || [])[1] || arg;
 const N = opt("--n", 24), MIN = opt("--min", 3);
+const TRUNK = argv.includes("--trunk");
+const SKIP = (() => { const i = argv.indexOf("--skip"); return i >= 0 ? argv[i + 1].split(",") : []; })();
 const h = loadAll(file), nv = h.nv;
 const dom = new Int32Array(nv), domW = new Float32Array(nv);
 for (let v = 0; v < nv; v++) { let b = 0; for (let k = 1; k < 4; k++) if (h.W[v * 4 + k] > h.W[v * 4 + b]) b = k; dom[v] = h.joints[h.J[v * 4 + b]]; domW[v] = h.W[v * 4 + b]; }
@@ -22,7 +26,7 @@ const name = (v) => h.names[dom[v]] || "";
 const prop = [], body = [];
 for (let v = 0; v < nv; v++) {
   if (h.UV[v * 2] > 0.667 && domW[v] > 0.99) prop.push(v);
-  else if (/^(upperarm|lowerarm|hand|Head|neck|thigh|calf|foot)/.test(name(v))) body.push(v);
+  else if ((TRUNK ? /^(upperarm|lowerarm|hand|Head|neck|thigh|calf|foot|pelvis|spine|clavicle)/ : /^(upperarm|lowerarm|hand|Head|neck|thigh|calf|foot)/).test(name(v)) && !SKIP.some((s) => name(v).startsWith(s))) body.push(v);
 }
 if (!prop.length) { console.error("no accessory vertices found"); process.exit(2); }
 const line = (fs.readFileSync(path.join(HERE, "clipcheck.txt"), "utf8").split(/\r?\n/).find((l) => l.split(" ")[0] === id) || "").split(" ").slice(1);

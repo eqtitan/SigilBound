@@ -21,7 +21,7 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
   --size odo_club=0.70 --tris odo_club=1500 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_odo_HD_albedo.jpg" "$W/tilt/"
-node piece_tilt.mjs "$W/acc/SB_Hero_odo_HD.glb" "$W/tilt/SB_Hero_odo_HD.glb" spine_03 0 0 -0.18 -0.12 1.5 --cap-wood --to spine_02   # 0.70 m, upright between the shoulder blades: slung across at 1.02 m its low end went through the left forearm in the walk (seventh review)
+node piece_tilt.mjs "$W/acc/SB_Hero_odo_HD.glb" "$W/tilt/SB_Hero_odo_HD.glb" spine_03 0 0 -0.18 0 1.5 --cap-wood --to spine_02   # accessory_attach now seats a back item on the back surface itself (wave R1), so no extra depth shift; 0.70 m, upright between the shoulder blades: slung across at 1.02 m its low end went through the left forearm in the walk (seventh review)
 "$SYS_PY" - "$W/tilt/SB_Hero_odo_HD_albedo.jpg" <<'PYEOF'
 # the club's moss (atlas right third) from lime to dull olive, as on his portrait
 import sys, colorsys
@@ -37,9 +37,17 @@ for y in range(H):
 im.save(sys.argv[1], quality=90)
 PYEOF
 node skin_tone.mjs "$W/tilt/SB_Hero_odo_HD.glb" "$W/tilt/SB_Hero_odo_HD_albedo.jpg" "$W/tilt/SB_Hero_odo_HD_albedo.jpg" --bones upperarm_l,upperarm_r --pale 0.5
+# portrait match (lead, 2026-12-05): his cream chest, belly and flanks take the warm tan of his arms and back (skin hues only)
+node tex_fix.mjs "$W/tilt/SB_Hero_odo_HD.glb" "$W/tilt/SB_Hero_odo_HD_albedo.jpg" "$W/tilt/SB_Hero_odo_HD_albedo.jpg" "$P/odo_tex_fix.json" | tail -1
 node compress-hd.mjs "$W/tilt" | tail -1
 cp "$W/tilt/SB_Hero_odo_HD_albedo.jpg" "$W/final/"
 node foot_weights.mjs "$W/tilt/SB_Hero_odo_HD.glb" "$W/final/SB_Hero_odo_HD.glb" | tail -1
+# the scowl from his card: one painted close-up of his face (closeup/face_paint.png from closeup/prompt_face.txt with
+# artgen/gemini_edit.mjs, 0.04) projected onto his own UVs
+mkdir -p "$W/paint"
+node project_paint.mjs render odo "$W/paint" face=0,0,0,1.60,0.02,0.15 --glb "$W/final/SB_Hero_odo_HD.glb" --albedo "$W/final/SB_Hero_odo_HD_albedo.jpg" | tail -1
+node project_paint.mjs bake odo "$W/paint" "face=$P/closeup/face_paint.png@3@Head,neck_01@80" --radius 16 --size 2048 --glb "$W/final/SB_Hero_odo_HD.glb" --albedo "$W/final/SB_Hero_odo_HD_albedo.jpg" | tail -1 | cut -c1-60
+cp "$W/paint/SB_Hero_odo_HD_albedo.jpg" "$W/final/"
 node solid_check.mjs "$W/final/SB_Hero_odo_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_odo_HD.glb" | grep TEAR
 node prop_clearance.mjs "$W/final/SB_Hero_odo_HD.glb" --n 24 --min 3 | tail -1

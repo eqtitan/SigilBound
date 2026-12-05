@@ -6,13 +6,16 @@
 //   node tex_fix.mjs HERO.glb ALBEDO_IN.jpg ALBEDO_OUT.jpg RULES.json [--debug MASK.png]
 // RULES.json: [{ "name": "...", "bones": ["spine_03"], "box": { "x": [-1, 1], "y": [0, 1], "z": [1.3, 1.5] },
 //                "not": { "x": [...], "y": [...], "z": [...] },                         (optional: a box left out, e.g. the face)
-//                "bad": { "satMax": 0.25, "lumMin": 40, "lumMax": 255 },               which texels are faults
+//                "bad": { "satMax": 0.25, "lumMin": 40, "lumMax": 255, "hueMin": 0, "hueMax": 45 },  which texels are faults
 //                "good": { "satMin": 0.35 },                                            which texels give the fill colour
 //                "rgb": [r, g, b] (optional: fill with this instead), "shift": [r, g, b] (optional: multiply every texel of
 //                the place by this, after the fill: a hair colour moved toward the card),
 //                "fill": "inpaint" (optional: the marked texels take the colours of the clean texels AROUND them, spread in by
 //                repeated averaging, so cloth shading and folds carry on through the hole; Juno round 2: one median colour
 //                left a flat dark rectangle on her back), "grow": n (mark n more texels round each mark: its soft rim) }]
+//                "fill": "match", "ref": { "bones": [...], "bad": {...} } (optional: the marked texels are scaled channel by channel so
+//                they take the ref texels' median colour at their own brightness: Odo's cream chest warmed to his orange arms, every
+//                shade and mark kept; "ramp": S fades the change out toward saturation S)
 // "bad" may also be a list of such conditions: a texel matching ANY of them is a fault (a light oval with dark strokes in it).
 import fs from "node:fs";
 import jpeg from "jpeg-js";
@@ -48,7 +51,11 @@ for (let f = 0; f < h.I.length; f += 3) {
     VI[i] = u >= v && u >= w ? a : v >= w ? b : c;
   }
 }
-const hsl = (i) => { const r = D[i * 4] / 255, g = D[i * 4 + 1] / 255, b = D[i * 4 + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return { s: mx === 0 ? 0 : (mx - mn) / mx, l: 0.299 * D[i * 4] + 0.587 * D[i * 4 + 1] + 0.114 * D[i * 4 + 2] }; };
+const hsl = (i) => { const r = D[i * 4] / 255, g = D[i * 4 + 1] / 255, b = D[i * 4 + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn;
+  const h = c === 0 ? 0 : mx === r ? 60 * (((g - b) / c + 6) % 6) : mx === g ? 60 * ((b - r) / c + 2) : 60 * ((r - g) / c + 4);
+  return { s: mx === 0 ? 0 : c / mx, h, l: 0.299 * D[i * 4] + 0.587 * D[i * 4 + 1] + 0.114 * D[i * 4 + 2] }; };
+// a condition may also limit the hue: hueMin / hueMax in degrees (0 red, 30 orange, 60 yellow, 120 green)
+const hueOk = (c, b) => b.hueMin === undefined || (c.h >= b.hueMin && c.h <= b.hueMax);
 const inBox = (i, bx) => bx && ["x", "y", "z"].every((k, n) => !bx[k] || (PX[i * 3 + n] >= bx[k][0] && PX[i * 3 + n] <= bx[k][1]));
 const boneShare = (v, set) => { let s = 0; for (let k = 0; k < 4; k++) if (set.has(h.names[h.joints[h.J[v * 4 + k]]])) s += h.W[v * 4 + k]; return s; };
 const out = Uint8Array.from(D), mask = new Uint8Array(N);
@@ -63,7 +70,7 @@ for (const r of rules) {
     place.push(i);
   }
   const conds = Array.isArray(r.bad) ? r.bad : [r.bad || {}];
-  const isBad = (i) => { const c = hsl(i); return conds.some((b) => c.s <= (b.satMax ?? 1) && c.s >= (b.satMin ?? 0) && c.l >= (b.lumMin ?? 0) && c.l <= (b.lumMax ?? 255)); };
+  const isBad = (i) => { const c = hsl(i); return conds.some((b) => c.s <= (b.satMax ?? 1) && c.s >= (b.satMin ?? 0) && c.l >= (b.lumMin ?? 0) && c.l <= (b.lumMax ?? 255) && hueOk(c, b)); };
   const good = place.filter((i) => !isBad(i) && hsl(i).s >= ((r.good || {}).satMin ?? 0));
   const med = (k) => { const a = Float64Array.from(good.map((i) => D[i * 4 + k])).sort(); return a.length ? a[a.length >> 1] : 128; };
   const fill = r.rgb || [med(0), med(1), med(2)];
@@ -104,9 +111,25 @@ for (const r of rules) {
     }
     for (const i of todo) { for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.max(0, Math.min(255, Math.round(C[i * 3 + k]))); mask[i] = 1; }
     if (left.length) console.log(`  ${left.length} marked texels had no clean neighbour and kept their colour`);
+  } else if (r.fill === "match") {
+    const rset = new Set(r.ref.bones), rc = Array.isArray(r.ref.bad) ? r.ref.bad : [r.ref.bad || {}];
+    const rIs = (i) => { const c = hsl(i); return rc.some((b) => c.s <= (b.satMax ?? 1) && c.s >= (b.satMin ?? 0) && c.l >= (b.lumMin ?? 0) && c.l <= (b.lumMax ?? 255) && hueOk(c, b)); };
+    const ref = []; for (let i = 0; i < N; i++) if (VI[i] >= 0 && boneShare(VI[i], rset) >= 0.5 && rIs(i)) ref.push(i);
+    const todo = place.filter(isBad); bad = todo.length;
+    const md = (arr, k) => { const a = Float64Array.from(arr.map((i) => D[i * 4 + k])).sort(); return a.length ? a[a.length >> 1] : 1; };
+    // luminance kept, colour taken from the ref median: every shade, fold and mark stays, only the hue and saturation move
+    const rm = [0, 1, 2].map((k) => md(ref, k)), rl = 0.299 * rm[0] + 0.587 * rm[1] + 0.114 * rm[2];
+    // "ramp": S: the full scale on the palest texels, fading to none at saturation S, so no edge forms between matched and kept skin
+    const ramp = r.ramp ?? 0;
+    for (const i of todo) {
+      const w = ramp ? Math.min(1, Math.max(0, (ramp - hsl(i).s) / 0.2)) : 1, l = hsl(i).l;
+      for (let k = 0; k < 3; k++) { const tg = rm[k] * l / Math.max(1, rl); out[i * 4 + k] = Math.max(0, Math.min(255, Math.round(D[i * 4 + k] + (tg - D[i * 4 + k]) * w))); }
+      mask[i] = 1;
+    }
+    console.log("  match: ref colour " + rm.map(Math.round).join("/") + " from " + ref.length + " ref texels");
   } else for (const i of place) if (isBad(i)) { for (let k = 0; k < 3; k++) out[i * 4 + k] = fill[k]; mask[i] = 1; bad++; }
   if (r.shift) for (const i of place) for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.max(0, Math.min(255, Math.round(out[i * 4 + k] * r.shift[k])));
-  console.log(`tex_fix ${r.name}: ${place.length} texels in place, ${bad} ${r.fill === "inpaint" ? "filled from their surroundings" : "painted with " + fill.map(Math.round).join("/")}${r.shift ? ", shift " + r.shift.join("/") : ""}`);
+  console.log(`tex_fix ${r.name}: ${place.length} texels in place, ${bad} ${r.fill === "inpaint" ? "filled from their surroundings" : r.fill === "match" ? "colour-matched" : "painted with " + fill.map(Math.round).join("/")}${r.shift ? ", shift " + r.shift.join("/") : ""}`);
 }
 fs.writeFileSync(outJpg, jpeg.encode({ data: out, width: TW, height: TH }, 92).data);
 if (opt("--debug")) {

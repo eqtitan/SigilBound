@@ -1,0 +1,32 @@
+[
+  {
+    "name": "cream chest, belly and flanks warmed to the tone of his arms and back (portrait: one warm skin)",
+    "bones": [
+      "spine_01",
+      "spine_02",
+      "spine_03",
+      "pelvis"
+    ],
+    "bad": {
+      "satMax": 0.6,
+      "satMin": 0.08,
+      "lumMin": 60,
+      "hueMin": 0,
+      "hueMax": 40
+    },
+    "fill": "match",
+    "ref": {
+      "bones": [
+        "upperarm_l",
+        "upperarm_r"
+      ],
+      "bad": {
+        "satMin": 0.3,
+        "lumMin": 90,
+        "hueMin": 0,
+        "hueMax": 40
+      }
+    },
+    "ramp": 0.6
+  }
+]

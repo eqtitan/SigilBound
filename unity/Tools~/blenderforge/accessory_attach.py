@@ -101,12 +101,14 @@ def args():
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
+    ap.add_argument("--aim", action="append", default=[], help="ITEM=OUT,DOWN degrees: a hand item points forward by default; turn its tip OUT to the hero's side of that hand and DOWN toward the floor (Odo's club, 2026-12-05: pointed straight ahead it lay across his belly once the idle turned his fists inward)")
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
     ap.add_argument("--tint", action="append", default=[], help="ITEM=R,G,B rigid item: keep its texture's shading, take this colour (median) - the body armour's own colour, measured from the body texels")
     ap.add_argument("--rev", action="append", default=[], help="ITEM shoulder_l/_r: the pauldron's cap is the other end of its long axis (the geometric guess was wrong)")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
+    a.aim = {s.split("=")[0]: tuple(float(x) for x in s.split("=")[1].split(",")) for s in a.aim}
     a.tint = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.tint)}
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
     a.planar = dict(x.split("=", 1) for x in a.planar); a.planar_flip = set(a.planar_flip)
@@ -1265,6 +1267,9 @@ def main():
                     # from its top (grip near 1) when the arm hangs; pointed forward it stuck out level in Idle_Loop
                     R = Vector((0, 0, 1)).rotation_difference(-d).to_matrix().to_4x4()
                 Y = Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z")   # about the item's own long axis
+                if key in a.aim:   # --aim OUT,DOWN: the forward tip turned toward the outside of that hand, then down (world axes)
+                    out_d, down_d = a.aim[key]; side = 1.0 if head(hb).x > 0 else -1.0
+                    R = Matrix.Rotation(math.radians(out_d) * side, 4, "Z") @ Matrix.Rotation(math.radians(down_d), 4, "X") @ R
                 M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Y @ Matrix.Translation(Vector((-gx, -gy, -gz)))
             elif sock in ("fist_r", "fist_l"):
                 # a closed fist generated as its own part (wave R1, Wenna): the body's open hand is cut away at rig time
