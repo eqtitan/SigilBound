@@ -1,6 +1,6 @@
 # The Ember Orchard and the Mythical tier: story hook (proposal for the owner)
 
-Status: **proposal, 2026-12-03; campaign placement after 14-6 and option C added 2026-12-05.** Nothing here is in the game yet. It answers two questions the game leaves open: why
+Status: **hook A chosen and built 2026-12-05** (the lead's rule: agents decide, the owner gives one GO / NO-GO before it ships). Was a proposal on 2026-12-03. Nothing here is in the game yet. It answers two questions the game leaves open: why
 the Orchard is secret, and who Ashmira is. It also gives the Mythical tier a meaning that is Sigilbound's own (owner
 decision 2026-12-03: keep the tier name and the two forms, and own them through the story; audit O-01).
 Canon it builds on: [LORE_BIBLE.md](LORE_BIBLE.md) sections 2, 4 and 6.
@@ -103,8 +103,8 @@ are drafted only if the owner picks B.
   hook A keeps the Titan a force of nature. The bible's rules still hold, and LoreTests checks them.
 - The Mythical rule for later: every Mythical hero is grown from a place that kept them, never summoned (owner decision 3).
 
-## Decisions for the owner
-1. Hook A (recommended), hook B, or option C.
-2. If A: approve beats 1, 2, 4 and 5 (text only, a What's New "change:" line), and whether to build beat 3, the grove
-   names and lines (a small client change).
-3. Whether the next Mythical hero, when there is one, follows the same rule (grown from a kept place, never summoned).
+## Decided (2026-12-05)
+1. Hook A, all five beats, in `Core/Orchard.cs` (`OrchardRevealText`, `OrchardIntroText`, `GroveNames`, `GroveLore`,
+   `AwakenText`) and drawn by `Client/OrchardScreen.cs`. Ashmira's story line is in ROSTER.md.
+2. Every later Mythical hero is grown from a place that kept them, never summoned.
+3. The owner sees the final text once for GO / NO-GO before the build.

@@ -27,7 +27,7 @@ places, plus a few Hollow who remembered their names and turned.
 | Element | Beats | What it covers in this world | Shard and bearer (Act II) |
 |---|---|---|---|
 | Flame | Gale | fire, forges, charcoal, magma and living stone, candles, hearths, the ember trees | Flame shard: kept at Saltreach's old lighthouse hearth by Saint Wick (keeper); borne by **Pyrrhus Sunderflame** |
-| Gale | Tide | wind, storms, lightning, and the wild green that the wind carries: woods, thorns, pastures | Gale shard: on the Storm Coast; its spirit is **Zephyrine**; borne by **Gale Stormbearer** |
+| Gale | Tide | wind, storms, lightning, and the wild green that the wind carries: woods, thorns, pastures | Gale shard: on the Storm Coast; its spirit is **Zephyrine**; borne by **Skarn Stormbearer** |
 | Tide | Flame | sea, rivers, marsh, rain, and cold water's other faces: frost and ice | Tide shard: sings under the Wraithmoor barrows; borne by **Azura Deepstar** |
 | Light | Shadow | sun, dawn, bells, lamps, glass and lenses, oaths and saints | Light shard: fell among the Ember Groves; borne by **Aurex Lightsworn** |
 | Shadow | Light | night, moths and dreams, graves and the dead, mirrors, the Hollow-touched | Shadow shard: in the Black Fens; borne by **Kaelith Shadowborne**, the drowned thing that learned to walk |
@@ -74,7 +74,7 @@ Rules:
 | **Hall of Echoes** (dungeon) | a hall where the echoes of past champions train the living | in Ashgrave Pass, among the mourners' graves (Ashgrave scenery) |
 | **Sigil Forge** (dungeon) | the Pyre guard's forge, where gear is struck with set marks | at the Last Pyre (Last Pyre scenery) |
 | **The Arena** | a sparring ground for rival teams; no story place | (none) |
-| **The Abyss** | the dark under the Hollow's cavern; Morwenna's realm | beneath Hollow Deep **(proposal: confirm)** |
+| **The Abyss** | the dark under the Hollow's cavern; Morwenna's realm | beneath Hollow Deep |
 
 ## 4. Factions and orders
 
@@ -82,7 +82,7 @@ Rules:
 |---|---|---|
 | **The Hollow** | the enemy: people and creatures emptied of their names | Made in the cavern under Hollow Deep. A Hollow who **remembers its name** can turn (Malachar, Umbra, Marrow, Nocturne, Bastian, Grimsby). That is why Hollow-touched heroes exist and why some skills carry the word "Hollow". |
 | **The Usurper** | the Hollow's current king; Act II's villain | Threw down the true Hollow King, **Vex Hollowking**, who now fights beside you for his crown (owner decision 2026-12-03). Unnamed for now **(proposal: name)**. |
-| **The Sigil Bearers** | Pyrrhus, Kaelith, Azura, Aurex, Gale Stormbearer | One per shard. Merrit is their squire. |
+| **The Sigil Bearers** | Pyrrhus, Kaelith, Azura, Aurex, Skarn Stormbearer | One per shard. Merrit is their squire. |
 | **The Pyre guard** | keepers of the Last Pyre | Gideon (commander), Ignis and Ansel (priests and censer monks), Juno (fire dancer), Ember Tallow (candle-warden), Kasimir (brander), Vaelith (the Pyre's living flame, burned and reborn). |
 | **The dawn wardens** | Aurelia's shield order | first into every breach |
 | **The light-guard** | road knights | Lumen Varro and his sister Rhea ("Lumen-Kin" is her guard name) |
@@ -120,8 +120,8 @@ and the beast-folk: **bear-folk**, **hare-folk**, **goat-folk**, **turtle-folk**
 
 **Kharvok the Ashen Titan** is a hunched basalt colossus with an open molten heart, asleep in the caldera above
 Ashgrave Pass. It is **not Hollow** and cannot be killed; each day heroes beat it back before it wakes fully, which is
-why it is a daily boss with limited tries and damage tiers. Its element changes with the day **(proposal: "its
-heart-fire drinks whichever shard-wind blows that day")**. Heroes tied to it: Kharra Titanborn, Cinder Vale (Titan's Scar),
+why it is a daily boss with limited tries and damage tiers. Its element changes with the day: its
+heart-fire drinks whichever shard-wind blows that day (the Titan screen says so). Heroes tied to it: Kharra Titanborn, Cinder Vale (Titan's Scar),
 Ilsabet Cometheart, Vorgrim Ashscale.
 
 Text rules for the Titan: it is "the Titan" or "Kharvok", never Hollow; it is beaten back, never slain (audit C-17);
@@ -134,12 +134,20 @@ Orchard. **Ashmira Emberseed** (Flame) is the first. Her two forms, Orchard Ward
 an ember tree: the slow fire that ripens fruit and the open blaze. Owner decision 2026-12-03: keep the tier name and the
 forms and make them ours through this story. Full hook: [ORCHARD_HOOK.md](ORCHARD_HOOK.md).
 
+**Canon (hook A, 2026-12-05):** the Orchard keeps the names the Hollow took. Its ember trees burn without consuming, and each
+fruit holds a name the fire caught as it fell. The Hollow cannot see anything that still has its name, so the Orchard
+hides in plain sight inside the Ember Groves; the dawn watch has guarded its edge for three hundred years without
+knowing. Ashmira, its warden in the first Sigil war, gave up her own name to hide it. Every Mythical Seed is a kept
+name; a hundred of them grow her back. The Orchard's ten groves are, in order: The Gate, The Testing Trees, The Smoke
+Edge, The Small Names, The Old Crowns, The Scratched Tree (her name, carved out), The Watch Wall, The Returning, The
+Heart, The Warden. Their lines are `Game.GroveLore` (Core/Orchard.cs).
+
 ## 9. Login calendar milestone heroes
 
 The login calendar (retention stage R2, `docs/sigilbound/design/RETENTION.md` decision D1) gives five heroes on fixed
 logged-in days. They are ordinary roster heroes, so their canon is their own story; nothing about the calendar changes it.
 Calendar text may call a milestone hero by name, rarity, element and role, plus at most the one-line identity below
-(proposal K-01 in FIX_LIST.md until the owner approves banner lines). Tests~ `LoreTests` checks this list against the
+(banner lines wait for retention R2, FIX_LIST.md K-01). Tests~ `LoreTests` checks this list against the
 roster and, once R2 is merged, against `Calendar.Milestones`.
 
 | Day | Hero | Identity (from their story) |
@@ -245,6 +253,9 @@ element word is known; anything else capitalized mid-sentence in a chapter line 
 - term: Titan
 - term: Kharvok
 - term: Mythical Seed
+- term: Mythical Seeds
+- term: Seeds
+- term: Essence
 - term: Mythical
 - term: Act I
 - term: Act II

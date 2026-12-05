@@ -161,7 +161,7 @@ A tall dryad whose skin is dark bark split by glowing ember veins, with charred 
 - **Kit:** custom: tall oval shield woven from ember-wood branches, leaves still smouldering; custom: short bronze billhook (weapon: bronze billhook)
 - **Signature:** a woven ember-wood shield whose leaves never stop smouldering
 - **Pose and effects:** shield braced, leaf cape blown back; drifting glowing leaves, ember-lit cape edge, flame rim
-- **Story:** The tree-spirit of the oldest ember tree. When a Light shard fell among the groves and set them alight, she stepped out of her trunk to keep the fire from reaching the villages.
+- **Story:** The tree-spirit of the oldest ember tree. When a Light shard fell among the groves and set the smouldering trees ablaze, she stepped out of her trunk to keep the fire from reaching the villages.
 - **3D build:** Regular female with skin painted as dark bark. Custom bark plates are rigid per bone, with ember veins on the glow mask. The twig crown is alpha cards. The leaf cape uses 4 secondary bones.
 
 | Skill | Target | Power | Cooldown | Effects |
@@ -466,12 +466,12 @@ A bearded whaler in a navy jersey and knit cap with a coil of rope at his hip. H
 - **Signature:** a barbed harpoon tied to a coil of rope he reels back after every throw
 - **Pose and effects:** harpoon raised overhead, rope taut; water splash and a rope-line trail
 - **Story:** Saltreach's best whaler stayed ashore when the Hollow filled the docks. He throws at them now, and reels them in.
-- **3D build:** Peasant set as a navy jersey and cream oilskin trousers. Polearm clips. The rope coil is rigid on Socket_Hip; on Reel In a VFX line connects the target to the hand.
+- **3D build:** Peasant set as a navy jersey and cream oilskin trousers. Polearm clips. The rope coil is rigid on Socket_Hip; on Haul Aboard a VFX line connects the target to the hand.
 
 | Skill | Target | Power | Cooldown | Effects |
 |---|---|---|---|---|
 | Harpoon Jab | one enemy | 1.0 x ATK | basic | - |
-| Reel In | one enemy | 1.3 x ATK | 3 | Pull (15% meter) |
+| Haul Aboard | one enemy | 1.3 x ATK | 3 | Pull (15% meter) |
 
 ### Morag Kelpwright, the Tide-Gatherer
 

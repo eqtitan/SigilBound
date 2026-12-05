@@ -13,6 +13,26 @@ Already fixed in PR #90 (owner decisions 2026-12-03): short names skip titles (C
 (C-02), Tallow Firth is Firth Lowwick (C-03), the Act II intro matches chapters 12-15 (C-04), the cooldown tip (M-01),
 the Codex header (M-02), and the hero-story clashes C-05 and C-06.
 
+## Decided and done (2026-12-05)
+New rule from the lead: agents decide fixes that fit the existing story, and the owner gives one GO / NO-GO on the final
+text before it ships. Done in this PR, with What's New lines in "Story fixes":
+- **HOOK, K-02:** hook A, all five beats (14-6 pop-up, Orchard header, ten grove names and lines, the awakening line,
+  Ashmira's story in ROSTER.md). Canon is in LORE_BIBLE.md section 8.
+- **M-07, P-03, M-08 (text):** the Titan's moves read from the player's side (`SkillText.DescribeFoe`). The Titan screen
+  explains its daily element ("its heart-fire drinks whichever shard-wind blows that day"). Heartfire Torrent pours
+  "molten fire and choking fumes", so Poison fits. Whether Poison should become Burn stays with the mechanics owner.
+- **C-07, C-08, C-16, C-17:** Roadwarden, End of Act I ("Clear Act I (chapter 10)"), "Discover 24 heroes", Titan Breaker.
+  Ids, goals and rewards are unchanged. The web text is kept in `Game.AchievementWebText`, so the parity test still checks every other field.
+- **N-04, N-01:** Skarn Stormbearer and Vesper Nightrook (ids unchanged, so saves are safe).
+- **N-02:** Crusk "Tidal Drag", Jory "Haul Aboard", Hartwin "Hoofstrike". "Breakwater Drag" was dropped because Perrin
+  already has "Breakwater", and "Antler Toll" because four skills already use "Toll". Corvan and Pike keep theirs:
+  Corvan is one of the 24 heroes pinned to the web game.
+- **C-11, C-12, C-13, C-14, C-15, T-01, M-04, M-05, N-06, P-01:** done as proposed, in every copy of each story.
+- **Kept on purpose:** M-03 Nyx's "Vanish" (Nyx is pinned to the web game; the skill text explains it), O-02 "Skill
+  Tome" (a big rename across shop, quests and calendar; revisit before the store launch), O-03 "Black Gate", P-02 (the
+  Usurper stays unnamed until the Storm Coast boss has a face).
+- **Still open:** K-01, milestone banner lines (after retention R2 merges); K-03, Gloam's story into the concept data.
+
 ## Tier 1: players see it often, or it misleads them
 
 | Rank | Id | What's wrong | Where players see it | Proposed fix | Cost |

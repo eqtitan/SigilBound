@@ -1670,3 +1670,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a scan that reports "0 problems" also proves what it covered: count against the roster, not against the files it happened to read. A new hero data file is added to LoreTests.ConceptStories in the same PR. A test that depends on code from an unmerged PR reads it by reflection and prints INFO until it exists. In this session the Bash tool rewrote `\` in heredocs, which silently broke the regexes in generated scripts; scripts with backslashes are written with the Write tool.
 - Related: L164, L001
 - Evidence: unity/Tests~/LoreTests.cs (PendingStory, RunPages, RunTieIns); docs/sigilbound/story/FIX_LIST.md; docs/sigilbound/story/lore/README.md
+
+## L166 - An audit's proposed rename clashed with a name already in the game, and two fixes were pinned to the web game
+- Status: solved
+- Systems: story, tests
+- Symptom: building the decided story fixes, the audit's proposal to rename Crusk's "Undertow" to "Breakwater Drag" would have clashed with Perrin's "Breakwater", and "Antler Toll" would have been the fifth "Toll" skill. Nyx's "Vanish" and Corvan's "Undertow" can't be renamed at all: they belong to the first 24 heroes, which are pinned to the web game's fixtures. Achievement text was pinned the same way.
+- Cause: the proposals were written against the clash they fixed, not against the whole list of 449 skill names. Which heroes and texts are web-pinned is known only to ExtrasTests and ParityTests, not to the people writing story text.
+- Fix: renames checked against every skill name (Tidal Drag, Haul Aboard, Hoofstrike). In each clash the non-pinned hero was renamed. LoreTests now fails if two heroes share a skill name, ignoring spaces and case. Unity-only achievement text keeps the web strings in `Game.AchievementWebText`, and ExtrasTests compares the fixture against those, plus a check that each entry really changes its text.
+- Prevention: before proposing a name, grep it against GameData (skill names, hero names) and run `dotnet run -c Release -- lore`. Don't rename anything belonging to GameData.Classic (the first 24 heroes) or achievement text without a parity plan. A Unity-only text change to web-pinned data goes through an explicit web-text map, never by loosening the parity check.
+- Related: L164, L165
+- Evidence: unity/Tests~/LoreTests.cs (skill-name check); unity/Assets/Sigilbound/Core/Extras.cs AchievementWebText; docs/sigilbound/story/FIX_LIST.md "Decided and done"

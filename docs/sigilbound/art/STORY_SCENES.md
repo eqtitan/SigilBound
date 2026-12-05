@@ -415,7 +415,7 @@ wagon bed.
 ### 11. Saltreach Harbor — saltreach harbor (act 2)
 
 > *Saltreach's lamps still burn, but the docks are full of Hollow. A street urchin swears the Flame shard
-> sleeps in the old lighthouse.*
+> sleeps in the old lighthouse, and that someone guards it.*
 
 **Route**
 

@@ -27,12 +27,13 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 L150 L158 L159 L163 |
 | tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 |
-| story | lore bible (docs/sigilbound/story/LORE_BIBLE.md), chapter lines, hero names and stories, LoreTests, lore pages (story/lore/), the ranked fix list (story/FIX_LIST.md) | L164 L165 |
+| story | lore bible (docs/sigilbound/story/LORE_BIBLE.md), chapter lines, hero names and stories, LoreTests, lore pages (story/lore/), the ranked fix list (story/FIX_LIST.md) | L164 L165 L166 |
 
 ```mermaid
 graph LR
   L128 --> L164[L164 titles shown as names; one story in five copies]
   L164 --> L165[L165 story scan missed creatures.json and ROSTER-only stories]
+  L165 --> L166[L166 proposed rename clashed; web-pinned names]
   L148 --> L152[L152 all-shapes gate: bars without room, Titan waist crop]
   L005 --> L153[L153 licence seat flake vs token noise]
   L153 --> L155[L155 workflow token starts no runs]

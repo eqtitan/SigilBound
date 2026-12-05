@@ -284,7 +284,7 @@ A tall orange robe with a big round sun disc behind her head. Staff held diagona
 
 *Legendary · Flame · Attack · male* · Skills: Pyre Brand, Cinder Rain, Last Pyre
 
-A dark regal figure with fire for hair and two great burning wings. Floating slightly, wings half open, sword lowered to one side. The last keeper of the Pyre, burned and reborn. In battle: Cinder Rain: the wings beat and embers rain on enemies; Last Pyre engulfs the sword in a white-hot column.
+A dark regal figure with fire for hair and two great burning wings. Floating slightly, wings half open, sword lowered to one side. The Pyre's living flame, burned and reborn. In battle: Cinder Rain: the wings beat and embers rain on enemies; Last Pyre engulfs the sword in a white-hot column.
 
 - **Palette:** `#3a1010` main, `#24100a` secondary, `#ffb020` accent, `#c87a30` metal, `#e8553a` glow
 - **Body:** male, height 1.06, bulk 1.0, head 1.0; skin fair; hair custom:living flame hair (emissive, animated) `#ff5a2a`; facial hair none
@@ -296,7 +296,7 @@ A dark regal figure with fire for hair and two great burning wings. Floating sli
 
 *Legendary · Shadow · Attack · female* · Skills: Abyssal Touch, Crown of Night, Drown in Dark
 
-A tall black gown with a jagged crown hovering in the air above her head. Orb held out at shoulder height, head tilted, gown tendrils drifting. A queen of the abyss who wants the Sigil's dark half for herself. In battle: Crown of Night drops dark rings that stun; Drown in Dark swallows the target in a black water sphere.
+A tall black gown with a jagged crown hovering in the air above her head. Orb held out at shoulder height, head tilted, gown tendrils drifting. A queen of the abyss who wants the Shadow shard for herself. In battle: Crown of Night drops dark rings that stun; Drown in Dark swallows the target in a black water sphere.
 
 - **Palette:** `#1a0f24` main, `#3a1a50` secondary, `#a050ff` accent, `#8a8aa0` metal, `#9a5ae8` glow
 - **Body:** female, height 1.06, bulk 0.95, head 1.0; skin pale; hair Hair1 `#120a1a`; facial hair none
@@ -308,7 +308,7 @@ A tall black gown with a jagged crown hovering in the air above her head. Orb he
 
 *Legendary · Light · Support · female* · Skills: Bell Toll, Seventh Bell, Requiem
 
-A bell-shaped ivory robe with a ring of bells floating over her head. Hand-bell raised, ready to ring, robe flared. The bell-saint whose seventh bell, it is said, can wake the fallen. In battle: Seventh Bell rings a gold shockwave that heals; Requiem rings all seven halo bells in turn.
+A bell-shaped ivory robe with a ring of bells floating over her head. Hand-bell raised, ready to ring, robe flared. The bell-saint whose seventh bell, it is said, can make the weary stand again. In battle: Seventh Bell rings a gold shockwave that heals; Requiem rings all seven halo bells in turn.
 
 - **Palette:** `#f4eee0` main, `#d8c8a8` secondary, `#ffd870` accent, `#e8c060` metal, `#e8c23a` glow
 - **Body:** female, height 1.02, bulk 0.95, head 1.0; skin fair; hair Hair1 `#fff4d8`; facial hair none
@@ -450,7 +450,7 @@ A barefoot diver with a polearm whose blade curls over like a breaking wave. Gla
 - **Props:** wave-curl glaive (blade curls like a breaking wave); pearl headband; shell anklets
 - **Signature:** A glaive blade shaped like a curling wave.
 
-#### Vesper Gloam, the Beaked Thief
+#### Vesper Nightrook, the Beaked Thief
 
 *Rare · Shadow · Attack · female* · Skills: Gloom Cut, Poisoned Edge, Nightfall Feint
 
@@ -502,7 +502,7 @@ A round, grey-feathered healer with a pole over her shoulder and a copper kettle
 
 *Rare · Shadow · Defense · male* · Skills: Gate Strike, Penumbra Ward, Black Gate
 
-A dark warden with a crescent-shaped shield and an oversized key in his fist. Shield across the body, key resting on the shoulder. The Bellspire gatekeeper sworn to the dark side of the Sigil. In battle: Penumbra Ward: a violet eclipse ring closes around him; Black Gate slams down a gate of shadow.
+A dark warden with a crescent-shaped shield and an oversized key in his fist. Shield across the body, key resting on the shoulder. The Bellspire gatekeeper sworn to keep the Shadow shard's secrets. In battle: Penumbra Ward: a violet eclipse ring closes around him; Black Gate slams down a gate of shadow.
 
 - **Palette:** `#2a2a3a` main, `#1a1a28` secondary, `#c0c0d8` accent, `#8a8aa0` metal, `#9a5ae8` glow
 - **Body:** male, height 1.02, bulk 1.05, head 1.0; skin pale; hair SlickBack `#1a1a1a`; facial hair none
@@ -974,7 +974,7 @@ A floating wind spirit whose hair streams into wind. Floating a hand above the g
 
 *Legendary · Light · Hp · female* · Skills: Sun Hammer, Dawn Vigil, Saint's Light
 
-A golden saint with a rising-sun half-disc behind her back. Hammer head down on the ground, both hands on the haft, arc glowing behind. The sun-saint who kept the first Sigil shard. In battle: Dawn Vigil: a small sunrise rises behind each ally (revive mark); Saint's Light pours warm gold rays.
+A golden saint with a rising-sun half-disc behind her back. Hammer head down on the ground, both hands on the haft, arc glowing behind. The sun-saint who kept the Light shard safe through the first Sigil war. In battle: Dawn Vigil: a small sunrise rises behind each ally (revive mark); Saint's Light pours warm gold rays.
 
 - **Palette:** `#f0d890` main, `#c89040` secondary, `#8ac0f0` accent, `#e8c060` metal, `#e8c23a` glow
 - **Body:** female, height 1.08, bulk 1.1, head 1.0; skin brown; hair Hair1 `#f8e8b0`; facial hair none
@@ -1012,7 +1012,7 @@ A wild-haired witch cracking a long green vine covered in thorns and roses. Vine
 
 *Common · Tide · Defense · male* · Skills: Harbor Bash, Breakwater
 
-A harbour guard with a hat sporting two gull wings and a tall narrow oar blade as his shield. Oar blade held upright in front like a door, cudgel ready, wings on the hat flaring. A harbour guard of Saltreach, the new act's port city. In battle: Breakwater: a low wave wall rises before allies and becomes a blue shield; Harbor Bash splashes seawater.
+A harbour guard with a hat sporting two gull wings and a tall narrow oar blade as his shield. Oar blade held upright in front like a door, cudgel ready, wings on the hat flaring. A harbour guard of Saltreach who has never once been late for a watch. In battle: Breakwater: a low wave wall rises before allies and becomes a blue shield; Harbor Bash splashes seawater.
 
 - **Palette:** `#3a6a8a` main, `#e8e0c0` secondary, `#f0b040` accent, `#a07a50` metal, `#3a8ee8` glow
 - **Body:** male, height 1.0, bulk 1.05, head 1.0; skin tan; hair SimpleParted `#3a2a1a`; facial hair none
@@ -1044,7 +1044,7 @@ A young squire with a shield too big for him on his back and scrolls fluttering 
 - **Props:** short shining sword; parchment sash with wax-sealed oath scrolls; his master's oversized kite shield strapped on his back; too-big pot helm
 - **Signature:** A parchment sash of oath scrolls and a borrowed shield on his back.
 
-#### Sienna Firethorn, the Ember-Grove Archer
+#### Sienna Firethorn, the Fire-Watch Archer
 
 *Rare · Flame · Attack · female* · Skills: Ember Arrow, Grove Volley, Heartshot
 
@@ -1224,7 +1224,7 @@ A white-gold knight with wings of light and a huge glowing greatsword. Greatswor
 - **Props:** greatsword of light, longer than his body; gold halo; radiant wings of light (alpha-clip feathers); lion pauldron
 - **Signature:** Radiant wings and a greatsword of light.
 
-#### Gale Stormbearer, Bearer of the Gale Shard
+#### Skarn Stormbearer, Bearer of the Gale Shard
 
 *Legendary · Gale · Defense · male* · Skills: Gale Bash, Storm Aegis, Tempest
 

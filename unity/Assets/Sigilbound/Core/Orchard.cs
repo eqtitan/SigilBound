@@ -107,6 +107,31 @@ namespace Sigilbound.Core
             return AddHero(MythicalId);
         }
         public static string SeedName(int n = 1) => n == 1 ? "Mythical Seed" : "Mythical Seeds";
+
+        // The Orchard's story (docs/sigilbound/story/ORCHARD_HOOK.md, hook A: the Orchard keeps the names the Hollow took).
+        // Shown on the "A secret path opens" pop-up after 14-6, the Orchard header, each grove (name on the card, line in the
+        // open grove) and the awakening. Tests~ LoreTests scans these against the lore bible.
+        public const string OrchardRevealText = "Past the Ember Groves, a fire that never consumes has hidden an orchard. Win its 100 stages: each first win frees a Mythical Seed, and 100 Seeds grow back a hero no shard can summon.";
+        public const string OrchardIntroText = "The Orchard keeps the names the Hollow took. Each stage's first win frees a Mythical Seed; 100 Seeds awaken Ashmira Emberseed, its lost warden.";
+        public const string AwakenText = "Ashmira Emberseed wakes in the Orchard she hid. She gave her name to keep it safe; a hundred kept seeds gave it back.";
+        public static readonly string[] GroveNames =
+        {
+            "The Gate", "The Testing Trees", "The Smoke Edge", "The Small Names", "The Old Crowns",
+            "The Scratched Tree", "The Watch Wall", "The Returning", "The Heart", "The Warden",
+        };
+        public static readonly string[] GroveLore =
+        {
+            "The fire parts for you and closes behind. Red fruit hangs in the smoke, warm as a held hand.",
+            "The Orchard's own fire tries every stranger. Win, and a seed splits open with a whisper, like a name said in sleep.",
+            "Hollow scratch at the edge of the trees, drawn by the opening. They cannot see the Orchard; they only smell what it keeps.",
+            "Here the seeds are tiny: a child's name, a shepherd's, a dog's. The Orchard keeps them all the same.",
+            "Older trees, older names. Some of them were crowned once, before the Hollow emptied them.",
+            "One tree has no fruit at all. A single word was carved in its bark, then carved out again.",
+            "The dawn watch stands just outside these trees and has never once looked in. Three hundred years is a long time to guard a door you cannot see.",
+            "A few seeds glow brighter than the rest. Their names were remembered, and their owners came back for them.",
+            "The trees lean inward, toward a gap in the fire shaped like a woman. It has been waiting a long time.",
+            "The last seeds are hers. Win them, and the Orchard can say her name again: Ashmira.",
+        };
     }
 
     // Where the Orchard screen's parts sit (Client/OrchardScreen.cs draws them at these heights), and how far it scrolls on
@@ -118,8 +143,11 @@ namespace Sigilbound.Core
         public static float CardBottom(float tap) => CardTop(tap) + 92 + tap;
         // Each stage tile with its best time on its own line under it (stage 12 art gate: the time sat on the tile's frame).
         public const float TileGap = 20;
-        public static float OpenGroveH(float tap) => 64 + 2 * (tap + TileGap);
-        public static float Content(float tap, int groves) => CardBottom(tap) + Gap + groves * Row + 2 * (tap + TileGap) + 80;
+        // The open grove's story line (Game.GroveLore) sits between its header and its tiles: three lines of 11 pt at the
+        // narrowest phone width.
+        public const float LoreH = 50;
+        public static float OpenGroveH(float tap) => 64 + LoreH + 2 * (tap + TileGap);
+        public static float Content(float tap, int groves) => CardBottom(tap) + Gap + groves * Row + LoreH + 2 * (tap + TileGap) + 80;
         // The grove holding the next stage, and the order the screen draws the groves in: that one first, under the Seeds card.
         public static int CurrentGrove(int cleared) => Math.Max(0, Math.Min(Game.OrchardStages / Game.OrchardBossEvery - 1, cleared / Game.OrchardBossEvery));
         public static int[] GroveOrder(int current, int groves) => new[] { current }.Concat(Enumerable.Range(0, groves).Where(g => g != current)).ToArray();

@@ -62,7 +62,7 @@ new mechanics apart from the `anchor` and `net` kit.
 | `isla` | Isla Fenlight | Common | Light | Support | hooded | long_hair, bell | Small Heal and SpdUp on all allies | Saltmarsh chapel bell-ringer. |
 | `dunstan` | Dunstan Oaken | Rare | Gale | Defense | monarch | helm, shield, cape | Taunt; DefUp on allies | Old shield-captain of the Thornwick militia. |
 | `marisol` | Marisol Wavecrest | Rare | Tide | Attack | adventurer | ponytail, trident | AoE hit; Slow | Drowned Mill pearl diver turned raider of the Hollow. |
-| `vesper` | Vesper Gloam | Rare | Shadow | Attack | hooded | mask, daggers | Poison; DefDown | Thief who works the Hollow Deep's edges. |
+| `vesper` | Vesper Nightrook | Rare | Shadow | Attack | hooded | mask, daggers | Poison; DefDown | Thief who works the Hollow Deep's edges. |
 | `brega` | Brega Ironmoss | Rare | Tide | Defense | monarch | helm, shield, beard | Shield and Taunt on self; AoE Slow | Mill-lock keeper in barnacled plate. |
 | `fennick` | Fennick Sootpaw | Rare | Flame | Support | adventurer | bandana, candle | Poison on hit and on all enemies; AtkUp and Heal on all allies | Ashgrave firework maker. |
 | `orla` | Orla Greywater | Rare | Tide | Hp | hooded | long_hair, staff, robe | Heal and Regen on all allies | Marsh healer who brews from river weed. |
@@ -122,7 +122,7 @@ revive effect, a heal when an ally falls, and damage that grows with HP lost.
 | `nocturne` | Nocturne | Legendary | Shadow | Attack | hooded | mask, katana, cape | DefDown on hit; AoE Stun; Execute below 30% HP | The Hollow's first champion, now its hunter. |
 | `aelira` | Aelira Tidecrowned | Legendary | Tide | Support | hooded | crown, orb, robe, cape | Big team Heal with Shield and Cleanse; team Turn Meter, AtkUp and DefUp | Queen of the Sunken Cathedral. |
 | `zephyrine` | Zephyrine | Legendary | Gale | Attack | adventurer | ponytail, katana, cape | Slow on hit; AoE that speeds up allies; a four-hit flurry | Wind spirit bound to the Sigil's Gale shard. |
-| `solenne` | Solenne Dawnborn | Legendary | Light | Hp | monarch | halo, crown, hammer, cape | Team Revive (back at 30% HP, once); team Regen and Shield while she Taunts | Sun-saint who kept the first Sigil shard. |
+| `solenne` | Solenne Dawnborn | Legendary | Light | Hp | monarch | halo, crown, hammer, cape | Team Revive (back at 30% HP, once); team Regen and Shield while she Taunts | Sun-saint who kept the Light shard safe through the first Sigil war. |
 | `nell` | Nell Shadowgrass | Common | Shadow | Attack | hooded | mask, hook | Poison on hit; a big Slowing snare | Reed-cutter of the black fens. |
 | `briar` | Briar Wildroot | Rare | Gale | Attack | hooded | braid, whip | Two Poison hits; a big Slowing whip; AoE Poison | Thorn-witch of the deep wood. |
 
@@ -135,7 +135,7 @@ final ally. This phase needs the new chapters first (a separate campaign step).
 | Id | Name | Rarity | Element | Role | Body | Look and kit (* = new kit piece) | Mechanic hook | Concept |
 |---|---|---|---|---|---|---|---|---|
 | `wick` | Saint Wick of the Lamps | Legendary | Flame | Support | adventurer | halo, candle, cape | Burn on hit; big team Heal with Shield and Cleanse; team Turn Meter, AtkUp and DefUp | The urchin who lit the city lamps, grown into the keeper of the Flame shard's hearth. |
-| `perrin` | Perrin Gullsby | Common | Tide | Defense | adventurer | bandana, shield | Slow on hit (small chance); small team Shield and DefUp | Harbour guard of the new act's port city. |
+| `perrin` | Perrin Gullsby | Common | Tide | Defense | adventurer | bandana, shield | Slow on hit (small chance); small team Shield and DefUp | Harbour guard of Saltreach who has never once been late for a watch. |
 | `loam` | Loam Bracken | Common | Gale | Defense | monarch | beard, shield | Team DefUp with a little Turn Meter | Farmer who held the gate with a plough-shield. |
 | `merrit` | Merrit Vellum | Common | Light | Attack | adventurer | spiky_hair, sword | May Strip on hit; a big hit | Squire to the Sigil Bearers. |
 | `calder` | Calder Stormglass | Epic | Light | Support | monarch | beard, lantern | AtkDown on hit; team Heal and SpdUp; team Turn Meter and AtkUp | Lighthouse keeper whose beam guides ships, and allies, home. |
@@ -152,7 +152,7 @@ final ally. This phase needs the new chapters first (a separate campaign step).
 | `pyrrhus` | Pyrrhus Sunderflame | Legendary | Flame | Defense | monarch | helm, horns, shield, hammer, cape | Burn on hit; team Shield and DefUp while he Taunts and Counters; AoE Stun | Bearer of the Flame shard. |
 | `kaelith` | Kaelith Shadowborne | Legendary | Shadow | Hp | hooded | veil, crown, orb, robe, cape | TmDrain on hit; Taunt and Regen on self; AoE TmDrain and DefDown | Bearer of the Shadow shard. |
 | `aurex` | Aurex Lightsworn | Legendary | Light | Attack | adventurer | halo, sword, cape | AtkDown on hit; AoE that may Strip; a big hit that raises his ATK | Bearer of the Light shard. |
-| `stormbearer` | Gale Stormbearer | Legendary | Gale | Defense | monarch | helm, shield, spear, cape | Slow on hit; team Shield, DefUp and SpdUp while he Taunts; AoE DefDown | Bearer of the Gale shard. |
+| `stormbearer` | Skarn Stormbearer | Legendary | Gale | Defense | monarch | helm, shield, spear, cape | Slow on hit; team Shield, DefUp and SpdUp while he Taunts; AoE DefDown | Bearer of the Gale shard. |
 | `vex` | Vex Hollowking | Legendary | Shadow | Support | monarch | long_hair, horns, orb, cape | DefDown on hit; big team Heal with Shield, Cleanse, Turn Meter and AtkUp; AoE Stun and Strip | The Hollow's true king, thrown down by the usurper; an uneasy ally at the end. |
 
 ## 4. New mechanics (engine work, before the heroes that use them)
@@ -286,4 +286,4 @@ Heroes on their own creature rigs (`Core/Kit/Creatures.cs`, built by `unity/Tool
 | Id | Name | Rarity | Element | Role | Species | Lore |
 |---|---|---|---|---|---|---|
 | `vessa` | Vessa Silkmourne | Legendary | Shadow | Attack | spider-folk (elf upper body, eight legs) | The barrows of Wraithmoor hold more than dead kings. Vessa weaves the silk that binds the Hollow in their graves, and lately she has had to weave faster. |
-| `ashmira` | Ashmira Emberseed | Mythical | Flame | Support / Attack | horned orchard-keeper with a tail and cape; holds a pomegranate (form 1) or a flaming seed-blade (form 2) | The first Mythical hero, earned in the Ember Orchard (100 secret stages past 14-6, one Mythical Seed each), never summoned. Two forms: the Orchard Warden heals and cleanses; her ultimate Ripen heals, lays Revive and makes her the Ember Queen (attack skills, ATK +30%, DEF -15%) for 3 of her turns (docs/sigilbound/design/MYTHICAL.md, ASHMIRA_FORMS.md). |
+| `ashmira` | Ashmira Emberseed | Mythical | Flame | Support / Attack | horned orchard-keeper with a tail and cape; holds a pomegranate (form 1) or a flaming seed-blade (form 2) | The Orchard's warden gave her own name to hide it from the Hollow. A hundred kept seeds remember her back. The first Mythical hero, earned in the Ember Orchard (100 secret stages past 14-6, one Mythical Seed each), never summoned. Two forms: the Orchard Warden heals and cleanses; her ultimate Ripen heals, lays Revive and makes her the Ember Queen (attack skills, ATK +30%, DEF -15%) for 3 of her turns (docs/sigilbound/design/MYTHICAL.md, ASHMIRA_FORMS.md). |

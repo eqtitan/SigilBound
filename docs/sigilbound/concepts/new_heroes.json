@@ -518,7 +518,7 @@
   "signature": "a woven ember-wood shield whose leaves never stop smouldering",
   "pose": "shield braced, leaf cape blown back",
   "fx": "drifting glowing leaves, ember-lit cape edge, flame rim",
-  "story": "The tree-spirit of the oldest ember tree. When a Light shard fell among the groves and set them alight, she stepped out of her trunk to keep the fire from reaching the villages.",
+  "story": "The tree-spirit of the oldest ember tree. When a Light shard fell among the groves and set the smouldering trees ablaze, she stepped out of her trunk to keep the fire from reaching the villages.",
   "act": 2,
   "skills": [
    {
@@ -2006,7 +2006,7 @@
     "effects": []
    },
    {
-    "name": "Reel In",
+    "name": "Haul Aboard",
     "target": "Enemy",
     "mult": 1.3,
     "scale": "Atk",
@@ -2020,7 +2020,7 @@
     ]
    }
   ],
-  "notes_for_3d": "Peasant set as a navy jersey and cream oilskin trousers. Polearm clips. The rope coil is rigid on Socket_Hip; on Reel In a VFX line connects the target to the hand."
+  "notes_for_3d": "Peasant set as a navy jersey and cream oilskin trousers. Polearm clips. The rope coil is rigid on Socket_Hip; on Haul Aboard a VFX line connects the target to the hand."
  },
  {
   "id": "morag",
@@ -5255,7 +5255,7 @@
     ]
    },
    {
-    "name": "Undertow",
+    "name": "Tidal Drag",
     "target": "AllEnemies",
     "mult": 0.8,
     "scale": "Def",
@@ -5325,7 +5325,7 @@
   "act": 1,
   "skills": [
    {
-    "name": "Sunhammer",
+    "name": "Hoofstrike",
     "target": "Enemy",
     "mult": 0.1,
     "scale": "Hp",

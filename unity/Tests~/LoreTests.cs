@@ -105,12 +105,25 @@ static class LoreTests
         check(titled.Count == 0 && GameData.Hero("wren").ShortName == "Wren" && GameData.Hero("wick").ShortName == "Wick" && GameData.Hero("vaelith").ShortName == "Vaelith",
             "lore: short names skip titles (Sister Wren is Wren, Saint Wick is Wick)" + (titled.Count > 0 ? " - " + string.Join(", ", titled) : ""));
 
+        // skill names belong to one hero (audit N-02): no exact or near duplicates ("Sun Hammer" / "Sunhammer")
+        var skillDup = GameData.Heroes.SelectMany(h => h.Skills.Select(s => (h.Id, s.Name)))
+            .GroupBy(x => Regex.Replace(x.Name.ToLowerInvariant(), @"[^a-z]", "")).Where(g => g.Select(x => x.Id).Distinct().Count() > 1)
+            .Select(g => string.Join("/", g.Select(x => $"{x.Id} {x.Name}"))).ToList();
+        check(skillDup.Count == 0, "lore: no two heroes share a skill name (spaces and case ignored)" + (skillDup.Count > 0 ? " - " + string.Join("; ", skillDup) : ""));
+
         // texts to scan
         var texts = new List<(string src, string text)>();
         for (int c = 0; c < GameData.ChapterStory.Length; c++) texts.Add(($"chapter {c + 1}", GameData.ChapterStory[c]));
         texts.Add(("Act II intro", GameData.Act2Intro));
         foreach (var d in Trials.Dungeons) texts.Add(($"dungeon {d.Name}", d.Blurb));
         for (int i = 0; i < GameData.TitanMoveLore.Length; i++) texts.Add(($"titan move {i + 1}", GameData.TitanMoveLore[i]));
+        // the Ember Orchard's story (hook A): the 14-6 pop-up, the header, a line per grove, the awakening
+        texts.Add(("orchard reveal", Game.OrchardRevealText)); texts.Add(("orchard intro", Game.OrchardIntroText)); texts.Add(("orchard awaken", Game.AwakenText));
+        for (int i = 0; i < Game.GroveLore.Length; i++) texts.Add(($"grove {i + 1} {Game.GroveNames[i]}", Game.GroveLore[i]));
+        int groves = Game.OrchardStages / Game.OrchardBossEvery;
+        check(Game.GroveNames.Length == groves && Game.GroveLore.Length == groves && Game.GroveNames.Distinct().Count() == groves && Game.GroveNames.All(n => n.Length <= 18)
+              && Game.GroveLore[groves - 1].Contains(GameData.Hero(Game.MythicalId).ShortName),
+            $"lore: every Orchard grove has its own short name and a story line, and the last grove names {GameData.Hero(Game.MythicalId).ShortName} ({groves} groves)");
         var cdir = Path.GetDirectoryName(Find("docs/sigilbound/concepts/concepts.json") ?? "");
         int stories = 0;
         if (!string.IsNullOrEmpty(cdir)) foreach (var s in ConceptStories(cdir)) { texts.Add(s); stories++; }

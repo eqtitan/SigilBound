@@ -16,4 +16,4 @@ the coast road, the coast cliffs, the Hollow throne
 final storm; nowhere left to run
 
 ## Heroes from here
-Aveline Skyloom (`aveline`, Legendary Gale); Captain Hendrick Prowe (`hendrick`, Epic Tide); Gale Stormbearer (`stormbearer`, Legendary Gale); Hilde Windrose (`hilde`, Epic Gale); Liora Tidesinger (`liora`, Epic Tide); Ysabeau Galecutter (`ysabeau`, Epic Gale)
+Aveline Skyloom (`aveline`, Legendary Gale); Captain Hendrick Prowe (`hendrick`, Epic Tide); Skarn Stormbearer (`stormbearer`, Legendary Gale); Hilde Windrose (`hilde`, Epic Gale); Liora Tidesinger (`liora`, Epic Tide); Ysabeau Galecutter (`ysabeau`, Epic Gale)
