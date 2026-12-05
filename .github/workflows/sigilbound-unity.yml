@@ -706,10 +706,10 @@ jobs:
         run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/imgjs" jpeg-js@0.4.4 pngjs@7.0.0
       - name: Smoke tour (screenshot mode, headless; same run as tools/unity-shots.sh)
         id: smoke
-        # The per-commit tour took 10-13.5 minutes in November 2026 (pinned to the High tier since step 130; the run log
-        # prints its time) against the 25-minute limit; with the scene tour (workflow_dispatch input "scenes",
-        # -sbShotsScenes: 15 chapters x 3 stops + reveals + 2 Hard lairs) allow it up to 50.
-        timeout-minutes: 55
+        # The whole tour took 19 to 38 minutes on 2026-12-05 (median 28; runner speed and the number of clip heroes move it),
+        # against a 55-minute player limit, or 65 with the scene tour (workflow_dispatch input "scenes", -sbShotsScenes:
+        # 15 chapters x 3 stops + reveals + 2 Hard lairs). A proof's short tour takes about 2. The step may run 75.
+        timeout-minutes: 75
         env:
           SCENES: ${{ github.event_name == 'workflow_dispatch' && inputs.scenes && 'yes' || '' }}
           CLIP_HEROES: ${{ github.event_name == 'workflow_dispatch' && inputs.clip_heroes || '' }}
@@ -721,10 +721,13 @@ jobs:
           OUT="$PWD/unity-smoke"; rm -rf "$OUT" && mkdir -p "$OUT"
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           START=$(date +%s)
-          # 40 min: the clip tour measures a whole stage of heroes (up to 24, L128); 25 min cut stage 7 off mid-tour; the beat tour
-          # records two more segments since 2026-12-04 (basics + counters, the Titan: 26 s of game time at 60 steps a second)
-          EXTRA=(); LIMIT=2400
-          if [ -n "$SCENES" ]; then EXTRA=(-sbShotsScenes); LIMIT=3000; echo "Scene tour on"; fi
+          # 55 min (L226): the same tour takes 1.7x longer on GitHub's slowest runners than on its fastest (the fixed battle
+          # layout tour: 146 to 246 s on 2026-12-05), and 2400 s stopped a healthy tour minutes from its end (run
+          # 47567722779; the slowest passing one used 2274 s). The limit is only for a slow tour: a hung one is stopped far
+          # earlier by unity-run-watched.sh (main thread stalled: 4 minutes; tour stuck: 10). The clip tour measures up to 24
+          # heroes (L128) and the beat tour records three segments, so the length also moves with the change under test.
+          EXTRA=(); LIMIT=3300
+          if [ -n "$SCENES" ]; then EXTRA=(-sbShotsScenes); LIMIT=3900; echo "Scene tour on"; fi
           # Hero ids only (lower-case letters and commas): the value is passed to the player as one argument, never run.
           if [ -n "$CLIP_HEROES" ]; then
             if [[ "$CLIP_HEROES" =~ ^[a-z]+(,[a-z]+)*$ ]]; then EXTRA+=("-sbClipHeroes=$CLIP_HEROES"); echo "Clip tour heroes: $CLIP_HEROES"; else echo "::error::clip_heroes must be comma-separated lower-case hero ids"; exit 1; fi
@@ -738,7 +741,10 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh "$LIMIT" "$OUT" -- xvfb-run -a -s "-screen 0 1280x720x24" \
             "$BIN" -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-glcore \
             -logFile "$OUT/player.log" -sbShots="$OUT" "${EXTRA[@]}" || echo "player exited with $?"
-          echo "Smoke tour took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
+          TOOK=$(( $(date +%s) - START ))
+          echo "Smoke tour took $TOOK s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
+          # Growth shows before it fails: a tour past 80% of its limit is a warning on the run page.
+          if [ "$TOOK" -gt $(( LIMIT * 8 / 10 )) ]; then echo "::warning title=Smoke tour near its limit::The smoke tour took $TOOK s of its $LIMIT s limit ($(( TOOK * 100 / LIMIT ))%). A slow runner, or the tour has grown: shorten it or split it before it is cut off (L226)."; fi
           if bash tools/unity-smoke-check.sh "$OUT"; then
             echo "smoke=passed" >> "$GITHUB_OUTPUT"
           else

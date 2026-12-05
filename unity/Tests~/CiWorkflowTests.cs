@@ -181,6 +181,15 @@ static class CiWorkflowTests
         string gate = File.ReadAllText(Path.Combine(repo, "tools", "unity-smoke-check.sh"));
         check(gate.Contains("grep -q '^proof tour on' \"$SHOTS\"") && gate.Contains("[ \"$proof\" = 1 ] && wants=\"battle\"") && gate.Contains("^SBPROOF heroes=0:"),
             "ci workflow: the smoke gate asks a proof tour for its own lines only (no Titan), and still for the battle budget, poses and tear lines");
+        // The smoke tour's time limit (L226): room for GitHub's slowest runners, the step's own timeout above the player's
+        // limit, and a warning from 80% of the limit so growth shows before a tour is cut off.
+        string smokeStep = Job("linux-preview"); int ss = smokeStep.IndexOf("name: Smoke tour", StringComparison.Ordinal);
+        smokeStep = ss < 0 ? "" : smokeStep.Substring(ss, Math.Min(6000, smokeStep.Length - ss));
+        var lim = Regex.Match(smokeStep, @"EXTRA=\(\); LIMIT=(\d+)\n[^\n]*LIMIT=(\d+);"); var stepMin = Regex.Match(smokeStep, @"timeout-minutes: (\d+)");
+        int limMain = lim.Success ? int.Parse(lim.Groups[1].Value) : 0, limScenes = lim.Success ? int.Parse(lim.Groups[2].Value) : 0, stepLimit = stepMin.Success ? int.Parse(stepMin.Groups[1].Value) : 0;
+        check(limMain >= 3300 && limScenes >= limMain + 600 && stepLimit * 60 >= limScenes + 600 && stepLimit <= 90
+            && smokeStep.Contains("if [ \"$TOOK\" -gt $(( LIMIT * 8 / 10 )) ]; then echo \"::warning"),
+            $"ci workflow: the smoke tour may take {limMain} s ({limScenes} s with scenes) inside a {stepLimit}-minute step, and warns from 80% of its limit (L226)");
         string rb = Path.Combine(repo, ".github", "workflows", "sigilbound-rollback.yml");
         string rby = File.Exists(rb) ? File.ReadAllText(rb).Replace("\r\n", "\n") : "";
         check(rby.Contains("workflows: [\"Sigilbound Unity\"]") && rby.Contains("schedule:") && rby.Contains("cancel-in-progress: false") && rby.Contains("tools/release/auto-revert.mjs"),
