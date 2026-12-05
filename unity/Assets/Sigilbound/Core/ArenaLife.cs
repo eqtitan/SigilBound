@@ -31,7 +31,7 @@ namespace Sigilbound.Core
         public static readonly int[] PlantTris = { 4000, 8000, 12000, 12000 };
         public static readonly int[] CritterCap = { 0, 6, 10, 12 };
         // Drawn larger than life so they read from the battle camera on a phone (reviewer, build 47508590953).
-        public static float SizeOf(CritterKind k) => k == CritterKind.Butterfly ? 2.5f : k == CritterKind.Gull || k == CritterKind.Hawk ? 1.8f : 3f;   // ground creatures 3x: at 2x the salamanders and frogs could not be found
+        public static float SizeOf(CritterKind k) => k == CritterKind.Butterfly ? 2.5f : k == CritterKind.Gull || k == CritterKind.Hawk ? 1.8f : 2.5f;   // ground creatures 2.5x: at 2x they could not be found, at 3x a crab by the camera read as mushrooms
 
         static readonly Dictionary<string, LifeSpec> Specs = new Dictionary<string, LifeSpec>
         {
@@ -166,7 +166,7 @@ namespace Sigilbound.Core
                         }
                         else
                         {
-                            double cornerDeg = rng.Pick(rng.Range(200, 222), rng.Range(-42, -20)); if (rng.Next() < 0.4) cornerDeg = rng.Pick(rng.Range(140, 155), rng.Range(25, 40));
+                            double cornerDeg = rng.Pick(rng.Range(140, 158), rng.Range(22, 40));   // the back corners only: at the front corners a crab by the camera read as orange mushrooms cut by the screen edge
                             (x, z) = At(cornerDeg, rng.Range(1.15, 1.3)); range = 0.6;   // the floor's corners: not in the enemy line (bars) nor cut by the screen's sides (reviewer)   // just past the lane; the plants round it are cleared below (in the fringe they were hidden)
                             if (!Free(L, x, z, range)) continue;
                             y = L.Height((float)x, (float)z);
