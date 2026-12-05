@@ -240,6 +240,8 @@ graph LR
   L180 --> L207[L207 guessed limits failed the gate's own proof]
   L111 --> L208[L208 fit log saw one-line labels only; nav and buttons overflowed]
   L008 --> L211[L211 stale re-rig PRs split by hand: only Holt's floor fix survived the real build]
+  L164 --> L215[L215 stage-plan: which PRs merge together]
+  L122 --> L216[L216 tear check passed visible trim damage]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]
