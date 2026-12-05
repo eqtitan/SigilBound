@@ -1812,3 +1812,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: every part of the APK that a lane grows gets its own term in the estimate, not a share of a constant. PerfBudgetTests checks that the audio model stays within 25 % of the measured figure and that a new clip moves it. Refit AudioSize.Scale from the next real APK after an import-rule change, such as #122's 24 kHz beds (L080).
 - Related: L080, L178
 - Evidence: android job run 47474305681 (207 .resource files, 7,385,600 bytes); unity/Assets/Sigilbound/Core/AudioSize.cs; audio director's #138 report
+
+## L180 - Colour-blind palettes passed their tests while the battle showed a unit's element by colour alone in the Default palette
+- Status: open
+- Systems: ui, tests
+- Symptom: accessibility audit 2026-12-05: on every display shape the battle level badge is the only element cue on a unit, and in the Default palette Tide and Shadow are 3.7 apart (CIEDE2000) under deuteranopia, which reads as one colour. AccessibilityTests were green: they measure the optional palettes, and that menu chips keep their element icons.
+- Cause: the checks asked "are the colour-blind palettes far apart?", not "does every screen tell elements apart without colour?". A player who never opens Settings sees the Default palette, and the battle bar drew the element only as a badge colour.
+- Fix: open. Owner option O1 in docs/sigilbound/standards/ACCESSIBILITY_AND_L10N.md (element glyph or element shape on the badge).
+- Prevention: an accessibility check names the screens and asks for a non-colour cue on each (icon, shape or text), and it measures the Default palette too, not only the optional ones. A colour-only cue found in an audit goes on the owner's option list with its CVD numbers.
+- Related: L181, L142
+- Evidence: docs/sigilbound/standards/ACCESSIBILITY_AND_L10N.md A1; Client/BattleController.Bars.cs badge; smoke run 47474305681 matrix battle shots
+
+## L181 - The red-green palette made buff and debuff frames harder to tell apart: it moved one colour of the pair and not the other
+- Status: open
+- Systems: ui
+- Symptom: status icon frames are gold (buff) or Palette.Bad (debuff). They are 13.5 apart under deuteranopia in the Default palette, and only 8.2 in the Red-green palette, the setting meant to help.
+- Cause: the palette swaps Bad from red to orange, but Gold is a fixed chrome colour and sits close to that orange. The palette tests measure each palette table's own colours (elements, rarity, gear, good vs bad), never a palette colour against the fixed colours it is drawn next to.
+- Fix: open. Owner option O2 (a shape cue on debuff frames, plus a cooler buff frame in the Red-green palette).
+- Prevention: when a palette changes a colour, check every pair it is drawn with, fixed chrome colours included. A colour-blind mode must never lower a distance it was meant to raise.
+- Related: L180
+- Evidence: docs/sigilbound/standards/ACCESSIBILITY_AND_L10N.md A2; Client/BattleController.Bars.cs:372; Core/Accessibility.cs GoodBadHex

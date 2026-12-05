@@ -68,6 +68,7 @@ namespace Sigilbound.Client
             Quality.I.Apply();
             Quality.Notice = Toast; // thermal fallback messages
             Access.Warm();          // Settings > Accessibility (device preferences)
+            Lang.Warm();            // the language: English until translations ship (Core/Loc.cs)
             Vfx.ShakeSetting = () => Access.Shake; // Settings > Accessibility: Screen shake, off with Reduce motion
             PerfOverlay.Sync();     // debug FPS / draw-call overlay, if turned on in Settings
             Vfx.Create(Arena.Cam);
