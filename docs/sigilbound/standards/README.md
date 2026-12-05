@@ -15,3 +15,6 @@ Rules every area shares:
 - **Measure what can be measured** and gate on it; keep a written allowlist that only shrinks while an area is brought up.
 - **Matched before/after** for every change; no visible gain means no change.
 - **Never claim a fix** a tester can still see (L010).
+- **Score a gate before changing it.** A new check or threshold for the hero gates is run on the labelled real cases
+  (`node tools/release/gate-eval.mjs`, `tools/release/gate-eval/README.md`) three times and kept only if it catches more
+  with no more false alarms, or the reverse (L164).
