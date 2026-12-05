@@ -15,6 +15,15 @@ static class ResultsTimersTests
         var g = new Game(new SaveData()) { Now = () => now };
         g.StartWith(GameData.Starters[0]);
 
+        // Owner decision tomes-week1 (option A): 1 Skill Tome on each Act I boss first clear, never on a replay, never in Act II.
+        {
+            int tomes = Enumerable.Range(0, GameData.ClassicStages).Sum(i => Game.StageRewards(i, true).Tome);
+            bool replays = Enumerable.Range(0, GameData.TotalStages).All(i => Game.StageRewards(i, false).Tome == 0);
+            bool act2 = Enumerable.Range(GameData.ClassicStages, GameData.TotalStages - GameData.ClassicStages).All(i => Game.StageRewards(i, true).Tome == 0);
+            bool bossesOnly = Enumerable.Range(0, GameData.ClassicStages).All(i => Game.StageRewards(i, true).Tome == (Game.IsBossStage(i) ? 1 : 0));
+            check(tomes == 10 && replays && act2 && bossesOnly, $"rewards: 1 Skill Tome on each Act I boss first clear, 10 in all, none on replays or in Act II (got {tomes})");
+        }
+
         // ---------- best times ----------
         string key = BestTimes.Orchard(9);
         var a = g.RecordTime(key, 92.04, 16187, "ulfgar,morwenna");

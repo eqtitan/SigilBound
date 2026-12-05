@@ -41,6 +41,7 @@ namespace Sigilbound.Client
         bool IsTitan => _spec.Mode == BattleMode.Titan;
         public BattleMode Mode => _spec?.Mode ?? BattleMode.Stage;
         public bool InProgress => _b != null && !_finished;
+        bool _telQuit;   // this battle's quit was logged (TelemetryHooks play log)
         // The Titan's figure in this battle, if any (the screenshot tour's pose check).
         public CharacterView TitanView => _views.FirstOrDefault(kv => kv.Key.Titan).Value;
         // Auto-replay is looping campaign battles, or Auto Climb is running (Quality caps both at 30 fps).
@@ -62,7 +63,7 @@ namespace Sigilbound.Client
             if (spec.Mode == BattleMode.Arena) { G.StartArena(spec.Rival); App.Save(); }
             _spec = spec;
             if (spec.Mode == BattleMode.Arena) _arenaSlot = SlotOf(spec.Rival);
-            _climbPending = false; _climbRetreat = false;
+            _climbPending = false; _climbRetreat = false; _telQuit = false;
             _titanShown = 0; // one controller lasts the session: a real Titan fight after practice must start full (in-house report, build 190)
             App.ClearLineup();
             HeroModels.TrimSoon(); // auto-replay starts battles back to back: free the last one's leftovers
@@ -97,6 +98,8 @@ namespace Sigilbound.Client
             App.Arena.FrameBattle(CamKey, IsTitan);
             Clear();
             Spawn(_b.Allies, true); Spawn(_b.Enemies, false);
+            TelemetryHooks.StageStart(spec.Mode, spec.Stage, G.TeamPower, G.Team.Count);   // play log only (TelemetryHooks.cs)
+            if (spec.Mode == BattleMode.Hard) TelemetryHooks.Feature("hard_mode");
             HangPuzzles(); // Hell's Puzzle on its holder's hip (BattleController.Puzzle.cs)
             _finished = false; _awaiting = false; _banner = ""; _actor = null;
             ResetCinema(); // a cinematic cut short by leaving the last battle
@@ -1016,6 +1019,7 @@ namespace Sigilbound.Client
             _battleSecs = ClockNow();   // the clock stops at the last blow (owner, build 638: it ran on under the results); thinking counts once (B15)
             Time.timeScale = 1; _paused = false; _retreatHold = false;
             if (_b.Result == BattleResult.Victory) RecordBattleTime();
+            if (!_telQuit && _b.Result != BattleResult.None) TelemetryHooks.StageEnd(_b.Result == BattleResult.Victory ? "win" : "lose", _spec.Mode, _spec.Stage, _battleSecs);
             if (_b.Result == BattleResult.None)
             {
                 // Nobody left to fight or to act (an empty side from bad data: code review L1). Not a defeat:
@@ -1256,6 +1260,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.yMax - 46, r.width / 2 - 5, 44), "Retreat", Ui.Kind.Danger))
                 {
                     App.CloseModal();
+                    if (!_telQuit) { _telQuit = true; TelemetryHooks.StageEnd("quit", _spec.Mode, _spec.Stage, BattleSecs); }   // a retreat is a quit, not a loss, in the play log
                     // Leaving a climb after its first fight stops it (stopped by you) and shows its summary; an arena
                     // retreat still counts as a loss.
                     if (_spec.Mode == BattleMode.Arena && _climb != null) _climbRetreat = true;
@@ -1290,7 +1295,7 @@ namespace Sigilbound.Client
                 // Titan cinematics and the lair reveal: the HUD steps aside (a skip hint during the arrivals).
                 if (_revealTitle != null) DrawRevealTitle();
                 if (_puzzleCam && !string.IsNullOrEmpty(_banner)) Ui.Text(new Rect(0, Ui.Safe.yMax - 76, Ui.W, 30), _banner, 19, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter, false, true); // Hell's Puzzle's subtitle over its close-up
-                if (_skippable) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
+                if (_skippable && !App.ShotNoHints) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
                 return;
             }
             DrawSlimHud();
@@ -1325,10 +1330,10 @@ namespace Sigilbound.Client
                 ? new[] { $"Turn {Mathf.Min(_b.BossTurns + 1, TitanTurns)}/{TitanTurns}   {clock}" }
                 : new[] { $"{wave}Round {_b.Round}{enr}   {clock}", $"Round {_b.Round}{enr}   {clock}", $"R{_b.Round}{(st > 0 ? $" · x{st}" : "")}   {clock}", clock })
             {
-                _gc.text = cand; pill = cand;
+                _gc.text = Loc.Show(cand); pill = cand;   // measure what Ui.Text will draw (English: the same string)
                 if (Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 22 <= maxPw) break;
             }
-            _gc.text = pill;
+            _gc.text = Loc.Show(pill);
             float pw = Mathf.Min(maxPw, Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 22);
             var pr = new Rect(left + bs + 8, top + (bs - 24) / 2, pw, 24);
             // Opaque enough that a bright sky disc behind it can't wash the words out (UI_LAYOUT.md rule 8).
@@ -1350,7 +1355,7 @@ namespace Sigilbound.Client
             if (portrait) hudBottom += 30;
             if (banner.Length > 0)
             {
-                _gc.text = banner;
+                _gc.text = Loc.Show(banner);
                 float room = portrait ? right - left : au.x - pr.xMax - 24;
                 float bw = Mathf.Min(room, Ui.Label(15, null, FontStyle.Bold).CalcSize(_gc).x + 48);
                 var br = portrait ? new Rect(Ui.W / 2 - bw / 2, top + bs + 4, bw, 26) : new Rect(Ui.W / 2 - bw / 2, top + (bs - 26) / 2, bw, 26);
@@ -1434,6 +1439,7 @@ namespace Sigilbound.Client
         {
             bool climbing = _climbPending;
             AutoClimb.SetReplay(G.S.settings, !G.S.settings.autoReplay); App.Save(); // Replay on turns Auto Climb off
+            if (G.S.settings.autoReplay) TelemetryHooks.Feature("auto_replay");
             App.Toast(G.S.settings.autoReplay ? "Replay on: the stage starts again after each win" : "Replay off");
             if (climbing && G.S.settings.autoReplay) { StopClimb(ClimbStop.ByPlayer); return; }
             // On at a campaign victory screen: the stage starts again after the usual pause.
@@ -1445,6 +1451,7 @@ namespace Sigilbound.Client
         {
             if (Climbing) { App.Toast("Auto stays on while Auto Climb is on"); return; }
             G.S.settings.auto = !G.S.settings.auto; App.Save();
+            if (G.S.settings.auto) TelemetryHooks.Feature("auto_battle");
         }
 
         // The Retreat? dialog paused the fight itself: once it closes without a retreat, play resumes at the battle speed.
