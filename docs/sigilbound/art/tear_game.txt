@@ -10,7 +10,7 @@ benedict area=4505 verdict=ok run=47375456699 trimmed=yes
 brannoc area=12555 verdict=ok run=47271299069 trimmed=yes
 briar area=111 verdict=ok run=47375456699 trimmed=yes
 clemence area=599 verdict=ok run=47271299069 trimmed=no
-corvan area=2506 verdict=ok run=47375456699 trimmed=yes
+corvan area=2866 verdict=ok run=47358146078 trimmed=no
 corwin area=180 verdict=ok run=47375456699 trimmed=yes
 dorian area=362 verdict=ok run=47375456699 trimmed=yes
 dunstan area=450 verdict=ok run=47375456699 trimmed=yes
@@ -41,7 +41,6 @@ ondessa area=159 verdict=ok run=47271299069 trimmed=yes
 perpetua area=1813 verdict=ok run=47271299069 trimmed=yes
 pike area=322 verdict=ok run=47375456699 trimmed=yes
 pyrrhus area=666 verdict=ok run=47271299069 trimmed=yes
-quill area=219 verdict=ok run=47375456699 trimmed=yes
 rhosyn area=148 verdict=ok run=47375456699 trimmed=yes
 rook area=7779 verdict=ok run=47271299069 trimmed=yes
 saoirse area=120 verdict=ok run=47375456699 trimmed=yes
