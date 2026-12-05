@@ -38,6 +38,15 @@ name: Sigilbound Unity
 #   Linux build + smoke tour later than before (see the linux-preview job).
 # - get-license-file: run by hand (Actions > Sigilbound Unity > Run workflow > task
 #   "get-license-file") as a fallback if account activation doesn't work; see unity/README.md.
+# - proof (owner decision 2026-12-05, docs/sigilbound/studio/PROOFS.md): an agent's or a batch's visual proof. checks +
+#   linux-preview only (the build, smoke tour with clip/tear checks, layout tour, phone tour and display matrix); android,
+#   windows, publish-android, release-check, the night and perf tours and every publish are skipped, so one Unity licence
+#   activation instead of three and about 59 minutes instead of 87 (median of 49 runs, 2026-12-05). The proof-run job marks
+#   the run, so the auto-revert never counts a proof on main as a build. linux-preview may run on the owner's laptop
+#   (input "runner", job pick-runner; tools/runner/README.md); every other job, and every release run, stays on GitHub's runners.
+# - Unity Library cache (L079, L164): keyed by Unity version + packages + the tracked asset tree, computed once before the
+#   build; restored on every ref from main's newest entry, saved on main only after a successful build, and older entries
+#   of the same platform are deleted, so there is one Library per platform (about 4.3 GB of the 10 GB limit).
 #
 # Secrets (repo Settings > Secrets and variables > Actions), see unity/README.md:
 #   UNITY_EMAIL, UNITY_PASSWORD   (required to build; a dedicated free Unity account)
@@ -60,8 +69,14 @@ on:
         description: "What to run"
         type: choice
         # checks-only: the checks job alone, no Unity licence, no build (the auto-revert PR's gate; tools/release/auto-revert.mjs)
-        options: ["build-apk", "checks-only", "build-store-aab", "get-license-file"]
+        # proof: checks + linux-preview only, nothing published (agent and batch proofs; docs/sigilbound/studio/PROOFS.md)
+        options: ["build-apk", "proof", "checks-only", "build-store-aab", "get-license-file"]
         default: "build-apk"
+      runner:
+        description: "proof only: where linux-preview runs. auto = the owner's laptop when it is online and idle (needs the RUNNER_STATUS_TOKEN secret), else GitHub; laptop = wait for the laptop; hosted = GitHub"
+        type: choice
+        options: ["auto", "hosted", "laptop"]
+        default: "auto"
       scenes:
         description: "Smoke tour also shoots every campaign scene (stops 1, 3, 6 and the lair reveal of each chapter; adds several minutes)"
         type: boolean
@@ -79,8 +94,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Marks a proof run (no needs, so it is decided when the run starts): tools/release/auto-revert.mjs counts a dispatch on
+  # main as a build only when "secrets" ran and this job did not (rollback-core.mjs isBuildDispatch).
+  proof-run:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'proof'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: What a proof run builds
+        env:
+          CLIP: ${{ inputs.clip_heroes }}
+          RUNNER_CHOICE: ${{ inputs.runner }}
+        run: |
+          { echo "### Proof run (no APK, nothing published)"
+            echo "checks + linux-preview: build, smoke tour (clip and tear checks), layout tour, phone tour, display matrix."
+            echo "Skipped: android, windows, publish-android, release-check, night and perf tours, unity-preview."
+            echo "Clip heroes: ${CLIP:-newest What's New entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."; } >> "$GITHUB_STEP_SUMMARY"
+
+  # Where linux-preview runs. Only a proof dispatch can use the owner's laptop (labels self-hosted + sigilbound-proof,
+  # tools/runner/README.md); push, PR, build-apk and every other task always get ubuntu-latest. "auto" asks GitHub whether
+  # the laptop runner is online and idle (RUNNER_STATUS_TOKEN: a fine-grained token with Administration read on this repo;
+  # the workflow token cannot list runners) and falls back to GitHub's runners when it is off, busy or the token is missing.
+  pick-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      labels: ${{ steps.pick.outputs.labels || '"ubuntu-latest"' }}
+      where: ${{ steps.pick.outputs.where || 'hosted' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        continue-on-error: true  # never holds a release run: no answer means ubuntu-latest
+        with:
+          sparse-checkout: tools/runner
+      - id: pick
+        continue-on-error: true
+        env:
+          PROOF: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'proof' && 'yes' || '' }}
+          CHOICE: ${{ inputs.runner }}
+          GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+        run: bash tools/runner/pick-runner.sh
+
   checks:
-    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk' || inputs.task == 'checks-only'
+    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk' || inputs.task == 'checks-only' || inputs.task == 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -189,7 +244,7 @@ jobs:
           [ "$HEROART" = failure ] && echo "::warning::Web hero art drifted (see the step above)." || true
 
   secrets:
-    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk'
+    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk' || inputs.task == 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -212,9 +267,13 @@ jobs:
 
   android:
     needs: [checks, secrets]
-    if: needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request'
+    # Not in a proof run (no APK is wanted, and one fewer Unity licence activation).
+    if: needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && inputs.task != 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: write   # delete the older Library caches after a save
     steps:
       - name: Free disk space (the Unity Android image is large)
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -240,21 +299,25 @@ jobs:
           VERSION=$(node -p "require('fs').readFileSync('public/game/version.js','utf8').match(/version: \"([^\"]+)\"/)[1]")
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
-      - name: Week key for the Unity Library cache
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Unity Library cache key (Unity version + packages + tracked asset tree, computed before Unity runs; L164)
+        id: libkey
+        run: bash tools/ci/unity-library-cache.sh key android
       - name: Restore the Unity Library cache
         id: lib
-        # Keyed by packages, Unity version and ISO week, not by every asset (L079/L080 review: one 2.5 GB Android save per
-        # commit put the cache at 12.6 GB of a 10 GB limit and evictions made builds cold). Restore on every ref; save on main
-        # only, once a week per platform (the save step at the end of the job).
+        # Restore on every ref: the exact key, else main's newest Library with the same packages, else any Android Library
+        # (Unity reimports whatever changed; a stale Library only costs import time). Saved on main only, after a successful
+        # build, and older entries are deleted then (the save step at the end of the job): one Library per platform, so the
+        # 10 GB limit holds (L079/L080 review: unpruned per-commit saves reached 12.6 GB and evictions made builds cold).
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
           restore-keys: |
-            unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
+            ${{ steps.libkey.outputs.base }}-
             unity-library-android-
+      - name: Mark the restored Library (a retry starts with an empty one if Unity crashed on it; tools/ci/unity-build-why.sh)
+        if: steps.lib.outputs.cache-matched-key != ''
+        run: bash tools/ci/unity-library-cache.sh mark
       - name: Build the APK (game-ci)
         id: apk1
         # Gradle downloads the Android build tools from Maven Central on every build; when Maven
@@ -291,6 +354,7 @@ jobs:
         # build script: the "assigned no seat" licence flake, L153), retries once; any other build error fails here.
         run: bash tools/ci/unity-build-why.sh "APK build"
       - name: Build the APK (retry after a failure)
+        id: apk2
         if: steps.why.outputs.retry == 'true'
         # unity-builder v6 runs the game-ci CLI. With UNITY_EMAIL + UNITY_PASSWORD and no
         # UNITY_LICENSE it activates a Personal license through Unity's licensing client
@@ -335,24 +399,40 @@ jobs:
           if-no-files-found: error
           # unity-latest keeps the published APK; the run artifact is only for publish-android and branch checks.
           retention-days: 14
-      - name: Save the Unity Library cache (main only, once a week)
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && steps.apk1.outcome != 'skipped' }}
+      - name: Save the Unity Library cache (main only, after a successful build, when the assets changed)
+        id: libsave
+        # The key from the libkey step, not hashFiles here: Unity rewrites files during the build, and a key computed now
+        # (as before 2026-12-05) never matched the next restore. A failed build's Library is never saved.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && (steps.apk1.outcome == 'success' || steps.apk2.outcome == 'success') }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
+      - name: Delete the older Android Library caches (one per platform)
+        if: ${{ !cancelled() && steps.libsave.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/unity-library-cache.sh prune android "${{ steps.libkey.outputs.key }}"
 
   linux-preview:
     # Right after android (one Unity job at a time per run), even if the APK build failed.
-    needs: [checks, secrets, android]
+    # In a proof run android is skipped and this starts right after checks.
+    needs: [checks, secrets, android, pick-runner]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
-    runs-on: ubuntu-latest
+    # ubuntu-latest, or the owner's laptop for a proof dispatch (pick-runner; tools/runner/README.md). Steps that would change
+    # the machine itself (free-disk-space) or that the laptop does differently (the Library cache) check runner.environment.
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.labels || '"ubuntu-latest"') }}
     timeout-minutes: 150
+    permissions:
+      contents: write  # the unity-preview release (main only)
+      actions: write   # delete the older Library caches after a save
     outputs:
       smoke: ${{ steps.smoke.outputs.smoke }}
       layout: ${{ steps.matrix.outputs.layout }}
     steps:
-      - name: Free disk space
+      - name: Free disk space (GitHub's runners only; it deletes system folders)
+        if: runner.environment == 'github-hosted'
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
         with:
           android: true
@@ -361,6 +441,9 @@ jobs:
           large-packages: false
           docker-images: false
           swap-storage: false
+      - name: Take back the files the last laptop run's Unity container left owned by root (laptop only)
+        if: runner.environment == 'self-hosted'
+        run: sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" 2>/dev/null || true
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -370,21 +453,28 @@ jobs:
         with:
           name: sigilbound-prepared-models
           path: unity/Assets/StreamingAssets/Models
-      - name: Week key for the Unity Library cache
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Unity Library cache key (Unity version + packages + tracked asset tree, computed before Unity runs; L164)
+        id: libkey
+        run: bash tools/ci/unity-library-cache.sh key linux
       - name: Restore the Unity Library cache
         id: lib
-        # Keyed by packages, Unity version and ISO week, not by every asset (L079/L080 review: one 2.5 GB Android save per
-        # commit put the cache at 12.6 GB of a 10 GB limit and evictions made builds cold). Restore on every ref; save on main
-        # only, once a week per platform (the save step at the end of the job).
+        # As in android: exact key, else main's newest Library with the same packages, else any Linux Library. The laptop
+        # keeps its own Library between runs instead (next step), so it never downloads 1 GB from GitHub.
+        if: runner.environment == 'github-hosted'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
           restore-keys: |
-            unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
+            ${{ steps.libkey.outputs.base }}-
             unity-library-linux-
+      - name: Bring in the laptop's own Library (laptop only; kept outside the workspace between runs)
+        id: laplib
+        if: runner.environment == 'self-hosted'
+        run: bash tools/ci/unity-library-cache.sh laptop-in linux
+      - name: Mark the restored Library (a retry starts with an empty one if Unity crashed on it; tools/ci/unity-build-why.sh)
+        if: steps.lib.outputs.cache-matched-key != '' || steps.laplib.outputs.restored == 'true'
+        run: bash tools/ci/unity-library-cache.sh mark
       - name: Build the Linux preview (game-ci)
         id: lin1
         continue-on-error: true
@@ -406,6 +496,7 @@ jobs:
         if: steps.lin1.outcome == 'failure'
         run: bash tools/ci/unity-build-why.sh "Linux build"
       - name: Build the Linux preview (retry after the licence flake)
+        id: lin2
         if: steps.why.outputs.retry == 'true'
         uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
         env:
@@ -420,12 +511,24 @@ jobs:
           buildMethod: Sigilbound.EditorTools.BuildScript.Linux
           versioning: None
           allowDirtyBuild: true
-      - name: Save the Unity Library cache (main only, once a week)
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && true }}
+      - name: Save the Unity Library cache (main only, after a successful build, when the assets changed)
+        id: libsave
+        if: ${{ !cancelled() && runner.environment == 'github-hosted' && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && (steps.lin1.outcome == 'success' || steps.lin2.outcome == 'success') }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
+      - name: Delete the older Linux Library caches (one per platform)
+        if: ${{ !cancelled() && steps.libsave.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/unity-library-cache.sh prune linux "${{ steps.libkey.outputs.key }}"
+      - name: Keep the laptop's Library for the next run (laptop only; dropped when the build failed)
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        env:
+          BUILT: ${{ (steps.lin1.outcome == 'success' || steps.lin2.outcome == 'success') && 'yes' || '' }}
+        run: bash tools/ci/unity-library-cache.sh laptop-out linux
       - name: Zip the preview
         id: zip
         run: |
@@ -533,10 +636,10 @@ jobs:
           done
           if [ "$LAYOUT_BAD" = 1 ]; then echo "layout=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
           echo "layout=passed" >> "$GITHUB_OUTPUT"
-      - name: Night lighting comparison (step 151; workflow_dispatch only, the owner's S26+ landscape 2000x923)
+      - name: Night lighting comparison (step 151; build-apk dispatches only, the owner's S26+ landscape 2000x923)
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
-        # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' }}
+        # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning. Not in a proof.
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.task != 'proof' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           OUT="$PWD/unity-smoke/night"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
@@ -550,8 +653,8 @@ jobs:
         # -sbShotsPerf (ShotsMode.PerfShots, PLAN step 149, about 4 minutes): a warm-up pass, then "before" (old transition
         # behaviour) and "after" at the High tier, each a full phone check report in shots.log. Software GL makes every frame
         # slow, so compare the "hitches:" lines (frames over twice their step's median) and the spike tags, not the fps.
-        # Not a gate: a tour that does not reach DONE is a warning. Logs go to unity-smoke/perf.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        # Not a gate: a tour that does not reach DONE is a warning. Logs go to unity-smoke/perf. Not in a proof.
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && inputs.task != 'proof' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           OUT="$PWD/unity-smoke/perf"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
@@ -571,9 +674,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Publish to the unity-preview release
-        # Main only. Published even when the smoke failed (not for players; lets agents reproduce the
+        # Main only, never from a proof. Published even when the smoke failed (not for players; lets agents reproduce the
         # failure with tools/unity-shots.sh); the notes say which.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' && inputs.task != 'proof' }}
         env:
           GH_TOKEN: ${{ github.token }}
           SMOKE: ${{ steps.smoke.outputs.smoke == 'passed' && 'smoke tour passed' || 'SMOKE TOUR FAILED, not published to testers' }}
@@ -591,7 +694,7 @@ jobs:
   # smoke tour. No Unity, no license seat: it just replaces the files on the unity-latest release.
   publish-android:
     needs: [android, linux-preview]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.linux-preview.outputs.layout == 'passed' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.linux-preview.outputs.layout == 'passed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -679,9 +782,12 @@ jobs:
     # unity-latest at once). Builds even if the Android build or the smoke failed, so one platform's
     # problem doesn't hide another's; it publishes only when this run's APK was published (L079).
     needs: [checks, secrets, android, linux-preview, publish-android]
-    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && inputs.task != 'proof' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: write  # the unity-latest release (main only)
+      actions: write   # delete the older Library caches after a save
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -707,21 +813,22 @@ jobs:
           VERSION=$(node -p "require('fs').readFileSync('public/game/version.js','utf8').match(/version: \"([^\"]+)\"/)[1]")
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
-      - name: Week key for the Unity Library cache
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Unity Library cache key (Unity version + packages + tracked asset tree, computed before Unity runs; L164)
+        id: libkey
+        run: bash tools/ci/unity-library-cache.sh key windows
       - name: Restore the Unity Library cache
         id: lib
-        # Keyed by packages, Unity version and ISO week, not by every asset (L079/L080 review: one 2.5 GB Android save per
-        # commit put the cache at 12.6 GB of a 10 GB limit and evictions made builds cold). Restore on every ref; save on main
-        # only, once a week per platform (the save step at the end of the job).
+        # As in android: exact key, else main's newest Library with the same packages, else any Windows Library.
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
           restore-keys: |
-            unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
+            ${{ steps.libkey.outputs.base }}-
             unity-library-windows-
+      - name: Mark the restored Library (a retry starts with an empty one if Unity crashed on it; tools/ci/unity-build-why.sh)
+        if: steps.lib.outputs.cache-matched-key != ''
+        run: bash tools/ci/unity-library-cache.sh mark
       - name: Build for Windows (game-ci)
         id: win1
         continue-on-error: true
@@ -743,6 +850,7 @@ jobs:
         if: steps.win1.outcome == 'failure'
         run: bash tools/ci/unity-build-why.sh "Windows build"
       - name: Build for Windows (retry after the licence flake)
+        id: win2
         if: steps.why.outputs.retry == 'true'
         uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
         env:
@@ -757,12 +865,19 @@ jobs:
           buildMethod: Sigilbound.EditorTools.BuildScript.Windows
           versioning: None
           allowDirtyBuild: true
-      - name: Save the Unity Library cache (main only, once a week)
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && true }}
+      - name: Save the Unity Library cache (main only, after a successful build, when the assets changed)
+        id: libsave
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && (steps.win1.outcome == 'success' || steps.win2.outcome == 'success') }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
+      - name: Delete the older Windows Library caches (one per platform)
+        if: ${{ !cancelled() && steps.libsave.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/unity-library-cache.sh prune windows "${{ steps.libkey.outputs.key }}"
       - name: Zip the Windows build
         run: |
           EXE=$(find build unity/build unity/Builds -name 'Sigilbound.exe' 2>/dev/null | head -n 1)

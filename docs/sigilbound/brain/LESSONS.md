@@ -1650,3 +1650,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - The Library cache was saved under a key no restore asked for, so builds restored a five-day-old Library
+- Status: solved
+- Systems: ci, build-pipeline
+- Symptom: on 2026-12-05 main run 47474305681 (build 848) restored `unity-library-linux-8e50...-0b71...` and `unity-library-android-8e50...` from 2026-11-30 (an older key scheme, old packages), then saved `unity-library-linux-12525a...-2026-49`, a key its own restore step had not looked for (it asked for `426dbf...`). The Windows and Android saves did match. Nobody noticed because the builds were still warm enough (Linux build step about 3 minutes).
+- Cause: the save step computed its key with `hashFiles('unity/Packages/manifest.json', ...)` after the build, and the Unity build rewrites project files, so the save key could differ from the restore key. Weekly keys also meant one stale save per platform per week and no pruning, and the save ran even after a failed build.
+- Fix: `tools/ci/unity-library-cache.sh key` computes the key once, before Unity runs (Unity version + packages + `git ls-tree` of the tracked asset tree). Restore falls back to main's newest Library with the same packages, then any Library of that platform. Save runs on main only, after a successful build (first try or retry). `prune` deletes main's older entries of that platform (one Library per platform, about 4.3 GB of the 10 GB limit). A retry after Unity died on a restored Library starts from an empty one (`mark` + `unity-build-why.sh`).
+- Prevention: CiWorkflowTests: each build job takes its key from the libkey step (never `hashFiles` in a save key), saves only after a successful build, prunes, and marks restores. Check a cache by reading the restore AND save lines of the same run, not only "Cache restored".
+- Related: L079, L080, L153
+- Evidence: run 47474305681 job logs (linux-preview and android cache lines); `gh cache list` 2026-12-05; tools/ci/unity-library-cache.sh
+
+## L165 - A proof spent 64 of its 87 minutes in linux-preview: drop the jobs a proof doesn't read, batch the rest
+- Status: solved
+- Systems: ci, process
+- Symptom: about 19 agents each dispatched a full `build-apk` run (median 86.6 minutes over 49 runs, 2026-12-01 to 12-05) to prove a model or UI change, and waited in line for each other's results.
+- Cause: a proof reads only the Linux smoke artifact, but every dispatch also built the APK (13.4 min) and Windows (5.7) and ran the night (4.8) and perf (3.4) tours, with three Unity licence activations. The rest is linux-preview's software-GL tours: smoke 28 and display matrix 19 minutes; the Linux build itself is 3.
+- Fix: task `proof` (checks + linux-preview; android, windows, publish, release-check, night and perf tours skipped; `proof-run` job marks it so the auto-revert never counts it as a build, `rollback-core.mjs isBuildDispatch`); `tools/release/proof.mjs` (offline tear_check + renders before a request, then the Release Captain merges up to 6 heroes' branches into one proof/batch-* run, four times a day); the laptop as an extra proof runner (`tools/runner/`, only for proofs, falls back to GitHub's runners).
+- Prevention: docs/sigilbound/studio/PROOFS.md; CiWorkflowTests pin what a proof skips, that only linux-preview may leave GitHub's runners and only for a proof, and the auto-revert's proof check (rollback-core.test.mjs). Measure where a run's time goes (job and step times from the API) before speeding it up: the APK was not the long pole.
+- Related: L004, L005, L030, L153, L164
+- Evidence: job timings of runs 728-946 (gh api actions/runs/<id>/jobs); .github/workflows/sigilbound-unity.yml task proof

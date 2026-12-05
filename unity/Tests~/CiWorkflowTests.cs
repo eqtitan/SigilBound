@@ -3,7 +3,9 @@
 // - per-job concurrency groups that cancel a main run job by job (build 275: no APK, its Windows zip still published),
 // - a Windows publish that doesn't wait for the same run's APK (unity-latest mixed builds 271 and 275),
 // - a main run that ends green with no APK,
-// - a Library cache keyed by every asset (12.6 GB of a 10 GB limit),
+// - a Library cache that grows without bound (12.6 GB of a 10 GB limit) or whose save key drifts from its restore key (L164),
+// - a proof run (task=proof) that builds an APK, publishes, uses the laptop for a release job, or looks like a build to the
+//   auto-revert (owner decision 2026-12-05),
 // - a smoke tour whose game tier floats with Auto while its budget line names Unity's quality level.
 using System;
 using System.IO;
@@ -43,8 +45,57 @@ static class CiWorkflowTests
         string pa = Job("publish-android");
         int up = pa.IndexOf("retry gh release upload unity-latest Sigilbound-Unity.apk", StringComparison.Ordinal), del = pa.IndexOf("delete-asset unity-latest", StringComparison.Ordinal);
         check(up > 0 && del > up, "ci workflow: publish-android uploads the new APK before removing the old versioned copy");
+        // Library cache (L079, L164): one key per platform computed before Unity runs (a hashFiles() key at save time drifted
+        // and never matched the next restore), saved from main only after a successful build, older entries pruned so
+        // per-commit keys can't fill the 10 GB limit (12.6 GB once), a restored Library emptied before a retry if Unity died on it.
         check(!y.Contains("hashFiles('unity/Assets/**')") && build.All(j => Job(j).Contains("actions/cache/save@") && Job(j).Contains("refs/heads/main")),
-            "ci workflow: the Unity Library cache is not keyed by every asset and is saved from main only");
+            "ci workflow: the Unity Library cache is saved from main only");
+        string[] plat = { "android", "linux", "windows" };
+        check(build.Select((j, i) => (job: Job(j), p: plat[i])).All(t =>
+                t.job.Contains($"unity-library-cache.sh key {t.p}") && t.job.Contains($"unity-library-cache.sh prune {t.p}")
+                && Regex.Matches(t.job, @"key: \$\{\{ steps\.libkey\.outputs\.key \}\}").Count == 2
+                && !Regex.IsMatch(t.job, @"key: unity-library-[a-z]+-\$\{\{ hashFiles")
+                && Regex.IsMatch(t.job, @"Save the Unity Library cache[^\n]*\n[\s\S]{0,600}if: [^\n]*outcome == 'success' \|\| steps\.[a-z]+2\.outcome == 'success'")
+                && t.job.Contains("unity-library-cache.sh mark")),
+            "ci workflow: each Library cache key is computed before the build, saved only after a successful build, then older entries are pruned");
+        string cacheSh = File.ReadAllText(Path.Combine(repo, "tools", "ci", "unity-library-cache.sh"));
+        string whySh = File.ReadAllText(Path.Combine(repo, "tools", "ci", "unity-build-why.sh"));
+        check(cacheSh.Contains("git ls-tree -r HEAD -- unity/Assets") && cacheSh.Contains("--ref refs/heads/main") && whySh.Contains(".sb-restored") && whySh.Contains("-newer"),
+            "ci workflow: the cache key hashes the tracked asset tree, pruning touches main's caches only, a retry empties a Library Unity died on");
+
+        // Proof-only task (owner decision 2026-12-05, docs/sigilbound/studio/PROOFS.md): checks + linux-preview, nothing else.
+        check(Regex.IsMatch(y, @"options: \[[^\]]*""proof""") && Job("checks").Contains("inputs.task == 'proof'") && Job("secrets").Contains("inputs.task == 'proof'"),
+            "ci workflow: the proof task runs checks and the secrets check");
+        check(Regex.IsMatch(Job("android"), @"\n    if: [^\n]*inputs\.task != 'proof'") && Regex.IsMatch(win, @"\n    if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(pa, @"\n    if: [^\n]*inputs\.task != 'proof'") && Regex.IsMatch(rc, @"\n    if: [^\n]*\(github\.event_name == 'push' \|\| inputs\.task == 'build-apk'\)")
+            && !Job("android-store").Contains("'proof'"),
+            "ci workflow: a proof skips android, windows, publish-android and release-check");
+        string lp = Job("linux-preview");
+        check(Regex.IsMatch(lp, @"Publish to the unity-preview release[\s\S]{0,300}if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(lp, @"Night lighting comparison[\s\S]{0,600}if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(lp, @"Perf tour[\s\S]{0,800}if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(lp, @"name: Smoke tour[\s\S]*CLIP_HEROES: [^\n]*inputs\.clip_heroes") && Regex.IsMatch(y, @"\n      clip_heroes:\n"),
+            "ci workflow: a proof publishes nothing, skips the night and perf tours, and keeps clip_heroes");
+        check(Job("proof-run").Contains("inputs.task == 'proof'") && !Job("proof-run").Contains("needs:"),
+            "ci workflow: a proof run is marked by the proof-run job from its start (the auto-revert skips it)");
+        string core = File.ReadAllText(Path.Combine(repo, "tools", "release", "rollback-core.mjs"));
+        string ar = File.ReadAllText(Path.Combine(repo, "tools", "release", "auto-revert.mjs"));
+        check(core.Contains("export const isBuildDispatch") && core.Contains("ran(\"proof-run\")") && ar.Contains("isBuildDispatch("),
+            "ci workflow: the auto-revert never counts a proof dispatch on main as a build");
+
+        // Laptop runner (tools/runner/README.md): only linux-preview may leave GitHub's runners, and only for a proof.
+        var jobNames = Regex.Matches(y.Substring(jobsAt), @"\n  ([a-z][a-z-]*):\n").Select(m => m.Groups[1].Value).ToList();
+        check(jobNames.Count > 8 && jobNames.Where(j => j != "linux-preview").All(j => Regex.IsMatch(Job(j), @"\n    runs-on: ubuntu-latest\n")),
+            "ci workflow: every job but linux-preview runs on ubuntu-latest (release and publish never use the laptop)");
+        check(lp.Contains("runs-on: ${{ fromJSON(needs.pick-runner.outputs.labels || '\"ubuntu-latest\"') }}") && Job("pick-runner").Contains("inputs.task == 'proof' && 'yes'"),
+            "ci workflow: linux-preview's runner comes from pick-runner and defaults to ubuntu-latest");
+        string pick = File.ReadAllText(Path.Combine(repo, "tools", "runner", "pick-runner.sh"));
+        check(Regex.IsMatch(pick, @"\[ ""\$\{PROOF:-\}"" = yes \] \|\| hosted") && pick.Contains("sigilbound-proof") && pick.Contains("'online false'"),
+            "ci workflow: pick-runner gives the laptop only to proofs, and in auto only when it is online and idle");
+        check(Regex.IsMatch(lp, @"Free disk space[^\n]*\n\s+if: runner\.environment == 'github-hosted'")
+            && Regex.IsMatch(lp, @"Restore the Unity Library cache\n[\s\S]{0,500}if: runner\.environment == 'github-hosted'")
+            && lp.Contains("laptop-in linux") && lp.Contains("laptop-out linux"),
+            "ci workflow: on the laptop, linux-preview never frees disk space and keeps its own Library instead of actions/cache");
         check(Job("checks").Contains("timeout-minutes:") && Job("secrets").Contains("timeout-minutes:") && Job("checks").Contains("dotnet run -c Release --project unity/Tests~"),
             "ci workflow: checks and secrets have timeouts; the tests run in Release (L001, L041)");
         check(Job("checks").Contains("name: sigilbound-prepared-models") && build.All(j => Job(j).Contains("name: sigilbound-prepared-models") && !Job(j).Contains("node prepare-models.mjs")),

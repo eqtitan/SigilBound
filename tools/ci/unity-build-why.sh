@@ -22,6 +22,14 @@ if [ -f "$LOG" ] && grep -Eq "status code 429|Too Many Requests" "$LOG"; then
 elif [ ! -f "$LOG" ]; then
   echo "retry=true" >> "$OUT"
   echo "::warning::$LABEL stopped before the build script ran (no $LOG): the Unity licence seat flake, or the editor image or start-up. Retrying once in $WAIT_START s (see the step log above for the activation lines)."
+  # A restored Library (tools/ci/unity-library-cache.sh mark) that Unity wrote to before it died may be what killed it:
+  # the retry gets an empty Library and imports from scratch (L164). The seat flake stops before Unity opens the project,
+  # so the Library is untouched then and kept.
+  MARK=unity/Library/.sb-restored
+  if [ -f "$MARK" ] && [ -n "$(find unity/Library -newer "$MARK" -print -quit 2>/dev/null)" ]; then
+    rm -rf unity/Library 2>/dev/null || sudo rm -rf unity/Library 2>/dev/null || true
+    echo "::warning::Unity had opened the restored Library before it stopped: the retry starts with an empty Library (cold import)."
+  fi
   sleep "$WAIT_START"
 else
   echo "retry=false" >> "$OUT"
