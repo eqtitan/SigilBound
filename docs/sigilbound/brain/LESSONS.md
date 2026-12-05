@@ -1660,3 +1660,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: gate any optional vertex stream behind a per-material switch decided from the mesh, never by the stream's own value; ship data textures so their colour space is set in code (or a committed importer setting), and test it.
 - Related: L093, L073
 - Evidence: Client/HairFade.cs; Client/Shaders/SigilHairFade.hlsl; Tests~/HairFadeTests.cs
+
+## L165 - A shader's relative #include worked for Unity but not for CI's offline shader check
+- Status: solved
+- Systems: ci, hero-models, tests
+- Symptom: proof build run 47488831229 (aaa/hair-short with #129) failed in checks at the DXC shader check: "fatal error: 'SigilHairFade.hlsl' file not found" for every fragment variant of SigilCharacterPainted.
+- Cause: Tools~/shadercheck/shadercheck.py writes each pass to a temp file and compiles that with -I <Graphics repo> only; Unity resolves a relative #include from the shader's own folder, the temp file has no such folder. The first shader to use a local include hit it.
+- Fix: shadercheck.py adds the shader's folder as a second -I (sdir). HairFadeTests checks it.
+- Prevention: when a check compiles a copy of a source file elsewhere, give it the original's folder for relative includes; the first local include in any shader goes through the CI shader check before a build is dispatched.
+- Related: L164, L001
+- Evidence: unity/Tools~/shadercheck/shadercheck.py; run 47488831229 checks log
