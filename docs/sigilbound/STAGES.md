@@ -6,8 +6,8 @@ Stage board for the phone (owner's private page, republish on every change): htt
 
 ## Now (2026-12-05)
 - **On the release page:** build 1169 (main 3ad40cc, stage 13). The build before it, build 1054, is on `unity-previous`.
-- **Next APK:** stage 17 (hero fixes, feedback and story fixes; candidate run 47545352077 is building), then stage 16
-  (build 715 review fixes, waiting for one fix).
+- **Next APK:** stages 17 and 18 together, without Holt and Nettle (owner: "Ship today without Holt and Nettle").
+  Their new arms follow in a later build after the owner has seen them. Stage 16 follows when its proof is green.
 - **Daily train:** the Release Captain cuts a stage at noon Eastern from what is merge-ready. Art, balance and store
   changes ship only with the owner's GO (studio floor `decisions`, relayed by the lead).
 
@@ -16,22 +16,24 @@ Stage board for the phone (owner's private page, republish on every change): htt
      Friends "What's in the works" board (unity/Assets/Resources/WorksBoard.txt); prepare-models regenerates it and the CI
      checks job fails when it is out of date. Keep it current with every release. -->
 - **Art stage:** new sounds and music, Ulfgar's helm and cape, remade heroes, hair fixes, brighter battles.
-- **Stage 18:** a Skill Tome from each Act I boss the first time you beat it.
-- **Stage 17:** Nettle, Brega, Barley, Odo, Holt and Clemence fixed; Send feedback with a picture; story fixes.
+- **Stages 17 and 18:** Brega, Barley, Odo and Clemence fixed; Holt stays on the ground; Send feedback with a picture; story fixes; quests keep their progress; a Skill Tome from each Act I boss the first time you beat it.
+- **Holt and Nettle:** rebuilt arms for their attacks.
 - **Stage 16:** painted quest plates, real countdowns, boss skull badge, shield on the health bar, Orchard Auto Climb.
 
 ## Next stage
-- **Stage 17** (branch `stage/17`, candidate on a015714b): #139 tear lines, #153 lessons-merge tool, the stage 14 hero
-  fixes (#95 Nettle, #96 Brega/Barley/Odo, #99 Holt, #97 seven must-fixes, #100 Clemence, #101 kit gowns), #132 live-ops
-  plan, #136 performance budgets, #134 localization plumbing, #115 bare-scalp check, #104 remodel programme docs, #144
-  feedback and Play log, #133 story fixes, #140 store launch code, #155 build digest, #167 Holt on the ground, #176
-  cape tour fix, #171 stage 13 QA-note fixes. Owner stage (approved hero art inside): the lead gives the go.
+- **Stages 17 and 18, one release** (branch `stage/18`): the stage 14 hero fixes without Holt and Nettle (#96
+  Brega/Barley/Odo, #97 seven must-fixes, #100 Clemence, #101 kit gowns; #95 Nettle and #99 Holt are taken out until
+  their attack arms are rebuilt), #167 Holt on the ground, #139 tear lines, #153 lessons-merge, #132 live-ops plan,
+  #136 performance budgets, #134 localization plumbing, #115 bare-scalp check, #104 remodel programme docs, #144
+  feedback and Play log, #133 story fixes and #191 the awakening pop-up in landscape, #140 store launch code, #155
+  build digest, #176 cape tour fix, #171 stage 13 QA-note fixes, #186 first-time-player layout fixes, #162 quests and
+  the clock, #173 Skill Tomes on Act I boss first clears (owner GO), #178 Gradle mirror, #141 batched proofs, #157
+  display-matrix job, #165 short proof tour, #158 stage-plan tool, #169 gate eval set, #170 tear gate sunk margin
+  (owner: keep, with by-eye back reviews), #180 brain map checks, #185 guard hooks (warn-only), #190 renderer log.
 - **Stage 16:** #121 build 715 review (contains #124 Orchard Auto Climb). Two candidates failed their gates (a bar at
   the screen edge; the Daily Quests card cutting its fifth row on wide screens); the fix is with its session.
   Accepted by the lead: heroes in landscape battles are 20% of screen height against 23% in build 848.
-- **Stage 18** (non-art): #141 batched proofs, #157 display-matrix job, #165 short proof tour, #158 stage-plan tool,
-  #169 gate eval set, #170 tear gate sunk margin (owner: "treat scored check changes as non-art"), #173 Skill Tomes
-  on Act I boss first clears (owner GO), #180 brain map checks, this file.
+- **Holt and Nettle** (#95, #99): held by the owner until their attack arms are fixed; they return as new PRs.
 - **Art stage** (owner-approved, sized to stay at or under 185.0 MB): #146 UI batch 1, #105 + #116 + Ulfgar's cape,
   #111 battle lighting, #117 motion feel, #109 icons, #113 remodel wave 1, #123 remodel R1 part 1, Brega and Dunstan
   shields, hair batches A-D (#120 #125 #126 #127), #114 Azura, the audio chain #163 > #138 > #145 (> #150 > #174 and
