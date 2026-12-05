@@ -131,6 +131,7 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - Prefers remodels with shorter cloth over weight hacks on long robes; options sheet first, fal only after the pick.
 - Rebuilds must not change anything but what was asked: an outfit that changes colour or gains a skirt in a headgear pass is a regression (legacy_look.json).
 - Changelog must not claim a fix the tester can still see (L010).
+- Production-ready heroes (owner 2026-12-04): fix every visible fault you find, including ones that need new parts, before the owner sheet; never ship-then-fix.
 - Hair moved down: what sits on or above the head (halos, crowns, circlets, antlers, hats) moves down with it by the hair's own drop, as one rigid assembly, so it keeps its place relative to the hair; lift it back only where it would cut into the skull or horns (owner 2026-12-04, batch B review). piece_fix hairDown ride.
 - Favour fixes that carry over to the skeleton-library rebuild (mesh/material clean-up) over weight tweaks.
 
@@ -182,3 +183,5 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - 2026-12-04 aaa/hair-batch-c: batch C (8 kit heroes): drop scaled to the shell height; ponytails ride with the shell (tails); bead circlets gathered as one circlet; kerchiefs and the beret are seated and stay (L165).
 - 2026-12-04 aaa/hair-batch-b: Aelira's horns reshaped by models/horn_shape.mjs (swept back, ridged, sharp; one-texel UV on kit atlases; normalized normals/UVs read via getElement) (L165).
 - 2026-12-04 aaa/hair-batch-d: batch D (10 kit heroes) on the batch C rules, no tool change (L165).
+- 2026-12-04 aaa/hair-batch-e: batch E: hair_cap.mjs fillTop closes the kit's cut-away skull under short crests (see-through from behind), then the close-cropped cap; Hobb bald by design; production-ready standard (owner): fix every visible fault, new parts included, before the sheet (L165).
+- 2026-12-05 aaa/hair-batch-e: fine fade approved: models/hair_fade_uv.mjs (TEXCOORD_1 tiled hair UV, COLOR_0 fade+flag) + blenderforge/hair_fade_tile.py (shared tile); shader/loader by the hero-shading session; batch E rebuilt at 4 mm with the scalp left as skin (L165).

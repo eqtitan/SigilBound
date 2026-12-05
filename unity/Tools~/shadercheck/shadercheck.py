@@ -5,9 +5,12 @@
 # usage: shadercheck.py <shader> <graphics-repo-root> <dxc> [EXTRA_DEFINE ...]
 #   graphics-repo-root: a checkout of Unity-Technologies/Graphics (6000.0/staging) (the folder holding Packages/)
 #   dxc: DirectXShaderCompiler (github.com/microsoft/DirectXShaderCompiler releases)
-import re, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile
 shader, groot, dxc = sys.argv[1:4]
 extra = sys.argv[4:]
+# The passes are compiled from a temp file, so a shader's own relative includes (SigilHairFade.hlsl next to
+# SigilCharacterPainted.shader, which Unity resolves from the shader's folder) need that folder as an include path.
+sdir = os.path.dirname(os.path.abspath(shader))
 src = open(shader).read()
 inc = re.search(r"HLSLINCLUDE(.*?)ENDHLSL", src, re.S)
 inc = inc.group(1) if inc else ""
@@ -28,7 +31,7 @@ for idx, body in enumerate(passes):
     for kws in kw_sets:
         kws = kws + (["FOG_LINEAR"] if "multi_compile_fog" in body and not kws else [])
         for stage, entry, prof in (("VERTEX", vert, "vs_6_0"), ("FRAGMENT", frag, "ps_6_0")):
-            cmd = [dxc, "-T", prof, "-E", entry, "-I", groot, "-HV", "2018", "-D", "SHADER_STAGE_" + stage]
+            cmd = [dxc, "-T", prof, "-E", entry, "-I", groot, "-I", sdir, "-HV", "2018", "-D", "SHADER_STAGE_" + stage]
             for d in defines + kws: cmd += ["-D", d]
             r = subprocess.run(cmd + [path], capture_output=True, text=True)
             status = "ok" if r.returncode == 0 else "FAIL"

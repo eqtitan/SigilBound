@@ -1,0 +1,58 @@
+// Fine hair fade, the loader side (technical artist, 2026-12-05; owner-approved mock-up hair-batch-e/kasimir_fine_fade_mockup.png).
+// A short-haired hero's close-cropped hair layer carries, per vertex, a tiled hair UV (TEXCOORD_1 -> mesh UV1) and
+// COLOR_0 (R = local fade 0..1, G = hair-layer flag). The shader (Shaders/SigilHairFade.hlsl) draws one shared tile of
+// fine hairs there, tinted per hero, darker at the roots, keeping each hair only where the local fade passes its
+// threshold, so the hairs thin out toward the hairline. Here: the tile is loaded once as a global texture, and a hero's
+// material gets its tint and the switch _HairFade = 1 only when its mesh really has both attributes and the tint table
+// lists it (a mesh without vertex colours reads them as white, which would flag every vertex as hair).
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Sigilbound.Core;
+
+namespace Sigilbound.Client
+{
+    public static class HairFade
+    {
+        static bool _loaded;
+        static Dictionary<string, (float r, float g, float b)> _tints;
+        static readonly int TileId = Shader.PropertyToID("_SigilHairTile"), TintId = Shader.PropertyToID("_HairTint"),
+            OnId = Shader.PropertyToID("_HairFade");
+
+        static void Load()
+        {
+            if (_loaded) return;
+            _loaded = true;
+            // The tile is data (R hair, G per-hair threshold, B root to tip), so it must stay linear: it ships as PNG bytes
+            // (Resources/HairFadeTile.bytes) decoded into a linear texture here, not as an imported PNG (sRGB by default).
+            Texture2D tile = null;
+            var png = Resources.Load<TextAsset>("HairFadeTile");
+            if (png != null)
+            {
+                tile = new Texture2D(2, 2, TextureFormat.RGBA32, true, true) { name = "HairFadeTile" };
+                if (tile.LoadImage(png.bytes, true))
+                {
+                    tile.wrapMode = TextureWrapMode.Repeat; tile.filterMode = FilterMode.Trilinear; tile.anisoLevel = 2;
+                    Shader.SetGlobalTexture(TileId, tile);
+                }
+                else { Object.Destroy(tile); tile = null; Debug.LogWarning("HairFadeTile.bytes is not a readable PNG: no fine hairs"); }
+            }
+            var txt = Resources.Load<TextAsset>("HairTint");
+            var errors = new List<string>();
+            _tints = tile != null && txt != null ? HairTint.Parse(txt.text, errors) : new Dictionary<string, (float, float, float)>();
+            foreach (var e in errors) Debug.LogWarning("HairTint.txt " + e);
+        }
+
+        // Called for every high-detail hero material (HeroModels.HdMaterial's caller). Hollow copies keep the plain layer.
+        public static void Apply(Material mat, string id, Mesh mesh, bool hollow)
+        {
+            if (mat == null || !mat.HasProperty(OnId)) return;
+            Load();
+            bool on = !hollow && mesh != null && _tints.ContainsKey(id)
+                && mesh.HasVertexAttribute(VertexAttribute.TexCoord1) && mesh.HasVertexAttribute(VertexAttribute.Color);
+            mat.SetFloat(OnId, on ? 1f : 0f);
+            if (on) { var t = _tints[id]; mat.SetColor(TintId, new Color(t.r, t.g, t.b, 1f)); Debug.Log($"SBHAIR {id}: fine hair fade on"); }   // sRGB: Unity linearises material colours
+            else if (_tints.ContainsKey(id) && !hollow) Debug.LogWarning($"SBHAIR {id}: listed in HairTint.txt but its mesh has no hair UV (UV1) and fade (vertex colour)");
+        }
+    }
+}

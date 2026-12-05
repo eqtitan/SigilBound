@@ -13,6 +13,7 @@ fix: Clover, Orla, Hettie, Lyra, Selene, Isla, Liora, Seraphine and Ondessa wear
 fix: Ottavia, Clemence, Ysabeau, Imogen, Tindra, Solenne and Aelira wear their hair properly on their heads too, tucked under their hats and helmets where they wear one.
 fix: Rhea, Rhosyn, Pernille, Dulcie, Morag, Greta, Nerys and Marisol wear their hair properly on their heads too, ponytails, headbands and bead circlets included.
 fix: Ilsabet, Zephyrine, Thessaly, Tilly, Ember, Hilde, Briar, Elowen and Tamsin wear their hair properly on their heads too.
+fix: Kasimir, Corwin, Nocturne and Kaito have their slicked-back hair all the way round, close-cropped at the sides with a natural fade, and no gap behind the crest.
 change: Aelira's horns sweep back from low on her temples behind her halo to sharp, ridged tips.
 
 ## 2026-12-04 | Smaller fixes
