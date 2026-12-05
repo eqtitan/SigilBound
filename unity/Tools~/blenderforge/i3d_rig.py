@@ -476,6 +476,10 @@ def main():
             # one flat texel per cap (the mean UV of a face beside it): UVs copied per corner smeared the whole texture
             # strip between the corners across a large cap
             timg = next((i for i in bpy.data.images if i.size[0] > 0 and i.name != "Render Result"), None)
+            for m_ in body.data.materials:   # the body's own texture (see the export below)
+                if m_ and m_.use_nodes:
+                    for n_ in m_.node_tree.nodes:
+                        if n_.type == "TEX_IMAGE" and n_.image and n_.image.size[0] > 0: timg = n_.image
             tpx = list(timg.pixels) if timg else None; tw, th = (timg.size[0], timg.size[1]) if timg else (1, 1)
             def texel_lum(q):
                 if tpx is None: return 0
@@ -526,9 +530,20 @@ def main():
     # --- export (HD layout) ---
     os.makedirs(a.out, exist_ok=True)
     img = next((i for i in bpy.data.images if i.size[0] > 0 and i.name != "Render Result"), None)
+    # the body's own texture first: images sort by name, and a P0-solidified body's "<id>_body_albedo" sorts after the
+    # eye texture this script loads, which then became the whole albedo (Wenna, 2026-12-05)
+    for m_ in body.data.materials:
+        if m_ and m_.use_nodes:
+            for n_ in m_.node_tree.nodes:
+                if n_.type == "TEX_IMAGE" and n_.image and n_.image.size[0] > 0: img = n_.image
     from PIL import Image
     alb_png = os.path.join(a.out, f"_tmp_{a.hero}.png")
-    img.filepath_raw = alb_png; img.file_format = "PNG"; img.save()
+    if img.packed_file is not None and len(img.packed_file.data) > 0:
+        # the packed bytes as they are (PIL reads PNG or JPEG): img.save() wrote Blender's missing-texture pink for the
+        # JPEG that the P0 solidify step embeds (2026-12-05)
+        with open(alb_png, "wb") as fh: fh.write(img.packed_file.data)
+    else:
+        img.filepath_raw = alb_png; img.file_format = "PNG"; img.save()
     im = Image.open(alb_png).convert("RGB")
     if im.width > 1024: im = im.resize((1024, 1024 * im.height // im.width), Image.LANCZOS)  # HD textures are 1024
     from PIL import ImageDraw, ImageChops, ImageFilter

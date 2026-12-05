@@ -72,7 +72,7 @@ namespace Sigilbound.Core
             ["clemence"] = "Ult_DashStrike",
             ["tindra"] = "Ult_Whirlwind",
             ["ambrose"] = "Ult_Blessing",
-            ["lune"] = "Ult_Channel",
+            ["lune"] = "Ult_Overhead",   // was Ult_Channel: it turned her staff upside down (113-145 degrees from upright); the overhead strike suits a staff
             ["aldric"] = "Ult_Whirlwind",
             ["ondessa"] = "Ult_Channel",
             ["vorgrim"] = "Ult_Overhead",

@@ -2,7 +2,7 @@
 // in red, loose pieces in orange, still pieces in blue and pieces already apart in the bind pose (float) in purple, so every flag is LOOKED at before it is believed (L008).
 // Flat grey z-buffer render, battle camera (33 degrees up, 55 degrees round) or from behind (--back), floor line drawn.
 //
-//   node tear_view.mjs HERO|FILE.glb OUT.png [clip:k ...] [--back] [--size N]
+//   node tear_view.mjs HERO|FILE.glb OUT.png [clip:k ...] [--back] [--size N] [--az DEG] [--el DEG]
 //     with no clip:k list: the six frames of the hero's worst clips (by torn area), up to 12 frames
 import fs from "node:fs";
 import path from "node:path";
@@ -14,7 +14,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const back = args.includes("--back");
 const si = args.indexOf("--size"); const S = si >= 0 ? +args[si + 1] : 320;
-const pos = args.filter((a, i) => !a.startsWith("--") && !(si >= 0 && i === si + 1));
+const pos = args.filter((a, i) => !a.startsWith("--") && !(si >= 0 && i === si + 1) && !(i > 0 && (args[i - 1] === "--az" || args[i - 1] === "--el")));
 const [heroArg, out, ...frames] = pos;
 const file = heroArg.endsWith(".glb") ? heroArg : path.join(HERE, "heroes_hd", `SB_Hero_${heroArg}_HD.glb`);
 const base = path.basename(file, ".glb"), id = (base.match(/^SB_Hero_(.+)_HD$/) || [])[1] || base.split("@")[0];
@@ -34,7 +34,8 @@ const m = prepare(h.P, h.I, unit, h.spring);
 const cols = Math.min(6, list.length), rows = Math.ceil(list.length / cols);
 const img = new PNG({ width: cols * S, height: rows * S });
 img.data.fill(255);
-const az = (back ? -125 : 55) * Math.PI / 180, el = 33 * Math.PI / 180;
+const azi = args.indexOf("--az"), eli = args.indexOf("--el");   // --az DEG / --el DEG: any side (a prop in the right hand hides behind the body at 55)
+const az = (azi >= 0 ? +args[azi + 1] : back ? -125 : 55) * Math.PI / 180, el = (eli >= 0 ? +args[eli + 1] : 33) * Math.PI / 180;
 const fwd = [-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)];
 const right = [Math.cos(az), 0, -Math.sin(az)];
 const up = [fwd[1] * right[2] - fwd[2] * right[1], fwd[2] * right[0] - fwd[0] * right[2], fwd[0] * right[1] - fwd[1] * right[0]].map((x) => -x);

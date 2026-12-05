@@ -680,19 +680,18 @@ def _wristd(p, side, el=(0.63, -0.06, 1.29), wr=(0.72, -0.12, 1.17)):
     d = (wr[0] - el[0], wr[1] - el[1], wr[2] - el[2]); n = (d[0] ** 2 + d[1] ** 2 + d[2] ** 2) ** 0.5
     if p.x * side < 0.45 or p.z < 0.9: return -1.0   # the arm only (the outer thigh is past the plane too)
     return ((p.x * side - wr[0]) * d[0] + (p.y - wr[1]) * d[1] + (p.z - wr[2]) * d[2]) / n
-BATCH["wenna"] = {**_STD, "max_tris": 13200, "fill_max": 3.0, "fan_fill": True, "cap_split_arms": True, "min_island": 40, "min_island_hands": True,
-    # body v3 (r1b, 2026-12-05): the A-pose body again with both hands closed into fists, the thumbs folded in (an edit of v2):
-    # her open hand read as a flat card round the club and the thumbs hanging under the forearms flapped (L179). The arms
-    # reach forward with a bent elbow; joints from i3d_xsec (fists x 0.67-0.96, z 0.98-1.14, y -0.19)
-    "joints": {**_libspine((0.55, 0.70, 0.88, 1.08, 1.42, 1.56, 1.85), 0.08),
-               **_limbs((0.40, 0.0, 1.40), (0.63, -0.06, 1.29), (0.72, -0.12, 1.17), (0.86, -0.19, 1.02),
-                        (0.18, 0.52), (0.34, 0.30), (0.40, 0.06, 0.10), (0.45, -0.18, 0.02))},
-    # the fists: past a plane across the forearm at the wrist (the knuckles stand up on the outer side to z 1.2, so a height
-    # cut sliced the fist tops: 360-400 faces torn); rigid 2 cm past the wrist, graded in over the 5 cm before it
-    "rigid": [("hand_l", lambda p: _wristd(p, 1) > 0.03), ("hand_r", lambda p: _wristd(p, -1) > 0.03), ("Head", lambda p: p.z > 1.62)],
-    "blend": [("Head", _grade(1.50, 1.62), lambda p: 1.50 < p.z <= 1.62 and abs(p.x) < 0.25),
-              ("hand_l", (lambda p: min(1.0, max(0.0, (_wristd(p, 1) + 0.07) / 0.10))), lambda p: p.x > 0.5 and -0.07 < _wristd(p, 1) <= 0.03),
-              ("hand_r", (lambda p: min(1.0, max(0.0, (_wristd(p, -1) + 0.07) / 0.10))), lambda p: p.x < -0.5 and -0.07 < _wristd(p, -1) <= 0.03)],
+BATCH["wenna"] = {**_STD, "max_tris": 13200, "arm_reach": None, "fill_max": 3.0, "fan_fill": True, "cap_split_arms": True, "min_island": 40, "min_island_hands": True,
+    # body v4 (r1b, 2026-12-05): a strict T-pose with closed fists in line with the forearms, through the P0 solidify step
+    # (p0_part.mjs) before rigging. v2 (open hands, hanging thumbs) flapped at the elbows (L179); v3 (A-pose, arms reaching
+    # forward, fists fused to the forearms) tore at the wrists in Sword_Attack and Jog (L181, three reviews). Her own carapace
+    # is part of the body. Joints from i3d_xsec: arms level at z 1.33, fists x 0.93-1.11.
+    "joints": {**_libspine((0.60, 0.74, 0.92, 1.12, 1.48, 1.58, 1.85), 0.05),
+               **_limbs((0.42, -0.04, 1.36), (0.68, -0.05, 1.34), (0.92, -0.06, 1.32), (1.08, -0.06, 1.30),
+                        (0.20, 0.56), (0.34, 0.30), (0.40, 0.10), (0.45, -0.20, 0.02))},
+    "rigid": [("hand_l", lambda p: p.x > 0.94), ("hand_r", lambda p: p.x < -0.94), ("Head", lambda p: p.z > 1.62 and abs(p.x) < 0.36)],
+    "blend": [("Head", _grade(1.52, 1.62), lambda p: 1.52 < p.z <= 1.62 and abs(p.x) < 0.25),
+              ("hand_l", (lambda p: min(1.0, max(0.0, (p.x - 0.88) / 0.06))), lambda p: 0.88 < p.x <= 0.94),
+              ("hand_r", (lambda p: min(1.0, max(0.0, (-p.x - 0.88) / 0.06))), lambda p: -0.94 <= p.x < -0.88)],
     "glow_hue": (400, 400)}
 BATCH["fennick"] = {**_STD, "max_tris": 10600, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.68, 0.78, 0.92, 1.08, 1.38, 1.45, 1.85), 0.05),

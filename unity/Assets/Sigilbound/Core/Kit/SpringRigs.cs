@@ -54,8 +54,10 @@ namespace Sigilbound.Core
             ["astrid:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f },
             // Lune's robe skirt (remodel wave R1, 2026-12-05): its own procedural cloth ring on 8 skirt chains from the pelvis
             // (accessory_attach --skirt, the gown-wave method); fused and on cape chains it crumpled into strips in Death01.
-            // Leg colliders inflated so a stride stays inside, a 30-degree swing limit, the floor band lays it down when she lies
-            ["lune:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.03f, MaxAngle = 30f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.12f, CalfR = 0.10f },
+            // Leg colliders inflated so a stride stays inside; the floor band lays it down when she lies. 2026-12-05 (review of build
+            // 47513592920: a stiff open cone in Death01 3-5, the hem a standing ring in Defeat_Slump): swing limit 30 -> 55 degrees,
+            // gravity 0.1 -> 0.6, stiffness 2.4 -> 2.0, so the cloth can fold flat onto her legs and the ground
+            ["lune:skirt"] = new SpringRig { Stiffness = 2.0f, Drag = 0.55f, Gravity = 0.6f, JointRadius = 0.03f, MaxAngle = 55f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.12f, CalfR = 0.10f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint

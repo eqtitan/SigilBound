@@ -1,0 +1,46 @@
+diff --git a/unity/Tools~/blenderforge/build_remodels_w1.sh b/unity/Tools~/blenderforge/build_remodels_w1.sh
+index 1026717a..f6bdcb55 100644
+--- a/unity/Tools~/blenderforge/build_remodels_w1.sh
++++ b/unity/Tools~/blenderforge/build_remodels_w1.sh
+@@ -15,7 +15,7 @@ W="$(wp "$1")"; shift
+ STAGE="${STAGE:-ship}"
+ for H1 in ${@:-hask pell ysolde wren kettle mira}; do
+   P="$SRC/$H1"; mkdir -p "$W/$H1/prep" "$W/$H1/rig" "$W/$H1/fit" "$W/$H1/acc"
+-  TURN=""; [ "$H1" = ysolde ] && TURN=180   # her TRELLIS body came back facing +Y, its back to the front camera (L048)
++  TURN=""; { [ "$H1" = ysolde ] || [ "$H1" = kettle ]; } && TURN=180   # her TRELLIS body came back facing +Y, its back to the front camera (L048)
+   I3D_TURN="$TURN" run "$HERE/i3d_prep.py" -- "$P/${H1}_body.glb" "$H1" "$W/$H1/prep" | grep -E '^\[prep\] (tris|turned)'
+   C="$W/$H1/prep/${H1}_clean.blend"
+   # the sides TRELLIS guessed (L165): Wren's hood back came out pale lilac and her habit back purple
+diff --git a/unity/Tools~/blenderforge/i3d_landmarks_portrait.py b/unity/Tools~/blenderforge/i3d_landmarks_portrait.py
+index ec79caec..2a570d93 100644
+--- a/unity/Tools~/blenderforge/i3d_landmarks_portrait.py
++++ b/unity/Tools~/blenderforge/i3d_landmarks_portrait.py
+@@ -647,16 +647,19 @@ BATCH["wren"] = {**_STD, "max_tris": 9000, "fill_max": 3.0, "fan_fill": True,
+     "rigid": [("Head", lambda p: (p.z > 1.62) or (p.z > 1.50 and abs(p.x) < 0.11 and p.y < -0.02))],
+     "trim_faces": [lambda c, n: 0.18 < c.z < 0.32 and n.z < -0.4],
+     "glow_hue": (400, 400)}
+-BATCH["kettle"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
+-    "joints": {**_libspine((0.94, 1.04, 1.16, 1.30, 1.46, 1.53, 1.85), 0.03),
+-               **_limbs((0.18, 1.40), (0.25, 1.12), (0.29, 0.90), (0.31, 0.76),
+-                        (0.12, 0.86), (0.17, 0.48), (0.19, 0.12), (0.24, -0.16, 0.03))},
+-    "rigid": [("Head", lambda p: p.z > 1.62 and abs(p.x) < 0.25)],   # the top hat (tilted to his left)
+-    # the coat tails front and back share weight with the pelvis (the legs stay on the legs)
++# Kettle body v3 (2026-12-05, owner rule "every model matches its portrait card"): the first body lost his long stringy hair
++# and his face under a wide low hat brim. Made again as a strict front T-pose with the face lit, the hair long and the hat
++# tall, through the P0 solidify step (p0_part.mjs). Joints from i3d_xsec: arms level at z 1.28, coat hem 0.42.
++BATCH["kettle"] = {**_STD, "max_tris": 9800, "arm_reach": None, "fill_max": 3.0, "fan_fill": True,
++    "joints": {**_libspine((0.80, 0.92, 1.04, 1.18, 1.40, 1.48, 1.85), 0.0),
++               **_limbs((0.20, 1.34), (0.42, 1.30), (0.66, 1.28), (0.78, 1.27),
++                        (0.11, 0.76), (0.17, 0.42), (0.20, 0.12), (0.24, -0.16, 0.03))},
++    # the hat, the face and the hair down to the collar ride the head; the hands are rigid past the bandaged wrists
++    "rigid": [("Head", lambda p: p.z > 1.50 and abs(p.x) < 0.25), ("hand_l", lambda p: p.x > 0.72), ("hand_r", lambda p: p.x < -0.72)],
+     # the long coat is one surface from the hips to the knees, bridging both thighs: a share on the pelvis graded from 0.75 at
+-    # the hips to 0 at the hem (constant shares tore 2600 cm2 in Jog / Hit_Kneel / Death01; graded: 169)
+-    "blend": [("pelvis", (lambda p: 0.75 * min(1.0, max(0.0, (p.z - 0.46) / 0.30))), lambda p: 0.46 < p.z < 0.90 and abs(p.x) < 0.33)],
+-    "trim_faces": [lambda c, n: 0.40 < c.z < 0.56 and n.z < -0.4],   # the coat hem underside joined to the trousers
++    # the hips to 0 at the hem (as his first body, L172)
++    "blend": [("Head", (lambda p: min(1.0, max(0.0, (p.z - 1.44) / 0.06))), lambda p: 1.44 < p.z <= 1.50 and abs(p.x) < 0.14),
++              ("pelvis", (lambda p: 0.75 * min(1.0, max(0.0, (p.z - 0.42) / 0.30))), lambda p: 0.42 < p.z < 0.80 and abs(p.x) < 0.33)],
+     "glow_hue": (400, 400)}
+ BATCH["mira"] = {**_STD, "max_tris": 9000, "fill_max": 3.0, "fan_fill": True,
+     "joints": {**_libspine((0.92, 1.02, 1.14, 1.28, 1.52, 1.58, 1.85), -0.03),

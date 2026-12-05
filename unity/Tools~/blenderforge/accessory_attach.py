@@ -51,6 +51,7 @@ SOCKETS = {  # name: (bone, glTFast offset)
     "head_top": ("Head", (0, 0.2, 0)), "mantle": ("spine_03", (0, 0, 0)),
     "fist_r": ("hand_r", (0, 0, 0)), "fist_l": ("hand_l", (0, 0, 0)),
 }
+HAND_TOP = {}   # socket -> (x, y) offset in metres of the last hand item's tip from its grip axis
 DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "shield": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7, "fist_r": 0.16, "fist_l": 0.16}
 MAX_TRIS = {"chain": 10 ** 9, "rigid": 3500}   # cloth is resampled as a grid sheet (cloth_shell), so sample the full mesh
 
@@ -77,15 +78,22 @@ def args():
     ap.add_argument("--skirt", default="", help="procedural robe skirt textured with this swatch image (add_skirt)")
     ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
+    ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
     ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
+    ap.add_argument("--item-tint", action="append", default=[], help="ITEM=R,G,B scale the item's texture so its median colour is this (Lune's staff shaft read black, her card shows tan wood)")
+    ap.add_argument("--front-rise", action="append", default=[], help="ITEM=Z mantle: its front (the hero's chest side) is squashed upward so its lowest front point sits at this height (m); the back and the shoulders keep their length. Lune 2026-12-05: the feather mantle hid her belt and pouch")
+    ap.add_argument("--aim", action="append", default=[], help="ITEM=X,Y,Z hand_r/hand_l: the item's long axis (bottom -> top) points this way in the bind pose, in model space (glTF: +Y up, +Z the hero's front), instead of forward out of the fist. Lune's staff (2026-12-05): the direction that keeps it nearest upright over her clips (models/prop_aim.mjs)")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
+    a.aim = {k: tuple(float(c) for c in v.split(",")) for k, v in (x.split("=") for x in a.aim)}
+    a.front_rise = kv(a.front_rise)
+    a.item_tint = {k: [float(c) for c in v.split(",")] for k, v in (x.split("=") for x in a.item_tint)}
     return a
 
 
@@ -427,7 +435,8 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     z0, z1, K, J = a.skirt_top, a.skirt_hem, a.skirt_k, a.skirt_j
     gap = math.radians(a.skirt_gap)
     R, S = 12, 40
-    th = [gap / 2 + (2 * math.pi - gap) * i / S for i in range(S + 1)]   # 0 = straight ahead (-Y)
+    off = math.pi if gap < 1e-4 else 0.0   # a full ring starts and ends at the BACK: its seam is out of sight
+    th = [off + gap / 2 + (2 * math.pi - gap) * i / S for i in range(S + 1)]   # 0 = straight ahead (-Y)
     # body cross-section per ring height (arms are out to the sides in the T-pose bind, above the skirt)
     def section(z):
         pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < 0.45]
@@ -453,25 +462,52 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
         import numpy as np
         arr = np.asarray(sim).astype(np.float32); tgt = np.array([float(x) for x in a.skirt_tint.split(",")])
         top = int(arr.shape[0] * 0.8); med = np.median(arr[:top].reshape(-1, 3), 0)
-        arr[:top] = np.clip(arr[:top] * (tgt / np.maximum(med, 1.0)), 0, 255)   # the trim band below keeps its gold
+        if a.skirt_trim:
+            # portrait match (Lune, 2026-12-05): the whole swatch takes the body's cloth colour, and the trim pattern in the
+            # bottom band (the texels lighter than that band's own cloth) is painted the trim colour, with a solid line above
+            # and below it. Tinting only the top 80% left a pale blue band and a trim that read silver in battle light.
+            gold = np.array([float(x) for x in a.skirt_trim.split(",")]); H_ = arr.shape[0]; b0 = int(H_ * 0.86)
+            lum = arr.mean(2); band = lum[b0:]; mask = band > np.percentile(band, 62)
+            arr[:] = np.clip(arr * (tgt / np.maximum(med, 1.0)), 0, 255)
+            arr[b0:][mask] = gold
+            ln = max(2, H_ // 90); arr[b0:b0 + ln] = gold; arr[H_ - ln:] = gold
+        else:
+            arr[:top] = np.clip(arr[:top] * (tgt / np.maximum(med, 1.0)), 0, 255)   # the trim band below keeps its gold
         sim = Image.fromarray(arr.astype(np.uint8))
     tile = sim.resize((max(1, sw // 3), sw)); cell = Image.new("RGB", (sw, sw))
     for k in range(3): cell.paste(tile, (k * (sw // 3), 0))
     atlas.paste(cell, (sx0, sy0))
     def uv(u, v): return ((sx0 + (0.01 + 0.98 * u) * sw) / AW, 1 - (sy0 + (0.01 + 0.98 * v) * sw) / H)
-    bm = bmesh.new(); uvl = bm.loops.layers.uv.new(uv_name); vpar = []
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new(uv_name); vpar = []; grids = []
     for layer, inset in ((0, 0.0), (1, 0.006)):
         grid = [[bm.verts.new(pt(i, th[j], inset)) for j in range(S + 1)] for i in range(R + 1)]
+        grids.append(grid)
         for i in range(R + 1):
             for j in range(S + 1): vpar.append((j / S, i / R))
         for i in range(R):
             for j in range(S):
                 q = [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]
                 uvs = [(j / S, i / R), ((j + 1) / S, i / R), ((j + 1) / S, (i + 1) / R), (j / S, (i + 1) / R)]
-                if layer == 1: q = q[::-1]; uvs = uvs[::-1]
+                if layer == 1:
+                    # the lining samples the swatch's plain cloth only (its upper part): the trim band on the inside read
+                    # as a pale flap at the hem when the skirt lifted (Lune's Walk_Loop 0, Death01 3-5; review of build 47513592920)
+                    q = q[::-1]; uvs = [(uu, 0.05 + 0.5 * vv) for uu, vv in uvs][::-1]
                 f = bm.faces.new(q)
                 for li, (uu, vv) in zip(f.loops, uvs): li[uvl].uv = uv(uu, vv)
+    # closed cloth (solids gate, 2026-12-05): the outside and the lining are joined along the waist, the hem and both front
+    # edges, so the skirt is one watertight shell with no open boundary to see through
+    g0, g1 = grids
+    def strip(a0, a1, b0, b1, uva, uvb):
+        f = bm.faces.new([a0, a1, b1, b0])
+        for li, uu in zip(f.loops, (uva, uvb, uvb, uva)): li[uvl].uv = uv(*uu)
+    for j in range(S):
+        strip(g0[0][j], g0[0][j + 1], g1[0][j], g1[0][j + 1], (j / S, 0), ((j + 1) / S, 0))
+        strip(g0[R][j + 1], g0[R][j], g1[R][j + 1], g1[R][j], ((j + 1) / S, 1), (j / S, 1))
+    for i in range(R if gap > 1e-4 else 0):   # a full ring (--skirt-gap 0) has no front edges: its seam is welded below
+        strip(g0[i + 1][0], g0[i][0], g1[i + 1][0], g1[i][0], (0, (i + 1) / R), (0, i / R))
+        strip(g0[i][S], g0[i + 1][S], g1[i][S], g1[i + 1][S], (1, i / R), (1, (i + 1) / R))
     bm.normal_update()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     # outward normals on the outside layer (the ring winds so they point in): flip the outside if needed
     out_faces = [f for f in bm.faces][: R * S]
     fc = out_faces[len(out_faces) // 2]; cdir = Vector((fc.calc_center_median().x, fc.calc_center_median().y, 0))
@@ -479,7 +515,7 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     me = bpy.data.meshes.new("skirt"); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new("skirt", me); bpy.context.scene.collection.objects.link(o)
     # chains: K evenly over the open arc, J bones down the generatrix, under the pelvis
-    tk = [gap / 2 + (2 * math.pi - gap) * (k + 0.5) / K for k in range(K)]
+    tk = [off + gap / 2 + (2 * math.pi - gap) * (k + 0.5) / K for k in range(K)]
     base = max([0] + [int(b.name.split("_")[1]) + 1 for b in arm.data.bones if b.name.startswith("sb_") and b.name.count("_") == 2 and int(b.name.split("_")[1]) < 20])
     if base + K > 20: sys.exit(f"skirt chains sb_{base}..{base + K - 1} leave the skirt kind's range 0..19")
     mw = arm.matrix_world; inv = mw.inverted()
@@ -497,7 +533,7 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     bpy.ops.object.mode_set(mode="OBJECT")
     groups = {}
     for vi, v in enumerate(o.data.vertices):
-        u, t = vpar[vi]; ang = gap / 2 + (2 * math.pi - gap) * u
+        u, t = vpar[vi]; ang = off + gap / 2 + (2 * math.pi - gap) * u
         f = (ang - tk[0]) / ((tk[-1] - tk[0]) / max(K - 1, 1)) if K > 1 else 0.0; f = min(max(f, 0), K - 1)
         k0 = min(int(f), K - 2) if K > 1 else 0; wk = [(k0, 1 - (f - k0)), (k0 + 1, f - k0)] if K > 1 else [(0, 1.0)]
         g = min(max(t * J - 0.5, 0), J - 1); j0 = min(int(g), J - 2) if J > 1 else 0
@@ -573,7 +609,15 @@ def main():
         if img is not None:
             tmp = os.path.join(a.out, f"_tex_{slot}.png"); os.makedirs(a.out, exist_ok=True)
             img.filepath_raw = tmp; img.file_format = "PNG"; img.save()
-            atlas.paste(Image.open(tmp).convert("RGB").resize((sw, sw), Image.LANCZOS), (sx0, sy0)); tmp_img = tmp
+            cell_ = Image.open(tmp).convert("RGB").resize((sw, sw), Image.LANCZOS)
+            if key in a.item_tint:
+                import numpy as np
+                arr_ = np.asarray(cell_).astype(np.float32); lum_ = arr_.mean(2); m_ = lum_ > 6   # not the empty background
+                med_ = np.median(arr_[m_].reshape(-1, 3), 0) if m_.any() else np.array([128.0] * 3)
+                k_ = np.array(a.item_tint[key]) / max(float(med_.mean()), 1.0)   # keep the texture's own light and dark, take the hue
+                arr_ = np.clip(lum_[..., None] * k_[None, None, :], 0, 255)
+                cell_ = Image.fromarray(arr_.astype(np.uint8)); print(f"[acc] {key}: texture tinted to {tuple(int(c) for c in a.item_tint[key])} (median was {tuple(int(c) for c in med_)})")
+            atlas.paste(cell_, (sx0, sy0)); tmp_img = tmp
         if gimg is not None:
             tmp = os.path.join(a.out, f"_glow_{slot}.png")
             gimg.filepath_raw = tmp; gimg.file_format = "PNG"; gimg.save()
@@ -831,15 +875,33 @@ def main():
                 L = hi.z - lo.z; k = size / L
                 grip_f = a.grip.get(key, 0.2)
                 gc = [p for p in P if abs((p.z - lo.z) / L - grip_f) < 0.03]
+                if not gc:
+                    # a grip outside the item (Lune's owl, 2026-12-05: --grip -2.9 seats it on top of her staff, 2.9 owl
+                    # heights past the palm along the staff): centred on its lowest slice; --yaw turns it about its own axis
+                    gc = [p for p in P if (p.z - lo.z) / L < 0.15]
+                    seat_on_prev = True
                 gx = sum(p.x for p in gc) / len(gc); gy = sum(p.y for p in gc) / len(gc); gz = lo.z + grip_f * L
-                d = (head(bname) - head("lowerarm" + bname[4:])).normalized()
-                palm = head(bname) + d * 0.06 + Vector((0, 0, -0.015))
+                if locals().get("seat_on_prev") and sock in HAND_TOP:
+                    # follow the tip of the item already in this hand (a staff's top leans off its axis)
+                    gx -= HAND_TOP[sock][0] / k; gy -= HAND_TOP[sock][1] / k
+                    seat_on_prev = False
+                else:
+                    tp = [p for p in P if (p.z - lo.z) / L > 0.94]
+                    if tp: HAND_TOP[sock] = ((sum(p.x for p in tp) / len(tp) - gx) * k, (sum(p.y for p in tp) / len(tp) - gy) * k)
+                hb = SOCKETS[sock][0]   # the socket's own hand bone places the item even when --bone binds it elsewhere (Wenna's club rides the forearm)
+                d = (head(hb) - head("lowerarm" + hb[4:])).normalized()
+                palm = head(hb) + d * 0.06 + Vector((0, 0, -0.015))
                 R = Matrix.Rotation(math.radians(90), 4, "X")   # up (+Z) -> forward (-Y)
                 if key in a.along:
                     # --along (Wren's lantern, wave 1): up (+Z) -> back toward the wrist (-d), so the item hangs below the fist
                     # from its top (grip near 1) when the arm hangs; pointed forward it stuck out level in Idle_Loop
                     R = Vector((0, 0, 1)).rotation_difference(-d).to_matrix().to_4x4()
-                M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(Vector((-gx, -gy, -gz)))
+                if key in a.aim:
+                    gx_, gy_, gz_ = a.aim[key]; aim = Vector((gx_, -gz_, gy_)).normalized()   # glTF model space -> Blender
+                    R = Vector((0, 0, 1)).rotation_difference(aim).to_matrix().to_4x4()
+                    print(f"[acc] {key}: aimed along {tuple(round(c, 3) for c in a.aim[key])} (model space) in the bind pose")
+                Y = Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z")   # about the item's own long axis
+                M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Y @ Matrix.Translation(Vector((-gx, -gy, -gz)))
             elif sock in ("fist_r", "fist_l"):
                 # a closed fist generated as its own part (wave R1, Wenna): the body's open hand is cut away at rig time
                 # (trim_faces) and the fist takes its place, rigid on the hand bone. The image shows the wrist stump at the
@@ -920,6 +982,20 @@ def main():
             o.matrix_world = M @ o.matrix_world
             bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+            if sock == "mantle" and key in a.front_rise:
+                # squash the front below the collar toward it (weight 1 at the chest side, 0 from the shoulder line back),
+                # so the feather tips keep their shape and only the front hangs shorter
+                vs = o.data.vertices; ztop = max(v.co.z for v in vs); zc = ztop - 0.10
+                ymid = sum(v.co.y for v in vs) / len(vs)
+                front = [v for v in vs if v.co.y < ymid - 0.02 and v.co.z < zc]
+                if front:
+                    zlo = min(v.co.z for v in front); tgt = a.front_rise[key]
+                    if tgt > zlo and zc > zlo:
+                        sc = (zc - tgt) / (zc - zlo)
+                        for v in front:
+                            w = min(1.0, (ymid - 0.02 - v.co.y) / 0.08)
+                            v.co.z = zc - (zc - v.co.z) * (1 - w * (1 - sc))
+                        print(f"[acc] {key}: front raised, lowest front point {zlo:.3f} -> {tgt:.3f} m")
             if form:
                 swap = "acc_" + form
                 bpy.context.view_layer.objects.active = arm
