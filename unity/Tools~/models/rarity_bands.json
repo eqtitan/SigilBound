@@ -282,9 +282,8 @@
       "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
     },
     "merrit": {
-      "target": 20000,
-      "tris": 20000,
-      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (trim sheets, Commons re-shoot 47520466023/47520469538): left whole until remodel; trimmed (20k) two dark marks on the gold band at the back of the head, a shell underneath poking through (L147)"
     },
     "mira": {
       "target": 17476,
@@ -502,7 +501,6 @@
     "cole",
     "hollis",
     "kettle",
-    "merrit",
     "mira",
     "pell",
     "perrin",

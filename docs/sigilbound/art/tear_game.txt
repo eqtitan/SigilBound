@@ -62,7 +62,7 @@ lyra area=1385 verdict=ok run=47445789329 trimmed=yes
 mabon area=288 verdict=ok run=47375456699 trimmed=yes
 malachar area=580 verdict=ok run=47445789329 trimmed=yes
 marisol area=113 verdict=ok run=47375456699 trimmed=yes
-merrit area=255 verdict=ok run=47411113349 trimmed=yes
+merrit area=266 verdict=ok run=47394524887 trimmed=no
 mira area=74 verdict=ok run=47411113349 trimmed=yes
 morag area=85 verdict=ok run=47411113349 trimmed=yes
 morwenna area=1743 verdict=ok run=47271299069 trimmed=yes
