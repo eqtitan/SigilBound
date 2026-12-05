@@ -676,7 +676,10 @@ namespace Sigilbound.Client
             // Again off the bottom; real-build proof run 47509598389).
             string joinedText = joined.Count > 0 ? $"{string.Join(", ", joined.Select(j => Hero(j.id).ShortName))} joined your team!" : null;
             float joinedH = joinedText == null ? 0 : Mathf.Ceil(Ui.Label(13, null, FontStyle.Normal, TextAnchor.MiddleCenter, true).CalcHeight(new GUIContent(joinedText), Mathf.Min(App.ModalW, Ui.W - 40) - 60)) + 6;
-            float rest = 120 + res.Count * 26 + 60 + joinedH;
+            // Height from what the card holds (the modal adds 56 above its body and 16 below): the old 120 + 60 allowance left a
+            // blank band over the buttons (reviewer, proof 47546782592).
+            float tpS = Mathf.Max(44, Ui.Tap);
+            float rest = 72 + res.Count * 26 + joinedH + 14 + tpS;
             float ch = card ? Mathf.Clamp(Ui.H - 48 - rest - 10, 110, 240) : 0, cw = ch * 0.75f;
             Modal(best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", rest + (card ? ch + 10 : 0), b =>
             {
