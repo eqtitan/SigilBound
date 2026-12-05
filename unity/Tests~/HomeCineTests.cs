@@ -174,6 +174,16 @@ static class HomeCineTests
                 var lean = dest - dir * (H * TitanShots.SlamLean);
                 var slam = TitanShots.Solve(ShotKind.Side, dest, H, new List<V3> { tp }, asp, outward, new List<V3> { lean, TitanShots.FistsTop(dest, H) });
                 Blend("fists", slam, slam, dest);   // the aftermath holds the slam shot
+                // the walk home under the held shot easing to a Duel of the Titan at home (same side), the whole Titan in frame
+                var duelHome = S(ShotKind.Duel, T0, outward); bool walkIn = true;
+                for (int i = 0; i <= N; i++)
+                {
+                    double k = Ease(i / (double)N); var p = Lerp(dest, T0, k);
+                    var view = new CamView { Eye = Lerp(slam.Eye, duelHome.Eye, k), Target = Lerp(slam.Target, duelHome.Target, k), Fov = slam.Fov + (duelHome.Fov - slam.Fov) * k };
+                    At("fists", view.Eye, p);
+                    walkIn &= TitanShots.TitanPoints(p, H).All(q => { var s2 = BattleLayout.ProjectTo(view.Eye, view.Target, view.Fov, asp, q); return s2 != null && Math.Abs(s2.Value.x) <= 1 && Math.Abs(s2.Value.y) <= 1; });
+                }
+                check(walkIn, $"titan paths: the walk home after the slam at {asp:0.00} keeps the whole Titan in frame (the held shot eases to a Duel of its home)");
                 At("fists", slam.Eye, lean);
                 { var ed = slam.Eye - dest; ed = new V3(ed.X, 0, ed.Z).Normalized; double side_on = Math.Acos(Math.Abs(ed.Dot(dir))) * 180 / Math.PI;
                   check(side_on >= 45, $"titan paths: the slam at {asp:0.00} stays side-on to the blow ({side_on:0} degrees off its line; from behind the victim the Titan bends into the lens)");

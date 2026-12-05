@@ -564,14 +564,17 @@ namespace Sigilbound.Client
             Vfx.I.ShakeLong(0.45f, 0.6f); Sound.I?.PlayAt("titanSlam", at, 0.9f, 1, 0);
             if (target != null) target.Shove(tp + dir, 0.8f);
             impact?.Invoke();
-            // aftermath: cracks spread and dust rolls while the camera eases back and levels out
+            // aftermath: cracks spread and dust rolls while the camera eases back and levels out; the shot is then held for the walk
+            // home (TitanWalkHome): fading to the battle view here left the Titan beside the team under its low camera (build 1bb82547
+            // frames 174-180)
             for (float t = 0; t < 1.7f; t += Time.deltaTime)
             {
                 float e = Ease(t / 1.7f);
-                arena.Override(Vector3.Lerp(eye, eye3, e), Vector3.Lerp(look, look3, e), Mathf.Lerp(ofov, fov3, e), t < 1.2f ? 1f : 1f - Ease((t - 1.2f) / 0.5f), 3f * (1f - e)); yield return null;
+                arena.Override(Vector3.Lerp(eye, eye3, e), Vector3.Lerp(look, look3, e), Mathf.Lerp(ofov, fov3, e), 1f, 3f * (1f - e)); yield return null;
             }
-            arena.ClearOverride(); _cinema = false;
+            _leapHold = (eye3, look3, fov3); _holdSide = outward;
         }
+        int _holdSide = 1;
         // The cinematic tour (ShotsMode.CineTour): one of the Titan's cinematics on demand, between turns, presentation only
         // (no damage: the impact and reach callbacks are empty), then the Titan back in its place.
         public IEnumerator TourCinematic(string move)
@@ -598,14 +601,18 @@ namespace Sigilbound.Client
             string walk = TClip(m, "walk", "Walk_Loop"); bool own = walk == TS.ClipOf("walk", null);
             if (m.Has(walk)) m.Play(walk, true, 0.15f, 0.9f);
             _plantPrev = -1;
+            // under the hammer's held shot, the camera eases to a Duel of the Titan at home on the same side, then lets go
+            var hold = _leapHold; var homeShot = hold != null ? Shot(ShotKind.Duel, to, TitanHeight(v), _holdSide) : default;
             for (float t = 0; t < 0.9f; t += Time.deltaTime)
             {
                 v.transform.position = Vector3.Lerp(from, to, Ease(t / 0.9f));
+                if (hold != null) { float k = Ease(t / 0.9f); var h = hold.Value; App.Arena.Override(Vector3.Lerp(h.eye, homeShot.eye, k), Vector3.Lerp(h.look, homeShot.look, k), Mathf.Lerp(h.fov, homeShot.fov, k), 1f); }
                 if (own) WalkPlants(v, m, walk, u, 0.06f, 0.7f);
                 else if (Mathf.Repeat(t, 0.45f) < Time.deltaTime) Sound.I?.PlayAt("titanStep", v.transform.position, 0.7f, 1, 0.04f);
                 yield return null;
             }
             v.transform.position = to; m.Idle(0.25f);
+            if (hold != null) { _leapHold = homeShot; yield return ReleaseLeapHold(); }
         }
 
         // Heartfire Torrent (owner-approved staging, its own clip 2026-11-28): the Titan rears and its open chest core
@@ -882,8 +889,8 @@ namespace Sigilbound.Client
             else yield return ShowEvents(events, color, sk.Hits > 1);
             _ultBy = null;
             if (leap && view != null) yield return TitanHopHome(u, view);
-            yield return ReleaseLeapHold();   // the leap's held shot never outlives its turn
             if (fists && view != null) yield return TitanWalkHome(u, view);
+            yield return ReleaseLeapHold();   // a held shot (the leap's, the hammer's) never outlives its turn
             if (u.Titan) App.Arena.BreathTarget = 0;
             if (view != null) { yield return view.Recover(); if (view != null) view.FaceHome(); } // the view can be destroyed during Recover (scene change)
             if (_stopBudget.Used > 0) Beat?.Invoke($"action {u.Template.Id} stop={_stopBudget.Used:0.000} cap={_stopBudget.Cap:0.000}");
