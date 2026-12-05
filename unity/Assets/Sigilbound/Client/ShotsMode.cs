@@ -142,6 +142,7 @@ namespace Sigilbound.Client
             Go(ScreenId.Intro);
             yield return new WaitForSecondsRealtime(12f); // models (slow on software GL), arena and fonts settle
             yield return Shot("intro");
+            if (ProofArg()) { yield return ProofTour(); yield break; }
 
             G.StartWith(GameData.Starters[0]);
             Go(ScreenId.Home);
@@ -351,6 +352,56 @@ namespace Sigilbound.Client
             // PLAN step 148 (R32): the save this real build writes after the tour, for Tests~/fixtures/save-realbuild-*.json.
             G.S.gameVersion = Application.version;
             try { File.WriteAllText(Path.Combine(_shotDir, "save-realbuild.json"), SaveCodec.ToJson(G.S)); ShotLog("SBSAVE written"); } catch (Exception e) { ShotLog("SBSAVE failed " + e.Message); }
+            ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
+            Application.Quit(0);
+        }
+
+        // The proof tour (-sbShotsProof; CI task=proof, docs/sigilbound/studio/PROOFS.md): only what an agent's proof reads.
+        // A fixed short core (Home, one hero page, one battle with its SBBUDGET line), the proof's heroes on the Home
+        // line-up with their pose check (SBBOUNDS), then the clip check of those heroes (hero page, every clip frame, the
+        // tear detector). The heroes are the clip check's: -sbClipHeroes, else the newest What's New entry. Everything else
+        // the main tour does (every screen, the whole gallery, story stops, lairs, skies, the Titan, the beat, pilot, cape,
+        // puzzle, form, maps, LOD, face and low-tier passes) is left to full builds and stage candidates, so
+        // tools/unity-smoke-check.sh asks less of a tour that logged "proof tour on".
+        static bool ProofArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsProof");
+        IEnumerator ProofTour()
+        {
+            ShotLog("proof tour on");
+            G.StartWith(GameData.Starters[0]);
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(3f);
+            yield return Shot("home");
+            if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("hero"); }
+
+            var heroes = ClipCheckHeroes().Where(id => id != "titan" && GameData.Hero(id) != null).Distinct().ToList();
+            ShotLog($"SBPROOF heroes={heroes.Count}: {string.Join(" ", heroes)}");
+            _shotNoUi = true;
+            for (int b = 0; b < heroes.Count; b += 4)
+            {
+                _shotLineup = heroes.Skip(b).Take(4).ToList();
+                Go(ScreenId.Home);
+                yield return null; yield return null;
+                float wait = Time.realtimeSinceStartup + 25f;
+                while (Time.realtimeSinceStartup < wait && !_lineup.All(v => v != null && v.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(1.5f);
+                ShotLog($"gallery {string.Join(",", _shotLineup)}: {_lineup.Count(v => v != null && v.Hero != null)}/{_lineup.Count} real models");
+                LogBounds();
+                yield return Shot($"gallery-{b / 4 + 1}");
+            }
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            Go(ScreenId.Home);
+
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            Battle.Begin(0);
+            yield return new WaitForSecondsRealtime(2.5f);
+            yield return Shot("battle-start");
+            yield return new WaitForSecondsRealtime(4f);
+            yield return Shot("battle-mid");
+            LogBudget("battle-mid");
+            Battle.End(ScreenId.Home);
+
+            yield return ClipCheckTour();
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);

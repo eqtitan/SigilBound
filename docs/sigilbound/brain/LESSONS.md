@@ -1650,3 +1650,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - The display matrix waited behind the smoke tour: 18 minutes of every build that could run beside it
+- Status: solved
+- Systems: ci
+- Symptom: on 2026-12-05, 17 build dispatches were active at once and a proof took about 58 minutes: Linux build 2.9, smoke tour 27.0, display matrix 18.4 (run 47499433458). Agents waited on proofs more than on anything else.
+- Cause: the 13-shape display matrix was a step at the end of linux-preview, after the smoke tour, although it only needs the built player. A job cannot depend on a step of another job, so nobody had split it.
+- Fix: linux-preview uploads its build (artifact sigilbound-linux-preview) right after the zip. A new display-matrix job starts with linux-preview, polls the run's artifacts until the build is there (it stops if linux-preview ends without one), runs the 13 shapes and uploads sigilbound-unity-matrix. publish-android and the Windows publish read its layout output. Expected proof time about 40 minutes.
+- Prevention: a tour that needs only the built player runs in its own job fed by the build artifact, not as a later step of the build job. CiWorkflowTests checks the hand-over comes before the smoke tour, the matrix does not need linux-preview, and the publish still waits for the layout gate.
+- Related: L005, L096
+- Evidence: run 47499433458 timings (ci-speed session); .github/workflows/sigilbound-unity.yml display-matrix; unity/Tests~/CiWorkflowTests.cs
+
+## L165 - A proof paid for the whole smoke tour to look at a few heroes
+- Status: solved
+- Systems: ci, process
+- Symptom: with android, windows and the display matrix out of a proof's way (task=proof, L164), a proof still took 37 minutes, 33 of them the main smoke tour: every screen, a 159-hero gallery, story stops, lairs, skies, the Titan, and the beat, pilot, cape, puzzle, form, maps, LOD, face and low-tier passes. An agent proving two heroes read a handful of those shots.
+- Cause: one tour served two readers. A stage candidate needs all of it; a proof needs its heroes and enough of the game around them to trust the build. The battle layout and phone tours also still ran one after the other at the end of the smoke step.
+- Fix: `-sbShotsProof` (ShotsMode.ProofTour): Home, one hero page, one battle with its budget line, the proof's heroes on the Home line-up with their pose check, then the clip check (hero page, every clip frame, tear lines). The workflow passes it only for a proof dispatch without `full_tour` or `scenes`; tools/unity-smoke-check.sh judges a tour that logged "proof tour on" on its own lines (no Titan). The battle layout tour (still a publish gate, `layout-tours.outputs.battle`) and the phone tour run in their own job beside the smoke tour.
+- Prevention: CiWorkflowTests: the short tour is passed only for a proof dispatch, push/build-apk/candidate runs always run the whole tour, the proof tour keeps the tier pin, the budget line, the pose check and the clip check, and nothing is published unless the battle layout tour of the same run passed. A proof with the short tour never replaces the stage candidate build (release train step 3).
+- Related: L004, L016, L128, L164
+- Evidence: .github/workflows/sigilbound-unity.yml (PROOF_SHORT, layout-tours); Client/ShotsMode.cs ProofTour; tools/unity-smoke-check.sh
