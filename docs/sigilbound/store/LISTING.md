@@ -51,16 +51,18 @@ wordmark on the right third, no small text, nothing important within 15% of the 
 Owner approves.
 
 ### Phone screenshots: 8 at 1920x1080 landscape
-**Source:** a store-frames tour (asked of the lead): the `SB_STORE` variant (five-tab nav, no Friends), a seeded
-late-game save (full roster, Legendary and Mythical heroes in the team, campaign Act II open), a real GPU (the Windows
-build on the laptop, or the S26+), 1920x1080, `Tap to skip` and other hints hidden, damage numbers on.
+**Source:** the store-frames tour, built 12-05: `powershell -File tools/store-shots.ps1 [-Team a,b,c,d] [-Hero id]` on the
+laptop builds the store-look Windows player (`BuildScript.WindowsStoreLook`: `SB_STORE`, five-tab nav, no Friends,
+named Sigilbound) and runs `-sbShotsStore` (`Client/ShotsMode.Store.cs`) on its GPU: a seeded late-game save (team of
+four at 6★/level 60, Act II open, Hard mode, the Orchard, shards), hint text hidden, several frames per moment to pick
+from, at 1920x1080 (phone UI scale) and 1920x1200 (tablet). Output in `store-shots/<date>/` (git-ignored).
 Today's smoke tour (run 47474305681) is the composition reference only: it shows the tester nav with Friends, a
 fresh save with 3 heroes and software-GL lighting at 1280x720, so none of its frames may be uploaded.
 
 | # | Shot | Caption overlay (optional, short) | Smoke reference |
 |---|---|---|---|
 | 1 | The Titan towering over the team, crown and fissures glowing, a skill banner up | Topple the colossal Titan | 104-titan-3, 101-titan-intro |
-| 2 | Mid-battle with a big elemental hit: CRIT number, WEAK tag, Break bar filling, five heroes | Break foes with the right element | 79-story-crown-6 |
+| 2 | Mid-battle with a big elemental hit: CRIT number, WEAK tag, Break bar filling, the team of four | Break foes with the right element | 79-story-crown-6 |
 | 3 | A lair reveal at golden hour: The Leaning Bell Tower title over the scene | 15 chapters, 15 lairs | 82-lair-reveal-1 |
 | 4 | The summon altar with the odds visible (store nav, five tabs) | Summon from 150+ heroes | 07-summon |
 | 5 | Hero page with a Legendary or Mythical hero (approved model only) and stats | Every hero has their own look | 1161-ashmira-hero, 10-hero |
@@ -72,8 +74,8 @@ fresh save with 3 heroes and software-GL lighting at 1280x720, so none of its fr
 sheets (STAGES.md / the hero review sheets). Any hero with an open remodel or a NO-GO is swapped out of the team.
 Ashmira's costume is approved (2026-12-02); using her in shot 5 is fine but ties the listing to the Teen rating.
 
-### Tablet screenshots: 4 for 7-inch and 4 for 10-inch, 2560x1600 (16:10)
-Same tour at 2560x1600: shots 1, 2, 4 and 6 (the wide layouts that show the most on a tablet). Play needs these for
+### Tablet screenshots: 4 for 7-inch and 4 for 10-inch, 1920x1200 (16:10)
+Same tour at 1920x1200 (the largest the laptop's display shows; Play accepts 16:10): shots 1, 2, 4 and 6 (the wide layouts that show the most on a tablet). Play needs these for
 the game to be offered as tablet-ready and featured on tablets.
 
 ### Trailer: 30 seconds, YouTube (owner's channel, public or unlisted, ads off)

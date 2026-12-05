@@ -52,7 +52,7 @@ random reward, no paid random rewards for under-18 audiences where local law for
 3. **Sizes:** icon 512x512 32-bit PNG under 1 MB, full-bleed (Play masks the corners); feature graphic 1024x500
    JPEG or 24-bit PNG, no alpha, key content away from the edges; phone screenshots **1920x1080 landscape**
    (8, at least 4 at 1080p or more for game promotion), aspect no more than 2:1; tablet screenshots 7-inch and
-   10-inch at **2560x1600** (16:10); trailer on YouTube, public or unlisted, no ads, not age-restricted, landscape.
+   10-inch at **1920x1200** or larger (16:10); trailer on YouTube, public or unlisted, no ads, not age-restricted, landscape.
 4. **Words:** short description up to 80 characters, full description up to 4000; no ranking claims ("#1", "best"),
    no price or promotion words in the title, no emoji spam, no other games' names, every claim true of the build.
 5. The owner approves the final screenshot set, feature graphic, icon and trailer before upload.

@@ -138,12 +138,32 @@ namespace Sigilbound.EditorTools
             PlayerSettings.defaultScreenHeight = 900;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = false;
+            if (StoreLookName) PlayerSettings.productName = StoreAppName;   // WindowsStoreLook: the store's name
             var output = Environment.GetEnvironmentVariable("SB_OUTPUT");
             if (string.IsNullOrEmpty(output)) output = Arg("-customBuildPath");
             if (string.IsNullOrEmpty(output)) output = "Builds/Windows/Sigilbound.exe";
             if (!output.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) output = Path.Combine(output, "Sigilbound.exe");
             Build(BuildTarget.StandaloneWindows64, output);
         }
+
+        // Store-look Windows player for the Google Play screenshots and trailer (LISTING.md, tools/store-shots.ps1): the
+        // Windows build compiled as the Play Store variant (SB_STORE: five-tab nav, no Friends, no updater screens), named
+        // "Sigilbound", so frames shot on a real GPU show what Play players see. A capture tool only, never shipped.
+        public static void WindowsStoreLook()
+        {
+            var target = UnityEditor.Build.NamedBuildTarget.Standalone;
+            var defines = GetDefines(target);
+            if (!(";" + defines + ";").Contains(";SB_STORE;")) SetDefines(target, string.IsNullOrEmpty(defines) ? "SB_STORE" : defines + ";SB_STORE");
+            try
+            {
+                if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SB_OUTPUT")) && string.IsNullOrEmpty(Arg("-customBuildPath")))
+                    Environment.SetEnvironmentVariable("SB_OUTPUT", "Builds/StoreLook/Sigilbound.exe");
+                StoreLookName = true;
+                Windows();
+            }
+            finally { SetDefines(target, defines); StoreLookName = false; PlayerSettings.productName = ProjectSetup.AppName; }
+        }
+        static bool StoreLookName;
 
         // Linux preview build (64-bit, Mono) for the screenshot mode: agents run it under xvfb to see
         // the game (tools/unity-shots.sh, -sbShots=DIR in Client/ShotsMode.cs). Not for players.

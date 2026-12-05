@@ -102,6 +102,17 @@ static class StoreBuildTests
               && !testerBody.Contains("splitApplicationBinary = true"),
             "store: the store bundle puts StreamingAssets in an install-time asset pack (and puts it back); the tester APK never splits");
 
+        // Store frames (LISTING.md, tools/store-shots.ps1): the store-look Windows player compiles as SB_STORE and puts the
+        // defines back; the store tour hides hint text and only ever adds known heroes.
+        var lookBody = Block(build, "public static void WindowsStoreLook()", "static bool StoreLookName;");
+        check(lookBody.Contains("SB_STORE") && lookBody.Contains("Windows();") && lookBody.Contains("finally { SetDefines(target, defines);"),
+            "store: WindowsStoreLook builds the Windows player as the store variant and restores the defines");
+        var storeTour = Src("Client/ShotsMode.Store.cs");
+        check(storeTour.Contains("ShotNoHints = true;") && storeTour.Contains("ShotNoHints = false;") && storeTour.Contains("GameData.Heroes.Any(h => h.Id == id)")
+              && Src("Client/BattleController.cs").Contains("_skippable && !App.ShotNoHints") && Src("Client/Screens.cs").Contains("if (!ShotNoHints) Ui.Text(")
+              && Src("Client/ShotsMode.cs").Contains("if (StoreArg()) { yield return StoreTour(); yield break; }"),
+            "store: the store tour (-sbShotsStore) hides the hint text, is reachable from RunShots and only adds known hero ids");
+
         // Data safety "no data collected" (READINESS items 7 and 19): Unity's own services stay off in every build,
         // and Settings links the public privacy policy.
         check(setup.Contains("UnityEditor.Analytics.AnalyticsSettings.enabled = false;") && setup.Contains("UnityEditor.CrashReporting.CrashReportingSettings.enabled = false;")

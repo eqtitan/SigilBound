@@ -19,3 +19,6 @@ unity/Assets/Resources/HumanoidClips.meta
 # local Blender python venv for blenderforge tools; Python caches
 unity/Tools~/blenderforge/bpyenv/
 __pycache__/
+
+# Store frames from tools/store-shots.ps1 (pick, then copy approved ones to docs/sigilbound/store/screenshots)
+/store-shots/
