@@ -117,7 +117,7 @@ liora area=3066 loose=0 still=0 sunk=17 float=0 holes=5709
 loam area=614 loose=0 still=44 sunk=16 float=22 holes=2521
 lucan area=441 loose=0 still=0 sunk=14 float=0 holes=9487
 lumen area=724 loose=0 still=0 sunk=11 float=16 holes=5199
-lune area=746 loose=0 still=0 sunk=61 float=1892 holes=373
+lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
 mabon area=413 loose=0 still=0 sunk=17 float=0 holes=3653
 maelis area=1896 loose=0 still=0 sunk=54 float=111 holes=1391
@@ -187,7 +187,7 @@ vessa area=0 loose=0 still=0 sunk=0 float=13 holes=639
 vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
 vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
 wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
-wenna area=3618 loose=0 still=0 sunk=92 float=0 holes=5
+wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=608 loose=0 still=0 sunk=30 float=9 holes=620
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297

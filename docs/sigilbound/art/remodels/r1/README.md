@@ -81,3 +81,10 @@ Owner sheets: `owner/<id>_before_after.jpg`. BEFORE = main's shipped model (offl
 - Lune: the robe below the hips on cape chains from the pelvis (front and back, 4 x 3 each), floor band on (SpringRigs lune:cape); offline area 1382 -> 746. The swing and how it lies are judged in the real build.
 - Hask's and Mira's outer-forearm shields are kept. What's New names Marrow, Wenna and Lune first.
 - Spend: Marrow T-pose body 4 c + TRELLIS 2 c (R1 total 184 c).
+
+## Split (2026-12-05, lead)
+
+Marrow, Fennick, Astrid and Caspian passed the proof build (47477243567) and go to the art stage on this branch. Wenna and Lune
+stay on main's models here; their remodels continue on `aaa/remodel-r1b` (Wenna: new hand parts for the flat club hand in
+Sword_Attack and Hit_Kneel; Lune: the robe skirt as its own cloth piece on chains, the gown-wave method, because the fused robe on
+chains crumpled into strips in Death01). Their R1 work so far (bodies, landmarks, sheets) is kept on that branch.
