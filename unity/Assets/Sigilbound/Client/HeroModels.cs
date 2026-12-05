@@ -355,8 +355,23 @@ namespace Sigilbound.Client
 
         static IEnumerator ReadRaw(string file, Action<byte[]> done, bool trace)
         {
-            var path = Path.Combine(Application.streamingAssetsPath, "Models", file);
             byte[] data = null;
+            // Content delivered after install comes first (ContentPacks; step 1 of the delivery plan): read off the main
+            // thread, and any failure falls through to the APK copy below.
+            var packed = ContentPacks.Find(file);
+            if (packed != null)
+            {
+                var job = System.Threading.Tasks.Task.Run(() => File.ReadAllBytes(packed));
+                while (!job.IsCompleted) yield return null;
+                if (!job.IsFaulted && job.Result != null)
+                {
+                    if (trace) Trace($"read {file}: {job.Result.Length} bytes from the hd pack");
+                    done(job.Result);
+                    yield break;
+                }
+                Debug.LogWarning($"Sigilbound: hd pack copy of {file} unreadable, using the APK copy");
+            }
+            var path = Path.Combine(Application.streamingAssetsPath, "Models", file);
             if (path.Contains("://")) // Android: inside the APK
             {
                 using (var req = UnityWebRequest.Get(path))

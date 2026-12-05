@@ -1,0 +1,4 @@
+{
+  "_doc": "Content delivered after install (Core/ContentPack.cs; owner 2026-12-05: tester APK under 220 MB, big content after install). hd: files under StreamingAssets/Models that prepare-models MOVES into unity/Pack~/hd (outside the APK) and lists in its manifest.json with size and SHA-256. Paths are relative to StreamingAssets/Models; a trailing * matches a prefix. Empty in step 1: nothing moves until the downloader (tester APK) and the Play fast-follow pack (store AAB) exist.",
+  "hd": []
+}
