@@ -1690,3 +1690,24 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: gate P0 on patch, open and paleNew (SEAM_LINES), with --before the raw generator output; treat bake and pale as "look" only. Any face-pair analysis on a solid_fill output dedupes reverse copies first. Normalise line metrics by the silhouette's size, not its area. A reviewer looks at the sheet (green patch seams, orange bake, yellow cracks, blue grey) before a line moves (L008).
 - Related: L165, L166, L164, L165, L064, L035, L008
 - Evidence: claude/regen-b-994f82; side-session notes seam-check/sweep_main_7b8c148f.txt (all heroes), seam-check/odo_filled_seams.png (Odo pass 3: patch seams at the shoulders and armpits, grey under the hood flaps, as the third review said)
+
+## L168 - A regenerated hero needed four reviews: a clean concept, parts apart, no tearing, and the generator's own mesh each removed a class of fault
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td, tooling
+- Symptom: Odo rebuilt from his own mesh (P0 route a) failed four independent reviews; regenerated from art (route b) he failed four more before only one small fault was left. Each round fixed what the last review named and exposed the next: arms shattered at the T-pose, armpits stretched into sheets, a club fused to the thigh, a club through the hood, a crumpled belly, a strap following the arm, black flank triangles.
+- Cause: several separate causes stacked. (1) i3d_rig.py is built for shells it may cut: its tear step and arm_reach (0.14) shred a watertight body. (2) A weapon generated in the hand fuses to whatever it hangs beside. (3) A rigid back item on spine_03 swings into the head. (4) A fat belly takes thigh weights. (5) The voxel remesh and nearest-point re-bake, needed for old open shells, damage a fresh TRELLIS body that is already solid: they add fill surface with guessed weights and bake hidden layers onto the layer in front.
+- Fix: the rig recipe in HERO_PIPELINE.md P0 step 0 (tear 99, no split, no fill, arm_reach None; belly and shoulder-top "blend" rules to the spine); weapon as its own part, seated with Tools~/models/piece_tilt.mjs (rebind to spine_02, below the hood, --cap-wood for a mis-painted end); the fast path in p0_part.mjs (regen worker A: keep the generator's mesh, weld and decimate only).
+- Prevention: route b starts from a concept that follows the pose rules, generates held items and skirts apart, runs the fast path, rigs with the recipe, and looks at its own motion strip (motion_strip.mjs) before any reviewer. Expect several review rounds per hero and plan the queue for it.
+- Related: L165, L166, L167, L065, L071, L018
+- Evidence: claude/hero-solids-1c4b62; docs/sigilbound/art/HERO_PIPELINE.md batch row P0-R1; shared notes p1-solids/odo-regen (v2, v3, v4 and the four review folders)
+
+## L169 - Box rules for skin weights grabbed the arms: a fault between two close parts needs per-vertex work, not a wider box
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: after Odo's fourth review (strap end following the arm in Death01, black triangles under the armpit), a "blend" rule pinning the flanks and back of the trunk to the spine made both arms stretch into long strips in Death01, even when the box was limited to below elbow height. A box splitting each foot between the foot and toe bones left the kneeling foot a blade.
+- Cause: i3d_rig's blend and rigid tests are boxes in the generated pose, where the arms hang against the trunk. Any box wide enough for the flank (|x| < 0.40) also holds the inner upper arm at 0.375. The stretch then moves from the strap to the arm.
+- Fix: both rules reverted (the committed BATCH["odo"] is the round 4 set). The strap and flank faults went away on the fast-path body instead (L168); the foot went to a character-td weight pass.
+- Prevention: before adding a box, check what else lies inside it in the generated pose (prep front and side renders). Two failed box rules on one spot = stop and paint weights per vertex, or get a cleaner mesh. Never widen a box that already holds two parts.
+- Related: L168, L047, L099, L107
+- Evidence: shared notes p1-solids/odo-regen/v4/f_all.png (the reverted try); commit a28e0c46 (round 4 rules)
+

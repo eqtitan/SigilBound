@@ -69,6 +69,13 @@ For a raw TRELLIS part (no skin yet) the entry is `node unity/Tools~/models/p0_p
 The step is `node unity/Tools~/models/solidify.mjs HERO [IN.glb] [OUT_DIR]` (driver) with
 `unity/Tools~/blenderforge/i3d_solidify.py` (headless Blender 4.2). It runs right after the TRELLIS output is rigged
 to the skeleton, and equally on an existing hero's shipped GLB:
+0. **Fast path for a fresh TRELLIS part (route b, the default):** a freshly generated body is usually already solid
+   (0 % see-through, under 1 cm of open edge). `p0_part.mjs` then KEEPS the generator's own mesh and texture and only
+   welds and decimates it to the band (`blenderforge/p0_decimate.py`); `--remesh` forces the full step below. The full
+   voxel remesh and re-bake are for route (a) and for raw parts that fail the gate. Why: on a clean body the remesh
+   only costs quality. It baked the trousers behind Wynn's tunic flap onto the flap as dark shards, and remeshed
+   bodies rig worse (Wynn: tear area 2,360 remeshed, 77 on his own mesh; Odo: the strap band in Death01 and the black
+   flank triangles were gone on his own mesh).
 0. **Rig notes for a P0 body** (found on Odo, Wenna and Fabian):
    - `i3d_rig.py` tears stretched faces at its T-pose step by default, which reopens the skin: rig with
      `"tear": 99.0, "split_limbs": False, "fill_holes": False`.
@@ -86,6 +93,10 @@ to the skeleton, and equally on an existing hero's shipped GLB:
      in it (regen-a, after two round-1 batches failed on faults visible in the strips).
    - A bowstring, a quiver or any thin strap-on item is its own part or is left out of the body image: TRELLIS made
      Wynn's string a rigid rod and his quiver a grey slab.
+   - Box rules have a limit: `blend` and `rigid` tests are boxes in the generated pose, and a box wide enough for the
+     flank also holds the inner upper arm (Odo: arms stretched into strips in Death01). When a fault sits where two
+     parts lie close together, stop adding boxes: it needs per-vertex weight work on that spot (character-td), or a
+     cleaner mesh (fast path).
    - Pose for generation: arms a little away from the body for tight-limbed heroes; NOT a strict T-pose for robes and
      wide sleeves (Fabian tore six times worse from a T-pose).
    - Check the face after P0 and before rigging: TRELLIS can ruin the face of a dark, hatted character, and a
@@ -141,6 +152,7 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
   TRELLIS (0.02). Total 1.67. (A Gemini call asking for two images at once failed; if it was billed, add 0.08.)
 - 2026-12-05 fabian v3, wynn seed re-roll, azura (regen-a): fabian 0.06, wynn 0.02, azura four images and three
   TRELLIS 0.22. Total 1.97.
+- 2026-12-05 wynn v2 (regen-a): 0.16. Total 2.13.
 - For the record, spent by the remodel session earlier the same day, before this approval and not counted in it: G1
   gown wave 1.36, Wenna 0.26.
 
