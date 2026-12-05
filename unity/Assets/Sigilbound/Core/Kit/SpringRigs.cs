@@ -45,6 +45,11 @@ namespace Sigilbound.Core
             // limit keeps a torso twist (Run, Sword_Attack) from carrying a wing across her face.
             ["aveline:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f },
             ["gloam:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, ThighR = 0.19f, CalfR = 0.16f },
+            // Azura (route (b) rebuild, regen worker A): star cape on sb_20..24 (accessory_attach back:chain) and a procedural
+            // skirt on Skirt-kind chains sb_0..7 (--skirt, closed two-layer ring, 20-degree front slit); skirt numbers are Lune's
+            // (aaa/remodel-r1b real build 47500916441), slim thighs and calves to her leggings
+            ["azura:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.12f },
+            ["azura:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.03f, MaxAngle = 30f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.08f },
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies
             ["ysabeau:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f },

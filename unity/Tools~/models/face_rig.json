@@ -6,5 +6,6 @@
   "hask": { "none": "closed helmet: only a visor slit" },
   "maelis": { "none": "shark head: the face is a fin and a jaw, not a human face; needs its own jaw rig" },
   "ashmira": { "eyes": [[-0.035, 1.695], [0.0325, 1.695]], "eye": [0.02, 0.01], "mouth": [0.0, 1.636], "mouthW": 0.042, "chin": 1.594 },
-  "wynn": { "eyes": [[-0.031, 1.743], [0.031, 1.739]], "eye": [0.015, 0.006], "mouth": [0.002, 1.668], "mouthW": 0.044, "chin": 1.630 }
+  "wynn": { "eyes": [[-0.031, 1.743], [0.031, 1.739]], "eye": [0.015, 0.006], "mouth": [0.002, 1.668], "mouthW": 0.044, "chin": 1.630 },
+  "azura": { "eyes": [[-0.042, 1.638], [0.046, 1.638]], "eye": [0.027, 0.007], "mouth": [0.0, 1.565], "mouthW": 0.042, "chin": 1.537 }
 }
