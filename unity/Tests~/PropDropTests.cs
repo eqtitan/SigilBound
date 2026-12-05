@@ -42,5 +42,6 @@ static class PropDropTests
         check(cv.Contains("PropDropLayer.Attach(view);"), "prop drop: every view of a listed hero gets the layer");
         check(layer.Contains("_m.Style.Death") && layer.Contains("_m.Style.Defeat"), "prop drop: the layer acts only while a death or defeat clip plays");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
+        check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }
 }

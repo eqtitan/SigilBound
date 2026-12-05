@@ -72,6 +72,7 @@ namespace Sigilbound.Client
             string cur = _m.Current;
             bool down = cur != null && (System.Array.IndexOf(_m.Style.Death ?? new string[0], cur) >= 0 || cur == _m.Style.Defeat);
             _w = Mathf.MoveTowards(_w, down ? 1f : 0f, Time.deltaTime / (float)PropDrop.Fade);
+            if (_m.Posed) _w = down ? 1f : 0f;   // a frozen frame (the clip tour) shows the settled layer, as play does after the ease
             if (_w <= 0.001f) return;
             if (!_measured) Measure();
             if (!_ok || _hand == null) return;
