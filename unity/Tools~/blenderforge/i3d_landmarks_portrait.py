@@ -555,3 +555,16 @@ BATCH["wynn"] = {**_STD,
     "blend": [("pelvis", _ramp(0.84, 1.08, 0.5), lambda p: 0.82 < p.z < 1.08 and abs(p.x) < 0.24)],   # the tunic skirt over the thighs
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
+
+# Azura Deepstar (Legendary, Tide; regen worker A, route (b) 2026-12-05): regenerated from her portrait - crystal crown,
+# long black hair, midnight bodice over leggings and boots (v2: the skirt is a --skirt part, the cape a back:chain part,
+# the star spear on hand_r). P0 fast path (her own mesh, subdivided once to reach the Legendary band). P0-body recipe.
+BATCH["azura"] = {**_STD,
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": _hum((0.98, 1.08, 1.20, 1.33, 1.52, 1.60, 1.88), (0.19, 1.45),
+                   ((0.25, 0.02, 1.18), (0.30, 0.02, 0.97), (0.32, 0.02, 0.86)), ((-0.25, 0.02, 1.18), (-0.30, 0.02, 0.97), (-0.32, 0.02, 0.86)),
+                   (0.08, 0.92), ((0.06, 0.52), (-0.16, 0.52)), ((0.10, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.11, -0.15, 0.02), (-0.24, -0.15, 0.02))),
+    "rigid": [("Head", lambda p: p.z > 1.56)],   # head, crown and the hair on the skull
+    "blend": [("spine_03", _ramp(1.05, 1.56, 0.8), lambda p: p.y > 0.06 and 1.0 < p.z <= 1.56 and abs(p.x) < 0.2)],   # the long hair down her back
+    "glow_hue": (180, 220)}
+LANDMARKS.update(BATCH)

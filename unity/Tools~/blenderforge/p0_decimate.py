@@ -32,6 +32,15 @@ bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
 bmesh.ops.triangulate(bm, faces=bm.faces)
 bm.to_mesh(ob.data); bm.free()
 n0 = len(ob.data.polygons)
+if n0 < 0.75 * target:
+    # under the rarity band (TRELLIS will not go below mesh_simplify 0.9; Azura's body came back at 9.4k for a 19-24k
+    # Legendary): one smooth subdivision with the UVs kept, then the decimation below brings it to the target
+    bpy.context.view_layer.objects.active = ob
+    m = ob.modifiers.new("sub", "SUBSURF"); m.levels = 1; m.render_levels = 1; m.uv_smooth = "PRESERVE_BOUNDARIES"
+    bpy.ops.object.modifier_apply(modifier="sub")
+    bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+    print("[p0dec] under band: %d tris, subdivided once to %d" % (n0, len(ob.data.polygons)))
+    n0 = len(ob.data.polygons)
 if n0 > target:
     m = ob.modifiers.new("dec", "DECIMATE"); m.decimate_type = "COLLAPSE"; m.ratio = target / n0
     m.use_collapse_triangulate = True
