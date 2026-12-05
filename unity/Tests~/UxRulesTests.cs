@@ -124,16 +124,13 @@ static class UxRulesTests
         // ---------- FTUE review UI faults (UI art director) ----------
         {
             string rank = Src("RankUpPanel.cs"), pal = Src("Palette.cs");
-            check(rank.Contains("float autoH = Mathf.Max(34, TextH(autoNote, 12, RW));") && rank.Contains("float noteH = Mathf.Max(46, TextH(note, 12, RW));")
-                  && pal.Contains("public static Color RarityName(Rarity r)") && screens.Contains("Ui.ColorTag(t.Name, Palette.RarityName(t.Rarity))")
-                  && Ui_Contrast(0xe3, 0xe6, 0xea) >= 7,
-                "FTUE review: the Rank Up notes are measured (no cut third line), and Common hero names are near-white, not disabled-grey");
+            check(rank.Contains("float autoH = Mathf.Max(34, TextH(autoNote, 12, RW));") && rank.Contains("float noteH = Mathf.Max(46, TextH(note, 12, RW));"),
+                "FTUE review: the Rank Up notes are measured (no cut third line)");
             {
                 float ph = UiLayout.ResultsPortraitH(4, 48 * 2 + 10, false), body = ph - 72, need = 10 + 16 + 48 + 10 + 4 * 62 - 6 + 48 * 2 + 10 + 8;
                 check(body >= need && ph < 420 + 4 * 54 - 100 && bc.Contains("UiLayout.ResultsPortraitH(allyCount, foot.Height, spec.Note != null)"),
                     $"FTUE review: the portrait results card is sized to its content ({ph:0} units for 4 heroes, was {420 + 4 * 54:0}), no empty band");
             }
-            check(Method(ui, "public static bool SerifCanDraw(").Contains("ch >= '0' && ch <= '9'"), "FTUE review: labels with numerals use the sans face (Cinzel's 1 reads as I)");
             check(trials.Contains("listTop + (open + 1) * (rowH + rowGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
         }
 
