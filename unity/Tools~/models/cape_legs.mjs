@@ -32,7 +32,7 @@ function clipsOf(id) {
 export async function measure(id) {
   const M = await import("./gear_sim.mjs");
   const clips = clipsOf(id); let cape = null, legs = null, arms = null, pel = -1, back = 0, backN = 0; const res = {};
-  M.simulate(id, { clips, views: ["back"], size: 32, carry: true, onFrame: ({ h, P, clip, world, step }) => {
+  M.simulate(id, { glb: process.env.SB_GLB || undefined, clips, views: ["back"], size: 32, carry: true, onFrame: ({ h, P, clip, world, step }) => {
     if (!cape) {
       cape = [];
       for (let v = 0; v < h.nv; v++) { let sw = 0; for (let k = 0; k < 4; k++) { const n = h.names[h.joints[h.J[v * 4 + k]]] || ""; if (h.W[v * 4 + k] > 0 && /^sb_2\d_/.test(n)) sw += h.W[v * 4 + k]; } if (sw > 0.5) cape.push(v); }
