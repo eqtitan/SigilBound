@@ -73,3 +73,11 @@ Watch list, judged on the real frames:
 - Fennick and Astrid: clean; Astrid's wings swing on their chains.
 
 Owner sheets: `owner/<id>_before_after.jpg`. BEFORE = main's shipped model (offline); AFTER = real-build hero page and battle shots. The tour films Wenna and Fennick from behind; the other four back views and all hero-page backs are offline renders, labelled as such.
+
+## Fix before the owner's look (2026-12-04, owner: "Fix first")
+
+- Marrow: new base body from his concept in a T-pose at full detail (no decimation); thumbs on the hands; the red wash TRELLIS guessed for his back repainted to stone (crack lines kept). Offline tear 1553, no loose pieces or holes. Colliders and face rig re-measured.
+- Wenna: hands with their thumbs rigid from x 0.78, graded in over 0.62-0.78: the wrist flap is gone (loose 51 -> 0, holes 863 -> 5, area 3614).
+- Lune: the robe below the hips on cape chains from the pelvis (front and back, 4 x 3 each), floor band on (SpringRigs lune:cape); offline area 1382 -> 746. The swing and how it lies are judged in the real build.
+- Hask's and Mira's outer-forearm shields are kept. What's New names Marrow, Wenna and Lune first.
+- Spend: Marrow T-pose body 4 c + TRELLIS 2 c (R1 total 184 c).

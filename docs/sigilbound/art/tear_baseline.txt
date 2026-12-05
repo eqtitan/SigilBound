@@ -117,13 +117,13 @@ liora area=3066 loose=0 still=0 sunk=17 float=0 holes=5709
 loam area=614 loose=0 still=44 sunk=16 float=22 holes=2521
 lucan area=441 loose=0 still=0 sunk=14 float=0 holes=9487
 lumen area=724 loose=0 still=0 sunk=11 float=16 holes=5199
-lune area=1377 loose=0 still=0 sunk=63 float=1892 holes=373
+lune area=746 loose=0 still=0 sunk=61 float=1892 holes=373
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
 mabon area=413 loose=0 still=0 sunk=17 float=0 holes=3653
 maelis area=1896 loose=0 still=0 sunk=54 float=111 holes=1391
 malachar area=522 loose=0 still=0 sunk=11 float=128 holes=5697
 marisol area=120 loose=0 still=0 sunk=17 float=0 holes=4207
-marrow area=1557 loose=0 still=0 sunk=17 float=0 holes=77
+marrow area=1546 loose=0 still=0 sunk=70 float=0 holes=0
 merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
 mira area=244 loose=0 still=0 sunk=46 float=858 holes=380
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
@@ -187,7 +187,7 @@ vessa area=0 loose=0 still=0 sunk=0 float=13 holes=639
 vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
 vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
 wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
-wenna area=3076 loose=0 still=0 sunk=91 float=51 holes=863
+wenna area=3618 loose=0 still=0 sunk=92 float=0 holes=5
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=608 loose=0 still=0 sunk=16 float=9 holes=620
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
