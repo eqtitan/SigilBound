@@ -11,7 +11,18 @@
 //           painted where the model has skin). Writes the --size master (PNG + JPEG) and SB_Hero_<id>_HD_albedo.jpg at
 //           the shipped albedo's size (area filter), ready to replace the one in heroes_hd.
 //   node project_paint.mjs render HERO OUT_DIR VIEW=az,el,cx,cy,cz,half[,px] ...
-//   node project_paint.mjs bake HERO OUT_DIR VIEW=painted.png[@weight[@bone,bone]] ... [--size 2048] [--radius 6] [--gain 1]
+//   node project_paint.mjs bake HERO OUT_DIR VIEW=painted.png[@weight[@bone,bone[@radius[@gain[@solo]]]]][@hue=70][@smooth=bil] ...  (bones are prefixes;
+//       feather=F: fade the view out over F of its width at the picture's border (default 0.08; wider blends it into
+//       the next view instead of ending in a straight line);
+//       basehue=a,b: paint only where the model's own colour has a hue in a..b (cloth, never the skin next to it);
+//       hue=N: reject paint whose hue is more than N degrees from the model's (default 70); smooth=bil: the model's
+//       broad colour is taken edge-preserving (blocks cleaned, no bleed across a colour border);
+//       solo: only those bones' faces are drawn and occlude in that view, e.g. a cape behind a tail) [--size 2048] [--radius 6] [--gain 1]
+//   node project_paint.mjs fixcolour HERO OUT_DIR --bones sb_30 [--de 60] [--near JOINT:R] [--from PREFIXES]
+//       texels far from the median colour (of --from, default the same faces) take it; --near keeps faces within R m of a joint
+//   node project_paint.mjs denoise HERO OUT_DIR --bones Head --hue 20,60 [--radius 2] [--sigma 22] [--minsat 0.25] [--maxsat 1]   bilateral on a hue and saturation range
+//   fixcolour --colour R,G,B sets the target colour instead of a median
+//   --glb FILE      use this GLB instead of heroes_hd's (e.g. a uv_regrow.mjs output)
 //   --albedo FILE   use this albedo instead of heroes_hd's (render a preview of a baked result into another OUT_DIR)
 // Read-only on the repo: everything is written to OUT_DIR. Review the result on the hero page close-up (real build).
 import fs from "node:fs";
@@ -36,7 +47,7 @@ export function cameraOf(az, el, ctr, half, W, H) {
 }
 
 // front-face raster (the game culls back faces): depth, triangle id, UV per pixel
-export function raster(h, P, cam) {
+export function raster(h, P, cam, keep) {
   const { W, H, proj, fwd } = cam;
   const pv = new Float64Array(h.nv * 3);
   for (let v = 0; v < h.nv; v++) { const q = proj([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]); pv.set(q, v * 3); }
@@ -44,6 +55,7 @@ export function raster(h, P, cam) {
   const I = h.I;
   for (let t = 0; t < I.length; t += 3) {
     const A = I[t], B = I[t + 1], C = I[t + 2];
+    if (keep && !keep(A, B, C)) continue;
     const e1 = [P[B * 3] - P[A * 3], P[B * 3 + 1] - P[A * 3 + 1], P[B * 3 + 2] - P[A * 3 + 2]], e2 = [P[C * 3] - P[A * 3], P[C * 3 + 1] - P[A * 3 + 1], P[C * 3 + 2] - P[A * 3 + 2]];
     const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
     if (dot(n, fwd) >= 0) continue;
@@ -148,14 +160,25 @@ export function register(pic, ren, m, W, H, grid = 48, search = 40) {
   return { out, blocks: used, maxShift: mx };
 }
 
-let ALBEDO = null;
+let ALBEDO = null, GLB = null, COLOUR = null, MINSAT = 0.25, MAXSAT = 1;
+// edge-preserving smoothing (colour-weighted), for "smooth=bil": cleans blocks without bleeding one colour into the next
+function bilateral(rgb, m, W, H, r, sigma) {
+  const out = new Float32Array(W * H * 3), st = Math.max(1, Math.round(r / 6));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const o = y * W + x; if (!m[o]) continue; const c0 = [rgb[o * 3], rgb[o * 3 + 1], rgb[o * 3 + 2]]; let a = [0, 0, 0], ws = 0;
+    for (let dy = -r; dy <= r; dy += st) for (let dx = -r; dx <= r; dx += st) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const q = Y * W + X; if (!m[q]) continue; const d2 = (rgb[q * 3] - c0[0]) ** 2 + (rgb[q * 3 + 1] - c0[1]) ** 2 + (rgb[q * 3 + 2] - c0[2]) ** 2; const w = Math.exp(-(dx * dx + dy * dy) / (2 * (r / 2) ** 2) - d2 / (2 * sigma * sigma)); for (let k = 0; k < 3; k++) a[k] += rgb[q * 3 + k] * w; ws += w; }
+    for (let k = 0; k < 3; k++) out[o * 3 + k] = a[k] / ws;
+  }
+  return out;
+}
+
 function load(hero) {
-  const h = loadAll(path.join(HERE, "heroes_hd", `SB_Hero_${hero}_HD.glb`));
+  const h = loadAll(GLB || path.join(HERE, "heroes_hd", `SB_Hero_${hero}_HD.glb`));
   const P = skin(h, null, 0).pos;
   const alb = ALBEDO ? readImage(ALBEDO) : loadAlbedo(hero);
   return { h, P, alb };
 }
-const parseView = (s) => { const [name, rest] = s.split("="); return { name, rest }; };
+const parseView = (s) => { const i = s.indexOf("="); return { name: s.slice(0, i), rest: s.slice(i + 1) }; };
 
 function render(hero, out, views) {
   const { h, P, alb } = load(hero);
@@ -171,24 +194,40 @@ function render(hero, out, views) {
   }
 }
 
-function bake(hero, out, views, size, radius, gain) {
+function bake(hero, out, views, size, radius0, gain0) {
   const { h, P, alb } = load(hero);
   const N = size, acc = new Float32Array(N * N * 3), wsum = new Float32Array(N * N);
   // the shipped albedo up-sampled to N (bilinear, wrap) is the base
   const base = new Float32Array(N * N * 3);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = bilinear(alb, (x + 0.5) * alb.w / N, (y + 0.5) * alb.h / N, true); base.set(c, (y * N + x) * 3); }
+  // texels inside some triangle; padding texels outside every triangle take a view's paint at full weight (small charts
+  // otherwise show their borders as a grid of base-colour lines)
+  const insideAny = new Uint8Array(N * N);
+  for (let t = 0; t < h.I.length; t += 3) {
+    const p = [0, 1, 2].map((k) => [h.UV[h.I[t + k] * 2] * N, h.UV[h.I[t + k] * 2 + 1] * N]);
+    const den = (p[1][1] - p[2][1]) * (p[0][0] - p[2][0]) + (p[2][0] - p[1][0]) * (p[0][1] - p[2][1]); if (Math.abs(den) < 1e-9) continue;
+    const x0 = Math.floor(Math.min(p[0][0], p[1][0], p[2][0])), x1 = Math.ceil(Math.max(p[0][0], p[1][0], p[2][0])), y0 = Math.floor(Math.min(p[0][1], p[1][1], p[2][1])), y1 = Math.ceil(Math.max(p[0][1], p[1][1], p[2][1]));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5, py = y + 0.5, l1 = ((p[1][1] - p[2][1]) * (px - p[2][0]) + (p[2][0] - p[1][0]) * (py - p[2][1])) / den, l2 = ((p[2][1] - p[0][1]) * (px - p[2][0]) + (p[0][0] - p[2][0]) * (py - p[2][1])) / den; if (l1 >= 0 && l2 >= 0 && 1 - l1 - l2 >= 0) insideAny[(((y % N) + N) % N) * N + (((x % N) + N) % N)] = 1; }
+  }
   for (const { name, rest } of views) {
     const meta = JSON.parse(fs.readFileSync(path.join(out, `${name}.json`), "utf8"));
-    const cam = cameraOf(meta.az, meta.el, meta.ctr, meta.half, meta.W, meta.H), r = raster(h, P, cam);
-    const [picFile, vw, bl] = rest.split("@"), viewWeight = vw ? +vw : 1, bones = bl ? new Set(bl.split(",")) : null;
+    const cam = cameraOf(meta.az, meta.el, meta.ctr, meta.half, meta.W, meta.H);
+    const parts = rest.split("@"), kv = Object.fromEntries(parts.filter((p) => p.includes("=")).map((p) => p.split("="))), pos = parts.filter((p) => !p.includes("="));
+    const [picFile, vw, bl, vr, vg, vsolo] = pos, solo = vsolo === "solo" || kv.solo === "1", hueMax = kv.hue ? +kv.hue : 70, bil = kv.smooth === "bil", baseHue = kv.basehue ? kv.basehue.split(",").map(Number) : null, featherW = kv.feather ? +kv.feather : 0.08, viewWeight = vw ? +vw : 1, bones = bl ? bl.split(",") : null, radius = vr ? +vr : radius0, gain = vg ? +vg : gain0;
     const boneOf = (v) => { let bw = -1, bj = 0; for (let k = 0; k < 4; k++) if (h.W[v * 4 + k] > bw) { bw = h.W[v * 4 + k]; bj = h.J[v * 4 + k]; } return h.names[h.joints[bj]]; };
-    const src = readImage(path.join(out, `${name}.png`)), pic0 = readImage(picFile);
+    // "@solo": a view limited to some bones sees only those bones' faces: nothing else hides them (a tail in front of a cape),
+    // and its reference render is drawn from them alone (the painted picture leaves the rest out too)
+    const keep = bones && solo ? (a, b, c) => [a, b, c].every((v) => bones.some((p) => boneOf(v).startsWith(p))) : null;
+    const r = raster(h, P, cam, keep);
+    const src = { d: new Uint8ClampedArray(meta.W * meta.H * 4) };
+    for (let o = 0; o < meta.W * meta.H; o++) { if (r.id[o] < 0) { src.d.fill(200, o * 4, o * 4 + 3); continue; } const c = bilinear(alb, r.uv[o * 2] * alb.w, r.uv[o * 2 + 1] * alb.h, true); for (let k = 0; k < 3; k++) src.d[o * 4 + k] = c[k]; }
+    const pic0 = readImage(picFile);
     // the painted picture resampled to the render's size; detail = painted - blur(painted) + blur(render) on the mask
     const W = meta.W, H = meta.H, pic = new Float32Array(W * H * 3), ren = new Float32Array(W * H * 3), m = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = y * W + x; const c = bilinear(pic0, (x + 0.5) * pic0.w / W, (y + 0.5) * pic0.h / H, false); pic.set(c, o * 3); for (let k = 0; k < 3; k++) ren[o * 3 + k] = src.d[o * 4 + k]; m[o] = r.id[o] >= 0 ? 1 : 0; }
     const rg = register(pic, ren, m, W, H); pic.set(rg.out);
     console.log(name, "registration blocks", rg.blocks, "largest shift", rg.maxShift.toFixed(1), "px");
-    const bp = blurMasked(pic, m, W, H, radius), br = blurMasked(ren, m, W, H, radius);
+    const bp = blurMasked(pic, m, W, H, radius), br = bil ? bilateral(ren, m, W, H, radius, 28) : blurMasked(ren, m, W, H, radius);
     const det = new Float32Array(W * H * 3);
     for (let i = 0; i < W * H * 3; i++) det[i] = br[i] + gain * (pic[i] - bp[i]);
     // agreement: where the painted picture's broad colour is far from the render's (a horn painted where the model has
@@ -204,7 +243,7 @@ function bake(hero, out, views, size, radius, gain) {
       agree[i] = Math.max(0, Math.min(1, (60 - d) / 40));
       const p = hsv(bp3[i * 3], bp3[i * 3 + 1], bp3[i * 3 + 2]), q = hsv(br3[i * 3], br3[i * 3 + 1], br3[i * 3 + 2]);
       let dh = Math.abs(p[0] - q[0]); dh = Math.min(dh, 360 - dh);
-      if (p[1] > 0.35 && q[1] > 0.35 && p[2] > 0.2 && q[2] > 0.2 && dh > 70) bad[i] = 1;
+      if (p[1] > 0.35 && q[1] > 0.35 && p[2] > 0.2 && q[2] > 0.2 && dh > hueMax) bad[i] = 1;
     }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let hit = false; for (let j = -8; j <= 8 && !hit; j++) for (let k = -8; k <= 8; k++) { const X = x + k, Y = y + j; if (X >= 0 && Y >= 0 && X < W && Y < H && bad[Y * W + X]) { hit = true; break; } } if (hit) agree[y * W + x] = 0; }
     writePng(path.join(out, `${name}_warped.png`), W, H, Uint8Array.from({ length: W * H * 3 }, (_, i) => Math.max(0, Math.min(255, Math.round(pic[i])))));
@@ -220,7 +259,7 @@ function bake(hero, out, views, size, radius, gain) {
       const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], nl = Math.hypot(...n);
       if (nl < 1e-14) continue;
       const facing = -dot(n, cam.fwd) / nl; if (facing <= 0.15) continue;
-      if (bones && !bones.has(boneOf(A))) continue;   // this view paints only these bones' faces
+      if (bones && ![A, B, C].every((v) => bones.some((p) => boneOf(v).startsWith(p)))) continue;   // this view paints only these bones' faces (prefixes)
       const pa = cam.proj([P[A * 3], P[A * 3 + 1], P[A * 3 + 2]]), pb = cam.proj([P[B * 3], P[B * 3 + 1], P[B * 3 + 2]]), pc = cam.proj([P[C * 3], P[C * 3 + 1], P[C * 3 + 2]]);
       if (Math.max(pa[0], pb[0], pc[0]) < 0 || Math.min(pa[0], pb[0], pc[0]) > W || Math.max(pa[1], pb[1], pc[1]) < 0 || Math.min(pa[1], pb[1], pc[1]) > H) continue;
       const ua = [h.UV[A * 2] * N, h.UV[A * 2 + 1] * N], ub = [h.UV[B * 2] * N, h.UV[B * 2 + 1] * N], uc = [h.UV[C * 2] * N, h.UV[C * 2 + 1] * N];
@@ -238,11 +277,12 @@ function bake(hero, out, views, size, radius, gain) {
         if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
         const o = Math.floor(sy) * W + Math.floor(sx);
         if (r.zf[o] === Infinity || sz > r.zf[o] + 0.004) continue;   // hidden in this view
-        const edge = Math.min(sx, sy, W - sx, H - sy) / (0.08 * W), feather = Math.min(1, edge);
-        const wgt = wf * feather * feather * (inside ? 1 : 0.02) * agree[o];
+        const edge = Math.min(sx, sy, W - sx, H - sy) / (featherW * W), feather = Math.min(1, edge);
+        const tx = ((x % N) + N) % N, ty = ((y % N) + N) % N, q = ty * N + tx;
+        if (baseHue) { const hh = hsvOf(ren[o * 3], ren[o * 3 + 1], ren[o * 3 + 2]); if (!(hh[0] >= baseHue[0] && hh[0] <= baseHue[1] && hh[1] > 0.12)) continue; }   // only where the model's own colour is in range
+        const wgt = wf * feather * feather * (inside ? 1 : insideAny[q] ? 0.02 : 1) * agree[o];
         if (wgt <= 0) continue;
         const c = bilinear(detImg, sx, sy, false);
-        const tx = ((x % N) + N) % N, ty = ((y % N) + N) % N, q = ty * N + tx;
         acc[q * 3] += c[0] * wgt; acc[q * 3 + 1] += c[1] * wgt; acc[q * 3 + 2] += c[2] * wgt; wsum[q] += wgt; used++;
       }
     }
@@ -257,27 +297,73 @@ function bake(hero, out, views, size, radius, gain) {
   writePng(path.join(out, `SB_Hero_${hero}_HD_albedo_${N}.png`), N, N, outRgb);
   writePng(path.join(out, `coverage_${N}.png`), N, N, cover);
   // the shipping copy at the shipped albedo's own size (area filter), as the JPEG heroes_hd uses
-  const M = alb.w, sh = new Uint8Array(M * M * 4), f = N / M;
-  for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
-    const x0 = x * f, x1 = (x + 1) * f, y0 = y * f, y1 = (y + 1) * f, acc3 = [0, 0, 0]; let wt = 0;
+  // (the shipped albedo need not be square: Ashmira's is 1536x1024)
+  const M = alb.w, MH = alb.h, sh = new Uint8Array(M * MH * 4), f = N / M, fy = N / MH;
+  for (let y = 0; y < MH; y++) for (let x = 0; x < M; x++) {
+    const x0 = x * f, x1 = (x + 1) * f, y0 = y * fy, y1 = (y + 1) * fy, acc3 = [0, 0, 0]; let wt = 0;
     for (let yy = Math.floor(y0); yy < Math.ceil(y1); yy++) for (let xx = Math.floor(x0); xx < Math.ceil(x1); xx++) {
       const w = (Math.min(x1, xx + 1) - Math.max(x0, xx)) * (Math.min(y1, yy + 1) - Math.max(y0, yy)); if (w <= 0) continue;
       for (let k = 0; k < 3; k++) acc3[k] += outRgb[(yy * N + xx) * 3 + k] * w; wt += w;
     }
-    for (let k = 0; k < 3; k++) sh[(y * M + x) * 4 + k] = Math.round(acc3[k] / wt); sh[(y * M + x) * 4 + 3] = 255;
+    // a texel no view painted keeps the shipped texel exactly (no resampling softness)
+    let cv = 0; for (let yy = Math.floor(y0); yy < Math.ceil(y1); yy++) for (let xx = Math.floor(x0); xx < Math.ceil(x1); xx++) cv = Math.max(cv, cover[(yy * N + xx) * 3]);
+    if (cv === 0) { const q = (y * M + x) * 4; for (let k = 0; k < 3; k++) sh[q + k] = alb.d[q + k]; }
+    else for (let k = 0; k < 3; k++) sh[(y * M + x) * 4 + k] = Math.round(acc3[k] / wt);
+    sh[(y * M + x) * 4 + 3] = 255;
   }
-  fs.writeFileSync(path.join(out, `SB_Hero_${hero}_HD_albedo.jpg`), jpeg.encode({ data: sh, width: M, height: M }, 92).data);
+  fs.writeFileSync(path.join(out, `SB_Hero_${hero}_HD_albedo.jpg`), jpeg.encode({ data: sh, width: M, height: MH }, 92).data);
   fs.writeFileSync(path.join(out, `SB_Hero_${hero}_HD_albedo_${N}.jpg`), jpeg.encode({ data: (() => { const d = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { d[i * 4] = outRgb[i * 3]; d[i * 4 + 1] = outRgb[i * 3 + 1]; d[i * 4 + 2] = outRgb[i * 3 + 2]; d[i * 4 + 3] = 255; } return d; })(), width: N, height: N }, 92).data);
   console.log("wrote", out);
 }
 
+// texels of the faces whose three corners' dominant bones match one of the prefixes (UV raster at the albedo size)
+function texelsOf(h, alb, prefixes, filter) {
+  const boneOf = (v) => { let bw = -1, bj = 0; for (let k = 0; k < 4; k++) if (h.W[v * 4 + k] > bw) { bw = h.W[v * 4 + k]; bj = h.J[v * 4 + k]; } return h.names[h.joints[bj]] || ""; };
+  const hit = (v) => prefixes.some((p) => boneOf(v).startsWith(p)), out = new Set(), w = alb.w, H = alb.h, I = h.I;
+  for (let t = 0; t < I.length; t += 3) {
+    const vs = [I[t], I[t + 1], I[t + 2]]; if (!vs.every(hit)) continue; if (filter && !filter(vs)) continue;
+    const p = vs.map((v) => [h.UV[v * 2] * w, h.UV[v * 2 + 1] * H]);
+    const x0 = Math.floor(Math.min(p[0][0], p[1][0], p[2][0])) - 1, x1 = Math.ceil(Math.max(p[0][0], p[1][0], p[2][0])) + 1, y0 = Math.floor(Math.min(p[0][1], p[1][1], p[2][1])) - 1, y1 = Math.ceil(Math.max(p[0][1], p[1][1], p[2][1])) + 1;
+    const den = (p[1][1] - p[2][1]) * (p[0][0] - p[2][0]) + (p[2][0] - p[1][0]) * (p[0][1] - p[2][1]);
+    if (Math.abs(den) < 1e-6) { const x = Math.floor((p[0][0] + p[1][0] + p[2][0]) / 3), y = Math.floor((p[0][1] + p[1][1] + p[2][1]) / 3); for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < H) out.add(yy * w + xx); continue; }
+    const m = 1.5 / Math.sqrt(Math.abs(den));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (x < 0 || y < 0 || x >= w || y >= H) continue; const px = x + 0.5, py = y + 0.5, l1 = ((p[1][1] - p[2][1]) * (px - p[2][0]) + (p[2][0] - p[1][0]) * (py - p[2][1])) / den, l2 = ((p[2][1] - p[0][1]) * (px - p[2][0]) + (p[0][0] - p[2][0]) * (py - p[2][1])) / den; if (l1 >= -m && l2 >= -m && 1 - l1 - l2 >= -m) out.add(y * w + x); }
+  }
+  return out;
+}
+const hsvOf = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let hh = 0; if (d > 0) hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(hh * 60 + 360) % 360, mx ? d / mx : 0, mx / 255]; };
+function writeAlbedo(out, hero, alb) { const d = new Uint8Array(alb.w * alb.h * 4); for (let i = 0; i < alb.w * alb.h; i++) { d[i * 4] = alb.d[i * 4]; d[i * 4 + 1] = alb.d[i * 4 + 1]; d[i * 4 + 2] = alb.d[i * 4 + 2]; d[i * 4 + 3] = 255; } fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, `SB_Hero_${hero}_HD_albedo.jpg`), jpeg.encode({ data: d, width: alb.w, height: alb.h }, 95).data); }
+
+// fixcolour: texels of --bones far (> --de RGB distance) from those texels' median colour take the median (a grey plug on a red tail)
+function fixcolour(hero, out, prefixes, de, near, from) {
+  const { h, P, alb } = load(hero);
+  // --near JOINT:R keeps only faces within R m of that joint (bind pose); --from PREFIXES takes the colour from that group
+  let filt = null;
+  if (near) { const [jn, rr] = near.split(":"), ji = h.names.indexOf(jn), wm = skin(h, null, 0).world[ji], c = [wm[12], wm[13], wm[14]]; filt = (vs) => vs.every((v) => Math.hypot(P[v * 3] - c[0], P[v * 3 + 1] - c[1], P[v * 3 + 2] - c[2]) < +rr); }
+  const T = texelsOf(h, alb, prefixes, filt), S = from ? texelsOf(h, alb, from) : T, cs = [...S].map((o) => [alb.d[o * 4], alb.d[o * 4 + 1], alb.d[o * 4 + 2]]);
+  const med = COLOUR ? COLOUR : [0, 1, 2].map((k) => { const a = cs.map((c) => c[k]).sort((x, y) => x - y); return a[a.length >> 1]; });
+  let n = 0; for (const o of T) { const c = [alb.d[o * 4], alb.d[o * 4 + 1], alb.d[o * 4 + 2]]; if (Math.hypot(c[0] - med[0], c[1] - med[1], c[2] - med[2]) > de) { for (let k = 0; k < 3; k++) alb.d[o * 4 + k] = med[k]; n++; } }
+  writeAlbedo(out, hero, alb); console.log(`fixcolour: ${T.size} texels of ${prefixes}, median ${med}, ${n} recoloured`);
+}
+// denoise: an edge-preserving (bilateral) filter over the texels of --bones whose hue is in --hue a,b with saturation > 0.25
+function denoise(hero, out, prefixes, hue, radius, sigma) {
+  const { h, alb } = load(hero), w = alb.w, src = Uint8ClampedArray.from(alb.d);
+  const T = [...texelsOf(h, alb, prefixes)].filter((o) => { const q = hsvOf(src[o * 4], src[o * 4 + 1], src[o * 4 + 2]); return q[0] >= hue[0] && q[0] <= hue[1] && q[1] > MINSAT && q[1] <= MAXSAT && q[2] > 0.15; }), inT = new Set(T);
+  for (const o of T) { const x = o % w, y = (o - x) / w; let acc = [0, 0, 0], ws = 0; const c0 = [src[o * 4], src[o * 4 + 1], src[o * 4 + 2]];
+    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) { const q = (y + dy) * w + x + dx; if (!inT.has(q)) continue; const c = [src[q * 4], src[q * 4 + 1], src[q * 4 + 2]], d2 = (c[0] - c0[0]) ** 2 + (c[1] - c0[1]) ** 2 + (c[2] - c0[2]) ** 2; const wt = Math.exp(-(dx * dx + dy * dy) / (2 * radius * radius) - d2 / (2 * sigma * sigma)); for (let k = 0; k < 3; k++) acc[k] += c[k] * wt; ws += wt; }
+    for (let k = 0; k < 3; k++) alb.d[o * 4 + k] = acc[k] / ws; }
+  writeAlbedo(out, hero, alb); console.log(`denoise: ${T.length} texels of ${prefixes} in hue ${hue}`);
+}
+
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
-ALBEDO = opt("--albedo", null);
-const vals = new Set(["--size", "--radius", "--gain", "--albedo"].map((k) => opt(k)).filter(Boolean));
+ALBEDO = opt("--albedo", null); GLB = opt("--glb", null); MINSAT = +opt("--minsat", 0.25); MAXSAT = +opt("--maxsat", 1); COLOUR = opt("--colour", null) ? opt("--colour").split(",").map(Number) : null;
+const vals = new Set(["--size", "--radius", "--gain", "--albedo", "--glb", "--bones", "--de", "--hue", "--sigma", "--near", "--from", "--colour", "--minsat", "--maxsat"].map((k) => opt(k)).filter(Boolean));
 const pos = argv.filter((a) => !a.startsWith("--") && !vals.has(a));
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, hero, out, ...vs] = pos;
   if (cmd === "render") render(hero, out, vs.map(parseView));
   else if (cmd === "bake") bake(hero, out, vs.map(parseView), +opt("--size", 2048), +opt("--radius", 6), +opt("--gain", 1));
-  else console.log("node project_paint.mjs render|bake HERO OUT_DIR VIEW=... (see the header)");
+  else if (cmd === "fixcolour") fixcolour(hero, out, opt("--bones", "sb_30").split(","), +opt("--de", 60), opt("--near", null), opt("--from", null) ? opt("--from").split(",") : null);
+  else if (cmd === "denoise") denoise(hero, out, opt("--bones", "Head").split(","), opt("--hue", "20,60").split(",").map(Number), +opt("--radius", 2), +opt("--sigma", 22));
+  else console.log("node project_paint.mjs render|bake|fixcolour|denoise HERO OUT_DIR ... (see the header)");
 }
