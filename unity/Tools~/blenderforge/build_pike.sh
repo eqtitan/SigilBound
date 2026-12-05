@@ -31,9 +31,9 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 ( cd "$M" && node p0_part.mjs "$P/pike_weapon.glb" "$W/p0/pike_weapon.glb" --hero pike --tris 1500 --tex 512 | grep '^P0' )
 bpy "$HERE/i3d_prep.py" "$W/p0/pike_body.glb" pike "$W/prep" | grep '^\[prep\]'
 bpy "$HERE/i3d_rig.py" --hero pike --clean "$W/prep/pike_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
-bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_pike_HD.glb" "$W/acc" pike "$W/p0/pike_weapon.glb:hand_l" \
+bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_pike_HD.glb" "$W/acc" pike "$W/p0/pike_weapon.glb:hand_l:lash" --lash-at 0.82 --lash-links 8 \
   --size pike_weapon=1.8 --grip pike_weapon=0.52 --tris pike_weapon=1500 \
-  --skirt "$P/pike_coat_swatch.png" --skirt-top 1.07 --skirt-hem 0.68 --skirt-gap 70 --skirt-flare 1.0 --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'
+  --skirt "$P/pike_coat_swatch.png" --skirt-top 1.13 --skirt-hem 0.66 --skirt-gap 80 --skirt-vent 14 --skirt-tuck 0.03 --skirt-side 0.205 --skirt-flare 1.0 --skirt-clear 0.0 --skirt-round 0.05 --skirt-k 8 --skirt-j 3 --hook hand_r | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_pike_HD_albedo.jpg" "$P/pike_body_cut.png" --amount 0.8   # TRELLIS bakes dark cloth darker than its image (L171)
@@ -49,5 +49,12 @@ if [ "${3:-}" = "--install" ]; then   # into the game: heroes_hd, q82 albedo, AO
   rm -f heroes_hd/SB_Hero_pike_HD_normal.jpg heroes_hd/SB_Hero_pike_HD_ao.jpg
   node bake-maps.mjs pike | tail -1
   ipy "$HERE/hd_materials.py" heroes_hd pike | tail -1
+  # close-up face pass (review round 1: eyes smeared, no scar or stubble): the stored paint (closeup/face_paint.png, a Gemini
+  # repaint of this render with his concept face) projected onto the head, colour up to an 80 px radius
+  C="$P/closeup"; V="$W/views"; mkdir -p "$V"; cp heroes_hd/SB_Hero_pike_HD_albedo.jpg "$V/base.jpg"
+  node project_paint.mjs render pike "$V" face=0,0,0,1.64,0.03,0.15 --albedo "$V/base.jpg" > /dev/null
+  node project_paint.mjs bake pike "$V" "face=$C/face_paint.png@3@Head,neck_01@80" --radius 16 --size 2048 --albedo "$V/base.jpg" | tail -1
+  cp "$V/SB_Hero_pike_HD_albedo.jpg" heroes_hd/SB_Hero_pike_HD_albedo.jpg
+  ipy compress-textures.py heroes_hd | tail -1
   node solid_check.mjs pike | tail -1
 fi

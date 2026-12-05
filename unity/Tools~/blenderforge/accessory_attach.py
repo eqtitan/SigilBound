@@ -76,6 +76,7 @@ def args():
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
     ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
     ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
+    ap.add_argument("--lash-at", type=float, default=-1.0, help=":lash chain: start this fraction of the item's length back from its far end (under the shaft) instead of at the far end")
     ap.add_argument("--lash-links", type=int, default=10, help=":lash chain: number of links (one spring bone each)")
     ap.add_argument("--lash-pitch", type=float, default=0.055, help=":lash chain: length of one link in metres")
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
@@ -88,6 +89,13 @@ def args():
     ap.add_argument("--yoke-seat", action="store_true", help="chain cape: its top band is drawn in onto the back and shoulders (1.2 cm off), fading out 30 cm down")
     ap.add_argument("--pauldrons", default="", help="procedural layered shoulder pauldrons grown from the body's shoulder surface, textured with this swatch image (add_pauldrons)")
     ap.add_argument("--pauldron-rim", default="92,100,128", help="R,G,B of the plates' rim walls")
+    ap.add_argument("--skirt-side", type=float, default=0.0, help="m: cap on the body half width the skirt wraps (a pouch or sash knot on one hip)")
+    ap.add_argument("--skirt-vent", type=float, default=0.0, help="degrees: a split at the centre back; the skirt becomes two panels (coat tails)")
+    ap.add_argument("--skirt-clear", type=float, default=0.05, help="m: clearance added from waist to hem (0.05 = a robe; coat tails hang closer)")
+    ap.add_argument("--skirt-round", type=float, default=0.0, help="m: the hem rises by this much at each open edge (rounded panel corners)")
+    ap.add_argument("--hook", default="", help="hand bone (hand_r / hand_l): replace a generated hook hand's strap with a steel socket and an open swept hook built in code (add_hook)")
+    ap.add_argument("--hook-cut", type=float, default=0.025, help="m along the arm from the wrist: hand faces past this are the generated hook and are cut off")
+    ap.add_argument("--hook-size", type=float, default=0.058, help="m: radius of the hook's curve")
     ap.add_argument("--skirt-flare", type=float, default=1.25, help="the hem ring is at least this times the top ring (1 = no kick: coat tails)")
     ap.add_argument("--tail-under", action="store_true", help="the tail hangs close behind the legs to below a cape's hem before it curls back")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
@@ -348,6 +356,12 @@ def add_lash(a, o, arm, bname, key, groups, head):
     palm = head(bname)
     P = [v.co.copy() for v in o.data.vertices]
     tip = max(P, key=lambda p: (p - palm).length)
+    if a.lash_at >= 0:
+        # --lash-at F (Pike's boat-hook, 2026-12-05: the portrait's chain hangs from the collar under the point, not from the
+        # point): the chain starts F of the way from the item's far end back toward its other end, under the shaft
+        butt = max(P, key=lambda p: (p - tip).length); ax_ = (butt - tip).normalized(); L_ = (butt - tip).length
+        sl = [p for p in P if abs((p - tip).dot(ax_) - a.lash_at * L_) < 0.02] or [tip]
+        tip = min(sl, key=lambda p: p.z).copy()
     axis = Vector((0, 0, -1))
     ruv = o.data.uv_layers.active
     near = set(sorted(range(len(P)), key=lambda i: (P[i] - tip).length)[:40])
@@ -617,18 +631,118 @@ def add_pauldrons(a, arm, body, atlas, rect, AW, H, uv_name, head):
     print(f"[acc] pauldrons: procedural, 3 layered plates a shoulder from the body's own surface, {made} plate faces, rim {rim}")
 
 
-def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
+def add_hook(a, arm, body, atlas, rect, AW, H, uv_name, head):
+    """A steel hook hand built in code (Pike, regen-b 2026-12-05). Image-to-3D closed his hook into a ring (a flat bent strap
+    welded back onto the fist: review "a handcuff or door-knocker"), and a second generation would gamble on the gap again.
+    --hook hand_r: the generated strap is cut off the fist (hand-bone faces further than --hook-cut along the arm from the
+    wrist, or off its axis), the hole is capped, and a closed steel socket over the fist's end carries a swept hook: a short
+    stem, then a 250-degree curve in the arm's forward plane, tapering to a point, its opening toward the wrist. Rigid on
+    the hand bone."""
+    import bmesh
+    from PIL import Image
+    bname = a.hook; sfx = bname[4:]
+    sx0, sy0, sw = rect
+    import numpy as _np
+    rng = _np.random.default_rng(7); yy, xx = _np.mgrid[0:sw, 0:sw]
+    steel = _np.array([150.0, 158.0, 172.0]); band = 0.80 + 0.28 * _np.cos((xx / sw) * 2 * _np.pi)   # light along one side of the tube
+    cell = steel[None, None, :] * (band + rng.normal(0, 0.03, (sw, sw)))[..., None]
+    atlas.paste(Image.fromarray(_np.clip(cell, 0, 255).astype(_np.uint8)), (sx0, sy0))
+    def uv(u, v): return ((sx0 + (0.03 + 0.94 * u) * sw) / AW, 1 - (sy0 + (0.03 + 0.94 * v) * sw) / H)
+    M = body.matrix_world; Mi = M.inverted()
+    hd, la = head(bname), head("lowerarm" + sfx); A = (hd - la).normalized()
+    Fd = Vector((0, -1, 0)); Fd = (Fd - A * Fd.dot(A)).normalized(); Sd = A.cross(Fd)
+    bm = bmesh.new(); bm.from_mesh(body.data); uvl = bm.loops.layers.uv[uv_name]
+    dl = bm.verts.layers.deform.verify(); gi = body.vertex_groups[bname].index
+    def on_hand(v):
+        w = v[dl]; return len(w) and max(w.keys(), key=lambda k: w[k]) == gi
+    def far(v):
+        p = M @ v.co - hd; d = p.dot(A); return d > a.hook_cut   # the whole generated fist and strap: the cup takes their place
+    hw = lambda v: v[dl].get(gi, 0.0) > 0.3
+    kill = [f for f in bm.faces if all(hw(v) for v in f.verts) and any(far(v) for v in f.verts)]
+    bmesh.ops.delete(bm, geom=kill, context="FACES")
+    # close the cut: every boundary loop near the hand gets a fan to its centre (holes_fill left 26 cm open on ragged
+    # loops); the fans sit inside the steel cup, each corner taking a UV its vertex already has
+    bnd = [e for e in bm.edges if e.is_boundary and all((M @ v.co - hd).length < 0.11 and (M @ v.co - hd).dot(A) > -0.03 for v in e.verts)]
+    # one centre inside the cup, one triangle per open edge: independent of how the ragged loops run or branch
+    filled = []
+    if bnd:
+        cvert = bm.verts.new(Mi @ (hd + A * 0.03), bnd[0].verts[0])
+        for e in bnd:
+            try: filled.append(bm.faces.new([e.verts[0], e.verts[1], cvert]))
+            except ValueError: pass
+    for f in filled:
+        for l in f.loops:
+            src = next((q for q in l.vert.link_loops if q.face not in filled), None) or next((q for q in f.loops if any(x.face not in filled for x in q.vert.link_loops)), None)
+            if src:
+                s2 = next((x for x in src.vert.link_loops if x.face not in filled), src); l[uvl].uv = s2[uvl].uv
+    bnd2 = [e for e in bm.edges if e.is_boundary and all((M @ v.co - hd).length < 0.11 and (M @ v.co - hd).dot(A) > -0.03 for v in e.verts)]
+    if bnd2:   # what a branching loop left open
+        extra = bmesh.ops.holes_fill(bm, edges=bnd2, sides=0)["faces"]; filled += extra
+        for f in extra:
+            for l in f.loops:
+                s2 = next((x for x in l.vert.link_loops if x.face not in filled), None)
+                if s2: l[uvl].uv = s2[uvl].uv
+    fist = [M @ v.co for v in bm.verts if on_hand(v)]
+    fend = max([(p - hd).dot(A) for p in fist] or [0.03])
+    wr = min(0.046, max([((p - hd) - A * (p - hd).dot(A)).length for p in fist if -0.03 < (p - hd).dot(A) < 0.03] or [0.046]))   # capped: a flared cuff read as a 9 cm wrist
+    proto = next(v for v in bm.verts if on_hand(v))   # new vertices copy its weights, then take the hand bone alone
+    new = []
+    def vert(p):
+        v = bm.verts.new(Mi @ p, proto); new.append(v); return v
+    def ring(c, t, r, n=10):
+        n1 = t.cross(Sd); n1 = (n1 if n1.length > 1e-6 else t.cross(Fd)).normalized(); n2 = t.cross(n1).normalized()
+        return [vert(c + (n1 * math.cos(2 * math.pi * k / n) + n2 * math.sin(2 * math.pi * k / n)) * r) for k in range(n)]
+    def skin(rings, v0, v1):
+        n = len(rings[0])
+        for i in range(len(rings) - 1):
+            for k in range(n):
+                f = bm.faces.new([rings[i][k], rings[i][(k + 1) % n], rings[i + 1][(k + 1) % n], rings[i + 1][k]])
+                for l, (uu, vv) in zip(f.loops, ((k / n, 0), ((k + 1) / n, 0), ((k + 1) / n, 1), (k / n, 1))):
+                    l[uvl].uv = uv(uu, v0 + (v1 - v0) * (i + (1 if vv else 0)) / (len(rings) - 1))
+    def fan(rg, tip, flip):
+        n = len(rg)
+        for k in range(n):
+            q = [rg[k], rg[(k + 1) % n], tip]
+            f = bm.faces.new(q[::-1] if flip else q)
+            for l in f.loops: l[uvl].uv = uv(0.5, 0.5)
+    # socket: a closed cup over the fist's end
+    # a steel cup from the wrist over where the fist was: its rim just outside the cuff's own radius there
+    s0, s1 = hd + A * (fend - 0.03), hd + A * (fend + 0.085)
+    rs = [ring(s0, A, wr + 0.008), ring(hd + A * (fend + 0.035), A, wr + 0.004), ring(s1, A, 0.024)]
+    skin(rs, 0.0, 0.2); fan(rs[0], vert(s0), True); fan(rs[-1], vert(s1 + A * 0.004), False)
+    # hook: stem, then the curve; radius tapers to a point over the last third
+    R_, r0 = a.hook_size, a.hook_size * 0.24
+    path = [(s1 - A * 0.01, A), (s1 + A * 0.035, A)]
+    c = path[-1][0] + Fd * R_; N_ = 16; sweep = math.radians(250)
+    for i in range(1, N_ + 1):
+        ph = sweep * i / N_
+        path.append((c + (-Fd * math.cos(ph) + A * math.sin(ph)) * R_, (Fd * math.sin(ph) + A * math.cos(ph)).normalized()))
+    hr = []
+    for i, (pp, tt) in enumerate(path):
+        t_ = i / (len(path) - 1); rad = r0 * (1.0 if t_ < 0.62 else max(0.12, 1 - (t_ - 0.62) / 0.38 * 0.88))
+        hr.append(ring(pp, tt, rad, 8))
+    skin(hr, 0.2, 1.0); fan(hr[0], vert(path[0][0]), True); fan(hr[-1], vert(path[-1][0] + path[-1][1] * r0 * 0.9), False)
+    for v in new:
+        v[dl].clear(); v[dl][gi] = 1.0
+    bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if all(v in set(new) for v in f.verts)])
+    bm.to_mesh(body.data); bm.free(); body.data.update()
+    print(f"[acc] hook: procedural on {bname}, cut {len(kill)} strap faces, capped {len(filled)}, fist end {fend:.3f} m, curve radius {R_:.3f} m")
+
+
+def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, arc=None, K_=None):
     """A procedural robe skirt (the gown-wave method, Lune first, R1 2026-12-05): a cloth ring from --skirt-top to
     --skirt-hem round the hips, open at the front by --skirt-gap degrees, textured with the --skirt swatch (cloth with its
     trim along the bottom, tiled three times round), two layers (outside and lining: the shader culls back faces), on
     --skirt-k Skirt-kind spring chains sb_<k>_0..J round the hips (collide with hips, thighs, calves and the ground). A robe
     fused into an image-to-3D body tore into strips on chains in a real build (L018); this one is its own piece."""
     from PIL import Image
-    z0, z1, K, J = a.skirt_top, a.skirt_hem, a.skirt_k, a.skirt_j
+    z0, z1, K, J = a.skirt_top, a.skirt_hem, K_ or a.skirt_k, a.skirt_j
     gap = math.radians(a.skirt_gap)
     R, S = 12, 40
     off = math.pi if gap < 1e-4 else 0.0   # a full ring starts and ends at the BACK: its seam is out of sight
-    th = [off + gap / 2 + (2 * math.pi - gap) * i / S for i in range(S + 1)]   # 0 = straight ahead (-Y)
+    # arc (a0, a1): one panel of a vented coat (--skirt-vent: two panels with a split at the centre back, called once each)
+    a0, a1 = arc if arc else (off + gap / 2, off + gap / 2 + (2 * math.pi - gap)); open_edges = bool(arc) or gap > 1e-4
+    th = [a0 + (a1 - a0) * i / S for i in range(S + 1)]   # 0 = straight ahead (-Y)
     # body cross-section per ring height (arms are out to the sides in the T-pose bind, above the skirt)
     def section(z):
         pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < 0.45]
@@ -637,8 +751,9 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     rings = []; rx_prev = ryf_prev = ryb_prev = 0.0
     for i in range(R + 1):
         t = i / R; z = z0 + (z1 - z0) * t
-        rx, ryf, ryb = section(z); m = 0.025 + 0.05 * t   # clearance grows toward the hem (legs swing under it)
+        rx, ryf, ryb = section(z); m = 0.025 + a.skirt_clear * t   # clearance grows toward the hem (legs swing under it)
         if a.skirt_back: ryb = min(ryb, a.skirt_back)
+        if a.skirt_side: rx = min(rx, a.skirt_side)   # cap on the half width (Pike: a sash knot on one hip was measured as body and the tails stood 8 cm off his hips)
         if a.skirt_tuck and i <= 2: m = (-a.skirt_tuck, 0.004, 0.016)[i]   # tucked top: hidden under the bodice, no shelf
         rx, ryf, ryb = max(rx + m, rx_prev), max(ryf + m, ryf_prev), max(ryb + m, ryb_prev)
         if i == R: rx, ryf, ryb = max(rx, rings[0][1] * a.skirt_flare), max(ryf, rings[0][2] * a.skirt_flare), max(ryb, rings[0][3] * a.skirt_flare)   # a robe's hem kicks out; a coat's tails hang straight (--skirt-flare 1)
@@ -647,6 +762,9 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     def pt(i, th_, inset=0.0):
         z, rx, ryf, ryb = rings[i]; c = math.cos(th_); s_ = math.sin(th_)
         ry = ryf if c > 0 else ryb
+        if a.skirt_round:   # rounded lower corners at a panel's edges: the hem rises toward each open edge
+            u_ = (th_ - a0) / (a1 - a0); e_ = min(u_, 1 - u_) / 0.16; t_ = i / R
+            if e_ < 1: z += a.skirt_round * (1 - e_) ** 2 * t_ ** 3
         return Vector(((rx - inset) * s_, -(ry - inset) * c, z))
     # texture cell: the swatch three times across, full height
     sx0, sy0, sw = rect
@@ -694,7 +812,7 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for j in range(S):
         strip(g0[0][j], g0[0][j + 1], g1[0][j], g1[0][j + 1], (j / S, 0), ((j + 1) / S, 0))
         strip(g0[R][j + 1], g0[R][j], g1[R][j + 1], g1[R][j], ((j + 1) / S, 1), (j / S, 1))
-    for i in range(R if gap > 1e-4 else 0):   # a full ring (--skirt-gap 0) has no front edges: its seam is welded below
+    for i in range(R if open_edges else 0):   # a full ring (--skirt-gap 0) has no front edges: its seam is welded below
         strip(g0[i + 1][0], g0[i][0], g1[i + 1][0], g1[i][0], (0, (i + 1) / R), (0, i / R))
         strip(g0[i][S], g0[i + 1][S], g1[i][S], g1[i + 1][S], (1, i / R), (1, (i + 1) / R))
     bm.normal_update()
@@ -706,7 +824,7 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     me = bpy.data.meshes.new("skirt"); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new("skirt", me); bpy.context.scene.collection.objects.link(o)
     # chains: K evenly over the open arc, J bones down the generatrix, under the pelvis
-    tk = [off + gap / 2 + (2 * math.pi - gap) * (k + 0.5) / K for k in range(K)]
+    tk = [a0 + (a1 - a0) * (k + 0.5) / K for k in range(K)]
     base = max([0] + [int(b.name.split("_")[1]) + 1 for b in arm.data.bones if b.name.startswith("sb_") and b.name.count("_") == 2 and int(b.name.split("_")[1]) < 20])
     if base + K > 20: sys.exit(f"skirt chains sb_{base}..{base + K - 1} leave the skirt kind's range 0..19")
     mw = arm.matrix_world; inv = mw.inverted()
@@ -724,7 +842,7 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     bpy.ops.object.mode_set(mode="OBJECT")
     groups = {}
     for vi, v in enumerate(o.data.vertices):
-        u, t = vpar[vi]; ang = off + gap / 2 + (2 * math.pi - gap) * u
+        u, t = vpar[vi]; ang = a0 + (a1 - a0) * u
         f = (ang - tk[0]) / ((tk[-1] - tk[0]) / max(K - 1, 1)) if K > 1 else 0.0; f = min(max(f, 0), K - 1)
         k0 = min(int(f), K - 2) if K > 1 else 0; wk = [(k0, 1 - (f - k0)), (k0 + 1, f - k0)] if K > 1 else [(0, 1.0)]
         g = min(max(t * J - 0.5, 0), J - 1); j0 = min(int(g), J - 2) if J > 1 else 0
@@ -763,7 +881,7 @@ def main():
     uv_name = body.data.uv_layers.active.name
     for l in body.data.uv_layers.active.data: l.uv = (l.uv[0] * W / AW, l.uv[1])
     if len(a.items) > 4: sys.exit("at most four accessories per atlas")
-    four = len(a.items) > 2 or a.tail or a.skirt or a.pauldrons
+    four = len(a.items) > 2 or a.tail or a.skirt or a.pauldrons or a.hook
     def slot_rect(slot):
         """(x, y, size) of an item's texture square in the right third: two items stack (top, bottom); with three or
         four (or a procedural tail) slot 0 keeps the top square and slots 1-3 share the bottom one as 2x2 cells."""
@@ -1333,7 +1451,15 @@ def main():
     if a.tail:
         add_tail(a, arm, body, atlas, slot_rect(len(a.items)), AW, H, uv_name, head, BP)
     if a.skirt:
-        add_skirt(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0)), AW, H, uv_name, head, BP)
+        if a.skirt_vent > 0:
+            # coat tails (Pike, 2026-12-05): two panels split at the centre back, each on half the chains; a full ring read as a barrel
+            g_, v_ = math.radians(a.skirt_gap) / 2, math.radians(a.skirt_vent) / 2
+            for arc_ in ((g_, math.pi - v_), (math.pi + v_, 2 * math.pi - g_)):
+                add_skirt(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0)), AW, H, uv_name, head, BP, arc=arc_, K_=max(2, a.skirt_k // 2))
+        else:
+            add_skirt(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0)), AW, H, uv_name, head, BP)
+    if a.hook:
+        add_hook(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0) + (1 if a.skirt else 0) + (1 if a.pauldrons else 0)), AW, H, uv_name, head)
     if a.pauldrons:
         add_pauldrons(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0) + (1 if a.skirt else 0)), AW, H, uv_name, head)
 
