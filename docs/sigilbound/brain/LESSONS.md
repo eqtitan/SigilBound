@@ -31,6 +31,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SBBOUNDS titan-<shot> in ShotsMode (intro + 6 shots; BAD past head 0.4-1.3 / 0.8 sideways, top 2.3 or wide 2.6: the baked clips stay under 1.85 wide, the bind pose is 2.65) and unity-smoke-check.sh fails on a BAD line or a missing Titan check; TitanMechanicsTests asserts the RigExtras skip and the guard. The skeleton-library rebuild (L022) removes the patch layer.
 - Related: L002, L004, L016, L022
 - Evidence: docs/sigilbound/qa/inhouse-2026-11-28-4a2723d.md; run 46114432755 (#203) sigilbound-unity-smoke 78-titan-intro..84-titan-6; build 207 (8610b2b) tours at 1280x720, 2400x1080, 1080x2400, 1024x768 show a coherent Titan in every shot (docs/sigilbound/qa/evidence/8610b2b/titan-now-2400-1024.jpg) - likely fixed by the L002 clip-clearing; keep open until confirmed on a phone and the Titan is in the SBBOUNDS guard
+
 ## L004 - Offline previews are not the game
 - Status: solved
 - Systems: ci, qa, hero-models, scenes
@@ -372,7 +373,6 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a new tour step starts from a known screen (end any battle, close modals); judge the real frames, not just the log lines (L004, L016).
 - Related: L004, L016, L025
 - Evidence: run 208 smoke artifact (pilot-*.jpg), ShotsMode.PilotTour
-
 
 ## L038 - A golden battle number depended on the day of the week
 - Status: solved
@@ -782,6 +782,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
 - Update (step 131, claude/beautiful-thompson-pzmc41): Aveline remodelled from a new concept (L098, L099); offline sweep of all 13 clips from front, back and both battle sides with the >3x edge-stretch share per frame (scratchpad tools, same RigExtras rule as glb_io): back to the shipped model's level (Idle 0.08%, Jog 0.37%, Death01 0.44%). Still open until the lead's editor check and a real CI build show her whole.
 - Update (step 136, claude/tear-detector-584d5a): the triangle-stretch metric is in the smoke tour (SBTEAR, Core/Rig/TearCheck.cs) with loose/still/float/holes/sunk beside it, judged per hero against tear_baseline.txt (L122). Aveline's re-rig (cbc8c5d3) and her older model (a37bf4f3) are over her remodel's line on stretch, float and holes; the remodel is the accepted line.
+
 ## L078 - A backdated What's New entry from a long-lived branch is never shown
 - Status: solved
 - Systems: docs, tests
@@ -1660,3 +1661,94 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: branches keep numbering from main's last id and never renumber for each other; the release train runs lessons-merge at each stage step and reports the id map. lessons-core.test.mjs covers two branches at the same ids, a branch cut from an older main, repeat merges, edits to shared lessons and the MAP rows. When many branches append to one file at one spot, give the file a merge rule instead of asking sessions to coordinate.
 - Related: L013, L162
 - Evidence: tools/release/lessons-core.test.mjs; trial merges 2026-12-05 on origin/main 7b8c148f; .claude/skills/release-train/SKILL.md steps 1-2
+
+## L165 - An upright neck rest pitched Nettle's head into his chest in every shared clip
+- Status: solved
+- Systems: hero-models, rig-runtime, character-td
+- Symptom: Nettle's re-rig (arms fixed) showed his head bowed down with the snout hidden and the cheek fur stretched into a sheet in Sword_Attack, Crouch_Idle and Sword_Idle; the shipped model's head was rolled sideways in the same frames.
+- Cause: i3d_rig lays the trunk bones from joint to joint, so each bone's rest lean is whatever the landmarks happen to give. RigExtras re-expresses every clip rotation about the bone's own rest (D * q), so a neck whose rest stands upright (tilt -7 deg) where the clip library's leans 17 deg forward bends the whole chain differently from the clip; the shipped rig's 2D landmarks had produced -58/+66 deg spine and neck leans. Nearest-bone filling (bone heat failed on most of the mesh) also gave the white chin ruff to the clavicles.
+- Fix: `_libspine()` in i3d_landmarks_portrait.py lays pelvis..head_top so each bone leans as in ubc_anims.glb (spine_01 5.8, spine_02 1.3, spine_03 -13, neck 16.8, head 1.7 deg); the ruff blends chest-to-head over 14 cm instead of riding the clavicles. Matched before/after renders: the face reads in every clip.
+- Prevention: on every i3d rig, compare the trunk bone leans with the library's (scratchpad dirs.mjs in the PR notes; tilt per bone) and lay trunk joints in 3D, never from ray depths alone. When bone heat reports large "heat-filled" counts, check which bone each region went to before trusting the weights (L065).
+- Related: L065, L071, L072, L019, L033
+- Evidence: branch aaa/nettle-rerig (commit 9f679a04), run 47250843820; i3d_landmarks_portrait.py BATCH["nettle"], _libspine
+
+## L166 - Image-to-3D bodies came back with their hidden side guessed pale or black
+- Status: solved
+- Systems: art-pipeline, hero-models
+- Symptom: from behind, remodelled Holt's whole right side and pelt back were pale grey, Odo's frog hood back and bare back near-black and Barley's fleece back grey; at battle distance they read as a different costume from the front.
+- Cause: TRELLIS paints what the front image cannot show from its prior (L098 saw the same on Aveline's wings); the separate-parts body prompt does not change that.
+- Fix: `blenderforge/i3d_repaint_pale.py` (between i3d_prep and i3d_rig): faces in chosen boxes get their pale (or, with --dark, near-black) texels recoloured to the median of a reference region seen in the front image (--green / --ref-all pick the reference texels), shading kept, the mask grown 3 texels so island rims don't bleed. Commands per hero in `build_remodels_1203.sh`.
+- Prevention: render every prepped body front, back and both sides with its texture before rigging (rblend.py in the notes); any side whose colours differ from the concept gets a repaint pass recorded in the build script.
+- Related: L098, L104
+- Evidence: branch aaa/remodels-4 (commit 3570ad46), run 47257375069; docs/sigilbound/art/aaa/remodels-1203/
+
+## L167 - Steel glared white at night: the metal reflection used a fixed daylight studio
+- Status: solved
+- Systems: hero-models, sky
+- Symptom: owner report: Ulfgar's blade turns white at night.
+- Cause: CharacterPainted's metal terms (ambient metal and the reflection "sky") are constant warm studio colours times _EnvStrength 2.2, independent of the scene; on a night stop everything else darkens and metal masks (steel blades, shield rims) keep reflecting a bright white sky.
+- Fix: global `_SigilEnvNight` (NightLights.Build sets 1 on night stops, 0 otherwise) blends both metal terms to a faint moonlit blue (0.16, 0.19, 0.27).
+- Prevention: any shader term that is not driven by a scene light needs a night value; check a night stop shot of a hero with a metal map when changing hero shading.
+- Related: L104, L060, L023
+- Evidence: branch aaa/small-fixes-7 (commit 65c1da93), run 47261165215
+
+## L168 - Pieces bound to a bone they don't sit on: a spearhead on the other hand, studs on the chest, fingertips on the thighs
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Rook's spare spearhead floated a metre from him in every clip; Bastian's shoulder-band studs hung in the air when he swung; remodelled Holt's claw tips and Odo's fingertips stayed at the hips; Nettle's left fist and grip rode the pelvis and thigh.
+- Cause: rigid overrides and bone heat assign by rule or proximity in the generated pose: Rook's spearhead (hanging at his right hip) was 100% hand_l, kit studs were 70% spine_03 wherever they sat, and fingers hanging beside the thighs took thigh weight.
+- Fix: piece_seat.mjs `rigid` (Rook: thigh_r), new `adopt` (each stud takes the weights of the surface under it, never a spring-chain vertex), new `bone` selection filter; rig-time hand-zone rigid rules (Holt, Odo, Nettle) bounded in height so boot tips are not caught.
+- Prevention: list every piece's dominant bone against the nearest surface's in the bind pose and how far it travels from that bone in a few clips (scratchpad piecepose.mjs / pieces.mjs in the notes); a piece more than a few cm from the body it belongs to is a binding bug, not a stand-off (L123 is the opposite case).
+- Related: L129, L123, L065, L091
+- Evidence: branches aaa/nettle-rerig, aaa/remodels-4, aaa/small-fixes-7; piece_seat.json rook/bastian
+
+## L169 - Trimming heroes into their rarity bands: LOD1 hits a floor of tiny pieces, and image-to-3D soups don't simplify
+- Status: open
+- Systems: hero-models, build-pipeline, tooling
+- Symptom: after decimate-hd.mjs trimmed Bastian 25.0k -> 18.8k, his LOD1 stayed at ~11.6k triangles = 62% of LOD0 (the LOD1 test allows 30-60%); Augustin would not go under 24.4k at any error.
+- Cause: meshopt can't shrink ~100 tiny separate kit pieces (studs, rivets), so LOD1 has the same absolute floor before and after the LOD0 trim. Augustin's body is a committed image-to-3D triangle soup (welded only at build time, L085): with no shared vertices nothing can collapse.
+- Fix: prepare-models makeLod1 steps up the error with meshopt's Prune flag only when the first pass is over 60% (every other hero's LOD1 is byte-identical). Augustin left at 24.4k (Epic band 15-19k) for a weld-aware trim or a parts rebuild.
+- Prevention: after any LOD0 trim, run prepare-models and the LOD1 check before calling it done; trim image-to-3D heroes on a welded copy (weld-hd) or at rig time (i3d_rig max_tris), never the committed soup.
+- Related: L085, L116, L074
+- Evidence: branch aaa/small-fixes-7 (decimate-hd.mjs, prepare-models makeLod1)
+
+## L170 - A fur mantle fused into an image-to-3D body tears in overhead swings, and no weight rule fixes it
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: Holt's remodel (aaa/remodels-4) passed offline review with a note, but in two real builds (runs 47257375069 and 47268870062) his shoulder pelt stretched into floating shards in Sword_Attack frames 2-3, front and back (area 3024).
+- Cause: the pelt was part of the TRELLIS body, so bone heat spread it (and the back under it) over the clavicles, spine_02 and spine_03, which move far apart when the arm swings overhead. Five weight rules (one smooth field over the pelt, extending it down the back, grading it to spine_02, dropping the clavicle share below the shoulders, Laplacian smoothing) each moved the tear to a new seam, and some tore even in idle.
+- Fix: the body was generated again without the mantle (nano-banana edit of the body image, the concept as reference) and the mantle generated alone as a ring with an open neck hole; accessory_attach.py's new `mantle` socket puts it round the neck, rigid on spine_03 (--size 1.1, --fwd 0.05, --lift 0.06); i3d_refit drops chips under 300 vertices on Holt. Sword_Attack 3028 -> 2282 offline with no shards in any frame; Holt was taken out of #96 meanwhile (owner, 2026-12-04).
+- Prevention: generate every collar, mantle, pauldron or hood that stands off the body as its own item (art pipeline 1b), even when it looks like part of the outfit. When the first weight rule only moves a tear, stop tuning and rebuild the part separately. A mantle narrower than the shoulders hides inside the body: size it from the shoulder cross-section, not the shoulder joints.
+- Related: L131, L039, L008
+- Evidence: docs/sigilbound/art/aaa/remodels-1203/holt_before_after.jpg; unity/Tools~/blenderforge/accessory_attach.py (mantle); unity/Tools~/blenderforge/build_remodels_1203.sh; side-session-notes holt-pelt-2026-12-04.md. Note: PR #95 and #97 also use L170; whichever merges later renumbers (L013).
+
+## L171 - A What's New fix line had no frames because the clip tour shoots only its first six heroes
+- Status: solved
+- Systems: qa, character-td, ci
+- Symptom: build of 65c1da93 (run 47261165215) named seven heroes in "Seven hero fixes"; Ysabeau's wing fix and Ulfgar's night-metal fix had no frames, so two What's New lines were unproven.
+- Cause: the clip tour shoots only the first `ClipShotHeroes` (6) heroes named, in order of mention, and measures the rest without screenshots; Ysabeau was seventh. Its frames are frozen poses (HeroModel.Pose), so a spring-only fix would not show there anyway. No tour stop put Ulfgar in a night battle.
+- Fix: Ysabeau joined the cape tour (live solver) with `CapeLyingAround` front and back frames at the end of Death01 and Defeat; `NightHeroStop` after the sky tour puts Ulfgar in a 22:00 battle and shoots the battle view and a close view with his blade (SBNIGHTHERO line).
+- Prevention: for every What's New fix line, name the tour shot that proves it before dispatching. Spring fixes are proven in the cape tour, lighting fixes in a stop with that light; a hero named after the sixth gets no clip frames. Note: written as L142 beside PR #95's L142-L146; renumbered L171 at the stage 14 merge (#95's became L165-L169; L013).
+- Related: L004, L043, L128
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (CapeHeroes, CapeLyingAround, NightHeroStop); run 47261165215 shots.log SBCLIPTOUR line
+- Update (stage 14 merge, 2026-12-04): a whole stage names 15 changed heroes (plus Ember, matched by the words "Ember Orchard" in a stage 12 line, and Ashmira). Newest first puts the LAST merges on top, so the six shot heroes are Kaelith, Aelira, Seraphine, Clemence, Odo and Rook; the heroes merged first (Bastian, Augustin, Solenne, Holt, Brega, Barley, Nettle) are measured only, and Ysabeau, Ulfgar (own stops) and Clemence (cape tour) have frames elsewhere. Before the candidate, list SBCLIPTOUR's order (emulate ClipTour on Changelog.txt) and tell the art gate which heroes have frames.
+
+## L172 - A kit gown "stretched to a point" lying down was the body and bell sinking into the floor, not a stretch
+- Status: solved
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: run 47271299069: Kaelith lying in Death01 showed a skirt panel running past her feet to a point; Aelira and Seraphine (also kit gowns) looked the same. The tear checker saw no stretch there.
+- Cause: a kit gown is a stiff bell, its hem about half pelvis and half thighs. Lying on her back the bell lies round her legs and, with the body, 15-22% of the mesh goes under the floor; the rim left above the floor reads as a pointed panel. Re-weighting the hem to the thighs can't change that (the bell sinks round the thighs too). A kinematic ring of gown chains with a floor band (offline replay of Core SpringSolver's kinematic step) flattened the underside but let the boots and legs show through the hem, the same failure as the 2026-11-28 gown chains (L018).
+- Fix: kaelith, aelira and seraphine on RigProfiles.LegacyGroundClamp (as aveline, whose gown sank the same way): offline the clamp brings Death01 to 4-10% under the floor. An explicit short clip_heroes list (up to 3) is now shot from both sides, for the Death01 front/back proof.
+- Prevention: before fixing a lying-pose "stretch", measure sunk % and look at the frame with an opaque floor: a shape under the floor is a ground problem (clamp), not a weight problem. Note: PR #95, #97 and #99 also use L172; whichever merges later renumbers (L013).
+- Related: L018, L043, L046
+- Evidence: unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs (LegacyGroundClamp); before: run 47271299069; after: run 47371024561 (sunk kaelith 19 -> 5, aelira 25 -> 11, seraphine 19 -> 12; the gowns lie whole above the floor in Death01 and Defeat, front and back for kaelith and aelira, front for seraphine)
+
+## L173 - Two PRs older than the tear detector merged clean into a stage, then tore in its candidate
+- Status: solved
+- Systems: process, character-td, hero-models, tests, ci
+- Symptom: stage 14 merged #80 (Epic batch 4) and #82 (Rare re-rigs), both 176 commits behind main and written before the tear detector and the What's New clip tour. Offline `tear_check.mjs` already put all six of their heroes over their accepted lines (Astrid area 5784 > 3246, Caspian 1101 > 379, Wenna 5058 > 2426, Marrow loose 85 > 0, Lune float/holes, Fennick holes) while the other changed heroes were within theirs; the candidate (run 47431487172) failed SBTEAR-HERO on the same six and the art gate found real tears. #82 also clamped Holt's shipped model after #99 had replaced it, and its `PREV_JOINTS.update(BATCH[...])` appended at the end of i3d_landmarks_portrait.py would have read the 12-03 remodel entries.
+- Cause: the tear lines were first written (2026-12-01) from main's shipped models after these branches were cut, so their re-rigs were never judged against a line. Git merges text, not meaning: an entry for a hero another PR remade and a Python block that reads dict entries later blocks rebind merge without a conflict marker.
+- Fix: the owner pulled #80 and #82 from stage 14 (HOLD); the stage was rebuilt as steps 1-6. Their branches already held their stage steps (7, 8: main plus steps 1-6 merged in), pushed before the gate; they stay on their PRs and need accepted lines or a redo.
+- Prevention: before a PR older than a gate joins a stage, run that gate's offline check on what it changes (`node tear_check.mjs HERO` for every GLB it touches) and leave it out of the stage when it is over; push an old PR's stage step only after its candidate passes. For a hero two PRs change, read the older PR's per-hero entries (clamps, PREV_JOINTS, FITS, colliders) against the newer model; in a file where later code reads earlier entries, place an old block before the newer redefinitions.
+- Related: L122, L137, L013, L128, L171
+- Evidence: candidate run 47431487172 (smoke FAIL: SBTEAR-HERO wenna, fennick, lune, marrow, astrid, caspian OVER); offline tear_check on stage 5af44d33 vs main 872d6aaf GLBs; #80 head d9e0c597, #82 head 5af44d33
