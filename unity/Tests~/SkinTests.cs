@@ -84,6 +84,10 @@ static class SkinTests
         string app = Src("App.cs");
         check(app.Contains("bool own = Screen != ScreenId.FriendProfile && Screen != ScreenId.Intro && _shotLineup == null;") && app.Contains("Rival = !own"),
             "skins: a friend's heroes, the starter pick and the screenshot gallery show the base look, not the player's chosen skin");
+        string shots = Src("ShotsMode.cs");
+        check(shots.Contains("ClipCheckHeroes().SelectMany(h => new[] { h }.Concat(Skins.For(h).Select(sk => sk.FileKey)))") && shots.Contains("} finally { Skins.Choose(G.S, id, prevSkin); }")
+              && shots.Contains("$\"SBTEAR-HERO {entry} area=") && shots.Contains("$\"clip-{entry}-detail\""),
+            "skins: the smoke tour's clip check shoots and tear-measures each named hero's skins too (clip-ulfgar__silver-*, SBTEAR-HERO ulfgar__silver), worn for that entry only");
         string screens = Src("Screens.cs");
         check(screens.Contains("DrawSkinPicker(") && screens.Contains("Skins.Choose(G.S, h.id,") && screens.Contains("var c = Ui.CardContent(r);   // inside the painted frame"), "skins: the hero page shows a skin picker that saves the choice");
     }

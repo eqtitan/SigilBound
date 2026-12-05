@@ -324,7 +324,7 @@ static class PhysicsTests
             var rest = LoadRest(f);
             var miss = new List<string>(); var set = BodySet(id, rest.P, n => rest.Parent.TryGetValue(n, out var pa) ? pa : null, miss);
             if (miss.Count == 0 && set.Count == nBody) complete++; else bad.Add($"{id} missing {string.Join("/", miss)}");
-            if (BodyColliderData.ById.ContainsKey(id)) data++; else noData.Add(id);
+            if (Skins.Lookup(BodyColliderData.ById, id, out _)) data++; else noData.Add(id);   // a skin ("ulfgar__silver") may use its hero's
             bool ok = true;
             foreach (var c in RigPhysics.BodySet(SkeletonKind.Biped))
             {
@@ -361,9 +361,9 @@ static class PhysicsTests
                 }
             }
             // the pilot's chains (jasper) were placed before this rule: allowed 4 cm, everything new must be clear
-            float tol = ov.TryGetValue(id, out var o) && o.TryGetProperty("tool", out var tl) && tl.GetString() == "spring_rig.py" ? -0.04f : -0.002f;
+            float tol = Skins.Lookup(ov, id, out var o) && o.TryGetProperty("tool", out var tl) && tl.GetString() == "spring_rig.py" ? -0.04f : -0.002f;
             check(worst >= tol, $"physics: {id} chain joints outside their colliders at rest (worst gap {worst * 100:0.0} cm{(worst < 0 ? ", " + where : "")})");
-            check(ov.ContainsKey(id), $"physics: {id} chains listed in models/physics/overrides.json");
+            check(Skins.Lookup(ov, id, out _), $"physics: {id} chains listed in models/physics/overrides.json (a skin may use its hero's entry)");
         }
         check(heroes > 100 && complete == heroes, $"physics: {complete}/{heroes} humanoid heroes have the full body collider set{(bad.Count > 0 ? " - " + string.Join("; ", bad.Take(5)) : "")}");
         check(sane == heroes, $"physics: {sane}/{heroes} heroes' measured collider radii are within 0.5-1.8x the library's size for their bones{(bad.Count > 0 ? " - " + string.Join("; ", bad.Take(5)) : "")}");

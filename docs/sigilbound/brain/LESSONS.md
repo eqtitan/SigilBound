@@ -1697,3 +1697,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a non-art stage that re-dates its entries will hit this. Either let the check pass when the newest entries name no hero (the tour then has nothing to measure, which is correct for a UI stage), or skip re-dating. Decide before the next non-art stage merges.
 - Related: L128, L013
 - Evidence: fix/beta-715-ui 8d2c6180 to 4b032d9a; unity/Tests~/TearCheckTests.cs line 121
+## L169 - Per-hero checks and lookups treated a skin's GLB as a new hero
+- Status: solved
+- Systems: tests, hero-models, runtime
+- Symptom: adding SB_Hero_ulfgar__silver_HD.glb (hero skins, #142) failed 4 checks that walk every heroes_hd GLB: spring "settings MISSING", physics "joints outside their colliders" (-5.2 cm), "chains listed in overrides.json", and "measured girth missing ulfgar__silver".
+- Cause: every per-hero table (SpringRigs, RigProfiles, BodyColliderData, HeroAnim.HdOverrides, physics overrides.json) is keyed by hero id, and the checks take the id from the file name. The skin key has no entries, so the skin got default colliders (too fat: joints "inside") and no settings.
+- Fix: Core/Skins.Lookup tries the skin key, then its hero (Skins.HeroOfFile). RigProfiles.Of, SpringRigs.Of, RigPhysics.Radius and the HdOverrides reads use it at runtime, and the four checks use it too. A skin adds its own entry only where its shape differs.
+- Prevention: a new kind of model file next to the heroes (a skin, a variant, an alternate) must go through every place that maps a file name to a hero id. Grep "SB_Hero_*_HD.glb" in Tests~ and the per-hero ById tables before shipping one.
+- Related: L039, L168
+- Evidence: feat/hero-skins (#142); unity/Tests~/PhysicsTests.cs section 6, SpringTests.cs
