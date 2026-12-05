@@ -12,7 +12,36 @@ it three times when a check has any randomness) and kept **only if the score imp
 - **same / worse / mixed**: do not ship it as a gate. A mixed result (more catches and more false alarms) needs more cases.
 Put the before and after table in the PR.
 
-## Score on 2026-12-05 (24 cases: 7 FAIL, 17 PASS)
+## Score on 2026-12-05, second count (45 cases: 11 FAIL, 34 PASS)
+21 cases were added from the second round of trim builds, after every threshold here was set, all with one fixed crop
+rule (back view, head and upper back). They are the unseen test, and the tool prints them on their own.
+
+| all 45 cases | judged | catches | false alarms | time |
+|---|---|---|---|---|
+| gates before 2026-12-05 (tear line with sunk +10) | 44 | 6 of 11 | 10 of 33 | under 1 ms |
+| **gates today** (tear line with sunk +25, see-through 0.3%) | 44 | **4 of 11 (36%)** | **2 of 33 (6%)** | under 1 ms |
+| candidate set | 45 | 8 of 11 | 2 of 34 | about 1 s |
+
+| the 21 unseen cases | catches | false alarms |
+|---|---|---|
+| gates before 2026-12-05 | 2 of 4 | 4 of 17 |
+| **gates today** | **0 of 4** | 0 of 17 |
+| candidate set | 1 of 4 (Ivo) | 1 of 17 (Quill after his fix, on the holes rise) |
+
+What this says, plainly:
+- **The gates in use see none of the new trim damage** (Grimsby's back, Ivo's and Wynn's hair, Merrit's head band). Their
+  tear numbers and hole counts are the same trimmed and untrimmed.
+- **The candidate image checks do not hold on unseen cases:** 1 of 4 at the fixed crop, so "mixed" against today's gates.
+  Not adopted. (Run over whole frames at half size the dark-marks check did point at Grimsby and Ivo, which is how those
+  two were found; at this crop it misses Grimsby. It is sensitive to scale and blind on dark cloth and on gold, orange
+  and brown.) The next version must be scored on cases it has not seen: the Epics and Legendaries sets.
+- **The sunk margin change is "mixed" on the larger set, not "better".** On the first 24 cases it kept every catch and
+  dropped four false alarms. On all 45 the old +10 margin also flagged Grimsby and Wynn (sunk up 16 and 12 points) and
+  nine clean cases, among them Corvan and Abel as the same untrimmed model in two builds (up 18 and 13). So those two
+  flags are sunk moving between builds, landing by chance on damaged heroes whose damage is in the hair and on the back.
+  By the rule a mixed result is a person's decision; it is recorded here and in the test as it is.
+
+## First count, 2026-12-05 (24 cases: 7 FAIL, 17 PASS)
 | | judged | catches | false alarms | time |
 |---|---|---|---|---|
 | gates before 2026-12-05 (tear line with sunk +10) | 23 | 4 of 7 (57%) | 6 of 16 (38%) | under 1 ms |
@@ -52,5 +81,7 @@ the reviewer and the run in `source`. **Never change a label to suit a check, an
 ## Limits
 - The measurements are recorded, not re-measured: the tool scores the gates' decisions. Re-running `tear_check.mjs` and
   `solid_check.mjs` on the models themselves is the next step, and would give a real run time for those checks.
-- 24 cases is a small set: one case moves a rate by 6 to 25 points. Treat a one-case gain as weak evidence.
+- 45 cases is a small set: one case moves a rate by 3 to 25 points. Treat a one-case gain as weak evidence.
+- The first 24 cases' crops were aimed at the known damage, which flatters an image check. Round 2 uses one fixed crop
+  for every hero; new cases should too.
 - Only five cases have see-through numbers.

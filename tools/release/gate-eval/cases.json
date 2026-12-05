@@ -1,7 +1,7 @@
 {
- "version": 1,
+ "version": 2,
  "made": "2026-12-05",
- "note": "Labelled real cases for scoring the hero gates. Measurements are recorded from real builds and tools; see README.md. Never edit a label to make a check look better: add a case. Frame paths are from the repo root (docs evidence images are not art for the stage labels).",
+ "note": "Labelled real cases for scoring the hero gates. Measurements are recorded from real builds and tools; see README.md. Never edit a label to make a check look better: add a case. Frame paths are from the repo root (docs evidence images are not art for the stage labels). Round 2 cases (round: 2) were added after the checks' thresholds were set, all with one fixed crop rule (back view, head and upper back): they are the unseen test.",
  "cases": [
   {
    "id": "quill-trim-back",
@@ -882,6 +882,825 @@
    },
    "solid": {
     "see": 0.54
+   }
+  },
+  {
+   "id": "r2-grimsby-back",
+   "hero": "grimsby",
+   "label": "FAIL",
+   "round": 2,
+   "what": "dark hole on the left shoulder blade and a mark near the right shoulder after a 19% trim",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47525143786",
+    "tear": {
+     "area": 485,
+     "loose": 0,
+     "still": 0,
+     "sunk": 8,
+     "float": 80,
+     "holes": 3126,
+     "verts": 24302
+    }
+   },
+   "after": {
+    "run": "47525721440",
+    "tear": {
+     "area": 380,
+     "loose": 0,
+     "still": 0,
+     "sunk": 24,
+     "float": 80,
+     "holes": 3126,
+     "verts": 19726
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-grimsby-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-grimsby-back-after.jpg",
+    "frame": "clip-grimsby-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-ivo-back",
+   "hero": "ivo",
+   "label": "FAIL",
+   "round": 2,
+   "what": "dark jagged holes in the hair, front and back, after a 10% trim",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47525143786",
+    "tear": {
+     "area": 945,
+     "loose": 0,
+     "still": 44,
+     "sunk": 12,
+     "float": 114,
+     "holes": 5457,
+     "verts": 27706
+    }
+   },
+   "after": {
+    "run": "47525721440",
+    "tear": {
+     "area": 642,
+     "loose": 0,
+     "still": 44,
+     "sunk": 7,
+     "float": 114,
+     "holes": 5457,
+     "verts": 25012
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-ivo-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-ivo-back-after.jpg",
+    "frame": "clip-ivo-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-wynn-back",
+   "hero": "wynn",
+   "label": "FAIL",
+   "round": 2,
+   "what": "dark jagged hole in the hair at the back of the head, under the cap, after an 11% trim",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47525143786",
+    "tear": {
+     "area": 310,
+     "loose": 0,
+     "still": 146,
+     "sunk": 11,
+     "float": 0,
+     "holes": 8297,
+     "verts": 28029
+    }
+   },
+   "after": {
+    "run": "47525721440",
+    "tear": {
+     "area": 281,
+     "loose": 0,
+     "still": 146,
+     "sunk": 23,
+     "float": 0,
+     "holes": 8297,
+     "verts": 25069
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-wynn-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-wynn-back-after.jpg",
+    "frame": "clip-wynn-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-merrit-back",
+   "hero": "merrit",
+   "label": "FAIL",
+   "round": 2,
+   "what": "two dark marks on the gold band at the back of the head after a 13% trim",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47520466023",
+    "tear": {
+     "area": 266,
+     "loose": 0,
+     "still": 50,
+     "sunk": 18,
+     "float": 0,
+     "holes": 4391,
+     "verts": 26106
+    }
+   },
+   "after": {
+    "run": "47520469538",
+    "tear": {
+     "area": 255,
+     "loose": 0,
+     "still": 50,
+     "sunk": 23,
+     "float": 0,
+     "holes": 4392,
+     "verts": 22635
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-merrit-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-merrit-back-after.jpg",
+    "frame": "clip-merrit-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-juno-back",
+   "hero": "juno",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 30% trim (veil, hem, skirt, back checked)",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47525143786",
+    "tear": {
+     "area": 475,
+     "loose": 0,
+     "still": 0,
+     "sunk": 9,
+     "float": 0,
+     "holes": 6479,
+     "verts": 25025
+    }
+   },
+   "after": {
+    "run": "47525721440",
+    "tear": {
+     "area": 391,
+     "loose": 0,
+     "still": 0,
+     "sunk": 19,
+     "float": 0,
+     "holes": 6479,
+     "verts": 17613
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-juno-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-juno-back-after.jpg",
+    "frame": "clip-juno-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-mabon-back",
+   "hero": "mabon",
+   "label": "PASS",
+   "round": 2,
+   "what": "no damage after a 24% trim (a faint dotted light line on the upper back in this one frame, not visible at normal size)",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "medium",
+   "before": {
+    "run": "47525143786",
+    "tear": {
+     "area": 379,
+     "loose": 0,
+     "still": 0,
+     "sunk": 8,
+     "float": 0,
+     "holes": 3653,
+     "verts": 24546
+    }
+   },
+   "after": {
+    "run": "47525721440",
+    "tear": {
+     "area": 288,
+     "loose": 0,
+     "still": 0,
+     "sunk": 22,
+     "float": 0,
+     "holes": 3653,
+     "verts": 18658
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-mabon-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-mabon-back-after.jpg",
+    "frame": "clip-mabon-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-pernille-back",
+   "hero": "pernille",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 32% trim",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47520466023",
+    "tear": {
+     "area": 112,
+     "loose": 0,
+     "still": 0,
+     "sunk": 18,
+     "float": 0,
+     "holes": 3153,
+     "verts": 22945
+    }
+   },
+   "after": {
+    "run": "47520469538",
+    "tear": {
+     "area": 68,
+     "loose": 0,
+     "still": 0,
+     "sunk": 4,
+     "float": 0,
+     "holes": 3153,
+     "verts": 15554
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-pernille-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-pernille-back-after.jpg",
+    "frame": "clip-pernille-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-clover-back",
+   "hero": "clover",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 30% trim",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47520466023",
+    "tear": {
+     "area": 105,
+     "loose": 0,
+     "still": 0,
+     "sunk": 5,
+     "float": 17,
+     "holes": 3179,
+     "verts": 21516
+    }
+   },
+   "after": {
+    "run": "47520469538",
+    "tear": {
+     "area": 67,
+     "loose": 0,
+     "still": 0,
+     "sunk": 15,
+     "float": 17,
+     "holes": 3179,
+     "verts": 14979
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-clover-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-clover-back-after.jpg",
+    "frame": "clip-clover-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-hobb-back",
+   "hero": "hobb",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 16% trim",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47520466023",
+    "tear": {
+     "area": 418,
+     "loose": 0,
+     "still": 49,
+     "sunk": 5,
+     "float": 0,
+     "holes": 4577,
+     "verts": 27332
+    }
+   },
+   "after": {
+    "run": "47520469538",
+    "tear": {
+     "area": 335,
+     "loose": 0,
+     "still": 49,
+     "sunk": 7,
+     "float": 0,
+     "holes": 4577,
+     "verts": 22939
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-hobb-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-hobb-back-after.jpg",
+    "frame": "clip-hobb-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-ronan-back",
+   "hero": "ronan",
+   "label": "PASS",
+   "round": 2,
+   "what": "no change from the trim (his flat apron is the same in both builds)",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47520466023",
+    "tear": {
+     "area": 902,
+     "loose": 0,
+     "still": 41,
+     "sunk": 13,
+     "float": 30,
+     "holes": 2898,
+     "verts": 23693
+    }
+   },
+   "after": {
+    "run": "47520469538",
+    "tear": {
+     "area": 905,
+     "loose": 0,
+     "still": 41,
+     "sunk": 4,
+     "float": 30,
+     "holes": 2898,
+     "verts": 20731
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-ronan-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-ronan-back-after.jpg",
+    "frame": "clip-ronan-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-seraphine-back",
+   "hero": "seraphine",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 4% trim",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47514402612",
+    "tear": {
+     "area": 3131,
+     "loose": 0,
+     "still": 0,
+     "sunk": 11,
+     "float": 10,
+     "holes": 6148,
+     "verts": 25546
+    }
+   },
+   "after": {
+    "run": "47514405052",
+    "tear": {
+     "area": 2954,
+     "loose": 0,
+     "still": 0,
+     "sunk": 20,
+     "float": 10,
+     "holes": 6148,
+     "verts": 24622
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-seraphine-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-seraphine-back-after.jpg",
+    "frame": "clip-seraphine-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-aldric-back",
+   "hero": "aldric",
+   "label": "PASS",
+   "round": 2,
+   "what": "no trim damage found; near-black armour, so dark marks could not be seen on him",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "medium",
+   "before": {
+    "run": "47514402612",
+    "tear": {
+     "area": 598,
+     "loose": 0,
+     "still": 0,
+     "sunk": 4,
+     "float": 14,
+     "holes": 8619,
+     "verts": 27764
+    }
+   },
+   "after": {
+    "run": "47514405052",
+    "tear": {
+     "area": 567,
+     "loose": 0,
+     "still": 0,
+     "sunk": 5,
+     "float": 14,
+     "holes": 8619,
+     "verts": 26632
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-aldric-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-aldric-back-after.jpg",
+    "frame": "clip-aldric-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-quill-back",
+   "hero": "quill",
+   "label": "PASS",
+   "round": 2,
+   "what": "trimmed to 20k: the shoulder-blade marks of the deeper trim are gone; a dot on the upper back is in both builds",
+   "source": "independent reviewer, round-2 trim sheets (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47516902350",
+    "tear": {
+     "area": 273,
+     "loose": 0,
+     "still": 56,
+     "sunk": 11,
+     "float": 0,
+     "holes": 2049,
+     "verts": 24518
+    }
+   },
+   "after": {
+    "run": "47516905516",
+    "tear": {
+     "area": 273,
+     "loose": 0,
+     "still": 56,
+     "sunk": 25,
+     "float": 0,
+     "holes": 2062,
+     "verts": 21071
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-quill-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-quill-back-after.jpg",
+    "frame": "clip-quill-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-linnet-back",
+   "hero": "linnet",
+   "label": "PASS",
+   "round": 2,
+   "what": "control: the same untrimmed model in both builds",
+   "source": "same model on both sides (vertex counts identical in both builds' logs); reviewer confirmed the builds match",
+   "confidence": "high",
+   "before": {
+    "run": "47525143786",
+    "tear": {
+     "area": 169,
+     "loose": 0,
+     "still": 231,
+     "sunk": 14,
+     "float": 0,
+     "holes": 10289,
+     "verts": 29983
+    }
+   },
+   "after": {
+    "run": "47525721440",
+    "tear": {
+     "area": 169,
+     "loose": 0,
+     "still": 231,
+     "sunk": 16,
+     "float": 0,
+     "holes": 10289,
+     "verts": 29983
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-linnet-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-linnet-back-after.jpg",
+    "frame": "clip-linnet-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-abel-back",
+   "hero": "abel",
+   "label": "PASS",
+   "round": 2,
+   "what": "control: the same untrimmed model in both builds",
+   "source": "same model on both sides (vertex counts identical in both builds' logs); reviewer confirmed the builds match",
+   "confidence": "high",
+   "before": {
+    "run": "47520466023",
+    "tear": {
+     "area": 843,
+     "loose": 0,
+     "still": 56,
+     "sunk": 10,
+     "float": 62,
+     "holes": 2405,
+     "verts": 23668
+    }
+   },
+   "after": {
+    "run": "47520469538",
+    "tear": {
+     "area": 842,
+     "loose": 0,
+     "still": 56,
+     "sunk": 23,
+     "float": 62,
+     "holes": 2405,
+     "verts": 23668
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-abel-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-abel-back-after.jpg",
+    "frame": "clip-abel-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-aelira-back",
+   "hero": "aelira",
+   "label": "PASS",
+   "round": 2,
+   "what": "control: the same untrimmed model in both builds",
+   "source": "same model on both sides (vertex counts identical in both builds' logs); reviewer confirmed the builds match",
+   "confidence": "high",
+   "before": {
+    "run": "47514402612",
+    "tear": {
+     "area": 646,
+     "loose": 0,
+     "still": 0,
+     "sunk": 18,
+     "float": 0,
+     "holes": 7096,
+     "verts": 25165
+    }
+   },
+   "after": {
+    "run": "47514405052",
+    "tear": {
+     "area": 646,
+     "loose": 0,
+     "still": 0,
+     "sunk": 15,
+     "float": 0,
+     "holes": 7096,
+     "verts": 25165
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-aelira-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-aelira-back-after.jpg",
+    "frame": "clip-aelira-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-kaelith-back",
+   "hero": "kaelith",
+   "label": "PASS",
+   "round": 2,
+   "what": "control: the same untrimmed model in both builds",
+   "source": "same model on both sides (vertex counts identical in both builds' logs); reviewer confirmed the builds match",
+   "confidence": "high",
+   "before": {
+    "run": "47514402612",
+    "tear": {
+     "area": 735,
+     "loose": 0,
+     "still": 0,
+     "sunk": 10,
+     "float": 0,
+     "holes": 7094,
+     "verts": 25485
+    }
+   },
+   "after": {
+    "run": "47514405052",
+    "tear": {
+     "area": 735,
+     "loose": 0,
+     "still": 0,
+     "sunk": 12,
+     "float": 0,
+     "holes": 7094,
+     "verts": 25485
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-kaelith-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-kaelith-back-after.jpg",
+    "frame": "clip-kaelith-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-clemence-back",
+   "hero": "clemence",
+   "label": "PASS",
+   "round": 2,
+   "what": "control: the same untrimmed model in both builds",
+   "source": "same model on both sides (vertex counts identical in both builds' logs); reviewer confirmed the builds match",
+   "confidence": "high",
+   "before": {
+    "run": "47514402612",
+    "tear": {
+     "area": 599,
+     "loose": 0,
+     "still": 0,
+     "sunk": 4,
+     "float": 16,
+     "holes": 4766,
+     "verts": 24578
+    }
+   },
+   "after": {
+    "run": "47514405052",
+    "tear": {
+     "area": 599,
+     "loose": 0,
+     "still": 0,
+     "sunk": 4,
+     "float": 16,
+     "holes": 4766,
+     "verts": 24578
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-clemence-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-clemence-back-after.jpg",
+    "frame": "clip-clemence-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-ilsabet-back",
+   "hero": "ilsabet",
+   "label": "PASS",
+   "round": 2,
+   "what": "control: the same untrimmed model in both builds",
+   "source": "same model on both sides (vertex counts identical in both builds' logs); reviewer confirmed the builds match",
+   "confidence": "high",
+   "before": {
+    "run": "47514402612",
+    "tear": {
+     "area": 345,
+     "loose": 0,
+     "still": 38,
+     "sunk": 12,
+     "float": 294,
+     "holes": 4392,
+     "verts": 24980
+    }
+   },
+   "after": {
+    "run": "47514405052",
+    "tear": {
+     "area": 345,
+     "loose": 0,
+     "still": 38,
+     "sunk": 8,
+     "float": 294,
+     "holes": 4392,
+     "verts": 24980
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-ilsabet-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-ilsabet-back-after.jpg",
+    "frame": "clip-ilsabet-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-corvan-back",
+   "hero": "corvan",
+   "label": "PASS",
+   "round": 2,
+   "what": "control: the same untrimmed model in both builds",
+   "source": "same model on both sides (vertex counts identical in both builds' logs); reviewer confirmed the builds match",
+   "confidence": "high",
+   "before": {
+    "run": "47516902350",
+    "tear": {
+     "area": 2866,
+     "loose": 0,
+     "still": 0,
+     "sunk": 10,
+     "float": 0,
+     "holes": 7010,
+     "verts": 25383
+    }
+   },
+   "after": {
+    "run": "47516905516",
+    "tear": {
+     "area": 2866,
+     "loose": 0,
+     "still": 0,
+     "sunk": 28,
+     "float": 0,
+     "holes": 7010,
+     "verts": 25383
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-corvan-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-corvan-back-after.jpg",
+    "frame": "clip-corvan-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-dulcie-back",
+   "hero": "dulcie",
+   "label": "PASS",
+   "round": 2,
+   "what": "control: the same untrimmed model in both builds",
+   "source": "same model on both sides (vertex counts identical in both builds' logs); reviewer confirmed the builds match",
+   "confidence": "high",
+   "before": {
+    "run": "47516902350",
+    "tear": {
+     "area": 2170,
+     "loose": 0,
+     "still": 0,
+     "sunk": 9,
+     "float": 0,
+     "holes": 3165,
+     "verts": 24258
+    }
+   },
+   "after": {
+    "run": "47516905516",
+    "tear": {
+     "area": 2169,
+     "loose": 0,
+     "still": 0,
+     "sunk": 7,
+     "float": 0,
+     "holes": 3165,
+     "verts": 24258
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-dulcie-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-dulcie-back-after.jpg",
+    "frame": "clip-dulcie-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
    }
   }
  ]
