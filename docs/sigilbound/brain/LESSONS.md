@@ -1640,3 +1640,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: the release train reads each PR's latest checks conclusion before cutting a stage, and a red PR is fixed on its own step first. New CI commands are tried on the runner's Node version (the setup-node line), not only on the laptop's.
 - Related: L001, L005
 - Evidence: runs 47433073680, 47436354877, 47436354982; .github/workflows/sigilbound-unity.yml checks job; .github/workflows/sigilbound-pr-labels.yml
+
+## L163 - A layout gate that failed in one build and passed in the next: the placer could still return a spot on a bar
+- Status: solved
+- Systems: ui, runtime, tests
+- Symptom: the stage 15 layout gate logged "matrix-battle-10-6-start numbersOnBars=1 BROKEN" at 2520x1080 and 2048x1536 (run 47433832882, PR #111); main's own build passed the same shapes, and the offline number test passed throughout.
+- Cause: two timing holes. (1) NumberLayout.PlaceBattle's last resort, when every shrunk spot was taken, returned the full-size spot ON a bar, so a random spread or one extra live number decided the count. (2) Numbers are placed once, in screen pixels; at a battle's start the camera backs off and bars find new room as models load, so a bar could move onto a number already floating, and the count ran in the same frame.
+- Fix: bars (with the intent chips inside them) are hard obstacles: PlaceBattle tries each size with the other numbers, then each size ignoring the numbers, then just above the bar row over the unit (if still not an Orphan), else show=false and Vfx does not draw it. Vfx.KeepOffBars, called by BattleController right after it sets the bars and before it counts, reflows any live number a bar now covers from its re-projected anchor (NumberLayout.Reflow) or removes it.
+- Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
+- Related: L127, L001
+- Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs

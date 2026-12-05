@@ -10,6 +10,7 @@ fix: The "Retreat?" question from your phone's Back button now pauses the battle
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
 fix: On a phone held upright, the hero page shows the whole hero above the Level panel, with "Drag to spin" under their feet.
 fix: A hero's detailed model no longer sometimes turns into a plain stand-in later in a session.
+fix: Damage numbers no longer land on a health bar on wide phones and tablets.
 
 ## 2026-12-04 | Weightier hits
 fix: A flurry of many blows no longer stalls the fight: one attack pauses on its hits for at most a quarter second in all.
