@@ -11,6 +11,7 @@ lightness inside a narrow band, so strand shading stays and the streaks go.
       --lo / --hi   relative-lightness band kept (value / median value)
       --bones A,B   vertex groups the faces must be bound to (default Head; "any" = no bone filter)
       --colour R,G,B  target colour instead of the median
+      --minr R      only faces at least R from the vertical axis x=0, z=0 (a crown's band, not the hair inside it)
       --dull SAT    only texels with saturation under SAT change (grey generator strips on coloured cloth, e.g. Wynn's
                     tunic slits); the median then comes from the coloured texels of the mask
 """
@@ -28,6 +29,7 @@ while i < len(argv):
         pos.append(argv[i]); i += 1
 glb, alb, out, boxes = pos[0], pos[1], pos[2], [list(map(float, b.split(","))) for b in pos[3:]]
 lo, hi = float(opt.get("lo", 0.75)), float(opt.get("hi", 1.12))
+minr = float(opt.get("minr", 0))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=glb)
@@ -52,6 +54,8 @@ for p in me.polygons:
         continue
     c = V[vs].mean(0)
     if not any(b[0] <= c[0] <= b[1] and b[2] <= c[1] <= b[3] and b[4] <= c[2] <= b[5] for b in boxes):
+        continue
+    if minr and (c[0] ** 2 + c[2] ** 2) ** 0.5 < minr:   # --minr: only the outer ring (a crown's band, not the hair inside it)
         continue
     pts = [(uv[l].uv[0] * W, (1 - uv[l].uv[1]) * H) for l in p.loop_indices]
     dr.polygon(pts, fill=255); n += 1

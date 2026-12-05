@@ -35,10 +35,20 @@ a = np.array([17, 21, 48], np.float32)[None, None, :] * fold[..., None] * 1.0
 b0 = int(N * 0.93); a[b0:] = np.array([205, 160, 60]); a[b0 - 3:b0] = np.array([120, 90, 30]); a[-3:] = np.array([120, 90, 30])
 Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(sys.argv[1])
 PYEOF
+# the cape cloth toward the mantle's midnight (round-3 art review: the painted cape was brighter and bluer, 30,47,79
+# against 18,25,49, and read as a second cloth): its blue cloth x0.62, the gold border and silver stars kept
+"$SYS_PY" - "$P/azura_cape_cut.png" "$W/p0/cape_midnight.png" <<'PYEOF'
+import sys, numpy as np
+from PIL import Image
+a = np.array(Image.open(sys.argv[1]).convert("RGBA")).astype(np.float32); r, g, b = a[..., 0], a[..., 1], a[..., 2]
+cloth = (b > r * 1.25) & (b > g * 1.1) & (a[..., :3].max(-1) < 150)
+a[cloth, :3] *= 0.62
+Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(sys.argv[2])
+PYEOF
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/azura_body_v2.glb" azura "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero azura --clean "$W/prep/azura_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_azura_HD.glb" "$W/final" azura "$P/azura_cape.glb:back:chain" "$W/p0/azura_spear.glb:hand_r" \
-  "$W/p0/azura_mantle.glb:mantle" --planar "azura_cape=$P/azura_cape_cut.png" --size azura_mantle=0.52 --tris azura_mantle=2000 \
+  "$W/p0/azura_mantle.glb:mantle" --planar "azura_cape=$W/p0/cape_midnight.png" --size azura_mantle=0.52 --tris azura_mantle=2000 \
   --size azura_spear=1.45 --grip azura_spear=0.2 --tris azura_spear=1500 --hem 0.3 \
   --skirt "$W/p0/skirt_flat.png" --skirt-top 1.12 --skirt-hem 0.52 --skirt-gap 8 --skirt-tuck 0.008 --skirt-back 0.055 \
   --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'

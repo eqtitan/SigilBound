@@ -67,6 +67,9 @@ PYEOF
 "$PY" ../blenderforge/hair_tone.py -- "$G" "$H" "$H" 0.03,0.14,1.45,1.70,-0.08,0.09 -0.14,-0.03,1.45,1.70,-0.08,0.09   --bones Head,neck_01,spine_03 --dull 0.3 --vlo 0.25 --vhi 1.01 --colour 24,22,30 --lo 0.8 --hi 1.5 2>&1 | grep hair_tone
 # 4b (round-2 art review). Crown: the black ink blotches on the spikes, which stand clear above her hair (y > 1.74).
 "$PY" ../blenderforge/hair_tone.py -- "$G" "$H" "$H" -0.2,0.2,1.74,1.95,-0.2,0.2   --dull 1.01 --vlo 0.0 --vhi 0.5 --colour 150,200,236 --lo 0.78 --hi 0.9 2>&1 | grep hair_tone
+# round 3: the same for the band, sides and back (black holes in the band read as eye sockets from behind). Only the
+# outer ring (--minr: the crown stands 9-11 cm from the head's axis, the hair inside it under 8), from y 1.70 up.
+"$PY" ../blenderforge/hair_tone.py -- "$G" "$H" "$H" -0.2,0.2,1.70,1.95,-0.2,0.2 --minr 0.086   --dull 1.01 --vlo 0.0 --vhi 0.5 --colour 150,200,236 --lo 0.78 --hi 0.9 2>&1 | grep hair_tone
 # 5
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs azura --force 2>&1 | tail -1

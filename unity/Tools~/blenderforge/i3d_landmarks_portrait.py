@@ -565,6 +565,10 @@ BATCH["azura"] = {**_STD,
                    ((0.25, 0.02, 1.18), (0.30, 0.02, 0.97), (0.32, 0.02, 0.86)), ((-0.25, 0.02, 1.18), (-0.30, 0.02, 0.97), (-0.32, 0.02, 0.86)),
                    (0.08, 0.92), ((0.06, 0.52), (-0.16, 0.52)), ((0.10, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.11, -0.15, 0.02), (-0.24, -0.15, 0.02))),
     "rigid": [("Head", lambda p: p.z > 1.56)],   # head, crown and the hair on the skull
-    "blend": [("spine_03", _ramp(1.05, 1.56, 0.8), lambda p: p.y > 0.06 and 1.0 < p.z <= 1.56 and abs(p.x) < 0.2)],   # the long hair down her back
+    "blend": [("spine_03", _ramp(1.05, 1.56, 0.8), lambda p: p.y > 0.06 and 1.0 < p.z <= 1.56 and abs(p.x) < 0.2),   # the long hair down her back
+              # hips and lower back above the hip joints go with the pelvis, not the thighs (round-3 motion review: 97
+              # vertices up to z 1.14 carried 10-63% thigh_l, so her left buttock swung out through the skirt's waist
+              # ring, 36 cm in Sword_Attack). Full share from z 0.98 to 1.08, ramping in from 0.90 and out by 1.16.
+              ("pelvis", lambda p: max(0.0, min(1.0, (p.z - 0.90) / 0.08, (1.16 - p.z) / 0.08)), lambda p: 0.90 < p.z < 1.16 and abs(p.x) < 0.28 and p.y < 0.07)],   # not the hair behind her (y > 0.07): it bows with the chest
     "glow_hue": (180, 220)}
 LANDMARKS.update(BATCH)
