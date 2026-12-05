@@ -38,11 +38,13 @@ cp "$W/face/SB_Hero_seraphine_HD_albedo.jpg" "$H"
 #     The sash, gold at the front and brown at the back: the whole band, all round, one gold at its own lightness.
 "$PY" ../blenderforge/hair_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H" -0.26,0.26,1.16,1.27,-0.3,0.3   --bones any --detail 12 --feather 2 --dull 1.01 --vlo 0.0 --vhi 1.01 --colour 196,150,64 --lo 0.75 --hi 1.15 2>&1 | grep hair_tone
 #     The hood lining round her face: the detail pass above kept TRELLIS's speckle there (round 4: mottled grey blocks),
-#     so the lining in front (outside the face) is smoothed to the cream with only broad, gentle shading.
-"$PY" ../blenderforge/hair_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H" -0.2,0.2,1.45,1.95,-0.02,0.3   --not "-0.095,0.095,1.58,1.80,0.03,0.3" --skip-prefix sb_ --bones any --keep-gold 1 --detail 40 --feather 3   --dull 1.01 --vlo 0.0 --vhi 1.01 --colour 232,222,202 --lo 0.92 --hi 1.05 2>&1 | grep hair_tone
-#     The neck gap under the chin, between the hood and the gold collar, was a stepped dark-brown triangle: a soft
-#     skin-shadow tone instead (faces picked in the front close-up).
-node pick_paint.mjs seraphine "$H" "$H" --colour 168,120,96 --own-median --lo 0.85 --hi 1.05 "v=0,0,0,1.69,0.02,0.13@512,900,55"
+#     so the lining in front (outside the face, including the hood's inside above the temples) is smoothed to the cream
+#     with only very broad shading (--detail 90, lightness 0.95-1.04).
+"$PY" ../blenderforge/hair_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H" -0.2,0.2,1.36,1.95,-0.09,0.3   --not "-0.078,0.078,1.60,1.79,0.03,0.3" --skip-prefix sb_ --bones any --keep-gold 1 --detail 90 --feather 4   --dull 1.01 --vlo 0.0 --vhi 1.01 --colour 232,222,202 --lo 0.975 --hi 1.025 2>&1 | grep hair_tone
+#     The neck slot under the chin, between the hood edges, was a stepped dark-brown triangle (and a dithered skin fill
+#     after it): her portrait has a high gold collar there, so the slot's faces (picked in the front close-up) take the
+#     collar gold with broad shading only.
+node pick_paint.mjs seraphine "$H" "$H" --colour 200,152,62 --own-median --lo 0.9 --hi 1.06 "v=0,0,0,1.69,0.02,0.13@512,925,50@470,970,35@555,970,35"
 # 3
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs seraphine --force 2>&1 | tail -1
