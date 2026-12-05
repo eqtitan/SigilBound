@@ -84,7 +84,7 @@ def args():
     ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
-    ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
+    ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-back", type=float, default=0.0, help="m: cap on the body depth behind the spine that the skirt wraps (Azura: long hair down her back was measured as body, and the waist ring stood 12 cm off her lower back like a bustle; 0 = no cap)"); ap.add_argument("--skirt-tuck", type=float, default=0.0, help="m: the top ring sits this far INSIDE the body (Azura: the top rim read as a shelf at the waist; 0 = 2.5 cm clear)"); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
     ap.add_argument("--yoke-seat", action="store_true", help="chain cape: its top band is drawn in onto the back and shoulders (1.2 cm off), fading out 30 cm down")
     ap.add_argument("--pauldrons", default="", help="procedural layered shoulder pauldrons grown from the body's shoulder surface, textured with this swatch image (add_pauldrons)")
     ap.add_argument("--pauldron-rim", default="92,100,128", help="R,G,B of the plates' rim walls")
@@ -552,7 +552,7 @@ def add_pauldrons(a, arm, body, atlas, rect, AW, H, uv_name, head):
             bmesh.ops.remove_doubles(bm, verts=[g for g in dup if isinstance(g, bmesh.types.BMVert)], dist=1e-5)
             def geom_of():
                 fs = [f for f in bm.faces if f[pl] == pid]
-                return fs + list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts})
+                return fs + list(dict.fromkeys(e for f in fs for e in f.edges)) + list(dict.fromkeys(v for f in fs for v in f.verts))   # ordered: a set's order changed the vertex order from run to run
             for co, no, inner in ((ua + A * d0, A, True), (ua + A * d1, A, False), (ua + O * (-0.025 + 0.012 * j), O, True)):
                 bmesh.ops.bisect_plane(bm, geom=geom_of(), plane_co=Mi @ co, plane_no=(R3 @ no).normalized(), clear_inner=inner, clear_outer=not inner)
             fs = [f for f in bm.faces if f[pl] == pid]
@@ -575,7 +575,7 @@ def add_pauldrons(a, arm, body, atlas, rect, AW, H, uv_name, head):
             if drop: bmesh.ops.delete(bm, geom=drop, context="FACES")
             fs = [f for fl in keep for f in fl]
             bm.normal_update()
-            vs = list({v for f in fs for v in f.verts}); nrm = {}
+            vs = list(dict.fromkeys(v for f in fs for v in f.verts)); nrm = {}
             for v in vs:
                 n = Vector()
                 for f in v.link_faces:
@@ -591,7 +591,7 @@ def add_pauldrons(a, arm, body, atlas, rect, AW, H, uv_name, head):
             # a closed slab: an underside 4 mm inside the body surface (reversed copies of the plate's faces) and a rim
             # wall round the open edges, facing away from the plate
             low = {v: bm.verts.new(base[v] - nrm[v] * 0.004, v) for v in vs}
-            edges = [e for e in {e for f in fs for e in f.edges} if len([q for q in e.link_faces if q[pl] == pid]) == 1]
+            edges = [e for e in dict.fromkeys(e for f in fs for e in f.edges) if len([q for q in e.link_faces if q[pl] == pid]) == 1]
             for f in fs:
                 try: uf = bm.faces.new([low[v] for v in reversed(f.verts)])
                 except ValueError: continue
@@ -638,6 +638,8 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for i in range(R + 1):
         t = i / R; z = z0 + (z1 - z0) * t
         rx, ryf, ryb = section(z); m = 0.025 + 0.05 * t   # clearance grows toward the hem (legs swing under it)
+        if a.skirt_back: ryb = min(ryb, a.skirt_back)
+        if a.skirt_tuck and i <= 2: m = (-a.skirt_tuck, 0.004, 0.016)[i]   # tucked top: hidden under the bodice, no shelf
         rx, ryf, ryb = max(rx + m, rx_prev), max(ryf + m, ryf_prev), max(ryb + m, ryb_prev)
         if i == R: rx, ryf, ryb = max(rx, rings[0][1] * a.skirt_flare), max(ryf, rings[0][2] * a.skirt_flare), max(ryb, rings[0][3] * a.skirt_flare)   # a robe's hem kicks out; a coat's tails hang straight (--skirt-flare 1)
         rx_prev, ryf_prev, ryb_prev = rx, ryf, ryb
@@ -817,11 +819,23 @@ def main():
                 # transparent pixels (outside the painted outline) take the nearest cape colour, so a sheet edge that
                 # reaches past the painting shows cloth, not the cut-out's background
                 import numpy as _np
-                from scipy import ndimage as _nd
                 arr = _np.asarray(pim).copy(); hole = arr[..., 3] < 128
                 if hole.any():
-                    idx = _nd.distance_transform_edt(hole, return_distances=False, return_indices=True)
-                    arr[..., :3] = arr[..., :3][idx[0], idx[1]]
+                    try:
+                        from scipy import ndimage as _nd
+                        idx = _nd.distance_transform_edt(hole, return_distances=False, return_indices=True)
+                        arr[..., :3] = arr[..., :3][idx[0], idx[1]]
+                    except ImportError:
+                        # a Blender Python without scipy (regen-a's bpyenv): grow the painted colour outward ring by ring
+                        known = ~hole; rgb = arr[..., :3].astype(_np.float32)
+                        while not known.all():
+                            acc = _np.zeros_like(rgb); cnt = _np.zeros(known.shape, _np.float32)
+                            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                                k = _np.roll(_np.roll(known, dy, 0), dx, 1); acc += _np.roll(_np.roll(rgb, dy, 0), dx, 1) * k[..., None]; cnt += k
+                            new = ~known & (cnt > 0)
+                            if not new.any(): break
+                            rgb[new] = acc[new] / cnt[new][:, None]; known |= new
+                        arr[..., :3] = rgb.astype(_np.uint8)
                 pim = Image.fromarray(arr[..., :3])
                 if key in a.planar_flip: pim = pim.transpose(Image.FLIP_LEFT_RIGHT)
                 atlas.paste(pim.resize((sw, sw), Image.LANCZOS), (sx0, sy0))
