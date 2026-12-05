@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Azura Deepstar, REGENERATED through the hero pipeline (docs/sigilbound/art/HERO_PIPELINE.md, P0 route b, 2026-12-05,
+# regen worker A). Template: build_odo.sh.
+#   bash build_azura.sh SOURCES_DIR [WORK_DIR]      SOURCES_DIR = unity/Tools~/artgen/sources/azura
+# Steps:
+#   1. p0_part fast path on the v2 body (bodice over leggings and boots: the generator's own mesh and paint, 9.4k tris, not
+#      subdivided - the band counts the whole hero) and on the spear
+#   2. i3d_prep -> i3d_rig (BATCH["azura"]: P0-body recipe, long hair graded onto spine_03)
+#   3. accessory_attach: the star cape on back:chain (5 x 4 cape chains sb_20..24), the spear in the right hand, and a
+#      procedural skirt from her cloth swatch (--skirt: closed two-layer ring on 8 x 3 skirt chains sb_0..7, 20-degree
+#      front slit). The chains only move in the game (Core/Kit/SpringRigs.cs azura:cape / azura:skirt).
+#   4. compress-hd, solid_check, tear_check. Result in WORK_DIR/final; heroes_hd, bake-maps, face-rig and colliders follow.
+set -euo pipefail
+wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+P="$(wp "$(cd "$1" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"; M="$HERE/../models"
+PY="${SB_BPY:-$HERE/bpyenv/Scripts/python.exe}"; [ -x "$PY" ] || PY="$HERE/bpyenv/bin/python"
+W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/final"
+( cd "$M" && node p0_part.mjs "$P/azura_body_v2.glb" "$W/p0/azura_body_v2.glb" --hero azura --tris 11000 | grep '^P0' )
+( cd "$M" && node p0_part.mjs "$P/azura_spear.glb" "$W/p0/azura_spear.glb" --hero azura --tris 1500 --tex 512 | grep '^P0' )
+"$PY" "$HERE/i3d_prep.py" -- "$W/p0/azura_body_v2.glb" azura "$W/prep" | grep '^\[prep\]'
+"$PY" "$HERE/i3d_rig.py" -- --hero azura --clean "$W/prep/azura_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
+"$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_azura_HD.glb" "$W/final" azura "$P/azura_cape.glb:back:chain" "$W/p0/azura_spear.glb:hand_r" \
+  --size azura_spear=1.6 --grip azura_spear=0.42 --tris azura_spear=1500 --hem 0.3 \
+  --skirt "$P/azura_skirt_swatch.png" --skirt-top 1.06 --skirt-hem 0.52 --skirt-gap 20 --skirt-tint 25,40,85 --skirt-trim 205,160,60 \
+  --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'
+cd "$M"
+node compress-hd.mjs "$W/final" | tail -1
+node solid_check.mjs "$W/final/SB_Hero_azura_HD.glb" | cut -c1-80
+node tear_check.mjs "$W/final/SB_Hero_azura_HD.glb" | grep TEAR
+echo "built $W/final/SB_Hero_azura_HD.glb"
