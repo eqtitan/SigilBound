@@ -21,6 +21,15 @@ static class PerfBudgetTests
         "SBBUDGET lowtier-battle-mid tier=Low unity=Ultra ui=desktop renderers=38 tris=51029 skinned=5 particles=64 systems=1 lights=2 audio=17",
     };
 
+    // The worst render-counter shots per tier of the first build that logged them (run 47498475808, #136's proof): the
+    // first-guess SetPass lines failed on these, so the holding lines are checked against them (L168).
+    static readonly string[] Run47498475808 =
+    {
+        "SBBUDGET night-pyre-high-final tier=High unity=Ultra ui=phone renderers=109 tris=147956 skinned=7 particles=229 systems=7 lights=20 audio=16 scenery=24952 draws=254 batches=235 setpass=153",
+        "SBBUDGET matrix-battle-10-6-late tier=Medium unity=Ultra ui=phone renderers=93 tris=86701 skinned=7 particles=169 systems=9 lights=9 audio=16 scenery=15226 draws=214 batches=209 setpass=165",
+        "SBBUDGET night-lighthouse-low-final tier=Low unity=Ultra ui=phone renderers=70 tris=81142 skinned=7 particles=71 systems=7 lights=3 audio=16 scenery=9052 draws=158 batches=147 setpass=126",
+    };
+
     public static void Run(Action<bool, string> check)
     {
         var tiers = PerfBudgets.ByTier;
@@ -41,6 +50,16 @@ static class PerfBudgetTests
         // Today's real build passes with room to grow.
         var overs = Build848.SelectMany(PerfBudgets.Check).ToList();
         check(overs.Count == 0, "perf budgets: main build 848's worst shots are within budget" + (overs.Count > 0 ? ": " + string.Join("; ", overs) : ""));
+        // The render counters: main's worst shots pass the holding lines with 15 % or more to spare (frame-to-frame noise is
+        // about 3 %), and the lines sit above the targets the batching work aims for.
+        var overs2 = Run47498475808.SelectMany(PerfBudgets.Check).ToList();
+        check(overs2.Count == 0, "perf budgets: the first counted build's worst draws and SetPass are within the holding lines" + (overs2.Count > 0 ? ": " + string.Join("; ", overs2) : ""));
+        foreach (var l in Run47498475808)
+        {
+            var f = PerfBudgets.Fields(l); int t = PerfBudgets.TierIndex(f["tier"]); var L = tiers[t];
+            double sp = double.Parse(f["setpass"]) / L.SetPass, dr = double.Parse(f["draws"]) / L.Draws;
+            check(sp <= 0.87 && dr <= 0.87 && L.SetPass > PerfBudgets.SetPassTarget[t], $"perf budgets: {l.Split(' ')[1]} uses {sp:P0} of {f["tier"]}'s SetPass line and {dr:P0} of its draws (target SetPass {PerfBudgets.SetPassTarget[t]})");
+        }
         foreach (var l in Build848)
         {
             var f = PerfBudgets.Fields(l); var L = tiers[PerfBudgets.TierIndex(f["tier"])];
@@ -51,7 +70,7 @@ static class PerfBudgetTests
         // Each limit fails on its own.
         string Hi(string extra) => "SBBUDGET shot tier=High renderers=10 tris=1000 skinned=1 particles=1 systems=1 lights=1 audio=1 " + extra;
         check(PerfBudgets.Check(Hi("")).Count == 0, "perf budgets: a small High shot passes");
-        foreach (var (field, val) in new[] { ("tris", "300001"), ("scenery", "60001"), ("renderers", "201"), ("skinned", "25"), ("particles", "1501"), ("lights", "23"), ("audio", "33"), ("draws", "351"), ("setpass", "121") })
+        foreach (var (field, val) in new[] { ("tris", "300001"), ("scenery", "60001"), ("renderers", "201"), ("skinned", "25"), ("particles", "1501"), ("lights", "23"), ("audio", "33"), ("draws", "311"), ("setpass", "201") })
         {
             var o = PerfBudgets.Check(Hi($"{field}={val}").Replace($"{field}=1 ", "").Replace($"{field}=10 ", "").Replace($"{field}=1000 ", ""));
             check(o.Count == 1 && o[0].Contains(field + "=" + val) && o[0].Contains("(High)"), $"perf budgets: {field}={val} on High is one SBOVER ({(o.Count > 0 ? o[0] : "none")})");

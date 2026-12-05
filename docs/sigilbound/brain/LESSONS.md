@@ -1690,3 +1690,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: every part of the APK that a lane grows gets its own term in the estimate, not a share of a constant. PerfBudgetTests checks that the audio model stays within 25 % of the measured figure and that a new clip moves it. Refit AudioSize.Scale from the next real APK after an import-rule change, such as #122's 24 kHz beds (L080).
 - Related: L080, L166
 - Evidence: android job run 47474305681 (207 .resource files, 7,385,600 bytes); unity/Assets/Sigilbound/Core/AudioSize.cs; audio director's #138 report
+
+## L168 - A new gate with guessed limits failed its own proof build on today's main content
+- Status: solved
+- Systems: ci, tests, process
+- Symptom: PR #136's proof build (run 47498475808) failed its new budget gate with 60 SBOVER lines, for example "night-pyre-high-final setpass=153 over 120 (High)" and "night-lighthouse-low-final setpass=126 over 60 (Low)". Nothing in the PR had changed what the game draws.
+- Cause: the triangle, renderer, particle and light limits were set from build 848's real lines, but that build did not log draw calls or SetPass yet: the PR itself added those counters. Their limits (SetPass 120 / 90 / 60) were written from general phone guidance with no measurement, and the offline test could only check them against lines that had no such fields. Main's real figures are SetPass 153 / 165 / 126 and draws 254 / 214 / 158 (High / Medium / Low).
+- Fix: draws and SetPass are holding lines at the measured worst plus about 20 % (draws 310 / 260 / 190, SetPass 200 / 200 / 150), with the old figures kept as PerfBudgets.SetPassTarget for the batching follow-up (PERF_BUDGETS.md 3d). PerfBudgetTests now checks the lines against that run's real worst lines and requires 13 % or more to spare.
+- Prevention: a limit for a number nobody has measured yet is not a gate. Log the number for one real build first, then set the line from it. A PR that adds a gate proves in a real build that main passes it before it merges (the lead's rule: never merge a gate that fails main), and the offline test carries real lines that include every gated field.
+- Related: L165, L084, L041
+- Evidence: run 47498475808 smoke artifact (shots.log, night/shots.log, matrix/*/shots.log); unity/Tests~/PerfBudgetTests.cs Run47498475808

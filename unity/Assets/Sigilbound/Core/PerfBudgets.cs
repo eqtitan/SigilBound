@@ -23,13 +23,21 @@ namespace Sigilbound.Core
         // High tris 139k (boss), renderers 136, skinned 7, particles 498 (titan-1), lights 9 (main tour; 20 in the night tour's
         // pyre); Medium tris 87k, renderers 126, particles 479, lights 9; Low tris 51k, renderers 38, particles 64, lights 2.
         // Reference phones: High = Galaxy S26+ at 60 fps, Low = Note20-class at 30 fps (PERF_QA_STANDARD.md section 1).
+        // Draws and SetPass are HOLDING lines, not targets: the first build that logged the render counters (run 47498475808)
+        // measured draws 254 / 214 / 158 and SetPass 153 / 165 / 126 (High / Medium / Low, worst shot), and the first guesses
+        // (SetPass 120 / 90 / 60) failed that build on today's main content (L168). The lines are the measured worst plus about
+        // 20 %, so they stop growth without blocking main. SetPassTarget is where the batching work should bring them; lower
+        // the lines as it lands, and re-set them from an S26+ phone check when one exists.
         public static readonly Limits[] ByTier =
         {
-            new Limits { Tris = 120_000, SceneryTris = 30_000, Renderers = 90,  Skinned = 16, Particles = 500,  Lights = 4,  Audio = 24, Draws = 150, SetPass = 60 },  // Low
-            new Limits { Tris = 200_000, SceneryTris = 45_000, Renderers = 160, Skinned = 20, Particles = 900,  Lights = 10, Audio = 24, Draws = 250, SetPass = 90 },  // Medium
-            new Limits { Tris = 300_000, SceneryTris = 60_000, Renderers = 200, Skinned = 24, Particles = 1500, Lights = 22, Audio = 32, Draws = 350, SetPass = 120 }, // High
-            new Limits { Tris = 400_000, SceneryTris = 80_000, Renderers = 260, Skinned = 28, Particles = 2000, Lights = 22, Audio = 32, Draws = 450, SetPass = 150 }, // Ultra
+            new Limits { Tris = 120_000, SceneryTris = 30_000, Renderers = 90,  Skinned = 16, Particles = 500,  Lights = 4,  Audio = 24, Draws = 190, SetPass = 150 }, // Low
+            new Limits { Tris = 200_000, SceneryTris = 45_000, Renderers = 160, Skinned = 20, Particles = 900,  Lights = 10, Audio = 24, Draws = 260, SetPass = 200 }, // Medium
+            new Limits { Tris = 300_000, SceneryTris = 60_000, Renderers = 200, Skinned = 24, Particles = 1500, Lights = 22, Audio = 32, Draws = 310, SetPass = 200 }, // High
+            new Limits { Tris = 400_000, SceneryTris = 80_000, Renderers = 260, Skinned = 28, Particles = 2000, Lights = 22, Audio = 32, Draws = 400, SetPass = 240 }, // Ultra
         };
+
+        // Where SetPass should end up per tier once heroes share materials and the UI batches (follow-up, PERF_BUDGETS.md 3d).
+        public static readonly int[] SetPassTarget = { 60, 90, 120, 150 };
 
         // Frame cost of one feature, measured before/after in the same build at the same shot: after/before median frame ms.
         // A feature without a row fails (declare its budget first). Low pays (almost) nothing for any optional feature.

@@ -1,4 +1,4 @@
-# Systems map
+# L168 L168 L168 Systems map
 
 Which lessons belong to which system, and how systems connect. Read the rows for what you are about to touch.
 
@@ -44,6 +44,7 @@ graph LR
   L076 --> L165[L165 budget lines logged, never gated]
   L080 --> L166[L166 APK fits only if savings land first]
   L080 --> L167[L167 APK estimate blind to audio]
+  L165 --> L168[L168 guessed limits failed the gate's own proof]
   L142 --> L148[L148 edge check missed the bottom and real shapes]
   L011 --> L149[L149 panel on top did not block taps]
   L146 --> L150[L150 clock counted thinking at the speed]
