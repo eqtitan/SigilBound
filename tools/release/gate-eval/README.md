@@ -70,6 +70,26 @@ identical output.
   not better by itself, so it can stop a regression but cannot choose settings.
 - **Verdict:** a regression stop, not a scored gate; its PR stays stage:art.
 
+**Second version, 2026-12-05 (claude/gear-skin-gate 74aa3e68, on top of #195).** "Inside" is now measured against each hero's
+real leg skin (a bind-pose radius profile per thigh and calf; inside = more than 1 cm under it) instead of the thinner body
+collider, and a tent number is added (the cape's spread over shoulder width, worst clip; over = line + 0.25). Lines re-written
+from the shipped settings. Scored on the same reviewed settings; a case is a FAIL for any cape fault the reviewer named.
+
+| reviewed setting | reviewer | old check | new check |
+|---|---|---|---|
+| try 1, Ottavia (real build) | FAIL: thigh through the cape | flags | flags (legs 37,476 against 14,503; tent 2.30 against 1.91) |
+| recipe W, all 18 | FAIL on all 18: cape splayed into a tent (10 clear, 8 mild) | passes all 18 | **flags all 18** on the tent (2.40 to 3.16 against lines of 1.49 to 1.91) |
+| shipped, Wick (real build) | PASS | passes | passes |
+
+- **Catches 19 of 19 (old check 1 of 19), false alarms 0 of 1.** By the rule that is "better". The false-alarm side rests on a
+  single reviewed clean case, so it says little about false alarms; three more shipped heroes (Kaija, Ottavia, Clemence) were
+  reported "the same as shipped", which is a comparison, not a clean verdict, so they are not counted.
+- Three runs on the shipped settings gave identical output; run time 69 to 78 s for 18 heroes (165 s on try 1).
+- New limits: the skin profile is the median radius of the vertices each leg bone drives, so trousers or a skirt over the leg
+  count as skin (cloth resting on them reads as outside) and a thin bare leg under a loose robe reads stricter. Lying clips are
+  still not judged. It is still a no-worse-than-today line: the shipped lines accept a lot of cloth inside the legs (Ottavia
+  14,503 vertex-frames, Ilsabet 11,342).
+
 ## The "visible piece changed" check, 2026-12-05 (bands session's numbers, this set's labels)
 From the trim team's root-cause work: render the untrimmed and the trimmed model with the same framing, and count 3x3
 blocks where a different piece of the model is now in front AND the brightness changed by more than 35. It looks for a
