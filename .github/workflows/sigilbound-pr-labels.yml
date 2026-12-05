@@ -1,0 +1,42 @@
+name: Sigilbound stage labels
+
+# The owner's merge rule (2026-12-04; ORG.md §6, docs/sigilbound/studio/DECISIONS.md) made mechanical: every PR gets
+# stage:art / stage:balance / stage:store from the files it changes (tools/release/stage-labels.mjs), or stage:auto-ok
+# when none applies. A stage whose PRs are all stage:auto-ok (and none has the hand-set "owner-hold") merges by itself
+# once CI, the candidate build and the art + QA gates pass; any other stage waits for the owner.
+# Also runs the release logic tests (auto-revert decisions and these labels) on every PR, tools-only ones included.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: sigilbound-pr-labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The PR's own copy (its tests must pass); pull_request gives fork PRs a read-only token, so only same-repo
+      # branches can set labels.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Release logic tests (node --test tools/release)
+        run: node --test tools/release/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
+      - name: Label the PR by what it changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # A PR from a fork gets a read-only token: then the labels are only printed.
+          node tools/release/stage-labels.mjs --pr "$PR" --apply | tee -a "$GITHUB_STEP_SUMMARY" \
+            || node tools/release/stage-labels.mjs --pr "$PR" | tee -a "$GITHUB_STEP_SUMMARY"

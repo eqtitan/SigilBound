@@ -1,0 +1,68 @@
+name: Sigilbound auto-revert
+
+# Owner decision 2026-12-04: when a main build fails (checks, the APK/Linux/Windows build, or the smoke/layout gates),
+# undo the commits that broke it, merge that once its checks pass, rebuild, and tell the lead and the owner in an issue.
+# Runbook: docs/sigilbound/studio/ROLLBACK.md. Decisions and guards: tools/release/rollback-core.mjs (tests:
+# tools/release/rollback-core.test.mjs). In short:
+# - only the newest main build decides (back-to-back merges: the first merge's build is ignored while a newer one runs);
+# - never a revert of a revert; never past the last build-NNN tag (set by release-check when a run published);
+# - one at a time (an open auto-revert PR is moved forward first; this workflow's runs queue, never overlap);
+# - known flakes (Unity licence seat, Maven 429, a hung smoke tour) are re-run once, never reverted.
+# Why three triggers: the workflow token's own actions start no workflow runs except dispatches, and workflow_run chains
+# are limited, so the half-hourly run is the safety net that moves a stalled revert forward (L154).
+# Manual run: Actions > Sigilbound auto-revert > Run workflow; "dry_run" (default on) only prints what it would do.
+
+on:
+  workflow_run:
+    workflows: ["Sigilbound Unity"]
+    types: [completed]
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the decision and what would be done (nothing is pushed, opened, merged or re-run)"
+        type: boolean
+        default: true
+      run_id:
+        description: "Optional: a main run id to look at (the newest main build still decides)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write       # push auto-revert/* branches; merge the auto-revert PR
+  pull-requests: write  # open, label and comment on PRs
+  issues: write         # the notification issue
+  actions: write        # re-run flaky jobs; dispatch checks-only and the main build
+
+concurrency:
+  group: sigilbound-auto-revert
+  cancel-in-progress: false
+
+jobs:
+  auto-revert:
+    # Only main builds and the auto-revert branches' checks matter; skip every other branch's run at once.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.head_branch == 'main' ||
+      startsWith(github.event.workflow_run.head_branch, 'auto-revert/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Decide and act (tools/release/auto-revert.mjs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROLLBACK_NOTIFY: ${{ vars.ROLLBACK_NOTIFY || github.repository_owner }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
+          RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.id || inputs.run_id || '' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node tools/release/auto-revert.mjs $DRY ${RUN_ID:+--run-id "$RUN_ID"} | tee -a "$GITHUB_STEP_SUMMARY"

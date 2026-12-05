@@ -17,6 +17,11 @@ for H1 in ${@:-wenna fennick lune marrow astrid caspian}; do
   P="$SRC/$H1"; mkdir -p "$W/$H1/prep" "$W/$H1/rig" "$W/$H1/fit" "$W/$H1/acc"
   run "$HERE/i3d_prep.py" -- "$P/${H1}_body.glb" "$H1" "$W/$H1/prep" | grep -E '^\[prep\] tris'
   C="$W/$H1/prep/${H1}_clean.blend"
+  # Marrow's T-pose body (R1 fix): TRELLIS guessed his hidden back as a red molten wash (L165): back to the front's stone,
+  # the brighter crack lines kept (i3d_repaint_pale --hot)
+  case $H1 in
+    marrow) run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box -1.2 1.2 0.02 1 0.9 1.75 --ref -0.75 0.75 -1 -0.05 1.3 1.5 --ref-all --hot 0.55 | grep '^\[repaint\]' ;;
+  esac
   run "$HERE/i3d_rig.py" -- --hero "$H1" --clean "$C" --out "$W/$H1/rig" | grep '^\[i3d\]'
   (cd "$HERE/../models" && node i3d_refit.mjs "$H1" "$W/$H1/rig/SB_Hero_${H1}_HD.glb" "$W/$H1/fit/SB_Hero_${H1}_HD.glb" | grep -E "pelvis|dropped")
   cp "$W/$H1/rig/SB_Hero_${H1}_HD_albedo.jpg" "$W/$H1/fit/"
@@ -24,7 +29,7 @@ for H1 in ${@:-wenna fennick lune marrow astrid caspian}; do
   case $H1 in
     # shell, rocket pack and wings were generated seen from behind and TRELLIS laid each its own way (--pitch / --yaw); each is
     # rigid and seated on the back surface (accessory_attach "back"); the weapons are rigid in the right hand
-    wenna) ITEMS=("$P/wenna_shell.glb:back" "$P/wenna_club.glb:hand_r"); OPTS=(--pitch wenna_shell=-90 --bone wenna_shell=spine_02 --fwd wenna_shell=-0.06 --lift wenna_shell=0.17 --size wenna_shell=1.05 --size wenna_club=0.85 --grip wenna_club=0.12 --tris wenna_shell=2500 --tris wenna_club=700) ;;
+    wenna) ITEMS=("$P/wenna_shell.glb:back" "$P/wenna_club.glb:hand_r"); OPTS=(--pitch wenna_shell=-90 --bone wenna_shell=spine_02 --fwd wenna_shell=-0.06 --lift wenna_shell=0.17 --size wenna_shell=1.05 --size wenna_club=0.85 --grip wenna_club=0.04 --tris wenna_shell=2500 --tris wenna_club=700) ;;
     fennick) ITEMS=("$P/fennick_pack.glb:back" "$P/fennick_pole.glb:hand_r"); OPTS=(--yaw fennick_pack=-90 --size fennick_pack=0.75 --lift fennick_pack=0.15 --fwd fennick_pack=-0.03 --size fennick_pole=1.4 --grip fennick_pole=0.4 --tris fennick_pack=1800 --tris fennick_pole=500) ;;
     lune) ITEMS=("$P/lune_mantle.glb:mantle" "$P/lune_staff.glb:hand_r"); OPTS=(--size lune_mantle=0.6 --lift lune_mantle=0.02 --size lune_staff=1.65 --grip lune_staff=0.5 --tris lune_mantle=2200 --tris lune_staff=900) ;;
     marrow) ITEMS=("$P/marrow_pillar.glb:hand_r"); OPTS=(--size marrow_pillar=1.15 --grip marrow_pillar=0.12 --tris marrow_pillar=1200) ;;

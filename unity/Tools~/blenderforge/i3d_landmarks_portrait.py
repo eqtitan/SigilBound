@@ -679,8 +679,13 @@ BATCH["wenna"] = {**_STD, "max_tris": 11500, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.55, 0.70, 0.88, 1.08, 1.42, 1.56, 1.85), 0.08),
                **_limbs((0.38, 1.40), (0.68, 1.22), (0.95, 1.10), (1.06, 1.06),
                         (0.17, 0.52), (0.33, 0.30), (0.38, 0.10), (0.45, -0.15, 0.02))},
-    "rigid": [("hand_l", lambda p: p.x > 0.92), ("hand_r", lambda p: p.x < -0.92), ("Head", lambda p: p.z > 1.62)],
-    "blend": [("Head", _grade(1.50, 1.62), lambda p: 1.50 < p.z <= 1.62 and abs(p.x) < 0.25)],
+    # the hands with their thumbs (which hang below the wrist at x 0.75-0.83, i3d_xsec) rigid from x 0.78, graded in over
+    # 0.62-0.78: from 0.92 the thumb was split between hand and forearm and stood off the wrist as a thin flap in
+    # Hit_Kneel and Sword_Attack (real build 47464730497)
+    "rigid": [("hand_l", lambda p: p.x > 0.78), ("hand_r", lambda p: p.x < -0.78), ("Head", lambda p: p.z > 1.62)],
+    "blend": [("Head", _grade(1.50, 1.62), lambda p: 1.50 < p.z <= 1.62 and abs(p.x) < 0.25),
+              ("hand_l", (lambda p: min(1.0, max(0.0, (p.x - 0.62) / 0.16))), lambda p: 0.62 < p.x <= 0.78),
+              ("hand_r", (lambda p: min(1.0, max(0.0, (-p.x - 0.62) / 0.16))), lambda p: -0.78 <= p.x < -0.62)],
     "glow_hue": (400, 400)}
 BATCH["fennick"] = {**_STD, "max_tris": 10600, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.68, 0.78, 0.92, 1.08, 1.38, 1.45, 1.85), 0.05),
@@ -702,13 +707,20 @@ BATCH["lune"] = {**_STD, "max_tris": 13600, "fill_max": 3.0, "fan_fill": True,
               ("Head", _grade(1.48, 1.56), lambda p: 1.48 < p.z <= 1.56 and abs(p.x) < 0.2)],
     "trim_faces": [lambda c, n: 0.40 < c.z < 0.50 and n.z < -0.4],   # the robe hem underside joined to the trousers
     "glow_hue": (400, 400)}
+# Marrow's first R1 body (arms hanging, fists on the hips) stretched a pale band over his hip in Sword_Attack's lunge in the
+# real build (47464730497) and no weight rule removed it; his body was generated again in a T-pose (arms out, slightly
+# down: marrow_body_prompt.txt) at full TRELLIS detail, so nothing joins the arms to the hips (L174)
 BATCH["marrow"] = {**_STD, "max_tris": 15000, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.86, 0.98, 1.14, 1.32, 1.58, 1.66, 1.85), 0.0),
-               **_limbs((0.36, 1.50), (0.45, 1.10), (0.47, 0.88), (0.47, 0.72),
-                        (0.14, 0.82), (0.20, 0.42), (0.24, 0.10), (0.30, -0.18, 0.02))},
-    "rigid": [("hand_l", lambda p: p.x > 0.36 and 0.60 < p.z < 0.86), ("hand_r", lambda p: p.x < -0.36 and 0.60 < p.z < 0.86),
-              ("Head", lambda p: p.z > 1.72 and abs(p.x) < 0.14)],
-    "blend": [("pelvis", _grade(0.46, 0.84, 0.6), lambda p: 0.46 < p.z < 0.88 and abs(p.x) < 0.20),
+    "joints": {**_libspine((0.80, 0.92, 1.06, 1.22, 1.56, 1.66, 1.85), 0.0),
+               **_limbs((0.30, 1.47), (0.58, 1.38), (0.84, 1.27), (0.93, 1.24),
+                        (0.13, 0.74), (0.19, 0.40), (0.22, 0.08), (0.30, -0.18, 0.02))},
+    "rigid": [("hand_l", lambda p: p.x > 0.82), ("hand_r", lambda p: p.x < -0.82), ("Head", lambda p: p.z > 1.72 and abs(p.x) < 0.14),
+              # the thumbs are their own islands in front of the wrists (x 0.70-0.81): bone heat gave them to the forearms
+              # and they floated off the fists; they ride the hands
+              ("hand_l", lambda p: 0.68 < p.x <= 0.82 and p.y < -0.11 and 1.22 < p.z < 1.38),
+              ("hand_r", lambda p: -0.82 <= p.x < -0.68 and p.y < -0.11 and 1.22 < p.z < 1.38)],
+    # the loincloth (0.48-0.95 m) front and back: a pelvis share graded to 0 at the hem, as Kettle's coat (L172)
+    "blend": [("pelvis", _grade(0.48, 0.92, 0.6), lambda p: 0.48 < p.z < 0.95 and abs(p.x) < 0.25),
               ("Head", _grade(1.62, 1.72), lambda p: 1.62 < p.z <= 1.72 and abs(p.x) < 0.14)],
     "glow_hue": (8, 45)}
 BATCH["astrid"] = {**_STD, "max_tris": 11300, "fill_max": 3.0, "fan_fill": True,

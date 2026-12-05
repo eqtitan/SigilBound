@@ -19,6 +19,7 @@ static class BattleLineTests
         Fights(check);
         Titan(check);
         Numbers(check);
+        NumbersDense(check);
         Sources(check);
     }
 
@@ -242,6 +243,87 @@ static class BattleLineTests
               "numbers: identical status words in one instant merge into one line, numbers and CRITs never do; heals at 65% size");
     }
 
+    // ---------- numbers: deterministic off the bars (stage 15 gate, run 47433832882, L163) ----------
+    // The gate logged numbersOnBars=1 at 21:9 (2520x1080) and 4:3 (2048x1536) in one build and not in the next: the shrink
+    // fallback returned the full-size spot ON a bar when every shrunk spot was taken, and a bar that moved after a number was
+    // placed (the camera backing off at the start) landed on it; three more builds failed at 2400x1080 and 2000x923 too. Here: those four shapes, every line-up plus a dense 7-unit
+    // one, three hits per unit at once (a multi-hit on every foe, a heal and a status word on every ally), 40 random
+    // spreads each; then every bar moves (a camera pull-back) and each number is reflowed.
+    static void NumbersDense(Action<bool, string> check)
+    {
+        var shapes = DisplayShapes.Matrix.Where(x => new[] { (2520, 1080), (2048, 1536), (2400, 1080), (2000, 923) }.Contains((x.PxW, x.PxH))).ToList();
+        var cases = Cases.Concat(new[] { ("4v3 dense", Enumerable.Range(0, 4).Select(i => new LineUnit(i % 2 == 1, false, 1.5)).ToArray(),
+                                                     Enumerable.Range(0, 3).Select(i => new LineUnit(i % 2 == 0, false, 1.5)).ToArray()) }).ToList();
+        int total = 0, shown = 0, onBars = 0, orphans = 0, movedOn = 0, reflowed = 0, gone = 0; string firstBad = null;
+        foreach (var s in shapes)
+        foreach (var c in cases)
+        {
+            var L = Lay(s, c.Item2, c.Item3);
+            double h = 34 * s.PxH / DisplayShapes.PhoneRefH, top = HudBottom * s.Scale;
+            List<NumBox> Px(IEnumerable<PlateBox> bs, double k, double dy) => bs.Select(b => new NumBox(
+                s.PxW / 2.0 + ((b.X + b.W / 2) * s.Scale - s.PxW / 2.0) * k, s.PxH - (b.Y + b.H / 2) * s.Scale + dy, (b.W + 8) * s.Scale * k, (b.H + 6) * s.Scale * k)).ToList();
+            var bars = Px(L.Bars, 1, 0);
+            for (int seed = 0; seed < 40; seed++)
+            {
+                var rnd = new Random(seed);
+                var live = new List<(NumBox box, double ax, double ay, double h, double rise)>();
+                foreach (var f in L.Figs)
+                {
+                    var a = Units(L.View, s, f.Feet + new V3(0, f.H * 0.42, 0));
+                    double ax = a.x * s.Scale, ay = s.PxH - a.y * s.Scale;
+                    foreach (var text in f.Ally ? new[] { "+1,337", "Turn Meter +25%", "+204" } : new[] { "12,284", "9,871", "CRIT 15,002" })
+                    {
+                        double hh = text.StartsWith("+") ? h * NumberLayout.HealSize : h, w = NumberLayout.Width(text, hh) * 1.08;
+                        var box = NumberLayout.PlaceBattle(ax, ay, w, hh * 1.3, live.Select(x => x.box).ToList(), s.PxW, s.PxH, top, NumberLayout.Rise * hh,
+                                                           rnd.NextDouble() * 2 - 1, bars, out var riseUsed, out var shrink, out bool show);
+                        total++;
+                        if (!show) continue;
+                        shown++;
+                        live.Add((box, ax, ay, hh * 1.3 * shrink, riseUsed));
+                    }
+                }
+                foreach (var n in live)
+                    foreach (double up in new[] { 0.0, n.rise / 2, n.rise })
+                    {
+                        var now = new NumBox(n.box.X, n.box.Y + up, n.box.W, n.box.H);
+                        bool onBar = NumberLayout.OnPlates(new[] { now }, bars) > 0, orphan = NumberLayout.Orphan(now, n.ax, n.ay, n.h);
+                        if (onBar) onBars++; if (orphan) orphans++;
+                        if ((onBar || orphan) && firstBad == null) firstBad = $"{s.Name} {c.Item1} seed {seed}: ({now.X:0},{now.Y:0} {now.W:0}x{now.H:0}) {(onBar ? "on a bar" : "orphan")}";
+                        if (onBar || orphan) break;
+                    }
+                // The camera backs off a step a third of the way through every number's rise: bars shrink toward the centre
+                // and drop a little. Each number its bar now covers is reflowed (Vfx.KeepOffBars); none may stay on a bar.
+                var moved = Px(L.Bars, 0.93, -0.02 * s.PxH); const double k = 0.33;
+                for (int i = 0; i < live.Count; i++)
+                {
+                    var n = live[i];
+                    var now = new NumBox(n.box.X, n.box.Y + n.rise * k, n.box.W, n.box.H);
+                    if (!NumberLayout.OnBars(now, n.rise * (1 - k), moved)) continue;
+                    movedOn++;
+                    var box = n.box; double rise = n.rise;
+                    double ax = s.PxW / 2.0 + (n.ax - s.PxW / 2.0) * 0.93, ay = n.ay - 0.02 * s.PxH;   // the anchor moves with the camera
+                    var others = live.Where((_, j) => j != i).Select(x => new NumBox(x.box.X, x.box.Y + x.rise * k, x.box.W, x.box.H)).ToList();
+                    if (!NumberLayout.Reflow(ref box, ref rise, k, ax, ay, others, s.PxW, s.PxH, top, moved)) { gone++; live.RemoveAt(i--); continue; }
+                    reflowed++;
+                    live[i] = (box, ax, ay, n.h, rise);
+                    foreach (double kk in new[] { k, (1 + k) / 2, 1.0 })
+                    {
+                        var at = new NumBox(box.X, box.Y + rise * kk, box.W, box.H);
+                        if (NumberLayout.OnPlates(new[] { at }, moved) > 0) { onBars++; firstBad ??= $"{s.Name} {c.Item1} seed {seed}: reflowed number still on a moved bar"; break; }
+                    }
+                }
+            }
+        }
+        check(onBars == 0, $"numbers never on a bar at 21:9, 20:9, the S26+ and 4:3, dense line-ups, 40 spreads, after the camera backs off too ({total} numbers, {shown} drawn, {movedOn} covered by a moved bar: {reflowed} reflowed, {gone} gone){(firstBad != null ? "; first: " + firstBad : "")}");
+        check(orphans == 0, $"numbers drawn at 21:9, 20:9, the S26+ and 4:3 stay with their unit ({shown} drawn)");
+        check(shown >= total * 0.9, $"numbers: the off-the-bars rule drops at most 1 in 10 even three-deep on every unit ({shown} of {total} drawn)");
+        // A number boxed in by bars on every side is not drawn on one: it goes above the bar row or is skipped.
+        var cage = new List<NumBox> { new NumBox(500, 500, 400, 40), new NumBox(500, 560, 400, 40), new NumBox(500, 620, 400, 40), new NumBox(500, 680, 400, 40), new NumBox(500, 740, 400, 40), new NumBox(500, 800, 400, 40), new NumBox(500, 860, 400, 40) };
+        var caged = NumberLayout.PlaceBattle(500, 480, 120, 40, new List<NumBox>(), 1000, 1000, 80, 40, 0, cage, out var cr, out _, out bool cShow);
+        check(!cShow || (NumberLayout.OnPlates(new[] { caged, new NumBox(caged.X, caged.Y + cr, caged.W, caged.H) }, cage) == 0),
+              "numbers: one with bars on every side is skipped or put above the bar row, never on a bar");
+    }
+
     // ---------- the client uses the rules, and the build fails on them ----------
     static string Repo([System.Runtime.CompilerServices.CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here), "..", ".."));
     static string Src(string rel) { var p = Path.Combine(Repo(), rel); return File.Exists(p) ? File.ReadAllText(p) : ""; }
@@ -253,7 +335,8 @@ static class BattleLineTests
         if (bc.Length == 0) { check(true, "battle layout sources: not in this checkout (skipped)"); return; }
         check(bars.Contains("BattleLine.Slots(") && bars.Contains("BattleLine.View(") && bars.Contains("BattleLine.TitanView(") && bars.Contains("UnitBar.Resolve(") && bars.Contains("LayoutRules."),
               "client: the battle places units, the camera and the bars from Core BattleLine / UnitBar and measures LayoutRules");
-        check(vfx.Contains("NumberLayout.Orphan(") && vfx.Contains("NumberLayout.PlaceBattle(") && vfx.Contains("NumberLayout.IsWord(") && bc.Contains("NumberLayout.HealSize"),
+        check(vfx.Contains("NumberLayout.Orphan(") && vfx.Contains("NumberLayout.PlaceBattle(") && vfx.Contains("NumberLayout.IsWord(") && bc.Contains("NumberLayout.HealSize")
+              && vfx.Contains("if (!show) return;") && vfx.Contains("NumberLayout.Reflow(") && bars.Contains("vfx.KeepOffBars();"),
               "client: numbers are placed near their unit, orphans are counted, identical words merge, heals are 65%");
         check(!bc.Contains("DrawTurnBar(") && !bc.Contains("fx.CastCircle(") && cv.Contains("TurnRing") && !cv.Contains("view.Aura = Part("),
               "client: no turn strip, no rune disc under casters, no element discs; the soft turn ring is the only turn cue");
