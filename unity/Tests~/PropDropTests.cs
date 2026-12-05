@@ -54,6 +54,7 @@ static class PropDropTests
         for (int i = 0; i < 600; i++) { double ang = i * 2.399, r = 0.2 * Math.Sqrt((i + 0.5) / 600); arm.Add(new V3(0.15 + r * Math.Cos(ang), 0.12 + r * Math.Sin(ang), 0.06)); }
         check(PropDrop.MeasureShield(arm, new V3(1, 0, 0), out var sh) && Math.Abs(sh.Normal.Z) > 0.95, $"prop drop: a forearm shield's face is measured across its two wide axes (normal z {sh.Normal.Z:0.00})");
         check(!PropDrop.MeasureShield(arm.Take(300).ToList(), new V3(1, 0, 0), out _), "prop drop: a bare forearm has no shield");
+        check(PropDrop.On("lucan") && PropDrop.HasShield("lucan"), "prop drop: Lucan lays both his mace (hand prop) and his forearm shield");
         check(PropDrop.HasShield("brega") && PropDrop.HasShield("lucan") && PropDrop.HasShield("aurelia") && !PropDrop.HasShield("lune"), "prop drop: Brega, Lucan and Aurelia lay their forearm shields flat when they fall");
         check(PropDrop.On("lune"), "prop drop: Lune is on the list (her staff cut the floor in Death01 and Defeat_Slump)");
         check(PropDrop.Accessories.TryGetValue("wynn", out var wa) && wa.Any(x => x.bone == "acc_quiver" && x.mode == PropDrop.AccMode.Swing) && wa.Any(x => x.bone == "acc_falcon" && x.mode == PropDrop.AccMode.Fly),
