@@ -80,7 +80,7 @@ namespace Sigilbound.Client
             float tx = card.x + 86, tw = card.width - 96;
             Ui.Text(new Rect(tx, card.y + 10, tw, 22), $"{Ui.ColorTag("MYTHICAL", OrchardEmber)} · {me.Name}", 14, Palette.Text, FontStyle.Bold);
             Ui.Text(new Rect(tx, card.y + 30, tw, 18), $"{Game.SeedName(2)}: {Ui.ColorTag($"{o.seeds}/{Game.SeedsToBuild}", Palette.Gold)} · stages {o.cleared}/{Game.OrchardStages}", 12, Palette.Text);
-            Ui.Bar(new Rect(tx, card.y + 52, tw, 8), Mathf.Clamp01(o.seeds / (float)Game.SeedsToBuild), OrchardEmber);
+            Ui.Bar(new Rect(tx, card.y + 52, tw - 8, 8), Mathf.Clamp01(o.seeds / (float)Game.SeedsToBuild), OrchardEmber);
             var btn = new Rect(tx, card.yMax - tap - 12, tw - 4, tap);   // QA B2: beside the portrait, never over it
             if (o.built || G.OwnsMythical) Ui.Text(btn, $"{me.ShortName} has joined you. The Orchard stays open for gold and XP.", 12, Palette.Good, FontStyle.Bold, TextAnchor.MiddleCenter, true);
             else if (Ui.Button(btn, G.CanBuildMythical ? "Awaken Ashmira" : $"{Game.SeedsToBuild - o.seeds} more Seeds to awaken her", Ui.Kind.Primary, 14, G.CanBuildMythical)) AwakenMythical();
