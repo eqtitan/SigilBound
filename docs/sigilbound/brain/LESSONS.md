@@ -1681,16 +1681,6 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L165, L074, L081, L085, L001
 - Evidence: claude/hero-solids-1c4b62; prepare-models "LOD1: ... full mesh only: odo"; review 3 crops (lead notes)
 
-## L182 - Smart UV Project cuts a TRELLIS mesh into hundreds of islands, and ABF squashed a braid into a blur; the P0 sheet coloured AFTER with the old texture
-- Status: open
-- Systems: art-pipeline, hero-models, build-pipeline, tooling
-- Symptom: a re-bake test on Aveline's raw TRELLIS body (regen worker A, 2026-12-05): `smart_project(66 deg)` made 574-727 UV islands (rows of 1-2 triangle diamonds) and used only 22-25% of the atlas once padded. After a chart-based unwrap the braid and the back of the gown came out as a pale beige blur with dark cracks. Separately, `solid_sheet.mjs` showed Wystan's solidified AFTER row with a scrambled texture (owl face gone) although the re-bake was right.
-- Cause: (1) Smart UV Project splits by face normal, and TRELLIS face normals are noisy, so islands stay tiny. (2) ABF (`uv.unwrap ANGLE_BASED`) keeps angles, not areas: on a convoluted chart 18% of the surface fell under a tenth of the median texel density. Cycles selected-to-active ray baking failed the same braid even with a 7 mm cage, because the rays landed in the next strand. (3) `checkSolid` -> `loadAlbedo(id)` reads the albedo from SB_HD_DIR by hero id, so a GLB in a scratch folder is coloured with the shipped texture on its old UV layout.
-- Fix: (1)+(2) shown on a test copy (notes folder regen-a/p0_bake.py, uv-findings.md) and offered to the P0 step owner: grow charts on a smoothed normal field with a 66-degree cone, merge charts under 40 faces, unwrap with ABF, then put a seam round faces under 0.3x the median density and unwrap again (3 rounds: thin share 22% -> 0.1%, 123 islands, 41% coverage; braid matches the source). Transfer colours by nearest point, as i3d_solidify.py does, not by Cycles rays. The SLIM unwrap (MINIMUM_STRETCH) in bpy 5.2 left whole charts empty. (3) `p0_batch.mjs` also writes `<id>_p0_after.png` with SB_HD_DIR set to the hero's own out folder; solid_sheet should read the maps beside each GLB (sent to hero-solids).
-- Prevention: after any UV re-layout, measure the island count, atlas coverage and the share of area under 0.3x the median texel density, and look at a close-up of the most convoluted part (hair, braids, folds) before and after. When a sheet tool renders a GLB outside heroes_hd, check which folder its maps come from.
-- Related: L116, L165, L166, L085, L004
-- Evidence: branch claude/regen-a-5be3d7 (p0_part.mjs, p0_batch.mjs); notes folder regen-a/ (aveline_smartproject_islands.jpg, aveline_braid_fixed.jpg, wystan_sheet_scrambled_after.jpg, wystan_after_own_albedo.jpg)
-
 ## L167 - A colour step at a UV break is usually the design, reverse copies hide every seam of a sheet, and TRELLIS grey has no fixed value
 - Status: solved
 - Systems: hero-models, art-pipeline, tooling
@@ -1721,3 +1711,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L168, L047, L099, L107
 - Evidence: shared notes p1-solids/odo-regen/v4/f_all.png (the reverted try); commit a28e0c46 (round 4 rules)
 
+## L170 - Smart UV Project cuts a TRELLIS mesh into hundreds of islands, and ABF squashed a braid into a blur; the P0 sheet coloured AFTER with the old texture
+- Status: open
+- Systems: art-pipeline, hero-models, build-pipeline, tooling
+- Symptom: a re-bake test on Aveline's raw TRELLIS body (regen worker A, 2026-12-05): `smart_project(66 deg)` made 574-727 UV islands (rows of 1-2 triangle diamonds) and used only 22-25% of the atlas once padded. After a chart-based unwrap the braid and the back of the gown came out as a pale beige blur with dark cracks. Separately, `solid_sheet.mjs` showed Wystan's solidified AFTER row with a scrambled texture (owl face gone) although the re-bake was right.
+- Cause: (1) Smart UV Project splits by face normal, and TRELLIS face normals are noisy, so islands stay tiny. (2) ABF (`uv.unwrap ANGLE_BASED`) keeps angles, not areas: on a convoluted chart 18% of the surface fell under a tenth of the median texel density. Cycles selected-to-active ray baking failed the same braid even with a 7 mm cage, because the rays landed in the next strand. (3) `checkSolid` -> `loadAlbedo(id)` reads the albedo from SB_HD_DIR by hero id, so a GLB in a scratch folder is coloured with the shipped texture on its old UV layout.
+- Fix: (1)+(2) shown on a test copy (notes folder regen-a/p0_bake.py, uv-findings.md) and offered to the P0 step owner: grow charts on a smoothed normal field with a 66-degree cone, merge charts under 40 faces, unwrap with ABF, then put a seam round faces under 0.3x the median density and unwrap again (3 rounds: thin share 22% -> 0.1%, 123 islands, 41% coverage; braid matches the source). Transfer colours by nearest point, as i3d_solidify.py does, not by Cycles rays. The SLIM unwrap (MINIMUM_STRETCH) in bpy 5.2 left whole charts empty. (3) `p0_batch.mjs` also writes `<id>_p0_after.png` with SB_HD_DIR set to the hero's own out folder; solid_sheet should read the maps beside each GLB (sent to hero-solids).
+- Prevention: after any UV re-layout, measure the island count, atlas coverage and the share of area under 0.3x the median texel density, and look at a close-up of the most convoluted part (hair, braids, folds) before and after. When a sheet tool renders a GLB outside heroes_hd, check which folder its maps come from.
+- Related: L116, L165, L166, L085, L004
+- Evidence: branch claude/regen-a-5be3d7 (p0_part.mjs, p0_batch.mjs); notes folder regen-a/ (aveline_smartproject_islands.jpg, aveline_braid_fixed.jpg, wystan_sheet_scrambled_after.jpg, wystan_after_own_albedo.jpg)
