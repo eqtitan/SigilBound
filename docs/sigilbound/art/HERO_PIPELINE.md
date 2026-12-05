@@ -164,6 +164,7 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
 - 2026-12-05 wynn v2 (regen-a): 0.16. Total 2.13.
 - 2026-12-05 pike (regen-b): two concept images (0.08) and one TRELLIS body (0.02). Total 2.23.
 - 2026-12-05 fabian v4 (regen-a): two images and one TRELLIS (0.06). Total 2.29.
+- 2026-12-05 azura v2 (regen-a): three images and one TRELLIS (0.14). Total 2.43.
 - For the record, spent by the remodel session earlier the same day, before this approval and not counted in it: G1
   gown wave 1.36, Wenna 0.26.
 
