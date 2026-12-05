@@ -8,6 +8,11 @@
 ## 2026-12-05 | Props at rest when a hero falls
 fix: Lune's staff no longer sinks through the floor when she falls: it lies on the ground beside her.
 
+## 2026-12-05 | Lune remade
+fix: Lune is rebuilt from her portrait: her robe no longer tears into strips when she moves or falls.
+fix: Lune's robe skirt is real cloth now and sways around her legs as she walks, swings and falls.
+fix: Lune holds her moon staff firmly, and her feather mantle sits on her shoulders.
+
 ## 2026-12-04 | Login calendar and Renown
 new: The daily login is now a calendar: 30 days to a page, with Skill Tomes and Radiant Shards on days 29 and 30. Days you log in count, so missing a day never resets anything. It opens by itself once a day until you claim; tap the login card to see it any time. A new day comes with real time: changing your phone's date doesn't add days.
 new: Milestone heroes on the calendar: Selene on day 7, Lucan on day 30, then the Legendaries Seraphine, Ulfgar and Azura on days 60, 90 and 120. Already past day 7 or 30? Those heroes join you now.
@@ -16,6 +21,28 @@ new: Renown, your account level, grows from quests, logins, first clears and ach
 ## 2026-12-04 | Weekly and monthly quests
 new: Weekly and monthly quests on top of the dailies, with bigger rewards: Mystic and Radiant Shards, Skill Tomes and gold. Finish all your dailies on 5 days a week, or 20 days a month, for extra.
 change: Quests has tabs now: Daily, Weekly and Monthly. Each tab shows when it resets and how many rewards are waiting. Tap the Quests title on Home to open it.
+
+## 2026-12-04 | Marrow, Fennick, Astrid and Caspian remade
+fix: Marrow, Fennick, Astrid and Caspian are rebuilt from their portraits: no more torn chests, sliced arms or shards flying off when they move.
+fix: Fennick's rocket pack and Astrid's wings sit on their backs as solid pieces, and Astrid's wings sway as she moves.
+fix: Marrow's broken pillar, Caspian's trident and Fennick's firework pole are held firmly in their hands.
+fix: Hask's and Mira's shields are strapped to the outside of their forearms, facing out, instead of hanging flat under the hand.
+
+## 2026-12-04 | Six heroes remade from their portraits
+new: Hask, Pell, Ysolde, Wren, Kettle and Mira are rebuilt from their portraits with far more detail, and their faces blink.
+change: Ysolde fights with two chain flails, Kettle with two grave hooks and Mira with her scallop shield, as on their cards.
+fix: Their weapons and shields stay in their hands, and Kettle's and Mira's long coats no longer tear between their legs.
+
+## 2026-12-04 | Holt remade
+fix: Holt is rebuilt from his portrait: his fur mantle stays on his shoulders instead of tearing into shards when he swings.
+fix: Holt hangs his coal cauldron from his fist and swings his ladle.
+
+## 2026-12-04 | Brega, Barley and Odo remade
+fix: Brega, Barley and Odo are rebuilt from their portraits: no more torn plates, shredded fleece or floating shards when they move.
+fix: Brega keeps his wheel shield and hammer, Barley carries his shears and Odo his log club.
+
+## 2026-12-04 | Nettle in one piece
+fix: Nettle's arms no longer tear into slivers when he attacks: both blades stay in his hands, and his tail now swings as he moves.
 
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.

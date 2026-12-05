@@ -91,6 +91,26 @@ front images the owner approved through fal.ai's hosted **`fal-ai/trellis`** end
 same MIT-licensed TRELLIS model as a paid API call; the outputs are the project's own art on the same
 terms as above.
 
+Re-rig 2026-12-03: Nettle Quickfinch re-rigged from his existing fal.ai `fal-ai/trellis` mesh (no new generation): joints
+re-measured on the generated pose, tail on a spring chain; same terms as above.
+
+Remodels 2026-12-03: Brega Ironmoss, Barley Fleecewell and Odo Mudlark from new front images (owner picks
+from their portraits) made with fal.ai `fal-ai/nano-banana` (Google Gemini image model, the portrait as reference): a base body and each
+held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT model); same terms. Sources in
+unity/Tools~/artgen/sources/<id>.
+Holt Ironpot (2026-12-04) the same way: a body without his fur mantle, the mantle, his cauldron and his ladle each their own
+image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; fal.ai `fal-ai/trellis`); same terms.
+Remodel wave 1 (2026-12-04): Hask the Unbowed, Pell Cinderbrook, Ysolde Emberlash, Sister Wren, Kettle Gravejaw and Mira
+Saltwhistle the same way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each held
+item its own image and fal.ai `fal-ai/trellis` mesh); Ysolde's flail chains are procedural links; same terms.
+Remodel wave R1 (repairs, 2026-12-04): Marrow Cinderhulk, Fennick Sootpaw, Astrid Windrider and Caspian Deepwell the same
+way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each separate part - Fennick's
+rocket pack and pole, Marrow's pillar, Astrid's glider wings and spear, Caspian's trident - its own image and fal.ai `fal-ai/trellis`
+mesh; Marrow's body was made again in a T-pose from his concept); same terms.
+Remodel wave R1, Lune Duskfeather (2026-12-05): the same way (owner pick B; body made again in a T-pose from her concept with the
+robe cut at the hips, her feather mantle and staff their own fal.ai `fal-ai/trellis` meshes); her robe skirt is a procedural cloth
+ring textured with a fal.ai `fal-ai/nano-banana` fabric swatch; same terms.
+
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
 

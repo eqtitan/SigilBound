@@ -29,11 +29,16 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
             ["kaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // Lune (remodel R1b review, 2026-12-05): her owl staff is one rigid piece in her right hand, aimed to stand upright
+            // beside her in the idles, casts and hits (accessory_attach --aim, models/prop_aim.mjs). The jog swings it 64 degrees
+            // across her body and the talking fidget lays it flat across her face (77-85 degrees): she moves in the formal walk
+            // (11-21) and fidgets with Interact (11-14). Her ultimate is the overhead staff strike (HeroUlts).
+            ["lune"] = new ClipOverride { Run = "Walk_Formal_Loop", Fidget = new[] { "Idle_Loop", "Interact" } },
             // the same for the other full-gown kit heroes checked frame by frame (roster batch 1)
             // Solenne's hammer strike (Sword_Attack) lunges both legs out through the gown front and back; Punch_Cross/Jab,
             // Ult_Overhead and Ult_GroundPound still push a knee or boot through it. Her cast clip keeps them inside on every
@@ -109,6 +114,7 @@ namespace Sigilbound.Core
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
+                if (ov.Fidget != null) st.Fidget = ov.Fidget;
             }
             return st;
         }

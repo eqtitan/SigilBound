@@ -7,6 +7,33 @@
   "tool": "spring_rig.py",
   "verdict": "SHIP WITH NOTE (pilot)"
  },
+ "nettle": {
+  "chains": [
+   "tail"
+  ],
+  "verdict": "pending (claude/nettle-rerig: offline sweep done; springs judged in the real build)",
+  "note": "re-rig 2026-12-03: the fused tail (picked by its fur texels) is rigged on i3d_rig tail_01..06 with tent weights (tail_tent); physics_rig.py turns them into Tail-kind chain sb_30. The pack, bedroll and tunic flaps are fused/rigid: no chains (L040)."
+ },
+ "brega": {
+  "chains": [],
+  "verdict": "no chains (classified 2026-12-03)",
+  "note": "remodel 2026-12-03 (separate parts): plate armour, wheel shield on lowerarm_l and hammer on hand_r are rigid; classifier finds no hanging cloth."
+ },
+ "holt": {
+  "chains": [],
+  "verdict": "no chains (classified 2026-12-04)",
+  "note": "remodel 2026-12-03, mantle rebuild 2026-12-04 (separate parts): the fur mantle is its own mesh, rigid on spine_03 (a short ring round the neck; fused into the body it tore into shards in Sword_Attack); cauldron on lowerarm_l and ladle on hand_r rigid; trousers hug the legs: no chains."
+ },
+ "barley": {
+  "chains": [],
+  "verdict": "no chains (classified 2026-12-03)",
+  "note": "remodel 2026-12-03 (separate parts): the fleece mantle is a thick short shoulder piece (classified cape/wing; short shoulder capes tore on chains, batch 2) and the tunic hugs the legs: no chains."
+ },
+ "odo": {
+  "chains": [],
+  "verdict": "no chains (classified 2026-12-03)",
+  "note": "remodel 2026-12-03 (separate parts): the frog hood's ragged capelet is a short shoulder cape (tore on chains, batch 2) and the breeches hug the legs: no chains."
+ },
  "ashmira": {
   "chains": [],
   "tool": "accessory_attach.py",
@@ -148,9 +175,8 @@
  },
  "pell": {
   "chains": [],
-  "batch": 2,
-  "verdict": "REVERT",
-  "why": "the back panel shares its edge with the front tabard: tears at the join (stretch in every idle) and fans out stiffly in the run"
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave 1 2026-12-04 (separate parts): candle crown rigid on Head, bedroll and short shawl fused (short shoulder capes tore on chains, batch 2), taper rigid on hand_r: no chains."
  },
  "corvan": {
   "chains": [],
@@ -331,5 +357,66 @@
   },
   "verdict": "pending (AAA rollout, Epic batch 3: live editor sweep and a real build)",
   "note": "her 2 m fan wings are one low-poly piece (109 welded vertices, under the classifier's 150 floor), rigid on spine_03: they swung over her head and sank under the floor in Death01. Picked by box, one soft-wing chain per side (split_x), not tucked (the halves share the middle seam, which stays on spine_03)"
+ },
+ "hask": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave 1 2026-12-04 (separate parts): plate armour and short tabard fused to the body; kite shield on lowerarm_l and sword on hand_r rigid. Classifier skirt/cape = tabard and pauldron backs on a fused mesh (L040): no chains."
+ },
+ "ysolde": {
+  "chains": [],
+  "tool": "accessory_attach.py",
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave 1 2026-12-04 (separate parts): two chain flails, handles rigid on the hands, each with a 10-link procedural iron chain on its own Chain-kind spring chain (sb_64, sb_65; accessory_attach.py :lash). The split skirt is fused to the legs: no cloth chains."
+ },
+ "wren": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave 1 2026-12-04 (separate parts): the habit is fused from the hips to mid-calf: graded pelvis share and the hem freed from the boots (i3d_landmarks_portrait BATCH wren), no chains (gowns tore on chains, L018). Crook and lantern rigid on the hands."
+ },
+ "kettle": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave 1 2026-12-04 (separate parts): the long coat is one surface over both thighs: pelvis share graded 0.75 -> 0 toward the hem instead of chains (L018); top hat rigid on Head; two grave hooks rigid on the hands."
+ },
+ "mira": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave 1 2026-12-04 (separate parts): coat skirt with a graded pelvis share like Kettle's, no chains; scallop shield on lowerarm_l and sword on hand_r rigid."
+ },
+ "fennick": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave R1 2026-12-04 (separate parts): no coat (his portrait's laced vest); the rocket pack is its own mesh, rigid on spine_03 on his back; firework pole rigid on hand_r; goggles and ears rigid on Head: no chains."
+ },
+ "lune": {
+  "chains": [],
+  "tool": "accessory_attach.py",
+  "verdict": "robe skirt on skirt chains (R1 2026-12-05; offline sweep done, swing and floor judged in the real build)",
+  "note": "remodel wave R1 2026-12-05 (separate parts, owner pick B, gown-wave method): body regenerated in a T-pose with the robe cut at the hips into a tunic over trousers; the robe skirt is a procedural cloth ring (accessory_attach --skirt, the robe swatch tinted to the tunic) on 8 x 3 skirt chains sb_0..7 from the pelvis, open 50 degrees at the front; fused and on cape chains it crumpled into strips (real build 47477243567, L018). Feather mantle ring rigid on spine_03 (L169); owl staff rigid on hand_r."
+ },
+ "marrow": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave R1 2026-12-04 (separate parts): the broken stone pillar is its own mesh, rigid on hand_r (fused to the arm and hip it sliced the casting arm into ribbons in stage 14); short loincloth with a graded pelvis share: no chains."
+ },
+ "astrid": {
+  "chains": [
+   "wing"
+  ],
+  "wing": {
+   "anchor": "spine_03",
+   "split_x": true,
+   "islands": 1,
+   "J": 3,
+   "tuck": false
+  },
+  "verdict": "soft-wing chains (2026-12-04; offline sweep done on the rigid wings, the swing judged in the real build)",
+  "note": "remodel wave R1 2026-12-04 (separate parts, owner pick B): the glider wings are one generated piece seated on her back (accessory_attach back); a soft-wing chain per side (split_x, like Ysabeau), the middle mount stays on spine_03; swing limit and floor band in SpringRigs astrid:softwings. Spear rigid on hand_r."
+ },
+ "caspian": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave R1 2026-12-04 (separate parts): the brass helmet and its corals rigid on Head (graded over the corselet top); trident its own mesh, rigid on hand_r (fused at the hip it trailed shards in Run); diving suit hugs the body: no chains."
  }
 }

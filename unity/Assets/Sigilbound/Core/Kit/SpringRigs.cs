@@ -48,6 +48,16 @@ namespace Sigilbound.Core
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies
             ["ysabeau:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f },
+            // Astrid's glider wings (remodel wave R1, 2026-12-04): one generated piece seated on her back, a soft-wing chain per
+            // side like Ysabeau's (physics_rig.py "wing" split_x); fused to her back and arms they smeared through her body in
+            // stage 14's Sword_Attack. Same 20-degree limit and floor band
+            ["astrid:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f },
+            // Lune's robe skirt (remodel wave R1, 2026-12-05): its own procedural cloth ring on 8 skirt chains from the pelvis
+            // (accessory_attach --skirt, the gown-wave method); fused and on cape chains it crumpled into strips in Death01.
+            // Leg colliders inflated so a stride stays inside; the floor band lays it down when she lies. 2026-12-05 (review of build
+            // 47513592920: a stiff open cone in Death01 3-5, the hem a standing ring in Defeat_Slump): swing limit 30 -> 55 degrees,
+            // gravity 0.1 -> 0.6, stiffness 2.4 -> 2.0, so the cloth can fold flat onto her legs and the ground
+            ["lune:skirt"] = new SpringRig { Stiffness = 2.0f, Drag = 0.55f, Gravity = 0.6f, JointRadius = 0.03f, MaxAngle = 55f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.12f, CalfR = 0.10f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint
