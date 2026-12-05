@@ -117,7 +117,7 @@ namespace Sigilbound.Core
             },
             ["glow marsh"] = new LifeSpec
             {
-                Props = new[] { ("column0", 1), ("column2", 1), ("rubble", 2), ("log_moss", 1), ("lily_pads", 2) },
+                Props = new[] { ("column0", 1), ("column2", 1), ("rubble", 3), ("log_moss", 1) },   // no lily pads: they read as paper plates on the dry flags (reviewer)
                 Plants = new[] { ("fungi", 3), ("fern", 2) },
                 Critters = new[] { (CritterKind.Frog, 2), (CritterKind.Butterfly, 3) },
             },

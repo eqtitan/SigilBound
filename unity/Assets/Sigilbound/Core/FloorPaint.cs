@@ -470,10 +470,12 @@ namespace Sigilbound.Core
             bool light = ((int)cx + (int)cz & 1) == 0;
             FloorRgb c = stone * (light ? 1.12f : 0.78f) * (0.88f + 0.2f * Fbm(x * 1.5f, z * 1.5f, 883, 3));
             c = FloorRgb.Lerp(c, dark * 0.6f, Crackle(x, z, 885, 1.1f, 0.01f) * 0.6f);
-            float wet = Smooth(0.45f, 0.6f, Fbm(x * 0.35f, z * 0.35f, 887, 3));                                           // a skin of water
-            c = FloorRgb.Lerp(c, c * 0.6f + new FloorRgb(0.03f, 0.06f, 0.08f), wet * 0.7f);
+            float wet = Smooth(0.38f, 0.52f, Fbm(x * 0.35f, z * 0.35f, 887, 3));                                          // a skin of water over most of the nave
+            c = FloorRgb.Lerp(c, c * 0.62f + new FloorRgb(0.03f, 0.08f, 0.1f), wet * 0.75f);
+            float ripple = MathF.Pow(Clamp01(MathF.Sin((x * 0.7f + z * 0.4f) * 3f + Fbm(x * 0.6f, z * 0.6f, 893, 3) * 4f) * 0.5f + 0.5f), 6f);
+            c = c + new FloorRgb(0.045f, 0.065f, 0.075f) * ripple * wet;                                                    // light on the ripples (reviewer: it did not read as water)
             float joint = 1 - Smooth(0.02f, 0.05f, edge);
-            FloorRgb jc = FloorRgb.Lerp(dark * 0.5f, glow * 0.75f, Smooth(0.5f, 0.62f, Fbm(x * 0.9f, z * 0.9f, 889, 3)));   // glowing moss in some joints
+            FloorRgb jc = FloorRgb.Lerp(dark * 0.5f, glow * 1.15f, Smooth(0.4f, 0.52f, Fbm(x * 0.9f, z * 0.9f, 889, 3)));   // glowing moss in most joints, bright enough to see from the battle camera
             return Place(c, jc, joint, (cx + 0.5f - 0.5f) * S, (cz + 0.5f - 0.5f) * S + 0.6f, Hash((int)cx, (int)cz, 891), ground);
         }
 
