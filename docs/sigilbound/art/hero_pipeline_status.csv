@@ -13,7 +13,7 @@ aurelia,kit,P1,-,-,-,-,-,-,-,-,4.92,4.92,remodel-programme (queued G1 gowns),mis
 auren,kit,P1,-,-,-,-,-,-,-,-,0.96,0.96,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612); triage (must-fix): maps are clean offline so not texture; provisional mesh or rig (legs through the gown or slit insides); confirm on real frames (runs R3 and E2)
 aurex,i3d,P1,-,-,-,-,-,-,-,-,6.17,6.17,regen-b (P0 rebuild queue),missing surfaces (worst side_r)
 aveline,i3d,P1,-,-,-,-,-,-,-,-,1.58,1.58,,look: openings or brims
-azura,kit,P1,-,-,-,-,-,-,-,-,2.29,2.29,regen-a (portrait mismatch; route b),portrait: long flowing dark hair and a crown; model has short shaved sides
+azura,kit,P1,-,-,-,-,-,-,-,-,2.29,2.29,regen-a (portrait mismatch; route b),portrait: long flowing dark hair and a crown; model has short shaved sides; skin shows through the left sleeve (rover L2 sheet; builds 47545208812 and 47545211796)
 barley,i3d,P1,-,-,-,-,-,-,-,-,12.94,12.94,remodel-programme (its shipped remodel; regenerates through P0),missing surfaces (worst front)
 bastian,kit,P1,-,-,-,-,-,-,-,-,0.70,0.70,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 benedict,i3d,P1,-,-,-,-,-,-,-,-,14.21,14.21,regen-a (P0 rebuild queue),missing surfaces (worst q_br)
@@ -91,7 +91,7 @@ merrit,kit,P1,-,-,-,-,-,-,-,-,1.11,1.11,must-fix-models (fade stack #130),see-th
 mira,kit,P1,-,-,-,-,-,-,-,-,1.83,1.83,incoming model (wave 1 #113),look: openings or brims
 morag,kit,P1,-,-,-,-,-,-,-,-,0.67,0.67,,
 morvoren,i3d,P1,-,-,-,-,-,-,-,-,6.36,6.36,regen-a (P0 rebuild queue),missing surfaces (worst under)
-morwenna,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,,
+morwenna,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,must-fix (glove specks; lead split 2026-12-05),specks show through the left glove (rover L2 sheet; builds 47545208812 and 47545211796)
 mungo,kit,P1,-,-,-,-,-,-,-,-,1.44,1.44,,
 nell,i3d,P1,-,-,-,-,-,-,-,-,11.16,11.16,regen-b (P0 rebuild queue),missing surfaces (worst top)
 nerys,kit,P1,-,-,-,-,-,-,-,-,0.84,0.84,,
@@ -157,4 +157,4 @@ wystan,i3d,P1,-,-,-,-,-,-,-,-,4.17,4.17,regen-a (P0 rebuild queue),missing surfa
 ysabeau,kit,P1,-,-,-,-,-,-,-,-,0.44,0.44,,
 ysolde,kit,P1,-,-,-,-,-,-,-,-,1.79,1.79,incoming model (wave 1 #113),look: openings or brims
 ysra,kit,P1,-,-,-,-,-,-,-,-,0.62,0.62,,
-zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (sleeve split fixed in texture at 73205d9a with arm_skin.py; real build clip_heroes=zephyrine needed); hair stays with must-fix,thin floating strands beside the head; white blotches on both upper sleeves (action-sets reviewers; real build 47546367580); triage paint or under-layer before any regeneration; cause: every arm face exists twice (skin copy and dark cloth copy) and the depth test picks one per triangle. Fable passed the arms except a small dark rectangle per upper arm - fixed after but checked only on the builder renders; dark flecks at the armhole left
+zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (sleeve split fixed in texture at 73205d9a with arm_skin.py; real build clip_heroes=zephyrine needed); hair stays with must-fix,thin floating strands beside the head; white blotches on both upper sleeves (action-sets reviewers; real build 47546367580); triage paint or under-layer before any regeneration; cause: every arm face exists twice (skin copy and dark cloth copy) and the depth test picks one per triangle. Fable passed the arms except a small dark rectangle per upper arm - fixed after but checked only on the builder renders; dark flecks at the armhole left; skin shows through both sleeves (rover L2 sheet; builds 47545208812 and 47545211796) - the same double arm layer the texture fix targets
