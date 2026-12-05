@@ -389,7 +389,7 @@ namespace Sigilbound.Client
             var main = ps.main; main.loop = true; main.playOnAwake = false; main.prewarm = true; main.maxParticles = 70; main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 4.2f); main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
             main.startSize = new ParticleSystem.MinMaxCurve(1.2f, 2.0f);   // reviewer: the plumes could not be found main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.85f, 0.8f, 0.78f, 0.55f), new Color(0.95f, 0.9f, 0.86f, 0.42f));
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.55f, 0.52f, 0.5f, 0.45f), new Color(0.66f, 0.62f, 0.6f, 0.35f));   // grey: brighter bloomed into white discs (reviewer)
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 12; sh.radius = 0.25f;
             var em = ps.emission; em.rateOverTime = tier == 0 ? 4f : 8f;
             var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World; vel.x = new ParticleSystem.MinMaxCurve(0.25f); vel.y = new ParticleSystem.MinMaxCurve(0f); vel.z = new ParticleSystem.MinMaxCurve(0.1f);
