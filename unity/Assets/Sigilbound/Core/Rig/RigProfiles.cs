@@ -225,7 +225,7 @@ namespace Sigilbound.Core
         // soles touch rather than hover.
         public static readonly Dictionary<string, (float Foot, float Ball)> LegacyFootPlant = new Dictionary<string, (float Foot, float Ball)>
         {
-            ["brega"] = (0.134f, 0.082f),
+            ["brega"] = (0.130f, 0.105f),   // re-measured 2026-12-05 on the T-pose rebuild: ankle 0.061 and ball 0.036 above the floor, sole 0.079 under it, less 1 cm
         };
         public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk" };
 

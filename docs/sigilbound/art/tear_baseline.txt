@@ -60,7 +60,11 @@ benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
 bram area=628 loose=0 still=44 sunk=15 float=24 holes=8009
 brann area=614 loose=0 still=196 sunk=16 float=22 holes=2648
 brannoc area=12625 loose=0 still=0 sunk=67 float=27 holes=1016
-brega area=425 loose=0 still=0 sunk=60 float=0 holes=27
+# brega (2026-12-05, aaa/brega-body): body rebuilt from a T-pose image through P0 - no hole caps, holes 27 -> 0. Offline --prepared
+# measure, frames looked at (tear_view Sword_Attack-2/3, Run-2, Hit_Kneel-2, Death01-4, Punch_Cross-3, front and back): specks only.
+# area 647 and sunk 79 are Defeat_Slump-4/5, a clip he does not play (his defeat is Crouch_Idle_Loop); every clip he plays is under
+# the old 425. float 36 = the wheel shield and hammer, their own rigid parts. Re-measure on the first real build.
+brega area=647 loose=0 still=0 sunk=79 float=36 holes=0
 briar area=72 loose=0 still=228 sunk=19 float=0 holes=12456
 calder area=567 loose=0 still=64 sunk=13 float=20 holes=7057
 caspian area=2132 loose=0 still=0 sunk=99 float=0 holes=7

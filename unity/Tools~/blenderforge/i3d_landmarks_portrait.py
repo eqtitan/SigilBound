@@ -567,11 +567,18 @@ def _limbs(sh, el, wr, he, hip, kn, an, toe):
 # rig recipe: no tearing ("tear" 99), no caps ("fill_holes" False), "arm_reach" off. Result: 0 caps, tear area 653 (shipped
 # model 425), holes 457 cm from the limb-to-limb cuts (split_limbs), and a thin sheet from the right hand to the hip in
 # Sword_Attack 2-3. With "split_limbs" False as well: holes 0, area 1899. See notes brega-p0-rebuild.md.
-BATCH["brega"] = {**_STD, "max_tris": 11200, "tear": 99.0, "fill_holes": False, "arm_reach": None, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.85, 0.97, 1.10, 1.24, 1.45, 1.55, 1.85), 0.03),
-               **_limbs((0.29, 1.36), (0.42, 0.06, 1.05), (0.46, -0.07, 0.88), (0.47, -0.06, 0.75),
-                        (0.13, 0.80), (0.24, 0.45), (0.27, 0.13), (0.33, -0.25, 0.03))},
-    "rigid": [("Head", lambda p: p.z > 1.56 and abs(p.x) < 0.2)],   # the bucket helm and the beard inside it
+BATCH["brega"] = {**_STD, "max_tris": 11200, "tear": 99.0, "fill_holes": False, "arm_reach": None, "split_limbs": False, "fill_max": 3.0, "fan_fill": True,
+    # 2026-12-05 route (b): a new body from his concept in a strict T-pose (sources/brega/brega_body_tpose*.png -> TRELLIS ->
+    # P0 PASS see=0.03 open=0 tris=12000), so no hand is fused to a thigh; landmarks measured on the prepped mesh (landgrid)
+    "joints": {**_libspine((0.82, 0.95, 1.08, 1.22, 1.45, 1.53, 1.85), 0.0),
+               **_limbs((0.30, 1.40), (0.58, 1.37), (0.86, 1.33), (0.97, 1.32),
+                        (0.15, 0.80), (0.24, 0.45), (0.27, 0.13), (0.31, -0.22, 0.03))},
+    "rigid": [("hand_l", lambda p: p.x > 0.88), ("hand_r", lambda p: p.x < -0.88),
+              # the bucket helm (a cylinder about 0.16 m round x 0, y -0.03): rigid above the pauldron tops, graded into the
+              # neck below them - rigid from 1.56 with |x| < 0.2 took the pauldron peaks too and the faces between helm and
+              # shoulders stretched in every hunched frame (tear area 4257)
+              ("Head", lambda p: p.z > 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.19)],
+    "blend": [("Head", lambda p: min(1.0, max(0.0, (p.z - 1.50) / 0.16)), lambda p: 1.50 < p.z <= 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.17)],
     "glow_hue": (400, 400)}
 BATCH["holt"] = {**_STD, "max_tris": 9800, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.92, 1.03, 1.16, 1.30, 1.52, 1.60, 1.85), -0.02),
