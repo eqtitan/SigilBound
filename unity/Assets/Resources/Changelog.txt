@@ -12,6 +12,7 @@ fix: Morwenna's hair sits properly on her head, down round her ears and the back
 fix: Clover, Orla, Hettie, Lyra, Selene, Isla, Liora, Seraphine and Ondessa wear their hair properly on their heads too, with Lyra's, Selene's and Isla's circlets on the brow.
 fix: Ottavia, Clemence, Ysabeau, Imogen, Tindra, Solenne and Aelira wear their hair properly on their heads too, tucked under their hats and helmets where they wear one.
 fix: Rhea, Rhosyn, Pernille, Dulcie, Morag, Greta, Nerys and Marisol wear their hair properly on their heads too, ponytails, headbands and bead circlets included.
+fix: Ilsabet, Zephyrine, Thessaly, Tilly, Ember, Hilde, Briar, Elowen and Tamsin wear their hair properly on their heads too.
 change: Aelira's horns sweep back from low on her temples behind her halo to sharp, ridged tips.
 
 ## 2026-12-04 | Smaller fixes
