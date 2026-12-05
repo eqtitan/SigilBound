@@ -333,6 +333,25 @@ static class BattleLineTests
             var word = NumberLayout.PlaceBattle(ax, ay + NumberLayout.WordLift(h), 300, h, band, 2000, 1000, 80, rise, 0, new List<NumBox>(), out var wr, out _, out bool ws);
             check(ws && !NumberLayout.OnBars(word, wr, band) && !NumberLayout.Orphan(new NumBox(word.X, word.Y + wr, word.W, word.H), ax, ay, h),
                   "numbers: a status word starts in its own slot above the numbers, never across one, and stays with its unit");
+            // Several words on one unit stack up in the slot: each is its unit's measured from the slot it was placed from
+            // (what Vfx.Orphans counts), though the higher ones are past NearUp from the bare anchor (#121 build, 2000x923).
+            var words = new List<NumBox> { NumberLayout.Swept(num, nr) };
+            int wordOrphans = 0, pastBare = 0, placed = 0;
+            for (int i = 0; i < 5; i++)
+            {
+                var wb = NumberLayout.PlaceBattle(ax, ay + NumberLayout.WordLift(h), 300, h, words, 2000, 1000, 80, rise, 0, new List<NumBox>(), out var wbr, out _, out bool wShow);
+                if (!wShow) continue;
+                placed++;
+                foreach (double t in new[] { 0.0, 0.5, 1.0 })
+                {
+                    var now = new NumBox(wb.X, wb.Y + wbr * t, wb.W, wb.H);
+                    if (NumberLayout.Orphan(now, ax, ay + NumberLayout.WordLift(h), h)) wordOrphans++;
+                    if (NumberLayout.Orphan(now, ax, ay, h)) pastBare++;
+                }
+                words.Add(NumberLayout.Swept(wb, wbr));
+            }
+            check(placed >= 3 && wordOrphans == 0, $"numbers: status words stacked in their slot stay with their unit, measured from the slot ({placed} placed)");
+            check(pastBare > 0, $"numbers: the test stacks words past NearUp of the bare anchor, so measuring from it would flag them ({pastBare})");
         }
     }
 
@@ -347,6 +366,7 @@ static class BattleLineTests
         if (bc.Length == 0) { check(true, "battle layout sources: not in this checkout (skipped)"); return; }
         check(bars.Contains("BattleLine.Slots(") && bars.Contains("BattleLine.View(") && bars.Contains("BattleLine.TitanView(") && bars.Contains("UnitBar.Resolve(") && bars.Contains("LayoutRules."),
               "client: the battle places units, the camera and the bars from Core BattleLine / UnitBar and measures LayoutRules");
+        check(vfx.Contains("n.AX, n.AY + n.Lift, n.Box.H)) k++;"), "client: Vfx.Orphans measures a status word from its own slot (AY + Lift), as it was placed");
         check(vfx.Contains("NumberLayout.Orphan(") && vfx.Contains("NumberLayout.PlaceBattle(") && vfx.Contains("NumberLayout.IsWord(") && bc.Contains("NumberLayout.HealSize")
               && vfx.Contains("if (!show) return;") && vfx.Contains("NumberLayout.Reflow(") && bars.Contains("vfx.KeepOffBars();"),
               "client: numbers are placed near their unit, orphans are counted, identical words merge, heals are 65%");

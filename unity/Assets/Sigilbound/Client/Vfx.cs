@@ -223,12 +223,14 @@ namespace Sigilbound.Client
             foreach (var n in _nums) if (n.T != null) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
             return Core.NumberLayout.OnPlates(live, StillPlates);
         }
-        // Numbers on screen now that sit far from the unit they belong to (SBLAYOUT; Core NumberLayout.Orphan).
+        // Numbers on screen now that sit far from the unit they belong to (SBLAYOUT; Core NumberLayout.Orphan). A status word
+        // is measured from its own slot (AY + Lift), the anchor it was placed from; from the bare AY a word stacked in its slot
+        // read as an orphan (#121 build, 2000x923 battle-wide).
         public int Orphans()
         {
             int k = 0;
             foreach (var n in _nums)
-                if (n.T != null && Core.NumberLayout.Orphan(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H), n.AX, n.AY, n.Box.H)) k++;
+                if (n.T != null && Core.NumberLayout.Orphan(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H), n.AX, n.AY + n.Lift, n.Box.H)) k++;
             return k;
         }
         public int LiveHeals { get { int k = 0; foreach (var n in _nums) if (n.Main != null && n.Main.text.StartsWith("+")) k++; return k; } }
