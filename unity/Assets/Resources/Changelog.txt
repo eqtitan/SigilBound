@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Kettle matches his portrait
+change: Kettle is rebuilt from his portrait card - gaunt grey face under the top hat, long ragged coat, two grave hooks.
+fix: His coat is one solid piece with no see-through patches, and he walks so his long coat hangs properly.
+
 ## 2026-12-05 | Lune remade
 fix: Lune is rebuilt from her portrait: her robe no longer tears into strips when she moves or falls.
 fix: Lune's robe skirt is real cloth now and sways around her legs as she walks, swings and falls.

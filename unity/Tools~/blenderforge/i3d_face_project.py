@@ -21,6 +21,7 @@ ap.add_argument("--zmax", type=float, default=2.0, help="top of the region (frac
 ap.add_argument("--dehue", default="", help="H0,H1,Z0,Z1,R,G,B: texels of any facing between heights Z0..Z1 (fractions) whose hue is in H0..H1 degrees and saturation over 0.35 become that colour (0-1) - a junk band the generator painted where the image shows nothing (Kettle's green neck band)")
 ap.add_argument("--reuv", type=float, default=None, help="facing cosine: triangles of the region facing the camera at least this much get NEW UVs, a flat front projection in a free block of the atlas, painted straight from the image. For a P0 layout whose small face triangles overlap other triangles in UV (Kettle: black shards across the face that no repaint could cover)")
 ap.add_argument("--reuv-bg", default="0.06,0.055,0.07", help="R,G,B (0-1) where the region shows the image's background (dark hair by default)")
+ap.add_argument("--depale", default="", help="Z0,Z1,L,R,G,B: texels of any facing between heights Z0..Z1 (fractions) brighter than luma L with saturation under 0.3 become that colour - unpainted pale patches the solidify bake left (the underside of Kettle's hat brim)")
 ap.add_argument("--front", type=float, default=-1.0, help="-1: the body faces -Y (TRELLIS default); 1: it faces +Y (the bodies that need I3D_TURN=180)")
 a = ap.parse_args(sys.argv[1:])
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=a.body)
@@ -130,6 +131,18 @@ if a.dehue:
         mask[y0:y1 + 1, x0:x1 + 1] = True      # the triangle's texel box (plus padding): junk texels in it are repainted
     sel = junk & mask; px[sel, 0], px[sel, 1], px[sel, 2] = r_, g_, b_; n_d = int(sel.sum())
     print(f"[face] dehue: {n_d} texels repainted")
+for spec_ in [x for x in a.depale.split(";") if x]:      # several bands: "Z0,Z1,L,R,G,B;Z0,Z1,L,R,G,B"
+    z0, z1, L_, r_, g_, b_ = [float(x) for x in spec_.split(",")]; z0 = lo[2] + HT * z0; z1 = lo[2] + HT * z1
+    mx = px[..., :3].max(-1); mn = px[..., :3].min(-1); pale = (px[..., :3].mean(-1) > L_) & ((mx - mn) / np.maximum(mx, 1e-6) < 0.3)
+    mask = np.zeros((H, W), bool)
+    for t in me.loop_triangles:
+        if t.index in reuv_tris: continue
+        P = np.array([V[i] for i in t.vertices])
+        if P[:, 2].min() < z0 or P[:, 2].max() > z1: continue      # wholly inside the band
+        UV = np.array([uvl[l].uv[:] for l in t.loops]) % 1.0 * [W, H]
+        mask[max(0, int(UV[:, 1].min()) - 1):int(np.ceil(UV[:, 1].max())) + 2, max(0, int(UV[:, 0].min()) - 1):int(np.ceil(UV[:, 0].max())) + 2] = True
+    sel = pale & mask; px[sel, 0], px[sel, 1], px[sel, 2] = r_, g_, b_
+    print(f"[face] depale: {int(sel.sum())} texels repainted")
 img.pixels.foreach_set(px.ravel()); img.update(); img.pack()
 for x in bpy.context.selected_objects: x.select_set(False)
 o.select_set(True); bpy.context.view_layer.objects.active = o

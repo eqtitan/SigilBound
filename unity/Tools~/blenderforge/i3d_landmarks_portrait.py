@@ -650,7 +650,7 @@ BATCH["wren"] = {**_STD, "max_tris": 9000, "fill_max": 3.0, "fan_fill": True,
 # Kettle body v3 (2026-12-05, owner rule "every model matches its portrait card"): the first body lost his long stringy hair
 # and his face under a wide low hat brim. Made again as a strict front T-pose with the face lit, the hair long and the hat
 # tall, through the P0 solidify step (p0_part.mjs). Joints from i3d_xsec: arms level at z 1.28, coat hem 0.42.
-BATCH["kettle"] = {**_STD, "max_tris": 9800, "arm_reach": None, "fill_max": 3.0, "fan_fill": True,
+BATCH["kettle"] = {**_STD, "max_tris": 9800, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False, "fill_max": 3.0, "fan_fill": True,   # P0 recipe: no tearing, no caps (the tear step cut see-through patches in the coat)
     "joints": {**_libspine((0.80, 0.92, 1.04, 1.18, 1.40, 1.48, 1.85), 0.0),
                **_limbs((0.20, 1.34), (0.42, 1.30), (0.66, 1.28), (0.78, 1.27),
                         (0.11, 0.76), (0.17, 0.42), (0.20, 0.12), (0.24, -0.16, 0.03))},
@@ -660,6 +660,8 @@ BATCH["kettle"] = {**_STD, "max_tris": 9800, "arm_reach": None, "fill_max": 3.0,
     # the hips to 0 at the hem (as his first body, L172)
     "blend": [("Head", (lambda p: min(1.0, max(0.0, (p.z - 1.44) / 0.06))), lambda p: 1.44 < p.z <= 1.50 and abs(p.x) < 0.14),
               ("pelvis", (lambda p: 0.75 * min(1.0, max(0.0, (p.z - 0.42) / 0.30))), lambda p: 0.42 < p.z < 0.80 and abs(p.x) < 0.33)],
+    "mix_lr": [(lambda p: 0.30 < p.z < 0.90 and abs(p.x) < 0.33 and p.y > -0.02, 0.20)],   # the coat back is one sheet across both legs
+    "smooth": [(lambda p: 0.38 < p.z < 0.95 and abs(p.x) < 0.33, 6)],   # the coat skirt: no single-bone patches
     "glow_hue": (400, 400)}
 BATCH["mira"] = {**_STD, "max_tris": 9000, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.92, 1.02, 1.14, 1.28, 1.52, 1.58, 1.85), -0.03),

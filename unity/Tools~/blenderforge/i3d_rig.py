@@ -332,6 +332,51 @@ def main():
             else: body.vertex_groups[bn].add([v.index], dict(ws)[bn] / tot * (1 - share) + share, "REPLACE")
             soft += 1
     print(f"[i3d] {a.hero}: heat-filled {filled}, rigid {forced}, blended {soft}")
+    # left/right mix: [(test, half_width)] - a coat back is ONE panel across both legs; bone heat splits it down the middle
+    # (left half on the left thigh, right half on the right), so in a run the two halves shear into a crease at the hip.
+    # Inside the test region the thigh weight (and the calf weight) is shared between the sides by x, smoothly over
+    # +-half_width, so the panel bends as one sheet (Kettle 2026-12-05).
+    for test, hw in L.get("mix_lr", []):
+        mixed = 0
+        for v in body.data.vertices:
+            p = mw @ v.co
+            if not test(p) or any(t_(p) for _, t_ in over): continue
+            ws = {body.vertex_groups[g.group].name: g.weight for g in v.groups if g.weight > 0}
+            u = max(0.0, min(1.0, (p.x + hw) / (2 * hw))); sl = u * u * (3 - 2 * u)   # share of the +x (left) side
+            for stem in ("thigh", "calf"):
+                tot = ws.get(stem + "_l", 0.0) + ws.get(stem + "_r", 0.0)
+                if tot <= 0: continue
+                for side, w in (("_l", tot * sl), ("_r", tot * (1 - sl))):
+                    if w > 1e-4: vg[stem + side].add([v.index], w, "REPLACE")
+                    elif stem + side in ws: vg[stem + side].remove([v.index])
+            mixed += 1
+        print(f"[i3d] {a.hero}: left/right leg weight mixed on {mixed} coat vertices")
+    # weight smoothing: [(test, passes)] averages every bone weight over a vertex's edge neighbours inside the test region.
+    # A patch of coat that bone heat left empty gets ONE nearest bone above and then swings out of the coat as a lump
+    # with a ragged edge (Kettle's coat back in the jog, 2026-12-05); smoothing spreads it back into its neighbours.
+    for test, passes in L.get("smooth", []):
+        idx = [v.index for v in body.data.vertices if test(mw @ v.co) and not any(t_(mw @ v.co) for _, t_ in over)]
+        inside = set(idx); nb = {i: set() for i in idx}
+        for e in body.data.edges:
+            a_, b_ = e.vertices
+            if a_ in inside: nb[a_].add(b_)
+            if b_ in inside: nb[b_].add(a_)
+        names_ = [g.name for g in body.vertex_groups]
+        W = {v.index: {names_[g.group]: g.weight for g in v.groups if g.weight > 0} for v in body.data.vertices}
+        for _ in range(passes):
+            new = {}
+            for i in idx:
+                acc = dict(W[i])
+                for j in nb[i]:
+                    for n_, w in W[j].items(): acc[n_] = acc.get(n_, 0.0) + w
+                tot = sum(acc.values()) or 1.0
+                new[i] = {n_: w / tot for n_, w in acc.items()}
+            W.update(new)
+        for i in idx:
+            top = sorted(W[i].items(), key=lambda kv: -kv[1])[:4]; tot = sum(w for _, w in top) or 1.0
+            for g in body.vertex_groups: g.remove([i])
+            for n_, w in top: body.vertex_groups[n_].add([i], w / tot, "REPLACE")
+        print(f"[i3d] {a.hero}: weights smoothed on {len(idx)} vertices, {passes} passes")
 
     # --- pose A2 back to A1's rest and apply: the mesh moves into the T-pose ---
     for o in bpy.context.selected_objects: o.select_set(False)
