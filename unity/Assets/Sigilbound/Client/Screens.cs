@@ -214,7 +214,7 @@ namespace Sigilbound.Client
             // Claimed: a countdown to tomorrow's reward, and what it is (owner's choices, 2026-12-02).
             Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - bw - 24, 22), login ? LoginRewards[G.S.loginDay % LoginRewards.Length].ToString() : HomeNext.LoginWaitLine(G, G.Now()), 13, Palette.Dim);
             var cb = new Rect(r.xMax - bw - 10, r.center.y - bh / 2, bw, bh);
-            if (login) { if (Ui.Button(cb, "Claim", Ui.Kind.Primary, 14)) { string snd = UiAudio.Login(G.S.loginDay, LoginRewards.Length); var rw = G.ClaimLogin(); Save(); Sound.I?.Play(snd); Toast("Login reward: " + rw); } }
+            if (login) { if (Ui.Button(cb, "Claim", Ui.Kind.Primary, 14)) { var rw = G.ClaimLogin(); Save(); Sound.I?.Play("coin"); Toast("Login reward: " + rw); } }
             else DonePlate(cb, "Claimed");
         }
 
@@ -247,7 +247,7 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), $"{p}/{q.Goal} · {q.Reward}", 12, Palette.Dim);
                 // Claim is the only gold button; progress and Done sit on grey plates (they looked like Claim buttons).
                 var qb = new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh);
-                if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); Toast("Quest complete: " + rw); } } }
+                if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast("Quest complete: " + rw); } } }
                 else DonePlate(qb, claimed ? "Done" : $"{p}/{q.Goal}");
                 qy += UiLayout.QuestRowH;
             }
@@ -507,8 +507,8 @@ namespace Sigilbound.Client
             else
             {
                 int lvlCost = Mathf.CeilToInt((XpToNext(h.level) - h.xp) / (float)TrainXpPerGold), maxCost = Mathf.CeilToInt(G.XpToCap(h) / (float)TrainXpPerGold);
-                if (Ui.Button(new Rect(r.x + 14, r.y + 50, r.width / 2 - 19, tap), $"Train +1 · {Ui.Fmt(lvlCost)}", Ui.Kind.Secondary, 13, G.S.gold >= lvlCost)) { int lv0 = h.level; G.Train(h, false); Save(); if (h.level > lv0) Sound.I?.Play(UiAudio.LevelUp); }
-                if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 50, r.width / 2 - 19, tap), $"Train to {cap} · {Ui.Fmt(maxCost)}", Ui.Kind.Secondary, 13, G.S.gold >= maxCost)) { int lv0 = h.level; G.Train(h, true); Save(); if (h.level > lv0) Sound.I?.Play(UiAudio.LevelUp); }
+                if (Ui.Button(new Rect(r.x + 14, r.y + 50, r.width / 2 - 19, tap), $"Train +1 · {Ui.Fmt(lvlCost)}", Ui.Kind.Secondary, 13, G.S.gold >= lvlCost)) { G.Train(h, false); Save(); }
+                if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 50, r.width / 2 - 19, tap), $"Train to {cap} · {Ui.Fmt(maxCost)}", Ui.Kind.Secondary, 13, G.S.gold >= maxCost)) { G.Train(h, true); Save(); }
             }
 
             r = Row(ref y, 110);
@@ -600,7 +600,7 @@ namespace Sigilbound.Client
                 Ui.Text(Ui.ToRect(L.Main), $"{SlotMainStat(g.Slot).ToString().ToUpper()} +{Game.GearMainValue(g)}", 13, Palette.Text);
                 Ui.Text(Ui.ToRect(L.Subs), string.Join(" · ", g.subs.Select(s => SkillText.StatName((Stat)s.stat, s.val))) + (owner != null ? $"\nOn {Hero(owner.id).ShortName}" : ""), 11, Palette.Hex("#c9bda6"), FontStyle.Normal, TextAnchor.UpperLeft, true);
                 int cost = Game.GearUpgradeCost(g);
-                if (g.level < GearMaxLevel && Ui.Button(Ui.ToRect(L.Up), $"Up · {Ui.Fmt(cost)}", Ui.Kind.Secondary, 12, G.S.gold >= cost)) { if (G.UpgradeGear(g)) { Save(); Sound.I?.Play(UiAudio.LevelUp, 0.8f); Toast($"Upgraded to +{g.level}"); } }
+                if (g.level < GearMaxLevel && Ui.Button(Ui.ToRect(L.Up), $"Up · {Ui.Fmt(cost)}", Ui.Kind.Secondary, 12, G.S.gold >= cost)) { if (G.UpgradeGear(g)) { Save(); Toast($"Upgraded to +{g.level}"); } }
                 if (Ui.Button(Ui.ToRect(L.Lock), g.locked ? "Locked" : "Lock", g.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, 11)) { g.locked = !g.locked; Save(); }
                 if (owner == null && !g.locked && Ui.Button(Ui.ToRect(L.Sell), "Sell", Ui.Kind.Danger, 11)) { int v = Game.GearSellValue(g); G.SellGear(g); Save(); Toast($"Sold for {Ui.Fmt(v)} gold"); }
                 if (owner != h && Ui.Button(Ui.ToRect(L.Equip), "Equip", Ui.Kind.Primary, 13)) { G.Equip(h, g); Save(); Go(ScreenId.Hero); }
@@ -642,7 +642,7 @@ namespace Sigilbound.Client
             {
                 int cost = ExchangeCost(s);
                 if (Ui.Button(new Rect(e.x + 14 + k * ((e.width - 40) / 3 + 6), e.y + 42, (e.width - 40) / 3, 54), $"{ShardName(s)}\n{cost} essence", Ui.Kind.Secondary, 12, G.S.essence >= cost))
-                { if (G.Exchange(s)) { Save(); Sound.I?.Play(UiAudio.RewardS); Toast($"+1 {ShardName(s)}"); } }
+                { if (G.Exchange(s)) { Save(); Toast($"+1 {ShardName(s)}"); } }
                 k++;
             }
             Scroller.End();

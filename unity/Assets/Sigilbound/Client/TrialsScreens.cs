@@ -165,7 +165,7 @@ namespace Sigilbound.Client
                 Ui.Card(pr, true);
                 Ui.Text(new Rect(pr.x + 16, pr.y + 8, pr.width - 130, 22), "Weekly reward", 15, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
                 Ui.Text(new Rect(pr.x + 16, pr.y + 30, pr.width - 130, 36), $"You finished last week in {A.pendingTier}: {Trials.TierNamed(A.pendingTier).Week}", 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-                if (Ui.Button(new Rect(pr.xMax - 100, pr.center.y - tap / 2, 86, tap), "Claim", Ui.Kind.Primary, 14)) { var rw = G.ClaimArenaWeekly(); Save(); if (rw != null) { Sound.I?.Play(UiAudio.RewardL); Toast("Weekly reward: " + rw); } }
+                if (Ui.Button(new Rect(pr.xMax - 100, pr.center.y - tap / 2, 86, tap), "Claim", Ui.Kind.Primary, 14)) { var rw = G.ClaimArenaWeekly(); Save(); if (rw != null) Toast("Weekly reward: " + rw); }
             }
             var r = Row(ref y, 140);
             Ui.Card(r);

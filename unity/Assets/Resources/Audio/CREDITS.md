@@ -82,11 +82,6 @@ project music.
 synthesized from scratch in numpy/scipy (sines, saws, filtered noise, a generated stereo reverb). No samples or
 third-party material: project work.
 
-## UI sound family (2026-12-05, `unity/Tools~/audio/make_ui.py`)
-
-The `sfx_ui_*` files (taps, Back, toggles, deny, rewards by size, level and rank up, the login claim) are synthesized
-from scratch in numpy/scipy with the voices of `make_summon.py`. No samples or third-party material: project work.
-
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
 Every shipped sound falls under a row (the rules are in `public/game/models/CREDITS.md`, "Coverage"): Files are paths
@@ -130,5 +125,4 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_reward*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_summon_*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_reveal_*.ogg` | Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`) | Sigilbound (project music and sound) |
-| `Resources/Audio/sfx_ui_*.ogg` | UI sound family (2026-12-05, `unity/Tools~/audio/make_ui.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |

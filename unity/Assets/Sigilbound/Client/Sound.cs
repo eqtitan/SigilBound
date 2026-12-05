@@ -28,10 +28,6 @@ namespace Sigilbound.Client
             // summon reveals by rarity (Core/RevealAudio, Tools~/audio/make_summon.py); Sound.Reveal plays them
             ["reveal_common"] = "sfx_reveal_common", ["reveal_rare"] = "sfx_reveal_rare", ["reveal_epic"] = "sfx_reveal_epic",
             ["reveal_legendary"] = "sfx_reveal_legendary", ["reveal_mythical"] = "sfx_reveal_mythical",
-            // the UI family (Core/UiAudio, Tools~/audio/make_ui.py): taps, Back, toggles, deny, rewards by size, level and rank up, the login claim
-            ["ui_tap"] = "sfx_ui_tap", ["ui_back"] = "sfx_ui_back", ["ui_toggle_on"] = "sfx_ui_toggle_on", ["ui_toggle_off"] = "sfx_ui_toggle_off", ["ui_deny"] = "sfx_ui_deny",
-            ["ui_reward_s"] = "sfx_ui_reward_s", ["ui_reward_m"] = "sfx_ui_reward_m", ["ui_reward_l"] = "sfx_ui_reward_l", ["ui_levelup"] = "sfx_ui_levelup",
-            ["ui_rankup"] = "sfx_ui_rankup", ["ui_calendar"] = "sfx_ui_calendar", ["ui_calendar_big"] = "sfx_ui_calendar_big",
             ["debuff"] = "sfx_debuff", ["stun"] = "sfx_stun", ["poison"] = "sfx_poison", ["shield"] = "sfx_shield", ["arrow"] = "sfx_arrow",
             ["titanRoar"] = "sfx_titan_roar", ["titanSlam"] = "sfx_titan_slam", ["earthsplit"] = "sfx_earthsplit", ["meteor"] = "sfx_meteor",
             ["titanStep"] = "sfx_titan_step", ["titanSwing"] = "sfx_titan_swing", ["titanBreath"] = "sfx_titan_breath",
@@ -113,7 +109,7 @@ namespace Sigilbound.Client
             _clips[name] = set;
             return set;
         }
-        static readonly string[] WarmFirst = { "ui_tap", "tap", "confirm", "reward", "coin" };
+        static readonly string[] WarmFirst = { "tap", "confirm", "reward", "coin" };
         // Step 149: each clip file loads with Resources.LoadAsync, one at a time, so no frame waits on a read. A cue used to
         // load all its variants (up to 8 files) synchronously in one frame: run 276 logged a 57 ms frame doing that. The
         // longest main-thread step and its cue go to the SBPERF line. A cue played before its turn still loads on the spot.

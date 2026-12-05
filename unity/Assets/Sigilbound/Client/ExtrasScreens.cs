@@ -161,7 +161,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(bx, r.center.y - Mathf.Min(tap, r.height - 8) / 2, 80, Mathf.Min(tap, r.height - 8)), claimed ? "Done" : ready ? "Claim" : shortProg, Ui.Kind.Primary, 13, ready))
                 {
                     var rw = G.ClaimAch(a.Id);
-                    if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); Toast($"{a.Name}: {rw}"); }
+                    if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{a.Name}: {rw}"); }
                 }
             }
             Scroller.End();
