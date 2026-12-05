@@ -475,6 +475,19 @@ def main():
                 uv0 = sorted(cands, key=texel_lum)[len(cands) * 3 // 10]
                 for f in grp:
                     for l in f.loops: l[uv].uv = uv0
+        if L.get("cap_split_arms"):
+            # a cap joining arm vertices to trunk vertices is a sheet that stretches pale when the arm swings (Wenna's
+            # flank and elbow flaps in Sword_Attack and Hit_Kneel, real build 47477243567): drop it, the gap stays under the arm
+            dl3 = bm.verts.layers.deform.active; gn3 = {g.index: g.name for g in body.vertex_groups}
+            def armv(v):
+                w = v[dl3] if dl3 else {}
+                if not w: return None
+                return gn3[max(w.items(), key=lambda kv: kv[1])[0]].startswith(("upperarm_", "lowerarm_", "hand_"))
+            allcaps = [f for f in set(res["faces"]) | set(tri["faces"]) | set(fan_faces if L.get("fan_fill") else []) if f.is_valid]
+            split = [f for f in allcaps if len({armv(v) for v in f.verts} - {None}) > 1]
+            bmesh.ops.delete(bm, geom=split, context="FACES")
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+            print(f"[i3d] {a.hero}: dropped {len(split)} caps joining an arm to the trunk")
     bm.verts.layers.int.remove(oid)
     bm.to_mesh(body.data); bm.free()
     print(f"[i3d] {a.hero}: tore {len(kill)} stretched faces, capped {filled_n} holes")

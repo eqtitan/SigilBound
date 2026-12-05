@@ -49,8 +49,9 @@ SOCKETS = {  # name: (bone, glTFast offset)
     "hand_r": ("hand_r", (0, 0, 0)), "hand_l": ("hand_l", (0, 0, 0)), "back": ("spine_03", (0, 0.05, -0.16)),
     "hip_l": ("pelvis", (-0.17, 0, 0)), "hip_r": ("pelvis", (0.17, 0, 0)), "shield_arm": ("lowerarm_l", (0, 0.12, 0)), "shield": ("lowerarm_l", (0, 0, 0)),
     "head_top": ("Head", (0, 0.2, 0)), "mantle": ("spine_03", (0, 0, 0)),
+    "fist_r": ("hand_r", (0, 0, 0)), "fist_l": ("hand_l", (0, 0, 0)),
 }
-DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "shield": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7}
+DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "shield": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7, "fist_r": 0.16, "fist_l": 0.16}
 MAX_TRIS = {"chain": 10 ** 9, "rigid": 3500}   # cloth is resampled as a grid sheet (cloth_shell), so sample the full mesh
 
 
@@ -839,6 +840,19 @@ def main():
                     # from its top (grip near 1) when the arm hangs; pointed forward it stuck out level in Idle_Loop
                     R = Vector((0, 0, 1)).rotation_difference(-d).to_matrix().to_4x4()
                 M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(Vector((-gx, -gy, -gz)))
+            elif sock in ("fist_r", "fist_l"):
+                # a closed fist generated as its own part (wave R1, Wenna): the body's open hand is cut away at rig time
+                # (trim_faces) and the fist takes its place, rigid on the hand bone. The image shows the wrist stump at the
+                # bottom (-Z) and the thumb toward the viewer (-Y): wrist -> knuckles runs out along the arm (the hand bone's
+                # direction), the thumb stays forward; --size is the fist's largest extent, its centre sits 5 cm past the wrist
+                if key in a.yaw or key in a.pitch:   # a fist TRELLIS laid another way: --pitch about X, then --yaw about Z
+                    o.data.transform(Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z") @ Matrix.Rotation(math.radians(a.pitch.get(key, 0.0)), 4, "X"))
+                    o.matrix_world = Matrix(); P = verts_w(o); lo, hi = bbox(P)
+                k = size / max(hi - lo); c = (lo + hi) / 2
+                d = (head(bname) - head("lowerarm" + bname[4:])).normalized()
+                R = Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
+                M = Matrix.Translation(head(bname) + d * a.lift.get(key, 0.05)) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                print(f"[acc] {key}: fist on {bname}, extent {max(hi - lo) * k:.3f} m")
             elif sock == "shield":
                 # a shield strapped to the OUTER forearm (owner rule 2026-12-04: the back of the arm, away from the body,
                 # face out; never the inner forearm or floating in the hand). In the bind T-pose the palms face down, so the

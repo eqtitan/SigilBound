@@ -675,14 +675,19 @@ LANDMARKS.update(BATCH)
 _grade = lambda z0, z1, s=1.0: (lambda p: s * min(1.0, max(0.0, (p.z - z0) / (z1 - z0))))
 # Wenna's first R1 body had her arms pressed to her sides (one surface from 0.6 to 1.0 m: the flanks tore 7700 cm2 in
 # Sword_Attack); her body was generated again in an A-pose with the arms clear (wenna_body_prompt.txt)
-BATCH["wenna"] = {**_STD, "max_tris": 11500, "fill_max": 3.0, "fan_fill": True,
+BATCH["wenna"] = {**_STD, "max_tris": 11500, "fill_max": 3.0, "fan_fill": True, "cap_split_arms": True,
+    # her club hand is a closed fist of its own (accessory_attach fist_r): the open right hand past the wrist and its thumb
+    # (a span below the forearm, x 0.76-0.83, y -0.17, z 1.04-1.10, i3d_xsec) are cut away; held open round the club it read
+    # as a flat pale card in Sword_Attack (real build 47477243567)
+    "trim_faces": [lambda c, n: c.x < -0.98, lambda c, n: -0.87 < c.x < -0.72 and c.y < -0.08 and c.z < 1.12],
     "joints": {**_libspine((0.55, 0.70, 0.88, 1.08, 1.42, 1.56, 1.85), 0.08),
                **_limbs((0.38, 1.40), (0.68, 1.22), (0.95, 1.10), (1.06, 1.06),
                         (0.17, 0.52), (0.33, 0.30), (0.38, 0.10), (0.45, -0.15, 0.02))},
-    # the hands with their thumbs (which hang below the wrist at x 0.75-0.83, i3d_xsec) rigid from x 0.78, graded in over
-    # 0.62-0.78: from 0.92 the thumb was split between hand and forearm and stood off the wrist as a thin flap in
-    # Hit_Kneel and Sword_Attack (real build 47464730497)
-    "rigid": [("hand_l", lambda p: p.x > 0.78), ("hand_r", lambda p: p.x < -0.78), ("Head", lambda p: p.z > 1.62)],
+    # the hands rigid from the wrist (x 0.93) with a short grade; the thumbs are their own spans below the forearm (x 0.76-0.83,
+    # y -0.17, z 1.04-1.10, i3d_xsec) and ride the hands. The earlier hand grade over 0.62-0.78 covered the whole forearm and
+    # the elbow stretched into a pale flap in Sword_Attack and Hit_Kneel (real build 47477243567)
+    "rigid": [("hand_l", lambda p: p.x > 0.78), ("hand_r", lambda p: p.x < -0.78), ("Head", lambda p: p.z > 1.62),
+              ("foot_l", lambda p: p.z < 0.10 and p.x > 0.05), ("foot_r", lambda p: p.z < 0.10 and p.x < -0.05)],
     "blend": [("Head", _grade(1.50, 1.62), lambda p: 1.50 < p.z <= 1.62 and abs(p.x) < 0.25),
               ("hand_l", (lambda p: min(1.0, max(0.0, (p.x - 0.62) / 0.16))), lambda p: 0.62 < p.x <= 0.78),
               ("hand_r", (lambda p: min(1.0, max(0.0, (-p.x - 0.62) / 0.16))), lambda p: -0.78 <= p.x < -0.62)],
