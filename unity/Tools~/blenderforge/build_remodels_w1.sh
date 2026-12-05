@@ -15,7 +15,7 @@ W="$(wp "$1")"; shift
 STAGE="${STAGE:-ship}"
 for H1 in ${@:-hask pell ysolde wren kettle mira}; do
   P="$SRC/$H1"; mkdir -p "$W/$H1/prep" "$W/$H1/rig" "$W/$H1/fit" "$W/$H1/acc"
-  TURN=""; [ "$H1" = ysolde ] && TURN=180   # her TRELLIS body came back facing +Y, its back to the front camera (L048)
+  TURN=""; { [ "$H1" = ysolde ] || [ "$H1" = kettle ]; } && TURN=180   # her TRELLIS body came back facing +Y, its back to the front camera (L048)
   I3D_TURN="$TURN" run "$HERE/i3d_prep.py" -- "$P/${H1}_body.glb" "$H1" "$W/$H1/prep" | grep -E '^\[prep\] (tris|turned)'
   C="$W/$H1/prep/${H1}_clean.blend"
   # the sides TRELLIS guessed (L165): Wren's hood back came out pale lilac and her habit back purple
