@@ -925,12 +925,12 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
   - [x] Pilot 1, Benedict (2026-12-02, branch `pilot/benedict-base-body`, not shipped): base-body weights made the sandstone
     golem stretch about twice as much as his shipped rig (sharpening or mixing them with his own weights was worse still).
     What helped: his joints moved to the centre of his body (the spine sat 13-19 cm in front of it, on the surface) and
-    a stray leg pole and a floating chip dropped: stretched triangles down 30-55% in most clips (L153).
-  - [x] Sort the heroes into groups (owner 2026-12-04; BASE_BODY_PLAN section 9, `blenderforge/i3d_group_audit.py`, L154):
+    a stray leg pole and a floating chip dropped: stretched triangles down 30-55% in most clips (L164).
+  - [x] Sort the heroes into groups (owner 2026-12-04; BASE_BODY_PLAN section 9, `blenderforge/i3d_group_audit.py`, L165):
     10 hard-surface, 30 soft; source-mesh problems confirmed on Perpetua (right arm missing) and Benedict, suspected on
     Hartwin, Brega, Obrecht and Corran. 12 heroes have a spine or neck joint on or in front of the chest (worst: Aurex,
     Brega, Neve, Wystan). Wystan is the worst overall (his coat follows his arm bones).
-  - [x] Step 1, trunk joints recentred (owner pick 2026-12-04; BASE_BODY_PLAN section 10, L155): shipped on Benedict and
+  - [x] Step 1, trunk joints recentred (owner pick 2026-12-04; BASE_BODY_PLAN section 10, L166): shipped on Benedict and
     Brega (tear_check torn area -41% and -36%, clearly less torn on matched frames); tried and not shipped on Odo, Neve, Wystan,
     Poppy, Aurex, Talvo, Corran and Nell (no visible gain: their tears come from weights).
   - [ ] Next, owner's pick from section 9's order: recentre and clean up the 12; a soft pilot on Wystan; a hard-surface

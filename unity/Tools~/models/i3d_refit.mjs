@@ -78,7 +78,7 @@ for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: 
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
 FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };
 
-// Trunk recentring (PLAN step 159, BASE_BODY_PLAN section 9, L153/L154; 2026-12-04). i3d_rig placed the spine from the
+// Trunk recentring (PLAN step 159, BASE_BODY_PLAN section 9, L164/L165; 2026-12-04). i3d_rig placed the spine from the
 // front view only, so on these heroes the pelvis/spine/neck joints sit on or in front of the chest and every bend pivots
 // about the skin. New depths: the middle of the first solid stretch (6 cm or thicker) a ray along z meets through each
 // joint, median of 15 rays (scratchpad rc/ray.py), checked on side sheets; joints the rays missed are interpolated by

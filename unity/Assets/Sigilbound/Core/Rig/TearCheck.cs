@@ -16,6 +16,7 @@
 // the frame is still LOOKED at before anything is called torn or fixed (L008).
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 
 namespace Sigilbound.Core
@@ -259,22 +260,19 @@ namespace Sigilbound.Core
             return list;
         }
 
-        static readonly HashSet<string> NotNames = new HashSet<string> { "The", "Of", "Sister", "Brother", "Sir", "Lady", "Old", "Mother", "Father", "Saint", "Captain" };
-
-        // Heroes named in the entries' titles and lines, in order of first mention. A hero is named by its full name or by
-        // any capitalized word of it that no other hero's name has ("Corran's staff", "Gale Stormbearer", "Stormbearer").
-        public static List<string> HeroesNamed(IEnumerable<ChangelogEntry> entries, IEnumerable<HeroDef> heroes)
+        // Heroes named in the entries' titles and lines, in order of first mention: by full name ("Ember Tallow", "Tallow Firth"),
+        // or by an alias from Aliases that names exactly one of the heroes ("Corran's staff"). The old rule (any capitalized word
+        // of a name no other name has) dropped heroes behind shared words and let place and element words in ("the Ember
+        // Orchard" toured the Orchard Warden; "Gale heroes" Gale Stormbearer): full names and a kept list are exact.
+        public static List<string> HeroesNamed(IEnumerable<ChangelogEntry> entries, IEnumerable<HeroDef> heroes, IEnumerable<string> aliases = null)
         {
-            var owner = new Dictionary<string, string>(); var shared = new HashSet<string>(); var full = new List<(string name, string id)>();
-            foreach (var h in heroes)
+            var full = new List<(string name, string id)>();
+            foreach (var h in heroes) if (!string.IsNullOrEmpty(h?.Name)) full.Add((h.Name, h.Id));
+            var alias = new List<(string word, string id)>();
+            foreach (var w in aliases ?? Aliases)
             {
-                if (h?.Name == null) continue;
-                full.Add((h.Name, h.Id));
-                foreach (var w in h.Name.Split(' ', '-'))
-                {
-                    if (w.Length < 3 || !char.IsUpper(w[0]) || NotNames.Contains(w)) continue;
-                    if (owner.TryGetValue(w, out var o) && o != h.Id) shared.Add(w); else owner[w] = h.Id;
-                }
+                var owners = full.Where(f => IndexOfWord(f.name, w) >= 0).Select(f => f.id).Distinct().ToList();
+                if (owners.Count == 1) alias.Add((w, owners[0]));   // a word in two names, or in none, names nobody
             }
             var found = new List<(int at, string id)>(); int offset = 0;
             foreach (var e in entries)
@@ -283,15 +281,28 @@ namespace Sigilbound.Core
                 foreach (var text in texts)
                 {
                     foreach (var (name, id) in full) { int i = IndexOfWord(text, name); if (i >= 0) found.Add((offset + i, id)); }
-                    foreach (var kv in owner) { if (shared.Contains(kv.Key)) continue; int i = IndexOfWord(text, kv.Key); if (i >= 0) found.Add((offset + i, kv.Value)); }
+                    foreach (var (word, id) in alias) { int i = IndexOfWord(text, word); if (i >= 0) found.Add((offset + i, id)); }
                     offset += text.Length + 1;
                 }
             }
-            found.Sort((a, b) => a.at.CompareTo(b.at));
+            found.Sort((x, y) => x.at.CompareTo(y.at));
             var ids = new List<string>();
             foreach (var f in found) if (!ids.Contains(f.id)) ids.Add(f.id);
             return ids;
         }
+
+        // The words that name a hero on their own in What's New lines: first names that are only names. Left out on purpose:
+        // words in two heroes' names (Tallow, Lumen, Gloam), elements, places and plain words that start sentences or name
+        // things (Ember, Gale, Amber, Drift, Cinder, Marrow, Briar, Kettle, Sable...), and titles (Sister, Sir, Captain).
+        // Write the full name for those. A new hero tours by its full name until its first name is added here.
+        public static readonly string[] Aliases = (
+            "Brannoc Mira Pell Odo Ysolde Corvan Hask Nyx Tamsin Gorrum Velka Aurelia Kaito Maelis Thrain Oriel Vaelith Morwenna " +
+            "Seraphine Ulfgar Bram Hobb Greta Tilly Ronan Isla Dunstan Marisol Brega Fennick Orla Silas Wynn Tobias Nerys Rhea Corwin " +
+            "Astrid Caspian Ignis Lyra Malachar Selene Brann Ysra Oswin Grimsby Hollis Auren Thessaly Lucan Kharra Aelira Zephyrine " +
+            "Solenne Nell Perrin Merrit Sienna Calder Dorian Ivo Saoirse Gideon Liora Bastian Elowen Faelan Azura Pyrrhus Kaelith Aurex " +
+            "Vex Dace Dulcie Holt Rhosyn Saskia Kasimir Imogen Ilsabet Obrecht Edric Corran Ysabeau Wendel Hilde Aveline Jory Morag " +
+            "Wenna Lazlo Mungo Neve Kaija Morvoren Leofric Hettie Abel Benedict Emeric Ottavia Augustin Clemence Pernille Jasper Mabon " +
+            "Tindra Ambrose Lune Ondessa Vorgrim Talvo Wystan Crusk Hartwin Nyssa Vessa Ashmira Stormbearer").Split(' ');
 
         static int IndexOfWord(string text, string word)
         {
