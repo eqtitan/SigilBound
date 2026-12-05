@@ -19,7 +19,11 @@ namespace Sigilbound.Core
         // Every Normal stage you've cleared can be replayed on Hard (in order): enemies ×1.6 and
         // shown 10 levels higher, double gold, 1.5× XP and a guaranteed better gear drop.
         public const double HardMul = 1.6; public const int HardLvl = 10; public const double HardGold = 2, HardXp = 1.5;
-        public bool HardOpen(int idx) => idx >= 0 && idx < S.cleared && idx <= S.hardCleared;
+        // Hard mode opens with chapter 1 cleared (FTUE_AND_PACING.md change F; it opened after 1-1, unexplained, beside a
+        // campaign the starting team could not yet win), together with the Dungeons (Trials.DungeonUnlock).
+        public const int HardUnlock = StagesPerChapter;
+        public bool HardUnlocked => S.cleared >= HardUnlock;
+        public bool HardOpen(int idx) => HardUnlocked && idx >= 0 && idx < S.cleared && idx <= S.hardCleared;
 
         public static List<List<EnemySpec>> HardWaves(int idx) =>
             StageWaves(idx).Select(w => w.Select(e => new EnemySpec

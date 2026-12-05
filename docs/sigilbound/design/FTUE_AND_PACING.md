@@ -409,5 +409,8 @@ mode to open and how many stages away ("Next: Dungeons open after stage 1-6 (6 s
 the strongest capped team hero below 6 stars and its safe fodder ("Next: rank up Hilde to 4 stars (1 of 3 fodder ready)")
 -> its page (Rank Up and Prepare fodder); essence enough for a Mystic Shard -> Summon (the Exchange). No star glyph in the text.
 Tests: FtueTests "ftue F" (8 checks). The existing Home shots (phone tour, every matrix shape) show it: a fresh save shows
-the Dungeons line, the matrix save its rank-up line. Not built from section 5 F: the locked-mode teaser cards and hiding Hard
-until chapter 1 (smaller value; Hard needs its own look at AutoClimb and HomeNext).
+the Dungeons line, the matrix save its rank-up line. Also from F (same stack, PR after #164): **Hard mode opens with chapter 1 cleared** (`Game.HardUnlock = 6`, `HardUnlocked`;
+`HardOpen` requires it, so Auto Climb, the map switch, the Modes card and HomeNext all follow), and the Home line names it
+with the Dungeons ("Dungeons and Hard mode open after stage 1-6"). **Locked-mode teasers already existed**: the Modes and
+Trials screens show Dungeons and Arena as locked cards with "Clear stage 1-6 / 2-6 to unlock" and a progress bar (the audit
+missed them); the Home line now adds the same teaser where the player looks first.

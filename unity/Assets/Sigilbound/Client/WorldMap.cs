@@ -198,9 +198,9 @@ namespace Sigilbound.Client
             float total = segW * 4 + gap + 12, x = r.x + Mathf.Max(0, (r.width - total) / 2);
             var mode = new Rect(x, r.center.y - h / 2, segW * 2 + 6, h);
             var acts = new Rect(mode.xMax + gap, mode.y, segW * 2 + 6, h);
-            int m = Ui.Segmented(mode, new[] { "Normal", "Hard" }, hard ? 1 : 0, new[] { true, G.S.cleared > 0 }, 14);
+            int m = Ui.Segmented(mode, new[] { "Normal", "Hard" }, hard ? 1 : 0, new[] { true, G.HardUnlocked }, 14);
             if (m == 0 && hard) { _hardTab = false; _chapterOpen = -1; }
-            else if (m == 1 && G.S.cleared == 0) Toast("Clear stage 1-1 to unlock Hard mode");
+            else if (m == 1 && !G.HardUnlocked) Toast($"Clear stage {Game.StageLabel(Game.HardUnlock - 1)} to unlock Hard mode");
             else if (m == 1 && !hard) { _hardTab = true; _chapterOpen = -1; }
             int a = Ui.Segmented(acts, new[] { "Act I", "Act II" }, act - 1, new[] { true, act2Open }, 14);
             if (a == 1 && !act2Open) Toast($"Clear stage {Game.StageLabel(ClassicStages - 1)} to open Act II");
