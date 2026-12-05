@@ -12,7 +12,7 @@ namespace Sigilbound.Client
     [DefaultExecutionOrder(130)]   // after the animation (HumanoidRig -50), before body physics (150) and springs (200)
     public sealed class PropDropLayer : MonoBehaviour
     {
-        public string Report;   // the last laid prop (ShotsMode logs it per lying frame)
+        public string Report, ShieldReport;   // the last laid prop and shield (ShotsMode logs them per lying frame)
         CharacterView _v; HeroModel _m; Transform _hand; Vector3 _axis, _side, _heading; float _reach, _back, _w; bool _ok, _measured, _hasHeading;
         Transform[] _body; string _handSide;   // body capsules' bones (PropDrop.Rest keeps the prop out of the body)
         // worn pieces (PropDrop.Accessories): bone, mode, its axis in the bone's frame and length (Swing), the flight's progress (Fly)
@@ -239,6 +239,8 @@ namespace Sigilbound.Client
             if (Vector3.Dot(nP, uP) < 0) uP = -uP;   // face up or face down, whichever is the smaller turn
             float ang = Vector3.SignedAngle(nP, uP, a);
             _shieldArm.rotation = Quaternion.AngleAxis(ang * e, a) * _shieldArm.rotation;
+            var n2 = _shieldArm.localToWorldMatrix.MultiplyVector(_shieldN).normalized;
+            ShieldReport = $"shield={Mathf.Acos(Mathf.Clamp01(Mathf.Abs(n2.y))) * Mathf.Rad2Deg:0} armUp={Mathf.Asin(Mathf.Clamp(a.y, -1, 1)) * Mathf.Rad2Deg:0} twist={ang * e:0}";   // shield 0 = its face level
         }
 
         void LateUpdate()
