@@ -1100,6 +1100,7 @@ namespace Sigilbound.Client
                 }
                 var e = new HdEntry { Gltf = gltf, Used = Time.unscaledTime, Claimed = Time.unscaledTime, Full = lodMesh != null ? full : null, Lod = lodMesh };
                 e.Mat = HdMaterial(id, albTex, nrmTex, maskTex, el, hollow, cacheKey.StartsWith("titan|"), aoTex);
+                if (!cacheKey.StartsWith("titan|")) TwoSided.Apply(e.Mat, id);   // single-layer shells: both faces (Client/TwoSided.cs)
                 e.Tex.Add(albTex); e.Tex.Add(nrmTex); e.Tex.Add(maskTex); e.Tex.Add(aoTex);
                 _hdLibs[cacheKey] = e;
                 EvictIdle();
