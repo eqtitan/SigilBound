@@ -1570,3 +1570,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: pick floor values against SceneGen.LaneValues (both sides of the hero mid-tone), not by eye; grep Core for a type name before adding one; after a kit re-export, swap in only the meshes you edited and check the SceneMeshes diff touches only them. Floors are painted from Core (FloorPaint) so `-- floors DIR` previews the shipped code; a real build is still the verdict (L004).
 - Related: L153, L154, L004
 - Evidence: unity/Assets/Sigilbound/Core/FloorPaint.cs; unity/Tests~/FloorTests.cs; unity/Tools~/scenery/make_props.py (post, crate)
+## L156 - "Element ground discs" under the Titan's targets were the breath's lava pools; the owner names what he sees, not the code
+- Status: open
+- Systems: vfx, titan, tests
+- Symptom: build 715 review asked to "remove the old element ground discs that still show under the heroes in the Titan fight". There is no element disc in the code any more (CharacterView: "No coloured element disc"), and the Titan's own tour shots (101-107) showed none.
+- Cause: the discs were SkillFx.LavaPool's flat decals (glow, two lava layers and a cracked crust) that the Heartfire breath leaves every 0.32 s along its sweep, so they sat under each hero it crossed. The tours shoot the breath mid-stream, before pools pile up under the team.
+- Fix: LavaPool now leaves low flames, embers and smoke (Bubbles without its ring decal); the crust texture is no longer built. The heal effect lost its two ground decals the same way (soft glow particles, a faint column, sparkles spiralling up). FloorTests reads both bodies and fails on any GroundFx in them.
+- Prevention: map an owner's words to the frame first (zoom the screenshot, match the texture: the cracked crust gave it away), then to the code; grep the effect calls that run during the moment shown, not the names the owner used. A tour that proves an effect is gone must shoot the moment after it, not only during it.
+- Related: L154, L004
+- Evidence: owner screenshot 21f0cab8 (build 715); unity/Assets/Sigilbound/Client/SkillFx.cs (LavaPool, Heal); unity/Tests~/FloorTests.cs

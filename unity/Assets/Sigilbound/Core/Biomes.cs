@@ -85,7 +85,7 @@ namespace Sigilbound.Core
             new Biome { Name = "stormcrown crag", Floor = FloorKind.Crag, FloorA = "#a0a29e", FloorB = "#4c5058", FloorC = "#eef2f6", Grass = "#5a6260", Grass2 = "#6a706c", Worn = "#7a7a74", Hill = "#4a5052", Rock = "#5a5e66", Bark = "#3a3430", Leaves = new[] { "#2e4a3a", "#3a5240" }, Tuft = "#6a7062", Cloth = "#4a5a7a", Sil = "#141c2c", Motes = "dust", MoteColor = "#e8f0ff", Stones = true, Pines = true, Style = "peaks", Storm = true, Vent = "dust", FogNear = 22, FogFar = 60, Clouds = 0.75f,
                         SkyTop = "#0c1424", SkyBottom = "#6a7a92", SceneGround = "#1a2030", SceneProp = "#c8dcff", Relief = 2.4f },
         };
-        public static readonly Biome Titan = new Biome { Name = "titan caldera", Grass = "#3a3436", Grass2 = "#463e3e", Worn = "#6a625e", Hill = "#332e30", Rock = "#2e2a2e", Bark = "#2a2222", Tuft = "#3a3030", Cloth = "#5a1a10", Sil = "#1e0c0a", Motes = "embers", MoteColor = "#ff7a2a", Style = "volcano", Storm = true, Vent = "lava", Clouds = 0.6f,
+        public static readonly Biome Titan = new Biome { Name = "titan caldera", Floor = FloorKind.Basalt, FloorA = "#62585a", FloorB = "#2a2224", FloorC = "#9a908a", Grass = "#3a3436", Grass2 = "#463e3e", Worn = "#6a625e", Hill = "#332e30", Rock = "#2e2a2e", Bark = "#2a2222", Tuft = "#3a3030", Cloth = "#5a1a10", Sil = "#1e0c0a", Motes = "embers", MoteColor = "#ff7a2a", Style = "volcano", Storm = true, Vent = "lava", Clouds = 0.6f,
                                                          SkyTop = "#1a0a0a", SkyBottom = "#c0401a", SceneGround = "#24100c", SceneProp = "#100606", Relief = 0f };
 
         public static int Count => Table.Length;

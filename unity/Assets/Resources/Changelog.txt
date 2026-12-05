@@ -5,6 +5,15 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | New arena floors, the Titan's crater and a night camp at Home
+new: The Black Fens, Storm Coast, Saltreach Harbor, Stormcrown Heights and Ember Groves have detailed floors: moss and mud, wet shingle, a cobbled quay, crag stone with snow, and grey ash with glowing cracks.
+change: Arena floors now fade into the ground stone by stone, with no hard edge, and stay light enough at dusk and night to see dark heroes.
+change: Saltreach Harbor has new boarded crates and rope-bound pier posts.
+change: The Titan fights on a volcanic floor of cracked basalt with glowing lava seams, inside a closed crater.
+change: The Titan's fire breath leaves the ground burning instead of flat glowing discs under your heroes.
+change: Healing shows as a soft green light and rising sparkles around the hero, with no ring on the ground.
+new: Home follows your time of day. At dusk and night your team gathers at a warm campfire with torches, under the moon.
+
 ## 2026-12-04 | Brighter battles and a new Sigil Forge
 change: Battles have a bright, warm key light, real shadows and a lighter floor, so heroes stand out.
 change: Dark heroes like Ulfgar, Morwenna and Vex keep a light edge and readable outfits at dusk and in dark lairs.

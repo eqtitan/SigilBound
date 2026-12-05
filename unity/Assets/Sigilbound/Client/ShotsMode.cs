@@ -238,7 +238,7 @@ namespace Sigilbound.Client
                 ShotLog($"arena {GameData.Chapters[c]}");
                 yield return Shot($"arena-{c + 1}");
             }
-            Arena.Build(0, false);
+            Arena.Build(0, false, home: true);
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
             Go(ScreenId.Home);
 
@@ -1727,13 +1727,14 @@ namespace Sigilbound.Client
                 Go(ScreenId.Intro);
                 yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
 
-                // Home at night (the edge glow on Ulfgar, Morwenna and Vex), then by day.
-                foreach (var (tag, utc) in new[] { ("home", new DateTime(2026, 11, 29, 3, 0, 0, DateTimeKind.Utc)), ("home-day", new DateTime(2026, 11, 29, 17, 0, 0, DateTimeKind.Utc)) })
+                // Home at night (the warm camp: fire, torches, moon rim; HomeCampRules), by day, and at dusk.
+                foreach (var (tag, utc) in new[] { ("home", new DateTime(2026, 11, 29, 3, 0, 0, DateTimeKind.Utc)), ("home-day", new DateTime(2026, 11, 29, 17, 0, 0, DateTimeKind.Utc)), ("home-dusk", new DateTime(2026, 11, 29, 21, 40, 0, DateTimeKind.Utc)) })
                 {
                     SkySun.FixedUtc = utc; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "layout-tour";
-                    CloseModal(); Go(ScreenId.Home); Arena.Build(0, false); _lineupKey = "";
+                    CloseModal(); Go(ScreenId.Home); Arena.Build(0, false, home: true); _lineupKey = "";
                     yield return new WaitForSecondsRealtime(8f);
                     LogTeam(tag);
+                    ShotLog($"SBCAMP {tag} {(HomeCamp.Summary.Length > 0 ? HomeCamp.Summary : "none")}");
                     yield return Shot(tag);
                 }
 #if !SB_STORE

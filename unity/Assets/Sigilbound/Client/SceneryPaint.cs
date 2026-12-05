@@ -332,12 +332,13 @@ namespace Sigilbound.Client
                             float tone = 0.85f + 0.3f * VNoise(Mathf.Floor(gx), Mathf.Floor(gz), 73);
                             c = L(c, L(rock * 0.6f, rock * tone, tile), Smooth(1.25f, 0.6f, e) * 0.85f);
                         }
-                        if (floor != Sigilbound.Core.FloorKind.None)
-                        {
-                            var f = Sigilbound.Core.FloorPaint.Texel(floor, wx, wz, new Sigilbound.Core.FloorRgb(c.r, c.g, c.b), new Sigilbound.Core.FloorRgb(fa.r * lift, fa.g * lift, fa.b * lift),
-                                                                     new Sigilbound.Core.FloorRgb(fb.r * lift, fb.g * lift, fb.b * lift), new Sigilbound.Core.FloorRgb(fc.r * lift, fc.g * lift, fc.b * lift));
-                            c = new Color(f.R, f.G, f.B, 1);
-                        }
+                    }
+                    // the battle floor: near the ring, or over the whole field for a wide floor (the Titan's basalt)
+                    if (floor != Sigilbound.Core.FloorKind.None && (e < 2.2f || Sigilbound.Core.FloorPaint.Wide(floor)))
+                    {
+                        var f = Sigilbound.Core.FloorPaint.Texel(floor, wx, wz, new Sigilbound.Core.FloorRgb(c.r, c.g, c.b), new Sigilbound.Core.FloorRgb(fa.r * lift, fa.g * lift, fa.b * lift),
+                                                                 new Sigilbound.Core.FloorRgb(fb.r * lift, fb.g * lift, fb.b * lift), new Sigilbound.Core.FloorRgb(fc.r * lift, fc.g * lift, fc.b * lift));
+                        c = new Color(f.R, f.G, f.B, 1);
                     }
                     if (waterZ > 0) c = L(c, wet, Smooth(waterZ - 3f, waterZ - 0.5f, wz));
                     c *= (0.94f + 0.12f * Fbm(wx * 3, wz * 3, 83, 2)) * tint;

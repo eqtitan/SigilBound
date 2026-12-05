@@ -158,7 +158,7 @@ namespace Sigilbound.Client
             Clear();
             App.CloseModal();
             BattleLayout.Ring = 1; _maxWidth = 1; // the menus' arena: the classic ring
-            App.Arena.Build(Mathf.Min(Chapters.Length - 1, G.S.cleared / StagesPerChapter), false);
+            App.Arena.Build(Mathf.Min(Chapters.Length - 1, G.S.cleared / StagesPerChapter), false, home: true);
             App.Arena.FrameMenu();
             App.Go(to);
         }

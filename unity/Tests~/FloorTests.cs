@@ -74,6 +74,44 @@ static class FloorTests
         check(SceneMeshes.Box("crate").Tris >= 500 && SceneMeshes.Box("crate").Tris <= 1000 && SceneMeshes.Box("post0").Tris >= 400 && SceneMeshes.Box("post1").Tris <= 700,
               $"harbor props: a boarded, braced crate ({SceneMeshes.Box("crate").Tris} tris) and banded, roped pier posts ({SceneMeshes.Box("post0").Tris} tris)");
 
+        // the Titan arena (owner, build 715 review): a volcanic floor over the whole field, live seams in it, the crater
+        // closed behind the camera, no lava-pool discs under the heroes; the heal effect has no ground disc
+        var tb = Biomes.Of(0, true);
+        int seams = 0, all = 0;
+        for (float x = -40; x <= 40; x += 0.25f) for (float z = -40; z <= 40; z += 0.25f)
+            {
+                var c = FloorPaint.Texel(tb.Floor, x, z, ground, D(tb.FloorA), D(tb.FloorB), D(tb.FloorC)); all++;
+                if (c.R > 0.5f && c.R > c.B * 2.5f) seams++;
+            }
+        double glowing = seams / (double)all;
+        check(tb.Floor == FloorKind.Basalt && FloorPaint.Wide(tb.Floor) && glowing > 0.004 && glowing < 0.08, $"Titan arena: basalt over the whole field with live lava seams ({glowing:P1} of it glowing)");
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
+        if (root != null)
+        {
+            string Src(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
+            string Body(string s, string head) { int a = s.IndexOf(head); if (a < 0) return ""; int b = s.IndexOf("\n        }", a); return s.Substring(a, b - a); }
+            var sc = Src("Scenery.cs"); var fx = Src("SkillFx.cs");
+            check(sc.Contains("\"CalderaBack\"") && !sc.Contains("\"LavaVein\"") && sc.Contains("FloorPaint.Wide(th.Floor) ? WideFloorPx"), "Titan arena: the crater closes behind the camera, no flat lava strips, the field is painted sharp");
+            check(!Body(fx, "public void LavaPool(").Contains("GroundFx") && !Body(fx, "public void Heal(").Contains("GroundFx"), "Titan breath and heals: no flat discs on the ground (flames, glow and sparkles instead)");
+        }
+
+        // Home follows the real clock (owner, build 715 review): a warm camp at night, a small one at dusk, none by day; the fire
+        // sits low on the screen under the team's feet, the torches past the widest lineup, the moon behind the team
+        check(HomeCampRules.Of(new SceneLight { Mood = Mood.Night, Night = true }) == HomeCampRules.Kind.Night && HomeCampRules.Of(new SceneLight { Mood = Mood.Dusk }) == HomeCampRules.Kind.Dusk
+              && HomeCampRules.Of(new SceneLight { Mood = Mood.Day }) == HomeCampRules.Kind.None && HomeCampRules.FireIntensity(HomeCampRules.Kind.Night) > HomeCampRules.FireIntensity(HomeCampRules.Kind.Dusk),
+              "Home camp: night is the warm camp, dusk a smaller one, day none");
+        double feet = HomeCampRules.ScreenY(0, HomeLayout.LineupNearZ), flameTop = HomeCampRules.ScreenY(HomeCampRules.FireFlameTop, HomeCampRules.Fire[2]), fireBase = HomeCampRules.ScreenY(0, HomeCampRules.Fire[2]);
+        check(flameTop > feet && fireBase < 0.86 && HomeCampRules.TorchX > HomeLayout.LineupHalfW && HomeCampRules.MoonYaw == 180f,
+              $"Home camp: the fire shows under the team's feet (flame top {flameTop:0.00} below feet {feet:0.00}, base {fireBase:0.00}), torches past the lineup, the moon behind the team");
+        if (root != null)
+        {
+            string Src2(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
+            var ar = Src2("Arena.cs");
+            check(ar.Contains("HomeCamp.Build(_scenery.transform, li, tier)") && ar.Contains("(home ? \"|home\" : \"\")") && Src2("App.cs").Contains("home: true") && Src2("BattleController.cs").Contains("home: true"),
+                  "Home camp: built for Home only (battles in the same chapter never get it), kept with the menu arena");
+        }
+
         // the least floor value at dusk and night, on every campaign stage
         var dim = new List<string>();
         double minDark = 116 * Math.Pow(FloorPaint.MinLitDark, 1.0 / 3) - 16 - 0.5;
@@ -103,7 +141,7 @@ static class FloorTests
     {
         Directory.CreateDirectory(dir);
         const int N = 512;
-        foreach (var b in Enumerable.Range(0, Biomes.Count).Select(Biomes.ByIndex).Where(b => b.Floor != FloorKind.None))
+        foreach (var b in Enumerable.Range(0, Biomes.Count).Select(Biomes.ByIndex).Append(Biomes.Of(0, true)).Where(b => b.Floor != FloorKind.None))
         {
             var px = new byte[N * N * 3];
             FloorRgb g1 = D(b.Grass) * (1 / 0.9f), worn = D(b.Worn), a = D(b.FloorA), bb = D(b.FloorB), cc = D(b.FloorC);

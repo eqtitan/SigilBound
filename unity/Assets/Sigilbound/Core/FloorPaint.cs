@@ -16,7 +16,7 @@ using System;
 
 namespace Sigilbound.Core
 {
-    public enum FloorKind { None, Forge, Quay, Shingle, Crag, Ash, Mire }
+    public enum FloorKind { None, Forge, Quay, Shingle, Crag, Ash, Mire, Basalt }
 
     public struct FloorRgb
     {
@@ -69,6 +69,7 @@ namespace Sigilbound.Core
                 case FloorKind.Crag: r = Crag(x, z, ground, a, b, c); break;
                 case FloorKind.Ash: r = Ash(x, z, ground, a, b, c); break;
                 case FloorKind.Mire: r = Mire(x, z, ground, a, b, c); break;
+                case FloorKind.Basalt: return Basalt(x, z, a, b, c);   // the whole field, no fade (Wide)
                 default: return ground;
             }
             return FloorRgb.Lerp(r, ground, Smooth(EdgeIn, EdgeOut, MathF.Max(MathF.Abs(x), MathF.Abs(z))));
@@ -254,6 +255,26 @@ namespace Sigilbound.Core
             c = c + new FloorRgb(0.08f, 0.09f, 0.08f) * rim * (1 - pool);
             float cov = 1 - Smooth(0.25f, 0.8f, Fade(x, z) + (Fbm(x * 1.3f, z * 1.3f, 397, 3) - 0.5f) * 0.45f);
             return FloorRgb.Lerp(ground, c, cov);
+        }
+
+        // ---------- the Titan caldera: cooled basalt plates split by glowing lava seams, ash dust, the whole field ----------
+        // Owner, build 715 review: "a proper volcanic arena floor" (it was a flat grey void). Painted over all 90 m (Wide), so
+        // there is no patch and no fade: the high Titan cameras see far past 14 m.
+        public static bool Wide(FloorKind k) => k == FloorKind.Basalt;
+        static FloorRgb Basalt(float x, float z, FloorRgb rock, FloorRgb dark, FloorRgb ash)
+        {
+            Cells(x, z, 1.7f, 421, 0.9f, out float f1, out float f2, out int ix, out int iz, out _, out _);
+            float edge = (f2 - f1) * 0.5f + (Fbm(x * 3f, z * 3f, 423, 2) - 0.5f) * 0.05f;
+            float h = Hash(ix, iz, 425);
+            FloorRgb c = rock * (0.78f + 0.32f * h) * (0.86f + 0.24f * Fbm(x * 1.4f, z * 1.4f, 427, 3));
+            if (Fbm(x * 7f, z * 7f, 429, 2) > 0.7f) c = c * 0.8f;                                             // vesicles and pits
+            c = c * (0.75f + 0.25f * Smooth(0.04f, 0.25f, edge));                                            // plates dip toward the seams
+            c = FloorRgb.Lerp(c, ash, Smooth(0.58f, 0.72f, Fbm(x * 0.25f + 3f, z * 0.25f, 431, 4)) * 0.55f);   // drifts of pale ash
+            float hot = Smooth(0.42f, 0.56f, Fbm(x * 0.12f + 9f, z * 0.12f, 433, 3));                         // live seams in broad bands
+            float seam = 1 - Smooth(0.03f, 0.075f, edge), core = 1 - Smooth(0.008f, 0.03f, edge);
+            c = FloorRgb.Lerp(c, dark * 0.6f, seam);                                                          // the cooled lip
+            c = FloorRgb.Lerp(c, FloorRgb.Lerp(Ember, new FloorRgb(1f, 0.72f, 0.3f), core * 0.6f), core * hot);   // molten in the hot bands
+            return c;
         }
 
         // ---------- noise (the hash and value noise of Client/SceneryPaint) ----------
