@@ -350,8 +350,8 @@ export function simulate(id, opts = {}) {
   const file = opts.glb || path.join(HERE, "heroes_hd", `SB_Hero_${id}_HD.glb`);
   const h = loadAllPrims(file), alb = albedoOf(file), rig = buildRig(h, id, opts);
   const clips = opts.clips || clipsFor(id), views = opts.views || ["back", "battle_l", "front"], S = opts.size || 260;
-  const clipLen = Object.fromEntries(readGlb(path.join(HERE, "ubc_anims.glb")).animations.map((a) => [a.name, 0]));
-  const R = readGlb(path.join(HERE, "ubc_anims.glb")); for (const a of R.animations) { let m = 0; for (const s of a.samplers) { const t = R.acc(s.input); m = Math.max(m, t[t.length - 1]); } clipLen[a.name] = m; }
+  const clipLen = Object.fromEntries(readGlb(process.env.SB_ANIMS || path.join(HERE, "ubc_anims.glb")).animations.map((a) => [a.name, 0]));
+  const R = readGlb(process.env.SB_ANIMS || path.join(HERE, "ubc_anims.glb")); for (const a of R.animations) { let m = 0; for (const s of a.samplers) { const t = R.acc(s.input); m = Math.max(m, t[t.length - 1]); } clipLen[a.name] = m; }
   // camera: fixed per hero from the bind-pose bounds (so every frame of every clip uses one framing)
   let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let v = 0; v < h.nv; v++) for (let c = 0; c < 3; c++) { const x = h.P[v * 3 + c]; if (x < mn[c]) mn[c] = x; if (x > mx[c]) mx[c] = x; }
   const height = Math.max(0.6, mx[1]); const ctr = [0, height * 0.5, 0], rad = Math.max(height * 0.62, 0.55);

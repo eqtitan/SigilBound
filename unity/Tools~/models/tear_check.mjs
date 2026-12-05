@@ -126,7 +126,7 @@ function sample(c, t) {
 let REF = null;
 function ref() {
   if (REF) return REF;
-  const j = readGlb(path.join(HERE, "ubc_anims.glb")), { p } = paths(j);
+  const j = readGlb(process.env.SB_ANIMS || path.join(HERE, "ubc_anims.glb")), { p } = paths(j);   // SB_ANIMS: another clip library (a branch with new clips)
   // clip channels keyed by the path BELOW the glTF root node, as Unity's curve paths ("Armature/pelvis/...")
   const rel = (i) => p[i].join("/");
   const rest = {}; j.nodes.forEach((n, i) => { rest[n.name] = nodeTrs(n); });
