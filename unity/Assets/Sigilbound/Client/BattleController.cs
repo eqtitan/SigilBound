@@ -1512,11 +1512,16 @@ namespace Sigilbound.Client
         // height grows when the footer stacks (the switches over the buttons on narrow screens).
         void ShowResults(string title, ResultsSpec spec)
         {
-            float w = UiLayout.ModalWidth(Ui.SafeContent().width, App.WideModalW) - 32, tap = Mathf.Max(44, Ui.Tap);
+            float tap = Mathf.Max(44, Ui.Tap), maxW = UiLayout.ResultsMaxW(Ui.FullW, tap, Ui.Landscape);
+            float w = UiLayout.ModalWidth(Ui.SafeContent().width, maxW) - 32;
             var foot = UiLayout.ResultsFooter(new Box(0, 0, w, 400), ToggleCount, spec.Buttons.Count, tap);
             float extra = foot.Height - tap + (spec.Note != null ? 18 : 0);
-            float h = Ui.Landscape ? Mathf.Min(Ui.H - 24, ResultsHeight + extra) : Mathf.Min(Ui.H - 40, 420 + extra + allyCount * 54);
-            App.Modal(title, h, r => DrawResults(r, spec), App.WideModalW);
+            // Portrait: the card is as tall as what it holds (modal chrome 72, the banner and tag lines, the rewards strip, one
+            // 56-unit row per hero, the footer), so it no longer leaves a tall empty band above the switches (FTUE review) and,
+            // centred, keeps clear of the battle HUD at the top.
+            float portraitH = UiLayout.ResultsPortraitH(allyCount, foot.Height, spec.Note != null);
+            float h = Ui.Landscape ? Mathf.Min(Ui.H - 24, ResultsHeight + extra) : Mathf.Min(Ui.H - 40, portraitH);
+            App.Modal(title, h, r => DrawResults(r, spec), maxW);
         }
         int allyCount => _b?.Allies.Count ?? 4;
 
@@ -1601,10 +1606,10 @@ namespace Sigilbound.Client
                     if (!Portraits.Thumb(crest, u.Template.Id, rar)) Ui.ElementBadge(crest, u.El, rar);
                     if (!u.Alive) { Ui.Round(crest, new Color(0, 0, 0, 0.55f), null, Mathf.RoundToInt(crest.width / 2)); Icons.Draw(new Rect(crest.center.x - 9, crest.center.y - 9, 18, 18), Icon.Skull, Palette.Bad); }
                     float tx = crest.xMax + 8, tw = row.width * 0.42f;
-                    Ui.Text(new Rect(tx, row.y + 2, tw, rh * 0.5f), u.Template.ShortName + (u == mvp ? "  " + Ui.ColorTag("MVP", Palette.Gold) : ""), 13, u.Alive ? Palette.Text : Palette.Dim, FontStyle.Bold, TextAnchor.LowerLeft);
+                    Ui.Text(new Rect(tx, row.y + 2, tw, rh * 0.5f - 3), u.Template.ShortName + (u == mvp ? "  " + Ui.ColorTag("MVP", Palette.Gold) : ""), 13, u.Alive ? Palette.Text : Palette.Dim, FontStyle.Bold, TextAnchor.LowerLeft);
                     var phs = u.Ally ? G.HeroByUid(u.HeroUid) : null; bool pcap = phs != null && phs.level >= MaxLevelFor(phs.stars);
                     long pgain = phs != null && win && reward != null ? XpGained(u, reward.Xp) : 0;
-                    Ui.Text(new Rect(tx, row.y + rh * 0.5f, tw, rh * 0.5f - 2), levelled ? Ui.ColorTag($"Level Up! Lv {up.Value.level}", Palette.Good) : pcap ? $"Lv {phs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : pgain > 0 ? $"Lv {u.Level} · +{Ui.Fmt(pgain)} XP" : $"Lv {u.Level}", 11, Palette.Hex("#c9b896"), FontStyle.Normal, TextAnchor.UpperLeft);
+                    Ui.Text(new Rect(tx, row.y + rh * 0.5f + 1, tw, rh * 0.5f - 3), levelled ? Ui.ColorTag($"Level Up! Lv {up.Value.level}", Palette.Good) : pcap ? $"Lv {phs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : pgain > 0 ? $"Lv {u.Level} · +{Ui.Fmt(pgain)} XP" : $"Lv {u.Level}", 11, Palette.Hex("#c9b896"), FontStyle.Normal, TextAnchor.UpperLeft);
                     if (u == mvp) Icons.Draw(new Rect(crest.xMax - 12, crest.y - 4, 14, 14), Icon.Crown, Palette.Gold);
                     float sx = tx + tw + 6, sw = row.xMax - 10 - sx;
                     Icons.Draw(new Rect(sx, row.y + 6, 13, 13), Icon.Sword, Palette.Bad);
