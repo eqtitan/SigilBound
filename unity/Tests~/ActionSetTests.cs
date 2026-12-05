@@ -1,4 +1,4 @@
-// Action sets by rarity (docs/sigilbound/ACTION_SETS.md; owner direction 2026-12-05: "as the rarity goes up the more unique and
+// Action sets by rarity (docs/sigilbound/standards/ACTION_SETS.md; owner direction 2026-12-05: "as the rarity goes up the more unique and
 // dynamic the actions should be"). A RATCHET for now: each number below is today's (2026-12-05 audit); a change that makes a tier
 // less unique fails, and each rollout step lowers the number in the same change. The tier rules become hard gates once a tier is
 // complete (Legendary first). `dotnet run -c Release -- actionsets` prints the table.
