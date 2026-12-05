@@ -200,3 +200,11 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/accessories/SB_Acc_hells_puzzle*` | Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild) | Sigilbound (project art) |
 | `Resources/Scenery/Landmarks/*.bytes` | Image-to-3D scenery landmarks (campaign scenes, 2026-11-28) | Hero and Titan meshes made with TRELLIS by Microsoft (MIT licence) from the project's own art |
 | `(code) Core/SpringSolver.cs` | Spring bones (code) | Spring bones after UniVRM by the VRM Consortium (MIT licence) |
+
+## Maelis Deepcurrent (regenerated from his portrait, 2026-12-05)
+
+His body (A-pose, no weapon) and trident images were generated with Google's Gemini image model (`gemini-2.5-flash-image`,
+his own portrait card as the reference) and turned into meshes with fal.ai **`fal-ai/trellis`** (TRELLIS, Microsoft,
+**MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_maelis.sh`); the scale skirt (a swatch
+cut from his own body image) and the tail are built in code. Prompts, images, cut-outs and raw meshes are in
+`unity/Tools~/artgen/sources/maelis/`. The model is the project's own art.
