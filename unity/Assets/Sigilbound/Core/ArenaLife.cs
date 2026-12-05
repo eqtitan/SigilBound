@@ -111,7 +111,7 @@ namespace Sigilbound.Core
             },
             ["amethyst badlands"] = new LifeSpec
             {
-                Props = new[] { ("crystal0", 2), ("crystal1", 2), ("rock2", 2), ("debris1", 1) },
+                Props = new[] { ("rock2", 3), ("rock0", 2), ("debris1", 1), ("debris0", 1) },   // no crystal props (their glow part rendered black); the biome scatter has crystals
                 Plants = new[] { ("heather", 2), ("tuft1", 2) },
                 Critters = new[] { (CritterKind.Butterfly, 3), (CritterKind.Hawk, 1) },
             },
