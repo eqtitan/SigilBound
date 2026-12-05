@@ -6,6 +6,7 @@
 // prop's head (the farthest end, or for a prop held mid-shaft the wider end).
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Sigilbound.Core
 {
@@ -13,7 +14,7 @@ namespace Sigilbound.Core
     {
         // Opt-in by hero (only heroes whose held prop is long enough to cut the floor when they fall). Add a hero here when its
         // death frames show the prop through the ground.
-        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune" };
+        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn" };
 
         public const double MinFar = 0.22, MinReach = 0.5, Fade = 0.35, FloorClear = 0.03;
         public const int MinVerts = 40;
@@ -34,6 +35,9 @@ namespace Sigilbound.Core
         };
         public const double FlyTime = 0.7, FlyUp = 1.6, FlyOut = 0.6;
         public static bool HasAccessories(string heroId) => heroId != null && Accessories.ContainsKey(heroId);
+        // Every accessory bone the layer moves on purpose (the tear check leaves their pieces out of its loose and sunk counts:
+        // a falcon that flies off is meant to leave the body; build 6f6d5ce4 counted it as 550 loose vertices).
+        public static readonly HashSet<string> MovedBones = new HashSet<string>(Accessories.Values.SelectMany(a => a.Select(x => x.bone)));
 
         // The flight: how far up and out the perched animal is (metres, at hero scale 1) and its size (1 to 0) at progress k (0..1).
         public static (double up, double outward, double size) Flight(double k)
