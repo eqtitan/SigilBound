@@ -490,6 +490,9 @@ namespace Sigilbound.Client
             float stageY = area.y + y - _scroll.y;
             _heroStage = NdcBox(area.x + 8, stageY + 4, area.xMax - 8, stageY + stage - 28);
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
+            // Close-up (owner, #107 sheet: "Ashmira could use a close-up"): face and torso fill the stage; again for the full body.
+            // Top right of the stage, under the stars line, outside the hero's tap box (App.UpdateHeroViewer).
+            if (!HeroPresentationOff && Ui.Button(new Rect(Ui.W - Pad - 128, y + 26, 128, tap), _heroClose ? "Full body" : "Close-up", Ui.Kind.Chip, 13)) ToggleHeroClose();
             y += stage;
             Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth

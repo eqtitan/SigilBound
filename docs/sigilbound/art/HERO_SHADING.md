@@ -65,6 +65,10 @@ except what it already dropped (normal maps, metal reflection).
      (`Arena.ClearStage`, own restore list), because the low camera otherwise looks straight into the menu forest
      (run 47457182556: a bush read as a lump behind Vex and Ulfgar; L167);
    - turntable: after 8 s untouched the hero turns at 12 deg/s; a touch stops it; off with Reduce motion.
+   - close-up: a Close-up button frames face and torso (owner, #107 sheet); the card is only 20% element-tinted and the
+     halo 35% toward white, so a hero dressed in their element colour (Vex) separates from it (L169).
+   - dark paint (all screens): near-black albedo is lifted toward linear 0.032 by a pure gain (at most x2.4, hue kept) and
+     dark pixels get a stronger rim and kicker (`kDarkFloor`, `kDarkGainMax`, `kDarkLo`/`kDarkHi`, `kDarkRim`; L169).
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
 `kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`).

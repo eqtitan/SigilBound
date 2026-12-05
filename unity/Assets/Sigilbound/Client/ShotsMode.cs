@@ -1335,6 +1335,13 @@ namespace Sigilbound.Client
                     }
                 }
                 ShadeBefore(false, pmats);
+                // The page's close-up (face and torso), front again; the Mythical showcase and the darkest hero at twice the
+                // screen size so the owner's sheet shows full detail (owner, #107 sheet).
+                if (pv != null) pv.transform.Rotate(0, 180, 0, Space.World);
+                _heroClose = true;
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot($"shade-{id}-page-close", id == "ashmira" || id == "vex" ? 2 : 1);
+                _heroClose = false;
                 // alone on the arena: menu 3/4 close view and the battle camera's distance
                 _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
                 Go(ScreenId.Home);
@@ -2131,11 +2138,11 @@ namespace Sigilbound.Client
             ShotLog($"SBBOUNDS {shot} head={hy:0.00}/{hx:0.00} top={top:0.00} wide={wide:0.00} " + (why == null ? "ok" : "BAD " + why));
         }
 
-        IEnumerator Shot(string name)
+        IEnumerator Shot(string name, int superSize = 1)
         {
             yield return new WaitForSecondsRealtime(0.8f);
             yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            var tex = superSize > 1 ? ScreenCapture.CaptureScreenshotAsTexture(superSize) : ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
                 _shotCount++;

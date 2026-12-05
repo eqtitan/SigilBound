@@ -1700,3 +1700,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: any upright transparent quad that meets the ground (backdrops, glows, banners) fades out toward its ground line, worked out from its centre height and size; check a backdrop at the camera angle that will see it, in a real build frame.
 - Related: L167, L161, L059
 - Evidence: Client/App.HeroCamera.cs CardTexture, RadialTexture, GroundFade; smoke run 47471068218 shade-*-page-*-after shots
+
+## L169 - A dark hero in their own element colour vanished: same-hue backdrop and near-black paint
+- Status: open
+- Systems: hero-models, ui
+- Symptom: owner verdict on #107's sheet (run 47479973013): "Can't really see vex." Vex's near-black navy robe sat in a strong purple halo and card (his element is Shadow) on the hero page, and was a dark shape on dark ground in battle; the shading upgrade's rim and kicker were not enough.
+- Cause: the page backdrop was tinted by the hero's element, which is also the colour most heroes wear, so figure and ground shared a hue; the robe's albedo is near black (linear luminance about 0.01-0.02), so lighting it harder barely moves it, and the element rim was the same strength on dark and light paint. Whole-atlas albedo averages could not pick the dark heroes out (empty atlas space reads black; Vex was not in the darkest 22 of 160).
+- Fix: ShadeHero lifts near-black albedo toward a floor by a pure gain (kDarkFloor 0.032, at most x2.4, faded out by luminance 0.07), so hue and saturation stay; dark pixels get x(1 + 1.3) rim and kicker. The page card is lighter and only 20% element-tinted, the halo is 35% toward white, the kicker is mostly white and stronger. A Close-up button frames face and torso (owner: "Ashmira could use a close-up"); the tour shoots it, at twice the screen size for Ashmira and Vex. Open until the owner approves the new sheet.
+- Prevention: a backdrop behind a character never takes the character's own dominant hue at full strength; judge readability on the darkest hero in the roster, on the page and in battle; lift dark paint with a gain, not an add, so colours keep their hue; do not pick "dark heroes" from atlas averages.
+- Related: L164, L167
+- Evidence: Client/Shaders/SigilCharacterPainted.shader ShadeHero (kDark*); Client/App.HeroCamera.cs; smoke run 47479973013 shade-vex-* shots

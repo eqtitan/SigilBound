@@ -175,6 +175,12 @@ Shader "Sigilbound/CharacterPainted"
             static const float kRimGain = 1.15;        // the narrower band, kept out of crevices, needs a little more to read as before
             static const float kMetalSpec = 2.0;       // strength of the painted metal highlight
             static const float kMetalLift = 0.6;       // how far the metal highlight colour is lifted toward sqrt(albedo)
+            // Dark paint (owner, #107 sheet: "can't really see Vex"): near-black albedo is raised toward a floor by a pure gain,
+            // so hue and saturation stay (a purple robe stays purple, only lighter), and dark pixels get a stronger rim and kicker.
+            static const float kDarkFloor = 0.032;     // linear luminance a near-black pixel is lifted toward (about sRGB 0.2)
+            static const float kDarkGainMax = 2.4;     // the most a pixel is brightened (pure black stays black: a gain, not an add)
+            static const float kDarkLo = 0.012, kDarkHi = 0.07;   // luminance band where "dark" fades out (linear)
+            static const float kDarkRim = 1.3;         // extra rim and kicker on fully dark pixels (x(1 + kDarkRim))
 
             // Hue (0..1), saturation, value of a gamma-space colour (branchless, Sam Hocevar's form).
             float3 Hsv(float3 c)
@@ -189,6 +195,10 @@ Shader "Sigilbound/CharacterPainted"
             float3 ShadeHero(Varyings i, float4 base, float4 mask, float4 nRaw, float3 n0, float3 t, float3 b, float3 v,
                              float3 albedo, float metal, float smooth, float ao, float texelsPerPixel, float edgeAA, Light light)
             {
+                // --- dark paint lift: a gain toward kDarkFloor, strongest on near-black, gone by kDarkHi ---
+                float lum0 = dot(albedo, float3(0.2126, 0.7152, 0.0722));
+                float darkness = 1.0 - smoothstep(kDarkLo, kDarkHi, lum0);
+                albedo *= lerp(1.0, clamp(kDarkFloor / max(lum0, 1e-4), 1.0, kDarkGainMax), darkness);
                 // --- material guesses from the painted albedo (gamma space, as an artist would judge the colour) ---
                 float3 hsv = Hsv(sqrt(saturate(albedo)));
                 float hueRed = min(hsv.x, 1.0 - hsv.x);  // distance from red on the hue wheel (0..0.5)
@@ -276,9 +286,9 @@ Shader "Sigilbound/CharacterPainted"
                 col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
                 float rim = smoothstep(0.55 - edgeAA, 0.93 + edgeAA, 1.0 - nv) * rimSoft * (0.4 + 0.6 * saturate(nRim.y + 0.4)) * rimLit * ao;
-                col += _RimColor.rgb * _Rim * rim * kRimGain;
+                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + kDarkRim * darkness);
                 float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * ao;
-                col += _SigilKickColor.rgb * kick * (0.45 + 0.55 * albedo);
+                col += _SigilKickColor.rgb * kick * (0.45 + 0.55 * albedo) * (1.0 + kDarkRim * darkness);
                 col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft);
 
                 col += _GlowColor.rgb * mask.b;

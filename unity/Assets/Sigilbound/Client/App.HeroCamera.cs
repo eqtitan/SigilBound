@@ -25,6 +25,8 @@ namespace Sigilbound.Client
         Vector4? _heroStage;
         string _heroFitKey = "";
         float _studio, _heroTouchT, _heroTurn;
+        bool _heroClose;   // the page's close-up: face and torso fill the stage (DrawHero's button; owner, #107 sheet)
+        const float CloseFrom = 0.42f;   // the close-up frames from this share of the hero's height up to the head top
         GameObject _heroHalo, _heroPool, _heroCard;
         public const float HeroStageH = 330f;          // DrawHero's 3D strip height (layout units)
         const float HeroClearRadius = 4.7f;            // x hero scale: scenery hidden around the hero on the page (7 m at 1.5)
@@ -34,6 +36,8 @@ namespace Sigilbound.Client
         static readonly int StudioId = Shader.PropertyToID("_SigilStudio"), KeyDirId = Shader.PropertyToID("_SigilKeyDir"),
             KeyColId = Shader.PropertyToID("_SigilKeyColor"), KickDirId = Shader.PropertyToID("_SigilKickDir"), KickColId = Shader.PropertyToID("_SigilKickColor");
 
+        public void ToggleHeroClose() { _heroClose = !_heroClose; _heroTouchT = Time.unscaledTime; }
+
         bool HeroPage => Screen == ScreenId.Hero && _lineup.Count == 1 && _lineup[0] && !HeroPresentationOff && !_shotNoUi;
 
         // Called first thing in UpdateTeamCamera; true when the hero page owns the camera this frame.
@@ -42,21 +46,22 @@ namespace Sigilbound.Client
             bool on = HeroPage && Arena != null && !Arena.Covered;
             UpdateStudioLight(on);
             UpdateBackdrop(on);
-            if (!on || _heroStage == null) { _heroFitKey = ""; if (Arena != null) Arena.ClearStage(null, default, 0, 0); return false; }
+            if (!on || _heroStage == null) { _heroFitKey = ""; if (!on) _heroClose = false; if (Arena != null) Arena.ClearStage(null, default, 0, 0); return false; }
             var v = _lineup[0];
             var b = _heroStage.Value;
             float scale = v.transform.lossyScale.y;
             float top = v.HeadTop ? Mathf.Max(0.8f, (v.HeadTop.position.y - v.transform.position.y) * 1.14f) : 1.8f * scale;
             float aspect = Arena.Cam.aspect;
             var p = v.Home;
-            string key = $"{_lineupKey}|{b.x:0.000}|{b.y:0.000}|{b.z:0.000}|{b.w:0.000}|{aspect:0.000}|{top:0.00}";
+            string key = $"{_lineupKey}|{b.x:0.000}|{b.y:0.000}|{b.z:0.000}|{b.w:0.000}|{aspect:0.000}|{top:0.00}|{_heroClose}";
             if (key != _heroFitKey || !Arena.TeamView.HasValue)
             {
                 if (!_heroFitKey.StartsWith(_lineupKey + "|")) _heroTouchT = Time.unscaledTime;   // a new hero: the turntable waits again
                 _heroFitKey = key;
-                float w = 0.55f * scale;   // room for the turntable: arms and weapons swing out
+                float w = (_heroClose ? 0.36f : 0.55f) * scale;   // room for the turntable: arms and weapons swing out
+                float bottom = _heroClose ? top * CloseFrom : 0f;  // close-up: from the waist to the head top
                 var pts = new List<V3>();
-                foreach (float k in new[] { -w, w }) { pts.Add(new V3(p.x + k, 0, p.z)); pts.Add(new V3(p.x + k, top, p.z)); }
+                foreach (float k in new[] { -w, w }) { pts.Add(new V3(p.x + k, bottom, p.z)); pts.Add(new V3(p.x + k, top, p.z)); }
                 var view = BattleLine.Fit(pts, 0, HeroPitch, HeroFov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
                 Arena.TeamView = (Arena.ToUnity(view.Eye), Arena.ToUnity(view.Target), HeroFov);
             }
@@ -74,7 +79,8 @@ namespace Sigilbound.Client
             Shader.SetGlobalVector(KeyDirId, new Vector3(-0.5f, 0.7f, -0.55f).normalized);       // upper left, in front of the hero
             Shader.SetGlobalColor(KeyColId, new Color(1.0f, 0.95f, 0.86f) * 1.35f);
             Shader.SetGlobalVector(KickDirId, new Vector3(0.6f, 0.45f, 0.75f).normalized);       // behind, right, above
-            Shader.SetGlobalColor(KickColId, Color.Lerp(new Color(0.78f, 0.86f, 1f), el, 0.35f) * 1.9f * _studio);
+            // Mostly white, a little element: a purple hero in a purple field needs a pale edge to separate (owner: "can't really see Vex").
+            Shader.SetGlobalColor(KickColId, Color.Lerp(new Color(0.82f, 0.88f, 1f), el, 0.22f) * 2.4f * _studio);
         }
 
         void UpdateBackdrop(bool on)
@@ -108,10 +114,12 @@ namespace Sigilbound.Client
             _heroPool.transform.position = v.Home + Vector3.up * 0.015f;
             _heroPool.transform.rotation = Quaternion.Euler(90, 0, 0);
             _heroPool.transform.localScale = Vector3.one * 2.4f * scale;
-            // Dark heroes (Vex, Morwenna, Ulfgar) need a lighter field behind them to read: a mid-value card, element-tinted.
-            var cardCol = Color.Lerp(new Color(0.23f, 0.24f, 0.31f), el, 0.32f);
+            // Dark heroes (Vex, Morwenna, Ulfgar) need a lighter field behind them to read: a mid-value card, only lightly
+            // element-tinted, so a hero dressed in their own element colour (Vex's purple robe) does not melt into it.
+            var cardCol = Color.Lerp(new Color(0.36f, 0.37f, 0.43f), el, 0.2f);
             Materials.SetBase(_heroCard.GetComponent<Renderer>().sharedMaterial, new Color(cardCol.r, cardCol.g, cardCol.b, 0.97f * _studio));
-            Materials.SetBase(_heroHalo.GetComponent<Renderer>().sharedMaterial, new Color(el.r, el.g, el.b, 0.7f * _studio));
+            var haloCol = Color.Lerp(el, Color.white, 0.35f);   // a paler glow than the element, for the same reason
+            Materials.SetBase(_heroHalo.GetComponent<Renderer>().sharedMaterial, new Color(haloCol.r, haloCol.g, haloCol.b, 0.7f * _studio));
             Materials.SetBase(_heroPool.GetComponent<Renderer>().sharedMaterial, new Color(1f, 0.86f, 0.62f, 0.5f * _studio));
         }
 

@@ -219,6 +219,15 @@ static class HeroTextureLodTests
         // textures fade out toward the ground.
         check(heroCamSrc.Contains("GroundFade(") && heroCamSrc.Contains("CardTexture(CardGroundV)") && heroCamSrc.Contains("RadialTexture(false, HaloGroundV)"),
             "hero page: the halo and studio card fade out where they meet the ground (no wall edge)");
+        // L169: the owner could not see Vex (#107 sheet): a near-black robe in a same-hue field. Dark paint is lifted by a gain
+        // (hue kept) with a stronger rim and kicker; the page card and halo are paler; a close-up button frames face and torso.
+        check(sh.Contains("kDarkFloor") && sh.Contains("albedo *= lerp(1.0, clamp(kDarkFloor / max(lum0, 1e-4), 1.0, kDarkGainMax), darkness);")
+              && sh.Contains("kRimGain * (1.0 + kDarkRim * darkness)"),
+            "hero shading: near-black paint is lifted by a gain (hue kept) and dark pixels get a stronger rim (L169)");
+        var shotsSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
+        check(screens.Contains("ToggleHeroClose();") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom")
+              && shotsSrc.Contains("shade-{id}-page-close"),
+            "hero page: a close-up button refits the camera to face and torso, and the shade tour shoots it (L169)");
     }
 
     // KTX2 header (Khronos KTX 2.0 spec, section 3): identifier, vkFormat, typeSize, pixelWidth, pixelHeight, depth,
