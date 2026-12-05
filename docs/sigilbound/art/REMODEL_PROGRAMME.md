@@ -13,6 +13,8 @@ before/after sheet.
 
 ## 1. How each hero is remodelled
 
+**Production-ready heroes (owner, 2026-12-04):** "We aim for production ready heros." Every visible fault found in the offline sweep or the real build is fixed before the owner's sheet, including faults that need new parts (a new base body, a regenerated item, cloth on chains). Never offer ship-then-fix or a follow-up wave for a fault already seen.
+
 | Step | What | Tool | Gate |
 |---|---|---|---|
 | 1 | Two concept options, full body, **the shipped portrait as the identity reference** (face, colours, outfit, weapon) | `artgen/fal_image.py --ref portrait_<id>.jpg` (nano-banana edit) or `gemini_image.py` | **owner pick** |
