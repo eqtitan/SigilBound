@@ -1752,3 +1752,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before a PR older than a gate joins a stage, run that gate's offline check on what it changes (`node tear_check.mjs HERO` for every GLB it touches) and leave it out of the stage when it is over; push an old PR's stage step only after its candidate passes. For a hero two PRs change, read the older PR's per-hero entries (clamps, PREV_JOINTS, FITS, colliders) against the newer model; in a file where later code reads earlier entries, place an old block before the newer redefinitions.
 - Related: L122, L137, L013, L128, L171
 - Evidence: candidate run 47431487172 (smoke FAIL: SBTEAR-HERO wenna, fennick, lune, marrow, astrid, caspian OVER); offline tear_check on stage 5af44d33 vs main 872d6aaf GLBs; #80 head d9e0c597, #82 head 5af44d33
+
+## L174 - The economy model's copy of the Titan tiers had drifted from the game: 140k in the model, 125k and 180k in the code
+- Status: open
+- Systems: economy, balance
+- Symptom: the live-ops Titan Season tiers were first written with five tiers taken from `retention-econ.mjs` (0 / 15k / 40k / 80k / 140k); the validator refused them because `GameData.TitanTiers` has six (0 / 15k / 40k / 80k / 125k / 180k).
+- Cause: `retention-econ.mjs` copies the game's reward tables by hand ("copied from main aa53c8f"). A later Titan change (PLAN step 99 thresholds) never reached the copy, and nothing compares the two.
+- Fix: event tiers in `Core/LiveOps.cs` read `GameData.TitanTiers` directly (`TitanAt()`), and LiveOpsTests checks they match. The RETENTION model's TITAN line is still the old copy (its Month 1 and Month 3 players sit at 15k and 80k, so their income is the same either way); left for the retention lane to update with its next model run.
+- Prevention: a design table that depends on a game table reads it from the code (C#) or has a test that compares the two. Before quoting a model built from copied numbers, diff its tables against GameData.
+- Related: L115, L147
+- Evidence: docs/sigilbound/design/retention-econ.mjs TITAN; unity/Assets/Sigilbound/Core/GameData.cs TitanTiers; unity/Tests~/LiveOpsTests.cs
+
+## L175 - An event budget measured as a percentage blows up where the baseline is near zero (Tomes for a launch player)
+- Status: decision
+- Systems: economy
+- Symptom: the live-ops model's first run said the launch cycle's 2 event Tomes were +42% of a Week 1 player's Tome income (4.7 a month), against a +25% budget, while +2 Tomes is small in absolute terms.
+- Cause: every player is in RETENTION's Week 1 profile in cycle 1 (launch day is everyone's day 1), and that profile has almost no Tome income, so any Tome reward is a big percentage.
+- Fix: the budget compares each 28-day cycle with the profile the launch cohort is actually in (cycle 1 = Week 1, later cycles = Month 1), and adds an absolute floor for Tomes (up to 2 a cycle always allowed); Rift 1 pays no Tome. Owner decision L3 in LIVE_OPS.md.
+- Prevention: budget events against the cohort's real profile at that date, not one reference player, and give scarce currencies an absolute floor next to the percentage.
+- Related: L115
+- Evidence: docs/sigilbound/design/liveops-econ.mjs BUDGET and TOME_FLOOR; LIVE_OPS_NUMBERS.md
