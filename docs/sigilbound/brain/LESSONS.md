@@ -1711,3 +1711,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L168, L047, L099, L107
 - Evidence: shared notes p1-solids/odo-regen/v4/f_all.png (the reverted try); commit a28e0c46 (round 4 rules)
 
+## L170 - A back prop placed by eye went through the arm in the walk: measure its clearance in every clip
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Odo regenerated club, slung across his back, passed the idle views and three placements by eye, and still went through the left wrist (sixth review) and the left forearm (seventh) in Walk_Loop. Rest clearance was 0.3 cm.
+- Cause: sheets show six views of two or three frames per clip; a swinging arm meets a low prop end between them. Each placement was judged on the frames that had failed before, not on all of them.
+- Fix: `unity/Tools~/models/prop_clearance.mjs` poses every clip-check clip at 24 times and prints the smallest distance from the prop to arms, head and legs. The club went to 0.70 m, upright between the shoulder blades on spine_02: 3.3 cm at its tightest (run, right upper arm). build_odo.sh runs the measure and fails under 3 cm. The painted dots on his arms went out in texture space (`skin_tone.mjs`), at no cost.
+- Prevention: no back or hip prop goes to a reviewer without the prop_clearance line. A long prop slung across the back of a wide body will meet the arm swing: keep it inside the trunk outline seen from behind, or shorten it.
+- Related: L168, L169, L047
+- Evidence: build_odo.sh; shared notes p1-solids/odo-regen/v8

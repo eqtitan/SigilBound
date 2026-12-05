@@ -100,6 +100,13 @@ reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same te
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
 
+## Odo Mudlark (regenerated as a solid, 2026-12-05)
+
+Odo was rebuilt from new front images made with Google Gemini (project-written prompts from his portrait card: the body
+without a weapon, the club on its own) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms as
+above. Build: `unity/Tools~/blenderforge/build_odo.sh`; prompts, cut-outs and raw meshes are in
+`unity/Tools~/artgen/sources/odo/`.
+
 ## Ashmira Emberseed (original hero, 2026-12-02)
 
 Ashmira was designed from owner-supplied mood references, used as plain-word design notes only: no reference image went

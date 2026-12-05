@@ -3,8 +3,9 @@
 #   bash build_odo.sh SOURCES_DIR [WORK_DIR]      SOURCES_DIR = unity/Tools~/artgen/sources/odo
 # Steps: p0_part fast path (keeps the generator's own mesh, weld + decimate) -> i3d_prep -> i3d_rig (BATCH["odo"]: no
 # tearing, arm_reach off, belly and shoulder-top blends) -> accessory_attach (club on the back socket) -> piece_tilt
-# (club slung low across the back on spine_02, sawn end to wood) -> club moss toned to dull olive -> foot_weights
-# (heel on the calf, toes on the toe bone) -> compress-hd. The result is in WORK_DIR/final; copying it into heroes_hd,
+# (club upright between the shoulder blades on spine_02, sawn end to wood) -> club moss toned to dull olive ->
+# skin_tone (dots and pale tops off the upper arms) -> foot_weights (heel on the calf, toes on the toe bone) ->
+# compress-hd -> prop_clearance (the club at least 3 cm from arms, head and legs in every clip). The result is in WORK_DIR/final; copying it into heroes_hd,
 # bake-maps, face-rig, the physics colliders and the tear line are separate steps after the reviewer's PASS.
 set -euo pipefail
 wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }   # Windows Python needs C:/ paths, not /c/
@@ -17,10 +18,10 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/odo_body.glb" odo "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero odo --clean "$W/prep/odo_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_odo_HD.glb" "$W/acc" odo "$W/p0/odo_club.glb:back" \
-  --size odo_club=1.02 --tris odo_club=1500 | grep '^\[acc\]'
+  --size odo_club=0.70 --tris odo_club=1500 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_odo_HD_albedo.jpg" "$W/tilt/"
-node piece_tilt.mjs "$W/acc/SB_Hero_odo_HD.glb" "$W/tilt/SB_Hero_odo_HD.glb" spine_03 50 0.03 -0.16 -0.12 1.9 --cap-wood --to spine_02   # 1.02 m, steeper and further back: at 1.15 m its low end went through the left wrist in the walk (sixth review)
+node piece_tilt.mjs "$W/acc/SB_Hero_odo_HD.glb" "$W/tilt/SB_Hero_odo_HD.glb" spine_03 0 0 -0.18 -0.12 1.5 --cap-wood --to spine_02   # 0.70 m, upright between the shoulder blades: slung across at 1.02 m its low end went through the left forearm in the walk (seventh review)
 "$SYS_PY" - "$W/tilt/SB_Hero_odo_HD_albedo.jpg" <<'PYEOF'
 # the club's moss (atlas right third) from lime to dull olive, as on his portrait
 import sys, colorsys
@@ -35,9 +36,11 @@ for y in range(H):
             px[x, y] = (int(r2 * 255), int(g2 * 255), int(b2 * 255))
 im.save(sys.argv[1], quality=90)
 PYEOF
+node skin_tone.mjs "$W/tilt/SB_Hero_odo_HD.glb" "$W/tilt/SB_Hero_odo_HD_albedo.jpg" "$W/tilt/SB_Hero_odo_HD_albedo.jpg" --bones upperarm_l,upperarm_r --pale 0.5
 node compress-hd.mjs "$W/tilt" | tail -1
 cp "$W/tilt/SB_Hero_odo_HD_albedo.jpg" "$W/final/"
 node foot_weights.mjs "$W/tilt/SB_Hero_odo_HD.glb" "$W/final/SB_Hero_odo_HD.glb" | tail -1
 node solid_check.mjs "$W/final/SB_Hero_odo_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_odo_HD.glb" | grep TEAR
+node prop_clearance.mjs "$W/final/SB_Hero_odo_HD.glb" --n 24 --min 3 | tail -1
 echo "built $W/final/SB_Hero_odo_HD.glb"

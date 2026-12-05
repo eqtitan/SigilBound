@@ -101,7 +101,7 @@ nocturne,kit,P1,-,-,-,-,-,-,-,-,0.61,0.61,,
 nyssa,i3d,P1,-,-,-,-,-,-,-,-,4.54,4.54,regen-a (P0 rebuild queue),missing surfaces (worst battle_l)
 nyx,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,
 obrecht,i3d,P1,-,-,-,-,-,-,-,-,11.18,11.18,regen-a (P0 rebuild queue),missing surfaces (worst top)
-odo,i3d,P1,FAIL 2026-12-05 (x11; x7 on the regenerated model): club low end through the left forearm in the walk; painted dots on the upper arms read as nipples and arm tops are chest-pale (texture); armpit shards in Death01; strap smear in the run (solid 0.09 % worst; feet and belly and flanks pass) - with the lead,-,-,-,-,-,-,-,17.19,17.19,hero-solids (regenerated; rig and club fixes),GLB kept as main until the lead decides (texel repaint + LOD fix or remodel)
+odo,i3d,P1,FAIL 2026-12-05 (x11; x7 on the regenerated model). After the seventh: club 0.70 m upright between the shoulder blades (3.3 cm smallest clearance over all clips) and arm dots and pale tops painted out; cut-off review on one real build pending (lead decision),-,-,-,-,-,-,-,17.19,0.00,hero-solids (regenerated; in heroes_hd for the cut-off build),regenerated GLB in heroes_hd with face rig and colliders and tear line; armpit shards in Death01 and strap smear in the run are for the real-frame reviewer to rate
 ondessa,kit,P1,-,-,-,-,-,-,-,-,1.32,1.32,,
 oriel,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,,dark blots on the skirt at battle distance (performance session; build 47514402612)
 orla,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,,
