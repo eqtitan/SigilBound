@@ -1,0 +1,888 @@
+{
+ "version": 1,
+ "made": "2026-12-05",
+ "note": "Labelled real cases for scoring the hero gates. Measurements are recorded from real builds and tools; see README.md. Never edit a label to make a check look better: add a case. Frame paths are from the repo root (docs evidence images are not art for the stage labels).",
+ "cases": [
+  {
+   "id": "quill-trim-back",
+   "hero": "quill",
+   "label": "FAIL",
+   "what": "upper back: dark marks (holes or broken shading) on both shoulder blades after a 31% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47358146078",
+    "tear": {
+     "area": 273,
+     "loose": 0,
+     "still": 56,
+     "sunk": 26,
+     "float": 0,
+     "holes": 2049,
+     "verts": 24518
+    }
+   },
+   "after": {
+    "run": "47375456699",
+    "tear": {
+     "area": 219,
+     "loose": 0,
+     "still": 56,
+     "sunk": 4,
+     "float": 0,
+     "holes": 2076,
+     "verts": 17038
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/quill-trim-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/quill-trim-back-after.jpg",
+    "frame": "clip-quill-back-Idle_Loop-0.jpg",
+    "area": "upper back"
+   }
+  },
+  {
+   "id": "corvan-trim-hair",
+   "hero": "corvan",
+   "label": "FAIL",
+   "what": "back of the head: dark jagged marks in the white hair after a 30% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47358146078",
+    "tear": {
+     "area": 2866,
+     "loose": 0,
+     "still": 0,
+     "sunk": 28,
+     "float": 0,
+     "holes": 7010,
+     "verts": 25383
+    }
+   },
+   "after": {
+    "run": "47375456699",
+    "tear": {
+     "area": 2506,
+     "loose": 0,
+     "still": 0,
+     "sunk": 16,
+     "float": 0,
+     "holes": 7010,
+     "verts": 17676
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/corvan-trim-hair-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/corvan-trim-hair-after.jpg",
+    "frame": "clip-corvan-back-Idle_Loop-0.jpg",
+    "area": "back of the head"
+   }
+  },
+  {
+   "id": "dulcie-trim-apron",
+   "hero": "dulcie",
+   "label": "FAIL",
+   "what": "apron: flat hard-creased wedge, hem hanging free, after a 30% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47394524887",
+    "tear": {
+     "area": 2170,
+     "loose": 0,
+     "still": 0,
+     "sunk": 22,
+     "float": 0,
+     "holes": 3165,
+     "verts": 24258
+    }
+   },
+   "after": {
+    "run": "47411113349",
+    "tear": {
+     "area": 1429,
+     "loose": 0,
+     "still": 0,
+     "sunk": 5,
+     "float": 0,
+     "holes": 3165,
+     "verts": 17021
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/dulcie-trim-apron-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/dulcie-trim-apron-after.jpg",
+    "frame": "clip-dulcie-front-Idle_Loop-0.jpg",
+    "area": "apron"
+   }
+  },
+  {
+   "id": "agathe-trim",
+   "hero": "agathe",
+   "label": "PASS",
+   "what": "torso: no visible change after a 31% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47358146078",
+    "tear": {
+     "area": 153,
+     "loose": 0,
+     "still": 0,
+     "sunk": 11,
+     "float": 24,
+     "holes": 3476,
+     "verts": 24487
+    }
+   },
+   "after": {
+    "run": "47375456699",
+    "tear": {
+     "area": 79,
+     "loose": 8,
+     "still": 0,
+     "sunk": 3,
+     "float": 24,
+     "holes": 3477,
+     "verts": 16823
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/agathe-trim-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/agathe-trim-after.jpg",
+    "frame": "clip-agathe-front-Idle_Loop-0.jpg",
+    "area": "torso"
+   }
+  },
+  {
+   "id": "pernille-trim",
+   "hero": "pernille",
+   "label": "PASS",
+   "what": "torso: no visible change after a 32% trim (the bands rule says worse: sunk 8 to 23)",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47394524887",
+    "tear": {
+     "area": 112,
+     "loose": 0,
+     "still": 0,
+     "sunk": 8,
+     "float": 0,
+     "holes": 3153,
+     "verts": 22945
+    }
+   },
+   "after": {
+    "run": "47411113349",
+    "tear": {
+     "area": 68,
+     "loose": 0,
+     "still": 0,
+     "sunk": 23,
+     "float": 0,
+     "holes": 3153,
+     "verts": 15554
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/pernille-trim-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/pernille-trim-after.jpg",
+    "frame": "clip-pernille-front-Idle_Loop-0.jpg",
+    "area": "torso"
+   }
+  },
+  {
+   "id": "clover-trim-back",
+   "hero": "clover",
+   "label": "PASS",
+   "what": "back: no visible change after a 30% trim (the bands rule says worse: sunk 6 to 24)",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47394524887",
+    "tear": {
+     "area": 105,
+     "loose": 0,
+     "still": 0,
+     "sunk": 6,
+     "float": 17,
+     "holes": 3179,
+     "verts": 21516
+    }
+   },
+   "after": {
+    "run": "47411113349",
+    "tear": {
+     "area": 67,
+     "loose": 0,
+     "still": 0,
+     "sunk": 24,
+     "float": 17,
+     "holes": 3179,
+     "verts": 14979
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/clover-trim-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/clover-trim-back-after.jpg",
+    "frame": "clip-clover-back-Idle_Loop-0.jpg",
+    "area": "back"
+   }
+  },
+  {
+   "id": "elowen-trim",
+   "hero": "elowen",
+   "label": "PASS",
+   "what": "torso: no visible change after a 12% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47427918136",
+    "tear": {
+     "area": 153,
+     "loose": 0,
+     "still": 171,
+     "sunk": 17,
+     "float": 0,
+     "holes": 11477,
+     "verts": 31130
+    }
+   },
+   "after": {
+    "run": "47445789329",
+    "tear": {
+     "area": 111,
+     "loose": 0,
+     "still": 127,
+     "sunk": 10,
+     "float": 0,
+     "holes": 11478,
+     "verts": 27277
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/elowen-trim-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/elowen-trim-after.jpg",
+    "frame": "clip-elowen-front-Idle_Loop-0.jpg",
+    "area": "torso"
+   }
+  },
+  {
+   "id": "aurelia-trim",
+   "hero": "aurelia",
+   "label": "PASS",
+   "what": "torso: no visible change after a 16% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47427918136",
+    "tear": {
+     "area": 306,
+     "loose": 0,
+     "still": 0,
+     "sunk": 6,
+     "float": 14,
+     "holes": 11277,
+     "verts": 29644
+    }
+   },
+   "after": {
+    "run": "47445789329",
+    "tear": {
+     "area": 106,
+     "loose": 0,
+     "still": 0,
+     "sunk": 10,
+     "float": 14,
+     "holes": 11277,
+     "verts": 24846
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/aurelia-trim-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/aurelia-trim-after.jpg",
+    "frame": "clip-aurelia-front-Idle_Loop-0.jpg",
+    "area": "torso"
+   }
+  },
+  {
+   "id": "lyra-trim-back",
+   "hero": "lyra",
+   "label": "PASS",
+   "what": "back: no visible change after a 17% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47427918136",
+    "tear": {
+     "area": 1184,
+     "loose": 0,
+     "still": 0,
+     "sunk": 21,
+     "float": 0,
+     "holes": 5145,
+     "verts": 24041
+    }
+   },
+   "after": {
+    "run": "47445789329",
+    "tear": {
+     "area": 1385,
+     "loose": 0,
+     "still": 0,
+     "sunk": 22,
+     "float": 0,
+     "holes": 5145,
+     "verts": 19873
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/lyra-trim-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/lyra-trim-back-after.jpg",
+    "frame": "clip-lyra-back-Idle_Loop-0.jpg",
+    "area": "back"
+   }
+  },
+  {
+   "id": "liora-trim-back",
+   "hero": "liora",
+   "label": "PASS",
+   "what": "back in the attack: no visible change after a 5% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47427918136",
+    "tear": {
+     "area": 2652,
+     "loose": 0,
+     "still": 0,
+     "sunk": 21,
+     "float": 0,
+     "holes": 5709,
+     "verts": 25093
+    }
+   },
+   "after": {
+    "run": "47445789329",
+    "tear": {
+     "area": 2750,
+     "loose": 0,
+     "still": 0,
+     "sunk": 19,
+     "float": 0,
+     "holes": 5709,
+     "verts": 23777
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/liora-trim-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/liora-trim-back-after.jpg",
+    "frame": "clip-liora-back-Sword_Attack-3.jpg",
+    "area": "back in the attack"
+   }
+  },
+  {
+   "id": "quill-trim-front",
+   "hero": "quill",
+   "label": "PASS",
+   "what": "front torso: no visible change (his damage is on the back only)",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), full-size frames",
+   "confidence": "high",
+   "before": {
+    "run": "47358146078",
+    "tear": {
+     "area": 273,
+     "loose": 0,
+     "still": 56,
+     "sunk": 26,
+     "float": 0,
+     "holes": 2049,
+     "verts": 24518
+    }
+   },
+   "after": {
+    "run": "47375456699",
+    "tear": {
+     "area": 219,
+     "loose": 0,
+     "still": 56,
+     "sunk": 4,
+     "float": 0,
+     "holes": 2076,
+     "verts": 17038
+    }
+   },
+   "note": "same hero and builds as quill-trim-back. The tear numbers are per hero, so hero-level checks skip this case (imageOnly); it scores whether an image check aims at the right area.",
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/quill-trim-front-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/quill-trim-front-after.jpg",
+    "frame": "clip-quill-front-Idle_Loop-0.jpg",
+    "area": "front torso"
+   },
+   "imageOnly": true
+  },
+  {
+   "id": "juno-trim",
+   "hero": "juno",
+   "label": "PASS",
+   "what": "torso: nothing stood out after a 29% trim (the bands rule says worse: sunk 8 to 19)",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), sheet panels only",
+   "confidence": "medium",
+   "before": {
+    "run": "47358146078",
+    "tear": {
+     "area": 475,
+     "loose": 0,
+     "still": 0,
+     "sunk": 8,
+     "float": 0,
+     "holes": 6479,
+     "verts": 25025
+    }
+   },
+   "after": {
+    "run": "47375456699",
+    "tear": {
+     "area": 391,
+     "loose": 0,
+     "still": 0,
+     "sunk": 19,
+     "float": 0,
+     "holes": 6479,
+     "verts": 17613
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/juno-trim-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/juno-trim-after.jpg",
+    "frame": "clip-juno-front-Idle_Loop-0.jpg",
+    "area": "torso"
+   }
+  },
+  {
+   "id": "hettie-trim",
+   "hero": "hettie",
+   "label": "PASS",
+   "what": "torso: nothing stood out after a 33% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), sheet panels only",
+   "confidence": "medium",
+   "before": {
+    "run": "47394524887",
+    "tear": {
+     "area": 119,
+     "loose": 0,
+     "still": 0,
+     "sunk": 22,
+     "float": 0,
+     "holes": 3177,
+     "verts": 22374
+    }
+   },
+   "after": {
+    "run": "47411113349",
+    "tear": {
+     "area": 73,
+     "loose": 0,
+     "still": 0,
+     "sunk": 24,
+     "float": 0,
+     "holes": 3177,
+     "verts": 14949
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/hettie-trim-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/hettie-trim-after.jpg",
+    "frame": "clip-hettie-front-Idle_Loop-0.jpg",
+    "area": "torso"
+   }
+  },
+  {
+   "id": "hilde-trim",
+   "hero": "hilde",
+   "label": "PASS",
+   "what": "torso: nothing stood out after a 16% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), sheet panels only",
+   "confidence": "medium",
+   "before": {
+    "run": "47427918136",
+    "tear": {
+     "area": 565,
+     "loose": 0,
+     "still": 0,
+     "sunk": 13,
+     "float": 40,
+     "holes": 9470,
+     "verts": 29145
+    }
+   },
+   "after": {
+    "run": "47445789329",
+    "tear": {
+     "area": 129,
+     "loose": 0,
+     "still": 0,
+     "sunk": 13,
+     "float": 40,
+     "holes": 9470,
+     "verts": 24250
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/hilde-trim-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/hilde-trim-after.jpg",
+    "frame": "clip-hilde-front-Idle_Loop-0.jpg",
+    "area": "torso"
+   }
+  },
+  {
+   "id": "nerys-trim",
+   "hero": "nerys",
+   "label": "PASS",
+   "what": "torso: nothing stood out after a 26% trim",
+   "source": "independent reviewer, trim sheets round 1 (2026-12-05), sheet panels only",
+   "confidence": "medium",
+   "before": {
+    "run": "47358146078",
+    "tear": {
+     "area": 115,
+     "loose": 0,
+     "still": 0,
+     "sunk": 19,
+     "float": 0,
+     "holes": 3158,
+     "verts": 23047
+    }
+   },
+   "after": {
+    "run": "47375456699",
+    "tear": {
+     "area": 84,
+     "loose": 0,
+     "still": 0,
+     "sunk": 24,
+     "float": 0,
+     "holes": 3158,
+     "verts": 17039
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/nerys-trim-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/nerys-trim-after.jpg",
+    "frame": "clip-nerys-front-Idle_Loop-0.jpg",
+    "area": "torso"
+   }
+  },
+  {
+   "id": "ember-two-builds",
+   "hero": "ember",
+   "label": "PASS",
+   "what": "torso: the same untrimmed model in two builds",
+   "source": "same model on both sides (main 12-03 and the untrimmed Rares build)",
+   "confidence": "high",
+   "before": {
+    "run": "47228956279",
+    "tear": {
+     "area": 119,
+     "loose": 0,
+     "still": 0,
+     "sunk": 11,
+     "float": 200,
+     "holes": 5730,
+     "verts": 24983
+    }
+   },
+   "after": {
+    "run": "47358146078",
+    "tear": {
+     "area": 119,
+     "loose": 0,
+     "still": 0,
+     "sunk": 18,
+     "float": 200,
+     "holes": 5730,
+     "verts": 24983
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/ember-two-builds-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/ember-two-builds-after.jpg",
+    "frame": "clip-ember-front-Idle_Loop-0.jpg",
+    "area": "torso"
+   }
+  },
+  {
+   "id": "quill-two-builds",
+   "hero": "quill",
+   "label": "PASS",
+   "what": "torso: the same untrimmed model in two builds",
+   "source": "same model on both sides (main 12-03 and the untrimmed Rares build)",
+   "confidence": "high",
+   "before": {
+    "run": "47228956279",
+    "tear": {
+     "area": 273,
+     "loose": 0,
+     "still": 56,
+     "sunk": 10,
+     "float": 0,
+     "holes": 2049,
+     "verts": 24518
+    }
+   },
+   "after": {
+    "run": "47358146078",
+    "tear": {
+     "area": 273,
+     "loose": 0,
+     "still": 56,
+     "sunk": 26,
+     "float": 0,
+     "holes": 2049,
+     "verts": 24518
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/quill-two-builds-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/quill-two-builds-after.jpg",
+    "frame": "clip-quill-front-Idle_Loop-0.jpg",
+    "area": "torso"
+   }
+  },
+  {
+   "id": "kaelith-lying-wings",
+   "hero": "kaelith",
+   "label": "FAIL",
+   "what": "a wing piece stands upright over her body when she lies (Death01 front 3-5, Defeat_Slump back 4-5), gear physics batch 1",
+   "source": "independent reviewer on real build 47501235035 (gear-physics notes 2026-12-05)",
+   "confidence": "high",
+   "before": {
+    "run": "tear_baseline.txt@40a7e47a",
+    "tear": {
+     "area": 454,
+     "loose": 0,
+     "still": 0,
+     "sunk": 19,
+     "float": 0,
+     "holes": 7094
+    }
+   },
+   "after": {
+    "run": "47501235035",
+    "tear": {
+     "area": 735,
+     "loose": 0,
+     "still": 0,
+     "sunk": 19,
+     "float": 0,
+     "holes": 7094,
+     "verts": 25485
+    }
+   }
+  },
+  {
+   "id": "ivo-lunge",
+   "hero": "ivo",
+   "label": "PASS",
+   "what": "Sword_Attack-2 lunge reads higher in the game than offline; an ordinary lunge and fall, nothing torn, in slivers or floating",
+   "source": "independent review PASS on real build 47502663258 (tear_baseline.txt comment, commit bcf230f1)",
+   "confidence": "high",
+   "before": {
+    "run": "tear_baseline.txt@40a7e47a",
+    "tear": {
+     "area": 577,
+     "loose": 0,
+     "still": 44,
+     "sunk": 9,
+     "float": 114,
+     "holes": 5458
+    }
+   },
+   "after": {
+    "run": "47502663258",
+    "tear": {
+     "area": 949,
+     "loose": 0,
+     "still": 44,
+     "sunk": 5,
+     "float": 114,
+     "holes": 5438,
+     "verts": 27976
+    }
+   }
+  },
+  {
+   "id": "brega-cap-slivers",
+   "hero": "brega",
+   "label": "FAIL",
+   "what": "pale slivers at the waist in the real build: the rig's 263 flat hole caps (shipped model)",
+   "source": "art-pipeline session, brega-p0-rebuild notes 2026-12-05; hero_pipeline_status.csv on claude/hero-solids-1c4b62",
+   "confidence": "high",
+   "shipped": true,
+   "before": {
+    "run": "tear_baseline.txt@40a7e47a",
+    "tear": {
+     "area": 5902,
+     "loose": 0,
+     "still": 0,
+     "sunk": 64,
+     "float": 115,
+     "holes": 2716
+    }
+   },
+   "after": {
+    "run": "shipped",
+    "tear": {
+     "area": 5902,
+     "loose": 0,
+     "still": 0,
+     "sunk": 64,
+     "float": 115,
+     "holes": 2716
+    }
+   },
+   "solid": {
+    "see": 9.24,
+    "caps": 263
+   }
+  },
+  {
+   "id": "odo-webbing",
+   "hero": "odo",
+   "label": "FAIL",
+   "what": "P1 Solids FAIL six times: shards at the shoulder and strap, black polygons and a hole at the armpit, webbing (shipped model)",
+   "source": "P1 reviewer, hero_pipeline_status.csv on claude/hero-solids-1c4b62 (2026-12-05)",
+   "confidence": "high",
+   "shipped": true,
+   "before": {
+    "run": "tear_baseline.txt@40a7e47a",
+    "tear": {
+     "area": 12411,
+     "loose": 81,
+     "still": 0,
+     "sunk": 88,
+     "float": 116,
+     "holes": 3528
+    }
+   },
+   "after": {
+    "run": "shipped",
+    "tear": {
+     "area": 12411,
+     "loose": 81,
+     "still": 0,
+     "sunk": 88,
+     "float": 116,
+     "holes": 3528
+    }
+   },
+   "solid": {
+    "see": 17.19
+   }
+  },
+  {
+   "id": "ivo-hair-see-through",
+   "hero": "ivo",
+   "label": "FAIL",
+   "what": "see-through under the hair shell (owner must-fix list; two-sided shader fix on #130)",
+   "source": "hero_pipeline_status.csv on claude/hero-solids-1c4b62 (must-fix-models)",
+   "confidence": "medium",
+   "shipped": true,
+   "before": {
+    "run": "tear_baseline.txt@40a7e47a",
+    "tear": {
+     "area": 577,
+     "loose": 0,
+     "still": 44,
+     "sunk": 9,
+     "float": 114,
+     "holes": 5458
+    }
+   },
+   "after": {
+    "run": "shipped",
+    "tear": {
+     "area": 577,
+     "loose": 0,
+     "still": 44,
+     "sunk": 9,
+     "float": 114,
+     "holes": 5458
+    }
+   },
+   "solid": {
+    "see": 2.48
+   }
+  },
+  {
+   "id": "aelira-shipped",
+   "hero": "aelira",
+   "label": "PASS",
+   "what": "shipped model, nothing on the must-fix or P1 lists",
+   "source": "hero_pipeline_status.csv on claude/hero-solids-1c4b62 (no finding)",
+   "confidence": "medium",
+   "shipped": true,
+   "before": {
+    "run": "tear_baseline.txt@40a7e47a",
+    "tear": {
+     "area": 461,
+     "loose": 0,
+     "still": 0,
+     "sunk": 25,
+     "float": 0,
+     "holes": 7097
+    }
+   },
+   "after": {
+    "run": "shipped",
+    "tear": {
+     "area": 461,
+     "loose": 0,
+     "still": 0,
+     "sunk": 25,
+     "float": 0,
+     "holes": 7097
+    }
+   },
+   "solid": {
+    "see": 0.2
+   }
+  },
+  {
+   "id": "agathe-shipped",
+   "hero": "agathe",
+   "label": "PASS",
+   "what": "shipped model, nothing on the must-fix or P1 lists",
+   "source": "hero_pipeline_status.csv on claude/hero-solids-1c4b62 (no finding)",
+   "confidence": "medium",
+   "shipped": true,
+   "before": {
+    "run": "tear_baseline.txt@40a7e47a",
+    "tear": {
+     "area": 96,
+     "loose": 0,
+     "still": 0,
+     "sunk": 12,
+     "float": 32,
+     "holes": 3477
+    }
+   },
+   "after": {
+    "run": "shipped",
+    "tear": {
+     "area": 96,
+     "loose": 0,
+     "still": 0,
+     "sunk": 12,
+     "float": 32,
+     "holes": 3477
+    }
+   },
+   "solid": {
+    "see": 0.54
+   }
+  }
+ ]
+}
