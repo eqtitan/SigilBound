@@ -38,7 +38,7 @@ def act(ob):
 # ---- 1. closed surface
 hi = mk("hi", pos, idx); act(hi)
 bm = bmesh.new(); bm.from_mesh(hi.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(hi.data); bm.free()
-grow = 0.8 * VOX
+grow = 1.0 * VOX
 m = hi.modifiers.new("s", "SOLIDIFY"); m.thickness = 2 * grow; m.offset = 0.0; m.use_even_offset = False
 bpy.ops.object.modifier_apply(modifier="s")
 # interior fill from the driver (enclosed space as solid voxels, one voxel under the surface): joined in, so the remesh
@@ -53,7 +53,9 @@ if os.path.exists(fp) and os.path.getsize(fp) > 0:
     bpy.ops.object.join(); act(hi)
 hi.data.remesh_voxel_size = VOX; hi.data.remesh_voxel_adaptivity = 0.0
 bpy.ops.object.voxel_remesh()
-m = hi.modifiers.new("d", "DISPLACE"); m.mid_level = 0.0; m.strength = -grow
+# pull the surface back in, but keep 0.75 voxel a side: a single-layer cape must keep a real thickness (about 11 mm),
+# or its two sides pass through each other when decimated and show as see-through specks
+m = hi.modifiers.new("d", "DISPLACE"); m.mid_level = 0.0; m.strength = -0.25 * grow
 bpy.ops.object.modifier_apply(modifier="d")
 log("voxel remesh", len(hi.data.vertices), "verts")
 # islands: drop inner cavities (negative volume) and chips
@@ -149,6 +151,23 @@ if "albedo" in hcol:
         s, n = nsum(blur, ed); blur = s / np.maximum(1, n)[:, None]
     sat = lambda c: (c.max(1) - c.min(1)) / np.maximum(1e-6, c.max(1))
     grey = (sat(c0) < 0.16) & (c0.mean(1) > 0.45) & (sat(blur) > 0.18)
+    # second sign: pale and neutral where the surface is hidden from most directions (under a hood flap, inside a
+    # fold). The generator's cameras never saw it, so its paint is a guess.
+    cand = np.nonzero((sat(c0) < 0.2) & (c0.mean(1) > 0.4) & ~grey)[0]
+    if len(cand):
+        hb = BVHTree.FromPolygons([Vector(p) for p in hv.tolist()], ht.tolist())
+        dirs = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [1, 1, 0], [-1, 1, 0], [1, -1, 0], [-1, -1, 0], [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1], [1, 0, 1], [-1, 0, 1], [1, 0, -1], [-1, 0, -1]], np.float64)
+        dirs /= np.linalg.norm(dirs, axis=1)[:, None]; dl = [Vector(d) for d in dirs.tolist()]
+        rc = hb.ray_cast; occ = np.zeros(len(cand))
+        for i, v in enumerate(cand.tolist()):
+            n = Vector(hn[v].tolist()); o = Vector(hv[v].tolist()) + n * (VOX * 0.6); hit = 0; tot = 0
+            for d in dl:
+                if d.dot(n) < 0.1: continue
+                tot += 1
+                if rc(o, d, 0.6)[0] is not None: hit += 1
+            occ[i] = hit / max(1, tot)
+        hid = cand[occ >= 0.6]; grey[hid] = True
+        log("pale and hidden vertices: %d of %d pale candidates" % (len(hid), len(cand)))
     log("generator-grey vertices: %d (%.2f%%)" % (grey.sum(), 100 * grey.mean()))
     ok &= ~grey
 log("dense colours: %d verts, %.1f%% reliable" % (len(hv), 100 * ok.mean()))
@@ -236,18 +255,23 @@ for name, img in maps.items():
 
 log("maps written")
 # ---- 5. weights
-fi, loc, dist = nearest(P); bc = bary(fi, loc)
+# on the welded low mesh (before the UV split), then smoothed over its edges: a nearest-face transfer alone leaves
+# hard steps between parts (new fill surface takes whichever bone is nearest), and those steps stretch in motion
+fi, loc, dist = nearest(lv); bc = bary(fi, loc)
+NJ = int(SJ.max()) + 1; WD = np.zeros((len(lv), NJ))
+for c in range(3):
+    v = idx[fi, c]
+    for q in range(4): np.add.at(WD, (np.arange(len(lv)), SJ[v, q].astype(np.int64)), SW[v, q] * bc[:, c])
+le = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", le); le = le.reshape(-1, 2); le = np.concatenate([le, le[:, ::-1]])
+deg = np.bincount(le[:, 0], minlength=len(lv)).astype(np.float64)
+for _ in range(meta.get("weightSmooth", 6)):
+    acc = np.zeros_like(WD); np.add.at(acc, le[:, 0], WD[le[:, 1]])
+    WD = 0.5 * WD + 0.5 * acc / np.maximum(1, deg)[:, None]
+WD = WD[out_v]
 OJ = np.zeros((len(P), 4), np.uint16); OW = np.zeros((len(P), 4), np.float32)
-for i in range(len(P)):
-    acc = {}
-    for c in range(3):
-        v = idx[fi[i], c]; b = bc[i, c]
-        for q in range(4):
-            w = SW[v, q] * b
-            if w > 0: acc[int(SJ[v, q])] = acc.get(int(SJ[v, q]), 0.0) + w
-    top = sorted(acc.items(), key=lambda x: -x[1])[:4]; s = sum(w for _, w in top) or 1.0
-    for q, (j, w) in enumerate(top): OJ[i, q] = j; OW[i, q] = w / s
-    if not top: OW[i, 0] = 1.0
+top = np.argsort(-WD, axis=1)[:, :4]; tw = np.take_along_axis(WD, top, 1); tw[tw < 1e-4] = 0
+sw = tw.sum(1); none = sw <= 0; tw[none, 0] = 1.0; sw[none] = 1.0
+OJ[:] = np.where(tw > 0, top, 0); OW[:] = tw / sw[:, None]
 
 P.astype(np.float32).tofile(os.path.join(D, "o_pos.f32")); N.astype(np.float32).tofile(os.path.join(D, "o_nrm.f32"))
 out_uv.tofile(os.path.join(D, "o_uv.f32")); tri.astype(np.uint32).tofile(os.path.join(D, "o_idx.u32"))

@@ -77,13 +77,15 @@ to the skeleton, and equally on an existing hero's shipped GLB:
 4. **Re-bake, seamless:** every map (albedo, glow, metal) is re-baked texel by texel from the source surface. Texels
    the source never painted properly (the inside of a cape, closed holes, generator grey) take a colour inpainted from
    the painted surface round them. Islands are dilated 12 px into the padding, so no seam shows at an island edge.
-5. **Weights** are carried over from the nearest source surface; the skeleton, bind matrices and clips are untouched.
+5. **Weights** are carried over from the nearest source surface and smoothed over the new mesh (six passes), so new
+   fill surface does not stretch between two bones; the skeleton, bind matrices and clips are untouched.
    Afterwards: `bake-maps.mjs HERO --force` (AO, normal), `face-rig.mjs HERO` (morphs are rebuilt), physics chains
    re-checked.
 6. **Parts:** cape, hair, weapon and shield that must move on their own are generated or split as their own pieces
    BEFORE this step (art-pipeline skill 1b, L018); each piece is solidified on its own.
 7. **Gate:** `solid_check.mjs` under 0.3 % see-through in every view, tear check within line, triangle count in band,
-   and the seam criterion below. A FAIL retries with a finer voxel or stronger closing, then goes to an independent
+   and the seam criterion below, with `node seam_check.mjs OUT.glb --before IN.glb` as its automatic part (patch seams,
+   cracks, generator grey on new faces; exit 1 when over; bake lines are look-only). A FAIL retries with a finer voxel or stronger closing, then goes to an independent
    review. Only a PASS may go on.
 
 Rebuild route for an existing hero, cheapest first: (a) P0 on its own shipped mesh (no new generation; identity kept
@@ -202,7 +204,7 @@ Legendary 19-24k, Mythical 24-30k): decimate in the same pass, then re-run solid
 | Batch | Heroes | Branch | Sheet |
 |---|---|---|---|
 | P1-S0 | odo | claude/hero-solids-1c4b62 | docs/sigilbound/art/p1/odo_p1_before_after.jpg (third pass, FAIL) |
-| P0-R0 | odo (then kharra, saskia) | claude/hero-solids-1c4b62 | Odo run 4, not committed, not reviewed: 15.8k -> 11.6k triangles, see-through 17.6 % -> 0.45 % worst view, no open edges; open: specks above the 0.3 % gate, a pale patch under the left hood flap, tear area 27.9k against a 12.4k line (the side strips that join his cape to his arm in the source) |
+| P0-R0 | odo (then kharra, saskia) | claude/hero-solids-1c4b62 | run 6, scratch only, in independent review: odo 15.8k -> 11.6k triangles, see-through 17.6 % -> 0.02 %, tear area 12.4k -> 3.4k; kharra 8.4k -> 23.3k, 16.8 % -> 0.02 %, tear area 1.0k -> 1.8k (over her line), seam check over on patch seams; saskia 11.3k -> 18.4k, 13.4 % -> 0.00 %, tear area 10.2k -> 5.4k |
 | P1-S1 | perpetua nettle kharra rook | (filled offline, not committed) | superseded: these go through P0 |
 
 ### Odo's three reviews (2026-12-05) and the open blockers
