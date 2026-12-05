@@ -111,7 +111,7 @@ pell,kit,P1,-,-,-,-,-,-,-,-,0.65,0.65,incoming model (wave 1 #113),
 pernille,kit,P1,-,-,-,-,-,-,-,-,1.01,1.01,must-fix (triage mesh / UV / texture; lead split 2026-12-05),patchy chest shading; pale shards on the thighs (performance session; build 47514402612); triage (must-fix): thigh shards = body leg skin left under the trousers (mesh; drop the piece); chest = bodice paint (texture; piece check first); light speckles on the trousers (rover; untrimmed real build 47520466023; likely the same under-trouser skin piece)
 perpetua,i3d,P1,-,-,-,-,-,-,-,-,26.06,26.06,regen-a (P0 rebuild queue),missing surfaces; floating shards at the hands; near-black body; sinks when lying (gear-physics review)
 perrin,kit,P1,-,-,-,-,-,-,-,-,1.91,1.91,,look: openings or brims
-pike,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (round 2 Fable review FAIL on the coat tails only: swatch reads as a kilt; sash shows at the hem and vent; shirt rags poke through. Hook and face passed. Round 3 at no spend after Zephyrine triage; shipped Pike unchanged),portrait: tricorn and shaggy hair; model has a blue cap
+pike,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (parked after round 3 FAIL - tails still read as a separate box; shipped Pike unchanged; queued behind the Legendaries; next route: extrude the jacket bottom edge loop into the tails - a new tool),portrait: tricorn and shaggy hair; model has a blue cap
 poppy,i3d,P1,-,-,-,-,-,-,-,-,2.41,2.41,,look: openings or brims
 pyrrhus,kit,P1,-,-,-,-,-,-,-,-,0.60,0.60,,
 quill,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,,small dark dot on the upper back standing and a jagged dark mark there when kneeling (rover; real build 47516902350 back Idle_Loop-0 and Hit_Kneel-3; in the untrimmed model so it ships on main); holder to be set by the lead
