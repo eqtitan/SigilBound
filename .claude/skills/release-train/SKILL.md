@@ -49,8 +49,10 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
    on a branch `stage/S` from main: merge each PR in plan order with `git merge --no-ff --no-commit origin/<branch>`, then
    `node tools/release/lessons-merge.mjs`: it merges LESSONS.md and MAP.md, gives the PR's new lessons the next free
    ids, rewrites those ids on the lines the PR added in its other files, stages the result and prints the id map (put
-   the map in the stage notes and tell the PR's session). `Tests~/Program.cs` and `Changelog.txt` keep both sides by
-   themselves (`.gitattributes` merge=union): check the Changelog order afterwards (ChangelogTests). Resolve whatever
+   the map in the stage notes and tell the PR's session). It also moves the PR's new What's New entries to the top of `Changelog.txt` with the
+   merge date (`--date YYYY-MM-DD` to set it). `Tests~/Program.cs`, the why-notes, the character-TD log and the
+   standards index keep both sides by themselves (`.gitattributes` merge=union); `tear_baseline.txt` value lines stay a
+   human decision. Resolve whatever
    real conflicts remain, then `git commit`. Each step is a commit, so each PR can later merge at its own
    step. Push the steps to the PR branches (each PR's head becomes its step).
 3. **Gate the candidate.** CI `checks` must be green on every step's exact commit (inside a Claude session that is the

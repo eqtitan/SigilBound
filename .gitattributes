@@ -5,3 +5,5 @@ unity/Assets/Resources/Changelog.txt merge=union
 # Append-only notes every finished task adds to (why-notes, the character TD playbook): the same rule.
 docs/sigilbound/learn/notes.md merge=union
 .claude/skills/character-td/SKILL.md merge=union
+# The standards index table: one row per area, added by different lanes.
+docs/sigilbound/standards/README.md merge=union
