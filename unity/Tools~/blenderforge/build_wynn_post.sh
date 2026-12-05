@@ -9,6 +9,7 @@
 #   4. hair tone: the tan/olive generator streaks on the back and sides of his hair pulled to the hair's brown
 #      (round-4 art review: a pale band across his right temple from battle-right)
 #   4b. the slit strips the seeded repaint misses: greyish texels in a band round each slit take the tunic gold
+#   4c. hair flaps at the temples and under the ear painted as hair, faces picked from the close-up views
 #   5. compress-textures, bake-maps --force
 set -euo pipefail
 wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
@@ -43,6 +44,12 @@ cp "$W/face/SB_Hero_wynn_HD_albedo.jpg" "$H"
 "$PY" ../blenderforge/hair_tone.py -- heroes_hd/SB_Hero_wynn_HD.glb "$H" "$H" \
   0.12,0.34,0.6,0.97,-0.07,0.07 -0.34,-0.12,0.6,0.97,-0.07,0.07 --bones any --dull 0.33 --vlo 0.22 --vhi 0.95 \
   --colour 108,82,35 --lo 0.8 --hi 1.05 2>&1 | grep hair_tone
+# 4c. stray flaps of mesh in the hair (rounds 4-5: a skin-coloured flap at his right temple, pale shards under his right
+#     ear, a near-black flap at his left temple). A box repaint caught his forehead, so the faces are picked from the
+#     close-up views at the reviewer's pixels (pick_paint.mjs) and painted as locks of hair.
+node pick_paint.mjs wynn "$H" "$H" --colour 95,65,42 --only skin   "v=-40,0,0,1.70,0.02,0.14@385,255,22@400,225,14@160,560,40@190,620,30" "v=0,0,0,1.70,0.02,0.14@256,268,18"
+node pick_paint.mjs wynn "$H" "$H" --colour 95,65,42 --only dark --lo 0.8 "v=40,0,0,1.70,0.02,0.14@250,240,26"
+node pick_paint.mjs wynn "$H" "$H" --colour 80,52,34 --only pale --lo 0.8 --hi 1.1 "v=-40,0,0,1.70,0.02,0.14@140,590,55@95,530,30"
 # 5
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs wynn --force 2>&1 | tail -1

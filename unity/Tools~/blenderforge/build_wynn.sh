@@ -26,7 +26,9 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 # the falcon: TRELLIS stood it on a perch bar that floated above the pauldron (round-3 review). The bar was cut once and the
 # bird closed again (p0_part --remesh, see 0.12%); that result is kept as a source (p0/wynn_falcon2.glb) because a fresh
 # remesh of the cut mesh is not repeatable (one re-run closed at 1.07% and failed the gate)
-cp "$P/p0/wynn_falcon3.glb" "$W/p0/wynn_falcon.glb"
+# round 6: the falcon is modelled (falcon_wynn.py). TRELLIS's bird was thin feather plates: mirrored, re-closed and
+# cored it still showed slits at the neck and wings on the hero page (rounds 3-5). Closed solids by construction.
+"$PY" "$HERE/falcon_wynn.py" -- "$W/p0/wynn_falcon.glb" | grep '^\[falcon\]'
 ( cd "$M" && node p0_part.mjs "$P/wynn_bow.glb" "$W/p0/wynn_bow.glb" --hero wynn --tris 1000 --tex 512 --remesh | grep '^P0' )
 # the slit lining: extract the body texture, repaint, put it back
 ( cd "$M" && node -e "
@@ -81,8 +83,8 @@ mkdir -p "$W/p0s"; "$PY" "$HERE/add_string.py" -- "$W/p0/wynn_bow2.glb" "$W/p0s/
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/wynn_body_v2.glb" wynn "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero wynn --clean "$W/prep/wynn_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_wynn_HD.glb" "$W/acc" wynn "$W/p0/wynn_quiver.glb:back" "$W/p0s/wynn_bow2.glb:hand_r" \
-  "$W/p0/wynn_falcon.glb:head_top" --size wynn_quiver=0.55 --size wynn_bow2=1.05 --grip wynn_bow2=0.5 --size wynn_falcon=0.10 \
-  --tris wynn_quiver=900 --tris wynn_bow2=950 --tris wynn_falcon=1200 | grep '^\[acc\]'
+  "$W/p0/wynn_falcon.glb:head_top" --size wynn_quiver=0.55 --size wynn_bow2=1.05 --grip wynn_bow2=0.5 --size wynn_falcon=0.085 \
+  --tris wynn_quiver=900 --tris wynn_bow2=950 --tris wynn_falcon=1100 | grep '^\[acc\]'
 
 # 6. quiver slung on spine_02, falcon onto the left pauldron
 cd "$M"
