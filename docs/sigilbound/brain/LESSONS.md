@@ -1801,3 +1801,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: StageGateUiTests simulates groups and scroll views at scale 2.25 (also with a mis-scaled offset) and requires under 1 px movement; never round-trip through ScreenToGUIPoint for drawing. A change to a shared painter (Skin, Ui) is reviewed on every screen against the previous candidate, not only on the screen it was made for.
 - Related: L176, L172, L028, L004, L148
 - Evidence: scratchpad gates/stage13-art-r2.md and gates/s13r2/ev; unity/Assets/Sigilbound/Core/PixelSnap.cs; unity/Assets/Sigilbound/Client/Skin.cs; unity/Tests~/StageGateUiTests.cs
+
+## L179 - New Core files passed the quick subsets but failed the real build's checks: the repo-wide file rule only runs in the full suite
+- Status: solved
+- Systems: tests, ci, economy
+- Symptom: retention R4 (PR #143) ran `-- retention` and `-- liveops` green and both CompileChecks at 0 errors, then real build run 47499800010 stopped at `checks` with no APK: "balance-paths.txt classifies every Core file ... unlisted: Core/Hunts.cs, Core/HuntLayout.cs, Core/LiveOps.cs".
+- Cause: CiWorkflowTests (stage 13) makes every top-level Core file appear in unity/Tests~/fixtures/balance-paths.txt as + (runs the sims) or - (never moves them). It runs only in the full suite, which is too long for a session (L138), so the quick subsets can't see it. PR #132 added LiveOps.cs on main, where the rule doesn't exist yet, so its checks were green; once both land, main fails.
+- Fix: listed Hunts.cs and LiveOps.cs as + (economy, partial class Game) and HuntLayout.cs as - (layout) in df34cfa5; flagged the #132 / stage 13 ordering to the lead and the Release Captain.
+- Prevention: when a change adds a file under unity/Assets/Sigilbound/Core, add its balance-paths.txt line in the same commit, and check the branch's own CI `checks` before asking for a real build. A PR that adds a Core file to main while a stage branch adds a repo-wide rule needs a note for whoever merges second.
+- Related: L138, L006, L020
+- Evidence: run 47499800010 (checks log); unity/Tests~/CiWorkflowTests.cs; unity/Tests~/fixtures/balance-paths.txt; PRs #132 and #143

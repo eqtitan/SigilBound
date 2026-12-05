@@ -186,10 +186,10 @@ namespace Sigilbound.Client
                     float ph = 110, pw = ph * 0.75f;
                     if (!Portraits.Card(new Rect(b.center.x - pw / 2, b.y + 4, pw, ph), t.Id, Palette.Rarity(t.Rarity))) Ui.ElementBadge(new Rect(b.center.x - 18, b.y + 40, 36, 36), t.Element);
                     Ui.Text(new Rect(b.x, b.y + ph + 12, b.width, 40), $"{t.Name}, {t.Rarity} {t.Element} {RoleName(t.Role)}, a login calendar milestone hero.", 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
-                    if (ModalFooter(b, "Welcome")) CloseModal();
+                    if (ModalFooter(b, "Welcome")) { CloseModal(); HuntClaimNotes(c); } // a Hunt hero on the same day comes next
                 });
             }
-            else Toast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown");
+            else { Toast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown"); HuntClaimNotes(c); }
         }
 
         // ---------- Renown ----------

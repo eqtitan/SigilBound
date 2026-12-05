@@ -81,12 +81,14 @@ namespace Sigilbound.Core
             switch (id) { case "win": S.daily.win += n; break; case "summon": S.daily.summon += n; break; case "upgrade": S.daily.upgrade += n; break; case "titan": S.daily.titan += n; break; }
             var pc = CounterForDaily(id); if (pc.HasValue) BumpPeriod(pc.Value, n);
             if (id == "win") for (int i = 0; i < n; i++) RenownWin();
+            var ho = id switch { "win" => HuntObjective.Win, "summon" => HuntObjective.Summon, "upgrade" => HuntObjective.Upgrade, "titan" => HuntObjective.Titan, _ => (HuntObjective?)null };
+            if (ho.HasValue) HuntPoints(ho.Value, n); // Hunt Trail points (Core/Hunts.cs)
         }
         public Reward ClaimQuest(string id)
         {
             var q = DailyQuests.FirstOrDefault(x => x.Id == id);
             if (q == null || QuestClaimed(id) || QuestProgress(id) < q.Goal) return null;
-            switch (id) { case "win": S.daily.cWin = true; break; case "summon": S.daily.cSummon = true; break; case "upgrade": S.daily.cUpgrade = true; break; case "titan": S.daily.cTitan = true; break; default: S.daily.cAll = true; BumpPeriod(PeriodCounter.DailyAll); break; }
+            switch (id) { case "win": S.daily.cWin = true; break; case "summon": S.daily.cSummon = true; break; case "upgrade": S.daily.cUpgrade = true; break; case "titan": S.daily.cTitan = true; break; default: S.daily.cAll = true; BumpPeriod(PeriodCounter.DailyAll); HuntPoints(HuntObjective.DailyAll); break; }
             Grant(q.Reward);
             AddRenown(id == "all" ? Renown.DailyAll : Renown.DailyQuest);
             return q.Reward;

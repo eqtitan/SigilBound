@@ -196,7 +196,7 @@ namespace Sigilbound.Core
                 var a = MakeGear(rar); a.set = (int)set; res.Drops.Add(a);
                 if (R() < 0.35) { var b = MakeGear(Math.Max(1, rar - 1)); b.set = (int)set; res.Drops.Add(b); }
             }
-            S.wins++; BumpQuest("win"); BumpPeriod(PeriodCounter.Dungeon);
+            S.wins++; BumpQuest("win"); BumpPeriod(PeriodCounter.Dungeon); HuntPoints(HuntObjective.Dungeon);
             res.RunsLeft = DungeonRunsLeft(key);
             return res;
         }
@@ -240,7 +240,7 @@ namespace Sigilbound.Core
             A.points = Math.Max(0, A.points + res.Delta); A.best = Math.Max(A.best, A.points);
             if (win) A.wins++; else A.losses++;
             A.seed++;
-            if (win) { res.Reward = new Reward { Gold = Trials.ArenaWinGold(rv) }; Grant(res.Reward); S.wins++; BumpQuest("win"); }
+            if (win) { res.Reward = new Reward { Gold = Trials.ArenaWinGold(rv) }; Grant(res.Reward); S.wins++; BumpQuest("win"); HuntPoints(HuntObjective.Arena); }
             res.Points = A.points; res.After = Trials.TierFor(A.points);
             return res;
         }
