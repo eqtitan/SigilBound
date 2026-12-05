@@ -482,12 +482,14 @@ namespace Sigilbound.Client
             y += tap + 6;
             // Three in a row when the presentation is on: Lock, Release, Close-up (in the scene the button touched heroes' heads).
             bool closeBtn = !HeroPresentationOff;
-            float hw = closeBtn ? (Ui.W - Pad * 2 - 16) / 3 : (Ui.W - Pad * 2 - 8) / 2;
-            if (closeBtn && Ui.Button(new Rect(Pad + (hw + 8) * 2, y, hw, tap), _heroClose ? "Full body" : "Close-up", _heroClose ? Ui.Kind.ChipOn : Ui.Kind.Chip, 13)) ToggleHeroClose();
+            // The Close-up button is the narrow one, so "Kept: Mythical" still fits on one line in the Release slot.
+            const float closeW = 104;
+            float hw = closeBtn ? (Ui.W - Pad * 2 - 16 - closeW) / 2 : (Ui.W - Pad * 2 - 8) / 2;
+            if (closeBtn && Ui.Button(new Rect(Pad + (hw + 8) * 2, y, closeW, tap), _heroClose ? "Full body" : "Close-up", _heroClose ? Ui.Kind.ChipOn : Ui.Kind.Chip, 12)) ToggleHeroClose();
             if (Ui.Button(new Rect(Pad, y, hw, tap), h.locked ? "Locked" : "Lock", h.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, 13)) { h.locked = !h.locked; Save(); }
             // A hero the rules keep (Mythical, locked, in your team, your last) shows why instead of a Release that does nothing.
             string keep = G.ReleaseBlock(h);
-            if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, 13, keep == null)) AskRelease(h);
+            if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, keep != null && closeBtn ? 11 : 13, keep == null)) AskRelease(h);
             y += tap + 8;
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             // The hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack); the hint sits under their feet and
@@ -495,10 +497,10 @@ namespace Sigilbound.Client
             // column's, L166); FitHeroCamera uses _heroBox when the presentation is off (the A/B tour's before frames).
             float stageY = area.y + y - _scroll.y;
             // The close-up frames below the stars line, so horns and crowns never touch it; the full body ends above the hint.
-            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 40 : 4), area.xMax - 8, stageY + stage - (_heroClose ? 12 : 42));
+            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 40 : 4), area.xMax - 8, stageY + stage - (_heroClose ? 12 : 50));
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
             y += stage;
-            if (!_heroClose) Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);   // not over the close-up
+            if (!_heroClose) Ui.Text(new Rect(Pad, y - 30, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);   // not over the close-up
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 

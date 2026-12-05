@@ -1451,6 +1451,9 @@ namespace Sigilbound.Client
                     while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
                     yield return new WaitForSecondsRealtime(2f);   // the idle settles into its pose
                     yield return Shot($"clip-{id}-detail");
+                    // A real head-and-shoulders close-up (the hero page's Close-up), at twice the screen size, so faces and eyes
+                    // can be judged: the detail shot above frames the whole hero.
+                    if (!HeroPresentationOff) { _heroClose = true; yield return new WaitForSecondsRealtime(0.8f); yield return Shot($"clip-{id}-face", 2); _heroClose = false; }
                 }
                 // alone on the arena, every clip
                 _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
