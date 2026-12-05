@@ -95,12 +95,14 @@ shipped copy after the weld (`band-decimate.mjs`, to the band top x 0.98; face-r
 GLBs never change and taking a hero off the list restores it. `ModelPackTests` proves every shipped vertex is one of the
 source's. Dispatch the build with `clip_heroes` set to the batch (worst first) so the clip tour shoots and tear-checks them.
 
+**Owner decision 2026-12-05 (card trim-decision, L149): no trims below Legendary.** On #103 only 13 Legendaries stay trimmed (aldric azura leofric morwenna nocturne ondessa pyrrhus seraphine solenne stormbearer ulfgar wick zephyrine, about 6%); Vaelith and every non-Legendary hero ship whole, in rarity_bands.json "overUntilRemodel" at their whole counts, until the remodels bring them into band. APK estimate about 182.2 MB. The batch notes below are the history of how that was found.
+
 **Status:** B1 in PR #93 (branch `aaa/bands-b1-trim`). First real build (run 47256606130): 17 of 21 passed the tear gate;
 aelira, clemence, ilsabet and kaelith failed against lines the game had never measured (L145; `tear_compare.mjs`). Re-run:
 run 47271299069 on c6fee8ea: the 17 with the hardened trim (open borders, small/thin pieces and spring cloth locked;
 holes exactly unchanged) all passed; the four untrimmed read the same as trimmed (aelira 646, kaelith 735, clemence 599,
 ilsabet 345: 1.4-5.7x their offline lines), so the gap was the measure, not the trim. The owner accepted their real-build lines
-after a frame review (2026-12-04; Kaelith skirt and Clemence cape queued as must-fix); they are trimmed in a later batch. Morwenna draws LOD1 on Low, like the other kit heroes (L144).
+after a frame review (2026-12-04; Kaelith skirt and Clemence cape queued as must-fix); they stay untrimmed (no later batch took them). Morwenna draws LOD1 on Low, like the other kit heroes (L144).
 Each batch build: `node tear_compare.mjs SMOKE_DIR --record RUN` after prepare-models; PolyBandTests needs a passing
 trimmed in-game record (`docs/sigilbound/art/tear_game.txt`) for every hero on the trim list.
 

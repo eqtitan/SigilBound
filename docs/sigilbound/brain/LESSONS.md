@@ -1493,13 +1493,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: in-game re-shoot with independent reviewer PASS, untrimmed run 47516902350 vs trimmed 47516905516 (Quill at 20k: no wedges; Corvan, Dulcie match untrimmed); owner card trim-sheets 2026-12-05; sheets and reviewer notes (rover, shared notes trim-sheets); offline pairs untrimmed vs 14.7k/15k vs 20k (quill back, corvan back of head, dulcie Sword_Attack-0); rarity_bands.json on aaa/bands-b2-rares and aaa/bands-b3-commons
 
 ## L148 - Tear, hole and back-face checks can't see a lower shell poking through: lock stacked shells ("layers")
-- Status: open
+- Status: decision
 - Systems: hero-models, tests
 - Symptom: trimmed heroes showed dark holes in game on hair caps, head bands and tunic backs (Quill, Corvan, Grimsby, Ivo, Wynn, Merrit), some at only a 10-13% trim. Pale shards on legs (Agathe, Nerys) are the same fault. Every automatic check stayed level: tear lines, the holes count (identical trimmed and untrimmed), flipped faces.
 - Cause: image-to-3D heroes are separate shells stacked a few millimetres apart (hair cap over scalp, head band, tunic back over the body, trousers over a leg shell). The trim moves a surface by about its error (0.005 of the mesh, ~5 mm), and the shell underneath pokes through. Offline renders that record the visible triangle per pixel showed it: at every dark pixel the trimmed render shows a different piece than the untrimmed one, the face still points at the camera, and no edge opens.
-- Open until: the in-game re-shoot of the 10 lock-trimmed Rares passes and the other batches get the same lock.
+- Closed by the owner's trim-decision (2026-12-05): no trims below Legendary, so the lock is not rolled out (L149).
 - Fix: rarity_bands.json "layers" (band-decimate.mjs LAYER_D): every vertex within 1.2% of the hero's height of another piece is locked, and the trim stays at error 0.005, so a locked hero is trimmed less instead of harder elsewhere. Per hero: keep the current trim where it is clean, use the locked trim where only that is clean, ship whole where neither is. Rares: 18 damaged with the old trim; 21 kept, 10 re-trimmed with the lock, 7 whole; batch saving 20.5% -> 10.8%.
 - Limit (R-lock A, locked run 47552725332 vs untrimmed 47552722449): the lock cleared Grimsby's, Ivo's and Wynn's holes, and Dorian and Amber are clean, but Wynn and Pike got NEW skin patches on the back of the right forearm, where the sleeve covers the arm. The offline check scored both near 0 with the lock. The lock's distance is measured in the bind pose; in posed frames the sleeve and the forearm move apart differently, so the lock moved the damage down the arm instead of removing it. Pike and Wynn ship whole. The lock is not proven; an in-game look decides every hero.
 - Prevention: before a hero joins a trim batch, run the "visible piece changed" check (pixels where the visible piece differs between whole and trimmed render and the colour changes, 3x3), front and back from the game's cameras, and lock layers where it fires. It is a candidate finder, not a verdict: it missed Merrit and flags Pernille/Clover, which looked clean in game. A hero ships trimmed only after an in-game front-and-back look (owner rule, card gate-170-rescore). A dark-pixel check alone missed Wynn and Merrit.
 - Related: L147, L146, L145
 - Evidence: trim-sheets/rootcause/ in the shared notes (scores, tools); Rares re-trim on aaa/bands-b2-rares 21c552fe; in-game verdicts: rover runs 47525143786/47525721440 and 47520466023/47520469538
+
+## L149 - Offline checks can't predict in-game trim damage: trims below Legendary wait for the remodels
+- Status: decision
+- Systems: hero-models, tests
+- Symptom: every in-game round of the triangle-trim batches found new damage that no offline check had predicted. Round by round: Quill, Corvan, Dulcie, then Grimsby, Ivo, Wynn, Merrit, Rowan, Kaito, Vaelith (at a 4% trim), then new forearm patches on Pike and Wynn after the layer lock fixed their old holes.
+- Cause: the trims change image-to-3D meshes built from stacked shells, painted colour borders and skin weights. The damage shows only in the game's poses, shaders and frames. The offline checks measure parts of that:
+  - tear lines, holes, back faces: see none of it (L147, L148);
+  - textured renders and the piece-change finder: on the rover's labels it caught 5 of 6 cases with 4 false alarms in 21, and it missed Merrit, Vaelith and the lock's forearm patches.
+- Fix: owner decision 2026-12-05 21:47 UTC (card trim-decision, decisions/trim-decision): no trims below Legendary. The 13 trimmed Legendaries stay (seen clean in game, about 6% trims); Vaelith and every non-Legendary hero ship untrimmed, listed in rarity_bands.json "overUntilRemodel" at their whole counts. They reach their bands through the remodel programme instead.
+  - APK: about 182.2 MB, against 175.5 MB with the trims (6.7 MB).
+  - band-decimate.mjs keeps the layer lock code as an unused opt-in; rarity_bands.json "layers" is removed.
+- Prevention: don't put a hero below Legendary back on "decimate" without a remodel or a new owner decision. Any trim ships only after an in-game front-and-back look by eye (owner rule, card gate-170-rescore). Treat offline finders as pointers to where to look.
+- Related: L145, L146, L147, L148
+- Evidence: decisions/trim-decision; untrimmed vs trimmed runs 47358146078/47375456699, 47394524887/47411113349, 47427918136/47445789329, 47525143786/47525721440, 47520466023/47520469538, 47545153742/47545188419, 47552722449/47552725332; trim-sheets in the shared notes
