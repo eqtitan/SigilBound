@@ -39,4 +39,12 @@ float3 SigilHairFade(float4 hair, float3 albedo, float2 pixel)
     return albedo;
 }
 
+// The occlusion a hair-layer pixel is lit with: the hero's own value (_HairAo, the AO measured under the hair shell;
+// Resources/HairTint.txt) instead of the scalp's AO texels, which the bake darkened under the shell. _HairAo < 0: unchanged.
+float SigilHairAo(float4 hair, float ao)
+{
+    float on = step(0.5, _HairFade * hair.w) * step(0.0, _HairAo);
+    return lerp(ao, _HairAo, on);
+}
+
 #endif

@@ -13,8 +13,8 @@ static class HairFadeTests
     public static void Run(Action<bool, string> check)
     {
         var errs = new List<string>();
-        var t = HairTint.Parse("# comment\nkasimir 3a2f28\r\n  corwin\t1A1410  # trailing\nbad line here\nkaito zz0000\nkasimir 000000\n\n", errs);
-        check(t.Count == 2 && Math.Abs(t["kasimir"].r - 0x3a / 255f) < 1e-6 && Math.Abs(t["corwin"].g - 0x14 / 255f) < 1e-6 && errs.Count == 3,
+        var t = HairTint.Parse("# comment\nkasimir 3a2f28\r\n  corwin\t1A1410 0.6 # trailing\nbad line here extra\nkaito zz0000\nkasimir 000000\nlumen a0a0a0 1.5\n\n", errs);
+        check(t.Count == 2 && Math.Abs(t["kasimir"].r - 0x3a / 255f) < 1e-6 && t["kasimir"].ao < 0f && Math.Abs(t["corwin"].g - 0x14 / 255f) < 1e-6 && Math.Abs(t["corwin"].ao - 0.6f) < 1e-6 && errs.Count == 4,
             $"hair fade: the tint table parses ids and hex colours, skips comments, and reports bad and repeated lines ({t.Count} tints, {errs.Count} errors)");
 
         string root = FindUp();
@@ -25,7 +25,7 @@ static class HairFadeTests
         string loader = File.ReadAllText(Path.Combine(client, "HairFade.cs"));
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
         check(sh.Contains("#include \"SigilHairFade.hlsl\"") && sh.Contains("float2 uvHair : TEXCOORD1;") && sh.Contains("float4 color : COLOR;")
-              && sh.Contains("float _HairFade; float4 _HairTint;") && sh.Contains("SigilHairFade(i.hair,"),
+              && sh.Contains("float _HairFade; float4 _HairTint; float _HairAo;") && sh.Contains("SigilHairFade(i.hair,") && sh.Contains("ao = SigilHairAo(i.hair, ao);") && inc.Contains("return lerp(ao, _HairAo, on);"),
             "hair fade: the hero shader reads the hair UV and fade per vertex, keeps the switch and tint in the per-material buffer, and calls the include");
         int ddx = inc.IndexOf("ddx(hair.xy)"), branch = inc.IndexOf("if (_HairFade");
         check(ddx >= 0 && branch > ddx && inc.Contains("SAMPLE_TEXTURE2D_GRAD(_SigilHairTile") && !inc.Contains("SAMPLE_TEXTURE2D(_SigilHairTile"),

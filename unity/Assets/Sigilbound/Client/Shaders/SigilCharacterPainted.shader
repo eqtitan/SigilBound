@@ -45,6 +45,7 @@ Shader "Sigilbound/CharacterPainted"
         // Fine hair fade (SigilHairFade.hlsl): set per hero by Client/HairFade.cs; 0 = the hair layer keeps its painted albedo.
         _HairFade ("Fine hair fade", Range(0, 1)) = 0
         _HairTint ("Fine hair colour", Color) = (0.2, 0.16, 0.13, 1)
+        _HairAo ("Fine hair layer AO (-1 = the map's)", Range(-1, 1)) = -1
     }
 
     SubShader
@@ -76,7 +77,7 @@ Shader "Sigilbound/CharacterPainted"
             float _Cutoff;
             float _Cull;
             float _Hollow;
-            float _HairFade; float4 _HairTint; // fine hair fade
+            float _HairFade; float4 _HairTint; float _HairAo; // fine hair fade
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -190,6 +191,7 @@ Shader "Sigilbound/CharacterPainted"
                 float metal = mask.r * _Metallic;
                 float smooth = mask.a * _Smoothness;
                 float ao = lerp(1.0, mask.g * lerp(SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, i.uv).r, 1.0, _SigilPre154), _OcclusionStrength);
+                ao = SigilHairAo(i.hair, ao);   // the fine hair layer: the hair shell's occlusion, not the covered scalp's
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float ndl = dot(n, light.direction);
