@@ -82,7 +82,7 @@ async function oneHero(id, o) {
   } catch (e) { row.tear = "error: " + e.message; }
   if (fs.existsSync(path.join(HERE, "seam_check.mjs"))) {
     // --before: measure only what P0 added; --albedo: the re-baked map beside AFTER (the default reads heroes_hd by id,
-    // the old UV layout, L167)
+    // the old UV layout, L182)
     const alb = ["jpg", "png"].map((e) => path.join(dir, `SB_Hero_${id}_HD_albedo.${e}`)).find((f) => fs.existsSync(f));
     const sargs = ["seam_check.mjs", after, "--before", before];
     if (alb) sargs.push("--albedo", alb);

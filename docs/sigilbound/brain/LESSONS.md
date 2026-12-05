@@ -1681,7 +1681,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L165, L074, L081, L085, L001
 - Evidence: claude/hero-solids-1c4b62; prepare-models "LOD1: ... full mesh only: odo"; review 3 crops (lead notes)
 
-## L167 - Smart UV Project cuts a TRELLIS mesh into hundreds of islands, and ABF squashed a braid into a blur; the P0 sheet coloured AFTER with the old texture
+## L182 - Smart UV Project cuts a TRELLIS mesh into hundreds of islands, and ABF squashed a braid into a blur; the P0 sheet coloured AFTER with the old texture
 - Status: open
 - Systems: art-pipeline, hero-models, build-pipeline, tooling
 - Symptom: a re-bake test on Aveline's raw TRELLIS body (regen worker A, 2026-12-05): `smart_project(66 deg)` made 574-727 UV islands (rows of 1-2 triangle diamonds) and used only 22-25% of the atlas once padded. After a chart-based unwrap the braid and the back of the gown came out as a pale beige blur with dark cracks. Separately, `solid_sheet.mjs` showed Wystan's solidified AFTER row with a scrambled texture (owl face gone) although the re-bake was right.
