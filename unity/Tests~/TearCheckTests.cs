@@ -83,9 +83,12 @@ static class TearCheckTests
 
         // the accepted-line rule (R42: the number is stored, growth fails)
         var acc = new TearAccepted { Area = 1000, Loose = 0, Still = 0, Sunk = 30, Float = 100, Holes = 500 };
-        check(TearCheck.Over(1300, 8, 8, 40, 108, 570, acc).Count == 0, "tear: within the margins is not over (area x1.25+50, verts +8, sunk +10, holes x1.1+20)");
-        var why = TearCheck.Over(1400, 9, 9, 41, 109, 571, acc);
+        check(TearCheck.Over(1300, 8, 8, 55, 108, 570, acc).Count == 0, "tear: within the margins is not over (area x1.25+50, verts +8, sunk +25, holes x1.1+20)");
+        var why = TearCheck.Over(1400, 9, 9, 56, 109, 571, acc);
         check(why.Count == 6, "tear: past each margin is over: " + string.Join("; ", why));
+        // Sunk: build-to-build noise on one model reaches 16 points (gate eval, L165); a hero newly under the floor reads 60-100.
+        check(TearCheck.SunkPlus == 25f && TearCheck.Over(0, 0, 0, 26, 0, 0, new TearAccepted { Sunk = 10 }).Count == 0 && TearCheck.Over(0, 0, 0, 70, 0, 0, new TearAccepted { Sunk = 15 }).Count == 1,
+            "tear: sunk noise between builds (10 -> 26) passes; a hero that newly lies under the floor (15 -> 70) fails");
         check(TearCheck.Over(0, 0, 0, 99, 0, 0, null, judgeSunk: false).Count == 0 && TearCheck.Over(51, 0, 0, 0, 0, 0, null).Count == 1, "tear: no line = zeros; sunk can be left unjudged (ground clamp)");
         var pb = TearCheck.ParseBaseline("# c\ncorran area=9920 loose=0 still=0 sunk=31 float=0 holes=1041  # why\n\nabel area=613 still=56\n");
         check(pb.Count == 2 && pb["corran"].Area == 9920 && pb["corran"].Holes == 1041 && pb["abel"].Still == 56, "tear: the baseline format parses");

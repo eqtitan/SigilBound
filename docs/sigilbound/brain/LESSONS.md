@@ -1660,3 +1660,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: every change to a gate threshold or a new check is scored on the set three times and kept only if the score improves (more catches with no more false alarms, or the reverse); twice the run time for the gain is a trade to report. A reviewer finding that a gate missed, or a gate stopping a hero a reviewer passes, becomes a new case. Labels are never edited to suit a check. gate-eval.test.mjs pins today's score, so a gate or case change shows in the diff.
 - Related: L008, L077, L122, L041, L096
 - Evidence: tools/release/gate-eval/README.md (score table); runs 47358146078, 47375456699, 47394524887, 47411113349, 47427918136, 47445789329, 47501235035, 47502663258; shared notes trim-sheets/reviewer-round1.md
+
+## L165 - The tear gate's sunk margin stopped clean heroes on build-to-build noise: +10 became +25, scored on the eval set
+- Status: solved
+- Systems: tests, ci, hero-models, character-td
+- Symptom: the tear gate (sunk more than 10 points over the accepted line) stopped Pernille, Clover and Juno after their trims, and the bands tables marked 13 heroes "worse than untrimmed", almost all on sunk. A reviewer saw nothing wrong on the ones with frames.
+- Cause: sunk is the worst frame's share of the mesh more than 3 cm under the floor. It moves 7 to 16 points between two real builds of the same untrimmed model (Quill 10 to 26, Ember 11 to 18: the lying frames land a little differently each run), so a +10 margin is inside the noise.
+- Fix: SunkPlus 25 in Core/Rig/TearCheck.cs, tools/unity-smoke-check.sh and tear_check.mjs. Scored three times on the gate eval set: same 4 of 7 catches, false alarms 6 to 2 of 16 (the rule's "better"). Dropping sunk altogether scores the same on the set, but the set has no hero that newly lies under the floor (L046, L125 read 60 to 100), and +25 still fails that, so the measure stays.
+- Prevention: a margin is set from the measured noise of the same model across builds, not from one before/after pair. When the eval set cannot tell two candidates apart, keep the one that still guards a fault class the lessons record, and add a case for that class when one turns up. A "worse than untrimmed" flag on sunk under 25 points is not evidence.
+- Related: L164, L046, L125, L122, L096
+- Evidence: tools/release/gate-eval/README.md; gate-eval.test.mjs (old gate vs new, pinned); runs 47228956279 vs 47358146078 (same models, sunk differs)

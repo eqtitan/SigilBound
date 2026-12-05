@@ -45,7 +45,11 @@ namespace Sigilbound.Core
         public const float StretchRatio = 3f, StretchMinEdge = 0.02f, Attach = 0.03f, LooseGap = 0.06f, StillBody = 0.30f, StillMove = 0.02f, Under = 0.03f;
         public const int MinPiece = 8;
         // margins over a hero's accepted line
-        public const float AreaGrow = 1.25f, AreaPlus = 50f, SunkPlus = 10f, HolesGrow = 1.1f, HolesPlus = 20f; public const int VertsPlus = 8;
+        // SunkPlus was 10 until 2026-12-05. Sunk moves 7 to 16 points between two real builds of the SAME model (Quill 10 -> 26,
+        // Ember 11 -> 18) and rose 11 to 18 on trimmed heroes a reviewer found unchanged, so +10 stopped 4 clean heroes of 14 on
+        // the gate eval set and caught nothing. 25 clears that noise and still fails a hero that newly lies under the floor
+        // (L046, L125: those read 60-100). Scored with tools/release/gate-eval.mjs (L165).
+        public const float AreaGrow = 1.25f, AreaPlus = 50f, SunkPlus = 25f, HolesGrow = 1.1f, HolesPlus = 20f; public const int VertsPlus = 8;
 
         // meshBind: the mesh's own bind positions (welded at 0.1 mm); worldBind: the same vertices in the space frames are
         // measured in (may equal meshBind); tris: triangle indices; unit: metres per 1.6 m of head height in the world space,

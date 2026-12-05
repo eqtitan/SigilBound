@@ -15,14 +15,20 @@ Put the before and after table in the PR.
 ## Score on 2026-12-05 (24 cases: 7 FAIL, 17 PASS)
 | | judged | catches | false alarms | time |
 |---|---|---|---|---|
-| tear-line (CI gate today) | 18 | 1 of 4 | 5 of 14 | under 1 ms |
+| gates before 2026-12-05 (tear line with sunk +10) | 23 | 4 of 7 (57%) | 6 of 16 (38%) | under 1 ms |
+| tear-line (CI gate today, sunk +25) | 18 | 1 of 4 | 1 of 14 | under 1 ms |
 | see-through at 0.3% (P1 gate today) | 5 | 3 of 3 | 1 of 2 | under 1 ms |
-| **gates today** | 23 | **4 of 7 (57%)** | **6 of 16 (38%)** | under 1 ms |
+| **gates today** | 23 | **4 of 7 (57%)** | **2 of 16 (13%)** | under 1 ms |
 | candidate set | 24 | 7 of 7 | 1 of 17 | about 0.3 s |
 
 What the gates today miss: Quill's and Corvan's marks and Dulcie's apron (the triangle trims). What they stop by
-mistake: Pernille, Clover and Juno (their `sunk` rose after the trim, with nothing to see), Quill between two builds of
-the same model (`sunk` 10 to 26), Ivo's lunge (a reviewer passed it), and Agathe at the 0.3% see-through line.
+mistake: Ivo's lunge (a reviewer passed it) and Agathe at the 0.3% see-through line.
+
+**First change made by the rule (2026-12-05): the tear line's `sunk` margin went from +10 to +25.** Scored three times:
+same 4 catches, false alarms 6 to 2. At +10 the gate stopped Pernille, Clover and Juno (sunk rose 11 to 18 after their
+trim, nothing to see) and Quill between two builds of the same model (sunk 10 to 26). Dropping `sunk` altogether scores
+the same on this set, but the set has no hero that newly lies under the floor (L046, L125: those read 60 to 100), and
++25 still stops that. When such a case turns up, add it.
 
 The candidate set is **not adopted by this file**. Its two image checks had their thresholds set on these same crops, so
 its score here is the best case. It has to hold on cases it has not seen (the second round of trim builds) before any
