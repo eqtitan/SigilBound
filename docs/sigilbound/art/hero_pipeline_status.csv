@@ -157,4 +157,4 @@ wystan,i3d,P1,-,-,-,-,-,-,-,-,4.17,4.17,regen-a (P0 rebuild queue),missing surfa
 ysabeau,kit,P1,-,-,-,-,-,-,-,-,0.44,0.44,,
 ysolde,kit,P1,-,-,-,-,-,-,-,-,1.79,1.79,incoming model (wave 1 #113),look: openings or brims
 ysra,kit,P1,-,-,-,-,-,-,-,-,0.62,0.62,,
-zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (Legendary: after Pike round 2); hair stays with must-fix,thin floating strands beside the head; white blotches on both upper sleeves (action-sets reviewers; real build 47546367580); triage paint or under-layer before any regeneration
+zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (sleeve split fixed in texture at 73205d9a with arm_skin.py; real build clip_heroes=zephyrine needed); hair stays with must-fix,thin floating strands beside the head; white blotches on both upper sleeves (action-sets reviewers; real build 47546367580); triage paint or under-layer before any regeneration; cause: every arm face exists twice (skin copy and dark cloth copy) and the depth test picks one per triangle. Fable passed the arms except a small dark rectangle per upper arm - fixed after but checked only on the builder renders; dark flecks at the armhole left
