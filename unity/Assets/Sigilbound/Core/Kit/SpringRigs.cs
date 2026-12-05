@@ -44,6 +44,10 @@ namespace Sigilbound.Core
             // spine_03 (physics_rig.py "wing"). The soft-wing kind collides with the head, torso and arms; a 20-degree swing
             // limit keeps a torso twist (Run, Sword_Attack) from carrying a wing across her face.
             ["aveline:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f },
+            // Ulfgar's cape over full plate (owner 2026-12-04: "why is his cape passing into his back armor?"): the back plate stands
+            // ~2.3 cm proud of his measured chest girth: the mesh sits 2 cm off it (blenderforge/cape_clear.py) and the chains keep
+            // 0.5 cm more off every body collider than the cape kind (0.065 put sb_22_1 inside the spine collider at rest)
+            ["ulfgar:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f },
             ["gloam:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, ThighR = 0.19f, CalfR = 0.16f },
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies

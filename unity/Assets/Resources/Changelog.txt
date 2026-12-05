@@ -9,6 +9,11 @@
 new: Heroes can have more than one look. Pick it under Look on the hero page; it shows in battle, on Home and on the hero page.
 new: Ulfgar's original silver plate is back as a look, beside his new slate plate.
 
+## 2026-12-04 | Ulfgar and Morwenna repainted
+fix: Ulfgar wears slate-blue plate and a storm-blue cape, as in his portrait, instead of black plate and a blank white cape.
+fix: Ulfgar's cape hangs clear of his back armour instead of passing into it.
+fix: Morwenna's hair sits properly on her head, down round her ears and the back of her neck, instead of perched too high.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
