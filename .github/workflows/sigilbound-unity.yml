@@ -611,6 +611,25 @@ jobs:
             gh release create unity-preview Sigilbound-Linux.zip --prerelease --title "Sigilbound (Unity) Linux preview" --notes "$NOTES"
           fi
 
+  # Sharper hero art: the 2048 px maps the game downloads after install (Client/HdMaps2048.cs). Main only, after the
+  # checks passed (Hd2048Tests verified every file against the manifest), with the workflow token: no repo secret.
+  publish-hd2048:
+    needs: checks
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            unity/Tools~/models/hd2048
+            tools/ci
+          sparse-checkout-cone-mode: false
+      - name: Publish the 2048 maps to the hero-hd-2048 release (only when they changed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/publish-hd2048.sh
+
   # Publishes the APK that android built, but only once the Linux build of the same commit passed the
   # smoke tour. No Unity, no license seat: it just replaces the files on the unity-latest release.
   publish-android:
