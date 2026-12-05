@@ -228,6 +228,14 @@ static class HeroTextureLodTests
         check(screens.Contains("ToggleHeroClose();") && screens.Contains("if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom") && heroCamSrc.Contains("if (t.name == \"Head\") { _heroHead = t; break; }") && heroCamSrc.Contains("Arena.TeamView = (_closeEye + d, _closeTarget + d, CloseFov);")
               && shotsSrc.Contains("shade-{id}-page-close") && shotsSrc.Contains("clip-{id}-face"),
             "hero page: a close-up button refits the camera to face and torso, and the shade tour shoots it (L169)");
+        // Gold guess switch: heroes listed in Resources/GoldMapped.txt (their metal map marks the trim) get no albedo guess.
+        var goldHm = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "HeroModels.cs"));
+        string goldList = Path.Combine(root, "Assets", "Resources", "GoldMapped.txt");
+        var goldIds = File.Exists(goldList) ? File.ReadAllLines(goldList).Select(l => (l.IndexOf('#') >= 0 ? l.Substring(0, l.IndexOf('#')) : l).Trim()).Where(l => l.Length > 0).ToList() : new List<string>();
+        var matIds = new HashSet<string>(Lines(Path.Combine(root, "Assets", "StreamingAssets", "Models", "heroes_hd", "index_mat.txt")));
+        check(sh.Contains("smoothstep(0.5, 0.65, hsv.z) * _GoldGuess;") && goldHm.Contains("mat.SetFloat(\"_GoldGuess\", GoldMapped(id) ? 0f : 1f);") && File.Exists(goldList)
+              && goldIds.All(matIds.Contains) && goldIds.Distinct().Count() == goldIds.Count,
+            $"hero shading: the gold guess is off only for heroes listed in GoldMapped.txt, and each of those ships a metal map ({goldIds.Count} listed; without a map: {string.Join(", ", goldIds.Where(i => !matIds.Contains(i)))})");
         var postSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "PostFx.cs"));
         check(postSrc.Contains("DepthOfFieldMode.Gaussian") && postSrc.Contains("_tier >= 2") && heroCamSrc.Contains("PostFx.SetHeroFocus(_heroClose ?") && heroCamSrc.Contains("PostFx.SetHeroFocus(null)")
               && heroCamSrc.Contains("_heroClose ? CloseFov : HeroFov"),

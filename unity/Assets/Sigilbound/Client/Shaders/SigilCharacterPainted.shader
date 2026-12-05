@@ -41,6 +41,9 @@ Shader "Sigilbound/CharacterPainted"
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
         _Cutoff ("Alpha clip", Range(0, 1)) = 0
         _Hollow ("Hollow tint", Range(0, 1)) = 0
+        // 1 = guess gold from saturated yellow albedo (heroes whose metal map does not mark their gold); 0 for heroes listed
+        // in Resources/GoldMapped.txt, whose metal map is the truth (Client/HeroModels.GoldMapped).
+        _GoldGuess ("Gold guess from albedo", Range(0, 1)) = 1
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -74,6 +77,7 @@ Shader "Sigilbound/CharacterPainted"
             float _Cutoff;
             float _Cull;
             float _Hollow;
+            float _GoldGuess;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -216,7 +220,7 @@ Shader "Sigilbound/CharacterPainted"
                 // Skin: red-orange hues (to about 30 deg), moderate saturation, not dark (dark brown leather stays out).
                 float skin = (1.0 - smoothstep(0.06, 0.10, hueRed)) * smoothstep(0.18, 0.28, hsv.y) * (1.0 - smoothstep(0.62, 0.75, hsv.y)) * smoothstep(0.38, 0.5, hsv.z);
                 // Gold: saturated, bright yellow (40-58 deg). Only where the hero's own metal map says nothing.
-                float gold = smoothstep(0.10, 0.115, hsv.x) * (1.0 - smoothstep(0.155, 0.175, hsv.x)) * smoothstep(0.5, 0.65, hsv.y) * smoothstep(0.5, 0.65, hsv.z);
+                float gold = smoothstep(0.10, 0.115, hsv.x) * (1.0 - smoothstep(0.155, 0.175, hsv.x)) * smoothstep(0.5, 0.65, hsv.y) * smoothstep(0.5, 0.65, hsv.z) * _GoldGuess;
                 float shine = max(metal, gold * kGoldShine * (1.0 - step(0.02, metal)));
                 skin *= 1.0 - shine;
 

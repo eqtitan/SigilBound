@@ -1,0 +1,3 @@
+# Heroes whose metal map (SB_Hero_<id>_HD_mat.png) marks their real gold trim: one hero id per line.
+# For these the hero shader stops guessing gold from saturated yellow albedo, so yellow cloth stays matte.
+# Add a hero here only together with a metal map that marks the trim (Client/HeroModels.GoldMapped).
