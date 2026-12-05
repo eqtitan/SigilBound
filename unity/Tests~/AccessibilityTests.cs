@@ -219,7 +219,19 @@ static class AccessibilityTests
         check(Regex.Matches(group, @"Ui\.ElementBadge|Ui\.RarityLetter").Count == 0 && Between(settings, "void PalettePreview(", "\n        }").Contains("Ui.ElementBadge(") && Between(settings, "void PalettePreview(", "\n        }").Contains("Ui.RarityLetter("),
             "a11y: palette preview chips keep the element icons and rarity letters (step 106 cues)");
 
-        // ---------- hold time and tap targets ----------
+        // ---------- battle cues without colour (ACCESSIBILITY_AND_L10N.md A1/A2; L164, L165) ----------
+        string bars = Src("BattleController.Bars.cs");
+        string badgeArea = Between(bars, "var badge = new Rect(r.x, by, bS, bS);", "float bx = r.x + bS + 3");
+        check(badgeArea.Contains("Icons.ForElement(u.El)") && badgeArea.Contains("new Rect(badge.center.x - iS / 2, iy, iS, iS)") && bars.Contains("float iconsX = r.x + bS + 2;"),
+            "a11y: every battle bar shows its element as a glyph above the level badge (the icon row's free cell), not by the badge colour alone");
+        check(bars.Contains("isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(ir.width / 2) : 1") && pal.Contains("Accessibility.BuffFrame(Access.ColourMode)"),
+            "a11y: battle status icons tell buff from debuff by shape (round vs square), with the colour second");
+        double bfDef = new[] { "deutan", "protan" }.Min(t => De2000(Lab(Sim(Accessibility.BuffFrame(0), t)), Lab(Sim(Accessibility.GoodBadHex[0][1], t))));
+        double bfDp = new[] { "deutan", "protan" }.Min(t => De2000(Lab(Sim(Accessibility.BuffFrame(1), t)), Lab(Sim(Accessibility.GoodBadHex[1][1], t))));
+        double bfTr = De2000(Lab(Sim(Accessibility.BuffFrame(2), "tritan")), Lab(Sim(Accessibility.GoodBadHex[2][1], "tritan")));
+        check(Accessibility.BuffFrame(0) == "#f2c45c" && bfDp >= 25 && bfDp > bfDef && bfTr >= 15,
+            $"a11y: buff rims stay far from debuff rims in every palette, and the red-green palette raises it (default {bfDef:0.0}, red-green {bfDp:0.0}, blue-yellow {bfTr:0.0})");
+
         check(Accessibility.Hold(1) == 1f && Accessibility.Hold(0) < 1f && Accessibility.Hold(2) > 1f && roster.Contains("public static float HoldSeconds => Access.HoldSeconds;"),
             "a11y: hold-to-confirm takes 1 s by default, shorter or longer by choice");
         check(Accessibility.TapDp(false) == 48f && Accessibility.TapDp(true) == 56f && ui.Contains("Dp(Accessibility.TapDp(Access.LargeTaps))"), "a11y: larger tap targets make Ui.Tap 56 dp (48 by default)");

@@ -44,6 +44,7 @@ namespace Sigilbound.Client
         // Accessibility > Colour-blind palette (Core/Accessibility.cs; mode 0 is the game's own colours).
         public static Color Good => Hex(Accessibility.GoodBadHex[Access.ColourMode][0]);
         public static Color Bad => Hex(Accessibility.GoodBadHex[Access.ColourMode][1]);
+        public static Color BuffFrame => Hex(Accessibility.BuffFrame(Access.ColourMode));   // round buff icon rims (debuffs: square, Bad)
 
         public static Color Element(Element e) => Hex(Accessibility.ElementColour(Access.ColourMode, e));
         public static string ElementName(Element e) => e.ToString();

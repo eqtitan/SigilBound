@@ -369,7 +369,9 @@ namespace Sigilbound.Client
                         float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == e.Type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
                         if (pop > 0) ir = new Rect(ir.x - pop * 2, ir.y - pop * 2, ir.width + pop * 4, ir.height + pop * 4);
                         Ui.Hint(ir, StatusIcons.Describe(e.Type));
-                        Ui.Round(ir, new Color(0.05f, 0.04f, 0.07f, 0.85f), FxDef.IsBuff(e.Type) ? Palette.Gold : Palette.Bad, 3);
+                        // Buff or debuff by shape, not colour alone (ACCESSIBILITY_AND_L10N.md A2): buffs round, debuffs square.
+                        bool isBuff = FxDef.IsBuff(e.Type);
+                        Ui.Round(ir, new Color(0.05f, 0.04f, 0.07f, 0.85f), isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(ir.width / 2) : 1);
                         var tex = StatusIcons.Get(e.Type);
                         if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
                         shown++;
@@ -383,6 +385,12 @@ namespace Sigilbound.Client
             var ec = Palette.Element(u.El);
             Ui.Round(badge, new Color(ec.r * 0.45f, ec.g * 0.45f, ec.b * 0.45f, 1f), ec, 3);
             Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            // The element as a glyph, not only the badge colour (ACCESSIBILITY_AND_L10N.md A1, L164): a small round chip in the
+            // icon row's free cell right above the badge (the icon row starts right of the badge column), inside the bar's box.
+            var er = new Rect(badge.center.x - iS / 2, iy, iS, iS);
+            Ui.Hint(er, Ui.ElementHint(u.El));
+            Ui.Round(er, new Color(ec.r * 0.3f, ec.g * 0.3f, ec.b * 0.3f, 0.92f), ec, Mathf.RoundToInt(iS / 2));
+            Icons.Draw(new Rect(er.center.x - iS * 0.36f, er.center.y - iS * 0.36f, iS * 0.72f, iS * 0.72f), Icons.ForElement(u.El), Color.Lerp(ec, Color.white, 0.45f));
             float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? UnitBar.BossBadgeW + 2 : 0);
             if (boss)
             {
