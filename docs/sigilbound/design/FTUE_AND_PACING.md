@@ -373,6 +373,8 @@ cd unity/Tests~ && dotnet run -c Release -- roles
 | A: tutorial step 4 rings **Train** on the hero page until a level is bought (the Train row is reported in screen space from inside the scroll view) | Client/Tutorial.cs `NoteTrain` / `TrainRect`, Screens.cs `DrawHero` | source check |
 | C: a campaign defeat shows the single biggest fix and a button: empty slot -> Edit Team; a much stronger bench hero -> Edit Team; spare gear for an empty slot -> Auto-equip (then Edit Team); under-levelled with gold -> Train (hero page); capped and ready -> Rank Up; capped without fodder -> Open Hero (says what the rank-up needs); else replay advice | Core/StrengthAdvice.cs, `Words.AdviceButton` (Core/UiLayout.cs), BattleController.cs campaign defeat, `App.OpenHero` | FtueTests "ftue C" (12 checks); UX rule 7 (Words vocabulary) |
 
+| E (display): dungeon floors show the enemies' real level and the recommended stars (floor 10: "Lv 50 · Rec. 5★", was Lv 56 / boss 58); the enemies' level plates match | `Trials.FloorLevel / FloorStars / FloorLabel`, TrialsScreens.cs, dungeon `ShownLevel`; ParityTests skip the web's shown level for dungeons only | FtueTests "ftue E" (4 checks) |
+
 No curve, roster, reward or speed change: `campaign 60` and `roles` are identical to section 0 (Act I 96.5 / 99.0, Act II 87.8 / 94.5; roles spread 6.7).
 
 ### 8.1 Sim: the tutorial follower (`-- ftue follower 300`)

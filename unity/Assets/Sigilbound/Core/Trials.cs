@@ -58,6 +58,12 @@ namespace Sigilbound.Core
         public static int DungeonIdx(int floor) => Math.Min(ClassicStages - 1, Js.RoundInt(floor * 6.3)); // act 1 stages (web parity)
         public static bool IsBossFloor(int floor) => floor == 4 || floor == 9;
         public static int ForgeRarity(int floor) => Math.Min(5, 1 + floor / 2);
+        // What a floor really is (FTUE_AND_PACING.md change E, display only): the enemies' real level (Game.Grade caps it at 50,
+        // where the old label showed the copied stage's 56, or 58 on the boss) and the stars a team needs, by the campaign
+        // probe's rule (one star per 10 levels, 5 at most). Floors 9 and 10 are both level 50; 10 hits harder (boss floor).
+        public static int FloorLevel(int floor) => Game.Grade(DungeonIdx(floor)).Level;
+        public static int FloorStars(int floor) => Math.Max(1, Math.Min(5, (FloorLevel(floor) + 9) / 10));
+        public static string FloorLabel(int floor) => $"Lv {FloorLevel(floor)} · Rec. {FloorStars(floor)}★";
 
         public static List<List<EnemySpec>> DungeonWaves(DungeonKey key, int floor, Element todayEl)
         {
@@ -73,12 +79,12 @@ namespace Sigilbound.Core
                 for (int i = 0; i < 3; i++)
                 {
                     var t = Classic[(int)Math.Floor(rng.Next() * Classic.Length)];
-                    wave.Add(new EnemySpec { Template = t, Level = g.Level, Stars = g.Stars, Mul = g.Mul, Spd = g.Spd, ShownLevel = Game.StageLevel(idx), El = rng.Next() < 0.6 ? todayEl : t.Element });
+                    wave.Add(new EnemySpec { Template = t, Level = g.Level, Stars = g.Stars, Mul = g.Mul, Spd = g.Spd, ShownLevel = FloorLevel(floor), El = rng.Next() < 0.6 ? todayEl : t.Element });
                 }
                 if (boss && w == count - 1)
                 {
                     var b = wave[1];
-                    wave[1] = new EnemySpec { Template = b.Template, Level = b.Level, Stars = b.Stars, Mul = b.Mul, Spd = b.Spd, ShownLevel = Game.StageLevel(idx) + 2, El = todayEl, Boss = true };
+                    wave[1] = new EnemySpec { Template = b.Template, Level = b.Level, Stars = b.Stars, Mul = b.Mul, Spd = b.Spd, ShownLevel = FloorLevel(floor), El = todayEl, Boss = true };
                 }
                 waves.Add(wave);
             }

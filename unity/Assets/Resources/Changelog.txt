@@ -9,6 +9,7 @@
 new: A hero you summon joins your team by itself when the team has an empty slot.
 new: The tutorial shows you how to train a hero with gold.
 change: After a lost campaign battle, the results say the one thing that will help most (fill a slot, swap in a stronger hero, equip gear, train or rank up), with a button that takes you there.
+fix: Dungeon floors show their enemies' real level and the stars your team needs (floor 10 is level 50, not 58).
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

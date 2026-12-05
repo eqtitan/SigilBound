@@ -51,6 +51,11 @@ static class FtueTests
         foreach (var a in new[] { a2, a4, a5, a6 })
             check(a.Text.Length <= 140 && !string.IsNullOrEmpty(a.Button) && a.Button.Length <= 12 && a.Button == Words.AdviceButton(a.Kind), $"ftue C: advice fits the results strip and its button ({a.Text.Length} chars, '{a.Button}')");
 
+        // ---- E (display): dungeon floors show the real level and the stars they need ----
+        check(Enumerable.Range(0, Trials.DungeonFloors).All(f => Trials.FloorLevel(f) <= 50 && Trials.FloorLevel(f) == Game.Grade(Trials.DungeonIdx(f)).Level), "ftue E: a floor's level is its enemies' real level (never above 50)");
+        check(Trials.FloorLevel(9) == 50 && Trials.FloorStars(9) == 5 && Trials.FloorStars(0) == 1 && Trials.FloorLabel(9) == "Lv 50 · Rec. 5★", $"ftue E: floor 10 reads {Trials.FloorLabel(9)} (was Lv 56, boss 58)");
+        check(Enumerable.Range(0, Trials.DungeonFloors).All(f => Trials.DungeonWaves(DungeonKey.Trial, f, Element.Flame).SelectMany(w => w).All(e => e.ShownLevel == Trials.FloorLevel(f) && e.Level == Trials.FloorLevel(f))), "ftue E: the enemies' level plates match the floor list and their real level");
+
         // The client wires it: the campaign defeat uses StrengthAdvice, the hero page reports Train to the tutorial, and the
         // summon card names who joined (source checks; the screens are IMGUI).
         string root = FindUp("unity/Assets/Sigilbound/Client");
@@ -60,6 +65,8 @@ static class FtueTests
             check(bc.Contains("StrengthAdvice.For(G, stage)") && bc.Contains("LoseText = adv.Text"), "ftue C: the campaign defeat card shows the advice and its button");
             check(sc.Contains("Tutorial.NoteTrain(") && tu.Contains("\"Level up\""), "ftue A: the tutorial rings Train on the hero page");
             check(sc.Contains("joined your team"), "ftue A: the summon card says who joined the team");
+            string ts = File.ReadAllText(Path.Combine(root, "TrialsScreens.cs"));
+            check(ts.Contains("Trials.FloorLabel(f)") && !ts.Contains("Game.StageLevel(Trials.DungeonIdx(f))"), "ftue E: the floor list uses the real level and the recommended stars");
         }
     }
 
