@@ -7,7 +7,9 @@
 // 2. Elapsed time (owner decision, stage 13): a player can't claim more days than real time allows. The client gives
 //    the game a monotonic clock (Uptime: a boot id and milliseconds since boot that keep counting while the phone
 //    sleeps). Within one boot the login date can't run ahead of an anchor (device time + uptime at the boot's first
-//    reading), so moving the clock forward does nothing; a clock set back is used as it is. After a claim, the next
+//    reading), so moving the clock forward does nothing; a clock set back is used as it is. A clock that was behind at
+//    that first reading may still move the anchor forward up to the day after the furthest day ever claimed (a corrected
+//    clock never costs days; it opens at most one new day). After a claim, the next
 //    one waits until that claim's own midnight has really passed in uptime, so setting the clock back can't claim
 //    again either. An honest player claiming at 23:55 can claim again at 00:00: the wait is never a fixed 20 hours.
 //    A reboot starts a new anchor (uptime restarts), so the guard trusts the device clock once more; that costs a
@@ -60,15 +62,44 @@ namespace Sigilbound.Core
                 var dev = Now().ToUniversalTime();
                 if (!UptimeNow(out var boot, out var up)) return dev;
                 var g = Guard; long devMs = ToMs(dev);
-                if (g.boot != boot || up < g.anchorUp) { g.boot = boot; g.anchorUp = up; g.anchorWall = devMs; return dev; }
+                // A new boot, or an anchor no real clock could give (a damaged save: QA r2 S4-4), starts a new anchor.
+                if (g.boot != boot || up < g.anchorUp || g.anchorUp < 0 || g.anchorWall < MinWallMs || g.anchorWall > MaxWallMs)
+                { Anchor(g, boot, up, devMs); return dev; }
                 long trusted = g.anchorWall + (up - g.anchorUp);
-                return devMs <= trusted + LoginClockSlackMs ? dev : FromMs(trusted); // a clock set back is followed as it is
+                if (trusted > MaxWallMs) { Anchor(g, boot, up, devMs); return dev; }
+                if (devMs <= trusted + LoginClockSlackMs) return dev; // a clock set back is followed as it is
+                // Ahead of the anchor. A clock that was behind at the boot's first reading and is now corrected (QA r2
+                // S3-1) may move the anchor forward, but only up to the day after the furthest day ever claimed: that
+                // opens at most one new day, and within the boot of the last claim the midnight wait still holds it.
+                if (ForwardAllowed(dev)) { Anchor(g, boot, up, devMs); return dev; }
+                return FromMs(trusted);
             }
         }
         public string LoginToday => Js.UtcDate(LoginNow);
 
+        const long MinWallMs = 0, MaxWallMs = 4_102_444_800_000L;   // 1970 to 2100: anything else is a damaged anchor
+        static void Anchor(LoginGuardSave g, string boot, long up, long devMs) { g.boot = boot; g.anchorUp = up; g.anchorWall = devMs; }
+        // The furthest day ever claimed (the last claim or a recent one), or null before the first claim.
+        string HighestClaimed
+        {
+            get
+            {
+                string h = IsUtcDate(S.loginLast) ? S.loginLast : null;
+                if (S.loginRecent != null) foreach (var d in S.loginRecent) if (IsUtcDate(d) && (h == null || string.CompareOrdinal(d, h) > 0)) h = d;
+                return h;
+            }
+        }
+        bool ForwardAllowed(DateTime dev)
+        {
+            string h = HighestClaimed;
+            if (h == null) return true;
+            if (!DateTime.TryParseExact(h, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var hd)) return true;
+            return string.CompareOrdinal(Js.UtcDate(dev), Js.UtcDate(hd.AddDays(1))) <= 0;
+        }
+
         // Within the boot of the last claim, the next claim waits until that claim's midnight has passed in uptime.
-        bool LoginWaiting => UptimeNow(out var boot, out var up) && Guard.claimBoot == boot && up < Guard.nextUp;
+        // A wait longer than a day can't come from a real claim (a damaged save): it is ignored.
+        bool LoginWaiting => UptimeNow(out var boot, out var up) && Guard.claimBoot == boot && up < Guard.nextUp && Guard.nextUp - up <= 86_400_000L + LoginClockSlackMs;
 
         // One claim per UTC day; see the rules at the top of this file.
         public bool LoginAvailable
