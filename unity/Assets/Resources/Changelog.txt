@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Events
+new: Events: a new card in Modes gathers everything that is on right now, with its dates and how far along you are.
+new: The Lamplighting welcomes you in your first two weeks: seven logins pay gold, shards, a Skill Tome and 2 Radiant Shards. Later come The Night of Lamps and The Turning.
+change: The Hunt now opens from Events.
+
 ## 2026-12-05 | The Lantern Market
 new: The Lantern Market: a pedlar's stall with six offers for gold or essence, from shards and Skill Tomes to heroes and gear. Find it on Home, beside How to play.
 new: New offers arrive at 00:00, 08:00 and 16:00 UTC. Each offer can be bought once, and your first refresh each day is free.

@@ -41,11 +41,16 @@ namespace Sigilbound.Client
                     Status = $"Daily boss · {ElName(TitanElement(DateTime.Now))} today\n{G.S.daily.titanTries}/3 tries",
                     Go = () => Go(ScreenId.Titan) },
             };
-            // The Hunt (retention stage R4): a card while one is open, running, or just finished.
-            var hunt = G.CurrentHunt();
-            if (hunt != null)
-                cards.Add(new ModeCard { Title = "The Hunt", Icon = Icon.Star, Tint = Palette.Rarity(Rarity.Legendary), Open = true,
-                    Status = Hero(hunt.Hero).ShortName + "\n" + HuntCardStatus(hunt), Go = () => OpenHunt(hunt.Id) });
+            // Events (live ops LO1): the hub of running events (the Hunt, login campaigns), a card while any is on.
+            var running = G.HubEvents();
+            if (running.Count > 0)
+            {
+                var hunt = G.CurrentHunt();
+                string lead = hunt != null ? "The Hunt for " + Hero(hunt.Hero).ShortName : running[0].Name;
+                string count = running.Count == 1 ? "1 event running" : running.Count + " events running";
+                cards.Add(new ModeCard { Title = "Events", Icon = Icon.Star, Tint = Palette.Rarity(Rarity.Legendary), Open = true,
+                    Status = lead + "\n" + count, Go = OpenEvents });
+            }
             return cards.ToArray();
         }
 

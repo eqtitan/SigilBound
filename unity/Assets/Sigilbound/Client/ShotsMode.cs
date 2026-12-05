@@ -536,6 +536,7 @@ namespace Sigilbound.Client
             // The Hunt (stage R4): the claim above started Hunt 1 and counted a Muster day.
             OpenHunt(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("hunt");
             OpenMarket(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("market");
+            OpenEvents(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("events");
             foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
@@ -2029,6 +2030,10 @@ namespace Sigilbound.Client
             ShotLog($"SBHUNT {e.Id} phase={G.PhaseOf(e)} day={G.EventDay} logins={hs.logins.Count}");
             OpenHunt(e.Id); yield return Shot("hunt-muster");
             Go(ScreenId.Modes); yield return Shot("modes-hunt");
+            // The Events hub (live ops LO1): launch day (Hunt 1 and The Lamplighting), then day 42 (The Night of Lamps).
+            OpenEvents(); yield return Shot("events");
+            if (G.SetEventPreviewDay(42)) { OpenEvents(); yield return Shot("events-day42"); G.SetEventPreviewDay(0); }
+            ShotLog($"SBEVENT hub={string.Join(",", G.HubEvents().ConvertAll(x => x.Id))} day={G.EventDay}");
             hs.logins = Enumerable.Range(1, Hunts.LoginsNeeded).Select(i => $"2000-01-0{i}").ToList();
             hs.hero = true; hs.heroDay = 0; hs.points = 1250; hs.pointsDay = G.Today;
             hs.today = new System.Collections.Generic.List<CounterSave> { new CounterSave { id = "Win", n = 24 }, new CounterSave { id = "DailyAll", n = 20 } };

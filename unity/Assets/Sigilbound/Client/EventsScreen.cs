@@ -1,0 +1,99 @@
+// The Events hub (live ops stage LO1; LIVE_OPS.md G4). Rules in Core/Events.cs and Core/Hunts.cs, layout in Core/EventsLayout.cs
+// (checked at every display shape in Tests~ EventTests). One painted card per running event the game can play: its name and
+// hook (the narrative lead's owner-approved text, verbatim), plain dates and progress in words, and its button. Tester builds
+// also get a preview row that moves this save's event day (never in the Play Store build).
+using UnityEngine;
+using Sigilbound.Core;
+using static Sigilbound.Core.GameData;
+
+namespace Sigilbound.Client
+{
+    public sealed partial class App
+    {
+        Vector2 _eventsScroll;
+
+        void OpenEvents() { _eventsScroll = Vector2.zero; Go(ScreenId.Events); }
+
+        // The event music cue for the screen on show (Sound plays it when its file exists, else the normal track).
+        public string EventCue
+        {
+            get
+            {
+                if (Screen == ScreenId.Hunt) return "music_event_hunt";
+                if (Screen != ScreenId.Events) return null;
+                foreach (var e in G.HubEvents()) if (!string.IsNullOrEmpty(e.Music)) return e.Music;
+                return null;
+            }
+        }
+
+        void DrawEvents(Rect area)
+        {
+            foreach (var o in G.UpdateHunts()) HuntOutcomeNote(o);
+            var list = G.HubEvents();
+#if SB_STORE
+            const bool preview = false;
+#else
+            const bool preview = true;
+#endif
+            var L = EventsLayout.Screen(Ui.ToBox(new Rect(0, 0, area.width, area.height)), Ui.Tap, Mathf.Max(1, list.Count), preview);
+            _eventsScroll = Scroller.Begin(area, _eventsScroll, L.ContentH);
+            if (Ui.ScreenHeader(Ui.ToRect(L.Header), "Events")) GoBack();
+#if !SB_STORE
+            // Tester builds: jump this save's event calendar to see later events (no effect once the launch date is set).
+            var pr = Ui.ToRect(L.Preview);
+            float bw = 104;
+            string pl = LiveOps.LaunchDate.HasValue ? $"Event day {G.EventDay}" : $"Preview · day {G.EventDay}"; float plw = pr.width - 2 * bw - 16;
+            Ui.Text(new Rect(pr.x, pr.y, plw, pr.height), pl, Ui.FitSize(pl, plw, 13, 11), Palette.Dim, FontStyle.Bold);
+            bool canMove = !LiveOps.LaunchDate.HasValue;
+            if (Ui.Button(new Rect(pr.xMax - 2 * bw - 8, pr.y, bw, pr.height), "Back 7 days", Ui.Kind.Secondary, 13, canMove && G.EventDay > 0)) { G.SetEventPreviewDay(Mathf.Max(0, G.EventDay - 7)); Save(); }
+            if (Ui.Button(new Rect(pr.xMax - bw, pr.y, bw, pr.height), "Ahead 7 days", Ui.Kind.Secondary, 13, canMove)) { G.SetEventPreviewDay(G.EventDay + 7); Save(); }
+#endif
+            if (list.Count == 0)
+            {
+                var r = Ui.ToRect(L.Cards[0]);
+                Ui.LockedCard(r, "No events right now", "The next one starts soon. Your daily login and quests carry on as usual.");
+            }
+            for (int i = 0; i < list.Count; i++) EventCard(Ui.ToRect(L.Cards[i]), list[i]);
+            Scroller.End();
+            if (L.ContentH > area.height + 1) ScrollFade(area, _eventsScroll.y, L.ContentH);
+        }
+
+        void EventCard(Rect r, LiveEvent e)
+        {
+            Ui.Card(r, e.Kind == EventKind.Hunt);
+            var inner = Ui.CardContent(r, e.Kind == EventKind.Hunt);
+            var (tb, hb, ib, gb) = EventsLayout.Card(Ui.ToBox(inner), Ui.Tap);
+            Ui.Text(Ui.ToRect(tb), e.Name, Ui.FitSize(e.Name, Ui.ToRect(tb).width, 16, 12, true), Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
+            string hook = e.Kind == EventKind.Hunt ? Hunts.Hook(e.Id, Hero(e.Hero).ShortName) : e.Hook;
+            Ui.Text(Ui.ToRect(hb), hook, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            var launch = G.EventLaunch;
+            string ends = LiveOps.DateText(LiveOps.EndDate(e, launch));
+            string info; string button; bool enabled = true; System.Action go;
+            if (e.Kind == EventKind.Hunt)
+            {
+                info = $"{HuntCardStatus(e)} · ends by {LiveOps.DateText(launch.AddDays(e.StartDay + Hunts.LastTrailDay))}";
+                button = "Open the Hunt"; go = () => OpenHunt(e.Id);
+            }
+            else
+            {
+                int n = G.CampaignClaims(e), of = e.Claims.Length;
+                info = G.CampaignDone(e) ? $"All {of} logins claimed · thank you" : $"Ends {ends} · {n}/{of} logins";
+                // Login campaigns pay through the daily login claim; the button opens the calendar.
+                button = G.LoginAvailable && !G.CampaignDone(e) ? "Claim today's login" : "Come back tomorrow";
+                enabled = G.LoginAvailable && !G.CampaignDone(e); go = OpenCalendar;
+            }
+            Ui.Text(Ui.ToRect(ib), info, Ui.FitSize(info, Ui.ToRect(ib).width, 12, 10), Palette.Dim, FontStyle.Bold);
+            if (Ui.Button(Ui.ToRect(gb), button, Ui.Kind.Primary, 14, enabled)) go();
+        }
+
+        // The login-campaign part of a login claim, told once per campaign.
+        void EventClaimNotes(CalendarClaim c)
+        {
+            foreach (var (ev, reward, claim) in c.Events)
+            {
+                Debug.Log($"SBEVENT claim {ev.Id} {claim}/{ev.Claims.Length}");
+                Toast($"{ev.Name}: login {claim} of {ev.Claims.Length} · {reward}");
+            }
+        }
+    }
+}
