@@ -203,6 +203,7 @@ namespace Sigilbound.Client
             CloseModal();
             OpenSettings();
             yield return Shot("settings");
+            yield return PlaytestScreens(n => Shot(n));
             // PLAN step 147: Settings > Credits > Licences, the top and the licence texts further down.
             OpenLicences(); yield return Shot("licences");
             _licScroll.y = _licTotal * 0.55f; yield return Shot("licences-text");
@@ -445,6 +446,7 @@ namespace Sigilbound.Client
             G.S.cleared = keepTrials;
             Go(ScreenId.Campaign); _chapterOpen = 0; yield return Shot("phone-campaign-stages"); _chapterOpen = -1;
             yield return OrchardScreens(n => Shot("phone-" + n));
+            yield return PlaytestScreens(n => Shot("phone-" + n));
             OpenPrep(0, false, ScreenId.Campaign); yield return Shot("phone-prep"); CloseModal();
             G.S.settings.auto = true; G.S.settings.speed = 1;
             Battle.Begin(0);
@@ -522,6 +524,7 @@ namespace Sigilbound.Client
             yield return Snap("campaign-ch10");
             _chapterOpen = -1; _act = 0;
             yield return OrchardScreens(n => Snap(n));
+            yield return PlaytestScreens(n => Snap(n));
             G.S.settings.auto = true; G.S.settings.speed = 1;
             int keepFlashes = SkillFx.FlashesShown;
             foreach (var (idx, label) in new[] { (GameData.StagesPerChapter * 10 - 1, "10-6"), (GameData.StagesPerChapter * 10, "11-1") })
@@ -551,6 +554,20 @@ namespace Sigilbound.Client
         // The Ember Orchard's screens at this tour's screen shape (in-house report on build 628: they were shot at desktop scale
         // only, L139): the Orchard part way through (87/100: the opening scroll must reach Grove 9), the "MYTHICAL!" awakening
         // pop-up and the Mythical hero's page. Throwaway progress; the hero and the old state are put back.
+        // The feedback dialog (with the real screenshot of Home behind it) and the play-data consent question, which today
+        // only shows when an upload service is built in. New screens join every tour in the same PR (L139).
+        IEnumerator PlaytestScreens(Func<string, IEnumerator> snap)
+        {
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+            _feedbackScreen = "Home";
+            yield return Feedback.Capture(OpenFeedback);
+            yield return snap("feedback");
+            CloseModal(); DropFeedbackShot();
+            ShowConsent(); yield return snap("consent");
+            _consentDetails = true; yield return snap("consent-details");
+            CloseModal(); _consentDetails = false;
+        }
+
         IEnumerator OrchardScreens(Func<string, IEnumerator> snap)
         {
             var keepOrchard = G.S.orchard; int keepCleared = G.S.cleared;

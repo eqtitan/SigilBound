@@ -1650,3 +1650,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - The first error of a session was counted twice: a lazy session start cleared the per-hash counter after it was bumped
+- Status: solved
+- Systems: telemetry, tests
+- Symptom: TelemetryTests "at most 3 per hash per session" let a 4th copy of the same exception into the play log (repeat=3 on the 4th event).
+- Cause: Telemetry.Error counted the hash, then called Track, and Track started the session lazily (Session == 0). Starting a session clears every per-session counter, including the one Error had just raised, so the first error didn't count.
+- Fix: Error starts the session itself before it counts (Core/Telemetry.cs Error).
+- Prevention: a lazy "start if not started" runs before any per-session state is touched, never inside a helper called halfway through; the limit test feeds the very first event of a fresh session, not one after a session start.
+- Related: L159
+- Evidence: Tests~/TelemetryTests.cs (errors keep type, hash...); Core/Telemetry.cs
+
+## L165 - Text-reading checks caught new code: "already in" in a comment, a "friends" feature name in the store build, a pop-up after the sky question, a What's New entry with no hero
+- Status: solved
+- Systems: tests, ui, telemetry
+- Symptom: the first full run of the telemetry branch failed three older checks: ux rule 8 (`!bc.Contains("ready in")`), the store scan ("Friends" in TelemetryHooks.cs and Telemetry.cs) and "sky popup: listed just before the update banner". Adding the branch's What's New entries on top then failed "cliptour: the newest What's New entries name at least one hero today".
+- Cause: these checks read source text. A comment "already in the play log" contains "ready in". The store scan bans the literal `"Friends"` case-insensitively, so the feature token `"friends"` matched. The pop-up order test pins SkyAsk right before the update banner, so a new pop-up can't go between them. The clip-tour check required the newest changelog window to name a hero, so any non-hero entry on top (feedback, docs, tools) failed it: the check depended on what merged last.
+- Fix: the comment was reworded; the friends and chat feature names and the Friends/Chat screen mapping sit inside `#if !SB_STORE`; Popup.Consent goes just before SkyAsk. TearCheckTests now requires heroes somewhere in the real file and a proper newest window, and prints (doesn't require) the heroes toured now.
+- Prevention: when adding code to files that source-grep tests read (BattleController, App, the Client folder for the store scan, PopupQueue), run the full suite before the first push and read the failing check's pattern rather than the message. Names of tester-only features go inside `#if !SB_STORE` from the start.
+- Related: L145, L001
+- Evidence: Tests~/UxRulesTests.cs ux rule 8; Tests~/StoreBuildTests.cs banned list; Tests~/PolishTests.cs sky popup
