@@ -1494,6 +1494,15 @@ namespace Sigilbound.Client
                 string mesh = r is SkinnedMeshRenderer sm ? (sm.sharedMesh != null ? sm.sharedMesh.name + " v" + sm.sharedMesh.vertexCount : "-") : r.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh != null ? mf.sharedMesh.name + " v" + mf.sharedMesh.vertexCount : r.GetType().Name;
                 var b = r.bounds;
                 ShotLog($"SBRENDER {id} {clip} {k} {path} mesh={mesh} on={(r.enabled && r.gameObject.activeInHierarchy ? 1 : 0)} c={b.center.x:0.00},{b.center.y:0.00},{b.center.z:0.00} s={b.size.x:0.00},{b.size.y:0.00},{b.size.z:0.00}");
+                // the bones that can carry a piece away from the body (2026-12-05: Ashmira's speck is part of her own mesh): form-swap
+                // bones (acc_*, scaled to hide an item) and spring-chain tips (sb_*); world position relative to the view, and scale
+                if (r is SkinnedMeshRenderer smr && smr.bones != null)
+                    foreach (var bt in smr.bones)
+                        if (bt != null && (bt.name.StartsWith("acc_") || (bt.name.StartsWith("sb_") && bt.childCount == 0)))
+                        {
+                            var p = v.transform.InverseTransformPoint(bt.position); var s = bt.lossyScale;
+                            ShotLog($"SBBONE {id} {clip} {k} {bt.name} p={p.x:0.00},{p.y:0.00},{p.z:0.00} s={s.x:0.000}");
+                        }
             }
         }
 
