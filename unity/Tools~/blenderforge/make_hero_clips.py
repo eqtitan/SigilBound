@@ -1139,6 +1139,55 @@ def falconer_layer(src, name):
 # Not used now: regen-a moved Wynn's falcon to his shoulder (e5ab68f4), so the shared move and hit clips read as they are.
 # Kept as the tool for any hero whose prop needs a held arm through the shared clips.
 
+# ==================================================================== KETTLE (Common gravedigger, two long grave hooks)
+# A model fix, not a tier upgrade (ACTION_SETS: Commons share; a model that cannot wear the shared clips gets its own): on
+# remodel-b's Kettle (aaa/kettle-portrait) the shared hunched idle hid his face under his tall hat, and the reverse-grip
+# guard and slash put a hook behind his head and the shafts inside his sleeves. Both hooks run along the fist's index-to-pinky
+# line (measured, about 0.64 m). Here his head stays up, the hooks are held forward, out from his body, and never pass behind
+# his head or along his forearms.
+def kettle_idle(breath=0.0, sway=0.0):
+    reset(); legs(0.24, 0.22, 0.06, 0.0, wide=0.1); hips(sway, 0, 0); lean(-4 - breath * 0.4); nod(-8 - breath * 0.5)   # chest up, chin up: his face under the brim
+    arm_to("r", V(-0.3, -0.55, -0.8), V(-0.15, -0.95, 0.2)); point_weapon("r", V(-0.25, -0.75, 0.6))
+    arm_to("l", V(0.3, -0.55, -0.8), V(0.15, -0.95, 0.2)); point_weapon("l", V(0.25, -0.75, 0.6))
+    finish_pose(weapon_l=True)
+
+# ---- Idle (loop, 2 s; also his ready stance): head up, both hooks held forward and angled out, a slow sway and breath.
+new_action("Sig_Kettle_Idle")
+kettle_idle(); key(0)
+kettle_idle(2.0, 0.012); nod(0, yaw=8); key(15)
+kettle_idle(3.0, 0.0); key(30)
+kettle_idle(1.5, -0.012); nod(0, yaw=-8); key(45)
+kettle_idle(); key(60)
+finish()
+
+# ---- Hook Slash (his strike, Grave Hook): both hooks cocked up and out beside his hat, the right hook swept down and across
+# his front at full reach with a step (contact measured), the left hook following across in front of his legs, his chin up
+# throughout so his face stays under the brim, and a pull back to the stance.
+new_action("Sig_Kettle_HookSlash")
+kettle_idle(); key(0)
+reset(); legs(0.27, 0.26, 0.08, -0.02, wide=0.1); twist(-8); lean(-6); nod(-9)                       # elbows bent, fists ahead of his chest: no level-arms pass
+arm_to("r", V(-0.55, -0.45, -0.5), V(-0.45, -0.75, 0.45)); point_weapon("r", V(-0.6, -0.55, 0.55))
+arm_to("l", V(0.55, -0.45, -0.5), V(0.45, -0.75, 0.45)); point_weapon("l", V(0.6, -0.55, 0.55))
+finish_pose(weapon_l=True); key(3)
+reset(); legs(0.3, 0.3, 0.1, -0.04, wide=0.1); twist(-18); lean(-8); nod(-10)                      # both hooks cocked up and out beside his hat
+arm_to("r", V(-0.95, -0.1, 0.3), V(-0.7, -0.2, 0.7)); point_weapon("r", V(-0.5, 0.5, 0.7))
+arm_to("l", V(0.9, -0.2, 0.35), V(0.65, -0.3, 0.7)); point_weapon("l", V(0.5, 0.5, 0.7))
+finish_pose(weapon_l=True); key(6)
+reset(); legs(0.7, 0.55, 0.18, 0.3, wide=0.1); twist(16); lean(8); nod(-6)                          # right hook swept down and across his front
+arm_to("r", V(-0.05, -1, 0.05), V(0.35, -0.95, -0.05)); point_weapon("r", V(0.55, -0.6, -0.55))
+arm_to("l", V(0.65, -0.45, 0.2), V(0.35, -0.7, 0.55)); point_weapon("l", V(0.1, -0.4, 0.9))
+finish_pose(weapon_l=True); key(9)                                                                        # contact
+reset(); legs(0.7, 0.55, 0.19, 0.32, wide=0.1); twist(-10); lean(9); nod(-6)                        # the left hook follows across, in front of his legs
+arm_to("r", V(0.25, -0.85, -0.45), V(0.45, -0.75, -0.4)); point_weapon("r", V(0.6, -0.3, -0.7))
+arm_to("l", V(0.1, -1, -0.15), V(-0.3, -0.95, -0.1)); point_weapon("l", V(-0.55, -0.7, -0.4))
+finish_pose(weapon_l=True); key(13)
+reset(); legs(0.45, 0.4, 0.12, 0.12, wide=0.1); twist(4); lean(0); nod(-8)
+arm_to("r", V(-0.3, -0.6, -0.75), V(-0.1, -0.95, 0.15)); point_weapon("r", V(-0.2, -0.8, 0.5))
+arm_to("l", V(0.35, -0.55, -0.75), V(0.15, -0.95, 0.2)); point_weapon("l", V(0.25, -0.8, 0.5))
+finish_pose(weapon_l=True); key(20)
+kettle_idle(); key(28)
+finish()
+
 # ==================================================================== own idles (ACTION_SETS.md: Legendary and each Mythical form)
 # 2 s loops (60 frames) that end on their first pose; feet stay planted (the leg solver re-plants them after every hip move).
 # Each one breathes (chest rise, a small dip) and shifts the weight with the hero's own character; the hero also readies in it.

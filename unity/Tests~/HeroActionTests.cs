@@ -17,6 +17,7 @@ static class HeroActionTests
             var h = GameData.Heroes.FirstOrDefault(x => x.Id == kv.Key);
             if (h == null) { bad.Add(kv.Key + " is not a hero"); continue; }
             var s = kv.Value; string ult = HeroUlts.ClipFor(h.Id);
+            if (s.ModelFix) continue;   // a model fix is judged by its own rule below, not by the tier
             bool ownUlt = ult != null && ult.StartsWith("Sig_");
             bool ownAttack = s.Strike != null || s.Cast != null;
             switch (h.Rarity)
@@ -57,8 +58,10 @@ static class HeroActionTests
         }
         check(bad.Count == 0, "action sets: AnimStyle.Hd plays each hero's own clips (form 2 for a two-form hero)" + (bad.Count > 0 ? " - " + string.Join(", ", bad) : ""));
         var common = GameData.Heroes.Where(h => h.Rarity == Rarity.Common).ToList();
-        check(common.All(h => !HeroActions.Table.ContainsKey(h.Id) && !(HeroUlts.ClipFor(h.Id) ?? "").StartsWith("Sig_")),
-            $"action sets: Common heroes keep the shared sets ({common.Count} heroes)");
+        check(common.All(h => (!HeroActions.Table.ContainsKey(h.Id) || HeroActions.Table[h.Id].ModelFix) && !(HeroUlts.ClipFor(h.Id) ?? "").StartsWith("Sig_")),
+            $"action sets: Common heroes keep the shared sets, except model fixes ({common.Count} heroes)");
+        check(HeroActions.Table.Values.Where(s => s.ModelFix).All(s => s.Win == null && s.Flourish == null && s.Form2 == null && s.Cast == null && s.Support == null),
+            "action sets: a model fix holds only the clips the model needs (idle, ready, strike, moves, hits), never a tier's extras");
 
         // names and tables: every Sig_ clip is listed in HdClips and lives in the clip file; strikes measured, ultimates timed
         var all = HeroActions.AllClips().ToList();

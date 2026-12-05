@@ -27,6 +27,9 @@ namespace Sigilbound.Core
         public ActionSet Form2;
         // Played once when the hero changes form (CharacterView.FollowForm).
         public string Transform;
+        // A model fix, not a tier upgrade: a hero whose model cannot wear the shared clips (any rarity, Commons included)
+        // gets only the clips it needs, like the gown overrides in AnimStyle.HdOverrides.
+        public bool ModelFix;
         public IEnumerable<string> Clips()
         {
             foreach (var c in new[] { Idle, Ready, Cast, Support, Win, Flourish, Transform, Run, Walk }) if (c != null) yield return c;
@@ -52,6 +55,9 @@ namespace Sigilbound.Core
             ["stormbearer"] = new ActionSet { Idle = "Sig_Stormbearer_Idle", Ready = "Sig_Stormbearer_Idle", Strike = new[] { "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust" }, Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
             ["ilsabet"] = new ActionSet { Idle = "Sig_Ilsabet_Idle", Ready = "Sig_Ilsabet_Idle", Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
             ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish" },
+            // Model fixes (any rarity). Kettle (Common): on remodel-b's model the shared hunched idle hid his face under his
+            // tall hat and the reverse-grip guard and slash put a hook behind his head and the shafts in his sleeves.
+            ["kettle"] = new ActionSet { ModelFix = true, Idle = "Sig_Kettle_Idle", Ready = "Sig_Kettle_Idle", Strike = new[] { "Sig_Kettle_HookSlash" } },
             // Rare signature touches. Wynn: an archer with a falcon on his left shoulder (rebuilt model, regen-a): an easy
             // archer's idle with a look to his bird (idle and ready), his own draw-and-loose shot, his own victory.
             // NOT YET ON: these clips (Sig_Wynn_Idle/Loose/Win, already in the clip file) are built for his rebuilt model (bow in the
