@@ -35,6 +35,10 @@ namespace Sigilbound.Client
             return p;
         }
 
+        // A tap on the i-th Home hero (the Home tour drives it; owner review of build 715 asked for a show-off pose).
+        // Returns whether a pose was shown. Not built yet: the before build records that a tap does nothing.
+        public bool HomeTap(int i) => false;
+
         // A rect in layout units as the NDC box BattleLine.Fit takes.
         static Vector4 NdcBox(float ux0, float uy0, float ux1, float uy1)
         {

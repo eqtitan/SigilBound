@@ -337,7 +337,7 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(4f);
             for (int i = 1; i <= 6 && Battle.InProgress; i++) { yield return Shot($"titan-{i}"); LogBudget($"titan-{i}"); LogTitanBounds($"titan-{i}"); yield return new WaitForSecondsRealtime(3.2f); }
 
-            if (!NoBeatsArg()) yield return BeatTour();
+            if (!NoBeatsArg()) { yield return BeatTour(); yield return HomeTour(); yield return CineTour(); }
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
@@ -668,6 +668,200 @@ namespace Sigilbound.Client
             }
             try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }
             ShotLog($"SBBEAT-DONE {name} events={beat.Count}");
+        }
+        // ---------- Home and Titan cinematic recordings (owner review of build 715, 2026-12-04) ----------
+        // Recorded like the beat tour (fixed steps per game second, 640x360 frames, SBHOME / SBCINE lines in the folder's
+        // beats.log) so two builds give matched before/after GIFs (unity/Tools~/models/beat_gif.mjs or a frame cut).
+        //   home-life/: the owner's Home team (Ulfgar's shield covered Azura, his weapon poked sideways into the panels), idle,
+        //     then two taps on heroes (App.HomeTap); "SBHOME f overlap=" is the largest share of one hero's screen box that
+        //     another covers (weapons included).
+        //   cine/: a Titan practice fight's arrival, then each of its moves on demand between turns (BattleController.
+        //     TourCinematic); "SBCINE f move edge= titan= heroes=" says per frame whether the frame's top shows the ground's
+        //     far end (edge=1: past FieldSee metres or the sky), how much of the screen's height the Titan and the heroes fill,
+        //     and how many heroes are wholly in frame.
+        public const int HomeFps = 30, HomeSeconds = 12, CineFps = 30;
+        public static readonly string[] HomeTeam = { "ulfgar", "azura", "morwenna", "vaelith" };   // the owner's build 715 Home team
+        public static readonly string[] CineMoves = { "fists", "leap", "torrent", "finale" };
+        public const float FieldSee = 40f;   // metres of ground the frame's top may reach (the painted field is 90 m across)
+
+        static Game TourGame(string[] team)
+        {
+            var g = new Game(new SaveData(), seed: BeatSeed);
+            g.StartWith(GameData.Starters[0]);
+            g.S.team.Clear();
+            foreach (var id in team) { var h = g.AddHero(id); h.level = 20; h.stars = 3; g.S.team.Add(h.uid); }
+            g.S.settings.auto = true; g.S.settings.speed = 1; g.S.settings.autoReplay = false;
+            return g;
+        }
+        static void GrabFrame(Texture2D small, string file)
+        {
+            var rt = RenderTexture.GetTemporary(640, 360, 0);
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            Graphics.Blit(tex, rt); Destroy(tex);
+            var prev = RenderTexture.active; RenderTexture.active = rt;
+            small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
+            RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+            File.WriteAllBytes(file, small.EncodeToJPG(85));
+        }
+        // The viewport box (0-1, y up) of a figure's model, weapons and kit included; null when it is behind the camera.
+        static Rect? ViewBox(Camera cam, CharacterView v)
+        {
+            if (v == null || v.Hero == null || v.Hero.Root == null) return null;
+            bool any = false; Bounds b = default;
+            foreach (var r in v.Hero.Root.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || !(r is SkinnedMeshRenderer || r is MeshRenderer)) continue;
+                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+            }
+            if (!any) return null;
+            float x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+            for (int i = 0; i < 8; i++)
+            {
+                var c = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                var p = cam.WorldToViewportPoint(c); if (p.z <= 0.05f) return null;
+                x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x); y0 = Mathf.Min(y0, p.y); y1 = Mathf.Max(y1, p.y);
+            }
+            return Rect.MinMaxRect(x0, y0, x1, y1);
+        }
+        static bool Inside(Rect r) => r.xMin >= 0 && r.xMax <= 1 && r.yMin >= 0 && r.yMax <= 1;
+        // Largest share of one figure's box covered by another's.
+        static float MaxOverlap(Camera cam, System.Collections.Generic.IList<CharacterView> views, out string pair)
+        {
+            float best = 0; pair = "-";
+            var boxes = views.Select(v => (v, b: ViewBox(cam, v))).Where(x => x.b != null).ToList();
+            for (int i = 0; i < boxes.Count; i++)
+                for (int j = 0; j < boxes.Count; j++)
+                {
+                    if (i == j) continue;
+                    Rect a = boxes[i].b.Value, c = boxes[j].b.Value;
+                    float w = Mathf.Min(a.xMax, c.xMax) - Mathf.Max(a.xMin, c.xMin), h = Mathf.Min(a.yMax, c.yMax) - Mathf.Max(a.yMin, c.yMin);
+                    if (w <= 0 || h <= 0) continue;
+                    float k = w * h / Mathf.Max(1e-6f, a.width * a.height);
+                    if (k > best) { best = k; pair = boxes[i].v.Unit.Template.Id + "<" + boxes[j].v.Unit.Template.Id; }
+                }
+            return best;
+        }
+        // edge=1 when the top of the frame reaches past FieldSee metres of ground or above the horizon.
+        static string CineMeasure(Camera cam, System.Collections.Generic.IEnumerable<CharacterView> views)
+        {
+            var f = cam.transform.forward; float pitch = Mathf.Asin(Mathf.Clamp(f.y, -1, 1)) * Mathf.Rad2Deg, top = pitch + cam.fieldOfView * 0.5f;
+            float eyeY = Mathf.Max(0.05f, cam.transform.position.y);
+            bool edge = top > -Mathf.Atan(eyeY / FieldSee) * Mathf.Rad2Deg;
+            float titanH = 0; bool titanIn = false; int heroesIn = 0, heroes = 0; float heroH = 0;
+            foreach (var v in views)
+            {
+                if (v == null || v.Unit == null) continue;
+                var r = ViewBox(cam, v);
+                if (v.Unit.Titan) { if (r != null) { titanH = Mathf.Clamp01(r.Value.yMax) - Mathf.Clamp01(r.Value.yMin); titanIn = Inside(r.Value); } continue; }
+                if (!v.Unit.Ally) continue;
+                heroes++;
+                if (r != null) { if (Inside(r.Value)) heroesIn++; heroH += Mathf.Clamp01(r.Value.yMax) - Mathf.Clamp01(r.Value.yMin); }
+            }
+            return $"edge={(edge ? 1 : 0)} top={top:0.0} titan={(titanIn ? "in" : "cut")} titanH={titanH:0.00} heroes={heroesIn}/{heroes} heroH={(heroes > 0 ? heroH / heroes : 0):0.000}";
+        }
+
+        IEnumerator HomeTour()
+        {
+            ShotLog("home tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            var real = G; bool keepNoSave = NoSave;
+            string dir = Path.Combine(_shotDir, "home-life"); Directory.CreateDirectory(dir);
+            G = TourGame(HomeTeam); NoSave = true; _lineupKey = ""; _shotLineup = null; _shotNoUi = false;
+            CloseModal(); Go(ScreenId.Home);
+            float wait = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < wait && !(_lineup.Count == HomeTeam.Length && _lineup.All(v => v != null && v.Hero != null))) yield return null;
+            yield return new WaitForSecondsRealtime(2f);
+            var beat = new System.Collections.Generic.List<string>(); int frame0 = Time.frameCount;
+            void Log(string s) { string line = $"SBHOME {Time.frameCount - frame0} {s}"; beat.Add(line); ShotLog(line); }
+            UnityEngine.Random.InitState(BeatSeed);
+            Time.captureFramerate = HomeFps; frame0 = Time.frameCount;
+            var small = new Texture2D(640, 360, TextureFormat.RGB24, false);
+            float worst = 0; string worstPair = "-";
+            try
+            {
+                for (int f = 0; f < HomeFps * HomeSeconds; f++)
+                {
+                    if (f == HomeFps * 3) Log($"tap {HomeTeam[1]} shown={(HomeTap(1) ? 1 : 0)}");
+                    if (f == HomeFps * 7) Log($"tap {HomeTeam[0]} shown={(HomeTap(0) ? 1 : 0)}");
+                    yield return new WaitForEndOfFrame();
+                    GrabFrame(small, Path.Combine(dir, $"beat-{f:0000}.jpg"));
+                    if (f % 15 == 0)
+                    {
+                        float o = MaxOverlap(Arena.Cam, _lineup, out var pair);
+                        if (o > worst) { worst = o; worstPair = pair; }
+                        Log($"overlap={o:0.00} pair={pair}");
+                    }
+                }
+            }
+            finally
+            {
+                Time.captureFramerate = 0; Destroy(small);
+                G = real; NoSave = keepNoSave; _lineupKey = "";
+                CloseModal(); Go(ScreenId.Home);
+            }
+            beat.Add($"SBHOME-DONE worst={worst:0.00} pair={worstPair}");
+            try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }
+            ShotLog($"SBHOME-DONE worst={worst:0.00} pair={worstPair}");
+        }
+
+        IEnumerator CineTour()
+        {
+            ShotLog("cine tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            var real = G; bool keepNoSave = NoSave; var keepSpeed = real.S.settings.speed; var keepAuto = real.S.settings.auto;
+            string dir = Path.Combine(_shotDir, "cine"); Directory.CreateDirectory(dir);
+            G = TourGame(BeatTeam); NoSave = true; _lineupKey = "";
+            CloseModal(); Go(ScreenId.Home);
+            // warm-up: every model of the fight loaded and cached, then the recorded fight from the same seed
+            Battle.Begin(BattleSpec.TitanPractice());
+            float wait = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(v => v == null || v.Hero != null))) yield return null;
+            yield return new WaitForSecondsRealtime(2f);
+            Battle.End(ScreenId.Home); yield return null;
+            G = TourGame(BeatTeam); _lineupKey = "";
+            var beat = new System.Collections.Generic.List<string>(); int frame0 = 0; string move = "intro";
+            void Log(string s) { string line = $"SBCINE {Time.frameCount - frame0} {s}"; beat.Add(line); ShotLog(line); }
+            UnityEngine.Random.InitState(BeatSeed);
+            Time.captureFramerate = CineFps;
+            BattleController.Beat = s => Log(s);
+            frame0 = Time.frameCount;
+            Battle.Begin(BattleSpec.TitanPractice());
+            Battle.HoldTurns = true;   // the arrival plays, then the loop waits before the first turn
+            var small = new Texture2D(640, 360, TextureFormat.RGB24, false);
+            int f = 0; int edgeFrames = 0, cineFrames = 0;
+            IEnumerator Rec(System.Func<bool> until, int max)
+            {
+                for (int n = 0; n < max && Battle.InProgress && !until(); n++, f++)
+                {
+                    yield return new WaitForEndOfFrame();
+                    GrabFrame(small, Path.Combine(dir, $"beat-{f:0000}.jpg"));
+                    if (Battle.InCinematic) { cineFrames++; string m = CineMeasure(Arena.Cam, Battle.Views); if (m.StartsWith("edge=1")) edgeFrames++; if (f % 3 == 0) Log($"{move} {m}"); }
+                }
+            }
+            try
+            {
+                Log("cine intro start");
+                yield return Rec(() => Battle.TurnsHeld, CineFps * 8);
+                Log("cine intro end");
+                foreach (var mv in CineMoves)
+                {
+                    move = mv; bool done = false;
+                    IEnumerator Run() { yield return Battle.TourCinematic(mv); done = true; }
+                    Battle.StartCoroutine(Run());
+                    yield return Rec(() => done, CineFps * 15);
+                    yield return Rec(() => false, CineFps / 2);
+                }
+            }
+            finally
+            {
+                BattleController.Beat = null; Time.captureFramerate = 0; Destroy(small);
+                if (Battle.InProgress) { Battle.HoldTurns = false; Battle.End(ScreenId.Home); }
+                G = real; real.S.settings.speed = keepSpeed; real.S.settings.auto = keepAuto; NoSave = keepNoSave; _lineupKey = "";
+                CloseModal(); Go(ScreenId.Home);
+            }
+            beat.Add($"SBCINE-DONE frames={f} cinematic={cineFrames} edge={edgeFrames}");
+            try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }
+            ShotLog($"SBCINE-DONE frames={f} cinematic={cineFrames} edge={edgeFrames}");
         }
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
         static bool NoPuzzleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPuzzle");

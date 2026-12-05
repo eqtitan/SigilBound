@@ -30,6 +30,8 @@ namespace Sigilbound.Client
         Battle _b; BattleSpec _spec;
         public Battle Engine => _b; // the screenshot tour stages UI states with it
         public IEnumerable<CharacterView> Views => _views.Values;   // the beat tour waits for their models
+        // The cinematic tour (ShotsMode.CineTour): holds the turn loop between turns while it plays the Titan's moves one by one.
+        public bool HoldTurns; public bool TurnsHeld { get; private set; }
         // The beat tour's log (ShotsMode.BeatTour): contacts, cues and holds as they happen, null outside the tour.
         public static System.Action<string> Beat;
         readonly Dictionary<Unit, CharacterView> _views = new Dictionary<Unit, CharacterView>();
@@ -51,6 +53,7 @@ namespace Sigilbound.Client
         public void Begin(BattleSpec spec)
         {
             if (G.Team.Count == 0) { App.Toast("Choose at least one hero."); return; }
+            HoldTurns = false; TurnsHeld = false;
             if (spec.Mode == BattleMode.Dungeon && !G.CanEnterFloor(spec.Dungeon, spec.Floor)) { App.Toast("No runs left today for this dungeon."); return; }
             if (spec.Mode == BattleMode.Arena && G.S.daily.arenaTries <= 0) { App.Toast("No arena fights left today."); return; }
             if (spec.Mode == BattleMode.Titan && !spec.Practice && G.S.daily.titanTries <= 0) { App.Toast("No Titan tries left today."); return; }
@@ -525,6 +528,26 @@ namespace Sigilbound.Client
             }
             arena.ClearOverride(); _cinema = false;
         }
+        // The cinematic tour (ShotsMode.CineTour): one of the Titan's cinematics on demand, between turns, presentation only
+        // (no damage: the impact and reach callbacks are empty), then the Titan back in its place.
+        public IEnumerator TourCinematic(string move)
+        {
+            var tu = _views.Keys.FirstOrDefault(k => k.Titan); if (tu == null) yield break;
+            var tv = _views[tu]; if (tv == null || tv.Hero == null) yield break;
+            var target = _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => kv.Value).FirstOrDefault();
+            Beat?.Invoke($"cine {move} start");
+            switch (move)
+            {
+                case "intro": yield return TitanIntro(); break;
+                case "fists": yield return BedrockHammer(tu, tv, target, null); yield return TitanWalkHome(tu, tv); break;
+                case "leap": yield return FaultlineLeap(tu, tv, null); yield return TitanHopHome(tu, tv); break;
+                case "torrent": yield return HeartfireTorrent(tu, tv, null); break;
+                case "finale": yield return Earthsplitter(tu, tv, null); break;
+            }
+            if (tv != null) { tv.transform.position = tv.Home; tv.Hero?.Idle(0.2f); }
+            App.Arena.ClearOverride(); _cinema = false;
+            Beat?.Invoke($"cine {move} end");
+        }
         IEnumerator TitanWalkHome(Unit u, CharacterView v)
         {
             var m = v.Hero; var from = v.transform.position; var to = v.Home;
@@ -655,6 +678,8 @@ namespace Sigilbound.Client
             yield return new WaitForSeconds(0.5f);
             while (!_b.Over)
             {
+                while (HoldTurns && !_b.Over) { TurnsHeld = true; yield return null; }
+                TurnsHeld = false;
                 var u = _b.NextActor();
                 if (u == null) break;
                 _actor = u; _banner = "";
