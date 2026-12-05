@@ -31,6 +31,12 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
 ## Running a stage
 1. **Plan** (lead session):
    - List open PRs (`gh pr list --state open`) and read STAGES.md.
+   - `node tools/release/stage-plan.mjs` (about 4 minutes, changes nothing) trial-merges every ready `stage:auto-ok` PR,
+     oldest first, and prints the set that merges clean as one stage, the PRs that really conflict and with which PR,
+     and why the rest are not ready (checks, drafts, owner labels, stacked on another branch, no label). `--any` plans
+     an owner stage, `--prs a,b,c` checks a hand-picked set, `--max N` caps the size (L165). It then compiles the merged
+     tree (test project, Client, Editor, Client with SB_STORE) and leaves out a PR that merges clean as text but breaks
+     the build, with the compiler's error; `--no-compile` skips that. It does not run the tests.
    - Pick 2-5 PRs for the stage. Player-facing fixes the owner is waiting for come first, then the oldest of a group.
      Prefer PRs that touch different files; PRs of one group (hero batches) go in oldest-first order.
    - **Lesson ids need no reservation and no hand renumbering** (L164): every branch numbers its lessons from main's
