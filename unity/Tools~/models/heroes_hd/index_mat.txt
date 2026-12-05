@@ -4,6 +4,7 @@ aurelia
 auren
 barley
 benedict
+brega
 calder
 clemence
 dace
@@ -33,6 +34,7 @@ maelis
 marisol
 marrow
 merrit
+mira
 morag
 morvoren
 nerys
@@ -58,4 +60,6 @@ ulfgar
 vaelith
 velka
 wendel
+wren
+ysolde
 zephyrine

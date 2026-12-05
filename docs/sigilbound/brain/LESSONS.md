@@ -485,6 +485,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: art-pipeline skill: look at front/side/back before landmarks; pin y on any joint hidden behind cloth; code that moves a node under the rig root converts through the holder, never the root's local axes.
 - Related: L009, L034, L040
 - Evidence: feat/gloam; scratchpad brute/3dwork/prep/g0.png, 3d/wisp_and_heel.jpg
+- Update (remodel wave 1, 2026-12-04): skipping the four-view check cost hours: Ysolde's TRELLIS body faced +Y, and every clip then leaned her "forward" into her back (an arched spine, the head tipped up) while each bone matched the other heroes exactly. i3d_prep.py now takes I3D_TURN=180 (degrees about Z) before cleaning; build_remodels_w1.sh sets it for her. Two further TRELLIS runs of the same cut-out (seeds 7, 21) came back facing -Y: facing changes per run, so check every new mesh.
 
 ## L049 - A shared strike swept the guard hand through a hunched hero's head
 - Status: solved
@@ -1650,3 +1651,103 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - An upright neck rest pitched Nettle's head into his chest in every shared clip
+- Status: solved
+- Systems: hero-models, rig-runtime, character-td
+- Symptom: Nettle's re-rig (arms fixed) showed his head bowed down with the snout hidden and the cheek fur stretched into a sheet in Sword_Attack, Crouch_Idle and Sword_Idle; the shipped model's head was rolled sideways in the same frames.
+- Cause: i3d_rig lays the trunk bones from joint to joint, so each bone's rest lean is whatever the landmarks happen to give. RigExtras re-expresses every clip rotation about the bone's own rest (D * q), so a neck whose rest stands upright (tilt -7 deg) where the clip library's leans 17 deg forward bends the whole chain differently from the clip; the shipped rig's 2D landmarks had produced -58/+66 deg spine and neck leans. Nearest-bone filling (bone heat failed on most of the mesh) also gave the white chin ruff to the clavicles.
+- Fix: `_libspine()` in i3d_landmarks_portrait.py lays pelvis..head_top so each bone leans as in ubc_anims.glb (spine_01 5.8, spine_02 1.3, spine_03 -13, neck 16.8, head 1.7 deg); the ruff blends chest-to-head over 14 cm instead of riding the clavicles. Matched before/after renders: the face reads in every clip.
+- Prevention: on every i3d rig, compare the trunk bone leans with the library's (scratchpad dirs.mjs in the PR notes; tilt per bone) and lay trunk joints in 3D, never from ray depths alone. When bone heat reports large "heat-filled" counts, check which bone each region went to before trusting the weights (L065).
+- Related: L065, L071, L072, L019, L033
+- Evidence: branch aaa/nettle-rerig (commit 9f679a04), run 47250843820; i3d_landmarks_portrait.py BATCH["nettle"], _libspine
+
+## L165 - Image-to-3D bodies came back with their hidden side guessed pale or black
+- Status: solved
+- Systems: art-pipeline, hero-models
+- Symptom: from behind, remodelled Holt's whole right side and pelt back were pale grey, Odo's frog hood back and bare back near-black and Barley's fleece back grey; at battle distance they read as a different costume from the front.
+- Cause: TRELLIS paints what the front image cannot show from its prior (L098 saw the same on Aveline's wings); the separate-parts body prompt does not change that.
+- Fix: `blenderforge/i3d_repaint_pale.py` (between i3d_prep and i3d_rig): faces in chosen boxes get their pale (or, with --dark, near-black) texels recoloured to the median of a reference region seen in the front image (--green / --ref-all pick the reference texels), shading kept, the mask grown 3 texels so island rims don't bleed. Commands per hero in `build_remodels_1203.sh`.
+- Prevention: render every prepped body front, back and both sides with its texture before rigging (rblend.py in the notes); any side whose colours differ from the concept gets a repaint pass recorded in the build script.
+- Related: L098, L104
+- Evidence: branch aaa/remodels-4 (commit 3570ad46), run 47257375069; docs/sigilbound/art/aaa/remodels-1203/
+
+## L166 - Steel glared white at night: the metal reflection used a fixed daylight studio
+- Status: solved
+- Systems: hero-models, sky
+- Symptom: owner report: Ulfgar's blade turns white at night.
+- Cause: CharacterPainted's metal terms (ambient metal and the reflection "sky") are constant warm studio colours times _EnvStrength 2.2, independent of the scene; on a night stop everything else darkens and metal masks (steel blades, shield rims) keep reflecting a bright white sky.
+- Fix: global `_SigilEnvNight` (NightLights.Build sets 1 on night stops, 0 otherwise) blends both metal terms to a faint moonlit blue (0.16, 0.19, 0.27).
+- Prevention: any shader term that is not driven by a scene light needs a night value; check a night stop shot of a hero with a metal map when changing hero shading.
+- Related: L104, L060, L023
+- Evidence: branch aaa/small-fixes-7 (commit 65c1da93), run 47261165215
+
+## L167 - Pieces bound to a bone they don't sit on: a spearhead on the other hand, studs on the chest, fingertips on the thighs
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Rook's spare spearhead floated a metre from him in every clip; Bastian's shoulder-band studs hung in the air when he swung; remodelled Holt's claw tips and Odo's fingertips stayed at the hips; Nettle's left fist and grip rode the pelvis and thigh.
+- Cause: rigid overrides and bone heat assign by rule or proximity in the generated pose: Rook's spearhead (hanging at his right hip) was 100% hand_l, kit studs were 70% spine_03 wherever they sat, and fingers hanging beside the thighs took thigh weight.
+- Fix: piece_seat.mjs `rigid` (Rook: thigh_r), new `adopt` (each stud takes the weights of the surface under it, never a spring-chain vertex), new `bone` selection filter; rig-time hand-zone rigid rules (Holt, Odo, Nettle) bounded in height so boot tips are not caught.
+- Prevention: list every piece's dominant bone against the nearest surface's in the bind pose and how far it travels from that bone in a few clips (scratchpad piecepose.mjs / pieces.mjs in the notes); a piece more than a few cm from the body it belongs to is a binding bug, not a stand-off (L123 is the opposite case).
+- Related: L129, L123, L065, L091
+- Evidence: branches aaa/nettle-rerig, aaa/remodels-4, aaa/small-fixes-7; piece_seat.json rook/bastian
+
+## L168 - Trimming heroes into their rarity bands: LOD1 hits a floor of tiny pieces, and image-to-3D soups don't simplify
+- Status: open
+- Systems: hero-models, build-pipeline, tooling
+- Symptom: after decimate-hd.mjs trimmed Bastian 25.0k -> 18.8k, his LOD1 stayed at ~11.6k triangles = 62% of LOD0 (the LOD1 test allows 30-60%); Augustin would not go under 24.4k at any error.
+- Cause: meshopt can't shrink ~100 tiny separate kit pieces (studs, rivets), so LOD1 has the same absolute floor before and after the LOD0 trim. Augustin's body is a committed image-to-3D triangle soup (welded only at build time, L085): with no shared vertices nothing can collapse.
+- Fix: prepare-models makeLod1 steps up the error with meshopt's Prune flag only when the first pass is over 60% (every other hero's LOD1 is byte-identical). Augustin left at 24.4k (Epic band 15-19k) for a weld-aware trim or a parts rebuild.
+- Prevention: after any LOD0 trim, run prepare-models and the LOD1 check before calling it done; trim image-to-3D heroes on a welded copy (weld-hd) or at rig time (i3d_rig max_tris), never the committed soup.
+- Related: L085, L116, L074
+- Evidence: branch aaa/small-fixes-7 (decimate-hd.mjs, prepare-models makeLod1)
+
+## L169 - A fur mantle fused into an image-to-3D body tears in overhead swings, and no weight rule fixes it
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: Holt's remodel (aaa/remodels-4) passed offline review with a note, but in two real builds (runs 47257375069 and 47268870062) his shoulder pelt stretched into floating shards in Sword_Attack frames 2-3, front and back (area 3024).
+- Cause: the pelt was part of the TRELLIS body, so bone heat spread it (and the back under it) over the clavicles, spine_02 and spine_03, which move far apart when the arm swings overhead. Five weight rules (one smooth field over the pelt, extending it down the back, grading it to spine_02, dropping the clavicle share below the shoulders, Laplacian smoothing) each moved the tear to a new seam, and some tore even in idle.
+- Fix: the body was generated again without the mantle (nano-banana edit of the body image, the concept as reference) and the mantle generated alone as a ring with an open neck hole; accessory_attach.py's new `mantle` socket puts it round the neck, rigid on spine_03 (--size 1.1, --fwd 0.05, --lift 0.06); i3d_refit drops chips under 300 vertices on Holt. Sword_Attack 3028 -> 2282 offline with no shards in any frame; Holt was taken out of #96 meanwhile (owner, 2026-12-04).
+- Prevention: generate every collar, mantle, pauldron or hood that stands off the body as its own item (art pipeline 1b), even when it looks like part of the outfit. When the first weight rule only moves a tear, stop tuning and rebuild the part separately. A mantle narrower than the shoulders hides inside the body: size it from the shoulder cross-section, not the shoulder joints.
+- Related: L131, L039, L008
+- Evidence: docs/sigilbound/art/aaa/remodels-1203/holt_before_after.jpg; unity/Tools~/blenderforge/accessory_attach.py (mantle); unity/Tools~/blenderforge/build_remodels_1203.sh; side-session-notes holt-pelt-2026-12-04.md. Note: PR #95 and #97 also use L169; whichever merges later renumbers (L013).
+
+## L170 - A hero's three identity sources disagree: the portrait, the hero sheet and the shipped model
+- Status: decision
+- Systems: art-pipeline, hero-models
+- Symptom: preparing remodel wave 1, Mira's portrait shows brown hair and a big scallop-shell shield, her hero sheet (`art/heroes/mira.md`) says a teal ponytail and a round shell-studded shield, and the shipped kit model has teal hair, a small round shield and a long stick. Pell (brown hair vs copper), Ysolde (short brown bob and two chain flails vs long crimson hair and a whip), Hask (no emblem vs a stag-antler emblem) and Kettle (two hooks vs one) differ the same way.
+- Cause: the portraits were generated after the hero sheets and drifted from them; the kit builder followed the sheets. Players see the portrait on every card and summon screen.
+- Fix: concepts are made with the portrait as the image reference (`fal_image.py --ref portrait_<id>.jpg`): option A follows the portrait exactly, option B keeps the sheet or shipped-model detail where they differ, and the owner picks (remodels/wave1/README.md).
+- Prevention: before a remodel prompt, lay the portrait, the hero sheet's Concept section and a render of the shipped model side by side and list the differences; never let a text description silently override the portrait (ART_DIRECTION 1.5). After the pick, update the hero sheet to match.
+- Related: L009, L165
+- Evidence: docs/sigilbound/art/remodels/wave1/*_options.jpg; docs/sigilbound/art/aaa/common-3/mira_all_front.jpg (shipped Mira)
+
+## L171 - Every new worktree fails the art setup check: the bpy venv lives in the worktree, and system Python has no Pillow
+- Status: solved
+- Systems: art-pipeline, tooling
+- Symptom: `tools/art-setup.ps1 -Unattended -Check` failed "venv missing" in a fresh worktree although the laptop had passed before, and `sheet.py` failed with "No module named PIL" under the system Python 3.13.
+- Cause: the venv is `unity/Tools~/blenderforge/bpyenv` inside each checkout (gitignored), so each worktree needs its own; Pillow and numpy are installed only in that venv.
+- Fix: `pwsh -File tools/art-setup.ps1 -Unattended` (no -Check) built it in about 3 minutes with no prompts; then run every artgen script (fal_image, sheet, cutout) with `unity/Tools~/blenderforge/bpyenv/Scripts/python.exe`.
+- Prevention: in a new worktree run the unattended setup first, not only -Check; use the venv Python for all art scripts. `python` on PATH is the Microsoft Store alias (L130, L143).
+- Related: L130, L143
+- Evidence: this session's setup log (`~/.sigilbound/art-setup.log`, no keys)
+
+## L172 - A hard edge in a weight rule stretches into a band: grade rigid and blended shares instead
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: remodel wave 1 (2026-12-04). Kettle's long coat tore 2600 cm2 between his legs in Jog, Hit_Kneel and Death01 with a constant pelvis share (0.5-0.7) on the coat; Mira's coat tore 1300 cm2 at the knee; Ysolde stretched 1558 cm2 in a band at 1.18 m (where a "chest 70% to spine_03" rule ended) and at 1.55 m (where a rigid head began).
+- Cause: a rule that switches a share on at a height boundary gives neighbouring vertices very different bones; any twist or leg spread stretches the faces across that line. A fused coat is one surface over both thighs, so a constant pelvis share still leaves the hem on the legs and the top on the pelvis with a hard step between.
+- Fix: graded shares (a lambda share in i3d_landmarks_portrait BATCH "blend": 0.75 at the hips falling to 0 at the hem for Kettle, 0.6 -> 0 for Mira; the chest graded in over 16 cm; the jaw graded onto Head over 10 cm under the rigid part). Kettle 2631 -> 169, Mira 1295 -> 254, Ysolde 1558 -> 420 offline. The hem underside joined to the legs or boots is dropped with "trim_faces" (downward normals in a height band) so the hem hangs free (Wren 1344 -> 580).
+- Prevention: write every new weight rule with a graded edge, and run tear_check right after the rig; when the torn triangles sit on one height line, look for the rule that ends there. Not every hard edge is the cause: grading Hask's gorget onto his rigid helm made him worse (1050 -> 3242), so check the number after each change.
+- Related: L018, L047, L146
+- Evidence: unity/Tools~/blenderforge/build_remodels_w1.sh, BATCH kettle/mira/ysolde/wren; scratchpad tear views (kettle_tz, ys_tv)
+
+## L173 - Bone heat gives cloth to the nearest bone, not its own: jaws on the collarbones, skirt edges on the hands
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: remodel wave 1. Ysolde and Wren read with their heads tipped back in every idle; Ysolde's chest arched back; dark shards flew round Ysolde's fists and knees.
+- Cause: i3d_rig's bone heat weights by distance: the jaw and bob ends (1.45-1.62 m) were 74% (Ysolde) and 65% (Wren) on the clavicles, her bodice 43% on the clavicles, and the skirt's side edges (0.56-0.80 m) and two loose back tails nearest the hanging hands went to the hands. The T-pose tear then cut those skirt bits loose and the fists carried them.
+- Fix: rigid Head above the chin (graded below, L172), the chest graded onto spine_03, skirt sides and tails rigid on the pelvis, and i3d_refit minIsland 300 for the chips the tear had already cut.
+- Prevention: after every i3d rig, print the dominant bone per height band (a 1.45-1.62 m band under 50% Head, or a chest band mostly clavicles, is a fault) and list the separate pieces with their bones (anything on a hand bone that is not the hand or its item is a fault). A head that "looks up" while every bone matches another hero's is weights or facing (L048), never the clip.
+- Related: L065, L071, L048
+- Evidence: BATCH ysolde/wren rules; tear_check "float" pieces before/after (309 and 150 vertices on the hands -> none)

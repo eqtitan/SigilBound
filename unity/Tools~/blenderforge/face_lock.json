@@ -1,5 +1,9 @@
 {
  "_doc": "face_lock.py table: the heroes that shipped the face-only lock (character TD faces pass 2026-11-28). cx = model x of the face midline (m), cy = face centre above the Head joint (m), rx/ry = mask radii (m), core = full-strength share of the radius, mode head|avg. Entries {} use the defaults (Head 100%, mask centred on the Head joint).",
+ "_wave1": "remodel wave 1 (2026-12-04): new separate-parts bodies, faces measured on the new heads",
+ "hask": {"cx": 0, "cy": 0.06, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "head"},
+ "pell": {"cx": 0, "cy": 0.06, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
+ "ysolde": {"cx": 0, "cy": 0.07, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "astrid": {
   "cx": -0.01,
   "cy": 0.09,
@@ -24,9 +28,10 @@
  "aveline": {"cx": -0.014, "cy": 0.045, "rx": 0.045, "ry": 0.055, "auto_cx": false, "mode": "avg"},
  "barley": {
   "cx": 0.0,
-  "cy": 0.05,
+  "cy": 0.12,
   "rx": 0.075,
   "ry": 0.09,
+  "auto_cx": false,
   "mode": "avg"
  },
  "benedict": {
@@ -46,11 +51,12 @@
   "mode": "avg"
  },
  "brega": {
-  "cx": -0.01,
-  "cy": 0.03,
-  "rx": 0.06,
-  "ry": 0.05,
-  "mode": "avg"
+  "cx": 0.0,
+  "cy": 0.08,
+  "rx": 0.09,
+  "ry": 0.08,
+  "auto_cx": false,
+  "mode": "head"
  },
  "caspian": {
   "cx": -0.03,
@@ -75,10 +81,10 @@
   "mode": "avg"
  },
  "holt": {
-  "cx": -0.001,
-  "cy": 0.08,
-  "rx": 0.08,
-  "ry": 0.08,
+  "cx": 0.0,
+  "cy": -0.02,
+  "rx": 0.09,
+  "ry": 0.07,
   "auto_cx": false,
   "mode": "avg"
  },
@@ -157,10 +163,10 @@
   "mode": "avg"
  },
  "odo": {
-  "cx": -0.029,
-  "cy": 0.12,
-  "rx": 0.06,
-  "ry": 0.07,
+  "cx": 0.0,
+  "cy": 0.055,
+  "rx": 0.08,
+  "ry": 0.08,
   "auto_cx": false,
   "mode": "avg",
   "core": 0.5
@@ -258,7 +264,7 @@
  "liora": {},
  "lyra": {},
  "marisol": {},
- "mira": {},
+ "mira": {"cx": 0, "cy": 0.07, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "morag": {},
  "morwenna": {},
  "nerys": {},
@@ -284,7 +290,7 @@
  "umbra": {},
  "velka": {},
  "vesper": {},
- "wren": {},
+ "wren": {"cx": 0, "cy": 0.06, "rx": 0.06, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "ysabeau": {},
  "ysra": {},
  "zephyrine": {}
