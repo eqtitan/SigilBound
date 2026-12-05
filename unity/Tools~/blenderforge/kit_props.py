@@ -502,7 +502,7 @@ def w_club(m, o):
     return out
 
 def w_mace(m, o):
-    zl = -0.10 if o.get("silver") else -0.18   # Lucan's: a short butt, so it does not stand up through his cape when he lies face down
+    zl = -0.05 if o.get("silver") else -0.18   # Lucan's: a short butt, so it does not stand up through his cape when he lies face down
     out = [shaft(m, zl, 0.5, r=0.017, mat=m["metal"] if o.get("silver") else m["iron"]), grip(m, zl, 0.06, r=0.019)]
     if o.get("silver"): out += bands(m, [0.07, 0.44, zl + 0.01], r=0.0185)
     k = o.get("kind", "flanged"); zc = 0.55
