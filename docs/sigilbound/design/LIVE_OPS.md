@@ -158,8 +158,13 @@ are compared with its Month 1 player, the stricter case (lower income than Month
 - **Odds disclosure:** `LiveOps.RatesText(shard, featured)` builds the odds text from `GameData.ShardRates` and `ShardPity`.
   Example, Mystic shard during Vaelith's rate-up: "Rare: 82.5% | Epic: 15% | Legendary: 2.5% (Vaelith, the Last Pyre: 1.25%) |
   A Legendary is guaranteed within 60 summons. | Featured heroes stay in the normal summon pool after the event." Tests check
-  the odds add up to 100% for every shard, and that the text matches the code. Shown behind an "Odds" button on the summon
-  screen at all times, and in the store listing (store-launch lane, section 10).
+  the odds add up to 100% for every shard, and that the text matches the code. Shown on the summon screen **before the summon
+  button** (extending the rates and pity it already shows), with the featured share during a rate-up. **Not in the store
+  listing**: its description already says the odds are shown in game before every summon (store-launch, 2026-12-05).
+- **Policy (store-launch):** Play's loot-box odds rule binds only when random items are bought with real money; we sell nothing, so
+  disclosure is best practice. Belgium (bans paid loot boxes), the Netherlands and Korea (2024 law on paid probability items) are
+  fine for unpaid summons; China is out of scope (no Play). **If shards or summons ever become purchasable, everything is re-checked
+  first** (STORE_STANDARD section 4: paid share of odds, age limits).
 - **No hard FOMO:** windows are longer than their claims, Hunts have understudies, featured heroes stay summonable, every
   event type comes back each cycle, and nothing is locked behind a streak.
 - **Clock:** like the dailies, the game trusts the device clock (offline). `LiveOps.DayOf` takes the later of now and the
@@ -174,7 +179,7 @@ Server-free first, as briefed:
 | # | Gap | Smallest safe design | State |
 |---|---|---|---|
 | G1 | Event table and clock | `Core/LiveOps.cs`: a dated table baked into the build (D5), days from launch day, `Active`/`DayOf` with a clock-back guard, validator, budget caps | **Built here** (no player effect) |
-| G2 | Launch date | `LiveOps.LaunchDate` is set in the release that goes to Play. GitHub (non-store) builds get a Settings > Developer "preview launch day" so testers can play the calendar early | To build (LO1) |
+| G2 | Launch date | No calendar date can be baked yet: the Play account doesn't exist, and launch is at least about 3 weeks after it is verified (store-launch). `LiveOps.LaunchDate` is set in the production release. Fallback if it is ever missing from a store build: the first run date stored in the save. GitHub (non-store) builds get a Settings > Developer "preview launch day" so testers can play the calendar early | To build (LO1) |
 | G3 | Event save state | Optional `"liveops"` root key like RETENTION's `"retention"` (per event id: claims, best tier, paid, closed). Older builds keep it through `sourceJson`. Round-trip and clock-back tests in `SaveSafetyTests` | To build (LO1) |
 | G4 | Event hub screen | Home "Events" entry with a number badge; one card per active event with plain dates, progress, claim. UI_STANDARD display matrix, real-build shots (L004, L139) | To build (LO1) |
 | G5 | Login campaigns | Reuse R2's calendar claim flow and `PopupQueue` | LO1, after R2 |
@@ -197,7 +202,12 @@ The smallest safe remote design:
   only the public key ships in the build (RSA from `System.Security.Cryptography`, available in Unity).
 - It can only do two things: **disable** an event by id, or **delay** an event's start by up to 14 days. It can never add an
   event, change a reward or touch odds. So even a leaked key can't inject rewards; the worst it can do is switch events off.
-- Fetched at most once a day. Any failure (no network, bad signature, unknown id, bad JSON) means the baked table runs as is.
+- Fetched at most once a day. Any failure (no network, bad signature, unknown id, bad JSON) fails silently, and the baked table runs as is.
+- **Host: the GitHub release** (a static asset on the repo's release, the same place the updater checks; no analytics).
+- **Policy (store-launch, 2026-12-05):** allowed if it is data only (never code, DLLs or scripts: Device and Network Abuse). The
+  fetch exposes the IP address to the host, so PRIVACY.md gets a line naming the host and saying nothing is stored or logged.
+  The Data safety answer can stay "no data collected". StoreBuildTests must change, because they assert the store build makes no server calls
+  (allow exactly this one URL). Store-launch updates PRIVACY.md and READINESS item 8 when this is built.
 - Tests: signature accepted and refused, only known ids, delay clamped to 14 days, garbage ignored, offline keeps the baked table.
 - Owner decision D5 chose "baked into the APK". This keeps the table baked and only adds a safety switch, so it needs the
   owner's OK, and store-launch's policy check first.
@@ -232,7 +242,7 @@ Messages sent with the draft calendar (shared notes: `live-ops-plan.md`). Replie
 |---|---|---|
 | Game design + first-time player experience | Budget caps, rate-up share, tiered pay for new players | pending |
 | Story and world | In-world names and hooks for each event type and featured hero | pending (names in the table are working names; they are data, so renaming is a one-line change) |
-| Store launch | Odds disclosure on the summon screen and the listing; regional loot-box rules; remote switch policy; launch date | pending |
+| Store launch | Odds disclosure on the summon screen and the listing; regional loot-box rules; remote switch policy; launch date | **Answered**: odds on the summon screen, not the listing; regions fine while unpaid; kill switch OK if data only, plus a PRIVACY.md line and a StoreBuildTests change; no launch date (at least about 3 weeks after the Play account is verified). Folded into sections 6, 7 and 7.1 |
 | Playtest, analytics | Logging pipe and event hooks | pending |
 | Audio director | Event cue keys and the 4 MB audio allowance | pending |
 
@@ -241,7 +251,7 @@ Messages sent with the draft calendar (shared notes: `live-ops-plan.md`). Replie
 | # | Decision | Recommendation |
 |---|---|---|
 | L1 | The 12-week calendar and its six featured Legendaries (section 3) | As listed |
-| L2 | Optional signed "disable or delay only" remote file (7.1) | Yes, after store-launch's policy check |
+| L2 | Optional signed "disable or delay only" remote file on the GitHub release (7.1) | Yes (store-launch: allowed as data only, with a PRIVACY.md line) |
 | L3 | Event budget: +10% Mystic and gold, +20% Radiant, +25% Tomes on top of RETENTION, plus the hard caps | As designed |
 | L4 | Rate-up share: half of Legendary results, odds unchanged | 50% |
 | L5 | Titan Seasons: 25% resistance to one element (a balance change) | Yes |
