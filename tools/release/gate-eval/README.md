@@ -12,6 +12,40 @@ it three times when a check has any randomness) and kept **only if the score imp
 - **same / worse / mixed**: do not ship it as a gate. A mixed result (more catches and more false alarms) needs more cases.
 Put the before and after table in the PR.
 
+## Standing rule for trims (owner, 2026-12-05)
+**Every trimmed hero gets a by-eye back-and-head review in a real build before its trim ships.** Same tour on the
+untrimmed and the trimmed build, back view, head and upper back at full size, judged by a reviewer who did not make the
+trim. This stands until a scored check beats it here: no gate in use, and no candidate scored so far, sees trim damage
+(tables below). A passing gate is not a reason to skip the review.
+
+## The see-through check on trimmed models, 2026-12-05 (36 trim cases: 7 FAIL, 29 PASS)
+`solid_check.mjs` from the hero-solids branch (0627e2c3, not merged) was run on the prepared models themselves, untrimmed
+and trimmed, 12 views each (front, back, four quarters, two battle views, sides, top, under). It reports the share of
+the hero's picture where you look through the surface. Timed three times:
+13 to 17 s for 29 heroes at 192 px. The first three rules were fixed before the scores were read; the back-view rule and
+the threshold sweep came after, so they flatter the check.
+
+| rule, on the 36 trim cases | catches | false alarms | unseen catches | unseen false alarms |
+|---|---|---|---|---|
+| its own gate on the trimmed model (worst view 0.3% or more) | 7 of 7 | 25 of 29 | 4 of 4 | 15 of 17 |
+| worst view rises 0.10 points or more after the trim | 1 of 7 | 4 of 29 | 0 of 4 | 1 of 17 |
+| any view rises 0.10 points or more | 3 of 7 | 10 of 29 | 2 of 4 | 4 of 17 |
+| a back view rises 0.10 points or more | 3 of 7 | 5 of 29 | 2 of 4 | 1 of 17 |
+
+At 512 px the last three rows read 0 of 7, 1 of 7 and 1 of 7. No threshold from 0.05 to 0.20 does better: the best
+catches 6 of 7 with 18 of 29 false alarms.
+
+What this says, plainly:
+- **The 0.3% gate cannot be used on these heroes at all.** 25 of 29 clean models are over it untrimmed (Aurelia 5.9%,
+  Ilsabet 4.3%, Ivo 3.3%), so it flags nearly everything, damaged or not.
+- **The rise after a trim does not separate damaged from clean.** Wynn (hair visibly damaged) rises 0.02 points; Elowen
+  and Hettie (clean) rise 0.2. Corvan and Dulcie rise 0.05. The rise also changes with picture size (Grimsby +0.29 at
+  192 px, +0.04 at 512 px), so much of it is sampling noise.
+- **Why:** the check counts places where a back face shows. Trim damage on a hair cap or a tunic back is mostly a
+  dented, faceted or thinned shell that still faces the camera, so the count does not move.
+- **Verdict: not adopted for trims** (worse than or mixed against today's gates on every rule). It may still be right
+  for what it was built for, open hems on new models; that is not scored here.
+
 ## Score on 2026-12-05, second count (45 cases: 11 FAIL, 34 PASS)
 21 cases were added from the second round of trim builds, after every threshold here was set, all with one fixed crop
 rule (back view, head and upper back). They are the unseen test, and the tool prints them on their own.
@@ -84,4 +118,5 @@ the reviewer and the run in `source`. **Never change a label to suit a check, an
 - 45 cases is a small set: one case moves a rate by 3 to 25 points. Treat a one-case gain as weak evidence.
 - The first 24 cases' crops were aimed at the known damage, which flatters an image check. Round 2 uses one fixed crop
   for every hero; new cases should too.
-- Only five cases have see-through numbers.
+- Only five cases carry see-through numbers in `cases.json`; the trim scoring above was run on the models directly and
+  is recorded in this file, not in the tool.

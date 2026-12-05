@@ -1671,3 +1671,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a margin is set from the measured noise of the same model across builds, not from one before/after pair. When the eval set cannot tell two candidates apart, keep the one that still guards a fault class the lessons record, and add a case for that class when one turns up. A "worse than untrimmed" flag on sunk under 25 points is not evidence.
 - Related: L164, L046, L125, L122, L096
 - Evidence: tools/release/gate-eval/README.md; gate-eval.test.mjs (old gate vs new, pinned); runs 47228956279 vs 47358146078 (same models, sunk differs)
+
+## L166 - No scored check sees trim damage on a hero's back and head: every trimmed hero gets a by-eye back review in a real build
+- Status: open
+- Systems: tests, ci, hero-models, character-td
+- Symptom: seven trimmed heroes had visible damage from behind in real builds (Quill, Corvan, Dulcie, Grimsby, Ivo, Wynn, Merrit: hair caps, head bands, tunic and apron backs). The tear gate, the hole count, a dark-marks image check and the see-through check all passed them or flagged clean heroes just as often.
+- Cause: every check counts something trim damage does not change. Tear numbers and hole counts are the same trimmed and untrimmed. The see-through check counts back faces showing, and a dented or faceted shell still faces the camera: Wynn rises 0.02 points, clean Elowen 0.2, and 25 of 29 clean heroes are already over its 0.3% gate untrimmed. Its rise also moves with picture size (Grimsby +0.29 at 192 px, +0.04 at 512 px).
+- Fix: owner rule 2026-12-05, kept with the tear margin from L165: every trimmed hero gets a by-eye back-and-head review in a real build (untrimmed and trimmed on the same tour, full size, a reviewer who did not make the trim) before its trim ships. The see-through check scored on 36 trim cases: best rule 3 of 7 catches with 5 of 29 false alarms; not adopted.
+- Prevention: a trim does not ship on gate results alone. A new check for trim damage is scored on the gate eval cases first, three times, with its rules fixed before the scores are read, and replaces the by-eye review only when it beats it there. Check a candidate at two picture sizes: a signal that changes with size is noise.
+- Related: L165, L164, L122, L004
+- Evidence: tools/release/gate-eval/README.md (standing rule, see-through table); trim sheets round 2 (reviewer reports for R2, C2, L1, F1); solid_check.mjs at claude/hero-solids-1c4b62 0627e2c3
