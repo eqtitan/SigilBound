@@ -85,8 +85,8 @@ static class UiAudioTests
         var screens = Src("Screens.cs");
         check(screens.Contains("string snd = UiAudio.Login(G.S.loginDay, LoginRewards.Length); var rw = G.ClaimLogin(); Save(); Sound.I?.Play(snd);"),
             "ui audio: the login claim plays the calendar sound, chosen before the day is counted");
-        check(Regex.Matches(screens, @"int lv0 = h\.level; G\.Train\(h, (false|true)\); Save\(\); if \(h\.level > lv0\) Sound\.I\?\.Play\(UiAudio\.LevelUp\);").Count == 2,
-            "ui audio: training a hero to a new level plays the level-up run (both Train buttons)");
+        check(Regex.Matches(screens, @"int lv0 = h\.level; G\.Train\(h, (false|true)\); Save\(\); if \(h\.level > lv0\) \{ Sound\.I\?\.Play\(UiAudio\.LevelUp\); Toast\(\$""\{Hero\(h\.id\)\.ShortName\} reached level \{h\.level\}\.""\); \}").Count == 2,
+            "ui audio: training a hero to a new level plays the level-up run and says so in a toast (both Train buttons; no information by sound alone)");
         check(screens.Contains("G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS);")
               && Src("ExtrasScreens.cs").Contains("Sound.I?.Play(UiAudio.RewardM)")
               && Src("TrialsScreens.cs").Contains("Sound.I?.Play(UiAudio.RewardL)")
