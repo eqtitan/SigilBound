@@ -1541,7 +1541,117 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
 
-## L153 - Repainting a near-black kit bake by luminance ratio turned the plate into camouflage and repainted the weapons
+## L153 - "Access token is unavailable" is printed by green Unity runs too; the licence flake's real line is "assigned no seat"
+- Status: solved
+- Systems: ci
+- Symptom: the week of 2026-12-01 Unity jobs failed with what looked like licence trouble ("Access token is unavailable", "assigned no seat"); the APK job's retry covered only Maven's 429, linux-preview and windows had no retry at all, and a failed job meant a whole re-run by hand.
+- Cause: two different lines. "[Licensing::Module] Error: Access token is unavailable; failed to update" appears in every run, green ones included (run 47414855830 linux-preview, build 713), before the client refreshes its token, so it explains nothing; the six failures that showed it (e.g. run 47394524887) were smoke failures. The real flake is game-ci's "Unity processed the activation request but assigned no seat" / "did not grant a Personal seat" (run 47268870062 attempt 1, android): activation fails before Unity starts, so BuildScript never writes unity/Builds/build-errors.txt. A re-run (attempt 2) passed.
+- Fix: tools/ci/unity-build-why.sh, used after the first build step of android, linux-preview and windows (continue-on-error): no build-errors.txt = Unity stopped before the build script (licence, image, start-up) -> one retry after 2 minutes; a 429 in the file -> one retry after 3 minutes; any other error fails at once. The auto-revert re-runs a failed main run once when a job log has the seat line, a Maven 429 or a smoke tour that only hung (tools/release/rollback-core.mjs FLAKES), and never reverts for it.
+- Prevention: match a flake on the line that only failing runs print; check it against a green run's log first. CiWorkflowTests require the retry in all three Unity jobs; rollback-core.test.mjs pins the signatures, including that "Access token is unavailable" alone is not one.
+- Related: L005, L045, L024
+- Evidence: runs 47268870062 (attempt 1 seat failure), 47414855830 and 47394524887 (token line in green and smoke-failed runs); tools/ci/unity-build-why.sh
+
+## L154 - Reverting a stage merge by merge conflicts on shared docs; restore the files to the good build instead
+- Status: solved
+- Systems: ci, tests
+- Symptom: the first auto-revert dry run against build 591 (four merges after build 590) stopped with a conflict: `git revert -m 1` of the newest merge applied, the next one conflicted, first on today's main and then even on the failing commit itself.
+- Cause: (1) reverting on top of main reverted against two days of later work; (2) the stage's merges and a docs-only merge between them edited the same docs (LESSONS.md and the like), so undoing them one by one, skipping the docs merge, has no clean order.
+- Fix: one commit on the failing commit that puts every file the undone merges changed back to the tagged good build (git checkout <good> -- <files>; deleted when the good build lacked it), except files a kept docs commit also changed, which keep main's version (rollback-core.mjs revertPlan). Kept commits touch no build path by definition, so every build file is restored exactly: the build 577 replay (7 merges) gave build paths byte-identical to build 570.
+- Prevention: rollback-core.test.mjs covers revertPlan; ROLLBACK.md tells people to revert by restoring files from the build-NNN tag. Prove a revert tool on real history with --dry-run --as-of-run before trusting it.
+- Related: L013, L079
+- Evidence: side-session-notes rollback-dryruns A-591.txt and C-577.txt; tools/release/auto-revert.mjs makeRevertBranch
+
+## L155 - What the workflow token does starts no workflow: a bot's revert PR gets no checks and its merge no build
+- Status: decision
+- Systems: ci
+- Symptom: design check for the auto-revert (2026-12-04): a revert PR opened and merged with GITHUB_TOKEN would sit with no checks forever, and its merge to main would publish nothing.
+- Cause: GitHub's rule: events caused by GITHUB_TOKEN (push, pull_request, merge, tag) start no new workflow runs, except workflow_dispatch and repository_dispatch; workflow_run chains are also limited in depth.
+- Fix: the auto-revert dispatches the Unity workflow itself: task checks-only (new: the checks job alone, no Unity licence) on the revert branch, and task build-apk on main after the merge; a half-hourly schedule moves a revert along if a workflow_run event never arrives. No personal token or app needed.
+- Prevention: any automation that pushes or merges with the workflow token must dispatch the builds it needs and have a scheduled fallback; ROLLBACK.md explains it.
+- Related: L005, L079, L154
+- Evidence: .github/workflows/sigilbound-rollback.yml, sigilbound-unity.yml task checks-only, tools/release/auto-revert.mjs act()
+
+## L156 - The 0.25 s per-action hit-stop cap was a constant nothing enforced
+- Status: solved
+- Systems: animation, tests
+- Symptom: motion audit 2026-12-04: a 4-hit daggers flurry with a crit kill held 0.26 s, a 5-hit one 0.30 s, and a counter landing during an action added its own stop on top; the test "hit-stop: capped at 0.25 s" passed throughout.
+- Cause: `Impact.MaxHitStop` (MECHANICS.md 4.1) was declared and tested only as a number; each hold in ShowEvents was computed per contact with no running total, so the rule lived in the doc and in a constant, never in the code path that holds.
+- Fix: `Impact.StopBudget` per action (cap 0.25 x speed^0.45 scaled; holds starting on one frame overlap and cost it once); every hold in ShowEvents (contact, multi-hit, counter, fallback) goes through `GrantStop`; each action logs `SBBEAT action stop= cap=` and tools/unity-smoke-check.sh fails one over its cap.
+- Prevention: AnimStandardTests simulates 1-6 hits, with and without a counter, at 1x/2x/3x against the budget and checks every hold in BattleController is granted from it. A cap is enforced where the time is spent and measured in the real build, never only declared (same family as L118: test the source, not the constant).
+- Related: L118, L119
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Impact.cs StopBudget; fix/motion-gates
+
+## L157 - The beat tour measured whatever its 20 seconds happened to contain: only ultimates
+- Status: solved
+- Systems: animation, ci, qa
+- Symptom: the stage 12 beat tour (run 47398702070) logged 5 contacts, all ultimates (frames 181-830); no basic strike, counter, Solenne or Titan blow had ever been measured, yet the gate said "ok: every hit cue within one frame".
+- Cause: auto battles start with every ultimate ready, so a 20 s recording of a fresh fight is all ultimates; the gate counted pairs (2 or more) and never asked which kinds of action it had seen.
+- Fix: the tour records two more segments (beats-basics: skills 2-3 on cooldown and the team holding Counter, led by Solenne; beats-titan: the Titan practice fight), the first one unchanged for frame-matched comparisons; counters and the Titan's blows log their contact on the blow's frame; the gate requires 2 basic strikes, a counter, Solenne and a Titan blow, and pairs contacts with cues only inside a segment (a stale contact from one segment once could pair with the next segment's cue).
+- Prevention: a real-build tour states what it must cover and its gate checks the coverage, not only the count (as L128: read what a gate measured).
+- Related: L119, L128
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Client/ShotsMode.cs BeatSegment; tools/unity-smoke-check.sh beat block
+
+## L158 - Android Back's "Retreat?" dialog left the battle running, so the best-time clock ran under it
+- Status: solved
+- Systems: runtime, ui
+- Symptom: stage 12 gate (inhouse-2026-12-04-49bd567.md part 2c item 2): Back opened "Retreat?" but the fight and its clock went on behind it. "Leave battle" on the pause panel didn't have the problem, because the game was already paused.
+- Cause: the dialog had two ways in. The pause panel's way was already paused; `BackPressed` opened the same modal straight from live play and nothing paused it.
+- Fix: `AskRetreat` pauses when it isn't paused already and remembers that it did (`_retreatHold`). `DrawHud` resumes at the battle speed once the dialog closes without a retreat (Stay, or Back again). Opened from the pause panel, it stays paused.
+- Prevention: anything that interrupts a timed battle (dialogs, Back, app focus) goes through one pause path. When a time is compared, list every way into a dialog, not only the button path.
+- Related: L146, L150
+- Evidence: Client/BattleController.cs AskRetreat, ResumeAfterRetreat
+
+## L159 - An HD model that loaded fine earlier was evicted while its figure waited to build ("SBMODEL hd corvan: FAILED")
+- Status: solved
+- Systems: runtime, hero-models
+- Symptom: Corvan's HD model loaded fine, then later in the same run one figure logged "hd corvan: FAILED, falling back" and showed the stand-in.
+- Cause: `BuildHd` finds the cached model, then waits for a heavy-work frame (`HeavySlot`, step 149) before it counts itself in `Live`. In that wait the entry is idle, with the old `Used` time from when it was last shown. The battle start's `TrimSoon` (or another model finishing its load) ran `EvictIdle`, which frees the least recently used idle entries first, so Corvan went. The second lookup failed and the figure fell back.
+- Fix: a figure claims the entry before waiting (`HdEntry.Claimed`, and `Used` refreshed). `CachePolicy.Holding` counts a claim within 10 s as one user, so eviction skips it. A fresh load is claimed too. The early exits now trace why ("evicted while waiting to build", "its figure was removed").
+- Prevention: a cache entry is marked in use from the moment a consumer gets it, not after its first yield. CachePolicyTests has the case: an old, claimed model survives a trim.
+- Related: L032, L102
+- Evidence: Client/HeroModels.cs BuildHd, EvictIdle; Core/CachePolicy.cs Holding; Tests~/CachePolicyTests.cs
+
+## L160 - The clip tour guessed heroes from any "own" capitalized word: shared words hid heroes, place words added them
+- Status: solved
+- Systems: tests, ci
+- Symptom: "Tallow" (Ember Tallow and Tallow Firth) toured neither hero by that word, and a What's New line about "the Ember Orchard" would tour the Orchard Warden. "Gale heroes" toured Gale Stormbearer.
+- Cause: `ClipTour.HeroesNamed` treated any capitalized word that appears in only one hero's name as that hero's name. That holds for no fixed set of words: places, elements and modes share them.
+- Fix: a hero is named by its full name, or by a word in the kept `ClipTour.Aliases` list (first names that are only names), and only when that word is in exactly one hero's name. The workflow's `clip_heroes` input (from PR #93) can name any batch by hand.
+- Prevention: TearCheckTests: two heroes sharing a word are both toured when named in full, place and element words tour nobody, and every alias is a word of exactly one hero's name. When matching names in free text, use an explicit list, not a uniqueness guess.
+- Related: L128
+- Evidence: Core/Rig/TearCheck.cs ClipTour.HeroesNamed, Aliases; Tests~/TearCheckTests.cs
+
+## L161 - The hero page sized its 3D stage in UI units while the camera framed the hero by screen fraction
+- Status: solved
+- Systems: ui
+- Symptom: B8 (stage 11 and 12 gates): on phone portrait the Level panel covered the hero below the shoulders, and the "Drag to spin" hint sat on their legs under the panel.
+- Cause: DrawHero left a fixed 230-unit gap, while the menu camera (fixed vertical FOV) put the hero at the same fraction of the screen height. A tall portrait screen has more units, so the panel started higher on the hero.
+- Fix: in portrait the stage is 42% of the content height, and the camera is fitted to the whole hero, turned any way, inside that band (`App.FitHeroCamera`, the same `BattleLine.Fit` the Home team camera uses). The hint sits under the feet. A 6-star hero shows "Fully ascended!" and no disabled "Rank Up to 7★" (B6).
+- Prevention: when UI leaves room for something drawn in 3D, fit the camera to that room (NDC box). Don't trust a fixed gap to line up with a fixed camera at every shape.
+- Related: L143, L142
+- Evidence: Client/Screens.cs DrawHero; Client/App.TeamCamera.cs FitHeroCamera
+
+## L162 - `node --test tools/release/` passed on the laptop and failed every CI checks job: Node 22 reads a folder as a module
+- Status: solved
+- Systems: ci, tests
+- Symptom: PR #110 (rollback) was red from its first push (run 47433073680), and once stage 15 merged it, every step's checks job failed too (runs 47436354877, 47436356220, 47436353352), as did each PR's stage-labels run: "Cannot find module '.../tools/release'". Locally the same command passed 17 tests.
+- Cause: the laptop runs Node 26, where `node --test <folder>` runs the tests inside it; the workflows pin Node 22 (setup-node), which treats the argument as a module path. The PR was opened without a green checks run, and the release train merged it into the stage before reading its own CI.
+- Fix: both workflows run `node --test tools/release/*.test.mjs` (the shell expands the files; works on every Node version); stage 15 step 1 commit 6f2761a, carried into steps 2 and 3 by merges.
+- Prevention: the release train reads each PR's latest checks conclusion before cutting a stage, and a red PR is fixed on its own step first. New CI commands are tried on the runner's Node version (the setup-node line), not only on the laptop's.
+- Related: L001, L005
+- Evidence: runs 47433073680, 47436354877, 47436354982; .github/workflows/sigilbound-unity.yml checks job; .github/workflows/sigilbound-pr-labels.yml
+
+## L163 - A layout gate that failed in one build and passed in the next: the placer could still return a spot on a bar
+- Status: solved
+- Systems: ui, runtime, tests
+- Symptom: the stage 15 layout gate logged "matrix-battle-10-6-start numbersOnBars=1 BROKEN" at 2520x1080 and 2048x1536 (run 47433832882, PR #111); main's own build passed the same shapes, and the offline number test passed throughout.
+- Cause: two timing holes. (1) NumberLayout.PlaceBattle's last resort, when every shrunk spot was taken, returned the full-size spot ON a bar, so a random spread or one extra live number decided the count. (2) Numbers are placed once, in screen pixels; at a battle's start the camera backs off and bars find new room as models load, so a bar could move onto a number already floating, and the count ran in the same frame.
+- Fix: bars (with the intent chips inside them) are hard obstacles: PlaceBattle tries each size with the other numbers, then each size ignoring the numbers, then just above the bar row over the unit (if still not an Orphan), else show=false and Vfx does not draw it. Vfx.KeepOffBars, called by BattleController right after it sets the bars and before it counts, reflows any live number a bar now covers from its re-projected anchor (NumberLayout.Reflow) or removes it.
+- Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
+- Related: L127, L001
+- Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - Repainting a near-black kit bake by luminance ratio turned the plate into camouflage and repainted the weapons
 - Status: open
 - Systems: character-td, art-pipeline
 - Symptom: model-finish list (owner, 2026-12-04): Ulfgar's plate had to become slate blue (#8a9aac, his brief) and his pale cape storm blue. The first texture pass (out = target * L / median L) gave blotchy white-and-black camouflage on the plate, left black squares where dark texels had noisy saturation, and dropped his metal map from 0.18% to 0.08% of the atlas.
@@ -1559,12 +1669,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: branch aaa/paint-ulfgar-morwenna; docs/sigilbound/art/rollout/model-finish/ulfgar_repaint_before_after.jpg, morwenna_nape_before_after.jpg
 
 
-## L154 - Moving a hair shell down left the circlet floating where the hair used to be, then sunk in the forehead
+## L165 - Moving a hair shell down left the circlet floating where the hair used to be, then sunk in the forehead
 - Status: open
 - Systems: character-td
-- Symptom: hair batch A (Clover, Orla, Hettie, Lyra, Selene, Isla, Liora, Seraphine, Ondessa; the Morwenna method of L153 round 6). The first sheet showed Lyra's, Selene's and Isla's circlets hovering above the lowered hair; moved down with the hair they sank into the forehead (only Lyra's star tips showed); the first per-hero renders also had empty tiles, and Seraphine's halo was picked as her "hair shell".
+- Symptom: hair batch A (Clover, Orla, Hettie, Lyra, Selene, Isla, Liora, Seraphine, Ondessa; the Morwenna method of L164 round 6). The first sheet showed Lyra's, Selene's and Isla's circlets hovering above the lowered hair; moved down with the hair they sank into the forehead (only Lyra's star tips showed); the first per-hero renders also had empty tiles, and Seraphine's halo was picked as her "hair shell".
 - Cause: hairDown moved only the shell and pieces wholly above the scalp top, and a circlet dips below that at the front; the skull bulges forward under the brow, so a band moved 2.5 cm down there lands inside the skin; a floating halo has more triangles high up than the hair; and the sheet framed each hero's whole bounding box, which a staff or spear stretches.
 - Fix: unity/Tools~/models/piece_fix.mjs hairDown rel mode (the frame comes from each kit scalp, so one entry fits every kit head); rings: true also moves a Head piece that goes all the way round the head axis plus the gems inside its box, then pushes each 5-degree sector of it out by its deepest shortfall below the skin (+4 mm, the fringe and back hair ignored); the shell is the biggest high island that also hangs below the scalp top; renders are framed on the Head bone (scratchpad viewsx HEADC). Hettie keeps her cap (shellAboveOffset 0).
 - Prevention: when you move the hair, list everything that sits ON it (circlets, gems, flowers, clips) and move it too; check a band's front close-up at the brow, not just the four views; frame head sheets on the Head bone.
-- Related: L153, L034, L035
+- Related: L164, L034, L035
 - Evidence: branch aaa/hair-batch-a; docs/sigilbound/art/rollout/model-finish/hair-batch-a/batch_a_1.jpg, batch_a_2.jpg, batch_a_3.jpg

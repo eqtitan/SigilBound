@@ -81,6 +81,14 @@ Non-goals: pay-to-win; real-time PvP; copying another game's content; desktop-fi
   release, store submission, name reservation, account creation or change, spending, push to main or a new remote,
   server restart or write, changing an OS security setting, running an old one-use script, deleting anything not
   made in the task.
+- **Auto-merge rule (owner, 2026-12-04)**: a stage with **no art, balance or store change** (no model, texture,
+  shader-look, animation or icon art; no economy or hero data; no store listing, app id or licence page) merges
+  without asking, once CI `checks` is green on each step, the candidate build passed its smoke and layout gates, and
+  the art-director and inhouse-tester gates pass on that build. It is mechanical: every PR carries `stage:art`,
+  `stage:balance`, `stage:store` or `stage:auto-ok` (`tools/release/stage-labels.mjs`, set by the PR workflow); a stage
+  auto-merges only when every PR is `stage:auto-ok` and none has `owner-hold`. Any other stage waits for the owner's OK.
+- **Rollback (owner, 2026-12-04)**: each good main build is tagged `build-NNN`, the APK before it stays on
+  `unity-previous`, and a failed main build is reverted automatically (`docs/sigilbound/studio/ROLLBACK.md`).
 - **Merge rule**: no merge and no build dispatch until CI `checks` is green on that exact commit. Where long .NET
   runs work (the owner's terminal, `tools/run-gates.ps1`), the local gate runs too (CLAUDE.md, L001).
 - Gates: plan (Principal) · pillars (creative-director) · art (art-director) · technical (technical-director) ·
@@ -103,3 +111,7 @@ Non-goals: pay-to-win; real-time PvP; copying another game's content; desktop-fi
   not build, push or edit.
 - 2026-12-02 (principal review fix 3): stages are tested as a candidate on a stage branch before merging, and CI
   `checks` on the exact commit is the test gate inside Claude sessions (the session sandbox cuts long .NET runs).
+- 2026-12-04 (owner): **non-art stages merge without a per-merge OK** after every gate (§6 auto-merge rule); art,
+  balance and store stages still need it. Global §5 asks for the OK on every merge.
+- 2026-12-04 (owner): the **auto-revert workflow** may push `auto-revert/*` branches, merge its own revert PR once its
+  checks pass, and dispatch the main build (ROLLBACK.md). Global §5 asks for the OK on every merge and push.
