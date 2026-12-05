@@ -1168,7 +1168,7 @@ namespace Sigilbound.Client
         // Fine hair fade proof (Shaders/SigilHairFade.hlsl): the head from the side-back and from behind at the face tour's
         // distance, where the tile's single hairs show (no other tour shot gets that close to the hairline from behind).
         // Kasimir: dark hair; Abel: white hair on dark skin. High only (the fade is the same shader on every tier).
-        static readonly string[] HairFadeHeroes = { "kasimir", "abel" };
+        static readonly string[] HairFadeHeroes = { "kasimir", "abel", "corwin", "kaito", "lumen" };   // dark, white on dark skin, two more dark tints, blond
         IEnumerator HairFadeTour()
         {
             ShotLog("hair fade tour on");
