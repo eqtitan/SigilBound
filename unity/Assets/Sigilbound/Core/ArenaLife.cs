@@ -166,7 +166,8 @@ namespace Sigilbound.Core
                         }
                         else
                         {
-                            (x, z) = At(rng.Range(-50, 230), rng.Range(1.15, 1.3)); range = 0.6;   // just past the lane; the plants round it are cleared below (in the fringe they were hidden)
+                            double cornerDeg = rng.Pick(rng.Range(200, 222), rng.Range(-42, -20)); if (rng.Next() < 0.4) cornerDeg = rng.Pick(rng.Range(140, 155), rng.Range(25, 40));
+                            (x, z) = At(cornerDeg, rng.Range(1.15, 1.3)); range = 0.6;   // the floor's corners: not in the enemy line (bars) nor cut by the screen's sides (reviewer)   // just past the lane; the plants round it are cleared below (in the fringe they were hidden)
                             if (!Free(L, x, z, range)) continue;
                             y = L.Height((float)x, (float)z);
                         }

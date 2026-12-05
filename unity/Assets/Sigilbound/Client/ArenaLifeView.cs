@@ -184,9 +184,10 @@ namespace Sigilbound.Client
                 }
                 case CritterKind.Salamander:
                 {
-                    var m = Materials.Glow(new Color(0.5f, 0.15f, 0.05f), new Color(1f, 0.45f, 0.12f), 1.1f);
+                    // a dark red-brown body with ember spots at the tail (an all-glowing chain read as beads, reviewer)
+                    var m = Materials.Lit(new Color(0.32f, 0.1f, 0.05f), 0, 0.4f); var tip = Materials.Glow(new Color(0.5f, 0.15f, 0.05f), new Color(1f, 0.45f, 0.12f), 0.7f);
                     c.Parts = new Transform[6];
-                    for (int i = 0; i < 6; i++) c.Parts[i] = Part(root, Ico(), m, Vector3.zero, Vector3.one * (0.045f - i * 0.006f));
+                    for (int i = 0; i < 6; i++) c.Parts[i] = Part(root, Ico(), i >= 4 ? tip : m, Vector3.zero, Vector3.one * (0.045f - i * 0.006f) * (i == 0 ? 1.2f : 1f));
                     foreach (var p in c.Parts) p.gameObject.AddComponent<SceneryMoves>();
                     break;
                 }
