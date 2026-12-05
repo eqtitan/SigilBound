@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Brega's shield
+fix: Brega's ship-wheel shield is strapped to the outside of her forearm, facing out, instead of hanging from her hand.
+
 ## 2026-12-04 | Wenna, Fennick, Lune, Marrow, Astrid and Caspian remade
 fix: Wenna, Fennick, Lune, Marrow, Astrid and Caspian are rebuilt from their portraits: no more torn chests, sliced arms or shards flying off when they move.
 fix: Wenna's shell, Fennick's rocket pack, Lune's feather mantle and Astrid's wings sit on their backs as solid pieces, and Astrid's wings sway as she moves.
