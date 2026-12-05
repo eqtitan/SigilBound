@@ -89,9 +89,13 @@ export const RECENTRE = {
   // shipped (matched sheets: clearly less torn skin in Sword_Attack, Jog, Punch_Cross; tear_check torn area -41% / -36%)
   benedict: T({ pelvis: -0.105, spine_01: -0.11, spine_02: -0.10, spine_03: -0.11, neck_01: -0.09, Head: -0.087 }),   // pilot 1's depths
   brega: T({ spine_01: -0.104, spine_02: -0.055, spine_03: -0.074 }),
+  // shipped 2026-12-05 TOGETHER with blenderforge/i3d_soft.py wystan (trunk weights): the soft pilot (BASE_BODY_PLAN section 11).
+  // Alone it gained little (section 10); his spine sat on the chest 30 cm in front of the arm pivots, so trunk weights tore the
+  // shoulder blades until both moved. Run this, compress-hd, then  python3 blenderforge/i3d_soft.py GLB GLB wystan.
+  wystan: T({ pelvis: 0.02, spine_01: 0.02, spine_02: 0.02, spine_03: 0.02, neck_01: 0.02, Head: -0.01 }),
   // tried 2026-12-04, not shipped (no visible gain on matched sheets; numbers in BASE_BODY_PLAN section 9):
   // aurex { pelvis -0.018, spine_01..03 -0.013/-0.007/-0.001 }, neve { spine_03 -0.081 }, odo { pelvis -0.04, spine_01 0.018,
-  // spine_02 0.012, spine_03 -0.096, neck_01 -0.205 }, wystan { trunk 0.02, Head -0.01 }, poppy { pelvis/spine_01 0.012,
+  // spine_02 0.012, spine_03 -0.096, neck_01 -0.205 }, poppy { pelvis/spine_01 0.012,
   // spine_03 0.038 }; worse: talvo { neck_01 0.021 }, corran { neck_01 0.003 }; no change: nell { spine_03 0 }.
 };
 
