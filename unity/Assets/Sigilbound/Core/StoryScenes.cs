@@ -200,7 +200,7 @@ namespace Sigilbound.Core
             // ACT2-BEGIN
             new[] { // 11. Saltreach Harbor (water beyond z 10)
                 S("The city gate", Mood.Day, P("gatehouse", -7, 9.5f, 10, 0.9f, 3), P("lighthouse", 5.5f, 23, 0, 0.42f, 3, far: true), P("lighthouse_lamp", 5.5f, 23, 25, 0.42f, 1, "flame", y: 3.31f, far: true)),
-                S("The fish market", Mood.Late, P("market_stall", -6.5f, 7.5f, 20, 1, 1.5f), P("market_stall", 6.5f, 8, -20, 1, 1.5f), P("crate", 6, 9.8f),
+                S("The fish market", Mood.Late, P("market_stall", -9f, 11f, 20, 1, 1.5f), P("market_stall", 9f, 11.5f, -20, 1, 1.5f), P("crate", 7.6f, 12.4f),   // stalls further back and out: at 6.5, 8 their roofs filled the corners behind Pause and Auto (reviewer)
                     P("lighthouse", 5.5f, 22.5f, 0, 0.42f, 3, far: true), P("lighthouse_lamp", 5.5f, 22.5f, 25, 0.42f, 1, "flame", y: 3.4f, far: true)),
                 S("The warehouses", Mood.Golden, P("warehouse", -8, 8.5f, 15, 1, 3), P("crane", 6.5f, 9, -100, 1, 2.5f),
                     P("lighthouse", 6, 22, 0, 0.43f, 3, far: true), P("lighthouse_lamp", 6, 22, 25, 0.43f, 1, "flame", y: 3.39f, far: true)),
