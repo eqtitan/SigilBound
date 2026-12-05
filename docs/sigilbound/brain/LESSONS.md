@@ -1650,3 +1650,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - The display matrix waited behind the smoke tour: 18 minutes of every build that could run beside it
+- Status: solved
+- Systems: ci
+- Symptom: on 2026-12-05, 17 build dispatches were active at once and a proof took about 58 minutes: Linux build 2.9, smoke tour 27.0, display matrix 18.4 (run 47499433458). Agents waited on proofs more than on anything else.
+- Cause: the 13-shape display matrix was a step at the end of linux-preview, after the smoke tour, although it only needs the built player. A job cannot depend on a step of another job, so nobody had split it.
+- Fix: linux-preview uploads its build (artifact sigilbound-linux-preview) right after the zip. A new display-matrix job starts with linux-preview, polls the run's artifacts until the build is there (it stops if linux-preview ends without one), runs the 13 shapes and uploads sigilbound-unity-matrix. publish-android and the Windows publish read its layout output. Expected proof time about 40 minutes.
+- Prevention: a tour that needs only the built player runs in its own job fed by the build artifact, not as a later step of the build job. CiWorkflowTests checks the hand-over comes before the smoke tour, the matrix does not need linux-preview, and the publish still waits for the layout gate.
+- Related: L005, L096
+- Evidence: run 47499433458 timings (ci-speed session); .github/workflows/sigilbound-unity.yml display-matrix; unity/Tests~/CiWorkflowTests.cs
