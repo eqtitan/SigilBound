@@ -40,7 +40,9 @@ namespace Sigilbound.Core
         public List<HuntSave> hunts = new List<HuntSave>(); public HuntClockSave huntClock;
         // Stage R3 (Core/Market.cs): the Lantern Market board, null until the market is first opened.
         public MarketSave market;
-        public bool IsDefault => weekly.IsEmpty && monthly.IsEmpty && calendar == null && renown == null && (hunts == null || hunts.Count == 0) && huntClock == null && market == null;
+        // Live ops LO1 (Core/Events.cs): login-campaign claims per event id.
+        public List<EventSave> events = new List<EventSave>();
+        public bool IsDefault => weekly.IsEmpty && monthly.IsEmpty && calendar == null && renown == null && (hunts == null || hunts.Count == 0) && huntClock == null && market == null && (events == null || events.Count == 0);
     }
 
     public static class Retention

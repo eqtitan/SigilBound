@@ -61,8 +61,8 @@ static partial class RetentionTests
         check(g.MigrateRetention().Count == 0 && g.RenownXp == 0 && g.CalendarNextMilestone.Hero == "selene" && g.DaysUntil(g.CalendarNextMilestone) == 6,
             "calendar: a new player starts at day 1 with Selene \"in 6 days\" and no Renown");
         var c1 = g.ClaimCalendar();
-        check(c1 != null && c1.Day == 1 && c1.Reward.Gold == 3000 && g.S.gold == gold0 + 3000 + c1.Hunts.Sum(x => x.reward.Gold) && c1.Hunts.Count == 1 && g.ClaimCalendar() == null && g.ClaimLogin() == null && g.RenownXp == Renown.Login && g.DaysUntil(g.CalendarNextMilestone) == 6,
-            "calendar: day 1 pays 3,000 gold and 10 Renown once a day (plus Hunt 1's Muster day, stage R4); Selene is still 6 days away");
+        check(c1 != null && c1.Day == 1 && c1.Reward.Gold == 3000 && g.S.gold == gold0 + 3000 + c1.Hunts.Sum(x => x.reward.Gold) + c1.Events.Sum(x => x.reward.Gold) && c1.Hunts.Count == 1 && g.ClaimCalendar() == null && g.ClaimLogin() == null && g.RenownXp == Renown.Login && g.DaysUntil(g.CalendarNextMilestone) == 6,
+            "calendar: day 1 pays 3,000 gold and 10 Renown once a day (plus Hunt 1's Muster day and The Lamplighting, stages R4 and LO1); Selene is still 6 days away");
         clock = clock.AddDays(4); up += 4 * DayMs; // missed three days: nothing resets
         var c2 = g.ClaimCalendar();
         check(c2.Day == 2 && c2.Reward.Common == 3, "calendar: after missing days the next claim is day 2 (days logged in, never a streak)");

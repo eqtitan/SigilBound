@@ -30,6 +30,8 @@ namespace Sigilbound.Core
         public int Day; public Reward Reward; public HeroSave Hero; public MilestoneDef Milestone;
         // Stage R4: what the same login paid in each running Hunt's Muster (Core/Hunts.cs), shown with the claim.
         public List<(LiveEvent hunt, Reward reward, HeroSave hero)> Hunts = new List<(LiveEvent, Reward, HeroSave)>();
+        // Live ops LO1: what the same login paid in each running login campaign (Core/Events.cs).
+        public List<(LiveEvent ev, Reward reward, int claim)> Events = new List<(LiveEvent, Reward, int)>();
     }
 
     public static class Calendar
@@ -148,6 +150,7 @@ namespace Sigilbound.Core
             else { c.Milestone = null; c.Reward = Calendar.CellReward(day); Grant(c.Reward); }
             AddRenown(Renown.Login);
             c.Hunts = HuntLogin();
+            c.Events = EventLogin();
             return c;
         }
 
