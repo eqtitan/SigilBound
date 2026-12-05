@@ -42,6 +42,11 @@ namespace Sigilbound.Core
         // speed: one tap wide each, at the screen's top corners). FTUE review: on the S26+ the 900-wide frame touched them.
         public static float ResultsMaxW(float screenW, float tap, bool landscape) => landscape ? Math.Min(WideModalW, screenW - 2 * (tap + ResultsHudClear)) : WideModalW;
         public const float ResultsHudClear = 40;
+        // The portrait results card's height from its content (BattleController.DrawResults, narrow layout): modal chrome 72,
+        // 10 + 16 for the banner and tag lines, the 48-unit rewards strip and its 10 gap, a 56-unit row per hero (6 apart),
+        // the footer and its 8 gap, the note line, 6 to spare.
+        public const float ResultsRowH = 56;
+        public static float ResultsPortraitH(int heroes, float footH, bool note) => 72 + 10 + 16 + 48 + 10 + Math.Max(1, heroes) * (ResultsRowH + 6) - 6 + footH + 8 + (note ? 22 : 0) + 6;
         public static float ToastWidth(float safeW) => Math.Max(0, Math.Min(safeW - 60, ToastMaxW));
 
         // ---------- bottom nav ----------
