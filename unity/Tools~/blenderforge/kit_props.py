@@ -1547,7 +1547,7 @@ def build_shield(c, mats):
     W, H = {"buckler": (0.15, 0.15), "round": (0.26, 0.28), "dome": (0.25, 0.25), "scallop": (0.27, 0.27)}.get(shape, (0.25, 0.3))
     # glass: stained glass is a dark iron backing under coloured panes; black glass is smoked glass; other
     # glass (a lens) is pale and softly lit. The plain glow face rendered every one of them as a white slab.
-    glass = m["pane_gold"] if o.get("petals") else m["iron"] if o.get("stained") else m["glass_dark"] if o.get("dark_glass") else m["glass_pale"]
+    glass = m["acc"] if o.get("petals") else m["iron"] if o.get("stained") else m["glass_dark"] if o.get("dark_glass") else m["glass_pale"]
     face = {"wood": m["wood"], "stone": m["stone"], "iron": m["iron"], "glass": glass, "mirror": m["metal"], "metal": m["metal"]}[o.get("face", "metal")]
     ol = _outline(shape, W, H)
     out = []
@@ -1597,7 +1597,13 @@ def build_shield(c, mats):
     if o.get("face") == "glass" and o.get("stained") and o.get("petals"):
         # Lucan's rose window (portrait match): 16 pointed petals radiating from a gold sun, in a rainbow of six
         # glass colours, inner ring of 8 short petals, iron leading round every petal, under the shield's rim
-        cols = [m["pane_gold"], m["pane_orange"], m["pane_pink"], m["pane_violet"], m["pane_sky"], m["pane_teal"]]
+        # matte copies of the pane colours: the lit panes go through the hero's glow mask, which the game tints with the hero's
+        # one glow colour - every pane came out the same pale yellow (real build 47507301028); only the sun at the heart glows
+        import ubc_parts as P_
+        def _matte(k):
+            src = m[k]; col = src.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value
+            return P_.flat("K_" + k + "_matte", tuple(col), metal=0.0, rough=0.25)
+        cols = [_matte(k) for k in ("pane_gold", "pane_orange", "pane_pink", "pane_violet", "pane_sky", "pane_teal")]
         def petal(r0, r1, a, half, n=5):
             # a lens from r0 to a point at r1, widest at 40% of its length
             pts = []
