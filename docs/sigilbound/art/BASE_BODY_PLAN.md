@@ -1,6 +1,6 @@
 # Plan: image-to-3D heroes on a shared base body (2026-12-01)
 
-Status: **paused by the owner 2026-12-02 to rethink, after pilot 1 (Benedict; section 8). PLAN step 159, lesson L166. Section 9 (2026-12-04) sorts all 40 heroes into groups for the owner to pick from.** Owner question (2026-12-01, after the Corran comparison): "How would a AAA
+Status: **paused by the owner 2026-12-02 to rethink, after pilot 1 (Benedict; section 8). PLAN step 159, lesson L166. Section 9 (2026-12-04) sorts all 40 heroes into groups for the owner to pick from; section 10 recentred Benedict and Brega; section 11 (2026-12-05) is the Wystan soft pilot (shipped).** Owner question (2026-12-01, after the Corran comparison): "How would a AAA
 studio or indie do this? 1 skeleton. 1 base model from which male and female models are made."
 
 ## 1. How studios build characters
@@ -183,3 +183,63 @@ bone-coloured sheets of each. Columns:
 3. **Hard-surface pilot on Obrecht:** rigid blocks per bone, compared against his current rig.
 4. **Source-mesh:** price a regeneration for Perpetua and Benedict only when the owner asks.
 5. **Leave alone:** nyssa, caspian, marrow, wenna, ashmira, kharra and augustin (low stretch, joints inside the body).
+
+## 10. Step 1 result: trunk joints recentred (2026-12-04, branch `rig/i3d-recentre`)
+
+Only the depth (z) of the pelvis, spine, neck and head joints changes (`i3d_refit.mjs recentre:HERO`, every other joint
+pinned, weights and mesh untouched). New depth = the middle of the first solid stretch (6 cm or thicker) that rays along z
+meet through each joint (Lune's and Saskia's rays failed: not tried). Measured on old vs new, then judged on matched frames
+(the worst and most-changed frames, both battle sides, stretched triangles painted red):
+
+| Hero | Torn area (tear_check) | > 3x stretch share | Frames | Verdict |
+|---|---|---|---|---|
+| benedict (pilot 1's depths) | 4595 -> 2689 (-41%) | 0.176 -> 0.106 | clearly less torn in Sword_Attack, Jog, Death01 | **SHIP** |
+| brega | 5942 -> 3787 (-36%) | 0.209 -> 0.106 | less torn back in Sword_Attack, hip in Punch_Cross | **SHIP** |
+| odo | 12412 -> 9904 | 0.760 -> 0.598 | no visible difference | not shipped |
+| neve | 16160 -> 13184 | 1.793 -> 1.587 | the big tears are the gown split by her legs (weights) | not shipped |
+| wystan | 23988 -> 21096 | 1.584 -> 1.466 | small; Defeat_Slump end worse; his coat is on his arm bones | not shipped alone; shipped with trunk weights (section 11) |
+| poppy, aurex | unchanged | unchanged | no change | not shipped |
+| talvo, corran (neck), nell | - | stretch up 8-18% or unchanged | - | not shipped |
+
+Why the split: the hard-surface pair had blocky weights (whole blocks on one bone), so where the bone pivots decides how
+they tear. On the soft heroes the weights blend across the trunk, so moving the pivot changes little; their tears come from
+weights (Neve's gown, Wystan's coat): step 2's soft pilot. Both shipped heroes' body colliders were re-measured
+(`physics_classify.py`), and their tear_baseline lines were lowered.
+
+## 11. Step 2 result: soft pilot on Wystan (2026-12-05, branch `rig/wystan-soft`)
+
+Wystan (the owl scholar, worst stretch of the 40) after bone heat: his upper arms owned most of his chest and upper back,
+his thighs split his long coat down the back, and the Head owned his feather mantle down to mid-back. In the game his
+coat back shredded and opened holes in Jog, Hit_Kneel and Death01.
+
+New tool `blenderforge/i3d_soft.py` (designed weights blended in by smooth ramps, never a hard edge): a **trunk** part
+(chest, back and mantle below the neck to the spine chain, graded by height, ramping to the arm weights at 12-36 cm
+sideways) and a **coat** part (pelvis at the belt to the thighs at the hem, by distance from the leg axes). Hand and
+forearm vertices are never touched: a 70 cm coat strip rigid on his left hand reads as his staff in the game.
+
+What each try showed (visible tear = share of his on-screen pixels on triangles stretched past 3x, 13 clips x 8 times,
+battle cameras +-70, front, back and back diagonals; numbers for the whole set):
+
+| Try | Visible tear | Frames | Verdict |
+|---|---|---|---|
+| shipped | 4.81 % | coat back shredded in Jog, Hit_Kneel, Death01 | - |
+| coat on the pelvis (any blend, back panel only, wide split) | worse in Jog and Death01 | coat back whole, but the coat tore where TRELLIS fused it to the trousers and the legs came through it | rejected |
+| blurring his own weights (Laplacian, 10-80 passes) | stretch up | - | rejected |
+| trunk weights alone | -21 % | Hit_Kneel back clean; Jog tear moved up to the shoulder blades | rejected |
+| recentre alone (section 10) | -20 % on these cameras | small gain, as before | - |
+| **recentre + trunk weights** | **4.81 -> 2.99 % (-38 %)**, every clip better, 1 of 624 views worse by > 1 point | Jog back whole, Hit_Kneel and Death01 backs clean, mantle reads as one piece | **SHIP** |
+
+Why the pair works: his spine joints sat on his chest, 30 cm in front of his arm pivots. Any blend between spine and arm
+then tore when the arms swung. With the spine moved back to the body's middle, both rotate about nearly the same place.
+tear_check torn area 23595 -> 19254 (-18 %), sunk 99 -> 64; group audit stretch 3.73 -> 3.54 % (it counts every triangle,
+hidden inner layers included, so it understates the visible change, L180). Body colliders re-measured (chest, spine,
+hips now 0.25-0.30 m: measured from the body's middle); tear_baseline line lowered.
+
+Left as they were: the coat front and sides (the coat is fused to his legs, a weight fix cannot free it: L018); in the
+lying ends of Death01 the coat under him still stretches (as before) and a small sliver shows on his white bib.
+Measure any weight change with `blenderforge/visible_tear.py HERO OLD NEW --sheet` (this table's numbers). Sheets:
+`docs/sigilbound/art/soft_pilot/` (every clip both battle sides and back, most changed views with torn faces red, Death01 re-framed).
+Rebuild: `node i3d_refit.mjs recentre:wystan SHIPPED OUT`, `node compress-hd.mjs DIR`, `python3 blenderforge/i3d_soft.py OUT OUT wystan`.
+
+Lesson for the other soft heroes: recentre first when the spine sits on the chest, then move the chest and back off the
+arm bones; judge on visible tear from the game's cameras, then on matched frames.

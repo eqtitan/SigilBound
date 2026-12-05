@@ -1801,3 +1801,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: StageGateUiTests simulates groups and scroll views at scale 2.25 (also with a mis-scaled offset) and requires under 1 px movement; never round-trip through ScreenToGUIPoint for drawing. A change to a shared painter (Skin, Ui) is reviewed on every screen against the previous candidate, not only on the screen it was made for.
 - Related: L176, L172, L028, L004, L148
 - Evidence: scratchpad gates/stage13-art-r2.md and gates/s13r2/ev; unity/Assets/Sigilbound/Core/PixelSnap.cs; unity/Assets/Sigilbound/Client/Skin.cs; unity/Tests~/StageGateUiTests.cs
+
+## L179 - Image-to-3D spines sit in front of the body; recentring helps blocky rigs, not blended ones
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: the group audit (L167) found 12 image-to-3D heroes with a pelvis, spine or neck joint on or in front of the chest; side sheets showed Aurex's, Brega's and Odo's trunk joints floating 15-30 cm in front of the body, Wystan's whole chain on his front surface. Every bend pivots about the skin.
+- Cause: i3d_rig places the trunk landmarks from the front view; their depth is guessed, and on a deep body (armour, belly, coat) it lands on the front surface. rig_audit checks only the mid-line in x.
+- Fix: `i3d_refit.mjs recentre:HERO` (RECENTRE table, new `pinOthers`: unlisted joints stay put) moves only the trunk joints' depth to the middle of the first solid stretch rays along z meet (scratchpad rc/ray.py; median of 15 rays, 6 cm minimum thickness skips capes and beards). Shipped on Benedict and Brega (torn area -41% / -36%); no visible gain on six soft heroes, worse on two neck-only moves (Talvo, Corran), so not shipped there. Body colliders re-measured (physics_classify) and tear_baseline lowered for both.
+- Prevention: measure joint depth (i3d_group_audit gap column) for every new image-to-3D hero; recentre before any weight work on a hard-surface hero; on blended (soft) rigs expect little and judge on matched frames. Rays fail on open shells (Lune's robe, Wystan's coat): fall back to loop sections and look. Re-measure body colliders after moving trunk joints (their radii are measured from the joints).
+- Related: L166, L167, L065, L008, L039
+- Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 10; i3d_refit.mjs RECENTRE; tear_baseline.txt benedict/brega lines
+
+## L180 - A soft image-to-3D hero needs its spine recentred AND its chest off the arm bones; the all-triangle stretch share hid the gain
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: Wystan (owl scholar, worst stretch of the 40) shredded his coat back in Jog, Hit_Kneel and Death01. Each single fix failed: recentring his trunk alone gained little (L179); moving his chest and back off his upper arms alone moved the Jog tear up to his shoulder blades; putting his coat on the pelvis kept the back whole but tore it where TRELLIS fused it to the trousers. The stretch share over all triangles (i3d_group_audit, the scratch heat map) also scored the coat fix 50% worse while the frames showed the back intact.
+- Cause: bone heat gave his upper arms most of the chest and back and the Head his mantle down to mid-back; his spine sat on the chest, 30 cm in front of the arm pivots, so any blend between spine and arm tore when the arms swung. The all-triangle share counts hidden inner layers (trousers under the coat), so it does not say what the player sees.
+- Fix: both together: `i3d_refit.mjs recentre:wystan` (spine to the body's middle) then `blenderforge/i3d_soft.py` (designed trunk weights: chest, back and mantle to the spine chain graded by height, smooth ramp to the arm weights 12-36 cm sideways; hand and forearm vertices kept, his staff strip is one). Visible tear from the battle cameras 4.81% -> 2.99%, every clip better, 1 of 624 views worse by over a point; tear_check area -18%. Coat weights rejected.
+- Prevention: on a soft hero check joint depth first (L179); judge weight changes on VISIBLE tear (`blenderforge/visible_tear.py HERO OLD NEW --sheet`: share of the hero's on-screen pixels on >3x stretched faces from the battle cameras, both sides, front and back) and then on matched frames of the most improved and most worsened views, never on the all-triangle share alone; never touch the vertices of a hand-owned strip that reads as a prop.
+- Related: L179, L167, L166, L018, L099, L008
+- Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 11, docs/sigilbound/art/soft_pilot/*.jpg; blenderforge/i3d_soft.py SOFT["wystan"]; i3d_refit.mjs RECENTRE wystan
