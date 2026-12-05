@@ -1314,7 +1314,7 @@ namespace Sigilbound.Client
                 if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); ShotLog($"SBTEAR-HERO {id} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
-                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
+                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id), id).Where(m.Has).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height);
@@ -1338,6 +1338,9 @@ namespace Sigilbound.Client
                         for (int k = 0; k < PilotFrames.Length; k++)
                         {
                             Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
+                            // a two-form hero's form 2 clips are shot with the form 2 props (run 47515188998 showed Ashmira's
+                            // pomegranate in her Ember Queen clips, so her blade was never on screen)
+                            if (def.HasForms) HeroForms.Show(m.Root.transform, HeroActions.FormOf(id, clip));
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
                             m.Pose(clip, PilotFrames[k]);
@@ -1422,8 +1425,13 @@ namespace Sigilbound.Client
                 foreach (var b in bp.Bodies) bodies[b.Name] = b;
                 Transform fl = BodyShaper.Find(space, "foot_l"), fr = BodyShaper.Find(space, "foot_r");
                 int heroBad = 0;
+                // A hero's own clips (HeroActions, Sig_<hero>_<move>) are authored for that hero's body and only it plays them:
+                // they are checked on their owner, not on every library body (run 47515188998 failed 23 Sig_ moves on heroes
+                // that never play them). Every shared clip is still checked on every body.
+                var own = new System.Collections.Generic.HashSet<string>(titan ? new string[0] : ClipTour.Clips(AnimStyle.Hd(id), HeroUlts.ClipFor(id), id));
                 foreach (var clip in hr.Library.Keys.OrderBy(k => k))
                 {
+                    if (clip.StartsWith("Sig_", System.StringComparison.Ordinal) && !own.Contains(clip)) continue;
                     float limits = 0, inter = 0, interCol = 0; string pair = "-", muscle = "-"; bool nan = false;
                     var feet = new System.Collections.Generic.List<(Vector3 l, Vector3 r)>();
                     for (int k = 0; k <= 12; k++)
