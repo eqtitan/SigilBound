@@ -128,6 +128,7 @@ static class UxRulesTests
                   && pal.Contains("public static Color RarityName(Rarity r)") && screens.Contains("Ui.ColorTag(t.Name, Palette.RarityName(t.Rarity))")
                   && Ui_Contrast(0xe3, 0xe6, 0xea) >= 7,
                 "FTUE review: the Rank Up notes are measured (no cut third line), and Common hero names are near-white, not disabled-grey");
+            check(Method(ui, "public static bool SerifCanDraw(").Contains("ch >= '0' && ch <= '9'"), "FTUE review: labels with numerals use the sans face (Cinzel's 1 reads as I)");
             check(trials.Contains("listTop + (open + 1) * (rowH + rowGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
         }
 
