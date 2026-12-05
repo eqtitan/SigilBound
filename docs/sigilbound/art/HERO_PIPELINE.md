@@ -182,6 +182,7 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
 - 2026-12-05 brega body (lucan-ulfgar session): one image and one TRELLIS (0.06). Total 2.49.
 - 2026-12-05 ashmira cape as its own part (regen-b): one image and one TRELLIS (0.06). Total 2.55.
 - 2026-12-05 azura face paint (regen-a): one Gemini edit (0.04); regen-a also corrected its own tally by 0.04. Odo arm repaint cost nothing (skin_tone.mjs, in texture space). Total 2.63.
+- 2026-12-05 maelis body and trident (regen-b): two images and two TRELLIS (0.12). Total 2.75.
 - Back props and painted skin (Odo, after his seventh review): a back prop is placed by measurement - `node Tools~/models/prop_clearance.mjs HERO --min 3` prints the smallest distance from the prop to arms, head and legs in every clip-check clip and fails under 3 cm. Marks the generator painted on bare skin (dots, pale tops) go out in texture space with `node Tools~/models/skin_tone.mjs GLB IN.jpg OUT.jpg --bones ...` before any paid repaint. Into the game: copy GLB and albedo, compress-textures.py, bake-maps --force, face-rig landmarks, the hero own line in BodyColliderData.cs (run physics_classify --all, keep that line only), tear line with --prepared --write-baseline, credits, changelog, off the two-sided list.
 - For the record, spent by the remodel session earlier the same day, before this approval and not counted in it: G1
   gown wave 1.36, Wenna 0.26.
