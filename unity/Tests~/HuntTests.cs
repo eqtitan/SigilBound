@@ -147,7 +147,7 @@ static class HuntTests
         {
             var area = new Box(0, 0, DisplayShapes.ColumnW, sh.UnitsH - 44 - 64);
             var L = HuntLayout.Screen(area, 48);
-            var blocks = new List<Box> { L.Header, L.Banner, L.Dates, L.Action, L.MusterLabel, L.TrailLabel, L.Bar, L.ObjLabel, L.Rules };
+            var blocks = new List<Box> { L.Header, L.Banner, L.Dates, L.Action, L.MusterLabel, L.MusterLine, L.TrailLabel, L.TrailLine, L.Bar, L.ObjLabel, L.Rules };
             blocks.AddRange(L.Muster); blocks.AddRange(L.Track); blocks.AddRange(L.Objectives);
             bool overlap = false;
             for (int i = 0; i < blocks.Count; i++) for (int j = i + 1; j < blocks.Count; j++) overlap |= blocks[i].Overlaps(blocks[j]);
@@ -162,7 +162,7 @@ static class HuntTests
             bool text = W(longest, 12) <= tb.W * 2 && oIn.H >= 30 && tIn.H >= 30 && W("40/40 today", 12) <= cb.W && W("3,000", 13) <= pb.W && W("Earned", 12) + 18 <= sb.W
                         && W("20,000 gold, 5 Worn Shards", 12) <= rb.W * 2 && W("Day 7", 12) <= mIn.W && W("Done", 12) + 16 <= mIn.W && W("20k", 12) + 16 <= mIn.W
                         && W("2,400 points", 15) <= L.Track[0].W - 34 - 22 && W("60,000 gold, 2 Hunt Tomes · 2,400 more points", 12) <= L.Track[0].W - 34 - 22 // Ui.LockedCard's title and reason lines
-                        && W(Hunts.Hook("Zephyrine"), 12) <= hookW * 3 && bIn.H - 42 >= 3 * 15 && W("Legendary · Shadow · Support", 12) <= hookW;
+                        && Hunts.Schedule.All(h => W(Hunts.Hook(h.Id, "Zephyrine"), 12) <= hookW * 3) && W(Hunts.MusterLine("Zephyrine"), 12) <= L.MusterLine.W * 2 && W(Hunts.TrailLine("Zephyrine"), 12) <= L.TrailLine.W * 2 && L.MusterLine.H >= 2 * 15 && bIn.H - 42 >= 3 * 15 && W("Legendary · Shadow · Support", 12) <= hookW;
             if (overlap || !inside || !sizes || !text) { badLayout++; firstBad ??= $"{sh.Name}: overlap={overlap} inside={inside} sizes={sizes} text={text}"; }
         }
         check(badLayout == 0, $"hunt layout: at all {DisplayShapes.Matrix.Length} shapes the blocks don't overlap, stay in the column, Muster cells keep {HuntLayout.CellMinW} units, buttons 48 and 12-unit text fits inside the painted frames{(firstBad != null ? "; first bad: " + firstBad : "")}");

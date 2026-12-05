@@ -74,9 +74,17 @@ namespace Sigilbound.Core
         };
         public static int TrackTop => Track[Track.Length - 1].Points;
 
-        // The player-facing hook, checked against the lore bible by the narrative lead (2026-12-05, shared notes
-        // story-live-ops-names.md): shard-trails and the Hollow are canon. Used instead of the table's working hook.
-        public static string Hook(string heroShortName) => $"A shard-trail runs fresh through the wilds. Follow it to {heroShortName} before the Hollow do.";
+        // Player-facing text by the narrative lead, owner-approved 2026-12-05 (shared notes story-lo1-text.md), used verbatim.
+        // LO1 moves the hooks into LiveOps.Schedule; until then they live here, keyed by Hunt id.
+        public static string Hook(string huntId, string heroShortName) => huntId switch
+        {
+            "hunt-1-zephyrine" => "The Gale shard's spirit has been seen riding the storms over Stormcrown.",
+            "hunt-2-nocturne" => "Something hunts the hunters after dark.",
+            "hunt-3-aelira" => "The drowned queen has been seen walking up out of the Sunken Cathedral.",
+            _ => $"A shard-trail runs fresh through the wilds. Follow it to {heroShortName} before the Hollow do.",
+        };
+        public static string MusterLine(string hero) => $"The call goes out along every road. Answer it on enough days, and {hero} rides with you.";
+        public static string TrailLine(string hero) => $"Follow where {hero} has been. Every step pays Hunt Sigils and Hunt Tomes for {hero} alone.";
 
         public static IEnumerable<LiveEvent> Schedule => LiveOps.Schedule.Where(e => e.Kind == EventKind.Hunt);
         public static LiveEvent Find(string id) => Schedule.FirstOrDefault(e => e.Id == id);
