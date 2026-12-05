@@ -24,6 +24,10 @@ namespace Sigilbound.Core
         // (flagstones, columns, walls), storm (lightning on boss stages), the boss stages' vent eruptions, the fog range.
         public string Style = "hills", Vent = "dust"; public bool Ruins, Storm;
         public float FogNear = 26, FogFar = 64, Clouds = 0.5f;
+        // Far landmarks (Client/Scenery far ramp): their painting is pushed FarPush toward the silhouette colour and scaled by FarDark,
+        // so they read as silhouettes after the fog (owner check, build 133). FarHaze pushes toward the stage's fog (horizon) colour
+        // instead: on a pale biome the default turned the Glass Wastes' glass spires into black obelisks against the sand.
+        public float FarPush = 0.55f, FarDark = 0.7f; public bool FarHaze;
         public bool Pines; // conifers only (the Stormcrown crag)
         // Sky top, horizon/fog, ground and prop tint (was Palette.Scene).
         public string SkyTop, SkyBottom, SceneGround, SceneProp;
@@ -70,7 +74,7 @@ namespace Sigilbound.Core
             new Biome { Name = "storm coast", Grass = "#4a5052", Grass2 = "#565c5c", Worn = "#6a6a66", Hill = "#3e4446", Rock = "#3a3e46", Bark = "#3a3432", Tuft = "#5a6456", Water = "#0e2234", Cloth = "#8a9aa8", Sil = "#0e1622", Motes = "rain", MoteColor = "#b8d0ff", Stones = true, Style = "peaks", Storm = true, Vent = "water", FogNear = 20, FogFar = 58, Clouds = 0.8f,
                         SkyTop = "#0a1018", SkyBottom = "#3a4a5e", SceneGround = "#141a22", SceneProp = "#b8d0ff", Relief = 1.1f },
             // 15, 16 (GameData.GlassTheme, CragTheme): their own lands for The Glass Wastes and Stormcrown Heights.
-            new Biome { Name = "glass desert", Grass = "#b8aa8a", Grass2 = "#c8bc9c", Worn = "#9a8e76", Hill = "#a89a7c", Rock = "#8a8478", Bark = "#5a4e44", Tuft = "#9a9070", Cloth = "#6a8aa0", Sil = "#3a4458", Motes = "sparks", MoteColor = "#c8f4ff", Crystals = true, DeadTrees = true, Style = "dunes", Vent = "crystal", FogNear = 30, FogFar = 74, Clouds = 0.3f,
+            new Biome { Name = "glass desert", FarHaze = true, FarPush = 0.45f, FarDark = 1f, Grass = "#b8aa8a", Grass2 = "#c8bc9c", Worn = "#9a8e76", Hill = "#a89a7c", Rock = "#8a8478", Bark = "#5a4e44", Tuft = "#9a9070", Cloth = "#6a8aa0", Sil = "#3a4458", Motes = "sparks", MoteColor = "#c8f4ff", Crystals = true, DeadTrees = true, Style = "dunes", Vent = "crystal", FogNear = 30, FogFar = 74, Clouds = 0.3f,
                         SkyTop = "#2a3a4e", SkyBottom = "#d8c8a8", SceneGround = "#3a3630", SceneProp = "#a8f0ff", Relief = 2.0f },
             new Biome { Name = "stormcrown crag", Grass = "#5a6260", Grass2 = "#6a706c", Worn = "#7a7a74", Hill = "#4a5052", Rock = "#5a5e66", Bark = "#3a3430", Leaves = new[] { "#2e4a3a", "#3a5240" }, Tuft = "#6a7062", Cloth = "#4a5a7a", Sil = "#141c2c", Motes = "dust", MoteColor = "#e8f0ff", Stones = true, Pines = true, Style = "peaks", Storm = true, Vent = "dust", FogNear = 22, FogFar = 60, Clouds = 0.75f,
                         SkyTop = "#0c1424", SkyBottom = "#6a7a92", SceneGround = "#1a2030", SceneProp = "#c8dcff", Relief = 2.4f },

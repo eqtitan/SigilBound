@@ -144,9 +144,12 @@ namespace Sigilbound.Client
                     // Landmarks on the horizon: the same painting pushed toward the ridges' shadow colour and darkened,
                     // so after the fog they still read as a silhouette instead of washing out (owner check, build 133).
                     var sil = Palette.Hex(th.Sil); var rows = Rows(th, tint);
-                    for (int i = 0; i < rows.Length; i++) { var c = Color.Lerp(rows[i], sil, 0.55f) * 0.7f; c.a = 1; rows[i] = c; }
-                    _farRampPx = SceneryPaint.RampPixels(rows, sil, Color.Lerp(sil, sunTint, 0.3f));
-                    var farRamp = Keep(SceneryPaint.Ramp(rows, sil, Color.Lerp(sil, sunTint, 0.3f)));
+                    // A pale biome (FarHaze) pushes toward its horizon colour instead, for a hazy pale silhouette (the Glass Wastes).
+                    var farTo = th.FarHaze ? fog : sil;   // the stage's fog: the horizon the landmark stands in
+                    var farShade = th.FarHaze ? Color.Lerp(sil, farTo, 0.6f) : sil;
+                    for (int i = 0; i < rows.Length; i++) { var c = Color.Lerp(rows[i], farTo, th.FarPush) * th.FarDark; c.a = 1; rows[i] = c; }
+                    _farRampPx = SceneryPaint.RampPixels(rows, farShade, Color.Lerp(farShade, sunTint, 0.3f));
+                    var farRamp = Keep(SceneryPaint.Ramp(rows, farShade, Color.Lerp(farShade, sunTint, 0.3f)));
                     _farRamp = Keep(new Material(Materials.Lit(Color.white, 0, 0.05f)) { name = "SceneryFarRamp", mainTexture = farRamp });
                     if (_farRamp.HasProperty("_BaseMap")) _farRamp.SetTexture("_BaseMap", farRamp);
                 }
