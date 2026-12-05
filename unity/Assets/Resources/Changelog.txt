@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Auto Climb in the Ember Orchard
+new: Auto Climb works in the Ember Orchard. Turn on Climb after a win and the next Orchard stage starts by itself, until a loss, stage 100, or your 100th Mythical Seed.
+
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.
 new: Every win records your best time for that stage. The victory screen shows "Time 0:57 · Best 0:52" and a "New best!" tag.

@@ -86,6 +86,50 @@ static class AutoClimbTests
         check(fights == tries && t.Why == ClimbStop.OutOfTries && a.S.daily.arenaTries == 0, $"climb: the arena fights back to back until the tries run out ({fights} of {tries})");
         check(AutoClimb.NextTarget(New(6), ClimbArea.Arena, 0).Why == ClimbStop.Locked, "climb: no arena climb before the arena opens");
 
+        // ---- Ember Orchard (owner request 2026-12-04: "The ember orchard needs an auto climb.") ----
+        var o = New(Game.OrchardKeyStage + 1); o.Orchard.cleared = 5;
+        t = AutoClimb.NextTarget(o, ClimbArea.Orchard, 3);
+        check(t.Ok && t.Index == 4 && AutoClimb.Where(ClimbArea.Orchard, t.Index) == "Orchard 5", "climb: Orchard goes to the next Orchard stage (Orchard 4 -> Orchard 5)");
+        t = AutoClimb.NextTarget(o, ClimbArea.Orchard, 4);
+        check(t.Ok && t.Index == 5, "climb: Orchard goes on to the first uncleared Orchard stage");
+        t = AutoClimb.NextTarget(o, ClimbArea.Orchard, 5);
+        check(!t.Ok && t.Why == ClimbStop.Locked, "climb: Orchard stops when the next Orchard stage is locked");
+        var oEnd = New(Game.OrchardKeyStage + 1); oEnd.Orchard.cleared = Game.OrchardStages; oEnd.Orchard.built = true; oEnd.Orchard.seeds = 0;
+        t = AutoClimb.NextTarget(oEnd, ClimbArea.Orchard, Game.OrchardStages - 2);
+        check(t.Ok && t.Index == Game.OrchardStages - 1, "climb: Orchard goes on to stage 100");
+        t = AutoClimb.NextTarget(oEnd, ClimbArea.Orchard, Game.OrchardStages - 1);
+        check(!t.Ok && t.Why == ClimbStop.ReachedEnd, "climb: Orchard stops after stage 100 (reached the end)");
+        var oSeeds = New(Game.OrchardKeyStage + 1); oSeeds.Orchard.cleared = 60; oSeeds.Orchard.seeds = Game.SeedsToBuild;
+        t = AutoClimb.NextTarget(oSeeds, ClimbArea.Orchard, 40);
+        check(!t.Ok && t.Why == ClimbStop.AwakenReady && AutoClimb.StopText(t.Why, "Orchard 41").Contains("Awaken Ashmira"),
+              "climb: Orchard stops when the 100th Mythical Seed is in hand (the awakening is the player's choice)");
+        check(AutoClimb.NextTarget(New(Game.OrchardKeyStage), ClimbArea.Orchard, 0).Why == ClimbStop.Locked, "climb: no Orchard climb before 14-6 opens the Orchard");
+        // A real climb: win the open stages in order, booking each, until the next one is locked.
+        var oc = New(Game.OrchardKeyStage + 1); var olog = new ClimbLog(ClimbArea.Orchard); int at = 0;
+        for (int og = 0; og < 20; og++)
+        {
+            var res = oc.CompleteOrchard(at); olog.Win(res.Reward, res.Gear != null ? 1 : 0, null, AutoClimb.Where(ClimbArea.Orchard, at));
+            t = AutoClimb.AfterFight(oc, ClimbArea.Orchard, at, true);
+            if (!t.Ok) { olog.Finish(t.Why, AutoClimb.Where(ClimbArea.Orchard, at)); break; }
+            at = t.Index;
+            if (at >= 12) { olog.Finish(ClimbStop.ByPlayer, AutoClimb.Where(ClimbArea.Orchard, at)); break; }
+        }
+        check(olog.Cleared == 12 && oc.Orchard.cleared == 12 && oc.Orchard.seeds == 12 && olog.First == "Orchard 1" && olog.Last == "Orchard 12" && olog.ClearedNoun == "stages cleared"
+              && AutoClimb.AreaName(ClimbArea.Orchard) == "Ember Orchard" && AutoClimb.AfterFight(oc, ClimbArea.Orchard, 12, false).Why == ClimbStop.Lost,
+              $"climb: an Orchard climb clears stage after stage, a Seed each, its summary named Ember Orchard; a loss stops it ({olog.Cleared} cleared)");
+        // The client: the Orchard battle is a climb area, its results feed the climb, and the summary goes back to the Orchard.
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !System.IO.Directory.Exists(System.IO.Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = System.IO.Path.GetDirectoryName(root);
+        if (root != null)
+        {
+            string Src(string f) => System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Assets", "Sigilbound", "Client", f));
+            string cui = Src("AutoClimbUi.cs"), bcs = Src("BattleController.cs");
+            int fo = bcs.IndexOf("void FinishOrchard()"); string fin = fo >= 0 ? bcs.Substring(fo, Math.Min(2400, bcs.Length - fo)) : "";
+            check(cui.Contains("BattleMode.Orchard => ClimbArea.Orchard") && cui.Contains("ClimbArea.Orchard => BattleSpec.ForOrchard(index)") && cui.Contains("log.Area == ClimbArea.Orchard ? ScreenId.Orchard")
+                  && fin.Contains("if (ClimbResult(false, null, 0, null)) return;") && fin.Contains("if (ClimbResult(true, res.Reward,"),
+                  "climb client: Orchard fights show the Climb switch, book wins and losses into the climb, and the summary returns to the Orchard");
+        }
+
         // ---- stop on the first loss ----
         check(AutoClimb.AfterFight(n, ClimbArea.Normal, 3, false).Why == ClimbStop.Lost && AutoClimb.AfterFight(d, ClimbArea.Dungeon, 0, false, DungeonKey.Trial).Why == ClimbStop.Lost
               && AutoClimb.AfterFight(n, ClimbArea.Normal, 3, true).Ok, "climb: a loss stops the climb, a win goes on");
