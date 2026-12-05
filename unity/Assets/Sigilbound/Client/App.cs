@@ -85,7 +85,7 @@ namespace Sigilbound.Client
             _firstLaunch = !G.S.started; // no save yet: What's New waits for the next update (PopupQueue)
             if (_firstLaunch) MarkChangelogSeen();
             Tips.Seed(G); // existing players skip beginner tips for things they've done
-            Arena.Build(Math.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false);
+            Arena.Build(Math.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false, home: true);
             Arena.FrameMenu();
             StartShotsIfAsked(); // -sbShots=DIR: screenshot tour (ShotsMode.cs)
             PreloadModels();
@@ -321,7 +321,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(b.x + w + 8, by, w, Tap), "Allow", Ui.Kind.Primary, 13))
                 {
                     CloseModal();
-                    StartCoroutine(SkySun.RequestLocation(msg => { if (Screen != ScreenId.Battle) Arena.Build(Mathf.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false); Toast(msg); }));
+                    StartCoroutine(SkySun.RequestLocation(msg => { if (Screen != ScreenId.Battle) Arena.Build(Mathf.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false, home: true); Toast(msg); }));
                 }
             });
         }

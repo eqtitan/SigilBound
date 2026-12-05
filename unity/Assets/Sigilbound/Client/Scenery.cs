@@ -32,12 +32,18 @@ namespace Sigilbound.Client
         // The painted textures for the last arena (they are rebuilt only when the arena changes).
         static string _paintKey; static readonly List<Object> _paint = new List<Object>();
         // The fire and ember glows (lanterns, torch posts, fire story pieces; braziers): NightLights finds its sources by them.
+        public static Material RampMaterial => _ramp;
         public static Material FireMaterial => _fire;
         public static Material EmberMaterial => _ember;
         // Bumped whenever cached paint (materials, textures) or terrain meshes are destroyed: a scenery kept from an earlier
         // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
         public static int PaintVersion;
-        static Material _groundMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
+        public const int ArenaFloorPx = 512; public const float ArenaFloorHalf = 7f;   // the forge floor patch: 512 px over 14 m
+        public const int WideFloorPx = 512;   // a wide floor (the Titan's basalt) paints the whole 90 m field at 512 px (18 cm a texel; the field is 256)
+        // A crystal land's crystals: lit facets (smooth, so the key's highlight shows), mote-coloured, with a glow under the
+        // bloom threshold (0.88).
+        static Material CrystalMat(Color mote) { var m = Materials.Glow(mote * 0.42f, mote, 0.12f); m = new Material(m) { name = "SceneryCrystal" }; if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.78f); return Keep(m); }
+        static Material _groundMat, _arenaFloorMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
         static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
         static Color32[] _rampPx, _farRampPx;                                       // the ramps on the CPU, to paint generated landmarks
@@ -85,8 +91,20 @@ namespace Sigilbound.Client
                 if (layout != null) { path = new float[layout.Path.Count * 2]; for (int i = 0; i < layout.Path.Count; i++) { path[i * 2] = layout.Path[i].x; path[i * 2 + 1] = layout.Path[i].z; } }
                 // leaf litter, ash or shingle blotches in the biome's colour, seeded per stage
                 Color spots = th.Leaves != null ? D(th.Leaves[th.Leaves.Length - 1], AG) : D(th.Rock, AG); spots.a = layout != null ? 0.35f : 0f;
-                var groundTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
-                                                         path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots));
+                // the battle floor (Core/FloorPaint): its colours at the ground's albedo scale
+                Color fa = th.FloorA != null ? D(th.FloorA, AG * 0.9f) : default, fb = th.FloorB != null ? D(th.FloorB, AG * 0.9f) : default, fc = th.FloorC != null ? D(th.FloorC, AG * 0.9f) : default;
+                var groundTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon, n: FloorPaint.Wide(th.Floor) ? WideFloorPx : 256,
+                                                         path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, floor: th.Floor, fa: fa, fb: fb, fc: fc));
+                // The battle floor's sharp patch (every biome with a floor): the same world-space paint at 512 px over 14 m (3 cm a texel,
+                // the field is 35 cm), so stones, joints and cracks read at the battle camera; the floor fades out before its edge.
+                _arenaFloorMat = null;
+                if (th.Floor != FloorKind.None && !FloorPaint.Wide(th.Floor))   // a wide floor (the Titan) is the field itself, sharper
+                {
+                    var floorTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
+                                                             n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, floor: th.Floor, fa: fa, fb: fb, fc: fc));
+                    _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
+                    if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", floorTex);
+                }
                 _groundMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "GroundPaint", mainTexture = groundTex });
                 if (_groundMat.HasProperty("_BaseMap")) _groundMat.SetTexture("_BaseMap", groundTex);
                 // sky and three ridge layers: painted strips around the arena, pre-hazed and unlit. The nearest
@@ -155,7 +173,9 @@ namespace Sigilbound.Client
                 // Other crystal lands (gold ruins, amethyst badlands, burning ruins) the same way: a lit body in the mote colour
                 // with a soft glow. At 1.2 the bloom burned them to flat white cut-outs (real screenshots, build 182).
                 _glow = th.Name == "glass desert" ? Materials.Glow(Palette.Hex("#b4a6d6"), Palette.Hex("#d6c8ff"), 0.22f)
-                      : th.Crystals && !th.Mushrooms ? Materials.Glow(mote * 0.7f, mote, 0.3f)
+                      // stages D/F (owner: "unshaded crystals"): under the brighter battle key the 0.7 body burned to a flat
+                      // blob through the bloom. A darker, glossier body with a faint inner glow keeps each facet's own shade.
+                      : th.Crystals && !th.Mushrooms ? CrystalMat(mote)
                       : Materials.Glow(mote * 0.4f, mote, th.Mushrooms ? 0.9f : 1.2f);
                 _fire = Materials.Glow(Palette.Hex("#3a1a08"), Palette.Hex("#ffb050"), 1.8f);
                 // Brazier embers (art review M3: the old coals were a flat overexposed disc, a lamp shade): a dim warm
@@ -183,6 +203,16 @@ namespace Sigilbound.Client
             far.transform.localPosition = new Vector3(0, -0.03f, 0); far.transform.localScale = new Vector3(30, 1, 30);
             far.GetComponent<Renderer>().sharedMaterial = Materials.Lit(Color.Lerp(D(th.Grass, AG), fog, 0.3f), 0, 0.05f);
             far.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (_arenaFloorMat != null)
+            {
+                // flat inside the lane (SceneGen.TerrainHeight is 0 there); where the relief rises at its corners the ground covers it
+                var patch = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                Object.Destroy(patch.GetComponent<Collider>());
+                patch.name = "GroundArena"; patch.transform.SetParent(root, false);
+                patch.transform.localPosition = new Vector3(0, 0.003f, 0); patch.transform.localScale = new Vector3(ArenaFloorHalf / 5f, 1, ArenaFloorHalf / 5f);
+                var pr = patch.GetComponent<Renderer>(); pr.sharedMaterial = _arenaFloorMat; pr.receiveShadows = true;
+                pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
 
             // ---- water / lava beyond the far side ----
             if (waterZ > 0)
@@ -216,6 +246,7 @@ namespace Sigilbound.Client
                 // ---- the generated scene (Core/SceneGen): every placement already checked against every camera ----
                 SceneryKit.EnsurePack(GameData.ActOf(chapter) == 1 ? "story_act1" : "story_act2");
                 foreach (var it in layout.Items) PlaceItem(root, it, react);
+                ArenaLifeView.Build(root, layout, _ramp, _glow);   // plants and creatures (Core/ArenaLife)
                 if (react != null)
                 {
                     react.Vents.Add(new Vector3(-6.8f, 0, 8f)); react.Vents.Add(new Vector3(6.8f, 0, 8f));
@@ -228,7 +259,7 @@ namespace Sigilbound.Client
                 var pieces = set?.Pieces ?? new Piece[0];
                 bool UnderPiece(float x, float z) { foreach (var pc in pieces) if ((x - pc.X) * (x - pc.X) + (z - pc.Z) * (z - pc.Z) < (pc.R + 0.6f) * (pc.R + 0.6f)) return true; return false; }
                 bool Clear(float x, float z) => Mathf.Pow(x / 6.2f, 2) + Mathf.Pow((z - 0.6f) / 5.6f, 2) < 1 || z < -7 || (waterZ > 0 && z > waterZ - 0.6f) || UnderPiece(x, z)
-                    || (titan && (InCalderaWall(x, z) || OnLavaVein(x, z)));
+                    || (titan && InCalderaWall(x, z));
                 var table = Picks(th);
                 float total = 0; foreach (var p in table) total += p.w;
                 int n = Mathf.RoundToInt(70 * density);
@@ -284,76 +315,90 @@ namespace Sigilbound.Client
         public static string LastTiming = "";
 
         // ---------- the Titan's caldera (SCENERY.md section 4, art review H3) ----------
-        // A crater ridge: a ring of basalt wall behind and beside the arena, open toward the camera side, with a
-        // thin line of glowing lava at its foot; and two lava-vein strips (the lava lake's crust-and-vein
-        // painting) running in from the flanks to the lake, so the floor isn't a flat slab from the low views.
+        // A crater ridge: a ring of basalt wall behind and beside the arena (the lava glows in the floor's seams near its foot), and
+        // a lower back wall on the camera side; the floor is the basalt with live lava seams (Core/FloorPaint Basalt).
         // The wall is built in short chunks so the occluder pass can hide a chunk that blocks a camera.
-        public static readonly Vector3 CalderaCentre = new Vector3(0, 0, 6f);
-        public const float CalderaFoot = 17f, CalderaCrest = 19.5f, CalderaOuter = 22f, CalderaFrom = -15f, CalderaTo = 195f;
+        public static readonly Vector3 CalderaCentre = new Vector3(0, 0, FloorPaint.CalderaZ);
+        public const float CalderaFoot = FloorPaint.CalderaFoot, CalderaCrest = 19.5f, CalderaOuter = 22f, CalderaFrom = FloorPaint.CalderaFrom, CalderaTo = FloorPaint.CalderaTo;
         static bool InCalderaWall(float x, float z)
         {
             float dx = x - CalderaCentre.x, dz = z - CalderaCentre.z, r = Mathf.Sqrt(dx * dx + dz * dz);
             float a = Mathf.Atan2(dz, dx) * Mathf.Rad2Deg; if (a < -90f) a += 360f;
-            return r > CalderaFoot - 0.8f && a > CalderaFrom - 4f && a < CalderaTo + 4f;
+            return (r > CalderaFoot - 0.8f && a > CalderaFrom - 4f && a < CalderaTo + 4f) || (r > BackFoot - 0.8f && (a + 360f) % 360f > BackFrom - 4f && (a + 360f) % 360f < BackTo + 4f);
         }
-        static readonly (float x, float z, float yaw)[] LavaVeins = { (-9.6f, 3.2f, -14f), (9.6f, 3.2f, 14f) };
-        const float VeinLen = 15f, VeinWide = 2.2f;
-        static bool OnLavaVein(float x, float z)
-        {
-            foreach (var (vx, vz, yaw) in LavaVeins)
-            {
-                float c = Mathf.Cos(yaw * Mathf.Deg2Rad), sn = Mathf.Sin(yaw * Mathf.Deg2Rad);
-                float lx = (x - vx) * c - (z - vz) * sn, lz = (x - vx) * sn + (z - vz) * c;   // across, along
-                if (Mathf.Abs(lx) < VeinWide * 0.5f + 0.5f && Mathf.Abs(lz) < VeinLen * 0.5f) return true;
-            }
-            return false;
-        }
+        // The crater closes behind the camera side too (owner, build 715 review: "no visible world edge or horizon curve"): a
+        // lower, farther back wall, so the reverse Titan shots (over its shoulder toward the heroes) end in rock, not in the
+        // ground plane's edge against the sky.
+        public const float BackFoot = FloorPaint.CalderaBackFoot, BackCrest = 32.5f, BackOuter = 36f, BackFrom = 195f, BackTo = 345f;
         static void Caldera(Transform root, Biome th)
         {
             var parent = new GameObject("Caldera").transform; parent.SetParent(root, false);
-            // Lava veins: the lake's material on long narrow planes (u along the vein), just above the ground.
-            foreach (var (vx, vz, yaw) in LavaVeins)
-            {
-                var v = GameObject.CreatePrimitive(PrimitiveType.Plane);
-                Object.Destroy(v.GetComponent<Collider>());
-                v.name = "LavaVein"; v.transform.SetParent(parent, false);
-                v.transform.localPosition = new Vector3(vx, 0.035f, vz);
-                v.transform.localRotation = Quaternion.Euler(0, yaw + 90f, 0);
-                v.transform.localScale = new Vector3(VeinLen / 10f, 1, VeinWide / 10f);
-                var r = v.GetComponent<Renderer>(); r.sharedMaterial = _waterMat; r.receiveShadows = false;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-            // Crater ridge: 14 chunks, each a strip of quads across the wall's profile (foot, shoulder, crest, back).
-            var rng = new System.Random(4242);
+            // The lava now runs in the basalt floor's seams (Core/FloorPaint Basalt): the old flat vein planes are gone.
             var rock = Materials.Lit(Color.Lerp(D(th.Rock, 0.9f), Palette.Hex(th.Sil), 0.35f), 0, 0.1f);
-            var glow = Materials.Glow(Palette.Hex("#3a1206"), Palette.Hex("#ff6a1a"), 1.2f);
-            const int chunks = 14, per = 5;
+            Ridge(parent, "CalderaRidge", rock, new System.Random(4242), 14, CalderaFrom, CalderaTo, CalderaFoot, CalderaCrest, CalderaOuter, 4.2f, 1.6f, 1.2f);
+            Ridge(parent, "CalderaBack", rock, new System.Random(5151), 10, BackFrom, BackTo, BackFoot, BackCrest, BackOuter, 2.6f, 1.4f, 0.8f);
+            // basalt boulders along the walls' inner foot and steam rising from the hot band (owner, #118 "Build + Titan crater")
+            if (SceneryKit.Ready && _ramp != null)
+                for (int i = 0; i < ArenaLife.CalderaBoulders.Length; i++)
+                {
+                    var (deg, r, s, mesh) = ArenaLife.CalderaBoulders[i]; var (x, z) = ArenaLife.CalderaAt(deg, r);
+                    Place(parent, mesh, new Vector3((float)x, -0.1f, (float)z), s, i * 71f);
+                }
+            int tier = Quality.I != null ? Quality.I.Tier : 2;
+            foreach (var (deg, r) in ArenaLife.CalderaVents) { var (x, z) = ArenaLife.CalderaAt(deg, r); Steam(parent, new Vector3((float)x, 0.05f, (float)z), tier); }
+        }
+        // A steam vent: soft grey plumes rising and spreading, no decal on the ground.
+        static void Steam(Transform parent, Vector3 at, int tier)
+        {
+            var go = new GameObject("SteamVent"); go.transform.SetParent(parent, false);
+            go.transform.localPosition = at; go.transform.localRotation = Quaternion.Euler(-90, 0, 0);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main; main.loop = true; main.playOnAwake = false; main.prewarm = true; main.maxParticles = 40; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 4.2f); main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1.3f); main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.78f, 0.74f, 0.72f, 0.32f), new Color(0.9f, 0.86f, 0.82f, 0.22f));
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 12; sh.radius = 0.25f;
+            var em = ps.emission; em.rateOverTime = tier == 0 ? 2.5f : 5f;
+            var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World; vel.x = new ParticleSystem.MinMaxCurve(0.25f); vel.y = new ParticleSystem.MinMaxCurve(0f); vel.z = new ParticleSystem.MinMaxCurve(0.1f);
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.8f, 1, 2.6f));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.82f, 0.7f), 0), new GradientColorKey(Color.white, 0.4f) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.15f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0, 1) });
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            var blend = Shader.Find("Sprites/Default");
+            var mat = blend != null ? new Material(blend) : Materials.Unlit(Color.white);
+            mat.mainTexture = MoteTex(false); r.sharedMaterial = mat;
+            ps.Play();
+        }
+        // A crater wall from angle `from` to `to` (degrees around CalderaCentre): `chunks` chunks, each a strip of quads across the
+        // wall's profile (foot, shoulder, crest, back). No glowing line along the foot: build 47464036142 showed it as a thin bright
+        // ring round the whole arena, the "horizon curve" the owner asked to lose; the floor's seams run hot near the wall instead.
+        static void Ridge(Transform parent, string name, Material rock, System.Random rng, int chunks, float from, float to,
+                          float footR, float crestR, float outerR, float h0, float hRand, float hWave)
+        {
+            const int per = 5;
             int n = chunks * per;
             var crest = new float[n + 1];
-            for (int i = 0; i <= n; i++) crest[i] = 4.2f + 1.6f * (float)rng.NextDouble() + 1.2f * Mathf.Sin(i * 0.37f);
+            for (int i = 0; i <= n; i++) crest[i] = h0 + hRand * (float)rng.NextDouble() + hWave * Mathf.Sin(i * 0.37f);
             for (int c = 0; c < chunks; c++)
             {
-                var verts = new List<Vector3>(); var tris = new List<int>(); var foot = new List<Vector3>(); var footTris = new List<int>();
+                var verts = new List<Vector3>(); var tris = new List<int>();
                 for (int j = 0; j <= per; j++)
                 {
                     int i = c * per + j;
-                    float a = Mathf.Lerp(CalderaFrom, CalderaTo, i / (float)n) * Mathf.Deg2Rad, h = crest[i];
+                    float a = Mathf.Lerp(from, to, i / (float)n) * Mathf.Deg2Rad, h = crest[i];
                     var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
                     float jit = ((i * 7919) % 13) / 13f - 0.5f;   // the same for both chunks sharing this edge
-                    verts.Add(CalderaCentre + d * CalderaFoot + Vector3.down * 0.15f);
-                    verts.Add(CalderaCentre + d * (CalderaFoot + 1.1f + jit * 0.4f) + Vector3.up * h * 0.62f);
-                    verts.Add(CalderaCentre + d * (CalderaCrest + jit * 0.5f) + Vector3.up * h);
-                    verts.Add(CalderaCentre + d * CalderaOuter + Vector3.up * h * 0.45f);
-                    foot.Add(CalderaCentre + d * (CalderaFoot - 0.7f) + Vector3.up * 0.04f);
-                    foot.Add(CalderaCentre + d * (CalderaFoot + 0.15f) + Vector3.up * 0.04f);
+                    verts.Add(CalderaCentre + d * footR + Vector3.down * 0.15f);
+                    verts.Add(CalderaCentre + d * (footR + 1.1f + jit * 0.4f) + Vector3.up * h * 0.62f);
+                    verts.Add(CalderaCentre + d * (crestR + jit * 0.5f) + Vector3.up * h);
+                    verts.Add(CalderaCentre + d * outerR + Vector3.up * h * 0.45f);
                     if (j == 0) continue;
                     int b0 = (j - 1) * 4, b1 = j * 4;
                     for (int k = 0; k < 3; k++) { tris.AddRange(new[] { b0 + k, b0 + k + 1, b1 + k }); tris.AddRange(new[] { b1 + k, b0 + k + 1, b1 + k + 1 }); }
-                    int f0 = (j - 1) * 2, f1 = j * 2;
-                    footTris.AddRange(new[] { f0, f0 + 1, f1, f1, f0 + 1, f1 + 1 });
                 }
-                Strip(parent, "CalderaRidge" + c, verts, tris, rock, true);
-                Strip(parent, "LavaFoot" + c, foot, footTris, glow, false);
+                Strip(parent, name + c, verts, tris, rock, true);
             }
         }
         static readonly Dictionary<string, Mesh> _calderaMeshes = new Dictionary<string, Mesh>(); // built once (fixed seed)

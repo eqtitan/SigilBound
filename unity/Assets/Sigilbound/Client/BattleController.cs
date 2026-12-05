@@ -90,6 +90,7 @@ namespace Sigilbound.Client
             bool campaign = spec.Mode == BattleMode.Stage || spec.Mode == BattleMode.Hard;
             App.Arena.Build(Mathf.Min(chapter, Chapters.Length - 1), IsTitan, bossArena, campaign ? spec.Stage % StagesPerChapter : -1, spec.Mode == BattleMode.Hard);
             App.Arena.BrightenBattle(IsTitan);   // battles read by light, not glow (owner's reference; put back in End)
+            TapProps.Battle = IsTitan ? TapPropRules.Scene.Titan : spec.Mode == BattleMode.Dungeon && spec.Dungeon == DungeonKey.Forge ? TapPropRules.Scene.Forge : TapPropRules.Scene.None;
             SetRing(); // the line-up's widths (and the LOD crowd) before framing
             // The battle line and its camera (BattleController.Bars.cs, Core BattleLine): worked out for this aspect on demand.
             _lineView = default; _lineAspect = 0; _pull = 0;
@@ -148,6 +149,7 @@ namespace Sigilbound.Client
         {
             HeroModels.Crowd = 0; // menus and the hero screen have no crowd (Core.HdLodRule)
             App.Arena.RestoreLight();       // the menus get their own light back
+            TapProps.Battle = TapPropRules.Scene.None;
             App.Arena.LineViewFor = null;   // the menus' camera
             if (_loop != null) StopCoroutine(_loop);
             Time.timeScale = 1; _paused = false; _retreatHold = false;
@@ -156,7 +158,7 @@ namespace Sigilbound.Client
             Clear();
             App.CloseModal();
             BattleLayout.Ring = 1; _maxWidth = 1; // the menus' arena: the classic ring
-            App.Arena.Build(Mathf.Min(Chapters.Length - 1, G.S.cleared / StagesPerChapter), false);
+            App.Arena.Build(Mathf.Min(Chapters.Length - 1, G.S.cleared / StagesPerChapter), false, home: true);
             App.Arena.FrameMenu();
             App.Go(to);
         }

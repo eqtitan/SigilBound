@@ -89,7 +89,7 @@ namespace Sigilbound.Client
                 G = real; NoSave = realNoSave; _tipAt = realTip; _lineupKey = "";
                 CloseModal();
                 Go(ScreenId.Home);
-                Arena.Build(Mathf.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false);
+                Arena.Build(Mathf.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false, home: true);
                 Arena.FrameMenu();
                 _check = null;
             }

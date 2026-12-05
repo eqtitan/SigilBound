@@ -101,6 +101,8 @@ static class Program
         }
         // `-- sky [csv]`: the real-sun proof cases (SkyTour's moments) and, with csv, sun paths for charts.
         // `-- skymock <dir>`: offline mock-ups of the real sky from Core/SkyColors (PPM images).
+        if (args.Length > 1 && args[0] == "floors") { FloorPaint.Detail = args.Length > 2 && args[2] == "detail"; FloorTests.Render(args[1]); FloorPaint.Detail = false; return 0; }
+        if (args.Length > 1 && args[0] == "floortex") { FloorTests.Textures(args[1]); return 0; }
         if (args.Length > 1 && args[0] == "skymock") { SkyMock.Run(args[1]); return 0; }
         if (args.Length > 0 && args[0] == "sky") { SkyTests.Probe(args.Length > 1 && args[1] == "csv"); return 0; }
         // `-- scenetests`: only the scene generator checks (Core/SceneGen.cs).
@@ -222,6 +224,9 @@ static class Program
         PerfPolicyTests.Run(Check);
         BrainTests.Run(Check);
         BattleVisualsTests.Run(Check);
+        BattleLightTests.Run(Check);
+        FloorTests.Run(Check);
+        ArenaLifeTests.Run(Check);
         BattleLineTests.Run(Check);
         StageATextTests.Run(Check);
         ResultsTimersTests.Run(Check);

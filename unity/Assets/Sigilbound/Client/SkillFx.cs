@@ -45,7 +45,7 @@ namespace Sigilbound.Client
         Camera _cam; Material _add, _alpha, _pillar; bool _pillarShader; Mesh _tube;
         ParticleSystem _over, _under, _fall, _flame, _smoke, _streaks, _debris, _leaves;
         Texture2D _wisps;
-        Texture2D _dot, _ring, _rune, _streak, _hex, _burst, _crack, _glow, _shock, _rays, _flare, _caustic, _foam, _lava, _crust;
+        Texture2D _dot, _ring, _rune, _streak, _hex, _burst, _crack, _glow, _shock, _rays, _flare, _caustic, _foam, _lava;
         float _mult = 1f; // particle count scale by quality tier (Low 0.35 .. Ultra 1.2)
         public int Tier { get; private set; } = 2;   // Low 0 .. Ultra 3 (SetTier)
         Renderer _flash; float _flashT = -1, _flashDur;
@@ -89,7 +89,7 @@ namespace Sigilbound.Client
             _burst = T(128, () => FxTextures.Burst(128)); _rune = T(256, () => FxTextures.Rune(256)); _streak = T(64, () => FxTextures.Streak(64));
             _hex = T(128, () => FxTextures.Hex(128)); _glow = T(64, () => FxTextures.Glow(64)); _shock = T(128, () => FxTextures.Shock(128));
             _rays = T(128, () => FxTextures.Rays(128)); _flare = T(128, () => FxTextures.Flare(128)); _caustic = T(128, () => FxTextures.Caustic(128));
-            _foam = T(128, () => FxTextures.Foam(128)); _lava = T(128, () => FxTextures.Lava(128)); _crust = T(128, () => FxTextures.Crust(128));
+            _foam = T(128, () => FxTextures.Foam(128)); _lava = T(128, () => FxTextures.Lava(128));
             _wisps = T(64, () => FxTextures.Wisps(64)); _wisps.wrapMode = TextureWrapMode.Repeat; // tiles: it scrolls
             // Pillars and domes: the FxPillar shader (fresnel falloff, soft top, opacity cap); without it the old
             // additive particle shader, with the tube's vertex alpha giving it the same soft top.
@@ -717,17 +717,26 @@ namespace Sigilbound.Client
         }
         public void Heal(Vector3 pos)
         {
+            // Owner, build 715 review: no flat green disc on the ground. A soft green light wrapped round the body (a few big,
+            // faint glow particles that swell and fade), a faint see-through column, and sparkles spiralling up past the head.
             var P = HEAL;
-            GroundFx(_dot, pos, 1.4f, 1.9f, P.Main, 0.5f, 1.1f);
-            GroundFx(_ring, pos, 0.6f, 1.8f, P.Core, 0.7f, 0.8f);
-            Wall(pos, 0.6f, 0.5f, 1.2f, 2.1f, P.Main, 0.8f, (float)BattleFx.LifeOnTarget(1.1));
-            for (int i = 0; i < N(28); i++) { float th = Random.Range(0, Mathf.PI * 2), r = Random.Range(0.15f, 0.6f); Spark(_over, pos + new Vector3(Mathf.Cos(th) * r, Random.Range(0.1f, 1.2f), Mathf.Sin(th) * r), new Vector3(0, Random.Range(0.6f, 1.6f), 0), Hdr(i % 3 == 0 ? P.Core : P.Main, 1), Random.Range(0.08f, 0.2f), Random.Range(0.6f, 1.1f)); }
+            for (int i = 0; i < N(4); i++)
+                Spark(_over, pos + new Vector3(Random.Range(-0.15f, 0.15f), 0.5f + i * 0.35f, Random.Range(-0.15f, 0.15f)), new Vector3(0, 0.35f, 0), Hdr(P.Main, 0.4f), Random.Range(1.5f, 2.0f), Random.Range(0.9f, 1.2f));
+            Wall(pos, 0.45f, 0.5f, 1.4f, 2.3f, P.Main, 0.45f, (float)BattleFx.LifeOnTarget(1.0));
+            for (int i = 0; i < N(40); i++)
+            {
+                float th = Random.Range(0, Mathf.PI * 2), r = Random.Range(0.25f, 0.6f), up = Random.Range(0.9f, 1.8f);
+                var at = pos + new Vector3(Mathf.Cos(th) * r, Random.Range(0.05f, 1.3f), Mathf.Sin(th) * r);
+                var swirl = new Vector3(-Mathf.Sin(th), 0, Mathf.Cos(th)) * Random.Range(0.3f, 0.6f);   // round the unit as they rise
+                Spark(_over, at, swirl + new Vector3(0, up, 0), Hdr(i % 3 == 0 ? P.Core : P.Main, 1), Random.Range(0.08f, 0.2f), Random.Range(1.0f, 1.5f));
+            }
         }
 
         public void Buff(Vector3 pos, bool good)
         {
             var P = good ? GOLD : CURSE;
-            GroundFx(_dot, pos, 1.2f, 1.6f, P.Main, 0.4f, 0.9f);
+            // a soft glow at the body, not a disc on the ground (build 47464036142: buffs with a team heal read as rings under the heroes)
+            GroundFx(_dot, pos + Vector3.up * 0.9f, 0.9f, 1.3f, P.Main, 0.35f, 0.6f, 0, 0, true);
             for (int i = 0; i < N(22); i++)
             {
                 float th = Random.Range(0, Mathf.PI * 2), r = Random.Range(0.2f, 0.6f);
@@ -742,7 +751,7 @@ namespace Sigilbound.Client
             var P = AQUA;
             Dome(pos + Vector3.up * 0.85f, 0.6f, 1.05f, P.Main, (float)BattleFx.LifeOnTarget(1.2));
             GroundFx(_dot, pos + Vector3.up * 0.9f, 1, 1.5f, P.Main, 0.6f, 0.2f, 0, 0, true);
-            GroundFx(_rune, pos, 0.9f, 1.3f, P.Main, 0.6f, 0.8f, 1);
+            // no rune disc on the ground (build 47464036142: the shields that come with a team heal drew a ring under every hero)
         }
 
         // Damage-over-time tick: poison bubbles (and a coloured pulse) on the unit.
@@ -955,16 +964,13 @@ namespace Sigilbound.Client
                 yield return null;
             }
         }
-        // A pool of lava where the breath lands: molten veins under a crust that forms over them, a red
-        // underglow, bubbles that pop (with a flicker of flame and a spit of droplets) and heat smoke, ~3.5 s.
+        // Where the breath has passed the ground keeps burning for a while: low flames, embers and spits of fire, no flat
+        // pool decal (owner, build 715 review: "remove the old element ground discs" under the heroes in the Titan fight).
         public void LavaPool(Vector3 at, Element el = Element.Flame)
         {
             var F = Of(el); var g = Ground(at, 0.035f);
-            GroundFx(_glow, g, 1.4f, 2.4f, F.Deep, 0.8f, 3.3f);
-            GroundFx(_lava, g, 0.5f, 1.8f, F.Main, 1.25f, 3.5f, 0.06f);
-            GroundFx(_lava, g, 0.3f, 1.2f, F.Core, 0.6f, 2.2f, -0.1f, 0.1f);
-            GroundFxA(_crust, Ground(at, 0.05f), 0.7f, 2.0f, new Color(1, 1, 1, 0.95f), 3.2f, 0, 0.3f);
-            if (Tier > 0) StartCoroutine(Bubbles(g, 3f, el));
+            Flames(g + Vector3.up * 0.05f, N(4), F, 0.35f, 0.7f, 0.5f);
+            if (Tier > 0) StartCoroutine(Bubbles(g, 2.4f, el));
             Smoke(g, N(2), new Color(0.18f, 0.12f, 0.1f), 0.5f, 0.8f, 1.6f, 0.35f);
         }
         IEnumerator Bubbles(Vector3 g, float dur, Element el = Element.Flame)
@@ -976,7 +982,6 @@ namespace Sigilbound.Client
                 if (t < next) { yield return null; continue; }
                 next = t + Random.Range(0.25f, 0.5f) / Mathf.Max(0.5f, _mult);
                 var off = Random.insideUnitCircle * 0.55f; var p = g + new Vector3(off.x, 0.01f, off.y);
-                GroundFx(_ring, p, 0.08f, 0.4f, F.Core, 0.9f, 0.22f);
                 for (int i = 0; i < 3; i++) Spark(_fall, p, new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(1.6f, 2.6f), Random.Range(-0.6f, 0.6f)), Hdr(F.Core, 1.1f), 0.06f, 0.5f);
                 if (Random.value < 0.5f) FlameAt(p, Vector3.up * 0.8f, Hdr(F.Main, 0.9f), Random.Range(0.4f, 0.7f), 0.45f);
                 if (Random.value < 0.3f) Puff(p + Vector3.up * 0.2f, Vector3.up * 0.7f, new Color(0.2f, 0.15f, 0.12f, 0.3f), 0.9f, 1.2f);

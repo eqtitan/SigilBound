@@ -12,6 +12,7 @@ namespace Sigilbound.Client
         public Light Sun, Fill;
         public SkyDisc Sky { get; private set; }   // the visible sun or moon of the arena last built (none for the Titan)
         GameObject _scenery;
+        public Transform SceneryRoot => _scenery != null ? _scenery.transform : null;   // TapProps sets its fire bowls here
         string _camKey = BattleLayout.DefaultCamera; bool _framedBattle, _framedTitan; float _framedAspect;
 
         public static Vector3 ToUnity(V3 v) => new Vector3((float)v.X, (float)v.Y, (float)v.Z);
@@ -33,6 +34,7 @@ namespace Sigilbound.Client
             fill.transform.rotation = Quaternion.Euler(20, 150, 0);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             a.SetPose(new Vector3(0, 7.2f, -9.6f), new Vector3(0, 0.9f, 1.1f), 42); // the rig's starting pose
+            TapProps.Attach(a);   // tappable cosmetic props (stages D/F)
             return a;
         }
 
@@ -179,31 +181,74 @@ namespace Sigilbound.Client
             SetPose(lv.eye, lv.target, lv.fov);
         }
 
-        // Battles read by light, not glow (owner's reference, battle-reference-analysis.md): a stronger key light from the
-        // upper left of the battle camera and a brighter ambient that lifts the floor. The Titan's arena keeps its own
-        // light. RestoreLight puts the arena's light back when the battle ends.
-        Color _battleAmb; float _battleSun = -1; Quaternion _battleSunRot;
-        public const float BattleAmbientK = 1.7f, BattleAmbientAdd = 0.06f, BattleSunK = 1.5f, BattleSunMin = 1.15f;
+        // Battles read by light, not glow (owner's reference, battle-reference-analysis.md; stages D/F, Core/BattleLight): a
+        // bright warm key from the upper left of the battle camera, an ambient that lifts less (so the key's shadows read),
+        // a lighter floor and shadows that reach the far enemies. The Titan's arena keeps its own light. RestoreLight puts
+        // the arena's light back when the battle ends. BattleLight.Before (smoke-tour A/B) draws the pre-change light.
+        Color _battleAmb, _battleSunCol; float _battleSun = -1, _battleShadow = 1, _battleShadowDist = -1; Quaternion _battleSunRot;
+        readonly List<Renderer> _battleGround = new List<Renderer>(); static MaterialPropertyBlock _floorBlock;
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");
         public void BrightenBattle(bool titan)
         {
             _battleSun = -1;   // the arena was just built with its own light: nothing to put back from the last battle
             if (titan) return;
+            bool before = BattleLight.Before;
             _battleAmb = RenderSettings.ambientLight;
-            RenderSettings.ambientLight = new Color(Mathf.Min(1, _battleAmb.r * BattleAmbientK + BattleAmbientAdd), Mathf.Min(1, _battleAmb.g * BattleAmbientK + BattleAmbientAdd), Mathf.Min(1, _battleAmb.b * BattleAmbientK + BattleAmbientAdd));
+            RenderSettings.ambientLight = new Color((float)BattleLight.Ambient(_battleAmb.r, before), (float)BattleLight.Ambient(_battleAmb.g, before), (float)BattleLight.Ambient(_battleAmb.b, before));
             _battleSun = Sun != null ? Sun.intensity : 0;
             if (Sun != null)
             {
-                _battleSunRot = Sun.transform.rotation;
-                Sun.intensity = Mathf.Max(_battleSun * BattleSunK, BattleSunMin);
-                Sun.transform.rotation = Quaternion.Euler(48f, 35f, 0);   // from the upper left of the battle camera
+                _battleSunRot = Sun.transform.rotation; _battleSunCol = Sun.color; _battleShadow = Sun.shadowStrength;
+                Sun.intensity = (float)(before ? BattleLight.KeyBefore(_battleSun) : BattleLight.Key(_battleSun));
+                Sun.transform.rotation = before ? Quaternion.Euler(48f, 35f, 0) : Quaternion.Euler(BattleLight.KeyPitch, BattleLight.KeyYaw, 0);
+                if (!before)
+                {
+                    var w = BattleLight.KeyWarm;
+                    Sun.color = Color.Lerp(_battleSunCol, new Color((float)w[0], (float)w[1], (float)w[2]), (float)BattleLight.KeyWarmMix);
+                    Sun.shadowStrength = (float)BattleLight.ShadowStrength;
+                }
             }
+            if (before) return;
+            // shadows out to the far enemies at this camera (Medium's 16 m stopped short of them)
+            int tier = Quality.I != null ? Quality.I.Tier : 2;
+            float camDist = Vector3.Distance(Cam.transform.position, ToUnity(BattleLayout.Centre));
+            _battleShadowDist = SetShadowDistance(BattleLight.ShadowDistance(tier, camDist));
+            // a lighter floor: the ground's albedo raised (a property block on the one ground renderer; the material is shared)
+            _battleGround.Clear();
+            if (_scenery)
+                foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
+                {
+                    if (r.gameObject.name != "Ground" && r.gameObject.name != "GroundArena") continue;   // the field and the forge floor patch
+                    var m = r.sharedMaterial; if (m == null) continue;
+                    int id = m.HasProperty(BaseColorId) ? BaseColorId : m.HasProperty(ColorId) ? ColorId : -1;
+                    if (id == -1) continue;
+                    var c = m.GetColor(id);
+                    _floorBlock ??= new MaterialPropertyBlock();
+                    r.GetPropertyBlock(_floorBlock);
+                    _floorBlock.SetColor(id, new Color((float)BattleLight.Floor(c.r), (float)BattleLight.Floor(c.g), (float)BattleLight.Floor(c.b), c.a));
+                    r.SetPropertyBlock(_floorBlock);
+                    _battleGround.Add(r);
+                }
         }
         public void RestoreLight()
         {
             if (_battleSun < 0) return;
             RenderSettings.ambientLight = _battleAmb;
+            if (Sun != null && !BattleLight.Before) { Sun.color = _battleSunCol; Sun.shadowStrength = _battleShadow; }
             if (Sun != null) { Sun.intensity = _battleSun; Sun.transform.rotation = _battleSunRot; }
+            if (_battleShadowDist >= 0) { SetShadowDistance(_battleShadowDist); _battleShadowDist = -1; }
+            foreach (var r in _battleGround) if (r) r.SetPropertyBlock(null);
+            _battleGround.Clear();
             _battleSun = -1;
+        }
+        // Sets the pipeline's shadow distance and returns the previous one.
+        static float SetShadowDistance(float d)
+        {
+#if SB_URP
+            if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
+            { float old = urp.shadowDistance; urp.shadowDistance = d; return old; }
+#endif
+            float prev = QualitySettings.shadowDistance; QualitySettings.shadowDistance = d; return prev;
         }
 
         // Scenery that would block the battle from this camera (low presets such as Cinematic can sit
@@ -310,6 +355,24 @@ namespace Sigilbound.Client
         public bool BossTilt { get; private set; }
 
         static readonly int FillDirId = Shader.PropertyToID("_SigilFillDir"), FillColorId = Shader.PropertyToID("_SigilFillColor");
+        static readonly int CampExtraId = Shader.PropertyToID("_SigilExtraLights"), NightRimId = Shader.PropertyToID("_SigilNightRim");
+        // The camp's light on the team (after NightLights, which turns the moon off the camera axis and sets its own cool fill;
+        // build 47464036142: set before it, the camp's warm fill and back moon were overwritten and the team read cool).
+        void CampLight(HomeCampRules.Kind camp)
+        {
+            var fc = HomeCampRules.FillColor; float fk = (float)HomeCampRules.Fill(camp);
+            Shader.SetGlobalVector(FillDirId, new Vector3(0, 0.35f, -1f).normalized);
+            Shader.SetGlobalColor(FillColorId, new Color((float)fc[0] * fk, (float)fc[1] * fk, (float)fc[2] * fk));
+            if (camp == HomeCampRules.Kind.Night && Sun != null)
+            {
+                Sun.transform.rotation = Quaternion.Euler(HomeCampRules.MoonPitch, HomeCampRules.MoonYaw, 0);
+                Sun.intensity = Mathf.Max(Sun.intensity, (float)HomeCampRules.MoonIntensity);
+                Sun.color = new Color(0.68f, 0.78f, 1f);
+                Shader.SetGlobalFloat(NightRimId, HomeCampRules.CampEdgeGlow);
+            }
+            Shader.SetGlobalFloat(CampExtraId, 1f);   // the character shaders take the fire's light (also on the kept menu arena)
+        }
+        static readonly int EdgeId = Shader.PropertyToID("_SigilEdge"), LiftId = Shader.PropertyToID("_SigilLift");
 
         // Step 149: the menus' arena is kept (hidden) while a battle is fought and shown again when it ends, instead of being
         // generated and static-batched again: going back to Home cost a 100 ms frame on the owner's S26+ (build 299). Kept
@@ -321,7 +384,7 @@ namespace Sigilbound.Client
         static string MenuKey(int chapter, int tier, SceneLight li) =>
             $"{chapter}|{tier}|{Mathf.RoundToInt(li.SkyElevation / 3f)}|{Mathf.RoundToInt(li.SunYaw / 5f)}|{Mathf.RoundToInt(li.SunPitch / 3f)}|{li.Night}|{li.DiscMoon}";
 
-        public void Build(int chapter, bool titan, bool interactive = false, int stage = -1, bool hard = false)
+        public void Build(int chapter, bool titan, bool interactive = false, int stage = -1, bool hard = false, bool home = false)
         {
             long t0 = PerfLog.Now;
             BossTilt = !titan && stage == GameData.StagesPerChapter - 1;
@@ -332,7 +395,7 @@ namespace Sigilbound.Client
             SkySun.Refresh();
             var li = Light = SceneGen.LightOf(chapter, stage, hard, titan);
             if (!PerfLog.Spread && _menuScenery) { if (_scenery == _menuScenery) _scenery = null; Destroy(_menuScenery); _menuScenery = null; }
-            string menuKey = PerfLog.Spread && !titan && stage < 0 && !interactive && !hard ? MenuKey(chapter, tier, li) : null;
+            string menuKey = PerfLog.Spread && !titan && stage < 0 && !interactive && !hard ? MenuKey(chapter, tier, li) + (home ? "|home" : "") : null;
             bool reuse = menuKey != null && _menuScenery && _menuKey == menuKey && Time.unscaledTime - _menuBuilt < MenuKeepSeconds
                          && _menuPaint == Scenery.PaintVersion; // a battle arena in between repainted: the kept one's materials are gone (magenta)
             Layout = titan ? null : reuse ? _menuLayout : SceneGen.Generate(chapter, stage, hard, tier);
@@ -401,6 +464,12 @@ namespace Sigilbound.Client
             bool heroFill = li.HasLook && !titan && Fill != null;
             Shader.SetGlobalVector(FillDirId, heroFill ? -Fill.transform.forward : Vector3.up);
             Shader.SetGlobalColor(FillColorId, heroFill ? new Color(lk.FillR, lk.FillG, lk.FillB) * lk.Fill : Color.black);
+            // Dark heroes read in every light (Core/BattleLight, L104): a key-side edge light by mood (off at night, where the
+            // element edge glow takes over) and a lift of the darkest albedo. Not on the Titan, nor in the tour's "before".
+            bool lightOff = titan || BattleLight.Before;
+            Shader.SetGlobalFloat(EdgeId, lightOff ? 0f : (float)BattleLight.Edge(li.Mood, li.Night, li.WorldTint));
+            Shader.SetGlobalFloat(LiftId, lightOff ? 0f : (float)BattleLight.Lift);
+            var camp = home && !titan ? HomeCampRules.Of(li) : HomeCampRules.Kind.None;
             // The sky (painted clouds) and the distant ridges are painted arcs built with the scenery.
             if (reuse)
             {
@@ -409,6 +478,9 @@ namespace Sigilbound.Client
                 SetRing((float)BattleLayout.Ring);
                 _ring.gameObject.SetActive(false);   // no rune ring (owner-approved battle layout)
                 HideOccluders();
+                var keptCamp = _scenery.GetComponentInChildren<HomeCamp>(true);   // the kept Home arena's camp: its fire and light again
+                HomeCamp.FireAt = keptCamp != null ? keptCamp.Fire : (Vector3?)null;
+                if (camp != HomeCampRules.Kind.None) CampLight(camp);
                 Debug.Log($"SBPERF arena menu ch{chapter}: kept scenery shown again, {PerfLog.Ms(t0):0.0} ms");
                 return;
             }
@@ -422,6 +494,12 @@ namespace Sigilbound.Client
             double msScenery = PerfLog.Ms(tScenery); long tBatch = PerfLog.Now;
             // Night battle lighting (step 151): C (real fire lights by tier, painted pools) + the night edge glow on characters.
             NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier);
+            // Home at dusk and night is a camp (Core/HomeCampRules, owner build 715 review): firelight on the team's faces through
+            // the shaders' hero fill (from the fire, in front and low), and at night the moon behind them for a rim on their backs.
+            // After NightLights, which turns the moon off the camera axis and sets its own cool fill (build 47464036142: set
+            // before it, the camp's warm fill and back moon were overwritten and the team read cool).
+            if (camp != HomeCampRules.Kind.None) { HomeCamp.Build(_scenery.transform, li, tier); CampLight(camp); }
+            else { HomeCamp.Summary = ""; HomeCamp.FireAt = null; }
             StaticBatch(_scenery);
             double msBatch = PerfLog.Ms(tBatch);
             // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).

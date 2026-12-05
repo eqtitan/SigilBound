@@ -62,7 +62,8 @@ namespace Sigilbound.Client
             if (!TeamScreen || _teamBox == null || _lineup.Count == 0) { Arena.TeamView = null; _teamFitKey = ""; return; }
             var b = _teamBox.Value;
             float aspect = Arena.Cam.aspect;
-            string key = $"{Screen}|{_lineupKey}|{b.x:0.000}|{b.y:0.000}|{b.z:0.000}|{b.w:0.000}|{aspect:0.000}";
+            var fire = Screen == ScreenId.Home ? HomeCamp.FireAt : null;   // the night camp's fire is framed with the team
+            string key = $"{Screen}|{_lineupKey}|{b.x:0.000}|{b.y:0.000}|{b.z:0.000}|{b.w:0.000}|{aspect:0.000}|{fire.HasValue}";
             if (key == _teamFitKey && Arena.TeamView.HasValue) return;
             _teamFitKey = key;
             var pts = new List<V3>();
@@ -72,6 +73,7 @@ namespace Sigilbound.Client
                 var p = v.Home;
                 foreach (float k in new[] { -0.55f, 0.55f }) { pts.Add(new V3(p.x + k, 0, p.z)); pts.Add(new V3(p.x + k, 2.45, p.z)); }
             }
+            if (fire is Vector3 f) { pts.Add(new V3(f.x - 0.6f, 0, f.z)); pts.Add(new V3(f.x + 0.6f, 0, f.z)); pts.Add(new V3(f.x, 1.1, f.z)); }
             if (friends)
             {
                 var rot = Quaternion.Euler(0, WallYaw, 0);
