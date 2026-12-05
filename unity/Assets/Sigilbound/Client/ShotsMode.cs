@@ -504,7 +504,7 @@ namespace Sigilbound.Client
             {
                 Ui.Cut.Clear();
                 yield return Shot("matrix-" + name);
-                ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
+                ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(Loc.IsPseudo ? 64 : 12)) : "")}");
             }
             foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
             {

@@ -88,6 +88,17 @@ static class L10nTests
         check(app.Contains("Lang.Warm();") && lang.Contains("-sbLocale=") && !lang.Contains("systemLanguage") && lang.Contains("lang = Loc.English; else json = asset.text;"),
             "l10n: the client starts in English (no phone-language detection until translations ship; a language without a table falls back to English)");
 
+        // ---------- the pseudo-language tour in CI (workflow_dispatch input "locale") ----------
+        string wfPath = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(dir)))) ?? "", ".github", "workflows", "sigilbound-unity.yml");
+        if (File.Exists(wfPath))
+        {
+            string wf = File.ReadAllText(wfPath);
+            int passes = wf.Split(new[] { "\"${LOC[@]}\"" }, StringSplitOptions.None).Length - 1;
+            check(wf.Contains("      locale:") && wf.Contains("inputs.locale") && passes >= 2 && wf.Contains("LOC=(\"-sbLocale=$SB_LOCALE\")"),
+                $"l10n: a dispatch with locale=qps runs the phone and matrix tours in the pseudo-language ({passes} tours pass -sbLocale)");
+        }
+        else check(true, "l10n: workflow not found here (skipped)");
+
         // ---------- literal inventory ratchet ----------
         var lits = Inventory(dir);
         check(lits.Count <= MaxRawUiLiterals, $"l10n: {lits.Count} player-facing literals still written straight into Ui/Toast calls (ratchet {MaxRawUiLiterals}; `-- strings` lists them)");
