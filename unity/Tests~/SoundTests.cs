@@ -35,7 +35,7 @@ static class SoundTests
         // names built by Swing / Hit / Cast / Status
         foreach (var fam in new[] { "blade", "heavy", "polearm", "daggers", "bow", "shield", "unarmed" }) played.Add("swing_" + fam);
         foreach (var fam in new[] { "blade", "heavy", "polearm", "daggers", "arrow", "shield", "unarmed", "magic" }) played.Add("hit_" + fam);
-        foreach (var el in System.Enum.GetNames(typeof(Sigilbound.Core.Element))) played.Add("cast_" + el.ToLowerInvariant());
+        foreach (var el in System.Enum.GetNames(typeof(Sigilbound.Core.Element))) { played.Add("cast_" + el.ToLowerInvariant()); played.Add("ult_" + el.ToLowerInvariant()); }
         foreach (var n in new[] { "stun", "poison", "shield", "buff", "debuff", "crit" }) played.Add(n);
         foreach (var a in System.Enum.GetNames(typeof(Sigilbound.Core.ArmourClass))) played.Add("armour_" + a.ToLowerInvariant());
         // boss-lair set-piece cues the scenery plays through PlayAt (story scenes)

@@ -1717,22 +1717,52 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L102, L004, L164
 - Evidence: CI run 47479345512 smoke log; unity/Assets/Sigilbound/Client/Sound.Scene.cs (Gone, PointTag, ClearPoints); unity/Tests~/SceneAudioTests.cs
 
-## L170 - The bigger reveals measured louder and played quieter on a phone: their weight was sub-bass
+## L170 - Every file passed its own peak limit, yet a single crit clipped: the "pots and pans" were layers summing
+- Status: solved
+- Systems: audio, tests
+- Symptom: owner (2026-12-04): combat "sounds like pots and pans banging together". 67 of 207 files were over -1 dBTP, but even after levelling every file to -1.5 dBTP a mixed battle still went over full scale (+3 dBTP). The old mix peaked at +9.8 dBTP, and +12 on an ultimate.
+- Cause: Sound.Hit played three layers per blow at near full gain (weapon 1.0, armour 1.0 x weight, crit 0.6). Their transients start on the same sample, so they sum coherently to about +5 dBFS. The armour and crit layers were modal plate and bell synthesis ringing for 340-710 ms in 2-5 kHz, with pot and tin rattles in mail, swings and body falls. An area blow started 15 of them on one frame from the same few files (only +-5 % pitch apart), on a pool that stole voices at random. Per-file loudness checks can never see this: it only exists in the mix.
+- Fix: Tools~/audio/sfx_fix.py (de-ring notches after the strike, a 2-5 kHz tail cut on the metal layers, shorter armour and crit tails, mono one-shots, levels to AUDIO_STANDARD, a true-peak limiter). Sound.cs buses: voice and per-beat limits, priorities, 1/sqrt(n) on a shared beat, pitch and volume jitter, ducking under the new ultimate signatures. Layer gains share one blow's headroom (0.6/0.45/0.4 normal, 0.75/0.6 crit). sfx_render.py mixes a scripted battle with the game's timing and rules: 0 samples over full scale, -19.4 LUFS.
+- Prevention: judge effects by a rendered mix as well as per file (sfx_render.py prints overs and true peak). SfxLoudnessTests gates the per-beat limits, priorities, jitter and ducking, and checks that the renderer's gains equal Sound.cs's. A new layer on every hit needs a mix render before it merges.
+- Related: L119, L055
+- Evidence: branch audio/combat-sfx; laptop_review/audio/sfx/ (before/after MP3s and README); unity/Tools~/audio/sfx-loudness.csv
+
+## L171 - A mono file measures 3 LU quieter than it plays
+- Status: solved
+- Systems: audio, tests
+- Symptom: after the short one-shots were converted to mono, the summon cues and UI files read 3 LU quieter than in the stereo baseline, although nothing had been turned down.
+- Cause: BS.1770 sums channel energies. A mono file measured as one channel misses the second speaker, which Unity feeds the same signal (a centred mono clip plays at full gain on both channels).
+- Fix: sfx_measure.read measures mono files as played (the channel doubled). Every table and target is "as played".
+- Prevention: loudness numbers for game audio are always "as played". sfx_measure.py's self-test prints the one-channel and two-channel sine values (-23.0 / -20.0 LUFS for a -20 dBFS peak sine).
+- Related: L170
+- Evidence: unity/Tools~/audio/sfx_measure.py
+
+## L172 - Levelled files drifted to the edge of the band after the limiter and the Vorbis encode
+- Status: solved
+- Systems: audio, tooling
+- Symptom: the first full run left 6 files 0.0-0.3 LU outside the +-2 LU row (armour -15.0, swings -15.1, a lair cue -13.4), although each had been gained to its target.
+- Cause: the gain was set before the true-peak limiter and the encode. On spiky one-shots the limiter lowers the loudest 400 ms window and the encode moves peaks. The post-encode check only corrected peaks, so targets placed near the edge of the band fell out of it.
+- Fix: sfx_fix.py re-measures the decoded file and corrects loudness as well as peak (up to 8 passes). Targets sit at least 0.4 LU inside the row.
+- Prevention: measure the shipped (decoded) file, never the buffer before encoding. Keep levelling targets inside the tolerance, not on it. In an isolated worktree, run version-control commands as plain separate commands, because compound shell lines that name them are refused.
+- Related: L170, L171
+- Evidence: unity/Tools~/audio/sfx_fix.py main loop; sfx-loudness.csv
+
+## L173 - The bigger reveals measured louder and played quieter on a phone: their weight was sub-bass
 - Status: solved
 - Systems: audio, tooling
 - Symptom: the first render of the summon reveals (2026-12-05) sat on their full-range targets (Epic -11.8, Legendary -11.2, Mythical -10.8 LUFS loudest 400 ms), yet through the phone-speaker model they came out 2.3-2.7 dB quieter than that, and quieter than the old cues they replaced (Legendary -14.5 vs -11.7 LUFS in context). On a phone the ladder ran backwards: Epic under Rare, Mythical under Legendary.
 - Cause: BS.1770's K-weighting only rolls off under about 100 Hz, so booms, timpani and low brass roots (energy under 200 Hz was -4.5 dB of the file) counted toward the loudness target, but a phone speaker plays nothing under about 400 Hz. The bigger the rarity, the more low layers, so the louder it measured and the more of it a phone threw away.
 - Fix: make_summon.py shelves everything under 130 Hz down 6 dB (the saturated booms keep their harmonics, which phones do play), turns the booms down, opens the brass filter and raises the bells; summon-measurements.csv records each file's loudness through summon_clips.phone_speaker, and SummonAudioTests requires the phone ladder to rise (0.5 dB tolerance) as well as the full-range one.
 - Prevention: measure every new sound through the phone model as well as full range, and compare the two: a gap over about 1.5 dB means the level lives where phones cannot play it. Give a ladder of sizes a phone-speaker check, not only a loudness target.
-- Related: L164, L165
+- Related: L170, L171
 - Evidence: unity/Tools~/audio/make_summon.py (build: the 130 Hz shelf), summon_clips.py (phone_speaker), summon-measurements.csv phone_loud400; unity/Tests~/SummonAudioTests.cs
 
-## L171 - Two approved PRs cited an audio standard "section 2" that was never committed
+## L174 - Two approved PRs cited an audio standard "section 2" that was never committed
 - Status: solved
 - Systems: audio, docs
 - Symptom: Sound.cs, sfx_fix.py, CREDITS.md, ORG.md and the audio-designer agent (#119) and SceneAudioTests / MIXER.md (#122) all cite docs/sigilbound/standards/AUDIO_STANDARD.md section 2 for their targets, but the file was on neither branch nor on main (2026-12-05).
 - Cause: the audio-designer agent's first task was to write the standard; the combat pass kept the numbers in code and tests and cited the file it meant to write. No check reads a document a comment names.
 - Fix: the audio director wrote AUDIO_STANDARD.md from the numbers the two passes already test (no new targets except the summon row) and listed it in standards/README.md.
 - Prevention: when a change cites a document for its numbers, check the document exists in the same PR (git ls-tree on the branch). A doc that tests depend on gets committed before the code that cites it.
-- Related: L164, L029
+- Related: L170, L029
 - Evidence: git ls-tree on origin/main, origin/audio/combat-sfx and origin/audio/scene-ambience-music (no AUDIO_STANDARD.md); docs/sigilbound/standards/AUDIO_STANDARD.md

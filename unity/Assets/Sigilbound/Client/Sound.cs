@@ -4,9 +4,12 @@
 // as variants of one name and rotated without immediate repeats. A hit is two layers: the attacker's
 // weapon (hit_<family>) and the defender's armour (armour_<class>, from Core.HeroArmour): plate clangs
 // and rattles, mail jingles, leather slaps, cloth thuds. Each sound pans to where it happens on screen
-// (PlayAt / PanOf). Ambience, music, crossfades, ducking and positional scene loops live in Sound.Scene.cs.
+// (PlayAt / PanOf). Ambience, music, crossfades, the music/ambience duck and positional scene loops live in Sound.Scene.cs.
 // Volume sliders stay in the save (settings.sfxVol / musicVol, shared with the web save); music plays at
 // 0.55 of its slider, ambience at 0.6 of the effects slider (the shared mixer: docs/sigilbound/audio/MIXER.md).
+// Effects run through buses (Rules: voice and per-beat limits, priorities, pitch and volume jitter, the effects duck under
+// ultimates); the files are levelled to AUDIO_STANDARD by Tools~/audio/sfx_fix.py and measured into
+// Tools~/audio/sfx-loudness.csv, which Tests~/SfxLoudnessTests.cs checks.
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,7 +24,7 @@ namespace Sigilbound.Client
         // Sound name the code plays -> file in Resources/Audio. Tests~ checks every name exists.
         public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
-            ["hit"] = "hit", ["crit"] = "sfx_crit", ["kill"] = "sfx_kill", ["swing"] = "sfx_swing_blade", ["cast"] = "sfx_hit_magic",
+            ["hit"] = "sfx_hit_unarmed", ["crit"] = "sfx_crit", ["kill"] = "sfx_kill", ["swing"] = "sfx_swing_blade", ["cast"] = "sfx_hit_magic",
             ["heal"] = "sfx_heal", ["buff"] = "sfx_buff", ["victory"] = "level_up", ["coin"] = "coin",
             ["tap"] = "sfx_tap", ["confirm"] = "sfx_confirm", ["bigKill"] = "big_kill", ["hurt"] = "hurt", ["downed"] = "sfx_downed",
             ["legendary"] = "sfx_summon_legendary", ["epic"] = "sfx_summon_epic", ["rare"] = "sfx_summon_rare", ["reward"] = "sfx_reward",
@@ -37,6 +40,8 @@ namespace Sigilbound.Client
             ["hit_arrow"] = "sfx_hit_arrow", ["hit_shield"] = "sfx_hit_shield", ["hit_unarmed"] = "sfx_hit_unarmed", ["hit_magic"] = "sfx_hit_magic",
             ["armour_plate"] = "sfx_armour_plate", ["armour_mail"] = "sfx_armour_mail", ["armour_leather"] = "sfx_armour_leather", ["armour_cloth"] = "sfx_armour_cloth",
             ["cast_flame"] = "sfx_cast_flame", ["cast_gale"] = "sfx_cast_gale", ["cast_tide"] = "sfx_cast_tide", ["cast_light"] = "sfx_cast_light", ["cast_shadow"] = "sfx_cast_shadow",
+            // ultimate signatures, one per element (Tools~/audio/sfx_ult.py): a 0.45 s swell, a low bloom, the element's tail
+            ["ult_flame"] = "sfx_ult_flame", ["ult_gale"] = "sfx_ult_gale", ["ult_tide"] = "sfx_ult_tide", ["ult_light"] = "sfx_ult_light", ["ult_shadow"] = "sfx_ult_shadow",
             // boss lairs: the landmark set-pieces reacting to the fight (story scenes; Tools~/audio/make_lairs.py)
             ["lairBell"] = "sfx_lair_bell", ["lairWheel"] = "sfx_lair_wheel", ["lairPyre"] = "sfx_lair_pyre", ["lairBeam"] = "sfx_lair_beam",
             ["lairSnuff"] = "sfx_lair_snuff", ["lairThunder"] = "sfx_lair_thunder", ["lairChime"] = "sfx_lair_chime", ["lairDrip"] = "sfx_lair_drip", ["lairShard"] = "sfx_lair_shard",
@@ -138,12 +143,80 @@ namespace Sigilbound.Client
             Debug.Log($"SBPERF sound: {clips} effect clips loaded async over {frames} frames, {total:0} ms main thread in all (longest step {worst:0.0} ms, {worstCue})");
         }
 
+        // ---- the effects mix (combat pass 2026-12-04, owner: fights sounded like "pots and pans banging together") ----
+        // Every effect cue belongs to a bus. A bus has a fader, a voice limit (its oldest voice makes room), a per-beat limit
+        // (most cues of it started within one 40 ms beat: an area blow on five targets used to start five identical plate
+        // clangs, five weapon hits and five crit rings on one frame, 15 metal transients summing past full scale), a
+        // priority (who may take one of the 16 voices from whom when all are busy: a swing never steals a crit, a death or an
+        // ultimate), a minimum pitch jitter and a volume jitter (so a repeated hit is never the same sound twice), and how far
+        // it ducks under an ultimate. Cues starting in the same beat share their level (1/sqrt(n): the power sum stays put).
+        // Unity's AudioMixer needs an editor-made asset; this is the same routing in code, testable in Tests~ (SoundTests).
+        public enum Bus { Ui, Swing, Hit, Armour, Crit, Cast, Status, Death, Ult, Sting }
+        public struct BusRule
+        {
+            public float Gain, PitchJitter, VolJitter, Duck; public int Voices, PerBeat, Priority;
+            public BusRule(float gain, int voices, int perBeat, int priority, float pitchJitter, float volJitter, float duck)
+            { Gain = gain; Voices = voices; PerBeat = perBeat; Priority = priority; PitchJitter = pitchJitter; VolJitter = volJitter; Duck = duck; }
+        }
+        // Indexed by Bus. Duck: the bus's gain under an ultimate (1 = untouched; 0.56 = -5 dB, 0.71 = -3 dB).
+        public static readonly BusRule[] Rules =
+        {
+            new BusRule(1f,    2, 1, 5, 0.02f, 0f,    1f),     // Ui: taps, confirms, rewards, summons
+            new BusRule(0.9f,  3, 2, 2, 0.07f, 0.12f, 0.56f),  // Swing: whooshes, the arrow's flight
+            new BusRule(1f,    4, 3, 4, 0.06f, 0.12f, 0.71f),  // Hit: the weapon landing
+            new BusRule(0.8f,  3, 2, 3, 0.07f, 0.15f, 0.71f),  // Armour: the defender's answer (plate, mail, leather, cloth)
+            new BusRule(0.9f,  2, 1, 6, 0.04f, 0.1f,  1f),     // Crit: the accent layer
+            new BusRule(1f,    2, 2, 3, 0.05f, 0.1f,  0.56f),  // Cast: casters' wind-ups
+            new BusRule(0.9f,  3, 2, 2, 0.06f, 0.12f, 0.56f),  // Status: heal, buff, debuff, stun, poison, shield
+            new BusRule(1f,    3, 2, 7, 0.04f, 0.08f, 1f),     // Death: kill, downed
+            new BusRule(1f,    2, 1, 9, 0.02f, 0f,    1f),     // Ult: the element signatures
+            new BusRule(1f,    4, 2, 8, 0.04f, 0f,    1f),     // Sting: Titan, lair set-pieces, Hell's Puzzle
+        };
+        public const float BeatSec = 0.04f, DuckAttack = 0.06f, DuckRelease = 0.45f, MusicDuck = 0.4f;   // -8 dB: the listening-clip renderer's music duck (sfx_render.py); in the game the scene mixer's SceneAudioRules.DuckUltDb (-8 dB) does it
+        public static Bus BusOf(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return Bus.Ui;
+            if (name.StartsWith("ult_")) return Bus.Ult;
+            if (name.StartsWith("armour_")) return Bus.Armour;
+            if (name == "crit") return Bus.Crit;
+            if (name == "hit" || name.StartsWith("hit_")) return Bus.Hit;
+            if (name.StartsWith("swing") || name == "arrow" || name == "titanSwing") return Bus.Swing;
+            if (name.StartsWith("cast")) return Bus.Cast;
+            if (name == "kill" || name == "downed" || name == "hurt") return Bus.Death;
+            if (name == "heal" || name == "buff" || name == "debuff" || name == "stun" || name == "poison" || name == "shield") return Bus.Status;
+            if (name.StartsWith("titan") || name.StartsWith("lair") || name == "earthsplit" || name == "meteor" || name == "hellsPuzzle") return Bus.Sting;
+            return Bus.Ui;   // tap, confirm, reward, coin, bigKill, victory, the summon cues
+        }
+        Bus[] _voiceBus; float[] _voiceAt, _voiceEnd;
+        float _duck, _duckUntil;   // 0..1 how far the mix is ducked; held until _duckUntil (unscaled seconds)
+        public int Dropped { get; private set; }   // cues the per-beat or priority rules skipped (for the battle log)
+
         // play(name, { volume, rate, jitter }) from audio.js; pan -1 (left) .. 1 (right). A random variant,
-        // never the same one twice running.
+        // never the same one twice running; the bus rules above decide the voice and the level.
         public void Play(string name, float volume = 1, float rate = 1, float jitter = 0.06f, float pan = 0)
         {
             if (SfxVol <= 0 || name == null) return;
             var set = Clips(name); if (set.Length == 0) return;   // unknown cue or missing file: silence
+            var bus = BusOf(name); var rule = Rules[(int)bus];
+            float now = Time.unscaledTime;
+            if (_voiceBus == null || _voiceBus.Length != _sfx.Count) { _voiceBus = new Bus[_sfx.Count]; _voiceAt = new float[_sfx.Count]; _voiceEnd = new float[_sfx.Count]; }
+            int live = 0, beat = 0, oldest = -1, idle = -1, weakest = -1;
+            for (int v = 0; v < _sfx.Count; v++)
+            {
+                bool on = now < _voiceEnd[v];
+                if (!on) { if (idle < 0) idle = v; continue; }
+                if (_voiceBus[v] == bus)
+                {
+                    live++; if (now - _voiceAt[v] < BeatSec) beat++;
+                    if (oldest < 0 || _voiceAt[v] < _voiceAt[oldest]) oldest = v;
+                }
+                int pv = Rules[(int)_voiceBus[v]].Priority;
+                if (pv <= rule.Priority && (weakest < 0 || pv < Rules[(int)_voiceBus[weakest]].Priority
+                    || (pv == Rules[(int)_voiceBus[weakest]].Priority && _voiceAt[v] < _voiceAt[weakest]))) weakest = v;
+            }
+            if (beat >= rule.PerBeat) { Dropped++; return; }   // this beat already has enough of this sound
+            int slot = live >= rule.Voices ? oldest : idle >= 0 ? idle : weakest;
+            if (slot < 0) { Dropped++; return; }               // every voice is busy with something more important
             int i = 0;
             if (set.Length > 1)
             {
@@ -152,12 +225,35 @@ namespace Sigilbound.Client
                 if (last >= 0 && i >= last) i++;
             }
             _last[name] = i;
-            AudioSource src = null;
-            foreach (var a in _sfx) if (!a.isPlaying) { src = a; break; }
-            if (src == null) src = _sfx[Random.Range(0, _sfx.Count)];
-            src.pitch = rate * (1 + Random.Range(-1f, 1f) * jitter);
+            var src = _sfx[slot];
+            src.Stop();   // a stolen voice stops its old cue (it used to play on under the new one)
+            float j = jitter > 0 ? Mathf.Max(jitter, rule.PitchJitter) : 0;   // callers that ask for no jitter (roars, taps) keep none
+            src.pitch = rate * (1 + Random.Range(-1f, 1f) * j);
             src.panStereo = Mathf.Clamp(pan, -1f, 1f);
-            src.PlayOneShot(set[i], volume * SfxVol);
+            src.volume = Mathf.Lerp(1f, rule.Duck, _duck);
+            float vj = rule.VolJitter > 0 ? Random.Range(1f - rule.VolJitter, 1f) : 1f;
+            src.PlayOneShot(set[i], volume * SfxVol * rule.Gain * vj / Mathf.Sqrt(1 + beat));
+            _voiceBus[slot] = bus; _voiceAt[slot] = now; _voiceEnd[slot] = now + set[i].length / Mathf.Max(0.1f, Mathf.Abs(src.pitch));
+        }
+        // An ultimate: the element's signature, and the rest of the mix steps back under it (music and ambience -8 dB, swings,
+        // casts and statuses -5 dB, hits and armour -3 dB; crits, deaths and stings untouched) for most of its length.
+        public void Ult(Element el, float pan = 0)
+        {
+            string name = "ult_" + el.ToString().ToLowerInvariant();
+            var set = Clips(name); if (set.Length == 0) return;
+            Duck(set[0].length * 0.6f);
+            Play(name, UltVolume, 1, 0.02f, pan * 0.5f);   // big moments sit near the centre; 0.7 leaves the contact's hits room
+        }
+        public void Duck(float seconds) => _duckUntil = Mathf.Max(_duckUntil, Time.unscaledTime + seconds);
+        void UpdateDuck()
+        {
+            float target = Time.unscaledTime < _duckUntil ? 1f : 0f;
+            float rate = Time.unscaledDeltaTime / (target > _duck ? DuckAttack : DuckRelease);
+            _duck = Mathf.MoveTowards(_duck, target, rate);
+            if (_voiceBus != null)
+                for (int v = 0; v < _sfx.Count; v++) _sfx[v].volume = Mathf.Lerp(1f, Rules[(int)_voiceBus[v]].Duck, _duck);
+            // Music, beds and the sting are ducked by the scene mixer (Sound.Scene.cs LateUpdate: the held Duck(db, s) that
+            // BattleController asks for under an ultimate, and the combat-voice duck); this one ducks the effect buses only.
         }
         // Where a sound happens on screen: the camera's view of the point, mapped to a stereo position
         // (kept inside +-0.85 so nothing vanishes from one ear).
@@ -203,12 +299,16 @@ namespace Sigilbound.Client
         };
         public static ArmourClass ArmourOf(Unit u) => u == null ? ArmourClass.Leather : u.Titan ? ArmourClass.Plate : HeroArmour.Of(u.Template?.Id, u.Template?.Role ?? Role.Attack);
         public void Swing(WeaponFamily f, float volume = 0.6f, float pan = 0) => Play(f == WeaponFamily.Caster || f == WeaponFamily.Support ? "hit_magic" : "swing_" + Fam(f), volume, 1, 0.06f, pan);
+        public static readonly float[] HitLayer = { 0.6f, 0.75f }, ArmourLayer = { 0.45f, 0.6f };   // { normal, crit }
+        public const float CritLayer = 0.4f, UltVolume = 0.7f;
         // A blow landing: the weapon's impact plus the defender's armour answering it. rate < 1 for huge bodies.
         public void Hit(WeaponFamily f, bool crit, ArmourClass armour = ArmourClass.Leather, float pan = 0, float rate = 1)
         {
-            Play(f == WeaponFamily.Bow ? "hit_arrow" : "hit_" + Fam(f), crit ? 1f : 0.8f, rate, 0.06f, pan);
-            Play("armour_" + Arm(armour), (crit ? 1f : 0.85f) * ArmourWeight(f), rate, 0.05f, pan);
-            if (crit) Play("crit", 0.6f, 1, 0.05f, pan);
+            // The three layers share one blow's headroom (2026-12-04): at the old 1.0 / 1.0 / 0.6 a heavy crit on plate summed
+            // three -1 dBTP transients to about +5 dBFS and clipped on its own (Tools~/audio/sfx_render.py measures the mix).
+            Play(f == WeaponFamily.Bow ? "hit_arrow" : "hit_" + Fam(f), crit ? HitLayer[1] : HitLayer[0], rate, 0.06f, pan);
+            Play("armour_" + Arm(armour), (crit ? ArmourLayer[1] : ArmourLayer[0]) * ArmourWeight(f), rate, 0.05f, pan);
+            if (crit) Play("crit", CritLayer, 1, 0.05f, pan);
         }
         public void Cast(Element el, float volume = 0.6f, float pan = 0) => Play("cast_" + el.ToString().ToLowerInvariant(), volume, 1, 0.06f, pan);
         public void Status(FxType fx, float pan = 0)

@@ -152,6 +152,7 @@ namespace Sigilbound.Client
         float _nextHome;
         void Update()
         {
+            UpdateDuck();   // the effect buses' duck under an ultimate (Sound.cs Rules)
             if (!_inBattle && _app != null && _app.Screen != ScreenId.Battle && _track != MenuTrack && _track != null) Music(MenuTrack);
             // Home's bed follows the real time of day (re-checked every 10 s); other menus are quiet under their music
             if (_inBattle || _app == null || Time.unscaledTime < _nextHome) return;

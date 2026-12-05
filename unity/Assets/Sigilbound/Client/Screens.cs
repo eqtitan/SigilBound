@@ -655,7 +655,7 @@ namespace Sigilbound.Client
             if (res.Count == 0) { Toast("Not enough shards."); return; }
             Save();
             var best = res.Max(h => Hero(h.id).Rarity);
-            // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L164).
+            // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L170).
             Sound.I?.Reveal(best);
             Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), Palette.Rarity(best), true);
             if (best >= Rarity.Epic) Vfx.I.Shake(0.15f);

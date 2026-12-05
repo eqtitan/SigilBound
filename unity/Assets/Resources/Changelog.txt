@@ -10,6 +10,12 @@ new: Every rarity has its own summon fanfare, from a soft harp lift for a Common
 new: Awakening Ashmira, the Mythical hero, has a fanfare of its own: embers on a dark chord that lifts into a bright one.
 change: A 10-pull plays only its best hero's fanfare, and the music steps back under the big ones.
 
+## 2026-12-04 | Cleaner battle sound
+fix: Hits, crits and armour no longer clang like pots and pans: the ringing metal is gone and nothing clips any more.
+change: Hammers and other heavy weapons now hit louder than daggers.
+change: Big moments stay clear: fewer identical sounds play at once, and a crit, a defeat or an ultimate is never cut off.
+new: Every ultimate has its own sound for its element (Flame, Tide, Gale, Light, Shadow), and the rest of the battle quietens under it.
+
 ## 2026-12-04 | Softer, richer scene sound
 change: Music and ambience are levelled and less harsh; the battle theme is no longer louder than everything else.
 new: Every land has its own ambience now: harbour creaks, singing glass, crystal caves, moors, fens and mountain wind.

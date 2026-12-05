@@ -76,6 +76,21 @@ from the shipped CC0 beds above (the Ciallo-Reader CC0 field recordings as mixed
 samples). `music_battle.ogg` remains "Battle Theme A" by cynicmusic (CC0), only re-levelled. The project music stays
 project music.
 
+## Combat and effects pass (2026-12-04, `unity/Tools~/audio/sfx_fix.py`, `sfx_ult.py`)
+
+The owner heard the fights as "pots and pans banging together". The combat and effects files above (hits, armour,
+crits, swings, casts, statuses, deaths, UI and rewards, and the true peak of the Titan and lair set-pieces) were
+re-processed from the files as they stood at main 872d6aaf by `sfx_fix.py`: the ringing plate and bell partials
+notched after the strike, the 2-5 kHz clang band turned down on the metal layers, shorter armour and crit tails,
+mono for the short one-shots, levels to `docs/sigilbound/standards/AUDIO_STANDARD.md` and a true-peak limiter. No new
+outside material: the same CC0 sources, the same credit rows. `hit.ogg` was dropped (the "hit" cue plays the
+`sfx_hit_unarmed` set).
+
+The ultimate signatures `sfx_ult_flame`, `sfx_ult_tide`, `sfx_ult_gale`, `sfx_ult_light` and `sfx_ult_shadow` are
+synthesized from scratch by `sfx_ult.py` (numpy and scipy noise, sines, saws and filters, encoded with libsndfile):
+no samples, no third-party material; they belong to the project. Measurements of every shipped file:
+`unity/Tools~/audio/sfx-loudness.csv` (checked by `Tests~/SfxLoudnessTests.cs`).
+
 ## Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`)
 
 `sfx_reveal_common`, `sfx_reveal_rare`, `sfx_reveal_epic`, `sfx_reveal_legendary` and `sfx_reveal_mythical` are
@@ -90,7 +105,6 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | Files | Section | Credit |
 |---|---|---|
 | `Resources/Audio/coin.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
-| `Resources/Audio/hit.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
 | `Resources/Audio/hurt.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
 | `Resources/Audio/big_kill.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
 | `Resources/Audio/level_up.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
@@ -126,3 +140,4 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_summon_*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_reveal_*.ogg` | Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_ult_*.ogg` | Combat and effects pass (2026-12-04, `unity/Tools~/audio/sfx_fix.py`, `sfx_ult.py`) | Sigilbound (project music and sound) |
