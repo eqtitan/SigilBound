@@ -50,7 +50,7 @@ What this says, plainly:
 From the trim team's root-cause work: render the untrimmed and the trimmed model with the same framing, and count 3x3
 blocks where a different piece of the model is now in front AND the brightness changed by more than 35. It looks for a
 layer underneath poking through, which is what the trim damage turned out to be. Flag rule (theirs, fixed before this
-scoring): worst view over 10 blocks. The numbers are from their sweep of every hero at the old trims (shared notes,
+scoring): worst view of 10 blocks or more. The numbers are from their sweep of every hero at the old trims (shared notes,
 trim-sheets/rootcause); they were not re-run here, so there is no run time yet, and it is not in the tool.
 
 | cases | catches | false alarms |
@@ -59,7 +59,7 @@ trim-sheets/rootcause); they were not re-run here, so there is no run time yet, 
 | unseen cases only (reviewed from behind; 8 controls count as clean) | 5 of 6 | 4 of 21 |
 | gates today, same unseen cases | 0 of 6 | 0 of 21 |
 
-- **Catches:** Quill at 14.7k (64), Corvan (150), Grimsby (197), Ivo (81), Wynn (122), Rowan (82), Kaito (11, only just).
+- **Catches:** Quill at 14.7k (64), Corvan (150), Grimsby (197), Ivo (81), Wynn (122), Rowan (82), Kaito (11, only just; with the layer lock Rowan drops to 3 and Kaito to 0).
   **Misses** Merrit (0: his damage shows in poses the sweep does not render). Dulcie has no number.
 - **False alarms** on the unseen cases: Kasimir (365), Pernille (128), Juno (109: her veil holes are in both builds),
   Clover (34). On first-round cases: Hettie (441), Nerys (106), Agathe (84), Aurelia (49), Lyra (41). Several of those
