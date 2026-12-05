@@ -110,11 +110,13 @@ def args():
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
     ap.add_argument("--tint", action="append", default=[], help="ITEM=R,G,B rigid item: keep its texture's shading, take this colour (median) - the body armour's own colour, measured from the body texels")
     ap.add_argument("--tint-max", type=float, default=2.2, help="--tint: brightest texel at most this times the target (Silas's key: a pale disc filling its ring read as a mirror)")
+    ap.add_argument("--dark-back", action="append", default=[], help="ITEM=R,G,B shield: the faces looking toward the arm take this flat colour (a hollow back copied the front's relief)")
     ap.add_argument("--rev", action="append", default=[], help="ITEM shoulder_l/_r: the pauldron's cap is the other end of its long axis (the geometric guess was wrong)")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
     a.tint = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.tint)}
+    a.dark_back = dict(t.split("=", 1) for t in a.dark_back)
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
     a.planar = dict(x.split("=", 1) for x in a.planar); a.planar_flip = set(a.planar_flip)
     return a
@@ -1439,6 +1441,17 @@ def main():
             o.matrix_world = M @ o.matrix_world
             bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+            if sock == "shield" and key in a.dark_back:
+                # --dark-back ITEM (Silas, 2026-12-05): the faces looking toward the arm take a flat dark steel swatch; image-to-3D
+                # gives a shield a hollow back that copies the front's pale relief, and from behind it read as an open shell
+                col_ = tuple(int(x) for x in a.dark_back[key].split(","))
+                atlas.paste(Image.new("RGB", (40, 40), col_), (sx0 + 4, sy0 + sw - 44))
+                su_, sv_ = (sx0 + 24) / AW, 1 - (sy0 + sw - 24) / H; uvl_ = o.data.uv_layers.active; nb_ = 0
+                for poly in o.data.polygons:
+                    if poly.normal.dot(out) < -0.3:
+                        for li in poly.loop_indices: uvl_.data[li].uv = (su_, sv_)
+                        nb_ += 1
+                print(f"[acc] {key}: {nb_} back faces of the shield painted {col_}")
             if form:
                 swap = "acc_" + form
                 bpy.context.view_layer.objects.active = arm
