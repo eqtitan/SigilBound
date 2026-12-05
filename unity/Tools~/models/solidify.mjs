@@ -74,28 +74,47 @@ for (const [name, exts] of [["albedo", ["jpg", "png"]], ["glow", ["png", "jpg"]]
   for (let i = 0; i < P.length; i += 3) for (let c = 0; c < 3; c++) { if (P[i + c] < mn[c]) mn[c] = P[i + c]; if (P[i + c] > mx[c]) mx[c] = P[i + c]; }
   const v = voxel, pad = 2, n = [0, 1, 2].map((c) => Math.ceil((mx[c] - mn[c]) / v) + 2 * pad), [nx, ny, nz] = n, N = nx * ny * nz;
   const S = new Uint8Array(N), at = (x, y, z) => (z * ny + y) * nx + x;
-  const put = (p) => { const x = Math.floor((p[0] - mn[0]) / v) + pad, y = Math.floor((p[1] - mn[1]) / v) + pad, z = Math.floor((p[2] - mn[2]) / v) + pad; S[at(x, y, z)] = 1; };
+  // limb of each surface voxel: 1 left leg, 2 right leg, 3 left arm, 4 right arm, 5 anything else. The fill must never
+  // sit BETWEEN two limbs that share no joint (Kharra's first review: a sheet between her thighs under the loincloth)
+  const G = new Uint8Array(N);
+  const jn = doc.getRoot().listSkins()[0].listJoints().map((n) => n.getName());
+  const limb = (name) => { const L = /_l$/.test(name), R = /_r$/.test(name); if (/^(thigh|calf|foot|ball|meta)/.test(name)) return L ? 1 : R ? 2 : 5; if (/^(upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)/.test(name)) return L ? 3 : R ? 4 : 5; return 5; };
+  const jl = jn.map(limb);
+  const limbOf = (vtx) => { let b = 0; for (let q = 1; q < 4; q++) if (W[vtx * 4 + q] > W[vtx * 4 + b]) b = q; return jl[J[vtx * 4 + b]] || 5; };
+  let curG = 5;
+  const put = (p) => { const x = Math.floor((p[0] - mn[0]) / v) + pad, y = Math.floor((p[1] - mn[1]) / v) + pad, z = Math.floor((p[2] - mn[2]) / v) + pad; const k = at(x, y, z); S[k] = 1; G[k] = curG; };
   for (let t = 0; t < I.length; t += 3) {
+    curG = limbOf(I[t]);
     const a = [P[I[t] * 3], P[I[t] * 3 + 1], P[I[t] * 3 + 2]], b = [P[I[t + 1] * 3], P[I[t + 1] * 3 + 1], P[I[t + 1] * 3 + 2]], c = [P[I[t + 2] * 3], P[I[t + 2] * 3 + 1], P[I[t + 2] * 3 + 2]];
     const L = Math.max(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]));
     const k = Math.max(1, Math.ceil(L / (v * 0.45)));
     for (let i = 0; i <= k; i++) for (let j = 0; j <= k - i; j++) { const u = i / k, w = j / k, q = 1 - u - w; put([a[0] * q + b[0] * u + c[0] * w, a[1] * q + b[1] * u + c[1] * w, a[2] * q + b[2] * u + c[2] * w]); }
   }
-  const count = new Uint8Array(N), dist = new Uint8Array(N), VOTE = +(opt("--vote") || 23);
+  const count = new Uint8Array(N), dist = new Uint8Array(N), lab = new Uint8Array(N), VOTE = +(opt("--vote") || 23);
+  const seen = [0, 1, 2, 3, 4].map(() => new Uint8Array(N));   // per voxel: rays that met limb 1..4
   for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     if (!dx && !dy && !dz) continue;
     const R = Math.min(250, Math.round(0.6 / v / Math.hypot(dx, dy, dz)));
-    dist.fill(0);
+    dist.fill(0); lab.fill(0);
     for (let zi = 0; zi < nz; zi++) { const z = dz > 0 ? nz - 1 - zi : zi, z2 = z + dz; if (z2 < 0 || z2 >= nz) continue;
       for (let yi = 0; yi < ny; yi++) { const y = dy > 0 ? ny - 1 - yi : yi, y2 = y + dy; if (y2 < 0 || y2 >= ny) continue;
         for (let xi = 0; xi < nx; xi++) { const x = dx > 0 ? nx - 1 - xi : xi, x2 = x + dx; if (x2 < 0 || x2 >= nx) continue;
           const q = at(x2, y2, z2), p = at(x, y, z);
           const d = S[q] ? 1 : dist[q] ? dist[q] + 1 : 0;
-          if (d && d <= R) { dist[p] = d; count[p]++; }
+          if (d && d <= R) { dist[p] = d; count[p]++; const g = S[q] ? G[q] : lab[q]; lab[p] = g; if (g < 5) seen[g][p]++; }
         } } }
   }
   const inside = new Uint8Array(N); let ni = 0;
-  for (let p = 0; p < N; p++) if (!S[p] && count[p] >= VOTE) inside[p] = 1;
+  let between = 0;
+  for (let p = 0; p < N; p++) if (!S[p] && count[p] >= VOTE) {
+    // Inside a limb every ray meets that limb's own skin first. A voxel that sees a limb AND a good share of anything
+    // else (the other leg, the torso, the cape) is the space between them: left empty, so no sheet joins an arm to the
+    // body (all three first P0 reviews failed on such sheets). Six other rays are allowed for the inside of a joint.
+    let gap = false; for (let g = 1; g <= 4; g++) if (seen[g][p] >= 3 && count[p] - seen[g][p] >= 6) gap = true;
+    if (gap) { between++; continue; }
+    inside[p] = 1;
+  }
+  console.log(`  ${between} enclosed voxels left empty (between a limb and another part)`);
   // keep only voxels with no empty neighbour (one voxel under the surface), then emit the faces that border non-fill
   const nb = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const keep = new Uint8Array(N);

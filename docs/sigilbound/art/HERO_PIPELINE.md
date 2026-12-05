@@ -93,6 +93,22 @@ exactly); (b) if the reviewer still fails it (shape wrong, parts fused that must
 concept or portrait through the art pipeline (Gemini or fal image, TRELLIS, rig), then P0. Route (b) spends generation
 credit and is coordinated with the remodel agents so no hero is rebuilt twice.
 
+**Portrait match (P0, P1 and P4 gates; owner rule 2026-12-05):** every hero's 3D model must match its portrait card
+(`unity/Assets/Resources/Portraits/portrait_<id>.jpg`): hair, headwear, colours, props and build. The reviewer is given
+the portrait and compares the model to it. A mismatch is a fault, rebuilt through the regeneration queue (route a
+cannot fix it, since the hero's own mesh carries the mismatch: route b). Known mismatches: fabian, wynn, pike, azura,
+silas; kettle and mira are checked on their incoming remodels by the remodel session.
+
+**Generation budget (route b):** the lead relayed the owner's approval of up to 10 US dollars in total for the rebuild
+list, retries and separate parts included. Every report carries the running spend; stop and tell the lead before 8
+dollars. Spend so far: 0.
+
+**What route (a) can and cannot do (first three reviews, 2026-12-05):** P0 on a hero's own mesh makes it watertight,
+in band and less stretched, and it keeps the face and props. It cannot invent paint for surfaces the generator never
+made: large unseen areas come out blurred or blotchy and fail checklist item 3. It also cannot separate parts the
+source fused, or add what the model lacks against its portrait or canon. A hero whose unseen share is large (about a
+third of the texels or more from inpaint) goes straight to route (b).
+
 **Seam criterion (P0, P1 and P4 gates):** no visible texture or geometry seam at the hero-page close-up or in battle:
 no UV island edge showing, no line where a patch meets the original, no colour jump, no normal-map break, no
 centre-back head seam. The reviewer judges it on the renders.
@@ -134,7 +150,8 @@ Reviewer checklist (each item names its frame):
 5. Silhouette unchanged apart from the closed areas: no bulges, spikes, or a patch standing proud of the body.
 6. Nothing in an AFTER cell is worse than its BEFORE cell.
 7. No seam: no island edge, patch line, colour jump or shading break anywhere on the body (seam criterion, P0).
-8. The hero is still the same character: silhouette, palette, face and weapon match BEFORE and the portrait.
+8. The hero is still the same character: silhouette, palette, face and weapon match BEFORE.
+9. Portrait match: hair, headwear, colours, props and build match the hero's portrait card (portrait rule, P0).
 Also required: `node tear_check.mjs HERO` is within its line, or the line is re-set after the reviewer looked at the
 frames (L122, L137). The model stays under the 25k LOD0 triangle budget (MODEL_STANDARD).
 
@@ -185,8 +202,9 @@ only its own rows. As of 2026-12-05:
 - **hero-solids** (this pipeline's owner): the P0 tools and the proof heroes odo, kharra and saskia; dunstan after
   aaa/brega-shield merges.
 - **regen-a**: perpetua, benedict, obrecht, lazlo, vorgrim, corran, morvoren, nyssa, wystan (odd places of the
-  worst-first list).
-- **regen-b**: rook, hartwin, nell, wendel, brannoc, neve, aurex, gloam, jasper (even places).
+  worst-first list), and the portrait mismatches fabian, wynn, azura.
+- **regen-b**: rook, hartwin, nell, wendel, brannoc, neve, aurex, gloam, jasper (even places), and the portrait
+  mismatches pike, silas.
 - **remodel-programme**: wenna, lune, the G1 gowns (aurelia, hilde, imogen, liora, lyra), the Titan, and any of its own
   shipped remodels that fail the check (nettle, holt, barley, hask, pell, ysolde, wren, kettle, mira).
 - **Hands off until they merge:** marrow, fennick, astrid, caspian (aaa/remodel-r1), brega, dunstan (aaa/brega-shield),
@@ -204,7 +222,7 @@ Legendary 19-24k, Mythical 24-30k): decimate in the same pass, then re-run solid
 | Batch | Heroes | Branch | Sheet |
 |---|---|---|---|
 | P1-S0 | odo | claude/hero-solids-1c4b62 | docs/sigilbound/art/p1/odo_p1_before_after.jpg (third pass, FAIL) |
-| P0-R0 | odo (then kharra, saskia) | claude/hero-solids-1c4b62 | run 6, scratch only, in independent review: odo 15.8k -> 11.6k triangles, see-through 17.6 % -> 0.02 %, tear area 12.4k -> 3.4k; kharra 8.4k -> 23.3k, 16.8 % -> 0.02 %, tear area 1.0k -> 1.8k (over her line), seam check over on patch seams; saskia 11.3k -> 18.4k, 13.4 % -> 0.00 %, tear area 10.2k -> 5.4k |
+| P0-R0 | odo, kharra, saskia (route a: P0 on the hero's own mesh) | claude/hero-solids-1c4b62, scratch only | 2026-12-05: all three FAILED their independent Fable review (sheets with motion strips). Numbers passed: see-through 13-18 % -> under 0.1 % in the idle, in band, Odo's tear area 12.4k -> 3.1k. Reviewers' faults: sheets between an arm and the body or between the thighs (fill rule tightened after the review, not re-reviewed), blotchy or blurred repaint on surfaces the source never had (Odo's arms and shoulder, Kharra's cape inside), a grey slab carried over on Kharra, loose shards on Saskia, about 1 % specks left in some motion frames. Kharra's model also has no crown or beard, against canon. |
 | P1-S1 | perpetua nettle kharra rook | (filled offline, not committed) | superseded: these go through P0 |
 
 ### Odo's three reviews (2026-12-05) and the open blockers
