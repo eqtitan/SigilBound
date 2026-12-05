@@ -2,8 +2,10 @@
 
 The single source for the world: regions, places, factions, peoples, elements and the timeline. Everything players
 read (chapter lines, the Act II intro, dungeon and Orchard text, the Titan's moves) and every hero story in
-`docs/sigilbound/concepts/` must agree with it. Tests~ `LoreTests` reads the **Names index** at the bottom and warns
-when a chapter line or hero story names a place, faction or people that is not listed (WARN mode, story audit 2026-12-03).
+`docs/sigilbound/concepts/` must agree with it. Tests~ `LoreTests` reads the **Names index** at the bottom and fails
+when a chapter line or hero story names a place, faction or people that is not listed (a check since 2026-12-05; WARN
+mode after the story audit of 2026-12-03). One page per region and faction: [lore/](lore/README.md). Open decisions,
+ranked: [FIX_LIST.md](FIX_LIST.md).
 
 Owner: the creative director. A new place, faction or people is added here **first**, in the same PR as the text that
 names it. Open questions waiting on the owner are marked **(proposal)**; they are not canon until approved.
@@ -122,6 +124,9 @@ why it is a daily boss with limited tries and damage tiers. Its element changes 
 heart-fire drinks whichever shard-wind blows that day")**. Heroes tied to it: Kharra Titanborn, Cinder Vale (Titan's Scar),
 Ilsabet Cometheart, Vorgrim Ashscale.
 
+Text rules for the Titan: it is "the Titan" or "Kharvok", never Hollow; it is beaten back, never slain (audit C-17);
+its moves are described from the player's side, so its targets are "your team" or "one hero" (audit M-07).
+
 ## 8. The Mythical tier and Ashmira
 
 Mythical heroes are **grown, not summoned**: no shard can call them; they ripen from Mythical Seeds in the Ember
@@ -129,7 +134,23 @@ Orchard. **Ashmira Emberseed** (Flame) is the first. Her two forms, Orchard Ward
 an ember tree: the slow fire that ripens fruit and the open blaze. Owner decision 2026-12-03: keep the tier name and the
 forms and make them ours through this story. Full hook: [ORCHARD_HOOK.md](ORCHARD_HOOK.md).
 
-## 9. House style for story text
+## 9. Login calendar milestone heroes
+
+The login calendar (retention stage R2, `docs/sigilbound/design/RETENTION.md` decision D1) gives five heroes on fixed
+logged-in days. They are ordinary roster heroes, so their canon is their own story; nothing about the calendar changes it.
+Calendar text may call a milestone hero by name, rarity, element and role, plus at most the one-line identity below
+(proposal K-01 in FIX_LIST.md until the owner approves banner lines). Tests~ `LoreTests` checks this list against the
+roster and, once R2 is merged, against `Calendar.Milestones`.
+
+| Day | Hero | Identity (from their story) |
+|---|---|---|
+| 7 | Selene Tidewhisper | a moon-priestess of the tides |
+| 30 | Lucan Brightshield | paladin of the Sunken Cathedral (the cathedral sisters) |
+| 60 | Seraphine of the Seventh Bell | the bell-saint |
+| 90 | Ulfgar Stormwall | high king of the Stormcrown clans |
+| 120 | Azura Deepstar | bearer of the Tide shard (a Sigil Bearer) |
+
+## 10. House style for story text
 
 - Present tense for chapter lines; two short sentences, a third only for a call to action ("End it here.").
 - Name places as listed here, with "the" where the chapter has it ("The Black Fens", "Saltreach Harbor").
@@ -179,7 +200,7 @@ element word is known; anything else capitalized mid-sentence in a chapter line 
 - place: Storm Coast
 - place: Pyre
 - faction: Hollow
-- faction: Hollow King
+- term: Hollow King
 - faction: Usurper
 - faction: Sigil Bearers
 - faction: Pyre guard
@@ -190,6 +211,14 @@ element word is known; anything else capitalized mid-sentence in a chapter line 
 - faction: roadwardens
 - faction: Stormcrown clans
 - faction: harbour guard
+- faction: fire-watch
+- faction: dawn watch
+- faction: barrow-folk
+- milestone: 7 selene
+- milestone: 30 lucan
+- milestone: 60 seraphine
+- milestone: 90 ulfgar
+- milestone: 120 azura
 - people: gnome
 - people: elf
 - people: dryad

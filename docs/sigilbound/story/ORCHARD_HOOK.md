@@ -1,6 +1,6 @@
 # The Ember Orchard and the Mythical tier: story hook (proposal for the owner)
 
-Status: **proposal, 2026-12-03.** Nothing here is in the game yet. It answers two questions the game leaves open: why
+Status: **proposal, 2026-12-03; campaign placement after 14-6 and option C added 2026-12-05.** Nothing here is in the game yet. It answers two questions the game leaves open: why
 the Orchard is secret, and who Ashmira is. It also gives the Mythical tier a meaning that is Sigilbound's own (owner
 decision 2026-12-03: keep the tier name and the two forms, and own them through the story; audit O-01).
 Canon it builds on: [LORE_BIBLE.md](LORE_BIBLE.md) sections 2, 4 and 6.
@@ -54,15 +54,57 @@ at its heart; the horns and tail are the Titan's mark. The Orchard is secret bec
 **Pros:** ties the daily Titan to the story. **Cons:** makes the Titan a villain with a purpose (today it is a force
 of nature), and the Seeds and "never summoned" are less clearly explained.
 
-## Text proposals (house style; only if the owner approves hook A)
-| Where | Today | Proposal |
+
+## Option C: keep it light
+No backstory. Today's text stays, with one fix: "awaken" becomes "grow" so the Mythical rule (grown, not summoned) reads
+the same everywhere. **Pros:** no new canon to keep consistent. **Cons:** Ashmira stays a hero without a story (K-02 in
+FIX_LIST.md), and the hundred stages after the campaign tell no story at all.
+
+## Written into the campaign after 14-6 (hook A)
+The hook is told in five beats, in the order a player meets them. Each line is short and in house style: present tense,
+plain and warm. Every name in them is already in the bible, so LoreTests passes as they are. The grove lines need a
+small client change: a name on each grove card ("Grove 4 · The Small Names") and one line in the open grove panel.
+Everything else replaces existing text.
+
+| Beat | Where (today's code) | Text (player-facing) |
 |---|---|---|
-| "A secret path opens" pop-up (`OrchardScreen.cs`) | "Past the Ember Groves the fire has made an orchard of its own. Win its 100 stages: each first win gives a Mythical Seed, and 100 Seeds awaken a hero no shard can summon." | "Past the Ember Groves, a fire that never consumes has hidden an orchard. Win its 100 stages: each first win frees a Mythical Seed, and 100 Seeds grow back a hero no shard can summon." |
-| Orchard header (`OrchardScreen.cs`) | "A secret grove past the Ember Groves. Each stage's first win gives a Mythical Seed; 100 Seeds awaken Ashmira Emberseed, a Mythical hero no shard can summon." | "The Orchard keeps the names the Hollow took. Each stage's first win frees a Mythical Seed; 100 Seeds awaken Ashmira Emberseed, its lost warden." |
-| Ashmira's story (concept data, future hero page) | none | "The Orchard's warden gave her own name to hide it from the Hollow. A hundred kept seeds remember her back." |
-| Mythical tier, one line (Codex popup) | "Earned in the Ember Orchard, never summoned." | Keep (it already says the rule); hook A gives it its reason. |
+| 1. The path opens | The "A secret path opens" pop-up after winning 14-6 (`OrchardScreen.cs`) | "Past the Ember Groves, a fire that never consumes has hidden an orchard. Win its 100 stages: each first win frees a Mythical Seed, and 100 Seeds grow back a hero no shard can summon." |
+| 2. The Orchard | Orchard header (`OrchardScreen.cs`) | "The Orchard keeps the names the Hollow took. Each stage's first win frees a Mythical Seed; 100 Seeds awaken Ashmira Emberseed, its lost warden." |
+| 3. Ten groves | Grove card name, plus a line in the open grove (new) | the ten lines below |
+| 4. The awakening | The awaken pop-up (`AwakenMythical`) | "Ashmira Emberseed wakes in the Orchard she hid. She gave her name to keep it safe; a hundred kept seeds gave it back." |
+| 5. Her story | Ashmira's story (concept data, the hero page) | "The Orchard's warden gave her own name to hide it from the Hollow. A hundred kept seeds remember her back." |
+
+The ten groves reveal the hook slowly. Nothing is explained up front, and the player learns her name in the last grove:
+
+| Grove | Name | Line |
+|---|---|---|
+| 1 | The Gate | The fire parts for you and closes behind. Red fruit hangs in the smoke, warm as a held hand. |
+| 2 | The Testing Trees | The Orchard's own fire tries every stranger. Win, and a seed splits open with a whisper, like a name said in sleep. |
+| 3 | The Smoke Edge | Hollow scratch at the edge of the trees, drawn by the opening. They cannot see the Orchard; they only smell what it keeps. |
+| 4 | The Small Names | Here the seeds are tiny: a child's name, a shepherd's, a dog's. The Orchard keeps them all the same. |
+| 5 | The Old Crowns | Older trees, older names. Some of them were crowned once, before the Hollow emptied them. |
+| 6 | The Scratched Tree | One tree has no fruit at all. A single word was carved in its bark, then carved out again. |
+| 7 | The Watch Wall | The dawn watch stands just outside these trees and has never once looked in. Three hundred years is a long time to guard a door you cannot see. |
+| 8 | The Returning | A few seeds glow brighter than the rest. Their names were remembered, and their owners came back for them. |
+| 9 | The Heart | The trees lean inward, toward a gap in the fire shaped like a woman. It has been waiting a long time. |
+| 10 | The Warden's Grove | The last seeds are hers. Win them, and the Orchard can say her name again: Ashmira. |
+
+Grove 6 points to beat 5: the word carved out is her name. Grove 8 leaves room for later content (a Hollow-turned hero
+finding their own seed) without promising it.
+
+**Hook B instead:** the same five beats, using the Titan. Beat 1 becomes "a spark from the Titan's heart took root past
+the Ember Groves". The groves follow the spark from Ashgrave to the west. Beat 4 is "the Titan's lost ember wakes". Lines
+are drafted only if the owner picks B.
+
+## What the hook fixes, and what it doesn't change
+- It answers "why secret" (the Hollow can't see named things), "why Seeds" (each one is a kept name), "why never
+  summoned" (she isn't out there to call), and "why two forms" (slow fire and open blaze).
+- Lucan (day-30 calendar hero), the other milestone heroes and the Titan are untouched. The hook names none of them, and
+  hook A keeps the Titan a force of nature. The bible's rules still hold, and LoreTests checks them.
+- The Mythical rule for later: every Mythical hero is grown from a place that kept them, never summoned (owner decision 3).
 
 ## Decisions for the owner
-1. Hook A (recommended), hook B, or neither for now.
-2. If A: approve the three text lines above (a small PR with a What's New "change:" line), or keep today's text.
+1. Hook A (recommended), hook B, or option C.
+2. If A: approve beats 1, 2, 4 and 5 (text only, a What's New "change:" line), and whether to build beat 3, the grove
+   names and lines (a small client change).
 3. Whether the next Mythical hero, when there is one, follows the same rule (grown from a kept place, never summoned).
