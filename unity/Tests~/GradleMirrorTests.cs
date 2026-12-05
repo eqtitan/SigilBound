@@ -1,9 +1,9 @@
-// The Maven Central mirror in Android builds (Core/GradleMirror.cs, Editor/AndroidMavenMirror.cs; L179): the mirror goes
+// The Maven Central mirror in Android builds (Editor/GradleMirror.cs, Editor/AndroidMavenMirror.cs; L179): the mirror goes
 // first in every repositories block of the Gradle files Unity 6 generates, nothing else changes, and a second pass is a no-op.
 using System;
 using System.IO;
 using System.Linq;
-using Sigilbound.Core;
+using Sigilbound.EditorTools;
 
 static class GradleMirrorTests
 {
@@ -55,7 +55,8 @@ dependencyResolutionManagement {
             if (File.Exists(Path.Combine(dir, ".github", "workflows", "sigilbound-unity.yml"))) repo = dir;
         if (repo == null) { check(true, "gradle mirror: repo not here (hook check skipped)"); return; }
         string hook = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Editor", "AndroidMavenMirror.cs"));
-        check(hook.Contains(": IPostGenerateGradleAndroidProject") && hook.Contains("GradleMirror.Patch(") && hook.Contains("Directory.GetParent(path)") && hook.Contains("\"*.gradle\"") && !hook.Contains("SB_STORE"),
-            "gradle mirror: the Android build hook patches every .gradle file of the generated project, tester and store builds alike");
+        check(hook.Contains(": IPostGenerateGradleAndroidProject") && hook.Contains("GradleMirror.Patch(") && hook.Contains("Directory.GetParent(path)") && hook.Contains("\"*.gradle\"") && !hook.Contains("SB_STORE")
+            && !Directory.GetFiles(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Core"), "*Gradle*", SearchOption.AllDirectories).Any(),
+            "gradle mirror: the Android build hook patches every .gradle file of the generated project, tester and store builds alike, and lives in the editor code only");
     }
 }

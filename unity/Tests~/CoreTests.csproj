@@ -14,6 +14,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Assets/Sigilbound/Core/**/*.cs" />
+    <!-- One editor file with no Unity types: the Gradle repositories patch (GradleMirrorTests, L179). -->
+    <Compile Include="../Assets/Sigilbound/Editor/GradleMirror.cs" />
     <!-- The Unity compile check is its own project. -->
     <Compile Remove="CompileCheck/**" />
     <None Remove="CompileCheck/**" />

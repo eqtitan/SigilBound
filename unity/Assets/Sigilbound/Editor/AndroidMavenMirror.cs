@@ -1,4 +1,4 @@
-// Android builds ask Google's mirror of Maven Central first (Core/GradleMirror.cs, L179): Maven Central's
+// Android builds ask Google's mirror of Maven Central first (GradleMirror.cs, L179): Maven Central's
 // "429 Too Many Requests" failed the APK job and its retry on GitHub's runners (runs 47503583797 and 47513203114).
 // After Unity generates the Gradle project, every .gradle file in its root and its module folders (settings.gradle,
 // build.gradle, launcher/, unityLibrary/) gets the mirror as the first repository. The tester APK and the store bundle
@@ -6,7 +6,6 @@
 #if UNITY_ANDROID
 using System.IO;
 using System.Linq;
-using Sigilbound.Core;
 using UnityEditor.Android;
 
 namespace Sigilbound.EditorTools

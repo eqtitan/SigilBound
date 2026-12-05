@@ -1,5 +1,6 @@
 // Android builds: put Google's mirror of Maven Central first in every repositories block of the generated Gradle
-// project (Editor/AndroidMavenMirror.cs calls this after Unity writes the project). Unity-free so Tests~ can check it.
+// project (AndroidMavenMirror.cs calls this after Unity writes the project). Editor-only: build tooling is not part of the
+// game (and never goes through il2cpp). Plain C# with no Unity types, so Tests~ compiles this one file and checks it.
 // Why (L179): Gradle fetches the Android build tools' own dependencies (kotlin-stdlib, asm, bouncycastle...) from
 // repo.maven.apache.org on every CI build, and Maven Central answers GitHub's shared runner addresses with
 // "429 Too Many Requests" in bursts that outlast a retry three minutes later. The mirror is Google's public copy of
@@ -7,7 +8,7 @@
 // it does not have (the Android Gradle plugin, Unity's own artifacts) falls through to the repositories Unity wrote.
 using System.Text.RegularExpressions;
 
-namespace Sigilbound.Core
+namespace Sigilbound.EditorTools
 {
     public static class GradleMirror
     {
