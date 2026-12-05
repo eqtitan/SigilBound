@@ -153,7 +153,7 @@ namespace Sigilbound.Client
                 // A capped objective says so in words with a check, never by colour alone (reviewer).
                 var cr = Ui.ToRect(cb); bool capped = today >= o.DailyCap;
                 if (capped) Icons.Draw(new Rect(cr.x, cr.center.y - 7, 14, 14), Icon.Check, Palette.Good);
-                Ui.Text(capped ? new Rect(cr.x + 18, cr.y, cr.width - 18, cr.height) : cr, capped ? $"Done · {today}/{o.DailyCap}" : $"{today}/{o.DailyCap} today", 12, capped ? Palette.Good : Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
+                Ui.Text(capped ? new Rect(cr.x + 18, cr.y, cr.width - 18, cr.height) : cr, capped ? "Done today" : $"{today}/{o.DailyCap} today" /* v4 reviewer: "Done · 20/20" was cut */, 12, capped ? Palette.Good : Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
             }
 
             // The rules for late players, always on screen (RETENTION 6.3 put them behind an "i"; here they are simply shown).
