@@ -6,27 +6,67 @@ and fix later. This doc is the loop every hero goes through. `hero_pipeline_stat
 where each hero stands. `Tests~/HeroPipelineTests.cs` checks that it lists every hero model exactly once and that no hero
 has skipped a gate.
 
+## Who decides what (owner rules, 2026-12-05)
+- **Agents run every phase gate themselves.** "All agents can work amongst themselves to be more efficient." A reviewer
+  FAIL loops back to the builder without involving the owner, and hero agents coordinate directly with each other.
+- **The owner gives ONE GO / NO-GO per batch, at the end.** "I just want to approve the final steps before it gets added
+  to the build." The owner sees the final real-build before/after of the batch, after every phase has a reviewer PASS.
+  A reviewer PASS is a recommendation; only the owner's GO lets the batch join a release build. A NO-GO comes back with
+  the owner's notes, and the heroes go back to the phase the notes point at.
+- **The lead session is the owner's monitoring point.** Send every item ready for the owner's final review to the lead:
+  the final real-build before/after, what it is, the branch and head, and the reviewer's PASS. The owner answers there.
+  Nothing else goes to the owner.
+- **Reviewers run on Fable** (`model: "fable"` when spawning the reviewer subagent), in every hero agent's reviews.
+
 ## The loop (every phase)
 
 ```
-build/fix  ->  renders (fixed views, before/after)  ->  INDEPENDENT review  ->  PASS -> next phase
-                                                                           \->  FAIL -> fix -> renders -> review ...
+build/fix -> stills + ANIMATED mockups -> INDEPENDENT review -> PASS -> next phase ... -> P6 PASS -> OWNER GO -> release build
+     ^                                          |                                                      |
+     |                                          FAIL (owner not involved)                              NO-GO (owner's notes)
+     +------------------------------------------+------------------------------------------------------+
+     a tear, see-through or floating piece seen in motion, in ANY phase: FAIL, routed back to P1 Solids
 ```
 
-1. **Builder** (the agent changing the hero) makes the change on its own branch and renders the phase's sheet.
-2. **Reviewer** is never the builder. Spawn a fresh `art-director` (P1, P2, P4, P6 prep) or `character-td` (P3, P5)
-   subagent with only the phase checklist below, the sheet paths and the hero name. It judges the renders only, not the
-   builder's notes or numbers. It returns `PASS` or `FAIL`, with every reason tied to a named frame (sheet, row, view).
-3. **FAIL** goes back to the builder: fix, re-render the same frames, and spawn a NEW reviewer (no memory of the last
-   verdict, so it cannot be talked round). Three FAILs on one hero = stop and take it to the lead (remodel candidate).
-4. **PASS** moves the hero's `phase` on. Write the verdict cell as `PASS <date> <sheet path>` or
+1. **Builder** (the agent changing the hero) makes the change on its own branch and renders the phase's sheet and its
+   animated mockups.
+2. **Reviewer** is never the builder. Spawn a fresh `art-director` (P1, P2, P4) or `character-td` (P3, P5, P6)
+   subagent on Fable with only the phase checklist below, the sheet and mockup paths and the hero name. It judges the
+   renders only, not the builder's notes or numbers. It returns `PASS` or `FAIL`, with every reason tied to a named
+   frame (sheet, row, view, or GIF and frame).
+3. **Animated mockups are part of every review** (owner: "Mock up animations as part of the review. This should also
+   help you find tears or see through models"). Each action the hero plays (idle, attacks, skill, ultimate, hit, death,
+   victory) is shown in motion from the hero-page and battle cameras, front and back. Offline: a GIF or frame strip per
+   action (`beat_gif.mjs`, `solid_sheet.mjs` motion rows). From P5 on: the real build's clip tour
+   (`clip_heroes=<id>`). The reviewer judges motion, not just stills.
+4. **FAIL** goes back to the builder: fix, re-render the same frames, and spawn a NEW reviewer (no memory of the last
+   verdict, so it cannot be talked round). Three FAILs on one hero in one phase = stop and take it to the lead
+   (remodel candidate).
+5. **Motion faults go back to solids.** A tear, a see-through area or a floating piece seen in motion is a FAIL routed
+   to P1 Solids (the solids agent), whatever phase found it. The hero's `phase` returns to P1, and the `sent_back`
+   cell records it: `P5->P1 <date>: <clip, frame, what>`.
+6. **PASS** moves the hero's `phase` on. Write the verdict cell as `PASS <date> <sheet path>` or
    `FAIL <date>: <reason>`. The test rejects a hero standing at Pn without a PASS in every earlier phase.
-5. A hero that changes again (any GLB edit) goes back to the earliest phase the change touches.
+7. **Owner final step.** When every hero of a batch has PASS in P1-P6, the batch goes to the lead (phase `OWNER`). The
+   `owner` cell takes `GO <date>` or `NO-GO <date>: <notes>`. `DONE` needs the GO.
+8. A hero that changes again (any GLB edit) goes back to the earliest phase the change touches.
 
 Numbers only find candidates (L008). The reviewer's eye on the frames decides; a metric under the line with one
 visibly wrong frame is a FAIL.
 
 ## Phases and fixed checklists
+
+### P0 Solidify: generation -> solid, before anything else (new and regenerated models)
+Owner: "make the image-to-3d straight to solids before anything." Every image-to-3D output goes through this step
+before parts, rigging or anything else. STATUS: specified here; the automatic step is being built (solids agent).
+1. Auto-close: fill open backs and holes (`solid_fill.mjs`; a watertight remesh with detail and UVs reprojected where
+   that is safe), fix inconsistent normals.
+2. Single-layer cloth (capes, hems, hoods) is not doubled in geometry: the hero is listed in
+   `unity/Assets/Resources/TwoSided.txt`, and the hero shader draws both faces (zero triangles, hero-shading's mode).
+3. Separate parts early: cape, hair, weapon and shield become their own pieces (L018: fused cloth tears on chains).
+4. Decimate to the hero's rarity band, then re-check.
+5. Gate: `solid_check.mjs` under 0.3 % see-through in every view, and the tear check's holes within line. A FAIL
+   retries with stronger closing, then goes to an independent review. Only a PASS may enter rigging.
 
 ### P1 Solids: nothing see-through from any angle
 Tools (`unity/Tools~/models`, node, no Blender):
@@ -80,28 +120,45 @@ from the battle camera both sides, the menu 3/4 and from behind (character-td sk
 body, no torn skin, no floor sinking (L046/L125).
 
 ### P4 Materials and readability
-Checklist: albedo clean, with no baked lighting fighting the game light. Metal reads as metal (mask maps). Hair fades
-at its edges (fine fade). Dark heroes read under the game light by day and night (L104, NIGHT_LIGHTING.md). AO and
-normal maps are baked on the final mesh.
+Checklist: albedo clean, with no baked lighting fighting the game light. No generator-grey texels on any face a camera
+can see (L165). Metal reads as metal (mask maps). Hair fades at its edges (fine fade). Dark heroes read under the game
+light by day and night (L104, NIGHT_LIGHTING.md). AO and normal maps are baked on the final mesh.
 
-### P5 Real-build proof
+### P5 Actions
+Owner: "Make part of the review process the action sequences of each hero, common can share most action sequences, as
+the rarity goes up the more unique and dynamic the actions should be."
+The standard and the per-hero action-set table are `docs/sigilbound/ACTION_SETS.md`, written and owned by the
+animation session (character-mechanics lane). In short: Common shares a base action set; Rare adds signature touches;
+Epic has unique attacks and ultimates; Legendary is fully unique and dynamic, with VFX-timed moves; Mythical gets
+form-specific showpieces.
+Checklist: the hero's action set matches its rarity tier in ACTION_SETS.md. Every action (idle, attacks, skill,
+ultimate, hit, death, victory) is reviewed as an animated mockup from the hero-page and battle cameras, front and back.
+The motion reads cleanly: weight, timing, no popping, no limb through the body or a prop. Any tear, see-through or
+floating piece in motion: FAIL, routed back to P1.
+
+### P6 Real-build proof
 Checklist: the lead dispatches `gh workflow run sigilbound-unity.yml -f task=build-apk -f clip_heroes=<ids>` on the
-hero's branch. The smoke tour frames (clip tour, both sides) show the P1-P4 fixes. The SBTEAR-HERO lines are within
-the line. The reviewer compares the real frames to the offline sheet (L004). Agents never dispatch or merge (L014).
+batch's branch. The smoke tour frames and clip tour (both sides) show the P1-P5 fixes. The SBTEAR-HERO lines are within
+the line. The reviewer compares the real frames to the offline sheets (L004), and the batch's final before/after sheet
+is built from the real frames. Agents never dispatch or merge (L014).
 
-### P6 Owner before/after sheet
-The owner sees one before/after sheet per batch: the P1 sheet rows plus the real-build frames. Owner approval = PASS,
-and the lead merges in the next stage (release train). A hero at DONE has PASS in P1-P6.
+### Owner final GO / NO-GO
+One before/after sheet per batch, from the real build, goes to the lead with the branch, head and the reviewers' PASS
+list. The owner's GO lets the lead merge the batch in the next stage (release train). A hero at DONE has PASS in P1-P6
+and the owner's GO.
 
 ## Batches
-Work goes worst first, in batches of about six heroes (one branch and one review per hero, one sheet per batch). The
-batch list, with each batch's branch, head and sheet, goes to the lead before the lead dispatches builds. Heroes another
-session holds (the `holder` column) are left alone until that session says they are free.
+Work goes worst first, in batches of about six heroes (one independent review per hero and phase, one final sheet and
+one owner GO / NO-GO per batch). Heroes another session holds (the `holder` column) are left alone until that session
+says they are free. A hero being replaced is checked on its incoming model, not main's.
+
+P1 PASS means solid AND inside the hero's rarity triangle band (Common 8-12k, Rare 12-15k, Epic 15-19k,
+Legendary 19-24k, Mythical 24-30k): decimate in the same pass, then re-run solid_check and the tear check.
 
 | Batch | Heroes | Branch | Sheet |
 |---|---|---|---|
 | P1-S0 | odo | claude/hero-solids-1c4b62 | docs/sigilbound/art/p1/odo_p1_before_after.jpg (third pass, FAIL) |
-| P1-S1 | perpetua nettle marrow kharra caspian rook | (filled offline, not committed) | waits on the two blockers below |
+| P1-S1 | perpetua nettle kharra rook | (filled offline, not committed) | waits on the two-sided shader and decimation |
 
 ### Odo's three reviews (2026-12-05) and the open blockers
 Each pass was judged by a fresh art-director reviewer against the checklist above:
@@ -119,6 +176,11 @@ blockers stand before any P1 hero can land:
 - **LOD1 lost:** reverse copies give meshoptimizer locked borders everywhere, so prepare-models can't cut Odo by a
   fifth and ships him with no LOD1 or LOD2 (HeroTextureLodTests fails). The LOD builder needs to simplify the
   reverse copies along with the faces they mirror, or the single-layer parts need a real second layer instead.
+
+Lead's decisions (2026-12-05): no duplicated geometry for single-layer cloth. Those heroes go in
+`Resources/TwoSided.txt` and the shader draws both faces (branch art/hero-two-sided, cb1e547f). Geometry patches are
+only for real holes (open backs, skulls). Decimate to the rarity band in the same pass. That removes the LOD1 blocker;
+the grey texels remain P4 work.
 
 ## Sweep (2026-12-05, before any P1 fix)
 `node solid_check.mjs all` on main 7b8c148f. 38 heroes are red (≥ 3 %), almost all of them image-to-3D: the generator
