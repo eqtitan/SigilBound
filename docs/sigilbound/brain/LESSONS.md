@@ -1727,3 +1727,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a hero fails its tear line, first compare offline numbers on main and the branch (identical = not the branch's change) and read SBCLIPTOUR to see why the hero was measured; get frames with clip_heroes before setting any line; land settled lines on main so every branch stops failing.
 - Related: L008, L006
 - Evidence: runs 47479415230, 47489998346, 47490408646; PR #139; docs/sigilbound/art/tear_baseline.txt notes for these heroes
+
+## L170 - "Seams" on kit heroes were split normals down the neck, not the texture
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: owner 2026-12-05: "why do models still have seams" - a hard vertical line down the centre of the nape and neck (first noted on Nocturne in hair batch E, then seen on Kasimir, Faelan, Ivo, Bastian), and a step where the neck meets the head.
+- Cause: the kit body's left and right halves meet at the centre back with coincident vertices whose normals are mirrored 35-45 degrees apart, so each half is lit on its own; the head and neck are separate pieces with their own normals and slightly different painted tone at the join. Levelling the texture alone changed nothing along the line: it was lighting.
+- Fix: blenderforge/normal_weld.py gives coincident skin vertices (head skin island + the pieces carrying neck_01, behind the ears, above the shoulders, splits under 75 degrees) one normal; blenderforge/seam_level.py then levels the painted colour across chart edges and the head/neck join (per-corner correction to the mean of the welded copies, interpolated over each triangle). Run on the 17 fine-fade heroes; only normals and texels change.
+- Prevention: before repainting a seam, check whether coincident vertices disagree in NORMAL (lighting seam) or in sampled colour (texture seam) - render the close-up without specular and compare both sides of the line; the same split is on every kit hero's neck, so the roster needs the same pass (handed to the solids/pipeline session for its seam gate).
+- Related: L168, L164, L008
+- Evidence: aaa/hair-short; docs/sigilbound/art/rollout/model-finish/hair-fade/neck_seam_before_after.png
