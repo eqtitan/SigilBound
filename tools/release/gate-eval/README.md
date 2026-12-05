@@ -89,6 +89,16 @@ from the shipped settings. Scored on the same reviewed settings; a case is a FAI
   count as skin (cloth resting on them reads as outside) and a thin bare leg under a loose robe reads stricter. Lying clips are
   still not judged. It is still a no-worse-than-today line: the shipped lines accept a lot of cloth inside the legs (Ottavia
   14,503 vertex-frames, Ilsabet 11,342).
+- Head f64ee183 stops judging each clip's first 10 steps (the preview cuts where the game crossfades); lines re-written,
+  catches and false alarms unchanged per gear physics.
+- **The shipped capes, judged by eye** (independent reviewer, offline preview, the worst frames the measure picked). These
+  test the measure, not the gate: every shipped hero passes the gate by construction, because its line is its own number.
+  - Cloth visibly through a leg: Clemence (Ult_DashStrike), Ottavia (Spear_Thrust, Ult_DashStrike), Aurelia (1-2 px sliver),
+    Leofric (small hem notch). These ship as accepted faults inside their lines.
+  - Clean: Kaija, Imogen, Hilde, Sprig, Dorian, Tallow, Dunstan, and every lying frame. Can't judge: Nocturne, Ilsabet, Aldric.
+  - **The count does not predict what shows:** Kaija (8,038), Imogen (6,539) and Hilde (5,812) read high and look clean;
+    Leofric reads 2 and shows a notch. The number ranks frames to look at and stops regressions; a high line is not a defect
+    by itself, and a low one is not a clean bill.
 
 ## The "visible piece changed" check, 2026-12-05 (bands session's numbers, this set's labels)
 From the trim team's root-cause work: render the untrimmed and the trimmed model with the same framing, and count 3x3
