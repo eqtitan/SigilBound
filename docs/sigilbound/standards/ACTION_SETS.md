@@ -39,6 +39,11 @@ the ultimate, the victory.
 | **Legendary** | **fully its own**: idle, ready, a 2-3 hit strike chain, skill or cast, ultimate, victory | everything but reactions and locomotion | no clip shared with any other hero except reactions and locomotion; VFX and sound keyed to the clip's events; an ultimate camera beat |
 | **Mythical** | Legendary, **per form**, plus the **form showpieces** | the transformation and each form's set | each form has its own idle, strike and ultimate; the swap is a staged sequence (camera, VFX, the form props swapping on a beat) |
 
+**The strike chain** (Legendary, Mythical) is 2-3 of the hero's own strike clips in rotation: one basic attack plays one clip,
+`Style.Strike` rotates through them across attacks, each with its own measured contact. **Casters are exempt** (they attack with a
+cast: Seraphine, Kaelith, Ashmira in form 1); their own cast and support clips stand in for the chain. A Legendary's **flourish**
+(`HeroActions` Flourish) counts as its idle beat.
+
 **Signature touches** (Rare: pick two; any tier may add more):
 - a **stance**: a bearing layer on the idle (`HeroStance`: chest, shoulders, head, weapon planted or held), as Maelis has;
 - a **personal fidget**: a 1-2 s idle beat of its own (a weapon twirl, a glance at a pet, a shield knock), hand-authored;
