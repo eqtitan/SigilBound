@@ -56,7 +56,7 @@ namespace Sigilbound.Client
             float tx = pr.xMax + 10, tw = ban.xMax - 10 - tx;
             Ui.Text(new Rect(tx, ban.y + 8, tw, 24), t.Name, Ui.FitSize(t.Name, tw, 16, 12, true), Palette.Rarity(t.Rarity), FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
             Ui.Text(new Rect(tx, ban.y + 32, tw, 18), $"{t.Rarity} · {ElName(t.Element)} · {RoleName(t.Role)}", 12, Palette.Dim);
-            Ui.Text(new Rect(tx, ban.y + 52, tw, ban.height - 58), e.Hook, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(tx, ban.y + 52, tw, ban.height - 58), Hunts.Hook(t.ShortName), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
 
             // Dates in plain words.
             var launch = G.EventLaunch;

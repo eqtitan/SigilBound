@@ -74,6 +74,10 @@ namespace Sigilbound.Core
         };
         public static int TrackTop => Track[Track.Length - 1].Points;
 
+        // The player-facing hook, checked against the lore bible by the narrative lead (2026-12-05, shared notes
+        // story-live-ops-names.md): shard-trails and the Hollow are canon. Used instead of the table's working hook.
+        public static string Hook(string heroShortName) => $"A shard-trail runs fresh through the wilds. Follow it to {heroShortName} before the Hollow do.";
+
         public static IEnumerable<LiveEvent> Schedule => LiveOps.Schedule.Where(e => e.Kind == EventKind.Hunt);
         public static LiveEvent Find(string id) => Schedule.FirstOrDefault(e => e.Id == id);
     }
