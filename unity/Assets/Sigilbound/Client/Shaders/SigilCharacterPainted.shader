@@ -189,6 +189,7 @@ Shader "Sigilbound/CharacterPainted"
             static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
             static const float kKickBright = 0.85;     // the kicker eases off on bright paint by up to this share (white shirts, crowns, Aurelia's yellow cape: it is for the dark heroes)
             static const float kEnvLift = 0.2;         // share of the lifted highlight colour in the metal reflection (1 = all: pale dark metal)
+            static const float kEdgeBright = 0.7;      // share of the rim and sheen removed on fully bright paint (brightEase)
             static const float kEdgeTrue = 0.8;        // a camera-facing surface counts as at least this "facing" for every edge term
             static const float kKickBody = 3.0;        // the kicker lights the surface in its own colour: hue x (albedo luminance x this), ...
             static const float kKickFloor = 0.05;      // ... at least this (so black cloth still gets a tinted edge), at most kKickCap
@@ -306,7 +307,11 @@ Shader "Sigilbound/CharacterPainted"
                 // the studio kicker and the night glow (run 47520955732: Odo's club head pale mint-white from behind; he has
                 // no metal map, so it was never the reflection). Facing surfaces get nv >= kEdgeTrue, under every edge band.
                 nv = max(nv, saturate(dot(n0, v)) * kEdgeTrue);
-                col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc;
+                // Edge light is there to separate dark paint from the background; on bright, saturated paint every edge term eases
+                // off, or the fold ridges of a bright cloth read as satin (Aurelia's yellow cape, runs 47552467938-47569479368: not
+                // clipped, not the gold guess, not the kicker alone).
+                float brightEase = 1.0 - kEdgeBright * saturate(lum0 * 1.5);
+                col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * brightEase;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
                 float rim = smoothstep(0.55 - edgeAA, 0.93 + edgeAA, 1.0 - nv) * rimSoft * (0.4 + 0.6 * saturate(nRim.y + 0.4)) * rimLit * ao;
                 // The dark-paint boost only at true silhouette edges (the surface's own normal grazing the view): the rim normal
@@ -317,7 +322,7 @@ Shader "Sigilbound/CharacterPainted"
                 // 47508595181: Odo's club and Brega's armour went pale all over, the rim covering whole parts).
                 rim *= lerp(kRimFacing, 1.0, smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
                 float darkEdge = darkness * edgeOnly;
-                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + kDarkRim * darkEdge);
+                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + kDarkRim * darkEdge) * brightEase;
                 float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * ao;
                 float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
                 // The kicker multiplies the surface's colour (reviewer, run 47545360463: as an added near-white it replaced the
