@@ -1,5 +1,5 @@
 {
- "version": 4,
+ "version": 5,
  "made": "2026-12-05",
  "note": "Labelled real cases for scoring the hero gates. Measurements are recorded from real builds and tools; see README.md. Never edit a label to make a check look better: add a case. Frame paths are from the repo root (docs evidence images are not art for the stage labels). Round 2 cases (round: 2) were added after the checks' thresholds were set, all with one fixed crop rule (back view, head and upper back): they are the unseen test.",
  "cases": [
@@ -2168,6 +2168,240 @@
     "before": "docs/sigilbound/qa/evidence/gate-eval/r2-nocturne-back-before.jpg",
     "after": "docs/sigilbound/qa/evidence/gate-eval/r2-nocturne-back-after.jpg",
     "frame": "clip-nocturne-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-wynn-lock-back",
+   "hero": "wynn",
+   "label": "FAIL",
+   "round": 2,
+   "what": "with the layer lock: new pale patch on the back of the right forearm (the old hair hole is gone); missed by the sheet maker",
+   "source": "independent reviewer, Rares re-trimmed with the layer lock, set A (2026-12-05): every frame compared after alignment, spots checked by eye; report r2-RA-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47552722449",
+    "tear": {
+     "area": 310,
+     "loose": 0,
+     "still": 146,
+     "sunk": 15,
+     "float": 0,
+     "holes": 8297,
+     "verts": 28029
+    }
+   },
+   "after": {
+    "run": "47552725332",
+    "tear": {
+     "area": 282,
+     "loose": 0,
+     "still": 146,
+     "sunk": 14,
+     "float": 0,
+     "holes": 8297,
+     "verts": 26403
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-wynn-lock-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-wynn-lock-back-after.jpg",
+    "frame": "clip-wynn-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-pike-lock-back",
+   "hero": "pike",
+   "label": "FAIL",
+   "round": 2,
+   "what": "with the layer lock: new skin-coloured patch on the back of the right forearm and dark streaks on the back of the hand; missed by the sheet maker",
+   "source": "independent reviewer, Rares re-trimmed with the layer lock, set A (2026-12-05): every frame compared after alignment, spots checked by eye; report r2-RA-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47552722449",
+    "tear": {
+     "area": 364,
+     "loose": 0,
+     "still": 44,
+     "sunk": 12,
+     "float": 94,
+     "holes": 7365,
+     "verts": 28858
+    }
+   },
+   "after": {
+    "run": "47552725332",
+    "tear": {
+     "area": 346,
+     "loose": 0,
+     "still": 44,
+     "sunk": 6,
+     "float": 94,
+     "holes": 7375,
+     "verts": 26891
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-pike-lock-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-pike-lock-back-after.jpg",
+    "frame": "clip-pike-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-grimsby-lock-back",
+   "hero": "grimsby",
+   "label": "PASS",
+   "round": 2,
+   "what": "with the layer lock: no trim damage (the old shoulder-blade hole is gone)",
+   "source": "independent reviewer, Rares re-trimmed with the layer lock, set A (2026-12-05): every frame compared after alignment, spots checked by eye; report r2-RA-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47552722449",
+    "tear": {
+     "area": 485,
+     "loose": 0,
+     "still": 0,
+     "sunk": 27,
+     "float": 80,
+     "holes": 3126,
+     "verts": 24302
+    }
+   },
+   "after": {
+    "run": "47552725332",
+    "tear": {
+     "area": 545,
+     "loose": 0,
+     "still": 0,
+     "sunk": 28,
+     "float": 80,
+     "holes": 3126,
+     "verts": 22563
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-grimsby-lock-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-grimsby-lock-back-after.jpg",
+    "frame": "clip-grimsby-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-ivo-lock-back",
+   "hero": "ivo",
+   "label": "PASS",
+   "round": 2,
+   "what": "with the layer lock: no trim damage (the old hair holes are gone)",
+   "source": "independent reviewer, Rares re-trimmed with the layer lock, set A (2026-12-05): every frame compared after alignment, spots checked by eye; report r2-RA-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47552722449",
+    "tear": {
+     "area": 945,
+     "loose": 0,
+     "still": 44,
+     "sunk": 5,
+     "float": 114,
+     "holes": 5457,
+     "verts": 27706
+    }
+   },
+   "after": {
+    "run": "47552725332",
+    "tear": {
+     "area": 822,
+     "loose": 0,
+     "still": 44,
+     "sunk": 15,
+     "float": 114,
+     "holes": 5457,
+     "verts": 24875
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-ivo-lock-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-ivo-lock-back-after.jpg",
+    "frame": "clip-ivo-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-dorian-lock-back",
+   "hero": "dorian",
+   "label": "PASS",
+   "round": 2,
+   "what": "with the layer lock: no trim damage (cape hangs differently; a notch on the shoulder blade is in both builds)",
+   "source": "independent reviewer, Rares re-trimmed with the layer lock, set A (2026-12-05): every frame compared after alignment, spots checked by eye; report r2-RA-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47552722449",
+    "tear": {
+     "area": 402,
+     "loose": 0,
+     "still": 44,
+     "sunk": 5,
+     "float": 248,
+     "holes": 8967,
+     "verts": 28527
+    }
+   },
+   "after": {
+    "run": "47552725332",
+    "tear": {
+     "area": 401,
+     "loose": 0,
+     "still": 44,
+     "sunk": 6,
+     "float": 248,
+     "holes": 8976,
+     "verts": 26706
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-dorian-lock-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-dorian-lock-back-after.jpg",
+    "frame": "clip-dorian-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-amber-lock-back",
+   "hero": "amber",
+   "label": "PASS",
+   "round": 2,
+   "what": "with the layer lock: no trim damage (gaps in the hair under the cap are in both builds)",
+   "source": "independent reviewer, Rares re-trimmed with the layer lock, set A (2026-12-05): every frame compared after alignment, spots checked by eye; report r2-RA-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47552722449",
+    "tear": {
+     "area": 137,
+     "loose": 0,
+     "still": 0,
+     "sunk": 18,
+     "float": 186,
+     "holes": 9574,
+     "verts": 31604
+    }
+   },
+   "after": {
+    "run": "47552725332",
+    "tear": {
+     "area": 137,
+     "loose": 0,
+     "still": 0,
+     "sunk": 8,
+     "float": 186,
+     "holes": 9574,
+     "verts": 28839
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-amber-lock-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-amber-lock-back-after.jpg",
+    "frame": "clip-amber-back-Idle_Loop-0.jpg",
     "area": "head and upper back from behind (fixed crop rule)"
    }
   }
