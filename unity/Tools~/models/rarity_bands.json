@@ -76,9 +76,8 @@
       "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
     },
     "grimsby": {
-      "target": 19000,
-      "tris": 19000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 24964,
+      "why": "owner 2026-12-05 (trim sheets, Rares set 2 re-shoot 47525143786/47525721440): left whole until remodel; trimmed (19k) a dark hole on the left shoulder blade and a mark near the right shoulder from behind, like Quill's (L147)"
     },
     "hale": {
       "target": 22000,
@@ -91,9 +90,8 @@
       "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
     },
     "ivo": {
-      "target": 21000,
-      "tris": 21000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (trim sheets, Rares set 2 re-shoot 47525143786/47525721440): left whole until remodel; trimmed (21k, only about 10%) dark jagged holes in the hair on top of the head, like Corvan's (L147)"
     },
     "kestrel": {
       "target": 19000,
@@ -249,10 +247,8 @@
     "edric",
     "emeric",
     "gorrum",
-    "grimsby",
     "hale",
     "hask",
-    "ivo",
     "kestrel",
     "marisol",
     "nyx",

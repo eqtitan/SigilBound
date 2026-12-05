@@ -18,11 +18,11 @@ edric area=764 verdict=ok run=47375456699 trimmed=yes
 ember area=88 verdict=ok run=47375456699 trimmed=yes
 emeric area=311 verdict=ok run=47375456699 trimmed=yes
 gorrum area=602 verdict=ok run=47375456699 trimmed=yes
-grimsby area=380 verdict=ok run=47375456699 trimmed=yes
+grimsby area=485 verdict=ok run=47358146078 trimmed=no
 hale area=538 verdict=ok run=47375456699 trimmed=yes
 hask area=518 verdict=ok run=47375456699 trimmed=yes
 ilsabet area=345 verdict=ok run=47271299069 trimmed=no
-ivo area=642 verdict=ok run=47375456699 trimmed=yes
+ivo area=945 verdict=ok run=47358146078 trimmed=no
 juno area=391 verdict=ok run=47375456699 trimmed=yes
 kaelith area=735 verdict=ok run=47271299069 trimmed=no
 kestrel area=109 verdict=ok run=47375456699 trimmed=yes
