@@ -86,7 +86,12 @@ lo = hi.copy(); lo.data = hi.data.copy(); lo.name = "lo"; bpy.context.scene.coll
 m = lo.modifiers.new("dec", "DECIMATE"); m.ratio = min(1.0, TARGET / max(1, len(lo.data.polygons))); m.use_collapse_triangulate = True
 bpy.ops.object.modifier_apply(modifier="dec")
 # a collapse can fold a triangle over; a folded face shows as a see-through speck under back-face culling
-bm = bmesh.new(); bm.from_mesh(lo.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(lo.data); bm.free(); lo.data.update()
+bm = bmesh.new(); bm.from_mesh(lo.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+# the whole skin must face outward: a negative total volume means it came out inside out (seen on Kharra)
+vol = sum(f.verts[0].co.dot(f.verts[1].co.cross(f.verts[2].co)) for f in bm.faces if len(f.verts) == 3) / 6.0
+if vol < 0:
+    bmesh.ops.reverse_faces(bm, faces=bm.faces); log("skin was inside out (volume %.1f l): reversed" % (vol * 1000))
+bm.to_mesh(lo.data); bm.free(); lo.data.update()
 log("decimated to", len(lo.data.polygons), "tris")
 
 # ---- 3. UVs

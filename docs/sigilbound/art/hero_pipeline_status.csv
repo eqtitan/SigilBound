@@ -13,7 +13,7 @@ aurelia,kit,P1,-,-,-,-,-,-,-,-,4.92,4.92,remodel-programme (queued G1 gowns),mis
 auren,kit,P1,-,-,-,-,-,-,-,-,0.96,0.96,,
 aurex,i3d,P1,-,-,-,-,-,-,-,-,6.17,6.17,regen-b (P0 rebuild queue),missing surfaces (worst side_r)
 aveline,i3d,P1,-,-,-,-,-,-,-,-,1.58,1.58,,look: openings or brims
-azura,kit,P1,-,-,-,-,-,-,-,-,2.29,2.29,,look: openings or brims
+azura,kit,P1,-,-,-,-,-,-,-,-,2.29,2.29,regen-a (portrait mismatch; route b),portrait: long flowing dark hair and a crown; model has short shaved sides
 barley,i3d,P1,-,-,-,-,-,-,-,-,12.94,12.94,remodel-programme (its shipped remodel; regenerates through P0),missing surfaces (worst front)
 bastian,kit,P1,-,-,-,-,-,-,-,-,0.70,0.70,,
 benedict,i3d,P1,-,-,-,-,-,-,-,-,14.21,14.21,regen-a (P0 rebuild queue),missing surfaces (worst q_br)
@@ -41,7 +41,7 @@ edric,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
 elowen,kit,P1,-,-,-,-,-,-,-,-,0.92,0.92,,
 ember,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
 emeric,kit,P1,-,-,-,-,-,-,-,-,1.37,1.37,,
-fabian,kit,P1,-,-,-,-,-,-,-,-,0.29,0.29,,
+fabian,kit,P1,-,-,-,-,-,-,-,-,0.29,0.29,regen-a (portrait mismatch; route b),portrait: bearded gnome with brown hair; model is bald and beardless
 faelan,kit,P1,-,-,-,-,-,-,-,-,4.95,4.95,must-fix-models (hair),missing surfaces (worst top)
 fennick,i3d,P1,-,-,-,-,-,-,-,-,10.37,10.37,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst side_r)
 gideon,kit,P1,-,-,-,-,-,-,-,-,2.80,2.80,,look: openings or brims
@@ -72,7 +72,7 @@ kaito,kit,P1,-,-,-,-,-,-,-,-,1.24,1.24,,
 kasimir,kit,P1,-,-,-,-,-,-,-,-,1.71,1.71,,look: openings or brims
 kestrel,kit,P1,-,-,-,-,-,-,-,-,1.34,1.34,,
 kettle,kit,P1,-,-,-,-,-,-,-,-,0.70,0.70,incoming model (wave 1 #113),
-kharra,i3d,P1,-,-,-,-,-,-,-,-,16.77,16.77,hero-solids (P0 proof hero),follow the concept: no maul or horns (narrative lead)
+kharra,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the thighs; blurred cape inside; grey flank slab; no crown or beard against canon,-,-,-,-,-,-,-,16.77,16.77,hero-solids (P0 proof hero; route b next),follow the concept: no maul or horns (narrative lead)
 lazlo,i3d,P1,-,-,-,-,-,-,-,-,9.02,9.02,regen-a (P0 rebuild queue),missing surfaces (worst battle_l)
 leofric,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
 linnet,kit,P1,-,-,-,-,-,-,-,-,1.23,1.23,,
@@ -101,7 +101,7 @@ nocturne,kit,P1,-,-,-,-,-,-,-,-,0.61,0.61,,
 nyssa,i3d,P1,-,-,-,-,-,-,-,-,4.54,4.54,regen-a (P0 rebuild queue),missing surfaces (worst battle_l)
 nyx,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,
 obrecht,i3d,P1,-,-,-,-,-,-,-,-,11.18,11.18,regen-a (P0 rebuild queue),missing surfaces (worst top)
-odo,i3d,P1,FAIL 2026-12-05 (x3): review 3 - grey generator texels under the hood flaps show once closed; 1-2 px rims in the arm gaps; reverse copies block LOD1 - with the lead,-,-,-,-,-,-,-,17.19,17.19,hero-solids (P0 proof hero),GLB kept as main until the lead decides (texel repaint + LOD fix or remodel)
+odo,i3d,P1,FAIL 2026-12-05 (x4): P1 patch reviews 1-3 and the P0 own-mesh rebuild - webbing under the punching arm; pale slab and blotchy red repaint; specks in Jog and Death01,-,-,-,-,-,-,-,17.19,17.19,hero-solids (P0 proof hero; route b next),GLB kept as main until the lead decides (texel repaint + LOD fix or remodel)
 ondessa,kit,P1,-,-,-,-,-,-,-,-,1.32,1.32,,
 oriel,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,,
 orla,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,,
@@ -111,7 +111,7 @@ pell,kit,P1,-,-,-,-,-,-,-,-,0.65,0.65,incoming model (wave 1 #113),
 pernille,kit,P1,-,-,-,-,-,-,-,-,1.01,1.01,,
 perpetua,i3d,P1,-,-,-,-,-,-,-,-,26.06,26.06,regen-a (P0 rebuild queue),missing surfaces (worst q_br)
 perrin,kit,P1,-,-,-,-,-,-,-,-,1.91,1.91,,look: openings or brims
-pike,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,,
+pike,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (portrait mismatch; route b),portrait: tricorn and shaggy hair; model has a blue cap
 poppy,i3d,P1,-,-,-,-,-,-,-,-,2.41,2.41,,look: openings or brims
 pyrrhus,kit,P1,-,-,-,-,-,-,-,-,0.60,0.60,,
 quill,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,,
@@ -122,11 +122,11 @@ rook,i3d,P1,-,-,-,-,-,-,-,-,14.75,14.75,regen-b (P0 rebuild queue),missing surfa
 rowan,kit,P1,-,-,-,-,-,-,-,-,1.69,1.69,,look: openings or brims
 sable,kit,P1,-,-,-,-,-,-,-,-,0.23,0.23,,
 saoirse,kit,P1,-,-,-,-,-,-,-,-,0.53,0.53,,
-saskia,i3d,P1,-,-,-,-,-,-,-,-,12.90,12.90,hero-solids (P0 proof hero),missing surfaces (worst top)
+saskia,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the left arm and body; loose shards and blade strand remain,-,-,-,-,-,-,-,12.90,12.90,hero-solids (P0 proof hero; route b next),missing surfaces (worst top)
 selene,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,,
 seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,,look: openings or brims
 sienna,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
-silas,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,,look: openings or brims
+silas,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,regen-b (portrait mismatch; route b),portrait: long tied-back hair; model is short with shaved sides
 solenne,kit,P1,-,-,-,-,-,-,-,-,0.90,0.90,,
 sorrel,kit,P1,-,-,-,-,-,-,-,-,1.17,1.17,,
 sprig,kit,P1,-,-,-,-,-,-,-,-,0.67,0.67,,
@@ -152,7 +152,7 @@ wendel,kit,P1,-,-,-,-,-,-,-,-,9.01,9.01,regen-b (P0 rebuild queue),missing surfa
 wenna,i3d,P1,-,-,-,-,-,-,-,-,17.64,17.64,remodel-programme (aaa/remodel-r1b),missing surfaces (worst q_fl)
 wick,kit,P1,-,-,-,-,-,-,-,-,0.55,0.55,,
 wren,kit,P1,-,-,-,-,-,-,-,-,0.50,0.50,incoming model (wave 1 #113),
-wynn,kit,P1,-,-,-,-,-,-,-,-,0.87,0.87,,
+wynn,kit,P1,-,-,-,-,-,-,-,-,0.87,0.87,regen-a (portrait mismatch; route b),portrait: tousled brown hair and no cap; model has a white cap
 wystan,i3d,P1,-,-,-,-,-,-,-,-,4.17,4.17,regen-a (P0 rebuild queue),missing surfaces (worst under)
 ysabeau,kit,P1,-,-,-,-,-,-,-,-,0.44,0.44,,
 ysolde,kit,P1,-,-,-,-,-,-,-,-,1.79,1.79,incoming model (wave 1 #113),look: openings or brims
