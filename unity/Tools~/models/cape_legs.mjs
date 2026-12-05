@@ -92,6 +92,6 @@ async function main() {
     for (const id of heroes) { const r = results[id]; if (r.error) continue; const l = `${id} n=${r.n} cm=${r.cm}`; const i = lines.findIndex((x) => x.split(" ")[0] === id); if (i >= 0) lines[i] = l; else lines.push(l); }
     fs.writeFileSync(BASE, lines.filter((x, i) => x.length || i < lines.length - 1).join("\n").replace(/\n*$/, "\n")); console.log(`wrote ${path.relative(process.cwd(), BASE)}`);
   }
-  if (check) { console.log(bad ? `${bad} hero(es) over their cape-in-legs line.` : "Cape cloth stays out of the legs for every hero on the list."); process.exit(bad ? 1 : 0); }
+  if (check) { console.log(bad ? `${bad} hero(es) over their cape-in-legs line.` : "No cape is further into the legs than its accepted line (a no-worse-than-today gate, not a clean bill: see cape_legs_baseline.txt)."); process.exit(bad ? 1 : 0); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main();
