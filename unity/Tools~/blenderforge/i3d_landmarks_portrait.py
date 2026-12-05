@@ -596,4 +596,21 @@ BATCH["seraphine"] = {**_STD,
     "blend": [("Head", _ramp(1.60, 1.47, 0.6), lambda p: 1.47 < p.z <= 1.60 and abs(p.x) < 0.17),
               ("pelvis", _ramp(0.80, 1.12, 0.6), lambda p: 0.78 < p.z < 1.12 and abs(p.x) < 0.24)],
     "glow_hue": (400, 400)}
+BATCH["kaelith"] = {**_STD,
+    # REGENERATED 2026-12-05 (regen worker A, route b): the dark sorceress in a fitted purple bodice, leggings and boots,
+    # generated with the gown OFF and the veil off her front, symmetric A-pose with open relaxed hands (the shipped model's
+    # left hand was a stiff claw). The gown is a procedural --skirt on Skirt chains, the wings a separate part on
+    # gear-physics' soft-wing chains. Joints read off 5 cm slices of the prepped body. P0-body rig recipe.
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": _hum((1.00, 1.10, 1.21, 1.33, 1.50, 1.58, 1.85), (0.16, 1.42),
+                   ((0.24, 0.02, 1.18), (0.33, 0.02, 0.95), (0.36, 0.02, 0.86)), ((-0.24, 0.02, 1.18), (-0.33, 0.02, 0.95), (-0.36, 0.02, 0.86)),
+                   (0.09, 0.95), ((0.15, 0.47), (-0.15, 0.47)), ((0.19, 0.0, 0.10), (-0.19, 0.0, 0.10)), ((0.20, -0.15, 0.02), (-0.20, -0.15, 0.02))),
+    "rigid": [("Head", lambda p: p.z > 1.58)],   # head, circlet and the hair on the skull
+    # Azura's final recipe for a long straight back hair (rounds 3-5): it follows the chest only between the shoulder
+    # blades and its tip goes with the pelvis, or it swings out behind the hip whenever the chest leans
+    "blend": [("spine_03", lambda p: 0.8 * max(0.0, min(1.0, (p.z - 1.08) / 0.27, (1.58 - p.z) / 0.20)), lambda p: p.y > 0.06 and 1.08 < p.z <= 1.58 and abs(p.x) < 0.2),
+              ("pelvis", lambda p: max(0.0, min(1.0, (p.z - 0.92) / 0.08, (1.18 - p.z) / 0.08)), lambda p: 0.92 < p.z < 1.18 and abs(p.x) < 0.17)],
+    # her A-pose forearms hang beside the hips: no pelvis, thigh or lower-spine weight on them (Azura's elbow thorns)
+    "strip": [(("pelvis", "thigh_l", "thigh_r", "spine_01"), lambda p: 0.80 < p.z < 1.40 and (abs(p.x) > 0.19 or (abs(p.x) > 0.165 and p.z > 1.10)))],
+    "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

@@ -189,10 +189,11 @@
   "why": "the moving part is a short shoulder cape that folds into a sharp crease (Jog f14); legs through the gown unchanged"
  },
  "kaelith": {
-  "chains": [],
-  "batch": 2,
-  "verdict": "REVERT",
-  "why": "the 'hair' is a hood mass: its back edge breaks into shards and a spike shows beside the face"
+  "chains": ["wing"],
+  "wing": {"J": 3, "ribs": 0.15},
+  "tool": "i3d_rig.py + accessory_attach.py (--skirt full ring sb_0..7, 8 x 3; wings on back) + physics_rig.py (soft-wing chains sb_35/sb_36, gear-physics' entry)",
+  "verdict": "pending (claude/regen-a-5be3d7: route (b) rebuild from her portrait; reviews and a real build next)",
+  "why": "the gown is its own part on accessory_attach Skirt chains; the two wings are separate islands on soft-wing chains (gear-physics: SpringRigs kaelith:softwings with LieHeight on claude/gear-capes); the long back hair skinned (graded); staff and eclipse ring rigid"
  },
  "drift": {
   "chains": [],
