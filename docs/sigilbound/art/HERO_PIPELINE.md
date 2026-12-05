@@ -76,6 +76,11 @@ to the skeleton, and equally on an existing hero's shipped GLB:
    only costs quality. It baked the trousers behind Wynn's tunic flap onto the flap as dark shards, and remeshed
    bodies rig worse (Wynn: tear area 2,360 remeshed, 77 on his own mesh; Odo: the strap band in Death01 and the black
    flank triangles were gone on his own mesh).
+0. **One build script per regenerated hero.** `unity/Tools~/blenderforge/build_odo.sh` is the template: sources in,
+   reviewed model out, every step in one file (p0_part fast path, i3d_prep, i3d_rig with the hero's BATCH entry,
+   accessory_attach, piece_tilt, texture tones, foot_weights, compress-hd, then solid_check and tear_check). Copy it to
+   `build_<id>.sh`, keep it working end to end, and commit it with the hero's sources, so any round can be re-run and
+   the next hero starts from a working recipe.
 0. **Rig notes for a P0 body** (found on Odo, Wenna and Fabian):
    - `i3d_rig.py` tears stretched faces at its T-pose step by default, which reopens the skin: rig with
      `"tear": 99.0, "split_limbs": False, "fill_holes": False`.
