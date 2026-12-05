@@ -288,7 +288,7 @@ namespace Sigilbound.Client
             }
             // Arena life (Core/ArenaLife; owner, #118 "Build + Titan crater"): each floored biome from the battle camera, then a
             // motion clip of the harbor (40 frames at a fixed 10 fps game clock, 960 px JPEGs in life-clip/) for sway and creatures.
-            foreach (var (c, label) in new[] { (10, "life-harbor"), (11, "life-fens"), (13, "life-ember"), (14, "life-coast"), (6, "life-crown"), (9, "life-forge"), (0, "life-thornwick"), (12, "life-wraithmoor"), (4, "life-bellspire"), (5, "life-glass") })
+            foreach (var (c, label) in new[] { (10, "life-harbor"), (11, "life-fens"), (13, "life-ember"), (14, "life-coast"), (6, "life-crown"), (9, "life-forge"), (0, "life-thornwick"), (12, "life-wraithmoor"), (4, "life-bellspire"), (5, "life-glass"), (1, "life-mill"), (2, "life-ashgrave"), (3, "life-saltmarsh"), (7, "life-hollowdeep"), (8, "life-cathedral") })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
                 G.S.settings.auto = false; G.S.settings.speed = 1;   // build 47486805770: at 3x the level-2 team fell in 7 s and the Defeat panel covered the shots

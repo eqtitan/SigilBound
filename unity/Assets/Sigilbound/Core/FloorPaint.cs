@@ -16,7 +16,7 @@ using System;
 
 namespace Sigilbound.Core
 {
-    public enum FloorKind { None, Forge, Quay, Shingle, Crag, Ash, Mire, Basalt, Road, Barrow, Paving, Glass }
+    public enum FloorKind { None, Forge, Quay, Shingle, Crag, Ash, Mire, Basalt, Road, Barrow, Paving, Glass, Tide, Clay, Boardwalk, Shale, Nave }
 
     public struct FloorRgb
     {
@@ -73,6 +73,11 @@ namespace Sigilbound.Core
                 case FloorKind.Barrow: r = Barrow(x, z, ground, a, b, c); break;
                 case FloorKind.Paving: r = Paving(x, z, ground, a, b, c); break;
                 case FloorKind.Glass: r = Glass(x, z, ground, a, b, c); break;
+                case FloorKind.Tide: r = Tide(x, z, ground, a, b, c); break;
+                case FloorKind.Clay: r = Clay(x, z, ground, a, b, c); break;
+                case FloorKind.Boardwalk: r = Boardwalk(x, z, ground, a, b, c); break;
+                case FloorKind.Shale: r = Shale(x, z, ground, a, b, c); break;
+                case FloorKind.Nave: r = Nave(x, z, ground, a, b, c); break;
                 case FloorKind.Basalt: { var bs = Basalt(x, z, a, b, c); return Detail ? Detailed(k, x, z, bs, bs, a, b, c) : bs; }   // the whole field, no fade (Wide)
                 default: return ground;
             }
@@ -264,7 +269,7 @@ namespace Sigilbound.Core
 
         // ---------- batch 2 (PLAN: the plain campaign biomes; agents' call under the owner's final-say rule) ----------
         // Coverage kinds (Road, Barrow, Glass) fade into the ground like the ash and the mire; Paving drops whole slabs (Place).
-        public static bool Coverage(FloorKind k) => k == FloorKind.Ash || k == FloorKind.Mire || k == FloorKind.Road || k == FloorKind.Barrow || k == FloorKind.Glass;
+        public static bool Coverage(FloorKind k) => k == FloorKind.Ash || k == FloorKind.Mire || k == FloorKind.Road || k == FloorKind.Barrow || k == FloorKind.Glass || k == FloorKind.Tide || k == FloorKind.Clay || k == FloorKind.Boardwalk;
         static float Cover(float x, float z, uint seed) => 1 - Smooth(0.25f, 0.8f, Fade(x, z) + (Fbm(x * 1.3f, z * 1.3f, seed, 3) - 0.5f) * 0.45f);
 
         // ---------- Thornwick Road (dusk forest): a packed-earth road across the arena with two wagon ruts ----------
@@ -384,6 +389,87 @@ namespace Sigilbound.Core
                 c = FloorRgb.Lerp(c, g, a + (1 - a) * Smooth(inset - 0.12f, inset - 0.09f, edge));
             }
             return FloorRgb.Lerp(ground, c, Cover(x, z, 717));
+        }
+
+        // ---------- batch 3: the last plain campaign arenas ----------
+        // The Drowned Mill (teal shore): wet, packed tidal sand with ripple marks, shallow pools that hold the sky, shell drift.
+        static FloorRgb Tide(float x, float z, FloorRgb ground, FloorRgb sand, FloorRgb dark, FloorRgb pool)
+        {
+            FloorRgb c = sand * (0.86f + 0.2f * Fbm(x * 0.45f, z * 0.45f, 801, 4)) * (0.94f + 0.1f * Fbm(x * 5f, z * 5f, 803, 2));
+            c = c * (1 + 0.09f * MathF.Sin((z * 0.9f + x * 0.25f) * 7.5f + Fbm(x * 0.4f, z * 0.4f, 805, 3) * 5f));      // ripple marks
+            float pv = Fbm(x * 0.3f, z * 0.3f + 6f, 807, 4);
+            float p = Smooth(0.31f, 0.28f, pv), rim = MathF.Exp(-((pv - 0.32f) / 0.012f) * ((pv - 0.32f) / 0.012f));   // a few small pools
+            FloorRgb water = FloorRgb.Lerp(FloorRgb.Lerp(sand * 0.6f, pool, 0.55f), pool * 1.15f, 0.3f + 0.4f * Fbm(x * 0.9f, z * 0.3f, 809, 2));   // the sand seen through
+            c = FloorRgb.Lerp(c, water, p * 0.85f);
+            c = FloorRgb.Lerp(c, dark * 1.6f, rim * (1 - p) * 0.5f);                                               // a wet dark rim
+            return FloorRgb.Lerp(ground, c, Cover(x, z, 811));
+        }
+        // Ashgrave Pass (red badlands): dry red clay split into polygons, curled edges lighter, grit in the cracks.
+        static FloorRgb Clay(float x, float z, FloorRgb ground, FloorRgb clay, FloorRgb dark, FloorRgb bone)
+        {
+            Cells(x, z, 0.9f, 821, 0.85f, out float f1, out float f2, out int ix, out int iz, out _, out _);
+            float edge = (f2 - f1) * 0.5f + (Fbm(x * 5f, z * 5f, 823, 2) - 0.5f) * 0.03f;
+            FloorRgb c = clay * (0.82f + 0.3f * Hash(ix, iz, 825)) * (0.9f + 0.16f * Fbm(x * 2f, z * 2f, 827, 3));
+            c = FloorRgb.Lerp(c, clay * 1.25f, Smooth(0.07f, 0.02f, edge) * 0.4f);                                   // curled, sun-bleached edges
+            c = FloorRgb.Lerp(c, dark, 1 - Smooth(0.012f, 0.03f, edge));                                             // the cracks
+            c = FloorRgb.Lerp(c, bone * 0.9f, Smooth(0.62f, 0.72f, Fbm(x * 0.5f, z * 0.5f, 829, 3)) * 0.25f);         // pale dust drifts
+            return FloorRgb.Lerp(ground, c, Cover(x, z, 831));
+        }
+        // Saltmarsh Reaches (green marsh): a plank boardwalk across the lane over black mud, gaps between the boards, mud
+        // splashed up its edges.
+        public const float WalkHalf = 3.3f;
+        static FloorRgb Boardwalk(float x, float z, FloorRgb ground, FloorRgb wood, FloorRgb dark, FloorRgb mud)
+        {
+            FloorRgb m = mud * (0.8f + 0.3f * Fbm(x * 0.5f, z * 0.5f, 841, 4));
+            float pv = Fbm(x * 0.4f, z * 0.4f + 3f, 843, 3);
+            m = FloorRgb.Lerp(m, dark * 1.2f + new FloorRgb(0.03f, 0.05f, 0.05f), Smooth(0.42f, 0.38f, pv) * 0.8f);   // standing water
+            float zc = 0.6f + (Fbm(x * 0.12f, 1f, 845, 2) - 0.5f) * 0.6f, ad = MathF.Abs(z - zc);
+            FloorRgb r = m;
+            if (ad < WalkHalf)
+            {
+                const float PW = 0.32f;                                                                                 // boards across x, laid along z
+                float u = x / PW, col = MathF.Floor(u), fu = u - col;
+                float h = Hash((int)col, 3, 847);
+                float gap = MathF.Min(fu, 1 - fu) * PW;
+                FloorRgb b = wood * (0.78f + 0.32f * h) * (0.8f + 0.35f * Fbm(x * 30f, z * 0.8f + col, 849, 3));        // grain along the board
+                b = b * (0.82f + 0.18f * Smooth(0f, 0.04f, gap));
+                b = FloorRgb.Lerp(b, mud * 0.9f, Smooth(WalkHalf - 0.9f, WalkHalf, ad) * Smooth(0.45f, 0.65f, Fbm(x * 1.5f, z * 1.5f, 851, 2)) * 0.8f);   // mud up the edges
+                float len = WalkHalf - 0.6f * Hash((int)col, 7, 859);                                                   // ragged board ends
+                bool missing = Hash((int)col, 5, 853) < 0.06f && ad > 1.2f || ad > len || MathF.Abs(x) > 4.6f + 1.4f * Hash((int)col, 9, 861);   // rotted ends, broken off toward the patch edge
+                if (!missing) r = FloorRgb.Lerp(b, dark * 0.5f, 1 - Smooth(0.01f, 0.022f, gap));
+                float rail = MathF.Exp(-((ad - (WalkHalf - 0.12f)) / 0.07f) * ((ad - (WalkHalf - 0.12f)) / 0.07f));   // the edge beams
+                r = FloorRgb.Lerp(r, wood * 0.6f, rail * 0.8f);
+            }
+            float cov = (1 - Smooth(WalkHalf + 0.2f, WalkHalf + 1.8f, ad + (Fbm(x, z, 855, 3) - 0.5f) * 1.2f))
+                      * (1 - Smooth(SquareIn - 2.6f, SquareIn + 0.3f, MathF.Abs(x) + (Fbm(x * 0.6f, z * 0.6f, 857, 4) - 0.5f) * 2.4f));
+            return FloorRgb.Lerp(ground, ad < WalkHalf ? r : m, MathF.Max(cov, ad < WalkHalf ? cov : 0));
+        }
+        // Hollow Deep (amethyst badlands): layered violet shale slabs with crystal grit glinting in the seams.
+        static FloorRgb Shale(float x, float z, FloorRgb ground, FloorRgb slab, FloorRgb dark, FloorRgb crystal)
+        {
+            Cells(x, z, 1.4f, 861, 0.8f, out float f1, out float f2, out int ix, out int iz, out float px, out float pz);
+            float edge = (f2 - f1) * 0.5f + (Fbm(x * 4f, z * 4f, 863, 2) - 0.5f) * 0.04f;
+            float h = Hash(ix, iz, 865), ang = Hash(ix, iz, 867) * 3.14159f, s = x * MathF.Cos(ang) + z * MathF.Sin(ang);
+            FloorRgb c = slab * (0.8f + 0.3f * h) * (0.96f + 0.05f * MathF.Sin(s * 9f + Fbm(x, z, 869, 3) * 4f));        // the layers, faint
+            c = c * (0.78f + 0.22f * Smooth(0.03f, 0.15f, edge));
+            float seam = 1 - Smooth(0.02f, 0.05f, edge);
+            FloorRgb joint = FloorRgb.Lerp(dark * 0.6f, crystal, Hash((int)MathF.Floor(x * 20f), (int)MathF.Floor(z * 20f), 871) > 0.86f ? 0.85f : 0f);   // crystal grit
+            return Place(c, joint, seam, px, pz, Hash(ix, iz, 873), ground);
+        }
+        // The Sunken Cathedral (glow marsh): the nave's big flags under a skin of water, a knotwork border, glowing moss in the joints.
+        static FloorRgb Nave(float x, float z, FloorRgb ground, FloorRgb stone, FloorRgb dark, FloorRgb glow)
+        {
+            const float S = 1.5f;
+            float gx = x / S + 0.5f, gz = (z - 0.6f) / S + 0.5f, cx = MathF.Floor(gx), cz = MathF.Floor(gz), u = gx - cx, v = gz - cz;
+            float edge = MathF.Min(MathF.Min(u, 1 - u), MathF.Min(v, 1 - v)) * S + (Fbm(x * 4f, z * 4f, 881, 2) - 0.5f) * 0.02f;
+            bool light = ((int)cx + (int)cz & 1) == 0;
+            FloorRgb c = stone * (light ? 1.12f : 0.78f) * (0.88f + 0.2f * Fbm(x * 1.5f, z * 1.5f, 883, 3));
+            c = FloorRgb.Lerp(c, dark * 0.6f, Crackle(x, z, 885, 1.1f, 0.01f) * 0.6f);
+            float wet = Smooth(0.45f, 0.6f, Fbm(x * 0.35f, z * 0.35f, 887, 3));                                           // a skin of water
+            c = FloorRgb.Lerp(c, c * 0.6f + new FloorRgb(0.03f, 0.06f, 0.08f), wet * 0.7f);
+            float joint = 1 - Smooth(0.02f, 0.05f, edge);
+            FloorRgb jc = FloorRgb.Lerp(dark * 0.5f, glow * 0.75f, Smooth(0.5f, 0.62f, Fbm(x * 0.9f, z * 0.9f, 889, 3)));   // glowing moss in some joints
+            return Place(c, jc, joint, (cx + 0.5f - 0.5f) * S, (cz + 0.5f - 0.5f) * S + 0.6f, Hash((int)cx, (int)cz, 891), ground);
         }
 
         // ---------- the Titan caldera: cooled basalt plates split by glowing lava seams, ash dust, the whole field ----------
@@ -515,6 +601,33 @@ namespace Sigilbound.Core
                     m = Bits(x, z, 0.13f, 753, 0.1f, 0.2f, out t) * off;                                                  // dark grit
                     r = FloorRgb.Lerp(r, b * (0.9f + 0.4f * t), m * 0.7f);
                     r = r * (1 + 0.06f * MathF.Sin((x * 0.25f + z) * 10f + Fbm(x * 0.6f, z * 0.6f, 755, 2) * 5f) * off);   // fine ripples past the floor
+                    break;
+                case FloorKind.Tide:
+                    m = Bits(x, z, 0.22f, 901, 0.06f, 0.18f, out t) * (on * 0.35f + off);                                 // a few shells
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.84f, 0.8f, 0.72f) * (0.8f + 0.3f * t), m * 0.85f);
+                    m = Sticks(x, z, 0.9f, 903, 0.35f, 0.5f, 0.022f) * (on * 0.4f + off);                                 // weed strands
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.16f, 0.24f, 0.14f), m * 0.85f);
+                    break;
+                case FloorKind.Clay:
+                    m = Bits(x, z, 0.18f, 911, 0.25f, 0.2f, out t) * (on * 0.4f + off);                                    // grit and pebbles
+                    r = FloorRgb.Lerp(r, a * (0.6f + 0.5f * t), m * 0.85f);
+                    m = Sticks(x, z, 1.4f, 913, 0.12f, 0.35f, 0.03f) * off;                                               // a bleached bone or two
+                    r = FloorRgb.Lerp(r, c * 0.95f, m * 0.9f);
+                    break;
+                case FloorKind.Boardwalk:
+                    m = Sticks(x, z, 0.7f, 921, 0.45f, 0.45f, 0.02f) * off;                                                // reed litter on the mud
+                    r = FloorRgb.Lerp(r, new FloorRgb(0.42f, 0.4f, 0.22f), m * 0.8f);
+                    r = FloorRgb.Lerp(r, b * 1.3f, Roots(x, z, 923) * off * 0.7f);
+                    break;
+                case FloorKind.Shale:
+                    m = Bits(x, z, 0.2f, 931, 0.3f, 0.2f, out t) * (on * 0.35f + off);                                    // shale chips
+                    r = FloorRgb.Lerp(r, a * (0.6f + 0.5f * t), m * 0.85f);
+                    if (Hash((int)MathF.Floor(x * 18f), (int)MathF.Floor(z * 18f), 933) > 0.9985f - 0.002f * off) r = c;   // crystal flecks
+                    break;
+                case FloorKind.Nave:
+                    m = Bits(x, z, 0.24f, 941, 0.18f, 0.22f, out t) * (on * 0.3f + off);                                   // fallen masonry chips
+                    r = FloorRgb.Lerp(r, a * (0.7f + 0.4f * t), m);
+                    r = FloorRgb.Lerp(r, c * 0.6f, Smooth(0.64f, 0.7f, Fbm(x * 0.8f, z * 0.8f, 943, 3)) * off * 0.5f);     // glowing moss past the floor
                     break;
                 case FloorKind.Basalt:
                     m = Bits(x, z, 0.4f, 571, 0.12f, 0.2f, out t);                                                       // pumice and spatter

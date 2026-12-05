@@ -8,6 +8,7 @@
 ## 2026-12-04 | New arena floors, the Titan's crater and a night camp at Home
 new: The Black Fens, Storm Coast, Saltreach Harbor, Stormcrown Heights and Ember Groves have detailed floors: moss and mud, wet shingle, a cobbled quay, crag stone with snow, and grey ash with glowing cracks.
 new: Thornwick Road, the Wraithmoor Barrows, Bellspire Ruins and the Glass Desert get floors too: a rutted wagon road, sunken grave slabs, broken sandstone with a gold inlay, and fused glass in the sand, each with plants, props and small creatures.
+new: The Drowned Mill, Ashgrave Pass, Saltmarsh Reaches, Hollow Deep and the Sunken Cathedral get floors as well: tidal sand, cracked red clay, a boardwalk over the mud, violet shale, and the flooded nave, so every campaign arena now has one.
 change: Arena floors now fade into the ground stone by stone, with no hard edge, and stay light enough at dusk and night to see dark heroes.
 change: Saltreach Harbor has new boarded crates and rope-bound pier posts.
 change: The Titan fights on a volcanic floor of cracked basalt with glowing lava seams, inside a closed crater.

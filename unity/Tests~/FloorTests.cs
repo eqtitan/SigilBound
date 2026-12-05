@@ -22,6 +22,8 @@ static class FloorTests
         string[] batch1 = { "black fens", "storm coast", "saltreach harbor", "stormcrown crag", "ember groves", "burning ruins" };
         check(batch1.All(n => floors.Any(b => b.Name == n)), "battle floors: batch 1 (Black Fens, Storm Coast, Saltreach Harbor, Stormcrown, Ember Groves, the Forge) all have one");
         string[] batch2 = { "dusk forest", "wraithmoor barrows", "gold ruins", "glass desert" };
+        string[] batch3 = { "teal shore", "red badlands", "green marsh", "amethyst badlands", "glow marsh" };
+        check(batch3.All(n => floors.Any(b => b.Name == n)), "battle floors: batch 3 (the Drowned Mill, Ashgrave Pass, Saltmarsh Reaches, Hollow Deep, the Sunken Cathedral) all have one");
         check(batch2.All(n => floors.Any(b => b.Name == n)), "battle floors: batch 2 (Thornwick Road, Wraithmoor Barrows, Bellspire Ruins, the Glass Desert) all have one");
 
         // covers the fighting area: no fade inside the ring where the units stand (ellipse 0.7 of the lane)

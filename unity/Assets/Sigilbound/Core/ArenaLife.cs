@@ -90,6 +90,37 @@ namespace Sigilbound.Core
                 Plants = new[] { ("tuft2", 3), ("ash_grass", 1) },
                 Critters = new[] { (CritterKind.Salamander, 2), (CritterKind.Hawk, 1) },
             },
+            // batch 3 floors: the Drowned Mill, Ashgrave Pass, Saltmarsh Reaches, Hollow Deep, the Sunken Cathedral
+            ["teal shore"] = new LifeSpec
+            {
+                Props = new[] { ("driftwood", 2), ("kelp_heap", 2), ("rock1", 2), ("post0", 1), ("rope_coil", 1) },
+                Plants = new[] { ("sea_grass", 4), ("tuft0", 1) },
+                Critters = new[] { (CritterKind.Gull, 3), (CritterKind.Crab, 3) },
+            },
+            ["red badlands"] = new LifeSpec
+            {
+                Props = new[] { ("rock0", 2), ("rock3", 2), ("dead0", 1), ("debris0", 1) },
+                Plants = new[] { ("tuft2", 3), ("ash_grass", 1) },
+                Critters = new[] { (CritterKind.Hawk, 2), (CritterKind.Salamander, 1) },
+            },
+            ["green marsh"] = new LifeSpec
+            {
+                Props = new[] { ("log_moss", 2), ("stump", 1), ("lily_pads", 2), ("reeds0", 2), ("reeds1", 1) },
+                Plants = new[] { ("fern", 2), ("tuft1", 2), ("flowers", 1) },   // reeds1 (360 tris) only as a prop: as a plant it ate the budget
+                Critters = new[] { (CritterKind.Frog, 3), (CritterKind.Butterfly, 2) },
+            },
+            ["amethyst badlands"] = new LifeSpec
+            {
+                Props = new[] { ("crystal0", 2), ("crystal1", 2), ("rock2", 2), ("debris1", 1) },
+                Plants = new[] { ("heather", 2), ("tuft1", 2) },
+                Critters = new[] { (CritterKind.Butterfly, 3), (CritterKind.Hawk, 1) },
+            },
+            ["glow marsh"] = new LifeSpec
+            {
+                Props = new[] { ("column0", 1), ("column2", 1), ("rubble", 2), ("log_moss", 1), ("lily_pads", 2) },
+                Plants = new[] { ("fungi", 3), ("fern", 2) },
+                Critters = new[] { (CritterKind.Frog, 2), (CritterKind.Butterfly, 3) },
+            },
             ["burning ruins"] = new LifeSpec
             {
                 Props = new[] { ("rubble", 3), ("column1", 1), ("rock2", 2), ("debris0", 1), ("debris1", 1) },
