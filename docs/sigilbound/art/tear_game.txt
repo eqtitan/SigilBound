@@ -3,6 +3,7 @@
 abel area=842 verdict=ok run=47394524887 trimmed=no
 aelira area=646 verdict=ok run=47271299069 trimmed=no
 aldric area=565 verdict=ok run=47271299069 trimmed=yes
+amber area=137 verdict=ok run=47552725332 trimmed=yes
 ambrose area=651 verdict=ok run=47445789329 trimmed=yes
 ansel area=297 verdict=ok run=47375456699 trimmed=yes
 aurelia area=106 verdict=ok run=47445789329 trimmed=yes
@@ -21,6 +22,7 @@ cole area=698 verdict=ok run=47411113349 trimmed=yes
 corvan area=2866 verdict=ok run=47358146078 trimmed=no
 corwin area=180 verdict=ok run=47375456699 trimmed=yes
 dace area=537 verdict=ok run=47411113349 trimmed=yes
+dorian area=401 verdict=ok run=47552725332 trimmed=yes
 drift area=281 verdict=ok run=47411113349 trimmed=yes
 dulcie area=2170 verdict=ok run=47394524887 trimmed=no
 dunstan area=450 verdict=ok run=47375456699 trimmed=yes
@@ -33,6 +35,7 @@ faelan area=451 verdict=ok run=47445789329 trimmed=yes
 gideon area=832 verdict=ok run=47445789329 trimmed=yes
 gorrum area=602 verdict=ok run=47375456699 trimmed=yes
 greta area=61 verdict=ok run=47411113349 trimmed=yes
+grimsby area=545 verdict=ok run=47552725332 trimmed=yes
 hask area=518 verdict=ok run=47375456699 trimmed=yes
 hendrick area=536 verdict=ok run=47445789329 trimmed=yes
 hettie area=73 verdict=ok run=47411113349 trimmed=yes
@@ -43,6 +46,7 @@ ignis area=2982 verdict=ok run=47445789329 trimmed=yes
 ilsabet area=345 verdict=ok run=47271299069 trimmed=no
 imogen area=145 verdict=ok run=47445789329 trimmed=yes
 isla area=71 verdict=ok run=47411113349 trimmed=yes
+ivo area=822 verdict=ok run=47552725332 trimmed=yes
 jory area=584 verdict=ok run=47411113349 trimmed=yes
 juno area=475 verdict=ok run=47358146078 trimmed=no
 kaelith area=735 verdict=ok run=47271299069 trimmed=no
@@ -77,6 +81,7 @@ pell area=441 verdict=ok run=47411113349 trimmed=yes
 pernille area=68 verdict=ok run=47411113349 trimmed=yes
 perpetua area=1813 verdict=ok run=47271299069 trimmed=yes
 perrin area=364 verdict=ok run=47411113349 trimmed=yes
+pike area=364 verdict=ok run=47358146078 trimmed=no
 pyrrhus area=666 verdict=ok run=47271299069 trimmed=yes
 quill area=273 verdict=ok run=47516905516 trimmed=yes
 rhosyn area=148 verdict=ok run=47375456699 trimmed=yes

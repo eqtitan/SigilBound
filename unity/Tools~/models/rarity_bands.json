@@ -114,9 +114,8 @@
       "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
     },
     "pike": {
-      "target": 21000,
-      "tris": 22448,
-      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (trim sheets): left whole until remodel; with the layer lock (run 47552725332) the forearm skin showed through the back of the right sleeve in game, a patch the offline check didn't flag (L148)"
     },
     "rhosyn": {
       "target": 20000,
@@ -482,7 +481,6 @@
     "kestrel",
     "marisol",
     "nyx",
-    "pike",
     "rhosyn",
     "saoirse",
     "sienna",
@@ -562,7 +560,6 @@
     "grimsby",
     "hale",
     "ivo",
-    "pike",
     "tamsin"
   ]
 }
