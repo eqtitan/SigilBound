@@ -1801,3 +1801,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: StageGateUiTests simulates groups and scroll views at scale 2.25 (also with a mis-scaled offset) and requires under 1 px movement; never round-trip through ScreenToGUIPoint for drawing. A change to a shared painter (Skin, Ui) is reviewed on every screen against the previous candidate, not only on the screen it was made for.
 - Related: L176, L172, L028, L004, L148
 - Evidence: scratchpad gates/stage13-art-r2.md and gates/s13r2/ev; unity/Assets/Sigilbound/Core/PixelSnap.cs; unity/Assets/Sigilbound/Client/Skin.cs; unity/Tests~/StageGateUiTests.cs
+
+## L179 - Four base bodies shipped as plain GLBs (3.0 MB) because they were committed files; gzipped they are 1.0 MB
+- Status: solved
+- Systems: build-pipeline, tests, licensing
+- Symptom: the APK space hunt (apk-space, 2026-12-05) found adventurer, hooded_adventurer, monarch and yeti in StreamingAssets/Models as plain .glb, 3.0 MB, next to 165 gzipped .glbz files.
+- Cause: prepare-models gzipped everything it generated but left these four plain on purpose, because they were tracked in git and gzipping would have deleted tracked files. Unity stores StreamingAssets uncompressed in the APK, so the plain bytes shipped as they were.
+- Fix: prepare-models gzips the four like the rest (1.0 MB); the tracked plain copies are removed from git and ignored; the loader already tried NAME.glbz first. ArtTests, the art self-test and ProjectSetup read the .glbz when the plain file is absent; CREDITS rows renamed.
+- Prevention: anything under StreamingAssets ships byte for byte, so every model there ships packed and gzipped. A generated file that is also tracked in git is a smell: untrack it rather than keep it in a worse shipping form.
+- Related: L007
+- Evidence: perf/gzip-base-models; prepare-models output 2.99 MB -> 1.02 MB for the four

@@ -63,7 +63,7 @@ namespace Sigilbound.EditorTools
             PlayerSettings.meshDeformation = MeshDeformation.GPUBatched;
 
             UrpSetup.Apply();
-            if (!File.Exists("Assets/StreamingAssets/Models/adventurer.glb"))
+            if (!File.Exists("Assets/StreamingAssets/Models/adventurer.glb") && !File.Exists("Assets/StreamingAssets/Models/adventurer.glbz"))
                 Debug.LogWarning("Sigilbound: hero models missing from Assets/StreamingAssets/Models. Run: cd unity/Tools~/models && npm ci && node prepare-models.mjs (placeholder figures are used until then).");
             AssetDatabase.SaveAssets();
             Debug.Log("Sigilbound: project settings applied. Press Play to start the game.");

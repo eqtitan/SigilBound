@@ -307,7 +307,8 @@ for (const [dir, name] of accShip) {
   console.log(`accessory ${name}: ${(bytes.length / 1024).toFixed(0)} KB without images, ${doc.getRoot().listAnimations().length} clips`);
 }
 // Gzip the generated GLBs (see the header): the hero folders and the clip file, almost all of the size.
-// The four small base models committed in StreamingAssets/Models stay plain (no tracked files change).
+// The four base bodies (adventurer, hooded_adventurer, monarch, yeti) ship gzipped like the rest: about 3.0 MB plain, 1.0 MB
+// gzipped, and Unity stores StreamingAssets uncompressed in the APK (apk-space D1, owner 2026-12-05).
 // Plain copies are removed so only one form ships.
 let before = 0, after = 0;
 function gz(p) {
@@ -321,7 +322,7 @@ function gz(p) {
   fs.writeFileSync(p + "z", packed); fs.rmSync(p);
   before += raw.length; after += packed.length;
 }
-for (const n of ["heroes_hd", "heroes", "accessories", "ubc_anims.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
+for (const n of ["heroes_hd", "heroes", "accessories", "ubc_anims.glb", "adventurer.glb", "hooded_adventurer.glb", "monarch.glb", "yeti.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
 console.log(`GLBs gzipped: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB`);
 console.log(`Models ready in ${path.relative(process.cwd(), out)}`);
 // The Friends "What's in the works" board (Resources/WorksBoard.txt) from docs/sigilbound/STAGES.md (tools/works-board.mjs;
