@@ -65,7 +65,7 @@ isla,kit,P1,-,-,-,-,-,-,-,-,1.76,1.76,,look: openings or brims
 ivo,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build; large flat white block on his back (rover; untrimmed real build 47525143786); holder to be set by the lead
 jasper,i3d,P1,-,-,-,-,-,-,-,-,3.97,3.97,regen-b (P0 rebuild queue),missing surfaces (worst side_r)
 jory,kit,P1,-,-,-,-,-,-,-,-,0.60,0.60,,
-juno,kit,P1,-,-,-,-,-,-,-,-,0.13,0.13,hero-solids (queued after Odo; lead 2026-12-05),two holes at the top of the veil with dark and orange showing through front and back (rover; untrimmed real build 47525143786); first look offline: a kit hero - her orange hair and dark head poke through the top of the veil piece (veil not seated over the hair) so likely a seat or drop-piece fix and not a regeneration
+juno,kit,P1,-,-,-,-,-,-,-,-,0.13,0.13,hero-solids (queued after Odo; lead 2026-12-05),veil top: her orange hair pokes through the white veil in several spots front and back (real build 47525143786; confirmed at 3x). Larger fault: PORTRAIT MISMATCH - her card shows no veil and a dark brown bob and a red wrap robe with a gold collar; the model has a white veil and orange hair. So a rebuild from the portrait (a gown hero: the gown-wave recipe fits) and not a veil re-seat; routing with the lead
 kaelith,kit,P1,-,-,-,-,-,-,-,-,0.28,0.28,regen-a (purple disc); gear-physics changes her GLB on claude/gear-physics-2,flat purple disc behind the head; gown splits over the legs when lying; check wings on build 47510713869
 kaija,kit,P1,-,-,-,-,-,-,-,-,0.47,0.47,,
 kaito,kit,P1,-,-,-,-,-,-,-,-,1.24,1.24,,
