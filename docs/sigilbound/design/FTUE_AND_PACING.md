@@ -399,3 +399,15 @@ lost. The remaining gap is team power (two Commons capped at 10, no rank-up), wh
 Real-build shots at phone scale and the matrix (L083, L109, L139) of: the summon card with "joined your team", tutorial
 step 4 ringing Train on a fresh save, and a campaign defeat card with each advice line (the strip wraps up to 90
 characters). Requested from the lead / Release Captain with the next batched build; not dispatched by this session.
+
+## 11. Built: "What's next" on Home (change F, no balance change)
+
+The line under the Home title (it showed "Campaign 23/90 · 47 heroes · 12 wins") shows the next goal while there is one, in
+gold, and opens the place it names on a tap; otherwise the stats come back. Same rect in both orientations, so the Home
+layout does not move. Rules, first that holds (`HomeNext.Goal`): an empty team slot with a spare hero -> Heroes; the next
+mode to open and how many stages away ("Next: Dungeons open after stage 1-6 (6 stages to go)", then the Arena) -> Trials;
+the strongest capped team hero below 6 stars and its safe fodder ("Next: rank up Hilde to 4 stars (1 of 3 fodder ready)")
+-> its page (Rank Up and Prepare fodder); essence enough for a Mystic Shard -> Summon (the Exchange). No star glyph in the text.
+Tests: FtueTests "ftue F" (8 checks). The existing Home shots (phone tour, every matrix shape) show it: a fresh save shows
+the Dungeons line, the matrix save its rank-up line. Not built from section 5 F: the locked-mode teaser cards and hiding Hard
+until chapter 1 (smaller value; Hard needs its own look at AutoClimb and HomeNext).

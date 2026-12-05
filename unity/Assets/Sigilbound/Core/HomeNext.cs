@@ -3,11 +3,13 @@
 // reward, the currency chips say what they are and where to get more, and the Trials tab shows a neutral dot (red only
 // when there is something to claim). Plain logic, tested in Tests~/StageATextTests.
 using System;
+using System.Linq;
 using static Sigilbound.Core.GameData;
 
 namespace Sigilbound.Core
 {
     public enum NextKind { Orchard, Campaign, Titan, Hard, Dungeons, Arena, Replay }
+    public enum GoalKind { None, FillTeam, Unlock, RankUp, Essence }
 
     public static class HomeNext
     {
@@ -42,6 +44,33 @@ namespace Sigilbound.Core
         // The Ember Orchard is the next thing to do: open (14-6 won) and Ashmira not yet awakened. The Home button (after the
         // campaign) and the Climb Summary at the campaign's end point there.
         public static bool OrchardLeads(Game g) => g.OrchardOpen && !g.OwnsMythical && !g.Orchard.built;
+
+        // "What's next" (FTUE_AND_PACING.md change F): one short line under the Home title, in place of the stats line, for the
+        // first weeks: fill an empty team slot; the next mode to open and how many stages away; a team hero at its level cap
+        // and how much safe fodder it has (the 3-to-4-star wall); essence enough for a Mystic Shard. None: the stats line
+        // stays. Tapping it opens the place it names. No star glyph in the text (UI rule 10).
+        public static (GoalKind kind, string text, int heroUid) Goal(Game g)
+        {
+            var S = g.S;
+            if (S.team.Count < Game.TeamSlots && S.heroes.Any(h => !S.team.Contains(h.uid)))
+                return (GoalKind.FillTeam, $"Next: fill your team's empty slot ({S.team.Count} of {Game.TeamSlots} heroes)", 0);
+            foreach (var (at, mode) in new[] { (Trials.DungeonUnlock, "Dungeons open"), (Trials.ArenaUnlock, "The Arena opens") })
+                if (S.cleared < at)
+                {
+                    int left = at - S.cleared;
+                    return (GoalKind.Unlock, $"Next: {mode} after stage {Game.StageLabel(at - 1)} ({left} {(left == 1 ? "stage" : "stages")} to go)", 0);
+                }
+            var capped = g.Team.Where(h => h.stars < MaxStars && h.level >= MaxLevelFor(h.stars)).OrderByDescending(g.Power).FirstOrDefault();
+            if (capped != null)
+            {
+                int safe = Math.Min(capped.stars, g.RankUpFodder(capped, Protect.Fodder).Count);
+                return (GoalKind.RankUp, $"Next: rank up {Hero(capped.id).ShortName} to {capped.stars + 1} stars ({safe} of {capped.stars} fodder ready)", capped.uid);
+            }
+            int mystic = S.essence / ExchangeCost(Shard.Mystic);
+            if (mystic > 0)
+                return (GoalKind.Essence, $"Next: trade {S.essence} essence for {mystic} Mystic {(mystic == 1 ? "Shard" : "Shards")} (Summon)", 0);
+            return (GoalKind.None, null, 0);
+        }
 
         // Daily resets come at UTC midnight (Game.Today).
         public static TimeSpan ResetIn(DateTime now)
