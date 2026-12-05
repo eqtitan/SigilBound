@@ -281,16 +281,19 @@ namespace Sigilbound.Client
         // so the ground runs into the painted hills instead of ending on a hard line.
         // path: the road toward the landmark (x, z pairs, Core.SceneGen); world/lane: the stage's mood tint outside and inside the
         // ring (the lane keeps more of its value); lift: raises a very dark biome's worn ring; spots: leaf litter, ash or
-        // shingle blotches in the biome's colour (alpha = amount), seeded per stage. forge: the Sigil Forge / Last Pyre floor
-        // (ForgeStone): fitted flagstones with mortar, worn tops, soot and a few ember cracks across the whole fighting area.
+        // shingle blotches in the biome's colour (alpha = amount), seeded per stage. floor: the biome's battle floor
+        // (Core/FloorPaint, colours fa/fb/fc x lift), fading out before the arena patch edge.
         // World space, so the 512 px arena patch (Scenery: GroundArena) and the 256 px field agree where they meet.
         public static Texture2D Ground(Color g1, Color g2, Color worn, Color rock, uint seed, bool flag, Color wet, float waterZ, Color horizon, int n = 256, float extent = 45f,
-                                       float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, bool forge = false)
+                                       float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, Sigilbound.Core.FloorKind floor = Sigilbound.Core.FloorKind.None, Color fa = default, Color fb = default, Color fc = default)
         {
             var t = Tex(n, n, "GroundPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[n * n];
             float sd = seed;
-            for (int y = 0; y < n; y++)
+            // Rows in parallel (build 47464036142: a floored arena's 512 px patch took 1.5-2.1 s of paint on CI, 5-6x a plain
+            // one). Every texel is pure maths on its own coordinates (no shared state), so the rows split across the cores.
+            System.Threading.Tasks.Parallel.For(0, n, y =>
+            {
                 for (int x = 0; x < n; x++)
                 {
                     // Unity's Plane maps u to -X and v to -Z; invert so world (wx, wz) lines up.
@@ -332,7 +335,13 @@ namespace Sigilbound.Client
                             float tone = 0.85f + 0.3f * VNoise(Mathf.Floor(gx), Mathf.Floor(gz), 73);
                             c = L(c, L(rock * 0.6f, rock * tone, tile), Smooth(1.25f, 0.6f, e) * 0.85f);
                         }
-                        if (forge) c = L(c, ForgeStone(wx, wz, worn * lift, rock), Smooth(1.38f, 1.02f, e + (en - 0.5f) * 0.25f));
+                    }
+                    // the battle floor: near the ring, or over the whole field for a wide floor (the Titan's basalt)
+                    if (floor != Sigilbound.Core.FloorKind.None && (e < 2.2f || Sigilbound.Core.FloorPaint.Wide(floor)))
+                    {
+                        var f = Sigilbound.Core.FloorPaint.Texel(floor, wx, wz, new Sigilbound.Core.FloorRgb(c.r, c.g, c.b), new Sigilbound.Core.FloorRgb(fa.r * lift, fa.g * lift, fa.b * lift),
+                                                                 new Sigilbound.Core.FloorRgb(fb.r * lift, fb.g * lift, fb.b * lift), new Sigilbound.Core.FloorRgb(fc.r * lift, fc.g * lift, fc.b * lift));
+                        c = new Color(f.R, f.G, f.B, 1);
                     }
                     if (waterZ > 0) c = L(c, wet, Smooth(waterZ - 3f, waterZ - 0.5f, wz));
                     c *= (0.94f + 0.12f * Fbm(wx * 3, wz * 3, 83, 2)) * tint;
@@ -340,41 +349,9 @@ namespace Sigilbound.Client
                     c = L(c, horizon, Mathf.Max(Smooth(21f, 27.5f, wz + hn), Smooth(23f, 29.5f, Mathf.Abs(wx) + hn)) * 0.75f);
                     px[y * n + x] = C32(c);
                 }
+            });
             t.SetPixels32(px); t.Apply(true, true);
             return t;
-        }
-
-        // One texel of the forge floor at world (x, z): running-bond flagstones (about 1.1 x 0.8 m, each row shifted and every
-        // stone a little skewed), dark mortar seams with a soft bevel (darker toward the joint, a lit upper-left lip), a tone per
-        // stone, worn lighter tops, soot blotches, chips, and ember-orange cracks along some joints (albedo only: the glow
-        // comes from the bloom on the warm key). stone: the mid tone (the biome's worn colour); dark: the mortar and soot.
-        public static Color ForgeStone(float x, float z, Color stone, Color dark)
-        {
-            const float SW = 1.1f, SH = 0.8f;
-            float row = Mathf.Floor(z / SH);
-            float sx = x / SW + 0.5f * Mathf.Repeat(row, 2) + 0.18f * (VNoise(row, 3.1f, 211) - 0.5f);
-            float col = Mathf.Floor(sx);
-            float u = sx - col, v = z / SH - row;                       // 0-1 inside the stone
-            float skew = (VNoise(col, row, 223) - 0.5f) * 0.12f;        // stones not quite square
-            u = Mathf.Clamp01(u + skew * (v - 0.5f));
-            float edge = Mathf.Min(Mathf.Min(u, 1 - u) * SW, Mathf.Min(v, 1 - v) * SH);   // metres to the nearest joint
-            float jitter = (Fbm(x * 6f, z * 6f, 229, 2) - 0.5f) * 0.02f;
-            float mortar = 1 - Smooth(0.018f, 0.04f, edge + jitter);
-            float bevel = Smooth(0.03f, 0.12f, edge);
-            float tone = 0.82f + 0.32f * VNoise(col * 1.7f, row * 2.3f, 233);
-            Color c = stone * tone;
-            c *= 0.9f + 0.18f * Fbm(x * 1.8f, z * 1.8f, 239, 3);                 // mottling
-            c *= 0.78f + 0.22f * bevel;                                          // darker toward the joint
-            float lip = Smooth(0.02f, 0.05f, edge) * (1 - Smooth(0.05f, 0.09f, edge)) * (u < 0.5f || v > 0.5f ? 1f : 0f);
-            c = L(c, stone * 1.25f, lip * 0.35f);                                // the lit lip on the upper-left edges
-            float soot = Smooth(0.55f, 0.8f, Fbm(x * 0.32f + 7.3f, z * 0.32f, 241, 3));
-            c = L(c, dark * 0.7f, soot * 0.55f);
-            if (Fbm(x * 9f, z * 9f, 251, 2) > 0.78f) c *= 0.82f;                 // chips
-            c = L(c, dark * 0.45f, mortar);
-            // ember cracks: some joints carry a thin orange line
-            float crack = mortar * Smooth(0.62f, 0.7f, VNoise(col * 0.6f + 11f, row * 0.9f, 257)) * (1 - Smooth(0.006f, 0.016f, edge));
-            c = L(c, new Color(0.86f, 0.36f, 0.12f), crack * 0.85f);
-            return c;
         }
 
         static float PathDist(float[] p, float x, float z)

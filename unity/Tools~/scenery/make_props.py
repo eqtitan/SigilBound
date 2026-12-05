@@ -540,19 +540,67 @@ def lantern_post():
 
 
 def post(seed):
+    """Stage D/F batch 1 (arena review: "the crate and posts read as blockout"): a weathered pier piling - an
+    eight-sided tapered timber with split, chipped grain, a rounded and checked top, two iron bands, a rope wrap with a
+    hanging tail, and a band of weed and barnacles at the foot where the tide reaches."""
     rng = random.Random(seed)
     bm = bmesh.new()
-    rings = lathe(bm, [(0.13, -0.05), (0.12, 0.8), (0.11, 1.4)], 5, WOOD)
-    for v in rings[-1]: v.co.y -= rng.uniform(0, 0.15)
-    bm.faces.new(list(rings[-1])).material_index = WOOD
-    rope = bmesh.new(); lathe(rope, [(0.135, 0.9), (0.14, 0.96), (0.135, 1.02)], 8, CLOTH); add_bm(bm, rope); rope.free()
+    prof = [(0.15, -0.05), (0.15, 0.12), (0.14, 0.3), (0.135, 0.6), (0.13, 0.9), (0.125, 1.15), (0.12, 1.3)]
+    rings = lathe(bm, prof, 8, WOOD, jitter=0.04, rng=rng)
+    for v in rings[0] + rings[1]:
+        for f in v.link_faces: f.material_index = MOSS
+    top = rings[-1]
+    for v in top: v.co.y -= rng.uniform(0, 0.06)
+    c = sum((v.co for v in top), Vector()) / len(top)
+    cv = bm.verts.new((c.x, c.y + 0.05, c.z))
+    for i in range(8): bm.faces.new((top[i], top[(i + 1) % 8], cv)).material_index = WOOD
+    chip(bm, 0.012, 11.0, seed + 3)
+    for v in bm.verts:   # long grain splits: a few vertical grooves
+        a = math.atan2(v.co.z, v.co.x)
+        if 0.1 < v.co.y < 1.25 and abs(math.sin(a * 4 + seed)) > 0.93: v.co.x *= 0.95; v.co.z *= 0.95
+    for y in (0.42, 1.08):
+        band = bmesh.new(); lathe(band, [(0.143, y), (0.15, y + 0.015), (0.15, y + 0.05), (0.143, y + 0.065)], 10, METAL); add_bm(bm, band); band.free()
+    for k in range(3):   # rope turns, a little askew
+        rope = bmesh.new(); y = 0.78 + k * 0.045
+        lathe(rope, [(0.138, y), (0.158, y + 0.02), (0.138, y + 0.04)], 10, CLOTH)
+        add_bm(bm, rope, Rz(rng.uniform(-4, 4))); rope.free()
+    tail = bmesh.new(); lathe(tail, [(0.02, 0), (0.02, 0.32)], 5, CLOTH, cap_top=True)
+    add_bm(bm, tail, T(0.142, 0.5, 0.02) @ Rz(3)); tail.free()
+    for k in range(9):   # barnacles at the foot
+        a = rng.uniform(0, math.tau); bar = ico(0.022, 0, ROCK)
+        add_bm(bm, bar, T(math.cos(a) * 0.15, rng.uniform(0.0, 0.22), math.sin(a) * 0.15)); bar.free()
     return bm
 
 
 def crate():
-    bm = box(0.62, 0.62, 0.62, WOOD, bevel=0.03)
-    for (x, z, r) in ((0, 0.315, 0), (0, -0.315, 0), (0.315, 0, 90), (-0.315, 0, 90)):
-        slat = box(0.08, 0.66, 0.03, METAL); add_bm(bm, slat, T(x, -0.02, z) @ Ry(r)); slat.free()
+    """A harbour cargo crate (same 0.62 m footprint): separate boards with gaps on every face, a raised batten frame on
+    the twelve edges, a diagonal brace on two sides, iron corner plates, a rope handle each side, a lid sitting a little
+    proud, and chips and wear on every board."""
+    S = 0.62; h = S / 2; bm = bmesh.new()
+    for face in range(4):   # side boards: three per face, gaps between, each its own chipped plank
+        r = face * 90
+        for k in range(3):
+            y0 = 0.03 + k * 0.193
+            b = box(S - 0.1, 0.18, 0.03, WOOD); chip(b, 0.004, 9.0, 40 + face * 3 + k)
+            add_bm(bm, b, Ry(r) @ T(0, y0, h - 0.015)); b.free()
+        br = box(0.04, 0.72, 0.03, WOOD)   # the diagonal brace
+        if face % 2 == 0: add_bm(bm, br, Ry(r) @ T(0, 0.03, h + 0.012) @ T(0, 0.29, 0) @ Rz(42) @ T(0, -0.36, 0)); br.free()
+        else: br.free()
+    for sx in (-1, 1):   # the frame: vertical corner battens and top/bottom rails
+        for sz in (-1, 1):
+            p = block(0.07, S, 0.07, WOOD, 70 + sx + sz * 2, bevel=0.01); add_bm(bm, p, T(sx * (h - 0.025), 0, sz * (h - 0.025))); p.free()
+            pl = box(0.12, 0.1, 0.12, METAL); add_bm(bm, pl, T(sx * (h - 0.02), S - 0.1, sz * (h - 0.02))); pl.free()
+    for y in (0.0, S - 0.06):
+        for r in (0, 90):
+            for s in (-1, 1):
+                rail = box(S, 0.06, 0.06, WOOD, bevel=0.008)
+                add_bm(bm, rail, Ry(r) @ T(0, y, s * (h - 0.02))); rail.free()
+    for k in range(4):   # the lid boards, a little proud and uneven
+        lb = box(0.15, 0.03, S - 0.04, WOOD); chip(lb, 0.004, 9.0, 90 + k)
+        add_bm(bm, lb, T(-0.225 + k * 0.15, S - 0.005 + (0.006 if k % 2 else 0), 0)); lb.free()
+    for s in (-1, 1):    # rope handles
+        rope = bmesh.new(); lathe(rope, [(0.045, -0.012), (0.06, 0), (0.045, 0.012)], 8, CLOTH)
+        add_bm(bm, rope, T(s * (h + 0.02), 0.42, 0) @ Rz(90)); rope.free()
     return bm
 
 

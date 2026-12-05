@@ -70,7 +70,7 @@ static class BattleLightTests
         check(arena.Contains("BattleLight.Edge(li.Mood, li.Night, li.WorldTint)") && arena.Contains("BattleLight.Key(_battleSun)") && arena.Contains("BattleLight.ShadowDistance(tier, camDist)") && arena.Contains("\"GroundArena\"") && arena.Contains("SetShadowDistance(_battleShadowDist)"),
               "battle light: the arena sets the edge, key, shadow distance and floor, and puts the shadow distance back after the battle");
         var sc = Read("Client/Scenery.cs");
-        check(sc.Contains("patch.name = \"GroundArena\"") && sc.Contains("forge: th.Forge") && sc.Contains("CrystalMat(mote)"), "Sigil Forge arena: the sharp forge floor patch and shaded crystals are built");
+        check(sc.Contains("patch.name = \"GroundArena\"") && sc.Contains("floor: th.Floor") && sc.Contains("if (th.Floor != FloorKind.None && !FloorPaint.Wide(th.Floor))") && sc.Contains("CrystalMat(mote)"), "battle floors: the sharp floor patch is built for every biome with a floor, and shaded crystals");
         var tp = Read("Client/TapProps.cs"); var ui = Read("Client/Ui.cs");
         check(tp.Contains("if (Ui.OverUi(") && tp.Contains("> 14 * Ui.Scale") && ui.Contains("public static bool OverUi(") && ui.Contains("Solid(hitR);") && Read("Client/Skin.cs").Contains("Ui.Solid(r);"),
               "tap props: a tap on a button, panel or card, or a drag, never flares a prop");

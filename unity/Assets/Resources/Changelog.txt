@@ -5,11 +5,31 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | New arena floors, the Titan's crater and a night camp at Home
+new: The Black Fens, Storm Coast, Saltreach Harbor, Stormcrown Heights and Ember Groves have detailed floors: moss and mud, wet shingle, a cobbled quay, crag stone with snow, and grey ash with glowing cracks.
+change: Arena floors now fade into the ground stone by stone, with no hard edge, and stay light enough at dusk and night to see dark heroes.
+change: Saltreach Harbor has new boarded crates and rope-bound pier posts.
+change: The Titan fights on a volcanic floor of cracked basalt with glowing lava seams, inside a closed crater.
+change: The Titan's fire breath leaves the ground burning instead of flat glowing discs under your heroes.
+change: Healing shows as a soft green light and rising sparkles around the hero. Heals, shields and buffs no longer draw rings on the ground.
+new: Home follows your time of day. At dusk and night your team gathers at a warm campfire with torches, under the moon.
+
 ## 2026-12-04 | Brighter battles and a new Sigil Forge
 change: Battles have a bright, warm key light, real shadows and a lighter floor, so heroes stand out.
 change: Dark heroes like Ulfgar, Morwenna and Vex keep a light edge and readable outfits at dusk and in dark lairs.
 change: The Sigil Forge and the Last Pyre have new stone floors, shaded crystals and carved ruins.
 new: Tap a fire bowl, brazier, torch or crystal to make it flare. Look for fire bowls at Home, in the Sigil Forge and in the Titan arena.
+
+## 2026-12-04 | Smaller fixes
+fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
+fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
+fix: On a phone held upright, the hero page shows the whole hero above the Level panel, with "Drag to spin" under their feet.
+fix: A hero's detailed model no longer sometimes turns into a plain stand-in later in a session.
+fix: Damage numbers no longer land on a health bar on wide phones and tablets.
+
+## 2026-12-04 | Weightier hits
+fix: A flurry of many blows no longer stalls the fight: one attack pauses on its hits for at most a quarter second in all.
+fix: Heroes who land an ultimate where they stand (Ground Pound, Whirlwind, Overhead) now hold on the blow together with their target.
 
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.

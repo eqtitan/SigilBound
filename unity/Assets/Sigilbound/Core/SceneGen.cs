@@ -250,9 +250,10 @@ namespace Sigilbound.Core
                 L.Look = SkyLook.Of(mood, L.SunPitch, L.DiscMoon, b.Storm); L.HasLook = true;
                 if (!designNight) { L.Sun = L.Look.Sun; L.Ambient = L.Look.Ambient; }
             }
-            // a floor for the lit lane: L* 16 (Y about 0.022) under this light
-            double lit = LaneAlbedo(b, L) * Light(L);
-            if (lit < 0.0225) L.LaneLift = (float)Math.Min(1.8, 0.0225 / Math.Max(1e-4, lit));
+            // a floor for the lit lane: L* 16 (Y about 0.022) under this light; at dusk and night L* 27 (FloorPaint.MinLitDark,
+            // owner decision 2026-12-04: "a minimum floor brightness at dusk and night"), so dark heroes never stand on black
+            double lit = LaneAlbedo(b, L) * Light(L), want = L.Night || mood == Mood.Dusk ? FloorPaint.MinLitDark : FloorPaint.MinLit;
+            if (lit < want) L.LaneLift = (float)Math.Min(FloorPaint.LiftMax, want / Math.Max(1e-4, lit));
             return L;
         }
 
@@ -579,7 +580,7 @@ namespace Sigilbound.Core
             double ground = LaneAlbedo(b, li) * li.LaneLift * Light(li), hero = 0.3 * (li.Sun * 0.62 + li.Ambient * 0.55);
             return (LStar(ground), LStar(hero));
         }
-        static double LaneAlbedo(Biome b, SceneLight li) => Lum(b.Worn) * 0.46 * 0.9 * li.LaneTint;   // Scenery AG x the worn patch's 0.9
+        static double LaneAlbedo(Biome b, SceneLight li) => Lum(b.Floor != FloorKind.None ? b.FloorA : b.Worn) * 0.46 * 0.9 * li.LaneTint;   // Scenery AG x 0.9: the floor main tone, or the worn ring
         static double Light(SceneLight li) => li.Sun * Math.Sin(li.SunPitch * Math.PI / 180) + li.Ambient * 0.55;
         static double Lin(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
         static double Lum(string hex)

@@ -355,6 +355,23 @@ namespace Sigilbound.Client
         public bool BossTilt { get; private set; }
 
         static readonly int FillDirId = Shader.PropertyToID("_SigilFillDir"), FillColorId = Shader.PropertyToID("_SigilFillColor");
+        static readonly int CampExtraId = Shader.PropertyToID("_SigilExtraLights"), NightRimId = Shader.PropertyToID("_SigilNightRim");
+        // The camp's light on the team (after NightLights, which turns the moon off the camera axis and sets its own cool fill;
+        // build 47464036142: set before it, the camp's warm fill and back moon were overwritten and the team read cool).
+        void CampLight(HomeCampRules.Kind camp)
+        {
+            var fc = HomeCampRules.FillColor; float fk = (float)HomeCampRules.Fill(camp);
+            Shader.SetGlobalVector(FillDirId, new Vector3(0, 0.35f, -1f).normalized);
+            Shader.SetGlobalColor(FillColorId, new Color((float)fc[0] * fk, (float)fc[1] * fk, (float)fc[2] * fk));
+            if (camp == HomeCampRules.Kind.Night && Sun != null)
+            {
+                Sun.transform.rotation = Quaternion.Euler(HomeCampRules.MoonPitch, HomeCampRules.MoonYaw, 0);
+                Sun.intensity = Mathf.Max(Sun.intensity, (float)HomeCampRules.MoonIntensity);
+                Sun.color = new Color(0.68f, 0.78f, 1f);
+                Shader.SetGlobalFloat(NightRimId, HomeCampRules.CampEdgeGlow);
+            }
+            Shader.SetGlobalFloat(CampExtraId, 1f);   // the character shaders take the fire's light (also on the kept menu arena)
+        }
         static readonly int EdgeId = Shader.PropertyToID("_SigilEdge"), LiftId = Shader.PropertyToID("_SigilLift");
 
         // Step 149: the menus' arena is kept (hidden) while a battle is fought and shown again when it ends, instead of being
@@ -367,7 +384,7 @@ namespace Sigilbound.Client
         static string MenuKey(int chapter, int tier, SceneLight li) =>
             $"{chapter}|{tier}|{Mathf.RoundToInt(li.SkyElevation / 3f)}|{Mathf.RoundToInt(li.SunYaw / 5f)}|{Mathf.RoundToInt(li.SunPitch / 3f)}|{li.Night}|{li.DiscMoon}";
 
-        public void Build(int chapter, bool titan, bool interactive = false, int stage = -1, bool hard = false)
+        public void Build(int chapter, bool titan, bool interactive = false, int stage = -1, bool hard = false, bool home = false)
         {
             long t0 = PerfLog.Now;
             BossTilt = !titan && stage == GameData.StagesPerChapter - 1;
@@ -378,7 +395,7 @@ namespace Sigilbound.Client
             SkySun.Refresh();
             var li = Light = SceneGen.LightOf(chapter, stage, hard, titan);
             if (!PerfLog.Spread && _menuScenery) { if (_scenery == _menuScenery) _scenery = null; Destroy(_menuScenery); _menuScenery = null; }
-            string menuKey = PerfLog.Spread && !titan && stage < 0 && !interactive && !hard ? MenuKey(chapter, tier, li) : null;
+            string menuKey = PerfLog.Spread && !titan && stage < 0 && !interactive && !hard ? MenuKey(chapter, tier, li) + (home ? "|home" : "") : null;
             bool reuse = menuKey != null && _menuScenery && _menuKey == menuKey && Time.unscaledTime - _menuBuilt < MenuKeepSeconds
                          && _menuPaint == Scenery.PaintVersion; // a battle arena in between repainted: the kept one's materials are gone (magenta)
             Layout = titan ? null : reuse ? _menuLayout : SceneGen.Generate(chapter, stage, hard, tier);
@@ -452,6 +469,7 @@ namespace Sigilbound.Client
             bool lightOff = titan || BattleLight.Before;
             Shader.SetGlobalFloat(EdgeId, lightOff ? 0f : (float)BattleLight.Edge(li.Mood, li.Night, li.WorldTint));
             Shader.SetGlobalFloat(LiftId, lightOff ? 0f : (float)BattleLight.Lift);
+            var camp = home && !titan ? HomeCampRules.Of(li) : HomeCampRules.Kind.None;
             // The sky (painted clouds) and the distant ridges are painted arcs built with the scenery.
             if (reuse)
             {
@@ -460,6 +478,9 @@ namespace Sigilbound.Client
                 SetRing((float)BattleLayout.Ring);
                 _ring.gameObject.SetActive(false);   // no rune ring (owner-approved battle layout)
                 HideOccluders();
+                var keptCamp = _scenery.GetComponentInChildren<HomeCamp>(true);   // the kept Home arena's camp: its fire and light again
+                HomeCamp.FireAt = keptCamp != null ? keptCamp.Fire : (Vector3?)null;
+                if (camp != HomeCampRules.Kind.None) CampLight(camp);
                 Debug.Log($"SBPERF arena menu ch{chapter}: kept scenery shown again, {PerfLog.Ms(t0):0.0} ms");
                 return;
             }
@@ -473,6 +494,12 @@ namespace Sigilbound.Client
             double msScenery = PerfLog.Ms(tScenery); long tBatch = PerfLog.Now;
             // Night battle lighting (step 151): C (real fire lights by tier, painted pools) + the night edge glow on characters.
             NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier);
+            // Home at dusk and night is a camp (Core/HomeCampRules, owner build 715 review): firelight on the team's faces through
+            // the shaders' hero fill (from the fire, in front and low), and at night the moon behind them for a rim on their backs.
+            // After NightLights, which turns the moon off the camera axis and sets its own cool fill (build 47464036142: set
+            // before it, the camp's warm fill and back moon were overwritten and the team read cool).
+            if (camp != HomeCampRules.Kind.None) { HomeCamp.Build(_scenery.transform, li, tier); CampLight(camp); }
+            else { HomeCamp.Summary = ""; HomeCamp.FireAt = null; }
             StaticBatch(_scenery);
             double msBatch = PerfLog.Ms(tBatch);
             // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).
