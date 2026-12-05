@@ -1670,3 +1670,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a margin is set from the measured noise of the same model across builds, not from one before/after pair. When the eval set cannot tell two candidates apart, keep the one that still guards a fault class the lessons record, and add a case for that class when one turns up. A "worse than untrimmed" flag on sunk under 25 points is not evidence.
 - Related: L164, L046, L125, L122, L096
 - Evidence: tools/release/gate-eval/README.md; gate-eval.test.mjs (old gate vs new, pinned); runs 47228956279 vs 47358146078 (same models, sunk differs)
+
+## L166 - A gate threshold change was labelled art because of the folder its constant lives in
+- Status: decision
+- Systems: process, tooling, tests
+- Symptom: PR #170 (the tear gate's sunk margin, +10 to +25) changes no hero's look, but the stage labels called it art: every file under Core/Rig counts as art, and Core/Rig/TearCheck.cs holds the gate's margins. So the first change made by the gate-eval rule waited for an owner card. The rover had also put stage:auto-ok on it by hand first, which the rule did not support.
+- Cause: the label rule reads paths, and "is it art?" was decided when Core/Rig held only rig behaviour. A measuring tool moved in beside it. A hand-set label is not a decision: the workflow resets it on the next push.
+- Fix: owner decision 2026-12-05, "treat scored check changes as non-art". stage-labels.mjs: a PR that changes a gate file (GATE_FILES, today TearCheck.cs) is not art for that file when its description carries a gate-eval score block that shows "better" by the rule and whose "after" line equals what gate-eval measures on the PR's own copy. No block, a block that is not better, or one that does not match the measurement: art as before. Other files in the PR are labelled as usual.
+- Prevention: an exemption from an owner gate is tied to evidence the workflow re-measures, never to a sentence in the description or a label set by hand. Never set a stage label by hand to suit the work: change the rule in its own PR, with the owner's decision recorded (DECISIONS.md). When a rule reads folders, check what else lives in the folder before trusting it.
+- Related: L164, L165, L014
+- Evidence: PR #170 (label history); tools/release/stage-labels.test.mjs (scored gate cases); docs/sigilbound/studio/DECISIONS.md 2026-12-05

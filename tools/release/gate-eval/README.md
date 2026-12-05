@@ -10,7 +10,20 @@ it three times when a check has any randomness) and kept **only if the score imp
 - **better**: more catches with no more false alarms, or fewer false alarms with no fewer catches. Keep it.
 - **trade**: better on the cases, but at least twice the run time and a second or more slower. Report it; a person decides.
 - **same / worse / mixed**: do not ship it as a gate. A mixed result (more catches and more false alarms) needs more cases.
-Put the before and after table in the PR.
+Put the before and after table in the PR, and this block (the label workflow reads it):
+
+```
+gate-eval before: catches 4/7, false alarms 6/16
+gate-eval after: catches 4/7, false alarms 2/16
+gate-eval verdict: better (3 runs)
+```
+
+**Owner decision 2026-12-05: a scored gate change is not art.** The gates' code sits under `Core/Rig`, which the stage
+labels count as art by its folder. A PR that changes a gate file (`GATE_FILES` in `tools/release/stage-labels.mjs`:
+`Core/Rig/TearCheck.cs`) is labelled `stage:auto-ok` for that file only when its description carries the block, the block
+shows "better" by the rule above, and its "after" line equals what `gate-eval.mjs` measures on the PR's own copy
+("gates today"). Without that it stays `stage:art` and waits for the owner. The "before" line is the author's claim:
+measure it on main. Anything else the PR changes is labelled as usual.
 
 ## Score on 2026-12-05 (24 cases: 7 FAIL, 17 PASS)
 | | judged | catches | false alarms | time |
