@@ -676,7 +676,8 @@ jobs:
       actions: read
       contents: read
     outputs:
-      battle: ${{ steps.layout.outputs.battle }}
+      # passed only when the battle layout rules held AND no layout or phone shot was over its performance budget
+      battle: ${{ steps.budget.outputs.ok == 'yes' && steps.layout.outputs.battle || 'not passed' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install xvfb and Mesa software OpenGL
@@ -739,6 +740,13 @@ jobs:
             if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET' "$OUT/shots.log" || true
             else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
           done
+      - name: Performance budget of the layout and phone shots (SBOVER, PERF_BUDGETS.md; a gate, as in display-matrix)
+        # These tours left the smoke step's folder, so tools/unity-smoke-check.sh no longer sees their SBOVER lines.
+        id: budget
+        if: ${{ !cancelled() }}
+        run: |
+          if grep -rH '^SBOVER ' "$PWD/unity-smoke" --include=shots.log; then echo "::error::A layout or phone shot is over its performance budget (SBOVER lines above)"; exit 1; fi
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
       - name: Upload the layout and phone shots and logs (every run, pass or fail)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
