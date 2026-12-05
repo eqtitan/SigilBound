@@ -11,6 +11,17 @@ new: Testers can turn on Settings > Help > Play log. It keeps a record of your b
 ## 2026-12-05 | Better feedback
 new: Send feedback now attaches a picture of the screen you were on, asks what kind of report it is (bug, looks wrong, balance, idea, slow) and keeps your last 20 reports on this phone.
 new: On Android, Share sends your report and picture to any app you choose. Nothing is sent unless you share it.
+## 2026-12-05 | Story fixes
+fix: Heroes with a title show their own name in battle and the Codex, so Sister Wren is Wren and Saint Wick is Wick.
+fix: Tallow Firth is now Firth Lowwick, so he is no longer mixed up with Ember Tallow.
+fix: The Act II story agrees with itself: the shards scattered along the coast around Saltreach, and the Hollow follow a new king.
+fix: The battle tip now explains skill cooldowns as the game shows them, and the Codex says Mythical heroes are earned, not summoned.
+new: The Ember Orchard has a story: its ten groves have names and lines, and Ashmira's awakening tells you who she is.
+fix: The Titan's moves now say they hit your team, and the Titan screen explains why its element changes each day.
+fix: Achievements that didn't fit the story are renamed: Roadwarden, End of Act I, Titan Breaker and "Discover 24 heroes".
+change: Gale Stormbearer is now Skarn Stormbearer and Vesper Gloam is now Vesper Nightrook, so no two heroes share a name.
+change: Three skills that shared another hero's name are now Tidal Drag (Crusk), Haul Aboard (Jory) and Hoofstrike (Hartwin).
+fix: The Hall of Echoes says it gives Essence too, and the Saltreach chapter hints that someone guards the lighthouse.
 
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.

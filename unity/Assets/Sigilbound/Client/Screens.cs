@@ -684,7 +684,7 @@ namespace Sigilbound.Client
         float TitanMovesHeight(float w)
         {
             float h = 42;
-            for (int i = 0; i < Titan.Skills.Length; i++) h += 30 + TextH(i < TitanMoveLore.Length ? TitanMoveLore[i] : "", 11, w - 28) + TextH(SkillText.Describe(Titan.Skills[i], 1), 11, w - 28);
+            for (int i = 0; i < Titan.Skills.Length; i++) h += 30 + TextH(i < TitanMoveLore.Length ? TitanMoveLore[i] : "", 11, w - 28) + TextH(SkillText.DescribeFoe(Titan.Skills[i], 1), 11, w - 28);
             return h;
         }
         void DrawTitan(Rect area)
@@ -718,7 +718,7 @@ namespace Sigilbound.Client
             for (int i = 0; i < Titan.Skills.Length; i++)
             {
                 var sk = Titan.Skills[i];
-                string lore = i < TitanMoveLore.Length ? TitanMoveLore[i] : "", what = SkillText.Describe(sk, 1);
+                string lore = i < TitanMoveLore.Length ? TitanMoveLore[i] : "", what = SkillText.DescribeFoe(sk, 1);
                 float tw = r.width - 28, lh = TextH(lore, 11, tw), wh = TextH(what, 11, tw);
                 Ui.Text(new Rect(r.x + 14, sy, tw, 20), sk.Name + (sk.Cooldown > 0 ? $"  ·  cooldown {sk.Cooldown}" : "  ·  basic"), 13, Palette.Gold, FontStyle.Bold);
                 Ui.Text(new Rect(r.x + 14, sy + 20, tw, lh), lore, 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
@@ -726,7 +726,7 @@ namespace Sigilbound.Client
                 sy += 30 + lh + wh;
             }
             // The ridges note on its own plate (it floated over the 3D scene).
-            string ridges = "Its crystal ridges crack off as you deal damage: the first at 66% of its health bar, more at 33%.";
+            string ridges = "Its heart-fire drinks whichever shard-wind blows that day, so its element changes daily. Its crystal ridges crack off as you deal damage: the first at 66% of its health bar, more at 33%.";
             var note = Row(ref y, TextH(ridges, 12, r.width - 28) + 16);
             Ui.Round(note, new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), Palette.TrimLo, 10);
             Ui.Text(new Rect(note.x + 14, note.y + 8, note.width - 28, note.height - 16), ridges, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);

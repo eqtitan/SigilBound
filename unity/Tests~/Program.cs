@@ -13,6 +13,7 @@ static class Program
     static int Main(string[] args)
     {
         // `dotnet run --project Tests~ -- idles`: each hero's in-game idle clip (review renders pose with it).
+        if (args.Length > 0 && args[0] == "lore") { LoreTests.Run(Check); BrainTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "credits") { CreditsTests.Run(Check); BattleBranchTests.Run(Check); ClipCoverageTests.Run(Check); SaveFixtureTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "liveops") { LiveOpsTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "idles")
@@ -236,6 +237,7 @@ static class Program
         PerfPolicyTests.Run(Check);
         PerfBudgetTests.Run(Check);
         BrainTests.Run(Check);
+        LoreTests.Run(Check);
         BattleVisualsTests.Run(Check);
         BattleLineTests.Run(Check);
         StageATextTests.Run(Check);

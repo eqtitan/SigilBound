@@ -1882,3 +1882,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding code to files that source-grep tests read (BattleController, App, the Client folder for the store scan, PopupQueue), run the full suite before the first push and read the failing check's pattern rather than the message. Names of tester-only features go inside `#if !SB_STORE` from the start.
 - Related: L145, L001
 - Evidence: Tests~/UxRulesTests.cs ux rule 8; Tests~/StoreBuildTests.cs banned list; Tests~/PolishTests.cs sky popup
+
+## L187 - Hero titles became their names, and a hero's story lives in five copies
+- Status: solved
+- Systems: story, ui, tests, docs
+- Symptom: the story audit (2026-12-03) found three Codex cells reading "S" and battle frames naming heroes "Sister", "Saint", "Sir", "Lady", "Captain", "Mother", "Brother" and "Magister"; two hero stories both claimed the drowned thing of the Black Fens; the Act II villain (the Hollow King) was a summonable hero; and fixing one hero story meant editing concepts.json or new_heroes.json, ROSTER.md, CONCEPTS.md or NEW_HEROES.md and roster.py.
+- Cause: HeroDef.ShortName took the first word of the name, while ClipTour kept its own title list (TearCheck NotNames), so one module knew about titles and the other didn't. Heroes have no in-game bio: their stories exist only as design data, copied into generated docs, with no single list of places and factions to check them against. Achievement names and descriptions are pinned to the web game by ExtrasTests, so a Unity-only text fix there is a parity change, not a text edit.
+- Fix: ShortName skips HeroDef.Titles (LoreTests checks no short name is a title and none repeat). docs/sigilbound/story/LORE_BIBLE.md is the single source for regions, places, factions, peoples, elements and the timeline; Tests~ LoreTests warns when a chapter line, the Act II intro, a dungeon blurb, a Titan move line or any hero story names something the bible's Names index doesn't know (0 of 184 texts today), and fails if story text names another game, studio or artist (hero-prompts.json bannedTerms). Owner decisions: Vex is the deposed Hollow King; Tallow Firth is now Firth Lowwick.
+- Prevention: a new place, faction or people goes into LORE_BIBLE.md first, in the same PR as the text that names it. A story fix is grepped across docs/sigilbound/concepts/*.json, ROSTER.md, CONCEPTS.md, NEW_HEROES.md and roster.py. A rule about names (titles, shared words) lives in one place and both the UI and the tools use it. An originality finding describes the echo without naming the other game (ART_BIBLE section 11); the test enforces it for docs/sigilbound/story. Achievement text needs the web fixture changed with it (ExtrasTests).
+- Related: L128, L013
+- Evidence: docs/sigilbound/story/CONSISTENCY_AUDIT.md (C-01 to C-08); unity/Tests~/LoreTests.cs; unity/Assets/Sigilbound/Core/GameData.cs HeroDef.ShortName
+
+## L188 - The story scan read three of the hero-story files: stories in creatures.json and ROSTER.md were invisible
+- Status: solved
+- Systems: story, tests, docs
+- Symptom: LoreTests reported "0 unknown names in 184 texts" and the audit counted every hero as having a story, yet two Legendary heroes were never scanned: Vessa's story lives in docs/sigilbound/concepts/creatures.json and Gloam Barrowgate's only in ROSTER.md. A clean WARN scan looked like full coverage.
+- Cause: the scan listed its source files by hand (concepts.json, new_heroes.json, new_heroes_6.json) and nothing checked the other direction, that every roster hero was found in them. Hero stories have no single home (L187), so a new kind of hero (creatures) got a new file that no check knew about.
+- Fix: LoreTests reads creatures.json too and now fails unless every GameData hero has a story, except the ones listed in LoreTests.PendingStory with a FIX_LIST.md id (ashmira K-02, gloam K-03). The unknown-name scan is a check, not a WARN (0 unknown in 185 texts), and new checks cover one lore page per region and faction (docs/sigilbound/story/lore/), the login calendar's milestone heroes (Lucan on day 30) against the bible and, once retention R2 merges, Calendar.Milestones (read by reflection so the test compiles before it), the Titan's name, and every Mythical hero.
+- Prevention: a scan that reports "0 problems" also proves what it covered: count against the roster, not against the files it happened to read. A new hero data file is added to LoreTests.ConceptStories in the same PR. A test that depends on code from an unmerged PR reads it by reflection and prints INFO until it exists. In this session the Bash tool rewrote `\` in heredocs, which silently broke the regexes in generated scripts; scripts with backslashes are written with the Write tool.
+- Related: L187, L001
+- Evidence: unity/Tests~/LoreTests.cs (PendingStory, RunPages, RunTieIns); docs/sigilbound/story/FIX_LIST.md; docs/sigilbound/story/lore/README.md
+
+## L189 - An audit's proposed rename clashed with a name already in the game, and two fixes were pinned to the web game
+- Status: solved
+- Systems: story, tests
+- Symptom: building the decided story fixes, the audit's proposal to rename Crusk's "Undertow" to "Breakwater Drag" would have clashed with Perrin's "Breakwater", and "Antler Toll" would have been the fifth "Toll" skill. Nyx's "Vanish" and Corvan's "Undertow" can't be renamed at all: they belong to the first 24 heroes, which are pinned to the web game's fixtures. Achievement text was pinned the same way.
+- Cause: the proposals were written against the clash they fixed, not against the whole list of 449 skill names. Which heroes and texts are web-pinned is known only to ExtrasTests and ParityTests, not to the people writing story text.
+- Fix: renames checked against every skill name (Tidal Drag, Haul Aboard, Hoofstrike). In each clash the non-pinned hero was renamed. LoreTests now fails if two heroes share a skill name, ignoring spaces and case. Unity-only achievement text keeps the web strings in `Game.AchievementWebText`, and ExtrasTests compares the fixture against those, plus a check that each entry really changes its text.
+- Prevention: before proposing a name, grep it against GameData (skill names, hero names) and run `dotnet run -c Release -- lore`. Don't rename anything belonging to GameData.Classic (the first 24 heroes) or achievement text without a parity plan. A Unity-only text change to web-pinned data goes through an explicit web-text map, never by loosening the parity check.
+- Related: L187, L188
+- Evidence: unity/Tests~/LoreTests.cs (skill-name check); unity/Assets/Sigilbound/Core/Extras.cs AchievementWebText; docs/sigilbound/story/FIX_LIST.md "Decided and done"

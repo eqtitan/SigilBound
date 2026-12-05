@@ -161,7 +161,7 @@ A tall dryad whose skin is dark bark split by glowing ember veins, with charred 
 - **Kit:** custom: tall oval shield woven from ember-wood branches, leaves still smouldering; custom: short bronze billhook (weapon: bronze billhook)
 - **Signature:** a woven ember-wood shield whose leaves never stop smouldering
 - **Pose and effects:** shield braced, leaf cape blown back; drifting glowing leaves, ember-lit cape edge, flame rim
-- **Story:** The tree-spirit of the oldest ember tree. When a Light shard fell among the groves and set them alight, she stepped out of her trunk to keep the fire from reaching the villages.
+- **Story:** The tree-spirit of the oldest ember tree. When a Light shard fell among the groves and set the smouldering trees ablaze, she stepped out of her trunk to keep the fire from reaching the villages.
 - **3D build:** Regular female with skin painted as dark bark. Custom bark plates are rigid per bone, with ember veins on the glow mask. The twig crown is alpha cards. The leaf cape uses 4 secondary bones.
 
 | Skill | Target | Power | Cooldown | Effects |
@@ -466,12 +466,12 @@ A bearded whaler in a navy jersey and knit cap with a coil of rope at his hip. H
 - **Signature:** a barbed harpoon tied to a coil of rope he reels back after every throw
 - **Pose and effects:** harpoon raised overhead, rope taut; water splash and a rope-line trail
 - **Story:** Saltreach's best whaler stayed ashore when the Hollow filled the docks. He throws at them now, and reels them in.
-- **3D build:** Peasant set as a navy jersey and cream oilskin trousers. Polearm clips. The rope coil is rigid on Socket_Hip; on Reel In a VFX line connects the target to the hand.
+- **3D build:** Peasant set as a navy jersey and cream oilskin trousers. Polearm clips. The rope coil is rigid on Socket_Hip; on Haul Aboard a VFX line connects the target to the hand.
 
 | Skill | Target | Power | Cooldown | Effects |
 |---|---|---|---|---|
 | Harpoon Jab | one enemy | 1.0 x ATK | basic | - |
-| Reel In | one enemy | 1.3 x ATK | 3 | Pull (15% meter) |
+| Haul Aboard | one enemy | 1.3 x ATK | 3 | Pull (15% meter) |
 
 ### Morag Kelpwright, the Tide-Gatherer
 
@@ -964,7 +964,7 @@ A lithe, dark-skinned huntress in mottled leathers under a flared mantle of grey
 - **Kit:** custom: fen-reed blowpipe, 1.6 m (weapon: blowpipe)
 - **Signature:** a blowpipe longer than she is tall, whose darts glow violet
 - **Pose and effects:** down on one knee, pipe raised to her lips; violet dart streaks and poison clouds
-- **Story:** Something walks in the Black Fens, and she has hunted it for ten years. The Hollow make good practice.
+- **Story:** Since the night the Sigil broke, something drowned has walked the Black Fens, and she has hunted it ever since. Ten years of fen-cats were good practice; the Hollow are better.
 - **3D build:** Ranger arms and legs with a custom wrap. The feather mantle is sculpted with alpha-card edges on 2 bones. The blowpipe is held two-handed at the mouth for Cast; it needs a custom Cast clip (Archer clips as the fallback).
 
 | Skill | Target | Power | Cooldown | Effects |
@@ -1044,7 +1044,7 @@ A tall dryad of the fens with moss-dark skin, trailing hair of black reeds and l
 - **Kit:** custom: lily crown; custom: wisp ring; custom: gnarled bog-oak staff tipped with a closed, glowing lily bud (weapon: bog-oak staff)
 - **Signature:** a crown of giant night-lilies that bloom wider every time she is struck
 - **Pose and effects:** staff held out, wisps circling her; animated wisps, a dripping-water shader on the gown, a violet aura; the lilies open under Taunt
-- **Story:** The fen-folk whisper of a drowned thing that learned to walk. It was the Black Fens themselves, grown into a woman of reeds and lilies, and she chose to fight the Hollow rather than feed them.
+- **Story:** When the drowned thing learned to walk, the Black Fens woke too. They grew themselves into a woman of reeds and lilies, and she chose to fight the Hollow rather than feed them.
 - **3D build:** Regular female with dark moss-green skin paint. The gown and root skirt hide the legs (alpha-clip root cards at the hem; the legs are still skinned so clips play). The lily crown petals have 1 bone each so they open. Wisps are VFX.
 
 | Skill | Target | Power | Cooldown | Effects |
