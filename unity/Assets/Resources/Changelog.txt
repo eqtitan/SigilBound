@@ -10,6 +10,7 @@ change: Lucan Brightshield now looks like his portrait: silver-white plate with 
 change: Lucan wears a closed, gold-crested helm instead of the round cap and halo.
 change: Lucan's shield is a rose window of coloured glass petals in a gold rim, and his mace is silver with gold bands.
 fix: Lucan's cape hangs and swings behind him with a gold border, instead of sticking out stiffly.
+change: His helm has the tall gold crest blade and he wears his leather belt, as on his card.
 
 ## 2026-12-04 | Ulfgar and Morwenna repainted
 fix: Ulfgar wears slate-blue plate and a storm-blue cape, as in his portrait, instead of black plate and a blank white cape.
