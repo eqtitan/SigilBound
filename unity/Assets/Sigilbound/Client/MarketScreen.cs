@@ -23,7 +23,8 @@ namespace Sigilbound.Client
             // When the next board comes, as a time and a countdown in words.
             var next = G.MarketNextBoard; var left = next - G.LoginNow;
             string cd = left.TotalHours >= 1 ? $"{(int)left.TotalHours}h {left.Minutes}m" : $"{Mathf.Max(1, left.Minutes)}m";
-            var tr = Ui.ToRect(L.Timer);
+            Plate(Ui.ToRect(L.Timer)); // text on a dark plate, never straight on the 3D scene (Hunt build review)
+            var tr = Inset(L.Timer);
             Icons.Draw(new Rect(tr.x, tr.center.y - 8, 16, 16), Icon.Clock, Palette.Gold);
             // Two lines beside the refresh button: the time, then the countdown in words.
             string t1 = $"New offers at {next:HH}:00 UTC", t2 = $"in {cd}";
@@ -40,7 +41,8 @@ namespace Sigilbound.Client
             for (int i = 0; i < Market.Slots; i++) MarketCard(Ui.ToRect(L.Cards[i]), board[i], i);
 
             // The story line above the rules (narrative lead, owner-approved 2026-12-05, story-lo1-text.md, verbatim).
-            var note = Ui.ToRect(L.Note);
+            Plate(Ui.ToRect(L.Note));
+            var note = Inset(L.Note);
             Ui.Text(new Rect(note.x, note.y, note.width, 34), Market.StoryLine, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperLeft, true);
             Ui.Text(new Rect(note.x, note.y + 38, note.width, note.height - 38), Market.RulesLine, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Scroller.End();

@@ -94,8 +94,8 @@ static class MarketTests
             var (ib, nb, pb, bb) = MarketLayout.Card(inner, 48);
             bool sizes = L.Cards.All(c => c.W >= MarketLayout.CardMinW) && bb.H >= 48 && L.Refresh.H >= 48 && nb.H >= 32 && ib.Inside(inner) && bb.Inside(inner);
             bool text = W(longName, 13) <= nb.W * 2 && W("1,000 essence", 13) <= pb.W && W("Not enough essence", 11) <= bb.W - 12 && W("Refresh · 40,000 gold", 11) <= L.Refresh.W - 16
-                        && W("New offers at 16:00 UTC", 11) <= L.Timer.W - 22 && W("in 7h 59m", 12) <= L.Timer.W - 22 && L.Timer.H >= 2 * 16
-                        && W(Market.StoryLine, 12) <= L.Note.W * 2 && W(Market.RulesLine, 12) <= L.Note.W * 2 && L.Note.H >= 38 + 2 * 15;
+                        && W("New offers at 16:00 UTC", 11) <= L.Timer.W - 22 - 2 * HuntLayout.PlateInset && W("in 7h 59m", 12) <= L.Timer.W - 22 - 2 * HuntLayout.PlateInset && L.Timer.H >= 2 * 16
+                        && W(Market.StoryLine, 12) <= (L.Note.W - 2 * HuntLayout.PlateInset) * 2 && W(Market.RulesLine, 12) <= (L.Note.W - 2 * HuntLayout.PlateInset) * 2 && L.Note.H >= 38 + 2 * 15;
             if (overlap || !inside || !sizes || !text) { badL++; firstBad ??= $"{sh.Name}: overlap={overlap} inside={inside} sizes={sizes} text={text}"; }
         }
         check(badL == 0, $"market layout: at all {DisplayShapes.Matrix.Length} shapes the six cards, refresh row and note don't overlap, Buy is 48 units and text fits inside the card frames{(firstBad != null ? "; first bad: " + firstBad : "")}");
