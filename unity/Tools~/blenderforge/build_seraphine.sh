@@ -11,7 +11,7 @@
 #   2. the bell halo is modelled (halo_seraphine.py: TRELLIS breaks a thin ring of bells into beads)
 #   3. i3d_prep -> i3d_rig (BATCH["seraphine"]: P0-body recipe, hood part-way on the head, tunic on the pelvis)
 #   4. accessory_attach: the staff in the right hand, the halo on head_top, and the gown from her cloth swatch: a FULL
-#      ring (no gap: a split skirt opens round the legs), its top just under the sash overlapping the robe top and tucked
+#      ring (no gap: a split skirt opens round the legs), its top inside the gold sash band (y 1.16-1.27; round 1 sat at 1.12, below it, showing a ragged rim) and tucked
 #      into it (no ring gap or shelf at the waist), to the floor, on 8 x 4 Skirt chains (Core/Kit/SpringRigs.cs seraphine:skirt)
 #   5. piece_tilt: the halo down and back behind the head, kept on Head
 #   6. compress-hd, solid_check, tear_check. Result in WORK_DIR/final; build_seraphine_post.sh ships it.
@@ -28,11 +28,11 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_seraphine_HD.glb" "$W/acc" seraphine \
   "$W/p0/seraphine_staff.glb:hand_r" "$W/p0/seraphine_halo.glb:head_top" \
   --size seraphine_staff=0.85 --grip seraphine_staff=0.3 --tris seraphine_staff=3200 --size seraphine_halo=0.40 --tris seraphine_halo=6000 \
-  --skirt "$P/seraphine_skirt_swatch.png" --skirt-top 1.12 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 --skirt-back 0.08 \
+  --skirt "$P/seraphine_skirt_swatch.png" --skirt-top 1.19 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 --skirt-back 0.08 \
   --skirt-tint 222,212,190 --skirt-trim 205,160,60 --skirt-k 8 --skirt-j 4 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_seraphine_HD_albedo.jpg" "$W/final/"
-node piece_tilt.mjs "$W/acc/SB_Hero_seraphine_HD.glb" "$W/final/SB_Hero_seraphine_HD.glb" Head 0 0 -0.24 -0.12 | tail -1
+node piece_tilt.mjs "$W/acc/SB_Hero_seraphine_HD.glb" "$W/final/SB_Hero_seraphine_HD.glb" Head 0 0 -0.19 -0.14 | tail -1   # 5 cm higher than round 1: its lowest bells sat beside her jaw inside the hood opening
 node compress-hd.mjs "$W/final" | tail -1
 node solid_check.mjs "$W/final/SB_Hero_seraphine_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_seraphine_HD.glb" | grep TEAR
