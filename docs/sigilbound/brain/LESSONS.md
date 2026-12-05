@@ -1650,3 +1650,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - Lossless meshopt compression would make the hero meshes bigger, not smaller
+- Status: decision
+- Systems: build-pipeline, hero-models
+- Symptom: the APK size plan (182.6 of 190 MB) needed wins, and the 66.5 MB of hero meshes looked like the obvious target for EXT_meshopt_compression (glTFast can decode it).
+- Cause: prepare-models already packs each GLB as SBZ1 (vertex and index buffers byte-transposed, then gzip, Core/ModelPack.cs). That gets most of meshopt's gain. Meshopt without quantization (we keep POSITION and WEIGHTS as floats) then adds headers and gzips worse.
+- Fix: measured on 20 heroes (every 8th): plain gzip 12.0 MB, meshopt + gzip 11.0 MB, shipped SBZ1 8.1 MB. Meshopt comes out 36 % bigger than what ships. Not adopted. Bigger mesh savings come from triangle counts (rarity bands, -19.1 MB).
+- Prevention: before proposing a new compression format, encode a sample both ways against the bytes that actually ship (the .glbz), not against the source GLB. PERF_BUDGETS.md section 2b lists the measured and rejected wins.
+- Related: L074, L080, L094
+- Evidence: scratchpad meshopt-measure.mjs run 2026-12-05 on main 7b8c148f; docs/sigilbound/standards/PERF_BUDGETS.md 2b
+
+## L165 - Budget lines were logged for weeks and nothing ever failed on them
+- Status: solved
+- Systems: ci, qa, tests, runtime
+- Symptom: SBBUDGET lines had been logged since step 81 (triangles, renderers, skinned, particles, lights, voices), but no limit was ever written down. No draw calls were logged. The only real phone check was build 299. Art adding triangles, lights and particles could only be caught by someone reading the log.
+- Cause: the standard said "within the SBBUDGET limits per tier", but there were no limits: logging was mistaken for gating. Frame time on CI is software GL, so a time gate would be noise. Nobody had set count limits or before/after ratio rules instead.
+- Fix: Core/PerfBudgets.cs holds per-tier limits (triangles, scenery triangles, renderers, skinned, particles, lights, voices, draws, SetPass), arena-life caps and frame-cost ratios per feature. ShotsMode checks every SBBUDGET, SBLIFE and SBFRAMECOST line and logs SBOVER for each broken limit. unity-smoke-check.sh fails on any SBOVER under the tour and on a missing SBBUDGETS summary. SBBUDGET now carries draws/batches/setpass (ProfilerRecorder) and scenery=. The night tour logs SBFRAMECOST night-lights.
+- Prevention: a measured number that matters gets a limit in code and a failing check. Exact counts are gated on CI; time is gated only as a ratio inside one build. A new feature with no frame budget fails until it gets one. PerfBudgetTests tests the limits against build 848's real lines.
+- Related: L076, L096, L041
+- Evidence: docs/sigilbound/standards/PERF_BUDGETS.md; unity/Tests~/PerfBudgetTests.cs; build 848 run 47474305681 smoke artifact
+
+## L166 - The APK only fits if the savings stages land before the art that grows it
+- Status: decision
+- Systems: build-pipeline, process
+- Symptom: at 182.6 of 190 MB, the planned art (audio +1.5, hair data +2.5, floors and arena life +1.0, remodels +2.0) adds 7 MB. The planned savings (rarity bands -19.1, IL2CPP size -1.5) are larger, but they are owner-gated art too.
+- Cause: the sum works out fine, but the order does not. If every growth stage merges first, the APK reaches 189.6 MB, 0.4 MB from the wall, and one more hero fails main's android job with no APK published (L024).
+- Fix: PerfBudgets.ApkPlan lists the stages in release order. PerfBudgetTests fails if any running total goes over 188.5 MB (the 190 wall minus 1.5 safety). The rule in PERF_BUDGETS.md 2c: nothing that grows the APK merges before bands B1 + B2, unless its own apk budget line stays at or under 185.0 MB.
+- Prevention: every art PR quotes its apk budget estimate before and after. When the order changes, update ApkPlan, and the test shows the new peak.
+- Related: L080, L084, L074
+- Evidence: android job APK line run 47474305681 (182,581,270 bytes); PR #89 band savings; docs/sigilbound/standards/PERF_BUDGETS.md 2c

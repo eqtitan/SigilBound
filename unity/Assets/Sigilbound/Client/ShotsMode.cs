@@ -23,6 +23,9 @@ namespace Sigilbound.Client
         static bool? _inShots;
         public static bool InShots => _inShots ??= !string.IsNullOrEmpty(ShotsArg());
         int _shotCount;
+        // Budget gate (PerfBudgets): lines checked, limits broken; render counters for draws/batches/SetPass (release players have them).
+        int _budgetChecked, _budgetOver; bool _budgetSummaryDone;
+        Unity.Profiling.ProfilerRecorder _recDraws, _recBatches, _recSetPass;
         string _shotDir;
 
         static string ShotsArg()
@@ -116,6 +119,8 @@ namespace Sigilbound.Client
 
         void ShotLog(string line)
         {
+            // Every tour ends with a summary of the budget checks (PerfBudgets, PERF_BUDGETS.md); the smoke check needs it.
+            if (line.StartsWith("DONE ", StringComparison.Ordinal) && !_budgetSummaryDone) { _budgetSummaryDone = true; ShotLog($"SBBUDGETS checked={_budgetChecked} over={_budgetOver} (docs/sigilbound/standards/PERF_BUDGETS.md)"); }
             Debug.Log("SBSHOTS " + line);
             _watch?.Step(line, Now);
             try { lock (_shotsLogLock) File.AppendAllText(Path.Combine(_shotDir, "shots.log"), line + "\n"); } catch (Exception) { }
@@ -1596,6 +1601,7 @@ namespace Sigilbound.Client
             {
                 ["High"] = round, ["Medium"] = round, ["Low"] = round,
             };
+            var nightOff = new System.Collections.Generic.Dictionary<string, float>();
             foreach (var tier in new[] { "High", "Medium", "Low" })
             {
                 PinTier(tier, "night lighting comparison");
@@ -1617,6 +1623,9 @@ namespace Sigilbound.Client
                         var ft = new System.Collections.Generic.List<float>();
                         for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
                         ft.Sort(); ShotLog($"SBNIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
+                        // Night lighting's frame budget (PerfBudgets "night-lights"): the shipped version against "off", same shot.
+                        if (tag == "off") nightOff[k.name + tier] = ft[ft.Count / 2];
+                        else if (nightOff.TryGetValue(k.name + tier, out var offMs)) BudgetLog(PerfBudgets.FrameCostLine("night-lights", k.name, tier, offMs, ft[ft.Count / 2]));
                         if (k.name == "lighthouse" && tier == "High") { yield return new WaitForSecondsRealtime(2.2f); yield return Shot(name + "-sweep"); }
                         Battle.End(ScreenId.Home);
                     }
@@ -1925,7 +1934,19 @@ namespace Sigilbound.Client
             foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None)) if (a.isPlaying) audio++;
             // tier= is the GAME tier (Quality.I, what picks LOD1, render scale and skinning); unity= is Unity's quality level
             // name, which this line used to print as "tier" (L076).
-            ShotLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio}");
+            // scenery= (arena triangles) and the render counters draws/batches/setpass (n/a when the player has none) close the line;
+            // every field is checked against PerfBudgets for the game tier, and each broken limit is an SBOVER line (smoke gate).
+            if (!_recDraws.Valid) { _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"); _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count"); _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count"); }
+            string Rc(Unity.Profiling.ProfilerRecorder r) => r.Valid && r.LastValue > 0 ? r.LastValue.ToString() : "n/a";
+            BudgetLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio} scenery={scenery} draws={Rc(_recDraws)} batches={Rc(_recBatches)} setpass={Rc(_recSetPass)}");
+        }
+
+        // Logs a budget line (SBBUDGET, SBLIFE, SBFRAMECOST) and an "SBOVER <why>" line for every PerfBudgets limit it breaks.
+        void BudgetLog(string line)
+        {
+            ShotLog(line);
+            _budgetChecked++;
+            foreach (var o in PerfBudgets.Check(line)) { _budgetOver++; ShotLog("SBOVER " + o); }
         }
 
         // Pose sanity per gallery hero (in-house report on build 180: Tansy smeared into a sheet with her head on
