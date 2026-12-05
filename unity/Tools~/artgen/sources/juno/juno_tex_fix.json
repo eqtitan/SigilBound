@@ -1,0 +1,119 @@
+[
+  {
+    "name": "back emblem smudge (grey oval on the upper back panel)",
+    "bones": [
+      "spine_02",
+      "spine_03",
+      "neck_01"
+    ],
+    "box": {
+      "y": [
+        1.2,
+        1.6
+      ],
+      "z": [
+        -1,
+        -0.02
+      ]
+    },
+    "bad": {
+      "satMax": 0.32,
+      "lumMin": 30
+    },
+    "good": {
+      "satMin": 0.45
+    }
+  },
+  {
+    "name": "back emblem, light oval",
+    "bones": [
+      "spine_02",
+      "spine_03",
+      "neck_01"
+    ],
+    "box": {
+      "x": [
+        -0.1,
+        0.1
+      ],
+      "y": [
+        1.31,
+        1.49
+      ],
+      "z": [
+        -1,
+        -0.04
+      ]
+    },
+    "bad": {
+      "satMax": 1,
+      "lumMin": 46
+    },
+    "good": {
+      "satMin": 0.45
+    }
+  },
+  {
+    "name": "back emblem, dark strokes",
+    "bones": [
+      "spine_02",
+      "spine_03",
+      "neck_01"
+    ],
+    "box": {
+      "x": [
+        -0.1,
+        0.1
+      ],
+      "y": [
+        1.31,
+        1.49
+      ],
+      "z": [
+        -1,
+        -0.04
+      ]
+    },
+    "bad": {
+      "satMax": 1,
+      "lumMax": 19
+    },
+    "good": {
+      "satMin": 0.45
+    }
+  },
+  {
+    "name": "grey-white flecks in the hair (lock and back of the head)",
+    "bones": [
+      "Head",
+      "neck_01"
+    ],
+    "box": {
+      "y": [
+        1.55,
+        2
+      ]
+    },
+    "not": {
+      "x": [
+        -0.085,
+        0.085
+      ],
+      "y": [
+        1.55,
+        1.78
+      ],
+      "z": [
+        0.03,
+        1
+      ]
+    },
+    "bad": {
+      "satMax": 0.25,
+      "lumMin": 50
+    },
+    "good": {
+      "satMin": 0.2
+    }
+  }
+]

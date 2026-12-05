@@ -15,7 +15,7 @@ PY="${SB_BPY:-$HERE/bpyenv/Scripts/python.exe}"; [ -x "$PY" ] || PY="$HERE/bpyen
 W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/final"
 ( cd "$M" && node p0_part.mjs "$P/juno_body.glb" "$W/p0/juno_body.glb" --hero juno --tex 2048 --yaw -90 | grep '^P0' )
 "$PY" "$HERE/i3d_face_project.py" "$W/p0/juno_body.glb" "$P/juno_body_cut.png" "$W/p0/juno_body_face.glb" \
-  --zmin 0.855 --zmax 0.955 --xmax 0.045 --facing 0.2 --full 0.5 | grep '^\[face\]' | cut -c1-80
+  --zmin 0.855 --zmax 0.97 --xmax 0.055 --facing 0.0 --full 0.3 --soften 5   # round 2: up to the hairline and onto oblique faces, relaxed first (round 1 left a dark streak on the forehead) | grep '^\[face\]' | cut -c1-80
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/juno_body_face.glb" juno "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero juno --clean "$W/prep/juno_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_juno_HD.glb" "$W/final" juno \
@@ -23,6 +23,8 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/final"
   --skirt-k 8 --skirt-j 3 --skirt-flare 1.5 | grep '^\[acc\]'
 cp "$W/rig/SB_Hero_juno_HD_glow.png" "$W/final/" 2>/dev/null || true
 cd "$M"
+# generator marks her card does not have: a grey emblem on the upper back, grey-white flecks in the hair (round 1 review)
+node tex_fix.mjs "$W/final/SB_Hero_juno_HD.glb" "$W/final/SB_Hero_juno_HD_albedo.jpg" "$W/final/SB_Hero_juno_HD_albedo.jpg" "$P/juno_tex_fix.json"
 node compress-hd.mjs "$W/final" | tail -1
 node solid_check.mjs "$W/final/SB_Hero_juno_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_juno_HD.glb" | grep TEAR || true
