@@ -1,7 +1,7 @@
 // Brain merges without hand renumbering (node --test tools/release/*.test.mjs; lesson L164)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseLessons, mergeLessons, mergeMap, mergeChangelog, parseChangelog, remap, remapAddedLines, verify, planIds, idOf } from "./lessons-core.mjs";
+import { parseLessons, mergeLessons, mergeMap, mergeChangelog, parseChangelog, fileRows, remap, remapAddedLines, verify, planIds, idOf } from "./lessons-core.mjs";
 
 const L = (n, title, extra = "") => `## ${idOf(n)} - ${title}\n- Status: solved\n- Systems: ci\n- Related: ${extra || "L001"}\n- Evidence: x`;
 const file = (...entries) => "# Lessons\n\nIntro.\n\n" + entries.join("\n\n") + "\n";
@@ -124,3 +124,38 @@ test("Changelog: the branch's new entries go on top with the merge date; the tar
   assert.equal(mergeChangelog(base, ours, base, "2026-12-05").text, ours);
 });
 
+test("a new lesson is filed in the rows its Systems line names, even when its branch only added a graph edge", () => {
+  const pr = file(L(1, "one"), L(2, "two"), L(3, "three"), "## L004 - new tool\n- Status: solved\n- Systems: tests, ci\n- Related: L001\n- Evidence: x", "## L005 - odd one\n- Status: solved\n- Systems: ci, nosuchrow\n- Related: L001\n- Evidence: x");
+  const prMap = mapBase.replace("  L001 --> L002[L002 two]", "  L001 --> L002[L002 two]\n  L002 --> L004[L004 new tool]\n  L004 --> L005");   // edges only, no row entry
+  const main = file(L(1, "one"), L(2, "two"), L(3, "three"), L(4, "main four"));
+  const m = mergeLessons(base, main, pr);
+  assert.deepEqual([...m.map], [["L004", "L005"], ["L005", "L006"]]);
+  const merged = mergeMap(mapBase, mapBase.replace("| tests | gates | L003 |", "| tests | gates | L003 L004 |"), prMap, m.map);
+  assert.ok(verify(m.text, merged, m.added).some((p) => p.includes("L005 is in no system row")));            // the gap stage 18 hit
+  const r = fileRows(merged, m.text, m.added);
+  assert.equal(r.filed, 3);
+  assert.deepEqual(r.unknown, ["L006: nosuchrow"]);
+  const rows = r.text.split("\n");
+  assert.ok(rows.includes("| ci | workflow | L001 L002 L005 L006 |") && rows.includes("| tests | gates | L003 L004 L005 |"), r.text);
+  assert.deepEqual(verify(m.text, r.text, m.added), []);
+  assert.equal(fileRows(r.text, m.text, m.added).filed, 0);                                                       // filing twice adds nothing
+});
+
+test("row tokens from the PR side are renumbered even when the target's row holds the same literal id for its own lesson", () => {
+  // main's own L004 sits in the ci row; the PR's L004 (another lesson) is in the ci row too and becomes L005 there.
+  const pr = file(L(1, "one"), L(2, "two"), L(3, "three"), L(4, "pr lesson"));
+  const main = file(L(1, "one"), L(2, "two"), L(3, "three"), L(4, "main lesson"));
+  const m = mergeLessons(base, main, pr);
+  const withL4 = mapBase.replace("| ci | workflow | L001 L002 |", "| ci | workflow | L001 L002 L004 |");
+  assert.ok(mergeMap(mapBase, withL4, withL4, m.map).split("\n").includes("| ci | workflow | L001 L002 L004 L005 |"));
+});
+
+test("updating a branch from the mainline is the same merge with the roles swapped: the mainline's ids stay", () => {
+  const mine = file(L(1, "one"), L(2, "two"), L(3, "three"), L(4, "my lesson", "L003"));
+  const mainline = file(L(1, "one"), L(2, "two"), L(3, "three"), L(4, "main four"), L(5, "main five"));
+  const m = mergeLessons(base, mainline, mine);          // target = the mainline being merged in, source = this branch
+  assert.deepEqual([...m.map], [["L004", "L006"]]);
+  assert.deepEqual(parseLessons(m.text).lessons.map((l) => l.id + " " + l.title), ["L001 one", "L002 two", "L003 three", "L004 main four", "L005 main five", "L006 my lesson"]);
+  // the wrong direction (what the guard stops): the mainline's lessons would move instead
+  assert.deepEqual([...mergeLessons(base, mine, mainline).map], [["L004", "L005"], ["L005", "L006"]]);
+});
