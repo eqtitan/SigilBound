@@ -83,7 +83,7 @@ lumen,kit,P1,-,-,-,-,-,-,-,-,1.08,1.08,,
 lune,i3d,P1,-,-,-,-,-,-,-,-,15.01,15.01,remodel-programme (aaa/remodel-r1b),missing surfaces (worst top)
 lyra,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,remodel-programme (queued G1 gowns),
 mabon,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
-maelis,i3d,P1,-,-,-,-,-,-,-,-,13.88,13.88,ask anim-polish first (art/maelis-stance),missing surfaces (worst top)
+maelis,i3d,P1,-,-,-,-,-,-,-,-,13.88,13.88,anim-polish holds her mesh until the owner GO on art/maelis-stance,missing surfaces (worst top)
 malachar,kit,P1,-,-,-,-,-,-,-,-,0.66,0.66,,
 marisol,kit,P1,-,-,-,-,-,-,-,-,0.93,0.93,,
 marrow,i3d,P1,-,-,-,-,-,-,-,-,16.92,16.92,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst under)
