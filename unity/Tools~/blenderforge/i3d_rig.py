@@ -87,7 +87,17 @@ def main():
         for o in bpy.context.selected_objects: o.select_set(False)
         body.select_set(True); bpy.context.view_layer.objects.active = body
         d = body.modifiers.new("Dec", "DECIMATE"); d.ratio = cap / n
+        # "keep_detail": test - the triangle cut leaves this region (the face) whole and cuts the rest harder to meet the cap:
+        # Imogen's repainted face came out faceted with flakes at the jaw after the cut (G1 review 2)
+        if L.get("keep_detail"):
+            mw_ = body.matrix_world; kd = L["keep_detail"]
+            keep_v = {v.index for v in body.data.vertices if kd(mw_ @ v.co)}
+            kept_t = sum(len(p.vertices) - 2 for p in body.data.polygons if all(i in keep_v for i in p.vertices))
+            g_ = body.vertex_groups.new(name="sb_dec"); g_.add([v.index for v in body.data.vertices if v.index not in keep_v], 1.0, "REPLACE")
+            d.vertex_group = "sb_dec"; d.ratio = max(0.05, (cap - kept_t) / max(1, n - kept_t))
+            print(f"[i3d] {a.hero}: triangle cut keeps {kept_t} face triangles; the rest at ratio {d.ratio:.2f}")
         bpy.ops.object.modifier_apply(modifier="Dec")
+        if body.vertex_groups.get("sb_dec"): body.vertex_groups.remove(body.vertex_groups["sb_dec"])
     # "fists": (knuckle_x, z_arm) - a T-pose body generated with flat open hands holds its items on open palms (G1 reviews,
     # 2026-12-05). The fingers beyond the knuckle line fold down and under the palm in two steps, both hands, before
     # weighting: a closed mitt that the held item passes through. z_arm is the height of the hand's mid-plane.

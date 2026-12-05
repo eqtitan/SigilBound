@@ -76,7 +76,7 @@ def args():
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--skirt", default="", help="procedural robe skirt textured with this swatch image (add_skirt)")
-    ap.add_argument("--nudge", action="append", default=[], help="ITEM=x,y,z metres added to a rigid item's place (her left +x, forward -y, up +z)"); ap.add_argument("--skirt-tuck", action="store_true", help="skirt: the top ring starts inside the body (no open rim at the waist)"); ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
+    ap.add_argument("--flip", action="append", default=[], help="ITEM: turn a hand item end over end before it is gripped"); ap.add_argument("--nudge", action="append", default=[], help="ITEM=x,y,z metres added to a rigid item's place (her left +x, forward -y, up +z)"); ap.add_argument("--skirt-tuck", action="store_true", help="skirt: the top ring starts inside the body (no open rim at the waist)"); ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
     ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
@@ -877,6 +877,8 @@ def main():
                     if best >= 5:
                         o.data.transform(Matrix.Rotation(math.radians(180), 4, "X")); P = verts_w(o); lo, hi = bbox(P)
                     print(f"[acc] {key}: long axis {'xyz'[ax]} stood up (widest slice now in the lower half)")
+                if key in a.flip:   # --flip ITEM: turn a hand item end over end (Aurelia's sword came back pommel up, so the fist closed on the tip)
+                    o.data.transform(Matrix.Translation((lo + hi) / 2) @ Matrix.Rotation(math.radians(180), 4, "X") @ Matrix.Translation(-(lo + hi) / 2)); P = verts_w(o); lo, hi = bbox(P)
                 L = hi.z - lo.z; k = size / L
                 grip_f = a.grip.get(key, 0.2)
                 gc = [p for p in P if abs((p.z - lo.z) / L - grip_f) < 0.03]

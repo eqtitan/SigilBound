@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Defeat; public string[] BigHit, Strike, Fidget; }
+        public sealed class ClipOverride { public string Idle, Run, Defeat, Win, Cast; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -39,7 +39,8 @@ namespace Sigilbound.Core
             // across her body and the talking fidget lays it flat across her face (77-85 degrees): she moves in the formal walk
             // (11-21) and fidgets with Interact (11-14). Her ultimate is the overhead staff strike (HeroUlts).
             ["aurelia"] = new ClipOverride { Run = "Walk_Formal_Loop", Defeat = "Death01" },   // gown wave G1: a calf-length skirt; in Defeat_Slump her sword stood down into the ground, in Death01 it lies beside her
-            ["liora"] = new ClipOverride { Run = "Walk_Formal_Loop" },   // gown wave G1: an ankle-length skirt
+            ["imogen"] = new ClipOverride { Cast = "Spell_Simple_Enter", BigHit = new[] { "Hit_Head" } },   // gown wave G1: the shoot cast opened her stick hand palm-up and the kneel put her hand in the drum
+            ["liora"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" }, Win = "Interact", Cast = "Spell_Simple_Enter" },   // trident upright (--aim): the kneel put its butt in the ground and the slow win slash brought it to her head   // gown wave G1: an ankle-length skirt
             ["lune"] = new ClipOverride { Run = "Walk_Formal_Loop", Fidget = new[] { "Idle_Loop", "Interact" } },
             // the same for the other full-gown kit heroes checked frame by frame (roster batch 1)
             // Solenne's hammer strike (Sword_Attack) lunges both legs out through the gown front and back; Punch_Cross/Jab,
@@ -118,6 +119,8 @@ namespace Sigilbound.Core
                 if (ov.Strike != null) st.Strike = ov.Strike;
                 if (ov.Fidget != null) st.Fidget = ov.Fidget;
                 if (ov.Defeat != null) st.Defeat = ov.Defeat;
+                if (ov.Win != null) st.Win = ov.Win;
+                if (ov.Cast != null) { if (st.Ult == st.Cast) st.Ult = ov.Cast; st.Cast = ov.Cast; }
             }
             return st;
         }

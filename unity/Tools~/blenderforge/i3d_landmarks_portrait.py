@@ -737,7 +737,7 @@ BATCH["aurelia"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, 
               ("hand_r", (lambda p: min(1.0, max(0.0, (-p.x - 0.68) / 0.06))), lambda p: -0.74 <= p.x < -0.68),
               ("pelvis", _grade(0.8, 1, 0.6), lambda p: 0.8 < p.z < 1.02 and abs(p.x) < 0.28)],
     "glow_hue": (400, 400)}
-BATCH["imogen"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False, "fists": (0.74, 1.375),
+BATCH["imogen"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False, "keep_detail": (lambda p: 1.57 < p.z < 1.80 and abs(p.x) < 0.095 and p.y < 0.02), "fists": (0.74, 1.375),
     "joints": {**_libspine((1.00, 1.10, 1.22, 1.34, 1.56, 1.64, 1.85), 0.0),
                **_limbs((0.17, 1.50), (0.42, 1.44), (0.66, 1.39), (0.80, 1.36),
                         (0.09, 0.95), (0.20, 0.52), (0.30, 0.10), (0.32, -0.15, 0.02))},

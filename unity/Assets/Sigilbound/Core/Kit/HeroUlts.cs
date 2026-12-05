@@ -41,7 +41,7 @@ namespace Sigilbound.Core
             ["solenne"] = "Ult_Blessing",
             ["calder"] = "Ult_Blessing",
             ["gideon"] = "Ult_Overhead",
-            ["liora"] = "Ult_Twirl",
+            ["liora"] = "Ult_DashStrike",   // gown wave G1: the twirl swung her upright trident through her head
             ["bastian"] = "Ult_GroundPound",
             ["elowen"] = "Ult_Volley",
             ["faelan"] = "Ult_Blessing",
