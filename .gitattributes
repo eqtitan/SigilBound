@@ -1,0 +1,4 @@
+# Files every branch adds lines to at the same spot (one test per line, one changelog entry per block): keep both sides
+# instead of conflicting on every stage merge (lesson L164). Applies to local merges (the release train), not GitHub's button.
+unity/Tests~/Program.cs merge=union
+unity/Assets/Resources/Changelog.txt merge=union
