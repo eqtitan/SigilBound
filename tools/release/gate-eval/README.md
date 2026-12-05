@@ -72,28 +72,29 @@ trim-sheets/rootcause); they were not re-run here, so there is no run time yet, 
   tried to drop him (newly visible piece was hidden within 4 or 8 px) also drop Rowan and Kaito, so the plain check stays.
 - Next: run it in the tool on the game's own frames (more poses), and re-shoot the first-round flags after their lock re-trim.
 
-## Score on 2026-12-05, third count (51 cases: 13 FAIL, 38 PASS)
-27 cases were added from the second round of trim builds (21, then 6 Epics: Rowan and Kaito damaged, four clean),
+## Score on 2026-12-05, fourth count (57 cases: 14 FAIL, 43 PASS)
+33 cases were added from the second round of trim builds (21, then 6 Epics: Rowan and Kaito damaged, four clean,
+then 6 Legendaries: Vaelith with a 2-pixel dot on her hair cap, five clean),
 after every threshold here was set, all with one fixed crop
 rule (back view, head and upper back). They are the unseen test, and the tool prints them on their own.
 
-| all 51 cases | judged | catches | false alarms | time |
+| all 57 cases | judged | catches | false alarms | time |
 |---|---|---|---|---|
-| gates before 2026-12-05 (tear line with sunk +10) | 50 | 6 of 13 | 10 of 37 | under 1 ms |
-| **gates today** (tear line with sunk +25, see-through 0.3%) | 50 | **4 of 13 (31%)** | **2 of 37 (5%)** | under 1 ms |
-| candidate set | 51 | 8 of 13 | 2 of 38 | about 1 s |
+| gates before 2026-12-05 (tear line with sunk +10) | 56 | 6 of 14 | 10 of 42 | under 1 ms |
+| **gates today** (tear line with sunk +25, see-through 0.3%) | 56 | **4 of 14 (29%)** | **2 of 42 (5%)** | under 1 ms |
+| candidate set | 57 | 8 of 14 | 2 of 43 | about 1 s |
 
-| the 27 unseen cases | catches | false alarms |
+| the 33 unseen cases | catches | false alarms |
 |---|---|---|
-| gates before 2026-12-05 | 2 of 6 | 4 of 21 |
-| **gates today** | **0 of 6** | 0 of 21 |
-| candidate set | 1 of 6 (Ivo) | 1 of 21 (Quill after his fix, on the holes rise) |
+| gates before 2026-12-05 | 2 of 7 | 4 of 26 |
+| **gates today** | **0 of 7** | 0 of 26 |
+| candidate set | 1 of 7 (Ivo) | 1 of 26 (Quill after his fix, on the holes rise) |
 
 What this says, plainly:
 - **The gates in use see none of the new trim damage** (Grimsby's back, Ivo's and Wynn's hair, Merrit's head band, Rowan's shoulder, Kaito's elbow).
   The last two are skin showing through a sleeve, found by eye on the Epics sheet; no check here flags either. Their
   tear numbers and hole counts are the same trimmed and untrimmed.
-- **The candidate image checks do not hold on unseen cases:** 1 of 6 at the fixed crop, so "mixed" against today's gates.
+- **The candidate image checks do not hold on unseen cases:** 1 of 7 at the fixed crop, so "mixed" against today's gates.
   Not adopted. (Run over whole frames at half size the dark-marks check did point at Grimsby and Ivo, which is how those
   two were found; at this crop it misses Grimsby. It is sensitive to scale and blind on dark cloth and on gold, orange
   and brown.) The next version must be scored on cases it has not seen: the Epics and Legendaries sets.
@@ -135,6 +136,13 @@ One real event with a verdict from a reviewer (or two builds of the same model, 
 - `shipped: true`: a model with a fault and no before/after (the tear line records it as it ships, so the tear check
   cannot judge it); `imageOnly: true`: a second crop of a hero that already has a case.
 
+## How the last trim faults were found (2026-12-05)
+Kaito's elbow and Vaelith's 2-pixel dot were missed by the sheet maker's by-eye pass and found by the independent
+reviewer. For Vaelith the reviewer lined up the two builds' frames with a program (each pixel compared against a 5x5
+neighbourhood in the other build, so a few pixels of offset do not count), listed the spots that stay in place from
+frame to frame, and looked at each by eye, over every frame of every clip. That aligned comparison is the next
+candidate to score here, on the game's own frames; until it is scored it is a way to aim the by-eye review, not a gate.
+
 ## Adding a case
 Add one whenever a reviewer finds a fault a gate passed, or passes a hero a gate stopped. Copy the numbers from the
 build's `shots.log`, cut the crops from the build's frames (same frame name on both sides, same centre and size), name
@@ -143,7 +151,7 @@ the reviewer and the run in `source`. **Never change a label to suit a check, an
 ## Limits
 - The measurements are recorded, not re-measured: the tool scores the gates' decisions. Re-running `tear_check.mjs` and
   `solid_check.mjs` on the models themselves is the next step, and would give a real run time for those checks.
-- 51 cases is a small set: one case moves a rate by 3 to 25 points. Treat a one-case gain as weak evidence.
+- 57 cases is a small set: one case moves a rate by 3 to 25 points. Treat a one-case gain as weak evidence.
 - The first 24 cases' crops were aimed at the known damage, which flatters an image check. Round 2 uses one fixed crop
   for every hero; new cases should too.
 - Only five cases carry see-through numbers in `cases.json`; the trim scoring above was run on the models directly and

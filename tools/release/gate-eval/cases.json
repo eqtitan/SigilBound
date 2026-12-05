@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "made": "2026-12-05",
  "note": "Labelled real cases for scoring the hero gates. Measurements are recorded from real builds and tools; see README.md. Never edit a label to make a check look better: add a case. Frame paths are from the repo root (docs evidence images are not art for the stage labels). Round 2 cases (round: 2) were added after the checks' thresholds were set, all with one fixed crop rule (back view, head and upper back): they are the unseen test.",
  "cases": [
@@ -1934,6 +1934,240 @@
     "before": "docs/sigilbound/qa/evidence/gate-eval/r2-selene-back-before.jpg",
     "after": "docs/sigilbound/qa/evidence/gate-eval/r2-selene-back-after.jpg",
     "frame": "clip-selene-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-vaelith-back",
+   "hero": "vaelith",
+   "label": "FAIL",
+   "round": 2,
+   "what": "tiny dark dot (2 to 3 px) on the back of the hair cap under the crown after a 4% trim; probably not visible at phone size; missed by the sheet maker",
+   "source": "independent reviewer, Legendaries set 2 sheet (2026-12-05), every frame compared after alignment, spots checked by eye; report r2-L2-reviewer.md",
+   "confidence": "medium",
+   "before": {
+    "run": "47545208812",
+    "tear": {
+     "area": 294,
+     "loose": 0,
+     "still": 0,
+     "sunk": 15,
+     "float": 0,
+     "holes": 8335,
+     "verts": 30019
+    }
+   },
+   "after": {
+    "run": "47545211796",
+    "tear": {
+     "area": 294,
+     "loose": 0,
+     "still": 0,
+     "sunk": 22,
+     "float": 0,
+     "holes": 8335,
+     "verts": 28916
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-vaelith-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-vaelith-back-after.jpg",
+    "frame": "clip-vaelith-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-azura-back",
+   "hero": "azura",
+   "label": "PASS",
+   "round": 2,
+   "what": "no change from a 3% trim (skin patches on the left sleeve are in both builds)",
+   "source": "independent reviewer, Legendaries set 2 sheet (2026-12-05), every frame compared after alignment, spots checked by eye; report r2-L2-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47545208812",
+    "tear": {
+     "area": 400,
+     "loose": 0,
+     "still": 0,
+     "sunk": 11,
+     "float": 20,
+     "holes": 12108,
+     "verts": 29326
+    }
+   },
+   "after": {
+    "run": "47545211796",
+    "tear": {
+     "area": 355,
+     "loose": 0,
+     "still": 0,
+     "sunk": 13,
+     "float": 20,
+     "holes": 12108,
+     "verts": 28340
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-azura-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-azura-back-after.jpg",
+    "frame": "clip-azura-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-zephyrine-back",
+   "hero": "zephyrine",
+   "label": "PASS",
+   "round": 2,
+   "what": "no new damage after a 4% trim (skin through the sleeves is in both builds, slightly smaller trimmed)",
+   "source": "independent reviewer, Legendaries set 2 sheet (2026-12-05), every frame compared after alignment, spots checked by eye; report r2-L2-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47545208812",
+    "tear": {
+     "area": 188,
+     "loose": 57,
+     "still": 0,
+     "sunk": 5,
+     "float": 0,
+     "holes": 3739,
+     "verts": 25771
+    }
+   },
+   "after": {
+    "run": "47545211796",
+    "tear": {
+     "area": 178,
+     "loose": 57,
+     "still": 0,
+     "sunk": 7,
+     "float": 0,
+     "holes": 3742,
+     "verts": 24687
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-zephyrine-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-zephyrine-back-after.jpg",
+    "frame": "clip-zephyrine-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-leofric-back",
+   "hero": "leofric",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 4% trim",
+   "source": "independent reviewer, Legendaries set 2 sheet (2026-12-05), every frame compared after alignment, spots checked by eye; report r2-L2-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47545208812",
+    "tear": {
+     "area": 605,
+     "loose": 0,
+     "still": 0,
+     "sunk": 14,
+     "float": 0,
+     "holes": 9912,
+     "verts": 28558
+    }
+   },
+   "after": {
+    "run": "47545211796",
+    "tear": {
+     "area": 606,
+     "loose": 0,
+     "still": 0,
+     "sunk": 12,
+     "float": 0,
+     "holes": 9912,
+     "verts": 27376
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-leofric-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-leofric-back-after.jpg",
+    "frame": "clip-leofric-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-morwenna-back",
+   "hero": "morwenna",
+   "label": "PASS",
+   "round": 2,
+   "what": "no new damage after a 4% trim (specks on the left glove are in both builds)",
+   "source": "independent reviewer, Legendaries set 2 sheet (2026-12-05), every frame compared after alignment, spots checked by eye; report r2-L2-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47545208812",
+    "tear": {
+     "area": 1744,
+     "loose": 0,
+     "still": 0,
+     "sunk": 17,
+     "float": 0,
+     "holes": 6546,
+     "verts": 25020
+    }
+   },
+   "after": {
+    "run": "47545211796",
+    "tear": {
+     "area": 1743,
+     "loose": 0,
+     "still": 0,
+     "sunk": 13,
+     "float": 0,
+     "holes": 6546,
+     "verts": 24020
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-morwenna-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-morwenna-back-after.jpg",
+    "frame": "clip-morwenna-back-Idle_Loop-0.jpg",
+    "area": "head and upper back from behind (fixed crop rule)"
+   }
+  },
+  {
+   "id": "r2-nocturne-back",
+   "hero": "nocturne",
+   "label": "PASS",
+   "round": 2,
+   "what": "no visible change after a 4% trim",
+   "source": "independent reviewer, Legendaries set 2 sheet (2026-12-05), every frame compared after alignment, spots checked by eye; report r2-L2-reviewer.md",
+   "confidence": "high",
+   "before": {
+    "run": "47545208812",
+    "tear": {
+     "area": 346,
+     "loose": 0,
+     "still": 51,
+     "sunk": 18,
+     "float": 14,
+     "holes": 8344,
+     "verts": 27436
+    }
+   },
+   "after": {
+    "run": "47545211796",
+    "tear": {
+     "area": 345,
+     "loose": 0,
+     "still": 51,
+     "sunk": 9,
+     "float": 14,
+     "holes": 8344,
+     "verts": 26350
+    }
+   },
+   "frames": {
+    "before": "docs/sigilbound/qa/evidence/gate-eval/r2-nocturne-back-before.jpg",
+    "after": "docs/sigilbound/qa/evidence/gate-eval/r2-nocturne-back-after.jpg",
+    "frame": "clip-nocturne-back-Idle_Loop-0.jpg",
     "area": "head and upper back from behind (fixed crop rule)"
    }
   }
