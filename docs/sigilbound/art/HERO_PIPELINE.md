@@ -97,8 +97,11 @@ to the skeleton, and equally on an existing hero's shipped GLB:
      flank also holds the inner upper arm (Odo: arms stretched into strips in Death01). When a fault sits where two
      parts lie close together, stop adding boxes: it needs per-vertex weight work on that spot (character-td), or a
      cleaner mesh (fast path).
-   - Pose for generation: arms a little away from the body for tight-limbed heroes; NOT a strict T-pose for robes and
-     wide sleeves (Fabian tore six times worse from a T-pose).
+   - Pose for generation: a symmetric A-pose. Both arms hang down and about 30 degrees out, hands open and clear of
+     the hips, feet apart; no gesture, no held prop. NOT a strict T-pose for robes and wide sleeves (Fabian tore six
+     times worse from one), and not an asymmetric pose either: with one arm forward and one low, hand-picked joints
+     put the arm weights on the sides of the trunk, and the flanks fold (Fabian v3: 10-14 % in Sword_Attack and
+     Death01, against Wynn's 0.05 % from an A-pose).
    - Check the face after P0 and before rigging: TRELLIS can ruin the face of a dark, hatted character, and a
      ruined face is still solid, so the gate passes it (remodel session, Kettle).
 1. **Close:** `solid_fill.mjs` patches the real holes (never across parts that move apart). An interior fill then
