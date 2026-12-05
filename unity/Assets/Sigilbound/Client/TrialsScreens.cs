@@ -123,7 +123,7 @@ namespace Sigilbound.Client
                 if (locked)
                 {
                     // The shared locked look (opaque, readable, says why) instead of the whole row at 45%.
-                    if (Ui.LockedCard(fr, $"Floor {f + 1}  ·  {Trials.FloorLabel(f)}", $"Clear floor {f} to unlock")) Toast($"Clear floor {f} to unlock");
+                    if (Ui.LockedCard(fr, $"Floor {f + 1} · {Trials.FloorLabel(f)}", $"Clear floor {f} to unlock")) Toast($"Clear floor {f} to unlock");
                     continue;
                 }
                 Ui.Card(fr, f == open && runs > 0);
