@@ -6,7 +6,8 @@
 //   1. solidify.mjs <id> heroes_hd/SB_Hero_<id>_HD.glb <OUT>/<id>    (skipped with --check-only: <OUT>/<id> must exist)
 //   2. solid_check rule, BEFORE (shipped) and AFTER: worst view %, open boundary cm
 //   3. tear_check on AFTER against the hero's accepted line (docs/sigilbound/art/tear_baseline.txt)
-//   4. seam_check.mjs AFTER, when that tool exists (regen worker B; exit 0 = within line)
+//   4. seam_check.mjs AFTER --before BEFORE --albedo <re-baked map>, when that tool exists (regen worker B, branch
+//      claude/regen-b-994f82; exit 0 = within line) -> <OUT>/<id>_p0_seams.png
 //   5. solid_sheet.mjs BEFORE/AFTER review sheet -> <OUT>/<id>_p0_sheet.png, and the AFTER views with the re-baked
 //      albedo -> <OUT>/<id>_p0_after.png  (--no-sheet to skip both)
 // Gate (P0, HERO_PIPELINE.md): AFTER worst < 0.3 %, open <= 1 cm, tear within line, seam within line (when checked),
@@ -80,7 +81,13 @@ async function oneHero(id, o) {
     row.tear = why.length ? "OVER " + why.join(", ") : "ok"; row.tearSum = t.sum;
   } catch (e) { row.tear = "error: " + e.message; }
   if (fs.existsSync(path.join(HERE, "seam_check.mjs"))) {
-    const s = await run(process.execPath, ["seam_check.mjs", after]);
+    // --before: measure only what P0 added; --albedo: the re-baked map beside AFTER (the default reads heroes_hd by id,
+    // the old UV layout, L167)
+    const alb = ["jpg", "png"].map((e) => path.join(dir, `SB_Hero_${id}_HD_albedo.${e}`)).find((f) => fs.existsSync(f));
+    const sargs = ["seam_check.mjs", after, "--before", before];
+    if (alb) sargs.push("--albedo", alb);
+    if (o.sheet) sargs.push("--sheet", path.join(o.out, `${id}_p0_seams.png`));
+    const s = await run(process.execPath, sargs);
     row.seam = s.code === 0 ? "ok" : s.code === 1 ? "OVER" : `error ${s.code}`;
     row.seamLine = s.out.trim().split(/\r?\n/).filter(Boolean).pop() || "";
   } else row.seam = "n/a";
