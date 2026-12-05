@@ -14,7 +14,7 @@ The owner approves every sound by ear. Nothing below ships until the owner has h
   3 voices, 5 music and Titan. Sourcing: code-made or CC0 first; any paid or generated tool goes to the lead first.
 - Item 1 (summon reveal) built: `sfx_reveal_<rarity>` x5 (`make_summon.py`), `Core/RevealAudio.cs`, `Sound.Reveal`,
   wired into DoSummon and the Mythical awakening; `SummonAudioTests`; clips in `laptop_review/audio/summon/`.
-  Waiting for the owner's GO / NO-GO.
+  **Owner GO 2026-12-05, as is (no level change)**; ships in the art stage after #122.
   Not done: the 0.6-1.0 s **charge** before the reveal (section 5, step 1). The summon screen shows its result on the
   tap's frame, so a sound-only charge would arrive after the picture; it needs a visual charge first (a UI follow-up).
   Per-card reveals in a 10-pull wait for the same reason (the result list appears all at once).
@@ -29,7 +29,7 @@ The owner approves every sound by ear. Nothing below ships until the owner has h
 - Size model (perf-devices, PR #136 commit 323a4732, Core/AudioSize): seconds x channels x (32 + 64 x q) kbps / 8 x
   0.5636, fitted on build 848 (Unity's Vorbis q0.5 is about 36 kbps a channel, not the 64 used in section 8, which runs
   about 1.8x high). Section 8's 3.3-4.5 MB is probably 2-2.5 MB in the APK; the 4 MB allowance stays. Items 1 and 2
-  (PR #138) come to about 0.15 MB by this model. Once #136 is on main, quote its "apk budget" audio line.
+  (PR #138 and the UI PR) come to about 0.15 MB by this model. Once #136 is on main, quote its "apk budget" audio line.
 - Live-ops event cues (live-ops planner, 2026-12-05): keys `music_event_hunt`, `music_event_rift`,
   `music_event_bossrush`, `music_event_titan_season`, `music_event_festival` are signed off; a missing file plays the
   normal music. They belong to item 5 as ~40 s layers over existing tracks (~0.25 MB each); post-launch ones may
