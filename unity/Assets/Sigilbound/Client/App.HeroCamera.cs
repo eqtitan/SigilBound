@@ -30,7 +30,7 @@ namespace Sigilbound.Client
         // The close-up follows the hero's Head bone (HeadTop is a fixed marker at standing height: heroes in a crouched fighting
         // stance had their head low or out of frame, run 47514578421). The window is CloseWindow x the hero's height tall,
         // centred a little above the bone (it sits at the base of the skull); the camera then glides with the head.
-        const float CloseWindow = 0.36f, CloseAboveBone = -0.04f, CloseFollow = 5f;   // centred a little under the bone: the head sits in the upper half
+        const float CloseWindow = 0.42f, CloseAboveBone = 0.02f, CloseFollow = 5f;   // room above the bone for hoods, plumes, halos and horns (run 47552467938: Odo's hood and Ulfgar's plume ran under the stats row)
         const float ClosePitch = -2f;   // the close-up looks from just below eye level (from above, a bowed head hid the eyes)
         static readonly int CloseId = Shader.PropertyToID("_SigilClose"); float _closeLight;
         Transform _heroHead; string _heroHeadKey = ""; Vector3 _closeRef, _closeAt, _closeEye, _closeTarget;

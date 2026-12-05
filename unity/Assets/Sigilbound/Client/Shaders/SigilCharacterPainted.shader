@@ -170,7 +170,7 @@ Shader "Sigilbound/CharacterPainted"
             static const float kRimNormalDetail = 0.35;// how much of the normal map the rim sees (0 = geometry normal only)
             static const float kDetailFar = 0.4;       // normal-map strength left at battle distance
             static const float3 kSkinScatter = float3(0.55, 0.13, 0.06); // warm light bleeding past the skin's terminator
-            static const float kGoldShine = 0.5;       // how metallic a gold-guess pixel reads (mask metal wins where painted); 0.8 made yellow cloth glossy (Aurelia's cape)
+            static const float kGoldShine = 0.3;       // how metallic a gold-guess pixel reads (mask metal wins where painted); 0.8 and 0.5 made yellow cloth glossy (Aurelia's cape: her metal map marks neither trim nor cape, so the guess cannot tell them apart)
             static const float kRimCapsule = 0.45;     // share of the smooth body-capsule direction in the rim normal
             static const float kRimAAFade = 3.0;       // how fast the rim fades where it changes a lot within one pixel
             static const float kRimGain = 1.15;        // the narrower band, kept out of crevices, needs a little more to read as before

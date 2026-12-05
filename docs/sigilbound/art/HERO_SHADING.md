@@ -67,8 +67,8 @@ except what it already dropped (normal maps, metal reflection).
    - turntable: after 8 s untouched the hero turns at 12 deg/s; a touch stops it; off with Reduce motion.
    - close-up: the Close-up button (third in the Lock / Release row) frames head and shoulders. The stage then runs down
      to the bottom bar; the camera has a 20 deg lens, looks from just below eye level, follows the hero's Head bone (the
-     HeadTop marker is fixed at standing height, so crouched heroes were framed with the head out of frame) and keeps the
-     head in the upper half. A Gaussian depth of field starts 1.8 m behind the hero (full at 5.5 m, so a reaching sword
+     HeadTop marker is fixed at standing height, so crouched heroes were framed with the head out of frame) and leaves
+     room above it for hoods, plumes, halos and horns. A Gaussian depth of field starts 1.8 m behind the hero (full at 5.5 m, so a reaching sword
      stays sharp; High/Ultra, `PostFx.SetHeroFocus`). `_SigilClose` adds a faint front light on near-black paint so black
      helmets show their planes (`kCloseForm`). The smoke tours shoot it as `shade-<id>-page-close` and `clip-<id>-face`.
    - backdrop colours: the card is only 20% element-tinted and the halo 50% toward white, so a hero dressed in their
@@ -81,8 +81,8 @@ except what it already dropped (normal maps, metal reflection).
      lies sideways on any part held off the body axis (a club, a cloak train). Every edge term therefore takes its facing
      from the surface's own normal as well (`kEdgeTrue`), and the studio kicker lights a surface in its own colour
      (`kKickBody`, `kKickFloor`, `kKickCap`, `kKickTint`, `kKickBright`): as an added near-white light it turned dark
-     props pale. The metal reflection keeps the metal's own colour (`kEnvLift`). The gold guess is 0.5 (`kGoldShine`):
-     at 0.8 saturated yellow cloth read as glossy metal.
+     props pale. The metal reflection keeps the metal's own colour (`kEnvLift`). The gold guess is 0.3 (`kGoldShine`):
+     higher, saturated yellow cloth read as glossy metal (a metal map that marks the trim is the real fix).
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
 `kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`, and the ones named above).
