@@ -108,6 +108,9 @@ namespace Sigilbound.Client
                 ("Achievements", ach),
             };
             float g = 6, w = (r.width - g * (tabs.Length - 1)) / tabs.Length;
+            Ui.SansRow = true;   // "Quests 0/5" has a number, so the whole row takes the sans face
+            try
+            {
             for (int i = 0; i < tabs.Length; i++)
             {
                 var b = new Rect(r.x + i * (w + g), r.y, w, r.height);
@@ -122,6 +125,8 @@ namespace Sigilbound.Client
                     Ui.Text(dot, NumText.Of(tabs[i].ready), 11, Palette.Hex("#1a1208"), FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
             }
+            }
+            finally { Ui.SansRow = false; }
         }
 
         // A card in a modal, for screens too short to open it under the team.
@@ -571,6 +576,9 @@ namespace Sigilbound.Client
             if (Ui.Button(new Rect(r.xMax - 134, r.y + 6, 120, tap), "Auto-equip", Ui.Kind.Secondary, 12)) { G.AutoEquip(h); Save(); Toast("Best available gear equipped"); }
             float gw = (r.width - 28 - 18) / 4;
             int si = 0;
+            Ui.SansRow = true;   // gear levels ("+2") are numbers: all four slots in one face
+            try
+            {
             foreach (Slot slot in System.Enum.GetValues(typeof(Slot)))
             {
                 var g = G.GearByUid(h.GetGear(slot));
@@ -579,6 +587,8 @@ namespace Sigilbound.Client
                 if (Ui.Button(b, label, Ui.Kind.Secondary, 12)) { _slot = slot; Go(ScreenId.Equip); }
                 si++;
             }
+            }
+            finally { Ui.SansRow = false; }
             if (G.PuzzleOwned) DrawRelicSlot(h, ref y, tap);
 
             y = DrawSkills(h, t, y);

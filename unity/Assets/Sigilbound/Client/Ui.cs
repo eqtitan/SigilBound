@@ -549,6 +549,10 @@ namespace Sigilbound.Client
         // Cinzel only covers Latin text; strings with symbols it lacks (★ ≡ ✕ ◆ …) use the built-in
         // font so nothing renders blank. Cached per string.
         static readonly Dictionary<string, bool> _serifOk = new Dictionary<string, bool>();
+        // A row of buttons drawn together, where one label carries a number, takes the sans face for every label, so a row never
+        // mixes faces (UI_STYLE_GUIDE 2: Home's "Login · Claim / Quests 0/5 / Achievements", the hero page's gear slots).
+        // Set it around the row and clear it in a finally.
+        public static bool SansRow;
         public static bool SerifCanDraw(string s)
         {
             if (string.IsNullOrEmpty(s) || _serif == null || _serif == _font) return true;
@@ -752,7 +756,7 @@ namespace Sigilbound.Client
             bool tail = TailIcon(ref text, out var tailIcon);
             float iconS = tail ? Mathf.Min(16, r.height * 0.36f) : 0;
             var lr = tail ? new Rect(r.x, r.y, r.width - iconS - 4, r.height) : r; // the label's room, beside the icon
-            bool serif = SerifCanDraw(text);
+            bool serif = !SansRow && SerifCanDraw(text);
             int px = ButtonPx(lr, text, size, serif && k != Kind.Ghost, k); // the player's text size, shrunk to fit the button (Ghost labels use the sans face)
             // One word, or a label with a trailing icon, never wraps (build 207: "TEAM ▶" broke into "TEA / M"): it
             // shrinks to fit on one line, as far as the 11-point floor, then takes the narrower sans face (as FitText).
