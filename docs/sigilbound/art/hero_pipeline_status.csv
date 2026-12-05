@@ -91,7 +91,7 @@ merrit,kit,P1,-,-,-,-,-,-,-,-,1.11,1.11,must-fix-models (fade stack #130),see-th
 mira,kit,P1,-,-,-,-,-,-,-,-,1.83,1.83,incoming model (wave 1 #113),look: openings or brims
 morag,kit,P1,-,-,-,-,-,-,-,-,0.67,0.67,,
 morvoren,i3d,P1,-,-,-,-,-,-,-,-,6.36,6.36,regen-a (P0 queue; after Seraphine and Kaelith and Fabian; only if no raw source),missing surfaces (worst under); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
-morwenna,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,must-fix (glove specks; lead split 2026-12-05),specks show through the left glove (rover L2 sheet; builds 47545208812 and 47545211796)
+morwenna,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,must-fix (glove specks fixed on fix/morwenna-glove acda1a35; reviewer PASS; real-build proof next),specks show through the left glove (rover L2 sheet; builds 47545208812 and 47545211796)
 mungo,kit,P1,-,-,-,-,-,-,-,-,1.44,1.44,,
 nell,i3d,P1,-,-,-,-,-,-,-,-,11.16,11.16,regen-b (P0 rebuild queue),missing surfaces (worst top)
 nerys,kit,P1,-,-,-,-,-,-,-,-,0.84,0.84,,
