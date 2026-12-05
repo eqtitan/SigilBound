@@ -130,7 +130,7 @@ static class UxRulesTests
         }
 
         // ---------- style guide batch 2: list rows keep their words (A6, O7) ----------
-        check(screens.Contains("TeamChip(new Rect(right.xMax - chipW") && !screens.Contains("$\"In team #{ti + 1}\"") && screens.Contains("Ui.MeasureText(full, 12) <= name.width")
+        check(screens.Contains("Ui.TeamChip(new Rect(right.xMax - chipW") && Method(ui, "public static void TeamChip(").Contains("Round(r, Palette.Well, Palette.Gold, 9)") && !screens.Contains("$\"In team #{ti + 1}\"") && screens.Contains("Ui.MeasureText(full, 12) <= name.width")
               && extras.Contains("QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true)") && extras.Contains("Mathf.Max(64, tap + 12) + DetailLineExtra")
               && extras.Contains("FirstFit(r.width - 80, 11, got + \" · rewards for milestones\", got)"),
             "style guide 9: hero rows mark the team with a compact chip and drop the rarity word before cutting; achievement descriptions have their own line; the Home card shortens its line");

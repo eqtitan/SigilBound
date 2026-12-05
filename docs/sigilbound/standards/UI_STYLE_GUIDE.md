@@ -78,6 +78,7 @@ on the backlog (§9) and needs the perf lane's OK for APK size.
 | Sub-screen header | `Ui.ScreenHeader` | Back button + Cinzel gold title on a dark pill | every sub-screen (UxRules rule 2) |
 | Tab-root title | `Ui.Banner` | the painted ribbon | Home, Battle, Heroes, Summon, Trials roots |
 | Text over 3D | `Ui.TextOnArt` | text on a dark rounded pill | anything over the scene |
+| In-team mark | `Ui.TeamChip(r, "#2")` | well chip, gold rim, check and the slot number | rows with no room for "In team #N"; the same check and gold as the selected look |
 | Count badge | `Ui.Badge` | red disc, white number | only for "something to collect" |
 | Neutral dot | `Ui.NeutralDot` | small neutral dot | "something waiting", nothing to claim |
 | Progress bar | `Ui.Bar` | rounded track + fill | always an empty track visible |

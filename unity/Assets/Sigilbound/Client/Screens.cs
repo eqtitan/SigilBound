@@ -478,15 +478,6 @@ namespace Sigilbound.Client
             };
         }
 
-        // The in-team mark on a hero row: the team shield and "#N" on a small gold-rimmed chip.
-        const float TeamChipW = 40;
-        static void TeamChip(Rect r, string text)
-        {
-            Ui.Round(r, new Color(0.24f, 0.19f, 0.12f, 0.95f), Palette.Gold, 9);
-            Icons.Draw(new Rect(r.x + 4, r.center.y - 6, 12, 12), Icon.Shield, Palette.Gold);
-            Ui.Text(new Rect(r.x + 17, r.y, r.width - 19, r.height), text, 12, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
-        }
-
         void DrawHeroes(Rect area)
         {
             if (DrawRosterPanel(area)) return; // Release Heroes / Rank Up panels (RosterUi.cs)
@@ -509,11 +500,11 @@ namespace Sigilbound.Client
                 // In the team: a small gold "#2" chip with the team shield instead of the words "In team #2", so the name and its
                 // line keep the width (UI batch 2: the row cut its name, line and tag at every shape; A6, O7).
                 string team = ti >= 0 ? $"#{ti + 1}" : null, pw = Ui.Fmt(G.Power(h)); // "Team 1-3" are the presets (UX review #14)
-                float chipW = team != null ? TeamChipW : 0;
+                float chipW = team != null ? Ui.TeamChipW : 0;
                 float rw = Mathf.Max(chipW, Ui.Label(13, null, FontStyle.Bold).CalcSize(new GUIContent(pw)).x) + 2;
                 var tt = UiLayout.TitleAndTag(Ui.ToBox(new Rect(r.x + tx, r.y, r.width - tx - 10, r.height)), rw);
                 var right = Ui.ToRect(tt.Tag); var name = Ui.ToRect(tt.Title);
-                if (team != null) TeamChip(new Rect(right.xMax - chipW, r.y + 7, chipW, 18), team);
+                if (team != null) Ui.TeamChip(new Rect(right.xMax - chipW, r.y + 7, chipW, 18), team);
                 Ui.Text(new Rect(right.x, ti >= 0 ? r.y + 26 : r.y, right.width, ti >= 0 ? 22 : 54), pw, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
                 Ui.Text(new Rect(name.x, r.y + 4, name.width, 24), HeroLine(h), 14, Palette.Text, FontStyle.Bold);
                 // The rarity word goes first when the line is too long: the letter tab and the rim already show it.
