@@ -832,19 +832,21 @@ namespace Sigilbound.Client
         {
             if (Event.current.type != EventType.Repaint || !TextRuns.HasDigit(text) || text.IndexOf('<') >= 0 || text.IndexOf('\n') >= 0) return false;
             var runs = TextRuns.Split(text);
-            if (runs.Count < 2) return false;   // all number ("×10 · 3/10"): the sans path draws it
+            // All number ("×10 · 3/10"): one sans run, the separators included.
+            bool words = false; foreach (var (t, num) in runs) if (!num) foreach (var ch in t) if (char.IsLetter(ch)) { words = true; break; }
+            if (!words) { runs.Clear(); runs.Add((text, true)); }
             float room = lr.width - 2 * ButtonInset(h, k);
             for (int size = px; size >= 11; size--)
             {
                 float total = 0;
-                foreach (var (t, num) in runs) { _runGc.text = t; total += RunStyle(k, size, !num, off).CalcSize(_runGc).x; }
+                foreach (var (t, num) in runs) total += RunWidth(t, size, RunStyle(k, size, !num, off));
                 if (total > room && size > 11) continue;
                 if (total > room) return false;
                 float x = lr.center.x - total / 2;
                 foreach (var (t, num) in runs)
                 {
-                    var st = RunStyle(k, size, !num, off); _runGc.text = t; float w = st.CalcSize(_runGc).x;
-                    st.Draw(new Rect(x, lr.y, w, lr.height), _runGc, false, held, false, false); x += w;
+                    var st = RunStyle(k, size, !num, off); float w = RunWidth(t, size, st);
+                    _runGc.text = t; st.Draw(new Rect(x, lr.y, w + 1, lr.height), _runGc, false, held, false, false); x += w;
                 }
                 return true;
             }
@@ -882,7 +884,38 @@ namespace Sigilbound.Client
             var c = color.HasValue ? Readable(color.Value) : (Color?)null;
             if (wrap) { GUI.Label(r, text, RawLabel(TextPx(r, text, size, fs, align, true, sf), c, fs, align, true, sf)); return; }
             var (px, shown) = FitLine(r, text, size, fs, align, sf);
+            if (sf && TextRunsLabel(r, shown, px, c, fs, align)) return;   // Cinzel words, sans numbers (UI_STYLE_GUIDE 2)
             GUI.Label(r, shown, RawLabel(px, c, fs, align, false, sf));
+        }
+        // A one-line serif title or label with numbers: the words in Cinzel, the numbers in the sans face, placed by the label's
+        // own alignment (the calendar's "Days 1–30" beside its "Claim day 7"). False when there is nothing to split.
+        static bool TextRunsLabel(Rect r, string text, int px, Color? c, FontStyle fs, TextAnchor align)
+        {
+            if (Event.current.type != EventType.Repaint || !TextRuns.HasDigit(text) || text.IndexOf('<') >= 0 || text.IndexOf('\n') >= 0) return false;
+            var runs = TextRuns.Split(text);
+            bool words = false; foreach (var (t, num) in runs) if (!num) foreach (var ch in t) if (char.IsLetter(ch)) { words = true; break; }
+            if (!words) return false;   // all number: the caller draws it whole
+            float total = 0;
+            foreach (var (t, num) in runs) total += RunWidth(t, px, RawLabel(px, c, fs, TextAnchor.MiddleLeft, false, !num));
+            if (total > r.width + 1) return false;
+            int col = (int)align % 3;   // 0 left, 1 centre, 2 right (TextAnchor order)
+            float x = col == 0 ? r.x : col == 1 ? r.center.x - total / 2 : r.xMax - total;
+            foreach (var (t, num) in runs)
+            {
+                var st = RawLabel(px, c, fs, TextAnchor.MiddleLeft, false, !num); float w = RunWidth(t, px, st);
+                _runGc.text = t; GUI.Label(new Rect(x, r.y, w + 1, r.height), _runGc, st); x += w;
+            }
+            return true;
+        }
+        // Run widths, cached per string, size and face (the run labels are drawn every frame; FitLine caches the same way).
+        static readonly Dictionary<(string, int, Font), float> _runW = new Dictionary<(string, int, Font), float>();
+        static float RunWidth(string t, int px, GUIStyle st)
+        {
+            var key = (t, px, st.font);
+            if (_runW.TryGetValue(key, out var w)) return w;
+            if (_runW.Count > 3000) _runW.Clear();
+            _runGc.text = t; w = st.CalcSize(_runGc).x; _runW[key] = w;
+            return w;
         }
 
         // The size and text a one-line label is drawn with in r (Core/TextFit): the player's size, shrunk while it
