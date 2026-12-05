@@ -38,6 +38,11 @@ name: Sigilbound Unity
 #   Linux build + smoke tour later than before (see the linux-preview job).
 # - get-license-file: run by hand (Actions > Sigilbound Unity > Run workflow > task
 #   "get-license-file") as a fallback if account activation doesn't work; see unity/README.md.
+# - proof (owner decision 2026-12-05): an agent's visual proof. checks + linux-preview only (the build, smoke tour with
+#   clip/tear checks, layout tour, phone tour and display matrix); android, windows, publish-android, release-check, the
+#   night and perf tours and every publish are skipped: two jobs instead of four, one Unity licence activation instead
+#   of three, about 59 minutes instead of 87 (median of 49 runs). The proof-run job marks the run, so the auto-revert
+#   never counts a proof on main as a build (tools/release/rollback-core.mjs isBuildDispatch).
 #
 # Secrets (repo Settings > Secrets and variables > Actions), see unity/README.md:
 #   UNITY_EMAIL, UNITY_PASSWORD   (required to build; a dedicated free Unity account)
@@ -60,7 +65,8 @@ on:
         description: "What to run"
         type: choice
         # checks-only: the checks job alone, no Unity licence, no build (the auto-revert PR's gate; tools/release/auto-revert.mjs)
-        options: ["build-apk", "checks-only", "build-store-aab", "get-license-file"]
+        # proof: checks + linux-preview only, nothing published (agent proofs; use this, not build-apk, to prove a change)
+        options: ["build-apk", "proof", "checks-only", "build-store-aab", "get-license-file"]
         default: "build-apk"
       scenes:
         description: "Smoke tour also shoots every campaign scene (stops 1, 3, 6 and the lair reveal of each chapter; adds several minutes)"
@@ -79,8 +85,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Marks a proof run (no needs, so it is decided when the run starts): tools/release/auto-revert.mjs counts a dispatch on
+  # main as a build only when "secrets" ran and this job did not (rollback-core.mjs isBuildDispatch).
+  proof-run:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'proof'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: What a proof run builds
+        env:
+          CLIP: ${{ inputs.clip_heroes }}
+        run: |
+          { echo "### Proof run (no APK, nothing published)"
+            echo "checks + linux-preview: build, smoke tour (clip and tear checks), layout tour, phone tour, display matrix."
+            echo "Skipped: android, windows, publish-android, release-check, night and perf tours, unity-preview."
+            echo "Clip heroes: ${CLIP:-the newest changelog entry}."; } >> "$GITHUB_STEP_SUMMARY"
+
   checks:
-    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk' || inputs.task == 'checks-only'
+    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk' || inputs.task == 'checks-only' || inputs.task == 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -196,7 +218,7 @@ jobs:
           [ "$HEROART" = failure ] && echo "::warning::Web hero art drifted (see the step above)." || true
 
   secrets:
-    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk'
+    if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk' || inputs.task == 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -219,7 +241,8 @@ jobs:
 
   android:
     needs: [checks, secrets]
-    if: needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request'
+    # Not in a proof run (no APK is wanted, and one fewer Unity licence activation).
+    if: needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && inputs.task != 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     outputs:
@@ -354,7 +377,8 @@ jobs:
           key: unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
 
   linux-preview:
-    # Right after android (one Unity job at a time per run), even if the APK build failed.
+    # Right after android (one Unity job at a time per run), even if the APK build failed. In a proof run android is
+    # skipped and this starts right after checks.
     needs: [checks, secrets, android]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
     runs-on: ubuntu-latest
@@ -547,7 +571,7 @@ jobs:
       - name: Night lighting comparison (step 151; workflow_dispatch only, the owner's S26+ landscape 2000x923)
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
         # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' }}
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.task != 'proof' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           OUT="$PWD/unity-smoke/night"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
@@ -561,8 +585,8 @@ jobs:
         # -sbShotsPerf (ShotsMode.PerfShots, PLAN step 149, about 4 minutes): a warm-up pass, then "before" (old transition
         # behaviour) and "after" at the High tier, each a full phone check report in shots.log. Software GL makes every frame
         # slow, so compare the "hitches:" lines (frames over twice their step's median) and the spike tags, not the fps.
-        # Not a gate: a tour that does not reach DONE is a warning. Logs go to unity-smoke/perf.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        # Not a gate: a tour that does not reach DONE is a warning. Logs go to unity-smoke/perf. Not in a proof.
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && inputs.task != 'proof' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           OUT="$PWD/unity-smoke/perf"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
@@ -610,7 +634,7 @@ jobs:
       - name: Publish to the unity-preview release
         # Main only. Published even when the smoke failed (not for players; lets agents reproduce the
         # failure with tools/unity-shots.sh); the notes say which.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' && inputs.task != 'proof' }}
         env:
           GH_TOKEN: ${{ github.token }}
           SMOKE: ${{ steps.smoke.outputs.smoke == 'passed' && 'smoke tour passed' || 'SMOKE TOUR FAILED, not published to testers' }}
@@ -634,7 +658,7 @@ jobs:
   # smoke tour. No Unity, no license seat: it just replaces the files on the unity-latest release.
   publish-android:
     needs: [android, linux-preview]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.linux-preview.outputs.layout == 'passed' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.linux-preview.outputs.layout == 'passed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -722,7 +746,7 @@ jobs:
     # unity-latest at once). Builds even if the Android build or the smoke failed, so one platform's
     # problem doesn't hide another's; it publishes only when this run's APK was published (L079).
     needs: [checks, secrets, android, linux-preview, publish-android]
-    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && inputs.task != 'proof' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
