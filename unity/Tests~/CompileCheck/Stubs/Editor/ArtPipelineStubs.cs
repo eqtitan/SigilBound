@@ -41,7 +41,10 @@ namespace UnityEditor
         public AudioCompressionFormat compressionFormat;
         public float quality;
         public bool preloadAudioData;
+        public AudioSampleRateSetting sampleRateSetting;
+        public uint sampleRateOverride;
     }
+    public enum AudioSampleRateSetting { PreserveSampleRate = 0, OptimizeSampleRate = 1, OverrideSampleRate = 2 }
     public sealed class AudioImporter : AssetImporter
     {
         public bool forceToMono { get; set; }
