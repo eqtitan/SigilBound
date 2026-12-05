@@ -232,8 +232,8 @@ namespace Sigilbound.Client
         {
             var heroes = _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => V(kv.Value.transform.position)).ToList();
             var aims = new List<V3>();
-            foreach (var k in new[] { 0.2f, 0.35f, 0.5f, 0.65f, 0.8f }) aims.Add(V(Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k) + H * 0.6f)));
-            var v = TitanShots.Solve(ShotKind.Side, V(T0), H, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), 1, TitanShots.LeapRoom(V(T0), V(team), H), aims);
+            foreach (var k in new[] { 0.2f, 0.35f, 0.5f, 0.65f, 0.8f }) aims.Add(V(Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k) + (float)TitanShots.AimUp(H))));
+            var v = TitanShots.Solve(ShotKind.Side, V(T0), H, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), 1, TitanShots.LeapRoom(V(T0), V(team), H), aims, 1);
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
         }
         (Vector3 eye, Vector3 look, float fov) Shot(ShotKind kind, Vector3 titan, float height, int side = 1, CharacterView hero = null, params Vector3[] also)
@@ -452,7 +452,7 @@ namespace Sigilbound.Client
             // solved for the ground scene (its start, the landing in the team, the heroes) and stays put; the aim follows the Titan
             // up and back down (Aim), so it never leaves the frame and the heroes read on the ground.
             var (eye, look0, fov) = LeapShot(T0, team, H, apex); var eye1 = eye; var look1 = look0; var fov1 = fov;
-            Vector3 Aim(Vector3 p) => Vector3.Lerp(look0, p + Vector3.up * H * 0.6f, Mathf.Clamp01((p.y - T0.y) / (apex * (float)TitanShots.LeapFollowFrom)));
+            Vector3 Aim(Vector3 p) => Vector3.Lerp(look0, p + Vector3.up * (float)TitanShots.AimUp(H), Mathf.Clamp01((p.y - T0.y) / (apex * (float)TitanShots.LeapFollowFrom)));
             arena.BreathTarget = 0;
             string leap = TClip(m, "leap", "Jump"), land = TClip(m, "land", "Jump_Land");
             bool own = leap == TS.ClipOf("leap", null);

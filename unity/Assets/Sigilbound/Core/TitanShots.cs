@@ -42,13 +42,14 @@ namespace Sigilbound.Core
         // The Faultline Leap's fit: the landing in the team and the take-off, with room round each for the real body (TitanPoints
         // is a slim stand-in, shoulders 1.4 m out; the landing sprawl is about twice that: build 4a16eca6 showed it off the frame's
         // edge). LeapRoomHalf of its height each way across and along the leap.
-        public const double LeapRoomHalf = 0.45;
+        public const double LeapRoomHalf = 0.2, HopUp = 3;
         public static List<V3> LeapRoom(V3 from, V3 to, double height)
         {
             var d = to - from; d = new V3(d.X, 0, d.Z); d = d.Length < 0.1 ? new V3(0, 0, -1) : d.Normalized;
             var p = new V3(0, 1, 0).Cross(d).Normalized; double r = height * LeapRoomHalf;
             var l = new List<V3>();
             foreach (var c in new[] { from, to }) { l.Add(c); l.Add(c + p * r); l.Add(c - p * r); l.Add(c + d * r); l.Add(c - d * r); }
+            l.Add((from + to) * 0.5 + new V3(0, HopUp, 0));   // the hop home (TitanHopHome) under the same held shot
             return l;
         }
 
@@ -61,10 +62,12 @@ namespace Sigilbound.Core
         // The Titan's points that every shot keeps in frame: feet, horn tips (TitanSpec.HornTop), and its real bulk: shoulders and
         // arms BodyWide of its height out each side, BodyDeep front and back (v3 used 1.4 m and 1.2 m, about half the real body: the
         // landing sprawl and the slam spilled off the frame, build 4a16eca6).
-        public const double BodyWide = 0.45, BodyDeep = 0.35, FistsUp = 1.5;
+        // Calibrated from the Titan's real bounds logged by the cine tour (build e83baeed: 8.7 m wide, 8.9 m tall, about 6 m deep,
+        // 11 m with the fists up, for a 6.24 m head height): BodyTop, BodyWide and BodyDeep are shares of that height.
+        public const double BodyTop = 1.35, BodyWide = 0.65, BodyDeep = 0.45, FistsUp = 1.75;
         public static List<V3> TitanPoints(V3 feet, double height)
         {
-            double horns = height * 1.18, w = height * BodyWide, d = height * BodyDeep;
+            double horns = height * BodyTop, w = height * BodyWide, d = height * BodyDeep;
             return new List<V3>
             {
                 feet, feet + new V3(0, horns, 0), feet + new V3(w, height * 0.8, 0), feet + new V3(-w, height * 0.8, 0),
@@ -73,14 +76,16 @@ namespace Sigilbound.Core
             };
         }
         // Bedrock Hammer's fists above its horns at the top of the wind-up
-        public static V3 FistsTop(V3 feet, double height) => feet + new V3(0, height * (FistsUp - 1.18), 0);
+        // where the leap's following aim points on the flying Titan: the middle of its real body
+        public static double AimUp(double height) => height * BodyTop * 0.5;
+        public static V3 FistsTop(V3 feet, double height) => feet + new V3(0, height * (FistsUp - BodyTop), 0);
         public static List<V3> HeroPoints(V3 feet) => new List<V3> { feet + new V3(0, 0.05, 0), feet + new V3(0, 2.2, 0), feet + new V3(0.45, 1.1, 0), feet + new V3(-0.45, 1.1, 0) };
 
         // Solves one shot. titan: its feet and height; heroes: the heroes' feet (all of them for Duel/Side/Close, the one in
         // front for Over); side: +1 or -1 (which flank); aspect: width / height; also: more Titan positions the shot must hold
         // (the leap's landing); aims: other points the camera will turn to look at from the same eye (the leap follows the Titan
         // up), each of which must also pass the edge rule.
-        public static CamView Solve(ShotKind kind, V3 titan, double height, IList<V3> heroes, double aspect, int side = 1, IList<V3> also = null, IList<V3> aims = null)
+        public static CamView Solve(ShotKind kind, V3 titan, double height, IList<V3> heroes, double aspect, int side = 1, IList<V3> also = null, IList<V3> aims = null, double lens = 0)
         {
             var pts = TitanPoints(titan, height);
             if (also != null) foreach (var a in also) pts.AddRange(TitanPoints(a, height));
@@ -96,7 +101,7 @@ namespace Sigilbound.Core
             var (yaw0, elev0) = Pose(kind);
             // side-on shots use a longer lens from further back: a narrower frame keeps its top corners off the open side behind
             // the team (near the team a 42-degree side-on frame always reached it and turned toward behind the team)
-            double fov = FovFor(aspect) * (kind == ShotKind.Side ? SideLens : 1);
+            double fov = FovFor(aspect) * (lens > 0 ? lens : kind == ShotKind.Side ? SideLens : 1);
             var target = Mid(pts);
             CamView best = default; bool ok = false;
             // keep the shot's heading and climb a little first (KeepClimb degrees: a side-on shot near the team only needs to look
