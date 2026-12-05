@@ -186,7 +186,7 @@ static class HeroTextureLodTests
         var sh = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Shaders", "SigilCharacterPainted.shader"));
         check(sh.Contains("ddx(i.positionWS)") && sh.Contains("ddx(i.uv)") && sh.Contains("t = lerp(t, tOld, _SigilPre154)") && sh.Contains("_OcclusionMap"),
             "hero AAA+ maps: the hero shader builds the normal-map frame from UV derivatives (meshes carry no tangents) and reads the baked AO map");
-        check(hm.Contains("if (!low && maps.Contains(\"o\"))") && hm.Contains("mat.SetTexture(\"_OcclusionMap\", aoTex)"),
+        check(hm.Contains("if (!low && of != null)") && hm.Contains("Map(\"o\", \"ao\")") && hm.Contains("mat.SetTexture(\"_OcclusionMap\", aoTex)"),
             "hero AAA+ maps: the AO map is loaded above Low only (like normal maps) and set on the hero material");
     }
 
