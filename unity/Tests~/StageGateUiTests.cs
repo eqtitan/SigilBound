@@ -131,7 +131,7 @@ static partial class RetentionTests
             "calendar: cells are painted small frames drawn inside the cell (L172), with the milestone name in the foot, never on the portrait");
         check(cal.Contains("Skin.FrameReach(want)") && cal.Contains("Ui.Bar(bar, need > 0 ? have / (float)need : 0, Palette.Gold, Palette.Hex(") && cal.Contains("Ui.Round(mid, new Color(Palette.Well.r, Palette.Well.g, Palette.Well.b, Ui.HudBacking)"),
             "renown: panels keep their painted corners on screen and text inside the gold edge; the bar has an empty track; \"A reward every 5 levels\" has a backing plate");
-        check(shots.Contains("_shotFrames = Skin.FramesDrawn;") && shots.IndexOf("_shotFrames = Skin.FramesDrawn;") < shots.LastIndexOf("Skin.ResetFrameCheck();") && shots.Contains("FrameLine(\"matrix-\" + name, true)"),
+        check(shots.Contains("_shotFrames = Skin.FramesDrawn;") && shots.IndexOf("_shotFrames = Skin.FramesDrawn;") < shots.LastIndexOf("Skin.ResetFrameCheck();") && shots.Contains("FrameLine(\"matrix-\" + name, !name.StartsWith(\"battle-\"))"),
             "tours: SBFRAME reports the counts read before the reset, and a menu screen with the skin on that measured no frame is BROKEN (QA r3 N6)");
         check(cal.Contains("Skin.FrameReach(r, \"card\").Out") && cal.Contains("UiLayout.LabelRoom(L.Claim, false) - 8") && cal.Contains("if (pin) ScrollFade(view, _calendarScroll.y"),
             "calendar: the hero panel's frame stays on screen, the claimed label is measured in the button's own room, a pinned page shows it scrolls (QA r3 N3 N5 N7)");
@@ -139,7 +139,7 @@ static partial class RetentionTests
             "tours: the phone tour and every matrix shape shoot the Codex, and the Orchard shots carry best times on the open grove (UI batch 1: neither was ever drawn)");
         check(skin.Contains("var e = Snap(n);") && skin.Split("var e = Snap(n);").Length == 3 && !skin.Contains("ScreenToGUIPoint(") && skin.Contains("PixelSnap.Snap("),
             "skin: both 9-slice painters put the pieces' edges on whole pixels with the forward transform only (no ScreenToGUIPoint round trip: L178)");
-        check(shots.Contains("FrameLine(\"matrix-\" + name, true)") && Src("../../../../.github/workflows/sigilbound-unity.yml".Replace("/", Path.DirectorySeparatorChar.ToString())).Contains("'^SBFRAME .*BROKEN'"),
+        check(shots.Contains("FrameLine(\"matrix-\" + name, !name.StartsWith(\"battle-\"))") && Src("../../../../.github/workflows/sigilbound-unity.yml".Replace("/", Path.DirectorySeparatorChar.ToString())).Contains("'^SBFRAME .*BROKEN'"),
             "tours: every matrix shot logs SBFRAME (painted frames drawn more than 1 px from their rects), and the smoke gate fails on BROKEN (L178)");
         check(cal.Contains("var line = new Rect(b.x, b.y + ph + 12, b.width, foot - 6 - (b.y + ph + 12));") && cal.Contains("joins you\", 300, b =>") && shots.Contains("SBPOPUP {prefix}calendar-milestone room=")
               && Src("../../../../.github/workflows/sigilbound-unity.yml".Replace("/", Path.DirectorySeparatorChar.ToString())).Contains("'^SBPOPUP .*BROKEN'"),

@@ -513,7 +513,7 @@ namespace Sigilbound.Client
             {
                 Ui.Cut.Clear(); Skin.ResetFrameCheck();
                 yield return Shot("matrix-" + name);
-                ShotLog(FrameLine("matrix-" + name, true));
+                ShotLog(FrameLine("matrix-" + name, !name.StartsWith("battle-")));   // menus must measure frames; the battle HUD may draw none
                 ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
             }
             // Calendar day 19 of page 1 (Lucan on day 30 next) and Renown from the save, level 5 claimed (stage R2).
