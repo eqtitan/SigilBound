@@ -126,7 +126,10 @@ namespace Sigilbound.Client
                     if (Ui.LockedCard(fr, $"Floor {f + 1} · {Trials.FloorLabel(f)}", $"Clear floor {f} to unlock")) Toast($"Clear floor {f} to unlock");
                     continue;
                 }
-                Ui.Card(fr, f == open && runs > 0);
+                // The row's frame stays inside its own rect like the locked rows beside it (Ui.Card grows the frame around big panels,
+                // so the open row stood wider than the list; reviewer, proof 47546782592).
+                if (Skin.Tex(f == open && runs > 0 ? "card_highlight" : "card") != null) { Ui.Round(fr, new Color(Palette.Panel.r, Palette.Panel.g, Palette.Panel.b, 0.92f), null, 12); Skin.DrawFrame(fr, f == open && runs > 0 ? "card_highlight" : "card", 0.3f, false); }
+                else Ui.Card(fr, f == open && runs > 0);
                 int rar = Trials.ForgeRarity(f);
                 string what = (forge ? $"{Ui.ColorTag(GearRarityNames[rar], Palette.GearRarity(rar))} {G.ForgeSet} gear · " : "") + rw + (rw.Xp > 0 ? $" · {Ui.Fmt(rw.Xp)} XP" : "");
                 Ui.Text(new Rect(fr.x + 14, fr.y + 6, fr.width - 70, 22), $"{(Trials.IsBossFloor(f) ? "Boss · " : "")}Floor {f + 1} · {Ui.ColorTag(Trials.FloorLabel(f), Palette.Dim)}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
