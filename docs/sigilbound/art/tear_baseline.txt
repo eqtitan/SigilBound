@@ -190,6 +190,7 @@ wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
 wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=608 loose=0 still=0 sunk=30 float=9 holes=620
+# wynn: the line regen-a accepted for his round-7 model (claude/regen-a-5be3d7 82e855a4; his old model's line was sunk 14). To be tightened to the proof's measured worst once fix/prop-drop 76ec2acd lays his bow flat.
 wynn area=76 loose=0 still=0 sunk=34 float=0 holes=1
 wystan area=23595 loose=0 still=0 sunk=99 float=0 holes=343
 ysabeau area=143 loose=0 still=0 sunk=17 float=0 holes=7494
