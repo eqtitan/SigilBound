@@ -34,6 +34,10 @@ namespace Sigilbound.Core
         // Where no floor shows (the Titan): a pillar along the anchor's ray, PillarBeyond x the camera's distance from the
         // arena centre (behind the heroes), its top (the bowl) between PillarMin and PillarMax metres up, else no bowl.
         public const float PillarBeyond = 1.15f, PillarMin = 0.5f, PillarMax = 7f, PillarMeshHeight = 3.25f;   // column0
+        // The Titan arena has a floor now (#118 basalt): its bowls stand on it at fixed spots at the crater's sides, clear of the
+        // heroes' attack spots round the Titan. A pillar placed from the default camera stood behind a hero in the close-up
+        // cinematics (Bugs and gaps sweep, build 47520016278).
+        public static readonly (float x, float z)[] TitanBowls = { (-9.0f, 7.5f), (9.0f, 7.5f) };
 
         // The flare: a quick rise and a slower fall over FlareSeconds (t 0-1 -> 0-1-0), the light's peak and reach.
         public const float FlareSeconds = 0.9f, LightPeak = 6f, LightRange = 6.5f, FlameBurst = 3f;   // build 47433832882: 3.2 / 4.5 / 1.6 read too faint
