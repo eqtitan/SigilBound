@@ -106,6 +106,7 @@ vesper area=114 verdict=ok run=47375456699 trimmed=yes
 wendel area=1170 verdict=ok run=47445789329 trimmed=yes
 wick area=498 verdict=ok run=47271299069 trimmed=yes
 wren area=970 verdict=ok run=47411113349 trimmed=yes
+wynn area=310 verdict=ok run=47358146078 trimmed=no
 ysolde area=133 verdict=ok run=47375456699 trimmed=yes
 ysra area=116 verdict=ok run=47445789329 trimmed=yes
 zephyrine area=178 verdict=ok run=47271299069 trimmed=yes
