@@ -151,22 +151,20 @@ namespace Sigilbound.Client
             _placed = scene;
             if (scene == TapPropRules.Scene.None) return;
             var parent = _arena.SceneryRoot; if (parent == null) return;
-            foreach (var (vx, vy) in TapPropRules.Anchors(scene))
+            var anchors = TapPropRules.Anchors(scene);
+            for (int ai = 0; ai < anchors.Count; ai++)
             {
-                var ray = cam.ViewportPointToRay(new Vector3(vx, vy, 0));
-                float t = ray.direction.y < -0.05f ? -ray.origin.y / ray.direction.y : float.MaxValue;
+                var (vx, vy) = anchors[ai];
                 Vector3 at;
-                if (t <= TapPropRules.MaxDistance) at = ray.origin + ray.direction * t;   // on the floor
-                else if (scene == TapPropRules.Scene.Titan)
+                if (scene == TapPropRules.Scene.Titan && ai < TapPropRules.TitanBowls.Length)
+                    at = new Vector3(TapPropRules.TitanBowls[ai].x, 0, TapPropRules.TitanBowls[ai].z);   // on the crater floor, clear of the heroes (TapPropRules.TitanBowls)
+                else
                 {
-                    // no floor on screen (the camera looks up at the Titan): the bowl stands on a ruined pillar behind the heroes
-                    var c = cam.transform.position;
-                    at = ray.GetPoint(new Vector2(c.x, c.z).magnitude * TapPropRules.PillarBeyond);
-                    if (at.y < TapPropRules.PillarMin || at.y > TapPropRules.PillarMax) continue;
-                    var col = SceneryKit.Place(parent, "column0", parent.InverseTransformPoint(new Vector3(at.x, 0, at.z)), at.y / TapPropRules.PillarMeshHeight, Random.Range(0f, 360f), Scenery.RampMaterial, Scenery.EmberMaterial);
-                    if (col != null) { col.name = "TapPillar"; _pillars.Add(col); }
+                    var ray = cam.ViewportPointToRay(new Vector3(vx, vy, 0));
+                    float t = ray.direction.y < -0.05f ? -ray.origin.y / ray.direction.y : float.MaxValue;
+                    if (t > TapPropRules.MaxDistance) continue;                                       // above the horizon or too far: no ground there
+                    at = ray.origin + ray.direction * t;                                              // on the floor
                 }
-                else continue;                                           // above the horizon or too far: no ground there
                 var go = SceneryKit.Place(parent, "brazier", parent.InverseTransformPoint(at), TapPropRules.BowlScale, Random.Range(0f, 360f), Scenery.RampMaterial, Scenery.EmberMaterial);
                 if (go == null) continue;
                 go.name = "TapBowl";
