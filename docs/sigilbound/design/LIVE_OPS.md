@@ -84,7 +84,9 @@ campaign level. First clears only: stages 1-5 pay 5,000 gold and 1 Worn; stage 6
 
 ### 4.3 Boss Rush (a weekend)
 The chapter bosses back to back. Your team's health carries over and there is no healing between bosses. One paid run a day;
-the deepest run of the weekend pays once:
+the deepest run of the weekend pays once. Bosses come in chapter order, so the first tier (chapters 1-3, stages 6/12/18) is
+within reach of a week-1 team (3 stars, level 30, around stage 30; FTUE_AND_PACING.md), and new players get a visible reward from
+their first event:
 
 | Bosses beaten | 3 | 6 | 9 | 12 |
 |---|---|---|---|---|
@@ -93,7 +95,7 @@ the deepest run of the weekend pays once:
 ### 4.4 Titan Seasons (4 weeks each)
 Kharvok takes 25% less damage from one element for the season (Flame, then Tide, then Gale), so players field different teams.
 The season's best single try (the Titan's own damage tiers, `GameData.TitanTiers`) pays once at season end, on top of the daily
-Titan rewards:
+Titan rewards. The first tier pays on any try, and a week-1 team (about 20k damage, FTUE_AND_PACING.md) already reaches the 15k tier:
 
 | Best damage | 0 | 15k | 40k | 80k | 125k | 180k |
 |---|---|---|---|---|---|---|
@@ -240,7 +242,7 @@ Messages sent with the draft calendar (shared notes: `live-ops-plan.md`). Replie
 
 | Lane | Asked | Answer |
 |---|---|---|
-| Game design + first-time player experience | Budget caps, rate-up share, tiered pay for new players | pending |
+| Game design + first-time player experience | Budget caps, rate-up share, tiered pay for new players | **Answered**: caps fine for a launch cohort (the +25% Tome budget is welcome: about 3 Tomes by day 14); 50% rate-up no pacing worry; tiers fine if the lowest is reachable by a week-1 team (it is: notes in 4.3 and 4.4). Their probe puts week-1 players at stage 29-37, not RETENTION's 15, so real income is a bit higher and the budget shares above are conservative. R3 and R4 are not in their lane |
 | Story and world | In-world names and hooks for each event type and featured hero | pending (names in the table are working names; they are data, so renaming is a one-line change) |
 | Store launch | Odds disclosure on the summon screen and the listing; regional loot-box rules; remote switch policy; launch date | **Answered**: odds on the summon screen, not the listing; regions fine while unpaid; kill switch OK if data only, plus a PRIVACY.md line and a StoreBuildTests change; no launch date (at least about 3 weeks after the Play account is verified). Folded into sections 6, 7 and 7.1 |
 | Playtest, analytics | Logging pipe and event hooks | pending |
