@@ -7,16 +7,16 @@ amber,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,must-fix-models (hair); dark gaps beside 
 ambrose,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,,look: openings or brims
 ansel,kit,P1,-,-,-,-,-,-,-,-,0.64,0.64,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 ashmira,i3d,P1,-,-,-,-,-,-,-,-,0.16,0.16,regen-b (real-build review FAILED on tail and cape and specks; fixes at b1fd826b need a new build),pale see-through holes at both lower cape corners (action-sets review)
-astrid,i3d,P1,-,-,-,-,-,-,-,-,5.55,5.55,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst under); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none; check the incoming model before merge
+astrid,i3d,P1,-,-,-,-,-,-,-,-,5.55,5.55,incoming model on aaa/remodel-r1 29c6d055 (#123): arm sweep clean (38 cm open vs 311),missing surfaces (worst under); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none; check the incoming model before merge
 augustin,i3d,P1,-,-,-,-,-,-,-,-,1.48,1.48,,
 aurelia,kit,P1,-,-,-,-,-,-,-,-,4.92,4.92,remodel-programme (queued G1 gowns),missing surfaces (worst top); see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 auren,kit,P1,-,-,-,-,-,-,-,-,0.96,0.96,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612); triage (must-fix): maps are clean offline so not texture; provisional mesh or rig (legs through the gown or slit insides); confirm on real frames (runs R3 and E2)
-aurex,i3d,P1,-,-,-,-,-,-,-,-,6.17,6.17,regen-b (P0 queue; after Silas and Zephyrine; only if no raw source),missing surfaces (worst side_r); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
+aurex,i3d,P1,-,-,-,-,-,-,-,-,6.17,6.17,regen-b (P0 confirmed: no raw source anywhere; after its real-frame reviews),missing surfaces (worst side_r); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
 aveline,i3d,P1,-,-,-,-,-,-,-,-,1.58,1.58,,look: openings or brims
 azura,kit,P1,-,-,-,-,-,-,-,-,2.29,2.29,regen-a (all reviews passed; owner sheet build 47563638883; waiting for the owner GO via the lead),portrait: long flowing dark hair and a crown; model has short shaved sides
 barley,i3d,P1,-,-,-,-,-,-,-,-,12.94,12.94,remodel-programme (its shipped remodel; regenerates through P0),missing surfaces (worst front)
 bastian,kit,P1,-,-,-,-,-,-,-,-,0.70,0.70,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
-benedict,i3d,P1,-,-,-,-,-,-,-,-,14.21,14.21,regen-a (P0 queue; after Seraphine and Kaelith and Fabian; only if no raw source),missing surfaces (worst q_br); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
+benedict,i3d,P1,-,-,-,-,-,-,-,-,14.21,14.21,regen-a (P0 confirmed: no raw source anywhere; after Seraphine and Kaelith and Fabian),missing surfaces (worst q_br); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
 bram,kit,P1,-,-,-,-,-,-,-,-,1.03,1.03,,
 brann,kit,P1,-,-,-,-,-,-,-,-,1.50,1.50,,look: openings or brims
 brannoc,i3d,P1,-,-,-,-,-,-,-,-,6.89,6.89,regen-b (P0 rebuild queue),missing surfaces (worst q_bl)
@@ -43,7 +43,7 @@ ember,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,must-fix (triage mesh / UV / texture; lea
 emeric,kit,P1,-,-,-,-,-,-,-,-,1.37,1.37,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 fabian,kit,P1,-,-,-,-,-,-,-,-,0.29,0.29,regen-a (portrait mismatch; route b),portrait: bearded gnome with brown hair; model is bald and beardless
 faelan,kit,P1,-,-,-,-,-,-,-,-,4.95,4.95,must-fix-models (hair),missing surfaces (worst top); see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
-fennick,i3d,P1,-,-,-,-,-,-,-,-,10.37,10.37,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst side_r); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none; check the incoming model before merge
+fennick,i3d,P1,-,-,-,-,-,-,-,-,10.37,10.37,incoming model on aaa/remodel-r1 29c6d055 (#123): arm sweep clean (0 cm open vs 534),missing surfaces (worst side_r); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none; check the incoming model before merge
 gideon,kit,P1,-,-,-,-,-,-,-,-,2.80,2.80,,look: openings or brims
 gloam,i3d,P1,-,-,-,-,-,-,-,-,4.41,4.41,regen-b (P0 rebuild queue),missing surfaces (worst under)
 gorrum,kit,P1,-,-,-,-,-,-,-,-,1.10,1.10,,
@@ -66,14 +66,14 @@ ivo,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,must-fix-models (fade stack #130),see-throu
 jasper,i3d,P1,-,-,-,-,-,-,-,-,3.97,3.97,regen-b (P0 rebuild queue),missing surfaces (worst side_r)
 jory,kit,P1,-,-,-,-,-,-,-,-,0.60,0.60,,
 juno,i3d,P1,-,-,-,-,-,-,-,-,0.13,0.13,hero-solids (regenerated; offline round 4 PASS on its own rule - the face split was the offline light; one real build next),veil top: her orange hair pokes through the white veil in several spots front and back (real build 47525143786; confirmed at 3x). Larger fault: PORTRAIT MISMATCH - her card shows no veil and a dark brown bob and a red wrap robe with a gold collar; the model has a white veil and orange hair. So a rebuild from the portrait (a gown hero: the gown-wave recipe fits) and not a veil re-seat; routing with the lead
-kaelith,kit,P1,-,-,-,-,-,-,-,-,0.28,0.28,regen-a (Legendary: after Seraphine); gear-physics changes her GLB on claude/gear-physics-2,flat purple disc behind the head; gown splits over the legs when lying; check wings on build 47510713869; gown fully rigid; bodice sits in a ring gap at the waist; left hand a stiff claw (action-sets reviewers; real build 47546367580); needs cloth chains
+kaelith,kit,P1,-,-,-,-,-,-,-,-,0.28,0.28,regen-a (rebuilt at 611e7f67; Opus art and motion reviews running; spend 0.30); gear-physics changes her GLB on claude/gear-physics-2,flat purple disc behind the head; gown splits over the legs when lying; check wings on build 47510713869; gown fully rigid; bodice sits in a ring gap at the waist; left hand a stiff claw (action-sets reviewers; real build 47546367580); needs cloth chains
 kaija,kit,P1,-,-,-,-,-,-,-,-,0.47,0.47,,
 kaito,kit,P1,-,-,-,-,-,-,-,-,1.24,1.24,,
 kasimir,kit,P1,-,-,-,-,-,-,-,-,1.71,1.71,,look: openings or brims
 kestrel,kit,P1,-,-,-,-,-,-,-,-,1.34,1.34,,
 kettle,kit,P1,-,-,-,-,-,-,-,-,0.70,0.70,hero-remodel-b (rebuild running on 7446e8f2),
 kharra,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the thighs; blurred cape inside; grey flank slab; no crown or beard against canon,-,-,-,-,-,-,-,16.77,16.77,hero-solids (P0 proof hero; route b next),follow the concept: no maul or horns (narrative lead)
-lazlo,i3d,P1,-,-,-,-,-,-,-,-,9.02,9.02,regen-a (P0 queue; after Seraphine and Kaelith and Fabian; only if no raw source),missing surfaces (worst battle_l); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
+lazlo,i3d,P1,-,-,-,-,-,-,-,-,9.02,9.02,regen-a (P0 confirmed: no raw source anywhere; after Seraphine and Kaelith and Fabian),missing surfaces (worst battle_l); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
 leofric,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
 linnet,kit,P1,-,-,-,-,-,-,-,-,1.23,1.23,,white blotches on her arms (rover; untrimmed real build 47525143786); holder to be set by the lead
 liora,kit,P1,-,-,-,-,-,-,-,-,1.07,1.07,hero-remodel-b (G1 rebuild on aaa/g1-gowns 1cbb2d20; rigged),a dark opening in the skirt (performance session; build 47514402612)
@@ -90,7 +90,7 @@ marrow,i3d,P1,-,-,-,-,-,-,-,-,16.92,16.92,incoming model on aaa/remodel-r1 (#123
 merrit,kit,P1,-,-,-,-,-,-,-,-,1.11,1.11,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 mira,kit,P1,-,-,-,-,-,-,-,-,1.83,1.83,incoming model (wave 1 #113),look: openings or brims
 morag,kit,P1,-,-,-,-,-,-,-,-,0.67,0.67,,
-morvoren,i3d,P1,-,-,-,-,-,-,-,-,6.36,6.36,regen-a (P0 queue; after Seraphine and Kaelith and Fabian; only if no raw source),missing surfaces (worst under); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
+morvoren,i3d,P1,-,-,-,-,-,-,-,-,6.36,6.36,regen-a (P0 confirmed: no raw source anywhere; after Seraphine and Kaelith and Fabian),missing surfaces (worst under); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
 morwenna,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,must-fix (glove specks fixed on fix/morwenna-glove acda1a35; reviewer PASS; real-build proof next),specks show through the left glove (rover L2 sheet; builds 47545208812 and 47545211796)
 mungo,kit,P1,-,-,-,-,-,-,-,-,1.44,1.44,,
 nell,i3d,P1,-,-,-,-,-,-,-,-,11.16,11.16,regen-b (P0 rebuild queue),missing surfaces (worst top)
@@ -100,7 +100,7 @@ neve,i3d,P1,-,-,-,-,-,-,-,-,6.74,6.74,regen-b (P0 rebuild queue),missing surface
 nocturne,kit,P1,-,-,-,-,-,-,-,-,0.61,0.61,,
 nyssa,i3d,P1,-,-,-,-,-,-,-,-,4.54,4.54,regen-a (P0 rebuild queue),missing surfaces (worst battle_l)
 nyx,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,
-obrecht,i3d,P1,-,-,-,-,-,-,-,-,11.18,11.18,regen-a (P0 queue; after Seraphine and Kaelith and Fabian; only if no raw source),missing surfaces (worst top); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
+obrecht,i3d,P1,-,-,-,-,-,-,-,-,11.18,11.18,regen-a (P0 confirmed: no raw source anywhere; after Seraphine and Kaelith and Fabian),missing surfaces (worst top); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
 odo,i3d,P1,FAIL 2026-12-05 (portrait match; lead): passed the cut-off review on run 47562481901 but the card shows a scowl and a big club in hand. Scowl painted and chest warmed to his arms; club placement waiting for the lead (in-hand clips his trunk in every brawler clip); one build and a fresh reviewer next,-,-,-,-,-,-,-,17.19,0.00,hero-solids (scowl and warm skin in; club question with the lead),non-blocking: two-tone skin (arms vs chest); small dark eyes and a smile where the card scowls; club dark behind the shoulder in turned poses; club smaller and on his back (card: big club in hand); face-shape frames mis-framed so the shapes are unproven
 ondessa,kit,P1,-,-,-,-,-,-,-,-,1.32,1.32,,
 oriel,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612); triage (must-fix): maps are clean offline so not texture; provisional mesh or rig (legs through the gown or slit insides); confirm on real frames (runs R3 and E2)
@@ -118,15 +118,15 @@ quill,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,,small dark dot on the upper back standin
 rhea,kit,P1,-,-,-,-,-,-,-,-,1.27,1.27,,
 rhosyn,kit,P1,-,-,-,-,-,-,-,-,6.43,6.43,must-fix-models (hair),missing surfaces (worst q_fl)
 ronan,kit,P1,-,-,-,-,-,-,-,-,1.44,1.44,,apron is a flat hard-edged cream card with no hem; dark specks in the hair band (rover; untrimmed real build 47520466023); holder to be set by the lead
-rook,i3d,P1,-,-,-,-,-,-,-,-,14.75,14.75,regen-b (P0 queue; after Silas and Zephyrine; only if no raw source),missing surfaces (worst q_br); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
+rook,i3d,P1,-,-,-,-,-,-,-,-,14.75,14.75,regen-b (P0 confirmed: no raw source anywhere; after its real-frame reviews),missing surfaces (worst q_br); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
 rowan,kit,P1,-,-,-,-,-,-,-,-,1.69,1.69,,look: openings or brims
 sable,kit,P1,-,-,-,-,-,-,-,-,0.23,0.23,,
 saoirse,kit,P1,-,-,-,-,-,-,-,-,0.53,0.53,,
-saskia,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the left arm and body; loose shards and blade strand remain,-,-,-,-,-,-,-,12.90,12.90,regen-b (P0 queue; after Silas and Zephyrine; only if no raw source),missing surfaces (worst top); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
+saskia,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the left arm and body; loose shards and blade strand remain,-,-,-,-,-,-,-,12.90,12.90,regen-b (P0 confirmed: no raw source anywhere; after its real-frame reviews),missing surfaces (worst top); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
 selene,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612); triage (must-fix): maps are clean offline so not texture; provisional mesh or rig (legs through the gown or slit insides); confirm on real frames (runs R3 and E2)
-seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,regen-a (round 1 built: body and staff and gown swatch; halo to be modelled in code); hair stays with must-fix,open slit down the centre back of the gown; gap at the waist when she arches; dark smudges on the white dress at chest and waist (performance session; build 47514402612); gown is a rigid cone (action-sets reviewers; real build 47546367580); needs cloth chains
+seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,regen-a (art review PASS round 7; jaw see-through handled by TwoSided.txt on claude/hero-solids-1c4b62); hair stays with must-fix,open slit down the centre back of the gown; gap at the waist when she arches; dark smudges on the white dress at chest and waist (performance session; build 47514402612); gown is a rigid cone (action-sets reviewers; real build 47546367580); needs cloth chains
 sienna,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
-silas,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,regen-b (route b built: body and shield and key and two-view face pass; round 2 Opus review running; spend 0.30 at the cap),portrait: long tied-back hair; model is short with shaved sides; 
+silas,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,regen-b (rebuilt and installed at 6b86706d; Opus reviews passed; proof build with the lead; Fable look on real frames when Fable is back; spend 0.30),portrait: long tied-back hair; model is short with shaved sides; 
 solenne,kit,P1,-,-,-,-,-,-,-,-,0.90,0.90,,
 sorrel,kit,P1,-,-,-,-,-,-,-,-,1.17,1.17,,
 sprig,kit,P1,-,-,-,-,-,-,-,-,0.67,0.67,,
@@ -146,7 +146,7 @@ vaelith,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,must-fix-models (fade stack #130),see-t
 velka,kit,P1,-,-,-,-,-,-,-,-,0.25,0.25,,
 vesper,kit,P1,-,-,-,-,-,-,-,-,0.66,0.66,,
 vessa,i3d,P1,-,-,-,-,-,-,-,-,2.05,2.05,,look: openings or brims
-vex,i3d,P1,-,-,-,-,-,-,-,-,7.87,7.87,incoming model (#112),missing surfaces (worst side_l); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none; check the incoming model before merge
+vex,i3d,P1,-,-,-,-,-,-,-,-,7.87,7.87,incoming model on aaa/vex-azura-facets 60171b4e (#112) NOT clean: hole at the back of the shoulder at rest and a ragged back sleeve in Sword_Attack (must-fix arm sweep); the PR owner fixes it before merge (arm_claim L213),missing surfaces (worst side_l); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none; check the incoming model before merge
 vorgrim,i3d,P1,-,-,-,-,-,-,-,-,8.11,8.11,regen-a (P0 rebuild queue),gaps at knee and hip in Jog; sword breaks up in Sword_Attack; sinks when lying (gear-physics review)
 wendel,kit,P1,-,-,-,-,-,-,-,-,9.01,9.01,regen-b (P0 rebuild queue),missing surfaces (worst q_br)
 wenna,i3d,P1,-,-,-,-,-,-,-,-,17.64,17.64,hero-remodel-b (offline PASS round 3; real build 47553593691 queued on aaa/wenna-remodel cfec7590),missing surfaces (worst q_fl)
