@@ -1480,7 +1480,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L116, L144, L145
 - Evidence: untrimmed build 47358146078 vs trimmed build 47375456699 (docs/sigilbound/art/rollout/bands-b2/); rarity_bands.json on aaa/bands-b2-rares; prepare-models band line; SBL1 headers (ansel 0.633, corwin 0.631, lumen 0.658, mungo 0.767); offline compare orla/velka/rhea
 
-## L194 - "Tear check ok" passed three band trims the owner saw damaged: check textures and skinned shapes, not only tears
+## L147 - "Tear check ok" passed three band trims the owner saw damaged: check textures and skinned shapes, not only tears
 - Status: solved
 - Systems: hero-models, tests
 - Symptom: the owner's trim sheets (2026-12-05) showed three trimmed heroes damaged while every automatic check and the in-game tear record said ok: Quill (dark wedges on both shoulder blades, back view), Corvan (dark jagged marks in the white hair at the back of the head) and Dulcie (apron a flat wedge with a hard crease, orange hem hanging free). The sheets' camera had shot the back of only two heroes per batch, so nobody had looked at the backs.
