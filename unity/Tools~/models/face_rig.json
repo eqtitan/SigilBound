@@ -1,5 +1,6 @@
 {
   "_doc": "face-rig.mjs landmarks (PLAN step 154 tool 2), model space metres, face toward +Z (yaw turns an image-to-3D hero that faces elsewhere). eyes: each eye's centre; eye: one eye's radii; mouth: centre of the lips' line; mouthW: corner to corner; chin: lowest point of the chin. Read them off `node face-rig.mjs <id> --sheet OUT.png`, check with --check. Kit heroes built on the standard kit head share the kit values (abel, ivo); check each one. { \"none\": why } = no face to rig.",
+  "ulfgar": { "eyes": [[-0.034, 1.6955], [0.033, 1.6955]], "eye": [0.017, 0.0085], "mouth": [0.0, 1.6165], "mouthW": 0.06, "chin": 1.57 },
   "abel": { "eyes": [[-0.035, 1.6975], [0.035, 1.6975]], "eye": [0.016, 0.008], "mouth": [0.0, 1.624], "mouthW": 0.056, "chin": 1.581 },
   "ivo": { "eyes": [[-0.035, 1.697], [0.035, 1.697]], "eye": [0.016, 0.008], "mouth": [0.0, 1.6255], "mouthW": 0.056, "chin": 1.582 },
   "odo": { "eyes": [[0.018, 1.6725], [0.114, 1.6725]], "eye": [0.02, 0.008], "mouth": [0.066, 1.6085], "mouthW": 0.054, "chin": 1.5505 },

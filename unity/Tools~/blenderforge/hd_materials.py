@@ -68,7 +68,7 @@ def accessories(h, P0, hid=None, tex=None):
             if (hw[s] > 0.9).mean() < 0.8 or P0[s, 1].mean() < hy or s.sum() > 0.3 * len(P0): continue
             ix = np.clip((uv[s, 0] * (tex.shape[1] - 1)).astype(int), 0, tex.shape[1] - 1); iy = np.clip((uv[s, 1] * (tex.shape[0] - 1)).astype(int), 0, tex.shape[0] - 1)
             col = np.median(tex[iy, ix].astype(float), 0)
-            if hair is not None and np.linalg.norm(col - hair) < 70: continue
+            if hair is not None and min(np.linalg.norm(col - hair), np.linalg.norm(col - hair * 0.55)) < 70: continue   # the bake darkens hair to ~0.55 (Ulfgar's silver hair read as steel)
             sel |= s
     return sel
 

@@ -1295,12 +1295,13 @@
    "colour": "#c8ccd0"
   },
   "facial": "Beard",
+  "beard": "a long full beard in two braids with ice-blue beads",
   "outfit": {
    "arms": "Knight_Arms",
    "body": "Knight_Body_Armor",
    "legs": "Knight_Legs",
    "feet": "Knight_Feet",
-   "head": "custom:Knight_Head_Armet with storm wings on the sides",
+   "head": "custom:open-faced ridged steel helm with rivets, a brow crest, a nasal guard, jaw guards and storm wings on the sides",
    "acc": [
     "Knight_Acc_Pauldron_Round",
     "custom:storm-grey cape"
