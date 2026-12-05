@@ -236,6 +236,7 @@ namespace Sigilbound.Client
                 DrawBar(_barUnits[i].u, _barUnits[i].v, Ui.ToRect(_bars[i]), manual, manual && targets.Contains(_barUnits[i].u), cam);
         }
 
+        static readonly Color ShieldFill = new Color(0.78f, 0.9f, 1f, 0.72f), ShieldEdge = new Color(1f, 1f, 1f, 0.95f);   // the HP-bar shield overlay
         static readonly Color TargetAlly = new Color(0.36f, 0.82f, 0.48f, 0.8f), TargetFoe = new Color(1f, 0.35f, 0.35f, 0.85f);
         static readonly Color BossGlow = new Color(1f, 0.62f, 0.3f, 0.38f);   // a soft warm ground glow under the boss
         static readonly Color TurnRing = new Color(0.72f, 0.9f, 1f, 0.85f);   // soft cool white: not the Light element's yellow
@@ -342,18 +343,10 @@ namespace Sigilbound.Client
                     rightEnd = ir.x - 2;
                 }
             }
-            // A shield: a shield icon and its value at the right end of the icon row (no floating "Shield" text).
-            var shv = u.Shield;
-            if (shv != null && shv.Val > 0)
-            {
-                string sv = Ui.Fmt(shv.Val);
-                _gc.text = sv; float tw = Ui.Label(11, null, FontStyle.Bold).CalcSize(_gc).x;
-                var sr = new Rect(rightEnd - tw - iS - 8, iy - 1, tw + iS + 8, iS + 2);
-                Ui.Round(sr, new Color(0.05f, 0.08f, 0.14f, 0.88f), new Color(0.6f, 0.85f, 1f), 3);
-                Icons.Draw(new Rect(sr.x + 2, sr.y + 1, iS, iS), Icon.Shield, new Color(0.75f, 0.9f, 1f));
-                Ui.Text(new Rect(sr.x + iS + 3, sr.y, tw + 4, sr.height), sv, 11, new Color(0.85f, 0.94f, 1f), FontStyle.Bold, TextAnchor.MiddleLeft);
-                rightEnd = sr.x - 2;
-            }
+            // A shield is an overlay on the HP bar (below), sized by its amount; no value chip in the icon row (owner, build
+            // 715 review: "see at a glance how big the shield is"). Holding the bar says its value with the effects.
+            var kinds = StatusIcons.Group(u.Effects);
+            Ui.Hint(r, StatusIcons.HoldLine(u.Shield != null ? u.Shield.Val : 0, kinds));
             float iconsX = r.x + bS + 2;
             // A two-form hero's form (ASHMIRA_FORMS.md) as the first chip of the icon row: a green leaf dot in form 1, a flame
             // dot with the turns left in form 2. It sat on the level badge's corner and covered the level (stage 12 art gate).
@@ -381,8 +374,6 @@ namespace Sigilbound.Client
                 // One icon per kind of effect (buffs first), up to StatusIcons.BarMax; the same buff stacked shows its count as a
                 // small number badge in the icon's top-right corner. No "+3" text (owner, build 715 review: "+3" read as a stat
                 // bonus). Holding the bar lists every effect (the hint over the whole bar; an icon's own hint names just it).
-                var kinds = StatusIcons.Group(u.Effects);
-                if (kinds.Count > 0) Ui.Hint(r, StatusIcons.DescribeAll(kinds));
                 int shown = 0;
                 foreach (var (type, count) in kinds)
                 {
@@ -425,8 +416,14 @@ namespace Sigilbound.Client
             var sh = u.Shield;
             if (sh != null)
             {
+                // Past the HP fill, sized by the shield's share of max HP; a shield bigger than the missing HP lies over the end of
+                // the fill (translucent, so the HP under it still shows), with a bright top edge so it reads as a layer.
                 float sw = hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp), sx = Mathf.Min(hp.x + hp.width * Mathf.Clamp01(frac), hp.xMax - sw);
-                GUI.DrawTexture(new Rect(sx, hp.y, sw, hp.height), Ui.Solid(new Color(0.87f, 0.91f, 1f, 0.9f)));
+                if (sw > 0.5f)
+                {
+                    GUI.DrawTexture(new Rect(sx, hp.y, sw, hp.height), Ui.Solid(ShieldFill));
+                    GUI.DrawTexture(new Rect(sx, hp.y, sw, Mathf.Max(1f, hp.height * 0.25f)), Ui.Solid(ShieldEdge));
+                }
             }
             Ui.Bar(new Rect(bx, hp.yMax + 1.5f, bw, UnitBar.TmH), (float)(u.Tm / Core.Battle.TmFull), TmGold);
             if (u.Break > 0) BreakBar(new Rect(bx, hp.yMax + 1.5f + UnitBar.TmH + 0.5f, bw, 1.5f), u.Break);

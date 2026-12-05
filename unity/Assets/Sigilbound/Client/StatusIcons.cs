@@ -144,6 +144,13 @@ namespace Sigilbound.Client
                 }
             return list;
         }
+        // The unit bar's hold hint: the shield's value first (it is drawn as an HP-bar overlay, not a number), then the effects.
+        public static string HoldLine(int shield, List<(FxType type, int count)> kinds)
+        {
+            string fx = kinds.Count > 0 ? DescribeAll(kinds) : "";
+            if (shield <= 0) return fx;
+            return fx.Length > 0 ? $"Shield {NumText.Full(shield)} · {fx}" : $"Shield {NumText.Full(shield)}";
+        }
         // Every effect on the bar, for the hold hint ("Attack Up x3 · Shield · Poison").
         public static string DescribeAll(List<(FxType type, int count)> kinds)
         {

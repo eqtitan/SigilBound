@@ -179,10 +179,13 @@ static class UxRulesTests
               && screens.Contains("RewardToast(\"Quest complete: \" + rw, rw, qb)") && screens.Contains("RewardToast(\"Login reward: \" + rw, rw, cb)") && ach715.Contains("RewardToast($\"{a.Name}: {rw}\", rw, ab)"),
             "ux rule 11: a reward is a banner under the currency bar (not over the buttons), coins fly to the gold chip and the amount counts up");
         check(ach715.Contains("Ui.StatePlate(ab, claimed ? \"Done\" : shortProg, claimed)"), "ux rule 11: achievements use the one painted Done / in-progress plate");
-        check(bars715.Contains("StatusIcons.Group(u.Effects)") && !bars715.Contains("NumText.Plus(more)") && bars715.Contains("Ui.Hint(r, StatusIcons.DescribeAll(kinds))") && si715.Contains("public const int BarMax = 3;"),
+        check(bars715.Contains("StatusIcons.Group(u.Effects)") && !bars715.Contains("NumText.Plus(more)") && bars715.Contains("Ui.Hint(r, StatusIcons.HoldLine(") && si715.Contains("public const int BarMax = 3;"),
             "ux rule 11: bar status icons: one per kind with a count badge, up to 3, no \"+N\" text; holding the bar lists them all");
         check(vfx715.Contains("Core.NumberLayout.WordLift(boxH)") && vfx715.Contains("if (word && CrossesNumbers(box, riseUsed, null)) return;") && vfx715.Contains("if (!Follow(n)) a = 0;"),
             "ux rule 11: status words take their own slot above the numbers and never cross one; numbers follow their unit through a cinematic camera, hidden off screen");
+        check(!bars715.Contains("Icons.Draw(new Rect(sr.x + 2, sr.y + 1, iS, iS), Icon.Shield") && !bars715.Contains("var shv = u.Shield;") && bars715.Contains("Ui.Solid(ShieldFill)")
+              && bars715.Contains("hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp)") && si715.Contains("$\"Shield {NumText.Full(shield)}"),
+            "ux rule 11: a shield is a translucent overlay on the HP bar sized by its amount (no value chip); holding the bar says its value");
         check(hudSlim.Contains("CooldownText(cd)") && !bc.Contains("ready in") && hudSlim.Contains("SkillIcon(") && hudSlim.Contains("ShortNames("),
             "ux rule 8: skill buttons show the same icon, short name and \"N turns\" in both orientations");
         var tallPrep = Method(screens, "void DrawPrep(Rect area)");
