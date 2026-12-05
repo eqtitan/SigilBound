@@ -1811,3 +1811,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: measure every new hero's rest soles and per-clip lowest foot (scratchpad feet.mjs: lowest foot vertex per frame) in the standalone review; give short or long-legged heroes a foot-plant line. Offline sheets do not show the lift: judge it in the real build.
 - Related: L046, L065
 - Evidence: aaa/brega-shield 2026-12-05
+
+## L180 - Pale slivers on an i3d hero are the rig's flat hole caps catching the rim light, not armour plates or stretched skin
+- Status: open
+- Systems: art-pipeline, rig-runtime
+- Symptom: Brega showed pale flat blades at his waist and hips in Sword_Attack 1-2 in two real builds; an independent reviewer read them as thin armour plates. A weight change on the waist and flanks did not move them.
+- Cause: i3d_rig.py closes the holes its tear step opens with caps that share ONE texel. Brega has 263 of them (2,600 cm2) at the hips, armpits, neck and shoulders. A cap is flat and evenly lit, and when the limbs move it swings out past the silhouette, where the game's blue rim light makes it pale. Offline renders hide them because their texel is dark.
+- Fix: none on the shipped model. Trimming the caps that bridge two bones (cap_trim.py) opened 560 cm of holes and left most caps. The real fix is a closed body from the P0 solidify step (p0_part.mjs), which leaves the rig nothing to cap.
+- Prevention: before reviewing an i3d hero, paint its cap texels a loud colour (triangles whose three UVs are one point) and render the attack clips; many caps means the body should go through P0 first.
+- Related: L179
+- Evidence: aaa/brega-specks 2026-12-05, builds 47492662575 and 47503583797, scratchpad brg/capsc.png

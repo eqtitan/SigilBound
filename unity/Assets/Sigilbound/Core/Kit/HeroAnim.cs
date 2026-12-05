@@ -53,8 +53,9 @@ namespace Sigilbound.Core
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
             // wheel shield on the outer forearm (2026-12-05): face down in Defeat_Slump the arm lay under him and the wheel
-            // passed through his torso; he sits down in defeat, the wheel at his side
-            ["brega"] = new ClipOverride { Defeat = "Sitting_Enter" },
+            // passed through his torso; sitting (Sitting_Enter) put the hammer through his chest instead (real build
+            // 47503583797). He drops into a low crouch, the wheel at his side and the hammer clear of his body.
+            ["brega"] = new ClipOverride { Defeat = "Crouch_Idle_Loop" },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {

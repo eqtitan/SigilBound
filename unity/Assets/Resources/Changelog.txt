@@ -8,7 +8,7 @@
 ## 2026-12-04 | Brega and Dunstan
 fix: Brega's ship-wheel shield is strapped to the outside of his forearm, facing out, instead of hanging from his hand.
 fix: Brega stands with both feet on the ground instead of sinking into it, also when kneeling, lunging and falling.
-fix: Brega's armour no longer shows a loose speck by his shoulder or a stretched sliver at his waist, and he sits down when defeated so his wheel shield stays clear of his body.
+fix: Brega's armour no longer shows a loose speck by his shoulder or a stretched sliver at his waist, and he drops into a crouch when defeated so his wheel shield stays clear of his body.
 fix: Dunstan's shield is smaller and strapped flat to the middle of his forearm, its wide edge toward his body, so it no longer covers his hand.
 
 ## 2026-12-04 | Marrow, Fennick, Astrid and Caspian remade

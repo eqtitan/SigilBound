@@ -159,7 +159,7 @@ static class PhysicsTests
         check(RigProfiles.Legacy("brega").GroundClamp && RigProfiles.Legacy("brega").FootDrop > RigProfiles.Legacy("brega").BallDrop && RigProfiles.Legacy("brega").BallDrop > 0f
               && RigProfiles.Legacy("ysolde").FootDrop == 0f && RigProfiles.LegacyFootPlant.Keys.All(id => GameData.Hero(id) != null),
               "foot plant: Brega's soles are planted (ankle and ball drops), heroes without a line are untouched");
-        check(AnimStyle.Hd("brega").Defeat == "Sitting_Enter" && AnimStyle.Hd("ysolde").Defeat == "Defeat_Slump", "defeat pose: Brega sits (wheel shield clear of his body), others slump");
+        check(AnimStyle.Hd("brega").Defeat == "Crouch_Idle_Loop" && AnimStyle.Hd("ysolde").Defeat == "Defeat_Slump", "defeat pose: Brega crouches (wheel shield and hammer clear of his body), others slump");
         check(RigPhysics.FootLift(-0.05f) == 0.05f && RigPhysics.FootLift(0.1f) == 0f && RigPhysics.FootLift(-0.6f) == 0f, "foot plant: lifts a sunk sole, never lowers, ignores nonsense");
         check(RigProfiles.Legacy("maelis").GroundClamp && !RigProfiles.Legacy("ysolde").GroundClamp && RigProfiles.LegacyGroundClamp.All(id => GameData.Hero(id) != null),
               "physics: legacy-rig heroes on the ground clamp list (Maelis's back armour, L046/L065) get it, other legacy heroes don't, and every listed id is a hero");

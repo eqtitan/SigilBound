@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as glbio
 from glb_io import write_acc, save
 
-def fix(src, dst, X=0.08, Z=0.12, Y0=0.90, Y1=1.02, YT=1.04):
+def fix(src, dst, X=0.08, Z=0.12, Y0=0.90, Y1=1.02, YT=1.04, YB=0.0):
     h = glbio.Hero(src); j, b = glbio.load(src); binb = bytearray(b)
     V, W, J = h.V, h.W.copy(), h.J.copy()
     pel = h.jnames.index("pelvis"); th = [h.jnames.index("thigh_l"), h.jnames.index("thigh_r")]
@@ -42,10 +42,27 @@ def fix(src, dst, X=0.08, Z=0.12, Y0=0.90, Y1=1.02, YT=1.04):
         if k: W[v][max(k, key=lambda i: W[v][i])] += w
         else: W[v] /= W[v].sum()
         up += 1
-    n = (n, up)
+    # the hip plates (tassets) just above the hip joints, YB..YT: led by the thighs, they swung out past the hip silhouette in a
+    # lunge as pale blades (Sword_Attack 1-2, real builds 47492662575 and 47503583797). Their thigh share fades onto the pelvis
+    # from nothing at YB to all of it 10 cm higher, so the plates stay on the hips.
+    # Optional (YB > 0) and NOT used on Brega: it raised his stretch area 425 -> 614 and the slivers turned out to be hole caps.
+    tas = 0
+    for v in (np.nonzero((V[:, 1] > YB) & (V[:, 1] <= YT))[0] if YB > 0 else []):
+        m = np.isin(J[v], th) & (W[v] > 0)
+        if not m.any(): continue
+        f = min(1.0, (V[v, 1] - YB) / 0.10)
+        w = (W[v][m] * f).sum(); W[v][m] *= (1 - f)
+        k = np.nonzero((J[v] == pel) & (W[v] > 0))[0]
+        if len(k): W[v][k[0]] += w
+        else:
+            z = np.nonzero(W[v] <= 0)[0]
+            if len(z): J[v][z[0]] = pel; W[v][z[0]] = w
+            else: W[v] /= W[v].sum()
+        tas += 1
+    n = (n, up, tas)
     at = j["meshes"][0]["primitives"][0]["attributes"]
     write_acc(binb, j, at["JOINTS_0"], J); write_acc(binb, j, at["WEIGHTS_0"], W); save(dst, j, binb)
     return n
 
 if __name__ == "__main__":
-    a = sys.argv; print(fix(a[1], a[2], *[float(x) for x in a[3:8]]))
+    a = sys.argv; print(fix(a[1], a[2], *[float(x) for x in a[3:9]]))
