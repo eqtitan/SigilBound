@@ -1422,8 +1422,13 @@ namespace Sigilbound.Client
                 foreach (var b in bp.Bodies) bodies[b.Name] = b;
                 Transform fl = BodyShaper.Find(space, "foot_l"), fr = BodyShaper.Find(space, "foot_r");
                 int heroBad = 0;
+                // A hero's own clips (HeroActions, Sig_<hero>_<move>) are authored for that hero's body and only it plays them:
+                // they are checked on their owner, not on every library body (run 47515188998 failed 23 Sig_ moves on heroes
+                // that never play them). Every shared clip is still checked on every body.
+                var own = new System.Collections.Generic.HashSet<string>(titan ? new string[0] : ClipTour.Clips(AnimStyle.Hd(id), HeroUlts.ClipFor(id), id));
                 foreach (var clip in hr.Library.Keys.OrderBy(k => k))
                 {
+                    if (clip.StartsWith("Sig_", System.StringComparison.Ordinal) && !own.Contains(clip)) continue;
                     float limits = 0, inter = 0, interCol = 0; string pair = "-", muscle = "-"; bool nan = false;
                     var feet = new System.Collections.Generic.List<(Vector3 l, Vector3 r)>();
                     for (int k = 0; k <= 12; k++)

@@ -86,14 +86,16 @@ hobb area=312 loose=0 still=49 sunk=12 float=0 holes=4577
 hollis area=1029 loose=0 still=44 sunk=13 float=44 holes=7247
 holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
 ignis area=3185 loose=0 still=0 sunk=18 float=0 holes=6344
-ilsabet area=123 loose=0 still=38 sunk=25 float=294 holes=4393
+# 2026-12-05 action-sets batch 1 (run 47515188998): area 345 is the shared Death01 f2 (the coat flap over her thigh as she falls; looked at, cloth, no tear; Death01 byte-exact unchanged). Her own Sig_ clips peak at 100 (Starfall).
+ilsabet area=345 loose=0 still=38 sunk=25 float=294 holes=4393
 imogen area=108 loose=0 still=0 sunk=23 float=25 holes=8492
 isla area=96 loose=160 still=160 sunk=17 float=0 holes=3180
 ivo area=577 loose=0 still=44 sunk=9 float=114 holes=5458
 jasper area=781 loose=0 still=0 sunk=52 float=0 holes=553
 jory area=626 loose=0 still=44 sunk=13 float=20 holes=7575
 juno area=376 loose=0 still=0 sunk=15 float=0 holes=6479
-kaelith area=454 loose=0 still=0 sunk=19 float=0 holes=7094
+# 2026-12-05 line taken from gear-physics (claude/gear-physics-2, wing chains accepted there); on action-sets run 47515188998 the peak is the shared Death01 f3 / Spell_Simple_Shoot, not her own clips (<= 20 offline).
+kaelith area=735 loose=0 still=0 sunk=19 float=0 holes=7094
 kaija area=122 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103

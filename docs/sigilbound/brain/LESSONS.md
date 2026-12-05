@@ -1680,3 +1680,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before choreographing a hero, render its idle from the four review cameras and name the prop and the end it leaves the fist from; the reviewer brief names the real props.
 - Related: L008, L004
 - Evidence: scratchpad rev2/*/ review sheets; Fable review batch B (6 PASS, 9 FAIL) and the re-review after the fixes
+
+
+## L167 - The move gate checked each hero's own clips on every other body
+- Status: solved
+- Systems: animation, ci, tests
+- Symptom: proof run 47515188998 of action-set batch 1 failed SBMOVE with 23 BAD lines, all Sig_ clips on ysolde, corran, nyssa, gloam and the Titan (forearm through chest or head, up to 33 cm on the Titan); the same clips on their owner body (Ashmira's read 0.2-7 cm) were ok.
+- Cause: ShotsMode.MoveChecks runs every clip in the humanoid library on every migrated hero. That is right for shared clips, but a hero's own clip is authored for one body and only that hero plays it; a brute or the Titan can never fit a slim hero's sword draw. Nothing local runs this gate (it needs the real build), so 45 clips were added before it ran once.
+- Fix: MoveChecks skips a Sig_ clip unless the hero's own action set names it (ClipTour.Clips with the hero id); shared clips are still checked on every body. HeroActionTests pins the rule.
+- Prevention: when a gate loops over a shared list, ask what the new entries mean for every member of the loop; ask for a proof build after the first hero of a new kind of asset, not after six.
+- Related: L049, L128, L157
+- Evidence: run 47515188998 shots.log SBMOVE lines; Client/ShotsMode.cs MoveChecks; claude/action-sets-916fd3
