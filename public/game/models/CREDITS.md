@@ -60,7 +60,7 @@ files and a SHA256SUMS list (github.com/slopwarefactory/terra, `art/characters/q
 that list on download (`godot/models/ubc/README.md`, with each folder's `License_Source.txt`). The heroes are
 assembled, recoloured and painted for the game by `unity/Tools~/blenderforge`; textures are scaled down for phones.
 All high-detail heroes share the Universal Base Characters 65-joint skeleton.
-Hero skins (`SB_Hero_<hero>__<skin>_HD*`; first: `ulfgar__silver`, Ulfgar's original silver look kept as a selectable skin, owner
+Hero skins (`SB_Hero_<hero>__<skin>_HD*`; first: `ulfgar__silver`, Ulfgar's silver-blue plate and storm-blue cape with the closed winged helm, kept as a selectable skin, owner
 2026-12-05) are the same kit parts, painted by the same tools; the coverage rows below apply to them.
 
 ## Titan and creature clips (project-made)
