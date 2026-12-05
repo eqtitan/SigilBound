@@ -162,7 +162,8 @@ namespace Sigilbound.Client
                 float cy = 0, g = UiLayout.HomeGap;
                 LoginCard(new Rect(0, cy, col.width, UiLayout.LoginH)); cy += UiLayout.LoginH + g;
                 AchievementsCard(new Rect(0, cy, col.width, UiLayout.AchievementsH)); cy += UiLayout.AchievementsH + g;
-                QuestsCard(new Rect(0, cy, col.width, QuestsHeight)); cy += QuestsHeight + g;
+                float cq = HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsHCompact(DailyQuests.Length);   // rows scroll inside (848)
+                QuestsCard(new Rect(0, cy, col.width, cq)); cy += cq + g;
                 HomeChips(new Rect(0, cy, col.width, chipsH));
                 Scroller.End();
                 if (content > col.height + 1) ScrollFade(col, _homeLeftScroll.y, content);

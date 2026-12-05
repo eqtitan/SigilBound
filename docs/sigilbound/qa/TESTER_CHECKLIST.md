@@ -33,6 +33,18 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
       the Titan, Hard mode, dungeons, arena). Does it point somewhere sensible for you? In portrait, can you see your whole team?
 - [ ] Claim all daily quests: does the card fold to "All done · resets in …"? Claim your login: does it count down to
       tomorrow's reward?
+- [ ] **Daily quest plates:** on Home every quest shows a painted plate: gold "Claim" when ready, a darker plate with
+      "2/5" while in progress, dimmed with a check when done. Are all five rows whole in landscape (none cut in half)?
+- [ ] **Countdowns:** "Resets in" and "Tomorrow in" show real time left, like "5h 12m". Do they match your clock and tick down?
+- [ ] **Reward banner:** claim a quest or achievement. Does a small banner appear under your currencies, coins fly to your
+      gold and the number count up? It should never cover a button.
+- [ ] **Boss skull:** in a boss fight (and against the Titan) the boss's level badge shows a bone skull instead of its
+      level. Press and hold it: does it say "Boss · level N"? Normal enemies still show their level.
+- [ ] **Shields:** a shielded unit's health bar shows a light segment as wide as the shield. Does it shrink as the shield
+      takes hits, and does holding the bar say the shield's value?
+- [ ] **Auto Climb:** after a win, turn on Climb. Does the next stage start by itself, and does the Climb Summary list
+      everything you earned (in the Ember Orchard including Mythical Seeds)? At stage 100 with your 100th Seed it should say
+      "Awaken Ashmira", not "Reached the end".
 - [ ] Tap a currency at the top: does it say what it is and where to get more? Press and hold an element, status icon,
       enemy intent icon or the BOSS badge: does a hint appear?
 - [ ] The Trials tab shows a small dot when tries are waiting, and red only when there's a reward to claim.

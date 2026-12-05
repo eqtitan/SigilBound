@@ -10,6 +10,8 @@ namespace Sigilbound.Client
     public sealed class Vfx : MonoBehaviour
     {
         public static Vfx I;
+        // The battle's lookup: a number anchor (world) -> its unit's height on screen in pixels, 0 when none (BattleController).
+        public System.Func<Vector3, float> UnitPx;
         Material _particleMat; Font _font; Camera _cam; Vector3 _camHome;
 
         public static Vfx Create(Camera cam)
@@ -133,7 +135,7 @@ namespace Sigilbound.Client
         sealed class Num
         {
             public Transform T; public TextMesh Main, Shadow, Tag, TagShadow; public TextMesh[] OutMain, OutTag;
-            public NumBox Box; public float Depth, Rise, Age, Life, Up, MainW, TagW, AX, AY, H, Th, Lift; public Color C, TagC;
+            public NumBox Box; public float Depth, Rise, Age, Life, Up, MainW, TagW, AX, AY, H, Th, Lift, UnitPx; public Color C, TagC;
             public bool Word;   // a status word: its own slot above the numbers (NumberLayout.WordLift)
             public Vector3 W;   // its anchor in the world: re-projected when its bar moves under it (KeepOffBars)
             // Held back (stage 15 QA S4-3: 60 of 35,040 stress-test numbers were dropped when a moved bar left them no spot):
@@ -246,7 +248,7 @@ namespace Sigilbound.Client
         {
             int k = 0;
             foreach (var n in _nums)
-                if (n.T != null && !n.Held && Core.NumberLayout.Orphan(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H), n.AX, n.AY + n.Lift, n.Box.H)) k++;
+                if (n.T != null && !n.Held && Core.NumberLayout.Orphan(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H), n.AX, n.AY + n.Lift, n.Box.H, n.UnitPx)) k++;
             return k;
         }
         public int LiveHeals { get { int k = 0; foreach (var n in _nums) if (n.Main != null && n.Main.text.StartsWith("+")) k++; return k; } }
@@ -266,6 +268,10 @@ namespace Sigilbound.Client
             }
             if (tag != null) tag = tag.TrimEnd('!');
             float h = NumPx * Ui.ShortScale * size;   // the short side in both orientations (UI_LAYOUT.md rule 2)
+            // Never much bigger than its unit: portrait units are small, so a number sized from the short side outgrew them and
+            // its stack climbed into the scenery (stage 16 QA, 20:9 portrait). UnitPx is the battle's lookup (0 = unknown).
+            float upx = UnitPx != null ? UnitPx(anchor) : 0f;
+            if (upx > 0) h = Mathf.Min(h, upx * (float)Core.NumberLayout.UnitShare * size);
             float rise = Access.ReduceMotion ? 0f : (float)Core.NumberLayout.Rise * h;
             float th = string.IsNullOrEmpty(tag) ? 0 : Mathf.Max(h * TagK, 15f * Ui.ShortScale);
             float mainW = (float)Core.NumberLayout.Width(text, h), tagW = th > 0 ? (float)Core.NumberLayout.Width(tag, th) : 0;
@@ -299,7 +305,7 @@ namespace Sigilbound.Client
 
             var go = new GameObject("num");
             var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = (float)riseUsed, Life = 0.95f, C = color, TagC = tagColor ?? color,
-                                MainW = mainW, TagW = tagW, AX = sp.x, AY = sp.y, H = h, Th = th, W = anchor, Word = word, Lift = lift, Rise0 = rise };
+                                MainW = mainW, TagW = tagW, AX = sp.x, AY = sp.y, H = h, Th = th, W = anchor, Word = word, Lift = lift, Rise0 = rise, UnitPx = upx };
             num.OutMain = new TextMesh[4]; for (int i = 0; i < 4; i++) num.OutMain[i] = Line(go.transform, text, 99);
             num.Shadow = Line(go.transform, text, 100); num.Main = Line(go.transform, text, 101);
             if (th > 0)

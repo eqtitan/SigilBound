@@ -61,9 +61,11 @@ namespace Sigilbound.Core
                 case ClimbArea.Orchard:
                 {
                     int next = current + 1;
-                    if (next >= Game.OrchardStages) return ClimbTarget.Stop(ClimbStop.ReachedEnd);
-                    // Ashmira's awakening needs the player (it is a choice on the Orchard screen, not a fight).
+                    // Ashmira's awakening needs the player (it is a choice on the Orchard screen, not a fight). Checked before the
+                    // end: the 100th Seed comes from stage 100's first clear, which is also the last stage (stage 16 QA: the summary
+                    // said "Reached the end" and never mentioned her).
                     if (g.CanBuildMythical) return ClimbTarget.Stop(ClimbStop.AwakenReady);
+                    if (next >= Game.OrchardStages) return ClimbTarget.Stop(ClimbStop.ReachedEnd);
                     if (!g.OrchardStageOpen(next)) return ClimbTarget.Stop(ClimbStop.Locked);
                     return ClimbTarget.Go(next);
                 }
@@ -143,7 +145,7 @@ namespace Sigilbound.Core
     {
         public ClimbArea Area; public DungeonKey Dungeon;
         public int Fights, Cleared, Lost;
-        public int Gold, Xp, Common, Mystic, Radiant, Essence, Tome, Gear;
+        public int Gold, Xp, Common, Mystic, Radiant, Essence, Tome, Gear, Seed;
         public readonly List<string> LevelUps = new List<string>();
         public string First = "", Last = "";            // where the climb started, and the last fight
         public ClimbStop Stop = ClimbStop.None; public string StopWhere = "";
@@ -155,7 +157,7 @@ namespace Sigilbound.Core
         public void Win(Reward r, int gear, IEnumerable<string> levelUps, string where)
         {
             Fights++; Cleared++; Note(where);
-            if (r != null) { Gold += r.Gold; Xp += r.Xp; Common += r.Common; Mystic += r.Mystic; Radiant += r.Radiant; Essence += r.Essence; Tome += r.Tome; }
+            if (r != null) { Gold += r.Gold; Xp += r.Xp; Common += r.Common; Mystic += r.Mystic; Radiant += r.Radiant; Essence += r.Essence; Tome += r.Tome; Seed += r.Seed; }
             Gear += Math.Max(0, gear);
             if (levelUps != null) foreach (var l in levelUps) if (!LevelUps.Contains(l)) LevelUps.Add(l);
         }
@@ -187,6 +189,7 @@ namespace Sigilbound.Core
             if (Radiant > 0) l.Add($"{Radiant} {ShardName(Shard.Radiant, Radiant)}");
             if (Essence > 0) l.Add($"{Essence} essence");
             if (Tome > 0) l.Add($"{Tome} Skill Tome{(Tome == 1 ? "" : "s")}");
+            if (Seed > 0) l.Add($"{Seed} Mythical Seed{(Seed == 1 ? "" : "s")}");   // Orchard first clears (stage 16 QA: left out)
             if (Gear > 0) l.Add($"{Gear} gear piece{(Gear == 1 ? "" : "s")}");
             return l;
         }

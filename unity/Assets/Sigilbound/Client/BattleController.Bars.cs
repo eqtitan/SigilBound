@@ -29,7 +29,11 @@ namespace Sigilbound.Client
             return l;
         }
 
-        float _pull;            // metres the camera has backed off for a real model at the edge
+        float _pull;            // metres the camera has backed off for a real model at the edge (the target)
+        // The camera eases to _pull over about PullEaseSeconds instead of hopping (stage 16 QA: 0.96 to 1.32 m in one frame on
+        // 20:9 portrait). The edge check measures at the target (_pullAtTarget) so the gate still sees the corrected view.
+        float _pullShown, _pullSpeed; bool _pullAtTarget;
+        public const float PullEaseSeconds = 0.3f;
         float _lineAspect;      // the aspect the view was worked out for
         CamView _lineView;
         // The battle's camera for this aspect (Arena.FrameBattle asks for it, and again when the screen turns).
@@ -38,7 +42,7 @@ namespace Sigilbound.Client
             if (_b == null) return (Vector3.zero, Vector3.forward, 30f);
             if (Mathf.Abs(aspect - _lineAspect) > 0.01f || _lineView.Fov <= 0)
             {
-                _lineAspect = aspect; _pull = 0;
+                _lineAspect = aspect; _pull = 0; _pullShown = 0;
                 if (IsTitan)
                 {
                     var widths = new List<double>(_b.Allies.Count); foreach (var u in _b.Allies) widths.Add(UnitWidth(u));
@@ -53,7 +57,7 @@ namespace Sigilbound.Client
                     _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect);
                 }
             }
-            var v = BattleLine.Pulled(_lineView, _pull);
+            var v = BattleLine.Pulled(_lineView, _pullAtTarget ? _pull : _pullShown);
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
         }
 
@@ -295,6 +299,7 @@ namespace Sigilbound.Client
                 r.MinHero = Mathf.Min((float)r.MinHero, frac);
                 if (u.Ally) r.MinAlly = Mathf.Min((float)r.MinAlly, frac); else r.MinFoe = Mathf.Min((float)r.MinFoe, frac);
             }
+            if (edges && !_cinema) { _pullAtTarget = true; App.Arena.Reframe(); }   // measure where the camera is heading
             if (edges) pullFor = EdgeCount(cam, side);
             if (!edges) r.AtEdge = Layout.AtEdge;
             var vfx = Vfx.I;
@@ -311,6 +316,7 @@ namespace Sigilbound.Client
                 vfx.KeepOffBars();   // numbers its bar moved onto are placed again before the count (L163)
                 r.Orphans = vfx.Orphans(); r.NumbersOnBars = vfx.NumbersOnStillBars();
                 vfx.TopPx = hudBottom * s;
+                vfx.UnitPx = UnitPxAt;
             }
             LayoutSettled = settled;
             // Back the camera off until every unit standing at its spot is fully on screen (models loaded): step by step on
@@ -325,10 +331,35 @@ namespace Sigilbound.Client
                     _pull += (float)BattleLine.PullStep;
                     App.Arena.Reframe();
                     pullFor = EdgeCount(cam, side);
+                    _pullSpeed = Mathf.Max(0.5f, (_pull - _pullShown) / PullEaseSeconds);
                 }
+            if (_pullAtTarget) { _pullAtTarget = false; App.Arena.Reframe(); }
             if (edges) r.AtEdge = pullFor;
+            EasePull();
             Layout = r;
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
+        }
+
+        // The screen height (px) of the unit whose number anchor is nearest the given point (numbers are capped by it, Vfx).
+        float UnitPxAt(Vector3 anchor)
+        {
+            float best = 4f, px = 0;   // within 2 m of a unit's anchor, else unknown
+            for (int i = 0; i < _barUnits.Count && i < _bodies.Count; i++)
+            {
+                var (u, v) = _barUnits[i];
+                if (v == null) continue;
+                float d = (LineNumberAnchor(u, v) - anchor).sqrMagnitude;
+                if (d < best) { best = d; px = _bodies[i].H * Ui.Scale; }
+            }
+            return px;
+        }
+
+        // The shown camera moves toward the target pull at the speed set when the target last grew (about 0.3 s).
+        void EasePull()
+        {
+            if (_cinema || Mathf.Approximately(_pullShown, _pull)) return;
+            _pullShown = Mathf.MoveTowards(_pullShown, _pull, Mathf.Max(0.5f, _pullSpeed) * Time.unscaledDeltaTime);
+            App.Arena.Reframe();
         }
 
         // Units standing at their spots whose drawn extent (renderer bounds, ring) touches the screen's sides or bottom.

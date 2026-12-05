@@ -346,6 +346,26 @@ static class UxRulesTests
                 if (p.Length == 5 && p[0] == "card_small") cardB = new UiLayout.Border9(float.Parse(p[1]), float.Parse(p[2]), float.Parse(p[3]), float.Parse(p[4]));
             }
         check(File.Exists(skinTxt) && cardB.L > 0 && cardB.T > 0, $"L028: skin.txt lists the card_small frame's borders ({cardB.L} {cardB.T} {cardB.R} {cardB.B})");
+        // Stage 16 art B1: the Home Daily Quests card holds all its rows inside the big card frame's content (QuestsCard's
+        // list runs from 40 below the top to Ui.CardContent's bottom; it scrolls, and cut the fifth row, when they don't fit).
+        {
+            var bigB = new UiLayout.Border9(76, 76, 76, 76);
+            if (File.Exists(skinTxt))
+                foreach (var line in File.ReadAllLines(skinTxt))
+                {
+                    var p = line.Trim().Split(' ');
+                    if (p.Length == 5 && p[0] == "card") bigB = new UiLayout.Border9(float.Parse(p[1]), float.Parse(p[2]), float.Parse(p[3]), float.Parse(p[4]));
+                }
+            int rows = Sigilbound.Core.GameData.DailyQuests.Length; var short1 = new List<string>();
+            foreach (float cw in new[] { 260f, 300f, 340f, 400f, 480f, 560f })
+            {
+                var card = new Box(0, 0, cw, UiLayout.QuestsH(rows));
+                float listH = UiLayout.FrameContent(card, bigB).YMax - 40;
+                if (listH < rows * UiLayout.QuestRowH - 0.5f) short1.Add($"{cw:0} wide: list {listH:0.0} < {rows} x {UiLayout.QuestRowH}");
+            }
+            check(short1.Count == 0 && UiLayout.FrameBottomInset(bigB) <= UiLayout.QuestCardBottom,
+                $"ux rule 2 (B1): the Home Daily Quests card fits all {rows} rows inside its painted frame, so none is cut by the scroll clip (frame leaves {UiLayout.FrameBottomInset(bigB):0.0} below the content; card allows {UiLayout.QuestCardBottom}){(short1.Count > 0 ? "; " + short1[0] : "")}");
+        }
         foreach (float fw in UiLayout.ReferenceWidths)
         {
             bool tablet = fw < 900;

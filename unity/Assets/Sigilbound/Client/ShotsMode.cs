@@ -511,6 +511,24 @@ namespace Sigilbound.Client
                 Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
             }
+            // Stage 16 items with no shot before (art review r2): the daily quest plates in every state on Home (Done, Claim, in
+            // progress), the reward banner right after a claim, and the one-line "all done" card with its real countdown.
+            {
+                int keepTab = _homeTab; _homeTab = 1;   // portrait shows the quests under the Quests tab
+                G.EnsureDaily(); var d = G.S.daily;
+                d.win = 5; d.cWin = true; d.summon = 3; d.cSummon = false; d.upgrade = 1; d.cUpgrade = false; d.titan = 0; d.cTitan = false; d.cAll = false;
+                Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+                yield return Snap("home-quest-plates");
+                var rw = G.ClaimQuest("summon");
+                if (rw != null) RewardToast("Quest complete: " + rw, rw, new Rect(Ui.W / 2 - 40, Ui.H / 2, 80, 40));
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Snap("home-reward-banner");
+                d.upgrade = 3; d.titan = 1; d.cUpgrade = d.cTitan = d.cAll = true;
+                yield return new WaitForSecondsRealtime(RewardSecs);   // the banner gone
+                yield return Snap("home-quests-done");
+                ShotLog($"SBQUESTS {shape} done-line=\"{HomeNext.QuestsDoneLine(G.Now())}\"");
+                _homeTab = keepTab;
+            }
             foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
@@ -1816,6 +1834,12 @@ namespace Sigilbound.Client
                 var ob = G.BestOf(BestTimes.Orchard(9));
                 ShotLog($"SBRESULTS orchard-10 won={(ocore != null && ocore.Result == BattleResult.Victory)} best={(ob != null ? BestTimes.Clock(ob.Seconds) : "none")} v={G.S.v} modal={ModalOpen}");
                 yield return Shot("results-orchard");
+                // Auto Climb switched on at the results (stage 16 item with no shot before): the Climb switch lit, Replay off.
+                bool keepClimb = G.S.settings.autoClimb, keepReplay = G.S.settings.autoReplay, keepAuto = G.S.settings.auto;
+                AutoClimb.SetClimb(G.S.settings, true); yield return new WaitForSecondsRealtime(0.5f);
+                ShotLog($"SBCLIMB results climb={G.S.settings.autoClimb} replay={G.S.settings.autoReplay} auto={G.S.settings.auto}");
+                yield return Shot("results-climb-on");
+                G.S.settings.autoClimb = keepClimb; G.S.settings.autoReplay = keepReplay; G.S.settings.auto = keepAuto;
                 Battle.StageClimbEnd(); yield return new WaitForSecondsRealtime(0.6f);
                 yield return Shot("climb-summary-end");
                 Battle.End(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);

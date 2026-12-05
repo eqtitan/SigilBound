@@ -21,6 +21,11 @@ fix: In landscape battles the front hero's robe and turn ring are no longer cut 
 fix: On a hero's page, "Drag to spin · tap to attack" no longer touches the Level panel's frame.
 fix: On tall phones held upright, Home keeps the outer heroes inside the screen and the Login tab text fits its button.
 fix: In a crowded fight a damage number with no free spot waits a moment and then shows, instead of never showing.
+fix: On Home in landscape all five daily quests show whole again; the last one was cut in half.
+fix: The Climb Summary counts the Mythical Seeds an Ember Orchard climb earned.
+fix: Winning Orchard stage 100 with your 100th Seed ends the climb with "Awaken Ashmira" instead of "Reached the end".
+fix: When the battle camera steps back to keep a hero on screen, it glides back instead of jumping.
+fix: On a phone held upright, damage numbers stay close to the unit they hit and are sized to it.
 
 ## 2026-12-04 | Auto Climb in the Ember Orchard
 new: Auto Climb works in the Ember Orchard. Turn on Climb after a win and the next Orchard stage starts by itself, until a loss, stage 100, or your 100th Mythical Seed.

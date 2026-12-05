@@ -103,6 +103,15 @@ static class AutoClimbTests
         t = AutoClimb.NextTarget(oSeeds, ClimbArea.Orchard, 40);
         check(!t.Ok && t.Why == ClimbStop.AwakenReady && AutoClimb.StopText(t.Why, "Orchard 41").Contains("Awaken Ashmira"),
               "climb: Orchard stops when the 100th Mythical Seed is in hand (the awakening is the player's choice)");
+        // Stage 16 QA (b): stage 100's first clear gives the 100th Seed and is also the last stage; the awakening wins.
+        var o100 = New(Game.OrchardKeyStage + 1); o100.Orchard.cleared = Game.OrchardStages; o100.Orchard.seeds = Game.SeedsToBuild;
+        t = AutoClimb.NextTarget(o100, ClimbArea.Orchard, Game.OrchardStages - 1);
+        check(!t.Ok && t.Why == ClimbStop.AwakenReady, "climb: winning Orchard stage 100 with the 100th Seed stops on \"Awaken Ashmira\", not \"Reached the end\"");
+        // Stage 16 QA (a): the summary counts Mythical Seeds with the other rewards.
+        var seedLog = new ClimbLog(ClimbArea.Orchard);
+        seedLog.Win(new Reward { Gold = 500, Seed = 1 }, 0, null, "Orchard 7"); seedLog.Win(new Reward { Gold = 500, Seed = 1 }, 0, null, "Orchard 8"); seedLog.Win(new Reward { Gold = 500 }, 0, null, "Orchard 8");
+        check(seedLog.Seed == 2 && seedLog.RewardLines().Contains("2 Mythical Seeds") && !new ClimbLog(ClimbArea.Normal).RewardLines().Any(l => l.Contains("Seed")),
+            "climb: the Climb Summary lists the Mythical Seeds an Orchard climb earned (\"2 Mythical Seeds\"), and none for a climb without them");
         check(AutoClimb.NextTarget(New(Game.OrchardKeyStage), ClimbArea.Orchard, 0).Why == ClimbStop.Locked, "climb: no Orchard climb before 14-6 opens the Orchard");
         // A real climb: win the open stages in order, booking each, until the next one is locked.
         var oc = New(Game.OrchardKeyStage + 1); var olog = new ClimbLog(ClimbArea.Orchard); int at = 0;

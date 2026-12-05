@@ -395,7 +395,7 @@ static class BattleLineTests
         check(vfx.Contains("n.Held = true; n.Waited = 0;") && vfx.Contains("if (n.Waited > HoldMax) break;") && vfx.Contains("n.T != null && !n.Held && Core.NumberLayout.Orphan(")
               && vfx.Contains("if (n.T != null && !n.Held) live.Add(") && vfx.Contains("Place(n, n.H, n.Th);   // its own size"),
               "client: a number with no spot is held back (hidden, not counted) and placed when one frees, for at most HoldMax, not dropped (stage 15 QA S4-3)");
-        check(vfx.Contains("n.AX, n.AY + n.Lift, n.Box.H)) k++;"), "client: Vfx.Orphans measures a status word from its own slot (AY + Lift), as it was placed");
+        check(vfx.Contains("n.AX, n.AY + n.Lift, n.Box.H, n.UnitPx)) k++;"), "client: Vfx.Orphans measures a status word from its own slot (AY + Lift), as it was placed");
         check(vfx.Contains("NumberLayout.Orphan(") && vfx.Contains("NumberLayout.PlaceBattle(") && vfx.Contains("NumberLayout.IsWord(") && bc.Contains("NumberLayout.HealSize")
               && vfx.Contains("if (!show && word) return;") && vfx.Contains("num.Held = !show;") && vfx.Contains("NumberLayout.Reflow(") && bars.Contains("vfx.KeepOffBars();"),
               "client: numbers are placed near their unit, orphans are counted, identical words merge, heals are 65%");
@@ -409,6 +409,22 @@ static class BattleLineTests
         check(bars.Contains("step < BattleLine.PullStepsPerMeasure; step++)") && bars.Contains("if (edges) pullFor = EdgeCount(cam, side);") && bars.Contains("App.Arena.Reframe();") && bars.Contains("if (edges) r.AtEdge = pullFor;")
               && BattleLine.PullStepsPerMeasure * BattleLine.PullStep >= BattleLine.MaxPull - 1e-9,
             "stage 16 candidate: the camera steps back on the measuring frame until every unit at its spot is clear (re-measured each step, up to MaxPull), and atEdge counts what is left after it");
+        // Stage 16 QA (d): portrait numbers far above small units counted as near. Orphan also holds the climb to UnitUp of the
+        // unit's screen height, and the client caps a number's text at UnitShare of it.
+        {
+            double unit = 220, ax = 500, ay = 1000;
+            double bigH = 0.36 * unit * 1.3, step = bigH * (1 + NumberLayout.Pad);   // as drawn before: text 0.36 of the unit, box 1.3x
+            var row3 = new NumBox(ax, ay + NumberLayout.AboveTag * bigH + 3 * step, 120, bigH);
+            double capH = NumberLayout.UnitShare * unit * 1.3, capStep = capH * (1 + NumberLayout.Pad);
+            var capRow3 = new NumBox(ax, ay + NumberLayout.AboveTag * capH + 3 * capStep + NumberLayout.Rise * capH, 90, capH);   // its highest legal spot
+            check(!NumberLayout.Orphan(row3, ax, ay, bigH) && NumberLayout.Orphan(row3, ax, ay, bigH, unit) && !NumberLayout.Orphan(capRow3, ax, ay, capH, unit),
+                "stage 16 (d): a number three rows up counts as an orphan when it is big for its unit (portrait), and not once its text is capped at UnitShare of the unit");
+            check(vfx.Contains("h = Mathf.Min(h, upx * (float)Core.NumberLayout.UnitShare * size);") && vfx.Contains("n.AX, n.AY + n.Lift, n.Box.H, n.UnitPx)) k++;") && bars.Contains("vfx.UnitPx = UnitPxAt;"),
+                "stage 16 (d): the client caps number size by its unit's screen height and the orphan count uses the unit's height");
+        }
+        // Stage 16 QA (c): the camera eases to a new pull instead of hopping (the gate still measures at the target).
+        check(bars.Contains("public const float PullEaseSeconds = 0.3f;") && bars.Contains("_pullAtTarget ? _pull : _pullShown") && bars.Contains("_pullShown = Mathf.MoveTowards(_pullShown, _pull,"),
+            "stage 16 (c): the battle camera eases to a larger pull over about 0.3 s; the edge check measures with the camera at the target");
         var titanBody = new PlateBox(100, 300, 80, 700);
         check(LayoutRules.AtEdge(titanBody, 0, 1040, 923) && !LayoutRules.AtEdge(titanBody, 0, 1040, 923, false) && LayoutRules.AtEdge(new PlateBox(-5, 300, 80, 200), 0, 1040, 923, false),
               "edge rule: the bottom counts except in the Titan's worm view; the sides always count");

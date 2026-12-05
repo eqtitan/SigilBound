@@ -236,12 +236,20 @@ namespace Sigilbound.Core
         // A number far from the unit it belongs to ("Turn Meter -15%" over nobody, owner's 2 Dec screenshots): its box
         // (now, while rising: Y includes the rise so far) is more than NearX heights sideways from the anchor, or above the
         // band from its start to NearUp rows plus its rise, or more than NearDown rows below its start. Pixels, y up.
-        public static bool Orphan(NumBox now, double ax, double ay, double h)
+        // unitPx: the unit's height on screen (0 = unknown). A number more than UnitUp unit heights above its anchor is an
+        // orphan whatever its size, so one much bigger than its unit (portrait, small units) can't climb into the scenery and
+        // still count as near (stage 16 QA: "475" and "CRIT 1,002" floated above the foe group at 20:9 portrait, orphans=0).
+        public static bool Orphan(NumBox now, double ax, double ay, double h, double unitPx = 0)
         {
             double step = h * (1 + Pad), slack = 0.5 * h;
             double dx = Math.Abs(now.X - ax) - now.W / 2, dy = now.Y - (ay + AboveTag * h);
+            if (unitPx > 0 && now.Y - ay > UnitUp * unitPx) return true;   // more than UnitUp unit heights above its anchor
             return dx > NearX * h + slack || dy > NearUp * step + Rise * h + slack || dy < -NearDown * step - slack;
         }
+        // A number's text is at most UnitShare of its unit's screen height (landscape already draws about 0.25). Placed near
+        // at that size, its third row with its whole rise ends 1.97 unit heights above its anchor, so UnitUp (2.05) never
+        // flags a number placed by the rules; the oversized portrait numbers reached 2.1 and more.
+        public const double UnitShare = 0.27, UnitUp = 2.05;
 
         // Status words get their own slot WordRows rows above the numbers' start (owner, build 715 review: "2 debuffs cleansed"
         // sat across "+3,612" and "+2,676"), and each kind keeps off the other's whole remaining rise (Swept).

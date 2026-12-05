@@ -1706,3 +1706,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a gate that measures a condition the game corrects must measure after the correction in the same frame, or it reports the transient. A per-frame correction that runs at the measuring rate leaves the fault visible for that long.
 - Related: L163, L166, L167
 - Evidence: run 47496590634 smoke log SBLAYOUT lines; Client/BattleController.Bars.cs Measure; fix/beta-715-ui
+## L170 - A 14-unit tolerance hid a quests card that was always 11 units short; tightening it cut the fifth row in half
+- Status: solved
+- Systems: ui, tests
+- Symptom: stage 16 art r2 B1: on Home at every wide shape the Daily Quests card cut "Finish all daily quests" in half (reward line and the plate's bottom edge). Build 848 drew it whole.
+- Cause: UiLayout.QuestsH added 6 units under the rows for the frame, but the big painted card frame (76 units a side, half scale) ends its content 17.1 units above the card's bottom, so the list was 11 short of five rows. The old `contentH > list.height + 14` let that through (rows drawn past the content, on the frame band); the build 715 fix tightened it to +0.5, so the list scrolled and clipped the fifth row.
+- Fix: QuestsH reserves QuestCardBottom (18) and UxRulesTests measures the list against UiLayout.FrameContent with the real "card" border from skin.txt at six widths. The compact column keeps its shorter, scrolling card (accepted in 848).
+- Prevention: when a tolerance is tightened, find what it was hiding first: measure the content box against the painted frame's real inset (FrameContent with skin.txt borders), not a hand-picked pad.
+- Related: L028, L166
+- Evidence: stage16-art-r2.md B1; matrix/phone-s26-land/01-matrix-home.png; Core/UiLayout.cs QuestsH; unity/Tests~/UxRulesTests.cs
