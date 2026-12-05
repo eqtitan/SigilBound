@@ -138,3 +138,19 @@ turns, deterministic, on by default for capes, hair and tails), every chained he
 | held | kaelith, perpetua | Kaelith: lying wings vanished under the floor in the game (offline they lie on top; needs an editor check, L182). Perpetua: body sinks when lying, so the tail on the floor could not be judged | back to gear-2 |
 | gear-B (branch claude/gear-capes, stacked on gear-A) | the 18 capes on the kind defaults | NOT SHIPPED, capes stay on the shipped settings. Try 1 (Gravity 2, 12 cm calves, the Ulfgar/Lucan values): hangs in the idle, but real build 47547009207 put Ottavia's thigh through her cape and every cape 3-8 cm inside the legs in Hit_Kneel / Defeat_Slump. Try 2, recipe W (Gravity 1, MaxAngle 16, ThighR 0.22, CalfR 0.24, FootR 0.15): 0 cloth in the legs, but an independent reviewer failed all 18: the wide colliders push the cape into a tent when the hero kneels, lies or stands with the legs together | open: a hanging cape needs more than 3 bones x 6 chains and capsule legs (denser chains, or gravity only while standing upright). What stays: the cape-in-legs gate |
 | gear-B | kaelith | wings on soft-wing chains, holding their shipped pose when she lies (real build 47563134242 on the old body) | moved to the hero regeneration session: it rebuilds her body and carries the wing chains; the owner sheet comes from that build |
+
+## 9. Model notes for capes the physics cannot fix
+
+The cape-in-legs gate (`cape_legs.mjs`, skin measure) showed that some long capes sit inside the legs in the
+shipped build. Spring settings alone cannot fix this: padding the legs enough to keep the cloth out turns the
+cape into a bell, and turns it into a dome when the hero slumps. The real fix is in the model. Lead decision, 2026-12-05:
+
+| Hero | Where the leg shows | Status | Fix for the next model pass |
+|---|---|---|---|
+| Ottavia | Spear_Thrust, Ult_DashStrike (thigh through the back of the cape) | model fix needed. The middle setting (7x4 chains, 1.5 cm leg padding) FAILED review 2026-12-05: the leg still shows in thrust and dash frame 5, and it adds a raised hem shelf in Defeat_Slump. Stays on the shipped settings | split or slit the cape at the back of each leg (her remodel) |
+| Clemence | Ult dash (leg through the cape) | must-fix (model) | shorter cape, or split at the leg in her dash |
+| Aurelia | close-up only, a few frames | accepted for now | note for her next pass: shorter or split cape at the leg |
+| Leofric | close-up only, a few frames | accepted for now | note for his next pass: shorter or split cape at the leg |
+
+A split cape means two or more cloth panels, each on its own chains, with the gap behind the legs, so each leg
+can move forward without pushing through cloth. Rig each panel with `physics_rig.py` after the split (rule zero).
