@@ -14,6 +14,16 @@ static class StoryScenesTests
         check(sets.Length == GameData.Chapters.Length && sets.All(c => c.Length == GameData.StagesPerChapter && c.All(s => s != null && !string.IsNullOrEmpty(s.Name) && s.Pieces.Length > 0)),
             $"story: {sets.Length} chapters x {GameData.StagesPerChapter} named stops, each with set-pieces");
         check(Enumerable.Range(0, GameData.TotalStages).All(i => StoryScenes.StopName(i) != null), "story: every campaign stage has a stop name");
+        // Story pieces the #188 scene build showed behind Pause or Auto/1x (scenes 10-1, 10-3, 11-1, 11-3) stay out of those corners
+        // in the fitted battle view (SceneRules.CoversHud, the generator's own rule for scatter).
+        {
+            var judged = new[] { ("The burning road", "gatehouse"), ("The torch avenue", "torch_post"), ("The city gate", "gatehouse"), ("The warehouses", "warehouse"), ("The fish market", "market_stall") };
+            var over = new List<string>();
+            foreach (var (stop, mesh) in judged)
+                foreach (var p in sets.SelectMany(c => c).First(st => st.Name == stop).Pieces.Where(p => p.Mesh == mesh && !p.Far))
+                    if (SceneRules.CoversHud(new Placement { Mesh = p.Mesh, X = p.X, Z = p.Z, Y = p.Y, Scale = p.Scale, Layer = Layer.SetPiece }.Volume())) over.Add($"{stop} {mesh} ({p.X},{p.Z})");
+            check(over.Count == 0, $"story: the gatehouses, the torch avenue's near torches, the warehouse and the fish-market stalls stay out of the Pause and Auto/1x corners{(over.Count > 0 ? " - " + string.Join("; ", over) : "")}");
+        }
         // Saltreach's fish market: its stall roofs sat in the top corners behind Pause and Auto/1x (arena sheets, 82-life-harbor).
         // Measured on the fitted battle view (4 allies, 3 foes) at the landscape shapes and with the runtime pull-back: a roof on
         // the screen's outer band (|x| > 0.6) stays under 0.70 of the height, where the HUD buttons start.
