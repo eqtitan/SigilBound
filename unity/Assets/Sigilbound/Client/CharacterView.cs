@@ -386,11 +386,13 @@ namespace Sigilbound.Client
                 }
             }
             if (Aura != null) Aura.localScale = new Vector3(1.1f + Mathf.Sin(t * 3f) * 0.05f, 0.005f, 1.1f + Mathf.Sin(t * 3f) * 0.05f) * Model.localScale.x;
+            // the turn ring stays on the ground when the unit leaves it (the Titan's Faultline Leap carried it into the air: vfx review)
+            if (Aura != null) { if (_auraLift < -1f) _auraLift = Aura.position.y - transform.position.y; var ap = Aura.position; Aura.position = new Vector3(ap.x, Home.y + _auraLift, ap.z); }
         }
 
         // The element floor disc steps aside while a cast circle of the same size shows (art review M3: the two
         // stacked into one big saturated stamp).
-        float _auraBackAt;
+        float _auraBackAt, _auraLift = -9f;
         public void HideAura(float seconds)
         {
             if (Aura == null) return;
