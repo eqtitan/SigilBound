@@ -2103,3 +2103,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: every text path ends in the same last step (shrink, then cut) and reports to the same log. A reviewer reads the pseudo-language frames, not only the counts. A test tool must leave alone what the real change leaves alone (numbers do not translate).
 - Related: L111, L179
 - Evidence: run 47503687463 smoke matrix; docs/sigilbound/standards/ACCESSIBILITY_AND_L10N.md part 2 (German table); Client/Ui.cs FitText and Button; Core/Loc.cs Wordy
+
+## L209 - A stage merged cleanly as text and did not compile: the candidate build never saw main
+- Status: solved
+- Systems: tests, ci, process
+- Symptom: stage 13 passed its candidate build (run 47509351315) and both gates, and `git merge-tree` against main was clean. The PR's own checks then failed to compile (CS0128 in Tests~/CiWorkflowTests.cs, run 47518566958). Merging on the candidate's green would have turned main red and started the auto-revert.
+- Cause: main had moved after the stage branch was cut (#154 merged outside a train). #154 and the stage's #77 each added a local named `core` to the same method, in different places: no text conflict, one compile error. A workflow_dispatch candidate builds the branch alone; only a pull_request run builds the merge with main.
+- Fix: main merged into the stage tip and one test local renamed (e8ce1b2d); the PR checks on that commit were the gate, and the merge used --match-head-commit on it (lead OK: game code identical to the built candidate).
+- Prevention: before dispatching a stage candidate, merge origin/main into the stage branch and run Tests~ and CompileCheck on the result; do it again if main moves before the merge. A clean text merge proves nothing about the build. Wait for the PR's merge-ref checks before `gh pr merge`, even when the same commit is already green in a dispatch run. Nothing merges to main outside a train while a stage candidate is building.
+- Related: L001, L014, L154
+- Evidence: runs 47509351315 (candidate, green) and 47518566958 (PR merge ref, CS0128); merge 3ad40cc9; docs/sigilbound/STAGES.md stage 13
+
+## L210 - Merging main INTO a stage with lessons-merge renumbered main's lessons, not the stage's
+- Status: solved
+- Systems: tooling, process
+- Symptom: `git merge origin/main` on stage/17 followed by `node tools/release/lessons-merge.mjs` printed L164 -> L194 ... L178 -> L208 for the lessons main had just gained from stage 13, rewrote those ids in main's files, and moved main's two What's New entries to the top with today's date.
+- Cause: the tool treats the branch being merged as "the PR" and the checked-out branch as the base that keeps its ids. That is right for a PR into a stage and backwards for main into a stage: main's ids are already published and other branches count from them.
+- Fix: `git merge --abort`; then a new branch from origin/main with the stage merged into it (`git checkout -B <tmp> origin/main && git merge --no-ff --no-commit stage/N && node tools/release/lessons-merge.mjs`), so the stage's lessons take the next free ids (L164-L193 -> L179-L208). The result has the old stage tip as a parent, so pushing it to stage/N is a fast-forward.
+- Prevention: to bring main into a stage, always merge the stage into main's tip, never main into the stage, and read the id map the tool prints before committing: ids at or below main's last id must not appear on the left. Until the tool refuses the wrong direction, check `git rev-parse --abbrev-ref HEAD` is the main-based branch first.
+- Related: L013, L179, L209
+- Evidence: stage/17 commit 776b2acb (main + stage/17); tools/release/lessons-merge.mjs
