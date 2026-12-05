@@ -294,11 +294,8 @@ namespace Sigilbound.Client
                 float frac = _bodies[i].H / Ui.H / (u.Boss ? (float)BattleLayout.BossWidth : 1f);
                 r.MinHero = Mathf.Min((float)r.MinHero, frac);
                 if (u.Ally) r.MinAlly = Mathf.Min((float)r.MinAlly, frac); else r.MinFoe = Mathf.Min((float)r.MinFoe, frac);
-                if (!edges) continue;
-                bool home = (v.transform.position - v.Home).sqrMagnitude < 0.01f;
-                bool at = LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax, !IsTitan);
-                if (at && home) { r.AtEdge++; pullFor++; }
             }
+            if (edges) pullFor = EdgeCount(cam, side);
             if (!edges) r.AtEdge = Layout.AtEdge;
             var vfx = Vfx.I;
             if (vfx != null)
@@ -315,15 +312,37 @@ namespace Sigilbound.Client
                 r.Orphans = vfx.Orphans(); r.NumbersOnBars = vfx.NumbersOnStillBars();
                 vfx.TopPx = hudBottom * s;
             }
-            Layout = r; LayoutSettled = settled;
-            // Back the camera off a little per frame until every unit standing at its spot is fully on screen (models loaded).
-            if ((settled || Time.time - _tGame0 > 4f) && pullFor > 0 && _pull < BattleLine.MaxPull && !_cinema)   // a model that never loads must not stop it (B9)
-            {
-                // The Titan's view backs off too (it never moved: candidate 2 logged pulled=0.00m with heroes at its sides).
-                _pull += (float)BattleLine.PullStep;
-                App.Arena.Reframe();
-            }
+            LayoutSettled = settled;
+            // Back the camera off until every unit standing at its spot is fully on screen (models loaded): step by step on
+            // this measuring frame, re-measuring each step, so the edge is cleared at once and atEdge reports what is left
+            // after the correction. It used to take one step per measure (4 a second) and record the count from before
+            // that step, so a real-bounds edge (a cape or weapon swinging past the side) showed for a second and the
+            // stage 16 candidate's shots caught it (atEdge=1 at pulled=0.36 m, 2000x923; 1.08 m, 1080x2520).
+            // The Titan's view backs off too (it never moved: candidate 2 logged pulled=0.00m with heroes at its sides).
+            if (edges && (settled || Time.time - _tGame0 > 4f) && !_cinema)   // a model that never loads must not stop it (B9)
+                for (int step = 0; pullFor > 0 && _pull < BattleLine.MaxPull && step < BattleLine.PullStepsPerMeasure; step++)
+                {
+                    _pull += (float)BattleLine.PullStep;
+                    App.Arena.Reframe();
+                    pullFor = EdgeCount(cam, side);
+                }
+            if (edges) r.AtEdge = pullFor;
+            Layout = r;
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
+        }
+
+        // Units standing at their spots whose drawn extent (renderer bounds, ring) touches the screen's sides or bottom.
+        int EdgeCount(Camera cam, Vector3 side)
+        {
+            int n = 0;
+            for (int i = 0; i < _barUnits.Count; i++)
+            {
+                var (u, v) = _barUnits[i];
+                if (u.Titan || v == null || v.Hero == null) continue;
+                bool home = (v.transform.position - v.Home).sqrMagnitude < 0.01f;
+                if (home && LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax, !IsTitan)) n++;
+            }
+            return n;
         }
 
         void DrawBar(Unit u, CharacterView v, Rect r, bool manual, bool target, Camera cam)

@@ -406,6 +406,9 @@ static class BattleLineTests
         check(bars.Contains("Ui.Safe.yMax, !IsTitan)") && bars.Contains("_pull += (float)BattleLine.PullStep;") && !bars.Contains("IsTitan ? 0 : BattleLine.PullStep")
               && bars.Contains("!Ui.Landscape));") && bars.Contains("r.Detail = sb.ToString();"),
               "candidate 2: the Titan's worm view counts its sides and top (not the waist crop) and backs off for them; portrait bars are compact; a bar on a body names the pair");
+        check(bars.Contains("step < BattleLine.PullStepsPerMeasure; step++)") && bars.Contains("if (edges) pullFor = EdgeCount(cam, side);") && bars.Contains("App.Arena.Reframe();") && bars.Contains("if (edges) r.AtEdge = pullFor;")
+              && BattleLine.PullStepsPerMeasure * BattleLine.PullStep >= BattleLine.MaxPull - 1e-9,
+            "stage 16 candidate: the camera steps back on the measuring frame until every unit at its spot is clear (re-measured each step, up to MaxPull), and atEdge counts what is left after it");
         var titanBody = new PlateBox(100, 300, 80, 700);
         check(LayoutRules.AtEdge(titanBody, 0, 1040, 923) && !LayoutRules.AtEdge(titanBody, 0, 1040, 923, false) && LayoutRules.AtEdge(new PlateBox(-5, 300, 80, 200), 0, 1040, 923, false),
               "edge rule: the bottom counts except in the Titan's worm view; the sides always count");

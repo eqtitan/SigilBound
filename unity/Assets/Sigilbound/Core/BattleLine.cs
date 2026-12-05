@@ -206,6 +206,7 @@ namespace Sigilbound.Core
             return new CamView { Eye = v.Eye + back * metres, Target = v.Target, Fov = v.Fov };
         }
         public const double PullStep = 0.12, MaxPull = 6;
+        public const int PullStepsPerMeasure = 50;   // the whole of MaxPull on one measuring frame if needed (stage 16 candidate: no edge shown while stepping)
 
         // ---------- Titan fights ----------
         // TitanEdge 0.9 and TitanReach (owner, build 715 review: Ulfgar's axe and cape ran off the left edge): the side check

@@ -1697,3 +1697,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a non-art stage that re-dates its entries will hit this. Either let the check pass when the newest entries name no hero (the tour then has nothing to measure, which is correct for a UI stage), or skip re-dating. Decide before the next non-art stage merges.
 - Related: L128, L013
 - Evidence: fix/beta-715-ui 8d2c6180 to 4b032d9a; unity/Tests~/TearCheckTests.cs line 121
+## L169 - The edge count was recorded before the camera's correction step, so a shot caught a hero at the edge
+- Status: solved
+- Systems: ui, runtime, qa
+- Symptom: stage 16 candidate 47496590634: SBLAYOUT battle-wide atEdge=1 BROKEN at pulled=0.36 m (2000x923) and matrix-battle-10-6-late atEdge=1 at 1.08 m (1080x2520). The shots right after it in the same fight showed atEdge=0 with a larger pull.
+- Cause: with real renderer bounds (L167) a cape or weapon swinging past the side starts an edge mid-fight. The camera stepped back 0.12 m once per measure (4 a second), and the report kept the count from before that step until the next measure, so the edge stayed on screen and in the report for up to a second per step.
+- Fix: on a measuring frame the camera steps back and re-measures until every unit at its spot is clear (up to MaxPull, PullStepsPerMeasure), and atEdge is the count after the correction (BattleController.Bars.cs EdgeCount). BattleLineTests checks the loop.
+- Prevention: a gate that measures a condition the game corrects must measure after the correction in the same frame, or it reports the transient. A per-frame correction that runs at the measuring rate leaves the fault visible for that long.
+- Related: L163, L166, L167
+- Evidence: run 47496590634 smoke log SBLAYOUT lines; Client/BattleController.Bars.cs Measure; fix/beta-715-ui
