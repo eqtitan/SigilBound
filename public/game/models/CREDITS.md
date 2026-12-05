@@ -100,7 +100,7 @@ reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same te
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
 
-Rebuild 2026-12-05 (hero pipeline route (b), regen worker A): Magister Fabian Orrery, Wynn Brightfeather (with his bow, quiver and falcon) and Azura Deepstar (with her star cape and spear; her skirt is built in code from a generated cloth swatch), previously kit heroes, regenerated
+Rebuild 2026-12-05 (hero pipeline route (b), regen worker A): Magister Fabian Orrery, Wynn Brightfeather (with his bow, quiver and falcon) and Azura Deepstar (with her star cape; her skirt is built in code from a generated cloth swatch, and her star spear and shoulder mantle are modelled in code, spear_azura.py and mantle_azura.py), previously kit heroes, regenerated
 to match his portrait: body and prop images made with Google's Gemini image model through fal.ai's hosted
 **`fal-ai/nano-banana`** endpoint (his own portrait as the reference), meshes from fal.ai `fal-ai/trellis` (MIT model),
 closed and re-baked by the P0 solidify step (`unity/Tools~/models/p0_part.mjs`, Blender). Images, cut-outs, prompts and

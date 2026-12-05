@@ -16,12 +16,18 @@ P="$(wp "$(cd "$1" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"; M=
 PY="${SB_BPY:-$HERE/bpyenv/Scripts/python.exe}"; [ -x "$PY" ] || PY="$HERE/bpyenv/bin/python"
 W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/final"
 ( cd "$M" && node p0_part.mjs "$P/azura_body_v2.glb" "$W/p0/azura_body_v2.glb" --hero azura --tris 11000 | grep '^P0' )
-( cd "$M" && node p0_part.mjs "$P/azura_spear.glb" "$W/p0/azura_spear.glb" --hero azura --tris 1500 --tex 512 | grep '^P0' )
+# the spear and the mantle are modelled (round-1 art review): TRELLIS made the spear head an axe blade 40% of its length
+# (spear_azura.py builds it to the spear concept; committed as azura_spear2.glb), and the cape had no front, no gold
+# border and no star clasp, so she read bare-shouldered (mantle_azura.py: a capelet round the shoulders, star clasp).
+# Both are closed solids by construction (P0 PASS, see 0, open 0), so no p0_part pass.
+cp "$P/azura_spear2.glb" "$W/p0/azura_spear.glb"
+"$PY" "$HERE/mantle_azura.py" -- "$W/p0/azura_mantle.glb" | grep '^\[mantle\]'
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/azura_body_v2.glb" azura "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero azura --clean "$W/prep/azura_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_azura_HD.glb" "$W/final" azura "$P/azura_cape.glb:back:chain" "$W/p0/azura_spear.glb:hand_r" \
-  --size azura_spear=1.6 --grip azura_spear=0.42 --tris azura_spear=1500 --hem 0.3 \
-  --skirt "$P/azura_skirt_swatch.png" --skirt-top 1.06 --skirt-hem 0.52 --skirt-gap 20 --skirt-tint 25,40,85 --skirt-trim 205,160,60 \
+  "$W/p0/azura_mantle.glb:mantle" --planar "azura_cape=$P/azura_cape_cut.png" --size azura_mantle=0.52 --tris azura_mantle=2000 \
+  --size azura_spear=1.45 --grip azura_spear=0.2 --tris azura_spear=1500 --hem 0.3 \
+  --skirt "$P/azura_skirt_swatch.png" --skirt-top 1.12 --skirt-hem 0.52 --skirt-gap 8 --skirt-tuck 0.008 --skirt-tint 15,24,60 --skirt-trim 205,160,60 \
   --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/final" | tail -1

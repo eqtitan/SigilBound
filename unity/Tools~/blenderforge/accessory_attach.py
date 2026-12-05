@@ -81,7 +81,7 @@ def args():
     ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
-    ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
+    ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-tuck", type=float, default=0.0, help="m: the top ring sits this far INSIDE the body (Azura: the top rim read as a shelf at the waist; 0 = 2.5 cm clear)"); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
@@ -487,6 +487,7 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for i in range(R + 1):
         t = i / R; z = z0 + (z1 - z0) * t
         rx, ryf, ryb = section(z); m = 0.025 + 0.05 * t   # clearance grows toward the hem (legs swing under it)
+        if a.skirt_tuck and i <= 2: m = (-a.skirt_tuck, 0.004, 0.016)[i]   # tucked top: hidden under the bodice, no shelf
         rx, ryf, ryb = max(rx + m, rx_prev), max(ryf + m, ryf_prev), max(ryb + m, ryb_prev)
         if i == R: rx, ryf, ryb = max(rx, rings[0][1] * 1.25), max(ryf, rings[0][2] * 1.25), max(ryb, rings[0][3] * 1.25)
         rx_prev, ryf_prev, ryb_prev = rx, ryf, ryb
@@ -656,11 +657,23 @@ def main():
                 # transparent pixels (outside the painted outline) take the nearest cape colour, so a sheet edge that
                 # reaches past the painting shows cloth, not the cut-out's background
                 import numpy as _np
-                from scipy import ndimage as _nd
                 arr = _np.asarray(pim).copy(); hole = arr[..., 3] < 128
                 if hole.any():
-                    idx = _nd.distance_transform_edt(hole, return_distances=False, return_indices=True)
-                    arr[..., :3] = arr[..., :3][idx[0], idx[1]]
+                    try:
+                        from scipy import ndimage as _nd
+                        idx = _nd.distance_transform_edt(hole, return_distances=False, return_indices=True)
+                        arr[..., :3] = arr[..., :3][idx[0], idx[1]]
+                    except ImportError:
+                        # a Blender Python without scipy (regen-a's bpyenv): grow the painted colour outward ring by ring
+                        known = ~hole; rgb = arr[..., :3].astype(_np.float32)
+                        while not known.all():
+                            acc = _np.zeros_like(rgb); cnt = _np.zeros(known.shape, _np.float32)
+                            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                                k = _np.roll(_np.roll(known, dy, 0), dx, 1); acc += _np.roll(_np.roll(rgb, dy, 0), dx, 1) * k[..., None]; cnt += k
+                            new = ~known & (cnt > 0)
+                            if not new.any(): break
+                            rgb[new] = acc[new] / cnt[new][:, None]; known |= new
+                        arr[..., :3] = rgb.astype(_np.uint8)
                 pim = Image.fromarray(arr[..., :3])
                 if key in a.planar_flip: pim = pim.transpose(Image.FLIP_LEFT_RIGHT)
                 atlas.paste(pim.resize((sw, sw), Image.LANCZOS), (sx0, sy0))
