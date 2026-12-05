@@ -1802,7 +1802,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001, L160
 - Evidence: this session on aaa/remodel-r1, aaa/remodel-programme and aaa/brega-shield (2026-12-04)
 
-## L181 - Short-legged heroes sink their feet: shared clips need a foot plant, not only the trunk clamp
+## L179 - Short-legged heroes sink their feet: shared clips need a foot plant, not only the trunk clamp
 - Status: open
 - Systems: rig-runtime, art-pipeline
 - Symptom: the owner saw Brega's feet not anchored to the ground on the hero page. Offline (tear_check skinning) the rest mesh stood 3.8 cm under the floor, standing clips 4-6 cm, and the kneels, lunges and the slump pushed a foot 20-37 cm through it.
