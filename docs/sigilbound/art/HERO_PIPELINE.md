@@ -175,6 +175,20 @@ One before/after sheet per batch, from the real build, goes to the lead with the
 list. The owner's GO lets the lead merge the batch in the next stage (release train). A hero at DONE has PASS in P1-P6
 and the owner's GO.
 
+## Regeneration queue (one list, so no hero is rebuilt twice)
+The `holder` column of `hero_pipeline_status.csv` is the single source of who holds which hero. Each session edits
+only its own rows. As of 2026-12-05:
+- **hero-solids** (this pipeline's owner): the P0 tools and the proof heroes odo, kharra and saskia; dunstan after
+  aaa/brega-shield merges.
+- **regen-a**: perpetua, benedict, obrecht, lazlo, vorgrim, corran, morvoren, nyssa, wystan (odd places of the
+  worst-first list).
+- **regen-b**: rook, hartwin, nell, wendel, brannoc, neve, aurex, gloam, jasper (even places).
+- **remodel-programme**: wenna, lune, the G1 gowns (aurelia, hilde, imogen, liora, lyra), the Titan, and any of its own
+  shipped remodels that fail the check (nettle, holt, barley, hask, pell, ysolde, wren, kettle, mira).
+- **Hands off until they merge:** marrow, fennick, astrid, caspian (aaa/remodel-r1), brega, dunstan (aaa/brega-shield),
+  vex (#112), maelis (animation session, until her stance has the owner's GO).
+- **must-fix-models** keeps hair and headwear on its hair-batch heroes; bodies follow this queue.
+
 ## Batches
 Work goes worst first, in batches of about six heroes (one independent review per hero and phase, one final sheet and
 one owner GO / NO-GO per batch). Heroes another session holds (the `holder` column) are left alone until that session
