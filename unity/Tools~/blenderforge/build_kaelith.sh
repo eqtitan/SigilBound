@@ -24,8 +24,9 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 ( cd "$M" && node p0_part.mjs "$P/kaelith_body.glb" "$W/p0/kaelith_body.glb" --hero kaelith --tris 19000 | grep '^P0' )
 ( cd "$M" && node p0_part.mjs "$P/kaelith_wings.glb" "$W/p0/kaelith_wings_whole.glb" --hero kaelith --tris 3000 --tex 1024 | grep '^P0' )
 "$PY" - "$W/p0/kaelith_wings_whole.glb" "$W/p0/kaelith_wings.glb" <<'PYEOF'
-import bpy, bmesh, sys
+import bpy, bmesh, sys, math
 src, dst = sys.argv[-2], sys.argv[-1]
+SWEEP = float(__import__('os').environ.get('KAELITH_WING_SWEEP', '20'))   # degrees
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src)
 ob = [o for o in bpy.data.objects if o.type == "MESH"][0]
 bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -49,6 +50,11 @@ for f in bm.faces:
     seen |= isl
     vs = {v for g in isl for v in g.verts}; cx = sum(v.co.x for v in vs) / len(vs)
     for v in vs: v.co.x += 0.005 if cx > 0 else -0.005
+    # sweep each wing back from its root (rotation about the vertical through the centre plane): flat in the body's
+    # plane, the wing chain's line from root (waist) to tip (above the shoulder) crossed the upper arm in the bind T-pose
+    # (PhysicsTests: sb_35_2 2.9 cm inside upperarm_l); swept back it clears the arms, as wings sit behind the shoulders
+    ang = math.radians(SWEEP) * (1 if cx > 0 else -1); ca, sa = math.cos(ang), math.sin(ang)
+    for v in vs: x, y = v.co.x, v.co.y; v.co.x, v.co.y = x * ca - y * sa, x * sa + y * ca
 bm.to_mesh(ob.data); bm.free()
 bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", export_image_format="AUTO"); print("[wings] split into two closed halves, 1 cm apart")
 PYEOF
