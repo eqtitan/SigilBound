@@ -41,7 +41,7 @@ static class CiWorkflowTests
         check(rc.Contains("always()") && rc.Contains("refs/heads/main") && rc.Contains("needs.publish-android.result") && rc.Contains("exit 1"),
             "ci workflow: release-check fails a main run that published no APK (L024)");
         string pa = Job("publish-android");
-        int up = pa.IndexOf("retry gh release upload unity-latest Sigilbound-Unity.apk", StringComparison.Ordinal), del = pa.IndexOf("delete-asset", StringComparison.Ordinal);
+        int up = pa.IndexOf("retry gh release upload unity-latest Sigilbound-Unity.apk", StringComparison.Ordinal), del = pa.IndexOf("delete-asset unity-latest", StringComparison.Ordinal);
         check(up > 0 && del > up, "ci workflow: publish-android uploads the new APK before removing the old versioned copy");
         check(!y.Contains("hashFiles('unity/Assets/**')") && build.All(j => Job(j).Contains("actions/cache/save@") && Job(j).Contains("refs/heads/main")),
             "ci workflow: the Unity Library cache is not keyed by every asset and is saved from main only");
@@ -51,6 +51,21 @@ static class CiWorkflowTests
             "ci workflow: models are prepared once (checks) and every build ships those exact bytes");
         check(Job("android").Contains("WARN=180000000") && Job("android").Contains("LIMIT=190000000"), "ci workflow: the APK step errors over 190 MB and warns over 180 MB (L080)");
         check(Job("linux-preview").Contains("-sbShotsPhone -sbMobileScale"), "ci workflow: the smoke tour has a phone pass at the phone UI scale (L083)");
+
+        // Rollback (owner decisions 2026-12-04, docs/sigilbound/studio/ROLLBACK.md; L153, L154).
+        int prev = pa.IndexOf("gh release download unity-latest", StringComparison.Ordinal);
+        check(prev > 0 && prev < up && pa.Contains("Sigilbound-Unity-previous.apk") && pa.Contains("unity-previous/Sigilbound-Unity-previous.apk"),
+            "ci workflow: publish-android keeps the APK testers had as unity-previous before replacing it, and the notes link both");
+        check(rc.Contains("refs/tags/$TAG") && rc.Contains("TAG: build-${{ github.run_number }}"),
+            "ci workflow: release-check tags a fully published run build-NNN (the auto-revert's lower bound)");
+        check(build.All(j => Regex.Matches(Job(j), "run: bash tools/ci/unity-build-why.sh").Count == 1 && Regex.Matches(Job(j), "game-ci/unity-builder@").Count == 2),
+            "ci workflow: android, linux-preview and windows retry their Unity build once on the licence seat flake or a Maven 429 (L153)");
+        check(Job("checks").Contains("inputs.task == 'checks-only'") && !Job("secrets").Contains("checks-only") && Job("checks").Contains("node --test tools/release/"),
+            "ci workflow: the checks-only task runs the checks with no Unity build; checks runs the release logic tests");
+        string rb = Path.Combine(repo, ".github", "workflows", "sigilbound-rollback.yml");
+        string rby = File.Exists(rb) ? File.ReadAllText(rb).Replace("\r\n", "\n") : "";
+        check(rby.Contains("workflows: [\"Sigilbound Unity\"]") && rby.Contains("schedule:") && rby.Contains("cancel-in-progress: false") && rby.Contains("tools/release/auto-revert.mjs"),
+            "ci workflow: the auto-revert runs after every Unity run and on a schedule, one at a time");
 
         // The tour pins the game tier, and its budget line names the game tier (L076).
         string shots = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
