@@ -38,6 +38,16 @@ namespace Sigilbound.Core
         public static string FileKey(string hero, string key) => string.IsNullOrEmpty(key) ? hero : hero + FileSep + key;
         // "ulfgar__silver" -> "ulfgar"; a plain hero id is returned as it is.
         public static string HeroOfFile(string fileKey) { int i = fileKey?.IndexOf(FileSep) ?? -1; return i > 0 ? fileKey.Substring(0, i) : fileKey; }
+        // Per-hero rig data (RigProfiles, SpringRigs, HeroAnim.HdOverrides) for a skin key: the skin's own entry when its
+        // shape needs one ("ulfgar__silver"), else the hero's ("ulfgar"). A skin adds rig data only where it differs.
+        public static bool Lookup<T>(IDictionary<string, T> table, string key, out T value)
+        {
+            value = default;
+            if (key == null || table == null) return false;
+            if (table.TryGetValue(key, out value)) return true;
+            string hero = HeroOfFile(key);
+            return hero != key && table.TryGetValue(hero, out value);
+        }
 
         // The skin shown for a hero: the saved choice when this build knows it, else null (the base look).
         public static SkinDef Chosen(SaveData s, string hero) =>
