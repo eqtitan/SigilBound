@@ -77,6 +77,8 @@ namespace Sigilbound.Core
         public readonly SQuat[] Local;       // output: local rotation per joint (relative to its parent)
         public readonly SpringRig Rig;
         bool _started; float _acc;
+        float _gf = 1f;                      // upright-gravity factor, eased (SpringRig.GravityFrom / GravityFull)
+        public float GravityFactor => _gf;
         public int Joints => _parent.Length;
         public int StepsTaken { get; private set; }
 
@@ -133,7 +135,17 @@ namespace Sigilbound.Core
 
         void Solve(SQuat[] anchorRot, SVec[] anchorPos, SCapsule[] caps, int nCaps, float dt, bool kinematic)
         {
-            float drag = Rig.Drag, stiff = Rig.Stiffness * dt, grav = Rig.Gravity * dt, jr = Rig.JointRadius;
+            float gf = 1f;
+            if (Rig.GravityFull > Rig.GravityFrom && _parent.Length > 0)
+            {   // how upright: the first chain root's height in holder space (GEAR_PHYSICS.md 2; the kit skeleton's cape root stands
+                // at 1.09-1.29 m and is under 1.0 m in every kneel, lunge and slump)
+                var h0 = anchorPos[_anchor[0]] + anchorRot[_anchor[0]].Rotate(_lpos[0]);
+                float u = Math.Max(0f, Math.Min(1f, (h0.Y - Rig.GravityFrom) / (Rig.GravityFull - Rig.GravityFrom)));
+                float target = u * u * (3f - 2f * u);
+                _gf = !_started || kinematic ? target : _gf + (target - _gf) * Math.Min(1f, dt * 8f);
+                gf = _gf;
+            }
+            float drag = Rig.Drag, stiff = Rig.Stiffness * dt, grav = Rig.Gravity * dt * gf, jr = Rig.JointRadius;
             float cosMax = Rig.MaxAngle > 0 ? (float)Math.Cos(Rig.MaxAngle * Math.PI / 180.0) : -2f;
             float band = Rig.FloorBand;
             for (int i = 0; i < _parent.Length; i++)
