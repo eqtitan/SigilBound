@@ -6,7 +6,9 @@
 //               the long Titan / cinematic / boss-lair ones stay compressed in memory. Vorbis 0.5.
 //   music_*.ogg  music loops: streamed from disk like the beds, Vorbis 0.45; the short
 //               victory sting (played as a one-shot over the music) stays compressed in memory.
-// All keep their stereo (forceToMono off): positional panning and the wide beds depend on it.
+// forceToMono stays off: the short one-shots (hits, armour, crits, swings, casts, statuses, deaths, UI) are mono
+// files since the 2026-12-04 combat pass (Tools~/audio/sfx_fix.py; the code pans them), the beds, music, stings
+// and the ultimate signatures (sfx_ult_*, compressed in memory like the Titan cues) keep their stereo.
 using System;
 using UnityEditor;
 using UnityEngine;
@@ -30,7 +32,8 @@ namespace Sigilbound.EditorTools
             var ai = assetImporter as AudioImporter;
             if (ai == null) return;
             bool longOne = file.StartsWith("sfx_titan_", StringComparison.Ordinal) || file.StartsWith("sfx_earthsplit", StringComparison.Ordinal) || file.StartsWith("sfx_meteor", StringComparison.Ordinal)
-                || file.StartsWith("sfx_lair_", StringComparison.Ordinal);   // lair set-pieces: long rings and halls
+                || file.StartsWith("sfx_lair_", StringComparison.Ordinal)   // lair set-pieces: long rings and halls
+                || file.StartsWith("sfx_ult_", StringComparison.Ordinal);   // ultimate signatures: 2.4-3.4 s stereo
             ai.forceToMono = false;
             // Every clip loads in the background (performance review #4): the short one-shots are decoded to PCM
             // on load, which used to stall the main thread for the whole set at start-up (Sound.Warm).

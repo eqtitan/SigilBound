@@ -12,6 +12,12 @@ change: A 10-pull plays only its best hero's fanfare, and the music steps back u
 new: Menus have their own soft sounds: buttons, Back, filter chips, and a gentle "no" when a button is greyed out.
 new: Rewards sound as big as they are, from a quest to the arena week; training, ranking up and the daily login each have their own.
 
+## 2026-12-04 | Cleaner battle sound
+fix: Hits, crits and armour no longer clang like pots and pans: the ringing metal is gone and nothing clips any more.
+change: Hammers and other heavy weapons now hit louder than daggers.
+change: Big moments stay clear: fewer identical sounds play at once, and a crit, a defeat or an ultimate is never cut off.
+new: Every ultimate has its own sound for its element (Flame, Tide, Gale, Light, Shadow), and the rest of the battle quietens under it.
+
 ## 2026-12-04 | Softer, richer scene sound
 change: Music and ambience are levelled and less harsh; the battle theme is no longer louder than everything else.
 new: Every land has its own ambience now: harbour creaks, singing glass, crystal caves, moors, fens and mountain wind.

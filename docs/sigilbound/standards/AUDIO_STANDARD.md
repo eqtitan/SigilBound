@@ -8,11 +8,11 @@ the final check for every sound.
 
 ## 1. Rules for every sound
 
-- **Measure what ships:** the decoded Ogg file, never the buffer before encoding (L165, L166 in #122).
+- **Measure what ships:** the decoded Ogg file, never the buffer before encoding (L165, L166).
 - **As played:** loudness per ITU-R BS.1770-4. A mono file counts +3 dB, because Unity plays it on both speakers
-  (`sfx_measure.read`, L165 in #119).
+  (`sfx_measure.read`, L171).
 - **Judge the mix, not just the file:** layers that start on the same sample add up. A new layer on every hit needs a mix
-  render (`sfx_render.py`) before it merges (L164 in #119).
+  render (`sfx_render.py`) before it merges (L170).
 - **Phone speaker:** check every clip through the phone model as well (`summon_clips.phone_speaker`: mono, nothing under
   about 400 Hz). Energy under 130 Hz spends loudness that a phone never plays.
 - **No clang band:** metal and bell layers keep 2-5 kHz at least 9 dB under the file, with no long tonal ring in that band.
@@ -48,6 +48,6 @@ the final check for every sound.
 
 ## 5. Size
 
-Budget APK audio by seconds x import quality, not source bytes (L166 in #122): Vorbis 0.5 for `sfx_*`, 0.45 for music,
+Budget APK audio by seconds x import quality, not source bytes (L166): Vorbis 0.5 for `sfx_*`, 0.45 for music,
 0.35 at 24 kHz for beds. The remaining audio plan asks for 4 MB in total (AUDIO_PLAN section 8), agreed with the
 "Performance, devices and APK budget" session before each merge.

@@ -80,7 +80,7 @@ def make(name):
         b = z(0.22)
         for i in range(2):
             n = int(0.1 * SR); t = np.arange(n) / SR
-            th = np.sin(2 * np.pi * 440 * t) * expd(n, 0.026) + 0.5 * np.sin(2 * np.pi * 660 * t) * expd(n, 0.014) + 0.4 * np.sin(2 * np.pi * 220 * t) * expd(n, 0.03)   # a phone plays 440-660 Hz, not 150 (L170)
+            th = np.sin(2 * np.pi * 440 * t) * expd(n, 0.026) + 0.5 * np.sin(2 * np.pi * 660 * t) * expd(n, 0.014) + 0.4 * np.sin(2 * np.pi * 220 * t) * expd(n, 0.03)   # a phone plays 440-660 Hz, not 150 (L173)
             place(b, th * (1, 0.8)[i], i * 0.085)
         return mono(filt(b, "low", 1800))
     if name == "ui_reward_s":
@@ -123,7 +123,7 @@ def make(name):
     raise KeyError(name)
 
 
-def as_played(x): return np.stack([x, x], 1)   # mono plays on both speakers (L165)
+def as_played(x): return np.stack([x, x], 1)   # mono plays on both speakers (L171)
 
 
 def level(name):
