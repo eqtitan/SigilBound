@@ -50,7 +50,7 @@ const FIXES = {
   ysabeau: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],   // helmets and a hat (Ottavia, Clemence, Ysabeau): the hair moves down under it and the hat rides down with it (owner)
   imogen: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   tindra: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
-  ysolde: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  // ysolde: left out of batch B - remodel wave 1 (#113) replaces her model, and the new one's hair already covers her head
   solenne: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   aelira: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, crown: false, ride: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],   // her halo and antler crown move down level with the hair (owner: objects above the head move equally); the horns stay
 };
