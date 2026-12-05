@@ -1,4 +1,4 @@
-"""Group audit of the image-to-3D heroes (PLAN step 159, BASE_BODY_PLAN section 9, lessons L164, L165).
+"""Group audit of the image-to-3D heroes (PLAN step 159, BASE_BODY_PLAN section 9, lessons L166, L167).
 
 For every heroes_hd/*_HD.glb carrying the rest_fit marker (the image-to-3D route), or the ids given, prints:
   stretch   share of triangles whose longest edge grows past 2x its bind length, mean of 12 time points per clip, for
@@ -6,8 +6,8 @@ For every heroes_hd/*_HD.glb carrying the rest_fit marker (the image-to-3D route
             offline, so heroes with runtime leg solvers (Corran, Tansy, Nyssa) can read high.
   gap       front-surface gap of the spine and neck joints: depth from each joint to the front of the body slab around
             it (97th percentile of z of the vertices within 3 cm in height and 6 cm sideways). Under 4 cm the joint sits
-            on the chest surface; negative means in front of the body (Benedict's fault, L164). Do NOT use the slab
-            centre: capes, shells and backpacks pull it backwards (L165).
+            on the chest surface; negative means in front of the body (Benedict's fault, L166). Do NOT use the slab
+            centre: capes, shells and backpacks pull it backwards (L167).
   pieces    loose islands (welded at 0.1 mm) and the share of triangles outside the biggest one.
   sharp     mean of each vertex's largest weight, and the share of vertices on one bone (> 0.98): high = blocky rig.
 Usage: python3 i3d_group_audit.py [id,id,...] [--json OUT]     (SB_HD=DIR reads another folder, e.g. a refit's output)

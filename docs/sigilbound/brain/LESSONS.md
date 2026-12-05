@@ -1651,7 +1651,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
 
-## L164 - Human base-body weights do not suit a hard-surface image-to-3D hero; centre the joints first
+## L166 - Human base-body weights do not suit a hard-surface image-to-3D hero; centre the joints first
 - Status: open
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: two independent Corran fixes (PR #32 on main: re-rig from the generated pose; closed PR #18: a hand and staff patch) both still showed loose boards, slivers and torn cloth, and the owner called both "horrible" (2026-12-01). Moving to the studio route (weights copied from the CC0 UBC base body fitted to the hero), the Benedict pilot (2026-12-02) stretched his rock golem about twice as much as his shipped rig (share of triangles > 2x their bind edge, 12 clips); sharpening the weights or keeping his own except where wrong was worse.
@@ -1661,32 +1661,32 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L065, L071, L072, L008, L039
 - Evidence: branch pilot/benedict-base-body (blenderforge/base_body_weights.py, i3d_refit FITS.benedict, piece_fix benedict); closed PR #18; PR #32; real build 46532156283; matched sheets sent to the owner 2026-12-01 and 2026-12-02
 
-## L165 - A slab-centre depth check reads capes, shells and backpacks as joints off the body
+## L167 - A slab-centre depth check reads capes, shells and backpacks as joints off the body
 - Status: solved
 - Systems: hero-models, character-td
 - Symptom: sorting the 40 image-to-3D heroes (2026-12-04), joint depth measured as the midpoint of the vertices around each spine joint put Wenna's spine 45 cm off and Wystan's, Barley's and Holt's 25-35 cm off; their side sheets showed joints inside the body.
 - Cause: the slab around a spine joint includes everything at that height: a turtle shell, a fur cape or a backpack stretches the slab backwards, so its centre moves behind the body. The midpoint measures the outfit, not the trunk.
 - Fix: measure the gap from the joint to the FRONT surface of the slab (97th percentile of depth within 3 cm in height and 6 cm sideways); under 4 cm the joint is on the chest, negative means in front of the body. `blenderforge/i3d_group_audit.py` (gap column). It found Aurex (-30 cm), Brega (-14), Neve (-9) and Wystan (-2), all confirmed on side sheets with joints drawn.
 - Prevention: check any automatic body measure against a side sheet with the joints drawn before ranking heroes by it. Joint-to-nearest-vertex distance is also misleading (a thigh inside a thick skirt is far from every surface without floating); use it only where a sheet confirms.
-- Related: L164, L065, L008
+- Related: L166, L065, L008
 - Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 9; blenderforge/i3d_group_audit.py
 
-## L166 - Image-to-3D spines sit in front of the body; recentring helps blocky rigs, not blended ones
+## L179 - Image-to-3D spines sit in front of the body; recentring helps blocky rigs, not blended ones
 - Status: solved
 - Systems: hero-models, character-td
-- Symptom: the group audit (L165) found 12 image-to-3D heroes with a pelvis, spine or neck joint on or in front of the chest; side sheets showed Aurex's, Brega's and Odo's trunk joints floating 15-30 cm in front of the body, Wystan's whole chain on his front surface. Every bend pivots about the skin.
+- Symptom: the group audit (L167) found 12 image-to-3D heroes with a pelvis, spine or neck joint on or in front of the chest; side sheets showed Aurex's, Brega's and Odo's trunk joints floating 15-30 cm in front of the body, Wystan's whole chain on his front surface. Every bend pivots about the skin.
 - Cause: i3d_rig places the trunk landmarks from the front view; their depth is guessed, and on a deep body (armour, belly, coat) it lands on the front surface. rig_audit checks only the mid-line in x.
 - Fix: `i3d_refit.mjs recentre:HERO` (RECENTRE table, new `pinOthers`: unlisted joints stay put) moves only the trunk joints' depth to the middle of the first solid stretch rays along z meet (scratchpad rc/ray.py; median of 15 rays, 6 cm minimum thickness skips capes and beards). Shipped on Benedict and Brega (torn area -41% / -36%); no visible gain on six soft heroes, worse on two neck-only moves (Talvo, Corran), so not shipped there. Body colliders re-measured (physics_classify) and tear_baseline lowered for both.
 - Prevention: measure joint depth (i3d_group_audit gap column) for every new image-to-3D hero; recentre before any weight work on a hard-surface hero; on blended (soft) rigs expect little and judge on matched frames. Rays fail on open shells (Lune's robe, Wystan's coat): fall back to loop sections and look. Re-measure body colliders after moving trunk joints (their radii are measured from the joints).
-- Related: L164, L165, L065, L008, L039
+- Related: L166, L167, L065, L008, L039
 - Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 10; i3d_refit.mjs RECENTRE; tear_baseline.txt benedict/brega lines
 
-## L167 - A soft image-to-3D hero needs its spine recentred AND its chest off the arm bones; the all-triangle stretch share hid the gain
+## L180 - A soft image-to-3D hero needs its spine recentred AND its chest off the arm bones; the all-triangle stretch share hid the gain
 - Status: solved
 - Systems: hero-models, character-td, art-pipeline
-- Symptom: Wystan (owl scholar, worst stretch of the 40) shredded his coat back in Jog, Hit_Kneel and Death01. Each single fix failed: recentring his trunk alone gained little (L166); moving his chest and back off his upper arms alone moved the Jog tear up to his shoulder blades; putting his coat on the pelvis kept the back whole but tore it where TRELLIS fused it to the trousers. The stretch share over all triangles (i3d_group_audit, the scratch heat map) also scored the coat fix 50% worse while the frames showed the back intact.
+- Symptom: Wystan (owl scholar, worst stretch of the 40) shredded his coat back in Jog, Hit_Kneel and Death01. Each single fix failed: recentring his trunk alone gained little (L179); moving his chest and back off his upper arms alone moved the Jog tear up to his shoulder blades; putting his coat on the pelvis kept the back whole but tore it where TRELLIS fused it to the trousers. The stretch share over all triangles (i3d_group_audit, the scratch heat map) also scored the coat fix 50% worse while the frames showed the back intact.
 - Cause: bone heat gave his upper arms most of the chest and back and the Head his mantle down to mid-back; his spine sat on the chest, 30 cm in front of the arm pivots, so any blend between spine and arm tore when the arms swung. The all-triangle share counts hidden inner layers (trousers under the coat), so it does not say what the player sees.
 - Fix: both together: `i3d_refit.mjs recentre:wystan` (spine to the body's middle) then `blenderforge/i3d_soft.py` (designed trunk weights: chest, back and mantle to the spine chain graded by height, smooth ramp to the arm weights 12-36 cm sideways; hand and forearm vertices kept, his staff strip is one). Visible tear from the battle cameras 4.81% -> 2.99%, every clip better, 1 of 624 views worse by over a point; tear_check area -18%. Coat weights rejected.
-- Prevention: on a soft hero check joint depth first (L166); judge weight changes on VISIBLE tear (`blenderforge/visible_tear.py HERO OLD NEW --sheet`: share of the hero's on-screen pixels on >3x stretched faces from the battle cameras, both sides, front and back) and then on matched frames of the most improved and most worsened views, never on the all-triangle share alone; never touch the vertices of a hand-owned strip that reads as a prop.
-- Related: L166, L165, L164, L018, L099, L008
+- Prevention: on a soft hero check joint depth first (L179); judge weight changes on VISIBLE tear (`blenderforge/visible_tear.py HERO OLD NEW --sheet`: share of the hero's on-screen pixels on >3x stretched faces from the battle cameras, both sides, front and back) and then on matched frames of the most improved and most worsened views, never on the all-triangle share alone; never touch the vertices of a hand-owned strip that reads as a prop.
+- Related: L179, L167, L166, L018, L099, L008
 - Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 11, docs/sigilbound/art/soft_pilot/*.jpg; blenderforge/i3d_soft.py SOFT["wystan"]; i3d_refit.mjs RECENTRE wystan

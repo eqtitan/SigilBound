@@ -1,4 +1,4 @@
-"""Visible tear: before/after compare of a hero GLB as the player sees it (PLAN step 159, BASE_BODY_PLAN section 11, L167).
+"""Visible tear: before/after compare of a hero GLB as the player sees it (PLAN step 159, BASE_BODY_PLAN section 11, L180).
 
 For every clip the hero plays (clipcheck.txt) at 8 times, poses both GLBs (each with its own skeleton), paints the faces
 whose longest edge grew past 3x its bind length, z-buffers them from six cameras (battle -70/+70 at elevation 33, front,

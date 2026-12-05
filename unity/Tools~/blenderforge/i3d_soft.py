@@ -1,4 +1,4 @@
-"""Soft re-weight of an image-to-3D hero's trunk and coat (PLAN step 159 step 2, BASE_BODY_PLAN section 11, L167).
+"""Soft re-weight of an image-to-3D hero's trunk and coat (PLAN step 159 step 2, BASE_BODY_PLAN section 11, L180).
 
 TRELLIS heroes were weighted by bone heat on a fused soup: the upper arms took the chest and back, the thighs split a long
 coat down the middle and the Head took a mantle down to the waist (Wystan). This replaces those weights with designed
@@ -6,13 +6,13 @@ ones, blended in by smooth ramps (no hard edges, L099):
   trunk   vertices inside the torso (|x| < x0, ramping out to x1, between y0 and y1 with ramps; optional "front" z ramp)
           go to the spine chain, graded by height between the joints (pelvis .. neck_01). This also takes the Head-owned
           mantle below y1. Recentre the trunk joints FIRST (i3d_refit.mjs recentre:HERO): with the spine on the chest and
-          the arm pivots deep in the body, trunk weights only move the tear to the shoulder blades (L167).
+          the arm pivots deep in the body, trunk weights only move the tear to the shoulder blades (L180).
   coat    (tried on Wystan, not used) vertices below the belt and farther than d0..d1 from both leg axes go to the pelvis
           at the belt, blending to the thighs (split left/right by x) at the hem; optional "back" / "xmax" ramps.
   keep    bone-name parts whose dominant vertices are never touched (hands, forearms: Wystan's staff strip).
 Weights keep 4 influences, renormalised; untouched vertices keep their own. Judge on VISIBLE tear from the battle
 cameras, not the stretch share of all triangles: the share counted hidden inner layers and called the coat fix worse
-while the frames showed the back whole (L167). Run tear_check / i3d_group_audit before and after.
+while the frames showed the back whole (L180). Run tear_check / i3d_group_audit before and after.
 Usage: python3 i3d_soft.py SRC.glb DST.glb HERO     (Wystan: refit recentre:wystan -> compress-hd -> this)
 """
 import os, sys
