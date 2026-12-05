@@ -51,7 +51,8 @@ A join is **hidden by overlap** (the piece tucks under hair, a collar or a plate
   shows above or behind the ears, at the sides or at the back unless the design says bald, shaved, hooded, hatted or
   helmed. A painted band on the scalp is not hair: the hair mass comes down to the line (hair_cap.mjs + hair_cap.json for
   kit heroes; the hairline paint is limited to the scalp). **[audit: `blenderforge/scalp_check.py` - bare share of the
-  skull zone in the side and back views, flag over 12%; look at its sheet before acting (L008)]**
+  skull zone in the side and back views, flag over 20% (the owner-approved look, Morwenna v6 and hair batch A, reads
+  11-18%; the round-the-ear zones are reported, not flagged); look at its sheet before acting (L008)]**
 
 ## 5. Level of detail and budgets
 
