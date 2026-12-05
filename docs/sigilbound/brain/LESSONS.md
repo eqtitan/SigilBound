@@ -1809,5 +1809,15 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: Gradle downloads the Android build tools' own dependencies from Maven Central on every build (nothing is kept between runs: Gradle runs inside the game-ci container), and Maven Central rate-limits GitHub's shared runner addresses in bursts longer than the retry's 3-minute wait (L153's retry assumed a short blip). More runs a day made the bursts more likely.
 - Fix: Editor/AndroidMavenMirror.cs (IPostGenerateGradleAndroidProject) puts Google's public mirror of Maven Central (Editor/GradleMirror.cs Url) first in every repositories block of the generated Gradle project, for the tester APK and the store bundle. What the mirror does not have (the Android Gradle plugin, Unity's artifacts) falls through to google() and mavenCentral() as before. The retry stays as the second line of defence.
 - Prevention: GradleMirrorTests (the mirror is first in both settings.gradle blocks, nothing else changes, a second pass is a no-op, the hook covers both builds); the build log says "Maven Central mirror first in N repositories blocks". A retry only helps against a blip: when a download flake repeats inside the retry, remove the dependency on that host.
-- Related: L153, L024
+- Related: L153, L024, L180
 - Evidence: runs 47503583797 and 47513203114 (android job logs); the mirror served the failing files (HTTP 200, 2026-12-05); Editor/GradleMirror.cs
+
+## L180 - il2cpp crashed with a segmentation fault in one APK build and not in the next
+- Status: open
+- Systems: ci, build-pipeline
+- Symptom: run 47522245537 (build-apk on ci/gradle-mirror c4d9a876) failed in "Build the APK": `il2cpp --convert-to-cpp` ended with "Segmentation fault (core dumped)" (exit 139), Unity reported "Build Finished, Result: Failure." and tools/ci/unity-build-why.sh failed it as a real error (BuildScript wrote build-errors.txt), so no retry ran. Main's build of the same base (run 47519812099) and every other android job that hour passed. The next build of the branch (run 47523571848) passed too, after the new helper had moved from Core to Editor.
+- Cause: unknown. Two candidates: (1) the new Core file (Core/GradleMirror.cs: a static Regex and a lambda in Regex.Replace) went through il2cpp, and the move to Editor took it out of the player; (2) a one-off il2cpp crash on the runner (memory, or the restored Library's Bee cache: the run restored a 5-day-old Library, L164). The move changed both the code and the timing, so the passing build does not tell them apart.
+- Fix: none yet. The helper stays in Editor (build tooling has no reason to ship in the game).
+- Prevention: if il2cpp crashes again, keep the run's log, note which Core files changed and whether the Library was restored, and re-run that exact commit once before changing code: a crash on the same commit points at the code, a pass points at the runner. Consider a retry for exit 139 in unity-build-why.sh only after a second sighting on unchanged code.
+- Related: L179, L164, L153
+- Evidence: runs 47522245537 (crash, android job log "Segmentation fault" x2, exit 139) and 47523571848 (pass); PR #178
