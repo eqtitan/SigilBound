@@ -44,6 +44,15 @@ const FIXES = {
   liora: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   seraphine: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
   ondessa: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  // hair batch B (owner approved batch A, 2026-12-04): the same move; rings: a circlet or band on the hair rides with it
+  ottavia: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  clemence: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  ysabeau: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, shellAboveOffset: 0.0, hangBelow: 0.08, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],   // helmets and a hat (Ottavia, Clemence, Ysabeau): the hat stays, the hair moves down under it (as Hettie)
+  imogen: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  tindra: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  ysolde: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  solenne: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, rings: true, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],
+  aelira: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, crown: false, dyBack: 0.065, dyFront: 0.025, scaleXZ: 1.06 } }],   // her halo and antler crown float level between the horns: only the hair moves
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -114,8 +123,11 @@ for (const op of FIXES[hero]) {
     const scalp = [...headTris].sort((a, b) => b[1] - a[1])[0][0];
     // the hair also hangs down past the scalp top (a halo or crown floating above the head does not)
     let stop = -9; for (const i of verts.get(scalp)) stop = Math.max(stop, pos(i)[1]);
-    const hangs = (c) => [...verts.get(c)].some((i) => pos(i)[1] < stop - 0.03);
-    const cand = [...above].filter(([c]) => c !== scalp).sort((a, b) => b[1] - a[1]);
+    const hangs = (c) => [...verts.get(c)].some((i) => pos(i)[1] < stop - (o.hangBelow ?? 0.03));   // hangBelow 0.08 under a helmet: the helmet dips 4-5 cm, the hair 10
+    // under a hat (hangBelow set) the hair also fits inside the scalp's footprint (a plume trails 26 cm back, Ottavia)
+    let sb = [9, 9, -9, -9]; for (const i of verts.get(scalp)) { const p = pos(i); sb = [Math.min(sb[0], p[0]), Math.min(sb[1], p[2]), Math.max(sb[2], p[0]), Math.max(sb[3], p[2])]; }
+    const fits = (c) => o.hangBelow === undefined || [...verts.get(c)].every((i) => { const p = pos(i); return p[0] > sb[0] - 0.02 && p[0] < sb[2] + 0.02 && p[2] > sb[1] - 0.03 && p[2] < sb[3] + 0.03; });
+    const cand = [...above].filter(([c]) => c !== scalp && fits(c)).sort((a, b) => b[1] - a[1]);
     const shell = (cand.find(([c]) => hangs(c)) || cand[0])[0];
     const move = [shell];
     let cx = 0, cz = 0, n = 0; for (const i of verts.get(scalp)) { const p = pos(i); cx += p[0]; cz += p[2]; n++; } cx /= n; cz /= n;
@@ -124,7 +136,7 @@ for (const op of FIXES[hero]) {
     const rings = (vs) => { if (o.ringMinY === undefined) return false; let x0 = 9, x1 = -9, z0 = 9, z1 = -9;
       for (const i of vs) { const p = pos(i); if (p[1] < o.ringMinY) return false; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
       return x0 < cx - 0.025 && x1 > cx + 0.025 && z0 < cz - 0.025 && z1 > cz + 0.025; };
-    for (const [c, vs] of verts) if (c !== scalp && c !== shell && ([...vs].every((i) => pos(i)[1] > o.crownMinY) || rings(vs))) move.push(c);
+    for (const [c, vs] of verts) if (!o.hangBelow && o.crown !== false && c !== scalp && c !== shell && ([...vs].every((i) => pos(i)[1] > o.crownMinY) || rings(vs))) move.push(c);
     // the stars and gems set on a circlet: islands inside the moved circlet's box (1 cm margin) ride with it
     const ringSet = new Set(move.slice(1).filter((c) => rings(verts.get(c))));
     for (const r of [...ringSet]) {

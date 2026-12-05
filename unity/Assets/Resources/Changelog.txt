@@ -10,6 +10,7 @@ fix: Ulfgar wears slate-blue plate and a storm-blue cape, as in his portrait, in
 fix: Ulfgar's cape hangs clear of his back armour instead of passing into it.
 fix: Morwenna's hair sits properly on her head, down round her ears and the back of her neck, instead of perched too high.
 fix: Clover, Orla, Hettie, Lyra, Selene, Isla, Liora, Seraphine and Ondessa wear their hair properly on their heads too, with Lyra's, Selene's and Isla's circlets on the brow.
+fix: Ottavia, Clemence, Ysabeau, Imogen, Tindra, Ysolde, Solenne and Aelira wear their hair properly on their heads too, tucked under their hats and helmets where they wear one.
 
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.
