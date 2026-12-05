@@ -135,6 +135,8 @@ static partial class RetentionTests
             "tours: SBFRAME reports the counts read before the reset, and a menu screen with the skin on that measured no frame is BROKEN (QA r3 N6)");
         check(cal.Contains("Skin.FrameReach(r, \"card\").Out") && cal.Contains("UiLayout.LabelRoom(L.Claim, false) - 8") && cal.Contains("if (pin) ScrollFade(view, _calendarScroll.y"),
             "calendar: the hero panel's frame stays on screen, the claimed label is measured in the button's own room, a pinned page shows it scrolls (QA r3 N3 N5 N7)");
+        check(shots.Contains("yield return CodexShot(n => Shot(\"phone-\" + n));") && shots.Contains("yield return CodexShot(n => Snap(n));") && shots.Contains("G.S.best[key] = new BestTime") && shots.Contains("foreach (var key in addedBest) G.S.best.Remove(key);"),
+            "tours: the phone tour and every matrix shape shoot the Codex, and the Orchard shots carry best times on the open grove (UI batch 1: neither was ever drawn)");
         check(skin.Contains("var e = Snap(n);") && skin.Split("var e = Snap(n);").Length == 3 && !skin.Contains("ScreenToGUIPoint(") && skin.Contains("PixelSnap.Snap("),
             "skin: both 9-slice painters put the pieces' edges on whole pixels with the forward transform only (no ScreenToGUIPoint round trip: L178)");
         check(shots.Contains("FrameLine(\"matrix-\" + name, true)") && Src("../../../../.github/workflows/sigilbound-unity.yml".Replace("/", Path.DirectorySeparatorChar.ToString())).Contains("'^SBFRAME .*BROKEN'"),
