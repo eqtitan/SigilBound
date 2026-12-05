@@ -352,12 +352,12 @@ namespace Sigilbound.Client
             go.transform.localPosition = at; go.transform.localRotation = Quaternion.Euler(-90, 0, 0);
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main; main.loop = true; main.playOnAwake = false; main.prewarm = true; main.maxParticles = 40; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var main = ps.main; main.loop = true; main.playOnAwake = false; main.prewarm = true; main.maxParticles = 70; main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 4.2f); main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1.3f); main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.78f, 0.74f, 0.72f, 0.32f), new Color(0.9f, 0.86f, 0.82f, 0.22f));
+            main.startSize = new ParticleSystem.MinMaxCurve(1.2f, 2.0f);   // reviewer: the plumes could not be found main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.85f, 0.8f, 0.78f, 0.55f), new Color(0.95f, 0.9f, 0.86f, 0.42f));
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 12; sh.radius = 0.25f;
-            var em = ps.emission; em.rateOverTime = tier == 0 ? 2.5f : 5f;
+            var em = ps.emission; em.rateOverTime = tier == 0 ? 4f : 8f;
             var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World; vel.x = new ParticleSystem.MinMaxCurve(0.25f); vel.y = new ParticleSystem.MinMaxCurve(0f); vel.z = new ParticleSystem.MinMaxCurve(0.1f);
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.8f, 1, 2.6f));
             var col = ps.colorOverLifetime; col.enabled = true;

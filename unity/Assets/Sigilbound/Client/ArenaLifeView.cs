@@ -144,7 +144,8 @@ namespace Sigilbound.Client
                     var m = Materials.Lit(s.Kind == CritterKind.Gull ? new Color(0.9f, 0.9f, 0.88f) : new Color(0.56f, 0.45f, 0.33f), 0, 0.1f);   // a tawny hawk: the dark brown read as black specks in the Stormcrown fog (build 47486805770)
                     float k = s.Kind == CritterKind.Gull ? 1f : 1.6f;
                     Part(go.transform, Ico(), m, Vector3.zero, new Vector3(0.09f, 0.08f, 0.26f) * k);
-                    c.Parts = new[] { Part(go.transform, Wing(), m, new Vector3(0.05f, 0, 0) * k, new Vector3(0.5f, 1, 0.45f) * k), Part(go.transform, Wing(), m, new Vector3(-0.05f, 0, 0) * k, new Vector3(-0.5f, 1, 0.45f) * k) };
+                    var wm = s.Kind == CritterKind.Gull ? Materials.Lit(new Color(0.62f, 0.66f, 0.7f), 0, 0.1f) : m;   // grey-backed gull wings (white read as a flat paper cross)
+                    c.Parts = new[] { Part(go.transform, Wing(), wm, new Vector3(0.05f, 0, 0) * k, new Vector3(0.5f, 1, 0.45f) * k), Part(go.transform, Wing(), wm, new Vector3(-0.05f, 0, 0) * k, new Vector3(-0.5f, 1, 0.45f) * k) };
                     break;
                 }
                 case CritterKind.Butterfly:
@@ -156,10 +157,15 @@ namespace Sigilbound.Client
                 }
                 case CritterKind.Crab:
                 {
-                    var m = Materials.Lit(new Color(0.72f, 0.3f, 0.16f), 0, 0.3f);
-                    Part(go.transform, Ico(), m, new Vector3(0, 0.05f, 0), new Vector3(0.13f, 0.05f, 0.09f));
-                    Part(go.transform, Ico(), m, new Vector3(0.1f, 0.05f, 0.08f), Vector3.one * 0.035f);
-                    Part(go.transform, Ico(), m, new Vector3(-0.1f, 0.05f, 0.08f), Vector3.one * 0.035f);
+                    // a crab you can tell from a leaf: a darker shell, two raised claws on arms, three legs a side
+                    var m = Materials.Lit(new Color(0.78f, 0.32f, 0.16f), 0, 0.3f); var shell = Materials.Lit(new Color(0.5f, 0.17f, 0.08f), 0, 0.35f);
+                    Part(go.transform, Ico(), shell, new Vector3(0, 0.06f, 0), new Vector3(0.13f, 0.05f, 0.1f));
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        Part(go.transform, Ico(), m, new Vector3(0.09f * sd, 0.09f, 0.1f), new Vector3(0.025f, 0.05f, 0.025f));       // arm
+                        Part(go.transform, Ico(), m, new Vector3(0.1f * sd, 0.14f, 0.12f), new Vector3(0.045f, 0.035f, 0.03f));      // claw
+                        for (int l = 0; l < 3; l++) Part(go.transform, Ico(), m, new Vector3(0.15f * sd, 0.03f, -0.04f + l * 0.045f), new Vector3(0.06f, 0.01f, 0.01f));   // legs
+                    }
                     break;
                 }
                 case CritterKind.Frog:

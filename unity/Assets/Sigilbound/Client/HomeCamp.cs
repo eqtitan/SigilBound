@@ -107,12 +107,13 @@ namespace Sigilbound.Client
             var main = ps.main; main.loop = true; main.playOnAwake = false; main.maxParticles = 80; main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.8f); main.startSpeed = new ParticleSystem.MinMaxCurve(0.7f * k, 1.3f * k);
             main.startSize = new ParticleSystem.MinMaxCurve(0.25f * k, 0.5f * k); main.gravityModifier = -0.25f;
-            var c = new Color(1f, 0.5f, 0.16f, 0.85f);
-            main.startColor = new ParticleSystem.MinMaxGradient(c, Color.Lerp(c, Color.white, 0.35f));
+            // reviewer, build 47520016278: additive soft dots in a white-ish colour summed to a flat pale blob; orange-red tongues now
+            var c = new Color(1f, 0.42f, 0.1f, 0.6f);
+            main.startColor = new ParticleSystem.MinMaxGradient(c, new Color(1f, 0.62f, 0.2f, 0.6f));
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 8; sh.radius = 0.18f * k;
             var em = ps.emission; em.rateOverTime = (tier == 0 ? 10 : 22) * k;
             var col = ps.colorOverLifetime; col.enabled = true;
-            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(1f, 0.6f, 0.4f), 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.12f), new GradientAlphaKey(0.7f, 0.6f), new GradientAlphaKey(0, 1) });
+            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.85f, 0.45f), 0), new GradientColorKey(new Color(1f, 0.45f, 0.12f), 0.45f), new GradientColorKey(new Color(0.8f, 0.18f, 0.05f), 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.12f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0, 1) });
             col.color = g;
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1f, 1, 0.35f));
             var r = go.GetComponent<ParticleSystemRenderer>();
@@ -121,7 +122,19 @@ namespace Sigilbound.Client
             mat.mainTexture = Scenery.MoteTex(false);
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", mat.mainTexture);
             r.sharedMaterial = mat;
+            r.renderMode = ParticleSystemRenderMode.Stretch; r.lengthScale = 2.2f; r.velocityScale = 0.08f;   // tongues, not dots
             ps.Play();
+            // sparks rising off the fire
+            var sp = new GameObject("CampSparks"); sp.transform.SetParent(go.transform, false);
+            var ss = sp.AddComponent<ParticleSystem>(); ss.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var sm = ss.main; sm.loop = true; sm.playOnAwake = false; sm.maxParticles = 30; sm.simulationSpace = ParticleSystemSimulationSpace.World;
+            sm.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.6f); sm.startSpeed = new ParticleSystem.MinMaxCurve(0.8f * k, 1.8f * k);
+            sm.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.05f); sm.startColor = new Color(1f, 0.7f, 0.3f, 1f);
+            var ssh = ss.shape; ssh.shapeType = ParticleSystemShapeType.Cone; ssh.angle = 18; ssh.radius = 0.2f * k;
+            var sem = ss.emission; sem.rateOverTime = (tier == 0 ? 3 : 7) * k;
+            var snz = ss.noise; snz.enabled = true; snz.strength = 0.35f; snz.frequency = 1.2f;
+            var sr = sp.GetComponent<ParticleSystemRenderer>(); sr.sharedMaterial = mat;
+            ss.Play();
         }
     }
 }
