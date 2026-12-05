@@ -128,7 +128,7 @@ matters.
 
 1. `cd unity/Tools~/models && node prepare-models.mjs`, then `cd unity/Tests~ && dotnet run -c Release`: the
    "Layout standard" section runs every rule at every shape.
-2. One real build (workflow_dispatch on the branch, once: L005), then open `sigilbound-unity-smoke/matrix/<shape>/` and
+2. One real build (workflow_dispatch on the branch, once: L005), then open the `sigilbound-unity-matrix` artifact's `matrix/<shape>/` (its own job since L221) and
    look at every frame, with its `shots.log` (`SBMATRIX`, `SBFIT`, `SBPLATES`, `SBFLASH`); battles also in
    `sigilbound-unity-smoke/layout/` (`SBLAYOUT`).
 3. Compare the owner's shape (`phone-s26-land`, 2000x923) with the owner's screenshot when one exists.

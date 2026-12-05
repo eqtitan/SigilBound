@@ -141,6 +141,20 @@ static class CiWorkflowTests
             "ci workflow: android, linux-preview and windows retry their Unity build once on the licence seat flake or a Maven 429 (L153)");
         check(Job("checks").Contains("inputs.task == 'checks-only'") && !Job("secrets").Contains("checks-only") && Job("checks").Contains("node --test tools/release/"),
             "ci workflow: the checks-only task runs the checks with no Unity build; checks runs the release logic tests");
+        check(Regex.IsMatch(y, @"\n  pull_request:\n(    #[^\n]*\n)*    paths: \[[^\]\n]*""tools/\*\*""[^\]\n]*""docs/sigilbound/brain/\*\*""[^\]\n]*""\.gitattributes""\]"),
+            "ci workflow: a PR that touches only tools/, the brain or the merge rules still gets a checks run");
+        // The display matrix runs as its own job beside the smoke tour (L221), and still holds the publish.
+        string dm = Job("display-matrix");
+        check(dm.Contains("-sbShotsMatrix=\"$name\"") && !lp.Contains("-sbShotsMatrix") && Regex.IsMatch(dm, @"\n    needs: \[checks, secrets, android\]\n") && !Regex.IsMatch(dm, @"\n    needs: [^\n]*linux-preview"),
+            "ci workflow: the display matrix is its own job that starts with linux-preview, not after it");
+        check(lp.IndexOf("name: sigilbound-linux-preview", StringComparison.Ordinal) is int handOver && handOver > 0 && handOver < lp.IndexOf("name: Smoke tour", StringComparison.Ordinal)
+            && dm.Contains("name: sigilbound-linux-preview") && dm.Contains("select(.name == \"linux-preview\") | .status") && dm.Contains("actions: read"),
+            "ci workflow: linux-preview hands its build over before the smoke tour; display-matrix waits for it and stops if linux-preview ended without one");
+        check(Regex.IsMatch(pa, @"\n    needs: \[[^\]\n]*display-matrix") && Regex.IsMatch(pa, @"\n    if: [^\n]*needs\.display-matrix\.outputs\.layout == 'passed'")
+            && Regex.IsMatch(win, @"\n    needs: \[[^\]\n]*display-matrix") && win.Contains("needs.display-matrix.outputs.layout == 'passed'") && !y.Contains("linux-preview.outputs.layout"),
+            "ci workflow: publish-android and the Windows publish wait for the display matrix's layout gate");
+        check(dm.Contains("'^SBLAYOUT .* inProgress=True .*BROKEN'") && dm.Contains("'^SBOVER '") && dm.Contains("name: sigilbound-unity-matrix") && !dm.Contains("game-ci/unity-builder"),
+            "ci workflow: the display matrix fails on a broken battle layout or a shot over budget, uploads its own artifact and uses no Unity licence");
         string rb = Path.Combine(repo, ".github", "workflows", "sigilbound-rollback.yml");
         string rby = File.Exists(rb) ? File.ReadAllText(rb).Replace("\r\n", "\n") : "";
         check(rby.Contains("workflows: [\"Sigilbound Unity\"]") && rby.Contains("schedule:") && rby.Contains("cancel-in-progress: false") && rby.Contains("tools/release/auto-revert.mjs"),
