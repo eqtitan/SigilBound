@@ -1680,3 +1680,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before proposing a name, grep it against GameData (skill names, hero names) and run `dotnet run -c Release -- lore`. Don't rename anything belonging to GameData.Classic (the first 24 heroes) or achievement text without a parity plan. A Unity-only text change to web-pinned data goes through an explicit web-text map, never by loosening the parity check.
 - Related: L164, L165
 - Evidence: unity/Tests~/LoreTests.cs (skill-name check); unity/Assets/Sigilbound/Core/Extras.cs AchievementWebText; docs/sigilbound/story/FIX_LIST.md "Decided and done"
+
+## L167 - A modal grew taller for new text and ran off landscape screens: Modal never clamps to the screen
+- Status: solved
+- Systems: ui, story
+- Symptom: the #133 text-fit review on the stage 17 smoke found the MYTHICAL! awaken pop-up cut off at the bottom on every landscape phone and on tablet-4x3-land, with its OK / See her buttons half visible. Its new story line fit fine. The portrait and phone-tour shots looked right, so the offline checks passed.
+- Cause: `App.Modal(title, height, ...)` takes a fixed height and only centers the box (top at least Safe.y + 20). It never shrinks to the screen. The pop-up was 506 high with the portrait card (#133 added 50 for the awaken line), which is taller than a landscape phone's safe height.
+- Fix: the pop-up's portrait card now shrinks to `Ui.Safe.height - 40 - the rest` (keeping 3:4) and is dropped below 120 high (eqtitan/SigilBound PR 191).
+- Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
+- Related: L004, L164
+- Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
