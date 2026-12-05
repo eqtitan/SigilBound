@@ -9,7 +9,11 @@
 //                "bad": { "satMax": 0.25, "lumMin": 40, "lumMax": 255 },               which texels are faults
 //                "good": { "satMin": 0.35 },                                            which texels give the fill colour
 //                "rgb": [r, g, b] (optional: fill with this instead), "shift": [r, g, b] (optional: multiply every texel of
-//                the place by this, after the fill: a hair colour moved toward the card) }]
+//                the place by this, after the fill: a hair colour moved toward the card),
+//                "fill": "inpaint" (optional: the marked texels take the colours of the clean texels AROUND them, spread in by
+//                repeated averaging, so cloth shading and folds carry on through the hole; Juno round 2: one median colour
+//                left a flat dark rectangle on her back), "grow": n (mark n more texels round each mark: its soft rim) }]
+// "bad" may also be a list of such conditions: a texel matching ANY of them is a fault (a light oval with dark strokes in it).
 import fs from "node:fs";
 import jpeg from "jpeg-js";
 import { PNG } from "pngjs";
@@ -58,16 +62,51 @@ for (const r of rules) {
     if (r.not && inBox(i, r.not)) continue;
     place.push(i);
   }
-  const isBad = (i) => { const c = hsl(i), b = r.bad || {}; return c.s <= (b.satMax ?? 1) && c.l >= (b.lumMin ?? 0) && c.l <= (b.lumMax ?? 255); };
+  const conds = Array.isArray(r.bad) ? r.bad : [r.bad || {}];
+  const isBad = (i) => { const c = hsl(i); return conds.some((b) => c.s <= (b.satMax ?? 1) && c.s >= (b.satMin ?? 0) && c.l >= (b.lumMin ?? 0) && c.l <= (b.lumMax ?? 255)); };
   const good = place.filter((i) => !isBad(i) && hsl(i).s >= ((r.good || {}).satMin ?? 0));
   const med = (k) => { const a = Float64Array.from(good.map((i) => D[i * 4 + k])).sort(); return a.length ? a[a.length >> 1] : 128; };
   const fill = r.rgb || [med(0), med(1), med(2)];
   let bad = 0;
-  for (const i of place) {
-    if (isBad(i)) { for (let k = 0; k < 3; k++) out[i * 4 + k] = fill[k]; mask[i] = 1; bad++; }
-    if (r.shift) for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.max(0, Math.min(255, Math.round(out[i * 4 + k] * r.shift[k])));
-  }
-  console.log(`tex_fix ${r.name}: ${place.length} texels in place, ${bad} painted with ${fill.map(Math.round).join("/")}${r.shift ? ", shift " + r.shift.join("/") : ""}`);
+  if (r.fill === "inpaint") {
+    const inPlace = new Uint8Array(N); for (const i of place) inPlace[i] = 1;
+    const m = new Uint8Array(N); for (const i of place) if (isBad(i)) m[i] = 1;
+    for (let g = 0; g < (r.grow || 0); g++) {   // grow the marks inside the place: their soft rims go too
+      const add = [];
+      for (const i of place) if (!m[i]) { const x = i % TW, y = (i / TW) | 0; if ((x > 0 && m[i - 1]) || (x < TW - 1 && m[i + 1]) || (y > 0 && m[i - TW]) || (y < TH - 1 && m[i + TW])) add.push(i); }
+      for (const i of add) m[i] = 1;
+    }
+    const todo = place.filter((i) => m[i]); bad = todo.length;
+    const C = new Float32Array(N * 3), known = new Uint8Array(N);
+    for (let i = 0; i < N; i++) if (VI[i] >= 0 && !m[i]) { known[i] = 1; for (let k = 0; k < 3; k++) C[i * 3 + k] = out[i * 4 + k]; }
+    // onion peel: each pass fills the marked texels that touch known ones with the mean of those neighbours (8-way), so the
+    // fill comes in from every side of the hole and keeps the surrounding gradient; never reads across empty atlas space
+    let left = todo.slice(), pass = 0;
+    while (left.length && pass < 4000) {
+      pass++; const done = [], rest = [];
+      for (const i of left) {
+        const x = i % TW, y = (i / TW) | 0; let s0 = 0, s1 = 0, s2 = 0, n = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= TW || ny >= TH) continue;
+          const j = ny * TW + nx; if (!known[j]) continue; s0 += C[j * 3]; s1 += C[j * 3 + 1]; s2 += C[j * 3 + 2]; n++;
+        }
+        if (n >= 2 || (n && pass > 50)) done.push([i, s0 / n, s1 / n, s2 / n]); else rest.push(i);
+      }
+      if (!done.length) break;
+      for (const [i, a, b, c] of done) { C[i * 3] = a; C[i * 3 + 1] = b; C[i * 3 + 2] = c; known[i] = 1; }
+      left = rest;
+    }
+    // three smoothing passes inside the hole only, so the peel rings do not show
+    for (let s = 0; s < 3; s++) for (const i of todo) {
+      const x = i % TW, y = (i / TW) | 0; let s0 = 0, s1 = 0, s2 = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= TW || ny >= TH) continue; const j = ny * TW + nx; if (!known[j]) continue; s0 += C[j * 3]; s1 += C[j * 3 + 1]; s2 += C[j * 3 + 2]; n++; }
+      if (n) { C[i * 3] = s0 / n; C[i * 3 + 1] = s1 / n; C[i * 3 + 2] = s2 / n; }
+    }
+    for (const i of todo) { for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.max(0, Math.min(255, Math.round(C[i * 3 + k]))); mask[i] = 1; }
+    if (left.length) console.log(`  ${left.length} marked texels had no clean neighbour and kept their colour`);
+  } else for (const i of place) if (isBad(i)) { for (let k = 0; k < 3; k++) out[i * 4 + k] = fill[k]; mask[i] = 1; bad++; }
+  if (r.shift) for (const i of place) for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.max(0, Math.min(255, Math.round(out[i * 4 + k] * r.shift[k])));
+  console.log(`tex_fix ${r.name}: ${place.length} texels in place, ${bad} ${r.fill === "inpaint" ? "filled from their surroundings" : "painted with " + fill.map(Math.round).join("/")}${r.shift ? ", shift " + r.shift.join("/") : ""}`);
 }
 fs.writeFileSync(outJpg, jpeg.encode({ data: out, width: TW, height: TH }, 92).data);
 if (opt("--debug")) {
