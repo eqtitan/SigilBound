@@ -33,7 +33,7 @@ namespace Sigilbound.Client
         // The window runs from CloseBelowBone under the bone (the chest) up to the hero's real top (headgear included, measured
         // once from the mesh, HeadTopOf) plus CloseMargin, but never less than CloseAboveBone above it. One taller window for
         // everyone cleared Odo's hood but shrank Ashmira and Vex (run 47560865039).
-        const float CloseBelowBone = 0.22f, CloseAboveBone = 0.14f, CloseMargin = 0.03f, HeadReach = 0.3f, CloseFollow = 5f;
+        const float CloseBelowBone = 0.22f, CloseAboveBone = 0.14f, CloseMargin = 0.06f, HeadReach = 0.3f, CloseFollow = 5f;
         string _headTopKey = ""; float _headTopUp;   // the measured top, as height above the head bone (world units)
         // The full body's width: the hero's real reach from its own vertical axis, measured once (WidthOf), so a wide hero
         // (Brega's wheel and arms) is not cut by the frame. A percentile, so the few vertices of a long thin spear or sword
@@ -83,18 +83,24 @@ namespace Sigilbound.Client
                 float ceil = _heroClose ? top * CloseHeadroom : top;
                 var c = p;   // the window's centre line
                 if (_heroHeadKey != _lineupKey) { _heroHeadKey = _lineupKey; _heroHead = null; }
-                if (_heroClose && _heroHead == null && v.Hero != null && v.Hero.Root != null)
+                if (_heroHead == null && v.Hero != null && v.Hero.Root != null)
                     foreach (var t in v.Hero.Root.GetComponentsInChildren<Transform>(true)) if (t.name == "Head") { _heroHead = t; break; }
+                if (_heroHead != null && _headTopKey != _lineupKey) { _headTopKey = _lineupKey; _headTopUp = HeadTopOf(v.Hero.Root, _heroHead.position, top * HeadReach); }
+                // Full body: up to the real top of the head and headgear too (Brega's helmet ran up behind the stats row).
+                if (!_heroClose && _heroHead != null) ceil = Mathf.Max(ceil, _heroHead.position.y - v.transform.position.y + _headTopUp + top * CloseMargin * 0.5f);
                 if (_heroClose && _heroHead != null)
                 {
                     _closeRef = _closeAt = _heroHead.position;
-                    if (_headTopKey != _lineupKey) { _headTopKey = _lineupKey; _headTopUp = HeadTopOf(v.Hero.Root, _heroHead.position, top * HeadReach); }
                     float boneY = _closeRef.y - v.transform.position.y;
                     ceil = boneY + Mathf.Max(top * CloseAboveBone, _headTopUp + top * CloseMargin);
                     bottom = boneY - top * CloseBelowBone; c = new Vector3(_closeRef.x, p.y, _closeRef.z);
                 }
+                // Points in front of and behind the axis too: the close-up camera looks very slightly up, so a part sticking out
+                // toward it (Odo's hood eyes) lands higher on screen than the same height on the axis (run 47569479368).
+                float depth = _heroClose ? top * HeadReach * 0.6f : w;
                 var pts = new List<V3>();
-                foreach (float k in new[] { -w, w }) { pts.Add(new V3(c.x + k, bottom, c.z)); pts.Add(new V3(c.x + k, ceil, c.z)); }
+                foreach (float k in new[] { -w, w }) foreach (float dz in new[] { -depth, 0f, depth })
+                    { pts.Add(new V3(c.x + k, bottom, c.z + dz)); pts.Add(new V3(c.x + k, ceil, c.z + dz)); }
                 float fov = _heroClose ? CloseFov : HeroFov;
                 var view = BattleLine.Fit(pts, 0, _heroClose ? ClosePitch : HeroPitch, fov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
                 Arena.TeamView = (Arena.ToUnity(view.Eye), Arena.ToUnity(view.Target), fov);
@@ -118,35 +124,52 @@ namespace Sigilbound.Client
         // horns and crowns count, a raised arm or weapon further out does not. Measured once per hero (one BakeMesh per renderer).
         static float HeadTopOf(GameObject root, Vector3 head, float reach)
         {
-            float best = 0f, r2 = reach * reach; var baked = new Mesh(); var verts = new List<Vector3>();
+            float best = 0f, r2 = reach * reach;
+            foreach (var w in WorldVerts(root))
+            {
+                float dx = w.x - head.x, dz = w.z - head.z;
+                if (dx * dx + dz * dz <= r2 && w.y - head.y > best) best = w.y - head.y;
+            }
+            return best;
+        }
+
+        // Every visible vertex of the hero in world space: skinned meshes as posed now, AND rigid attached parts (hoods,
+        // helmets, moss, held props such as Brega's wheel are plain MeshRenderers; skipping them left Odo's hood eyes and
+        // Brega's wheel out of the fit, run 47569479368).
+        static List<Vector3> WorldVerts(GameObject root)
+        {
+            var all = new List<Vector3>(); var verts = new List<Vector3>(); var baked = new Mesh();
             foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
             {
                 if (smr.sharedMesh == null || !smr.enabled) continue;
                 smr.BakeMesh(baked, true); baked.GetVertices(verts);
                 var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
-                foreach (var lv in verts)
-                {
-                    var w = m.MultiplyPoint3x4(lv); float dx = w.x - head.x, dz = w.z - head.z;
-                    if (dx * dx + dz * dz <= r2 && w.y - head.y > best) best = w.y - head.y;
-                }
+                foreach (var lv in verts) all.Add(m.MultiplyPoint3x4(lv));
             }
             Destroy(baked);
-            return best;
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(false))
+            {
+                var mr = mf.GetComponent<MeshRenderer>();
+                if (mf.sharedMesh == null || mr == null || !mr.enabled) continue;
+                if (!mf.sharedMesh.isReadable)   // its vertices are on the GPU only: its bounding box stands in
+                {
+                    var bb = mr.bounds;
+                    for (int k = 0; k < 8; k++) all.Add(new Vector3((k & 1) == 0 ? bb.min.x : bb.max.x, (k & 2) == 0 ? bb.min.y : bb.max.y, (k & 4) == 0 ? bb.min.z : bb.max.z));
+                    continue;
+                }
+                mf.sharedMesh.GetVertices(verts);
+                var m = mf.transform.localToWorldMatrix;
+                foreach (var lv in verts) all.Add(m.MultiplyPoint3x4(lv));
+            }
+            return all;
         }
 
         // The radius round the hero's vertical axis that holds the given share of its vertices (the whole hero, any facing:
         // the turntable spins it). Measured once per hero.
         static float WidthOf(GameObject root, Vector3 axis, float share)
         {
-            var d = new List<float>(); var baked = new Mesh(); var verts = new List<Vector3>();
-            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
-            {
-                if (smr.sharedMesh == null || !smr.enabled) continue;
-                smr.BakeMesh(baked, true); baked.GetVertices(verts);
-                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
-                foreach (var lv in verts) { var w = m.MultiplyPoint3x4(lv); float dx = w.x - axis.x, dz = w.z - axis.z; d.Add(Mathf.Sqrt(dx * dx + dz * dz)); }
-            }
-            Destroy(baked);
+            var d = new List<float>();
+            foreach (var w in WorldVerts(root)) { float dx = w.x - axis.x, dz = w.z - axis.z; d.Add(Mathf.Sqrt(dx * dx + dz * dz)); }
             if (d.Count == 0) return 0f;
             d.Sort();
             return d[Mathf.Clamp((int)(d.Count * share), 0, d.Count - 1)];
