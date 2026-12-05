@@ -1,6 +1,7 @@
 # First 30 minutes and progression pace: audit (game design, 2026-12-05)
 
-Status: **audit and proposals. Nothing built.** The owner decides; every balance change (B, E, and any number below) needs
+Status: **audit done; changes A and C built** on `claude/game-design-ftue-94eb7c` (section 8), waiting for the owner's final GO.
+B was measured and dropped (8.2). D and E are the next stage. The owner decides; every balance change (B, E, and any number below) needs
 the owner's OK, and after a curve, roster or speed change `-- campaign 60` and `-- roles` are re-run (L006, L020), plus
 `campaign 200` on any stage that gets quoted (L090).
 
@@ -70,7 +71,7 @@ losses) in 10.
 | "Open a hero ... level it up and equip gear" (one line of text, step 4) | **Training with gold** as a guided tap; the 5,000 starting gold sits unspent |
 | Turn order, skills, Auto, speed (in battle) | **Gear upgrade**, Auto-equip (a tip fires on the first drop) |
 | Rewards, "claim daily quests and logins" | **Level cap and rank-up**, fodder, which heroes to feed (hit at ~minute 17, then the whole of week 1-2) |
-| Dungeons / Arena (a tip after they open) | **What to do after a loss**: the campaign defeat screen has no advice line at all (Hard, Orchard, dungeons and arena each have one: `BattleController.cs:1087` vs `:1103/:1129/:1203/:1232`) |
+| Dungeons / Arena (a tip after they open) | **What to do after a loss**: the campaign defeat screen shows the same generic line every time ("Level and gear up your heroes, bring elements..."), whatever the real problem is (`BattleController.cs:1087`, `ResultsSpec.LoseText`) |
 | | Titan (open from minute 0, a daily quest asks for it), Hard mode (open after 1-1), what opens next and when |
 | | "Everything is free - there is no shop" (welcome tip) will read oddly once the Lantern Market (R3) ships |
 
@@ -203,7 +204,7 @@ month-1 point (stage 45) is plausible only for a player who gets past the 4* wal
 |---|---|---|---|---|
 | 1 | Chapter 1 is a cliff for the real starting team: 1-3 to 1-6 at 0-3% (1.1) | Every new player, minute 2-6 | **A + B** | UI flow; balance |
 | 2 | Summons never join the team; the tutorial never asks for it; the 5,000 starting gold is never spent | Every new player, minute 1 | **A** | UI flow |
-| 3 | A campaign defeat gives no advice; Auto Climb and Replay end on a loss with no next step | Every player, from minute 2 | **C** | UI |
+| 3 | A campaign defeat gives only a generic line; Auto Climb and Replay end on a loss with no next step | Every player, from minute 2 | **C** | UI |
 | 4 | The 3* -> 4* step is untaught and unassisted; Rank up all spends on bench heroes; a week-long plateau (days 5-14) with idle gold and 100 one-star heroes | Everyone, day 3-14 (the D7 retention window) | **D** (+ R3 Market sooner) | UI + tools |
 | 5 | Act I bosses are tuned to one curated lineup: random teams 22-76% (2.2) | Everyone, every sixth stage | **E** | balance (owner) |
 | 6 | Dungeon floors 8-10 read as a level wall (44-58 shown against a 40 cap) and floor 10's number is not its real level | Day 3 onward | **E** (display part has no balance change) | UI; balance |
@@ -359,6 +360,40 @@ own release-train stage with phone-scale and matrix shots from a real build (L00
 cd unity/Tools~/models && node prepare-models.mjs
 cd unity/Tests~ && dotnet run -c Release -- ftue 20         # sections 1-2 (~25 s)
 cd unity/Tests~ && dotnet run -c Release -- ftue bosses 200 # sections 1.1, 2.2 (~20 s)
+cd unity/Tests~ && dotnet run -c Release -- ftue follower 300 [idx/ease/idx/ease ...] # section 8 (~1 min)
 cd unity/Tests~ && dotnet run -c Release -- campaign 60     # section 0
 cd unity/Tests~ && dotnet run -c Release -- roles
 ```
+
+## 8. Built: "A smoother first hour" (changes A and C, no balance change)
+
+| Change | Code | Tests |
+|---|---|---|
+| A: a summon joins an empty team slot, strongest first; a full team is never touched; the summon card says "<name> joined your team" | `Game.FillTeam` / `LastJoined` (Core/Game.cs), Screens.cs `DoSummon` | FtueTests "ftue A" (5 checks) |
+| A: tutorial step 4 rings **Train** on the hero page until a level is bought (the Train row is reported in screen space from inside the scroll view) | Client/Tutorial.cs `NoteTrain` / `TrainRect`, Screens.cs `DrawHero` | source check |
+| C: a campaign defeat shows the single biggest fix and a button: empty slot -> Edit Team; a much stronger bench hero -> Edit Team; spare gear for an empty slot -> Auto-equip (then Edit Team); under-levelled with gold -> Train (hero page); capped and ready -> Rank Up; capped without fodder -> Open Hero (says what the rank-up needs); else replay advice | Core/StrengthAdvice.cs, `Words.AdviceButton` (Core/UiLayout.cs), BattleController.cs campaign defeat, `App.OpenHero` | FtueTests "ftue C" (12 checks); UX rule 7 (Words vocabulary) |
+
+No curve, roster, reward or speed change: `campaign 60` and `roles` are identical to section 0 (Act I 96.5 / 99.0, Act II 87.8 / 94.5; roles spread 6.7).
+
+### 8.1 Sim: the tutorial follower (`-- ftue follower 300`)
+
+A new player who does only what the tutorial says (summon every shard, train the hero it points at with the starting gold,
+Auto-equip drops, claim quests, push the campaign, replay after a loss). 300 runs, first 60 minutes:
+
+| | Chapters 1-2 done in the first hour | Median minute | Runs stuck (3+ losses) at 1-3 / 1-6 / 2-2 |
+|---|---|---|---|
+| Before (summons stay on the bench, generic defeat text) | **0 / 300** | - | 162 / 166 / - (never got there) |
+| A only | 97 / 300 | 42 | 5 / 251 / 96 |
+| A + C (taps the advice button) | **235 / 300** | **24** | 1 / 127 / 59 |
+
+### 8.2 Why B (chapter 1 ease) was dropped
+
+With A + C in, easing 1-3..1-6 (or only 1-6 and 2-2) moved the wall instead of removing it: the best variant (1-5 x0.9,
+1-6 x0.8, 2-2 x0.85) took chapters 1-2 in the first hour from 162 to 172 of 200 runs, and 2-3 / 2-6 got the losses 1-6
+lost. The remaining gap is team power (two Commons capped at 10, no rank-up), which D addresses. No balance change ships.
+
+### 8.3 Proof still owed (L004)
+
+Real-build shots at phone scale and the matrix (L083, L109, L139) of: the summon card with "joined your team", tutorial
+step 4 ringing Train on a fresh save, and a campaign defeat card with each advice line (the strip wraps up to 90
+characters). Requested from the lead / Release Captain with the next batched build; not dispatched by this session.

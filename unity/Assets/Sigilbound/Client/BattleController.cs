@@ -1084,10 +1084,20 @@ namespace Sigilbound.Client
                 if (ClimbResult(false, null, 0, null)) return; // a loss ends the climb: its summary
                 if (_auto != null) { _auto.Record(false, null, false, null); ShowAutoSummary("ended by a defeat", _spec.Stage); return; }
                 int stage = _spec.Stage;
-                ShowResults(Words.Defeat, new ResultsSpec { Where = $"Stage {Game.StageLabel(stage)}" }
-                    .Add(Words.BackTo("Map"), UiRole.Secondary, () => End(ScreenId.Campaign))
-                    .Add(Words.EditTeam, UiRole.Secondary, () => { End(ScreenId.Campaign); App.EditTeam(stage); })
-                    .Add(Words.Retry, UiRole.Primary, () => { App.CloseModal(); Begin(stage); }));
+                // "Get stronger" (FTUE change C): the loss names the one biggest fix and its button opens it.
+                var adv = StrengthAdvice.For(G, stage);
+                var spec = new ResultsSpec { Where = $"Stage {Game.StageLabel(stage)}", LoseText = adv.Text }
+                    .Add(Words.BackTo("Map"), UiRole.Secondary, () => End(ScreenId.Campaign));
+                switch (adv.Kind)
+                {
+                    case AdviceKind.Train: case AdviceKind.RankUp: case AdviceKind.Fodder:
+                        spec.Add(Words.AdviceButton(adv.Kind), UiRole.Secondary, () => { End(ScreenId.Campaign); App.OpenHero(adv.HeroUid); }); break;
+                    case AdviceKind.Gear:
+                        spec.Add(Words.AdviceButton(adv.Kind), UiRole.Secondary, () => { G.AutoEquipTeam(); App.Save(); End(ScreenId.Campaign); App.EditTeam(stage); App.Toast("Best gear equipped on your team"); }); break;
+                    default:
+                        spec.Add(Words.EditTeam, UiRole.Secondary, () => { End(ScreenId.Campaign); App.EditTeam(stage); }); break;
+                }
+                ShowResults(Words.Defeat, spec.Add(Words.Retry, UiRole.Primary, () => { App.CloseModal(); Begin(stage); }));
             }
         }
 

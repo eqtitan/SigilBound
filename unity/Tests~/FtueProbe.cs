@@ -216,6 +216,63 @@ static class FtueProbe
     }
     static string TeamStr(Game g) => string.Join(" ", g.Team.Select(h => $"{h.id}{h.stars}*L{h.level}"));
 
+    // `-- ftue follower [runs]`: the TUTORIAL FOLLOWER, a new player who does only what the tutorial and tips say: summons
+    // every shard (the game puts summons into empty team slots), trains the hero the tutorial rings with the starting gold,
+    // Auto-equips found gear (the gear tip), claims quests, and pushes the campaign, replaying the last cleared stage after a
+    // loss. No other training, no rank-ups, no team edits. Reports chapters 1-2: losses per stage and the minute stage 2-6
+    // is won. `ease` (optional): stage index / factor pairs that override Curve.StageEase, to fit FTUE change B; probe-only.
+    public static void Follower(int runs, double[] ease = null, bool advice = false, bool before = false)
+    {
+        var se = (Dictionary<int, double>)Curve.StageEase;
+        var keep = se.ToDictionary(k => k.Key, k => k.Value);
+        if (ease != null) for (int i = 0; i + 1 < ease.Length; i += 2) se[(int)ease[i]] = ease[i + 1];
+        var loss = new int[12]; var stuck = new int[12]; var mins = new List<double>(); int done = 0;
+        for (int r = 0; r < runs; r++)
+        {
+            var g = new Game(seed: 7000 + r); g.Now = () => new DateTime(2026, 12, 7, 12, 0, 0, DateTimeKind.Utc);
+            g.StartWith(Starters[r % 3]); g.EnsureDaily(); g.ClaimLogin();
+            var run = new PRun();
+            foreach (var sh in new[] { Shard.Radiant, Shard.Mystic, Shard.Common }) while (g.ShardCount(sh) > 0) { g.Summon(sh, 1); if (before) foreach (var j in g.LastJoined) g.S.team.Remove(j.uid); }
+            var starter = g.Team[0]; while (g.Train(starter, false)) { }
+            var lossAt = new int[12];
+            while (g.S.cleared < 12 && run.Min < 60)
+            {
+                foreach (var sh in new[] { Shard.Radiant, Shard.Mystic, Shard.Common }) while (g.ShardCount(sh) > 0) { g.Summon(sh, 1); if (before) foreach (var j in g.LastJoined) g.S.team.Remove(j.uid); }
+                if (g.S.gear.Any(x => g.GearOwner(x) == null)) g.AutoEquipTeam();
+                foreach (var q in DailyQuests) g.ClaimQuest(q.Id);
+                int idx = g.S.cleared; var b = Battle.ForStage(g, idx); Spend(run, Count(b));
+                if (b.Result == BattleResult.Victory) g.CompleteStage(idx);
+                else { loss[idx]++; lossAt[idx]++; if (advice) DoAdvice(g, idx); if (idx > 0) { var rb = Battle.ForStage(g, idx - 1); Spend(run, Count(rb)); if (rb.Result == BattleResult.Victory) g.CompleteStage(idx - 1); } }
+            }
+            for (int i = 0; i < 12; i++) if (lossAt[i] >= 3) stuck[i]++;
+            if (g.S.cleared >= 12) { done++; mins.Add(run.Min); }
+        }
+        se.Clear(); foreach (var kv in keep) se[kv.Key] = kv.Value;
+        mins.Sort();
+        if (advice) { Console.WriteLine("   advice shown: " + string.Join(", ", AdviceSeen.OrderByDescending(k => k.Value).Take(10).Select(k => $"{k.Key} {k.Value}"))); AdviceSeen.Clear(); }
+        Console.WriteLine($"FOLLOWER{(before ? " BEFORE (summons stay on the bench, generic defeat text)" : advice ? " + DEFEAT ADVICE" : "")} ease {(ease == null ? "today" : string.Join("/", ease))}: chapters 1-2 done in 60 min {done}/{runs}, median minute {(mins.Count > 0 ? mins[mins.Count / 2].ToString("0") : "-")}");
+        Console.WriteLine("   losses per run: " + string.Join("  ", Enumerable.Range(0, 12).Select(i => $"{Game.StageLabel(i)} {loss[i] / (double)runs:0.0}")));
+        Console.WriteLine("   stuck (3+ losses): " + string.Join("  ", Enumerable.Range(0, 12).Where(i => stuck[i] > 0).Select(i => $"{Game.StageLabel(i)} {stuck[i]}/{runs}")));
+    }
+
+    // What a player who taps the defeat card's advice button gets (Core/StrengthAdvice): trains that hero with the gold there
+    // is, ranks up when it says so (auto-picked fodder), Auto-equips, or fills the empty slot with the strongest spare hero.
+    public static Dictionary<string, int> AdviceSeen = new Dictionary<string, int>();
+    static void DoAdvice(Game g, int stage)
+    {
+        var a = StrengthAdvice.For(g, stage); var h = g.HeroByUid(a.HeroUid);
+        string key = Game.StageLabel(stage) + " " + a.Kind; AdviceSeen[key] = (AdviceSeen.TryGetValue(key, out var c0) ? c0 : 0) + 1;
+        if (stage == 5 && AdviceSeen[key] <= 2) Console.WriteLine($"   e.g. at 1-6: {a.Text} | team {TeamStr(g)} gold {g.S.gold}");
+        switch (a.Kind)
+        {
+            case AdviceKind.EmptySlot: g.FillTeam(g.S.heroes.Where(x => !g.S.team.Contains(x.uid))); break;
+            case AdviceKind.Swap: { var w = g.Team.OrderBy(g.Power).First(); g.S.team[g.S.team.IndexOf(w.uid)] = a.HeroUid; break; }
+            case AdviceKind.Train: if (h != null) while (h.level < Game.StageLevel(stage) + 2 && g.Train(h, false)) { } break;
+            case AdviceKind.RankUp: if (h != null) { var f = g.AutoFill(h); if (f.Count >= h.stars) g.RankUp(h, f.Take(h.stars).ToList()); } break;
+            case AdviceKind.Gear: g.AutoEquipTeam(); break;
+        }
+    }
+
     // `-- ftue bosses [runs]`: every Act I boss stage against RANDOM four-hero teams (one Common, two Rares, one Epic: what a
     // first week's summons give) at exactly the stars, level and gear the campaign probe gives its curated lineup. Shows how
     // much of the probe's "mid" win rate comes from the hand-picked starters + Kaito.

@@ -306,6 +306,7 @@ namespace Sigilbound.Core
         public int PityLeft(Shard s) => ShardPity(s) - (s == Shard.Mystic ? S.pityMystic : S.pityRadiant);
         public List<HeroSave> Summon(Shard shard, int count)
         {
+            LastJoined = new List<HeroSave>();
             var results = new List<HeroSave>();
             if (ShardCount(shard) < count) return results;
             AddShards(shard, -count);
@@ -318,7 +319,24 @@ namespace Sigilbound.Core
             }
             S.summons += count;
             BumpQuest("summon", count);
+            FillTeam(results);
             return results;
+        }
+        // First team (FTUE_AND_PACING.md change A): a summon that lands while the team has an empty slot joins it, strongest
+        // first. A new save starts with three heroes, and before this the fourth slot stayed empty unless the player found the
+        // team editor (a real start then lost 1-3 to 1-6 at 0-3%). A full team is never changed. LastJoined: who joined.
+        public const int TeamSlots = 4;
+        public List<HeroSave> LastJoined { get; private set; } = new List<HeroSave>();
+        public List<HeroSave> FillTeam(IEnumerable<HeroSave> candidates)
+        {
+            LastJoined = new List<HeroSave>();
+            if (S.team.Count >= TeamSlots) return LastJoined;
+            foreach (var h in candidates.Where(h => h != null && !S.team.Contains(h.uid) && S.heroes.Contains(h)).OrderByDescending(Power).ToList())
+            {
+                if (S.team.Count >= TeamSlots) break;
+                S.team.Add(h.uid); LastJoined.Add(h);
+            }
+            return LastJoined;
         }
         public bool Exchange(Shard shard)
         {

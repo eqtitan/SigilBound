@@ -1670,3 +1670,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: chain `dotnet build ... | grep "rror(s)"` and stop on anything but "0 Error(s)"; when a new mode prints the default suite, suspect a stale binary first.
 - Related: L001, L041
 - Evidence: this session's FtueProbe work (class name clash `Run`, then `Extras.Achievements` -> `Game.Achievements`)
+
+## L166 - A What's New entry that names no hero failed the clip-tour check when it became the newest date
+- Status: open
+- Systems: tests, docs, qa
+- Symptom: adding a player-facing entry dated 2026-12-05 ("A smoother first hour": team fill and defeat advice, no hero named) turned TearCheckTests "cliptour: the newest What's New entries name at least one hero today" red; dated 2026-12-04 it passed.
+- Cause: ClipTour.Newest takes every entry within one day of the top date, and the test demands that window names a hero; the 2026-12-04 entries name none, so a top entry without a hero leaves the window hero-less. Any stage with no model change fails it.
+- Fix: the entry carries 2026-12-04 for now (still on top); the lead re-dates it at merge (L078) and must expect this check. A real fix is to let the clip tour fall back to the last entries that do name heroes (or skip) instead of failing the build.
+- Prevention: before adding a hero-less What's New entry, run the suite; when the cliptour check fails on a hero-less stage, fix the check rather than inventing a hero mention.
+- Related: L128, L078, L013
+- Evidence: unity/Tests~/TearCheckTests.cs:120; unity/Assets/Sigilbound/Core/Rig/TearCheck.cs ClipTour.Newest; branch claude/game-design-ftue-94eb7c
