@@ -16,10 +16,12 @@ namespace Sigilbound.Core
             var b = new EventsBoxes { Cards = new Box[Math.Max(0, cards)] };
             float t = Math.Max(48, tap), x = area.X + pad, w = area.W - pad * 2, y = area.Y + 8;
             b.Header = new Box(x, y, w, t); y += t + 8;
-            b.Preview = preview ? new Box(x, y, w, t) : new Box(x, y, w, 0); y += preview ? t + 10 : 0;
             // The painted frame's corner ornaments reach past the box: inset like the Hunt banner (reviewer: cut at the screen edge).
             float g = HuntLayout.FrameGutter;
             for (int i = 0; i < b.Cards.Length; i++) { b.Cards[i] = new Box(x + g, y, w - 2 * g, CardH); y += CardH + Gap; }
+            // Tester builds only: the preview row sits under the events, never on the header row (UI art director: it read as a
+            // debug control). Its box is empty in the store build.
+            b.Preview = preview ? new Box(x, y + 6, w, t) : new Box(x, y, w, 0); y += preview ? t + 16 : 0;
             b.ContentH = y + 8 - area.Y;
             return b;
         }

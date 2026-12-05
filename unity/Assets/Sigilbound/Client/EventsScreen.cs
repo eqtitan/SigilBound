@@ -42,7 +42,7 @@ namespace Sigilbound.Client
             // Tester builds: jump this save's event calendar to see later events (no effect once the launch date is set).
             var pr = Ui.ToRect(L.Preview);
             float bw = 104;
-            string pl = LiveOps.LaunchDate.HasValue ? $"Event day {G.EventDay}" : $"Preview · day {G.EventDay}"; float plw = pr.width - 2 * bw - 16;
+            string pl = LiveOps.LaunchDate.HasValue ? $"Event day {G.EventDay}" : $"Tester tools · day {G.EventDay}"; float plw = pr.width - 2 * bw - 16;
             Plate(new Rect(pr.x, pr.y, plw, pr.height));
             float pin = HuntLayout.PlateInset;
             Ui.Text(new Rect(pr.x + pin, pr.y, plw - 2 * pin, pr.height), pl, Ui.FitSize(pl, plw - 2 * pin, 13, 11), Palette.Dim, FontStyle.Bold);
