@@ -104,7 +104,7 @@ namespace Sigilbound.Client
             go.transform.localPosition = at; go.transform.localRotation = Quaternion.Euler(-90, 0, 0);
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main; main.loop = true; main.playOnAwake = false; main.prewarm = true; main.maxParticles = 80;   // prewarm: burning from the first frame (reviewer: no flames in the Home shot) main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var main = ps.main; main.loop = true; main.playOnAwake = true; main.prewarm = true; main.maxParticles = 80;   // play on awake + prewarm: the camp is built under an inactive parent, where Play() does nothing, so the flames never started (no flames in any Home shot) main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.8f); main.startSpeed = new ParticleSystem.MinMaxCurve(0.7f * k, 1.3f * k);
             main.startSize = new ParticleSystem.MinMaxCurve(0.25f * k, 0.5f * k); main.gravityModifier = -0.25f;
             // reviewer, build 47520016278: additive soft dots in a white-ish colour summed to a flat pale blob; orange-red tongues now
@@ -127,7 +127,7 @@ namespace Sigilbound.Client
             // sparks rising off the fire
             var sp = new GameObject("CampSparks"); sp.transform.SetParent(go.transform, false);
             var ss = sp.AddComponent<ParticleSystem>(); ss.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var sm = ss.main; sm.loop = true; sm.playOnAwake = false; sm.prewarm = true; sm.maxParticles = 30; sm.simulationSpace = ParticleSystemSimulationSpace.World;
+            var sm = ss.main; sm.loop = true; sm.playOnAwake = true; sm.prewarm = true; sm.maxParticles = 30; sm.simulationSpace = ParticleSystemSimulationSpace.World;
             sm.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.6f); sm.startSpeed = new ParticleSystem.MinMaxCurve(0.8f * k, 1.8f * k);
             sm.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.05f); sm.startColor = new Color(1f, 0.7f, 0.3f, 1f);
             var ssh = ss.shape; ssh.shapeType = ParticleSystemShapeType.Cone; ssh.angle = 18; ssh.radius = 0.2f * k;
