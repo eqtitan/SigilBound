@@ -11,6 +11,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.9,
   "flagged": true
  },
  {
@@ -25,6 +26,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
   "flagged": true
  },
  {
@@ -39,6 +41,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": false
  },
  {
@@ -53,6 +56,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
   "flagged": false
  },
  {
@@ -67,6 +71,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.4,
   "flagged": true
  },
  {
@@ -81,6 +86,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -95,6 +101,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -109,6 +116,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -123,6 +131,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -137,6 +146,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -151,6 +161,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.4,
   "flagged": true
  },
  {
@@ -165,6 +176,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 1.0,
   "flagged": false
  },
  {
@@ -179,6 +191,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -193,6 +206,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -207,6 +221,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.7,
   "flagged": true
  },
  {
@@ -221,6 +236,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -235,6 +251,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
   "flagged": true
  },
  {
@@ -249,6 +266,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -263,6 +281,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
   "flagged": false
  },
  {
@@ -277,6 +296,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 13.8,
   "flagged": true
  },
  {
@@ -291,6 +311,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -305,6 +326,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -319,6 +341,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 4.9,
   "flagged": true
  },
  {
@@ -333,6 +356,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -347,6 +371,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -361,6 +386,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 13.8,
   "flagged": true
  },
  {
@@ -375,6 +401,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -389,6 +416,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -403,6 +431,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -417,6 +446,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -431,6 +461,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
   "flagged": false
  },
  {
@@ -445,6 +476,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 10.3,
   "flagged": true
  },
  {
@@ -459,6 +491,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -473,6 +506,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -17.5,
   "flagged": false
  },
  {
@@ -487,6 +521,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -501,6 +536,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 13.8,
   "flagged": true
  },
  {
@@ -515,6 +551,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  },
  {
@@ -529,6 +566,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": 4.3,
   "flagged": false
  },
  {
@@ -543,6 +581,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 1.0,
   "flagged": false
  },
  {
@@ -557,6 +596,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 4.9,
   "flagged": true
  },
  {
@@ -571,6 +611,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  },
  {
@@ -585,6 +626,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
   "flagged": true
  },
  {
@@ -599,6 +641,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -10.5,
   "flagged": false
  },
  {
@@ -613,6 +656,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
   "flagged": true
  },
  {
@@ -627,6 +671,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -641,6 +686,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 3.1,
   "flagged": false
  },
  {
@@ -655,6 +701,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -669,6 +716,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 3.1,
   "flagged": true
  },
  {
@@ -683,6 +731,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  },
  {
@@ -697,6 +746,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -711,6 +761,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
   "flagged": false
  },
  {
@@ -725,6 +776,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -739,6 +791,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
   "flagged": false
  },
  {
@@ -753,6 +806,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
   "flagged": false
  },
  {
@@ -767,6 +821,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -781,6 +836,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 4.9,
   "flagged": true
  },
  {
@@ -795,6 +851,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 10.1,
   "flagged": true
  },
  {
@@ -809,6 +866,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -10.5,
   "flagged": false
  },
  {
@@ -823,6 +881,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -837,6 +896,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -851,6 +911,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  },
  {
@@ -865,6 +926,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
   "flagged": true
  },
  {
@@ -879,6 +941,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -893,6 +956,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
   "flagged": true
  },
  {
@@ -907,6 +971,7 @@
   ],
   "face_covered": true,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -921,6 +986,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 1.0,
   "flagged": false
  },
  {
@@ -935,6 +1001,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -20.4,
   "flagged": false
  },
  {
@@ -949,6 +1016,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -29.4,
   "flagged": false
  },
  {
@@ -963,6 +1031,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -11.9,
   "flagged": false
  },
  {
@@ -977,6 +1046,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 10.3,
   "flagged": true
  },
  {
@@ -991,6 +1061,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 10.3,
   "flagged": true
  },
  {
@@ -1005,6 +1076,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -6.4,
   "flagged": false
  },
  {
@@ -1019,6 +1091,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1033,6 +1106,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1047,6 +1121,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1061,6 +1136,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
   "flagged": false
  },
  {
@@ -1075,6 +1151,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -11.9,
   "flagged": false
  },
  {
@@ -1089,6 +1166,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -1103,6 +1181,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1117,6 +1196,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
   "flagged": false
  },
  {
@@ -1131,6 +1211,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
   "flagged": true
  },
  {
@@ -1145,6 +1226,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1159,6 +1241,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -1173,6 +1256,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1187,6 +1271,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1201,6 +1286,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
   "flagged": false
  },
  {
@@ -1215,6 +1301,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  },
  {
@@ -1229,6 +1316,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1243,6 +1331,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
   "flagged": true
  },
  {
@@ -1257,6 +1346,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 4.9,
   "flagged": true
  },
  {
@@ -1271,6 +1361,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  },
  {
@@ -1285,6 +1376,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1299,6 +1391,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
   "flagged": true
  },
  {
@@ -1313,6 +1406,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
   "flagged": false
  },
  {
@@ -1327,6 +1421,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1341,6 +1436,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  },
  {
@@ -1355,6 +1451,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1369,6 +1466,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1383,6 +1481,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 10.3,
   "flagged": true
  },
  {
@@ -1397,6 +1496,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1411,6 +1511,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -11.9,
   "flagged": false
  },
  {
@@ -1425,6 +1526,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1439,6 +1541,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1453,6 +1556,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -1467,6 +1571,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -20.4,
   "flagged": false
  },
  {
@@ -1481,6 +1586,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -1495,6 +1601,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
   "flagged": true
  },
  {
@@ -1509,6 +1616,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -1523,6 +1631,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
   "flagged": true
  },
  {
@@ -1537,6 +1646,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  },
  {
@@ -1551,6 +1661,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1565,6 +1676,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.4,
   "flagged": true
  },
  {
@@ -1579,6 +1691,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1593,6 +1706,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1607,6 +1721,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": -15.5,
   "flagged": false
  },
  {
@@ -1621,6 +1736,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -17.9,
   "flagged": false
  },
  {
@@ -1635,6 +1751,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.3,
   "flagged": true
  },
  {
@@ -1649,6 +1766,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.3,
   "flagged": true
  },
  {
@@ -1663,6 +1781,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1677,6 +1796,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1691,6 +1811,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -10.5,
   "flagged": false
  },
  {
@@ -1705,6 +1826,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -20.4,
   "flagged": false
  },
  {
@@ -1719,6 +1841,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -20.5,
   "flagged": false
  },
  {
@@ -1733,6 +1856,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1747,6 +1871,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -1761,6 +1886,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -1775,6 +1901,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -11.9,
   "flagged": false
  },
  {
@@ -1789,6 +1916,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 13.3,
   "flagged": false
  },
  {
@@ -1803,6 +1931,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
   "flagged": true
  },
  {
@@ -1817,6 +1946,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1831,6 +1961,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": false
  },
  {
@@ -1845,6 +1976,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
   "flagged": false
  },
  {
@@ -1859,6 +1991,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
   "flagged": false
  },
  {
@@ -1873,6 +2006,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1887,6 +2021,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 4.9,
   "flagged": true
  },
  {
@@ -1901,6 +2036,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1915,6 +2051,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  },
  {
@@ -1929,6 +2066,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -1943,6 +2081,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  },
  {
@@ -1957,6 +2096,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
   "flagged": true
  },
  {
@@ -1971,6 +2111,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -1985,6 +2126,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.7,
   "flagged": true
  },
  {
@@ -1999,6 +2141,7 @@
   ],
   "face_covered": true,
   "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
   "flagged": false
  },
  {
@@ -2013,6 +2156,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -11.8,
   "flagged": false
  },
  {
@@ -2027,6 +2171,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
   "flagged": true
  },
  {
@@ -2041,6 +2186,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -20.8,
   "flagged": false
  },
  {
@@ -2055,6 +2201,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -11.1,
   "flagged": false
  },
  {
@@ -2069,6 +2216,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -2083,6 +2231,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": false
  },
  {
@@ -2097,6 +2246,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -2111,6 +2261,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -2125,6 +2276,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -2139,6 +2291,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
   "flagged": true
  },
  {
@@ -2153,6 +2306,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -11.9,
   "flagged": false
  },
  {
@@ -2167,6 +2321,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -16.0,
   "flagged": false
  },
  {
@@ -2181,6 +2336,7 @@
   ],
   "face_covered": false,
   "method": "colour",
+  "shell_high_cm": null,
   "flagged": true
  },
  {
@@ -2195,6 +2351,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
   "flagged": true
  },
  {
@@ -2209,6 +2366,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
   "flagged": true
  },
  {
@@ -2223,6 +2381,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": -20.4,
   "flagged": false
  },
  {
@@ -2237,6 +2396,7 @@
   ],
   "face_covered": false,
   "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
   "flagged": true
  }
 ]

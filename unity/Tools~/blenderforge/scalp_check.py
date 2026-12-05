@@ -18,6 +18,8 @@ Per hero (rest pose, shipped HD GLB + albedo):
      the skull zone's visible pixels, the share whose texel colour is within the skin colour's reach (bare scalp).
 Helmets, hoods, hats and hair are not skin-coloured, so covered heroes pass by themselves. A hero is FLAGGED when the
 worst view's bare share is over --limit and the bare area is at least 20 cm2; heroes bald by design (shaved heads, skulls) are flagged too and need a call.
+On kit heroes it also reports the likely cause first: how far the hair shell's back edge sits above the nape line
+(shell_high_cm; Morwenna's was +7, fixed by moving the shell down, piece_fix hairDown).
 --sheet writes one image per flagged hero (the three views, bare pixels in magenta) for the review.
 """
 import sys, os, json, math, argparse
@@ -158,9 +160,24 @@ def check(glb, alb, limit, sheet=None, hid=""):
         tot_bare_px += int(b.sum())
         if share > worst: worst, worst_v = share, name
         views.append((name, ids, z, b, share))
+    # cause first (owner: "move the 3d hair down"): on kit heroes the bare band is usually a hair shell placed too high. The
+    # shell = the largest Head island (not the skin) reaching above the skull top; its back edge is compared with the
+    # nape line (6 cm under the eye line) and its top with the skull top.
+    shell_high = None
+    if not soup:
+        comp2 = G.components(F, G.weld(V)); skin_i = np.bincount(comp2[face]).argmax()
+        skull_top = V[np.unique(F[comp2 == skin_i]), 1].max()
+        best = None
+        for c in np.unique(comp2[headF]):
+            if c == skin_i: continue
+            vs = np.unique(F[comp2 == c])
+            if V[vs, 1].max() > skull_top and (best is None or len(vs) > best[1]): best = (c, len(vs))
+        if best is not None:
+            vs = np.unique(F[comp2 == best[0]]); back = vs[V[vs, 2] < nose[2] - 0.14]
+            if len(back): shell_high = round(float((V[back, 1].min() - (eye_y - 0.06)) * 100), 1)
     px_cm2 = (1 / S * 100) ** 2
     res = dict(hero=hid, worst_view=worst_v, bare_share=round(float(worst), 3), bare_cm2=round(tot_bare_px * px_cm2, 1),
-               skin=[round(float(v), 3) for v in skin], face_covered=covered, method=method, flagged=bool(worst > limit and tot_bare_px * px_cm2 >= MIN_CM2))
+               skin=[round(float(v), 3) for v in skin], face_covered=covered, method=method, shell_high_cm=shell_high, flagged=bool(worst > limit and tot_bare_px * px_cm2 >= MIN_CM2))
     if sheet and res["flagged"]:
         tiles = []
         for name, ids, z, b, share in views:
@@ -189,7 +206,7 @@ def main():
         try: r = check(glb, alb, a.limit, a.sheet, hid)
         except Exception as e: r = dict(hero=hid, status=f"error {type(e).__name__}: {e}")
         out.append(r)
-        print(("FLAG " if r.get("flagged") else "ok   " if "bare_share" in r else "skip ") + hid, r.get("bare_share", r.get("status", "")), r.get("worst_view", ""), r.get("bare_cm2", ""), "(face covered)" if r.get("face_covered") else "", flush=True)
+        print(("FLAG " if r.get("flagged") else "ok   " if "bare_share" in r else "skip ") + hid, r.get("bare_share", r.get("status", "")), r.get("worst_view", ""), r.get("bare_cm2", ""), "(face covered)" if r.get("face_covered") else "", f"shell back edge {r['shell_high_cm']:+.1f} cm over the nape" if r.get("shell_high_cm") is not None else "", flush=True)
     fl = [r for r in out if r.get("flagged")]
     print(f"{len(fl)} of {len(out)} heroes flagged (bare scalp over {a.limit:.0%} of the skull zone in a side or back view)")
     if a.json: json.dump(out, open(a.json, "w"), indent=1)
