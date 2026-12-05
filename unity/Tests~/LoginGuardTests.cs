@@ -91,6 +91,32 @@ static partial class RetentionTests
         check(waitSame && g.LoginAvailable && g.ClaimCalendar() != null && g.S.loginLast == "2026-12-06" && g.ClaimCalendar() == null,
             "login clock: a clock fixed back within one session claims again once real time passes that claim's midnight");
 
+        // ---- QA r2 S3-1: a clock that was BEHIND at the first open after a reboot, then corrected ----
+        dev = new FakeDevice { Clock = Utc(2026, 12, 1, 9) }; g = dev.New();
+        for (int d = 0; d < 10; d++) { if (d > 0) dev.Pass(TimeSpan.FromDays(1)); g.ClaimCalendar(); }       // Dec 1-10 claimed
+        dev.Reboot(TimeSpan.FromHours(20)); dev.Clock = dev.Clock.AddDays(-5); g = Reload(g, dev);          // real Dec 11 05:00, phone says Dec 6
+        bool behindNothing = !g.LoginAvailable;                                                              // Dec 6 was claimed
+        dev.Clock = dev.Clock.AddDays(5); dev.Up += 60_000;                                                  // the clock is corrected
+        bool corrected = g.ClaimCalendar() != null && g.S.loginLast == "2026-12-11" && g.ClaimCalendar() == null;
+        dev.Pass(TimeSpan.FromDays(1));
+        bool nextDay = g.ClaimCalendar() != null && g.S.loginLast == "2026-12-12";
+        // ...and the way out opens no extra day: the next day after the furthest claim, and only after real midnight.
+        dev.Clock = dev.Clock.AddDays(1); dev.Up += 60_000; bool held = g.ClaimCalendar() == null;
+        dev.Clock = dev.Clock.AddDays(5); dev.Up += 60_000; held &= g.ClaimCalendar() == null;
+        check(behindNothing && corrected && nextDay && held,
+            "login clock: a clock behind at the first open after a reboot and then corrected claims today at once and every real day after; the correction opens no extra day in the same session");
+
+        // ---- QA r2 S4-4: a damaged guard in the save never throws and never locks ----
+        bool noThrow = true, claimsOk = true;
+        foreach (var (aWall, aUp, nextUp) in new[] { (long.MaxValue, 1L, 0L), (-5_000_000_000_000L, 1L, 0L), (9_000_000_000_000_000L, -7L, 0L), (1_764_000_000_000L, 1L, long.MaxValue), (1_764_000_000_000L, long.MaxValue, long.MinValue) })
+        {
+            dev = new FakeDevice { Clock = Utc(2026, 12, 5, 9) };
+            var bad = dev.New(); bad.S.loginLast = "2026-12-04"; bad.S.loginGuard = new LoginGuardSave { boot = dev.Boot, anchorWall = aWall, anchorUp = aUp, claimBoot = dev.Boot, nextUp = nextUp };
+            try { var back2 = Reload(bad, dev); string t = back2.LoginToday; claimsOk &= back2.LoginAvailable && t == "2026-12-05" && back2.ClaimCalendar() != null; }
+            catch (Exception) { noThrow = false; }
+        }
+        check(noThrow && claimsOk, "login clock: a damaged anchor or wait in the save (out-of-range times) is treated as missing: no error, today can be claimed");
+
         // ---- saves: old saves read with no guard; the guard and the recent dates survive a save and load ----
         var json = SaveCodec.ToJson(g.S);
         var round = SaveCodec.FromJson(json);

@@ -13,15 +13,9 @@ new: Short of 7 login days? A hero of the same element joins you instead, and yo
 new: Find the Hunt in Modes. Your daily login counts a Muster day by itself.
 
 ## 2026-12-04 | Login calendar and Renown
-new: The daily login is now a calendar: 30 days to a page, with Skill Tomes and Radiant Shards on days 29 and 30. Days you log in count, so missing a day never resets anything. It opens by itself once a day until you claim; tap the login card to see it any time.
+new: The daily login is now a calendar: 30 days to a page, with Skill Tomes and Radiant Shards on days 29 and 30. Days you log in count, so missing a day never resets anything. It opens by itself once a day until you claim; tap the login card to see it any time. A new day comes with real time: changing your phone's date doesn't add days.
 new: Milestone heroes on the calendar: Selene on day 7, Lucan on day 30, then the Legendaries Seraphine, Ulfgar and Azura on days 60, 90 and 120. Already past day 7 or 30? Those heroes join you now.
 new: Renown, your account level, grows from quests, logins, first clears and achievements. Every 5 levels pays shards, Skill Tomes or gold: tap your level beside the gold at the top.
-fix: If your phone's clock was ever set ahead, the login calendar no longer stays locked until that date. Claim today and carry on.
-change: Moving your phone's date forward no longer adds login days. A new day needs real time to pass.
-fix: On a phone held upright, your level and every currency fit in the top bar, and the red count on your level is no longer cut off at the top.
-fix: The Renown screen's panels stay clear of the screen edges, the level bar shows how far is left, and no text runs into a frame.
-fix: Calendar days have proper frames, and reward icons and milestone names no longer overlap on small screens. The hero panel tells you more about the next milestone hero.
-fix: The Login card on Home no longer cuts off the next milestone hero on tablets and landscape phones.
 
 ## 2026-12-04 | Weekly and monthly quests
 new: Weekly and monthly quests on top of the dailies, with bigger rewards: Mystic and Radiant Shards, Skill Tomes and gold. Finish all your dailies on 5 days a week, or 20 days a month, for extra.

@@ -525,7 +525,7 @@ namespace Sigilbound.Client
             }
             ShotLog($"SBTOPBAR {shape} level={TopBar?.Level} fits={TopBar?.Fits} total={TopBar?.Total:0} chips={TopBar?.Widths.Length}");
             // The Quests tabs past Daily and the calendar once today is claimed, at every shape (L175).
-            G.BumpQuest("win", 40);
+            G.BumpPeriod(PeriodCounter.Win, 200); G.BumpPeriod(PeriodCounter.Summon, 15);
             for (int tab = 1; tab <= 2; tab++) { _questsTab = tab; _scroll = Vector2.zero; Go(ScreenId.Quests); yield return new WaitForSecondsRealtime(0.4f); yield return Snap(tab == 1 ? "quests-weekly" : "quests-monthly"); }
             _questsTab = 0;
             G.ClaimCalendar(); Go(ScreenId.Calendar); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("calendar-claimed");
@@ -2037,7 +2037,8 @@ namespace Sigilbound.Client
 
         IEnumerator RetentionStates(string prefix)
         {
-            G.BumpQuest("win", 40); // weekly and monthly win quests move; some become ready
+            // Weekly "Win 50" and "Summon 15" and monthly "Win 200" reach their goals, so the tabs show rows ready to claim.
+            G.BumpPeriod(PeriodCounter.Win, 200); G.BumpPeriod(PeriodCounter.Summon, 15);
             ShotLog($"SBQUESTS weeklyReady={G.PeriodReadyCount(Period.Weekly)} monthlyReady={G.PeriodReadyCount(Period.Monthly)}");
             for (int tab = 1; tab <= 2; tab++)
             {
