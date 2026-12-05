@@ -164,7 +164,16 @@ export function loadHero(file) {
   // springs move it in frozen frames and offline it stays at rest, so it is left out of the stretch measure
   const spring = new Uint8Array(P.length / 3);
   for (let v = 0; v < spring.length; v++) { let bw = -1, bj = 0; for (let k = 0; k < 4; k++) if (W[v * 4 + k] > bw) { bw = W[v * 4 + k]; bj = J[v * 4 + k]; } spring[v] = names[joints[bj]]?.startsWith("sb_") ? 1 : 0; }
-  return { j, file, names, parent, rest, fix, rel, own, digi, joints, ibm, P, J, W, I, headIdx, nv: P.length / 3, legBone, spring };
+  // forearm twist helpers (forearm_twist.mjs; the game's Client/ForearmTwist.cs): per side, the roll of lowerarm about the
+  // wrist axis is taken off lowerarm, given to the hand and shared 1/3, 2/3 by lowerarm_twist_01/02
+  const twist = {};
+  for (const sd of ["l", "r"]) {
+    const lo = names.indexOf("lowerarm_" + sd), ha = names.indexOf("hand_" + sd), t1 = names.indexOf("lowerarm_twist_01_" + sd), t2 = names.indexOf("lowerarm_twist_02_" + sd);
+    if (lo < 0 || ha < 0 || t1 < 0 || t2 < 0) continue;
+    const a = rest[ha].t, l = Math.hypot(a[0], a[1], a[2]) || 1;
+    twist[sd] = { lo, ha, t1, t2, r0: rest[lo].r, axis: [a[0] / l, a[1] / l, a[2] / l] };
+  }
+  return { j, file, names, parent, rest, fix, rel, own, digi, joints, ibm, P, J, W, I, headIdx, nv: P.length / 3, legBone, spring, twist };
 }
 
 // world matrices of every node for clip `name` at normalized time u (null clip = rest)
@@ -189,6 +198,19 @@ function poseWorld(h, name, u) {
         if (src.scale) s = sample(src.scale, oc ? u * own.len : t);
         const f = h.fix[i];
         if (f && wrote && !oc) { r = qmul(f.D, r); const d = qrot(f.D, [tt[0] - f.T0[0], tt[1] - f.T0[1], tt[2] - f.T0[2]]); tt = [f.T1[0] + d[0], f.T1[1] + d[1], f.T1[2] + d[2]]; }
+      }
+      for (const sd in h.twist) {   // same order of work as ForearmTwist.LateUpdate
+        const tw = h.twist[sd];
+        if (i === tw.lo) {
+          const qr = qmul(qinv(tw.r0), r), a = tw.axis, d = qr[0] * a[0] + qr[1] * a[1] + qr[2] * a[2];
+          let q = [a[0] * d, a[1] * d, a[2] * d, qr[3]]; const n = Math.hypot(...q) || 1; q = q.map((x) => x / n);
+          if (q[3] < 0) q = q.map((x) => -x);
+          tw.cur = q; r = qmul(tw.r0, qmul(qr, qinv(q)));
+        } else if (i === tw.ha && tw.cur) { r = qmul(tw.cur, r); tt = qrot(tw.cur, tt); }
+        else if ((i === tw.t1 || i === tw.t2) && tw.cur) {
+          const f = i === tw.t1 ? 1 / 3 : 2 / 3, q = tw.cur, sn = Math.hypot(q[0], q[1], q[2]), ang = 2 * Math.atan2(sn, q[3]);
+          const k = sn > 1e-9 ? Math.sin(f * ang / 2) / sn : 0; r = [q[0] * k, q[1] * k, q[2] * k, Math.cos(f * ang / 2)];
+        }
       }
       local = trs(tt, r, s);
     }
