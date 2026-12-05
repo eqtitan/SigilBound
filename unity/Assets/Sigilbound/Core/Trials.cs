@@ -196,7 +196,7 @@ namespace Sigilbound.Core
                 var a = MakeGear(rar); a.set = (int)set; res.Drops.Add(a);
                 if (R() < 0.35) { var b = MakeGear(Math.Max(1, rar - 1)); b.set = (int)set; res.Drops.Add(b); }
             }
-            S.wins++; BumpQuest("win");
+            S.wins++; BumpQuest("win"); BumpPeriod(PeriodCounter.Dungeon);
             res.RunsLeft = DungeonRunsLeft(key);
             return res;
         }
@@ -221,6 +221,7 @@ namespace Sigilbound.Core
             A.points = Math.Max(0, A.points + Trials.ArenaLoss);
             A.losses++;
             A.seed++;
+            BumpPeriod(PeriodCounter.Arena); // the fight counts when it starts (quit rule)
             return true;
         }
 
@@ -234,7 +235,7 @@ namespace Sigilbound.Core
                 A.points = _arenaStart.PointsBefore; A.losses = Math.Max(0, A.losses - 1); A.seed--;
                 _arenaStart = null;
             }
-            else S.daily.arenaTries = Math.Max(0, S.daily.arenaTries - 1); // no StartArena (the web game's order)
+            else { S.daily.arenaTries = Math.Max(0, S.daily.arenaTries - 1); BumpPeriod(PeriodCounter.Arena); } // no StartArena (the web game's order)
             var res = new ArenaResult { Win = win, Before = Trials.TierFor(A.points), Delta = win ? rv.Gain : Trials.ArenaLoss };
             A.points = Math.Max(0, A.points + res.Delta); A.best = Math.Max(A.best, A.points);
             if (win) A.wins++; else A.losses++;
