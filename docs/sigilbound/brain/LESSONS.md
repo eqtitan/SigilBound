@@ -1701,3 +1701,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before asking for a build, run face_clear.mjs on every changed hero and look at each flagged frame (it also flags accepted cases, such as a staff held upright at the side, so it is a screen, not a gate); treat only the real build's clip tour, judged by reviewers with no history, as the verdict.
 - Related: L004, L008, L166
 - Evidence: runs 47515188998, 47546367580, 47560783435; face_clear.mjs output before and after (claude/action-sets-916fd3)
+
+## L169 - A pose line appended after a # comment never ran, and the fix was reported as done
+- Status: solved
+- Systems: animation, qa
+- Symptom: the Tempest shield fix in 6b2cda2a was described in the commit and sent for a rebuild, but the real build still showed the shield over Stormbearer's head; rebuild 4 failed the clip again.
+- Cause: the edit joined the new arm_to/face_shield calls onto the end of an existing line that ended in a # comment, so Python read them as comment text. Blender exported without error and the clip kept the old pose.
+- Fix: split the calls onto their own line; measured hand_l at impact (now 0.75 m, head 1.11 m) from the clip file before asking for a build.
+- Prevention: after every key edit, measure the joint the edit was meant to move (a hand2.py-style probe on the exported clip) and compare with the previous clip; a fix with no measured change is not done. Never insert code by appending to a line that may end in a comment.
+- Related: L168
+- Evidence: run 47571583250 (fail) and the 6c2ecf81 measurements (claude/action-sets-916fd3)
