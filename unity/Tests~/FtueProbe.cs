@@ -26,7 +26,7 @@ static class FtueProbe
         public double FirstRankUpMin = -1, FirstCapMin = -1;
         public List<string> Log = new List<string>();
         public string Team = "";
-        public int RankUps, Summons;
+        public int RankUps, Summons, TomesGot, Tomes7;
     }
 
     static readonly int[] Marks = { 5, 10, 15, 20, 30, 45, 60 };
@@ -34,6 +34,23 @@ static class FtueProbe
     // Informed = also presses "Rank up all" (every hero, train to cap) once a day with the gold left after the team, which
     // builds the 2- and 3-star fodder the team's next stars need. Naive = ranks up team heroes only.
     static bool Informed;
+    // `-- ftue tomes [seeds]`: the naive player, spending every Skill Tome on its strongest team hero (last skill first),
+    // under four Tome options for the first weeks (the owner card in FTUE_AND_PACING.md section 12). Probe-only grants.
+    static int TomeOpt; static bool Tomes_On;
+    static readonly string[] TomeNames = { "today (no extra Tomes)", "1 Tome on each Act I boss first clear", "welcome week: +1 Tome for finishing all dailies, days 1-7", "1 Tome on the 2-6, 4-6 and 6-6 first clears" };
+    public static void Tomes(int seeds)
+    {
+        Tomes_On = true;
+        for (TomeOpt = 0; TomeOpt < 4; TomeOpt++)
+        {
+            var all = new List<PRun>();
+            foreach (var st in Starters) for (int s = 0; s < seeds; s++) all.Add(Play(st, 1000 + s, false));
+            string Med(int d) { var v = all.Select(r => r.StageAtDay[d]).OrderBy(c => c).ToList(); return $"{v[v.Count / 2]} (p10 {v[v.Count / 10]})"; }
+            var tomes = all.Select(r => r.TomesGot).OrderBy(c => c).ToList();
+            Console.WriteLine($"TOMES {TomeOpt} {TomeNames[TomeOpt]}: Tomes by day 7 median {all.Select(r => r.Tomes7).OrderBy(c => c).ElementAt(all.Count / 2)}, by day 14 {tomes[tomes.Count / 2]}; stage day 3 {Med(2)}, day 7 {Med(6)}, day 14 {Med(13)}");
+        }
+        TomeOpt = 0; Tomes_On = false;
+    }
     public static void Run(int seeds)
     {
         foreach (var inf in new[] { false, true })
@@ -111,7 +128,9 @@ static class FtueProbe
             if (Informed && dayN > 0) { int n = g.ApplyRankAll(g.PlanRankAll(0, false, true)); if (n > 0) L($"rank up all: {n} steps"); }
             while (run.Min - start < budget)
             {
+                bool allBefore = g.S.daily.cAll;
                 Manage(g, run, L);
+                if (TomeOpt == 2 && !allBefore && g.S.daily.cAll && dayN < 7) { g.S.tomes++; run.TomesGot++; }
                 // Titan once a day (the daily quest) once the team has four heroes.
                 if (!titanDone && g.Team.Count >= 3 && run.Battles >= 6)
                 {
@@ -142,6 +161,7 @@ static class FtueProbe
                 if (bs.Result == BattleResult.Victory)
                 {
                     var res = g.CompleteStage(idx);
+                    if (res.FirstClear && Game.IsBossStage(idx) && idx < ClassicStages && (TomeOpt == 1 || (TomeOpt == 3 && (idx == 11 || idx == 23 || idx == 35)))) { g.S.tomes++; run.TomesGot++; }
                     L($"WIN  {Game.StageLabel(idx)} (team {TeamStr(g)}): {res.Reward}");
                 }
                 else
@@ -158,6 +178,7 @@ static class FtueProbe
             }
             foreach (var m in Marks) if (!run.StageAtMin.ContainsKey(m) && dayN == 0) run.StageAtMin[m] = g.S.cleared;
             run.StageAtDay.Add(g.S.cleared);
+            if (dayN == 6) run.Tomes7 = run.TomesGot;
             var byStars = string.Join(" ", g.S.heroes.GroupBy(h => h.stars).OrderBy(x => x.Key).Select(x => $"{x.Key}*:{x.Count()}"));
             var gearStr = string.Join(" ", g.Team.Select(h => new[] { Slot.Weapon, Slot.Helm, Slot.Chest, Slot.Boots }.Count(s => h.GetGear(s) != 0) + "pc/+" + new[] { Slot.Weapon, Slot.Helm, Slot.Chest, Slot.Boots }.Select(s => g.GearByUid(h.GetGear(s))).Where(x => x != null).Select(x => x.level).DefaultIfEmpty(0).Max()));
             L($"END DAY {dayN + 1}: stage {g.S.cleared}, gold {g.S.gold:N0}, essence {g.S.essence}, tomes {g.S.tomes}, heroes {g.S.heroes.Count} ({byStars}), team {TeamStr(g)}, team gear {gearStr}, losses so far {run.Losses}");
@@ -193,7 +214,13 @@ static class FtueProbe
         foreach (var gr in g.Team.SelectMany(h => new[] { Slot.Weapon, Slot.Helm, Slot.Chest, Slot.Boots }.Select(s => g.GearByUid(h.GetGear(s)))).Where(x => x != null).OrderBy(x => x.level))
             if ((g.S.daily.upgrade < 3 || g.S.gold > 30000) && ups < 6 && g.UpgradeGear(gr)) ups++;
         foreach (var q in DailyQuests) g.ClaimQuest(q.Id);
-        foreach (var a in Game.Achievements) if (g.AchReady(a)) g.ClaimAch(a.Id);
+        foreach (var a in Game.Achievements) if (g.AchReady(a)) { var ar = g.ClaimAch(a.Id); if (ar != null) run.TomesGot += ar.Tome; }
+        // Tomes (the tomes probe only): every Tome on the strongest team hero, its last skill first.
+        if (TomeOpt >= 0 && Tomes_On)
+        {
+            var top = g.Team.OrderByDescending(g.Power).FirstOrDefault();
+            if (top != null) for (int i = Hero(top.id).Skills.Length - 1; i >= 0; i--) while (g.SkillUp(top, i)) { }
+        }
     }
 
     static int Count(Battle b)

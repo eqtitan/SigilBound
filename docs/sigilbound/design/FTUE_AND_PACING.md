@@ -414,3 +414,23 @@ the Dungeons line, the matrix save its rank-up line. Also from F (same stack, PR
 with the Dungeons ("Dungeons and Hard mode open after stage 1-6"). **Locked-mode teasers already existed**: the Modes and
 Trials screens show Dungeons and Arena as locked cards with "Clear stage 1-6 / 2-6 to unlock" and a progress bar (the audit
 missed them); the Home line now adds the same teaser where the player looks first.
+
+## 12. Owner card: Skill Tomes in week 1 (balance, for the owner's choice)
+
+Today a new player gets about 3 Skill Tomes in the first two weeks, all from achievements (Hard and dungeon boss first
+clears come later), so the skill upgrade system is effectively closed in week 1; stage 13 adds roughly 2 more in week 1
+(weekly quests) and the calendar and Renown add more from day 10 on. A skill level costs level + 1 Tomes and adds 8% to
+that skill (to +24% at Lv 4). Measured with `-- ftue tomes 20` (60 runs, engaged player spending every Tome on its
+strongest hero's skills, last skill first): extra Tomes hardly change the pace (stage reached on day 7 / day 14 within
+one stage of today, inside the probe's noise), so this is about the player having something to do with the system in
+week 1, not about speed. All three are one-time grants that cannot be farmed.
+
+| Option | Tomes by day 7 (median) | Stage day 7 / day 14 | Lifetime cost |
+|---|---|---|---|
+| Today | 3 | 39 / 39 | - |
+| A. 1 Tome on each Act I boss first clear (1-6 ... 10-6) | 9 | 40 / 40 | 10 Tomes once |
+| B. Welcome week: +1 Tome for finishing all dailies on days 1-7 | 7 | 38 / 39 | 7 Tomes once |
+| C. 1 Tome on the 2-6, 4-6 and 6-6 first clears | 5 | 38 / 39 | 3 Tomes once |
+
+Recommendation: **A**. It ties the first skill upgrades to the boss wins that already feel like milestones, and its 10
+Tomes are under two weeks of a month-1 player's post-stage-13 Tome income (0.86 a day in RETENTION 5.2).
