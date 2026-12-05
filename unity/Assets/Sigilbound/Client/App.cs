@@ -33,6 +33,7 @@ namespace Sigilbound.Client
         public BattleController Battle;
 
         // screen state
+        bool _scrollToOpen;   // the portrait campaign list scrolls its open chapter into view once (screenshot tours)
         int _heroUid; GameData.Slot _slot; int _chapterOpen = -1; int _prepStage = -1; bool _prepTitan, _prepPractice; ScreenId _prepBack;
         Vector2 _scroll; // the hero-list sort (_sort) is saved: RosterUi.cs
         readonly List<CharacterView> _lineup = new List<CharacterView>();

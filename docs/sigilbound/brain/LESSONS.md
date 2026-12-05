@@ -2235,3 +2235,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a tour that needs only the built player runs in its own job fed by the build artifact, not as a later step of the build job. CiWorkflowTests checks the hand-over comes before the smoke tour, the matrix does not need linux-preview, and the publish still waits for the layout gate.
 - Related: L005, L096
 - Evidence: run 47499433458 timings (ci-speed session); .github/workflows/sigilbound-unity.yml display-matrix; unity/Tests~/CiWorkflowTests.cs
+
+## L222 - Weekly and monthly quests reset on any change of period key, so a wrong clock wiped progress and re-paid claims
+- Status: solved
+- Systems: economy
+- Symptom: stage 13 QA N2 (S3): 49 wins this week became 0 after the clock read three weeks earlier for one moment; a one-week clock round trip plus 50 more wins paid "Win 50 battles" twice (+30,000 gold).
+- Cause: Game.EnsurePeriods started a new week or month whenever the stored key differed from the clock's (`!=`), in either direction. L171 fixed the same mistake for the calendar; the period quests built in the same stage kept it.
+- Fix: Retention.Starts: a new period only when the clock's key is later than the stored one (ordinal compare of yyyy-MM-dd / yyyy-MM), or the stored key isn't a date. A backward reading keeps the stored period, its counters and its claims. RetentionTests: the 49-wins reading, the round trip, a save loaded with the clock set back, a damaged key.
+- Prevention: grep for `!= Today` / `.key !=` / `date !=` whenever a once-a-period reward is added; L171's rule applies to every period, not only days. The dailies (S.daily.date != Today) still reset both ways by design (RETENTION.md: quests trust the device clock).
+- Related: L171, L176
+- Evidence: unity/Assets/Sigilbound/Core/Retention.cs EnsurePeriods; unity/Tests~/RetentionTests.cs; stage13-qa-r3.md N2
