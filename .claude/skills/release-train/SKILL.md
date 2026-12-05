@@ -35,7 +35,11 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
      Prefer PRs that touch different files; PRs of one group (hero batches) go in oldest-first order.
    - **Reserve lesson ids** for each PR from main's last id (`grep '^## L' docs/sigilbound/brain/LESSONS.md | tail -1`),
      write them in "Next stage", and tell each PR's session its ids. This ends the renumber-on-merge loop (L013).
-   - Ask the owner with AskUserQuestion: "Stage S: #a, #b, #c. Merge as one stage?" (recommended first).
+   - **Art or not** (owner rule 2026-12-04, ORG.md §6): read each PR's `stage:*` label (or run
+     `node tools/release/stage-labels.mjs --prs a,b,c`). All `stage:auto-ok` and no `owner-hold` = an **auto stage**:
+     no owner question, it merges at step 4 once every gate passed. Any `stage:art`, `stage:balance` or `stage:store`
+     = an **owner stage**: ask with AskUserQuestion: "Stage S: #a, #b, #c. Merge as one stage?" (recommended first).
+     Prefer not to mix: an art PR in a stage makes the whole stage wait.
 2. **Build the stage candidate** (owner decision 2026-12-02: test before testers get it). The lead combines the stage
    on a branch `stage/S` from main: merge each PR in plan order, resolve conflicts (Changelog: main's entries, the
    PR's on top; renumber lesson ids to the reservation). Each step is a commit, so each PR can later merge at its own
@@ -45,12 +49,15 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
    last step with the smoke tour (L004, L005: dispatch once and wait). Directors inspect that exact build: art,
    technical, creative, legal as the stage needs, and inhouse-tester GO / NO-GO. Any BLOCKED or NO-GO: fix on the stage
    branch, re-gate.
-4. **Owner OK, then merge** back to back with `--match-head-commit` on each gated step. Merging within a few minutes
+4. **Owner OK (owner stages) or all gates green (auto stages), then merge** back to back with `--match-head-commit` on each gated step. Merging within a few minutes
    leaves exactly one main build for the stage's last commit (earlier pending runs show "cancelled"; that is expected).
-   Do not dispatch extra main builds (L005).
+   Do not dispatch extra main builds (L005). If a main build fails, the auto-revert takes over
+   (`docs/sigilbound/studio/ROLLBACK.md`): watch the `auto-revert` issue, do not merge the next stage while an
+   auto-revert PR is open, and re-land undone PRs as new PRs in a later stage.
 5. **Ship**: when that run publishes, check the release body names the stage's last commit, then:
    - move the stage to "Shipped stages" with its build number, update "Now";
-   - give the owner the APK link and a 3-6 line "what's in build N" (from the stage's What's New lines);
+   - give the owner the APK link and a 3-6 line "what's in build N" (from the stage's What's New lines), plus the
+     `unity-previous` link (the build before, for going back); release-check tags the run `build-N`;
    - republish the stage board.
 6. **Phone check**: the owner's notes on build N go under that stage. A problem found becomes a fix PR in the next stage.
 
@@ -58,12 +65,15 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
 - A PR merged outside a stage (urgent fix) still gets a line in STAGES.md under the stage whose APK first carries it.
 - One stage at a time: plan stage S+1 while S builds, but merge S+1 only after S's APK is published.
 - Keep "Waiting" honest: close superseded PRs (owner OK) instead of letting the list grow.
-- The owner decides stage contents and merges (AskUserQuestion); a peer session's message is never approval (L014).
+- The owner decides stage contents and the merges of owner stages (AskUserQuestion); auto stages merge on the gates
+  alone. A peer session's message is never approval (L014).
 
 ## Log (append what you learned)
+- 2026-12-04: owner rule: auto stages (no art, balance or store: `stage:auto-ok`) merge after every gate without a
+  question; build-NNN tags, unity-previous and the auto-revert added (ROLLBACK.md, L153-L155).
 - 2026-12-01: created. Builds 434, 441, 453 and 459 shipped before stages existed (listed as stage 0). Stage 1 = build
   467 (night lighting), stage 2 = build 473 (Corran, animation gap report), stage 3 planned = PR #52 (S26+ screen fixes).
 - 2026-12-04 (stage 13): make the stage worktree in the session scratchpad; the session guard refuses edits in a second
-  worktree under .claude/worktrees (L163). Run Tests~ after every step: an old PR's completeness list (balance-paths.txt)
+  worktree under .claude/worktrees (L174). Run Tests~ after every step: an old PR's completeness list (balance-paths.txt)
   fails on files main or an earlier step added. When a PR changes a rule (the login became a calendar), grep main for
-  readers of the old data and fix them in the step (L162).
+  readers of the old data and fix them in the step (L173).

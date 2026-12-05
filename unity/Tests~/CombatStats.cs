@@ -207,7 +207,7 @@ static class CombatProbes
 
     // Average Titan damage over many seeds and teams (Battle.ForTitan, all five Titan elements).
     // The Titan's element comes from the weekday (GameData.TitanElement(g.Now())), so each fight pins its clock and the
-    // fights cycle through the five elements: without that the probe changed with the day it ran (L038, L157).
+    // fights cycle through the five elements: without that the probe changed with the day it ran (L038, L168).
     static void PinTitanDay(Game g, int k) { var day = new DateTime(2026, 11, 29, 12, 0, 0).AddDays(k % 5); g.Now = () => day; }
     public static void TitanDamage()
     {

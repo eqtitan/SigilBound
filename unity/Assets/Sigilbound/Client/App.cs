@@ -363,7 +363,7 @@ namespace Sigilbound.Client
                     want = h == null ? new List<(HeroDef, Element)>() : new List<(HeroDef, Element)> { (GameData.Hero(h.id), GameData.Hero(h.id).Element) };
                     gear = new List<GearLook> { G.GearLookOf(h) };
                     puzzle = new List<bool> { G.HoldsPuzzle(h) };
-                    scale = 1.5f; single = true; break;
+                    scale = HeroViewScale; single = true; break;
 #if !SB_STORE
                 case ScreenId.FriendProfile:
                     var fr = Online.Friend(_friendId);

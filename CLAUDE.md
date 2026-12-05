@@ -27,6 +27,6 @@ departments, gate the stage candidate, ship in stages, end each finished task wi
 - Every hero gets the physics standard (body colliders + classified spring chains) as part of rigging (L039).
 - Balance sims run in CI: the `sims` job runs `-- campaign 200`, `-- roles` and `-- titandmg` on every PR touching a `+` path of
   `unity/Tests~/fixtures/balance-paths.txt` (combat, roster, enemy pools, speed, curves, economy) and fails outside the SimGate bands;
-  read its before/after table in the job summary. Classify new Core files there (L006, L020, L090, L157).
+  read its before/after table in the job summary. Classify new Core files there (L006, L020, L090, L168).
 - Changelog lines start with new:/fix:/change:/balance:; check PLAN step numbers after merges (L013).
 - Never put keys, tokens or personal data in the repo or the brain.
