@@ -66,7 +66,8 @@ namespace Sigilbound.Client
             string dates = s != null && s.hero
                 ? $"Trail ends {LiveOps.DateText(D(Game.TrailEnd(s)))} · Muster done"
                 : $"Start by {LiveOps.DateText(D(Hunts.StartBy))} · Muster ends {LiveOps.DateText(D(Hunts.MusterDays - 1))} · Trail ends by {LiveOps.DateText(D(Hunts.LastTrailDay))}";
-            Ui.Text(Ui.ToRect(L.Dates), dates, 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft, true);
+            Plate(Ui.ToRect(L.Dates));
+            Ui.Text(Inset(L.Dates), dates, 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft, true);
 
             // Action row: what to do now, in words.
             var act = Ui.ToRect(L.Action);
@@ -91,13 +92,14 @@ namespace Sigilbound.Client
 
             // Muster strip.
             int got = s?.logins.Count ?? 0;
-            Ui.Text(Ui.ToRect(L.MusterLabel), $"Muster · {got}/{Hunts.LoginsNeeded} login days", 14, Palette.Gold, FontStyle.Bold);
-            Ui.Text(Ui.ToRect(L.MusterLine), Hunts.MusterLine(t.ShortName), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Plate(Span(L.MusterLabel, L.MusterLine));
+            Ui.Text(Inset(L.MusterLabel), $"Muster · {got}/{Hunts.LoginsNeeded} login days", 14, Palette.Gold, FontStyle.Bold);
+            Ui.Text(Inset(L.MusterLine), Hunts.MusterLine(t.ShortName), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             for (int i = 0; i < Hunts.LoginsNeeded; i++)
             {
                 bool done = i < got, next = i == got && phase == HuntPhase.Muster, heroCell = i == Hunts.LoginsNeeded - 1;
                 // The painted hero-card look (UI_STYLE_GUIDE batch 1): rarity only on the hero cell's rim, the next day selected.
-                var c = Ui.CardFrame(Ui.ToRect(L.Muster[i]), next, heroCell ? Palette.Rarity(t.Rarity) : Palette.Bronze);
+                var c = Ui.CardFrame(Ui.ToRect(L.Muster[i]), false, next ? Palette.TrimHi : heroCell ? Palette.Rarity(t.Rarity) : Palette.Bronze); // no "selected" tick: it read as done (first build)
                 var top = new Rect(c.x, c.y, c.width, 18);
                 if (done) Icons.Draw(new Rect(top.x + 2, top.center.y - 6, 12, 12), Icon.Check, Palette.Good);
                 Ui.Text(new Rect(top.x + (done ? 16 : 0), top.y, top.width - (done ? 16 : 0), top.height), done ? "Done" : next ? "Next" : $"Day {i + 1}", 12, done ? Palette.Good : next ? Palette.TrimHi : Palette.Dim, FontStyle.Bold, done ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
@@ -113,8 +115,9 @@ namespace Sigilbound.Client
 
             // Trail.
             int pts = s?.points ?? 0;
-            Ui.Text(Ui.ToRect(L.TrailLabel), phase == HuntPhase.Trail ? $"Trail · {NumText.Full(pts)}/{NumText.Full(Hunts.TrackTop)} points · today {G.HuntPointsToday(e)}/{Game.HuntDailyCap}" : $"Trail · opens when {t.ShortName} joins you", 14, Palette.Gold, FontStyle.Bold);
-            Ui.Text(Ui.ToRect(L.TrailLine), Hunts.TrailLine(t.ShortName), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Plate(Span(L.TrailLabel, L.TrailLine));
+            Ui.Text(Inset(L.TrailLabel), phase == HuntPhase.Trail ? $"Trail · {NumText.Full(pts)}/{NumText.Full(Hunts.TrackTop)} points · today {G.HuntPointsToday(e)}/{Game.HuntDailyCap}" : $"Trail · opens when {t.ShortName} joins you", 14, Palette.Gold, FontStyle.Bold);
+            Ui.Text(Inset(L.TrailLine), Hunts.TrailLine(t.ShortName), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Ui.Bar(Ui.ToRect(L.Bar), Mathf.Clamp01(pts / (float)Hunts.TrackTop), Palette.Gold);
             for (int i = 0; i < Hunts.Track.Length; i++)
             {
@@ -137,7 +140,8 @@ namespace Sigilbound.Client
             }
 
             // Objectives with today's points against the caps.
-            Ui.Text(Ui.ToRect(L.ObjLabel), "Trail points (each has a daily cap)", 14, Palette.Gold, FontStyle.Bold);
+            Plate(Ui.ToRect(L.ObjLabel));
+            Ui.Text(Inset(L.ObjLabel), "Trail points (each has a daily cap)", 14, Palette.Gold, FontStyle.Bold);
             for (int i = 0; i < Hunts.Objectives.Length; i++)
             {
                 var o = Hunts.Objectives[i]; var r = Ui.ToRect(L.Objectives[i]);
@@ -165,6 +169,12 @@ namespace Sigilbound.Client
             if (st.Tomes > 0) parts.Add($"{st.Tomes} Hunt Tome{(st.Tomes > 1 ? "s" : "")}");
             return string.Join(", ", parts);
         }
+
+        // Text that would sit straight on the 3D scene sits on a dark plate instead, as on the Renown screen (first real build:
+        // heroes stood behind the dates and the section labels). Inset: the text box inside a plate.
+        public static void Plate(Rect r) => Ui.Round(new Rect(r.x, r.y - 2, r.width, r.height + 4), new Color(Palette.Panel.r, Palette.Panel.g, Palette.Panel.b, 0.92f), Palette.Line, 10);
+        public static Rect Inset(Box b) => new Rect(b.X + HuntLayout.PlateInset, b.Y, b.W - 2 * HuntLayout.PlateInset, b.H);
+        static Rect Span(Box a, Box b) => Rect.MinMaxRect(a.X, a.Y, a.XMax, b.YMax);
 
         // A list row in the painted look (UI_STYLE_GUIDE batch 1, until Ui.Row lands): the small card frame, a tint inside;
         // returns the inner rect content goes in.
