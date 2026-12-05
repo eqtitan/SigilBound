@@ -16,6 +16,8 @@ to Blender's: x_b = -x, y_b = -z, z_b = y):
                     and sits in the palm. --size is the item's length (default 0.8 m).
   shield_arm        rigid on lowerarm_l, face outward (+X), centred on the forearm. --size = diameter (default 0.6 m).
   head_top          rigid on Head, resting on the top of the head mesh. --size = width (default 0.45 m).
+  mantle            a ring-shaped shoulder mantle, rigid on spine_03: its opening round the neck, --size = width
+                    (default 1.35 x the shoulder span), --lift ITEM=m its top above the neck joint, --fwd ITEM=m back.
   back / hip_l / hip_r  rigid on spine_03 / pelvis, touching the body surface there. --size = length (default 0.7 m).
   back:chain        cloth (capes): generated seen from behind, laid flat. Scaled from the shoulders to the knees and
                     the shoulder width, hung just off the back (pushed out of the body where they meet), and weighted
@@ -39,9 +41,9 @@ from mathutils.bvhtree import BVHTree
 SOCKETS = {  # name: (bone, glTFast offset)
     "hand_r": ("hand_r", (0, 0, 0)), "hand_l": ("hand_l", (0, 0, 0)), "back": ("spine_03", (0, 0.05, -0.16)),
     "hip_l": ("pelvis", (-0.17, 0, 0)), "hip_r": ("pelvis", (0.17, 0, 0)), "shield_arm": ("lowerarm_l", (0, 0.12, 0)),
-    "head_top": ("Head", (0, 0.2, 0)),
+    "head_top": ("Head", (0, 0.2, 0)), "mantle": ("spine_03", (0, 0, 0)),
 }
-DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "head_top": 0.45, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7}
+DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7}
 MAX_TRIS = {"chain": 10 ** 9, "rigid": 3500}   # cloth is resampled as a grid sheet (cloth_shell), so sample the full mesh
 
 
@@ -60,9 +62,11 @@ def args():
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
+    ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
+    ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
-    a.size, a.grip, a.yaw, a.tris = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris)
+    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd)
     return a
 
 
@@ -672,6 +676,17 @@ def main():
                 fa = (head("lowerarm_l") + head("hand_l")) / 2
                 R = Matrix.Rotation(math.radians(90), 4, "Z")   # face (-Y) -> outward (+X)
                 M = Matrix.Translation(fa + Vector((0.06 + (hi.y - lo.y) * k / 2, 0, 0))) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+            elif sock == "mantle":
+                # a ring-shaped shoulder mantle (Holt's fur collar, 2026-12-04): the ring's opening (the centre of its
+                # top band) goes round the neck, its width = --size (default 1.35 x the shoulder span), its top
+                # --lift above the neck joint (default 0.03 m); rigid on spine_03 so it can't stretch with the arms
+                tb = [p for p in P if p.z > hi.z - 0.12 * (hi.z - lo.z)]
+                c = Vector((sum(p.x for p in tb) / len(tb), sum(p.y for p in tb) / len(tb), hi.z))
+                span = (head("upperarm_l") - head("upperarm_r")).length
+                k = a.size.get(key, span * 1.35) / (hi.x - lo.x)
+                nk = head("neck_01") if "neck_01" in arm.data.bones else head("Head")
+                M = Matrix.Translation(Vector((nk.x, nk.y + a.fwd.get(key, 0.0), nk.z + a.lift.get(key, 0.03)))) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                print(f"[acc] {key}: mantle bbox {tuple(round(x, 3) for x in lo)}..{tuple(round(x, 3) for x in hi)} opening {tuple(round(x, 3) for x in c)} neck {tuple(round(x, 3) for x in nk)} span {span:.3f} k {k:.3f}")
             elif sock == "head_top":
                 k = size / (hi.x - lo.x); c = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
                 hp = head(bname) + b_off(off) * 0.0

@@ -79,23 +79,23 @@ namespace Sigilbound.Core
         {
             EnsureDaily();
             switch (id) { case "win": S.daily.win += n; break; case "summon": S.daily.summon += n; break; case "upgrade": S.daily.upgrade += n; break; case "titan": S.daily.titan += n; break; }
+            var pc = CounterForDaily(id); if (pc.HasValue) BumpPeriod(pc.Value, n);
+            if (id == "win") for (int i = 0; i < n; i++) RenownWin();
         }
         public Reward ClaimQuest(string id)
         {
             var q = DailyQuests.FirstOrDefault(x => x.Id == id);
             if (q == null || QuestClaimed(id) || QuestProgress(id) < q.Goal) return null;
-            switch (id) { case "win": S.daily.cWin = true; break; case "summon": S.daily.cSummon = true; break; case "upgrade": S.daily.cUpgrade = true; break; case "titan": S.daily.cTitan = true; break; default: S.daily.cAll = true; break; }
+            switch (id) { case "win": S.daily.cWin = true; break; case "summon": S.daily.cSummon = true; break; case "upgrade": S.daily.cUpgrade = true; break; case "titan": S.daily.cTitan = true; break; default: S.daily.cAll = true; BumpPeriod(PeriodCounter.DailyAll); break; }
             Grant(q.Reward);
+            AddRenown(id == "all" ? Renown.DailyAll : Renown.DailyQuest);
             return q.Reward;
         }
-        public bool LoginAvailable => S.loginLast != Today;
-        public Reward ClaimLogin()
-        {
-            if (!LoginAvailable) return null;
-            var r = LoginRewards[S.loginDay % LoginRewards.Length];
-            S.loginDay++; S.loginLast = Today; Grant(r);
-            return r;
-        }
+        // LoginAvailable and the calendar's clock rules live in Core/LoginGuard.cs. A malformed date reads as "never claimed".
+        static bool IsUtcDate(string d) => d != null && d.Length == 10 && d[4] == '-' && d[7] == '-' && char.IsDigit(d[0]) && char.IsDigit(d[9]);
+        // The login calendar (Core/CalendarRenown.cs, RETENTION.md section 2) replaced the 7-day cycle in stage R2;
+        // GameData.LoginRewards stays as the web game's table (ParityTests). A milestone day returns an empty reward.
+        public Reward ClaimLogin() => ClaimCalendar()?.Reward;
 
         // ---------- heroes ----------
         public HeroSave AddHero(string id)
@@ -218,6 +218,7 @@ namespace Sigilbound.Core
             foreach (var f in fodder) Release(f, false);
             S.gold -= RankUpGold(h.stars);
             h.stars++;
+            BumpPeriod(PeriodCounter.RankUp);
             return true;
         }
         public int Release(HeroSave h, bool giveEssence = true)
@@ -414,6 +415,9 @@ namespace Sigilbound.Core
                 r.Common = 1;
                 if (IsBossStage(idx)) { r.Mystic = 1; r.Gold *= 3; }
                 if (IsBossStage(idx) && (idx + 1) % (StagesPerChapter * 3) == 0) r.Radiant = 1;
+                // Owner decision tomes-week1 (2026-12-05, option A): 1 Skill Tome on each Act I boss first clear, so skill upgrades
+                // open in week 1 (FTUE_AND_PACING.md section 12). First clears only: replays never pay it. 10 Tomes in all.
+                if (IsBossStage(idx) && idx < ClassicStages) r.Tome += Curve.ActIBossFirstClearTome;
             }
             return r;
         }
@@ -430,13 +434,14 @@ namespace Sigilbound.Core
         public sealed class VictoryResult { public Reward Reward; public bool FirstClear; public List<(HeroSave hero, int levels)> LevelUps = new List<(HeroSave, int)>(); public GearSave Gear; }
         public VictoryResult CompleteStage(int idx)
         {
+            MigrateRetention(); // before S.cleared moves (Renown counts cleared stages once)
             bool first = idx == S.cleared;
             var r = StageRewards(idx, first);
             Grant(r);
             var res = new VictoryResult { Reward = r, FirstClear = first };
             foreach (var h in Team) { int n = GiveXp(h, r.Xp); if (n > 0) res.LevelUps.Add((h, n)); }
             res.Gear = RollStageGear(idx);
-            if (first) S.cleared++;
+            if (first) { S.cleared++; AddRenown(IsBossStage(idx) ? Renown.FirstClearBoss : Renown.FirstClear); }
             S.wins++; BumpQuest("win");
             return res;
         }
