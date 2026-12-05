@@ -36,6 +36,7 @@ def mats_for(mats):
         _EXTRA["stone"] = P.flat("K_PropStone", P.hexc("#6d6860"), rough=0.95)
         _EXTRA["string"] = P.flat("K_String", P.hexc("#d8ccb0"), rough=0.6)
         _EXTRA["iron"] = P.flat("K_Iron", P.hexc("#4a4c52"), metal=0.85, rough=0.45)
+        _EXTRA["silver"] = P.flat("K_Silver", P.hexc("#9aa0aa"), metal=0.85, rough=0.35)   # a mid-grey silver: a light-white hero metal on a thin shaft read cream in the game light
         _EXTRA["gold"] = P.flat("K_Gold", P.hexc("#d4a640"), metal=0.95, rough=0.3)
         _EXTRA["paper"] = P.flat("K_Paper", P.hexc("#e8dcc0"), rough=0.8)
         _EXTRA["marble"] = P.flat("K_Marble", P.hexc("#ece8e0"), rough=0.4)
@@ -503,8 +504,8 @@ def w_club(m, o):
 
 def w_mace(m, o):
     zl = -0.05 if o.get("silver") else -0.18   # Lucan's: a short butt, so it does not stand up through his cape when he lies face down
-    out = [shaft(m, zl, 0.5, r=0.017, mat=m["metal"] if o.get("silver") else m["iron"]), grip(m, zl, 0.06, r=0.019)]
-    if o.get("silver"): out += bands(m, [0.07, 0.44, zl + 0.01], r=0.0185)
+    out = [shaft(m, zl, 0.5, r=0.017, mat=m["silver"] if o.get("silver") else m["iron"]), grip(m, zl, 0.17 if o.get("silver") else 0.06, r=0.0195 if o.get("silver") else 0.019)]
+    if o.get("silver"): out += bands(m, [0.18, 0.44, zl + 0.01], r=0.0205)   # Lucan's portrait: the brown leather wrap shows above his fist, capped by gold rings
     k = o.get("kind", "flanged"); zc = 0.55
     if k == "flanged":
         out.append(lathe([(0, zc - 0.07), (0.03, zc - 0.06), (0.04, zc), (0.03, zc + 0.06), (0, zc + 0.08)], m["metal"], segs=12))

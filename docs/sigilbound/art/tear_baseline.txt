@@ -110,7 +110,8 @@ loam area=614 loose=0 still=44 sunk=16 float=22 holes=2521
 # kit joints; float 23 = the gold bands on the mace shaft; holes = the kit plates' open seams. Re-measure on the first real build.
 # lucan belt (2026-12-05): still=15 is the gold belt buckle, one 15-vertex piece on the pelvis, in the one jog frame where the
 # pelvis passes its bind position; the taller helm crest adds the float.
-lucan area=904 loose=0 still=15 sunk=20 float=42 holes=16871
+# lucan pauldron (2026-12-05): holes 16871 -> 20144 is the open edge of the inner skin added to the pack round pauldrons (the game culls back faces, so their open underside showed as a dark see-through band); the inner skin is 0.4 mm inside the outer one, so no gap is visible. A closed rim between the skins was tried: it darkened the pauldron bake and left LOD1 at 60% of the triangles
+lucan area=904 loose=0 still=15 sunk=20 float=23 holes=20144
 lumen area=724 loose=0 still=0 sunk=11 float=16 holes=5199
 lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146

@@ -852,7 +852,7 @@ def paladin_helm(X, text):
     z0 = ez1 + e + 0.002; zbk = zb + H * 0.72
     base = [mid_front(z0 + (zt - 0.004 - z0) * i / 10) for i in range(11)] + [mid_back(zt - 0.004 - (zt - 0.004 - zbk) * i / 6) for i in range(1, 7)]
     n_ = len(base)
-    def hgt(t): return 0.006 * (1 - t) + 0.078 * math.sin(math.pi * min(1.0, t / 0.75)) ** 0.7 * (1.0 if t < 0.45 else 1 - 0.5 * (t - 0.45) / 0.55)
+    def hgt(t): return 0.012 * (1 - t) + 0.086 * math.sin(math.pi * min(1.0, t / 0.75)) ** 0.6 * (1.0 if t < 0.45 else 1 - 0.5 * (t - 0.45) / 0.55)
     top = []
     for i, (y, z) in enumerate(base):
         d = Vector((0, 0.3 * (y - cy) / ry, 1.0)).normalized(); h = hgt(i / (n_ - 1)) + sink   # a rigid upright fin, not a plume curling forward

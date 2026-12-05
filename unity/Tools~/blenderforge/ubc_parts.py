@@ -181,6 +181,16 @@ def build(c, pose=True):
         plate = c.get("plate") or {}   # opt-in (Lucan): one plate colour and tint for the listed outfit slots
         for m in [x for x in new if x.type == "MESH"]:
             m["sb_slot"] = slot
+            if slot == "acc" and "Pauldron" in f and c.get("plate"):
+                # Lucan: the pack pauldron is an open shell, and the game culls back faces, so from behind its open
+                # underside showed as a dark see-through band (real-build review); give it inward faces too
+                import bmesh
+                bm = bmesh.new(); bm.from_mesh(m.data)
+                dup = bmesh.ops.duplicate(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces))
+                bmesh.ops.reverse_faces(bm, faces=[g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)])
+                bm.normal_update()
+                for v in [g for g in dup["geom"] if isinstance(g, bmesh.types.BMVert)]: v.co += v.normal * 0.0004   # 0.4 mm inside: not coincident skins for the AO bake (1.5 mm poked through the thin medallion rims)
+                bm.to_mesh(m.data); bm.free(); m.data.update()
             for mat in m.data.materials:
                 if mat is None: continue
                 n = mat.name

@@ -96,10 +96,12 @@ def belt(X, B, text):
             parts.append(G.extrude(ol, 0.01, X.metal_of("gold"), Vector((p.x, p.y - 0.004, z + h / 2)), Vector((1, 0, 0)), Vector((0, 0, 1)), bevel=0.003))
             parts.append(G.extrude(star_outline(0.03, 0.013), 0.012, X.mat("#b0302a", "metal"), Vector((p.x, p.y - 0.008, z + h / 2)), Vector((1, 0, 0)), Vector((0, 0, 1))))
         else:
-            bm = X.metal_of("brass")
-            ring = [Vector((p.x - 0.024, p.y - 0.002, z + 0.004)), Vector((p.x + 0.024, p.y - 0.002, z + 0.004)), Vector((p.x + 0.024, p.y - 0.002, z + h - 0.004)), Vector((p.x - 0.024, p.y - 0.002, z + h - 0.004)), Vector((p.x - 0.024, p.y - 0.002, z + 0.004))]
-            parts.append(G.sweep(ring, 0.004, bm, segs=6, cap=False))
-            parts.append(G.box(Vector((p.x, p.y - 0.004, z + h / 2)), (0.004, 0.004, h * 0.7), bm, bevel=0.001))
+            big = has(text, "gold buckle")   # Lucan's portrait: a broad gold buckle that stands a little proud of the belt
+            bm = X.metal_of("gold") if big else X.metal_of("brass")
+            bw, bz, br = (0.032, -0.003, 0.005) if big else (0.024, 0.004, 0.004)
+            ring = [Vector((p.x - bw, p.y - 0.002, z + bz)), Vector((p.x + bw, p.y - 0.002, z + bz)), Vector((p.x + bw, p.y - 0.002, z + h - bz)), Vector((p.x - bw, p.y - 0.002, z + h - bz)), Vector((p.x - bw, p.y - 0.002, z + bz))]
+            parts.append(G.sweep(ring, br, bm, segs=6, cap=False))
+            parts.append(G.box(Vector((p.x, p.y - 0.004, z + h / 2)), (0.005 if big else 0.004, 0.004, h * 0.7), bm, bevel=0.001))
     hang = []
     if has(text, "gourd"): hang += [("gourd", FRONT + 1.2), ("gourd", FRONT + 1.6)]
     if has(text, "trap"): hang += [("trap", FRONT + k * 0.55 - 1.1) for k in range(5)]
