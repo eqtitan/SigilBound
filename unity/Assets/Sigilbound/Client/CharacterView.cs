@@ -244,7 +244,7 @@ namespace Sigilbound.Client
         void BuildPlaceholder(bool hollow)
         {
             var look = Palette.Looks.TryGetValue(Unit.Template.Id, out var l) ? l : Palette.Looks["brannoc"];
-            Color Tint(Color c) => hollow ? Color.Lerp(c, new Color(0.18f, 0.12f, 0.2f), 0.55f) : c;
+            Color Tint(Color c) => hollow ? Color.Lerp(c, Palette.Hex(BattleFx.HollowTintHex), (float)BattleFx.HollowTint) : c;
             Material skin = Lit(Tint(look.Skin)), hair = Lit(Tint(look.Hair)), armor = Lit(Tint(look.Armor)),
                 armorDark = Lit(Tint(look.Armor * 0.7f)), accent = Lit(Tint(look.Accent)), metal = Lit(Tint(new Color(0.72f, 0.75f, 0.8f))),
                 wood = Lit(Tint(new Color(0.42f, 0.29f, 0.16f))), boot = Lit(new Color(0.16f, 0.12f, 0.1f));

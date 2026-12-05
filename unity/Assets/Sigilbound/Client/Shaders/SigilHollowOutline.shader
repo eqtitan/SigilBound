@@ -10,6 +10,7 @@ Shader "Sigilbound/HollowOutline"
     {
         [HDR] _OutlineColor ("Outline colour", Color) = (1, 0.13, 0.2, 1)
         _Width ("Width (pixels)", Float) = 2.5
+        _Push ("Push back (m)", Float) = 0.3
     }
 
     SubShader
@@ -24,7 +25,7 @@ Shader "Sigilbound/HollowOutline"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _OutlineColor;
-            float _Width;
+            float _Width, _Push;
         CBUFFER_END
         ENDHLSL
 
@@ -53,7 +54,12 @@ Shader "Sigilbound/HollowOutline"
             Varyings Vert(Attributes input)
             {
                 Varyings o;
-                float4 cs = TransformObjectToHClip(input.positionOS.xyz);
+                // Pushed _Push metres away from the camera: the hull then loses the depth test wherever the body is in front of it
+                // (every inner crease, fold and plate drew a red line: a wireframe at night, reviewer on build 47513203114) and shows only
+                // round the silhouette, against whatever stands well behind the figure.
+                float3 ws = TransformObjectToWorld(input.positionOS.xyz);
+                ws -= normalize(_WorldSpaceCameraPos - ws) * _Push;
+                float4 cs = TransformWorldToHClip(ws);
                 float3 nWS = TransformObjectToWorldNormal(input.normalOS);
                 float2 nCS = mul((float3x3)UNITY_MATRIX_VP, nWS).xy;
                 float len = length(nCS);

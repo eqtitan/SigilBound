@@ -31,18 +31,23 @@ namespace Sigilbound.Core
         // ---------- Hollow enemies (HollowLook, SigilHollowOutline.shader) ----------
         // A continuous red outline (inverted hull) instead of the old speckles, in pixels at 1080 p, by tier (Low
         // keeps it: one unlit pass per enemy is the cheapest way to read them). Scaled with the screen's height.
-        public static double OutlinePx(int tier) => new[] { 1.6, 1.8, 2.0, 2.2 }[Clamp(tier)];   // build 47504527216: 2.8 px drew a pink wireframe round every arm and staff at night
+        public static double OutlinePx(int tier) => new[] { 2.0, 2.2, 2.4, 2.6 }[Clamp(tier)];   // the silhouette only now (the hull is pushed back, HollowOutline _Push), so a little wider for spears and staffs   // build 47504527216: 2.8 px drew a pink wireframe round every arm and staff at night
         public static double OutlineWidth(int tier, double screenH) => OutlinePx(tier) * Math.Max(0.5, screenH / 1080.0);
         // The outline's red (linear, HDR on High and Ultra so bloom catches it; under the bloom threshold on Low).
         public static readonly double[] HollowRed = { 0.85, 0.05, 0.08 };   // a deep red: the pinker red read as a hologram at night
         public static double OutlineGain(int tier) => 1.0;   // no bloom on any tier: bloom washed the line pink-white (build 47504527216)
         // Glowing eyes: two soft dots on the face, sized by the head (the head bone to the head top).
-        public const double EyeUp = 0.38, EyeForward = 0.5, EyeApart = 0.2, EyeSize = 0.22; // x the head's span
-        public static double EyeGain(int tier) => tier >= 2 ? 2.2 : 1.2;
+        public const double EyeUp = 0.38, EyeForward = 0.5, EyeApart = 0.2, EyeSize = 0.32;   // 0.22 could not be found at phone size (reviewer) // x the head's span
+        public static double EyeGain(int tier) => tier >= 2 ? 2.6 : 1.6;
         // The body (ART_DIRECTION 1.5 "clearly darker than heroes"): high-detail copies get the same dark violet tint as
         // the older models (HeroRig), and their red rim at this gain (the night edge glow reuses the rim colour).
-        public const string HollowTintHex = "#3a2a44";
-        public const double HollowTint = 0.55, HollowRimGain = 0.4;
+        // Reviewer, build 47513203114: at 0.55 pale gowns and capes (and the gear pieces at 0.5) stayed mauve and the faction
+        // looked mixed; one strong tint on every path (HD, older models, kit gear, stand-ins).
+        public const string HollowTintHex = "#2a1e30";
+        public const double HollowTint = 0.8, HollowRimGain = 0.5;
+        // The rim is a cool grey-violet, not red: it gives the dark body its form against night ground; the outline and eyes carry
+        // the red (a red rim and the night edge glow drew red lines over the whole body).
+        public const string HollowRimHex = "#8a7aa8";
 
         // Relative luminance of a linear colour (Rec. 709): the outline must contrast with every biome's ground.
         public static double Luma(double r, double g, double b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;

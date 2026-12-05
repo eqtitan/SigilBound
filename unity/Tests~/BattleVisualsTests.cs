@@ -213,7 +213,7 @@ static class BattleVisualsTests
                              "#8a8070", "#1e2a20", "#56584a", "#3a3230", "#4a5052", "#b8aa8a", "#5a6260", "#3a3436" };
         var fails = grounds.Where(hex => !BattleFx.RedReads(Lin(hex, 0.46))).ToList();
         check(fails.Count == 0, $"the Hollow red reads against all {grounds.Length} biome grounds{(fails.Count > 0 ? " (not: " + string.Join(", ", fails) + ")" : "")}");
-        check(Enumerable.Range(0, 4).All(t => BattleFx.OutlineGain(t) * BattleFx.HollowRed[0] <= 1.0) && BattleFx.HollowRed[1] < 0.1 && BattleFx.OutlinePx(2) <= 2.2, "the outline is a plain deep red on every tier (no bloom: it washed the line to a pink wireframe at night) and at most 2.2 px on High");
+        check(Enumerable.Range(0, 4).All(t => BattleFx.OutlineGain(t) * BattleFx.HollowRed[0] <= 1.0) && BattleFx.HollowRed[1] < 0.1 && BattleFx.OutlinePx(2) <= 2.6, "the outline is a plain deep red on every tier (no bloom: it washed the line to a pink wireframe at night) and at most 2.6 px on High");
         // Solid dark copies (store frames 2026-12-05: pale-armoured Hollows read as pink holograms). A white albedo
         // through the shader's _Hollow switch (half desaturated, halfway to #2e1f33) and the violet _Tint must end clearly
         // dark, and the red rim (which the night edge glow reuses) must stay dim; the outline carries the red.
@@ -242,6 +242,9 @@ static class BattleVisualsTests
         check(pillar.Contains("Blend One One") && pillar.Contains("ZWrite Off") && pillar.Contains("_Opacity") && pillar.Contains("pow(saturate(1.0 - facing)") && !pillar.Contains("multi_compile _"),
             "FxPillar shader: additive, no depth write, opacity cap and fresnel falloff, no keyword variants");
         check(outline.Contains("Cull Front") && outline.Contains("_ScreenParams") && !outline.Contains("TEXTURE2D"), "HollowOutline shader: inverted hull, constant pixel width, no textures");
+        check(outline.Contains("* _Push") && outline.Contains("TransformWorldToHClip"), "HollowOutline shader: the hull is pushed back from the camera, so it outlines the silhouette only (inner creases drew a red wireframe at night)");
+        var kit = Read("Client/KitAssembler.cs");
+        check(kit.Contains("_hollow && m.Finish != KitFinish.Glow") && Read("Client/HeroModels.cs").Contains("rim, hollow);"), "Hollow gear (gowns, capes, shields) takes the same dark tint as the bodies (at a weaker mix they stayed mauve)");
         var urp = Read("Editor/UrpSetup.cs");
         check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\""), "both shaders are in Always Included Shaders (found by name at runtime)");
         var hm = Read("Client/HeroModels.cs"); var rig = Read("Client/HeroRig.cs");

@@ -15,9 +15,13 @@ namespace Sigilbound.Client
         static readonly Dictionary<string, CachedKit> _cache = new Dictionary<string, CachedKit>();
 
         // With the character shader: per-role finish, detail texture and the element rim; otherwise URP Lit.
+        // Hollow gear: KitBuilder (kept equal to the web build) mixes it only halfway to violet, which left white gowns and capes
+        // mauve (reviewer, build 47513203114); the client takes it the rest of the way to the bodies' tint (BattleFx.HollowTint).
+        static bool _hollow;
         public static Material MaterialFor(KitMat m, Color rim)
         {
             var c = Palette.Hex(m.Color);
+            if (_hollow && m.Finish != KitFinish.Glow) c = Color.Lerp(c, Palette.Hex(BattleFx.HollowTintHex), (float)((BattleFx.HollowTint - 0.5) / 0.5));
             if (m.Finish != KitFinish.Glow && CharacterLook.ShaderAvailable) return CharacterLook.For(c, CharacterLook.RoleFromFinish(m.Finish), rim);
             switch (m.Finish)
             {
@@ -36,7 +40,12 @@ namespace Sigilbound.Client
         }
 
         // modelRoot: the object scaled to hero size (three3d.mjs `model`); bones by name.
-        public static void Attach(Transform modelRoot, Dictionary<string, Transform> bones, List<KitSocket> sockets, string cacheKey, Color rim)
+        public static void Attach(Transform modelRoot, Dictionary<string, Transform> bones, List<KitSocket> sockets, string cacheKey, Color rim, bool hollow = false)
+        {
+            _hollow = hollow;
+            try { AttachKit(modelRoot, bones, sockets, cacheKey, rim); } finally { _hollow = false; }
+        }
+        static void AttachKit(Transform modelRoot, Dictionary<string, Transform> bones, List<KitSocket> sockets, string cacheKey, Color rim)
         {
             var inners = new List<Transform>();
             var used = new List<KitSocket>();

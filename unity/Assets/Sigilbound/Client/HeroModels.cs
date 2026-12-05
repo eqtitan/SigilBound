@@ -638,12 +638,12 @@ namespace Sigilbound.Client
             }
 
             // Fresnel rim in the element colour (red for Hollow enemies), as applyCharacterLook.
-            var rim = hollow ? Palette.Hex("#ff3355") * (float)BattleFx.HollowRimGain : Palette.Element(unit.El);   // Hollow: dimmer, so the night edge glow keeps the body dark
+            var rim = hollow ? Palette.Hex(BattleFx.HollowRimHex) * (float)BattleFx.HollowRimGain : Palette.Element(unit.El);   // Hollow: dimmer, so the night edge glow keeps the body dark
             if (!titan)
             {
                 float hipY = bones.TryGetValue("Hips", out var hips) ? holder.InverseTransformPoint(hips.position).y : 0.9f;
                 var sockets = KitBuilder.Build(id, hollow, gear, hipY);
-                KitAssembler.Attach(holder, bones, sockets, $"{id}|{(hollow ? 1 : 0)}|{baseModel}|{gear?.Key ?? "-"}|{string.Join(",", parts.Select(p => p.Key + p.Value))}", rim);
+                KitAssembler.Attach(holder, bones, sockets, $"{id}|{(hollow ? 1 : 0)}|{baseModel}|{gear?.Key ?? "-"}|{string.Join(",", parts.Select(p => p.Key + p.Value))}", rim, hollow);
                 BodyShaper.ShapeBody(holder, bones, body);
             }
             else KitAssembler.Attach(holder, bones, KitBuilder.BuildTitan(unit.El), $"titan|{unit.El}", Color.black); // stone horns, brow, tusks, shards
@@ -946,7 +946,7 @@ namespace Sigilbound.Client
                 // older models get (HeroRig.ApplyLook), and a dimmer red rim, so the night edge glow (_SigilNightRim, the
                 // rim colour round the whole silhouette) no longer floods the body. The outline and eyes carry the red.
                 if (mat.HasProperty("_Tint")) mat.SetColor("_Tint", Color.Lerp(Color.white, Palette.Hex(BattleFx.HollowTintHex), (float)BattleFx.HollowTint));
-                if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", Palette.Hex("#ff3355") * (float)BattleFx.HollowRimGain);
+                if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", Palette.Hex(BattleFx.HollowRimHex) * (float)BattleFx.HollowRimGain);
             }
             NormalMapOn(mat);
             return mat;
