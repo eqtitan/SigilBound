@@ -41,6 +41,7 @@ ondessa area=159 verdict=ok run=47271299069 trimmed=yes
 perpetua area=1813 verdict=ok run=47271299069 trimmed=yes
 pike area=322 verdict=ok run=47375456699 trimmed=yes
 pyrrhus area=666 verdict=ok run=47271299069 trimmed=yes
+quill area=273 verdict=ok run=47516905516 trimmed=yes
 rhosyn area=148 verdict=ok run=47375456699 trimmed=yes
 rook area=7779 verdict=ok run=47271299069 trimmed=yes
 saoirse area=120 verdict=ok run=47375456699 trimmed=yes
