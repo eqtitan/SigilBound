@@ -908,10 +908,10 @@ namespace Sigilbound.Client
             return true;
         }
         // Run widths, cached per string, size and face (the run labels are drawn every frame; FitLine caches the same way).
-        static readonly Dictionary<(string, int, Font), float> _runW = new Dictionary<(string, int, Font), float>();
+        static readonly Dictionary<(string, int, GUIStyle), float> _runW = new Dictionary<(string, int, GUIStyle), float>();   // keyed on the style object: face, weight and padding all count
         static float RunWidth(string t, int px, GUIStyle st)
         {
-            var key = (t, px, st.font);
+            var key = (t, px, st);
             if (_runW.TryGetValue(key, out var w)) return w;
             if (_runW.Count > 3000) _runW.Clear();
             _runGc.text = t; w = st.CalcSize(_runGc).x; _runW[key] = w;
