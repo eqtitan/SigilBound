@@ -459,6 +459,16 @@ namespace Sigilbound.Client
             if (_fit.Count > 3000) _fit.Clear();
             return _fit[key] = px;
         }
+        // Wrapped text that still overflows its box at the size Text draws it with (the fit rule's floor): units of ink
+        // below the box, 0 when it fits. Repaint only (0 otherwise). The tours log it for pop-ups (SBPOPUP).
+        public static float WrapOverflow(Rect r, string text, int size, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleLeft, bool serif = false)
+        {
+            if (string.IsNullOrEmpty(text) || Event.current == null || Event.current.type != EventType.Repaint) return 0;
+            bool sf = serif && SerifCanDraw(text);
+            int px = TextPx(r, text, size, fs, align, true, sf);
+            _gc.text = text;
+            return Mathf.Max(0, RawLabel(px, null, fs, align, true, sf).CalcHeight(_gc, r.width) - (r.height + 2));
+        }
         // How far a button's label keeps from its sides when fitting: the style's 6-unit padding, plus the painted
         // plates' ornamented ends (about 0.3 of the height, at most 18) on every kind but Ghost.
         public static float ButtonInset(float height, Kind k = Kind.Primary) => UiLayout.ButtonInset(height, k == Kind.Ghost);

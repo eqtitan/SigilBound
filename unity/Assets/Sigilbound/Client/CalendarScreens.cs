@@ -173,6 +173,10 @@ namespace Sigilbound.Client
             if (tall && afterHero != null && Room(18)) Ui.Text(tx, $"Then {afterHero.ShortName} on day {after.Day}", 12, Palette.Dim, FontStyle.Normal, a);
         }
 
+        // The milestone pop-up's hero line at its last draw: the height of its box above Welcome, and the ink that did
+        // not fit it (the tours log both as SBPOPUP; under 18 units of room or any overflow is BROKEN).
+        public static float MilestoneRoom = -1, MilestoneOverflow = -1;
+
         void ClaimCalendarNow()
         {
             var c = G.ClaimCalendar();
@@ -181,11 +185,17 @@ namespace Sigilbound.Client
             if (c.Hero != null)
             {
                 var t = Hero(c.Hero.id);
-                InfoModal($"Day {c.Day}: {t.ShortName} joins you", 250, b =>
+                // 300 tall: on a narrow phone the hero line wraps to two rows, and at 250 the second row sat under Welcome
+                // (stage 13 art gate r3). The line's box is the room between the portrait and the button, whatever the tap size.
+                InfoModal($"Day {c.Day}: {t.ShortName} joins you", 300, b =>
                 {
                     float ph = 110, pw = ph * 0.75f;
                     if (!Portraits.Card(new Rect(b.center.x - pw / 2, b.y + 4, pw, ph), t.Id, Palette.Rarity(t.Rarity))) Ui.ElementBadge(new Rect(b.center.x - 18, b.y + 40, 36, 36), t.Element);
-                    Ui.Text(new Rect(b.x, b.y + ph + 12, b.width, 40), $"{t.Name}, {t.Rarity} {t.Element} {RoleName(t.Role)}, a login calendar milestone hero.", 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                    float foot = b.yMax - Mathf.Max(44, Ui.Tap);   // top of ModalFooter's button
+                    var line = new Rect(b.x, b.y + ph + 12, b.width, foot - 6 - (b.y + ph + 12));
+                    string blurb = $"{t.Name}, {t.Rarity} {t.Element} {RoleName(t.Role)}, a login calendar milestone hero.";
+                    Ui.Text(line, blurb, 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                    if (Event.current.type == EventType.Repaint) { MilestoneRoom = line.height; MilestoneOverflow = Ui.WrapOverflow(line, blurb, 13, FontStyle.Normal, TextAnchor.UpperCenter); }
                     if (ModalFooter(b, "Welcome")) { CloseModal(); EventClaimNotes(c); HuntClaimNotes(c); } // a Hunt hero on the same day comes next
                 });
             }
