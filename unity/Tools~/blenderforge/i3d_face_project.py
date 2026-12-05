@@ -29,6 +29,8 @@ ap.add_argument("--face-gain", type=float, default=1.0, help="with --reuv: brigh
 ap.add_argument("--dedark", default="", help="X0,Z0,Z1,L,R,G,B[;...]: triangles between heights Z0..Z1 and at least X0 (fraction of the height) from the mid-line: texels darker than luma L are lifted toward that colour, the darkest most")
 ap.add_argument("--xmin", type=float, default=0.0, help="paint only triangles at least this far (fraction of the height) from the mid-line")
 ap.add_argument("--reuv-min", type=float, default=0.06, help="smallest face block to accept (share of the atlas side); a smaller free block is refused and the layout is shrunk to make room (a 0.06 block is 60 px of face in the 1024 game atlas)")
+ap.add_argument("--mottle", default="", help="Z0,Z1,UPMIN,R1,G1,B1,R2,G2,B2: upward-facing triangles in the band painted with a mottled two-colour mix (moss on a helm crown)")
+ap.add_argument("--band", default="", help="X0,Z0,X1,Z1,W,R,G,B[,SIDE][;...]: paint a strap of width W along a line on the front (SIDE 1, default) or back (-1); model metres")
 a = ap.parse_args(sys.argv[1:])
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=a.body)
 o = next(x for x in bpy.context.scene.objects if x.type == "MESH"); me = o.data; mw = o.matrix_world
@@ -185,6 +187,55 @@ for spec_ in [x for x in a.dedark.split(";") if x]:      # limbs whose unseen ba
     sel = mask & (lum < L_); k = (np.clip(1 - lum / L_, 0, 1) * 0.9)[..., None]
     px[..., :3] = np.where(sel[..., None], px[..., :3] * (1 - k) + np.array([r_, g_, b_], np.float32) * k, px[..., :3])
     print(f"[face] dedark: {int(sel.sum())} texels lifted toward the colour")
+if a.mottle:   # Z0,Z1,UPMIN,R1,G1,B1,R2,G2,B2: texels of upward-facing triangles in the band become a mottled mix of two colours (moss)
+    z0, z1, up_, r1, g1, b1, r2, g2, b2 = [float(x) for x in a.mottle.split(",")]; z0 = lo[2] + HT * z0; z1 = lo[2] + HT * z1
+    rng = np.random.default_rng(7); G_ = 48
+    noise = rng.random((G_ + 1, G_ + 1)).astype(np.float32)
+    from PIL import Image as _I
+    big = np.asarray(_I.fromarray((noise * 255).astype(np.uint8)).resize((W, H), _I.BICUBIC)).astype(np.float32) / 255
+    fine = np.asarray(_I.fromarray((rng.random((G_ * 4, G_ * 4)) * 255).astype(np.uint8)).resize((W, H), _I.BICUBIC)).astype(np.float32) / 255
+    from PIL import ImageDraw as _D
+    mim = _I.new("L", (W, H), 0); dr_ = _D.Draw(mim); n_ = 0
+    for t in me.loop_triangles:
+        P = np.array([V[i] for i in t.vertices]); nz = (nrm_m @ t.normal).normalized()[2]
+        if P[:, 2].min() < z0 or P[:, 2].max() > z1 or nz < up_: continue
+        UV = np.array([uvl[l].uv[:] for l in t.loops]) % 1.0 * [W, H]
+        dr_.polygon([(float(u), float(v)) for u, v in UV], fill=255, outline=255); n_ += 1   # the triangle itself, not its box
+    mask = np.asarray(mim) > 0
+    k = np.clip(0.65 * big + 0.35 * fine, 0, 1)[..., None]
+    col = np.array([r1, g1, b1], np.float32) * (1 - k) + np.array([r2, g2, b2], np.float32) * k
+    cov_ = np.clip((big - 0.22) / 0.16, 0, 1)[mask][:, None]   # clumps: steel shows between the moss patches, as on a mossy card
+    steel_ = np.array([0.36, 0.40, 0.41], np.float32)[None, :] * (0.75 + 0.5 * fine[mask])[:, None]   # weathered steel between the patches (the generator left the crown white)
+    px[mask, :3] = steel_ * (1 - cov_) + col[mask] * (0.8 + 0.4 * fine[mask])[:, None] * cov_
+    print(f"[face] mottle: {int(mask.sum())} texels from {n_} triangles")
+for spec_ in [x for x in a.band.split(";") if x]:   # X0,Z0,X1,Z1,W,R,G,B[,SIDE]: a strap painted along a line (metres, model x/z) on the front (SIDE 1) or back (-1)
+    vv_ = [float(x) for x in spec_.split(",")]; x0, z0, x1, z1, w_, r_, g_, b_ = vv_[:8]; side_ = vv_[8] if len(vv_) > 8 else 1.0
+    from PIL import Image as _I, ImageDraw as _D
+    bandm = np.zeros((H, W), bool); n_ = 0
+    d_ = np.array([x1 - x0, z1 - z0]); L2 = float(d_ @ d_)
+    for t in me.loop_triangles:
+        P = np.array([V[i] for i in t.vertices]); c_ = P.mean(0); ny = (nrm_m @ t.normal).normalized()[1]
+        if ny * -a.front * side_ < 0.15: continue                     # facing the chosen side
+        u_ = float(np.clip(((c_[0] - x0) * d_[0] + (c_[2] - z0) * d_[1]) / L2, 0, 1))
+        if np.hypot(c_[0] - (x0 + u_ * d_[0]), c_[2] - (z0 + u_ * d_[1])) > w_ / 2 + 0.03: continue
+        UV = np.array([uvl[l].uv[:] for l in t.loops]) % 1.0 * [W, H]
+        # per texel: barycentric position on the triangle, painted where it lies within W/2 of the line (smooth edges)
+        x_lo, x_hi = int(np.floor(UV[:, 0].min())), int(np.ceil(UV[:, 0].max())); y_lo, y_hi = int(np.floor(UV[:, 1].min())), int(np.ceil(UV[:, 1].max()))
+        if x_hi - x_lo < 1 or y_hi - y_lo < 1: continue
+        X_, Y_ = np.meshgrid(np.arange(x_lo, x_hi + 1) + 0.5, np.arange(y_lo, y_hi + 1) + 0.5)
+        (ax, ay), (bx, by), (cx2, cy2) = UV; den = (by - cy2) * (ax - cx2) + (cx2 - bx) * (ay - cy2)
+        if abs(den) < 1e-9: continue
+        w0 = ((by - cy2) * (X_ - cx2) + (cx2 - bx) * (Y_ - cy2)) / den; w1 = ((cy2 - ay) * (X_ - cx2) + (ax - cx2) * (Y_ - cy2)) / den; w2 = 1 - w0 - w1
+        ins = (w0 >= -0.05) & (w1 >= -0.05) & (w2 >= -0.05)
+        PX = w0 * P[0, 0] + w1 * P[1, 0] + w2 * P[2, 0]; PZ = w0 * P[0, 2] + w1 * P[1, 2] + w2 * P[2, 2]
+        uu = np.clip(((PX - x0) * d_[0] + (PZ - z0) * d_[1]) / L2, 0, 1); dist = np.hypot(PX - (x0 + uu * d_[0]), PZ - (z0 + uu * d_[1]))
+        hit = ins & (dist <= w_ / 2)
+        yy, xx = np.nonzero(hit); yy = yy + y_lo; xx = xx + x_lo; ok_ = (yy >= 0) & (yy < H) & (xx >= 0) & (xx < W)
+        bandm[yy[ok_], xx[ok_]] = True; n_ += 1
+    m_ = bandm
+    rng_ = np.random.default_rng(3); grain = rng_.random((H, W)).astype(np.float32)
+    px[m_, :3] = np.array([r_, g_, b_], np.float32) * (0.85 + 0.25 * grain[m_])[:, None]
+    print(f"[face] band: {n_} triangles, {int(m_.sum())} texels")
 img.pixels.foreach_set(px.ravel()); img.update(); img.pack()
 for x in bpy.context.selected_objects: x.select_set(False)
 o.select_set(True); bpy.context.view_layer.objects.active = o
