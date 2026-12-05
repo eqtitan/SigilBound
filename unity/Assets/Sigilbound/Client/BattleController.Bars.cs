@@ -275,6 +275,7 @@ namespace Sigilbound.Client
                     var nb = new NumBox((b.X + b.W / 2 + Ui.Offset) * s, Screen.height - (b.Y + b.H / 2) * s, (b.W + 8) * s, (b.H + 6) * s);
                     vfx.Plates.Add(nb); if (_home[i]) vfx.StillPlates.Add(nb);
                 }
+                vfx.KeepOffBars();   // numbers its bar moved onto are placed again before the count (L163)
                 r.Orphans = vfx.Orphans(); r.NumbersOnBars = vfx.NumbersOnStillBars();
                 vfx.TopPx = hudBottom * s;
             }
