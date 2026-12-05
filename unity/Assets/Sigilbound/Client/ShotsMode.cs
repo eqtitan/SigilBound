@@ -1100,7 +1100,7 @@ namespace Sigilbound.Client
         // Smoke time: the first ClipShotHeroes are shot (the first ClipCheckBothSides from both sides, about 200 frames each),
         // the rest are measured without screenshots (a few seconds each).
         static string[] ClipCheckOverride;
-        const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipTourMax = 24;
+        const int ClipCheckBothSides = 6, ClipShotHeroes = 6, ClipTourMax = 24; // proof branch only: back views of all six (trim sheets)
 
         System.Collections.Generic.List<string> ClipCheckHeroes()
         {
