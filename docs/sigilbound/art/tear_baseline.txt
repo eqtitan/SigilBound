@@ -88,7 +88,7 @@ greta area=96 loose=0 still=62 sunk=15 float=0 holes=3305
 grimsby area=560 loose=0 still=61 sunk=20 float=100 holes=3127
 hale area=454 loose=0 still=44 sunk=15 float=0 holes=2965
 hartwin area=12478 loose=0 still=0 sunk=80 float=869 holes=2685
-hask area=1052 loose=13 still=0 sunk=60 float=21 holes=1025
+hask area=1447 loose=13 still=0 sunk=61 float=21 holes=1024
 hendrick area=442 loose=0 still=0 sunk=20 float=43 holes=15760
 hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=126 loose=0 still=0 sunk=25 float=40 holes=9470
@@ -108,7 +108,7 @@ kaija area=122 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=122 loose=0 still=20 sunk=23 float=83 holes=10316
-kettle area=185 loose=0 still=0 sunk=33 float=277 holes=1164
+kettle area=161 loose=0 still=0 sunk=33 float=277 holes=1163
 kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
@@ -125,7 +125,7 @@ malachar area=522 loose=0 still=0 sunk=11 float=128 holes=5697
 marisol area=120 loose=0 still=0 sunk=17 float=0 holes=4207
 marrow area=674 loose=0 still=0 sunk=42 float=1812 holes=2383
 merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
-mira area=254 loose=0 still=0 sunk=43 float=858 holes=381
+mira area=244 loose=0 still=0 sunk=46 float=858 holes=380
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
 morvoren area=2845 loose=229 still=0 sunk=68 float=332 holes=1800
 morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
@@ -144,7 +144,7 @@ oriel area=425 loose=0 still=0 sunk=16 float=144 holes=6359
 orla area=935 loose=0 still=0 sunk=20 float=0 holes=6148
 oswin area=464 loose=0 still=0 sunk=11 float=0 holes=6964
 ottavia area=123 loose=0 still=0 sunk=22 float=0 holes=3475
-pell area=37 loose=0 still=0 sunk=86 float=0 holes=33
+pell area=32 loose=0 still=0 sunk=86 float=0 holes=33
 pernille area=96 loose=0 still=0 sunk=13 float=0 holes=3154
 perpetua area=1792 loose=511 still=0 sunk=71 float=296 holes=997
 perrin area=383 loose=0 still=51 sunk=12 float=0 holes=8904
@@ -189,10 +189,10 @@ vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
 wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
 wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
-wren area=673 loose=0 still=0 sunk=25 float=9 holes=621
+wren area=608 loose=0 still=0 sunk=16 float=9 holes=620
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
 wystan area=23595 loose=0 still=0 sunk=99 float=0 holes=343
 ysabeau area=143 loose=0 still=0 sunk=17 float=0 holes=7494
-ysolde area=420 loose=0 still=0 sunk=42 float=1199 holes=426
+ysolde area=390 loose=0 still=0 sunk=16 float=1199 holes=425
 ysra area=72 loose=0 still=226 sunk=18 float=0 holes=11861
 zephyrine area=120 loose=57 still=0 sunk=18 float=0 holes=3740
