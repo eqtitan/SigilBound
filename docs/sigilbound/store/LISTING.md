@@ -1,6 +1,6 @@
 # Store listing kit (Google Play)
 
-_Refreshed 2026-12-05 for main 7b8c148f (v0.22.0). Rules: `docs/sigilbound/standards/STORE_STANDARD.md` section 5.
+_Refreshed 2026-12-05 for main 7b8c148f (v0.22.0). Rules: `docs/sigilbound/store/PLAY_SPECS.md` (with the store standard `standards/STORE_STANDARD.md`, PR #78) section 5.
 Everything here needs the owner's OK before it goes into Play Console. Every claim must be true of the **store
 build** (no Friends, no chat). Re-read the copy against the build before each upload: if Renown or the login
 calendar land before launch, add a line for them; if a feature is cut, remove its line._

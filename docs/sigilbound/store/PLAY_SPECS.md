@@ -1,6 +1,8 @@
-# Store standard (Google Play)
+# Google Play specs and launch rules
 
-What every store upload and store listing change must meet. Written 2026-12-05 by the store launch producer; the
+The Play-specific numbers and rules behind the launch (bundle, listing asset sizes, tracks), written 2026-12-05 by the
+store launch producer as a companion to the store standard `docs/sigilbound/standards/STORE_STANDARD.md` (PR #78; where
+the two differ, the standard wins and this file is updated). The
 live status of each rule is in `docs/sigilbound/store/READINESS.md`, the launch checklist in
 `docs/sigilbound/store/LAUNCH_PLAN.md`. Play's own rules change every year: re-check the dated items against Play
 Console's policy pages before each submission.

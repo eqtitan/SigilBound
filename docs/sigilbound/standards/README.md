@@ -9,7 +9,6 @@ Every change to the game meets the standard for its area; the area's sessions an
 | Animation and combat feel | `ANIMATION_STANDARD.md` | SBMOVE / SBPOSE lines, clip and timing tests, before/after GIFs |
 | UI, UX and accessibility | `UI_STANDARD.md` (layout mechanics in `docs/sigilbound/art/UI_LAYOUT.md`) | UxRules tests at the display matrix, smoke phone passes |
 | Performance, QA and release | `PERF_QA_STANDARD.md` | phone check, SBPERF / SBBUDGET, CI gates, in-house gate |
-| Store (Google Play) | `STORE_STANDARD.md` | `docs/sigilbound/store/READINESS.md` and `LAUNCH_PLAN.md`, `bundletool` on each AAB, StoreBuildTests, the SB_STORE compile check |
 
 Rules every area shares:
 - **Look at the real thing.** Judge in the real build, every frame or screen that changed (L004, L008).

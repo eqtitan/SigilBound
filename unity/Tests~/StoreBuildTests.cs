@@ -96,6 +96,16 @@ static class StoreBuildTests
         check(testerBody.Contains("ProjectSetup.Apply()") && !testerBody.Contains("StoreAppId") && !testerBody.Contains("SetApplicationIdentifier"),
             "store: the tester build never uses the store package name");
 
+        // Data safety "no data collected" (READINESS items 7 and 19): Unity's own services stay off in every build,
+        // and Settings links the public privacy policy.
+        check(setup.Contains("UnityEditor.Analytics.AnalyticsSettings.enabled = false;") && setup.Contains("UnityEditor.CrashReporting.CrashReportingSettings.enabled = false;")
+              && !setup.Contains("AnalyticsSettings.enabled = true") && !setup.Contains("CrashReportingSettings.enabled = true"),
+            "store: ProjectSetup turns Unity Analytics and crash reporting off (no data leaves through Unity's services)");
+        var settingsSrc = Visible(Src("Client/SettingsScreen.cs"), true); var gameData = Src("Core/GameData.cs");
+        check(settingsSrc.Contains("\"Privacy policy\"") && settingsSrc.Contains("Application.OpenURL(GameData.PrivacyPolicyUrl)")
+              && Regex.IsMatch(gameData, "PrivacyPolicyUrl = \"https://[^\"]+PRIVACY[^\"]*\""),
+            "store: Settings has a Privacy policy button in the store build that opens GameData.PrivacyPolicyUrl (an https page)");
+
         // No Friends or chat in the store build.
         foreach (var f in new[] { "Client/Online.cs", "Client/FriendsScreens.cs" })
         {

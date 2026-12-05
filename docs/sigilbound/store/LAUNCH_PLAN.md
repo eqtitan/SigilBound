@@ -1,7 +1,7 @@
 # Sigilbound on Google Play: launch plan
 
 _Written 2026-12-05 by the store launch producer against `main` 7b8c148f (v0.22.0). Rules:
-`docs/sigilbound/standards/STORE_STANDARD.md`. Evidence for each item: `READINESS.md` (item numbers below).
+`docs/sigilbound/store/PLAY_SPECS.md` (with the store standard `standards/STORE_STANDARD.md`, PR #78). Evidence for each item: `READINESS.md` (item numbers below).
 Listing copy, shot list and trailer plan: `LISTING.md`. Console click-paths: `PLAY_CONSOLE.md`._
 
 **Status key:** ✅ done · 🔧 to do (engineering or art, Claude sessions can do it) · 👤 owner action (only the
@@ -19,10 +19,11 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 4. 🔧 **Size: 182.6 MB APK** (CI 12-05), 17 MB under Play's 200 MB base limit and 7 MB under our gate, with remodel
    batches still landing. Play Asset Delivery (install-time pack for `heroes_hd`) must be in the first AAB we hand
    to closed testers (READINESS 12).
-5. 👤🔧 **Privacy policy not hosted** (all `sigilbound.pages.dev` URLs 404) and has no contact email; no in-game link
-   (READINESS 7).
-6. 🔧 **Unity engine services not explicitly off.** Until they are, the "no data collected" Data safety answer is
-   unproven (READINESS 19).
+5. 👤 **Privacy policy has no contact email**, and its final URL isn't chosen. The game already links the public GitHub
+   page (READINESS 7); pages.dev still 404s.
+6. 🔧 **Data safety depends on other lanes**: playtest-analytics (any telemetry or crash SDK) and live-ops (a remote
+   event kill-switch file) would each change the "no data collected" answer and PRIVACY.md. Agreed with them first.
+   Unity's own services are now off in code (READINESS 19).
 7. 🔧👤 **No store-quality screenshots.** Today's smoke tour shows the tester nav with Friends, a fresh save and
    software GL; a store-frames tour is needed, then the owner's approval (READINESS 14).
 
@@ -37,11 +38,11 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 | A4 | Play App Signing accepted on first upload | 👤 | Google keeps the app key; a lost upload key can be reset. |
 | A5 | Target API 36, ARM64 only, 16 KB pages | ✅ | READINESS 1-3. Re-check 16 KB if a native plugin is added. |
 | A6 | Package `com.sigilbound.game` (store) / `com.sigilbound.unity` (testers) | ✅ | READINESS 5. |
-| A7 | `mobile/` (retired Capacitor app) still builds `com.sigilbound.game` | 🔧 S | Re-id it (e.g. `com.sigilbound.web`) so nothing else can ever be built under the store id (L031). Needs the lead's OK. |
+| A7 | `mobile/` (retired Capacitor app) no longer builds `com.sigilbound.game` | ✅ 12-05 | Re-id'd to `com.sigilbound.web` on this branch; L031 solved. |
 | A8 | Updater out of the store build | ✅ code | READINESS 6. Prove on the first AAB (A10). |
 | A9 | Play Asset Delivery: `heroes_hd` in an install-time pack; base module gate < 150 MB | 🔧 M | READINESS 12 PAD plan. Must be device-tested (all heroes load, no stand-ins). Before the closed test. |
 | A10 | `bundletool dump manifest` on the first AAB: only INTERNET, ACCESS_NETWORK_STATE, ACCESS_COARSE_LOCATION (+ AndroidX receiver); no REQUEST_INSTALL_PACKAGES, no FINE location | 🔧 after A3 | READINESS 6, 11; closes L057. |
-| A11 | Unity Analytics / crash / performance reporting off in `ProjectSetup.Apply`, tested | 🔧 S | READINESS 19. Needs the owner's OK (store change). |
+| A11 | Unity Analytics and crash reporting off in `ProjectSetup.Apply`, tested | ✅ 12-05 code | READINESS 19. Compiles against the real Unity 6000.0.58f1 assemblies; StoreBuildTests guards it. Prove on the first install: no calls to Unity hosts. |
 | A12 | Version name for the store line | 👤 decision | Today v0.22.0. Suggest a "1.0" line for production, or keep 0.x through closed testing. |
 
 ### B. Policy and declarations (Play Console > App content)
@@ -49,7 +50,7 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 |---|---|---|---|
 | B1 | Privacy policy: contact email chosen | 👤 | Replace `[developer contact email]` in PRIVACY.md. A support address: it is public. |
 | B2 | Privacy policy hosted at a public URL | 👤 choose, 🔧 do | Quickest: the repo is public, so `https://github.com/eqtitan/SigilBound/blob/main/docs/sigilbound/store/PRIVACY.md` works today. Cleaner: GitHub Pages or a fixed `sigilbound.pages.dev/privacy.html`. |
-| B3 | In-game "Privacy policy" link in Settings | 🔧 S | Opens the B2 URL. |
+| B3 | In-game "Privacy policy" link in Settings | ✅ 12-05 code | Settings > Credits, beside Licences; opens `GameData.PrivacyPolicyUrl` (the GitHub page today; change it there if B2 picks another URL). The version line now shows the installed name ("Sigilbound" in the store build). |
 | B4 | Data safety form: "No data collected or shared" | 👤 submits | Answers: READINESS 8, LISTING.md. Valid only after A11. |
 | B5 | Content rating (IARC) | 👤 submits | Answers in LISTING.md. **Now expect PEGI 12 / ESRB Teen** (Ashmira's costume: mild suggestive themes). |
 | B6 | Target audience 13+; app not designed for children | 👤 submits | Families policy then doesn't apply. Don't tick under-13 ages. |
@@ -60,7 +61,7 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 | B11 | Kids | ✅ | 13+, no chat, no data collected. |
 | B12 | EU trader / non-trader declaration | 👤 | READINESS 21. |
 | B13 | Android developer verification covers the sideloaded tester APK | 👤 | Register `com.sigilbound.unity` in the verified account (READINESS 20). |
-| B14 | Ads and IAP status | ✅ none | If ever added: STORE_STANDARD section 4 first (Play Billing, payments profile, new forms). |
+| B14 | Ads and IAP status | ✅ none | If ever added: PLAY_SPECS section 4 first (Play Billing, payments profile, new forms). |
 
 ### C. Store listing (Play Console > Main store listing)
 | | Item | Status | Notes |
@@ -77,7 +78,7 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 ### D. Quality before each track
 | | Item | Status | Notes |
 |---|---|---|---|
-| D1 | CI `checks` green, in-house gate GO on the exact build | 🔧 each upload | STORE_STANDARD section 6. |
+| D1 | CI `checks` green, in-house gate GO on the exact build | 🔧 each upload | PLAY_SPECS section 6. |
 | D2 | Phone check on the S26+ (Auto and Low) | 👤 ~30 min | Still never run; the only real memory, heat and frame-rate numbers. Before the closed test. |
 | D3 | Pre-launch report (runs on each closed-test upload): crashes and ANRs triaged | 🔧 | |
 | D4 | Titan tiers re-probed without Hell's Puzzle after roster changes | 🔧 | READINESS 18 (`-- titandmg`). |
@@ -136,6 +137,5 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 ## Asks for the lead
 1. A **store-frames tour** (C4): ShotsMode with `SB_STORE` UI, a seeded late-game save, 1920x1080 and 2560x1600,
    run on a real GPU (Windows build on the laptop), hints hidden. Shots per LISTING.md.
-2. Approve engineering lanes for **PAD** (A9), **Unity services off** (A11), **privacy link** (B3) and the
-   **`mobile/` re-id** (A7). Store changes need the owner's OK.
+2. A lane for **PAD** (A9): asked perf-devices whether it is theirs (12-05). A7, A11 and B3 are done on this branch.
 3. Ask the owner to start **Phase 0** now; the 14-day test is the critical path.
