@@ -85,7 +85,7 @@ namespace Sigilbound.Client
                 button = G.LoginAvailable && !G.CampaignDone(e) ? "Claim today's login" : "Come back tomorrow";
                 enabled = G.LoginAvailable && !G.CampaignDone(e); go = OpenCalendar;
             }
-            Ui.Text(Ui.ToRect(ib), info, Ui.FitSize(info, Ui.ToRect(ib).width, 12, 10), Palette.Dim, FontStyle.Bold);
+            Ui.Text(Ui.ToRect(ib), info, Ui.FitSize(info, Ui.ToRect(ib).width, 12, 10), Palette.Text, FontStyle.Bold); // full contrast on the dark card (reviewer)
             if (Ui.Button(Ui.ToRect(gb), button, Ui.Kind.Primary, 14, enabled)) go();
         }
 

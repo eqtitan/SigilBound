@@ -9,7 +9,7 @@ namespace Sigilbound.Core
 
     public static class EventsLayout
     {
-        public const float Gap = 10, CardH = 196;
+        public const float Gap = 10, CardH = 184; // the hook keeps three lines; less empty space under it (reviewer)
 
         public static EventsBoxes Screen(Box area, float tap, int cards, bool preview = true, float pad = 12)
         {
@@ -17,7 +17,9 @@ namespace Sigilbound.Core
             float t = Math.Max(48, tap), x = area.X + pad, w = area.W - pad * 2, y = area.Y + 8;
             b.Header = new Box(x, y, w, t); y += t + 8;
             b.Preview = preview ? new Box(x, y, w, t) : new Box(x, y, w, 0); y += preview ? t + 10 : 0;
-            for (int i = 0; i < b.Cards.Length; i++) { b.Cards[i] = new Box(x, y, w, CardH); y += CardH + Gap; }
+            // The painted frame's corner ornaments reach past the box: inset like the Hunt banner (reviewer: cut at the screen edge).
+            float g = HuntLayout.FrameGutter;
+            for (int i = 0; i < b.Cards.Length; i++) { b.Cards[i] = new Box(x + g, y, w - 2 * g, CardH); y += CardH + Gap; }
             b.ContentH = y + 8 - area.Y;
             return b;
         }
