@@ -27,6 +27,7 @@ ap.add_argument("--soften-zmax", type=float, default=None, help="top of the rela
 ap.add_argument("--soften", type=int, default=0, help="passes: relax the region's camera-facing surface BEFORE painting (a generated face of a dozen flat facets shades as a seam down the nose); the rim stays put")
 ap.add_argument("--face-gain", type=float, default=1.0, help="with --reuv: brightness of the painted face (a face under a hat brim reads black in the game's light at 1.0)")
 ap.add_argument("--dedark", default="", help="X0,Z0,Z1,L,R,G,B[;...]: triangles between heights Z0..Z1 and at least X0 (fraction of the height) from the mid-line: texels darker than luma L are lifted toward that colour, the darkest most")
+ap.add_argument("--xmin", type=float, default=0.0, help="paint only triangles at least this far (fraction of the height) from the mid-line")
 a = ap.parse_args(sys.argv[1:])
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=a.body)
 o = next(x for x in bpy.context.scene.objects if x.type == "MESH"); me = o.data; mw = o.matrix_world
@@ -109,6 +110,7 @@ for t in me.loop_triangles:
     if t.index in reuv_tris: continue
     P = np.array([V[i] for i in t.vertices])
     if P[:, 2].max() < zmin or np.abs(P[:, 0] - cx).min() > xmax: continue
+    if np.abs(P[:, 0] - cx).min() < HT * a.xmin: continue      # --xmin: only what lies this far out from the mid-line (arms)
     n = np.array(nrm_m @ t.normal); n /= np.linalg.norm(n) + 1e-12; face = n[1] * a.front        # facing the camera
     if face <= a.facing: continue
     UV = np.array([uvl[l].uv[:] for l in t.loops]) % 1.0 * [W, H]

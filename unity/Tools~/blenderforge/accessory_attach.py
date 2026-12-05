@@ -63,6 +63,7 @@ def args():
     argv = sys.argv[sys.argv.index("--") + 1:]
     ap = argparse.ArgumentParser()
     ap.add_argument("hero_glb"); ap.add_argument("out"); ap.add_argument("hero_id"); ap.add_argument("items", nargs="+")
+    ap.add_argument("--thick", action="append", default=[], help="ITEM=K hand item: its girth across the long axis times K");
     ap.add_argument("--size", action="append", default=[]); ap.add_argument("--grip", action="append", default=[])
     ap.add_argument("--hem", type=float, default=0.0, help="cape hem: 0 = knee, 1 = ankle")
     ap.add_argument("--flare", type=float, default=0.0, help="cape hem width added, as a fraction of the shoulder width")
@@ -91,6 +92,7 @@ def args():
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
+    a.thick = {k: float(v) for k, v in (x.split("=") for x in a.thick)}
     a.aim = {k: tuple(float(c) for c in v.split(",")) for k, v in (x.split("=") for x in a.aim)}
     a.front_rise = kv(a.front_rise)
     a.item_tint = {k: [float(c) for c in v.split(",")] for k, v in (x.split("=") for x in a.item_tint)}
@@ -872,6 +874,8 @@ def main():
                     if best >= 5:
                         o.data.transform(Matrix.Rotation(math.radians(180), 4, "X")); P = verts_w(o); lo, hi = bbox(P)
                     print(f"[acc] {key}: long axis {'xyz'[ax]} stood up (widest slice now in the lower half)")
+                if key in a.thick:   # --thick ITEM=K: girth across the long axis times K (a club that came out as a thin wand)
+                    cxy = (lo + hi) / 2; o.data.transform(Matrix.Translation((cxy.x, cxy.y, 0)) @ Matrix.Diagonal((a.thick[key], a.thick[key], 1, 1)) @ Matrix.Translation((-cxy.x, -cxy.y, 0))); P = verts_w(o); lo, hi = bbox(P)
                 L = hi.z - lo.z; k = size / L
                 grip_f = a.grip.get(key, 0.2)
                 gc = [p for p in P if abs((p.z - lo.z) / L - grip_f) < 0.03]
