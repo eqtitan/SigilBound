@@ -143,6 +143,7 @@ namespace Sigilbound.Core
             ("main build 848 (measured APK)", 182.58),
             ("scene audio #122 + combat sfx #119", +1.5),
             ("rarity bands B1 #93 + B2 #98", -8.6),
+            ("AAA audio: voices, stings, UI, fanfare, music layers, Titan (audio director)", +4.0),
             ("hair fade data #130 + batches A-E", +2.5),
             ("biome floors / arena life #118", +1.0),
             ("rarity bands B3 #102 + B4 #103", -10.5),

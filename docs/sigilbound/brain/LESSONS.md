@@ -1675,7 +1675,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Status: decision
 - Systems: build-pipeline, process
 - Symptom: at 182.6 of 190 MB, the planned art (audio +1.5, hair data +2.5, floors and arena life +1.0, remodels +2.0) adds 7 MB. The planned savings (rarity bands -19.1, IL2CPP size -1.5) are larger, but they are owner-gated art too.
-- Cause: the sum works out fine, but the order does not. If every growth stage merges first, the APK reaches 189.6 MB, 0.4 MB from the wall, and one more hero fails main's android job with no APK published (L024).
+- Cause: the sum works out fine, but the order does not. If every growth stage merges first, the APK reaches 189.6 MB (193.6 MB with the audio director's 4 MB allowance, agreed 2026-12-05), at or past the wall, and one more hero fails main's android job with no APK published (L024).
 - Fix: PerfBudgets.ApkPlan lists the stages in release order. PerfBudgetTests fails if any running total goes over 188.5 MB (the 190 wall minus 1.5 safety). The rule in PERF_BUDGETS.md 2c: nothing that grows the APK merges before bands B1 + B2, unless its own apk budget line stays at or under 185.0 MB.
 - Prevention: every art PR quotes its apk budget estimate before and after. When the order changes, update ApkPlan, and the test shows the new peak.
 - Related: L080, L084, L074

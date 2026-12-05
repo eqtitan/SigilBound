@@ -94,16 +94,18 @@ The wall is 190 MB and the plan keeps 1.5 MB of safety, so no stage may push the
 | 0 | main build 848 (measured) | | 182.6 | 5.9 |
 | 1 | scene audio #122 + combat sfx #119 | +1.5 (cap +1.8) | 184.1 | 4.4 |
 | 2 | rarity bands B1 + B2 | -8.6 | 175.5 | 13.0 |
-| 3 | fine hair fade data (#130 + batches) | +2.5 (cap: 60 KB a hero, 2.5 MB in all, tested) | 178.0 | 10.5 |
-| 4 | biome floors / arena life (#118 + creatures) | +1.0 (cap) | 179.0 | 9.5 |
-| 5 | rarity bands B3 + B4 | -10.5 | 168.5 | 20.0 |
-| 6 | remodel waves (13 heroes, at most +0.15 MB each) | +2.0 | 170.5 | 18.0 |
-| 7 | 2048 maps (download) | 0 | 170.5 | 18.0 |
-| 8 | IL2CPP size settings (proof build) | -1.5 | 169.0 | 19.5 |
+| 3 | AAA audio: voices, ult stings, UI set, fanfare, music layers, Titan phases (audio director, AUDIO_PLAN.md 8) | +4.0 (allowance; estimate 3.3-4.5, music layers cut first) | 179.5 | 9.0 |
+| 4 | fine hair fade data (#130 + batches) | +2.5 (cap: 60 KB a hero, 2.5 MB in all, tested) | 182.0 | 6.5 |
+| 5 | biome floors / arena life (#118 + creatures) | +1.0 (cap) | 183.0 | 5.5 |
+| 6 | rarity bands B3 + B4 | -10.5 | 172.5 | 16.0 |
+| 7 | remodel waves (13 heroes, at most +0.15 MB each) | +2.0 | 174.5 | 14.0 |
+| 8 | 2048 maps (download) | 0 | 174.5 | 14.0 |
+| 9 | IL2CPP size settings (proof build) | -1.5 | 173.0 | 15.5 |
 
-**The order matters.** If every growth stage landed before any saving, the APK would reach **189.6 MB**: past the
-safety line and 0.4 MB from the wall. Rules for the release train:
-- Stage 1 (audio) fits today. **Nothing else that grows the APK merges before bands B1 + B2**, unless that PR's own
+**The order matters.** If every growth stage landed before any saving, the APK would reach **193.6 MB**: over the wall.
+The audio allowance (stage 3, agreed with the audio director 2026-12-05) is only safe after bands B1 + B2. Rules for the release train:
+- Stage 1 (#122, #119) fits today. Stage 3's audio waits for bands B1 + B2; before them, at most what keeps the estimate at
+  or under 185.0 MB (about 0.9 MB after stage 1). **Nothing else that grows the APK merges before bands B1 + B2**, unless that PR's own
   `apk budget` line (Tests~, after prepare-models) stays at or under 185.0 MB.
 - Every art PR quotes its `apk budget` estimate before and after. The real APK size is in the android job's `APK:` line,
   and the estimate is recalibrated from it after any engine, plugin or format change (L080).
