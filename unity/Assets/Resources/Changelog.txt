@@ -14,7 +14,7 @@ fix: Ottavia, Clemence, Ysabeau, Imogen, Tindra, Ysolde, Solenne and Aelira wear
 fix: Rhea, Rhosyn, Pernille, Dulcie, Morag, Greta, Nerys and Marisol wear their hair properly on their heads too, ponytails, headbands and bead circlets included.
 fix: Ilsabet, Zephyrine, Thessaly, Tilly, Ember, Hilde, Briar, Elowen and Tamsin wear their hair properly on their heads too.
 fix: Kasimir, Corwin, Nocturne and Kaito have their slicked-back hair all the way round, with no bare skull or gap behind the crest.
-change: Aelira's horns sweep back from her temples behind her halo to sharp, ridged tips.
+change: Aelira's horns sweep back from low on her temples behind her halo to sharp, ridged tips.
 
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.
