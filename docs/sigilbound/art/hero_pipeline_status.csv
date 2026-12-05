@@ -33,10 +33,10 @@ corvan,kit,P1,-,-,-,-,-,-,-,-,0.63,0.63,,
 corwin,kit,P1,-,-,-,-,-,-,-,-,1.75,1.75,,look: openings or brims
 crusk,i3d,P1,-,-,-,-,-,-,-,-,0.70,0.70,,
 dace,kit,P1,-,-,-,-,-,-,-,-,1.19,1.19,,
-dorian,kit,P1,-,-,-,-,-,-,-,-,0.83,0.83,hero-solids (after Juno and Ilsabet),small black notch on his right shoulder blade (rover R-lock A sheet; in untrimmed and trimmed builds); offline 2423 vertices sit on black texels (uv_snap.mjs would re-point them) - check whether that is the notch before any fix
+dorian,kit,P1,-,-,-,-,-,-,-,-,0.83,0.83,hero-solids (after Juno and Ilsabet),small black notch on his right shoulder blade (rover R-lock A sheet; in untrimmed and trimmed builds); offline 2423 vertices sit on black texels (uv_snap.mjs would re-point them) - check whether that is the notch before any fix; cape chains must survive any model pass: keep the sb_2x nodes and weights; if the cape mesh changes run chain_strip.py then physics_rig.py as the last step (gear-physics; claude/gear-chain-tools)
 drift,kit,P1,-,-,-,-,-,-,-,-,0.67,0.67,,
 dulcie,kit,P1,-,-,-,-,-,-,-,-,0.45,0.45,must-fix (triage mesh / UV / texture; lead split 2026-12-05),patchy chest shading (performance session; build 47514402612); triage (must-fix): chest = bodice paint (texture); held for the rover (trim recheck)
-dunstan,kit,P1,-,-,-,-,-,-,-,-,2.02,2.02,hero-solids after aaa/brega-shield merges (keep the approved shield: shield_fit 0.7 0.5 -90),torn strip where the cape meets the left shoulder from behind in every clip; stretched wedge at the sword-arm armpit (build 47492662575)
+dunstan,kit,P1,-,-,-,-,-,-,-,-,2.02,2.02,hero-solids after aaa/brega-shield merges (keep the approved shield: shield_fit 0.7 0.5 -90),torn strip where the cape meets the left shoulder from behind in every clip; stretched wedge at the sword-arm armpit (build 47492662575); cape chains must survive any model pass: keep the sb_2x nodes and weights; if the cape mesh changes run chain_strip.py then physics_rig.py as the last step (gear-physics; claude/gear-chain-tools)
 edric,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
 elowen,kit,P1,-,-,-,-,-,-,-,-,0.92,0.92,,
 ember,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612); triage (must-fix): maps are clean offline so not texture; provisional mesh or rig (legs through the gown or slit insides); confirm on real frames (runs R3 and E2)
@@ -59,7 +59,7 @@ hobb,kit,P1,-,-,-,-,-,-,-,-,1.17,1.17,,
 hollis,kit,P1,-,-,-,-,-,-,-,-,1.08,1.08,,
 holt,i3d,P1,-,-,-,-,-,-,-,-,13.48,13.48,remodel-programme (its shipped remodel; regenerates through P0),missing surfaces (worst under)
 ignis,kit,P1,-,-,-,-,-,-,-,-,0.39,0.39,,
-ilsabet,kit,P1,-,-,-,-,-,-,-,-,4.71,4.71,hero-solids (flail and hand: after Juno); must-fix-models (hair),missing surfaces (worst q_fl); flail ball visibly faceted and no handle (the chain leaves an open hand); left hand a stiff claw (action-sets reviewers; real build 47546367580)
+ilsabet,kit,P1,-,-,-,-,-,-,-,-,4.71,4.71,hero-solids (flail and hand: after Juno); must-fix-models (hair),missing surfaces (worst q_fl); flail ball visibly faceted and no handle (the chain leaves an open hand); left hand a stiff claw (action-sets reviewers; real build 47546367580); cape chains must survive any model pass: keep the sb_2x nodes and weights; if the cape mesh changes run chain_strip.py then physics_rig.py as the last step (gear-physics; claude/gear-chain-tools)
 imogen,kit,P1,-,-,-,-,-,-,-,-,0.57,0.57,remodel-programme (queued G1 gowns),
 isla,kit,P1,-,-,-,-,-,-,-,-,1.76,1.76,,look: openings or brims
 ivo,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build; large flat white block on his back (rover; untrimmed real build 47525143786); holder to be set by the lead
