@@ -39,7 +39,8 @@ namespace Sigilbound.Client
         // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
         public static int PaintVersion;
         public const int ArenaFloorPx = 512; public const float ArenaFloorHalf = 7f;   // the forge floor patch: 512 px over 14 m
-        public const int ArenaFloorQuickPx = 128;                                      // shown until the 512 px paint is done (FloorUpgrade)
+        public const int ArenaFloorQuickPx = 128;
+        static int _floorJob;   // the newest floor paint; an older one finishing late is dropped (PaintVersion also moves for the terrain cache)                                      // shown until the 512 px paint is done (FloorUpgrade)
         // Swaps the sharp floor patch in when its worker-thread paint is done; drops it if the arena was repainted meanwhile.
         sealed class FloorUpgrade : MonoBehaviour
         {
@@ -58,7 +59,7 @@ namespace Sigilbound.Client
                 if (_job == null) { enabled = false; return; }
                 if (!_job.IsCompleted) return;
                 var job = _job; _job = null; enabled = false;
-                if (job.IsFaulted || _mat == null || _version != PaintVersion) return;   // a newer arena owns the floor now
+                if (job.IsFaulted || _mat == null || _version != _floorJob) return;   // a newer arena owns the floor now
                 float t = Time.realtimeSinceStartup;
                 var tex = Keep(SceneryPaint.GroundTexture(job.Result, ArenaFloorPx));
                 _mat.mainTexture = tex; if (_mat.HasProperty("_BaseMap")) _mat.SetTexture("_BaseMap", tex);
@@ -135,7 +136,7 @@ namespace Sigilbound.Client
                     _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = quick });
                     if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", quick);
                     var hz = horizon; float tw = tint; var sp = spots;
-                    FloorUpgrade.Start(_arenaFloorMat, PaintVersion, () => SceneryPaint.GroundPixels(g1, g2, wn, rk, fs, ruins, wt0, wz0, hz,
+                    FloorUpgrade.Start(_arenaFloorMat, ++_floorJob, () => SceneryPaint.GroundPixels(g1, g2, wn, rk, fs, ruins, wt0, wz0, hz,
                         n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tw, lane: ln, lift: lf, spots: sp, floor: fk, fa: fa, fb: fb, fc: fc, background: true));
                 }
                 _groundMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "GroundPaint", mainTexture = groundTex });

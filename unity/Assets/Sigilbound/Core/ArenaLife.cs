@@ -86,7 +86,7 @@ namespace Sigilbound.Core
             },
             ["glass desert"] = new LifeSpec
             {
-                Props = new[] { ("crystal0", 2), ("crystal1", 2), ("rock3", 2), ("dead0", 1), ("debris1", 1) },
+                Props = new[] { ("rock3", 3), ("rock0", 2), ("dead0", 1), ("debris1", 1) },   // no crystal props: their glow part rendered pure black (reviewer); the biome's own scatter crystals stay
                 Plants = new[] { ("tuft2", 3), ("ash_grass", 1) },
                 Critters = new[] { (CritterKind.Salamander, 2), (CritterKind.Hawk, 1) },
             },
