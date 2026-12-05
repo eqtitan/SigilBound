@@ -40,7 +40,7 @@ graph LR
   L143 --> L161[L161 hero stage in units, camera by fraction]
   L001 --> L162[L162 node --test folder fails on the runners' Node 22]
   L127 --> L163[L163 number placer could still land on a bar: timing-dependent gate]
-  L008 --> L164[L164 split a stale model batch by hand; a re-rig can raise the tear number]
+  L008 --> L164[L164 stale re-rig PRs split by hand: only Holt's floor fix survived the real build]
   L142 --> L148[L148 edge check missed the bottom and real shapes]
   L011 --> L149[L149 panel on top did not block taps]
   L146 --> L150[L150 clock counted thinking at the speed]

@@ -107,10 +107,7 @@ liora area=3066 loose=0 still=0 sunk=17 float=0 holes=5709
 loam area=614 loose=0 still=44 sunk=16 float=22 holes=2521
 lucan area=441 loose=0 still=0 sunk=14 float=0 holes=9487
 lumen area=724 loose=0 still=0 sunk=11 float=16 holes=5199
-# lune: re-rigged 2026-12-05 (#167, from #80). Real build 47511125108 (frames looked at, independent review PASS as an interim model):
-# staff in her hand, she lies on the floor (game sunk 28; offline 35), worst area Run-5 8563 (main 10435). Notes from the review: holes
-# in the back cloak (back Run-1/2), loose bits under the left arm, the staff slants in Walk/Run. Remodel R1b replaces her.
-lune area=8563 loose=0 still=0 sunk=35 float=170 holes=3947
+lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
 mabon area=413 loose=0 still=0 sunk=17 float=0 holes=3653
 maelis area=1896 loose=0 still=0 sunk=54 float=111 holes=1391

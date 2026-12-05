@@ -55,42 +55,7 @@ def ray_mids(V, F, pts):
     return out
 
 
-def bind_solve(J, spec, head, hero, digi):
-    """--bind-joints (Rare re-rig, 2026-12-02): every unknown from what the shipped rig stored (L072). i3d_rig put A1's
-    shoulder and hip heads exactly on their landmarks (ray depth included) and made each limb bone as long as its
-    landmark distance, so: shoulders and hips come from the bind; a 2D elbow/knee and wrist/ankle take the depths at
-    which both bones keep their A1 lengths (several solutions: the pair nearest the ray where it hit something, else
-    nearest the shoulder / the pelvis for legs). Rays on the T-posed mesh can hit a prop the T-pose moved (Brega's
-    left hip ray found his shield, Wenna's right shoulder ray her shell), and the default solve started from them."""
-    ys = np.linspace(-1.2, 1.2, 481)
-    for s in ("l", "r"):
-        J["shoulder_" + s] = head["upperarm_" + s].copy(); J["hip_" + s] = head["thigh_" + s].copy()
-        limbs = [(("shoulder_", "elbow_", "wrist_"), ("upperarm_", "lowerarm_", "hand_"), J["shoulder_" + s][1])]
-        if not digi: limbs.append((("hip_", "knee_", "ankle_"), ("thigh_", "calf_", "foot_"), head["pelvis"][1]))
-        for pts, bones, ref in limbs:
-            a_, m_, b_ = [p_ + s for p_ in pts]
-            if len(spec[m_]) == 3: continue
-            L1 = float(np.linalg.norm(head[bones[1] + s] - head[bones[0] + s])); L2 = float(np.linalg.norm(head[bones[2] + s] - head[bones[1] + s]))
-            rm = J[m_][1] if abs(J[m_][1]) > 1e-9 else ref
-            E = np.stack([np.full_like(ys, J[m_][0]), ys, np.full_like(ys, J[m_][2])], 1)
-            e1 = (np.linalg.norm(E - J[a_], axis=1) - L1) ** 2
-            if len(spec[b_]) == 2:
-                rb = J[b_][1] if abs(J[b_][1]) > 1e-9 else ref
-                Wp = np.stack([np.full_like(ys, J[b_][0]), ys, np.full_like(ys, J[b_][2])], 1)
-                e2 = (np.linalg.norm(E[:, None, :] - Wp[None, :, :], axis=2) - L2) ** 2
-                cost = e1[:, None] + e2 + 1e-4 * ((ys[:, None] - rm) ** 2 + (ys[None, :] - rb) ** 2)
-                if b_.startswith("ankle_") and len(spec["toe_" + s]) == 3:   # a foot points forward: the ankle behind the toe
-                    cost = cost + 1.0 * (ys[None, :] < spec["toe_" + s][1] + 0.03)
-                ie, iw = np.unravel_index(np.argmin(cost), cost.shape)
-                J[m_][1], J[b_][1] = float(ys[ie]), float(ys[iw]); res = cost[ie, iw]
-            else:
-                cost = e1 + (np.linalg.norm(E - J[b_], axis=1) - L2) ** 2 + 1e-4 * (ys - rm) ** 2
-                ie = int(np.argmin(cost)); J[m_][1] = float(ys[ie]); res = cost[ie]
-            print(f"[unpose] {hero} {s} {m_[:-2]}/{b_[:-2]} depths {J[m_][1]:+.3f} {J[b_][1]:+.3f} (lengths {L1:.3f} {L2:.3f}, residual {res:.1e})")
-        if len(spec["handend_" + s]) == 2: J["handend_" + s][1] = J["wrist_" + s][1]   # the bind keeps no hand length
-
-
-def unpose(hero, glb, out, dx="auto", dzs="auto", bind_joints=False, depth=None):
+def unpose(hero, glb, out, dx="auto", dzs="auto"):
     import glb_io as g
     import i3d_landmarks_portrait as LP
     H = g.Hero(glb)
@@ -109,14 +74,10 @@ def unpose(hero, glb, out, dx="auto", dzs="auto", bind_joints=False, depth=None)
         # A1 joint heads (Blender coords) from the bind matrices
         W1 = {n: np.linalg.inv(H.IBM[i]) for i, n in enumerate(H.jnames)}
         head = {n: g2b(W1[n][:3, 3]) for n in W1}
-        if bind_joints:
-            bind_solve(J, spec, head, hero, "meta_l" in H.jnames)
-            for k, v in (depth or {}).items():
-                J[k][1] = float(v); print(f"[unpose] {k} depth set to {v}")
         # A1's limb lengths are the landmark distances: a 2D elbow or knee sits at the depth where both its bones have
         # their A1 lengths (the shoulder/hip and the wrist/ankle keep the ray's depth or their given one). The rays alone
         # can't see an arm reaching to a hoop that isn't back in front yet (Aveline)
-        for s in (() if bind_joints else ("l", "r")):
+        for s in ("l", "r"):
             for pts, bones in ((("shoulder_", "elbow_", "wrist_"), ("upperarm_", "lowerarm_", "hand_")),):   # legs: the rays
                 a_, m_, b_ = [p_ + s for p_ in pts]
                 if len(spec[m_]) == 3: continue
@@ -188,9 +149,7 @@ def unpose(hero, glb, out, dx="auto", dzs="auto", bind_joints=False, depth=None)
     tor = (Vg[:, 1] > 0.9) & (Vg[:, 1] < 1.3) & (np.abs(Vg[:, 0]) < 0.25)
     dz = -float(np.percentile(Vg[tor, 2], 5) + np.percentile(Vg[tor, 2], 95)) / 2 if dzs == "auto" else float(dzs)
     Vg[:, 2] += dz
-    # the landmarks it undid, recentred (Blender coords): the starting point for the new ones
-    Jn = {k: [float(v[0] + shift), float(v[1] - dz), float(v[2])] for k, v in J.items()}
-    np.savez(out, V=Vg, UV=H.UV, F=H.F, shift=shift, dz=dz, joints=json.dumps(Jn))
+    np.savez(out, V=Vg, UV=H.UV, F=H.F, shift=shift, dz=dz)
     print(f"[unpose] {hero}: {int((moved > 0.005).sum())} of {len(Vt)} vertices back in the generated pose (max {moved.max():.2f} m), "
           f"x shift {shift:+.3f}, z shift {dz:+.3f}; landmark depths {dict(zip(two, [round(m, 3) for m in mids]))}")
 
@@ -226,5 +185,4 @@ if __name__ == "__main__":
     else:
         dx = a[a.index("--dx") + 1] if "--dx" in a else "auto"
         dzs = a[a.index("--dz") + 1] if "--dz" in a else "auto"
-        dep = dict((kv.split("=")[0], float(kv.split("=")[1])) for kv in a[a.index("--depth") + 1].split(",")) if "--depth" in a else None
-        unpose(a[0], a[1], a[2], dx, dzs, "--bind-joints" in a, dep)
+        unpose(a[0], a[1], a[2], dx, dzs)

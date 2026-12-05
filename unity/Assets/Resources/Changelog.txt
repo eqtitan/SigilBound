@@ -5,8 +5,7 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-05 | Lune and Holt hold together
-fix: Lune keeps her left hand on her arm and her staff upright beside her, and she now falls onto the ground when defeated instead of out of sight.
+## 2026-12-05 | Holt stays on the ground
 fix: Holt no longer sinks through the floor when he falls.
 
 ## 2026-12-04 | Smaller fixes
