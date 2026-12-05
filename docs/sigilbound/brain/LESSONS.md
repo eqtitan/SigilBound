@@ -1821,3 +1821,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a scripted edit never appends a `//` comment to a fragment in the middle of a line; put comments on their own line, or edit with the Edit tool and look at the result. Read the tour's state log lines (SBHUNT, SBMARKET, SBEVENT ...) for every shot on an owner sheet before sending it.
 - Related: L054, L136
 - Evidence: run 47523918071 shots.log; unity/Assets/Sigilbound/Client/ShotsMode.cs HuntStates
+
+## L181 - Layout tests passed text that the real font then cut: the width estimate runs narrow for bold italic and Cinzel
+- Status: solved
+- Systems: ui, tests
+- Symptom: three labels on the new Hunt, Market and Events screens passed their every-shape layout checks (Accessibility.ApproxWidth) but were cut in real builds: "New offers at 16:00 UTC" (47515128878), "Tester tools · day 0" and "Done · 20/20" (47546679324). The build's SBFIT log and the reviewer caught them.
+- Cause: ApproxWidth is a font-free estimate; the client draws these in bold italic (and buttons in Cinzel caps), which run wider. The checks compared the estimate to the box with no margin, and plates or frames (Inset, CardInner) took more room than the estimate allowed for.
+- Fix: shorter labels or two lines ("Done today", "Tester tools" / "Day N", a narrower refresh button); the tests now keep a 15% margin on these labels.
+- Prevention: a layout test that measures text with ApproxWidth keeps a 10-15% margin for bold, italic or Cinzel text; and before an owner sheet, read the build's SBFIT lines for the screens on the sheet (any cut=N > 0 for your text is a fault), not just the layout test.
+- Related: L148, L139, L180
+- Evidence: runs 47515128878 and 47546679324 (matrix/*/shots.log SBFIT); unity/Tests~/HuntTests.cs, MarketTests.cs
