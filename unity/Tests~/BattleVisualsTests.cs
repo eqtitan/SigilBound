@@ -213,7 +213,7 @@ static class BattleVisualsTests
                              "#8a8070", "#1e2a20", "#56584a", "#3a3230", "#4a5052", "#b8aa8a", "#5a6260", "#3a3436" };
         var fails = grounds.Where(hex => !BattleFx.RedReads(Lin(hex, 0.46))).ToList();
         check(fails.Count == 0, $"the Hollow red reads against all {grounds.Length} biome grounds{(fails.Count > 0 ? " (not: " + string.Join(", ", fails) + ")" : "")}");
-        check(BattleFx.OutlineGain(0) * BattleFx.HollowRed[0] < 1.0 + 1e-9 && BattleFx.OutlineGain(2) > 1, "the outline is HDR (bloom) on High and Ultra, plain on Low");
+        check(Enumerable.Range(0, 4).All(t => BattleFx.OutlineGain(t) * BattleFx.HollowRed[0] <= 1.0) && BattleFx.HollowRed[1] < 0.1 && BattleFx.OutlinePx(2) <= 2.2, "the outline is a plain deep red on every tier (no bloom: it washed the line to a pink wireframe at night) and at most 2.2 px on High");
         // Solid dark copies (store frames 2026-12-05: pale-armoured Hollows read as pink holograms). A white albedo
         // through the shader's _Hollow switch (half desaturated, halfway to #2e1f33) and the violet _Tint must end clearly
         // dark, and the red rim (which the night edge glow reuses) must stay dim; the outline carries the red.
