@@ -38,6 +38,8 @@ namespace Sigilbound.Core
         // Every accessory bone the layer moves on purpose (the tear check leaves their pieces out of its loose and sunk counts:
         // a falcon that flies off is meant to leave the body; build 6f6d5ce4 counted it as 550 loose vertices).
         public static readonly HashSet<string> MovedBones = new HashSet<string>(Accessories.Values.SelectMany(a => a.Select(x => x.bone)));
+        // a bone this hero's layer moves (its own Accessories entry only: another hero with a bone of the same name is measured in full)
+        public static bool MovedBy(string heroId, string bone) => heroId != null && Accessories.TryGetValue(heroId, out var a) && a.Any(x => x.bone == bone);
 
         // The flight: how far up and out the perched animal is (metres, at hero scale 1) and its size (1 to 0) at progress k (0..1).
         public static (double up, double outward, double size) Flight(double k)
