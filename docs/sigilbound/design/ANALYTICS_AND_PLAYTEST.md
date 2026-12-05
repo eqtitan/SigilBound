@@ -1,7 +1,7 @@
 # Analytics, crash reporting and the playtest loop
 
-_Owner: playtest-analytics lane. Written 2026-12-05. Status: **built with no account needed and switched off**. The
-upload service is the owner's decision (section 9)._
+_Owner: playtest-analytics lane. Written 2026-12-05. Status: **built with no account needed and switched off**.
+Design picked by the lane with store-launch (section 9); waiting for the owner's final GO on the service and the wording._
 
 ## 1. Goal and where we are
 
@@ -40,16 +40,19 @@ The validator rejects anything else, so a hook can't leak a name, a chat line or
 
 | Event | Fields | When |
 |---|---|---|
-| `session_start` | build, store (0/1), tier, ram_gb, api, first | app start; a return after 30+ minutes away |
+| `session_start` | build, store (0/1), tier, ram_gb, api, first, day (whole days since install, for D1/D7/D30 cohorts) | app start; a return after 30+ minutes away |
 | `session_end` | secs, battles | quit, or a long absence (time spent in the background doesn't count) |
 | `stage_start` | mode, stage, power, team | battle begins (all modes) |
 | `stage_win` / `stage_lose` | mode, stage, secs | battle result (game-time clock, L146/L150) |
 | `stage_quit` | mode, stage, secs | Retreat. Logged once, never also as a loss |
-| `summon` | shard, count, common, rare, epic, legendary, mythical | each pull |
+| `summon` | shard, count, common, rare, epic, legendary, mythical, banner (`standard` or a rate-up event id) | each pull |
 | `feature_first_use` | feature (closed list of 20; Friends and chat only in tester builds) | first time a screen or system is used on this install |
 | `error` | kind (exception type), hash, where (Class.Method), screen, repeat | exception, error or assert log line; at most 3 per hash per session; **never the message** |
 | `perf_tier` | tier, from, reason (auto / thermal / manual) | the graphics tier changes |
 | `feedback_saved` | screen, shot | a feedback report is saved |
+| `liveops_open` / `liveops_start` | id (the event's stable id, e.g. `hunt-1-zephyrine`) | the event screen is opened / its first battle starts |
+| `liveops_claim` | id, reward (e.g. `hunt_hero`, `rift_chest`) | an event reward is claimed |
+| `liveops_end` | id, result (cleared / partial / expired), depth (best Boss Rush depth), season_tier | the event closes for this player |
 
 Limits: 400 events per session. The play log keeps the last 3000 lines and nothing older than 14 days. Turning it off deletes it.
 Feature-first-use state and consent live in device prefs, not in the save, so a save code moved to another phone carries no analytics state.
@@ -145,12 +148,21 @@ another SDK).
 5. After 1-4, engineering flips `TelemetryConfig.Upload`, adds the upload sink and its tests, bumps `PolicyVersion` if
    the wording changed, and ships it in its own stage.
 
-## 9. Decisions for the owner
+## 9. The picked design (lane + store-launch, 2026-12-05; owner's final GO pending)
 
-1. **Service:** A self-hosted Cloudflare (recommended) / B Unity Gaming Services / C Firebase / none yet (play log only).
-2. **Consent wording:** A neutral (recommended, built in) / B short and warm.
-3. **Play log for testers:** ship in tester builds now, off by default (recommended) / hold.
-4. **Retention:** 90 days raw then daily totals (recommended) / 30 days / 12 months.
+The owner rule of 2026-12-05 asked the lanes to agree among themselves and send one summary for a final GO.
+
+1. **v1 Play Store build: zero collection.** No SDK, no upload, no play log. The Data safety answer stays "No data
+   collected or shared". Crashes and ANRs for store players come from Play Console Android vitals, which needs no SDK
+   and no form change. Store-launch turns Unity's own analytics, crash and performance reporting off in ProjectSetup.
+2. **Tester builds now:** the on-device play log (off by default) and feedback with a screenshot. Nothing is sent by the game.
+3. **After v1 (needs the owner's sign-up and GO):** **option A**, first-party Cloudflare Worker + D1, opt-in with
+   **consent wording A**, **90 days** of raw events then daily totals. It goes to tester builds first, then the store
+   build only together with the PRIVACY.md and Data safety update in section 7.
+4. **Owner GO needed on:** the service (A) and the consent wording (A). Owner-only steps: create the D1 database and
+   the Worker route in the existing Cloudflare account, and store any ingest key as a GitHub secret.
+
+Alternatives kept on file: B Unity Gaming Services, C Firebase, consent wording B, retention 30 days or 12 months.
 
 ## 10. The playtest loop
 
@@ -200,5 +212,5 @@ What changed: [one line per change, from STAGES.md]
 - `unity/Assets/Sigilbound/Client/Feedback.cs`: screenshot, saved reports, share sheet.
 - `unity/Assets/Sigilbound/Client/ConsentScreen.cs`: the consent dialog. `SettingsScreen.cs`: feedback dialog, Play log, Privacy.
 - Hooks in `App.cs` (session, pause, quit, first use, tier poll), `BattleController.cs` (start, win/lose, quit), `Screens.cs` (summon).
-- `unity/Tests~/TelemetryTests.cs` (47 checks); `-- playtest` subcommand in `Program.cs`.
+- `unity/Tests~/TelemetryTests.cs` (48 checks); `-- playtest` subcommand in `Program.cs`.
 - Mockups: `docs/sigilbound/design/mockups/consent.html`.

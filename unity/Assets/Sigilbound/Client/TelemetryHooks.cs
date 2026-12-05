@@ -15,7 +15,7 @@ namespace Sigilbound.Client
     public static class TelemetryHooks
     {
         const string PrefConsent = "sb.tel.consent", PrefConsentVer = "sb.tel.consentV", PrefLocal = "sb.tel.local",
-            PrefFeatures = "sb.tel.features", PrefInstallId = "sb.tel.id";
+            PrefFeatures = "sb.tel.features", PrefInstallId = "sb.tel.id", PrefFirstDay = "sb.tel.day0";
         public const string LogFile = "telemetry.jsonl";
 
         public static Telemetry T { get; private set; }
@@ -46,6 +46,7 @@ namespace Sigilbound.Client
 #endif
             };
             _features = new FeatureFirstUse(PlayerPrefs.GetString(PrefFeatures, ""));
+            if (!PlayerPrefs.HasKey(PrefFirstDay)) { PlayerPrefs.SetInt(PrefFirstDay, (int)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 86400)); PlayerPrefs.Save(); }   // install day as a day number (UTC days since 1970), for D1/D7/D30 cohorts
             Application.logMessageReceived -= OnLog; Application.logMessageReceived += OnLog;
             if (T.LocalLog) TrimFile();
         }
@@ -135,7 +136,8 @@ namespace Sigilbound.Client
 #else
             const bool store = false;
 #endif
-            T.BeginSession(Updater.MyBuild, store, Quality.I != null ? Quality.I.TierName : "none", SystemInfo.systemMemorySize, api, firstLaunch);
+            int day = (int)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 86400) - PlayerPrefs.GetInt(PrefFirstDay, 0);
+            T.BeginSession(Updater.MyBuild, store, Quality.I != null ? Quality.I.TierName : "none", SystemInfo.systemMemorySize, api, firstLaunch, day);
             _lastTier = Quality.I != null ? Quality.I.Tier : -1;
         }
 
@@ -171,12 +173,20 @@ namespace Sigilbound.Client
             else T.Track(TelemetryEvents.StageLose, "mode", m, "stage", s, "secs", t);
         }
 
-        public static void Summon(string shard, IEnumerable<Rarity> rarities)
+        // banner: "standard", or the rate-up event's id while one runs (LiveOps passes it).
+        public static void Summon(string shard, IEnumerable<Rarity> rarities, string banner = "standard")
         {
             if (T == null || !T.Recording) return;
             var names = new List<string>(); foreach (var r in rarities) names.Add(r.ToString());
-            T.Summon(shard, names);
+            T.Summon(shard, names, banner);
         }
+
+        // ---------- live-ops (for the LiveOps lane to call; ids like "hunt-1-zephyrine") ----------
+        public static void LiveOpsOpen(string id) { if (T != null && T.Recording) T.Track(TelemetryEvents.LiveOpsOpen, "id", Telemetry.Token(id)); }
+        public static void LiveOpsStart(string id) { if (T != null && T.Recording) T.Track(TelemetryEvents.LiveOpsStart, "id", Telemetry.Token(id)); }
+        public static void LiveOpsClaim(string id, string reward) { if (T != null && T.Recording) T.Track(TelemetryEvents.LiveOpsClaim, "id", Telemetry.Token(id), "reward", Telemetry.Token(reward)); }
+        // result: "cleared", "partial" or "expired"; depth: best Boss Rush depth (0 if none); seasonTier: Titan season tier (0 if none).
+        public static void LiveOpsEnd(string id, string result, int depth, int seasonTier) { if (T != null && T.Recording) T.Track(TelemetryEvents.LiveOpsEnd, "id", Telemetry.Token(id), "result", Telemetry.Token(result), "depth", Math.Max(0, depth), "season_tier", Math.Max(0, seasonTier)); }
 
         public static void FeedbackSaved(bool shot)
         {

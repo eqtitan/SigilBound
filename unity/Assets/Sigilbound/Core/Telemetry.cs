@@ -42,27 +42,33 @@ namespace Sigilbound.Core
     {
         public const string SessionStart = "session_start", SessionEnd = "session_end", StageStart = "stage_start",
             StageWin = "stage_win", StageLose = "stage_lose", StageQuit = "stage_quit", Summon = "summon",
-            FeatureFirstUse = "feature_first_use", Error = "error", PerfTier = "perf_tier", FeedbackSaved = "feedback_saved";
+            FeatureFirstUse = "feature_first_use", Error = "error", PerfTier = "perf_tier", FeedbackSaved = "feedback_saved",
+            // Live-ops events (live-ops-plan.md): `id` is the event's stable id, e.g. "hunt-1-zephyrine".
+            LiveOpsOpen = "liveops_open", LiveOpsStart = "liveops_start", LiveOpsClaim = "liveops_claim", LiveOpsEnd = "liveops_end";
 
         public static readonly Dictionary<string, string[]> Fields = new Dictionary<string, string[]>
         {
-            [SessionStart] = new[] { "build", "store", "tier", "ram_gb", "api", "first" },
+            [SessionStart] = new[] { "build", "store", "tier", "ram_gb", "api", "first", "day" },   // day: whole days since this install's first launch (D1/D7/D30 cohorts)
             [SessionEnd] = new[] { "secs", "battles" },
             [StageStart] = new[] { "mode", "stage", "power", "team" },
             [StageWin] = new[] { "mode", "stage", "secs" },
             [StageLose] = new[] { "mode", "stage", "secs" },
             [StageQuit] = new[] { "mode", "stage", "secs" },
-            [Summon] = new[] { "shard", "count", "common", "rare", "epic", "legendary", "mythical" },
+            [Summon] = new[] { "shard", "count", "common", "rare", "epic", "legendary", "mythical", "banner" },   // banner: "standard" or a rate-up event id
             [FeatureFirstUse] = new[] { "feature" },
             [Error] = new[] { "kind", "hash", "where", "screen", "repeat" },
             [PerfTier] = new[] { "tier", "from", "reason" },
             [FeedbackSaved] = new[] { "screen", "shot" },
+            [LiveOpsOpen] = new[] { "id" },
+            [LiveOpsStart] = new[] { "id" },
+            [LiveOpsClaim] = new[] { "id", "reward" },                      // reward: a token such as hunt_hero, rift_chest
+            [LiveOpsEnd] = new[] { "id", "result", "depth", "season_tier" }, // result: cleared, partial, expired
         };
 
         // Fields that are always integers (others are tokens).
         public static readonly HashSet<string> IntFields = new HashSet<string>
         {
-            "build", "ram_gb", "api", "secs", "battles", "stage", "power", "team", "count", "common", "rare", "epic", "legendary", "mythical", "repeat", "first", "shot", "store",
+            "build", "ram_gb", "api", "secs", "battles", "stage", "power", "team", "count", "common", "rare", "epic", "legendary", "mythical", "repeat", "first", "shot", "store", "day", "depth", "season_tier",
         };
 
         // Features whose first use is worth knowing (screens and systems a tester might never find).
@@ -198,11 +204,11 @@ namespace Sigilbound.Core
             _sessionStart = Clock(); _backgroundAt = double.NaN;
         }
 
-        public void BeginSession(int build, bool store, string tier, int ramMb, int api, bool firstLaunch)
+        public void BeginSession(int build, bool store, string tier, int ramMb, int api, bool firstLaunch, int daysSinceInstall = 0)
         {
             if (!Recording) return;
             StartSession(true);
-            Track(TelemetryEvents.SessionStart, "build", Math.Max(0, build), "store", store ? 1 : 0, "tier", Token(tier), "ram_gb", (int)Math.Round(ramMb / 1024.0), "api", Math.Max(0, api), "first", firstLaunch ? 1 : 0);
+            Track(TelemetryEvents.SessionStart, "build", Math.Max(0, build), "store", store ? 1 : 0, "tier", Token(tier), "ram_gb", (int)Math.Round(ramMb / 1024.0), "api", Math.Max(0, api), "first", firstLaunch ? 1 : 0, "day", Math.Max(0, daysSinceInstall));
         }
 
         // Android pause / focus loss. Ends the session after a long absence (decided on resume).
@@ -256,7 +262,7 @@ namespace Sigilbound.Core
 
         // ---------- summons ----------
         // Counts by rarity for one pull of n heroes ("rarity" strings from GameData: Common, Rare, Epic, Legendary, Mythical).
-        public bool Summon(string shard, IEnumerable<string> rarities)
+        public bool Summon(string shard, IEnumerable<string> rarities, string banner = "standard")
         {
             int c = 0, r = 0, e = 0, l = 0, m = 0, total = 0;
             foreach (var x in rarities)
@@ -264,7 +270,7 @@ namespace Sigilbound.Core
                 total++;
                 switch ((x ?? "").ToLowerInvariant()) { case "common": c++; break; case "rare": r++; break; case "epic": e++; break; case "legendary": l++; break; case "mythical": m++; break; }
             }
-            return Track(TelemetryEvents.Summon, "shard", Token(shard), "count", total, "common", c, "rare", r, "epic", e, "legendary", l, "mythical", m);
+            return Track(TelemetryEvents.Summon, "shard", Token(shard), "count", total, "common", c, "rare", r, "epic", e, "legendary", l, "mythical", m, "banner", Token(banner));
         }
     }
 

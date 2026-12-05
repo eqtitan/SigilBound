@@ -48,7 +48,7 @@ static class TelemetryTests
             c.T = 75.4;
             t.Track(TelemetryEvents.StageWin, "mode", "stage", "stage", 14, "secs", 63);
             check(s.Events.Count == 3 && t.Dropped == 0 && s.Events[0].Name == TelemetryEvents.SessionStart, "telemetry: the play log records session start, stage start and win");
-            check(s.Events[0].ToJsonLine() == "{\"e\":\"session_start\",\"t\":1796000000,\"s\":1,\"n\":1,\"build\":701,\"store\":0,\"tier\":\"high\",\"ram_gb\":8,\"api\":34,\"first\":0}",
+            check(s.Events[0].ToJsonLine() == "{\"e\":\"session_start\",\"t\":1796000000,\"s\":1,\"n\":1,\"build\":701,\"store\":0,\"tier\":\"high\",\"ram_gb\":8,\"api\":34,\"first\":0,\"day\":0}",
                   "telemetry: one JSON line per event, fixed key order, invariant numbers, rounded memory, lower-case tokens " + s.Events[0].ToJsonLine());
             check(s.Events[2].ToJsonLine() == "{\"e\":\"stage_win\",\"t\":1796000075,\"s\":1,\"n\":3,\"mode\":\"stage\",\"stage\":14,\"secs\":63}", "telemetry: stage win line " + s.Events[2].ToJsonLine());
         }
@@ -118,7 +118,17 @@ static class TelemetryTests
         {
             var (t, s, _) = Make(true);
             t.Summon("Mystic", new[] { "Common", "Rare", "Rare", "Epic", "Legendary", "Mythical", "Common", "Common", "Rare", "Common" });
-            check(s.Events.Last().ToJsonLine().EndsWith("\"shard\":\"mystic\",\"count\":10,\"common\":4,\"rare\":3,\"epic\":1,\"legendary\":1,\"mythical\":1}"), "telemetry: summons are counted by rarity " + s.Events.Last().ToJsonLine());
+            check(s.Events.Last().ToJsonLine().EndsWith("\"shard\":\"mystic\",\"count\":10,\"common\":4,\"rare\":3,\"epic\":1,\"legendary\":1,\"mythical\":1,\"banner\":\"standard\"}"), "telemetry: summons are counted by rarity " + s.Events.Last().ToJsonLine());
+        }
+        {
+            // Live-ops (live-ops-plan.md): stable event ids are valid tokens; a rate-up banner tags its summons.
+            var (t, s, _) = Make(true);
+            bool ok = t.Track(TelemetryEvents.LiveOpsOpen, "id", "hunt-1-zephyrine") && t.Track(TelemetryEvents.LiveOpsStart, "id", "hunt-1-zephyrine")
+                && t.Track(TelemetryEvents.LiveOpsClaim, "id", "hunt-1-zephyrine", "reward", "hunt_hero")
+                && t.Track(TelemetryEvents.LiveOpsEnd, "id", "bossrush-2", "result", "partial", "depth", 14, "season_tier", 0)
+                && t.Summon("Radiant", new[] { "Epic" }, "rateup-1-zephyrine");
+            check(ok && t.Dropped == 0 && s.Events.Last().ToJsonLine().EndsWith("\"banner\":\"rateup-1-zephyrine\"}") && s.Events[s.Events.Count - 2].ToJsonLine().Contains("\"depth\":14"),
+                  "telemetry: live-ops open, start, claim and end with stable ids, and summons tagged with their banner");
         }
 
         // ---------- first use, local log retention ----------
