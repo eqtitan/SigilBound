@@ -58,6 +58,7 @@ namespace Sigilbound.Core
             // 47513592920: a stiff open cone in Death01 3-5, the hem a standing ring in Defeat_Slump): swing limit 30 -> 55 degrees,
             // gravity 0.1 -> 0.6, stiffness 2.4 -> 2.0, so the cloth can fold flat onto her legs and the ground
             ["lune:skirt"] = new SpringRig { Stiffness = 2.0f, Drag = 0.55f, Gravity = 0.6f, JointRadius = 0.03f, MaxAngle = 55f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.12f, CalfR = 0.10f },
+            ["liora:skirt"] = new SpringRig { Stiffness = 2.0f, Drag = 0.55f, Gravity = 0.6f, JointRadius = 0.03f, MaxAngle = 55f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.12f, CalfR = 0.10f },   // gown wave G1: as Lune
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint

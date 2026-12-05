@@ -714,6 +714,19 @@ BATCH["lune"] = {**_STD, "max_tris": 13600, "fill_max": 3.0, "fan_fill": True,
               # the tunic hem (0.86-1.0 m) graded onto the pelvis so it does not split over the thighs
               ("pelvis", _grade(0.86, 1.00, 0.6), lambda p: 0.86 < p.z < 1.02 and abs(p.x) < 0.25)],
     "glow_hue": (400, 400)}
+# --- gown wave G1 (2026-12-05): T-pose bodies through P0 with the skirt cut at the hips; the skirt is a cloth ring on skirt chains
+# (accessory_attach --skirt, as Lune). P0 rules: no tearing, arm_reach None, hands rigid past the wrist with a short grade.
+BATCH["liora"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False,
+    "joints": {**_libspine((0.98, 1.08, 1.20, 1.32, 1.52, 1.60, 1.85), 0.0),
+               **_limbs((0.17, 1.42), (0.42, 1.40), (0.68, 1.39), (0.80, 1.38),
+                        (0.09, 0.92), (0.11, 0.50), (0.12, 0.08), (0.13, -0.15, 0.02))},
+    "rigid": [("hand_l", lambda p: p.x > 0.70), ("hand_r", lambda p: p.x < -0.70), ("Head", lambda p: p.z > 1.60)],
+    "blend": [("Head", _grade(1.52, 1.60), lambda p: 1.52 < p.z <= 1.60 and abs(p.x) < 0.16),
+              ("hand_l", (lambda p: min(1.0, max(0.0, (p.x - 0.64) / 0.06))), lambda p: 0.64 < p.x <= 0.70),
+              ("hand_r", (lambda p: min(1.0, max(0.0, (-p.x - 0.64) / 0.06))), lambda p: -0.70 <= p.x < -0.64),
+              # the short tunic hem (0.86-1.0 m) graded onto the pelvis so it does not split over the thighs
+              ("pelvis", _grade(0.86, 1.00, 0.6), lambda p: 0.86 < p.z < 1.02 and abs(p.x) < 0.22)],
+    "glow_hue": (400, 400)}
 BATCH["marrow"] = {**_STD, "max_tris": 15000, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.80, 0.92, 1.06, 1.22, 1.56, 1.66, 1.85), 0.0),
                **_limbs((0.30, 1.47), (0.58, 1.38), (0.84, 1.27), (0.93, 1.24),
