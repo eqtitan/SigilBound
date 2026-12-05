@@ -180,19 +180,38 @@ namespace Sigilbound.Client
         readonly List<PointVoice> _pt = new List<PointVoice>();
         readonly Dictionary<string, AudioClip> _ptClips = new Dictionary<string, AudioClip>();
 
+        // Build 47479345512 (smoke tour): a voice still fading out read the Transform of a prop that the scene change had
+        // destroyed (NullReferenceException in Transform.get_position from Where). Points are now dropped three ways: the
+        // prop's own OnDestroy (PointTag), every scene unload, and a Unity null check (destroyed objects compare == null)
+        // before anything reads a point, including the voice that holds it. Hidden props (inactive) just fade out.
         public static void RegisterPoint(Transform t, string mesh)
         {
             float g = R.PointGain(mesh);
-            if (t != null && g > 0) _points.Add(new Point { T = t, Kind = "fire", Gain = g });
+            if (t != null && g > 0) Add(new Point { T = t, Kind = "fire", Gain = g });
         }
         // The water's edge: a line along local x through `local` (half width in metres), heard from its nearest point.
         public static void RegisterWater(Transform t, Vector3 local, float halfWidth)
         {
-            if (t != null) _points.Add(new Point { T = t, Kind = "water", Gain = 0.8f, Local = local, HalfWidth = halfWidth });
+            if (t != null) Add(new Point { T = t, Kind = "water", Gain = 0.8f, Local = local, HalfWidth = halfWidth });
         }
+        static bool _unloadHooked;
+        static void Add(Point p)
+        {
+            if (!_unloadHooked) { _unloadHooked = true; UnityEngine.SceneManagement.SceneManager.sceneUnloaded += _ => ClearPoints(); }
+            _points.Add(p);
+            if (p.T.GetComponent<PointTag>() == null) p.T.gameObject.AddComponent<PointTag>();
+        }
+        public static void Unregister(Transform t) => _points.RemoveAll(p => p.T == null || p.T == t);
+        public static void ClearPoints() => _points.Clear();
+        public static int PointCount => _points.Count;
+        static bool Gone(Point p) => p == null || p.T == null;   // Unity's overloaded == : true for a destroyed object
+
+        // Removes its prop's points when the prop is destroyed (scenery rebuilt, scene changed).
+        sealed class PointTag : MonoBehaviour { void OnDestroy() => Unregister(transform); }
 
         static Vector3 Where(Point p, Vector3 ear)
         {
+            if (Gone(p)) return ear + Vector3.up * 1000f;   // never read a destroyed transform; this distance rolls off to silence
             if (p.HalfWidth <= 0) return p.T.position;
             var a = p.T.TransformPoint(p.Local - Vector3.right * p.HalfWidth); var b = p.T.TransformPoint(p.Local + Vector3.right * p.HalfWidth);
             var ab = b - a; float k = Mathf.Clamp01(Vector3.Dot(ear - a, ab) / Mathf.Max(1e-4f, ab.sqrMagnitude));
@@ -203,7 +222,9 @@ namespace Sigilbound.Client
         readonly List<Point> _best = new List<Point>();
         void Points(float amb)
         {
-            _points.RemoveAll(p => p.T == null);
+            _points.RemoveAll(Gone);
+            foreach (var v in _pt)   // a voice whose prop was destroyed stops now: there is nothing left to place it at
+                if (v.P != null && Gone(v.P)) { v.P = null; v.Fade = 0; v.S.Stop(); v.S.volume = 0; }
             var cam = Camera.main;
             _best.Clear();
             if (cam != null && amb > 0)
@@ -235,6 +256,7 @@ namespace Sigilbound.Client
             foreach (var v in _pt)
             {
                 if (v.P == null || cam == null) continue;
+                if (Gone(v.P)) { v.P = null; v.S.Stop(); continue; }
                 var at = Where(v.P, cam.transform.position);
                 v.S.volume = amb * v.P.Gain * R.Rolloff(Vector3.Distance(at, cam.transform.position)) * v.Fade;
                 v.S.panStereo = PanOf(at) * (v.P.HalfWidth > 0 ? 0.5f : 1f);

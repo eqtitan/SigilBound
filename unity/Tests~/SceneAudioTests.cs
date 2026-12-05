@@ -105,5 +105,13 @@ static class SceneAudioTests
         var scen = File.ReadAllText(Path.Combine(root, "unity", "Assets", "Sigilbound", "Client", "Scenery.cs"));
         check(kit.Contains("Sound.RegisterPoint(") && scen.Contains("Sound.RegisterWater(") && files.Contains("amb_pt_fire.ogg") && files.Contains("amb_pt_water.ogg"),
             "scene audio: fire props and the shoreline sound where they stand");
+        // Build 47479345512: a fading voice read a destroyed prop's Transform in LateUpdate (smoke tour exceptions). Every
+        // read of a point goes through the destroyed-object check, props unregister on destroy, scene unloads clear all.
+        var where = Regex.Match(scene, "static Vector3 Where\\(Point p, Vector3 ear\\)\\s*\\{([^}]*)\\}").Groups[1].Value;
+        var points = Regex.Match(scene, "void Points\\(float amb\\)\\s*\\{(.*?)\\n        \\}", RegexOptions.Singleline).Groups[1].Value;
+        check(where.TrimStart().StartsWith("if (Gone(p))") && points.Contains("_points.RemoveAll(Gone)") && Regex.Matches(points, "Gone\\(v\\.P\\)").Count >= 2
+              && scene.Contains("OnDestroy() => Unregister(transform)") && scene.Contains("sceneUnloaded += _ => ClearPoints()")
+              && scene.Contains("static bool Gone(Point p) => p == null || p.T == null"),
+            "scene audio: positional points never read a destroyed prop (null-checked before every read, unregistered on destroy, cleared on scene unload)");
     }
 }

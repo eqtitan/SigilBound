@@ -1706,3 +1706,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SceneAudioTests' seam gate is 2.5x for music as for beds. When a seam measure stays high after a crossfade, compare the last and first bars per band. A 10 dB band gap means the arrangement changes there, and the fix belongs in the generator. A gate set just above a known-bad value is not a fix: treat it as open.
 - Related: L164, L165
 - Evidence: unity/Tools~/audio/make_music2.py act2(); scene_audio.py render_act2; scene-measurements.csv music_act2 row; laptop_review/audio/scene/seam-music-act2-after.mp3
+
+## L169 - A fading sound voice outlived the prop it was placed at
+- Status: solved
+- Systems: audio, runtime, ci
+- Symptom: the build 47479345512 smoke tour (#122 at 1f2ef360) failed on 3 blocks of NullReferenceException at Transform.get_position in Sound.Where, called from Sound.Points and Sound.LateUpdate.
+- Cause: positional points pruned destroyed props (`p.T == null`) only from the candidate list. A voice already holding a point kept fading out for 0.4 s and read its Transform every frame. When a scene change destroyed the scenery mid-fade, that read threw. Tests~ cannot see this, because it never destroys a GameObject.
+- Fix: Client/Sound.Scene.cs drops points three ways: a PointTag component added at registration calls Unregister in OnDestroy, SceneManager.sceneUnloaded clears all points, and Gone(p), Unity's destroyed-object `== null` check, runs before every read. A voice whose prop is gone stops at once. Where() returns a far, silent position for a gone point. Hidden props (inactive) only fade out.
+- Prevention: anything that keeps a Transform across frames must null-check it on every read, not only when the list is pruned. State that outlives a selection (fading voices, held targets) is where the stale reference hides. SceneAudioTests checks the guards are in place, and the smoke tour's exception gate is the real proof (L004).
+- Related: L102, L004, L164
+- Evidence: CI run 47479345512 smoke log; unity/Assets/Sigilbound/Client/Sound.Scene.cs (Gone, PointTag, ClearPoints); unity/Tests~/SceneAudioTests.cs
