@@ -1831,3 +1831,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: read the fist and forearm in i3d_xsec before writing hand rules; ask the solids sweep (solid_check.mjs) to close clefts before rigging; look at every attack from behind before review.
 - Related: L179, L180
 - Evidence: aaa/remodel-r1b 2026-12-05, two independent reviews (FAIL, then FAIL on the wrist only)
+
+## L182 - A rigid staff "forward out of the fist" lay across the face: aim a hand prop by measuring the hand over the clips
+- Status: open
+- Systems: character-td, hero-models, animation
+- Symptom: Lune's remake (build 47513592920, independent review FAIL): her owl staff lay across her face in the talking idle, level like a spear in the idles and casts, over her head in the run, and upside down in her ultimate.
+- Cause: accessory_attach seats a hand item with its long axis forward out of the fist in the bind pose. The clips turn the hand far from that pose: measured over her clips the staff stood 60-80 degrees from upright in both idles and 98 in the jog. No one had measured it; each fix moved the grip or the size.
+- Fix: models/prop_aim.mjs poses the hero as the game does (tear_check's skin) and reports, per clip and frame, the prop's angle from vertical and whether it passes the head, the spine or the ground; it also gives the bind-space direction that keeps the prop nearest upright over the weighted clips. accessory_attach --aim ITEM=x,y,z seats the staff and the owl that way (7-16 degrees in the idles, casts and hits). A rigid prop cannot be right in every clip, so the clips it cannot follow are swapped for her: Run -> Walk_Formal_Loop (11-21), the talking fidget -> Interact (new ClipOverride.Fidget), ultimate Ult_Channel (113-145) -> Ult_Overhead (a staff strike). Same pass: --front-rise raises the mantle's front so the belt and pouch show, the skirt lining samples plain cloth, --item-tint makes the shaft wood-coloured, i3d_tint_region.py turns the head cap tan, and lune:skirt swings to 55 degrees with gravity 0.6 for lying poses.
+- Prevention: for every hand prop longer than the forearm, run prop_aim before the first build and choose --aim and the clip set from its table; look from the prop's side (tear_view --az), not only the battle camera, which hides a right-hand prop behind the body. Open: when she lies (Death01 3-5, Defeat_Slump 4-5) the staff still follows the hand into the ground - that needs the prop dropped or re-posed at runtime, not a bind direction.
+- Related: L008, L018
+- Evidence: aaa/lune-r1b-fix; docs/sigilbound/art/remodels/handover-2026-12-05/lune-final-build-review.md; offline sheets in the PR
