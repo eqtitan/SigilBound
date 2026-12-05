@@ -222,7 +222,7 @@ static class BattleVisualsTests
         double[] violet = { 0.180, 0.122, 0.2 };
         var body = Enumerable.Range(0, 3).Select(i => G((1.0 + violet[i]) * 0.5) * tint[i]).ToArray();
         double luma = BattleFx.Luma(body[0], body[1], body[2]);
-        check(luma < 0.12 && BattleFx.HollowRimGain <= 0.5, $"Hollow bodies are dark even on white armour (linear luma {luma:0.000}, under 0.12) with a dim red rim (x{BattleFx.HollowRimGain})");
+        check(luma < 0.12 && BattleFx.HollowRimGain <= 0.8 && BattleFx.HollowRimHex != "#ff3355", $"Hollow bodies are dark even on white armour (linear luma {luma:0.000}, under 0.12) with a cool grey-violet rim (x{BattleFx.HollowRimGain}), not red");
     }
     static double[] Lin(string hex, double k)
     {

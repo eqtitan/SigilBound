@@ -37,14 +37,14 @@ namespace Sigilbound.Core
         public static readonly double[] HollowRed = { 0.85, 0.05, 0.08 };   // a deep red: the pinker red read as a hologram at night
         public static double OutlineGain(int tier) => 1.0;   // no bloom on any tier: bloom washed the line pink-white (build 47504527216)
         // Glowing eyes: two soft dots on the face, sized by the head (the head bone to the head top).
-        public const double EyeUp = 0.38, EyeForward = 0.5, EyeApart = 0.2, EyeSize = 0.32;   // 0.22 could not be found at phone size (reviewer) // x the head's span
+        public const double EyeUp = 0.38, EyeForward = 0.8, EyeApart = 0.2, EyeSize = 0.32;   // forward of helms and visors (they hid the eyes at 0.5)   // 0.22 could not be found at phone size (reviewer) // x the head's span
         public static double EyeGain(int tier) => tier >= 2 ? 2.6 : 1.6;
         // The body (ART_DIRECTION 1.5 "clearly darker than heroes"): high-detail copies get the same dark violet tint as
         // the older models (HeroRig), and their red rim at this gain (the night edge glow reuses the rim colour).
         // Reviewer, build 47513203114: at 0.55 pale gowns and capes (and the gear pieces at 0.5) stayed mauve and the faction
         // looked mixed; one strong tint on every path (HD, older models, kit gear, stand-ins).
         public const string HollowTintHex = "#2a1e30";
-        public const double HollowTint = 0.8, HollowRimGain = 0.5;
+        public const double HollowTint = 0.8, HollowRimGain = 0.8;   // the cool rim keeps dark armour's form (at 0.5 Warlord Hask read as a flat black cut-out)
         // The rim is a cool grey-violet, not red: it gives the dark body its form against night ground; the outline and eyes carry
         // the red (a red rim and the night edge glow drew red lines over the whole body).
         public const string HollowRimHex = "#8a7aa8";
