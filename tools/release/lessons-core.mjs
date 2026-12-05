@@ -122,6 +122,36 @@ export function remapAddedLines(text, addedLines, map) {
   return { text: out.join(eol), changed };
 }
 
+// Changelog.txt ("## YYYY-MM-DD | Title [| tester]" entries, newest first): the file's own rule is that a merged branch's
+// entry goes ON TOP with the merge date, because the game only shows entries above the last one a player saw (L078).
+// Returns the target's file with the branch's new entries (not in the base, not already in the target by title) moved to
+// the top under the given date, in the branch's order; moved lists their titles.
+export function parseChangelog(text) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n"), head = [], entries = []; let cur = null;
+  for (const l of lines) {
+    const m = /^## (\d{4}-\d{2}-\d{2}) \| (.*)$/.exec(l);
+    if (m) { cur = { date: m[1], rest: m[2].trim(), body: [] }; entries.push(cur); }
+    else if (cur) cur.body.push(l); else head.push(l);
+  }
+  const trim = (a) => { a = a.slice(); while (a.length && a[a.length - 1].trim() === "") a.pop(); return a; };
+  return { head: trim(head), entries: entries.map((e) => ({ date: e.date, rest: e.rest, title: e.rest.split("|")[0].trim(), body: trim(e.body) })) };
+}
+
+export function mergeChangelog(baseText, oursText, theirsText, date) {
+  const base = parseChangelog(baseText), ours = parseChangelog(oursText), theirs = parseChangelog(theirsText);
+  const inBase = new Set(base.entries.map((e) => e.title));
+  // Our own copy may already hold the branch's entries where a union merge left them (below newer ones): take them out and
+  // put them back on top. An entry the target had before the merge (it is in the base, or only the target has it) stays.
+  const theirTitles = new Set(theirs.entries.filter((e) => !inBase.has(e.title)).map((e) => e.title));
+  const oursOnly = new Set(ours.entries.filter((e) => !theirTitles.has(e.title)).map((e) => e.title));
+  const fresh = theirs.entries.filter((e) => !inBase.has(e.title) && !oursOnly.has(e.title));
+  const keep = ours.entries.filter((e) => !fresh.some((f) => f.title === e.title));
+  const block = (e, d) => ["## " + d + " | " + e.rest, ...e.body].join("\n");
+  const eol = oursText.includes("\r\n") ? "\r\n" : "\n";
+  const text = [ours.head.join("\n"), ...fresh.map((e) => block(e, date)), ...keep.map((e) => block(e, e.date))].filter((s) => s !== "").join("\n\n") + "\n";
+  return { text: text.replace(/\n/g, eol), moved: fresh.map((e) => e.title) };
+}
+
 // Checks on a merged brain: ids unique and sequential from L001, every lesson linked from MAP.md (BrainTests' rules).
 export function verify(lessonsText, mapText) {
   const ids = parseLessons(lessonsText).lessons.map((l) => l.id), problems = [];
