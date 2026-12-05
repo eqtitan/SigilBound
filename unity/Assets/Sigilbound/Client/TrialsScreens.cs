@@ -126,14 +126,14 @@ namespace Sigilbound.Client
                     if (Ui.LockedCard(fr, $"Floor {f + 1} · {Trials.FloorLabel(f)}", $"Clear floor {f} to unlock")) Toast($"Clear floor {f} to unlock");
                     continue;
                 }
-                // Ui.Card grows its painted frame around the rect, so the open row stood wider than the locked rows (reviewer, proof
-                // 47546782592); drawn on the row shrunk by that growth, the frame lines up with the list and the text keeps its
-                // place inside the gold (an in-rect frame ran over the text: proof 47554703617).
+                // Open rows use the locked rows' own shape (a rounded panel on the row rect), with a gold rim on the floor you play
+                // next, so every row lines up and the text sits where the locked rows put theirs. The ornate card frame resized itself
+                // with the rect: grown around it the row stood wider than the list (proof 47546782592), inside it ran over the text
+                // (47554703617), on a shrunk rect it came out short (47565433773).
                 bool lit = f == open && runs > 0;
-                float fp = Skin.AroundPad(fr, lit ? "card_highlight" : "card");
-                Ui.Card(new Rect(fr.x + fp, fr.y + fp, fr.width - 2 * fp, fr.height - 2 * fp), lit);
-                var rowHit = fr;   // the whole row stays the tap target
-                fr = new Rect(fr.x + fp, fr.y + fp, fr.width - 2 * fp, fr.height - 2 * fp);   // the content rect: texts below lay out inside it
+                Ui.Round(fr, Palette.Panel, lit ? Palette.Gold : Palette.Hex("#8a6a3a"), 12);
+                if (lit) Ui.Round(new Rect(fr.x + 2, fr.y + 2, fr.width - 4, fr.height - 4), new Color(0, 0, 0, 0), new Color(Palette.Gold.r, Palette.Gold.g, Palette.Gold.b, 0.45f), 10);
+                var rowHit = fr;   // the whole row is the tap target
                 int rar = Trials.ForgeRarity(f);
                 string what = (forge ? $"{Ui.ColorTag(GearRarityNames[rar], Palette.GearRarity(rar))} {G.ForgeSet} gear · " : "") + rw + (rw.Xp > 0 ? $" · {Ui.Fmt(rw.Xp)} XP" : "");
                 Ui.Text(new Rect(fr.x + 14, fr.y + 6, fr.width - 70, 22), $"{(Trials.IsBossFloor(f) ? "Boss · " : "")}Floor {f + 1} · {Ui.ColorTag(Trials.FloorLabel(f), Palette.Dim)}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
