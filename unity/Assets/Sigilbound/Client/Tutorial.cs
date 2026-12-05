@@ -119,15 +119,18 @@ namespace Sigilbound.Client
                 Ui.Round(new Rect(ring.x - 2, ring.y - 2, ring.width + 4, ring.height + 4), new Color(c.r, c.g, c.b, 0.10f * pulse), new Color(c.r, c.g, c.b, c.a * 0.7f), 14);
                 Ui.Round(new Rect(ring.x - 5, ring.y - 5, ring.width + 10, ring.height + 10), new Color(0, 0, 0, 0), new Color(c.r, c.g, c.b, c.a * 0.4f), 16);
                 bool below = target.center.y < Ui.H * 0.5f;
-                float ay = below ? ring.yMax + 6 + pulse * 6 : ring.y - 30 - pulse * 6;
+                float ay = below ? ring.yMax + 8 + pulse * 6 : ring.y - 40 - pulse * 6;
                 // A drawn arrow (no glyph: fonts on the owner's devices lacked them), turned to point at the target.
                 var keep = GUI.matrix;
-                var ar = new Rect(target.center.x - 11, ay + 1, 22, 22);
+                // A double chevron on a dark disc, 32 units, bouncing toward the target: a single small chevron inside the panel header
+                // read as an expand caret (reviewer, proof 47526139615).
+                var ar = new Rect(target.center.x - 16, ay, 32, 32);
+                Ui.Round(new Rect(ar.x - 3, ar.y - 3, ar.width + 6, ar.height + 6), new Color(0.05f, 0.04f, 0.08f, 0.85f), new Color(c.r, c.g, c.b, 0.9f), 19);
                 // GUIUtility.RotateAroundPivot uses the pivot without the UI scale, so the arrow turned about the wrong point and was
                 // never seen (reviewer, proof 47517609236): turn about the pivot where it really is on screen.
                 var pv = (Vector3)keep.MultiplyPoint3x4(ar.center);
-                GUI.matrix = Matrix4x4.TRS(pv, Quaternion.Euler(0, 0, below ? -90 : 90), Vector3.one) * Matrix4x4.TRS(-pv, Quaternion.identity, Vector3.one) * keep;
-                Icons.Draw(ar, Icon.Next, Palette.Gold);
+                GUI.matrix = Matrix4x4.TRS(pv, Quaternion.Euler(0, 0, below ? 0 : 180), Vector3.one) * Matrix4x4.TRS(-pv, Quaternion.identity, Vector3.one) * keep;
+                Icons.Draw(new Rect(ar.x + 4, ar.y + 4, ar.width - 8, ar.height - 8), Icon.Climb, Palette.Gold);   // two chevrons, pointing up; turned 180 to point down
                 GUI.matrix = keep;
             }
             // Auto height from the text (long steps wrapped into the buttons: UI/UX review #26); 48 dp buttons.

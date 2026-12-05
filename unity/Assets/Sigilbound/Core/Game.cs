@@ -324,16 +324,20 @@ namespace Sigilbound.Core
         }
         // First team (FTUE_AND_PACING.md change A): a summon that lands while the team has an empty slot joins it, strongest
         // first. A new save starts with three heroes, and before this the fourth slot stayed empty unless the player found the
-        // team editor (a real start then lost 1-3 to 1-6 at 0-3%). A full team is never changed. LastJoined: who joined.
+        // team editor (a real start then lost 1-3 to 1-6 at 0-3%). A full team is never changed, and a copy of a hero already in
+        // the team never joins by itself. LastJoined: who joined.
         public const int TeamSlots = 4;
         public List<HeroSave> LastJoined { get; private set; } = new List<HeroSave>();
         public List<HeroSave> FillTeam(IEnumerable<HeroSave> candidates)
         {
             LastJoined = new List<HeroSave>();
             if (S.team.Count >= TeamSlots) return LastJoined;
+            // Never a second copy of a hero already in the team (reviewer, proof 47526139615: the guided summon rolled a second
+            // Ysolde and the team showed two); the player can still field copies by hand.
             foreach (var h in candidates.Where(h => h != null && !S.team.Contains(h.uid) && S.heroes.Contains(h)).OrderByDescending(Power).ToList())
             {
                 if (S.team.Count >= TeamSlots) break;
+                if (Team.Any(t => t.id == h.id)) continue;
                 S.team.Add(h.uid); LastJoined.Add(h);
             }
             return LastJoined;
