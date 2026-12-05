@@ -2069,7 +2069,8 @@ namespace Sigilbound.Client
         {
             var dir = Path.Combine(_shotDir, "life-clip"); Directory.CreateDirectory(dir);
             int w = 960, h = Mathf.RoundToInt(960f * UnityEngine.Screen.height / Mathf.Max(1, UnityEngine.Screen.width));
-            var rt = RenderTexture.GetTemporary(w, h, 0); var small = new Texture2D(w, h, TextureFormat.RGB24, false);
+            // linear target: the capture is already sRGB (an sRGB target encoded it twice: pale frames, build 47508590953)
+            var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear); var small = new Texture2D(w, h, TextureFormat.RGB24, false);
             Time.captureFramerate = 10;
             try
             {

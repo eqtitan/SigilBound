@@ -294,8 +294,10 @@ namespace Sigilbound.Core
             float shoulder = Smooth(RoadHalf - 1.4f, RoadHalf, ad);
             c = FloorRgb.Lerp(c, leaf * (0.75f + 0.4f * Fbm(x * 3f, z * 3f, 617, 2)), shoulder * Smooth(0.5f, 0.65f, Fbm(x * 0.8f, z * 0.8f, 619, 3)) * 0.7f);
             // a road, not a clearing: it runs out along x to the square guard instead of ending in the lane's ellipse
-            float cov = (1 - Smooth(RoadHalf - 0.3f, RoadHalf + 0.7f, ad + (Fbm(x * 1.1f, z * 1.1f, 621, 3) - 0.5f) * 0.9f))
-                      * (1 - Smooth(SquareIn - 1.2f, SquareIn + 0.4f, MathF.Abs(x) + (Fbm(x * 0.9f, z * 0.9f, 623, 3) - 0.5f) * 0.8f));
+            // build 47508590953: tight fades read as a dark mat with straight edges; the verges now break up over 2 m and the
+            // road thins out toward the patch ends in ragged tongues
+            float cov = (1 - Smooth(RoadHalf - 0.9f, RoadHalf + 1.3f, ad + (Fbm(x * 0.8f, z * 0.8f, 621, 4) - 0.5f) * 2.2f))
+                      * (1 - Smooth(SquareIn - 3.2f, SquareIn + 0.3f, MathF.Abs(x) + (Fbm(x * 0.6f, z * 0.6f, 623, 4) - 0.5f) * 3.0f));
             return FloorRgb.Lerp(ground, c, cov);
         }
 
