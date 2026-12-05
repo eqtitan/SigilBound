@@ -10,8 +10,9 @@
 // A frame no clip wrote (lowerarm still holds what this wrote last) is left alone, so nothing builds up or freezes. Tools~/models/tear_check.mjs
 // does the same offline (keep them equal).
 // The helpers' share follows the roll continuously: a crossfade from the attack's peak roll (~168 degrees) into a hit clip
-// crosses 180, where the shortest-way twist flips sign; the angle is kept on last frame's side (up to 240 degrees), so the
-// forearm skin does not flick for a frame (review 2026-12-05). The hand and rigid items get the same rotation either way.
+// crosses 180, where the shortest-way twist flips sign; the angle is kept on last frame's side up to 200 degrees, and past
+// that it eases back to the shortest way at 24 degrees a frame (the hand never moves; only the skin's share turns), so the
+// forearm skin does not flick for a frame (review 2026-12-05). The hand and rigid items get the clip's rotation either way.
 // One frame on its own (no history) gives the shortest-way angle, as tear_check.mjs measures.
 using UnityEngine;
 
@@ -20,7 +21,7 @@ namespace Sigilbound.Client
     [DefaultExecutionOrder(50)]   // after the Animation, HumanoidRig (-50) and RigExtras (0); before BodyPhysics and SpringBones
     public sealed class ForearmTwist : MonoBehaviour
     {
-        sealed class Side { public Transform Lo, Hand, T1, T2, Roll; public Quaternion Rest, Last; public Vector3 Axis; public float Prev; }
+        sealed class Side { public Transform Lo, Hand, T1, T2, Roll; public Quaternion Rest, Last; public Vector3 Axis; public float Prev; public bool Easing; }
         Side[] _sides = new Side[0];
 
         public static bool Needed(Transform model) =>
@@ -54,14 +55,22 @@ namespace Sigilbound.Client
             return t.w < 0 ? new Quaternion(-t.x, -t.y, -t.z, -t.w) : t;
         }
 
-        // The signed angle (degrees) of twist t about axis a, moved by whole turns to lie nearest prev (within +-240).
-        public static float Unwrapped(Quaternion t, Vector3 a, float prev)
+        public const float Wrap = 200f, EaseStep = 24f;
+        // The skin's share of the roll (degrees about a) for this frame, given last frame's: the shortest-way angle of twist t,
+        // moved by a whole turn to stay continuous with prev while that stays within +-Wrap; past it (or while easing back)
+        // prev moves toward the shortest-way angle by at most EaseStep. With prev 0 it is simply the shortest-way angle.
+        public static float SkinAngle(Quaternion t, Vector3 a, float prev, ref bool easing)
         {
-            float ang = 2f * Mathf.Atan2(t.x * a.x + t.y * a.y + t.z * a.z, t.w) * Mathf.Rad2Deg;
-            while (ang - prev > 180f) ang -= 360f;
-            while (ang - prev < -180f) ang += 360f;
-            if (ang > 240f) ang -= 360f; else if (ang < -240f) ang += 360f;
-            return ang;
+            float sh = 2f * Mathf.Atan2(t.x * a.x + t.y * a.y + t.z * a.z, t.w) * Mathf.Rad2Deg;   // (-180, 180]
+            if (!easing)
+            {
+                float un = sh; while (un - prev > 180f) un -= 360f; while (un - prev < -180f) un += 360f;
+                if (Mathf.Abs(un) <= Wrap) return un;
+                easing = true;
+            }
+            float next = Mathf.MoveTowards(prev, sh, EaseStep);
+            if (Mathf.Abs(next - sh) < 0.01f) easing = false;
+            return next;
         }
 
         // A fraction of a twist: the same axis, f times the angle.
@@ -84,7 +93,7 @@ namespace Sigilbound.Client
                 s.Lo.localRotation = s.Last = s.Rest * (rel * Quaternion.Inverse(tw));
                 s.Hand.localRotation = tw * s.Hand.localRotation;
                 s.Hand.localPosition = tw * s.Hand.localPosition;
-                s.Prev = Unwrapped(tw, s.Axis, s.Prev);
+                s.Prev = SkinAngle(tw, s.Axis, s.Prev, ref s.Easing);
                 s.T1.localRotation = Quaternion.AngleAxis(s.Prev / 3f, s.Axis);
                 s.T2.localRotation = Quaternion.AngleAxis(s.Prev * 2f / 3f, s.Axis);
                 if (s.Roll != null) s.Roll.localRotation = tw;
