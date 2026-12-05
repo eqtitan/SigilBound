@@ -19,6 +19,17 @@ The owner approves every sound by ear. Nothing below ships until the owner has h
   tap's frame, so a sound-only charge would arrive after the picture; it needs a visual charge first (a UI follow-up).
   Per-card reveals in a 10-pull wait for the same reason (the result list appears all at once).
 - `docs/sigilbound/standards/AUDIO_STANDARD.md` written (section 0's gap).
+- APK allowance agreed with perf-devices (2026-12-05, PR #136, PerfBudgets.ApkPlan stage 3): **4.0 MB**, landing after
+  rarity bands B1 + B2 (#93, #98) merge. Until then main's estimate stays <= 185.0 MB (about 0.9 MB of room after #119
+  and #122), so the summon set (~0.21 MB) and the UI set (~0.15 MB) can go first; voices wait for B1 + B2. Over 4.0 MB:
+  cut music layers first, then stream them through the download pipe. Runtime: at most 32 voices on High, 24 on
+  Medium/Low (SBBUDGET audio=). The Tests~ "apk budget" line does not see audio (its "rest" is a fixed number), so
+  each audio PR also quotes its own seconds x import quality figure; check the android job's real "APK:" line after
+  the first audio merge (L080).
+- Live-ops event cues (live-ops planner, 2026-12-05): keys `music_event_hunt`, `music_event_rift`,
+  `music_event_bossrush`, `music_event_titan_season`, `music_event_festival` are signed off; a missing file plays the
+  normal music. They belong to item 5 as ~40 s layers over existing tracks (~0.25 MB each); post-launch ones may
+  come through the download pipe. Hunt and festival first (launch day: Hunt 1 + Founders' Week).
 
 ## 0. Ground rules for every item
 
