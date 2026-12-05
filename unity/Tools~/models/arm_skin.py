@@ -34,13 +34,15 @@ _, lab = connected_components(coo_matrix((np.ones(len(r_)), (r_, c_)), shape=(n_
 mask = Image.new("L", (W, H), 0); dr = ImageDraw.Draw(mask); total = 0
 mask2 = Image.new("L", (W, H), 0); dr2 = ImageDraw.Draw(mask2)
 for s in ("_l", "_r"):
-    segs = [(jp("upperarm" + s), jp("lowerarm" + s)), (jp("lowerarm" + s), jp("hand" + s))]
+    segs = [(jp("clavicle" + s), jp("upperarm" + s)), (jp("upperarm" + s), jp("lowerarm" + s)), (jp("lowerarm" + s), jp("hand" + s))]
     def radius(p):
         best = 9.0
         for A, B in segs:
             d = B - A; t = np.clip((p - A) @ d / (d @ d), 0, 1); best = min(best, np.linalg.norm(p - (A + t * d)))
         return best
-    onarm = np.isin(dom, ["upperarm" + s, "lowerarm" + s])
+    # the shoulder's faces of the arm piece are weighted mostly to the clavicle (Zephyrine real build 47564160435: a dark patch
+    # below the armhole when the arm hung, 68 such faces a side); only the arm's own piece is touched, so the vest stays
+    onarm = np.isin(dom, ["upperarm" + s, "lowerarm" + s, "clavicle" + s])
     fa = [f for f in F if onarm[f].all()]
     if not fa: continue
     fa = np.array(fa); fl = lum[fa].mean(1); fs = sat[fa].mean(1); fr = np.array([radius(V[f].mean(0)) for f in fa])

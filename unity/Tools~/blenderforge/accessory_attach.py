@@ -1385,7 +1385,9 @@ def main():
                 surf = max([(p - fa).dot(out) for p in seg] or [0.045])
                 up = -ax   # the shield's top toward the elbow: a heater's point hangs down when the arm hangs (point-up looked wrong)
                 Rm = Matrix((((-out).cross(up)), -out, up)).transposed().to_4x4()   # columns: X <- (-F) x U, Y <- -F, Z <- U
-                M = Matrix.Translation(fa + out * (surf + (hi.y - lo.y) * k / 2 - 0.01)) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                # --lift ITEM=m moves it along "out" (negative sinks it: Silas's shield has straps behind the plate, and seated
+                # by its depth the plate hovered off the sleeve with daylight between, review 2026-12-05)
+                M = Matrix.Translation(fa + out * (surf + (hi.y - lo.y) * k / 2 - 0.01 + a.lift.get(key, 0.0))) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
                 print(f"[acc] {key}: shield on the outer forearm, out {tuple(round(x, 2) for x in out)}, forearm surface {surf:.3f} m")
             elif sock == "shield_arm":   # legacy: face along the forearm (Holt's cauldron, Brega); shields use "shield"
                 L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2

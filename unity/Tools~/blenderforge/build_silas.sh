@@ -32,12 +32,12 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 bpy "$HERE/i3d_prep.py" "$W/p0/silas_body.glb" silas "$W/prep" | grep '^\[prep\]'
 bpy "$HERE/i3d_rig.py" --hero silas --clean "$W/prep/silas_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_silas_HD.glb" "$W/acc" silas "$W/p0/silas_key.glb:hand_r" "$W/p0/silas_shield.glb:shield" \
-  --size silas_key=0.55 --grip silas_key=0.3 --tris silas_key=1000 --size silas_shield=0.62 --tris silas_shield=1500 | grep '^\[acc\]'
+  --size silas_key=0.88 --grip silas_key=0.5 --tris silas_key=1000 --size silas_shield=0.78 --tris silas_shield=1500 --lift silas_shield=-0.06 --tint silas_shield=104,108,116 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_silas_HD_albedo.jpg" "$P/silas_body_cut.png" --amount 0.8   # TRELLIS bakes dark cloth darker than its image (L171)
 ipy "$HERE/lift_dark.py" "$W/acc/SB_Hero_silas_HD_albedo.jpg"   # L104: no near-black texels
-ipy "$HERE/lift_back.py" "$W/acc/SB_Hero_silas_HD.glb" "$W/acc/SB_Hero_silas_HD_albedo.jpg"   # the back TRELLIS invented is darker than the front it saw
+ipy "$HERE/lift_back.py" "$W/acc/SB_Hero_silas_HD.glb" "$W/acc/SB_Hero_silas_HD_albedo.jpg" --gain 1.35   # the back TRELLIS invented is darker than the front it saw
 cp "$W/acc/SB_Hero_silas_HD_albedo.jpg" "$W/final/"
 node foot_weights.mjs "$W/acc/SB_Hero_silas_HD.glb" "$W/final/SB_Hero_silas_HD.glb" | tail -1
 node solid_check.mjs "$W/final/SB_Hero_silas_HD.glb" | cut -c1-80
