@@ -389,8 +389,10 @@ namespace Sigilbound.Client
             // icon row's free cell right above the badge (the icon row starts right of the badge column), inside the bar's box.
             var er = new Rect(badge.center.x - iS / 2, iy, iS, iS);
             Ui.Hint(er, Ui.ElementHint(u.El));
-            Ui.Round(er, new Color(ec.r * 0.3f, ec.g * 0.3f, ec.b * 0.3f, 0.92f), ec, Mathf.RoundToInt(iS / 2));
-            Icons.Draw(new Rect(er.center.x - iS * 0.36f, er.center.y - iS * 0.36f, iS * 0.72f, iS * 0.72f), Icons.ForElement(u.El), Color.Lerp(ec, Color.white, 0.45f));
+            // Glyph near-white over a darker fill, filling most of the chip (reviewer, run 47512406910: the thin Flame and Gale
+            // glyphs read faint at phone size at 72% and 45% white; now about 13:1 on every element).
+            Ui.Round(er, new Color(ec.r * 0.2f, ec.g * 0.2f, ec.b * 0.2f, 0.95f), ec, Mathf.RoundToInt(iS / 2));
+            Icons.Draw(new Rect(er.center.x - iS * 0.43f, er.center.y - iS * 0.43f, iS * 0.86f, iS * 0.86f), Icons.ForElement(u.El), Color.Lerp(ec, Color.white, 0.75f));
             float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? UnitBar.BossBadgeW + 2 : 0);
             if (boss)
             {
