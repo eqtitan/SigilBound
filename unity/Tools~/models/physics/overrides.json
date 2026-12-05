@@ -61,11 +61,10 @@
   "note": "Death01 cape lag accepted by the owner 2026-11-28 (natural, no pinning)"
  },
  "imogen": {
-  "chains": [
-   "cape"
-  ],
-  "verdict": "SHIP",
-  "note": "Death01 cape lag accepted by the owner 2026-11-28 (natural, no pinning)"
+  "chains": [],
+  "tool": "accessory_attach.py",
+  "verdict": "gown skirt on skirt chains (G1 2026-12-05; offline sweep done, swing and floor judged in the real build)",
+  "note": "gown wave G1 2026-12-05 (separate parts, pick B): body regenerated in a T-pose with the flame skirt cut at the hips; the knee-length skirt is a procedural cloth ring (accessory_attach --skirt) on 8 x 3 skirt chains; drum rigid on the pelvis at her left hip, a drumstick rigid on each hand."
  },
  "sprig": {
   "chains": [
@@ -75,11 +74,10 @@
   "note": "Death01 cape lag accepted by the owner 2026-11-28 (natural, no pinning)"
  },
  "aurelia": {
-  "chains": [
-   "cape"
-  ],
-  "verdict": "SHIP",
-  "note": "Death01 cape lag accepted by the owner 2026-11-28 (natural, no pinning)"
+  "chains": [],
+  "tool": "accessory_attach.py",
+  "verdict": "gown skirt on skirt chains (G1 2026-12-05; offline sweep done, swing and floor judged in the real build)",
+  "note": "gown wave G1 2026-12-05 (separate parts, pick B): body regenerated in a T-pose with the gown cut at the hips; the calf-length skirt is a procedural cloth ring (accessory_attach --skirt) on 8 x 3 skirt chains; sun helm rigid on Head, kite shield on the outer left forearm, sword rigid on hand_r."
  },
  "tallow": {
   "chains": [
