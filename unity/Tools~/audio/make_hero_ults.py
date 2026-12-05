@@ -14,7 +14,7 @@ Levels as #119's signatures: loudest 400 ms -11 LUFS as played (the stings row),
 encode and -1.0 decoded; the 2-5 kHz band under -9 dB of the file. The table also records how far each signature is
 from its element's and from the nearest other hero's (a spectro-temporal distance in dB), which the test gates.
 """
-import os, sys, hashlib
+import os, sys, hashlib, zlib
 import numpy as np
 import soundfile as sf
 
@@ -29,39 +29,11 @@ from make_summon import (SR, z, place, filt, expd, bell, harp, brass, choir, boo
 
 OUT = os.path.join(HERE, "..", "..", "Assets", "Resources", "Audio")
 HIT = U.HIT   # 0.45 s: the bloom, where the earliest contact lands
+# (sfx_ult's boom starts at zero phase and its tide bubbles end on a fade since 2026-12-05, L167: no click at the bloom)
 
 
-def _boom(f0=70, f1=38, tau=0.55, at=HIT, seed=0):
-    """sfx_ult.boom with its sine started at zero phase on the onset and a 1 ms attack. #119's boom accumulates phase from
-    t = 0, so the sine jumps in mid-cycle at the bloom: a click (up to 167x the local high band on sfx_ult_gale)."""
-    t = U.t; k = t >= at; tt = np.maximum(t - at, 0)
-    f = f1 + (f0 - f1) * np.exp(-tt / 0.08)
-    s = np.sin(2 * np.pi * np.cumsum(f * k) / SR) * np.exp(-tt / tau) * k * np.minimum(1, tt / 0.001)
-    thump = U.lp(U.noise(seed), 300) * np.exp(-tt / 0.06) * k * np.minimum(1, tt / 0.001) * 0.6
-    return s + thump
 
-
-U.boom = _boom   # the element functions look boom up in their module, so the hero signatures get the clean one
-
-
-def _tide():
-    """sfx_ult.tide with each bubble ending on a 3 ms fade: #119's bubbles stop at 12-30 ms while still at ~20 % of their
-    level, a small click (the one at 1.68 s). Otherwise the same signature, seed for seed."""
-    t, n, rng, noise, bp = U.t, U.n, U.rng, U.noise, U.bp
-    surge = 1 + 0.4 * np.sin(2 * np.pi * 2.6 * t)
-    wave = U.sweep_bp(noise(11), lambda tt: np.interp(tt, [0, HIT, 1.2, U.DUR], [250, 1500, 700, 350]), 0.7) * U.swell() * U.tail(0.9) * surge
-    bub = np.zeros(n); r = rng(12)
-    for at in r.uniform(0.35, 1.8, 45):
-        i = int(at * SR); m = int(r.uniform(0.012, 0.03) * SR); m = min(m, n - i); tt = np.arange(m) / SR
-        f = r.uniform(280, 850) * (1 + 6 * tt)
-        fade = np.minimum(1, (m - np.arange(m)) / (0.003 * SR))
-        bub[i:i + m] += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.008) * r.uniform(0.2, 0.6) * fade
-    splash = bp(noise(13), 500, 4000) * np.where(t >= HIT, np.exp(-(t - HIT) / 0.18), 0) * 0.6
-    bed = (np.sin(2 * np.pi * 82.4 * t) + 0.6 * np.sin(2 * np.pi * 123.5 * t * 1.002)) * U.env([(0, 0), (HIT, 0.35), (U.DUR, 0)]) * 0.5
-    mid = wave + bed + _boom(68, 36, 0.7, seed=14) + splash * 0.6
-    return U.stereo(mid, wave * 0.35 + bub * 0.35 + splash * 0.3, -wave * 0.35 + np.roll(bub, 517) * 0.35 - splash * 0.3)
-BASE = {"flame": U.flame, "tide": None, "gale": U.gale, "light": U.light, "shadow": U.shadow}
-BASE["tide"] = lambda: _tide()
+BASE = {"flame": U.flame, "tide": U.tide, "gale": U.gale, "light": U.light, "shadow": U.shadow}
 LEN = {"flame": 2.4, "tide": 2.4, "gale": 2.4, "light": 2.4, "shadow": U.SHADOW_SEC}
 
 
@@ -275,7 +247,7 @@ def build(hero):
     el, motif = HEROES[hero]
     base = BASE[el]()
     m = z(LEN[el]); motif(m)
-    m = reverb(m, 1.4 if el != "shadow" else 2.0, 0.35, seed=hash(hero) % 1000)
+    m = reverb(m, 1.4 if el != "shadow" else 2.0, 0.35, seed=zlib.crc32(hero.encode()) % 1000)   # a stable seed: Python's hash() changes every run (L167)
     m = filt(m, "high", 90)
     g = 10 ** ((loudest(base, SR) + MOTIF_DB - loudest(m, SR)) / 20)
     x = base * 0.85 + m * g
