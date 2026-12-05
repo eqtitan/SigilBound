@@ -351,6 +351,7 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 60, 20), $"{Game.ChapterElement(c)} · Lv {Game.StageLevel(first)}–{Game.StageLevel(first + 5)} · {done}/{StagesPerChapter}", 12, Palette.Dim);
                 Ui.Text(new Rect(r.xMax - 64, r.y + 8, 54, 40), locked ? "Locked" : isOpen ? "–" : "+", 13, Palette.Dim);
                 if (!locked && Ui.Button(new Rect(r.x, r.y, r.width, 60), "", Ui.Kind.Ghost)) _chapterOpen = isOpen ? 99 : c;
+                if (isOpen && _scrollToOpen) { _scrollToOpen = false; _scroll.y = Mathf.Max(0, r.y - 60); }   // the tour opens a chapter below the fold
                 if (isOpen)
                 {
                     float sw = (r.width - 28 - 5 * 6) / 6f;
