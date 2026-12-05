@@ -453,6 +453,7 @@ namespace Sigilbound.Client
             G.S.cleared = keepTrials;
             Go(ScreenId.Campaign); _chapterOpen = 0; yield return Shot("phone-campaign-stages"); _chapterOpen = -1;
             yield return OrchardScreens(n => Shot("phone-" + n));
+            yield return CodexShot(n => Shot("phone-" + n));
             OpenPrep(0, false, ScreenId.Campaign); yield return Shot("phone-prep"); CloseModal();
             G.S.settings.auto = true; G.S.settings.speed = 1;
             Battle.Begin(0);
@@ -512,7 +513,7 @@ namespace Sigilbound.Client
             {
                 Ui.Cut.Clear(); Skin.ResetFrameCheck();
                 yield return Shot("matrix-" + name);
-                ShotLog(FrameLine("matrix-" + name));
+                ShotLog(FrameLine("matrix-" + name, !name.StartsWith("battle-")));   // menus must measure frames; the battle HUD may draw none
                 ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
             }
             // Calendar day 19 of page 1 (Lucan on day 30 next) and Renown from the save, level 5 claimed (stage R2).
@@ -539,6 +540,7 @@ namespace Sigilbound.Client
             yield return Snap("campaign-ch10");
             _chapterOpen = -1; _act = 0;
             yield return OrchardScreens(n => Snap(n));
+            yield return CodexShot(n => Snap(n));
             G.S.settings.auto = true; G.S.settings.speed = 1;
             int keepFlashes = SkillFx.FlashesShown;
             foreach (var (idx, label) in new[] { (GameData.StagesPerChapter * 10 - 1, "10-6"), (GameData.StagesPerChapter * 10, "11-1") })
@@ -574,6 +576,10 @@ namespace Sigilbound.Client
             G.S.cleared = Math.Max(G.S.cleared, Game.OrchardKeyStage + 1);
             if (G.S.modes != null && !G.S.modes.tips.Contains(OrchardTip)) G.S.modes.tips.Add(OrchardTip);
             G.S.orchard = new OrchardSave { cleared = 87, seeds = 87 };
+            // Best times on the open grove's cleared tiles 81-87, so the line under each tile is in the shot (UI batch 1 review:
+            // the time line next to the painted row frame was never drawn in any tour). Put back afterwards.
+            var addedBest = new System.Collections.Generic.List<string>();
+            for (int k = 80; k < 87; k++) { var key = BestTimes.Orchard(k); if (!G.S.best.ContainsKey(key)) { G.S.best[key] = new BestTime { t = 2400 + 130 * (k - 80), day = "2026-12-01", power = 1, team = "staged" }; addedBest.Add(key); } }
             CloseModal(); _groveOpen = -1; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(0.5f);
             yield return snap("orchard");
             // The top of the screen at scroll 0 (QA build 631, L141): the title, the intro plate (B4) and the Seeds card with its
@@ -586,7 +592,15 @@ namespace Sigilbound.Client
             var ash = G.S.heroes.FirstOrDefault(h => h.id == Game.MythicalId);
             if (ash != null) { _heroUid = ash.uid; Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(2.5f); yield return snap("ashmira-hero"); G.S.heroes.Remove(ash); }
             G.S.orchard = keepOrchard; G.S.cleared = keepCleared;
+            foreach (var key in addedBest) G.S.best.Remove(key);
             Go(ScreenId.Home);
+        }
+        // The Heroes screen's Codex tab (UI batch 1 painted its tiles; no tour drew it).
+        IEnumerator CodexShot(Func<string, IEnumerator> snap)
+        {
+            CloseModal(); _scroll = Vector2.zero; _codex = true; Go(ScreenId.Heroes); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("codex");
+            _codex = false; _scroll = Vector2.zero;
         }
         void LogFlash(string name) =>
             ShotLog($"SBFLASH matrix-{name} shown={SkillFx.FlashesShown} skipped={SkillFx.FlashesSkipped} on={(SkillFx.I != null && SkillFx.I.FlashOn ? "yes" : "no")} peak={SkillFx.FlashPeak} fog={RenderSettings.fogStartDistance:0}-{RenderSettings.fogEndDistance:0} fogColor=#{ColorUtility.ToHtmlStringRGB(RenderSettings.fogColor)}");
@@ -2031,13 +2045,18 @@ namespace Sigilbound.Client
 
         // Painted frames drawn away from their rects since the last shot (Skin.Snap; L178). A frame more than 1 px off is
         // BROKEN, and the matrix step of the smoke gate fails on it.
-        static string FrameLine(string shot) => $"SBFRAME {shot} frames={Skin.FramesDrawn} drifted={Skin.FramesDrifted} maxPx={Skin.FrameDriftMax:0.0}{(Skin.FramesDrifted > 0 ? " BROKEN" : "")}";
+        // The counts are read in Shot, just before it resets them for the next screen (QA r3 N6: the line used to be printed
+        // after the reset and read frames=0 forever). A menu screen whose painted skin is on but measured no frame at all is
+        // BROKEN too: a green line has to prove something was measured (L180).
+        static int _shotFrames, _shotDrifted; static float _shotDriftMax;
+        static string FrameLine(string shot, bool mustMeasure = false) => $"SBFRAME {shot} frames={_shotFrames} drifted={_shotDrifted} maxPx={_shotDriftMax:0.0}{(_shotDrifted > 0 || (mustMeasure && Skin.On && Skin.Any && _shotFrames == 0) ? " BROKEN" : "")}";
 
         IEnumerator Shot(string name)
         {
             yield return new WaitForSecondsRealtime(0.8f);
             yield return new WaitForEndOfFrame();
-            if (Skin.FramesDrifted > 0) ShotLog(FrameLine(name));
+            _shotFrames = Skin.FramesDrawn; _shotDrifted = Skin.FramesDrifted; _shotDriftMax = Skin.FrameDriftMax;
+            if (_shotDrifted > 0) ShotLog(FrameLine(name));
             Skin.ResetFrameCheck();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try
