@@ -1,7 +1,32 @@
 // node --test tools/build-digest/*.test.mjs   (files, not the folder: the runners' Node 22 reads a folder as a module, L162)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanLine, crashHash, normaliseFrame, parseExceptions, analyse, render, isBreak, isWatch, plain, parseChangelog, newestEntries, testerChecklist, gates, toJson, changelogSince, entryKey } from './digest-core.mjs';
+import { cleanLine, crashHash, normaliseFrame, parseExceptions, analyse, render, isBreak, isWatch, plain, parseChangelog, newestEntries, testerChecklist, gates, toJson, changelogSince, entryKey, applyBaselines, moveAccepted, parseMoveBaseline, tearOver, parseTearBaseline } from './digest-core.mjs';
+
+test('the smoke check\'s accepted lines are not counted (stage/17, run 47545352077: 7 SBMOVE BAD lines on a green build)', () => {
+  const moveBase = 'nyssa Ult_TwinFlurry 8.3  # her dagger cross-slash\ntitan Titan_Land 9.3  # landing crouch\n# comment\n';
+  const nyssa = 'SBMOVE nyssa Ult_TwinFlurry limits=1.80(Left_Hand_In-Out) slide=0.0cm intersect=8.3cm (lowerarm_l/lowerarm_r) colliders=11.0cm BAD limb through body';
+  const grown = nyssa.replace('intersect=8.3cm', 'intersect=8.7cm');
+  const gloam = 'SBMOVE gloam Pistol_Aim_Up limits=1.76 slide=0.0cm intersect=8.0cm (upperarm_r/head) colliders=5.5cm BAD limb through body';
+  const base = parseMoveBaseline(moveBase);
+  assert.ok(moveAccepted(nyssa, base), 'within its accepted cm');
+  assert.ok(!moveAccepted(grown, base), 'grew past accepted + 0.3 cm (R42)');
+  assert.ok(!moveAccepted(gloam, base), 'not listed');
+  const tb = parseTearBaseline('bastian area=900 loose=63 still=0 sunk=4\n');
+  assert.equal(tearOver('SBTEAR-HERO bastian area=1100 loose=70 still=0 sunk=5 float=0 holes=0', tb), null, 'inside area x1.25+50 and loose+8');
+  assert.equal(tearOver('SBTEAR-HERO bastian area=1300 loose=80 still=0 sunk=5', tb), 'OVER area 1300>900 loose 80>63');
+  assert.equal(tearOver('SBTEAR-HERO corvan area=60 loose=0', tb), 'OVER area 60>0', 'no line = zeros');
+  assert.equal(tearOver('SBTEAR-HERO ulfgar - BAD model did not load', tb), 'BAD model did not load');
+
+  const a = analyse([{ name: 'main', kind: 'shots', lines: [nyssa, grown.replace('nyssa', 'nyssa'), gloam, 'SBTEAR-HERO bastian area=1100 loose=70 still=0 sunk=5', 'SBTEAR-HERO corvan area=60 loose=0', 'DONE 9'] }]);
+  applyBaselines(a, moveBase, 'bastian area=900 loose=63 still=0 sunk=4\n');
+  assert.equal(a.breaks.get('SBMOVE').length, 2, 'the grown nyssa and gloam stay');
+  assert.equal(a.accepted.get('SBMOVE (move_baseline.txt)').length, 1);
+  assert.deepEqual(a.breaks.get('SBTEAR-HERO').map((b) => b.line.split(' ')[1]), ['corvan']);
+  const page = render(a, { changelog: [] });
+  assert.match(page, /\| SBTEAR breaks \| \*\*1\*\* \|/); assert.match(page, /\| Frame breaks \| \*\*2\*\* \| SBMOVE 2 \|/);
+  assert.match(page, /Accepted by SBMOVE \(move_baseline\.txt\), not counted \(the smoke check passes them\): 1/);
+});
 
 test('a proof run (android skipped): no APK is reported as such, not as an error', () => {
   const a = analyse([{ name: 'main', kind: 'shots', lines: ['DONE 5'] }]);

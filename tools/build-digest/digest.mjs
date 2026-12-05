@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { analyse, render, parseChangelog, newestEntries, testerChecklist, toJson, changelogSince, entryKey } from './digest-core.mjs';
+import { analyse, render, parseChangelog, newestEntries, testerChecklist, toJson, changelogSince, entryKey, applyBaselines } from './digest-core.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
@@ -119,6 +119,9 @@ function main() {
   if (o.task) meta.task = o.task;
 
   const a = analyse(sources);
+  // The smoke check's accepted lines (move_baseline.txt, tear_baseline.txt), so the digest counts what the gate counts.
+  const art = (n) => { try { return fs.readFileSync(path.join(repoRoot, 'docs', 'sigilbound', 'art', n), 'utf8'); } catch { return null; } };
+  applyBaselines(a, art('move_baseline.txt'), art('tear_baseline.txt'));
   const apk = o['apk-bytes'] ?? process.env.APK_BYTES; if (!a.apkBytes && apk && /^\d+$/.test(apk)) a.apkBytes = +apk;
   const est = o['apk-estimate'] ?? process.env.APK_ESTIMATE_MB; if (a.apkEstimateMb === null && est && /^\d+(\.\d+)?$/.test(est)) a.apkEstimateMb = +est;
 
