@@ -130,6 +130,7 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - Brutes and deep backs sink through the floor in lying clips: RigProfile.GroundClamp (L046). Draw the floor in every sweep.
 
 ## 5. Owner preferences (learned)
+- Production-ready heroes (owner 2026-12-04: "We aim for production ready heros"): fix EVERY visible fault before the owner's sheet, including ones that need new parts (a new base body, a regenerated item, cloth on chains); never offer ship-then-fix or a follow-up wave for a fault you have seen.
 - Shields (owner rule 2026-12-04, every remodel): strapped to the OUTER forearm (the back of the arm, away from the body), face out, top toward the elbow; never on the inner forearm, never floating in the hand. accessory_attach socket `shield` (L165); `shield_arm` is legacy.
 - A visual verdict beats any metric; "good in some frames, horrible in others" = not done (L008).
 - Faces are not approved while head gear floats (2026-11-28); present faces and headgear together.
