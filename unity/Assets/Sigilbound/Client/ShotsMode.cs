@@ -1547,6 +1547,7 @@ namespace Sigilbound.Client
             var stops = new System.Collections.Generic.List<(int c, int st, bool hard)>();
             for (int c = 0; c < GameData.Chapters.Length; c++) foreach (int st in new[] { 0, 2, GameData.StagesPerChapter - 1 }) stops.Add((c, st, false));
             stops.Add((1, GameData.StagesPerChapter - 1, true)); stops.Add((GameData.Chapters.Length - 1, GameData.StagesPerChapter - 1, true));
+            stops.Add((5, 1, false));   // Glass Wastes stop 2: two glass spires in view (the glass body fix)
             foreach (var (c, st, hard) in stops)
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);

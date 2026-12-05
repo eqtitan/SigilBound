@@ -14,6 +14,15 @@ static class StoryScenesTests
         check(sets.Length == GameData.Chapters.Length && sets.All(c => c.Length == GameData.StagesPerChapter && c.All(s => s != null && !string.IsNullOrEmpty(s.Name) && s.Pieces.Length > 0)),
             $"story: {sets.Length} chapters x {GameData.StagesPerChapter} named stops, each with set-pieces");
         check(Enumerable.Range(0, GameData.TotalStages).All(i => StoryScenes.StopName(i) != null), "story: every campaign stage has a stop name");
+        // Glass pieces are glass all through (the Glass Wastes' spires read as black obelisks: their body took the ramp's shadow end).
+        {
+            string root = System.AppContext.BaseDirectory; for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound")); i++) root = Path.GetDirectoryName(root);
+            string scen = root == null ? "" : File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Scenery.cs"));
+            string shots = root == null ? "" : File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
+            bool spires = sets.SelectMany(c => c).SelectMany(st => st.Pieces).Where(p => p.Mesh == "glass_spire").All(p => p.Glow == "glass");
+            check(spires && scen.Contains("if (lm == null) GlassBody(go, it.Glow, glow);") && scen.Contains("GlassBody(go, pc.Glow, glow);") && scen.Contains("if (go == null || glowKey != \"glass\" || glow == null) return;") && shots.Contains("stops.Add((5, 1, false));"),
+                "story: every glass spire is glass all through (both placement paths give all its parts the glass material); the scene tour shoots Glass Wastes stop 2");
+        }
         check(sets.All(c => c[GameData.StagesPerChapter - 1].Pieces.Any(p => p.Fx != LairFx.None && p.Fx != LairFx.Vent)), "story: every lair (stage 6) has a set-piece that joins the boss interactions");
         check(sets.All(c => c[GameData.StagesPerChapter - 1].Pieces.All(p => !p.Far)), "story: lairs are fought at the landmark (no distant copy)");
         check(sets.SelectMany(c => c).SelectMany(s => s.Pieces).Where(p => p.Glow != null).All(p => StoryScenes.GlowHex(p.Glow) != null), "story: every glow key has a colour");
