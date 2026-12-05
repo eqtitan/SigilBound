@@ -259,6 +259,7 @@ namespace Sigilbound.Client
         public void Number(Vector3 anchor, string text, Color color, float size = 1f, string tag = null, Color? tagColor = null)
         {
             if (_cam == null) return;
+            text = Loc.Show(text); if (tag != null) tag = Loc.Show(tag);   // floating words are text too (Core/Loc.cs; English unchanged)
             var sp = _cam.WorldToScreenPoint(anchor);
             if (sp.z <= 0.1f) return;
             if (_numMat == null)

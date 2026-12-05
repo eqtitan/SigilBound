@@ -22,7 +22,7 @@ namespace Sigilbound.Client
         }
     }
 
-    public enum ScreenId { Intro, Home, Campaign, Prep, Heroes, Hero, Equip, Summon, Titan, Battle, Friends, FriendProfile, Chat, Blocked, Trials, Dungeon, ArenaPvp, Achievements, Modes, Orchard }
+    public enum ScreenId { Intro, Home, Campaign, Prep, Heroes, Hero, Equip, Summon, Titan, Battle, Friends, FriendProfile, Chat, Blocked, Trials, Dungeon, ArenaPvp, Achievements, Modes, Orchard, Calendar, Renown, Quests }
 
     public sealed partial class App : MonoBehaviour
     {
@@ -57,8 +57,10 @@ namespace Sigilbound.Client
             UnityEngine.Screen.autorotateToLandscapeRight = true;
             UnityEngine.Screen.orientation = ScreenOrientation.AutoRotation;
             UnityEngine.Screen.sleepTimeout = SleepTimeout.SystemSetting; // kept awake only in battle (UpdatePower)
+            Game.DefaultUptime = DeviceUptime.Read; // the login calendar's elapsed-time guard (Core/LoginGuard.cs)
             G = new Game(Load());
             G.EnsureDaily();
+            MigrateRetentionNow();
             Arena = Arena.Create();
             // Frame-rate cap (60, or 30 to run cooler) and graphics tier mapped to URP settings.
             Quality.Create(gameObject, G.S.settings.quality, Quality.SavedFpsMode(G.S.settings.fpsCap)).Sun = Arena.Sun;
@@ -68,6 +70,7 @@ namespace Sigilbound.Client
             Quality.I.Apply();
             Quality.Notice = Toast; // thermal fallback messages
             Access.Warm();          // Settings > Accessibility (device preferences)
+            Lang.Warm();            // the language: English until translations ship (Core/Loc.cs)
             Vfx.ShakeSetting = () => Access.Shake; // Settings > Accessibility: Screen shake, off with Reduce motion
             PerfOverlay.Sync();     // debug FPS / draw-call overlay, if turned on in Settings
             Vfx.Create(Arena.Cam);
@@ -90,6 +93,9 @@ namespace Sigilbound.Client
             StartShotsIfAsked(); // -sbShots=DIR: screenshot tour (ShotsMode.cs)
             PreloadModels();
             ShowLoadProblem();
+            // Play telemetry (TelemetryHooks.cs): records only with the tester's Play log switch on; nothing is sent.
+            TelemetryHooks.CurrentScreen = () => Screen.ToString();
+            TelemetryHooks.SessionStart(_firstLaunch);
         }
 
         // Starts loading the high-detail models the player will see first (the menu lineup: the team, or
@@ -164,6 +170,7 @@ namespace Sigilbound.Client
             Store?.AcceptFresh(); // the player chose this save over the unreadable one
             G = new Game(s);
             G.EnsureDaily();
+            MigrateRetentionNow();
             _undo = null; _rp = RosterPanel.None; // a pending release undo belongs to the old save
             Save();
             _lineupKey = "";
@@ -172,9 +179,9 @@ namespace Sigilbound.Client
             return true;
         }
         public string ExportSaveCode() { Save(); return SaveCodec.ToCode(G.S); }
-        void OnApplicationPause(bool paused) { if (paused) Save(); }
+        void OnApplicationPause(bool paused) { if (paused) Save(); TelemetryHooks.Pause(paused); }
         void OnApplicationFocus(bool focused) => Background.OnFocus(focused);
-        void OnApplicationQuit() => Save();
+        void OnApplicationQuit() { Save(); TelemetryHooks.Quit(); }
 
         public void Toast(string text) => _toasts.Add((text, Time.unscaledTime + 2.4f));
 
@@ -249,7 +256,7 @@ namespace Sigilbound.Client
         // dungeons or arena always went to Trials, even when they were opened from the Battle tab).
         readonly Dictionary<ScreenId, ScreenId> _cameFrom = new Dictionary<ScreenId, ScreenId>();
         static bool TabRoot(ScreenId s) => s == ScreenId.Home || s == ScreenId.Modes || s == ScreenId.Heroes || s == ScreenId.Summon || s == ScreenId.Trials || s == ScreenId.Friends;
-        static bool ManyWaysIn(ScreenId s) => s == ScreenId.Titan || s == ScreenId.Dungeon || s == ScreenId.ArenaPvp || s == ScreenId.Campaign || s == ScreenId.Achievements;
+        static bool ManyWaysIn(ScreenId s) => s == ScreenId.Titan || s == ScreenId.Dungeon || s == ScreenId.ArenaPvp || s == ScreenId.Campaign || s == ScreenId.Achievements || s == ScreenId.Quests || s == ScreenId.Renown; // Renown: the top bar chip, on any screen
         ScreenId CameFrom(ScreenId s, ScreenId otherwise) => _cameFrom.TryGetValue(s, out var f) ? f : otherwise;
 
         public void Go(ScreenId s)
@@ -258,7 +265,7 @@ namespace Sigilbound.Client
             if (FriendsScreen(s)) s = ScreenId.Home; // no Friends screens in Play Store builds (v1)
 #endif
             if (s != Screen && ManyWaysIn(s) && TabRoot(Screen)) _cameFrom[s] = Screen;
-            if (s != Screen) { PerfLog.ScreenChanged(); HeroModels.TrimSoon(); } // let go of hero models the new screen doesn't show
+            if (s != Screen) { PerfLog.ScreenChanged(); HeroModels.TrimSoon(); var feat = TelemetryHooks.FeatureOf(s); if (feat != null) TelemetryHooks.Feature(feat); } // let go of hero models the new screen doesn't show
             Screen = s; _scroll = Vector2.zero; CloseModal();
             _rp = RosterPanel.None; // a roster panel closes when you go anywhere (RosterUi.cs)
         }
@@ -266,6 +273,7 @@ namespace Sigilbound.Client
         void Update()
         {
             Scroller.Tick();
+            TelemetryHooks.Tick();
             if (Input.GetKeyDown(KeyCode.Escape)) Back(); // Android back button
             if (Screen != ScreenId.Battle) UpdateLineup();
             if (Arena != null) Arena.MenuShift = Screen == ScreenId.Home && Ui.Landscape && !_shotNoUi && _shotLineup == null ? _homeShiftX : 0f;
@@ -300,7 +308,7 @@ namespace Sigilbound.Client
             switch (Screen)
             {
                 case ScreenId.Titan: case ScreenId.Dungeon: case ScreenId.ArenaPvp: Go(CameFrom(Screen, ScreenId.Trials)); break;
-                case ScreenId.Achievements: case ScreenId.Campaign: Go(CameFrom(Screen, ScreenId.Home)); break;
+                case ScreenId.Achievements: case ScreenId.Quests: case ScreenId.Renown: case ScreenId.Campaign: Go(CameFrom(Screen, ScreenId.Home)); break;
                 case ScreenId.Hero: Go(ScreenId.Heroes); break;
                 case ScreenId.Orchard: Go(ScreenId.Campaign); break;
                 case ScreenId.Equip: Go(ScreenId.Hero); break;
@@ -339,6 +347,8 @@ namespace Sigilbound.Client
                 TipPending = (!battleScreen || inBattle) && Tips.Peek(G, Screen == ScreenId.Home, inBattle) != null,
                 UpdateAvailable = Updater.LatestBuild > 0,
                 SkyAskPending = SkySun.AskPending(G.S.cleared),
+                CalendarPending = !NoSave && G.S.started && PopupQueue.CalendarDue(G.LoginAvailable, CalendarAutoDay, G.Today),
+                ConsentPending = !NoSave && TelemetryHooks.ShouldAskConsent,
                 SinceClose = Time.unscaledTime - _modalClosedAt,
             };
             var next = PopupQueue.Next(ctx);
@@ -347,8 +357,10 @@ namespace Sigilbound.Client
             {
                 case Popup.Gift: ShowPuzzleThanks(); break;
                 case Popup.WhatsNew: ShowWhatsNewOnce(); break;
+                case Popup.Calendar: CalendarAutoDay = G.Today; OpenCalendar(); break; // first launch of the day (RETENTION.md 6.2)
                 case Popup.Act2Intro: ShowAct2Intro(); break;
                 case Popup.SkyAsk: ShowSkyAsk(); break;
+                case Popup.Consent: ShowConsent(); break;
                 case Popup.Tip:
                     var tip = Tips.Next(G, Screen == ScreenId.Home, inBattle);
                     if (tip == null) break;
@@ -517,7 +529,7 @@ namespace Sigilbound.Client
         void DrawGui()
         {
             // Battle, the modes hub and (in landscape) Home, the map and team setup use the whole width; menus a column.
-            bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home) && Ui.Landscape);
+            bool wide = Screen == ScreenId.Battle || Screen == ScreenId.Modes || ((Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Home || Screen == ScreenId.Calendar) && Ui.Landscape);
             if (Screen == ScreenId.Friends && Ui.Landscape && FriendsSoonShown) wide = true;   // the coming-soon page beside the team
             Ui.Begin(wide);
             GUI.enabled = !ModalOpen; // a modal blocks taps on the screen behind it
@@ -540,7 +552,10 @@ namespace Sigilbound.Client
                 case ScreenId.Prep: if (Ui.Landscape) DrawPrepWide(content); else DrawPrep(content); break;
                 case ScreenId.Heroes: if (_codex) DrawCodex(content); else DrawHeroes(content); break;
                 case ScreenId.Achievements: DrawAchievements(content); break;
+                case ScreenId.Quests: DrawQuests(content); break;
                 case ScreenId.Orchard: DrawOrchard(content); break;
+                case ScreenId.Calendar: DrawCalendar(content); break;
+                case ScreenId.Renown: DrawRenown(content); break;
                 case ScreenId.Hero: DrawHero(content); break;
                 case ScreenId.Equip: DrawEquip(content); break;
                 case ScreenId.Summon: DrawSummon(content); break;
@@ -560,6 +575,9 @@ namespace Sigilbound.Client
             DrawModalAndToasts();
         }
 
+        // The top bar's last layout (ShotsMode logs it as SBTOPBAR).
+        public TopBarLayout TopBar { get; private set; }
+
         // Carved top bar with a gold rule: currencies and the settings button.
         void DrawTopBar(Rect r)
         {
@@ -574,26 +592,35 @@ namespace Sigilbound.Client
             // more comes from (owner's choices, 2026-12-02: Worn, Mystic and Radiant differed by colour only).
             float chipsEnd = (Ui.Landscape ? sc.xMax : Mathf.Min(Ui.W - 8, sc.xMax)) - Mathf.Max(44, Ui.Tap) - 6;
             _topBarBottom = bar.yMax; _goldChip = default;
-            void Chip(Icons.Cur cur, long amount, string key)
+            // Gold counts up as reward coins land (RewardToast, GoldShown).
+            // Owner decision "Fit all" (stage 13 gate): the level and every currency always fit on the row. Core/TopBarFit
+            // condenses the chips (short amounts, smaller icons, tighter padding, never smaller text) until they do.
+            bool lvChip = G.S.started;
+            var curs = new[] { (Icons.Cur.Gold, GoldShown(), "gold"), (Icons.Cur.WornShard, (long)G.S.shardCommon, "worn"), (Icons.Cur.MysticShard, (long)G.S.shardMystic, "mystic"),
+                               (Icons.Cur.RadiantShard, (long)G.S.shardRadiant, "radiant"), (Icons.Cur.Essence, (long)G.S.essence, "essence"), (Icons.Cur.Tome, (long)G.S.tomes, "tomes") };
+            int n0 = lvChip ? 1 : 0;
+            var full = new string[curs.Length + n0]; var shortT = new string[full.Length];
+            if (lvChip) full[0] = shortT[0] = $"Lv {G.RenownLevel}";
+            for (int i = 0; i < curs.Length; i++) { full[i + n0] = Ui.Fmt(curs[i].Item2); shortT[i + n0] = TopBarFit.Compact(curs[i].Item2); }
+            var fit = TopBarFit.Layout(chipsEnd - x, full, shortT, Ui.MeasureText, lvChip);
+            TopBar = fit;
+            for (int i = 0; i < full.Length; i++)
             {
-                string text = Ui.Fmt(amount); var c = Icons.CurColor(cur);
-                var w = Mathf.Max(48, text.Length * 7.4f + 30);
-                if (x + w > chipsEnd) return;   // a narrow portrait bar drops the last chips rather than run under the menu
+                float w = fit.Widths[i];
+                if (x + w > chipsEnd + 0.5f) break;   // only past TopBarFit's last level (amounts no real save reaches)
+                if (lvChip && i == 0) { RenownChip(x, r.y + 8, w, fit); x += w + fit.Gap; continue; }
+                var (cur, amount, key) = curs[i - n0];
+                string text = fit.Texts[i]; var c = Icons.CurColor(cur);
                 var cr = new Rect(x, r.y + 8, w, 28);
                 if (cur == Icons.Cur.Gold) _goldChip = cr;
                 Ui.Panel(cr, Palette.Well, Palette.Bronze, 13);
                 // The same picture as everywhere else for this item (Icons.Currency: painted, vector fallback).
-                Icons.Currency(new Rect(x + 7, r.y + 14, 16, 16), cur);
-                Ui.Text(new Rect(x + 24, r.y + 8, w - 30, 28), text, 12, c, FontStyle.Bold, TextAnchor.MiddleCenter);
-                if (Ui.Button(new Rect(cr.x, r.y, cr.width, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
-                x += w + 5;
+                Icons.Currency(new Rect(x + fit.PadL, r.y + 22 - fit.Icon / 2, fit.Icon, fit.Icon), cur);
+                float tx = x + fit.PadL + fit.Icon + (fit.Level == 0 ? 1 : 2);
+                Ui.Text(new Rect(tx, r.y + 8, cr.xMax - fit.PadR - tx + (fit.Level == 0 ? 0 : 2), 28), text, TopBarFit.TextPx, c, FontStyle.Bold, TextAnchor.MiddleCenter);
+                if (Ui.Button(new Rect(cr.x, r.y, cr.width + fit.Gap, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
+                x += w + fit.Gap;
             }
-            Chip(Icons.Cur.Gold, GoldShown(), "gold");   // counts up as reward coins land (RewardToast)
-            Chip(Icons.Cur.WornShard, G.S.shardCommon, "worn");
-            Chip(Icons.Cur.MysticShard, G.S.shardMystic, "mystic");
-            Chip(Icons.Cur.RadiantShard, G.S.shardRadiant, "radiant");
-            Chip(Icons.Cur.Essence, G.S.essence, "essence");
-            Chip(Icons.Cur.Tome, G.S.tomes, "tomes");
             // The menu button: 44 wide and the bar's full height to tap, the plate as before.
             float mx1 = Ui.Landscape ? sc.xMax : Mathf.Min(Ui.W - 8, sc.xMax);
             var menu = new Rect(mx1 - 38, r.y + 6, 38, 32);
@@ -661,7 +688,7 @@ namespace Sigilbound.Client
             {
                 var cell = NavCell(i, r.y); float w = cell.width;
                 var it = items[i];
-                bool on = Screen == it.id || (it.id == ScreenId.Home && Screen == ScreenId.Achievements) || (it.id == ScreenId.Modes && (Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Orchard)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
+                bool on = Screen == it.id || (it.id == ScreenId.Home && (Screen == ScreenId.Achievements || Screen == ScreenId.Quests || Screen == ScreenId.Calendar)) || (it.id == ScreenId.Modes && (Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Orchard)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
                     || ((Screen == ScreenId.Titan || Screen == ScreenId.Dungeon || Screen == ScreenId.ArenaPvp) && it.id == CameFrom(Screen, ScreenId.Trials)) // the tab it was opened from
                     || (it.id == ScreenId.Friends && FriendsScreen(Screen));
                 if (Ui.Button(cell, "", Ui.Kind.Ghost)) NavGo(it.id);
@@ -680,7 +707,7 @@ namespace Sigilbound.Client
         {
             int n = G.LoginAvailable ? 1 : 0;
             foreach (var q in GameData.DailyQuests) if (!G.QuestClaimed(q.Id) && G.QuestProgress(q.Id) >= q.Goal) n++;
-            return n + G.AchReadyCount; // + achievements ready to claim (extras.js homeBadge)
+            return n + PeriodQuestsReady + G.AchReadyCount + G.RenownReadyCount; // + weekly, monthly, achievements and Renown rewards ready to claim (extras.js homeBadge)
         }
 
         void DrawModalAndToasts()

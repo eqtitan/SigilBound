@@ -450,6 +450,14 @@ namespace Sigilbound.Core
         public const string Victory = "VICTORY", Defeat = "DEFEAT", Cleared = "CLEARED";
         public static string BackTo(string place) => "Back to " + place;
         public static string Unlock(string stage) => $"Clear stage {stage} to unlock";
+        // The short form beside a lock icon on a narrow row: "Clear stage 2-6 to unlock" -> "After stage 2-6" (QA r3 N4).
+        public static string LockShort(string lockText)
+        {
+            if (string.IsNullOrEmpty(lockText)) return lockText;
+            const string pre = "Clear ", post = " to unlock";
+            return lockText.StartsWith(pre, System.StringComparison.Ordinal) && lockText.EndsWith(post, System.StringComparison.Ordinal) && lockText.Length > pre.Length + post.Length
+                ? "After " + lockText.Substring(pre.Length, lockText.Length - pre.Length - post.Length) : lockText;
+        }
         public static string Level(int n) => "Lv " + n;
         // Words that must not appear in client string literals any more (whole words, case as written): the
         // feature names above replace them.

@@ -4,9 +4,11 @@
 // - a Windows publish that doesn't wait for the same run's APK (unity-latest mixed builds 271 and 275),
 // - a main run that ends green with no APK,
 // - a Library cache keyed by every asset (12.6 GB of a 10 GB limit),
+// - a proof run (task=proof) that builds an APK, publishes, or looks like a build to the auto-revert (2026-12-05),
 // - a smoke tour whose game tier floats with Auto while its budget line names Unity's quality level.
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -52,6 +54,31 @@ static class CiWorkflowTests
         check(Job("android").Contains("WARN=180000000") && Job("android").Contains("LIMIT=190000000"), "ci workflow: the APK step errors over 190 MB and warns over 180 MB (L080)");
         check(Job("linux-preview").Contains("-sbShotsPhone -sbMobileScale"), "ci workflow: the smoke tour has a phone pass at the phone UI scale (L083)");
 
+        // Balance sims (L006, L020, L090): the trigger list classifies every Core entry, names only real paths, and the
+        // job runs the three probes and SimGate inside 30 minutes.
+        string listPath = Path.Combine(repo, "unity", "Tests~", "fixtures", "balance-paths.txt");
+        var entries = File.Exists(listPath) ? File.ReadAllLines(listPath).Where(l => l.StartsWith("+ ") || l.StartsWith("- ")).Select(l => (on: l[0] == '+', path: l.Substring(2).Trim())).ToList() : new List<(bool on, string path)>();
+        string coreDir = Path.Combine(repo, "unity", "Assets", "Sigilbound", "Core");
+        var core = Directory.GetFiles(coreDir).Where(f => !f.EndsWith(".meta")).Select(f => "unity/Assets/Sigilbound/Core/" + Path.GetFileName(f))
+            .Concat(Directory.GetDirectories(coreDir).Select(d => "unity/Assets/Sigilbound/Core/" + Path.GetFileName(d) + "/")).ToList();
+        var unlisted = core.Where(c => entries.Count(e => e.path == c) != 1).ToList();
+        check(entries.Count > 0 && unlisted.Count == 0,
+            "ci workflow: balance-paths.txt classifies every Core file and folder exactly once (+ runs the sims, - never moves them)" + (unlisted.Count > 0 ? " - unlisted or doubled: " + string.Join(", ", unlisted) : ""));
+        var missing = entries.Where(e => e.path.EndsWith("/") ? !Directory.Exists(Path.Combine(repo, e.path)) : !File.Exists(Path.Combine(repo, e.path))).Select(e => e.path).ToList();
+        check(missing.Count == 0, "ci workflow: every balance-paths.txt entry exists" + (missing.Count > 0 ? " - missing: " + string.Join(", ", missing) : ""));
+        var mustRun = new[] { "Core/Battle.cs", "Core/GameData.cs", "Core/Game.cs", "Core/Trials.cs", "Tests~/CombatStats.cs", "Tests~/SimGate.cs", "Tests~/fixtures/balance-paths.txt" };
+        check(mustRun.All(m => entries.Any(e => e.on && e.path.EndsWith(m))), "ci workflow: combat, roster, curve and economy code and the sims themselves trigger the sims job");
+        string scope = Job("sims-scope"), sims = Job("sims");
+        var tm = Regex.Match(sims, @"timeout-minutes: (\d+)");
+        check(scope.Contains("unity/Tests~/fixtures/balance-paths.txt") && scope.Contains("run=true") && scope.Contains("run=false")
+            && sims.Contains("needs: sims-scope") && sims.Contains("needs.sims-scope.outputs.run == 'true'") && tm.Success && int.Parse(tm.Groups[1].Value) <= 30
+            && sims.Contains("-- campaign 200") && sims.Contains("-- roles") && sims.Contains("-- titandmg") && sims.Contains("-- simgate") && sims.Contains("GITHUB_STEP_SUMMARY"),
+            "ci workflow: sims-scope reads balance-paths.txt; sims runs campaign 200, roles, titandmg and SimGate in 30 minutes or less");
+        string probes = File.ReadAllText(Path.Combine(repo, "unity", "Tests~", "CombatStats.cs"));
+        check(Regex.Matches(probes, @"PinTitanDay\(g, k\);").Count == 2, "ci workflow: the titandmg probe pins each fight's clock (the Titan's element is the weekday's; L038, L168)");
+        string claude = Path.Combine(repo, "CLAUDE.md");
+        check(!File.Exists(claude) || File.ReadAllText(claude).Contains("balance-paths.txt"), "ci workflow: CLAUDE.md's sim rule points at the CI sims job");
+
         // Rollback (owner decisions 2026-12-04, docs/sigilbound/studio/ROLLBACK.md; L153, L154).
         int prev = pa.IndexOf("gh release download unity-latest", StringComparison.Ordinal);
         check(prev > 0 && prev < up && pa.Contains("Sigilbound-Unity-previous.apk") && pa.Contains("unity-previous/Sigilbound-Unity-previous.apk"),
@@ -62,6 +89,27 @@ static class CiWorkflowTests
             "ci workflow: android, linux-preview and windows retry their Unity build once on the licence seat flake or a Maven 429 (L153)");
         check(Job("checks").Contains("inputs.task == 'checks-only'") && !Job("secrets").Contains("checks-only") && Job("checks").Contains("node --test tools/release/"),
             "ci workflow: the checks-only task runs the checks with no Unity build; checks runs the release logic tests");
+        // Proof-only task (owner decision 2026-12-05): checks + linux-preview, nothing else, nothing published.
+        check(Regex.IsMatch(y, @"options: \[[^\]]*""proof""") && Job("checks").Contains("inputs.task == 'proof'") && Job("secrets").Contains("inputs.task == 'proof'"),
+            "ci workflow: the proof task runs checks and the secrets check");
+        check(Regex.IsMatch(Job("android"), @"\n    if: [^\n]*inputs\.task != 'proof'") && Regex.IsMatch(win, @"\n    if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(pa, @"\n    if: [^\n]*inputs\.task != 'proof'") && Regex.IsMatch(rc, @"\n    if: [^\n]*\(github\.event_name == 'push' \|\| inputs\.task == 'build-apk'\)")
+            && !Job("android-store").Contains("'proof'"),
+            "ci workflow: a proof skips android, windows, publish-android and release-check");
+        string lp = Job("linux-preview");
+        check(Regex.IsMatch(lp, @"Publish to the unity-preview release[\s\S]{0,300}if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(lp, @"Night lighting comparison[\s\S]{0,600}if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(lp, @"Perf tour[\s\S]{0,800}if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(lp, @"name: Smoke tour[\s\S]*CLIP_HEROES: [^\n]*inputs\.clip_heroes") && Regex.IsMatch(y, @"\n      clip_heroes:\n"),
+            "ci workflow: a proof publishes nothing, skips the night and perf tours, and keeps clip_heroes");
+        // A ' inside ${VAR:-default} opens a quote in bash: proof-run's first version failed on "What's" (run 47499433458).
+        check(!Regex.IsMatch(y, @"\$\{[A-Za-z_]+:-[^}\n]*'[^}\n]*\}"), "ci workflow: no apostrophe inside a ${VAR:-default} in a run block (bash reads it as a quote)");
+        check(Job("proof-run").Contains("inputs.task == 'proof'") && !Job("proof-run").Contains("needs:"),
+            "ci workflow: a proof run is marked by the proof-run job from its start (the auto-revert skips it)");
+        string rollbackCore = File.ReadAllText(Path.Combine(repo, "tools", "release", "rollback-core.mjs"));
+        string ar = File.ReadAllText(Path.Combine(repo, "tools", "release", "auto-revert.mjs"));
+        check(rollbackCore.Contains("export const isBuildDispatch") && rollbackCore.Contains("ran(\"proof-run\")") && ar.Contains("isBuildDispatch("),
+            "ci workflow: the auto-revert never counts a proof dispatch on main as a build");
         string rb = Path.Combine(repo, ".github", "workflows", "sigilbound-rollback.yml");
         string rby = File.Exists(rb) ? File.ReadAllText(rb).Replace("\r\n", "\n") : "";
         check(rby.Contains("workflows: [\"Sigilbound Unity\"]") && rby.Contains("schedule:") && rby.Contains("cancel-in-progress: false") && rby.Contains("tools/release/auto-revert.mjs"),

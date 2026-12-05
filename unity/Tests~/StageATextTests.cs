@@ -53,8 +53,12 @@ static class StageATextTests
         check(!beforeAll && HomeNext.QuestsAllDone(g3) && HomeNext.QuestsDoneLine(now) == "All done · resets in 4h 40m", "daily quests: collapse to \"All done · resets in 4h 40m\" only once every quest is claimed");
 
         var g4 = New(); var tomorrow = HomeNext.TomorrowReward(g4); g4.ClaimLogin();
-        check(HomeNext.TomorrowReward(g4).ToString() == GameData.LoginRewards[1 % GameData.LoginRewards.Length].ToString() && HomeNext.LoginWaitLine(g4, now).StartsWith("Tomorrow in 4h 40m: "),
-              $"login: once claimed, a countdown and tomorrow's reward ({HomeNext.LoginWaitLine(g4, now)})");
+        check(tomorrow.ToString() == Calendar.CellReward(2).ToString() && HomeNext.TomorrowReward(g4).ToString() == Calendar.CellReward(2).ToString()
+              && HomeNext.LoginWaitLine(g4, now) == $"Tomorrow in 5h: {Calendar.CellReward(2)}",
+              $"login: once claimed, a countdown and tomorrow's calendar reward ({HomeNext.LoginWaitLine(g4, now)})");
+        var g4b = New(); g4b.S.loginDay = 6; g4b.S.loginLast = g4b.Today;   // day 6 claimed today: tomorrow is Selene's milestone day
+        check(HomeNext.TomorrowDay(g4b) == 7 && HomeNext.LoginWaitLine(g4b, now).EndsWith(GameData.Hero(Calendar.MilestoneOn(7).Hero).Name),
+              $"login: a milestone day tomorrow names its hero ({HomeNext.LoginWaitLine(g4b, now)})");
 
         var g5 = New(); g5.S.cleared = 18; g5.S.daily.titanTries = 3;
         check(HomeNext.TrialsClaimable(g5) == 0 && HomeNext.TrialsWaiting(g5), "trials tab: tries waiting are a neutral dot, not a red count");
@@ -74,7 +78,7 @@ static class StageATextTests
               && ui.Contains("public static void StatePlate(") && ui.Contains("Skin.DrawButton(r, SkinName(Kind.Secondary), false)") && !home.Contains("Ui.Round(r, Ui.DisabledPlate")
               && home.Contains("bool scroll = contentH > list.height + 0.5f;") && home.Contains("bh = UiLayout.QuestRowH - UiLayout.QuestPlateGap"),
               "home: quests collapse when done; in-progress, Done and Claimed keep the painted frame (dimmed with a check when done), one plate per row with a gap, and the list scrolls before a row is cut (build 715)");
-        check(app.Contains("Chip(Icons.Cur.Tome, G.S.tomes, \"tomes\")") && app.Contains("Toast(HomeNext.CurrencyInfo(key))"), "top bar: a Skill Tomes chip; a tap on a chip says what it is and where to get more");
+        check(app.Contains("(Icons.Cur.Tome, (long)G.S.tomes, \"tomes\")") && app.Contains("Toast(HomeNext.CurrencyInfo(key))"), "top bar: a Skill Tomes chip; a tap on a chip says what it is and where to get more");
         check(!home.Contains("\"Settings\", Ui.Kind.Chip") && app.Contains("OpenSettings();"), "settings: one entry (the top bar's menu button)");
         check(app.Contains("HomeNext.TrialsClaimable(G)") && app.Contains("Ui.NeutralDot("), "trials tab: a neutral dot for tries waiting, the red badge only to claim");
         check(ui.Contains("public static void Hint(Rect r, string text)") && ui.Contains("Hint(r, ElementHint(e))") && bars.Contains("Ui.Hint(ir, StatusIcons.Describe(type))") && app.Contains("Ui.OnHint ??= Toast"),
