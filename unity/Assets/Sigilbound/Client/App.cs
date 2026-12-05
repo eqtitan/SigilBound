@@ -50,6 +50,7 @@ namespace Sigilbound.Client
 
         void Awake()
         {
+            HeroModels.SaveOf = () => G?.S; // the chosen hero skins (Core/Skins.cs) for every model the loader builds
             // Landscape on phones, either way round (the owner chose landscape for phone and PC).
             UnityEngine.Screen.autorotateToPortrait = false;
             UnityEngine.Screen.autorotateToPortraitUpsideDown = false;
@@ -444,7 +445,8 @@ namespace Sigilbound.Client
             }
             GearLook GearAt(int i) => gear != null && i < gear.Count ? gear[i] : null;
             bool PuzzleAt(int i) => puzzle != null && i < puzzle.Count && puzzle[i];
-            string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : ""))) + (single ? "!" : "");
+            // The chosen skin is in the key, so picking one on the hero page rebuilds the figure in it (Core/Skins.cs).
+            string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : "") + (Skins.ChosenKey(G.S, w.def.Id) is string sk ? "~" + sk : ""))) + (single ? "!" : "");
             bool team = TeamScreen && !single;   // Home / Friends: the closer staggered group (App.TeamCamera.cs)
             if (team) key += "#team" + Screen;
             if (key == _lineupKey) return;

@@ -178,6 +178,7 @@ static class Program
         TitanCameraTests.Run(Check);
         TitanMechanicsTests.Run(Check);
         StoryScenesTests.Run(Check);
+        SkinTests.Run(Check);
         SpringTests.Run(Check);
         PhysicsTests.Run(Check);
         LairRevealTests.Run(Check);
