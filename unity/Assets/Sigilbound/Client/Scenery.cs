@@ -44,14 +44,17 @@ namespace Sigilbound.Client
         sealed class FloorUpgrade : MonoBehaviour
         {
             static FloorUpgrade _i;
-            Material _mat; int _version; System.Threading.Tasks.Task<Color32[]> _job; float _t0;
-            public static void Start(Material mat, int version, System.Threading.Tasks.Task<Color32[]> job)
+            Material _mat; int _version; System.Threading.Tasks.Task<Color32[]> _job; System.Func<Color32[]> _paint; float _t0;
+            // The paint starts on the next frame, after the arena build: started inside it, its threads competed with the main
+            // thread's own ground paint and the menu backdrop still took ~0.9 s (build 47520016278).
+            public static void Start(Material mat, int version, System.Func<Color32[]> paint)
             {
                 if (_i == null) { var go = new GameObject("FloorUpgrade"); Object.DontDestroyOnLoad(go); _i = go.AddComponent<FloorUpgrade>(); }
-                _i._mat = mat; _i._version = version; _i._job = job; _i._t0 = Time.realtimeSinceStartup; _i.enabled = true;
+                _i._mat = mat; _i._version = version; _i._paint = paint; _i._job = null; _i._t0 = Time.realtimeSinceStartup; _i.enabled = true;
             }
             void Update()
             {
+                if (_paint != null) { var p = _paint; _paint = null; _job = System.Threading.Tasks.Task.Run(p); return; }
                 if (_job == null) { enabled = false; return; }
                 if (!_job.IsCompleted) return;
                 var job = _job; _job = null; enabled = false;
@@ -132,8 +135,8 @@ namespace Sigilbound.Client
                     _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = quick });
                     if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", quick);
                     var hz = horizon; float tw = tint; var sp = spots;
-                    FloorUpgrade.Start(_arenaFloorMat, PaintVersion, System.Threading.Tasks.Task.Run(() => SceneryPaint.GroundPixels(g1, g2, wn, rk, fs, ruins, wt0, wz0, hz,
-                        n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tw, lane: ln, lift: lf, spots: sp, floor: fk, fa: fa, fb: fb, fc: fc)));
+                    FloorUpgrade.Start(_arenaFloorMat, PaintVersion, () => SceneryPaint.GroundPixels(g1, g2, wn, rk, fs, ruins, wt0, wz0, hz,
+                        n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tw, lane: ln, lift: lf, spots: sp, floor: fk, fa: fa, fb: fb, fc: fc, background: true));
                 }
                 _groundMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "GroundPaint", mainTexture = groundTex });
                 if (_groundMat.HasProperty("_BaseMap")) _groundMat.SetTexture("_BaseMap", groundTex);
