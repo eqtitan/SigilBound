@@ -715,6 +715,9 @@ for k, a in enumerate((90, 180, 270, 360)):
 reset(); legs(0.4, 0.4, 0.2, 0.05, wide=0.15); lean(-8); nod(-10)
 arm_to("r", V(-0.15, -0.3, 1), V(0.05, -0.4, 0.9)); point_weapon("r", V(0, -0.2, 1)); arm_to("l", V(0.6, -0.5, -0.4), V(0.2, -0.9, 0.1))
 finish_pose(weapon_l=True); key(18)
+reset(); legs(0.4, 0.4, 0.24, 0.1, wide=0.15); lean(10); nod(-8)          # spear levelled forward first: its head never dips under the floor
+arm_to("r", V(-0.2, -0.7, 0.65), V(-0.05, -0.85, 0.5)); point_weapon("r", V(0, -1, 0.15)); arm_to("l", V(0.25, -0.75, -0.6), V(-0.35, -0.9, 0.15)); face_shield(V(0.2, -1, 0.1))
+finish_pose(weapon_l=True); key(20)
 reset(); kneel_r(0.15); lean(28); nod(-6)
 arm_to("r", V(-0.15, -0.9, -0.1), V(-0.05, -0.6, -0.6)); point_weapon("r", V(0, -0.75, -0.65))      # angled: only the tip bites; arm_to("l", V(0.35, -0.6, -0.6), V(-0.2, -0.9, 0.2))
 finish_pose(weapon_l=True); key(22)                                                                       # impact
