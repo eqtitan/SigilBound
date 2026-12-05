@@ -1,19 +1,21 @@
 # Hair-fade tints (character TD, 2026-12-05): <heroId> <hex sRGB>, the hero's visible hair colour; the hero shader tints
 # HairFadeTile.bytes with it on the close-cropped hair layer (COLOR_0.g = 1). Hobb stays bald (no entry).
-kasimir 251f26
-corwin 484647
-nocturne c8c8c6
-kaito 3c3b37
-lumen b4b37a
-emeric 322f2c
-abel a3a295
-vaelith 8f4d32
-ivo aaa975
-faelan 784e34
-merrit 857b49
-wick a1894f
+# Optional third column: the AO the layer is lit with (the hair shell's own mean AO; the scalp under it is baked darker).
+# Tint and AO are measured by blenderforge/hair_tint_measure.py (shell albedo / 0.85, shell AO); "keep" lines are tuned by eye.
+kasimir 3a332f 0.62
+corwin 484647 0.62
+nocturne c8c8c6 0.58   # keep: lighter than the shell measure (aaa9a7); at that value his stipple read darker than his hair in build 47502663258
+kaito 3c3b37 0.51
+lumen a5a36b 0.88
+emeric 322f2c 0.89
+abel a3a295 0.90
+vaelith 8f4d32 0.66
+ivo aaa975 0.89
+faelan 784e34 0.54
+merrit 857b49 0.35
+wick a1894f 0.85
 ansel 5d493a
-bastian 646463
-oswin 737161
-amber 816f3c
-aurelia 807b40
+bastian 646463 0.90
+oswin 737161 0.21
+amber 816f3c 0.35
+aurelia 807b40   # keep: the picked island is her cap, not her hair (8b6743, ao 0.66): tint by eye, layer lit by the AO map
