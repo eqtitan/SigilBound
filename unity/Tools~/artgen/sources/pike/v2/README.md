@@ -28,13 +28,19 @@ Still failing:
    thin and short (1.5x gauge, 12+ links); hook steel pale against the weapon's dark steel; strap buckle a blob; back dark.
 Spend this round: 1 Gemini image (face) = 0.04 (three more calls returned no image and no image tokens).
 
-## Round 3 (2026-12-05, in progress, no paid calls): NOT reviewed, NOT installed
+## Round 3 (2026-12-05): Opus review (Fable at limit) FAIL; stopped at hero-solids' cap. No paid calls.
 
-Done in tools and build_pike.sh: tail cloth sampled from the jacket's own lower back (grain kept, soft folds, worn trim);
-`lift_back.py` lifts the back TRELLIS invented to the front's brightness (gain 1.41); tails start 9 cm up inside the jacket
-(`--skirt-top 1.19 --skirt-tuck-to 1.10`), an underlap panel behind the vent (`--skirt-underlap`), a worn hem (`--skirt-rag`),
-front gap 110 degrees so the shirt rags sit in the opening; hook cup reaches 4.5 cm back over the cuff, darker worn steel;
-chain 12 links at 1.5x gauge.
-Open before a review: the first round 3 build shows see-through 0.24% at rest (3/4 front-left; it was 0.05% in round 2), so
-something new is open or thin (suspects: the underlap panel's edges, the heavier chain links, the longer cup). Check
-solid_check in Idle, Jog and Death01, look at the renders, then send to a reviewer. Cap: if round 3 fails, stop.
+Fixed and passed: chain (12 heavier links, normals outward: the specks were inward-wound links), hook steel (darker),
+sash and shirt at the back (tails start 9 cm up inside the jacket, an underlap panel behind the vent rides the pelvis).
+Colour and ragged hem of the tails now match the jacket (cloth sampled from his own lower back, stretched 3x across so the
+--skirt cell lands it at true scale; the first sample by mistake came from a wider render and picked up the strap).
+Still failing:
+1. Blocker: the tails still read as a separate box: each panel's top is a hard horizontal line with square outer corners
+   standing proud of and wider than the jacket at the waist; the jacket grain repeated in columns still reads as pleats.
+   Needed: taper the panel tops to the jacket's waist width and pull the top rows fully under the jacket hem; round the
+   top corners; fold pattern not a column repeat. (Or build the coat skirt from the jacket's own hem: extrude the jacket's
+   bottom edge loop down, which keeps one continuous surface.)
+2. Minor: a sash rag beside the tail top in side and 3/4-back views; magenta sliver at the hook cup-to-cuff join when the
+   wrist bends (Jog battle-left f4, Sword_Attack battle-left f3); strap buckle a blob.
+3. Should-fix: the back is still dark under game lighting although the texture is lifted (lift_back.py gain 1.41): the
+   lighting, not the albedo, makes the back a dark slab; needs a real build to judge.

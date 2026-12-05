@@ -33,7 +33,7 @@ bpy "$HERE/i3d_prep.py" "$W/p0/pike_body.glb" pike "$W/prep" | grep '^\[prep\]'
 bpy "$HERE/i3d_rig.py" --hero pike --clean "$W/prep/pike_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_pike_HD.glb" "$W/acc" pike "$W/p0/pike_weapon.glb:hand_l:lash" --lash-at 0.82 --lash-links 12 --lash-pitch 0.05 --lash-gauge 1.5 \
   --size pike_weapon=1.8 --grip pike_weapon=0.52 --tris pike_weapon=1500 \
-  --skirt "$P/pike_coat_swatch.png" --skirt-top 1.19 --skirt-hem 0.66 --skirt-gap 110 --skirt-vent 14 --skirt-underlap 0.02 --skirt-tuck 0.03 --skirt-tuck-to 1.10 --skirt-side 0.205 --skirt-flare 1.0 --skirt-clear 0.0 --skirt-round 0.05 --skirt-rag 0.022 --skirt-k 8 --skirt-j 3 --hook hand_r | grep '^\[acc\]'
+  --skirt "$P/pike_coat_swatch.png" --skirt-top 1.19 --skirt-hem 0.66 --skirt-gap 110 --skirt-vent 14 --skirt-underlap 0.02 --skirt-tuck 0.03 --skirt-tuck-to 1.14 --skirt-side 0.24 --skirt-flare 1.0 --skirt-clear 0.0 --skirt-round 0.05 --skirt-rag 0.022 --skirt-k 8 --skirt-j 3 --hook hand_r | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_pike_HD_albedo.jpg" "$P/pike_body_cut.png" --amount 0.8   # TRELLIS bakes dark cloth darker than its image (L171)
