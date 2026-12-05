@@ -157,12 +157,12 @@ Recommendation:
 
 | Option | What changes on screen | Fixes | Effort |
 |---|---|---|---|
-| **O1. Element glyph on the battle level badge** (recommended) | The element's small glyph (`Icons.ForElement`) in the badge's top corner, or the badge's shape set by element (flame triangle, tide drop, gale diamond, light circle, shadow crescent), with the level number kept | A1 (and helps A8) | Small (Bars.cs). BattleLineTests keep the bar box |
-| **O2. Debuff icons get a shape, not just a colour** (recommended) | Debuff frames get a notched or downward corner (or a small ▼ pip); buffs keep the gold square. In the Red-green palette, the buff frame colour moves away from orange (gold to a cool white-gold) | A2 | Small |
+| **O1. Element glyph on the battle level badge** (done: PR #137, owner GO 2026-12-05) | The element's small glyph (`Icons.ForElement`) in the badge's top corner, or the badge's shape set by element (flame triangle, tide drop, gale diamond, light circle, shadow crescent), with the level number kept | A1 (and helps A8) | Small (Bars.cs). BattleLineTests keep the bar box |
+| **O2. Debuff icons get a shape, not just a colour** (done: PR #137, owner GO 2026-12-05) | Debuff frames get a notched or downward corner (or a small ▼ pip); buffs keep the gold square. In the Red-green palette, the buff frame colour moves away from orange (gold to a cool white-gold) | A2 | Small |
 | **O3. Larger battle bars option** | Settings > Accessibility > "Larger battle bars": status icons 11 to 15, badge 14 to 18, HP 7 to 9. Off by default, so the approved battle layout is unchanged; on, the bar gets about 30% taller and the layout gate checks it at all shapes | A3 | Medium (BattleLine constants become a scale, plus a gate pass) |
 | **O4. One text floor: 12** | `TextFit.MinText` and `Ui.MinText` go to 12, and `MinReadable` to 11 for Small. Battle "WEAK/RESIST" goes from 10 to 12. Some cut lists may grow, and the SBFIT counts are re-baselined | A5 | Small code, medium review |
 | **O5. Ally HP bar keeps green, enemy bar gets a darker, striped red** | Enemy HP bars get a thin diagonal hatch, so ally and enemy differ by texture as well as colour | A4 | Small |
-| **O6. Ultimate marker** | Ultimate skill banners get the element glyph and a brighter frame | A8 | Small |
+| **O6. Ultimate marker** (done: PR #137) | Ultimate skill banners get the element glyph and a brighter frame | A8 | Small |
 | **O7. Wrap the long list rows** | Hero list line and achievement lines wrap to two lines instead of cutting, ahead of translation | A6 and the German risk | Medium (row heights at all shapes) |
 
 Plumbing that can ship as non-art without the owner's sheet: more `Loc.T` extraction (invisible in English), the
