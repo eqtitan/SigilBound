@@ -22,7 +22,7 @@ namespace Sigilbound.Client
         public static void Attach(CharacterView v)
         {
             if (v == null || v.Unit == null || v.Unit.Titan || v.Unit.Template == null) return;
-            string id = v.Unit.Template.Id; if (!PropDrop.On(id) && !PropDrop.HasAccessories(id)) return;
+            string id = v.Unit.Template.Id; if (!PropDrop.On(id) && !PropDrop.HasAccessories(id) && !PropDrop.HasShield(id)) return;
             if (v.GetComponent<PropDropLayer>() == null) v.gameObject.AddComponent<PropDropLayer>();
         }
 
@@ -30,7 +30,7 @@ namespace Sigilbound.Client
         {
             if (_v == null) _v = GetComponent<CharacterView>();
             if (_v == null || _m == _v.Hero) return;
-            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _hasHeading = false;
+            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null;
         }
 
         // The long prop in either hand, from the skinned meshes: the hand with the most vertices past PropDrop.MinFar wins.
@@ -170,6 +170,68 @@ namespace Sigilbound.Client
             return _segs;
         }
 
+        // A hand the clip puts through the floor is lifted to rest on it, turning the upper arm about the shoulder (proof run
+        // 47566115997: Wynn's Death01 laid his right arm, hand and bow 1,500 vertices under the floor; the bow, laid at the hand's
+        // height, went with it). Twice, as turning keeps the arm's length.
+        readonly Dictionary<string, (Transform up, Transform hand)> _arms = new Dictionary<string, (Transform, Transform)>();
+        void LiftHand(string side, float e)
+        {
+            if (!_arms.TryGetValue(side, out var arm)) _arms[side] = arm = (BodyShaper.Find(_m.Root.transform, "upperarm_" + side), BodyShaper.Find(_m.Root.transform, "hand_" + side));
+            if (arm.up == null || arm.hand == null || e <= 0.001f) return;
+            float floor = transform.position.y + (float)PropDrop.HandRest * _m.Root.transform.lossyScale.y;
+            for (int i = 0; i < 2; i++)
+            {
+                var s = arm.up.position; var h = arm.hand.position; if (h.y >= floor) return;
+                var t = new Vector3(h.x, floor, h.z);
+                arm.up.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(h - s, t - s), e) * arm.up.rotation;
+            }
+        }
+
+        // The forearm shield (PropDrop.Shields): measured once from the skinned mesh, then in a lying clip the forearm twists about
+        // its own axis until the shield's face is level.
+        Transform _shieldArm, _shieldHand; Vector3 _shieldN; bool _shieldMeasured;
+        void MeasureShield()
+        {
+            _shieldMeasured = true; int best = 0;
+            foreach (var side in new[] { "l", "r" })
+                foreach (var smr in _m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    var mesh = smr.sharedMesh; if (mesh == null || !mesh.isReadable) continue;
+                    var bones = smr.bones; int la = -1, ha = -1;
+                    for (int i = 0; i < bones.Length; i++) { if (bones[i] == null) continue; if (bones[i].name == "lowerarm_" + side) la = i; else if (bones[i].name == "hand_" + side) ha = i; }
+                    if (la < 0 || ha < 0) continue;
+                    var bind = mesh.bindposes[la]; Vector3 elbow = bind.inverse.MultiplyPoint3x4(Vector3.zero), wrist = mesh.bindposes[ha].inverse.MultiplyPoint3x4(Vector3.zero);
+                    var verts = mesh.vertices; var bw = mesh.boneWeights; var offsets = new List<V3>();
+                    for (int v = 0; v < verts.Length && v < bw.Length; v++)
+                    {
+                        var w = bw[v]; int b = w.boneIndex0; float top = w.weight0;
+                        if (w.weight1 > top) { top = w.weight1; b = w.boneIndex1; }
+                        if (w.weight2 > top) { top = w.weight2; b = w.boneIndex2; }
+                        if (w.weight3 > top) { b = w.boneIndex3; }
+                        if (b != la) continue;
+                        var d = verts[v] - elbow; offsets.Add(new V3(d.x, d.y, d.z));
+                    }
+                    var ax = wrist - elbow;
+                    if (PropDrop.MeasureShield(offsets, new V3(ax.x, ax.y, ax.z), out var s) && s.Verts > best)
+                    {
+                        best = s.Verts; _shieldArm = bones[la]; _shieldHand = bones[ha];
+                        _shieldN = bind.MultiplyVector(new Vector3((float)s.Normal.X, (float)s.Normal.Y, (float)s.Normal.Z)).normalized;
+                    }
+                }
+        }
+        void ShieldTick(float e)
+        {
+            if (!_shieldMeasured) MeasureShield();
+            if (_shieldArm == null || _shieldHand == null || e <= 0.001f) return;
+            var a = (_shieldHand.position - _shieldArm.position).normalized;
+            var n = _shieldArm.localToWorldMatrix.MultiplyVector(_shieldN);
+            var nP = n - a * Vector3.Dot(n, a); var uP = Vector3.up - a * Vector3.Dot(Vector3.up, a);
+            if (nP.sqrMagnitude < 1e-6f || uP.sqrMagnitude < 0.04f) return;   // a forearm pointing straight up or down: no twist levels it
+            if (Vector3.Dot(nP, uP) < 0) uP = -uP;   // face up or face down, whichever is the smaller turn
+            float ang = Vector3.SignedAngle(nP, uP, a);
+            _shieldArm.rotation = Quaternion.AngleAxis(ang * e, a) * _shieldArm.rotation;
+        }
+
         void LateUpdate()
         {
             Bind();
@@ -180,7 +242,11 @@ namespace Sigilbound.Client
             if (_m.Posed) _w = down ? 1f : 0f;   // a frozen frame (the clip tour) shows the settled layer, as play does after the ease
             AccessoriesTick(down);
             if (!down && _w <= 0.001f) _hasHeading = false;
-            if (_w <= 0.001f || !PropDrop.On(_v.Unit.Template.Id)) return;
+            if (_w <= 0.001f) return;
+            float ease = _w * _w * (3f - 2f * _w);
+            if (PropDrop.HasShield(_v.Unit.Template.Id)) ShieldTick(ease);
+            LiftHand("l", ease); LiftHand("r", ease);
+            if (!PropDrop.On(_v.Unit.Template.Id)) return;
             if (!_measured) Measure();
             if (!_ok || _hand == null) return;
             var a = _hand.localToWorldMatrix.MultiplyVector(_axis).normalized;

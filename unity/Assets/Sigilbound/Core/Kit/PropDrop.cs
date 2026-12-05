@@ -17,10 +17,39 @@ namespace Sigilbound.Core
         public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "maelis" };   // maelis: regenerated model, the trident stood through her in Defeat_Slump and lay across her head in Death01 (review 2026-12-05)
 
         public const double MinFar = 0.22, MinReach = 0.5, Fade = 0.35, FloorClear = 0.03;
+        public const double HandRest = 0.05;   // a lying hero's hand joint rests this high (hero scale 1): the palm on the floor, not through it
         public const int MinVerts = 40;
         public const double HeadShaft = 0.5, HeadWider = 1.25;   // a mid-shaft grip: the butt runs past half the head side and the head spreads 1.25x wider
 
         public static bool On(string heroId) => heroId != null && Heroes.Contains(heroId);
+
+        // Forearm shields (lead request 2026-12-05: Brega's wheel shield, fixed to his outer forearm, stood on edge half through
+        // the floor in Death01 and Defeat_Slump; Lucan and Aurelia carry forearm shields too). The shield is part of the body mesh,
+        // skinned to the forearm: the forearm's vertices farther than ShieldOut from its axis (elbow to wrist). In a lying clip the
+        // layer twists the forearm about its own axis so the shield's face lies level (its flat side up or down, whichever is the
+        // smaller turn; the hand stays where the clip put it), then the hand-on-the-floor lift applies.
+        public static readonly HashSet<string> Shields = new HashSet<string> { "brega", "lucan", "aurelia" };
+        public const double ShieldOut = 0.12; public const int ShieldMinVerts = 200;
+        public static bool HasShield(string heroId) => heroId != null && Shields.Contains(heroId);
+        public struct Shield { public V3 Normal; public double Radius; public int Verts; }
+        // offsets from the elbow joint (mesh space at bind) of the vertices skinned to the forearm, and the forearm's direction
+        public static bool MeasureShield(IList<V3> offsets, V3 axis, out Shield shield)
+        {
+            shield = default; axis = axis.Normalized;
+            var pts = new List<V3>(); double far = 0;
+            foreach (var d in offsets) { var r = d - axis * d.Dot(axis); double L = r.Length; if (L <= ShieldOut) continue; pts.Add(d); far = Math.Max(far, L); }
+            if (pts.Count < ShieldMinVerts) return false;
+            var c = new V3(0, 0, 0); foreach (var p in pts) c = c + p; c = c * (1.0 / pts.Count);
+            double[] C = new double[9];
+            foreach (var p in pts) { var v = new[] { p.X - c.X, p.Y - c.Y, p.Z - c.Z }; for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) C[a * 3 + b] += v[a] * v[b]; }
+            V3 Mul(V3 v) => new V3(C[0] * v.X + C[1] * v.Y + C[2] * v.Z, C[3] * v.X + C[4] * v.Y + C[5] * v.Z, C[6] * v.X + C[7] * v.Y + C[8] * v.Z);
+            var e1 = new V3(1, 0.3, 0.2).Normalized;
+            for (int i = 0; i < 80; i++) { var n = Mul(e1); double l = n.Length; if (l < 1e-12) break; e1 = n * (1.0 / l); }
+            var e2 = Math.Abs(e1.X) < 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0);
+            for (int i = 0; i < 80; i++) { e2 = e2 - e1 * e2.Dot(e1); var n = Mul(e2); n = n - e1 * n.Dot(e1); double l = n.Length; if (l < 1e-12) break; e2 = n * (1.0 / l); }
+            shield = new Shield { Normal = e1.Cross(e2).Normalized, Radius = far, Verts = pts.Count };   // the face's normal: across its two wide axes
+            return true;
+        }
 
         // Worn pieces on their own accessory bones (acc_*, rigid, parented to the spine): what each does (2026-12-05, Wynn first:
         // lying on his back put his quiver half under the floor and his falcon under him and through his face).
