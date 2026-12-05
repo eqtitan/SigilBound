@@ -77,9 +77,8 @@
       "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L149)"
     },
     "hask": {
-      "target": 20000,
-      "tris": 20000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (card trim-decision): untrimmed until remodel wave 1 (aaa/remodel-wave1) lands in band; that branch does not touch this file, so drop this entry in the same stage as wave 1 (L149)"
     },
     "ivo": {
       "tris": 25000,
@@ -142,9 +141,8 @@
       "why": "owner 2026-12-05 (trim sheets): left whole until regen-a's rebuilt Wynn (claude/regen-a-5be3d7, 14.9k, inside the Rare band) replaces this mesh; drop this entry when it lands. Trimmed, his hair at the back of the head let the shell underneath through (L147, L148)"
     },
     "ysolde": {
-      "target": 18000,
-      "tris": 18000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (card trim-decision): untrimmed until remodel wave 1 (aaa/remodel-wave1) lands in band; that branch does not touch this file, so drop this entry in the same stage as wave 1 (L149)"
     },
     "ansel": {
       "tris": 24999,
@@ -235,9 +233,8 @@
       "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L149)"
     },
     "kettle": {
-      "target": 21000,
-      "tris": 21000,
-      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (card trim-decision): untrimmed, main's model; held out of remodel wave 1 until his remodel matches his portrait (hero-remodel-b). Drop this entry when that remodel lands in band (L149)"
     },
     "loam": {
       "tris": 24999,
@@ -248,18 +245,16 @@
       "why": "owner 2026-12-05 (trim sheets, Commons re-shoot 47520466023/47520469538): left whole until remodel; trimmed (20k) two dark marks on the gold band at the back of the head, a shell underneath poking through (L147)"
     },
     "mira": {
-      "target": 17476,
-      "tris": 17484,
-      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (card trim-decision): untrimmed until remodel wave 1 (aaa/remodel-wave1) lands in band; that branch does not touch this file, so drop this entry in the same stage as wave 1 (L149)"
     },
     "morag": {
       "tris": 24170,
       "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L149)"
     },
     "pell": {
-      "target": 18000,
-      "tris": 18000,
-      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (card trim-decision): untrimmed until remodel wave 1 (aaa/remodel-wave1) lands in band; that branch does not touch this file, so drop this entry in the same stage as wave 1 (L149)"
     },
     "perrin": {
       "tris": 25000,
@@ -282,9 +277,8 @@
       "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L149)"
     },
     "wren": {
-      "target": 17000,
-      "tris": 16999,
-      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; offline area and still rise below this (L146)"
+      "tris": 24999,
+      "why": "owner 2026-12-05 (card trim-decision): untrimmed until remodel wave 1 (aaa/remodel-wave1) lands in band; that branch does not touch this file, so drop this entry in the same stage as wave 1 (L149)"
     },
     "ambrose": {
       "tris": 24999,
