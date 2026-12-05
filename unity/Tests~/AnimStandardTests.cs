@@ -22,7 +22,8 @@ static class AnimStandardTests
         "Ult_LeapSlam", "Ult_Overhead", "Ult_DashStrike", "Ult_Uppercut", "Ult_GroundPound", "Ult_Whirlwind",
         // heroes' own strikes and melee ultimates (HeroActions, blenderforge/make_hero_clips.py)
         "Sig_Ashmira_SeedBlade", "Sig_Zephyrine_WindEdge", "Sig_Stormbearer_GaleBash", "Sig_Ilsabet_CometLash",
-        "Sig_Ashmira_Pyre", "Sig_Zephyrine_ThousandWinds", "Sig_Ilsabet_Starfall" };
+        "Sig_Ashmira_Pyre", "Sig_Zephyrine_ThousandWinds", "Sig_Ilsabet_Starfall",
+        "Sig_Ashmira_RisingCut", "Sig_Zephyrine_TwinCut", "Sig_Stormbearer_StormThrust", "Sig_Ilsabet_Backswing" };
 
     public static void Run(Action<bool, string> check)
     {

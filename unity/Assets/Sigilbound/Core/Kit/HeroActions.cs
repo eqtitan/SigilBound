@@ -41,13 +41,13 @@ namespace Sigilbound.Core
             {
                 Cast = "Sig_Ashmira_SeedToss", Support = "Sig_Ashmira_Grace", Win = "Sig_Ashmira_Win", Flourish = "Sig_Ashmira_Flourish",
                 Transform = "Sig_Ashmira_Ignite",
-                Form2 = new ActionSet { Idle = "Sig_Ashmira_QueenIdle", Ready = "Sig_Ashmira_QueenIdle", Strike = new[] { "Sig_Ashmira_SeedBlade" }, Cast = "Sig_Ashmira_Blaze" },
+                Form2 = new ActionSet { Idle = "Sig_Ashmira_QueenIdle", Ready = "Sig_Ashmira_QueenIdle", Strike = new[] { "Sig_Ashmira_SeedBlade", "Sig_Ashmira_RisingCut" }, Cast = "Sig_Ashmira_Blaze" },
             },
             // Legendary batch 1.
-            ["zephyrine"] = new ActionSet { Strike = new[] { "Sig_Zephyrine_WindEdge" }, Cast = "Sig_Zephyrine_GaleDance", Win = "Sig_Zephyrine_Win", Flourish = "Sig_Zephyrine_Flourish" },
+            ["zephyrine"] = new ActionSet { Strike = new[] { "Sig_Zephyrine_WindEdge", "Sig_Zephyrine_TwinCut" }, Cast = "Sig_Zephyrine_GaleDance", Win = "Sig_Zephyrine_Win", Flourish = "Sig_Zephyrine_Flourish" },
             ["seraphine"] = new ActionSet { Cast = "Sig_Seraphine_BellToll", Support = "Sig_Seraphine_SeventhBell", Win = "Sig_Seraphine_Win", Flourish = "Sig_Seraphine_Flourish" },
-            ["stormbearer"] = new ActionSet { Strike = new[] { "Sig_Stormbearer_GaleBash" }, Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
-            ["ilsabet"] = new ActionSet { Strike = new[] { "Sig_Ilsabet_CometLash" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
+            ["stormbearer"] = new ActionSet { Strike = new[] { "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust" }, Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
+            ["ilsabet"] = new ActionSet { Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
             ["kaelith"] = new ActionSet { Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish" },
         };
 

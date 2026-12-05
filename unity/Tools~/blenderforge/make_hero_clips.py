@@ -384,6 +384,25 @@ finish_pose(open_l=False); open_hand("l", 0.45); key(20)
 ash_queen(); key(30)
 finish()
 
+# ---- Rising Cut (form 2 strike, chain hit 2): blade dropped low behind her left hip, then a rising diagonal cut up
+# across the target at full reach with a short step, the blade finishing high on her right, back to the stance.
+new_action("Sig_Ashmira_RisingCut")
+ash_queen(); key(0)
+reset(); legs(0.36, 0.34, 0.18, 0.0, wide=0.12); twist(-30); lean(20)
+arm_to("r", V(0.55, -0.3, -0.75), V(0.6, 0.2, -0.75)); point_weapon("r", V(0.3, 0.7, -0.6)); arm_to("l", V(0.4, -0.7, -0.5), V(0.0, -0.95, 0.2))
+nod(-4, yaw=-12); finish_pose(open_l=False); open_hand("l", 0.45); key(5)
+reset(); legs(0.65, 0.5, 0.14, 0.28, wide=0.12); twist(24); lean(6)
+arm_to("r", V(-0.25, -1, 0.25), V(-0.35, -0.9, 0.3)); point_weapon("r", V(-0.6, -0.5, 0.65)); arm_to("l", V(0.5, 0.4, -0.75), V(0.4, 0.3, -0.85))
+nod(-6, yaw=8); finish_pose(open_l=False); open_hand("l", 0.45); key(8)                                  # contact
+reset(); legs(0.65, 0.5, 0.12, 0.3, wide=0.12); twist(34); lean(-4)
+arm_to("r", V(-0.6, -0.35, 0.75), V(-0.4, -0.1, 0.9)); point_weapon("r", V(-0.4, 0.3, 0.85)); arm_to("l", V(0.5, 0.4, -0.75), V(0.4, 0.3, -0.85))
+finish_pose(open_l=False); open_hand("l", 0.45); key(12)
+reset(); legs(0.48, 0.4, 0.14, 0.14, wide=0.12); twist(8); lean(12)
+arm_to("r", V(-0.5, 0.0, -0.85), V(-0.3, 0.35, -0.85)); point_weapon("r", V(-0.25, 0.85, -0.45)); arm_to("l", V(0.4, -0.6, -0.65), V(0.05, -0.95, 0.25))
+finish_pose(open_l=False); open_hand("l", 0.45); key(19)
+ash_queen(); key(28)
+finish()
+
 # ---- Orchard Blaze (form 2 area cast, 2 hits): a low sweep left (wave 1 at 11), a full spin, a high sweep back
 # (wave 2 at 22), then the blade swung down beside her.
 new_action("Sig_Ashmira_Blaze")
@@ -487,6 +506,25 @@ arm_to("r", V(-0.95, -0.2, 0.1), V(-0.9, 0.15, 0.1)); point_weapon("r", V(-0.6, 
 finish_pose(weapon_l=True); key(11)
 reset(); legs(0.5, 0.4, 0.12, 0.15, wide=0.1); twist(14); lean(8)
 arm_to("r", V(-0.6, -0.4, -0.6), V(-0.3, -0.8, 0.4)); point_weapon("r", V(-0.2, 0.2, 1)); roll_hand("r", 160); arm_to("l", V(0.4, -0.3, -0.85), V(-0.1, -0.9, -0.2)); point_weapon("l", V(0.2, -0.7, -0.5))
+finish_pose(weapon_l=True); key(16)
+zep_ready(); key(24)
+finish()
+
+# ---- Twin Cut (strike, chain hit 2): the left blade leads this time: a backhand cut across from her right hip to full
+# reach on her left, the right blade held high in guard, then both blades turned back to the ready stance.
+new_action("Sig_Zephyrine_TwinCut")
+zep_ready(); key(0)
+reset(); legs(-0.3, -0.28, 0.14, 0.0, wide=0.1); twist(34); lean(12)
+arm_to("l", V(-0.45, -0.65, -0.6), V(-0.85, 0.2, -0.45)); point_weapon("l", V(-0.2, 0.9, -0.2)); arm_to("r", V(-0.35, -0.3, 0.85), V(-0.1, -0.5, 0.85)); point_weapon("r", V(0.3, -0.3, 0.9))
+nod(-2, yaw=18); finish_pose(weapon_l=True); key(4)
+reset(); legs(-0.72, -0.58, 0.2, 0.34, wide=0.1); twist(-28); lean(12)
+arm_to("l", V(0.15, -1, 0.12), V(0.2, -1, 0.06)); point_weapon("l", V(0.5, -0.85, 0.0)); arm_to("r", V(-0.4, -0.2, 0.85), V(-0.1, -0.4, 0.9)); point_weapon("r", V(0.3, -0.2, 0.95))
+nod(-2, yaw=-4); finish_pose(weapon_l=True); key(7)                                                      # contact
+reset(); legs(-0.72, -0.58, 0.2, 0.34, wide=0.1); twist(-40); lean(10)
+arm_to("l", V(0.95, -0.2, 0.1), V(0.9, 0.15, 0.1)); point_weapon("l", V(0.6, 0.75, 0.05)); arm_to("r", V(-0.4, -0.25, 0.8), V(-0.1, -0.45, 0.85)); point_weapon("r", V(0.3, -0.2, 0.95))
+finish_pose(weapon_l=True); key(11)
+reset(); legs(-0.45, -0.36, 0.12, 0.15, wide=0.1); twist(-12); lean(8)
+arm_to("l", V(0.5, -0.4, -0.7), V(0.2, -0.8, 0.4)); point_weapon("l", V(0.2, 0.2, 1)); arm_to("r", V(-0.3, -0.3, -0.9), V(0.2, -1, -0.1)); point_weapon("r", V(0.3, -0.6, 0.6))
 finish_pose(weapon_l=True); key(16)
 zep_ready(); key(24)
 finish()
@@ -685,6 +723,25 @@ finish_pose(weapon_l=True); key(19)
 storm_guard(); key(27)
 finish()
 
+# ---- Storm Thrust (strike, chain hit 2): the spear drawn back level at his shoulder behind the shield, then driven
+# straight out at the foe with a long lunge (contact measured), the shield kept face-on, and drawn back to the guard.
+new_action("Sig_Stormbearer_StormThrust")
+storm_guard(); key(0)
+reset(); legs(0.3, 0.34, 0.14, -0.05, wide=0.13); twist(-18); lean(2)
+arm_to("r", V(-0.55, 0.6, -0.4), V(-0.15, -0.95, 0.15)); point_weapon("r", V(0, -1, 0.1)); arm_to("l", V(0.3, -0.75, -0.55), V(-0.4, -0.9, 0.15)); face_shield(V(0.2, -1, 0.1))
+nod(-4); finish_pose(weapon_l=True); key(6)
+reset(); legs(0.75, 0.6, 0.2, 0.36, wide=0.13); twist(20); lean(12)
+arm_to("r", V(-0.15, -1, 0.0), V(-0.05, -1, 0.0)); point_weapon("r", V(0, -1, 0.0)); arm_to("l", V(0.4, -0.6, -0.65), V(-0.3, -0.9, 0.2)); face_shield(V(0.2, -1, 0.1))
+nod(-2); finish_pose(weapon_l=True); key(10)                                                             # contact
+reset(); legs(0.75, 0.6, 0.21, 0.37, wide=0.13); twist(18); lean(13)
+arm_to("r", V(-0.15, -1, 0.02), V(-0.05, -1, 0.02)); point_weapon("r", V(0, -1, 0.02)); arm_to("l", V(0.4, -0.6, -0.65), V(-0.3, -0.9, 0.2)); face_shield(V(0.2, -1, 0.1))
+finish_pose(weapon_l=True); key(14)
+reset(); legs(0.45, 0.4, 0.12, 0.12, wide=0.13); twist(14); lean(8)
+arm_to("r", V(-0.45, 0.3, -0.85), V(-0.15, -0.85, 0.35)); point_weapon("r", V(-0.05, -0.6, 0.8)); arm_to("l", V(0.25, -0.75, -0.6), V(-0.35, -0.9, 0.15)); face_shield(V(0.25, -1, 0.1))
+finish_pose(weapon_l=True); key(21)
+storm_guard(); key(30)
+finish()
+
 # ---- Storm Aegis (team shields, taunt): the shield raised high with the blade to the sky, then slammed down planted
 # before him in a wide braced stance, head up in a battle cry (release 11).
 new_action("Sig_Stormbearer_Aegis")
@@ -789,6 +846,25 @@ key(19)
 reset(); legs(0.45, 0.4, 0.14, 0.12, wide=0.12); twist(-6); lean(10)
 arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); flail(V(0.2, 0.2, 1)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(25)
+ils_idle(); key(32)
+finish()
+
+# ---- Backswing (strike, chain hit 2): the flail whirled out to her right at waist height and swung flat across the
+# foe at full reach (contact measured), the ball carrying on past her left side, then heaved back over her shoulder.
+new_action("Sig_Ilsabet_Backswing")
+ils_idle(); key(0)
+reset(); legs(0.3, 0.34, 0.16, -0.04, wide=0.13); twist(-40); lean(8)
+arm_to("r", V(-0.9, 0.3, -0.3), V(-0.85, 0.45, -0.2)); flail(V(-0.6, 0.8, 0.0)); arm_to("l", V(0.3, -0.5, -0.8), V(-0.1, -0.85, -0.3))
+nod(-4, yaw=-10); finish_pose(open_l=False); grip("l", 0.6); key(6)
+reset(); legs(0.72, 0.58, 0.22, 0.34, wide=0.13); twist(18); lean(14)
+arm_to("r", V(-0.15, -1, -0.05), V(0.05, -1, -0.05)); flail(V(0.2, -1, 0.0)); arm_to("l", V(0.5, 0.3, -0.8), V(0.3, 0.2, -0.95))
+nod(-2); finish_pose(open_l=False); grip("l", 0.6); key(10)                                              # contact
+reset(); legs(0.72, 0.58, 0.22, 0.36, wide=0.13); twist(38); lean(12)
+arm_to("r", V(0.45, -0.8, -0.3), V(0.75, -0.55, -0.3)); flail(V(0.9, 0.3, -0.1)); arm_to("l", V(0.5, 0.35, -0.8), V(0.3, 0.25, -0.95))
+finish_pose(open_l=False); grip("l", 0.6); key(14)
+reset(); legs(0.45, 0.4, 0.14, 0.12, wide=0.12); twist(-4); lean(8)
+arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); flail(V(0.1, 0.85, 0.35)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
+finish_pose(open_l=False); grip("l", 0.6); key(22)
 ils_idle(); key(32)
 finish()
 
