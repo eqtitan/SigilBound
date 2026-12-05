@@ -13,6 +13,17 @@ fix: Clover, Orla, Hettie, Lyra, Selene, Isla, Liora, Seraphine and Ondessa wear
 fix: Ottavia, Clemence, Ysabeau, Imogen, Tindra, Ysolde, Solenne and Aelira wear their hair properly on their heads too, tucked under their hats and helmets where they wear one.
 change: Aelira's horns sweep back from low on her temples behind her halo to sharp, ridged tips.
 
+## 2026-12-04 | Smaller fixes
+fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
+fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
+fix: On a phone held upright, the hero page shows the whole hero above the Level panel, with "Drag to spin" under their feet.
+fix: A hero's detailed model no longer sometimes turns into a plain stand-in later in a session.
+fix: Damage numbers no longer land on a health bar on wide phones and tablets.
+
+## 2026-12-04 | Weightier hits
+fix: A flurry of many blows no longer stalls the fight: one attack pauses on its hits for at most a quarter second in all.
+fix: Heroes who land an ultimate where they stand (Ground Pound, Whirlwind, Overhead) now hold on the blow together with their target.
+
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.
 new: Every win records your best time for that stage. The victory screen shows "Time 0:57 · Best 0:52" and a "New best!" tag.
