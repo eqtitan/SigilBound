@@ -166,10 +166,10 @@ def airborne(z=0.5, ahead=0.0, tuck=0.6):
     aim("foot_l", V(0, -0.2, -1)); aim("foot_r", V(0, -0.1, -1))
     move("pelvis", Vector((0, -ahead, z)))
 
-def kneel_r(ahead=0.0):
-    """Right knee down, left foot planted forward (not for gowned heroes)."""
+def kneel_r(ahead=0.0, out=0.0):
+    """Right knee down, left foot planted forward (not for gowned heroes). out: the knee set wider to her right (room for a tail)."""
     _feet.clear()
-    aim("thigh_r", V(-0.05, 0.12, -1)); aim("calf_r", V(0, 1, -0.04)); aim("foot_r", V(0, 0.9, -0.3))
+    aim("thigh_r", V(-0.05 - out, 0.12, -1)); aim("calf_r", V(0, 1, -0.04)); aim("foot_r", V(0, 0.9, -0.3))
     kn = head("calf_r"); move("pelvis", Vector((0, REST_KNEE_Y + 0.05 - kn.y - ahead, GROUND_KNEE - kn.z)))
     _feet["l"] = (FOOT0["l"] + Vector((0.08, -0.42 - ahead, 0)), 0.0); _solve("l")
 
@@ -444,7 +444,7 @@ finish_pose(weapon_l=True); key(14)
 reset(); pyre_air(0.5, 0.22, 20)
 arm_to("r", V(-0.12, 0.35, 1), V(0.2, 0.35, 0.95)); point_weapon("r", V(0, 0.1, -1)); arm_to("l", V(0.12, 0.35, 1), V(-0.2, 0.35, 0.95))
 finish_pose(weapon_l=True); key(18)
-reset(); kneel_r(0.35); lean(34); nod(14)
+reset(); kneel_r(0.35, out=0.22); lean(34); nod(14)     # knee set wide: her tail (behind the left leg) looped under this knee in the real build
 arm_to("r", V(-0.08, -1, -0.45), V(0.05, -0.85, -0.6)); point_weapon("r", V(0, -0.35, -1)); arm_to("l", V(0.08, -1, -0.45), V(-0.05, -0.85, -0.6))
 finish_pose(weapon_l=True); key(22)                                                                       # impact
 key(28)
