@@ -258,7 +258,7 @@ function skinAll(h, world) {
 }
 
 // ---------- rendering: fixed camera per view, back faces culled like the hero shader (L035), floor drawn (L043) ----------
-export const VIEWS = { front: [0, 8], back: [180, 8], side_l: [90, 5], side_r: [-90, 5], battle_l: [70, 33], battle_r: [-70, 33], q_bl: [145, 12], q_br: [-145, 12], top: [180, 70] };
+export const VIEWS = { front: [0, 8], back: [180, 8], side_l: [90, 5], side_r: [-90, 5], battle_l: [70, 33], battle_r: [-70, 33], q_bl: [145, 12], q_br: [-145, 12], top: [180, 70], top_s: [90, 70], top_f: [0, 70] };
 function camera(view, S, ctr, rad) {
   const [azd, eld] = VIEWS[view]; const az = azd * Math.PI / 180, el = eld * Math.PI / 180;
   const fwd = [-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)], right = [Math.cos(az), 0, -Math.sin(az)];

@@ -56,11 +56,6 @@ namespace Sigilbound.Core
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies
             ["ysabeau:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f, Inertia = 0.4f },
-            // Gear physics batch 1 (docs/sigilbound/art/GEAR_PHYSICS.md): Kaelith's two ragged wraith wings (separate kit pieces, ribs
-            // riding them; physics_rig wing "ribs") as Aveline's and Ysabeau's: 20-degree swing limit. LieHeight: once the wing roots are
-            // under 50 cm (she lies; kneeling keeps them at 89 cm) BOTH whole wings lie on the floor - with the per-joint floor band
-            // a wing whose root sat above the band stayed upright over her lying body (real build 47501235035, reviewer FAIL)
-            ["kaelith:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f, LieHeight = 0.5f, Inertia = 0.4f },
             // Talvo's long dragon tail (the rig's tail_01..06 as Tail chain sb_30): the tail rests along the floor, so
             // the plain ground pushed its joints up into a bunch; FloorBand lays them flat on the floor as capes (L043), a 30-degree
             // swing limit and a stiffer pull keep a heavy tail from whipping, the thighs and calves push it off the legs
@@ -68,9 +63,6 @@ namespace Sigilbound.Core
             // Vorgrim's tail curls up off the floor at rest (L165): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
             ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },
-            // Perpetua's long cat tail (fused shell, physics_rig tube mode, Tail chain sb_30): a slim curled tail that hangs clear of
-            // the floor; lies down with her (LieHeight) instead of standing out of the lying body
-            ["perpetua:tail"] = new SpringRig { Stiffness = 3.0f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.15f, Inertia = 0.6f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint

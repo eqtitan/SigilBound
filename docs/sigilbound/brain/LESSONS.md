@@ -1680,3 +1680,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: L126's rule stands - before chaining a part list every island around it, not only inside the classifier's mask. gear_sim.mjs shows loose ribs in the first sweep; the roster audit lists the other rigid wings (Aurex, Vaelith, Tilly, Poppy, Astrid).
 - Related: L126, L040, L100
 - Evidence: unity/Tools~/blenderforge/physics_rig.py wing(); shared notes gear-physics/batch1/kaelith_sheet_back.jpg
+
+## L169 - Kaelith's lying wings looked flat in the offline preview and vanished under the floor in the game
+- Status: open
+- Systems: character-td, rig-runtime, tooling
+- Symptom: real build 47519730666 (task=proof, live gear frames): with LieHeight her wings were meant to lie flat on the floor when she lies. The reviewer saw only the two pink leading-edge spars beside her arms; the membranes were gone, even in the 70-degree top view. gear_sim.mjs, running the same solver and settings, shows both membranes flat and visible beside her. The membranes are closed thin solids (faces both ways), so back-face culling does not explain it, and the arena ground is flat (TerrainHeight 0) at the hero's spot.
+- Cause: not found. The preview and the game disagree for this pose; candidates are the order of clips before Death01 (the game's gear pass plays idle, run, strike, hit, then Death01 with a crossfade), the blend between the anchor and the chain in the wing's first 35% (anchor-rigid vertices follow the lying spine under the back), or the holder's floor versus the arena floor.
+- Fix: none yet. Kaelith is held out of the owner batch (overrides.json HELD). Next: pose Death01's end in the editor, orbit (L100), and log the wing vertices' heights against the floor.
+- Prevention: the offline preview is a candidate finder for lying poses, not proof: for any change to how gear lies on the floor, the batch is not done until a real-build top view of the lying pose shows it (the gear pass's death-2-top frame).
+- Related: L100, L165, L168, L043
+- Evidence: shared notes gear-physics/owner-47519730666/frames/*-gear-kaelith-death-2-top.jpg; scratchpad kl2/end.jpg (preview)

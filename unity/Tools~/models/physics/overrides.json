@@ -171,16 +171,10 @@
   "why": "the moving part is a short shoulder cape that folds into a sharp crease (Jog f14); legs through the gown unchanged"
  },
  "kaelith": {
-  "chains": [
-   "wing"
-  ],
-  "batch": "gear-1",
-  "verdict": "pending (gear physics batch 1: reviewer, then owner)",
-  "note": "her two ragged wraith wings are separate kit pieces behind the shoulders: one soft-wing chain each (3 bones, sb_35/36), colliding with head, torso and arms; the old batch-2 REVERT was about her hood, not the wings",
-  "wing": {
-   "J": 3,
-   "ribs": 0.15
-  }
+  "chains": [],
+  "batch": "gear-1/2",
+  "verdict": "HELD (real builds 47501235035 and 47519730666: reviewer FAILs on her lying wings)",
+  "why": "standing frames pass; lying, the wings first stood upright (per-joint floor band), then with LieHeight their membranes vanished under the floor in the game while the offline preview shows them flat on top. Needs an editor check of Death01 end (L100) before a third try. Rebuild: physics_rig wing {J:3, ribs:0.15} + SpringRigs kaelith:softwings"
  },
  "drift": {
   "chains": [],
@@ -356,32 +350,9 @@
  },
  "perpetua": {
   "chains": [],
-  "boxes": [
-   {
-    "kind": "tail",
-    "mode": "tube",
-    "box": [
-     -0.14,
-     0.2,
-     0.17,
-     0.86,
-     -0.56,
-     -0.06
-    ],
-    "root": [
-     -0.07,
-     0.84,
-     -0.06
-    ],
-    "anchor": "pelvis",
-    "k0": 30,
-    "J": 6,
-    "blend": 0.12
-   }
-  ],
   "batch": "gear-2",
-  "verdict": "pending (gear physics batch 2)",
-  "note": "fused TRELLIS shell: her long cat tail (rigid on the pelvis) picked by box and ordered along its surface from where it leaves the gown (physics_rig tube mode), one Tail chain sb_30"
+  "verdict": "HELD (real build 47519730666: standing frames PASS, lying frames blocked)",
+  "why": "her body sinks under the floor when she lies (not a physics fault; ground clamp candidate, L046/L125), so the tail on the floor could not be judged. Rebuild: boxes tube entry kept in git history (gear-physics-2)"
  },
  "saoirse": {
   "chains": [],
