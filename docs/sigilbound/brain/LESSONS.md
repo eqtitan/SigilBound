@@ -1781,3 +1781,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: in the long attach functions never reuse `k`, `a`, `b` as loop names (closures read them later); after any tail change print a chain bone's rest position or run PhysicsTests; run tear_check after moving a part another part was resting on; the death "dark shards" were not model pieces (islands check: body, cape, blade, pomegranate, tail, spade only) - check islands before hunting geometry.
 - Related: L133, L170, L172
 - Evidence: claude/regen-b-994f82 (build_ashmira.sh, accessory_attach.py); scratch review of run 47521144861
+
+## L177 - "White blotches on the sleeves" was a bare arm drawn twice: two coincident layers of the arm, one skin and one cloth
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: Zephyrine (real build 47546367580): pale ragged patches on dark upper sleeves. Offline her arms were skin from above and dark green from below, split along a jagged per-triangle line; her portrait has bare arms with bracers.
+- Cause: every arm face exists twice at the same place with two UV sets (a skin copy and a sleeve copy in one welded piece), so whichever copy wins the depth test shows, triangle by triangle. No mesh fault, nothing poking through from underneath.
+- Fix: `unity/Tools~/models/arm_skin.py HERO` (texture only): on the arm's own mesh piece, faces and texels darker than the arm's skin within the bare arm's radius take the skin colour, a shade darker; bracers, guards, gloves and buckles are other pieces and stay. 34k texels on Zephyrine, no geometry change.
+- Prevention: when a surface shows two colours split along triangle edges, list the faces at one spot: coincident duplicates with different UVs mean two layers. Making both layers one colour fixes it without touching the mesh; a generic inpaint greyed the arm and bled onto the bracers (limit by mesh piece), a small-piece rule repainted the buckles (they are 16-32 vertices), and a dark patch inside pale faces needs a texel test with a little radius slack.
+- Related: L165, L170
+- Evidence: claude/regen-b-994f82 (arm_skin.py; heroes_hd/SB_Hero_zephyrine_HD_albedo.jpg)
