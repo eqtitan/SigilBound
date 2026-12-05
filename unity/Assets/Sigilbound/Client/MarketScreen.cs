@@ -28,11 +28,11 @@ namespace Sigilbound.Client
             Icons.Draw(new Rect(tr.x, tr.center.y - 8, 16, 16), Icon.Clock, Palette.Gold);
             // Two lines beside the refresh button: the time, then the countdown in words.
             string t1 = $"New offers at {next:HH}:00 UTC", t2 = $"in {cd}";
-            Ui.Text(new Rect(tr.x + 22, tr.y + 2, tr.width - 22, tr.height / 2 - 2), t1, Ui.FitSize(t1, tr.width - 22, 13, 11), Palette.Text, FontStyle.Bold);
+            Ui.Text(new Rect(tr.x + 22, tr.y + 2, tr.width - 22, tr.height / 2 - 2), t1, Ui.FitSize(t1, tr.width - 22, 13, 10), Palette.Text, FontStyle.Bold);
             Ui.Text(new Rect(tr.x + 22, tr.y + tr.height / 2, tr.width - 22, tr.height / 2 - 2), t2, 12, Palette.Dim);
             int cost = G.MarketRefreshCost;
-            string rl = cost == 0 ? "Free refresh" : $"Refresh · {NumText.Full(cost)} gold";
-            if (Ui.Button(Ui.ToRect(L.Refresh), rl, cost == 0 ? Ui.Kind.Primary : Ui.Kind.Secondary, Ui.FitSize(rl, Ui.ToRect(L.Refresh).width - 16, 13, 11), cost == 0 || G.S.gold >= cost))
+            string rl = cost == 0 ? "Free refresh" : $"Refresh · {cost / 1000}k gold"; // gold prices are whole thousands (10k, 20k, 40k ...)
+            if (Ui.Button(Ui.ToRect(L.Refresh), rl, cost == 0 ? Ui.Kind.Primary : Ui.Kind.Secondary, Ui.FitSize(rl, Ui.ToRect(L.Refresh).width - 16, 13, 10), cost == 0 || G.S.gold >= cost))
             {
                 if (G.RefreshMarket()) { Save(); Sound.I?.Play("coin"); Debug.Log($"SBMARKET refresh cost={cost} board={G.S.retention.market.board} roll={G.S.retention.market.rolls}"); }
             }

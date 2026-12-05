@@ -21,7 +21,7 @@ namespace Sigilbound.Core
             var b = new MarketBoxes();
             float t = Math.Max(48, tap), x = area.X + pad, w = area.W - pad * 2, y = area.Y + 8;
             b.Header = new Box(x, y, w, t); y += t + 8;
-            float rw = Math.Min(170, w * 0.46f);
+            float rw = Math.Min(150, w * 0.42f); // narrower so the countdown fits inside its plate (final build: "New offers at 16:00 UTC" was cut)
             b.Timer = new Box(x, y, w - rw - Gap, t); b.Refresh = new Box(x + w - rw, y, rw, t); y += t + 10;
             float cw = (w - Gap * (Cols - 1)) / Cols;
             for (int i = 0; i < Market.Slots; i++) b.Cards[i] = new Box(x + (i % Cols) * (cw + Gap), y + (i / Cols) * (CardH + Gap), cw, CardH);
