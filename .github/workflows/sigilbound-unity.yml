@@ -38,10 +38,13 @@ name: Sigilbound Unity
 #   Linux build + smoke tour later than before (see the linux-preview job).
 # - get-license-file: run by hand (Actions > Sigilbound Unity > Run workflow > task
 #   "get-license-file") as a fallback if account activation doesn't work; see unity/README.md.
-# - proof (owner decision 2026-12-05, docs/sigilbound/studio/PROOFS.md): an agent's or a batch's visual proof. checks +
-#   linux-preview only (the build, smoke tour with clip/tear checks, layout tour, phone tour and display matrix); android,
-#   windows, publish-android, release-check, the night and perf tours and every publish are skipped, so one Unity licence
-#   activation instead of three and about 59 minutes instead of 87 (median of 49 runs, 2026-12-05). The proof-run job marks
+# - proof (owner decision 2026-12-05, docs/sigilbound/studio/PROOFS.md): an agent's or a batch's visual proof. checks, then
+#   linux-preview (the build and the smoke tour) beside display-matrix and layout-tours (battle layout and phone tours),
+#   which wait for its build; android, windows, publish-android, release-check, the night and perf tours and every publish
+#   are skipped, with one Unity licence activation instead of three. Its smoke tour is the short proof tour
+#   (ShotsMode.ProofTour: Home, one hero page, one battle, then the clip_heroes: pose, hero page, every clip frame, tear
+#   lines) unless the dispatch sets full_tour or scenes; tools/unity-smoke-check.sh judges it on what it shot. Push,
+#   build-apk and stage candidate runs always run the whole tour. About 33 minutes instead of 87. The proof-run job marks
 #   the run, so the auto-revert never counts a proof on main as a build. linux-preview may run on the owner's laptop
 #   (input "runner", job pick-runner; tools/runner/README.md); every other job, and every release run, stays on GitHub's runners.
 # - Unity Library cache (L079, L219): keyed by Unity version + packages + the tracked asset tree, computed once before the
@@ -83,6 +86,10 @@ on:
         description: "Smoke tour also shoots every campaign scene (stops 1, 3, 6 and the lair reveal of each chapter; adds several minutes)"
         type: boolean
         default: false
+      full_tour:
+        description: "proof only: run the whole smoke tour (every screen, gallery, story stops, Titan, beat, pilot, cape and other passes; about 25 minutes more). Off = the short proof tour: Home, one hero page, one battle, and the clip_heroes"
+        type: boolean
+        default: false
       clip_heroes:
         description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 6 are shot, all are tear-checked)"
         type: string
@@ -111,9 +118,11 @@ jobs:
         env:
           CLIP: ${{ inputs.clip_heroes }}
           RUNNER_CHOICE: ${{ inputs.runner }}
+          TOUR: ${{ (inputs.full_tour || inputs.scenes) && 'the whole tour' || 'the short proof tour (Home, a hero page, a battle, the clip heroes); full_tour runs everything' }}
         run: |
           { echo "### Proof run (no APK, nothing published)"
-            echo "checks + linux-preview: build, smoke tour (clip and tear checks), layout tour, phone tour, display matrix."
+            echo "checks, linux-preview (build, smoke tour), display-matrix, layout-tours (battle layout and phone tours)."
+            echo "Smoke tour: $TOUR"
             echo "Skipped: android, windows, publish-android, release-check, night and perf tours, unity-preview."
             echo "Clip heroes: ${CLIP:-the newest changelog entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -704,6 +713,9 @@ jobs:
         env:
           SCENES: ${{ github.event_name == 'workflow_dispatch' && inputs.scenes && 'yes' || '' }}
           CLIP_HEROES: ${{ github.event_name == 'workflow_dispatch' && inputs.clip_heroes || '' }}
+          # The short proof tour (ShotsMode.ProofTour, -sbShotsProof): only in a proof dispatch, unless it asks for the whole
+          # tour (full_tour) or the scene tour. Push, build-apk and stage candidate runs always run the whole tour.
+          PROOF_SHORT: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'proof' && !inputs.full_tour && !inputs.scenes && 'yes' || '' }}
         run: |
           export NODE_PATH="$RUNNER_TEMP/imgjs/node_modules"
           OUT="$PWD/unity-smoke"; rm -rf "$OUT" && mkdir -p "$OUT"
@@ -717,6 +729,7 @@ jobs:
           if [ -n "$CLIP_HEROES" ]; then
             if [[ "$CLIP_HEROES" =~ ^[a-z]+(,[a-z]+)*$ ]]; then EXTRA+=("-sbClipHeroes=$CLIP_HEROES"); echo "Clip tour heroes: $CLIP_HEROES"; else echo "::error::clip_heroes must be comma-separated lower-case hero ids"; exit 1; fi
           fi
+          if [ -n "$PROOF_SHORT" ]; then EXTRA+=(-sbShotsProof); echo "Short proof tour (Home, a hero page, a battle, the clip heroes); full_tour runs everything"; fi
           # Software GL (llvmpipe) is slow but enough for the tour. -force-glcore avoids Vulkan.
           # unity-run-watched.sh = timeout LIMIT, plus: a player whose main thread stopped (ShotsMode's SBSTALL lines) is
           # stopped after 4 minutes, not 25, with every thread's native stack in unity-smoke/stacks.txt (L045, build 229);
@@ -726,42 +739,12 @@ jobs:
             "$BIN" -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-glcore \
             -logFile "$OUT/player.log" -sbShots="$OUT" "${EXTRA[@]}" || echo "player exited with $?"
           echo "Smoke tour took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-          # The battle layout tour (part of the smoke gate): the owner's S26+ at 2000x923 and the phone UI scale; the
-          # layout rules measured on the real models (SBLAYOUT; Core/BattleLine.cs LayoutRules, BattleLineTests offline).
-          LOUT="$OUT/layout"; mkdir -p "$LOUT"; START=$(date +%s)
-          LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 900 "$LOUT" -- xvfb-run -a -s "-screen 0 2000x923x24" \
-            "$BIN" -screen-fullscreen 0 -screen-width 2000 -screen-height 923 -force-glcore \
-            -logFile "$LOUT/player.log" -sbShots="$LOUT" -sbShotsLayout -sbMobileScale || echo "player exited with $?"
-          echo "Battle layout tour took $(( $(date +%s) - START )) s; $(ls "$LOUT"/*.png 2>/dev/null | wc -l) screenshots."
-          LAYOUT_OK=1; bash tools/unity-smoke-check.sh "$LOUT" layout || LAYOUT_OK=0
-          if bash tools/unity-smoke-check.sh "$OUT" && [ "$LAYOUT_OK" = 1 ]; then
+          if bash tools/unity-smoke-check.sh "$OUT"; then
             echo "smoke=passed" >> "$GITHUB_OUTPUT"
           else
             echo "::error::Smoke tour failed (details above; shots and logs in the sigilbound-unity-smoke artifact). Nothing is published to unity-latest."
             exit 1
           fi
-      - name: Phone tour (phone-shaped screens at the phone UI scale, portrait and landscape; L083)
-        # A short second tour (-sbShotsPhone, about 3 minutes each) at the phone's UI scale (-sbMobileScale: 480 units tall,
-        # 25% bigger than the desktop scale of the main tour) and the Medium tier. Not a gate yet: a tour that does not
-        # reach DONE is a warning. Shots go to unity-smoke/phone-portrait and unity-smoke/phone-landscape.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
-        env:
-          SB_LOCALE: ${{ github.event_name == 'workflow_dispatch' && inputs.locale || '' }}
-        run: |
-          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; POPUP_BAD=0
-          LOC=(); [ -n "$SB_LOCALE" ] && LOC=("-sbLocale=$SB_LOCALE")
-          for shape in portrait:720x1600 landscape:1600x720; do
-            name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
-            OUT="$PWD/unity-smoke/phone-$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
-            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 600 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24" \
-              "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
-              -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPhone -sbMobileScale "${LOC[@]}" || echo "player exited with $?"
-            echo "Phone tour $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET|^SBPOPUP' "$OUT/shots.log" || true
-            else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
-            if grep -q '^SBPOPUP .*BROKEN' "$OUT/shots.log" 2>/dev/null; then echo "::error::A pop-up's text does not fit above its button at phone $name (SBPOPUP)"; POPUP_BAD=1; fi
-          done
-          [ "$POPUP_BAD" = 0 ]
       - name: Night lighting comparison (step 151; build-apk dispatches only, the owner's S26+ landscape 2000x923)
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
         # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning. Not in a proof.
@@ -931,11 +914,114 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # The battle layout tour and the phone tour as their own job, beside the smoke tour (like display-matrix; they were about
+  # 6 minutes at the end of linux-preview's smoke step). The battle layout tour is a gate, and so are a broken phone pop-up
+  # (SBPOPUP) and a shot over its performance budget (SBOVER): outputs.battle holds the publish. Same start as
+  # display-matrix: waits for linux-preview's Linux build, no Unity, no licence seat, always on a GitHub runner.
+  layout-tours:
+    needs: [checks, secrets, android]
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      # passed only when the battle layout rules held, no phone pop-up was broken (SBPOPUP) and no layout or phone shot was
+      # over its performance budget
+      battle: ${{ steps.budget.outputs.ok == 'yes' && steps.phone.outputs.popups == 'ok' && steps.layout.outputs.battle || 'not passed' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install xvfb and Mesa software OpenGL
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+              xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libglu1-mesa libxrandr2 libxcursor1 libxi6 libxinerama1 libasound2t64 gdb \
+              && break
+            sleep 20
+          done
+          command -v xvfb-run
+      - name: Wait for linux-preview's Linux build
+        # As in display-matrix: polls this run's artifacts every 20 s (up to 70 minutes) and stops at once when linux-preview
+        # ended without a build.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for i in $(seq 1 210); do
+            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "sigilbound-linux-preview" and .expired == false)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
+            if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
+            ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
+            if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no layout or phone tour"; exit 1; fi
+            sleep 20
+          done
+          echo "::error::No Linux build after 70 minutes"; exit 1
+      - name: The Linux build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sigilbound-linux-preview
+      - name: Unzip it
+        run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
+      - name: Battle layout tour (the owner's S26+ at 2000x923, phone UI scale; a gate)
+        # The layout rules measured on the real models (SBLAYOUT; Core/BattleLine.cs LayoutRules, BattleLineTests offline),
+        # judged by tools/unity-smoke-check.sh DIR layout. Shots go to unity-smoke/layout.
+        id: layout
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          LOUT="$PWD/unity-smoke/layout"; rm -rf "$LOUT" && mkdir -p "$LOUT"; START=$(date +%s)
+          LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 900 "$LOUT" -- xvfb-run -a -s "-screen 0 2000x923x24" \
+            "$BIN" -screen-fullscreen 0 -screen-width 2000 -screen-height 923 -force-glcore \
+            -logFile "$LOUT/player.log" -sbShots="$LOUT" -sbShotsLayout -sbMobileScale || echo "player exited with $?"
+          echo "Battle layout tour took $(( $(date +%s) - START )) s; $(ls "$LOUT"/*.png 2>/dev/null | wc -l) screenshots."
+          if bash tools/unity-smoke-check.sh "$LOUT" layout; then echo "battle=passed" >> "$GITHUB_OUTPUT"
+          else echo "battle=broken" >> "$GITHUB_OUTPUT"; echo "::error::Battle layout tour failed (details above; shots in the sigilbound-unity-layout artifact). Nothing is published to unity-latest."; exit 1; fi
+      - name: Phone tour (phone-shaped screens at the phone UI scale, portrait and landscape; L083)
+        # A short second tour (-sbShotsPhone, about 3 minutes each) at the phone's UI scale (-sbMobileScale: 480 units tall,
+        # 25% bigger than the desktop scale of the main tour) and the Medium tier. Not a gate yet: a tour that does not
+        # reach DONE is a warning. Shots go to unity-smoke/phone-portrait and unity-smoke/phone-landscape.
+        # One gate (stage 13's login calendar): a pop-up whose text does not fit above its button (SBPOPUP ... BROKEN) fails
+        # this step and holds the publish (outputs.battle).
+        id: phone
+        if: ${{ !cancelled() }}
+        env:
+          SB_LOCALE: ${{ github.event_name == 'workflow_dispatch' && inputs.locale || '' }}
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; POPUP_BAD=0
+          LOC=(); [ -n "$SB_LOCALE" ] && LOC=("-sbLocale=$SB_LOCALE")
+          for shape in portrait:720x1600 landscape:1600x720; do
+            name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
+            OUT="$PWD/unity-smoke/phone-$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
+            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 600 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24" \
+              "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
+              -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPhone -sbMobileScale "${LOC[@]}" || echo "player exited with $?"
+            echo "Phone tour $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET|^SBPOPUP' "$OUT/shots.log" || true
+            else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
+            if grep -q '^SBPOPUP .*BROKEN' "$OUT/shots.log" 2>/dev/null; then echo "::error::A pop-up's text does not fit above its button at phone $name (SBPOPUP)"; POPUP_BAD=1; fi
+          done
+          if [ "$POPUP_BAD" = 1 ]; then echo "popups=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
+          echo "popups=ok" >> "$GITHUB_OUTPUT"
+      - name: Performance budget of the layout and phone shots (SBOVER, PERF_BUDGETS.md; a gate, as in display-matrix)
+        # These tours left the smoke step's folder, so tools/unity-smoke-check.sh no longer sees their SBOVER lines.
+        id: budget
+        if: ${{ !cancelled() }}
+        run: |
+          if grep -rH '^SBOVER ' "$PWD/unity-smoke" --include=shots.log; then echo "::error::A layout or phone shot is over its performance budget (SBOVER lines above)"; exit 1; fi
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
+      - name: Upload the layout and phone shots and logs (every run, pass or fail)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-unity-layout
+          path: unity-smoke/
+          if-no-files-found: warn
+          retention-days: 14
+
   # Publishes the APK that android built, but only once the Linux build of the same commit passed the
   # smoke tour. No Unity, no license seat: it just replaces the files on the unity-latest release.
   publish-android:
-    needs: [android, linux-preview, display-matrix]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' }}
+    needs: [android, linux-preview, display-matrix, layout-tours]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.layout-tours.outputs.battle == 'passed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -1022,7 +1108,7 @@ jobs:
     # After linux-preview (one Unity job at a time per run) and publish-android (never two jobs editing
     # unity-latest at once). Builds even if the Android build or the smoke failed, so one platform's
     # problem doesn't hide another's; it publishes only when this run's APK was published (L079).
-    needs: [checks, secrets, android, linux-preview, display-matrix, publish-android]
+    needs: [checks, secrets, android, linux-preview, display-matrix, layout-tours, publish-android]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && inputs.task != 'proof' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -1139,7 +1225,7 @@ jobs:
       - name: Publish to the unity-latest release
         # Main only, only when the Linux smoke tour of the same commit passed, and only when this run's APK was published,
         # so the release never holds an APK and a Windows zip of different builds (build 271 + 275, L079).
-        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.publish-android.result == 'success'
+        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.layout-tours.outputs.battle == 'passed' && needs.publish-android.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         # Only touches the Windows files, so the Android APKs on the same release stay as they are.

@@ -1,7 +1,7 @@
 // Daily batched proofs, offline: node --test tools/release/*.test.mjs (docs/sigilbound/studio/PROOFS.md, L220)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fold, heroList, pickBatch, takeOursOk, batchName, requestProblems, batchReport, blockingBuilds } from "./proof-core.mjs";
+import { fold, heroList, pickBatch, takeOursOk, batchName, requestProblems, batchReport, blockingBuilds, proofResult } from "./proof-core.mjs";
 
 const req = (id, heroes, o = {}) => ({ id, at: `2026-12-05T0${id.length}:00:00Z`, state: "waiting", branch: `aaa/${id}`, sha: "a".repeat(40), heroes, ...o });
 
@@ -64,4 +64,15 @@ test("a batch waits for a pending stage candidate or main build on GitHub's runn
   assert.equal(blockingBuilds([r({ branch: "stage/16", event: "workflow_dispatch", status: "queued" })]).length, 1, "a stage candidate");
   assert.equal(blockingBuilds([r({ branch: "stage/16", event: "workflow_dispatch", isBuild: false })]).length, 0, "a proof or checks-only run on a stage branch");
   assert.equal(blockingBuilds([r({ status: "completed" }), r({ branch: "aaa/vex", event: "workflow_dispatch" }), r({ branch: "stage/16", event: "pull_request" })]).length, 0);
+});
+
+test("a proof passed only when linux-preview, display-matrix and layout-tours all did; jobs an older run lacks are not asked for", () => {
+  const j = (o) => Object.entries(o).map(([name, conclusion]) => ({ name, conclusion }));
+  assert.equal(proofResult(j({ "linux-preview": "success", "display-matrix": "success", "layout-tours": "success" })).passed, true);
+  assert.equal(proofResult(j({ "linux-preview": "success", "display-matrix": "failure", "layout-tours": "success" })).passed, false, "a broken layout at one shape");
+  assert.equal(proofResult(j({ "linux-preview": "success", "display-matrix": "success", "layout-tours": "failure" })).passed, false, "a broken battle layout or phone pop-up");
+  assert.equal(proofResult(j({ "linux-preview": "success" })).passed, true, "a run from before the tours had their own jobs");
+  assert.equal(proofResult(j({ "display-matrix": "success", "layout-tours": "success" })).passed, false, "no linux-preview, no proof");
+  assert.equal(proofResult(j({ "linux-preview": "success", "display-matrix": "skipped" })).passed, true);
+  assert.match(batchReport("b", { id: 1, status: "completed", conclusion: "failure", jobs: j({ "linux-preview": "success", "layout-tours": "failure" }) }, []), /linux-preview success, layout-tours failure/);
 });

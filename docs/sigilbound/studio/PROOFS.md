@@ -13,14 +13,23 @@ Release Captain runs the batches.
 |---|---|---|
 | checks (tests, compile checks, shader check) | yes | yes |
 | android (APK) | yes | **skipped** |
-| linux-preview: build, smoke tour with the clip tour and its tear checks (SBTEAR), battle layout tour, phone tour, display matrix (layout gate) | yes | yes |
+| linux-preview: build and smoke tour | the whole tour | **the short proof tour** (below), or the whole tour with `full_tour` or `scenes` |
+| display-matrix: every fixed screen at 13 display shapes (layout gate), beside the smoke tour | yes | yes |
+| layout-tours: battle layout tour (gate) and phone tour (pop-up gate), beside the smoke tour | yes | yes |
 | linux-preview: night lighting and perf tours | yes (dispatches) | **skipped** |
 | windows, publish-android, release-check, unity-preview publish | yes / main only | **skipped** |
 
-- The shots and logs are the `sigilbound-unity-smoke` artifact of the run, as before. Nothing is published, nothing is
+- **The short proof tour** (`ShotsMode.ProofTour`): Home, one hero page, one battle with its budget line, the proof's
+  heroes on the Home line-up with their pose check, then the clip check of those heroes (hero page, every clip frame, tear
+  lines). About 2 minutes instead of 27 to 33. It has no gallery, story stops, lairs, skies, Titan, or beat, pilot, cape,
+  puzzle, form, maps, LOD, face and low-tier passes: set `full_tour` when your change touches those (UI screens, VFX,
+  animation timing, the Titan), and remember a stage candidate always runs everything.
+- The shots and logs are three artifacts of the run: `sigilbound-unity-smoke` (smoke tour, your clip heroes),
+  `sigilbound-unity-matrix` (display shapes) and `sigilbound-unity-layout` (battle layout, phone). Nothing is published, nothing is
   tagged, and a proof on main never counts as a build for the auto-revert (`proof-run` job; `isBuildDispatch`).
-- **Time:** about **58 minutes** instead of 87 (run 47499433458: 57.8) (the median jobs it skips: android 13.4, windows 5.7, night 4.8 and perf
-  3.4 minutes; see L220 for the measured run). One Unity licence activation instead of three, so fewer seat flakes (L153).
+- **Time:** about **33 minutes** instead of 87 (run 47510670206: 32.5; your hero shots are ready after about 12, the display
+  matrix is the rest). Before the short tour and the parallel jobs a proof took 57.8 (run 47499433458); the jobs it skips
+  have medians of android 13.4, windows 5.7, night 4.8 and perf 3.4 minutes (L220). One Unity licence activation instead of three, so fewer seat flakes (L153).
 - `clip_heroes`: comma-separated hero ids. The first 6 are shot, all of them are tear-checked.
 - `runner`: `auto` (default) uses the owner's laptop when it is online and idle, else GitHub's runners
   (`tools/runner/README.md`); `hosted` and `laptop` force one.
@@ -54,7 +63,7 @@ The queue lives in the main checkout's `.git/sigilbound-proofs/` (shared by ever
 committed). `list` shows it, `drop <id>` takes a request back.
 
 ## The Release Captain's steps (cadence agreed with the captain)
-- **Four batches a day, Eastern:** 08:00, 10:45 (a proof takes about 58 minutes, so it ends before the noon cut-off),
+- **Four batches a day, Eastern:** 08:00, 10:45 (a proof takes about 33 minutes, so it ends well before the noon cut-off),
   15:00 and 19:00, plus one whenever 6 heroes are waiting. The noon train runs `proof.mjs status` first, so the 10:45
   batch counts for that day.
 - **Candidates and main builds come first (L005).** `batch` refuses to dispatch while a stage candidate (`stage/*`
@@ -76,7 +85,8 @@ committed). `list` shows it, `drop <id>` takes a request back.
 ## Why
 - Most of the 87 minutes was never the APK: linux-preview took 64 (the smoke tour 28 and the display matrix 19 render in
   software GL). The proof task drops the 27 minutes of jobs a proof doesn't read; batching turns several agents' runs into
-  one; the laptop adds a second machine for proofs. Next lever (not done): run the display matrix in its own job beside
-  the smoke tour (about 19 minutes more).
+  one; the laptop adds a second machine for proofs. The display matrix and the battle layout and phone tours now run in their own jobs beside the
+  smoke tour (L221, L223), and a proof's smoke tour is the short one. Next lever (not done): split the display matrix's
+  13 shapes over two or three runners (it is 18 of a proof's 33 minutes).
 - Offline checks catch most model faults in seconds (tear_check caught 11 of 11 known-bad models, L122). A real build is
   for what offline can't show: the real shader, lighting, springs, the ground clamp and the layout on real screens (L004).

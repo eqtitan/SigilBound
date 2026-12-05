@@ -66,12 +66,22 @@ export function requestProblems({ branch, sha, remoteSha, heroes, check, skipRea
   return p;
 }
 
+// The jobs that carry a proof's gates: linux-preview (build + smoke tour), display-matrix (layout at every shape) and
+// layout-tours (battle layout, phone tour). A job the run doesn't have (an older workflow) is not asked for; linux-preview
+// always is. passed = every one of them that ran ended in success.
+export const PROOF_JOBS = ["linux-preview", "display-matrix", "layout-tours"];
+export function proofResult(jobs) {
+  const got = PROOF_JOBS.map((n) => (jobs || []).find((j) => j.name === n)).filter((j) => j && j.conclusion !== "skipped");
+  const lp = got.find((j) => j.name === "linux-preview");
+  return { passed: !!lp && got.every((j) => j.conclusion === "success"), jobs: got.map((j) => `${j.name} ${j.conclusion || j.status}`) };
+}
+
 // One line per finished batch for the requesters: the run, its result and where the shots are.
 export function batchReport(batch, run, requests) {
   const mine = requests.filter((r) => r.batch === batch);
-  const lp = (run.jobs || []).find((j) => j.name === "linux-preview");
+  const res = proofResult(run.jobs);
   const head = `${batch}: run ${run.url || run.id} ${run.status === "completed" ? run.conclusion : run.status}` +
-    (lp ? ` (linux-preview ${lp.conclusion || lp.status})` : "");
+    (res.jobs.length ? ` (${res.jobs.join(", ")})` : "");
   return [head, ...mine.map((r) => `  ${r.id} ${r.branch} heroes=${(r.heroes || []).join(",") || "-"} by ${r.by || "?"}`)].join("\n");
 }
 

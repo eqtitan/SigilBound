@@ -25,7 +25,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { fold, heroList, pickBatch, takeOursOk, batchName, requestProblems, batchReport, blockingBuilds, SHOT_HEROES } from "./proof-core.mjs";
+import { fold, heroList, pickBatch, takeOursOk, batchName, requestProblems, batchReport, blockingBuilds, proofResult, SHOT_HEROES } from "./proof-core.mjs";
 import { isBuildDispatch } from "./rollback-core.mjs";
 
 const args = process.argv.slice(2);
@@ -171,11 +171,11 @@ function status() {
     const run = id ? tryDo(() => JSON.parse(gh("run", "view", String(id), "--json", "status,conclusion,url,jobs"))) : null;
     if (!run) { console.log(`${b}: run not found`); continue; }
     if (run.status === "completed") {
-      const lp = (run.jobs || []).find((j) => j.name === "linux-preview");
-      const state = lp && lp.conclusion === "success" ? "done" : "failed";
-      for (const r of mine.filter((x) => x.state === "batched")) log({ id: r.id, state, conclusion: lp ? lp.conclusion : run.conclusion });
+      const res = proofResult(run.jobs);   // linux-preview, display-matrix and layout-tours must all have passed
+      const state = res.passed ? "done" : "failed";
+      for (const r of mine.filter((x) => x.state === "batched")) log({ id: r.id, state, conclusion: res.jobs.join(", ") || run.conclusion });
     }
-    console.log(batchReport(b, { ...run, id }, mine) + (run.status === "completed" ? "\n  shots: the sigilbound-unity-smoke artifact of that run" : ""));
+    console.log(batchReport(b, { ...run, id }, mine) + (run.status === "completed" ? "\n  shots: that run's artifacts sigilbound-unity-smoke (smoke tour, clip heroes), sigilbound-unity-matrix and sigilbound-unity-layout (battle layout, phone)" : ""));
   }
 }
 

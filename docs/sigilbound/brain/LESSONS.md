@@ -2245,3 +2245,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: grep for `!= Today` / `.key !=` / `date !=` whenever a once-a-period reward is added; L171's rule applies to every period, not only days. The dailies (S.daily.date != Today) still reset both ways by design (RETENTION.md: quests trust the device clock).
 - Related: L171, L176
 - Evidence: unity/Assets/Sigilbound/Core/Retention.cs EnsurePeriods; unity/Tests~/RetentionTests.cs; stage13-qa-r3.md N2
+
+## L223 - A proof paid for the whole smoke tour to look at a few heroes
+- Status: solved
+- Systems: ci, process
+- Symptom: with android, windows and the display matrix out of a proof's way (task=proof, L220, L221), a proof still took 37 minutes, 33 of them the main smoke tour: every screen, a 159-hero gallery, story stops, lairs, skies, the Titan, and the beat, pilot, cape, puzzle, form, maps, LOD, face and low-tier passes. An agent proving two heroes read a handful of those shots.
+- Cause: one tour served two readers. A stage candidate needs all of it; a proof needs its heroes and enough of the game around them to trust the build. The battle layout and phone tours also still ran one after the other at the end of the smoke step.
+- Fix: `-sbShotsProof` (ShotsMode.ProofTour): Home, one hero page, one battle with its budget line, the proof's heroes on the Home line-up with their pose check, then the clip check (hero page, every clip frame, tear lines). The workflow passes it only for a proof dispatch without `full_tour` or `scenes`; tools/unity-smoke-check.sh judges a tour that logged "proof tour on" on its own lines (no Titan). The battle layout tour, the phone tour with its pop-up gate (SBPOPUP) and their budget lines (SBOVER) run in the `layout-tours` job beside the smoke tour and hold the publish (`layout-tours.outputs.battle`). Run 47510670206: the short tour took 131 s (320 shots, two heroes), the whole proof 32.5 minutes.
+- Prevention: CiWorkflowTests: the short tour is passed only for a proof dispatch, push/build-apk/candidate runs always run the whole tour, the proof tour keeps the tier pin, the budget line, the pose check and the clip check, and nothing is published unless layout-tours passed (layout rules, pop-ups, budgets). tools/release/proof.mjs counts a proof as passed only when linux-preview, display-matrix and layout-tours all did (proof-core.test.mjs). A proof with the short tour never replaces the stage candidate build (release train step 3).
+- Related: L004, L016, L128, L220, L221
+- Evidence: run 47510670206; .github/workflows/sigilbound-unity.yml (PROOF_SHORT, layout-tours); Client/ShotsMode.cs ProofTour; tools/unity-smoke-check.sh
