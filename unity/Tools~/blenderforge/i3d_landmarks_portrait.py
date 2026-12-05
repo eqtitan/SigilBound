@@ -500,5 +500,9 @@ BATCH["odo"] = {**_STD,
                    ((0.56, 0.08, 1.00), (0.56, 0.06, 0.72), (0.55, 0.04, 0.57)), ((-0.56, 0.08, 1.00), (-0.56, 0.06, 0.72), (-0.55, 0.04, 0.57)),
                    (0.17, 0.62), ((0.25, 0.03, 0.36), (-0.25, 0.03, 0.36)), ((0.25, 0.04, 0.12), (-0.25, 0.04, 0.12)),
                    ((0.27, -0.20, 0.02), (-0.27, -0.20, 0.02))),
+    # the big belly follows the spine, not the thighs: without this it crumpled into shards in Hit_Kneel and
+    # Defeat_Slump (first review of the regenerated model). Shares ramp with height so there is no hard edge (L099).
+    "blend": [("spine_01", lambda p: max(0.0, min(0.85, (p.z - 0.62) / 0.12)) if p.y < 0.02 and 0.62 < p.z <= 0.92 and abs(p.x) < 0.36 else 0.0, lambda p: p.y < 0.02 and 0.62 < p.z <= 0.92 and abs(p.x) < 0.36),
+              ("spine_02", 0.85, lambda p: p.y < 0.02 and 0.92 < p.z < 1.12 and abs(p.x) < 0.36)],
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
