@@ -62,6 +62,21 @@ namespace Sigilbound.Core
         public float V(int i) => i == 0 ? V0 : i == 1 ? V1 : i == 2 ? V2 : V3;
     }
 
+    // A 9-slice edge moved onto a whole screen pixel (Skin.Snap). local: the edge in GUI units; origin: the GUI-unit
+    // position of the screen's top-left corner in the current clip (GUIUtility.ScreenToGUIPoint(0, 0)); scale: GUI units
+    // to pixels. The edge moves at most half a pixel, so a wrong origin can only misplace it by that, never by a whole
+    // clip offset (L180: the stage 13 round trip through GUIToScreenPoint moved plates by clipY x (scale - 1)).
+    public static class PixelSnap
+    {
+        public static float Edge(float local, float origin, float scale)
+        {
+            if (!(scale > 0.0001f) || float.IsNaN(origin) || float.IsInfinity(origin)) return local;
+            float px = (local - origin) * scale, d = (float)System.Math.Round(px) - px;
+            if (d > 0.5f) d = 0.5f; else if (d < -0.5f) d = -0.5f;
+            return local + d / scale;
+        }
+    }
+
     // Small numbers as text without a new string per draw (level badges, turn counts, "×2" stacks).
     public static class NumText
     {

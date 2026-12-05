@@ -1791,3 +1791,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: any tour comparison (gate, diff script, contact sheet) pairs shots by name with the shot-number prefix removed, and reports names only in one run as added or removed rather than as changed. Stage 13's own new shots (L175) shift the numbers again.
 - Related: L128, L160, L175
 - Evidence: scratchpad gates/stage13-art.md (Method); gates/s13/ncand and nmain (renamed copies)
+
+## L180 - A one-pixel seam fix moved every painted plate off its label inside scroll views
+- Status: solved (needs the real-build check on the next dispatch)
+- Systems: ui, qa
+- Symptom: stage 13 candidate (run 47488163576): on every scrolling screen (Titan, dungeons, hero page, Renown, Heroes filters, team setup, achievements) the gold plates and panel frames sat about 20 units above their labels at phone scale ("TEAM >" under the plate, labels under empty gold bars, panels over the screen header). It showed at all 13 matrix shapes and at desktop 1920x1080, and only faintly at the 1280x720 main tour. Home, with no scroll view, looked right. Build 49bd567 was clean. This is the owner's "buttons lose their painted look".
+- Cause: the stage 13 seam fix (Skin.Snap) moved each 9-slice edge onto a whole pixel by going GUI -> GUIUtility.GUIToScreenPoint -> round -> ScreenToGUIPoint. Inside GUI.BeginScrollView under the UI scale matrix that round trip is not the identity: the error equals clipY x (scale - 1) pixels (it matched 7 px at scale 1.2, 35 px at 1.8 and 37 px at 1.85 with a 43-unit clip). The text and the button ornament (GUI.DrawTexture at the raw rect) stayed put, so only the plates and frames moved.
+- Fix: Core/PixelSnap.Edge snaps from the local position of the screen corner (ScreenToGUIPoint(0, 0)) and GUI.matrix's scale, and moves an edge by half a pixel at most, so a wrong corner can never shift a plate by a clip offset. Tests: StageGateUiTests checks the snap at 7 scales and 5 clip origins, and that Skin.cs never calls GUIToScreenPoint.
+- Prevention: a "sub-pixel" fix must be bounded in code, so it can never move anything more than a pixel, and it gets a test of exactly that. Never trust an IMGUI screen<->GUI round trip inside a clip under a scaled GUI.matrix. A visual fix aimed at one screen gets checked on a scrolling screen and a non-scrolling one, at phone scale, before the gate. The art gate reads labels against their plates on the phone and matrix shots, not just the 1280x720 main tour.
+- Related: L017, L028, L109, L139, L175
+- Evidence: run 47488163576 phone-portrait/14-phone-titan.png and 13-phone-hero.png, matrix/*/13-matrix-titan.png; docs/sigilbound/qa/evidence/49bd567/sheet-20x9-port-menus.jpg (before); branch fix/ui-plate-offset

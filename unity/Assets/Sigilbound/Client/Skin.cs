@@ -56,14 +56,21 @@ namespace Sigilbound.Client
 
         // The nine pieces' edges moved onto whole screen pixels. Edges between pieces at fractional pixels left a 1 px dark
         // seam where neither piece covered the pixel (stage 13 gate: a dark line through the Renown panels and cards).
+        // Never round-trip through GUIUtility.GUIToScreenPoint: inside a scroll view under the UI scale matrix it adds the
+        // clip offset unscaled, so GUI -> screen -> GUI moved every plate and frame up by clipY x (scale - 1) pixels and the
+        // labels fell off their buttons on every scrolling screen (stage 13 candidate, L180). ScreenToGUIPoint(0, 0) is
+        // the local position of the screen's corner; Core/PixelSnap does the rest, and never moves an edge more than half
+        // a pixel whatever that corner says.
         struct Edges { public float X0, X1, X2, X3, Y0, Y1, Y2, Y3; }
-        static float SnapX(float x) => GUIUtility.ScreenToGUIPoint(new Vector2(Mathf.Round(GUIUtility.GUIToScreenPoint(new Vector2(x, 0)).x), 0)).x;
-        static float SnapY(float y) => GUIUtility.ScreenToGUIPoint(new Vector2(0, Mathf.Round(GUIUtility.GUIToScreenPoint(new Vector2(0, y)).y))).y;
-        static Edges Snap(NineSlice n) => new Edges
+        static Edges Snap(NineSlice n)
         {
-            X0 = SnapX(n.X(0)), X1 = SnapX(n.X(1)), X2 = SnapX(n.X(2)), X3 = SnapX(n.X(3)),
-            Y0 = SnapY(n.Y(0)), Y1 = SnapY(n.Y(1)), Y2 = SnapY(n.Y(2)), Y3 = SnapY(n.Y(3)),
-        };
+            var o = GUIUtility.ScreenToGUIPoint(Vector2.zero); float sx = GUI.matrix.m00, sy = GUI.matrix.m11;
+            return new Edges
+            {
+                X0 = PixelSnap.Edge(n.X(0), o.x, sx), X1 = PixelSnap.Edge(n.X(1), o.x, sx), X2 = PixelSnap.Edge(n.X(2), o.x, sx), X3 = PixelSnap.Edge(n.X(3), o.x, sx),
+                Y0 = PixelSnap.Edge(n.Y(0), o.y, sy), Y1 = PixelSnap.Edge(n.Y(1), o.y, sy), Y2 = PixelSnap.Edge(n.Y(2), o.y, sy), Y3 = PixelSnap.Edge(n.Y(3), o.y, sy),
+            };
+        }
         static float EX(in Edges e, int i) => i == 0 ? e.X0 : i == 1 ? e.X1 : i == 2 ? e.X2 : e.X3;
         static float EY(in Edges e, int i) => i == 0 ? e.Y0 : i == 1 ? e.Y1 : i == 2 ? e.Y2 : e.Y3;
 

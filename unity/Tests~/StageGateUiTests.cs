@@ -13,6 +13,22 @@ static partial class RetentionTests
     {
         double W(string t, int px) => Accessibility.ApproxWidth(t, px, false);
 
+        // ---- 9-slice pixel snap (L180): an edge moves at most half a pixel, lands on a whole pixel, and a clip far down a
+        // scroll view at phone scale (origin -300 units, scale 2.77) never shifts it by a clip offset ----
+        {
+            bool ok = true; float worst = 0;
+            foreach (float scale in new[] { 1f, 1.2f, 1.8f, 1.85f, 2.4f, 2.77f, 3.5f })
+                foreach (float origin in new[] { 0f, -43.3f, -117.7f, -300.25f, 12.9f })
+                    for (float x = -20; x < 900; x += 7.37f)
+                    {
+                        float e = PixelSnap.Edge(x, origin, scale), px = (e - origin) * scale;
+                        worst = Math.Max(worst, Math.Abs(e - x) * scale);
+                        ok &= Math.Abs(px - Math.Round(px)) < 0.01f && Math.Abs(e - x) * scale <= 0.5001f && Math.Abs(PixelSnap.Edge(e, origin, scale) - e) * scale < 0.01f;
+                    }
+            ok &= PixelSnap.Edge(50f, float.NaN, 2f) == 50f && PixelSnap.Edge(50f, 0f, 0f) == 50f;
+            check(ok && worst <= 0.5001f, $"skin: 9-slice edges snap onto whole pixels and move at most half a pixel at every scale and clip (worst {worst:0.00} px; L180)");
+        }
+
         // ---- the top bar: Lv chip + 6 currencies at every shape (App.DrawTopBar: chips from x 8, the menu 48 + 6) ----
         check(TopBarFit.Compact(999) == "999" && TopBarFit.Compact(5000) == "5k" && TopBarFit.Compact(1234) == "1.2k" && TopBarFit.Compact(9999) == "9.9k"
               && TopBarFit.Compact(12345) == "12k" && TopBarFit.Compact(999_999) == "999k" && TopBarFit.Compact(1_234_567) == "1.2M" && TopBarFit.Compact(98_765_432) == "98M",
@@ -95,6 +111,8 @@ static partial class RetentionTests
         check(cal.Contains("Skin.FrameReach(want)") && cal.Contains("Ui.Bar(bar, need > 0 ? have / (float)need : 0, Palette.Gold, Palette.Hex(") && cal.Contains("Ui.Round(mid, new Color(Palette.Well.r, Palette.Well.g, Palette.Well.b, Ui.HudBacking)"),
             "renown: panels keep their painted corners on screen and text inside the gold edge; the bar has an empty track; \"A reward every 5 levels\" has a backing plate");
         check(skin.Contains("var e = Snap(n);") && skin.Split("var e = Snap(n);").Length == 3, "skin: both 9-slice painters put the pieces' edges on whole pixels (no dark seam between pieces)");
+        check(!skin.Contains("GUIUtility.GUIToScreenPoint(") && skin.Contains("PixelSnap.Edge("),
+            "skin: the pixel snap never round-trips through GUIToScreenPoint (inside a scroll view it moved every plate and frame off its label by clipY x (scale - 1); L180)");
         check(home.Contains("Mathf.Clamp(cardW - 2 * 66, 90, 220)") && home.Contains("new Rect(hr.xMax - 32, hr.center.y - 8, 16, 16)") && home.Contains("FirstFit(tw, 16, $\"Login Calendar · Day {day}\""),
             "home: the Quests ribbon leaves 66 units for the arrow at each end; the login card picks the longest title and line that fit");
         check(shots.Contains("RetentionStates(\"\")") && shots.Contains("RetentionStates(\"phone-\")") && shots.Contains("\"quests-weekly\"") && shots.Contains("\"quests-monthly\"")
