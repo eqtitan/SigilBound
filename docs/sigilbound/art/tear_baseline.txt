@@ -16,21 +16,15 @@
 # Accepted as shipped after looking at the frames; the studs are on the model-fix backlog (stage 9 sweep).
 # hollis: first real-build measure 2026-12-02 (stage 7 candidate run 46825863698): Sword_Attack-2's lunge stretch reads higher
 # in the game than offline (Bastian and Ronan show the same frame); nothing torn or loose; frames looked at (Ronan's twin frame).
-# nettle: re-rigged 2026-12-03 (aaa/nettle-rerig; was KNOWN TORN: arms in slivers in Sword_Attack, game loose 188). First real build
-# run 47250843820 (frames looked at: Sword_Attack, Run and Death01 front and back - arms whole, blades in hand; small slivers stay at the
-# hands from behind): game area 7042 sunk 28, offline --prepared area 7042 sunk 38. Line by the header rule: area 7042, sunk 38 (the
-# larger), loose/still/float/holes from --prepared. Holes rose 3017 -> 3341 cm: fan caps over the T-pose tear, looked at, no gaps visible.
+# nettle: KNOWN TORN, must fix (re-rig or remodel): his arms tear into slivers in Sword_Attack (back Sword_Attack-3 in #44's run
+# 46586391087). Game loose spikes to 188 on that frame; #44 lowered the offline loose 80->72 and float 158->0, so this stage made
+# him no worse. Line records him as he ships; on the owner's must-fix list 2026-12-02.
 # ronan: first real-build measure 2026-12-02 (stage 8 candidate run 46825867468): Sword_Attack-2 lunge stretch, barrel and cask
 # in place; frame looked at (front Sword_Attack-2).
 # brega, barley, odo: remodelled 2026-12-03 (aaa/remodels-4, separate-parts builds). First real build run 47257375069 (frames
 # looked at: strikes and Death01 front and back): brega and barley as offline (area/sunk the larger: barley sunk 57 from the game, it lies
 # a little deeper than the old fleece blob); odo was then re-rigged for his capelet (offline --prepared lines here,
 # re-measured in the proof build). The old lines recorded the torn shells (brega 5902, barley 23881, odo 12411 cm2).
-# holt: remodelled 2026-12-04 (aaa/holt-mantle): the body generated without his fur mantle, the mantle its own mesh rigid on spine_03
-# (the fused pelt tore into shards in Sword_Attack: 3024 in run 47268870062). Offline lines (source and --prepared, the larger);
-# the rest of the area is his back skin in the overhead swing, no shards in any frame looked at. Proof build run 47364382958: 2227
-# in game, shards gone, one skin strip from the left flank to the raised arm in Sword_Attack 1-2: the armpit weights smoothed
-# across the arm seam (weight_smooth.json), offline 2282 -> 1153 (prepared 1138). Re-measured in the next proof build.
 # rook, bastian, augustin, ulfgar, solenne, ysabeau: must-fixes and rarity-band trims 2026-12-03 (aaa/small-fixes-7). Real build run
 # 47261165215 (frames looked at: Solenne's new Ult_Uppercut strike, Augustin and Odo Death01, Bastian back Sword_Attack, Rook): lines by
 # the header rule (area and sunk the larger of game and --prepared). Augustin's first game measure: his cape springs add area (4076 vs 2910
@@ -112,7 +106,7 @@ hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=126 loose=0 still=0 sunk=25 float=40 holes=9470
 hobb area=312 loose=0 still=49 sunk=12 float=0 holes=4577
 hollis area=1029 loose=0 still=44 sunk=13 float=44 holes=7247
-holt area=1153 loose=0 still=0 sunk=55 float=0 holes=974
+holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
 ignis area=3185 loose=0 still=0 sunk=18 float=0 holes=6344
 ilsabet area=123 loose=0 still=38 sunk=25 float=294 holes=4393
 imogen area=348 loose=0 still=0 sunk=23 float=25 holes=8492
@@ -150,7 +144,7 @@ morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
 mungo area=614 loose=0 still=56 sunk=15 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
-nettle area=7042 loose=0 still=0 sunk=38 float=24 holes=3341
+nettle area=7292 loose=188 still=0 sunk=79 float=158 holes=3017
 neve area=16161 loose=0 still=0 sunk=17 float=187 holes=885
 nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
 nyssa area=1775 loose=0 still=0 sunk=50 float=43 holes=955
