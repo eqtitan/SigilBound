@@ -78,6 +78,23 @@ for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: 
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
 FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };
 
+// Trunk recentring (PLAN step 159, BASE_BODY_PLAN section 9, L166/L167; 2026-12-04). i3d_rig placed the spine from the
+// front view only, so on these heroes the pelvis/spine/neck joints sit on or in front of the chest and every bend pivots
+// about the skin. New depths: the middle of the first solid stretch (6 cm or thicker) a ray along z meets through each
+// joint, median of 15 rays (scratchpad rc/ray.py), checked on side sheets; joints the rays missed are interpolated by
+// height or taken from loop cross-sections (Wystan's open coat). Only z changes; every other joint stays where it is
+// (pinOthers), weights, islands and the mesh are untouched. Run as  node i3d_refit.mjs recentre:HERO IN OUT.
+const T = (o) => ({ keepWeights: true, minIsland: 1, pinOthers: true, joints: Object.fromEntries(Object.entries(o).map(([k, z]) => [k, { z }])) });
+export const RECENTRE = {
+  // shipped (matched sheets: clearly less torn skin in Sword_Attack, Jog, Punch_Cross; tear_check torn area -41% / -36%)
+  benedict: T({ pelvis: -0.105, spine_01: -0.11, spine_02: -0.10, spine_03: -0.11, neck_01: -0.09, Head: -0.087 }),   // pilot 1's depths
+  brega: T({ spine_01: -0.104, spine_02: -0.055, spine_03: -0.074 }),
+  // tried 2026-12-04, not shipped (no visible gain on matched sheets; numbers in BASE_BODY_PLAN section 9):
+  // aurex { pelvis -0.018, spine_01..03 -0.013/-0.007/-0.001 }, neve { spine_03 -0.081 }, odo { pelvis -0.04, spine_01 0.018,
+  // spine_02 0.012, spine_03 -0.096, neck_01 -0.205 }, wystan { trunk 0.02, Head -0.01 }, poppy { pelvis/spine_01 0.012,
+  // spine_03 0.038 }; worse: talvo { neck_01 0.021 }, corran { neck_01 0.003 }; no change: nell { spine_03 0 }.
+};
+
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
   "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"];
 const NEXT = { pelvis: "spine_01", spine_01: "spine_02", spine_02: "spine_03", spine_03: "neck_01", neck_01: "Head",
@@ -107,7 +124,7 @@ function segDist(p, a, b) {
 }
 
 export async function refit(hero, inPath, outPath, log = console.log) {
-  const F = FITS[hero]; if (!F) throw new Error("no fit for " + hero);
+  const F = hero.startsWith("recentre:") ? RECENTRE[hero.slice(9)] : FITS[hero]; if (!F) throw new Error("no fit for " + hero);
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
   const doc = await io.read(inPath);
   const root = doc.getRoot();
@@ -162,7 +179,7 @@ export async function refit(hero, inPath, outPath, log = console.log) {
   for (const i of order) {
     const name = jn[i]; const spec = F.joints[name];
     const p = parentOf.get(joints[i]); const pi = p ? jix[p.getName()] : undefined;
-    let d = pi !== undefined ? delta[pi].slice() : [0, 0, 0];
+    let d = pi !== undefined && !F.pinOthers ? delta[pi].slice() : [0, 0, 0];   // pinOthers: unlisted joints stay put
     if (spec) { const w = tpos(world0[i]); d = [spec.x !== undefined ? spec.x - w[0] : d[0], spec.y !== undefined ? spec.y - w[1] : d[1], spec.z !== undefined ? spec.z - w[2] : d[2]]; }
     delta[i] = d; worldNew[i][12] += d[0]; worldNew[i][13] += d[1]; worldNew[i][14] += d[2];
   }

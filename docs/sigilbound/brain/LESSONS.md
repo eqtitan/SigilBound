@@ -1801,3 +1801,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: StageGateUiTests simulates groups and scroll views at scale 2.25 (also with a mis-scaled offset) and requires under 1 px movement; never round-trip through ScreenToGUIPoint for drawing. A change to a shared painter (Skin, Ui) is reviewed on every screen against the previous candidate, not only on the screen it was made for.
 - Related: L176, L172, L028, L004, L148
 - Evidence: scratchpad gates/stage13-art-r2.md and gates/s13r2/ev; unity/Assets/Sigilbound/Core/PixelSnap.cs; unity/Assets/Sigilbound/Client/Skin.cs; unity/Tests~/StageGateUiTests.cs
+
+## L179 - Image-to-3D spines sit in front of the body; recentring helps blocky rigs, not blended ones
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: the group audit (L167) found 12 image-to-3D heroes with a pelvis, spine or neck joint on or in front of the chest; side sheets showed Aurex's, Brega's and Odo's trunk joints floating 15-30 cm in front of the body, Wystan's whole chain on his front surface. Every bend pivots about the skin.
+- Cause: i3d_rig places the trunk landmarks from the front view; their depth is guessed, and on a deep body (armour, belly, coat) it lands on the front surface. rig_audit checks only the mid-line in x.
+- Fix: `i3d_refit.mjs recentre:HERO` (RECENTRE table, new `pinOthers`: unlisted joints stay put) moves only the trunk joints' depth to the middle of the first solid stretch rays along z meet (scratchpad rc/ray.py; median of 15 rays, 6 cm minimum thickness skips capes and beards). Shipped on Benedict and Brega (torn area -41% / -36%); no visible gain on six soft heroes, worse on two neck-only moves (Talvo, Corran), so not shipped there. Body colliders re-measured (physics_classify) and tear_baseline lowered for both.
+- Prevention: measure joint depth (i3d_group_audit gap column) for every new image-to-3D hero; recentre before any weight work on a hard-surface hero; on blended (soft) rigs expect little and judge on matched frames. Rays fail on open shells (Lune's robe, Wystan's coat): fall back to loop sections and look. Re-measure body colliders after moving trunk joints (their radii are measured from the joints).
+- Related: L166, L167, L065, L008, L039
+- Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 10; i3d_refit.mjs RECENTRE; tear_baseline.txt benedict/brega lines

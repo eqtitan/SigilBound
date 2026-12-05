@@ -10,7 +10,7 @@ For every heroes_hd/*_HD.glb carrying the rest_fit marker (the image-to-3D route
             centre: capes, shells and backpacks pull it backwards (L167).
   pieces    loose islands (welded at 0.1 mm) and the share of triangles outside the biggest one.
   sharp     mean of each vertex's largest weight, and the share of vertices on one bone (> 0.98): high = blocky rig.
-Usage: python3 i3d_group_audit.py [id,id,...] [--json OUT]
+Usage: python3 i3d_group_audit.py [id,id,...] [--json OUT]     (SB_HD=DIR reads another folder, e.g. a refit's output)
 """
 import json, os, sys
 import numpy as np
@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as g
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HD = os.path.join(HERE, "..", "models", "heroes_hd")
+HD = os.environ.get("SB_HD") or os.path.join(HERE, "..", "models", "heroes_hd")
 ANIMS = os.path.join(HERE, "..", "models", "ubc_anims.glb")
 CLIPS = ["Sword_Idle", "Jog_Fwd_Loop", "Sword_Attack", "Spell_Simple_Shoot", "Hit_Chest", "Death01", "Ult_Whirlwind"]
 

@@ -944,5 +944,8 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     10 hard-surface, 30 soft; source-mesh problems confirmed on Perpetua (right arm missing) and Benedict, suspected on
     Hartwin, Brega, Obrecht and Corran. 12 heroes have a spine or neck joint on or in front of the chest (worst: Aurex,
     Brega, Neve, Wystan). Wystan is the worst overall (his coat follows his arm bones).
+  - [x] Step 1, trunk joints recentred (owner pick 2026-12-04; BASE_BODY_PLAN section 10, L179): shipped on Benedict and
+    Brega (tear_check torn area -41% and -36%, clearly less torn on matched frames); tried and not shipped on Odo, Neve, Wystan,
+    Poppy, Aurex, Talvo, Corran and Nell (no visible gain: their tears come from weights).
   - [ ] Next, owner's pick from section 9's order: recentre and clean up the 12; a soft pilot on Wystan; a hard-surface
     pilot on Obrecht; regeneration prices for Perpetua and Benedict (paid; ask first).
