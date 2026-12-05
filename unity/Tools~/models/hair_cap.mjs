@@ -68,7 +68,7 @@ for (let t = 0; t < nt; t++) {
   // every triangle that reaches above the line (the part below it gets no offset: same texels, same place, unseen)
   const front = c[2] > (Math.abs(c[0]) > (cfg.sideX ?? 9) ? (cfg.sideZ ?? cfg.maxZ) : cfg.maxZ);   // temples at the sides, never the forehead
   if (front || c[1] > cfg.top || !v.some((i) => P[3 * i + 1] >= lineY(P[3 * i + 2]))) continue;
-  if (v.some((i) => nearEar(pos(i), 0.01))) continue;   // never over the ear: a big scalp triangle running under it would lift over it
+  if (v.some((i) => nearEar(pos(i), cfg.earSkip ?? 0.01))) continue;   // never over the ear: a big scalp triangle running under it would lift over it (a 4 mm layer cannot: earSkip 0.002 keeps the hair hugging the ear)
   sel.push(v);
 }
 const map = new Map();
