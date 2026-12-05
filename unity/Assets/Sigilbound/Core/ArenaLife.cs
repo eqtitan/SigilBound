@@ -30,6 +30,8 @@ namespace Sigilbound.Core
         public static readonly int[] PlantCap = { 40, 100, 150, 150 };
         public static readonly int[] PlantTris = { 4000, 8000, 12000, 12000 };
         public static readonly int[] CritterCap = { 0, 6, 10, 12 };
+        // Drawn larger than life so they read from the battle camera on a phone (reviewer, build 47508590953).
+        public static float SizeOf(CritterKind k) => k == CritterKind.Butterfly ? 2.5f : k == CritterKind.Gull || k == CritterKind.Hawk ? 1.8f : 2f;
 
         static readonly Dictionary<string, LifeSpec> Specs = new Dictionary<string, LifeSpec>
         {
@@ -47,13 +49,13 @@ namespace Sigilbound.Core
             },
             ["ember groves"] = new LifeSpec
             {
-                Props = new[] { ("log_charred", 2), ("stump_charred", 2), ("ember_rock", 3), ("dead1", 1) },
+                Props = new[] { ("log_charred", 2), ("stump_charred", 2), ("rock2", 2), ("rock3", 1), ("dead1", 1) },   // no ember_rock: it read as a cheap placeholder (reviewer)
                 Plants = new[] { ("ash_grass", 3), ("tuft2", 2) },
                 Critters = new[] { (CritterKind.Salamander, 3), (CritterKind.Hawk, 1) },
             },
             ["storm coast"] = new LifeSpec
             {
-                Props = new[] { ("driftwood", 2), ("kelp_heap", 3), ("wreck_rib", 2), ("rock1", 2) },
+                Props = new[] { ("driftwood", 2), ("kelp_heap", 3), ("rock1", 2), ("rock3", 1) },   // no lone wreck ribs: one read as a stray black arc (reviewer)
                 Plants = new[] { ("sea_grass", 4), ("tuft0", 1) },
                 Critters = new[] { (CritterKind.Gull, 5), (CritterKind.Crab, 2) },
             },
@@ -90,7 +92,7 @@ namespace Sigilbound.Core
             },
             ["burning ruins"] = new LifeSpec
             {
-                Props = new[] { ("rubble", 3), ("column1", 1), ("ember_rock", 2), ("debris0", 1), ("debris1", 1) },
+                Props = new[] { ("rubble", 3), ("column1", 1), ("rock2", 2), ("debris0", 1), ("debris1", 1) },
                 Plants = new[] { ("tuft2", 3), ("ash_grass", 1) },
                 Critters = new[] { (CritterKind.Salamander, 2), (CritterKind.Hawk, 1) },
             },
@@ -178,7 +180,7 @@ namespace Sigilbound.Core
                         double x, z, y, range;
                         if (kind == CritterKind.Gull || kind == CritterKind.Hawk)
                         {
-                            x = rng.Pick(-1, 1) * rng.Range(6.5, 12); z = rng.Range(6, 14); y = rng.Range(3.4, 5.2); range = rng.Range(2.0, 3.2);
+                            x = rng.Pick(-1, 1) * rng.Range(7.0, 11); z = rng.Range(5.5, 10); y = rng.Range(2.8, 4.0); range = rng.Range(1.6, 2.6);   // low and near enough to be in frame
                             if (Math.Abs(x) - range < 5.5) continue;   // the circle stays over the side, clear of the heroes' bars
                         }
                         else if (kind == CritterKind.Butterfly)
@@ -189,13 +191,21 @@ namespace Sigilbound.Core
                         }
                         else
                         {
-                            (x, z) = At(rng.Range(-50, 230), rng.Range(1.1, 1.45)); range = 0.45;
-                            if (!Free(L, x, z, 0.5)) continue;
+                            (x, z) = At(rng.Range(-50, 230), rng.Range(1.15, 1.3)); range = 0.6;   // just past the lane; the plants round it are cleared below (in the fringe they were hidden)
+                            if (!Free(L, x, z, range)) continue;
                             y = L.Height((float)x, (float)z);
                         }
                         L.Critters.Add(new CritterSpot { Kind = kind, X = (float)x, Y = (float)y, Z = (float)z, Range = (float)range, Phase = (float)rng.Range(0, 100) });
                         break;
                     }
+            // a clearing round each ground creature, so the plant fringe does not hide it
+            foreach (var k in L.Critters)
+            {
+                if (k.Kind == CritterKind.Gull || k.Kind == CritterKind.Hawk || k.Kind == CritterKind.Butterfly) continue;
+                double rr = k.Range + 0.2;
+                L.Plants.RemoveAll(p => (p.X - k.X) * (p.X - k.X) + (p.Z - k.Z) * (p.Z - k.Z) < rr * rr);
+            }
+            L.PlantTris = 0; foreach (var p in L.Plants) L.PlantTris += SceneMeshes.Box(p.Mesh).Tris;
         }
 
         // The Titan's crater (owner, #118 "Build + Titan crater"): basalt boulders along the inner foot of the walls and steam
@@ -203,8 +213,8 @@ namespace Sigilbound.Core
         // camera's side, inside the walls.
         public static readonly (double deg, double r, float scale, string mesh)[] CalderaBoulders =
         {
-            (12, 13.0, 1.7f, "rock3"), (32, 14.2, 2.1f, "rock0"), (58, 14.6, 1.5f, "ember_rock"), (122, 14.6, 1.8f, "rock2"),
-            (148, 14.0, 2.2f, "rock1"), (168, 13.0, 1.6f, "ember_rock"), (80, 15.2, 1.3f, "rock0"), (100, 15.3, 1.4f, "rock3"),
+            (12, 13.0, 1.7f, "rock3"), (32, 14.2, 2.1f, "rock0"), (58, 14.6, 1.5f, "rock1"), (122, 14.6, 1.8f, "rock2"),
+            (148, 14.0, 2.2f, "rock1"), (168, 13.0, 1.6f, "rock2"), (80, 15.2, 1.3f, "rock0"), (100, 15.3, 1.4f, "rock3"),
         };
         public static readonly (double deg, double r)[] CalderaVents = { (22, 11.5), (66, 13.2), (114, 13.0), (158, 11.4), (90, 12.0) };
         public static (double x, double z) CalderaAt(double deg, double r) { double t = deg * Math.PI / 180; return (Math.Cos(t) * r, FloorPaint.CalderaZ + Math.Sin(t) * r); }

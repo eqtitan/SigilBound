@@ -179,6 +179,10 @@ namespace Sigilbound.Client
                     break;
                 }
             }
+            // Readable at phone size (reviewer, build 47508590953: at life size the creatures were a few pixels and none could be found)
+            float size = ArenaLife.SizeOf(s.Kind);
+            if (s.Kind != CritterKind.Salamander) go.transform.localScale = Vector3.one * size;
+            else foreach (var p in c.Parts) p.localScale *= size;
             Animate(c, 0);
             return c;
         }
@@ -231,8 +235,8 @@ namespace Sigilbound.Client
                 {
                     for (int i = 0; i < c.Parts.Length; i++)
                     {
-                        float a = t * 0.35f / Mathf.Max(0.2f, s.Range) + ph - i * 0.16f;
-                        var p = centre + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (s.Range + 0.03f * Mathf.Sin(t * 6f - i * 1.1f)) + Vector3.up * 0.03f;
+                        float a = t * 0.35f / Mathf.Max(0.2f, s.Range) + ph - i * 0.3f;   // the segments spaced for the larger body
+                        var p = centre + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (s.Range + 0.06f * Mathf.Sin(t * 6f - i * 1.1f)) + Vector3.up * 0.07f;
                         c.Parts[i].localPosition = p;
                     }
                     c.T.localPosition = centre;
