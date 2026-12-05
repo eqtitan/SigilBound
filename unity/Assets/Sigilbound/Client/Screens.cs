@@ -497,14 +497,20 @@ namespace Sigilbound.Client
                 int ti = G.S.team.IndexOf(h.uid);
                 // Team tag above the power on the right; the right column is as wide as its text needs and the name takes
                 // the rest, shrinking then "…" (step 138: "Morwenna Abyss-(" ran into "In team #2"; UI_LAYOUT.md rule 5).
-                string team = ti >= 0 ? $"In team #{ti + 1}" : null, pw = Ui.Fmt(G.Power(h)); // "Team 1-3" are the presets (UX review #14)
-                float rw = Mathf.Max(team != null ? Ui.Label(12, null, FontStyle.Bold).CalcSize(new GUIContent(team)).x : 0, Ui.Label(13, null, FontStyle.Bold).CalcSize(new GUIContent(pw)).x) + 2;
+                // In the team: a small gold "#2" chip with the team shield instead of the words "In team #2", so the name and its
+                // line keep the width (UI batch 2: the row cut its name, line and tag at every shape; A6, O7).
+                string team = ti >= 0 ? $"#{ti + 1}" : null, pw = Ui.Fmt(G.Power(h)); // "Team 1-3" are the presets (UX review #14)
+                float chipW = team != null ? Ui.TeamChipW : 0;
+                float rw = Mathf.Max(chipW, Ui.Label(13, null, FontStyle.Bold).CalcSize(new GUIContent(pw)).x) + 2;
                 var tt = UiLayout.TitleAndTag(Ui.ToBox(new Rect(r.x + tx, r.y, r.width - tx - 10, r.height)), rw);
                 var right = Ui.ToRect(tt.Tag); var name = Ui.ToRect(tt.Title);
-                if (team != null) Ui.Text(new Rect(right.x, r.y + 6, right.width, 20), team, 12, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
+                if (team != null) Ui.TeamChip(new Rect(right.xMax - chipW, r.y + 7, chipW, 18), team);
                 Ui.Text(new Rect(right.x, ti >= 0 ? r.y + 26 : r.y, right.width, ti >= 0 ? 22 : 54), pw, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
                 Ui.Text(new Rect(name.x, r.y + 4, name.width, 24), HeroLine(h), 14, Palette.Text, FontStyle.Bold);
-                Ui.Text(new Rect(name.x, r.y + 28, name.width, 20), $"Lv {h.level} · {Tag(t)}", 12, Palette.Dim);
+                // The rarity word goes first when the line is too long: the letter tab and the rim already show it.
+                string full = $"Lv {h.level} · {t.Rarity} · {t.Element} · {RoleName(t.Role)}";
+                Ui.Text(new Rect(name.x, r.y + 28, name.width, 20), Ui.MeasureText(full, 12) <= name.width ? $"Lv {h.level} · {Tag(t)}"
+                    : $"Lv {h.level} · {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))} · {RoleName(t.Role)}", 12, Palette.Dim);
                 if (Ui.Button(r, "", Ui.Kind.Ghost)) { _heroUid = h.uid; Go(ScreenId.Hero); }
             }
             Scroller.End();
