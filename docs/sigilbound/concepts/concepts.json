@@ -4039,6 +4039,7 @@
    "min_len": 0.1,
    "crease": 62,
    "skip_midline": 0.03,
+   "min_extent": 0.1,
    "out": 0.001
   },
   "emblems": {
@@ -4048,6 +4049,7 @@
     "acc"
    ],
    "bosses": true,
+   "boss_scale": 1.1,
    "chest_star": {
     "at": 0.2,
     "up": 0.075,

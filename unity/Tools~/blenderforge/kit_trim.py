@@ -167,6 +167,7 @@ def plate_trim(c, arm, U):
             pts = [mw @ v.co for v in path]
             if skip is not None and max(p.z for p in pts) < skip: continue
             if spec.get("skip_midline") and max(abs(p.x) for p in pts) < spec["skip_midline"]: continue   # a centre ridge read as a cross
+            if spec.get("min_extent") and max(max(q[i] for q in pts) - min(q[i] for q in pts) for i in range(3)) < spec["min_extent"]: continue   # knobs, tabs, straps: their rim poked out beside the medallion caps (review 4)
             if spec.get("mode", "crease") == "crease":
                 # the band lies FLAT on the plate's outer face, just inside the edge (an inlaid border, as in the portrait),
                 # not across the crease (a ribbon across a 90 degree edge stood off the plate like a fin)
@@ -261,8 +262,9 @@ def emblems(c, arm, U):
             if best is None or d < best[0]: best = (d, W[i])
         return (best[1] if best and best[1] else None) or {"spine_03": 1.0}
     if spec.get("bosses"):
-        n = 0
+        n = 0; knobs = []
         for o, (kd, W, P_) in zip(plates, kds):
+            kill = []
             bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
             for isl in _islands(bm):
                 pts = [o.matrix_world @ v.co for v in isl]
@@ -270,16 +272,32 @@ def emblems(c, arm, U):
                 d = hi - lo; s = sorted(d)
                 if os.environ.get("SB_EMBLEM_DEBUG"): print("[emblem] island", o.get("sb_slot"), len(isl), [round(x, 3) for x in d], [round(x, 3) for x in (lo + hi) / 2])
                 if not (0.04 < s[2] < 0.1 and s[1] > 0.8 * s[2] and s[0] < 0.6 * s[2]): continue   # a round boss disc
-                k = min(range(3), key=lambda i: d[i]); cen = (lo + hi) / 2; R = s[2] / 2
+                k = min(range(3), key=lambda i: d[i]); cen = (lo + hi) / 2; R = s[2] / 2; knobs.append(((lo + hi) / 2, R))
                 if k != 1: continue   # side knobs under the armpit would meet the arm: front and back medallions only
                 out = Vector((0, 0, 0)); out[k] = 1.0 if cen[k] > (0.02 if k == 1 else 0.0) else -1.0
+                if out.y < 0: kill.append(pts)   # the front knob (and the peg on it) goes: the medallion replaces it (review 4)
                 cen = cen + out * (d[k] / 2 - R * 0.72 + 0.009)   # the cap/ring below sit R*0.72 out from here; 9 mm clears the strap tab crossing the knob
                 M = G.frame(out)
-                cap = G.lathe([(0.0, R * 0.4), (R * 0.5, R * 0.35), (R * 0.84, R * 0.19), (R * 0.98, R * 0.02), (R * 0.98, -R * 0.25), (0.0, -R * 0.25)], gold, center=cen + out * R * 0.78, segs=14, M=M)
-                ring = G.lathe([(R * 0.98, -R * 0.08), (R * 1.12, 0.0), (R * 1.12, R * 0.1), (R * 0.98, R * 0.12)], gold, center=cen + out * R * 0.72, segs=14, M=M)
+                Rm = R * spec.get("boss_scale", 1.0)   # bigger than the knob: covers the peg beside it (review 4) and nearer the portrait
+                cap = G.lathe([(0.0, Rm * 0.4), (Rm * 0.5, Rm * 0.35), (Rm * 0.84, Rm * 0.19), (Rm * 0.98, Rm * 0.02), (Rm * 0.98, -R * 0.25), (0.0, -R * 0.25)], gold, center=cen + out * R * 0.78, segs=14, M=M)
+                ring = G.lathe([(Rm * 0.98, -R * 0.08), (Rm * 1.12, 0.0), (Rm * 1.12, R * 0.1), (Rm * 0.98, R * 0.12)], gold, center=cen + out * R * 0.72, segs=14, M=M)
                 b = G.join([cap, ring], "Kit_Emblem"); U.bind(b, arm, weights); _keep(b); b["sb_piece"] = "emblem:boss"; made.append(b); n += 1   # no petals: decimation crumpled them (review 2)
             bm.free()
-        print(f"[emblem] {c['id']}: {n} gold bosses")
+            if kill:
+                kp = [p for ps in kill for p in ps]; kk = KDTree(len(kp))
+                for i, p in enumerate(kp): kk.insert(p, i)
+                kk.balance()
+                b2 = bmesh.new(); b2.from_mesh(o.data)
+                dead = [v for v in b2.verts if kk.find(o.matrix_world @ v.co)[2] < 0.0006]
+                bmesh.ops.delete(b2, geom=dead, context="VERTS"); b2.to_mesh(o.data); b2.free(); o.data.update()
+                print(f"[emblem] {o.name}: {len(dead)} knob vertices replaced by medallions")
+        # trim on the knob's strap and rim peeked out beside the medallion as a beak and a dangling tab (review 4): clear it
+        cut = 0
+        for t in [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.startswith("Kit_Trim")]:
+            bm = bmesh.new(); bm.from_mesh(t.data)
+            dead = [v for v in bm.verts if any((t.matrix_world @ v.co - kc).length < kr * 1.9 for kc, kr in knobs if kc.y < 0.02)]
+            cut += len(dead); bmesh.ops.delete(bm, geom=dead, context="VERTS"); bm.to_mesh(t.data); bm.free()
+        print(f"[emblem] {c['id']}: {n} gold bosses, {cut} trim vertices cleared round the front ones")
     if spec.get("chest_star"):
         st = spec["chest_star"]
         bvh = U.body_bvh()
