@@ -118,7 +118,14 @@ namespace Sigilbound.Client
             {
                 var step = Hunts.Track[i]; var r = Ui.ToRect(L.Track[i]);
                 bool earned = s != null && s.track.Contains(step.Points);
-                var inner = PaintedRow(r, earned ? Palette.CardAlt : Palette.Card);
+                if (!earned)
+                {
+                    // The shared locked row (Ui.LockedCard; UI art director): the reward and what unlocks it, in words.
+                    string why = phase == HuntPhase.Trail ? $"{TrackText(step, t)} · {NumText.Full(step.Points - pts)} more points" : $"{TrackText(step, t)} · opens with the Trail";
+                    if (Ui.LockedCard(r, $"{NumText.Full(step.Points)} points", why, phase == HuntPhase.Trail ? Mathf.Clamp01(pts / (float)step.Points) : -1)) Toast(why);
+                    continue;
+                }
+                var inner = PaintedRow(r, Palette.CardAlt);
                 var (pb, rb, sb) = HuntLayout.TrackRow(Ui.ToBox(inner));
                 Ui.Text(Ui.ToRect(pb), NumText.Full(step.Points), 13, Palette.Text, FontStyle.Bold);
                 Ui.Text(Ui.ToRect(rb), TrackText(step, t), 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft, true);

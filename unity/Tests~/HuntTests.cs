@@ -161,6 +161,7 @@ static class HuntTests
             float hookW = bIn.W - bIn.H * 0.75f - 10;
             bool text = W(longest, 12) <= tb.W * 2 && oIn.H >= 30 && tIn.H >= 30 && W("40/40 today", 12) <= cb.W && W("3,000", 13) <= pb.W && W("Earned", 12) + 18 <= sb.W
                         && W("20,000 gold, 5 Worn Shards", 12) <= rb.W * 2 && W("Day 7", 12) <= mIn.W && W("Done", 12) + 16 <= mIn.W && W("20k", 12) + 16 <= mIn.W
+                        && W("2,400 points", 15) <= L.Track[0].W - 34 - 22 && W("60,000 gold, 2 Hunt Tomes · 2,400 more points", 12) <= L.Track[0].W - 34 - 22 // Ui.LockedCard's title and reason lines
                         && W(Hunts.Hook("Zephyrine"), 12) <= hookW * 3 && bIn.H - 42 >= 3 * 15 && W("Legendary · Shadow · Support", 12) <= hookW;
             if (overlap || !inside || !sizes || !text) { badLayout++; firstBad ??= $"{sh.Name}: overlap={overlap} inside={inside} sizes={sizes} text={text}"; }
         }
