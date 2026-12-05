@@ -1650,3 +1650,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - Three heroes split out of two stale re-rig PRs: only one change survived its real build
+- Status: solved
+- Systems: character-td, hero-models, ci
+- Symptom: owner 2026-12-05: from #80 and #82 ship only Lune, Wenna and Holt (the other four heroes are rebuilt by the remodel wave). Cherry-picking the two commits onto main conflicted in nine files, Wenna's re-rig measured area 5058 against main's 2426 offline, and in the real build (47511125108) the independent review failed Wenna (club in hand, but a cluster of dark shards from the front and pieces above her head in Sword_Attack-2/3) and passed Lune only as an interim model (cloak holes, loose bits under the arm, the staff dragging in Walk/Run/ult).
+- Cause: both PRs were three days old, stacked on other batches, and each commit mixed four heroes; their re-rigs had been judged on the one fault they fixed (prop in hand, lying on the floor), not on every frame against the production-ready rule, and a remake of both heroes (remodel R1b) was already under way.
+- Fix: the pieces were picked by hand onto a branch off main and built once with clip_heroes; after the review only Holt's ground clamp (he lies on the floor instead of under it) ships in #167. Wenna stays on main's model and Lune waits for R1b; her reviewer notes went to the remodel programme.
+- Prevention: one hero per commit in model batches so a batch can be split later; before reviving an old model PR, check whether a remodel branch already replaces the hero; a re-rig that fixes one fault and raises the tear number is not promised until its real frames are reviewed; the landmark file keeps a re-rig as a second BATCH[hero] entry, so diff the whole file, not the first entry.
+- Related: L008, L120
+- Evidence: fix/rerigs-lune-wenna-holt (PR #167); docs/sigilbound/qa/evidence/rerigs-lune-wenna-holt/holt_floor_real_build_47511125108.jpg; run 47511125108
