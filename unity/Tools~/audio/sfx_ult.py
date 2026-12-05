@@ -44,7 +44,7 @@ def boom(f0=70, f1=38, tau=0.55, at=HIT, seed=0):
     k = t >= at; tt = np.maximum(t - at, 0)
     f = f1 + (f0 - f1) * np.exp(-tt / 0.08)
     # phase counted from the onset and a 1 ms attack: counted from t = 0 the sine entered mid-cycle at the bloom, a click
-    # (owner chose "fix the clicks", 2026-12-05; L167)
+    # (owner chose "fix the clicks", 2026-12-05; L175)
     s = np.sin(2 * np.pi * np.cumsum(f * k) / SR) * np.exp(-tt / tau) * k * np.minimum(1, tt / 0.001)
     thump = lp(noise(seed), 300) * np.exp(-tt / 0.06) * k * np.minimum(1, tt / 0.001) * 0.6
     return s + thump
@@ -79,7 +79,7 @@ def tide():
     for at in r.uniform(0.35, 1.8, 45):
         i = int(at * SR); m = int(r.uniform(0.012, 0.03) * SR); m = min(m, n - i); tt = np.arange(m) / SR
         f = r.uniform(280, 850) * (1 + 6 * tt)
-        fade = np.minimum(1, (m - np.arange(m)) / (0.003 * SR))   # each bubble ends on a 3 ms fade, not a cut (L167)
+        fade = np.minimum(1, (m - np.arange(m)) / (0.003 * SR))   # each bubble ends on a 3 ms fade, not a cut (L175)
         bub[i:i + m] += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.008) * r.uniform(0.2, 0.6) * fade
     splash = bp(noise(13), 500, 4000) * np.where(t >= HIT, np.exp(-(t - HIT) / 0.18), 0) * 0.6
     bed = (np.sin(2 * np.pi * 82.4 * t) + 0.6 * np.sin(2 * np.pi * 123.5 * t * 1.002)) * env([(0, 0), (HIT, 0.35), (DUR, 0)]) * 0.5

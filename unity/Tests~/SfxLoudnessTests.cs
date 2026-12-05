@@ -111,7 +111,8 @@ static class SfxLoudnessTests
                 $"sfx mix: the listening-clip renderer uses the game's hit, armour, crit and ultimate gains ({cs} / {pyv})");
         }
         var bc = File.ReadAllText(Path.Combine(client, "BattleController.cs"));
-        check(snd.Contains("public void Ult(Element el") && snd.Contains("Duck(") && Regex.IsMatch(snd, "MusicLevel => [^;]*MixDuck") && Regex.IsMatch(snd, "AmbLevel => [^;]*MixDuck")
+        check(snd.Contains("public void Ult(Element el") && snd.Contains("Duck(") && bc.Contains("Sound.I?.Duck(SceneAudioRules.DuckUltDb")
+              && File.ReadAllText(Path.Combine(client, "Sound.Scene.cs")).Contains("UpdateDuck();")
               && order2 && ArgF("Swing", 6) < 1f && ArgF("Ult", 6) == 1f && Regex.IsMatch(bc, "skillIdx == 2\\) Sound\\.I\\?\\.Ult\\(u\\.El"),
             "sfx mix: a hero's ultimate plays its element's signature and ducks the music, ambience and other effects under it");
     }

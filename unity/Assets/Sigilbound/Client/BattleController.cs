@@ -651,7 +651,7 @@ namespace Sigilbound.Client
         {
             if (IsTitan) yield return TitanIntro();
             else yield return LairReveal();
-            if (_bossMusic) Sound.I?.Music("boss");   // MUSIC: the boss theme takes over from the lair reveal (or at once if it was skipped)
+            if (_bossMusic) Sound.I?.Music("boss", SceneAudioRules.FadeBossIn, SceneAudioRules.FadeBossOut);   // MUSIC: the boss theme takes over from the lair reveal (or at once if it was skipped)
             yield return new WaitForSeconds(0.5f);
             while (!_b.Over)
             {
@@ -765,6 +765,7 @@ namespace Sigilbound.Client
                 // The Titan's blows land inside its own choreography: the beat tour's contact is logged here, on the blow's frame.
                 System.Action impact = () => { if (!shown) { shown = true; Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee=0 ult={(ult || finale ? 1 : 0)} targets={hit.Count}"); shownCo = StartCoroutine(ShowEvents(events, showColor, multi, stop, null, u)); } };
                 System.Action<Unit> reached = t => { if (reachedUnits.Add(t)) { Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee=0 ult=1 targets=1"); early.Add(StartCoroutine(ShowEvents(events.Where(e => e.Unit == t).ToList(), showColor, multi, stop, null, u))); } };
+                if (ult || finale) Sound.I?.Duck(SceneAudioRules.DuckUltDb, 2.2f);   // MIX: music and beds step back for an ultimate
                 if (u.Titan) { App.Arena.BreathFocus = view.HeadTop ? view.HeadTop.position : view.transform.position + Vector3.up * 5f; App.Arena.BreathTarget = 1; }
                 if (finale) yield return Earthsplitter(u, view, impact);
                 else if (leap) yield return FaultlineLeap(u, view, impact);

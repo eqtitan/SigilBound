@@ -29,7 +29,7 @@ from make_summon import (SR, z, place, filt, expd, bell, harp, brass, choir, boo
 
 OUT = os.path.join(HERE, "..", "..", "Assets", "Resources", "Audio")
 HIT = U.HIT   # 0.45 s: the bloom, where the earliest contact lands
-# (sfx_ult's boom starts at zero phase and its tide bubbles end on a fade since 2026-12-05, L167: no click at the bloom)
+# (sfx_ult's boom starts at zero phase and its tide bubbles end on a fade since 2026-12-05, L175: no click at the bloom)
 
 
 
@@ -247,7 +247,7 @@ def build(hero):
     el, motif = HEROES[hero]
     base = BASE[el]()
     m = z(LEN[el]); motif(m)
-    m = reverb(m, 1.4 if el != "shadow" else 2.0, 0.35, seed=zlib.crc32(hero.encode()) % 1000)   # a stable seed: Python's hash() changes every run (L167)
+    m = reverb(m, 1.4 if el != "shadow" else 2.0, 0.35, seed=zlib.crc32(hero.encode()) % 1000)   # a stable seed: Python's hash() changes every run (L175)
     m = filt(m, "high", 90)
     g = 10 ** ((loudest(base, SR) + MOTIF_DB - loudest(m, SR)) / 20)
     x = base * 0.85 + m * g
