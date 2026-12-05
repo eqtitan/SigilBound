@@ -530,7 +530,7 @@ def w_mace(m, o):
             a = i * 1.1
             out.append(xform(lathe([(0.016, 0), (0.0, 0.025)], m["acc"], segs=6), (math.cos(a) * 0.045, math.sin(a) * 0.045, zc + 0.01 * i)))
         out.append(gem(m, (0, 0, zc + 0.13), 0.03))
-    out.append(pommel(m, -0.2, r=0.022, kind="ball"))
+    if not o.get("silver"): out.append(pommel(m, -0.2, r=0.022, kind="ball"))   # Lucan's mace ends at his fist: a ball 20 cm down stood up through his cape when he lay face down
     return out
 
 def w_spear(m, o):
