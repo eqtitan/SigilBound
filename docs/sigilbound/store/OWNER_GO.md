@@ -17,7 +17,7 @@ line: `LAUNCH_PLAN.md`, `LISTING.md`, `READINESS.md`, `PLAY_SPECS.md`._
 | 7 | **Icon**: keep the current sigil icon for testing; redo it from game art before production | GO |
 | 8 | **Screenshots and trailer**: 8 phone + 4/4 tablet shots and a 30 s trailer from a store-frames tour, real game only, approved heroes only (shot list and trailer plan in LISTING.md) | GO to capture; you see the final set before upload |
 | 9 | **Version line** for the store: keep 0.x through testing, call the production release 1.0 | GO |
-| 10 | **Play Asset Delivery**: the store bundle now puts the hero models in an install-time pack (one install for players, base about 50 MB of Play's 200 MB), with a CI size gate; checked on a phone with the first bundle | GO |
+| 10 | **Play Asset Delivery**: the store bundle now puts the hero models in an install-time pack (one install for players, base about 50 MB; Play's base limit is 500 MB), with a CI size gate; checked on a phone with the first bundle | GO |
 
 ## Part 2: what only you can do (Play Console, legal, payments)
 

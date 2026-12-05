@@ -14,8 +14,10 @@ Console's policy pages before each submission.
    test keystore must never sign a store upload (the build refuses it).
 3. **Target API** within Play's yearly rule (today 36, `BuildScript.TargetSdk`). **64-bit only** (ARM64, IL2CPP).
    **16 KB page alignment** for every `.so` (re-check when a native plugin is added).
-4. **Base module under 200 MB** compressed download. Our own gate is stricter: the base module stays under
-   **150 MB** once Play Asset Delivery is in, so new heroes never push a release over the line.
+4. **Base module under 500 MB** compressed download (Play's limit, support answer 9859372, checked 2026-12-05; each asset
+   pack 1.5 GB, at most 100 packs). Our own gate is far stricter: the base module stays under **150 MB**. Separately,
+   when the install download (base plus install-time packs) passes **200 MB**, Play shows players on mobile data a
+   non-blocking notice; CI warns at **190 MB** so big content moves to the fast-follow `hd` pack first.
 5. **Version code** rises with every upload (CI build number); **version name** is the player-facing version.
 6. **Manifest proof** for every first upload of a new permission set: `bundletool dump manifest` shows only
    `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_COARSE_LOCATION` and AndroidX's own receiver permission. No

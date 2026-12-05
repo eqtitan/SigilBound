@@ -21,7 +21,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 |
 | arena | ArenaReactor, effects | L015 L055 L110 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 L164 |
-| store | Google Play: the AAB and SB_STORE build, listing, declarations, release tracks (store/PLAY_SPECS.md, store/LAUNCH_PLAN.md) | L031 L057 L164 L165 |
+| store | Google Play: the AAB and SB_STORE build, listing, declarations, release tracks (store/PLAY_SPECS.md, store/LAUNCH_PLAN.md) | L031 L057 L164 L165 L166 |
 | licensing | credits, licences | L007 L075 L112 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 L164 |
 | process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 |
@@ -143,6 +143,7 @@ graph LR
   L061 --> L062[L062 vertex colours not decoded: grey dome]
   L031 --> L057[L057 Unity adds fine location]
   L031 --> L164[L164 stale store readiness review]
+  L164 --> L166[L166 Play size limit from memory]
   L043 --> L063[L063 cape chains numbered as skirts]
   L040 --> L064[L064 tears were open holes]
   L009 --> L065[L065 landmarks missed the body]

@@ -913,9 +913,10 @@ jobs:
           AAB=$(find build unity/build unity/Builds -name '*.aab' 2>/dev/null | head -n 1)
           if [ -z "$AAB" ]; then echo "::error::No app bundle was produced"; exit 1; fi
           cp "$AAB" "Sigilbound-store-build${{ github.run_number }}.aab"; ls -la Sigilbound-store-*.aab
-      - name: Store base module size (Play's limit is 200 MB; our gate 150 MB; hero models in the install-time pack)
+      - name: Store base module size (Play's base limit is 500 MB; our gate 150 MB; warn at 190 MB install-time total)
         # docs/sigilbound/store/PLAY_SPECS.md section 1. Sums the compressed bytes of each module in the bundle:
-        # base/ is what counts against Play's base limit; UnityStreamingAssetsPack/ is the install-time asset pack.
+        # base/ is what counts against Play's base limit (500 MB, answer 9859372); UnityStreamingAssetsPack/ is the install-time
+        # asset pack. Base plus install-time packs is what players download at install; over 200 MB Play shows a mobile-data notice.
         run: |
           python3 - <<'PY'
           import glob, sys, zipfile
@@ -931,6 +932,13 @@ jobs:
               print("::error::No large asset pack in the bundle: the hero models are still in the base module (splitApplicationBinary)"); sys.exit(1)
           if base > limit:
               print(f"::error::Base module {base / 1e6:.1f} MB is over the {limit / 1e6:.0f} MB store gate"); sys.exit(1)
+          # Packs delivered after install (fast-follow or on-demand, set by each .androidpack's build.gradle) don't count: list
+          # every such pack name here when it is added. Until the hd pack exists, every pack is install-time.
+          later = {"hd"}
+          install = sum(n for m, n in sizes.items() if m not in later and m not in ("BUNDLE-METADATA", "META-INF"))
+          print(f"Install download (base + install-time packs): {install / 1e6:.1f} MB")
+          if install > 190_000_000:
+              print(f"::warning::Install download {install / 1e6:.1f} MB is near Play's 200 MB mobile-data notice: move big content to the fast-follow hd pack (post-install delivery plan)")
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

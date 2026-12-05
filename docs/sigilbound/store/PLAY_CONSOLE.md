@@ -20,7 +20,7 @@ Everything here needs your Google account; the repository side is ready except t
    permanent once uploaded). The GitHub test app keeps `com.sigilbound.unity`, so both sit side by side. The
    old Capacitor test app also used `com.sigilbound.game`; uninstall it before installing from Play.
 4. **AAB.** Play requires an **Android App Bundle (.aab)**, not an APK. Hero models are about 130 MB packed,
-   under Play's 200 MB base-module limit for the compressed download, so no asset packs are needed yet.
+   under Play's base-module limit (500 MB; 200 MB is only a mobile-data notice) for the compressed download, so no asset packs are needed yet.
 
 ## One-time setup
 

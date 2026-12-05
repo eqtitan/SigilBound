@@ -1670,3 +1670,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any local Unity build, never `git add -A` under unity/; `git checkout -- unity/ProjectSettings/ProjectVersion.txt`; run Tests~ with Resources/HumanoidClips, Resources/SigilMaterials and Resources/BuildInfo.txt moved aside (or in a clean worktree). Never `git clean` a worktree with uncommitted new source files.
 - Related: L001, L007
 - Evidence: branch claude/store-launch-b7554f (store-shots builds 2026-12-05), Tests~ CreditsTests output
+
+## L166 - Play's "200 MB base limit" was wrong for years of docs: the base limit is 500 MB; 200 MB only shows a mobile-data notice
+- Status: solved
+- Systems: store, performance, ci
+- Symptom: READINESS 12, PLAY_SPECS 4, LAUNCH_PLAN, OWNER_GO, PLAY_CONSOLE, APK_SIZE and two CI step names all called 200 MB "Play's base download limit", and size budgets (190/215/220 MB) were reasoned against it. The post-install delivery plan (2026-12-05) asked for the real limits, and the live page disagreed.
+- Cause: the number was written from memory (an old Play rule) and then copied from doc to doc; nobody re-checked it against Google's page when PAD and the size gates were designed.
+- Fix: checked support.google.com answer 9859372 on 2026-12-05: base module 500 MB, each feature module 500 MB, each asset pack 1.5 GB, at most 100 packs, modules + install-time packs 4 GB, fast-follow + on-demand 30 GB, total 34 GB; apps over 200 MB get a non-blocking mobile-data notice at install. Store docs and the "Store base module size" step corrected; the step now warns when base + install-time packs pass 190 MB. perf-devices corrected #202 and #136.
+- Prevention: any external limit (Play, Unity, GitHub) quoted in a doc or a CI message names its source page and the date it was checked. Re-check it on the live page before it drives a design or a gate; never copy a limit from another of our docs.
+- Related: L164
+- Evidence: branch claude/store-launch-b7554f; shared note post-install-delivery-plan.md ([store-launch] answers)

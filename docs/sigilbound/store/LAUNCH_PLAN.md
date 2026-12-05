@@ -16,7 +16,7 @@ Claude never enters credentials, accepts terms, submits Play Console forms or ho
 3. 👤 **The 14-day closed test** with at least 12 opted-in testers is mandatory for a new personal account before
    production. It can only start after 1 and 2, so it sets the earliest launch date: about **3 weeks after the
    account is verified**.
-4. 🔧 **Size: 182.6 MB APK** (CI 12-05) against Play's 200 MB base limit. Play Asset Delivery is now built (A9) and
+4. 🔧 **Size: 182.6 MB APK** (CI 12-05) (Play's base limit is 500 MB; 200 MB only triggers a mobile-data notice at install). Play Asset Delivery is now built (A9) and
    gated in CI, but unproven until the first AAB is installed on a phone (READINESS 12).
 5. 👤 **Privacy policy has no contact email**, and its final URL isn't chosen. The game already links the public GitHub
    page (READINESS 7); pages.dev still 404s.
