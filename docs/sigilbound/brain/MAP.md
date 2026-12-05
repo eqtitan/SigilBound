@@ -4,7 +4,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L165 L166 L167 L168 L169 L170 L172 L173 L176 L183 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L165 L166 L167 L168 L169 L170 L172 L173 L176 L183 L192 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 |
 | rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 L165 L172 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 L114 |
@@ -14,7 +14,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 L152 L154 L156 L160 L162 L163 L173 L177 L180 L185 L186 L187 L188 L191 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 L128 L142 L148 L151 L152 L153 L154 L155 L157 L160 L162 L171 L173 L177 |
 | qa | in-house tester, checklists | L139 L140 L141 L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 L128 L142 L148 L149 L151 L157 L171 L177 |
-| scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 |
+| scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 L192 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 L174 |
 | campaign | stages, waves, eases | L006 L090 |
 | economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs) | L115 L147 L174 L175 |
@@ -224,6 +224,7 @@ graph LR
   L187 --> L188[L188 story scan missed creatures.json and ROSTER-only stories]
   L188 --> L189[L189 proposed rename clashed; web-pinned names]
   L031 --> L190[L190 stale store readiness review]
+  L104 --> L192[L192 HD Hollows kept pale bodies; night rim made pink holograms]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]

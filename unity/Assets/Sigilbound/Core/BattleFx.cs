@@ -39,6 +39,10 @@ namespace Sigilbound.Core
         // Glowing eyes: two soft dots on the face, sized by the head (the head bone to the head top).
         public const double EyeUp = 0.38, EyeForward = 0.5, EyeApart = 0.2, EyeSize = 0.22; // x the head's span
         public static double EyeGain(int tier) => tier >= 2 ? 2.2 : 1.2;
+        // The body (ART_DIRECTION 1.5 "clearly darker than heroes"): high-detail copies get the same dark violet tint as
+        // the older models (HeroRig), and their red rim at this gain (the night edge glow reuses the rim colour).
+        public const string HollowTintHex = "#3a2a44";
+        public const double HollowTint = 0.55, HollowRimGain = 0.4;
 
         // Relative luminance of a linear colour (Rec. 709): the outline must contrast with every biome's ground.
         public static double Luma(double r, double g, double b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;

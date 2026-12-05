@@ -1932,3 +1932,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any local Unity build, never `git add -A` under unity/; `git checkout -- unity/ProjectSettings/ProjectVersion.txt`; run Tests~ with Resources/HumanoidClips, Resources/SigilMaterials and Resources/BuildInfo.txt moved aside (or in a clean worktree). Never `git clean` a worktree with uncommitted new source files.
 - Related: L001, L007
 - Evidence: branch claude/store-launch-b7554f (store-shots builds 2026-12-05), Tests~ CreditsTests output
+
+## L192 - A look fixed on one model path only: high-detail Hollow enemies kept pale bodies and the night rim made them pink holograms
+- Status: solved
+- Systems: hero-models, scenes
+- Symptom: store-launch's store frames (2026-12-05) showed enemies as pale pink outline "holograms", brighter than the heroes, worst at night; ART_DIRECTION says Hollows are clearly darker than heroes.
+- Cause: the older models (HeroRig) tint Hollows dark violet, but high-detail models (HeroModels.HdMaterial) only got the shader's _Hollow switch (half desaturated, halfway to violet), which leaves white armour light grey. Their red rim (#ff3355) is also what the night edge glow (_SigilNightRim, 1.25) spreads round the whole silhouette, so pale bodies turned pink.
+- Fix: HdMaterial sets the same dark violet _Tint for Hollows (BattleFx.HollowTintHex/HollowTint), and every Hollow path dims its red rim (BattleFx.HollowRimGain 0.4); the outline and eyes carry the red. BattleVisualsTests checks a white albedo ends under linear luma 0.12 and both paths are wired.
+- Prevention: when a look has several model paths (procedural, kit, HD), put its numbers in Core and test every path reads them; re-check enemy readability whenever a global character effect (night rim, fill, lift) changes.
+- Related: L104
+- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (HdMaterial hollow); unity/Assets/Sigilbound/Core/BattleFx.cs; store-frames-2026-12-05 contact sheets (shared notes)
