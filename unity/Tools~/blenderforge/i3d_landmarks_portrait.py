@@ -581,4 +581,19 @@ BATCH["azura"] = {**_STD,
     "strip": [(("pelvis", "thigh_l", "thigh_r", "spine_01"), lambda p: 0.80 < p.z < 1.40 and (abs(p.x) > 0.195 or (abs(p.x) > 0.165 and p.z > 1.08))),   # above the hip flare her waist is under 0.16 wide: the inner elbows sit at 0.17-0.20
               (("pelvis", "thigh_l", "thigh_r"), lambda p: abs(p.x) > 0.148 and 1.10 < p.z < 1.40)],
     "glow_hue": (180, 220)}
+BATCH["seraphine"] = {**_STD,
+    # REGENERATED 2026-12-05 (regen worker A, route b): the hooded bell-saint in a fitted ivory robe top, gold sash, short
+    # tunic and leggings, generated with the gown OFF (the gown is a procedural --skirt on Skirt chains, hero-solids rule:
+    # every gown gets the physics standard). Symmetric A-pose, open hands. Joints read off 5 cm slices of the prepped body.
+    # P0-body rig recipe (HERO_PIPELINE P0 step 0).
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": _hum((0.96, 1.06, 1.18, 1.31, 1.50, 1.58, 1.85), (0.16, 1.42),
+                   ((0.29, 0.02, 1.18), (0.41, 0.02, 0.97), (0.48, 0.02, 0.86)), ((-0.29, 0.02, 1.18), (-0.41, 0.02, 0.97), (-0.48, 0.02, 0.86)),
+                   (0.09, 0.92), ((0.15, 0.47), (-0.15, 0.47)), ((0.18, 0.0, 0.10), (-0.18, 0.0, 0.10)), ((0.19, -0.14, 0.02), (-0.19, -0.14, 0.02))),
+    "rigid": [("Head", lambda p: p.z > 1.60 and abs(p.x) < 0.15)],   # head, circlet and the hood over the skull
+    # the hood's lower edge round the neck follows the head part-way, so it neither tears from the head nor sticks to
+    # the shoulders; the short tunic under the gown goes with the pelvis (it is hidden by the gown's waist ring)
+    "blend": [("Head", _ramp(1.60, 1.47, 0.6), lambda p: 1.47 < p.z <= 1.60 and abs(p.x) < 0.17),
+              ("pelvis", _ramp(0.80, 1.12, 0.6), lambda p: 0.78 < p.z < 1.12 and abs(p.x) < 0.24)],
+    "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

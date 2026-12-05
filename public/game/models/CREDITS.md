@@ -105,6 +105,7 @@ to match his portrait: body and prop images made with Google's Gemini image mode
 **`fal-ai/nano-banana`** endpoint (his own portrait as the reference), meshes from fal.ai `fal-ai/trellis` (MIT model),
 closed and re-baked by the P0 solidify step (`unity/Tools~/models/p0_part.mjs`, Blender). Images, cut-outs, prompts and
 raw meshes are in `unity/Tools~/artgen/sources/fabian/` `.../sources/wynn/` and `.../sources/azura/`. The model is the project's own art, same terms.
+Rebuild 2026-12-05 (hero pipeline route (b), regen worker A): Seraphine of the Seventh Bell, previously a kit hero, regenerated from her portrait: body and bell staff generated (fal.ai nano-banana concept from the portrait, fal.ai TRELLIS mesh), the gown built in code from a generated cloth swatch, the bell halo modelled in code (halo_seraphine.py), face detail painted with Gemini over a render of her own head. Prompts, concepts and cut-outs are in `unity/Tools~/artgen/sources/seraphine/`. The model is the project's own art, same terms.
 
 ## Ashmira Emberseed (original hero, 2026-12-02)
 

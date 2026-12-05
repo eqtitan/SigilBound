@@ -50,6 +50,7 @@ namespace Sigilbound.Core
             // (aaa/remodel-r1b real build 47500916441), slim thighs and calves to her leggings
             ["azura:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.12f },
             ["azura:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.085f, CalfR = 0.08f },   // her slim leggings: the first build had sb_7_1 1.3 cm inside a 0.10 thigh at rest (PhysicsTests)
+            ["seraphine:skirt"] = new SpringRig { Stiffness = 2.6f, Drag = 0.6f, Gravity = 0.1f, JointRadius = 0.025f, MaxAngle = 28f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.055f, CalfR = 0.05f },   // floor-length gown, full ring on 8 x 4 chains (regen-a 2026-12-05): a little stiffer than azura:skirt for the longer cloth; thigh and calf radii her measured girth (0.053, 0.040: at 0.09 the joint sb_3_1 sat 3.2 cm inside thigh_r at rest)
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies
             ["ysabeau:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f },

@@ -38,6 +38,9 @@
 # Frames looked at (tear_view Sword_Attack 2-3 back and battle, colour strips; motion review round 5 with the cape hidden):
 # nothing torn. The hair folds where its chest part meets its pelvis part and lifts off her back in the bow; both battle
 # cameras hide that behind the cape. Check Sword_Attack from behind in a real build, where the cape swings.
+# seraphine: REGENERATED 2026-12-05 (route b, claude/regen-a-5be3d7): area 886, nothing loose or floating (her old line was the
+# kit model's). Sunk is her lying Death01 (body 40 cm under the floor, gown tube rigid offline): she is on the ground clamp
+# (RigProfiles.LegacyGroundClamp), so sunk is not judged. Frames looked at (tear_view Death01 3-5, Idle_Loop).
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -163,7 +166,7 @@ sable area=562 loose=0 still=0 sunk=19 float=0 holes=7291
 saoirse area=126 loose=0 still=0 sunk=21 float=32 holes=8579
 saskia area=10193 loose=0 still=0 sunk=80 float=527 holes=2229
 selene area=782 loose=0 still=0 sunk=17 float=38 holes=4969
-seraphine area=2973 loose=0 still=0 sunk=19 float=10 holes=6148
+seraphine area=886 loose=0 still=0 sunk=95 float=0 holes=0
 sienna area=89 loose=0 still=232 sunk=17 float=48 holes=11186
 silas area=398 loose=0 still=95 sunk=12 float=84 holes=6331
 solenne area=520 loose=0 still=0 sunk=22 float=0 holes=10321

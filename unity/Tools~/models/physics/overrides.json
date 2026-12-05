@@ -19,6 +19,12 @@
   "verdict": "pending (claude/regen-a-5be3d7: route (b) rebuild from his portrait; Fable reviews next)",
   "why": "v2: the classifier proposes 'skirt' (tunic skirt, severity 0.0: stays skinned, graded onto the pelvis) and 'cape' (the quiver, rigid on spine_03 by design); bow rigid on hand_r, falcon rigid on hand_l"
  },
+ "seraphine": {
+  "chains": [],
+  "tool": "i3d_rig.py + accessory_attach.py (--skirt full ring sb_0..7, 8 x 4)",
+  "verdict": "pending (claude/regen-a-5be3d7: route (b) rebuild from her portrait; reviews and a real build next)",
+  "why": "the gown is its own part on accessory_attach Skirt chains (SpringRigs seraphine:skirt); the hood is skinned (head, graded to the neck); the bell halo rigid on Head; the bell staff rigid on hand_r"
+ },
  "azura": {
   "chains": [],
   "tool": "i3d_rig.py + accessory_attach.py (back:chain cape sb_20..24, --skirt sb_0..7)",
