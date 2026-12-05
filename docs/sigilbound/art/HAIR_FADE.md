@@ -20,7 +20,9 @@ Character TD makes the data (hair branches); the hero-shading session owns the l
 - `unity/Assets/Resources/HairFadeTile.bytes`: a 256x256 RGBA PNG under a .bytes name, so Unity does not import it as an sRGB colour texture; Client/HairFade.cs decodes it linear, wrap Repeat, mips on (no .meta needed).
   R = coverage (0 gap, 1 hair), G = the hair's threshold (constant along one hair), B = position along the hair
   (0 root, 1 tip), A = 0. Made by `blenderforge/hair_fade_tile.py` (hair branches).
-- `unity/Assets/Resources/HairTint.txt`: `<heroId> <hex sRGB>` per line, `#` lines are comments.
+- `unity/Assets/Resources/HairTint.txt`: `<heroId> <hex sRGB> [ao]` per line, `#` lines are comments. The optional `ao` (0..1) is the
+  occlusion the layer is lit with instead of its own AO texels: give the AO measured under the hair shell (the scalp's
+  baked AO is dark where the shell covers it, so the layer drew about 40% darker than the hair above on the short-hair heads).
 
 ## Shader (on pixels with COLOR_0.g > 0.5)
 ```

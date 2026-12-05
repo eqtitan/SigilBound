@@ -15,9 +15,9 @@ namespace Sigilbound.Client
     public static class HairFade
     {
         static bool _loaded;
-        static Dictionary<string, (float r, float g, float b)> _tints;
+        static Dictionary<string, (float r, float g, float b, float ao)> _tints;
         static readonly int TileId = Shader.PropertyToID("_SigilHairTile"), TintId = Shader.PropertyToID("_HairTint"),
-            OnId = Shader.PropertyToID("_HairFade");
+            OnId = Shader.PropertyToID("_HairFade"), AoId = Shader.PropertyToID("_HairAo");
 
         static void Load()
         {
@@ -39,7 +39,7 @@ namespace Sigilbound.Client
             }
             var txt = Resources.Load<TextAsset>("HairTint");
             var errors = new List<string>();
-            _tints = tile != null && txt != null ? HairTint.Parse(txt.text, errors) : new Dictionary<string, (float, float, float)>();
+            _tints = tile != null && txt != null ? HairTint.Parse(txt.text, errors) : new Dictionary<string, (float, float, float, float)>();
             foreach (var e in errors) Debug.LogWarning("HairTint.txt " + e);
         }
 
@@ -51,7 +51,7 @@ namespace Sigilbound.Client
             bool on = !hollow && mesh != null && _tints.ContainsKey(id)
                 && mesh.HasVertexAttribute(VertexAttribute.TexCoord1) && mesh.HasVertexAttribute(VertexAttribute.Color);
             mat.SetFloat(OnId, on ? 1f : 0f);
-            if (on) { var t = _tints[id]; mat.SetColor(TintId, new Color(t.r, t.g, t.b, 1f)); Debug.Log($"SBHAIR {id}: fine hair fade on"); }   // sRGB: Unity linearises material colours
+            if (on) { var t = _tints[id]; mat.SetColor(TintId, new Color(t.r, t.g, t.b, 1f)); mat.SetFloat(AoId, t.ao); Debug.Log($"SBHAIR {id}: fine hair fade on{(t.ao >= 0f ? $", layer ao {t.ao:0.00}" : "")}"); }   // sRGB: Unity linearises material colours
             else if (_tints.ContainsKey(id) && !hollow) Debug.LogWarning($"SBHAIR {id}: listed in HairTint.txt but its mesh has no hair UV (UV1) and fade (vertex colour)");
         }
     }
