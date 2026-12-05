@@ -1660,3 +1660,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: branches keep numbering from main's last id and never renumber for each other; the release train runs lessons-merge at each stage step and reports the id map. lessons-core.test.mjs covers two branches at the same ids, a branch cut from an older main, repeat merges, edits to shared lessons and the MAP rows. When many branches append to one file at one spot, give the file a merge rule instead of asking sessions to coordinate.
 - Related: L013, L162
 - Evidence: tools/release/lessons-core.test.mjs; trial merges 2026-12-05 on origin/main 7b8c148f; .claude/skills/release-train/SKILL.md steps 1-2
+
+## L165 - 70 PRs were open and nobody could say which ones would merge together
+- Status: solved
+- Systems: process, tooling
+- Symptom: on 2026-12-05, 70 PRs were open and 17 build dispatches ran at once. Stages took 2-5 PRs picked by reading titles, and a stage found its conflicts only while it was being built. Sessions waited days for a stage slot.
+- Cause: picking a stage meant guessing which PRs touch different files, and every PR "conflicted" in the brain files anyway (L164), so real conflicts could not be told from mechanical ones. Readiness (green checks on the head, label, draft, stacked on another branch) was checked by hand per PR.
+- Fix: tools/release/stage-plan.mjs reads the open PRs, keeps the ready ones, and trial-merges them oldest first in a scratch worktree from origin/main with lessons-merge and the union rules. It prints the clean set in order with each PR's final lesson ids, each real conflict with the PR and files it collides with, and the not-ready PRs grouped by reason. First run: 8 ready auto-ok PRs, 6 merge clean as one stage, 2 real conflicts (#136 with #134 in standards/README.md, #137 with #121 in BattleController.Bars.cs). Of the other 62: 18 drafts, 15 with no stage label, 21 stacked on another branch.
+- Prevention: the release train plans a stage from stage-plan's output, not from titles. A PR stacked on another PR's branch cannot join a stage until its base merges, so sessions target main unless they truly build on unmerged work. stage-plan-core.test.mjs covers readiness and the plan's reasons.
+- Related: L164, L014, L005
+- Evidence: stage-plan run 2026-12-05 on origin/main 7b8c148f; tools/release/stage-plan-core.test.mjs; .claude/skills/release-train/SKILL.md step 1
