@@ -4,6 +4,7 @@
 // - a Windows publish that doesn't wait for the same run's APK (unity-latest mixed builds 271 and 275),
 // - a main run that ends green with no APK,
 // - a Library cache keyed by every asset (12.6 GB of a 10 GB limit),
+// - a proof run (task=proof) that builds an APK, publishes, or looks like a build to the auto-revert (2026-12-05),
 // - a smoke tour whose game tier floats with Auto while its budget line names Unity's quality level.
 using System;
 using System.IO;
@@ -62,6 +63,27 @@ static class CiWorkflowTests
             "ci workflow: android, linux-preview and windows retry their Unity build once on the licence seat flake or a Maven 429 (L153)");
         check(Job("checks").Contains("inputs.task == 'checks-only'") && !Job("secrets").Contains("checks-only") && Job("checks").Contains("node --test tools/release/"),
             "ci workflow: the checks-only task runs the checks with no Unity build; checks runs the release logic tests");
+        // Proof-only task (owner decision 2026-12-05): checks + linux-preview, nothing else, nothing published.
+        check(Regex.IsMatch(y, @"options: \[[^\]]*""proof""") && Job("checks").Contains("inputs.task == 'proof'") && Job("secrets").Contains("inputs.task == 'proof'"),
+            "ci workflow: the proof task runs checks and the secrets check");
+        check(Regex.IsMatch(Job("android"), @"\n    if: [^\n]*inputs\.task != 'proof'") && Regex.IsMatch(win, @"\n    if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(pa, @"\n    if: [^\n]*inputs\.task != 'proof'") && Regex.IsMatch(rc, @"\n    if: [^\n]*\(github\.event_name == 'push' \|\| inputs\.task == 'build-apk'\)")
+            && !Job("android-store").Contains("'proof'"),
+            "ci workflow: a proof skips android, windows, publish-android and release-check");
+        string lp = Job("linux-preview");
+        check(Regex.IsMatch(lp, @"Publish to the unity-preview release[\s\S]{0,300}if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(lp, @"Night lighting comparison[\s\S]{0,600}if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(lp, @"Perf tour[\s\S]{0,800}if: [^\n]*inputs\.task != 'proof'")
+            && Regex.IsMatch(lp, @"name: Smoke tour[\s\S]*CLIP_HEROES: [^\n]*inputs\.clip_heroes") && Regex.IsMatch(y, @"\n      clip_heroes:\n"),
+            "ci workflow: a proof publishes nothing, skips the night and perf tours, and keeps clip_heroes");
+        // A ' inside ${VAR:-default} opens a quote in bash: proof-run's first version failed on "What's" (run 47499433458).
+        check(!Regex.IsMatch(y, @"\$\{[A-Za-z_]+:-[^}\n]*'[^}\n]*\}"), "ci workflow: no apostrophe inside a ${VAR:-default} in a run block (bash reads it as a quote)");
+        check(Job("proof-run").Contains("inputs.task == 'proof'") && !Job("proof-run").Contains("needs:"),
+            "ci workflow: a proof run is marked by the proof-run job from its start (the auto-revert skips it)");
+        string core = File.ReadAllText(Path.Combine(repo, "tools", "release", "rollback-core.mjs"));
+        string ar = File.ReadAllText(Path.Combine(repo, "tools", "release", "auto-revert.mjs"));
+        check(core.Contains("export const isBuildDispatch") && core.Contains("ran(\"proof-run\")") && ar.Contains("isBuildDispatch("),
+            "ci workflow: the auto-revert never counts a proof dispatch on main as a build");
         string rb = Path.Combine(repo, ".github", "workflows", "sigilbound-rollback.yml");
         string rby = File.Exists(rb) ? File.ReadAllText(rb).Replace("\r\n", "\n") : "";
         check(rby.Contains("workflows: [\"Sigilbound Unity\"]") && rby.Contains("schedule:") && rby.Contains("cancel-in-progress: false") && rby.Contains("tools/release/auto-revert.mjs"),

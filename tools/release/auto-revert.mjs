@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { decide, classifyFlake } from "./rollback-core.mjs";
+import { decide, classifyFlake, isBuildDispatch } from "./rollback-core.mjs";
 
 const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
@@ -45,10 +45,10 @@ function gather() {
   let runs = raw.map((r) => ({ id: r.id, number: r.run_number, sha: r.head_sha, event: r.event, branch: r.head_branch, status: r.status,
     conclusion: r.conclusion, attempt: r.run_attempt, createdAt: r.created_at, subject: (r.head_commit && r.head_commit.message || "").split("\n")[0] }));
   if (AS_OF) { const t = runs.find((r) => r.id === AS_OF); if (!t) throw new Error(`run ${AS_OF} not among main's last 40 runs`); runs = runs.filter((r) => r.createdAt <= t.createdAt); }
-  // A dispatch on main is a build only when its "secrets" job ran (build-apk); checks-only and store/licence tasks skip it.
+  // A dispatch on main is a build only when its "secrets" job ran and it is not a proof (rollback-core isBuildDispatch);
+  // checks-only and store/licence tasks skip "secrets", a proof run has a "proof-run" job.
   for (const r of runs.slice(0, 12)) if (r.event === "workflow_dispatch") {
-    const jobs = ghJson("api", `repos/${REPO}/actions/runs/${r.id}/jobs?per_page=50`).jobs;
-    const s = jobs.find((j) => j.name === "secrets"); r.isBuild = !!s && s.conclusion !== "skipped";
+    r.isBuild = isBuildDispatch(ghJson("api", `repos/${REPO}/actions/runs/${r.id}/jobs?per_page=50`).jobs);
   }
   const builds = runs.filter((r) => r.isBuild !== false && (r.event === "push" || r.event === "workflow_dispatch")).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   const newest = builds[0];
