@@ -17,6 +17,7 @@ namespace Sigilbound.Core
         public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn" };
 
         public const double MinFar = 0.22, MinReach = 0.5, Fade = 0.35, FloorClear = 0.03;
+        public const double HandRest = 0.05;   // a lying hero's hand joint rests this high (hero scale 1): the palm on the floor, not through it
         public const int MinVerts = 40;
         public const double HeadShaft = 0.5, HeadWider = 1.25;   // a mid-shaft grip: the butt runs past half the head side and the head spreads 1.25x wider
 
