@@ -1,28 +1,27 @@
 # Cape cloth inside the legs: accepted line per caped hero (unity/Tools~/models/cape_legs.mjs; GEAR_PHYSICS.md 3).
 # n = cape vertices more than 1.5 cm inside a thigh or calf collider, summed over the frames of every standing clip the hero
 # plays (lying clips are not judged); cm = the deepest point. `node cape_legs.mjs --check` fails the checks job when a hero
-# goes over (n + 10, cm + 1). A hero on this list may widen its cape ThighR / CalfR past the rest-clearance rule in
-# PhysicsTests; a hero not on it may not. Re-write a line only after looking at the frames (--write-baseline HERO).
-# First written 2026-12-05 (gear batch B, recipe W: Gravity 1, MaxAngle 16, ThighR 0.22, CalfR 0.24, FootR 0.15). On the
-# cape kind's defaults (main) the same measure read: aldric 107, aurelia 220, bastian 45, clemence 300, dorian 32, dunstan 72,
-# hilde 1196, ilsabet 1918, imogen 449, kaija 1265, leofric 15, nocturne 116, ottavia 1931, pyrrhus 4, sprig 150,
-# stormbearer 6, tallow 69, wick 74. The first try (Gravity 2, CalfR 0.12) read 194-4710 and failed review on Ottavia.
+# goes over (n + 10, cm + 1), so a cape settings change cannot push cloth into the legs unnoticed (gear batch B, L183).
+# Lines written 2026-12-05 from the SHIPPED cape settings (the cape kind's defaults). They record the game as it is, not a
+# target: Hilde, Ilsabet, Kaija and Ottavia already carry a lot. Re-write a line only after looking at the frames
+# (--write-baseline HERO). The number alone is not a pass: recipe W read 0 on every hero and failed review, because the wide
+# leg colliders that kept the cloth out pushed the cape into a tent (kneel, slump, legs together).
 
-wick n=0 cm=0
-nocturne n=0 cm=0
-imogen n=0 cm=1.5
-sprig n=0 cm=0
-aurelia n=0 cm=0
-tallow n=0 cm=1.1
-dunstan n=0 cm=1.3
-kaija n=0 cm=0
-hilde n=0 cm=1
-bastian n=0 cm=0
-clemence n=0 cm=0
-ottavia n=13 cm=1.8
-ilsabet n=0 cm=0.1
-aldric n=0 cm=1.2
-dorian n=0 cm=0.2
-leofric n=0 cm=0
-pyrrhus n=0 cm=0
-stormbearer n=0 cm=0
+wick n=74 cm=7.6
+nocturne n=116 cm=8.5
+imogen n=453 cm=6.9
+sprig n=172 cm=6.4
+aurelia n=246 cm=6.7
+tallow n=69 cm=8.4
+dunstan n=72 cm=7.7
+kaija n=1274 cm=7.7
+hilde n=1190 cm=3.9
+bastian n=45 cm=7.3
+clemence n=324 cm=7.1
+ottavia n=1945 cm=5.4
+ilsabet n=1916 cm=4.1
+aldric n=107 cm=7.1
+dorian n=32 cm=5.8
+leofric n=15 cm=3.2
+pyrrhus n=4 cm=3.4
+stormbearer n=6 cm=3.5
