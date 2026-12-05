@@ -25,6 +25,11 @@ ap.add_argument("--depale", default="", help="Z0,Z1,L,R,G,B: texels of any facin
 ap.add_argument("--front", type=float, default=-1.0, help="-1: the body faces -Y (TRELLIS default); 1: it faces +Y (the bodies that need I3D_TURN=180)")
 ap.add_argument("--soften-zmax", type=float, default=None, help="top of the relaxed band if higher than --zmax (a jagged hat rim over the forehead)")
 ap.add_argument("--soften", type=int, default=0, help="passes: relax the region's camera-facing surface BEFORE painting (a generated face of a dozen flat facets shades as a seam down the nose); the rim stays put")
+ap.add_argument("--face-gain", type=float, default=1.0, help="with --reuv: brightness of the painted face (a face under a hat brim reads black in the game's light at 1.0)")
+ap.add_argument("--dedark", default="", help="X0,Z0,Z1,L,R,G,B[;...]: triangles between heights Z0..Z1 and at least X0 (fraction of the height) from the mid-line: texels darker than luma L are lifted toward that colour, the darkest most")
+ap.add_argument("--xmin", type=float, default=0.0, help="paint only triangles at least this far (fraction of the height) from the mid-line")
+ap.add_argument("--reuv-min", type=float, default=0.06, help="smallest face block to accept (share of the atlas side); a smaller free block is refused and the layout is shrunk to make room (a 0.06 block is 60 px of face in the 1024 game atlas)")
+ap.add_argument("--mottle", default="", help="Z0,Z1,UPMIN,R1,G1,B1,R2,G2,B2: upward-facing triangles in the band painted with a mottled two-colour mix (moss on a helm crown)")
 a = ap.parse_args(sys.argv[1:])
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=a.body)
 o = next(x for x in bpy.context.scene.objects if x.type == "MESH"); me = o.data; mw = o.matrix_world
@@ -73,13 +78,13 @@ if a.reuv is not None:
         UV = np.array([uvl[l].uv[:] for l in t.loops]) % 1.0 * G
         cov[max(0, int(UV[:, 1].min()) - 1):int(np.ceil(UV[:, 1].max())) + 2, max(0, int(UV[:, 0].min()) - 1):int(np.ceil(UV[:, 0].max())) + 2] = True
     bx = by = bs = None
-    for b in (0.20, 0.16, 0.13, 0.10, 0.08, 0.06):
+    for b in [b_ for b_ in (0.20, 0.16, 0.13, 0.10, 0.08, 0.06) if b_ >= a.reuv_min - 1e-6]:
         n = int(np.ceil(b * G)); ii = np.cumsum(np.cumsum(np.pad(cov, ((1, 0), (1, 0))).astype(np.int32), 0), 1)
         occ = ii[n:, n:] - ii[:-n, n:] - ii[n:, :-n] + ii[:-n, :-n]; free = np.argwhere(occ == 0)
         if len(free): by, bx = free[0] / G; bs = b; break
     if bs is None:
         # a packed atlas: shrink the whole layout to 88% (image resampled, every UV scaled) and use the freed strip
-        K_ = 0.88; small = np.asarray(Image.fromarray((np.clip(px, 0, 1) * 255).astype(np.uint8)).resize((int(W * K_), int(H * K_)), Image.LANCZOS)).astype(np.float32) / 255
+        K_ = min(0.88, 1 - a.reuv_min - 0.015); small = np.asarray(Image.fromarray((np.clip(px, 0, 1) * 255).astype(np.uint8)).resize((int(W * K_), int(H * K_)), Image.LANCZOS)).astype(np.float32) / 255
         px[:] = 0; px[..., 3] = 1; px[:small.shape[0], :small.shape[1]] = small
         allu = np.empty(len(uvl) * 2, np.float32); uvl.foreach_get("uv", allu); allu = (allu.reshape(-1, 2) % 1.0) * K_; uvl.foreach_set("uv", allu.ravel())
         bx, by, bs = K_ + 0.005, 0.0, 1 - K_ - 0.01
@@ -100,13 +105,14 @@ if a.reuv is not None:
     us, vs = np.meshgrid((np.arange(X0, X1) + 0.5) / W, (np.arange(Y0, Y1) + 0.5) / H)
     fu = ((us - bx) / bs - 0.04) / 0.92; fu = fu if a.front < 0 else 1 - fu
     Xs = x_lo + np.clip(fu, 0, 1) * (x_hi - x_lo); Zs = z_lo + np.clip(((vs - by) / bs - 0.04) / 0.92, 0, 1) * (z_hi - z_lo)
-    cc = sample(Xs, Zs); bgc = np.array([float(x) for x in a.reuv_bg.split(",")], np.float32)
+    cc = sample(Xs, Zs); cc[..., :3] = np.clip(cc[..., :3] * a.face_gain, 0, 1); bgc = np.array([float(x) for x in a.reuv_bg.split(",")], np.float32)
     al_ = np.clip((cc[..., 3:4] - 0.5) / 0.4, 0, 1); px[Y0:Y1, X0:X1, :3] = cc[..., :3] * al_ + bgc * (1 - al_)   # outside the cut-out: the fill colour, not the image's white
     print(f"[face] reuv: {len(reuv_tris)} triangles moved to a free {bs:.2f} block at ({bx:.3f}, {by:.3f})")
 for t in me.loop_triangles:
     if t.index in reuv_tris: continue
     P = np.array([V[i] for i in t.vertices])
     if P[:, 2].max() < zmin or np.abs(P[:, 0] - cx).min() > xmax: continue
+    if np.abs(P[:, 0] - cx).min() < HT * a.xmin: continue      # --xmin: only what lies this far out from the mid-line (arms)
     n = np.array(nrm_m @ t.normal); n /= np.linalg.norm(n) + 1e-12; face = n[1] * a.front        # facing the camera
     if face <= a.facing: continue
     UV = np.array([uvl[l].uv[:] for l in t.loops]) % 1.0 * [W, H]
@@ -154,17 +160,53 @@ if a.dehue:
     sel = junk & mask; px[sel, 0], px[sel, 1], px[sel, 2] = r_, g_, b_; n_d = int(sel.sum())
     print(f"[face] dehue: {n_d} texels repainted")
 for spec_ in [x for x in a.depale.split(";") if x]:      # several bands: "Z0,Z1,L,R,G,B;Z0,Z1,L,R,G,B"
-    z0, z1, L_, r_, g_, b_ = [float(x) for x in spec_.split(",")]; z0 = lo[2] + HT * z0; z1 = lo[2] + HT * z1
+    vv_ = [float(x) for x in spec_.split(",")]; z0, z1, L_, r_, g_, b_ = vv_[:6]; ymin_ = vv_[6] if len(vv_) > 6 else -1e9   # optional 7th: only triangles wholly behind model y = YMIN (the back of a head)
+    z0 = lo[2] + HT * z0; z1 = lo[2] + HT * z1
     mx = px[..., :3].max(-1); mn = px[..., :3].min(-1); pale = (px[..., :3].mean(-1) > L_) & ((mx - mn) / np.maximum(mx, 1e-6) < 0.3)
     mask = np.zeros((H, W), bool)
     for t in me.loop_triangles:
         if t.index in reuv_tris: continue
         P = np.array([V[i] for i in t.vertices])
         if P[:, 2].min() < z0 or P[:, 2].max() > z1: continue      # wholly inside the band
+        if P[:, 1].min() < ymin_: continue
         UV = np.array([uvl[l].uv[:] for l in t.loops]) % 1.0 * [W, H]
         mask[max(0, int(UV[:, 1].min()) - 1):int(np.ceil(UV[:, 1].max())) + 2, max(0, int(UV[:, 0].min()) - 1):int(np.ceil(UV[:, 0].max())) + 2] = True
     sel = pale & mask; px[sel, 0], px[sel, 1], px[sel, 2] = r_, g_, b_
     print(f"[face] depale: {int(sel.sum())} texels repainted")
+for spec_ in [x for x in a.dedark.split(";") if x]:      # limbs whose unseen backs the generator left near black
+    vals_ = [float(x) for x in spec_.split(",")]; x0, z0, z1, L_, r_, g_, b_ = vals_[:7]; ymax_ = vals_[7] if len(vals_) > 7 else 1e9   # optional 8th value: only triangles wholly in front of model y = YMAX (a head, not the shell lip behind it)
+    x0 *= HT; z0 = lo[2] + HT * z0; z1 = lo[2] + HT * z1
+    lum = px[..., :3].mean(-1); mask = np.zeros((H, W), bool)
+    for t in me.loop_triangles:
+        P = np.array([V[i] for i in t.vertices])
+        if P[:, 2].min() < z0 or P[:, 2].max() > z1 or np.abs(P[:, 0] - cx).min() < x0: continue
+        if P[:, 1].max() > ymax_: continue   # model y (a body facing -Y has its head at negative y)
+        UV = np.array([uvl[l].uv[:] for l in t.loops]) % 1.0 * [W, H]
+        mask[max(0, int(UV[:, 1].min())):int(np.ceil(UV[:, 1].max())) + 1, max(0, int(UV[:, 0].min())):int(np.ceil(UV[:, 0].max())) + 1] = True
+    sel = mask & (lum < L_); k = (np.clip(1 - lum / L_, 0, 1) * 0.9)[..., None]
+    px[..., :3] = np.where(sel[..., None], px[..., :3] * (1 - k) + np.array([r_, g_, b_], np.float32) * k, px[..., :3])
+    print(f"[face] dedark: {int(sel.sum())} texels lifted toward the colour")
+if a.mottle:   # Z0,Z1,UPMIN,R1,G1,B1,R2,G2,B2: texels of upward-facing triangles in the band become a mottled mix of two colours (moss)
+    z0, z1, up_, r1, g1, b1, r2, g2, b2 = [float(x) for x in a.mottle.split(",")]; z0 = lo[2] + HT * z0; z1 = lo[2] + HT * z1
+    rng = np.random.default_rng(7); G_ = 48
+    noise = rng.random((G_ + 1, G_ + 1)).astype(np.float32)
+    from PIL import Image as _I
+    big = np.asarray(_I.fromarray((noise * 255).astype(np.uint8)).resize((W, H), _I.BICUBIC)).astype(np.float32) / 255
+    fine = np.asarray(_I.fromarray((rng.random((G_ * 4, G_ * 4)) * 255).astype(np.uint8)).resize((W, H), _I.BICUBIC)).astype(np.float32) / 255
+    from PIL import ImageDraw as _D
+    mim = _I.new("L", (W, H), 0); dr_ = _D.Draw(mim); n_ = 0
+    for t in me.loop_triangles:
+        P = np.array([V[i] for i in t.vertices]); nz = (nrm_m @ t.normal).normalized()[2]
+        if P[:, 2].min() < z0 or P[:, 2].max() > z1 or nz < up_: continue
+        UV = np.array([uvl[l].uv[:] for l in t.loops]) % 1.0 * [W, H]
+        dr_.polygon([(float(u), float(v)) for u, v in UV], fill=255, outline=255); n_ += 1   # the triangle itself, not its box
+    mask = np.asarray(mim) > 0
+    k = np.clip(0.65 * big + 0.35 * fine, 0, 1)[..., None]
+    col = np.array([r1, g1, b1], np.float32) * (1 - k) + np.array([r2, g2, b2], np.float32) * k
+    cov_ = np.clip((big - 0.22) / 0.16, 0, 1)[mask][:, None]   # clumps: steel shows between the moss patches, as on a mossy card
+    steel_ = np.array([0.36, 0.40, 0.41], np.float32)[None, :] * (0.75 + 0.5 * fine[mask])[:, None]   # weathered steel between the patches (the generator left the crown white)
+    px[mask, :3] = steel_ * (1 - cov_) + col[mask] * (0.8 + 0.4 * fine[mask])[:, None] * cov_
+    print(f"[face] mottle: {int(mask.sum())} texels from {n_} triangles")
 img.pixels.foreach_set(px.ravel()); img.update(); img.pack()
 for x in bpy.context.selected_objects: x.select_set(False)
 o.select_set(True); bpy.context.view_layer.objects.active = o
