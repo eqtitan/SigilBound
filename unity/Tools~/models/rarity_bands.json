@@ -42,8 +42,8 @@
   "overUntilRemodel": {
     "amber": {
       "target": 18000,
-      "tris": 17999,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 21395,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
     },
     "briar": {
       "target": 22000,
@@ -52,8 +52,8 @@
     },
     "dorian": {
       "target": 18000,
-      "tris": 17999,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 22577,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
     },
     "dunstan": {
       "target": 21000,
@@ -61,9 +61,8 @@
       "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
     },
     "edric": {
-      "target": 21000,
-      "tris": 21000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L147)"
     },
     "emeric": {
       "target": 22000,
@@ -76,13 +75,14 @@
       "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
     },
     "grimsby": {
-      "tris": 24964,
-      "why": "owner 2026-12-05 (trim sheets, Rares set 2 re-shoot 47525143786/47525721440): left whole until remodel; trimmed (19k) a dark hole on the left shoulder blade and a mark near the right shoulder from behind, like Quill's (L147)"
+      "target": 19000,
+      "tris": 22704,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
     },
     "hale": {
       "target": 22000,
-      "tris": 22000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 22766,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
     },
     "hask": {
       "target": 20000,
@@ -90,8 +90,9 @@
       "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
     },
     "ivo": {
-      "tris": 25000,
-      "why": "owner 2026-12-05 (trim sheets, Rares set 2 re-shoot 47525143786/47525721440): left whole until remodel; trimmed (21k, only about 10%) dark jagged holes in the hair on top of the head, like Corvan's (L147)"
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
     },
     "kestrel": {
       "target": 19000,
@@ -114,8 +115,8 @@
     },
     "pike": {
       "target": 21000,
-      "tris": 21000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 22448,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
     },
     "rhosyn": {
       "target": 20000,
@@ -138,14 +139,13 @@
       "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
     },
     "sorrel": {
-      "target": 21000,
-      "tris": 21000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L147)"
     },
     "tamsin": {
       "target": 20000,
-      "tris": 20000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 22782,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
     },
     "tobias": {
       "target": 22000,
@@ -159,8 +159,8 @@
     },
     "wynn": {
       "target": 21000,
-      "tris": 21000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; the hardened locks stop near the band and LOD1 must stay under 60% (L146)"
+      "tris": 22944,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
     },
     "ysolde": {
       "target": 18000,
@@ -178,9 +178,8 @@
       "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
     },
     "lumen": {
-      "target": 17000,
-      "tris": 17000,
-      "why": "owner 2026-12-04: trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+      "tris": 25000,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L147)"
     },
     "mabon": {
       "target": 17000,
@@ -212,6 +211,24 @@
     "corvan": {
       "tris": 24999,
       "why": "owner 2026-12-05 (trim sheets): left whole until remodel; trimmed (14.7k) it showed dark jagged marks in the white hair at the back of the head in game, and offline they stay even at 21k (L147)"
+    },
+    "agathe": {
+      "target": 14700,
+      "tris": 20069,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
+    },
+    "nerys": {
+      "target": 14700,
+      "tris": 16786,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): stacked shells locked where they nest (rarity_bands.json \"layers\"), trimmed at the gentlest error; the current trim let an inner shell poke through (offline piece-change check), the layer-locked one doesn't (L147)"
+    },
+    "ember": {
+      "tris": 24964,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L147)"
+    },
+    "juno": {
+      "tris": 24999,
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L147)"
     }
   },
   "trim": 0.98,
@@ -235,8 +252,6 @@
     "perpetua",
     "agathe",
     "benedict",
-    "ember",
-    "juno",
     "lazlo",
     "nerys",
     "quill",
@@ -244,7 +259,6 @@
     "briar",
     "dorian",
     "dunstan",
-    "edric",
     "emeric",
     "gorrum",
     "hale",
@@ -257,7 +271,6 @@
     "saoirse",
     "sienna",
     "silas",
-    "sorrel",
     "tamsin",
     "tobias",
     "vesper",
@@ -265,8 +278,21 @@
     "ysolde",
     "ansel",
     "corwin",
-    "lumen",
     "mabon",
-    "mungo"
+    "mungo",
+    "grimsby",
+    "ivo"
+  ],
+  "layers": [
+    "agathe",
+    "nerys",
+    "amber",
+    "dorian",
+    "grimsby",
+    "hale",
+    "ivo",
+    "pike",
+    "tamsin",
+    "wynn"
   ]
 }
