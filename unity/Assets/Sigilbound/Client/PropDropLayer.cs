@@ -30,7 +30,7 @@ namespace Sigilbound.Client
         {
             if (_v == null) _v = GetComponent<CharacterView>();
             if (_v == null || _m == _v.Hero) return;
-            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _hasHeading = false;
+            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _hasHeading = false; _arms.Clear();
         }
 
         // The long prop in either hand, from the skinned meshes: the hand with the most vertices past PropDrop.MinFar wins.
@@ -170,6 +170,23 @@ namespace Sigilbound.Client
             return _segs;
         }
 
+        // A hand the clip puts through the floor is lifted to rest on it, turning the upper arm about the shoulder (proof run
+        // 47566115997: Wynn's Death01 laid his right arm, hand and bow 1,500 vertices under the floor; the bow, laid at the hand's
+        // height, went with it). Twice, as turning keeps the arm's length.
+        readonly Dictionary<string, (Transform up, Transform hand)> _arms = new Dictionary<string, (Transform, Transform)>();
+        void LiftHand(string side, float e)
+        {
+            if (!_arms.TryGetValue(side, out var arm)) _arms[side] = arm = (BodyShaper.Find(_m.Root.transform, "upperarm_" + side), BodyShaper.Find(_m.Root.transform, "hand_" + side));
+            if (arm.up == null || arm.hand == null || e <= 0.001f) return;
+            float floor = transform.position.y + (float)PropDrop.HandRest * _m.Root.transform.lossyScale.y;
+            for (int i = 0; i < 2; i++)
+            {
+                var s = arm.up.position; var h = arm.hand.position; if (h.y >= floor) return;
+                var t = new Vector3(h.x, floor, h.z);
+                arm.up.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(h - s, t - s), e) * arm.up.rotation;
+            }
+        }
+
         void LateUpdate()
         {
             Bind();
@@ -183,6 +200,8 @@ namespace Sigilbound.Client
             if (_w <= 0.001f || !PropDrop.On(_v.Unit.Template.Id)) return;
             if (!_measured) Measure();
             if (!_ok || _hand == null) return;
+            float ease = _w * _w * (3f - 2f * _w);
+            LiftHand("l", ease); LiftHand("r", ease);
             var a = _hand.localToWorldMatrix.MultiplyVector(_axis).normalized;
             float scale = _m.Root.transform.lossyScale.y;
             var side = transform.right; var hp = _hand.position;

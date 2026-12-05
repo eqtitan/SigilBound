@@ -1358,6 +1358,16 @@ namespace Sigilbound.Client
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
                             m.Pose(clip, PilotFrames[k]);
+                            if (shoot && IsDown(m, clip))
+                            {
+                                // a lying hero runs out of the standing framing (the prop drop review could not see Wynn's bow or
+                                // Lune's staff): aim at the bones' extent, a prop's reach around it, from the same direction
+                                var (c, r) = DownFrame(m.Root.transform, PropDrop.On(id) ? 0.7f : 0.25f);
+                                var dir = (camPos - look).normalized;
+                                Arena.Override(c + dir * Mathf.Max(dist, r / Mathf.Tan(17f * Mathf.Deg2Rad) * 1.08f), c, 34f, 1f);
+                                yield return null;
+                                m.Pose(clip, PilotFrames[k]);
+                            }
                             if (shoot)
                             {
                                 LogPose("check", id, clip, k, clip, v);
@@ -1512,6 +1522,16 @@ namespace Sigilbound.Client
         }
 
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).
+        static bool IsDown(HeroModel m, string clip) => clip == m.Style.Defeat || System.Array.IndexOf(m.Style.Death ?? new string[0], clip) >= 0;
+        // the centre and radius (on the ground plane and up) of a posed hero's bones, plus pad for what the bones do not reach
+        static (Vector3 c, float r) DownFrame(Transform root, float pad)
+        {
+            var b = new Bounds(root.position, Vector3.zero);
+            foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.lossyScale.y > 0.01f) b.Encapsulate(t.position);   // not a flown-off falcon
+            b.Expand(pad * 2f);
+            return (b.center, b.extents.magnitude);
+        }
+
         IEnumerator ShotCrop(string name, System.Action atEnd = null)
         {
             yield return new WaitForEndOfFrame();

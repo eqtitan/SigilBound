@@ -66,6 +66,8 @@ static class PropDropTests
         check(cv.Contains("PropDropLayer.Attach(view);"), "prop drop: every view of a listed hero gets the layer");
         check(layer.Contains("_m.Style.Death") && layer.Contains("_m.Style.Defeat"), "prop drop: the layer acts only while a death or defeat clip plays");
         check(layer.Contains("PropDrop.Rest(") && layer.Contains("Vector3.Cross(Vector3.up, target)"), "prop drop: the layer lays the prop clear of the body with its width level");
+        check(layer.Contains("LiftHand(\"l\", ease); LiftHand(\"r\", ease);") && PropDrop.HandRest > PropDrop.FloorClear, "prop drop: a hand the clip puts through the floor is lifted to rest on it before the prop is laid (Wynn's Death01 arm and bow)");
+        check(Read("ShotsMode.cs").Contains("DownFrame(m.Root.transform"), "prop drop: the clip tour frames a lying hero whole, its prop around it (the review could not see the bow or staff)");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }
