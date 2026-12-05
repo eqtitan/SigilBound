@@ -15,9 +15,14 @@ namespace Sigilbound.Client
     public static class HairFade
     {
         static bool _loaded;
-        static Dictionary<string, (float r, float g, float b)> _tints;
+        // Held here on purpose: a texture made at runtime and referenced only by a global shader property is no root for
+        // Resources.UnloadUnusedAssets (HeroModels.TickUnload, about 30 times a smoke tour), which destroyed the tile soon after
+        // the first hero loaded. The shader then sampled the default texture: one coverage and one threshold everywhere, so the
+        // layer drew as a flat patch cut along the fade contour and never as hairs (real builds up to 47524031859; found by the must-fix lane).
+        static Texture2D _tile; static bool _hadTile;   // _hadTile: only a tile that once loaded can count as "unloaded"
+        static Dictionary<string, (float r, float g, float b, float ao)> _tints;
         static readonly int TileId = Shader.PropertyToID("_SigilHairTile"), TintId = Shader.PropertyToID("_HairTint"),
-            OnId = Shader.PropertyToID("_HairFade");
+            OnId = Shader.PropertyToID("_HairFade"), AoId = Shader.PropertyToID("_HairAo");
 
         static void Load()
         {
@@ -33,13 +38,14 @@ namespace Sigilbound.Client
                 if (tile.LoadImage(png.bytes, true))
                 {
                     tile.wrapMode = TextureWrapMode.Repeat; tile.filterMode = FilterMode.Trilinear; tile.anisoLevel = 2;
+                    tile.hideFlags = HideFlags.HideAndDontSave; _tile = tile; _hadTile = true;
                     Shader.SetGlobalTexture(TileId, tile);
                 }
                 else { Object.Destroy(tile); tile = null; Debug.LogWarning("HairFadeTile.bytes is not a readable PNG: no fine hairs"); }
             }
             var txt = Resources.Load<TextAsset>("HairTint");
             var errors = new List<string>();
-            _tints = tile != null && txt != null ? HairTint.Parse(txt.text, errors) : new Dictionary<string, (float, float, float)>();
+            _tints = tile != null && txt != null ? HairTint.Parse(txt.text, errors) : new Dictionary<string, (float, float, float, float)>();
             foreach (var e in errors) Debug.LogWarning("HairTint.txt " + e);
         }
 
@@ -47,11 +53,12 @@ namespace Sigilbound.Client
         public static void Apply(Material mat, string id, Mesh mesh, bool hollow)
         {
             if (mat == null || !mat.HasProperty(OnId)) return;
+            if (_loaded && _hadTile && _tile == null) { _loaded = false; Debug.LogWarning("SBHAIR tile was unloaded: loading it again"); }
             Load();
             bool on = !hollow && mesh != null && _tints.ContainsKey(id)
                 && mesh.HasVertexAttribute(VertexAttribute.TexCoord1) && mesh.HasVertexAttribute(VertexAttribute.Color);
             mat.SetFloat(OnId, on ? 1f : 0f);
-            if (on) { var t = _tints[id]; mat.SetColor(TintId, new Color(t.r, t.g, t.b, 1f)); Debug.Log($"SBHAIR {id}: fine hair fade on"); }   // sRGB: Unity linearises material colours
+            if (on) { var t = _tints[id]; mat.SetColor(TintId, new Color(t.r, t.g, t.b, 1f)); mat.SetFloat(AoId, t.ao); Debug.Log($"SBHAIR {id}: fine hair fade on{(t.ao >= 0f ? $", layer ao {t.ao:0.00}" : "")}"); }   // sRGB: Unity linearises material colours
             else if (_tints.ContainsKey(id) && !hollow) Debug.LogWarning($"SBHAIR {id}: listed in HairTint.txt but its mesh has no hair UV (UV1) and fade (vertex colour)");
         }
     }

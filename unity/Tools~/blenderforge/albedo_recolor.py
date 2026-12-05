@@ -97,7 +97,11 @@ def main():
             # the scalp only: the largest welded island of Head triangles (the skin). The crown, the hair shell, brows and eyes
             # are their own islands and keep their colours (the hair cap shares the scalp's texels)
             wid_ = G.weld(h.V); comp_ = G.components(h.F, wid_); hf = fbone == "Head"
-            sel &= comp_ == np.bincount(comp_[hf]).argmax()
+            cnt_ = np.bincount(comp_[hf], minlength=comp_.max() + 1)
+            if hc.get("faceZ") is not None:   # the largest Head island reaching the face front (see hair_cap.mjs faceZ)
+                ok_ = np.zeros(len(cnt_), bool); ok_[np.unique(comp_[np.isin(h.F, np.nonzero(h.V[:, 2] > hc["faceZ"])[0]).any(1)])] = True
+                cnt_ = np.where(ok_, cnt_, 0)
+            sel &= comp_ == cnt_.argmax()
         if r.get("chainIsland"):  # the whole welded island carrying spring-chain (sb_*) weights: a cape whose top is on the spine
             wid = G.weld(h.V); comp = G.components(h.F, wid); sbf = np.array([b.startswith("sb_") for b in fbone])
             sel &= comp == np.bincount(comp[sbf]).argmax()
@@ -169,6 +173,23 @@ def main():
             new = np.clip(tgt * k, 0, 1)
             wgt = pick.astype(float)
             if r.get("hairline"): wgt = wgt * soft
+            if r.get("hairline") and r.get("strands"):
+                # close-cropped hair, not painted skin (owner, batch E: "real hair texture ... darker at the roots"): per-texel
+                # strand noise from the texel's own 3D point (continuous across chart seams), cells long along the slick-back
+                # flow (front to back, down the sides) and narrow across it; the low end darkens more (root shadow). Across
+                # fadeBand above the line the hair thins into the skin by a stipple, like a real fade (texels are ~3 mm).
+                cell = r.get("strandCell", 0.0025)
+                g = np.floor(np.stack([q[:, 0] / cell, q[:, 1] / (cell * 3), q[:, 2] / (cell * 3)], 1)).astype(np.int64)
+                hsh = ((g[:, 0] * 73856093) ^ (g[:, 1] * 19349663) ^ (g[:, 2] * 83492791)) & 0xFFFFFF
+                nz = (hsh % 1000) / 999.0
+                amp = r["strands"]; dk = r.get("rootDark", 0.0)
+                fac = np.ones((H, W)); fac[cov0] = 1 + amp * (nz - 0.5) * 2 - dk * (1 - nz) ** 2
+                new = np.clip(new * fac[..., None], 0, 1)
+                band = r.get("fadeBand", 0)
+                if band:
+                    h2 = (((g[:, 0] * 2654435761) ^ (g[:, 2] * 40503) ^ (g[:, 1] * 97)) & 0xFFFF) / 65535.0
+                    pf = np.clip(dl / band, 0, 1); keep = np.ones((H, W)); keep[cov0] = np.where(h2 < pf, 1.0, pf * 0.35)
+                    wgt = wgt * keep
         else:
             new = np.broadcast_to(tgt, A.shape)
             f = r.get("feather", 0)

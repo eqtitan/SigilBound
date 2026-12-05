@@ -23,66 +23,66 @@
   "lumen": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "emeric": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "abel": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "vaelith": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "ivo": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "faelan": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "merrit": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "wick": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "ansel": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head); balding by design: nothing above 1.75 m (the crown stays bare)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.75, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.75, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "bastian": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "oswin": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086,1.671,-0.022,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "amber": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line, female kit head)",
     "line": [[-0.2,1.59],[-0.09,1.59],[-0.075,1.598],[-0.068,1.606],[-0.062,1.612],[-0.01,1.616],[0.012,1.62],[0.025,1.665],[0.045,1.705],[0.07,1.732],[0.1,1.748],[0.2,1.75]],
-    "ear": [0.086,1.64,-0.033,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.69, "reach": 1.72, "rings": 2 }
+    "ear": [0.086,1.64,-0.033,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.69, "reach": 1.72, "rings": 2 }
   },
   "aurelia": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line, female kit head)",
     "line": [[-0.2,1.59],[-0.09,1.59],[-0.075,1.598],[-0.068,1.606],[-0.062,1.612],[-0.01,1.616],[0.012,1.62],[0.025,1.665],[0.045,1.705],[0.07,1.732],[0.1,1.748],[0.2,1.75]],
-    "ear": [0.086,1.64,-0.033,0.03,0.05,0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.69, "reach": 1.72, "rings": 2 }
+    "ear": [0.086,1.64,-0.033,0.03,0.05,0.035], "maxZ": 0.05, "sideX": 0.055, "sideZ": 0.09, "top": 1.9, "offset": 0.004, "fade": 0.015, "earX": 0.076, "earMargin": 0.003, "earSkip": 0.002, "faceZ": 0.095, "fillTop": { "minY": 1.69, "reach": 1.72, "rings": 2 }
   }
 }

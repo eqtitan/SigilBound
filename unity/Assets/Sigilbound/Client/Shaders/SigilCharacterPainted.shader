@@ -45,6 +45,7 @@ Shader "Sigilbound/CharacterPainted"
         // Fine hair fade (SigilHairFade.hlsl): set per hero by Client/HairFade.cs; 0 = the hair layer keeps its painted albedo.
         _HairFade ("Fine hair fade", Range(0, 1)) = 0
         _HairTint ("Fine hair colour", Color) = (0.2, 0.16, 0.13, 1)
+        _HairAo ("Fine hair layer AO (-1 = the map's)", Range(-1, 1)) = -1
     }
 
     SubShader
@@ -76,7 +77,7 @@ Shader "Sigilbound/CharacterPainted"
             float _Cutoff;
             float _Cull;
             float _Hollow;
-            float _HairFade; float4 _HairTint; // fine hair fade
+            float _HairFade; float4 _HairTint; float _HairAo; // fine hair fade
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -153,13 +154,17 @@ Shader "Sigilbound/CharacterPainted"
                 return 0.05 + 0.45 * smoothstep(0.03, 0.17, d) + 0.42 * smoothstep(0.42, 0.6, d) + 0.08 * smoothstep(0.86, 0.98, d);
             }
 
-            half4 Frag(Varyings i) : SV_Target
+            half4 Frag(Varyings i, bool frontFace : SV_IsFrontFace) : SV_Target
             {
                 float4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 clip(base.a - _Cutoff);
                 float4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
                 float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv), _BumpScale);
-                float3 n0 = normalize(i.normalWS);
+                // Two-sided heroes (Client/TwoSided.cs sets Cull Off for single-layer shells: capes, hems, half-shell legs):
+                // a back face is lit as the inside of the cloth, so its normal is flipped. With the default Cull Back every
+                // pixel is a front face and this changes nothing. The UV-derivative frame below follows n0, so the normal
+                // map flips with it.
+                float3 n0 = normalize(i.normalWS) * (frontFace ? 1.0 : -1.0);
                 // Tangent frame from the UV derivatives ("cotangent frame", PLAN step 154). The hero GLBs carry no
                 // TANGENT and glTFast makes none without a glTF material, so the mesh tangent was a constant: every
                 // normal map was applied turned by its UV island's angle. +X = +U, +Y = +V (the OpenGL convention
@@ -182,10 +187,11 @@ Shader "Sigilbound/CharacterPainted"
                     float g = dot(s, float3(0.3, 0.6, 0.1));
                     base.rgb = pow(((s + g) * 0.5 + float3(0.180, 0.122, 0.2)) * 0.5, 2.2);
                 }
-                float3 albedo = SigilHairFade(i.hair, base.rgb * _Tint.rgb);
+                float3 albedo = SigilHairFade(i.hair, base.rgb * _Tint.rgb, i.positionCS.xy);
                 float metal = mask.r * _Metallic;
                 float smooth = mask.a * _Smoothness;
                 float ao = lerp(1.0, mask.g * lerp(SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, i.uv).r, 1.0, _SigilPre154), _OcclusionStrength);
+                ao = SigilHairAo(i.hair, ao);   // the fine hair layer: the hair shell's occlusion, not the covered scalp's
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float ndl = dot(n, light.direction);
