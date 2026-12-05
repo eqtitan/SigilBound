@@ -63,6 +63,7 @@ namespace Sigilbound.Client
                     if (app.Screen != ScreenId.Heroes && app.Screen != ScreenId.Hero) { Step = 5; break; }
                     // On a hero's page: ring Train until a level is bought (gold buys levels: the 5,000 starting gold).
                     var train = app.Screen == ScreenId.Hero ? TrainRect() : Rect.zero;
+                    if (train.width > 0 && (train.yMax > navTop || train.y < 0)) train = Rect.zero;   // scrolled out of view: the page scrolls it back next frame
                     var th = G.HeroByUid(_trainHero);
                     if (train.width > 0 && th != null)
                     {
