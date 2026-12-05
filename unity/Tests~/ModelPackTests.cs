@@ -11,16 +11,18 @@ using Sigilbound.Core;
 
 static class ModelPackTests
 {
-    // Play's limit for the base download is 200 MB; CI fails the APK above this.
-    public const long ApkBudget = 190_000_000;
+    // The owner's ceiling for the tester APK (2026-12-05: "stay under our max apk size of 220mb; send the big updates after
+    // the initial download"). CI fails the APK above this. The store build is an AAB whose models ship in a Play asset pack
+    // (#140), so Play's 200 MB base-download limit applies to that base module, not to this file.
+    public const long ApkBudget = 220_000_000;
     // Everything in the APK besides StreamingAssets/Models and the landmarks (IL2CPP, engine, Resources, dex, the
     // KTX for Unity native plugin), measured from the real APK of build 278 (main 3e4a408): 183,248,085 bytes minus
     // StreamingAssets/Models 130,624,833 minus landmarks 3,107,977 = 49.5 MB, plus 0.5 MB headroom. Build 169 measured
     // 46.3 MB; the KTX plugin (step 124) added most of the difference. Recalibrate it from the next real APK after any
     // engine, plugin or format change (L080). The android job checks the real APK and warns above ApkWarn.
     const long ApkBaseline = 50_000_000;
-    // Warning line (ROADMAP: Play Asset Delivery is due when the APK nears 185 MB). Not a failure: the tests print WARN.
-    public const long ApkWarn = 180_000_000;
+    // Warning line, 10 MB under the ceiling (stages plan to a 215 MB ship line). Not a failure: the tests print WARN.
+    public const long ApkWarn = 210_000_000;
 
     static bool OnCi => Environment.GetEnvironmentVariable("CI") == "true";
 
