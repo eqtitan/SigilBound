@@ -242,6 +242,7 @@ graph LR
   L008 --> L211[L211 stale re-rig PRs split by hand: only Holt's floor fix survived the real build]
   L164 --> L215[L215 stage-plan: which PRs merge together]
   L122 --> L216[L216 tear check passed visible trim damage]
+  L122 --> L217[L217 gate eval: gates scored on real cases]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]
