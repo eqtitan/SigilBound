@@ -140,3 +140,19 @@ turns, deterministic, on by default for capes, hair and tails), every chained he
 | gear-B | kaelith | wings on soft-wing chains, holding their shipped pose when she lies (real build 47563134242 on the old body) | moved to the hero regeneration session: it rebuilds her body and carries the wing chains; the owner sheet comes from that build |
 | gear-C (branch claude/gear-capes-upright, stacked on #195) | aldric bastian dorian tallow leofric nocturne pyrrhus stormbearer wick | stiff capes, try 3: upright-only gravity (`SpringRig.GravityFrom` 0.98 m / `GravityFull` 1.08 m of chain-root height: Gravity 1 while standing or running, none in kneels, lunges, slumps, lying), shipped colliders. cape_legs: cloth in the legs and tent no worse than shipped in any clip for these nine; idle hangs ~20 cm closer. The eight long white kit capes (aurelia clemence hilde ilsabet imogen kaija ottavia sprig) got more cloth in the legs in standing clips and stay on shipped | offline reviewer PASS all 9 (every clip type, gravity fade in/out checked, 2026-12-05); real build and owner pending |
 | open (in shipped and gear-C alike) | caped heroes | (1) slumped body (Defeat_Slump end): the cape stands up off the back as a flap. Gravity back on below a lying height (tried, 2026-12-05) drapes Wick's cape flat over his back but rests cloth into his calves (cape_legs 74 -> 261) and does nothing for Aldric (12-degree swing limit holds the flap). (2) Sword_Attack lunge: the cape stands out sideways as a shelf - the spin's lag held by the swing limit; no setting changed it | needs chains with more bones (4-5 per chain, physics_rig rebuild of each cape) or a lying rest for capes; new work |
+
+## 9. Model notes for capes the physics cannot fix
+
+The cape-in-legs gate (`cape_legs.mjs`, skin measure) showed that some long capes sit inside the legs in the
+shipped build. Spring settings alone cannot fix this: padding the legs enough to keep the cloth out turns the
+cape into a bell, and turns it into a dome when the hero slumps. The real fix is in the model. Lead decision, 2026-12-05:
+
+| Hero | Where the leg shows | Status | Fix for the next model pass |
+|---|---|---|---|
+| Ottavia | Spear_Thrust, Ult_DashStrike (thigh through the back of the cape) | model fix needed. The middle setting (7x4 chains, 1.5 cm leg padding) FAILED review 2026-12-05: the leg still shows in thrust and dash frame 5, and it adds a raised hem shelf in Defeat_Slump. Stays on the shipped settings | split or slit the cape at the back of each leg (her remodel) |
+| Clemence | Ult dash (leg through the cape) | must-fix (model) | shorter cape, or split at the leg in her dash |
+| Aurelia | close-up only, a few frames | accepted for now | note for her next pass: shorter or split cape at the leg |
+| Leofric | close-up only, a few frames | accepted for now | note for his next pass: shorter or split cape at the leg |
+
+A split cape means two or more cloth panels, each on its own chains, with the gap behind the legs, so each leg
+can move forward without pushing through cloth. Rig each panel with `physics_rig.py` after the split (rule zero).

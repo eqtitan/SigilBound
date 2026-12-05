@@ -1,27 +1,31 @@
 # Cape cloth inside the legs: accepted line per caped hero (unity/Tools~/models/cape_legs.mjs; GEAR_PHYSICS.md 3).
-# n = cape vertices more than 1.5 cm inside a thigh or calf collider, summed over the frames of every standing clip the hero
-# plays (lying clips are not judged); cm = the deepest point. `node cape_legs.mjs --check` fails the checks job when a hero
+# n = cape vertices more than 1 cm under the hero's own leg skin (bind-pose radius profile), summed over the frames of every
+# standing clip the hero plays (lying clips are not judged); cm = the deepest point; tent = the widest median spread of the
+# cape over the shoulder width in a clip. Lines re-written 2026-12-05 when the gate moved from the collider to the skin
+# (the colliders are thinner than the legs and hid most of the cloth inside them). `node cape_legs.mjs --check` fails the checks job when a hero
+# The nine gear-C capes (aldric bastian dorian tallow leofric nocturne pyrrhus stormbearer wick) take their lines from the
+# upright-only gravity settings after the owner's GO (decisions/gearc-capes, real build 47573480805, reviewer PASS).
 # goes over (n + 10, cm + 1), so a cape settings change cannot push cloth into the legs unnoticed (gear batch B, L183).
 # Lines written 2026-12-05 from the SHIPPED cape settings (the cape kind's defaults). They record the game as it is, not a
 # target: Hilde, Ilsabet, Kaija and Ottavia already carry a lot. Re-write a line only after looking at the frames
 # (--write-baseline HERO). The number alone is not a pass: recipe W read 0 on every hero and failed review, because the wide
 # leg colliders that kept the cloth out pushed the cape into a tent (kneel, slump, legs together).
 
-wick n=74 cm=7.6
-nocturne n=116 cm=8.5
-imogen n=453 cm=6.9
-sprig n=172 cm=6.4
-aurelia n=246 cm=6.7
-tallow n=69 cm=8.4
-dunstan n=72 cm=7.7
-kaija n=1274 cm=7.7
-hilde n=1190 cm=3.9
-bastian n=45 cm=7.3
-clemence n=324 cm=7.1
-ottavia n=1945 cm=5.4
-ilsabet n=1916 cm=4.1
-aldric n=107 cm=7.1
-dorian n=32 cm=5.8
-leofric n=15 cm=3.2
-pyrrhus n=4 cm=3.4
-stormbearer n=6 cm=3.5
+wick n=6 cm=1.3 tent=1.64
+nocturne n=85 cm=7.6 tent=1.63
+imogen n=6539 cm=5.4 tent=1.65
+sprig n=2735 cm=4 tent=1.63
+aurelia n=2676 cm=4.8 tent=1.69
+tallow n=327 cm=3.7 tent=1.48
+dunstan n=217 cm=2.4 tent=1.51
+kaija n=8038 cm=6.4 tent=1.84
+hilde n=5812 cm=4.8 tent=1.62
+bastian n=20 cm=1.4 tent=1.61
+clemence n=5352 cm=9.2 tent=1.72
+ottavia n=12208 cm=6.4 tent=1.85
+ilsabet n=9577 cm=5 tent=1.65
+aldric n=494 cm=5.3 tent=1.47
+dorian n=131 cm=2.7 tent=1.5
+leofric n=21 cm=4.1 tent=1.49
+pyrrhus n=40 cm=1.5 tent=1.5
+stormbearer n=47 cm=2 tent=1.51

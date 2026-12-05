@@ -1,7 +1,9 @@
 // Cape cloth inside the legs (gear physics gate, docs/sigilbound/art/GEAR_PHYSICS.md 3): plays every clip a caped hero
-// plays with the game's spring solver (gear_sim.mjs) and counts the cape vertices that sit more than 1.5 cm inside a
-// thigh or calf collider (the hero's own measured radius, no padding), summed over the frames ("vertex-frames"), plus
-// the deepest point. Two reviews of rendered frames missed capes 3-8 cm inside the legs in Hit_Kneel and Defeat_Slump;
+// plays with the game's spring solver (gear_sim.mjs) and counts the cape vertices that sit more than 1 cm under the
+// hero's own leg SKIN (a bind-pose radius profile per thigh / calf, 10 bins along the bone: the median distance of the
+// vertices each bone dominates), summed over the frames ("vertex-frames"), plus the deepest point. The body colliders
+// are thinner than the legs (30th-percentile girth), so a count against them missed most of the cloth inside the legs
+// (Tallow: 62 against the collider, 422 against the skin); the collider count is still reported as coll / collCm. Two reviews of rendered frames missed capes 3-8 cm inside the legs in Hit_Kneel and Defeat_Slump;
 // this number found them. Lying clips (Death01) are measured but not judged: a body lying on its cape always overlaps.
 //
 //   node cape_legs.mjs [HERO ...]         print the numbers for these heroes (default: every hero in the baseline)
@@ -20,6 +22,8 @@ import { spawnSync, spawn } from "node:child_process";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BASE = path.join(HERE, "..", "..", "..", "docs", "sigilbound", "art", "cape_legs_baseline.txt");
 const NOT_JUDGED = /^Death01$/;
+const SKIN_IN = 0.01;
+const SKIP_START = 10;   // steps (1/60 s) at the start of each clip not judged: the preview cuts between clips where the game crossfades (0.12 s), so a cape catching up from the last pose read as deep in the legs   // inside = more than 1 cm under the hero's own leg skin (bind-pose radius profile); less is cloth resting on it
 const SKIP = /Idle|Walk_Loop|Enter$|^Interact$/;   // idles are the warm-up; Walk_Loop and the short enters repeat the run / cast poses
 
 function clipsOf(id) {
@@ -32,14 +36,26 @@ function clipsOf(id) {
 export async function measure(id) {
   const M = await import("./gear_sim.mjs");
   const clips = clipsOf(id); let cape = null, legs = null, arms = null, pel = -1, back = 0, backN = 0; const res = {};
-  M.simulate(id, { clips, views: ["back"], size: 32, carry: true, onFrame: ({ h, P, clip, world, step }) => {
+  M.simulate(id, { glb: process.env.SB_GLB || undefined, clips, views: ["back"], size: 32, carry: true, onFrame: ({ h, P, clip, world, step }) => {
     if (!cape) {
       cape = [];
       for (let v = 0; v < h.nv; v++) { let sw = 0; for (let k = 0; k < 4; k++) { const n = h.names[h.joints[h.J[v * 4 + k]]] || ""; if (h.W[v * 4 + k] > 0 && /^sb_2\d_/.test(n)) sw += h.W[v * 4 + k]; } if (sw > 0.5) cape.push(v); }
       const ix = (n) => h.names.indexOf(n), R = M.radiiOf(id);
       arms = [ix("upperarm_l"), ix("upperarm_r"), ix("thigh_l"), ix("thigh_r")]; pel = ix("pelvis");
       legs = [["thigh_l", "calf_l", 7], ["calf_l", "foot_l", 8], ["thigh_r", "calf_r", 11], ["calf_r", "foot_r", 12]].map(([a, b, ri]) => ({ a: ix(a), b: ix(b), r: R ? R[ri] : 0.07 }));
+      // skin profile: bind-pose world positions of the bones, the leg vertices each segment dominates, median radius per bin
+      const W0 = M.bindWorld(h); const dom = new Int32Array(h.nv);
+      for (let v = 0; v < h.nv; v++) { let bw = -1, bj = 0; for (let k = 0; k < 4; k++) if (h.W[v * 4 + k] > bw) { bw = h.W[v * 4 + k]; bj = h.J[v * 4 + k]; } dom[v] = h.joints[bj]; }
+      for (const c of legs) {
+        const A = [W0[c.a][12], W0[c.a][13], W0[c.a][14]], B = [W0[c.b][12], W0[c.b][13], W0[c.b][14]]; const ab = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
+        const bins = Array.from({ length: 10 }, () => []);
+        for (let v = 0; v < h.nv; v++) { if (dom[v] !== c.a || cape.includes(v)) continue;
+          const q = [h.P[v * 3] - A[0], h.P[v * 3 + 1] - A[1], h.P[v * 3 + 2] - A[2]]; const t = (q[0] * ab[0] + q[1] * ab[1] + q[2] * ab[2]) / L2; if (t < 0 || t > 1) continue;
+          bins[Math.min(9, t * 10 | 0)].push(Math.hypot(q[0] - ab[0] * t, q[1] - ab[1] * t, q[2] - ab[2] * t)); }
+        c.skin = bins.map((b) => { if (b.length < 5) return c.r; b.sort((x, y) => x - y); return Math.max(c.r, b[b.length >> 1]); });
+      }
     }
+    if (clip !== clips[0] && step < SKIP_START) return;
     if (clip === clips[0]) {   // the idle: how far behind the hips the rear tenth of the cape stands (cm; a stiff cape stands out)
       if (step > 60) { const pz = world[pel][14]; const zs = cape.map((v) => pz - P[v * 3 + 2]).sort((x, y) => y - x); const k = Math.max(1, zs.length / 10 | 0); back += zs.slice(0, k).reduce((x, y) => x + y, 0) / k; backN++; }
       return;
@@ -51,22 +67,25 @@ export async function measure(id) {
     let ax = [tl[0] - tr[0], 0, tl[2] - tr[2]]; const al = Math.hypot(ax[0], ax[2]) || 1; ax = [ax[0] / al, 0, ax[2] / al];
     let lo = 1e9, hi = -1e9; for (const v of cape) { const d = P[v * 3] * ax[0] + P[v * 3 + 2] * ax[2]; if (d < lo) lo = d; if (d > hi) hi = d; }
     const tent = sw > 1e-3 ? (hi - lo) / sw : 0;
-    let worst = 0, n = 0;
+    let worst = 0, n = 0, wSkin = 0, nSkin = 0;
     for (const v of cape) {
       const px = P[v * 3], py = P[v * 3 + 1], pz = P[v * 3 + 2];
       for (const c of legs) {
         const ax = world[c.a][12], ay = world[c.a][13], az = world[c.a][14], bx = world[c.b][12] - ax, by = world[c.b][13] - ay, bz = world[c.b][14] - az;
         const qx = px - ax, qy = py - ay, qz = pz - az, t = Math.max(0, Math.min(1, (qx * bx + qy * by + qz * bz) / (bx * bx + by * by + bz * bz)));
-        const pen = c.r - Math.hypot(qx - bx * t, qy - by * t, qz - bz * t);
-        if (pen > worst) worst = pen; if (pen > 0.015) { n++; break; }
+        const dd = Math.hypot(qx - bx * t, qy - by * t, qz - bz * t), pen = c.r - dd, skin = c.skin[Math.min(9, t * 10 | 0)] - dd;
+        if (skin > wSkin) wSkin = skin;
+        if (pen > worst) worst = pen;
+        if (skin > SKIN_IN) { nSkin++; if (pen > 0.015) n++; break; }
+        if (pen > 0.015) { n++; break; }
       }
     }
-    const r = res[clip] || (res[clip] = { n: 0, cm: 0, tent: 0, tents: [] }); r.n += n; r.cm = Math.max(r.cm, Math.round(worst * 1000) / 10); r.tents.push(tent); const st = r.tents.slice().sort((x, y) => x - y); r.tent = Math.round(st[st.length >> 1] * 100) / 100;
+    const r = res[clip] || (res[clip] = { n: 0, cm: 0, skin: 0, skinCm: 0, tent: 0, tents: [] }); r.n += n; r.cm = Math.max(r.cm, Math.round(worst * 1000) / 10); if (!r.worstStep || nSkin > r.worstN) { r.worstStep = step; r.worstN = nSkin; } r.skin += nSkin; r.skinCm = Math.max(r.skinCm, Math.round(wSkin * 1000) / 10); r.tents.push(tent); const st = r.tents.slice().sort((x, y) => x - y); r.tent = Math.round(st[st.length >> 1] * 100) / 100;
   } });
-  let n = 0, cm = 0, lying = 0, tent = 0;
-  for (const [c, v] of Object.entries(res)) { if (NOT_JUDGED.test(c)) { lying += v.n; continue; } n += v.n; cm = Math.max(cm, v.cm); tent = Math.max(tent, v.tent); }
+  let n = 0, cm = 0, lying = 0, tent = 0, skin = 0, skinCm = 0;
+  for (const [c, v] of Object.entries(res)) { if (NOT_JUDGED.test(c)) { lying += v.n; continue; } n += v.n; cm = Math.max(cm, v.cm); tent = Math.max(tent, v.tent); skin += v.skin; skinCm = Math.max(skinCm, v.skinCm); }
   for (const v of Object.values(res)) delete v.tents;
-  return { id, n, cm, tent, idleBack: Math.round(1000 * back / Math.max(1, backN)) / 10, lying, clips: res, verts: cape ? cape.length : 0 };
+  return { id, n: skin, cm: skinCm, coll: n, collCm: cm, tent, idleBack: Math.round(1000 * back / Math.max(1, backN)) / 10, lying, clips: res, verts: cape ? cape.length : 0 };
 }
 
 export function readBaseline() {
@@ -97,7 +116,7 @@ async function main() {
     const r = results[id];
     if (r.error) { console.log(`${id.padEnd(12)} ERROR ${r.error}`); bad++; continue; }
     const b = base[id], over = b && (r.n > b.n + 10 || r.cm > b.cm + 1 || (b.tent !== null && r.tent > b.tent + 0.25));
-    const worstClips = Object.entries(r.clips).filter(([c, v]) => v.n > 0 && !NOT_JUDGED.test(c)).map(([c, v]) => `${c} ${v.n} (${v.cm} cm)`).join(", ");
+    const worstClips = Object.entries(r.clips).filter(([c, v]) => v.skin > 0 && !NOT_JUDGED.test(c)).map(([c, v]) => `${c} ${v.skin} (${v.skinCm} cm)`).join(", ");
     console.log(`${id.padEnd(12)} n=${r.n} cm=${r.cm} tent=${r.tent} lying=${r.lying}${b ? ` line n=${b.n} cm=${b.cm}${b.tent !== null ? " tent=" + b.tent : ""}` : " (no line)"}${over ? " OVER" : ""}${worstClips ? "  " + worstClips : ""}`);
     if (over) bad++;
   }

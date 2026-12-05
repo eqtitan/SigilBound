@@ -438,3 +438,4 @@ export function still(id, views = ["back", "side_l"], S = 200, label = true) {
   return views.map((v) => { const img = render(h, P, alb, camera(v, S, ctr, rad)); if (label) text(img, S, S, 4, 4, id, [20, 20, 20], 2); return img; });
 }
 export { writePng, gif };
+export function bindWorld(h) { return poseWorld(h, null, 0); }
