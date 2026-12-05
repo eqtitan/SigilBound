@@ -586,20 +586,40 @@ namespace Sigilbound.Client
         // frames of the real game. Frames: beats/beat-<frame>.jpg (640x360).
         public const int BeatFps = 60, BeatSeconds = 20, BeatSeed = 20261201;
         public static readonly string[] BeatTeam = { "bastian", "aurelia", "nyssa", "aldric" };   // heavy, shield, daggers, blade
+        // The first segment opens with every ultimate (they start ready) and its 20 s end before the basics come round, so two
+        // more segments follow (motion audit 2026-12-04): basic strikes and counters (every skill but the first on cooldown,
+        // the team holding Counter so the foes' single-target blows are answered), led by Solenne (cast-style strike in a
+        // gown); and the Titan's blows. The first segment stays as it was, so its frames still match older builds.
+        public const int BasicsSeconds = 12, TitanBeatSeconds = 14;   // about 3 min more of the 35-min smoke tour (it took 26 min on 2026-12-04)
+        public static readonly string[] BasicsTeam = { "solenne", "bastian", "nyssa", "aldric" };   // cast-strike, heavy, daggers, blade
         IEnumerator BeatTour()
         {
+            int stage = 4 * GameData.StagesPerChapter + 1;   // a fight long enough for basic strikes after the ultimates
+            yield return BeatSegment("beats", BeatTeam, BattleSpec.ForStage(stage), BeatSeconds, null);
+            yield return BeatSegment("beats-basics", BasicsTeam, BattleSpec.ForStage(stage), BasicsSeconds, BasicsOnly);
+            yield return BeatSegment("beats-titan", BeatTeam, BattleSpec.TitanPractice(), TitanBeatSeconds, null);
+        }
+        // Basics segment: only the first skill is usable for the whole fight (cooldowns far past its end) and the team holds
+        // Counter, so the recording shows strikes, their reactions and counters instead of ultimates.
+        static void BasicsOnly(Core.Battle b)
+        {
+            foreach (var u in b.Allies.Concat(b.Waves.SelectMany(w => w)))
+                for (int i = 1; i < u.Cds.Length; i++) u.Cds[i] = 99;
+            foreach (var u in b.Allies) u.Effects.Add(new Effect { Type = FxType.Counter, Turns = 99 });
+        }
+        IEnumerator BeatSegment(string name, string[] team, BattleSpec spec, int seconds, System.Action<Core.Battle> setup)
+        {
             var real = G; var keepSpeed = real.S.settings.speed; var keepAuto = real.S.settings.auto; bool keepNoSave = NoSave;   // restore what we found (screenshot mode keeps it on for the whole run)
-            string dir = Path.Combine(_shotDir, "beats"); Directory.CreateDirectory(dir);
+            string dir = Path.Combine(_shotDir, name); Directory.CreateDirectory(dir);
             // The Titan practice fight before this tour is still running (its loop would act in this battle too: run
             // 46603108578 showed two actors at once), so it ends first.
             if (Battle.InProgress) Battle.End(ScreenId.Home);
-            int stage = 4 * GameData.StagesPerChapter + 1;   // a fight long enough for basic strikes after the ultimates
             Game Fresh()
             {
                 var g = new Game(new SaveData(), seed: BeatSeed);
                 g.StartWith(GameData.Starters[0]);
                 g.S.team.Clear();
-                foreach (var id in BeatTeam) { var h = g.AddHero(id); h.level = 20; h.stars = 3; g.S.team.Add(h.uid); }
+                foreach (var id in team) { var h = g.AddHero(id); h.level = 20; h.stars = 3; g.S.team.Add(h.uid); }
                 g.S.settings.auto = true; g.S.settings.speed = 1; g.S.settings.autoReplay = false;
                 return g;
             }
@@ -608,8 +628,8 @@ namespace Sigilbound.Client
             // A warm-up battle loads every model of the fight (the team and both enemy waves are preloaded too), then ends;
             // the recorded battle starts from the same seed with every model cached, at fixed game time from its first frame,
             // so two builds play the same fight frame for frame.
-            HeroModels.Preload(Game.StageWaves(stage).SelectMany(w => w).Select(e => (e.Template.Id, e.El, false, true)).ToList());
-            Battle.Begin(BattleSpec.ForStage(stage));
+            if (spec.Mode == BattleMode.Stage) HeroModels.Preload(Game.StageWaves(spec.Stage).SelectMany(w => w).Select(e => (e.Template.Id, e.El, false, true)).ToList());
+            Battle.Begin(spec);
             float wait = Time.realtimeSinceStartup + 60f;
             while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(v => v == null || v.Hero != null))) yield return null;
             yield return new WaitForSecondsRealtime(3f);
@@ -622,12 +642,13 @@ namespace Sigilbound.Client
             Time.captureFramerate = BeatFps;
             BattleController.Beat = log;
             frame0 = Time.frameCount;
-            Battle.Begin(BattleSpec.ForStage(stage));
-            ShotLog($"SBBEAT-START fps={BeatFps} seconds={BeatSeconds} team={string.Join(",", BeatTeam)} seed={BeatSeed}");
+            Battle.Begin(spec);
+            if (setup != null && Battle.Engine != null) setup(Battle.Engine);
+            ShotLog($"SBBEAT-START {name} fps={BeatFps} seconds={seconds} team={string.Join(",", team)} seed={BeatSeed}");
             var small = new Texture2D(640, 360, TextureFormat.RGB24, false);
             try
             {
-                for (int f = 0; f < BeatFps * BeatSeconds && Battle.InProgress; f++)
+                for (int f = 0; f < BeatFps * seconds && Battle.InProgress; f++)
                 {
                     yield return new WaitForEndOfFrame();
                     var rt = RenderTexture.GetTemporary(640, 360, 0);
@@ -647,7 +668,7 @@ namespace Sigilbound.Client
                 CloseModal(); Go(ScreenId.Home);
             }
             try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }
-            ShotLog($"SBBEAT-DONE events={beat.Count}");
+            ShotLog($"SBBEAT-DONE {name} events={beat.Count}");
         }
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
         static bool NoPuzzleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPuzzle");

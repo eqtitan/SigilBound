@@ -468,7 +468,10 @@ namespace Sigilbound.Client
             if (h == null) { Go(ScreenId.Heroes); return; }
             var t = Hero(h.id); var st = G.HeroStats(h); int cap = MaxLevelFor(h.stars); bool atCap = h.level >= cap;
             float tap = Mathf.Max(44, Ui.Tap);
-            float content = 300 + (HeroStageH - 230) + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
+            // Where the hero stands in 3D: at least HeroStageH (the hero page presentation, App.HeroCamera.cs), and in portrait
+            // (B8) a share of the screen, so the camera fits the whole hero above the Level panel.
+            float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH, area.height * 0.42f);
+            float content = 300 + (stage - 230) + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             // The shared header (Back + title); Lock and Release on the row under it, both 48 dp.
@@ -481,15 +484,20 @@ namespace Sigilbound.Client
             if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, 13, keep == null)) AskRelease(h);
             y += tap + 8;
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
-            // App.HeroCamera frames the hero into this strip; NDC now, while Ui.Offset is the column's (L155).
+            // The hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack); the hint sits under their feet and
+            // above the Level panel, with a gap. App.HeroCamera frames the hero into _heroStage (NDC now, while Ui.Offset is the
+            // column's, L166); FitHeroCamera uses _heroBox when the presentation is off (the A/B tour's before frames).
             float stageY = area.y + y - _scroll.y;
-            _heroStage = NdcBox(area.x + 8, stageY + 4, area.xMax - 8, stageY + HeroStageH - 4);
-            y += HeroStageH; // the hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack)
-            Ui.Text(new Rect(Pad, y - 20, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            _heroStage = NdcBox(area.x + 8, stageY + 4, area.xMax - 8, stageY + stage - 28);
+            _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
+            y += stage;
+            Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 
-            var r = Row(ref y, (atCap ? 74 : 60) + tap);
+            // A 6★ hero has nowhere to rank: no button, only "Fully ascended!" (B6: a disabled "Rank Up to 7★" showed).
+            bool maxed = atCap && h.stars >= MaxStars;
+            var r = Row(ref y, maxed ? 70 : (atCap ? 74 : 60) + tap);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, 200, 22), $"Level {h.level} / {cap}", 15, Palette.Text, FontStyle.Bold);
             Ui.Text(new Rect(r.xMax - 160, r.y + 8, 146, 22), atCap ? "MAX" : $"{h.xp} / {XpToNext(h.level)} XP", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleRight);
@@ -497,7 +505,7 @@ namespace Sigilbound.Client
             if (atCap)
             {
                 Ui.Text(new Rect(r.x + 14, r.y + 44, r.width - 28, 20), h.stars >= MaxStars ? "Fully ascended!" : $"Rank up: {h.stars} other {h.stars}★ heroes ({G.RankUpFodder(h).Count} available) + {Ui.Fmt(RankUpGold(h.stars))} gold", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
-                if (Ui.Button(new Rect(r.x + 14, r.y + 66, r.width - 28, tap), $"Rank Up to {h.stars + 1}\u2605", Ui.Kind.Primary, 14, G.CanRankUp(h))) OpenRankUp(h);
+                if (!maxed && Ui.Button(new Rect(r.x + 14, r.y + 66, r.width - 28, tap), $"Rank Up to {h.stars + 1}\u2605", Ui.Kind.Primary, 14, G.CanRankUp(h))) OpenRankUp(h);
             }
             else
             {

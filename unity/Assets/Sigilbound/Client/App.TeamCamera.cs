@@ -16,6 +16,8 @@ namespace Sigilbound.Client
     {
         // The NDC box the team (and the wall) must fit in, set by the screen while drawing (x0, x1, y0, y1; y up).
         Vector4? _teamBox; string _teamFitKey = "";
+        Vector4? _heroBox;   // portrait hero page: the stage between the stars line and the Level panel (set by DrawHero)
+        public const float HeroViewScale = 1.5f;   // the hero page's single hero (App.UpdateLineup)
         GameObject _worksWall;
         static readonly Vector3 WallPos = new Vector3(2.4f, 0, 5.0f);   // behind and right of the team: they turn to read it (moved right: the team hid its words, stage 12 art gate)
         const float WallYaw = 14f;   // the board's face (local -Z) turned toward the camera and the team
@@ -57,6 +59,7 @@ namespace Sigilbound.Client
             if (UpdateHeroCamera()) return;   // the hero page frames its own hero (App.HeroCamera.cs)
             // Portrait Home: the band between the title and chips and the two bottom buttons, inside the safe sides.
             if (TeamScreen && !Ui.Landscape && Screen == ScreenId.Home) { var sf = Ui.Safe; _teamBox = NdcBox(sf.x + 8, sf.y + 44 + PortraitTeamTop, sf.xMax - 8, sf.yMax - 64 - PortraitTeamBottom); }
+            if (Screen == ScreenId.Hero && !Ui.Landscape && _heroBox != null && _shotLineup == null && _lineup.Count == 1 && _lineup[0]) { FitHeroCamera(); return; }
             if (!TeamScreen || _teamBox == null || _lineup.Count == 0) { Arena.TeamView = null; _teamFitKey = ""; return; }
             var b = _teamBox.Value;
             float aspect = Arena.Cam.aspect;
@@ -79,6 +82,22 @@ namespace Sigilbound.Client
                     pts.Add(new V3(a.x, a.y, a.z)); pts.Add(new V3(c.x, c.y, c.z));
                 }
             }
+            var view = BattleLine.Fit(pts, 0, TeamPitch, TeamFov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
+            Arena.TeamView = (Arena.ToUnity(view.Eye), Arena.ToUnity(view.Target), TeamFov);
+        }
+
+        // Portrait hero page (B8, QA build 669: the Level panel hid the hero below the shoulders and the hint sat under it): the
+        // camera fits the whole hero, turned any way by a spin (a box of their width around them), into the stage DrawHero
+        // leaves between the stars line and the Level panel.
+        void FitHeroCamera()
+        {
+            var b = _heroBox.Value; float aspect = Arena.Cam.aspect;
+            string key = $"hero|{_lineupKey}|{b.x:0.000}|{b.y:0.000}|{b.z:0.000}|{b.w:0.000}|{aspect:0.000}";
+            if (key == _teamFitKey && Arena.TeamView.HasValue) return;
+            _teamFitKey = key;
+            var p = _lineup[0].Home; float k = 0.55f * HeroViewScale, top = 2.45f * HeroViewScale;
+            var pts = new List<V3>();
+            foreach (float kx in new[] { -k, k }) foreach (float kz in new[] { -k, k }) { pts.Add(new V3(p.x + kx, 0, p.z + kz)); pts.Add(new V3(p.x + kx, top, p.z + kz)); }
             var view = BattleLine.Fit(pts, 0, TeamPitch, TeamFov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
             Arena.TeamView = (Arena.ToUnity(view.Eye), Arena.ToUnity(view.Target), TeamFov);
         }

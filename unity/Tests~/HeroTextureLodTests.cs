@@ -201,20 +201,24 @@ static class HeroTextureLodTests
             "hero shading upgrade: the hero page sets the studio light the shader reads");
         check(shots.Contains("yield return ShadeTour();") && shots.Contains("Shader.SetGlobalFloat(\"_SigilPreShade\", 0f); HeroPresentationOff = false;"),
             "hero shading upgrade: the screenshot tour shoots before/after frames and switches the old look off again");
-        // L155: Ui.Offset is the column's only inside its OnGUI (Updater.Overlay begins full width last), so the hero
+        // L166: Ui.Offset is the column's only inside its OnGUI (Updater.Overlay begins full width last), so the hero
         // page's stage must become an NDC box in DrawHero, not in Update (run 47433824941: hero framed at the left edge).
         var screens = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Screens.cs"));
         check(screens.Contains("_heroStage = NdcBox(") && File.Exists(heroCam) && !File.ReadAllText(heroCam).Contains("NdcBox("),
             "hero page camera: the stage box is converted to NDC in DrawHero (Ui.Offset is wrong in Update)");
-        // L156: the low hero page camera looks into the menu forest; the page clears scenery around the hero and stands
+        // L167: the low hero page camera looks into the menu forest; the page clears scenery around the hero and stands
         // the hero in front of a studio card, on a taller stage (run 47457182556: a bush read as a lump behind Vex).
         var heroCamSrc = File.Exists(heroCam) ? File.ReadAllText(heroCam) : "";
         var arena = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Arena.cs"));
         check(arena.Contains("public void ClearStage(") && arena.Contains("_stageHidden") && heroCamSrc.Contains("Arena.ClearStage(p,")
               && heroCamSrc.Contains("Arena.ClearStage(null,") && heroCamSrc.Contains("\"HeroCard\""),
             "hero page: scenery near the hero is hidden while the page is open (and restored), and a studio card stands behind the hero");
-        check(screens.Contains("y += HeroStageH;") && heroCamSrc.Contains("HeroStageH = 330f"),
-            "hero page: the 3D stage is taller (330 layout units) so the hero is bigger");
+        check(screens.Contains("float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH,") && screens.Contains("stageY + stage - 28)") && heroCamSrc.Contains("HeroStageH = 330f"),
+            "hero page: the 3D stage is taller (at least 330 layout units) so the hero is bigger, and the fit keeps the feet above the hint");
+        // L168: the halo and studio card cut the ground in a straight line (run 47471068218: read as a wall edge); both
+        // textures fade out toward the ground.
+        check(heroCamSrc.Contains("GroundFade(") && heroCamSrc.Contains("CardTexture(CardGroundV)") && heroCamSrc.Contains("RadialTexture(false, HaloGroundV)"),
+            "hero page: the halo and studio card fade out where they meet the ground (no wall edge)");
     }
 
     // KTX2 header (Khronos KTX 2.0 spec, section 3): identifier, vkFormat, typeSize, pixelWidth, pixelHeight, depth,

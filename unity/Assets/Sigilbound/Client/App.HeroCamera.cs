@@ -21,13 +21,16 @@ namespace Sigilbound.Client
         const float HeroIdleTurnAfter = 8f, HeroTurnSpeed = 12f;   // seconds untouched, degrees per second
         public static bool HeroPresentationOff;                    // ShotsMode ShadeTour "before" frames: the old hero page
         // DrawHero's 3D strip as an NDC box (x0, x1, y0, y1), converted while DrawHero runs: Ui.Offset is right only
-        // inside the menu column's OnGUI (Updater.Overlay begins full width after it, so in Update it is 0; L155).
+        // inside the menu column's OnGUI (Updater.Overlay begins full width after it, so in Update it is 0; L166).
         Vector4? _heroStage;
         string _heroFitKey = "";
         float _studio, _heroTouchT, _heroTurn;
         GameObject _heroHalo, _heroPool, _heroCard;
         public const float HeroStageH = 330f;          // DrawHero's 3D strip height (layout units)
         const float HeroClearRadius = 4.7f;            // x hero scale: scenery hidden around the hero on the page (7 m at 1.5)
+        // Where the ground cuts each quad, as a texture v (0 = bottom): centre height / quad height below the middle. The textures
+        // fade to clear toward that line, so the quads melt into the ground instead of ending in a straight edge (L168).
+        const float CardGroundV = 0.5f - 1.5f / 8f, HaloGroundV = 0.5f - 1.3f / 6f;
         static readonly int StudioId = Shader.PropertyToID("_SigilStudio"), KeyDirId = Shader.PropertyToID("_SigilKeyDir"),
             KeyColId = Shader.PropertyToID("_SigilKeyColor"), KickDirId = Shader.PropertyToID("_SigilKickDir"), KickColId = Shader.PropertyToID("_SigilKickColor");
 
@@ -85,9 +88,9 @@ namespace Sigilbound.Client
             }
             var v = _lineup[0];
             var el = v.Unit != null ? Palette.Element(v.Unit.El) : Color.white;
-            if (!_heroHalo) _heroHalo = BackdropQuad("HeroHalo", RadialTexture(false));
-            if (!_heroPool) _heroPool = BackdropQuad("HeroPool", RadialTexture(true));
-            if (!_heroCard) _heroCard = BackdropQuad("HeroCard", CardTexture());
+            if (!_heroHalo) _heroHalo = BackdropQuad("HeroHalo", RadialTexture(false, HaloGroundV));
+            if (!_heroPool) _heroPool = BackdropQuad("HeroPool", RadialTexture(true, -1f));
+            if (!_heroCard) _heroCard = BackdropQuad("HeroCard", CardTexture(CardGroundV));
             _heroHalo.SetActive(true); _heroPool.SetActive(true); _heroCard.SetActive(true);
             float scale = v.transform.lossyScale.y;
             var cam = Arena.Cam.transform;
@@ -132,8 +135,9 @@ namespace Sigilbound.Client
         }
 
         // The studio card: a rounded field, opaque in the middle and fading to clear at its edges (so it melts into the
-        // scene instead of showing a rectangle), slightly brighter in the centre than at the rim (a soft vignette).
-        static Texture2D CardTexture()
+        // scene instead of showing a rectangle), slightly brighter in the centre than at the rim (a soft vignette), and clear
+        // where it meets the ground.
+        static Texture2D CardTexture(float groundV)
         {
             const int N = 64;
             var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
@@ -142,7 +146,7 @@ namespace Sigilbound.Client
                 for (int x = 0; x < N; x++)
                 {
                     float dx = (x + 0.5f) / N * 2 - 1, dy = (y + 0.5f) / N * 2 - 1, d = Mathf.Sqrt(dx * dx + dy * dy);
-                    float e = Mathf.Clamp01((d - 0.5f) / 0.5f), a = 1f - e * e * (3f - 2f * e);   // manual smoothstep (L059)
+                    float e = Mathf.Clamp01((d - 0.5f) / 0.5f), a = (1f - e * e * (3f - 2f * e)) * GroundFade((y + 0.5f) / N, groundV);   // manual smoothstep (L059)
                     byte g = (byte)(255 * Mathf.Lerp(1f, 0.6f, Mathf.Clamp01(d)));
                     px[y * N + x] = new Color32(g, g, g, (byte)(a * 255));
                 }
@@ -150,8 +154,15 @@ namespace Sigilbound.Client
             return t;
         }
 
+        // 0 at and below the ground line, rising smoothly to 1 a fifth of the quad above it (manual smoothstep, L059).
+        static float GroundFade(float v, float groundV)
+        {
+            float e = Mathf.Clamp01((v - groundV) / 0.2f);
+            return e * e * (3f - 2f * e);
+        }
+
         // A white radial falloff in alpha (the material colour tints it): soft for the halo, a firmer disc for the pool.
-        static Texture2D RadialTexture(bool pool)
+        static Texture2D RadialTexture(bool pool, float groundV)
         {
             const int N = 64;
             var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
@@ -161,6 +172,7 @@ namespace Sigilbound.Client
                 {
                     float dx = (x + 0.5f) / N * 2 - 1, dy = (y + 0.5f) / N * 2 - 1, d = Mathf.Sqrt(dx * dx + dy * dy);
                     float e = Mathf.Clamp01((d - 0.35f) / 0.65f); float a = pool ? 1f - e * e * (3f - 2f * e) : Mathf.Pow(Mathf.Clamp01(1f - d), 2.2f);
+                    if (groundV >= 0f) a *= GroundFade((y + 0.5f) / N, groundV);
                     px[y * N + x] = new Color32(255, 255, 255, (byte)(a * 255));
                 }
             t.SetPixels32(px); t.Apply(false, true);

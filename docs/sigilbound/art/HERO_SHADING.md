@@ -55,15 +55,15 @@ except what it already dropped (normal maps, metal reflection).
 6. **Trilinear filtering** on every hero map, 2x anisotropic on the albedo (`HeroModels.LoadKtx`).
 7. **Hero page** (`Client/App.HeroCamera.cs`):
    - camera: 7 deg pitch, 28 deg lens, fitted head-to-feet into the 3D strip of the page (`BattleLine.Fit`, like the
-     Home team camera), following the page as it scrolls; the strip is 330 layout units tall (was 230), so the hero is
-     about 40% bigger;
+     Home team camera), following the page as it scrolls; the strip is at least 330 layout units tall (was 230; taller in portrait, B8), so the
+     hero is about 40% bigger, and the fit stops 28 units above it so the feet stay clear of the hint;
    - studio light: warm key from upper left front, cool back kicker tinted by the hero's element, soft cool fill;
      independent of the sky (noon and midnight look the same), eased in and out;
    - backdrop: a studio card 4.2 m behind the hero (mid-value, element-tinted, opaque in the middle and fading at its
-     edges) so the forest falls away and dark heroes read against it, an element halo in front of it and a warm light
+     edges and toward the ground, so it never ends in a wall edge, L168) so the forest falls away and dark heroes read against it, an element halo in front of it and a warm light
      pool at the feet; scenery within 7 m of the hero or in the camera's sight line is hidden while the page is open
      (`Arena.ClearStage`, own restore list), because the low camera otherwise looks straight into the menu forest
-     (run 47457182556: a bush read as a lump behind Vex and Ulfgar; L156);
+     (run 47457182556: a bush read as a lump behind Vex and Ulfgar; L167);
    - turntable: after 8 s untouched the hero turns at 12 deg/s; a touch stops it; off with Reduce motion.
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
