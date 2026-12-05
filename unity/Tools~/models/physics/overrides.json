@@ -418,5 +418,11 @@
   "chains": [],
   "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
   "note": "remodel wave R1 2026-12-04 (separate parts): the brass helmet and its corals rigid on Head (graded over the corselet top); trident its own mesh, rigid on hand_r (fused at the hip it trailed shards in Run); diving suit hugs the body: no chains."
+ },
+ "wynn": {
+  "chains": [],
+  "tool": "i3d_rig.py + accessory_attach.py",
+  "verdict": "pending (claude/regen-a-5be3d7: route (b) rebuild from his portrait; Fable reviews next)",
+  "why": "v2: the classifier proposes 'skirt' (tunic skirt, severity 0.0: stays skinned, graded onto the pelvis) and 'cape' (the quiver, rigid on spine_03 by design); bow rigid on hand_r, falcon rigid on hand_l"
  }
 }
