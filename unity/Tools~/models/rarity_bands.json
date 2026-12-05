@@ -201,6 +201,133 @@
       "tris": 25000,
       "why": "owner 2026-12-04: left whole until remodel; a trim to the band floats more vertices offline (24 -> 72) (L146)"
     },
+    "clover": {
+      "target": 13000,
+      "tris": 13000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "hettie": {
+      "target": 13000,
+      "tris": 13000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "isla": {
+      "target": 13000,
+      "tris": 13000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "pernille": {
+      "target": 13000,
+      "tris": 13000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "abel": {
+      "tris": 24315,
+      "why": "owner 2026-12-05 (trim sheets: check heroes with Dulcie's apron): left whole until remodel; trimmed (19k) the apron loses its curve and creases in the Sword_Attack frame offline, Dulcie's fault in a milder form (L147)"
+    },
+    "bram": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "cole": {
+      "target": 22000,
+      "tris": 22000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "dace": {
+      "target": 21000,
+      "tris": 20999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "drift": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "dulcie": {
+      "tris": 24836,
+      "why": "owner 2026-12-05 (trim sheets): left whole until remodel; trimmed (15k) the apron turned into a flat wedge with a hard crease and the hem hanging free in game; the apron is flat in the bind pose and only curves through its skin weights, and offline it stays wedge-shaped even at 20k (L147)"
+    },
+    "greta": {
+      "target": 15000,
+      "tris": 14999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "hobb": {
+      "target": 19000,
+      "tris": 18999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "hollis": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "jory": {
+      "target": 21000,
+      "tris": 20999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "kettle": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "loam": {
+      "target": 21000,
+      "tris": 20999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "merrit": {
+      "tris": 25000,
+      "why": "owner 2026-12-05 (trim sheets, Commons re-shoot 47520466023/47520469538): left whole until remodel; trimmed (20k) two dark marks on the gold band at the back of the head, a shell underneath poking through (L147)"
+    },
+    "mira": {
+      "target": 17476,
+      "tris": 17484,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "morag": {
+      "target": 15000,
+      "tris": 15000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "pell": {
+      "target": 18000,
+      "tris": 18000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "perrin": {
+      "target": 20000,
+      "tris": 20000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "ronan": {
+      "target": 21000,
+      "tris": 21000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "sprig": {
+      "target": 15000,
+      "tris": 15000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; offline float rises below this (L146)"
+    },
+    "tallow": {
+      "target": 18000,
+      "tris": 18000,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "tilly": {
+      "target": 15000,
+      "tris": 14999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
+    },
+    "wren": {
+      "target": 17000,
+      "tris": 16999,
+      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; offline area and still rise below this (L146)"
+    },
     "quill": {
       "target": 20000,
       "tris": 19999,
@@ -276,6 +403,29 @@
     "corwin",
     "mabon",
     "mungo",
+    "bram",
+    "cole",
+    "hollis",
+    "kettle",
+    "mira",
+    "pell",
+    "perrin",
+    "ronan",
+    "sprig",
+    "tallow",
+    "dace",
+    "greta",
+    "hobb",
+    "jory",
+    "loam",
+    "tilly",
+    "wren",
+    "drift",
+    "morag",
+    "isla",
+    "hettie",
+    "pernille",
+    "clover",
     "grimsby",
     "ivo"
   ],
