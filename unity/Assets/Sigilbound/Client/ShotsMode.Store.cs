@@ -32,6 +32,8 @@ namespace Sigilbound.Client
             return ok.Length > 0 ? ok : StoreTeamDefault.Where(known).ToArray();
         }
 
+        const int HardNightStage = 10 * GameData.StagesPerChapter + 5;   // Hard 11-6, the old lighthouse lair
+
         IEnumerator StoreTour()
         {
             PinTier(TierArg("Ultra"), "store tour");
@@ -42,7 +44,8 @@ namespace Sigilbound.Client
             CloseModal();
             G.StartWith(GameData.Starters[0]);
             // A late-game save: Act II nearly done, Hard mode open, the Orchard part-climbed, shards to summon with.
-            G.S.cleared = GameData.TotalStages - 3; G.S.hardCleared = GameData.StagesPerChapter * 6;
+            G.S.cleared = GameData.TotalStages - 3; G.S.hardCleared = HardNightStage + 1;   // HardOpen needs idx <= hardCleared
+            G.S.wins = 1240; G.S.summons = 312; G.S.loginLast = G.Today; G.S.loginDay = 12;   // no "Claim Day 1" on Home
             G.S.gold = 486_250; G.S.shardCommon = 34; G.S.shardMystic = 12; G.S.shardRadiant = 3; G.S.tomes = 18;
             G.S.pityMystic = 41; G.S.pityRadiant = 6;
             G.S.orchard = new OrchardSave { cleared = 62, seeds = 62 };
@@ -104,7 +107,7 @@ namespace Sigilbound.Client
 
             // 7. Hard mode by night (the sky fixed at 22:00 in New York, as the night tour).
             SkySun.FixedUtc = new DateTime(2026, 11, 29, 3, 0, 0, DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "store-night";
-            yield return StoreBattle(BattleSpec.ForHard(10 * GameData.StagesPerChapter + 5), "store-night", 4.2f, 4, 1.8f);
+            yield return StoreBattle(BattleSpec.ForHard(HardNightStage), "store-night", 4.2f, 4, 1.8f);
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
 
             // 8. A win on 1-1 at 3x with the maxed team: the victory screen with XP, MVP and "New best!".
