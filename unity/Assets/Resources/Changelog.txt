@@ -5,6 +5,12 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-04 | Brighter battles and a new Sigil Forge
+change: Battles have a bright, warm key light, real shadows and a lighter floor, so heroes stand out.
+change: Dark heroes like Ulfgar, Morwenna and Vex keep a light edge and readable outfits at dusk and in dark lairs.
+change: The Sigil Forge and the Last Pyre have new stone floors, shaded crystals and carved ruins.
+new: Tap a fire bowl, brazier, torch or crystal to make it flare. Look for fire bowls at Home, in the Sigil Forge and in the Titan arena.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

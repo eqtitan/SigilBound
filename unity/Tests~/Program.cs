@@ -217,6 +217,7 @@ static class Program
         PerfPolicyTests.Run(Check);
         BrainTests.Run(Check);
         BattleVisualsTests.Run(Check);
+        BattleLightTests.Run(Check);
         BattleLineTests.Run(Check);
         StageATextTests.Run(Check);
         ResultsTimersTests.Run(Check);
