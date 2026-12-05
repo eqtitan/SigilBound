@@ -126,6 +126,14 @@ fish-scale swatch in his armour colours) is built in code. Prompts, images, cut-
 `unity/Tools~/artgen/sources/maelis/`. Face close-up pass: renders of his own model repainted with Gemini (`gemini-2.5-flash-image`, his
 concept as the reference) and projected onto his UVs (`project_paint.mjs`; `closeup/`). The model is the project's own art.
 
+## Silas Penumbra (regenerated from his portrait, 2026-12-05)
+
+His body (A-pose, jacket cut at the belt), moon-face shield and iron key images were generated with Google's Gemini image model
+(`gemini-2.5-flash-image`, his own portrait card as the reference) and turned into meshes with fal.ai **`fal-ai/trellis`**
+(TRELLIS, Microsoft, **MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_silas.sh`). Face close-up
+pass: renders of his own model repainted with Gemini and projected onto his UVs (`project_paint.mjs`). Prompts, images, cut-outs
+and raw meshes are in `unity/Tools~/artgen/sources/silas/`. The model is the project's own art.
+
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
 **Gloam Barrowgate is dedicated to the memory of Sam Kieth.**

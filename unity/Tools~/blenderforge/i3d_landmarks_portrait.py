@@ -272,6 +272,8 @@ BATCH["silas"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05
                    ((0.30, 0.03, 1.17), (0.345, 0.0, 0.94), (0.36, -0.03, 0.80)), ((-0.30, 0.03, 1.17), (-0.345, 0.0, 0.94), (-0.36, -0.03, 0.80)),
                    (0.09, 0.95), ((0.15, 0.02, 0.50), (-0.15, 0.02, 0.50)), ((0.22, 0.06, 0.10), (-0.22, 0.06, 0.10)),
                    ((0.27, -0.12, 0.02), (-0.27, -0.12, 0.02))),
+    # "fists_a": (0.55, 0.78) tried 2026-12-05: on this low-poly hand the two-hinge fold left spiky finger flaps; the open hand
+    # round the key passed the round 2 review at battle size, so it stays open
     "blend": [("Head", 0.95, lambda p: p.z > 1.64),                                   # head and the tied hair rigid on the head
               ("spine_03", 0.7, lambda p: p.y > 0.06 and 1.40 < p.z <= 1.64 and abs(p.x) < 0.12),   # the hair's tail down his back
               ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],

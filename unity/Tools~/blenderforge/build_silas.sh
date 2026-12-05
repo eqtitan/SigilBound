@@ -32,7 +32,7 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 bpy "$HERE/i3d_prep.py" "$W/p0/silas_body.glb" silas "$W/prep" | grep '^\[prep\]'
 bpy "$HERE/i3d_rig.py" --hero silas --clean "$W/prep/silas_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_silas_HD.glb" "$W/acc" silas "$W/p0/silas_key.glb:hand_r" "$W/p0/silas_shield.glb:shield" \
-  --size silas_key=0.88 --grip silas_key=0.5 --tris silas_key=1000 --size silas_shield=0.78 --tris silas_shield=1500 --lift silas_shield=-0.06 --tint silas_shield=104,108,116 | grep '^\[acc\]'
+  --size silas_key=0.88 --grip silas_key=0.5 --tris silas_key=1000 --tint silas_key=58,58,64 --tint-max 1.25 --size silas_shield=0.78 --tris silas_shield=1500 --lift silas_shield=-0.06 --tint silas_shield=104,108,116 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_silas_HD_albedo.jpg" "$P/silas_body_cut.png" --amount 0.8   # TRELLIS bakes dark cloth darker than its image (L171)
@@ -49,5 +49,13 @@ if [ "${3:-}" = "--install" ]; then   # into the game: heroes_hd, q82 albedo, AO
   rm -f heroes_hd/SB_Hero_silas_HD_normal.jpg heroes_hd/SB_Hero_silas_HD_ao.jpg heroes_hd/SB_Hero_silas_HD_glow.png
   node bake-maps.mjs silas | tail -1
   ipy "$HERE/hd_materials.py" heroes_hd silas | tail -1
+  # close-up face pass (review round 1: eyes closed slits, beard a brown smear): the stored paints (closeup/, Gemini repaints
+  # of these renders: the front with his concept face attached, the 3/4 side from its own render only) projected onto the
+  # head with colour up to an 80 px radius
+  C="$P/closeup"; V="$W/views"; mkdir -p "$V"; cp heroes_hd/SB_Hero_silas_HD_albedo.jpg "$V/base.jpg"
+  node project_paint.mjs render silas "$V" face=0,0,0,1.68,0.0,0.16 face_l=40,0,0,1.68,0.0,0.16 --albedo "$V/base.jpg" > /dev/null
+  node project_paint.mjs bake silas "$V" "face=$C/face_paint.png@3@Head,neck_01@80" "face_l=$C/face_l_paint.png@1@Head,neck_01@80"     --radius 16 --size 2048 --albedo "$V/base.jpg" | tail -1
+  cp "$V/SB_Hero_silas_HD_albedo.jpg" heroes_hd/SB_Hero_silas_HD_albedo.jpg
+  ipy compress-textures.py heroes_hd | tail -1
   node solid_check.mjs silas | tail -1
 fi

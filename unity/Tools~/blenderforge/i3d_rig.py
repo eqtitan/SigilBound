@@ -88,6 +88,31 @@ def main():
         body.select_set(True); bpy.context.view_layer.objects.active = body
         d = body.modifiers.new("Dec", "DECIMATE"); d.ratio = cap / n
         bpy.ops.object.modifier_apply(modifier="Dec")
+    # "fists_a": (knuckle, second) - closed fists for an A-POSE body whose open hands hang down (Silas, regen-b 2026-12-05:
+    # the key lay on the knuckles of an open hand; Kettle's "fists" step on aaa/kettle-portrait folds T-pose hands in the XZ
+    # plane only). Per side, along the hand's own axis from the wrist joint to the hand end: vertices further than `knuckle`
+    # (fraction of the wrist-to-end length) turn 88 degrees about the knuckle line toward the palm (the palm faces the body
+    # in an A-pose), those past `second` another 95 degrees: a closed mitt the held item passes through.
+    if L.get("fists_a"):
+        kf_, sf_ = L["fists_a"]; mw_ = body.matrix_world; mwi_ = mw_.inverted(); n_ = 0
+        def _j(spec):
+            return Vector((spec[0], 0.0, spec[1])) if len(spec) == 2 else Vector(spec)
+        for s_ in ("_l", "_r"):
+            W_ = _j(L["joints"]["wrist" + s_]); E_ = _j(L["joints"]["handend" + s_]); Ln_ = (E_ - W_).length
+            A_ = (E_ - W_).normalized(); P_ = Vector((-1.0 if W_.x > 0 else 1.0, 0.0, 0.0)); P_ = (P_ - A_ * P_.dot(A_)).normalized()
+            K1, K2 = W_ + A_ * (kf_ * Ln_) + P_ * 0.004, W_ + A_ * (sf_ * Ln_) + P_ * 0.004
+            ax_ = A_.cross(P_).normalized()
+            for v in body.data.vertices:
+                p = mw_ @ v.co; d = (p - W_).dot(A_)
+                if (p.x > 0) != (W_.x > 0) or d <= kf_ * Ln_ or d > Ln_ * 1.6 or ((p - W_) - A_ * d).length > 0.09: continue
+                if d > sf_ * Ln_:
+                    rq = Matrix.Rotation(math.radians(95), 3, ax_)
+                    if (rq @ A_).dot(P_) < 0: rq = Matrix.Rotation(math.radians(-95), 3, ax_)
+                    p = K2 + rq @ (p - K2)
+                rq = Matrix.Rotation(math.radians(88), 3, ax_)
+                if (rq @ A_).dot(P_) < 0: rq = Matrix.Rotation(math.radians(-88), 3, ax_)
+                p = K1 + rq @ (p - K1); v.co = mwi_ @ p; n_ += 1
+        body.data.update(); print(f"[i3d] {a.hero}: {n_} finger vertices folded into fists (A-pose)")
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)
     recol = []
     if L.get("recolor"):

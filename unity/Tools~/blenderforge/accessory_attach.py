@@ -109,6 +109,7 @@ def args():
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
     ap.add_argument("--tint", action="append", default=[], help="ITEM=R,G,B rigid item: keep its texture's shading, take this colour (median) - the body armour's own colour, measured from the body texels")
+    ap.add_argument("--tint-max", type=float, default=2.2, help="--tint: brightest texel at most this times the target (Silas's key: a pale disc filling its ring read as a mirror)")
     ap.add_argument("--rev", action="append", default=[], help="ITEM shoulder_l/_r: the pauldron's cap is the other end of its long axis (the geometric guess was wrong)")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
@@ -952,7 +953,7 @@ def main():
                 import numpy as _np
                 ar_ = _np.asarray(timg_).astype(_np.float32); lu_ = ar_ @ _np.array([0.2126, 0.7152, 0.0722], _np.float32)
                 med_ = float(_np.median(lu_[lu_ > 8])) if (lu_ > 8).any() else 1.0
-                ar_ = _np.clip(_np.clip(lu_ / max(med_, 1.0), 0.5, 2.2)[..., None] * _np.array(a.tint[key], _np.float32), 0, 255)   # floor 0.6: no near-black lining (a pauldron's underside read as a black cavity); cap 1.9: no hot highlight
+                ar_ = _np.clip(_np.clip(lu_ / max(med_, 1.0), 0.5, a.tint_max)[..., None] * _np.array(a.tint[key], _np.float32), 0, 255)   # floor 0.6: no near-black lining (a pauldron's underside read as a black cavity); cap 1.9: no hot highlight
                 timg_ = Image.fromarray(ar_.astype(_np.uint8)); timg_.save(tmp)
                 print(f"[acc] {key}: texture tinted to {a.tint[key]} (median luma {med_:.0f})")
             atlas.paste(timg_.resize((sw, sw), Image.LANCZOS), (sx0, sy0)); tmp_img = tmp
