@@ -55,6 +55,7 @@ silas
 sorrel
 stormbearer
 ulfgar
+ulfgar__silver
 vaelith
 velka
 wendel
