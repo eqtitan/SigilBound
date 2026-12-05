@@ -24,6 +24,22 @@ namespace Sigilbound.Client
 
         static int _heroCount = -1; static bool _sawBattle;
 
+        // The hero page's Train row, in screen pixels (it lives inside a scroll view), and the frame it was drawn on: step 4
+        // rings it so a new player spends the starting gold on levels (FTUE_AND_PACING.md change A).
+        static Vector2 _trainMin, _trainMax; static int _trainFrame = -10, _trainHero, _trainLevelAt = -1;
+        public static void NoteTrain(Vector2 screenMin, Vector2 screenMax, int heroUid)
+        {
+            if (!Active) return;
+            if (heroUid != _trainHero) _trainLevelAt = -1;
+            _trainMin = screenMin; _trainMax = screenMax; _trainFrame = Time.frameCount; _trainHero = heroUid;
+        }
+        static Rect TrainRect()
+        {
+            if (Time.frameCount - _trainFrame > 2) return Rect.zero;
+            Vector2 a = GUIUtility.ScreenToGUIPoint(_trainMin), b = GUIUtility.ScreenToGUIPoint(_trainMax);
+            return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+        }
+
         // Menus: called from App.OnGUI after the screen and nav are drawn (not under a modal).
         public static void Draw(App app, float navTop)
         {
@@ -43,8 +59,21 @@ namespace Sigilbound.Client
                     if (app.Screen == ScreenId.Heroes || app.Screen == ScreenId.Hero) { Step = 4; break; }
                     Coach(app, "Your heroes", "Tap Heroes to see everyone you have.", Nav(2), false); break;
                 case 4:
+                {
                     if (app.Screen != ScreenId.Heroes && app.Screen != ScreenId.Hero) { Step = 5; break; }
-                    Coach(app, "Team and levels", "Open a hero to see its skills, level it up and equip gear. Up to four heroes fight as your team.", Rect.zero, true); break;
+                    // On a hero's page: ring Train until a level is bought (gold buys levels: the 5,000 starting gold).
+                    var train = app.Screen == ScreenId.Hero ? TrainRect() : Rect.zero;
+                    if (train.width > 0 && (train.yMax > navTop || train.y < 0)) train = Rect.zero;   // scrolled out of view: the page scrolls it back next frame
+                    var th = G.HeroByUid(_trainHero);
+                    if (train.width > 0 && th != null)
+                    {
+                        if (_trainLevelAt < 0) _trainLevelAt = th.level;
+                        if (th.level > _trainLevelAt) { Step = 5; _trainLevelAt = -1; break; }
+                        Coach(app, "Level up", "Gold buys levels: tap Train. Your starting gold is enough for several levels.", train, true);
+                    }
+                    else Coach(app, "Team and levels", "Tap a hero to train it with gold and equip gear. Up to four heroes fight as your team; new summons fill an empty slot.", Rect.zero, true);
+                    break;
+                }
                 case 5:
                     if (app.Screen == ScreenId.Campaign || app.Screen == ScreenId.Prep || app.Screen == ScreenId.Battle) { Step = 6; break; }
                     // The same route as the welcome tip: Continue Campaign on Home (or Battle, then Campaign elsewhere).
