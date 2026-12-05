@@ -1746,3 +1746,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: measure the shipped (decoded) file, never the buffer before encoding. Keep levelling targets inside the tolerance, not on it. In an isolated worktree, run version-control commands as plain separate commands, because compound shell lines that name them are refused.
 - Related: L170, L171
 - Evidence: unity/Tools~/audio/sfx_fix.py main loop; sfx-loudness.csv
+
+## L173 - The bigger reveals measured louder and played quieter on a phone: their weight was sub-bass
+- Status: solved
+- Systems: audio, tooling
+- Symptom: the first render of the summon reveals (2026-12-05) sat on their full-range targets (Epic -11.8, Legendary -11.2, Mythical -10.8 LUFS loudest 400 ms), yet through the phone-speaker model they came out 2.3-2.7 dB quieter than that, and quieter than the old cues they replaced (Legendary -14.5 vs -11.7 LUFS in context). On a phone the ladder ran backwards: Epic under Rare, Mythical under Legendary.
+- Cause: BS.1770's K-weighting only rolls off under about 100 Hz, so booms, timpani and low brass roots (energy under 200 Hz was -4.5 dB of the file) counted toward the loudness target, but a phone speaker plays nothing under about 400 Hz. The bigger the rarity, the more low layers, so the louder it measured and the more of it a phone threw away.
+- Fix: make_summon.py shelves everything under 130 Hz down 6 dB (the saturated booms keep their harmonics, which phones do play), turns the booms down, opens the brass filter and raises the bells; summon-measurements.csv records each file's loudness through summon_clips.phone_speaker, and SummonAudioTests requires the phone ladder to rise (0.5 dB tolerance) as well as the full-range one.
+- Prevention: measure every new sound through the phone model as well as full range, and compare the two: a gap over about 1.5 dB means the level lives where phones cannot play it. Give a ladder of sizes a phone-speaker check, not only a loudness target.
+- Related: L170, L171
+- Evidence: unity/Tools~/audio/make_summon.py (build: the 130 Hz shelf), summon_clips.py (phone_speaker), summon-measurements.csv phone_loud400; unity/Tests~/SummonAudioTests.cs
+
+## L174 - Two approved PRs cited an audio standard "section 2" that was never committed
+- Status: solved
+- Systems: audio, docs
+- Symptom: Sound.cs, sfx_fix.py, CREDITS.md, ORG.md and the audio-designer agent (#119) and SceneAudioTests / MIXER.md (#122) all cite docs/sigilbound/standards/AUDIO_STANDARD.md section 2 for their targets, but the file was on neither branch nor on main (2026-12-05).
+- Cause: the audio-designer agent's first task was to write the standard; the combat pass kept the numbers in code and tests and cited the file it meant to write. No check reads a document a comment names.
+- Fix: the audio director wrote AUDIO_STANDARD.md from the numbers the two passes already test (no new targets except the summon row) and listed it in standards/README.md.
+- Prevention: when a change cites a document for its numbers, check the document exists in the same PR (git ls-tree on the branch). A doc that tests depend on gets committed before the code that cites it.
+- Related: L170, L029
+- Evidence: git ls-tree on origin/main, origin/audio/combat-sfx and origin/audio/scene-ambience-music (no AUDIO_STANDARD.md); docs/sigilbound/standards/AUDIO_STANDARD.md

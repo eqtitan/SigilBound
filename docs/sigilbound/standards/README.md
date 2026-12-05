@@ -9,6 +9,7 @@ Every change to the game meets the standard for its area; the area's sessions an
 | Animation and combat feel | `ANIMATION_STANDARD.md` | SBMOVE / SBPOSE lines, clip and timing tests, before/after GIFs |
 | UI, UX and accessibility | `UI_STANDARD.md` (layout mechanics in `docs/sigilbound/art/UI_LAYOUT.md`) | UxRules tests at the display matrix, smoke phone passes |
 | Performance, QA and release | `PERF_QA_STANDARD.md` | phone check, SBPERF / SBBUDGET, CI gates, in-house gate |
+| Audio | `AUDIO_STANDARD.md` (mixer details in `docs/sigilbound/audio/MIXER.md`, the remaining work in `docs/sigilbound/audio/AUDIO_PLAN.md`) | BS.1770 tables in `unity/Tools~/audio/`, SfxLoudnessTests / SceneAudioTests / SummonAudioTests, phone-speaker clips, the owner's ear |
 
 Rules every area shares:
 - **Look at the real thing.** Judge in the real build, every frame or screen that changed (L004, L008).
