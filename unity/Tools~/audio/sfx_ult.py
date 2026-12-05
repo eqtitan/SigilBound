@@ -1,6 +1,6 @@
 """Ultimate signatures, one per element (owner, 2026-12-04): sfx_ult_flame/tide/gale/light/shadow.ogg.
 
-  python sfx_ult.py [out_dir]      (default Assets/Resources/Audio)
+  python sfx_ult.py [out_dir] [element ...]      (default Assets/Resources/Audio, all five)
 
 Synthesized from scratch in numpy (noise, sines, saws, filters; no samples, no third-party material), so they
 belong to the project. Shape, the same for every element so they all land with the game's timing: a 0.45 s
@@ -111,15 +111,38 @@ def light():
     return stereo(mid, shimmer * 0.4 + pad * 0.3, np.roll(shimmer, 911) * 0.4 - pad * 0.3)
 
 
+def _whisper(seed, at, dur, rise=True):
+    """A breathy 'hhaah' made of noise through two vowel formants, swelling in (a reversed whisper) or fading out."""
+    r = rng(seed); x = noise(seed + 1)
+    f1, f2 = r.uniform(450, 650), r.uniform(1100, 1500)
+    x = bp(x, f1 * 0.8, f1 * 1.25) + 0.7 * bp(x, f2 * 0.85, f2 * 1.2) + 0.25 * bp(x, 1800, 2600)
+    tt = (t - at) / dur; inside = (tt >= 0) & (tt < 1); tc = np.clip(tt, 0, 1)
+    shape = np.where(inside, (tc ** 2.5 if rise else (1 - tc) ** 2) * np.sin(np.pi * tc) ** 0.3, 0)
+    flutter = 1 + 0.35 * np.sin(2 * np.pi * r.uniform(5, 9) * t + r.uniform(0, 6))   # the breath catches
+    return x * shape * flutter
+
+
 def shadow():
-    rev = lp(noise(41), 2500) * np.where(t < HIT, np.exp((t - HIT) / 0.12), 0) * 1.2
-    fm = 55 * (1 + 0.04 * np.sin(2 * np.pi * 7 * t))
-    growl = np.tanh(2.5 * np.sin(2 * np.pi * np.cumsum(fm) / SR)) * env([(0, 0), (HIT, 0.6), (1.3, 0.45), (DUR, 0)])
-    growl = lp(growl, 450)
-    cluster = sum(np.sin(2 * np.pi * f * t) for f in (65.4, 69.3, 98.0)) * env([(0, 0), (HIT, 0.35), (DUR, 0)]) * 0.5
-    whisper = bp(noise(42), 900, 2600) * (0.5 + 0.5 * lp(noise(43), 8) / (np.std(lp(noise(43), 8)) + 1e-9) * 0.3) * env([(0, 0), (HIT, 0.07), (1.6, 0.05), (DUR, 0)])
-    mid = rev + growl + cluster + boom(60, 32, 0.8, seed=44) * 1.2
-    return stereo(mid, whisper + rev * 0.3, -np.roll(whisper, 733) - rev * 0.3)
+    # Spooky (owner, 2026-12-04: "make ult shadow spooky"): a low breathy drone that beats against itself, reversed
+    # whispers crawling in from both sides before the bloom, a detuned minor-second and tritone cluster sinking in pitch,
+    # a faint wavering wail, and a slow dark tail of whispers trailing away. The bloom is a soft, deep thud, not a crack.
+    sink = np.interp(t, [0, HIT, DUR], [1.0, 1.0, 0.94])   # everything tonal slides down 6 % after the bloom
+    drone = (np.sin(2 * np.pi * np.cumsum(41.2 * sink) / SR) + np.sin(2 * np.pi * np.cumsum(41.9 * sink) / SR)) * 0.5   # 0.7 Hz beating
+    breath = lp(bp(noise(41), 70, 420), 380) * (1 + 0.5 * np.sin(2 * np.pi * 0.9 * t))   # air through the drone, slowly breathing
+    low = (drone * 0.8 + breath * 0.9) * env([(0, 0.1), (HIT, 0.9), (1.2, 0.75), (DUR, 0)])
+    cluster = sum(a * saw(f * 1.0, d, 50 + i) for i, (f, a, d) in enumerate(((55.0, 1, 0), (58.27, 0.8, 0.003), (77.78, 0.6, -0.004), (110.0, 0.35, 0.002))))
+    cluster = lp(cluster, 700) * env([(0, 0), (HIT, 0.35), (1.4, 0.3), (DUR, 0)]) * 0.35
+    wail_f = np.interp(t, [0, HIT, DUR], [740, 700, 560]) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * t))
+    wail = (np.sin(2 * np.pi * np.cumsum(wail_f) / SR) + 0.6 * np.sin(2 * np.pi * np.cumsum(wail_f * 1.059) / SR)) * env([(0, 0), (0.3, 0), (HIT, 0.05), (1.5, 0.06), (DUR, 0)])
+    whis_l = sum(_whisper(60 + k, at, d, True) for k, (at, d) in enumerate(((0.0, 0.47), (0.12, 0.34))))
+    whis_r = sum(_whisper(70 + k, at, d, True) for k, (at, d) in enumerate(((0.05, 0.42), (0.18, 0.28))))
+    tail_l = sum(_whisper(80 + k, at, d, False) for k, (at, d) in enumerate(((0.75, 0.7), (1.45, 0.8))))
+    tail_r = sum(_whisper(90 + k, at, d, False) for k, (at, d) in enumerate(((1.0, 0.75), (1.7, 0.65))))
+    rev = lp(noise(43), 900) * np.where(t < HIT, np.exp((t - HIT) / 0.15), 0) * 0.8   # a dark reversed swell into the bloom
+    thud = boom(52, 30, 0.9, seed=44)
+    mid = low * 0.6 + cluster + rev + thud * 1.0 + wail * 2.0
+    wl = whis_l * 1.6 + tail_l * 1.2; wr = whis_r * 1.6 + tail_r * 1.2   # the whispers carry it on a phone speaker (no sub there)
+    return np.stack([mid + wl + wail * 0.6, mid + wr - wail * 0.6], 1)
 
 
 def finish(x):
@@ -136,7 +159,9 @@ def finish(x):
 
 if __name__ == "__main__":
     import soundfile as sf
+    only = sys.argv[2:]   # sfx_ult.py <out_dir> shadow: remake just those (the others keep their bytes and pins)
     for name, fn in (("flame", flame), ("tide", tide), ("gale", gale), ("light", light), ("shadow", shadow)):
+        if only and name not in only: continue
         y = finish(fn())
         p = os.path.join(OUT, f"sfx_ult_{name}.ogg")
         write(p, y, SR)
