@@ -155,13 +155,14 @@ static class HomeCineTests
             const double apex = 12;
             V3 Arc(double k) => Lerp(T0, team, k) + new V3(0, 4 * apex * k * (1 - k), 0);
             // the eye is solved for the ground scene and stays; the aim follows the Titan up the arc and back (BattleController Aim)
-            var lv = TitanShots.Solve(ShotKind.Side, T0, H, heroes, asp, 1, TitanShots.LeapRoom(T0, team, H), TitanShots.LeapAimKs.Select(k => Arc(k) + new V3(0, TitanShots.AimUp(H), 0)).ToList(), 1);
-            V3 Aim(V3 p) => Lerp(lv.Target, p + new V3(0, TitanShots.AimUp(H), 0), Math.Max(0, Math.Min(1, (p.Y - T0.Y) / (apex * TitanShots.LeapFollowFrom))));
+            var lv = TitanShots.Solve(ShotKind.Side, T0, H, heroes, asp, 1, TitanShots.LeapRoom(T0, team, H), null, 1, TitanShots.LeapAims(T0, team, H, apex, heroes));
+            var land = TitanShots.LandLook(team, H, heroes);
+            V3 Aim(V3 p, double k) => TitanShots.LeapAim(lv.Target, land, p, T0.Y, H, apex, k);
             bool leapIn = true, leapEdge = true;
             for (int i = 0; i <= N; i++)
             {
                 var p = Arc(i / (double)N); At("leap", lv.Eye, p);
-                var aim = Aim(p); var view = new CamView { Eye = lv.Eye, Target = aim, Fov = lv.Fov };
+                var aim = Aim(p, i / (double)N); var view = new CamView { Eye = lv.Eye, Target = aim, Fov = lv.Fov };
                 var room = TitanShots.TitanPoints(p, H);   // the real-size body (calibrated from the build's bounds)
                 leapIn &= room.All(q => { var s = BattleLayout.ProjectTo(view.Eye, view.Target, view.Fov, asp, q); return s != null && Math.Abs(s.Value.x) <= 1 && Math.Abs(s.Value.y) <= 1; });
                 leapEdge &= TitanShots.EdgeClear(view, asp);
@@ -169,6 +170,14 @@ static class HomeCineTests
             for (int i = 0; i <= N; i++) { double k = Ease(i / (double)N); At("leap", lv.Eye, Lerp(team, T0, k) + new V3(0, Math.Sin(k * Math.PI) * 3, 0)); }
             check(leapIn, $"titan paths: the leap at {asp:0.00} keeps the whole Titan in frame from take-off to landing (the aim follows it)");
             check(leapEdge, $"titan paths: the leap's following aim at {asp:0.00} never looks out of the arena");
+            {
+                // after touchdown the shot holds the landing: the landed Titan near the frame's middle, not at its edge (v8 frame 365)
+                var lview = new CamView { Eye = lv.Eye, Target = land, Fov = lv.Fov };
+                var xs = TitanShots.TitanPoints(team, H).Select(q => BattleLayout.ProjectTo(lview.Eye, lview.Target, lview.Fov, asp, q)).ToList();
+                bool inF = xs.All(q => q != null && Math.Abs(q.Value.x) <= 1 && Math.Abs(q.Value.y) <= 1);
+                double cx = inF ? (xs.Min(q => q.Value.x) + xs.Max(q => q.Value.x)) / 2 : 9;
+                check(inF && Math.Abs(cx) <= 0.35 && TitanShots.EdgeClear(lview, asp), $"titan paths: the leap's landing at {asp:0.00} holds the landed Titan whole near the frame's middle (centre x {cx:0.00}) inside the arena");
+            }
             double lth = TitanShots.ScreenHeight(lv, asp, TitanShots.TitanPoints(T0, H)), lhh = heroes.Select(h => TitanShots.ScreenHeight(lv, asp, TitanShots.HeroPoints(h))).Average();
             if (asp > 1) check(lth >= 0.35 && lhh >= 0.10, $"titan paths: the leap's ground shot at {asp:0.00} reads (Titan {lth:0.00}, heroes {lhh:0.000} of the screen height)");
             if (print) Console.WriteLine($"  leap shot {asp:0.00} eye {lv.Eye} titanH {lth:0.00} heroH {lhh:0.000}");

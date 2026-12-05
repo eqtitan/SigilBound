@@ -39,13 +39,38 @@ namespace Sigilbound.Core
         // showed bare flat ground to a hazy horizon and the cut end of the nearest ridge card, though every ray met a 'wall')
         public const double SideSolidZ = -15, RidgeX = 28, SideMinYaw = 50;
         static readonly double[] Narrow = { 1, 0.85, 0.7, 0.58 };
-        // where on its arc (0 take-off, 1 landing) the leap shot checks its following aim against the edge rule (v8 checked five;
+        // where on its arc (0 take-off, 1 landing) the leap shot checks its following aim against the edge rule (v8 checked five, v9 nineteen;
         // the aim between them looked past the ridges at 16:9 once side walls counted only where the ridges stand)
-        public static readonly double[] LeapAimKs = { 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95 };
+        public static readonly double[] LeapAimKs = Enumerable.Range(1, 39).Select(i => i / 40.0).ToArray();
         public static double FovFor(double aspect) => aspect < 0.75 ? 64 : 42;
         // Bedrock Hammer: the slam bends the Titan this share of its height toward its target (the side-on shot holds it);
         // Faultline Leap: the aim starts following the Titan up once it is this share of the apex off the ground.
         public const double SlamLean = 0.35, LeapFollowFrom = 0.4;
+        // the leap's landing look (v8 review: after touchdown the aim went back to the take-off scene's middle, so the landed
+        // Titan sat wholly in the left half of the frame): the Titan at its landing spot and the heroes it fell among. The
+        // ground aim eases from the take-off look to this one along the arc, and the shot holds it through the quake.
+        public static V3 LandLook(V3 team, double height, IList<V3> heroes)
+        {
+            var pts = TitanPoints(team, height); foreach (var h in heroes) pts.AddRange(HeroPoints(h));
+            return Mid(pts);
+        }
+        // The leap's aim at arc progress k with the Titan at p: the ground look eases from the take-off look to the landing look,
+        // and follows the Titan up once it is LeapFollowFrom of the apex high (BattleController.FaultlineLeap plays exactly this).
+        public static V3 LeapAim(V3 look0, V3 land, V3 p, double groundY, double height, double apex, double k)
+        {
+            double f = Math.Max(0, Math.Min(1, (p.Y - groundY) / (apex * LeapFollowFrom)));
+            var b = look0 + (land - look0) * k; var up = p + new V3(0, AimUp(height), 0);
+            return b + (up - b) * f;
+        }
+        public static V3 LeapArc(V3 from, V3 to, double apex, double k) => from + (to - from) * k + new V3(0, 4 * apex * k * (1 - k), 0);
+        // the aims the leap's eye must keep inside the arena, for a candidate take-off look
+        public static Func<V3, IList<V3>> LeapAims(V3 from, V3 to, double height, double apex, IList<V3> heroes)
+        {
+            var land = LandLook(to, height, heroes);
+            return look0 => LeapAimKs.Select(k => LeapAim(look0, land, LeapArc(from, to, apex, k), from.Y, height, apex, k)).Append(land).ToList();
+        }
+        // the rise's slow motion (v8: 0.4 held about 50 frames on the Titan alone against the sky)
+        public const double LeapRiseSpeed = 0.6;
         // The Faultline Leap's fit: the landing in the team and the take-off, with room round each for the real body (TitanPoints
         // is a slim stand-in, shoulders 1.4 m out; the landing sprawl is about twice that: build 4a16eca6 showed it off the frame's
         // edge). LeapRoomHalf of its height each way across and along the leap.
@@ -92,7 +117,7 @@ namespace Sigilbound.Core
         // front for Over); side: +1 or -1 (which flank); aspect: width / height; also: more Titan positions the shot must hold
         // (the leap's landing); aims: other points the camera will turn to look at from the same eye (the leap follows the Titan
         // up), each of which must also pass the edge rule.
-        public static CamView Solve(ShotKind kind, V3 titan, double height, IList<V3> heroes, double aspect, int side = 1, IList<V3> also = null, IList<V3> aims = null, double lens = 0)
+        public static CamView Solve(ShotKind kind, V3 titan, double height, IList<V3> heroes, double aspect, int side = 1, IList<V3> also = null, IList<V3> aims = null, double lens = 0, Func<V3, IList<V3>> aimsOf = null)
         {
             var pts = TitanPoints(titan, height);
             if (also != null) foreach (var a in also) pts.AddRange(TitanPoints(a, height));
@@ -138,7 +163,8 @@ namespace Sigilbound.Core
                     for (int i = 0; i < 30; i++) { double m = (lo + hi) / 2; if (Fits(target + dir * m, target, fov, aspect, pts)) hi = m; else lo = m; }
                     var v = new CamView { Eye = target + dir * hi, Target = target, Fov = fov };
                     if (!ok) { best = v; ok = true; }
-                    if (BackdropClear(v, aspect) && (aims == null || aims.All(a => BackdropClear(new CamView { Eye = v.Eye, Target = a, Fov = fov }, aspect)))) return v;
+                    var check = aims ?? aimsOf?.Invoke(target);
+                    if (BackdropClear(v, aspect) && (check == null || check.All(a => BackdropClear(new CamView { Eye = v.Eye, Target = a, Fov = fov }, aspect)))) return v;
                 }
             return ok ? best : new CamView { Eye = target + new V3(0, 12, -30), Target = target, Fov = fov };
         }

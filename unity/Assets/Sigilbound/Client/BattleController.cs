@@ -231,9 +231,9 @@ namespace Sigilbound.Client
         (Vector3 eye, Vector3 look, float fov) LeapShot(Vector3 T0, Vector3 team, float H, float apex)
         {
             var heroes = _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => V(kv.Value.transform.position)).ToList();
-            var aims = new List<V3>();
-            foreach (var kd in TitanShots.LeapAimKs) { float k = (float)kd; aims.Add(V(Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k) + (float)TitanShots.AimUp(H)))); }
-            var v = TitanShots.Solve(ShotKind.Side, V(T0), H, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), 1, TitanShots.LeapRoom(V(T0), V(team), H), aims, 1);
+            // every aim the flight will take from this eye (TitanShots.LeapAim), and the landing look it holds after
+            var v = TitanShots.Solve(ShotKind.Side, V(T0), H, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), 1, TitanShots.LeapRoom(V(T0), V(team), H), null, 1,
+                TitanShots.LeapAims(V(T0), V(team), H, apex, heroes));
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
         }
         (Vector3 eye, Vector3 look, float fov) Shot(ShotKind kind, Vector3 titan, float height, int side = 1, CharacterView hero = null, params Vector3[] also)
@@ -451,8 +451,10 @@ namespace Sigilbound.Client
             // v3 (build 174b6da7 review): a shot holding the whole arc made the Titan small and the heroes specks. The eye is now
             // solved for the ground scene (its start, the landing in the team, the heroes) and stays put; the aim follows the Titan
             // up and back down (Aim), so it never leaves the frame and the heroes read on the ground.
-            var (eye, look0, fov) = LeapShot(T0, team, H, apex); var eye1 = eye; var look1 = look0; var fov1 = fov;
-            Vector3 Aim(Vector3 p) => Vector3.Lerp(look0, p + Vector3.up * (float)TitanShots.AimUp(H), Mathf.Clamp01((p.y - T0.y) / (apex * (float)TitanShots.LeapFollowFrom)));
+            var (eye, look0, fov) = LeapShot(T0, team, H, apex); var eye1 = eye; var fov1 = fov;
+            var lookLand = Arena.ToUnity(TitanShots.LandLook(V(team), H, _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => V(kv.Value.transform.position)).ToList()));
+            var look1 = lookLand;   // after touchdown the shot holds the landing (v8: the take-off look left the landed Titan at the frame's left)
+            Vector3 Aim(Vector3 p, float k) => Arena.ToUnity(TitanShots.LeapAim(V(look0), V(lookLand), V(p), V(T0).Y, H, apex, k));
             arena.BreathTarget = 0;
             string leap = TClip(m, "leap", "Jump"), land = TClip(m, "land", "Jump_Land");
             bool own = leap == TS.ClipOf("leap", null);
@@ -462,7 +464,7 @@ namespace Sigilbound.Client
             // the crouch: until the clip's takeoff (own clip) or 0.35 s (the shared crouch)
             for (float t = 0; t < 1.6f && (own ? m.CurrentNormalized < takeoff : t < 0.35f); t += Time.deltaTime) { arena.Override(eye, look0, fov, Ease(t / 0.2f)); yield return null; }
             // Rise, in slow motion: the lens zooms out and the aim follows the Titan up to the top of its leap.
-            if (!_paused) Time.timeScale = speed * 0.4f;
+            if (!_paused) Time.timeScale = speed * (float)TitanShots.LeapRiseSpeed;
             if (!own) m.Play("Jump", false, 0.08f, 1.4f, true);
             SkillFx.I?.Dust(T0, H * 0.5f, u.El); Vfx.I.Shake(0.2f); Sound.I?.Play("meteor", 1f, 1, 0);
             const float rise = 0.6f;
@@ -470,7 +472,7 @@ namespace Sigilbound.Client
             {
                 float k = 0.5f * (1f - (1f - t / rise) * (1f - t / rise));   // eases into the peak
                 var p = Arc(k); v.transform.position = p;
-                arena.Override(eye, Aim(p), fov, 1f, 0f, true);
+                arena.Override(eye, Aim(p, k), fov, 1f, 0f, true);
                 yield return null;
             }
             // Peak: normal speed again; the lens zooms back in as it falls onto the team.
@@ -483,7 +485,7 @@ namespace Sigilbound.Client
                 float f = t / fall, k = 0.5f + 0.5f * f * f;                  // gravity: faster and faster
                 var p = Arc(k); v.transform.position = p;
                 if (!landing && m.Has(land) && t >= fall - lead) { landing = true; if (own) m.PlayFrom(land, 0f, 1f); else m.Play(land, false, 0.05f, 1.2f, true); }
-                arena.Override(eye, Aim(p), fov, 1f, 0f, true);
+                arena.Override(eye, Aim(p, k), fov, 1f, 0f, true);
                 yield return null;
             }
             v.transform.position = team;
