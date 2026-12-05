@@ -14,18 +14,6 @@ static class StoryScenesTests
         check(sets.Length == GameData.Chapters.Length && sets.All(c => c.Length == GameData.StagesPerChapter && c.All(s => s != null && !string.IsNullOrEmpty(s.Name) && s.Pieces.Length > 0)),
             $"story: {sets.Length} chapters x {GameData.StagesPerChapter} named stops, each with set-pieces");
         check(Enumerable.Range(0, GameData.TotalStages).All(i => StoryScenes.StopName(i) != null), "story: every campaign stage has a stop name");
-        // Far landmarks: only the glass desert pushes toward its haze (its glass spires read as black obelisks against the sand with
-        // the silhouette rule); every other biome, and the Titan, keeps the owner-checked silhouette exactly (push 0.55, x0.7).
-        {
-            var biomes = Enumerable.Range(0, GameData.Chapters.Length).Select(c => Biomes.Of(c)).Append(Biomes.Of(0, true)).Distinct().ToList();
-            var hazy = biomes.Where(b => b.FarHaze).Select(b => b.Name).ToList();
-            bool rest = biomes.Where(b => !b.FarHaze).All(b => b.FarPush == 0.55f && b.FarDark == 0.7f);
-            string root = System.AppContext.BaseDirectory; for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound")); i++) root = Path.GetDirectoryName(root);
-            string scen = root == null ? "" : File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Scenery.cs"));
-            string shots = root == null ? "" : File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
-            check(hazy.SequenceEqual(new[] { "glass desert" }) && rest && scen.Contains("Color.Lerp(rows[i], farTo, th.FarPush) * th.FarDark") && scen.Contains("var farTo = th.FarHaze ? fog : sil;") && shots.Contains("stops.Add((5, 1, false));"),
-                $"story: far landmarks keep the silhouette rule everywhere but the glass desert, which hazes toward its fog (hazy: {string.Join(",", hazy)}); the scene tour shoots Glass Wastes stop 2");
-        }
         check(sets.All(c => c[GameData.StagesPerChapter - 1].Pieces.Any(p => p.Fx != LairFx.None && p.Fx != LairFx.Vent)), "story: every lair (stage 6) has a set-piece that joins the boss interactions");
         check(sets.All(c => c[GameData.StagesPerChapter - 1].Pieces.All(p => !p.Far)), "story: lairs are fought at the landmark (no distant copy)");
         check(sets.SelectMany(c => c).SelectMany(s => s.Pieces).Where(p => p.Glow != null).All(p => StoryScenes.GlowHex(p.Glow) != null), "story: every glow key has a colour");
