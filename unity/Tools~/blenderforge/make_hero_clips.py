@@ -476,9 +476,11 @@ new_action("Sig_Ashmira_Flourish")
 ash_warden(); key(0)
 reset(); narrow(0.02, 0.035); tilt(-4); lean(2); nod(10, yaw=-12, roll=-8); arm_to("r", V(-0.35, -0.6, -0.4), V(0.3, -0.7, 0.55)); hang("l", 0.2)
 finish_pose(); key(12)
-reset(); narrow(0.0, 0.045, toes=0.04); tilt(-6); lean(-8); nod(-22, yaw=-18, roll=-8); arm_to("r", V(-0.8, -0.25, 0.55), V(-0.75, -0.2, 0.62)); roll_hand("r", 110); hip_hand("l")
+reset(); narrow(0.01, 0.04, toes=0.02); tilt(-5); lean(-3); nod(-8, yaw=-16, roll=-8); arm_to("r", V(-0.9, -0.3, 0.2), V(-0.7, -0.25, 0.65)); roll_hand("r", 60); hip_hand("l")
+finish_pose(); key(19)                                                                                    # out to her right first, so the rise never crosses her face
+reset(); narrow(0.0, 0.045, toes=0.04); tilt(-6); lean(-8); nod(-22, yaw=-18, roll=-8); arm_to("r", V(-0.55, -0.2, 0.82), V(-0.5, -0.18, 0.86)); roll_hand("r", 110); hip_hand("l")
 finish_pose(); key(26)
-reset(); narrow(0.0, 0.04, toes=0.03); tilt(-5); lean(-6); nod(-18, yaw=-14, roll=-6); arm_to("r", V(-0.82, -0.22, 0.52), V(-0.77, -0.18, 0.6)); roll_hand("r", 220); hip_hand("l")
+reset(); narrow(0.0, 0.04, toes=0.03); tilt(-5); lean(-6); nod(-18, yaw=-14, roll=-6); arm_to("r", V(-0.57, -0.18, 0.8), V(-0.52, -0.16, 0.84)); roll_hand("r", 220); hip_hand("l")
 finish_pose(); key(40)
 reset(); narrow(0.02, 0.015); tilt(-1); nod(4, yaw=-4); arm_to("r", V(-0.3, -0.35, -0.85), V(-0.1, -0.85, -0.2)); hang("l", 0.2)
 finish_pose(); key(52)
@@ -784,7 +786,8 @@ reset(); legs(0.4, 0.4, 0.24, 0.1, wide=0.15); lean(10); nod(-8)          # spea
 arm_to("r", V(-0.2, -0.7, 0.65), V(-0.05, -0.85, 0.5)); point_weapon("r", V(0, -1, 0.15)); arm_to("l", V(0.25, -0.75, -0.6), V(-0.35, -0.9, 0.15)); face_shield(V(0.2, -1, 0.1))
 finish_pose(weapon_l=True); key(20)
 reset(); kneel_r(0.15); lean(28); nod(-6)
-arm_to("r", V(-0.15, -0.9, -0.1), V(-0.05, -0.6, -0.6)); point_weapon("r", V(0, -0.75, -0.65))      # angled: only the tip bites; arm_to("l", V(0.6, -0.4, -0.7), V(0.3, -0.9, -0.3)); face_shield(V(0.3, -1, 0.0))   # out over his left knee, below the halo
+arm_to("r", V(-0.15, -0.9, -0.1), V(-0.05, -0.6, -0.6)); point_weapon("r", V(0, -0.75, -0.65))      # angled: only the tip bites
+arm_to("l", V(0.6, -0.4, -0.7), V(0.3, -0.9, -0.3)); face_shield(V(0.3, -1, 0.0))   # out over his left knee, below the halo
 finish_pose(weapon_l=True); key(22)                                                                       # impact
 key(28)
 reset(); legs(0.45, 0.4, 0.16, 0.08, wide=0.14); lean(12); arm_to("r", V(-0.4, -0.2, -0.9), V(-0.2, -0.7, 0.3)); point_weapon("r", V(-0.1, -0.5, 0.8))
@@ -930,14 +933,17 @@ finish()
 # weight on one leg, chin up.
 new_action("Sig_Ilsabet_Win")
 ils_idle(); key(0)
+reset(); legs(0.3, 0.28, 0.1, 0.0, wide=0.12); twist(-12); lean(6)
+arm_to("r", V(-0.75, -0.3, -0.35), V(-0.6, -0.5, 0.2)); flail(V(-0.5, -0.2, -0.7)); arm_to("l", V(0.3, -0.2, -0.9), V(0.1, -0.5, -0.8))
+finish_pose(open_l=False); grip("l", 0.6); key(3)                                                         # already rising
 reset(); legs(0.3, 0.28, 0.12, 0.0, wide=0.12); twist(-20); lean(8)
 arm_to("r", V(-0.95, -0.3, 0.1), V(-0.8, -0.5, 0.45)); flail(V(-0.8, -0.3, 0.5)); arm_to("l", V(0.3, -0.2, -0.9), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(9)
 reset(); narrow(0.0, sway=0.03); tilt(-5); lean(-3); nod(-10, yaw=-6)
-arm_to("r", V(-0.9, -0.1, -0.2), V(-0.75, -0.55, 0.35)); flail(V(0.0, -0.05, -1)); hip_hand("l")     # held well out at her side, ball hanging clear of her leg
+arm_to("r", V(-0.97, -0.05, -0.12), V(-0.85, -0.45, 0.3)); flail(V(0.0, -0.05, -1)); hip_hand("l")     # held well out at her side, ball hanging clear of her leg
 finish_pose(open_l=False); key(20)
 reset(); narrow(0.0, sway=0.036); tilt(-6); lean(-3); nod(-11, yaw=-7)
-arm_to("r", V(-0.9, -0.1, -0.18), V(-0.75, -0.55, 0.37)); flail(V(0.05, -0.05, -1)); hip_hand("l")
+arm_to("r", V(-0.97, -0.05, -0.1), V(-0.85, -0.45, 0.32)); flail(V(0.05, -0.05, -1)); hip_hand("l")
 finish_pose(open_l=False); key(40)
 finish()
 
@@ -950,8 +956,8 @@ for k in range(9):                          # two circles: up, out, down, in ...
     arm_to("r", V(-0.4, -0.88, 0.05), V(-0.2, -0.9, 0.4)); flail(V(-math.sin(ang) * 0.8, -0.6, math.cos(ang) * 0.8))
     arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-6, yaw=-8); finish_pose(open_l=False); grip("l", 0.6); key(6 + k * 4)
 reset(); legs(0.3, 0.28, 0.09, 0.0, wide=0.12); twist(-4); lean(4)
-arm_to("r", V(-0.5, -0.3, -0.8), V(-0.35, -0.8, -0.3)); flail(V(0.0, -0.3, -0.95)); arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-4)
-finish_pose(open_l=False); grip("l", 0.6); key(46)
+arm_to("r", V(-0.4, -0.8, -0.45), V(-0.2, -0.95, 0.2)); flail(V(0.0, -0.45, -0.9)); arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-4)
+finish_pose(open_l=False); grip("l", 0.6); key(48)
 ils_idle(); key(56)
 finish()
 
