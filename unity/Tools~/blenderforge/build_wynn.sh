@@ -95,3 +95,8 @@ node compress-hd.mjs "$W/final" | tail -1
 node solid_check.mjs "$W/final/SB_Hero_wynn_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_wynn_HD.glb" | grep TEAR
 echo "built $W/final/SB_Hero_wynn_HD.glb"
+# After heroes_hd (copy, lift_dark, compress-textures, bake-maps, face-rig): the face detail pass, from the committed paint
+# (artgen/sources/wynn/closeup/face_paint.png, made by artgen/gemini_edit.mjs with closeup/prompt_face.txt on the render):
+#   node project_paint.mjs render wynn OUT face=0,0,0,1.70,0.02,0.14
+#   node project_paint.mjs bake wynn OUT face=<sources>/closeup/face_paint.png@3@Head,neck_01 --radius 16 --size 2048
+#   then OUT/SB_Hero_wynn_HD_albedo.jpg through compress-textures.py (q82 + sb-tex-v1) into heroes_hd, bake-maps --force.
