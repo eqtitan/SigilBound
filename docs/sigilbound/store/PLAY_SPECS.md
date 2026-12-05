@@ -19,7 +19,8 @@ Console's policy pages before each submission.
 5. **Version code** rises with every upload (CI build number); **version name** is the player-facing version.
 6. **Manifest proof** for every first upload of a new permission set: `bundletool dump manifest` shows only
    `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_COARSE_LOCATION` and AndroidX's own receiver permission. No
-   `REQUEST_INSTALL_PACKAGES`, no `ACCESS_FINE_LOCATION`.
+   `REQUEST_INSTALL_PACKAGES`, no `ACCESS_FINE_LOCATION`. The only `<provider>` is the feedback share provider
+   (`com.sigilbound.feedback.SigilboundShareProvider`, `exported=false`, PR #197).
 
 ## 2. What the store build may contain
 1. No self-updater, no downloads of code from outside Play (`SB_STORE` leaves `Updater.cs` and its Java out).
