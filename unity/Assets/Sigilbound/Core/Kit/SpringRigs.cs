@@ -57,8 +57,10 @@ namespace Sigilbound.Core
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies
             ["ysabeau:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f, Inertia = 0.4f },
             // Gear physics batch 1 (docs/sigilbound/art/GEAR_PHYSICS.md): Kaelith's two ragged wraith wings (separate kit pieces, ribs
-            // riding them; physics_rig wing "ribs") as Aveline's and Ysabeau's: 20-degree swing limit, laid flat on the floor when she lies
-            ["kaelith:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f, Inertia = 0.4f },
+            // riding them; physics_rig wing "ribs") as Aveline's and Ysabeau's: 20-degree swing limit. LieHeight: once the wing roots are
+            // under 50 cm (she lies; kneeling keeps them at 89 cm) BOTH whole wings lie on the floor - with the per-joint floor band
+            // a wing whose root sat above the band stayed upright over her lying body (real build 47501235035, reviewer FAIL)
+            ["kaelith:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f, LieHeight = 0.5f, Inertia = 0.4f },
             // Talvo's long dragon tail (the rig's tail_01..06 as Tail chain sb_30): the tail rests along the floor, so
             // the plain ground pushed its joints up into a bunch; FloorBand lays them flat on the floor as capes (L043), a 30-degree
             // swing limit and a stiffer pull keep a heavy tail from whipping, the thighs and calves push it off the legs
