@@ -15,6 +15,11 @@ namespace Sigilbound.Client
     public static class HairFade
     {
         static bool _loaded;
+        // Held here on purpose: a texture made at runtime and referenced only by a global shader property is no root for
+        // Resources.UnloadUnusedAssets (HeroModels.TickUnload, about 30 times a smoke tour), which destroyed the tile soon after
+        // the first hero loaded. The shader then sampled the default texture: one coverage and one threshold everywhere, so the
+        // layer drew as a flat patch cut along the fade contour and never as hairs (real builds up to 47524031859; found by the must-fix lane).
+        static Texture2D _tile; static bool _hadTile;   // _hadTile: only a tile that once loaded can count as "unloaded"
         static Dictionary<string, (float r, float g, float b, float ao)> _tints;
         static readonly int TileId = Shader.PropertyToID("_SigilHairTile"), TintId = Shader.PropertyToID("_HairTint"),
             OnId = Shader.PropertyToID("_HairFade"), AoId = Shader.PropertyToID("_HairAo");
@@ -33,6 +38,7 @@ namespace Sigilbound.Client
                 if (tile.LoadImage(png.bytes, true))
                 {
                     tile.wrapMode = TextureWrapMode.Repeat; tile.filterMode = FilterMode.Trilinear; tile.anisoLevel = 2;
+                    tile.hideFlags = HideFlags.HideAndDontSave; _tile = tile; _hadTile = true;
                     Shader.SetGlobalTexture(TileId, tile);
                 }
                 else { Object.Destroy(tile); tile = null; Debug.LogWarning("HairFadeTile.bytes is not a readable PNG: no fine hairs"); }
@@ -47,6 +53,7 @@ namespace Sigilbound.Client
         public static void Apply(Material mat, string id, Mesh mesh, bool hollow)
         {
             if (mat == null || !mat.HasProperty(OnId)) return;
+            if (_loaded && _hadTile && _tile == null) { _loaded = false; Debug.LogWarning("SBHAIR tile was unloaded: loading it again"); }
             Load();
             bool on = !hollow && mesh != null && _tints.ContainsKey(id)
                 && mesh.HasVertexAttribute(VertexAttribute.TexCoord1) && mesh.HasVertexAttribute(VertexAttribute.Color);

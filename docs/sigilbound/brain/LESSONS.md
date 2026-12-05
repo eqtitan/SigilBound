@@ -1680,3 +1680,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: compute a footprint-based fallback's switch point for the real camera distances (close-up, hero page, battle) before shipping, and check the frames at each; never let a far fallback threshold on an interpolated vertex value (it draws the mesh's triangles), dither it.
 - Related: L164, L165
 - Evidence: Client/Shaders/SigilHairFade.hlsl; run 47490408646 face-tour shots (1912-face-ivo-high-head-neutral.jpg)
+
+## L167 - A runtime texture held only by a global shader property was unloaded: the fine hairs never drew
+- Status: open
+- Systems: hero-models, runtime
+- Symptom: build after build the fine hair fade drew as a flat patch with a hard edge and no hairs up close, while its far mode (a screen dither) worked; SBHAIR said the fade was on for all 17 heroes and the mesh data was right (run 47524031859, hairfade-* shots).
+- Cause: Client/HairFade.cs made the tile with new Texture2D and kept it only in a local variable and Shader.SetGlobalTexture. A global shader property is no root for Resources.UnloadUnusedAssets (HeroModels.TickUnload, about 30 times a smoke tour), so the tile was destroyed soon after the first hero loaded and the shader sampled the default texture: one coverage and one threshold everywhere. The far mode needs no tile, which hid the fault and sent two rounds after the tile's content and the blend distance (L166) instead.
+- Fix: found by the must-fix lane (aaa/hair-short 1330f03d), brought into art/hair-fine-fade: the tile is held in a static field with HideAndDontSave, and reloaded with an SBHAIR warning if it is ever found null. Open until a build shows single hairs in the hairfade-*-side-near shots.
+- Prevention: any object made at runtime and handed only to a global shader property, a MaterialPropertyBlock or native code needs a managed reference for as long as it is used; when one mode of an effect works and another never does, list what only the failing mode reads before tuning it.
+- Related: L164, L166, L032
+- Evidence: Client/HairFade.cs (_tile); run 47524031859 hairfade-* shots; aaa/hair-short 1330f03d

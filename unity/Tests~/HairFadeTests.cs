@@ -33,7 +33,7 @@ static class HairFadeTests
         check(inc.Contains("threshold = lerp(t.g, ign, far)") && inc.Contains("kHairFarFrom") && sh.Contains("SigilHairFade(i.hair, base.rgb * _Tint.rgb, i.positionCS.xy)"),
             "hair fade: from afar the hairline is a still screen-space dither, not a cut along the fade contour (run 47490408646)");
         check(loader.Contains("HasVertexAttribute(VertexAttribute.TexCoord1)") && loader.Contains("HasVertexAttribute(VertexAttribute.Color)")
-              && loader.Contains("new Texture2D(2, 2, TextureFormat.RGBA32, true, true)") && models.Contains("HairFade.Apply(e.Mat, id,"),
+              && loader.Contains("new Texture2D(2, 2, TextureFormat.RGBA32, true, true)") && loader.Contains("static Texture2D _tile;") && loader.Contains("HideFlags.HideAndDontSave; _tile = tile;") && models.Contains("HairFade.Apply(e.Mat, id,"),
             "hair fade: a hero gets the fade only when its mesh has the hair UV and vertex colours; the tile loads linear; every HD hero material goes through HairFade.Apply");
 
         // CI's shader check compiles each pass from a temp file: the shader's folder must be an include path, or the relative
