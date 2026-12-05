@@ -55,8 +55,9 @@ export function loadAll(file) {
   return h;
 }
 
-export function loadAlbedo(id) {
-  const f = path.join(DIR, `SB_Hero_${id}_HD_albedo.jpg`);
+export function loadAlbedo(id, dir) {
+  // the GLB's own folder first: a re-baked model (P0) has new UVs, and the shipped albedo would look scrambled on it
+  const f = path.join(dir && fs.existsSync(path.join(dir, `SB_Hero_${id}_HD_albedo.jpg`)) ? dir : DIR, `SB_Hero_${id}_HD_albedo.jpg`);
   if (!fs.existsSync(f)) { const p = f.replace(".jpg", ".png"); if (!fs.existsSync(p)) return null; const im = PNG.sync.read(fs.readFileSync(p)); return { w: im.width, h: im.height, d: im.data }; }
   const im = jpeg.decode(fs.readFileSync(f), { useTArray: true, maxMemoryUsageInMB: 1024 });
   return { w: im.width, h: im.height, d: im.data };
@@ -188,7 +189,7 @@ export function checkSolid(file, opts = {}) {
   const restHead = skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6;
   const unit = Math.max(0.3, restHead) / 1.6; h.unit = unit;
   const S = opts.size || 256;
-  const alb = opts.sheet ? loadAlbedo(id) : null;
+  const alb = opts.sheet ? loadAlbedo(id, path.dirname(file)) : null;
   const views = opts.views || Object.keys(VIEWS);
   const open = Math.round(openCm(h, P, unit, !!opts.edges));
   const per = {}, cells = [];
