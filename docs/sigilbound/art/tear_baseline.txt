@@ -40,7 +40,9 @@ aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
-azura area=445 loose=0 still=0 sunk=23 float=20 holes=12108
+# azura (2026-12-04, PR #114 gown refined, legs and gown inner layer decimated): real build 47446310013 SBTEAR-HERO area 323
+# sunk 13 holes 12108; offline --prepared 350; line = the larger (header rule), frames looked at (docs/sigilbound/art/rollout/model-finish/azura_gown_real_build.jpg)
+azura area=350 loose=0 still=0 sunk=26 float=20 holes=12108
 barley area=23881 loose=0 still=0 sunk=45 float=40 holes=3644
 bastian area=1020 loose=63 still=51 sunk=24 float=256 holes=7819
 benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155

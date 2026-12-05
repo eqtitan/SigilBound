@@ -1650,3 +1650,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - A kit gown's flat panels: refine its outside, pay for it with the legs under it and the gown's inside layer
+- Status: open
+- Systems: character-td
+- Symptom: model-finish list (owner, 2026-12-04): large flat facets on Azura's gown. She ships 25,000 triangles, over the 24k Legendary ceiling, so refining the gown needed triangles freed elsewhere (owner option a: decimate small hidden parts).
+- Cause: the gown is 3 m2 on ~2,900 pelvis triangles with smooth normals already (2% flat): the planes are geometry. Kit atlases give most triangles their own small chart, so a region simplifier with locked borders stops early (legs and boots 7,732 -> 5,612 at a 45% target): every UV seam is a border.
+- Fix: models/decimate.mjs (meshoptimizer on one region's index list, border locked, vertices kept): legs/boots 7,732 -> 5,612 and the gown's inward-facing inner layer 1,331 -> 405; models/densify.mjs bones/outward filters refine the gown's outside (edges over 4.7 cm, curved PN midpoints): 25,000 -> 23,970 triangles, offline tear 445 -> 350, AO re-baked.
+- Prevention: on a kit hero, budget for UV seams when decimating (expect ~25-30% fewer triangles in a region, not the target); decimate the inside of solidified cloth first (it only shows from below); the visible facets on a kit gown are partly baked into the albedo, so geometry refinement is a modest gain: say so on the sheet.
+- Related: L085, L081
+- Evidence: branch aaa/azura-gown; docs/sigilbound/art/rollout/model-finish/azura_gown_before_after.jpg
