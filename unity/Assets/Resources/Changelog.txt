@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Legendary ultimates
+new: Every Legendary's ultimate has a sound of its own: Seraphine's Requiem tolls a bell, Hartwin's Radiant Antlers sounds a hunting horn, Zephyrine's Thousand Winds cuts four times.
+new: Ashmira's ultimate sounds different in each of her forms: a pomegranate burst as Orchard Warden, a blade and a roar as Ember Queen.
+
 ## 2026-12-04 | Cleaner battle sound
 fix: Hits, crits and armour no longer clang like pots and pans: the ringing metal is gone and nothing clips any more.
 change: Hammers and other heavy weapons now hit louder than daggers.

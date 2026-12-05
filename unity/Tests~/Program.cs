@@ -176,6 +176,7 @@ static class Program
         SignatureTests.Run(Check);
         SoundTests.Run(Check);
         SfxLoudnessTests.Run(Check);
+        HeroUltAudioTests.Run(Check);
         TitanCameraTests.Run(Check);
         TitanMechanicsTests.Run(Check);
         StoryScenesTests.Run(Check);

@@ -20,7 +20,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs) | L115 L147 |
 | ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 |
 | arena | ArenaReactor, effects | L015 L055 L110 |
-| audio | Client/Sound.cs buses and cues, Resources/Audio, Tools~/audio (sfx_fix, sfx_ult, sfx_audit, sfx_render), SfxLoudnessTests, SoundTests, AUDIO_STANDARD | L055 L119 L164 L165 L166 |
+| audio | Client/Sound.cs buses and cues, Resources/Audio, Tools~/audio (sfx_fix, sfx_ult, sfx_audit, sfx_render), SfxLoudnessTests, SoundTests, AUDIO_STANDARD, per-hero ults Core/UltAudio.cs + Tools~/audio/make_hero_ults.py + HeroUltAudioTests | L055 L119 L164 L165 L166 L167 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 |
 | licensing | credits, licences | L007 L075 L112 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 |

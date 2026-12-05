@@ -79,6 +79,10 @@ synthesized from scratch by `sfx_ult.py` (numpy and scipy noise, sines, saws and
 no samples, no third-party material; they belong to the project. Measurements of every shipped file:
 `unity/Tools~/audio/sfx-loudness.csv` (checked by `Tests~/SfxLoudnessTests.cs`).
 
+The per-hero ultimate signatures (`sfx_ult_<hero>`: the Legendaries and Ashmira's two forms, 2026-12-05) are made by
+`make_hero_ults.py` from the element signatures above plus motifs synthesized with `make_summon.py`'s voices. No samples
+or third-party material: project work.
+
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
 Every shipped sound falls under a row (the rules are in `public/game/models/CREDITS.md`, "Coverage"): Files are paths
