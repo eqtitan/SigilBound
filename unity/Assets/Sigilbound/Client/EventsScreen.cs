@@ -43,7 +43,9 @@ namespace Sigilbound.Client
             var pr = Ui.ToRect(L.Preview);
             float bw = 104;
             string pl = LiveOps.LaunchDate.HasValue ? $"Event day {G.EventDay}" : $"Preview · day {G.EventDay}"; float plw = pr.width - 2 * bw - 16;
-            Ui.Text(new Rect(pr.x, pr.y, plw, pr.height), pl, Ui.FitSize(pl, plw, 13, 11), Palette.Dim, FontStyle.Bold);
+            Plate(new Rect(pr.x, pr.y, plw, pr.height));
+            float pin = HuntLayout.PlateInset;
+            Ui.Text(new Rect(pr.x + pin, pr.y, plw - 2 * pin, pr.height), pl, Ui.FitSize(pl, plw - 2 * pin, 13, 11), Palette.Dim, FontStyle.Bold);
             bool canMove = !LiveOps.LaunchDate.HasValue;
             if (Ui.Button(new Rect(pr.xMax - 2 * bw - 8, pr.y, bw, pr.height), "Back 7 days", Ui.Kind.Secondary, 13, canMove && G.EventDay > 0)) { G.SetEventPreviewDay(Mathf.Max(0, G.EventDay - 7)); Save(); }
             if (Ui.Button(new Rect(pr.xMax - bw, pr.y, bw, pr.height), "Ahead 7 days", Ui.Kind.Secondary, 13, canMove)) { G.SetEventPreviewDay(G.EventDay + 7); Save(); }
