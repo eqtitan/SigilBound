@@ -569,6 +569,6 @@ BATCH["azura"] = {**_STD,
               # hips and lower back above the hip joints go with the pelvis, not the thighs (round-3 motion review: 97
               # vertices up to z 1.14 carried 10-63% thigh_l, so her left buttock swung out through the skirt's waist
               # ring, 36 cm in Sword_Attack). Full share from z 0.98 to 1.08, ramping in from 0.90 and out by 1.16.
-              ("pelvis", lambda p: max(0.0, min(1.0, (p.z - 0.90) / 0.08, (1.16 - p.z) / 0.08)), lambda p: 0.90 < p.z < 1.16 and abs(p.x) < 0.28 and p.y < 0.07)],   # not the hair behind her (y > 0.07): it bows with the chest
+              ("pelvis", lambda p: max(0.0, min(1.0, (p.z - 0.90) / 0.08, (1.16 - p.z) / 0.08)), lambda p: 0.90 < p.z < 1.16 and abs(p.x) < 0.175 and p.y < 0.07)],   # |x| < 0.175 (her waist is 0.16 wide): her A-pose elbows and forearms hang at x 0.19-0.30 beside the hips (0.28 caught them: a sheet from wrist to waist in Sword_Attack)   # not the hair behind her (y > 0.07): it bows with the chest
     "glow_hue": (180, 220)}
 LANDMARKS.update(BATCH)
