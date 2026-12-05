@@ -26,7 +26,7 @@ ember area=88 verdict=ok run=47375456699 trimmed=yes
 emeric area=311 verdict=ok run=47375456699 trimmed=yes
 gorrum area=602 verdict=ok run=47375456699 trimmed=yes
 greta area=61 verdict=ok run=47411113349 trimmed=yes
-grimsby area=380 verdict=ok run=47375456699 trimmed=yes
+grimsby area=485 verdict=ok run=47358146078 trimmed=no
 hale area=538 verdict=ok run=47375456699 trimmed=yes
 hask area=518 verdict=ok run=47375456699 trimmed=yes
 hettie area=73 verdict=ok run=47411113349 trimmed=yes
@@ -34,7 +34,7 @@ hobb area=335 verdict=ok run=47411113349 trimmed=yes
 hollis area=1059 verdict=ok run=47411113349 trimmed=yes
 ilsabet area=345 verdict=ok run=47271299069 trimmed=no
 isla area=71 verdict=ok run=47411113349 trimmed=yes
-ivo area=642 verdict=ok run=47375456699 trimmed=yes
+ivo area=945 verdict=ok run=47358146078 trimmed=no
 jory area=584 verdict=ok run=47411113349 trimmed=yes
 juno area=391 verdict=ok run=47375456699 trimmed=yes
 kaelith area=735 verdict=ok run=47271299069 trimmed=no
