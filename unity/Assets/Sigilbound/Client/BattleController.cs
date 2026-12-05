@@ -226,11 +226,11 @@ namespace Sigilbound.Client
         // Titan cinematic cameras (Core/TitanShots; owner review of build 715, 2026-12-04): a few high shots that keep the
         // whole Titan and the heroes in frame and the frame's top on the ground, in place of the low hand-placed eyes. hero:
         // the one hero an Over shot stands behind.
-        (Vector3 eye, Vector3 look, float fov) Shot(ShotKind kind, Vector3 titan, float height, int side = 1, CharacterView hero = null)
+        (Vector3 eye, Vector3 look, float fov) Shot(ShotKind kind, Vector3 titan, float height, int side = 1, CharacterView hero = null, params Vector3[] also)
         {
             var heroes = hero != null ? new List<V3> { V(hero.transform.position) }
                 : _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => V(kv.Value.transform.position)).ToList();
-            var v = TitanShots.Solve(kind, V(titan), height, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), side);
+            var v = TitanShots.Solve(kind, V(titan), height, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), side, also != null && also.Length > 0 ? also.Select(V).ToList() : null);
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
         }
 
@@ -432,11 +432,13 @@ namespace Sigilbound.Client
             var m = v.Hero; var arena = App.Arena; _cinema = true; var body = TitanBody.Of(v);
             var T0 = v.transform.position; var team = Arena.ToUnity(BattleLayout.TeamCentre); team.y = T0.y;
             float H = TitanHeight(v), speed = Time.timeScale;
-            // Side-on and high (TitanShots): it crouches and springs out of the top of the frame, then the camera eases to the
-            // same shot of the landing spot as it falls (the old lens zoomed out under the battle view and showed the sky).
-            var (eye, look0, fov) = Shot(ShotKind.Side, T0, H, 1); var (eye1, look1, fov1) = Shot(ShotKind.Side, team, H, 1);
+            // One low side-on shot holds the whole arc: the crouch, the take-off, the peak and the landing in the team, and it
+            // stays through the quake and the hop home (TitanHopHome lets it go). The old fixed camera sat in its path and ended
+            // inside its arm on Gale days; v1's two high shots lost it out of the top of the frame and handed the landing to the
+            // battle camera, which then looked out from between its legs.
             const float apex = 12f;
             Vector3 Arc(float k) => Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k));
+            var (eye, look0, fov) = Shot(ShotKind.Side, T0, H, 1, null, Arc(0.5f), team); var eye1 = eye; var look1 = look0; var fov1 = fov;
             arena.BreathTarget = 0;
             string leap = TClip(m, "leap", "Jump"), land = TClip(m, "land", "Jump_Land");
             bool own = leap == TS.ClipOf("leap", null);
@@ -481,8 +483,17 @@ namespace Sigilbound.Client
             // the quake: three aftershock rings roll out while the camera rocks on a tilt
             for (int i = 0; i < 3; i++) { int n = i; StartCoroutine(Later(0.25f * (n + 1), () => { SkillFx.I?.Shockwave(team, u.El, 5f + n * 2f); Vfx.I.Shake(0.18f); })); }
             for (float t = 0; t < 1.0f; t += Time.deltaTime) { arena.Override(eye, look, fov, 1f, 6f * Mathf.Sin(t * 18f) * (1f - t)); yield return null; }
-            for (float t = 0; t < 0.5f; t += Time.deltaTime) { arena.Override(eye, look, fov, 1f - Ease(t / 0.5f)); yield return null; }
-            arena.ClearOverride(); _cinema = false;
+            arena.Override(eye, look, fov, 1f);
+            _leapHold = (eye, look, fov);   // held until the hop home lands (or the turn ends)
+        }
+        // The leap's shot, held from the landing until the Titan is home again (TitanHopHome, or ReleaseLeapHold at the turn's end).
+        (Vector3 eye, Vector3 look, float fov)? _leapHold;
+        IEnumerator ReleaseLeapHold()
+        {
+            if (_leapHold == null) yield break; var h = _leapHold.Value;
+            _leapHold = null;
+            for (float t = 0; t < 0.5f; t += Time.deltaTime) { App.Arena.Override(h.eye, h.look, h.fov, 1f - Ease(t / 0.5f)); yield return null; }
+            App.Arena.ClearOverride(); _cinema = false;
         }
 
         // Bedrock Hammer (owner-approved staging 2026-11-26, its own clips 2026-11-28): the Titan knuckle-walks up to its
@@ -663,6 +674,7 @@ namespace Sigilbound.Client
             Vfx.I.Shake(0.25f); SkillFx.I?.Dust(to, 2.5f, u.El); Sound.I?.PlayAt("titanStep", to, 1f, 0.9f, 0.03f);
             yield return new WaitForSeconds(own ? 0.9f : 0.3f);
             m.Idle(0.25f);
+            yield return ReleaseLeapHold();
         }
 
         // The fight is over and the team still stands: the Titan staggers, drops to its knees on its fists and sags,
@@ -851,6 +863,7 @@ namespace Sigilbound.Client
             else yield return ShowEvents(events, color, sk.Hits > 1);
             _ultBy = null;
             if (leap && view != null) yield return TitanHopHome(u, view);
+            yield return ReleaseLeapHold();   // the leap's held shot never outlives its turn
             if (fists && view != null) yield return TitanWalkHome(u, view);
             if (u.Titan) App.Arena.BreathTarget = 0;
             if (view != null) { yield return view.Recover(); if (view != null) view.FaceHome(); } // the view can be destroyed during Recover (scene change)
@@ -1308,7 +1321,7 @@ namespace Sigilbound.Client
         // runs (code review M4): restore the camera, the HUD, the Titan's place and pose, and drop "Tap to skip".
         void ResetCinema()
         {
-            _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _revealTitle = null;
+            _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _revealTitle = null; _leapHold = null;
             if (App?.Arena != null) { App.Arena.ClearOverride(); App.Arena.BreathTarget = 0; }
             foreach (var kv in _views) if (kv.Key.Titan && kv.Value != null) kv.Value.ResetToHome();
         }

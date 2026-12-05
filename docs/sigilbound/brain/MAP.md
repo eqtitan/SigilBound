@@ -191,7 +191,7 @@ graph LR
   L128 --> L157[L157 beat tour toured only ultimates]
   L143 --> L164[L164 fixed-time run-in skated at the close camera]
   L164 --> L165[L165 weapons in the mesh ignore the idle clip]
-  L143 --> L166[L166 low hand-placed Titan cams showed the edge]
+  L143 --> L166[L166 Titan cams looked out the open side; distance rule went top-down]
   L166 --> L167[L167 tours played one element only]
   L122 --> L128[L128 clip tour toured only the last merge]
   L037 --> L121[L121 a tour switched NoSave off for later tours]

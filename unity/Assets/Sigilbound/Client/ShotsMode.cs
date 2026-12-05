@@ -688,7 +688,7 @@ namespace Sigilbound.Client
         public static DateTime TitanDay(Element e) { var d = new DateTime(2026, 1, 4, 12, 0, 0); while (GameData.TitanElement(d) != e) d = d.AddDays(1); return d; }
         public static readonly string[] HomeTeam = { "ulfgar", "azura", "morwenna", "vaelith" };   // the owner's build 715 Home team
         public static readonly string[] CineMoves = { "fists", "leap", "torrent", "finale" };
-        public const float FieldSee = 40f;   // edge40=: the stricter first measure (before/after compare); edge= uses TitanShots.FieldSee, the shots' rule
+        public const float FieldSee = 40f;   // edge40=: the first measure (frame top past 40 m of ground; kept for before/after); edge= is TitanShots' arena rule
 
         static Game TourGame(string[] team)
         {
@@ -752,7 +752,11 @@ namespace Sigilbound.Client
         {
             var f = cam.transform.forward; float pitch = Mathf.Asin(Mathf.Clamp(f.y, -1, 1)) * Mathf.Rad2Deg, top = pitch + cam.fieldOfView * 0.5f;
             float eyeY = Mathf.Max(0.05f, cam.transform.position.y);
-            bool edge40 = top > -Mathf.Atan(eyeY / FieldSee) * Mathf.Rad2Deg, edge = top > -Mathf.Atan(eyeY / (float)TitanShots.FieldSee) * Mathf.Rad2Deg + 0.05f;
+            bool edge40 = top > -Mathf.Atan(eyeY / FieldSee) * Mathf.Rad2Deg;
+            // edge=: any ray along the frame's border leaves the arena (out through the open side behind the team, or over the sky wall)
+            var cp = cam.transform.position; var ct = cp + cam.transform.forward * 10f;
+            int rays = TitanShots.EdgeRays(new CamView { Eye = new V3(cp.x, cp.y, cp.z), Target = new V3(ct.x, ct.y, ct.z), Fov = cam.fieldOfView }, cam.aspect);
+            bool edge = rays > 0;
             float gap = -1;
             float titanH = 0; bool titanIn = false; int heroesIn = 0, heroes = 0; float heroH = 0;
             foreach (var v in views)
@@ -764,7 +768,7 @@ namespace Sigilbound.Client
                 heroes++;
                 if (r != null) { if (Inside(r.Value)) heroesIn++; heroH += Mathf.Clamp01(r.Value.yMax) - Mathf.Clamp01(r.Value.yMin); }
             }
-            return $"edge={(edge ? 1 : 0)} edge40={(edge40 ? 1 : 0)} top={top:0.0} eye={cam.transform.position.y:0.0} gap={gap:0.00} titan={(titanIn ? "in" : "cut")} titanH={titanH:0.00} heroes={heroesIn}/{heroes} heroH={(heroes > 0 ? heroH / heroes : 0):0.000}";
+            return $"edge={(edge ? 1 : 0)} rays={rays} edge40={(edge40 ? 1 : 0)} top={top:0.0} eye={cam.transform.position.y:0.0} gap={gap:0.00} titan={(titanIn ? "in" : "cut")} titanH={titanH:0.00} heroes={heroesIn}/{heroes} heroH={(heroes > 0 ? heroH / heroes : 0):0.000}";
         }
 
         static Bounds? TitanBounds(CharacterView v)

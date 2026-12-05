@@ -1,20 +1,27 @@
 // The Titan's cinematic cameras (owner review of build 715, 2026-12-04: "one shot fills half the screen with the Titan's
 // shoulder while the heroes are tiny and the arena edge shows; fewer, tighter angles that keep both the Titan and the heroes
-// readable, never showing the arena's edge"). Until then each move had its own hand-placed eyes, several of them low and
-// looking up (the intro's crane, the Earthsplitter's low angle, Bedrock Hammer's 72-degree lens over the victim, the torrent's
-// over-the-shoulder shot and its ground-level wide shot), so the frame's top showed the far ground's end and the sky.
+// readable, never showing the arena's edge"). Until then each move had its own hand-placed eyes; the worst looked back from
+// beside the Titan toward the team, out through the open side of the arena.
+//
+// The arena's edge: the sky wall (SkyColors.Arc*, the painted backdrop and its ridges) stands left, right and beyond the
+// Titan, and is open behind the team (z below ArcBackZ). A view that looks out through that open side, or over the wall's
+// painted top, shows the ground's far end and the bare sky; any view whose every ray ends on the ground inside the walls or on
+// a wall shows only the scene. That is the edge rule (BackdropClear). The first pass (art/home-titan v1) used a distance rule
+// instead (the frame's top within 55 m of the eye) and climbed until it held: steep, nearly top-down shots with the heroes
+// small at the frame's edge. Shots now stay low and look toward the Titan with the sky wall behind it.
 //
 // Four shot kinds, each solved for the scene it frames:
-//   Duel(side)  - high three-quarter from behind the team, off to one side: the heroes' backs in front, the whole Titan facing
-//                 them. The establishing shot (arrival, leap, the torrent's gather and second sweep, aftermaths).
-//   Side(side)  - high and side-on to the line between team and Titan: both in profile (the knuckle-walk, the first sweep).
+//   Duel(side)  - low three-quarter from behind the team, off to one side: the heroes' backs in front, the whole Titan facing
+//                 them. The establishing shot (arrival, the torrent's gather and second sweep, aftermaths).
+//   Side(side)  - low and side-on to the line between team and Titan: both in profile (the knuckle-walk, the first sweep, the
+//                 leap: its whole arc in one held shot).
 //   Close       - in on the Titan from the team's side, its whole body with the nearest heroes at the frame's foot (the roar,
 //                 the Earthsplitter's wind-up).
-//   Over(hero)  - from behind one hero, high: that hero in front, the Titan whole over them (Bedrock Hammer's fists).
-// For each the camera looks from a fixed heading and elevation at the middle of the points it must show and backs off to the
-// nearest distance that fits them all inside the frame (with margins). Then the edge rule: the frame's top must meet the ground
-// within FieldSee metres of the eye (the painted field is 90 m across, so its end and the sky never show); when it does not,
-// the camera climbs (more elevation) and solves again. Positions are Unity world metres (Arena.ToUnity is the identity).
+//   Over(hero)  - from behind one hero, low: that hero in front, the Titan whole over them (Bedrock Hammer's fists).
+// For each the camera looks from a heading and elevation at the middle of the points it must show and backs off to the nearest
+// distance that fits them all inside the frame (with margins). When the view is not clear of the edge, the heading turns
+// toward straight behind the team (which faces the far wall) before the camera ever climbs. Positions are Unity world metres
+// (Arena.ToUnity is the identity; the scenery is built at the origin).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,15 +32,15 @@ namespace Sigilbound.Core
 
     public static class TitanShots
     {
-        public const double FieldSee = 55;                 // metres of ground the frame's top may reach (the far field runs to 150 m; fog by then)
         public const double MarginX = 0.9, MarginTop = 0.86, MarginBottom = 0.9;   // NDC the points must stay inside
-        public const double MaxElevation = 62, ElevationStep = 2;
+        public const double MaxElevation = 34, ElevationStep = 3, YawStep = 10;
+        public const double BackMargin = 4, WallTop = 0.8;   // the open side counts this far inside ArcBackZ; the wall's solid share
         public static double FovFor(double aspect) => aspect < 0.75 ? 64 : 42;
 
         // Heading (degrees round from straight behind the team, toward +side) and starting elevation per kind.
         static (double yaw, double elev) Pose(ShotKind k) => k switch
         {
-            ShotKind.Duel => (60, 20), ShotKind.Side => (90, 18), ShotKind.Close => (70, 14), _ => (40, 20),
+            ShotKind.Duel => (32, 12), ShotKind.Side => (90, 10), ShotKind.Close => (22, 9), _ => (18, 12),
         };
 
         // The Titan's points that every shot keeps in frame: feet, head, horn tips (TitanSpec.HornTop) and shoulders.
@@ -49,10 +56,12 @@ namespace Sigilbound.Core
         public static List<V3> HeroPoints(V3 feet) => new List<V3> { feet + new V3(0, 0.05, 0), feet + new V3(0, 2.2, 0), feet + new V3(0.45, 1.1, 0), feet + new V3(-0.45, 1.1, 0) };
 
         // Solves one shot. titan: its feet and height; heroes: the heroes' feet (all of them for Duel/Side/Close, the one in
-        // front for Over); side: +1 or -1 (which flank); aspect: width / height.
-        public static CamView Solve(ShotKind kind, V3 titan, double height, IList<V3> heroes, double aspect, int side = 1)
+        // front for Over); side: +1 or -1 (which flank); aspect: width / height; also: more Titan positions the shot must hold
+        // (the leap's peak and landing).
+        public static CamView Solve(ShotKind kind, V3 titan, double height, IList<V3> heroes, double aspect, int side = 1, IList<V3> also = null)
         {
             var pts = TitanPoints(titan, height);
+            if (also != null) foreach (var a in also) pts.AddRange(TitanPoints(a, height));
             var team = heroes.Count > 0 ? Centre(heroes) : titan + new V3(0, 0, -8);
             if (kind == ShotKind.Close)
             {
@@ -62,40 +71,80 @@ namespace Sigilbound.Core
             else foreach (var h in heroes) pts.AddRange(HeroPoints(h));
             var axis = Flat(titan - team); axis = axis.Length < 0.1 ? new V3(0, 0, 1) : axis.Normalized;   // team -> Titan
             var perp = new V3(0, 1, 0).Cross(axis).Normalized;
-            var (yaw, elev) = Pose(kind);
+            var (yaw0, elev0) = Pose(kind);
             double fov = FovFor(aspect);
+            var target = Mid(pts);
             CamView best = default; bool ok = false;
-            for (double e = elev; e <= MaxElevation; e += ElevationStep)
-            {
-                double y = yaw * Math.PI / 180, el = e * Math.PI / 180;
-                // horizontal heading from the scene to the camera: behind the team (-axis), turned toward side
-                var h = (axis * -Math.Cos(y) + perp * (side * Math.Sin(y))).Normalized;
-                var dir = (h * Math.Cos(el) + new V3(0, Math.Sin(el), 0)).Normalized;   // from the target out to the eye
-                var target = Mid(pts);
-                double lo = 1, hi = 200;
-                if (!Fits(target + dir * hi, target, fov, aspect, pts)) continue;
-                for (int i = 0; i < 30; i++) { double m = (lo + hi) / 2; if (Fits(target + dir * m, target, fov, aspect, pts)) hi = m; else lo = m; }
-                best = new CamView { Eye = target + dir * hi, Target = target, Fov = fov }; ok = true;
-                if (EdgeClear(best)) return best;
-            }
-            return ok ? best : new CamView { Eye = Mid(pts) + new V3(0, 30, -30), Target = Mid(pts), Fov = fov };
+            // turn toward straight behind the team first (it faces the far wall), climb only when that is not enough
+            for (double e = elev0; e <= MaxElevation; e += ElevationStep)
+                for (double yaw = yaw0; yaw >= -1e-6; yaw -= YawStep)
+                {
+                    double y = yaw * Math.PI / 180, el = e * Math.PI / 180;
+                    // horizontal heading from the scene to the camera: behind the team (-axis), turned toward side
+                    var h = (axis * -Math.Cos(y) + perp * (side * Math.Sin(y))).Normalized;
+                    var dir = (h * Math.Cos(el) + new V3(0, Math.Sin(el), 0)).Normalized;   // from the target out to the eye
+                    double lo = 1, hi = 200;
+                    if (!Fits(target + dir * hi, target, fov, aspect, pts)) continue;
+                    for (int i = 0; i < 30; i++) { double m = (lo + hi) / 2; if (Fits(target + dir * m, target, fov, aspect, pts)) hi = m; else lo = m; }
+                    var v = new CamView { Eye = target + dir * hi, Target = target, Fov = fov };
+                    if (!ok) { best = v; ok = true; }
+                    if (BackdropClear(v, aspect)) return v;
+                }
+            return ok ? best : new CamView { Eye = target + new V3(0, 12, -30), Target = target, Fov = fov };
         }
 
-        // How far an eye is from the Titan's body standing (or in the air) with its feet here: the box BattleLayout.TitanGap
-        // uses at its slot (half-width 0.45 of its height, up to the horn tips), moved with it. Stage 15's art gate (2026-12-04)
-        // found the old Faultline Leap camera inside its arm on Gale days; every move's camera path keeps TitanClear outside
-        // this box (HomeCineTests walks each move's path, for every hero it can target). The shots never read the element.
+        // The edge rule: every ray along the frame's border ends on the ground inside the walls or on the sky wall (left, right
+        // or beyond the Titan, below its painted top), never out through the open side behind the team.
+        public static bool BackdropClear(CamView v, double aspect) => EdgeRays(v, aspect) == 0;
+        public static bool EdgeClear(CamView v, double aspect) => BackdropClear(v, aspect);
+
+        // How many of the border rays leave the arena (0 = clear).
+        public static int EdgeRays(CamView v, double aspect)
+        {
+            var f = (v.Target - v.Eye).Normalized;
+            var r = f.Cross(new V3(0, 1, 0)); r = r.Length < 1e-6 ? new V3(1, 0, 0) : r.Normalized;
+            var u = r.Cross(f).Normalized;
+            double ty = Math.Tan(v.Fov * Math.PI / 360), tx = ty * aspect;
+            int bad = 0;
+            for (int i = 0; i <= 8; i++)
+            {
+                double s = -1 + i / 4.0;                      // along the top edge, and down both sides
+                if (!Ends(v.Eye, f + r * (s * tx) + u * ty)) bad++;
+                if (i % 2 == 0 && !Ends(v.Eye, f + r * (-tx) + u * (ty * (1 - (i / 8.0) * 2)))) bad++;
+                if (i % 2 == 0 && !Ends(v.Eye, f + r * tx + u * (ty * (1 - (i / 8.0) * 2)))) bad++;
+            }
+            return bad;
+        }
+
+        // Follows one ray to the first thing it meets: the ground (inside the walls: fine), a side or far wall below its solid
+        // top (fine), the open side behind the team or over the wall (the edge).
+        public static bool Ends(V3 eye, V3 d)
+        {
+            double halfW = SkyColors.ArcHalfW, farZ = SkyColors.ArcZ, backZ = SkyColors.ArcBackZ + BackMargin;
+            double top = SkyColors.ArcY0 + SkyColors.ArcHeight * WallTop;
+            double best = double.MaxValue; int what = 0;   // 1 ground, 2 wall, 3 open back, 4 over the top
+            void Hit(double t, int w) { if (t > 1e-6 && t < best) { best = t; what = w; } }
+            if (d.Y < 0) Hit(-eye.Y / d.Y, 1); else if (d.Y > 0) Hit((top - eye.Y) / d.Y, 4);
+            if (d.X > 0) Hit((halfW - eye.X) / d.X, 2); else if (d.X < 0) Hit((-halfW - eye.X) / d.X, 2);
+            if (d.Z > 0) Hit((farZ - eye.Z) / d.Z, 2); else if (d.Z < 0) Hit((backZ - eye.Z) / d.Z, 3);
+            return what == 1 || what == 2;
+        }
+
+        public static double TopPitch(CamView v) => BattleLayout.PitchOf(v.Eye, v.Target) + v.Fov / 2;
+
+        // How far an eye is from the Titan's body standing (or in the air) with its feet here: a box half its height wide each
+        // way round its feet (its arms out at the landing and the slam; the slim stand-in box of v1 missed the landing pose),
+        // up to the horn tips. Stage 15's art gate (2026-12-04) found the old Faultline Leap camera inside its arm on Gale days;
+        // every move's camera path keeps TitanClear outside this box (HomeCineTests walks each move's path, for every hero it
+        // can target). The shots never read the element.
+        public const double BodyHalf = 0.6;
         public static double BodyGap(V3 eye, V3 feet, double height)
         {
-            double half = height * 0.45, top = feet.Y + height * 1.18;
+            double half = height * BodyHalf, top = feet.Y + height * 1.18;
             double dx = Math.Max(0, Math.Abs(eye.X - feet.X) - half), dz = Math.Max(0, Math.Abs(eye.Z - feet.Z) - half);
             double dy = eye.Y > top ? eye.Y - top : eye.Y < feet.Y ? feet.Y - eye.Y : 0;
             return Math.Sqrt(dx * dx + dy * dy + dz * dz);
         }
-
-        // True when the frame's top meets the ground within FieldSee metres of the eye (no far ground end, no sky).
-        public static bool EdgeClear(CamView v) => TopPitch(v) <= -Math.Atan(Math.Max(0.05, v.Eye.Y) / FieldSee) * 180 / Math.PI + 1e-6;
-        public static double TopPitch(CamView v) => BattleLayout.PitchOf(v.Eye, v.Target) + v.Fov / 2;
 
         public static bool Fits(V3 eye, V3 target, double fov, double aspect, IEnumerable<V3> pts)
         {

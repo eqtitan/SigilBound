@@ -8,7 +8,7 @@
 ## 2026-12-04 | A livelier Home and the Titan up close
 change: Your Home team stands in one row with room for everyone, holds weapons upright or lowered at rest, and breathes, shifts its weight and now and then gives a flourish.
 new: Tap a hero on Home to see them show off.
-change: The Titan's cinematics use fewer, higher camera angles that keep the Titan and your heroes in view, with no shot filled by its shoulder and no glimpse of the arena's edge.
+change: The Titan's cinematics use fewer camera angles that keep the whole Titan and your heroes in view, with the sky behind it: no shot filled by its shoulder, no glimpse of the arena's edge, and the Faultline Leap followed from take-off to landing.
 
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.

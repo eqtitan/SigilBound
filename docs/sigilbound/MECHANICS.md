@@ -753,16 +753,19 @@ fist contact windows (fist bottom within 4.5 cm of the floor in model metres, ab
   beats keep their lengths), from the `chest_core` socket every frame (it follows the body as it turns).
 - **Earthsplitter:** 0.32x speed, frozen at `top` (arm cocked), then the sweep at 1.6x to `impact`.
 - Battle speed scales all of it as before (Time.timeScale); events are normalized clip time, so 30/60/120 fps agree.
-- **Cameras (owner review of build 715, 2026-12-04; `Core/TitanShots.cs`, ART, owner approval pending):** four high shot kinds
-  replace the hand-placed eyes: *Duel* (three-quarter over the team from one flank), *Side* (side-on to the team-Titan line),
-  *Close* (in on the Titan with the nearest heroes at the foot of the frame) and *Over* (behind one hero). Each is solved for
-  the scene: the camera backs off until the whole Titan (feet to horn tips) and the heroes fit, then climbs until the frame's
-  top meets the ground within 55 m (`FieldSee`), so the far ground's end and the sky never show. Arrival: Duel into Close.
-  Bedrock Hammer: Side following the walk, Over the victim for the fists, out to Duel. Faultline Leap: Side, it springs out of
-  the top of the frame and the camera eases to the landing spot. Heartfire Torrent: Duel for the gather, Side for the first
-  sweep, Duel from the other flank for the sweep back. Earthsplitter: Close for the wind-up, out to Duel at the split. At
-  16:9 the Titan fills 45-74% of the screen height and each hero 12-17% (`HomeCineTests`); the arena camera also tilts
-  down during a Titan cinematic whenever a blend between shots would show the edge.
+- **Cameras (owner review of build 715, 2026-12-04; `Core/TitanShots.cs`, ART, owner approval pending):** four low shot kinds
+  replace the hand-placed eyes: *Duel* (three-quarter from behind the team, off one flank), *Side* (side-on to the team-Titan
+  line), *Close* (in on the Titan with the nearest heroes at the foot of the frame) and *Over* (behind one hero). Each is solved
+  for the scene: the camera looks down 9-12 degrees and backs off until the whole Titan (feet to horn tips) and the heroes fit.
+  The edge rule: the sky wall stands left, right and beyond the Titan and is open behind the team, so every ray along the
+  frame's border must end on the ground inside the walls or on the wall (`BackdropClear`); a view that would look out through
+  the open side turns toward straight behind the team before it ever climbs (never past 34 degrees down). Arrival: Duel into
+  Close. Bedrock Hammer: Side following the walk, Over the victim for the fists, out to Duel. Faultline Leap: one Side shot
+  that holds the whole arc (crouch, take-off, peak, landing in the team) and stays through the quake and the hop home.
+  Heartfire Torrent: Duel for the gather, Side for the first sweep, Duel from the other flank for the sweep back.
+  Earthsplitter: Close for the wind-up, out to Duel at the split. At 16:9 the Titan fills 47-59% of the screen height and each
+  hero about 19%; every move's camera path stays 2 m outside the Titan's widest pose for every hero it can target
+  (`HomeCineTests`). The first pass (higher shots under a 55 m distance rule) was nearly top-down and is gone.
 
 ### 13.4 Body effects (`Client/TitanBody.cs`, `SigilCharacterPainted.shader`)
 
