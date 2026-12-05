@@ -1690,3 +1690,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a UI says something is ready, compute it with the same rule set the action's default path uses (auto-fill), not the most permissive one; test the planner with a roster where only manual picks exist.
 - Related: L140, L164
 - Evidence: unity/Assets/Sigilbound/Core/Roster.cs FodderReady/PlanFodder; unity/Tests~/FtueTests.cs "ftue D"; branch claude/ftue-rankup-helper
+
+## L168 - New FTUE screens passed every test and portrait shot, and broke on every landscape phone: fixed heights and a scrolled-away target
+- Status: solved
+- Systems: ui, qa, ci
+- Symptom: proof run 47509598389: on all landscape shapes the tutorial's Train ring was drawn behind the nav (the Train row sat below the fold of the hero page), the summon card pushed OK / Again off the bottom (a fixed 240-unit portrait plus the new "joined" line), and the new Prepare fodder card sat below three empty slots, out of view. Portrait shapes were clean; all tests passed.
+- Cause: the new UI used fixed heights and placed new content at the end of scrolling screens, then pointed a coach ring at it in screen space without checking it was visible; landscape phones are about 480 units tall, so each piece fell off the screen there only.
+- Fix: the hero page scrolls the Train row into view during tutorial step 4 and the tutorial never rings a rect outside the visible area; the summon portrait is sized from Ui.H (110-240); Prepare fodder is drawn above the slots (commits 095dc649, 6dd2bfdd).
+- Prevention: size modal content from the screen height, put new primary content above the fold of a scrolling screen, check a coach target is inside the visible area before ringing it, and read the landscape matrix shots (not only portrait) before calling a screen done; a new screen gets its own tour step (ShotsMode.FtueScreens) so the matrix shoots it.
+- Related: L139, L141, L083, L109
+- Evidence: proof runs 47509598389 (faults) and 47517609236 (fixed); unity/Assets/Sigilbound/Client/ShotsMode.cs FtueScreens
