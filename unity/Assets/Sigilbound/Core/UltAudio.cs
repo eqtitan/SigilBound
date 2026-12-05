@@ -17,6 +17,11 @@ namespace Sigilbound.Core
         };
         static System.Collections.Generic.HashSet<string> _set;
 
+        // Every signature (element or hero) blooms 0.45 s in (sfx_ult.py HIT). When an ultimate's blow lands later (its clip's
+        // impact frame, after the run-in), the signature waits so its bloom lands on the blow; never more than MaxWait.
+        public const float Bloom = 0.45f, MaxWait = 1.2f;
+        public static float Wait(float contactIn) => contactIn <= Bloom ? 0f : System.Math.Min(MaxWait, contactIn - Bloom);
+
         // The Sound name for a hero's ultimate ("ult_<id>", "ult_ashmira_queen"), or null when the hero plays its element's.
         public static string Key(string heroId, bool form2)
         {

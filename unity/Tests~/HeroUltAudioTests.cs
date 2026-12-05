@@ -76,8 +76,16 @@ static class HeroUltAudioTests
         check(sound.Contains("static Sound() { foreach (var id in UltAudio.Heroes) Files[\"ult_\" + id] = \"sfx_ult_\" + id; }")
               && sound.Contains("string name = UltAudio.Key(heroId, form2) ?? \"ult_\" + el.ToString().ToLowerInvariant();"),
             "hero ults: Sound maps every signature and Ult plays the hero's own before the element's");
-        check(Src("BattleController.cs").Contains("Sound.I?.Ult(u.El, upan, u.Template?.Id, u.Template != null && u.Template.IsForm2)"),
-            "hero ults: a hero's ultimate passes its id and form to Sound.Ult");
+        check(Src("BattleController.cs").Contains("Sound.I?.Ult(u.El, upan, u.Template?.Id, u.Template != null && u.Template.IsForm2, view != null ? view.UltContactIn(melee, support) : 0f)"),
+            "hero ults: a hero's ultimate passes its id, form and the time to its blow to Sound.Ult");
+        // the bloom lands on the blow: the signature waits when the clip's impact (after the run-in) comes after 0.45 s
+        var cv = Src("CharacterView.cs");
+        check(cv.Contains("public float UltContactIn(bool melee, bool support)") && cv.Contains("string uc = ult ? UltClip(support) : null;")
+              && Regex.IsMatch(cv, @"UltContactIn[\s\S]{0,500}HeroUlts\.Impact\.TryGetValue\(uc, out var imp\)[\s\S]{0,300}\(float\)imp \* m\.Length\(uc\) / Mathf\.Max\(0\.1f, \(float\)Impact\.SpeedOf\(uc\)\)")
+              && sound.Contains("float wait = UltAudio.Wait(contactIn);") && sound.Contains("IEnumerator UltLater(float wait, string name, float length, float pan)"),
+            "hero ults: the blow's time comes from the same clip, impact frame and speed the action plays, and Sound.Ult waits for it");
+        check(UltAudio.Wait(0.3f) == 0f && UltAudio.Wait(0.45f) == 0f && Math.Abs(UltAudio.Wait(0.77f) - 0.32f) < 1e-4 && UltAudio.Wait(5f) == UltAudio.MaxWait,
+            "hero ults: no wait for an early blow, the gap for a late one (Starfall 0.77 s -> 0.32 s), never more than 1.2 s");
         check(UltAudio.Key("seraphine", false) == "ult_seraphine" && UltAudio.Key("ashmira", true) == "ult_ashmira_queen" && UltAudio.Key("ashmira", false) == "ult_ashmira"
               && UltAudio.Key("seraphine", true) == "ult_seraphine" && GameData.Heroes.Where(h => h.Rarity < Rarity.Legendary).All(h => UltAudio.Key(h.Id, false) == null) && UltAudio.Key(null, false) == null,
             "hero ults: UltAudio.Key picks the form's signature, falls back for a hero without forms, and leaves the lower rarities on their element's");
