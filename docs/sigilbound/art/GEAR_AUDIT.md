@@ -18,10 +18,10 @@ item (wings, tails, capes 3; gowns, long hair, banners 2; coats 1.5; veils, fur 
 body-fight. A low score on a fused (i3d) hero usually means "separate the part first", not "add chains" (L018).
 
 ## Summary
-- 26 heroes have GLB spring chains (21 capes, Aveline's and Ysabeau's wings, Jasper's coat, Gloam's tabard, Ashmira's
+- 30 heroes have GLB spring chains (21 capes, Aveline's and Ysabeau's wings, Jasper's coat, Gloam's tabard, Ashmira's
   cape and tail); Nyssa's wings and Gloam's Wisp run on skeleton library chains. The rest have none.
-- Biggest rigid items: **wings** (Kaelith, Aurex, Vaelith, Tilly, Poppy, Astrid), **tails** (Vorgrim, Talvo, Perpetua, Briar,
-  Augustin, Jasper, Nettle; Talvo's and Vorgrim's have tail bones that only sway on a timer, with no collisions), **fused capes
+- Biggest rigid items left: **wings** (Vaelith, Tilly, Astrid: all held by other sessions), **tails** (Briar,
+  Augustin, Jasper, Nettle), **fused capes
   and cloaks** (Vorgrim, Hartwin, Vex, Saskia, Brannoc, Wystan, Lune), **full kit gowns** (about 20) and **long hair**
   (Morvoren, Juno, Aveline's braid, Neve).
 - About 100 heroes (most Commons and Rares) wear short clothes; their only swingable gear is a belt pouch, sheath tip or scarf
@@ -33,10 +33,12 @@ body-fight. A low score on a fused (i3d) hero usually means "separate the part f
 - **gear-1 (branch claude/gear-physics-20c9e8):** Kaelith wings and Talvo tail (reviewer PASS), Vorgrim tail (REVERT after two
   FAILs, see GEAR_PHYSICS 8), world inertia for every chained hero (reviewer PASS on Wick and Ysabeau). Sheets and GIFs:
   shared notes `gear-physics/batch1/`.
-- **gear-2 (proposed):** a FloorBand with hysteresis in the solver, then Vorgrim's curled tail; a "fused wing" mode in
-  physics_rig (box, arm weights left out, root blend) for Poppy and Aurex; Perpetua's cat tail (fused, no tail bones:
-  code-built tail L133 or a remodel part); Augustin's lion tail (parts build).
-- **gear-3 (proposed):** gown research + a pilot on one kit gown; idle wind (GEAR_PHYSICS 5.6).
+- **gear-2 (branch claude/gear-physics-2):** Vorgrim tail (lying mode, L165) and Perpetua tail (fused, tube mode): reviewer PASS.
+  Saoirse banner tried, not shipped.
+- **Corrected by close-up renders:** Poppy and Aurex have no wings on their models (Poppy a petal hair mass, Aurex rigid back
+  blades), so there is no fused-wing work.
+- **gear-3 (proposed):** gowns - research plus a pilot on one free kit gown (about 20 heroes depend on it; chains on kit gowns
+  failed before, L018); tails on already-chained GLBs (Augustin, Jasper: physics_rig refuses a GLB with chains); idle wind.
 - **Held by other sessions (ask before touching):** the hair sessions (52 heroes incl. Tilly, Briar, Vaelith, Orla, Liora,
   Selene, Lyra, Ember), the remodel programme (Lune, Astrid, Nettle, Wren, Fennick, Brega, Holt, Odo and others),
   hero-remodel-b (Lucan, Ulfgar, Morwenna), rig/wystan-soft (Wystan, Benedict, Brega), aaa/azura-gown (Azura),
@@ -44,68 +46,68 @@ body-fight. A low score on a fused (i3d) hero usually means "separate the part f
 - **Remodel list (fused gear that chains cannot free):** Vorgrim's cape, Hartwin's cape and tabard, Wystan's robe, Morvoren's
   hair and gown, Brannoc's mantle, Rook's feather coat, Saskia's ragged cape, Neve's fin locks and shawl, Nell's coat.
 
-## Every hero (state on main, before gear batch 1)
+## Every hero (with gear batches 1 and 2 applied)
 | # | Hero | Rarity | Build | Score /10 | Worn items seen (roster grid) | Rigid, should swing | On chains | Chains (kind x joints) | Body-fight | Fix route | Held by |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | vorgrim | Legendary | i3d | 0 | big cape to the floor (fused), long curled tail (rig tail bones swayed on a timer by RigExtras: no collisions); gear-1 puts the tail on a Tail chain | tail, cape/cloak | - | - | 191.6 | code-built tail on sb_30 (L133) or remodel part; separate the cape first (L018/L047), then cape chains | free |
-| 2 | wystan | Epic | i3d | 0.1 | feathered robe and cloak (fused) | cape/cloak, gown/robe, fur/feather mass | - | - | 17.8 | separate the cape first (L018/L047), then cape chains; gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); secondary jiggle only after remodel | rig/wystan-soft |
-| 3 | vex | Legendary | i3d | 0.5 | long gown with a high collar cape (fused) | cape/cloak, gown/robe | - | - | 106.1 | separate the cape first (L018/L047), then cape chains; gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | aaa/vex-azura-facets |
-| 4 | perpetua | Rare | i3d | 1.3 | long gown, long curled cat tail (fused) | tail, gown/robe | - | - | 39.5 | code-built tail on sb_30 (L133) or remodel part; gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
-| 5 | ignis | Epic | kit | 1.4 | full robe and shoulder mantle | cape/cloak, gown/robe | - | - | 34.1 | cape chains (physics_rig cape); gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
-| 6 | juno | Rare | kit | 1.6 | full robe, long hair under a veil | gown/robe, long hair, veil/shawl | - | - | 25.5 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); hair chains on a separate lock; sash chains only if a free edge exists (L040) | free |
-| 7 | hartwin | Legendary | i3d | 1.7 | tabard and cape panels (fused) | cape/cloak, coat/tabard | - | - | 65.6 | separate the cape first (L018/L047), then cape chains; separate panels first (L047) | free |
-| 8 | kaelith | Legendary | kit | 1.7 | large ragged wings (rigid; gear-1 puts them on soft-wing chains), full gown (kit) | wings, gown/robe | - | - | 20 | soft-wing chains (physics_rig wing); gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
-| 9 | poppy | Common | i3d | 2 | petal wings (rigid), petal skirt | wings, gown/robe | - | - | 0.9 | soft-wing chains by box (physics_rig wing; L126); gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
-| 10 | morvoren | Legendary | i3d | 2.1 | long gown, hair to the waist (fused) | gown/robe, long hair | - | - | 140.8 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); separate the lock first, then hair chains | free |
-| 11 | lune | Epic | i3d | 2.5 | feathered cloak (fused) | cape/cloak, fur/feather mass | - | - | 66.9 | separate the cape first (L018/L047), then cape chains; secondary jiggle only after remodel | remodel |
-| 12 | talvo | Epic | i3d | 2.5 | long dragon tail (rig tail bones swayed on a timer by RigExtras: no collisions), coat (fused); gear-1 puts the tail on a Tail chain | tail, coat/tabard | - | - | 15.1 | code-built tail on sb_30 (L133) or remodel part; separate panels first (L047) | free |
-| 13 | aveline | Legendary | i3d | 3 | wings on chains; braid and gown rigid | gown/robe, long hair | wings | wingx3 | 34.3 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); separate the lock first, then hair chains | free |
-| 14 | brannoc | Common | i3d | 3.6 | fur mantle (fused) | cape/cloak, fur/feather mass | - | - | 0.5 | separate the cape first (L018/L047), then cape chains; secondary jiggle only after remodel | free |
-| 15 | nettle | Common | i3d | 4.7 | big fox tail (fused) | tail | - | - | 32.8 | code-built tail on sb_30 (L133) or remodel part | remodel |
-| 16 | neve | Rare | i3d | 4.8 | fin locks and shawl (fused) | long hair, veil/shawl | - | - | 21.9 | separate the lock first, then hair chains; sash chains only if a free edge exists (L040) | free |
-| 17 | aurex | Legendary | i3d | 5 | big feathered wings of light (rigid) | wings | - | - | 13.9 | soft-wing chains by box (physics_rig wing; L126) | free |
-| 18 | velka | Rare | kit | 5 | full gown and frost veil | gown/robe, veil/shawl | - | - | 10.5 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); sash chains only if a free edge exists (L040) | free |
-| 19 | sable | Epic | kit | 5.1 | full gown, veil | gown/robe, veil/shawl | - | - | 8.2 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); sash chains only if a free edge exists (L040) | free |
-| 20 | astrid | Epic | i3d | 5.1 | bat wings (rigid) | wings | - | - | 5.1 | soft-wing chains by box (physics_rig wing; L126) | remodel |
-| 21 | vaelith | Legendary | kit | 5.2 | big feather wings (rigid) | wings | - | - | 1.1 | soft-wing chains (physics_rig wing) | must-fix (hair) |
-| 22 | augustin | Epic | i3d | 5.2 | cape on chains; lion tail rigid | tail | cape | capex5 | 0 | code-built tail on sb_30 (L133) or remodel part | free |
-| 23 | tilly | Common | kit | 5.2 | butterfly wings (rigid, kit) | wings | - | - | 0 | soft-wing chains (physics_rig wing) | must-fix (hair) |
-| 24 | jasper | Rare | i3d | 5.2 | long coat on skirt chains, big tail rigid | tail | coat | skirtx9 | 0 | code-built tail on sb_30 (L133) or remodel part | free |
-| 25 | briar | Rare | kit | 5.2 | long thin tail to the floor (kit) | tail | - | - | 0 | tail chain on its own island (sb_30) | must-fix (hair) |
-| 26 | corvan | Rare | kit | 6.1 | long robe skirt | gown/robe | - | - | 44.3 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
-| 27 | auren | Epic | kit | 6.2 | full robe, feather fan held | gown/robe | - | - | 38.2 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
-| 28 | wren | Common | kit | 6.4 | full hooded robe | gown/robe | - | - | 24.9 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | remodel |
-| 29 | umbra | Epic | kit | 6.4 | layered full robe | gown/robe | - | - | 22.8 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
-| 30 | selene | Epic | kit | 6.6 | full gown | gown/robe | - | - | 14.5 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
-| 31 | lyra | Epic | kit | 6.6 | full gown | gown/robe | - | - | 14.1 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
-| 32 | ember | Rare | kit | 6.6 | full gown | gown/robe | - | - | 12.6 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
-| 33 | morwenna | Legendary | kit | 6.6 | full gown | gown/robe | - | - | 12.4 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair)+hero-remodel-b |
-| 34 | oriel | Epic | kit | 6.6 | full gown, halo | gown/robe | - | - | 12 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
-| 35 | liora | Epic | kit | 6.6 | full gown (kit) | gown/robe | - | - | 10.7 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
-| 36 | aelira | Legendary | kit | 6.6 | full gown | gown/robe | - | - | 10.3 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
-| 37 | orla | Rare | kit | 6.6 | full gown (kit) | gown/robe | - | - | 10.2 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
-| 38 | solenne | Legendary | kit | 6.7 | full gown | gown/robe | - | - | 7.6 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
-| 39 | azura | Legendary | kit | 6.7 | full gown (kit) | gown/robe | - | - | 7.2 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | aaa/azura-gown |
-| 40 | seraphine | Legendary | kit | 6.7 | full gown | gown/robe | - | - | 7 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
-| 41 | saoirse | Rare | kit | 6.8 | banner pole on the back | banner | - | - | 0 | banner chain | free |
-| 42 | corran | Rare | i3d | 6.8 | kilt and staff (fused) | gown/robe | - | - | 0 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
-| 43 | odo | Common | i3d | 6.8 | ragged robe skirt (fused) | gown/robe | - | - | 0 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | remodel+hero-solids |
-| 44 | rhea | Rare | kit | 7.1 | tabard | coat/tabard | - | - | 29.5 | panel chains (cape kind by box) | must-fix (hair) |
-| 45 | lumen | Rare | kit | 7.2 | white tabard front and back (kit) | coat/tabard | - | - | 25.4 | panel chains (cape kind by box) | must-fix (hair) |
-| 46 | pell | Common | kit | 7.2 | short tabard | coat/tabard | - | - | 25.4 | panel chains (cape kind by box) | remodel |
-| 47 | lazlo | Rare | i3d | 7.6 | long coat | coat/tabard | - | - | 0.3 | separate panels first (L047) | free |
-| 48 | rook | Common | i3d | 7.6 | feather coat (fused) | coat/tabard | - | - | 0.1 | separate panels first (L047) | free |
-| 49 | nell | Common | i3d | 7.6 | wide hat, long coat (fused) | coat/tabard | - | - | 0 | separate panels first (L047) | free |
-| 50 | holt | Rare | i3d | 8.3 | short clothes, small belt gear | small gear (belt pouch, sheath, scarf end) | - | - | 52.1 | pouch/sash chains in the hip budget (optional, Low tier off) | remodel |
-| 51 | saskia | Epic | i3d | 8.4 | short clothes, small belt gear | small gear (belt pouch, sheath, scarf end) | - | - | 50.4 | pouch/sash chains in the hip budget (optional, Low tier off) | free |
-| 52 | barley | Common | i3d | 8.4 | wool fleece mass (fused) | fur/feather mass | - | - | 0 | secondary jiggle only after remodel | remodel |
-| 53 | tansy | Common | i3d | 8.6 | short cotton tail, hare ears | small gear (belt pouch, sheath, scarf end) | - | - | 33.4 | pouch/sash chains in the hip budget (optional, Low tier off) | free |
-| 54 | kasimir | Epic | kit | 8.7 | nothing long | small gear (belt pouch, sheath, scarf end) | - | - | 32.7 | pouch/sash chains in the hip budget (optional, Low tier off) | must-fix (hair) |
-| 55 | benedict | Rare | i3d | 9.2 | nothing long (bulky armour) | small gear (belt pouch, sheath, scarf end) | - | - | 1.1 | pouch/sash chains in the hip budget (optional, Low tier off) | rig/wystan-soft |
-| 56 | tindra | Epic | kit | 9.2 | nothing long (the design lists a cloak the model does not have) | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | must-fix (hair) |
-| 57 | clover | Common | kit | 9.2 | kite on a string (prop) | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | must-fix (hair) |
-| 58 | faelan | Epic | kit | 9.2 | nothing long | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | must-fix (hair) |
-| 59 | maelis | Epic | i3d | 9.2 | fin crest on the back (rigid by design) | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | art/maelis-stance |
+| 1 | wystan | Epic | i3d | 0.1 | feathered robe and cloak (fused) | cape/cloak, gown/robe, fur/feather mass | - | - | 17.8 | separate the cape first (L018/L047), then cape chains; gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); secondary jiggle only after remodel | rig/wystan-soft |
+| 2 | vex | Legendary | i3d | 0.5 | long gown with a high collar cape (fused) | cape/cloak, gown/robe | - | - | 106.1 | separate the cape first (L018/L047), then cape chains; gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | aaa/vex-azura-facets |
+| 3 | ignis | Epic | kit | 1.4 | full robe and shoulder mantle | cape/cloak, gown/robe | - | - | 34.1 | cape chains (physics_rig cape); gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
+| 4 | juno | Rare | kit | 1.6 | full robe, long hair under a veil | gown/robe, long hair, veil/shawl | - | - | 25.5 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); hair chains on a separate lock; sash chains only if a free edge exists (L040) | free |
+| 5 | hartwin | Legendary | i3d | 1.7 | tabard and cape panels (fused) | cape/cloak, coat/tabard | - | - | 65.6 | separate the cape first (L018/L047), then cape chains; separate panels first (L047) | free |
+| 6 | morvoren | Legendary | i3d | 2.1 | long gown, hair to the waist (fused) | gown/robe, long hair | - | - | 140.8 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); separate the lock first, then hair chains | free |
+| 7 | lune | Epic | i3d | 2.5 | feathered cloak (fused) | cape/cloak, fur/feather mass | - | - | 66.9 | separate the cape first (L018/L047), then cape chains; secondary jiggle only after remodel | remodel |
+| 8 | aveline | Legendary | i3d | 3 | wings on chains; braid and gown rigid | gown/robe, long hair | wings | wingx3 | 34.3 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); separate the lock first, then hair chains | free |
+| 9 | brannoc | Common | i3d | 3.6 | fur mantle (fused) | cape/cloak, fur/feather mass | - | - | 0.5 | separate the cape first (L018/L047), then cape chains; secondary jiggle only after remodel | free |
+| 10 | nettle | Common | i3d | 4.7 | big fox tail (fused) | tail | - | - | 32.8 | code-built tail on sb_30 (L133) or remodel part | remodel |
+| 11 | neve | Rare | i3d | 4.8 | fin locks and shawl (fused) | long hair, veil/shawl | - | - | 21.9 | separate the lock first, then hair chains; sash chains only if a free edge exists (L040) | free |
+| 12 | velka | Rare | kit | 5 | full gown and frost veil | gown/robe, veil/shawl | - | - | 10.5 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); sash chains only if a free edge exists (L040) | free |
+| 13 | sable | Epic | kit | 5.1 | full gown, veil | gown/robe, veil/shawl | - | - | 8.2 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2); sash chains only if a free edge exists (L040) | free |
+| 14 | astrid | Epic | i3d | 5.1 | bat wings (rigid) | wings | - | - | 5.1 | soft-wing chains by box (physics_rig wing; L126) | remodel |
+| 15 | vorgrim | Legendary | i3d | 5.1 | big cape to the floor (fused); long curled tail on a Tail chain (gear-2) | cape/cloak | tail | tailx1 | 4.3 | separate the cape first (L018/L047), then cape chains | free |
+| 16 | vaelith | Legendary | kit | 5.2 | big feather wings (rigid) | wings | - | - | 1.1 | soft-wing chains (physics_rig wing) | must-fix (hair) |
+| 17 | augustin | Epic | i3d | 5.2 | cape on chains; lion tail rigid | tail | cape | capex5 | 0 | code-built tail on sb_30 (L133) or remodel part | free |
+| 18 | tilly | Common | kit | 5.2 | butterfly wings (rigid, kit) | wings | - | - | 0 | soft-wing chains (physics_rig wing) | must-fix (hair) |
+| 19 | jasper | Rare | i3d | 5.2 | long coat on skirt chains, big tail rigid | tail | coat | skirtx9 | 0 | code-built tail on sb_30 (L133) or remodel part | free |
+| 20 | briar | Rare | kit | 5.2 | long thin tail to the floor (kit) | tail | - | - | 0 | tail chain on its own island (sb_30) | must-fix (hair) |
+| 21 | corvan | Rare | kit | 6.1 | long robe skirt | gown/robe | - | - | 44.3 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
+| 22 | perpetua | Rare | i3d | 6.1 | long gown (fused); long curled cat tail on a Tail chain (gear-2) | gown/robe | tail | tailx1 | 39.5 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
+| 23 | auren | Epic | kit | 6.2 | full robe, feather fan held | gown/robe | - | - | 38.2 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
+| 24 | wren | Common | kit | 6.4 | full hooded robe | gown/robe | - | - | 24.9 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | remodel |
+| 25 | umbra | Epic | kit | 6.4 | layered full robe | gown/robe | - | - | 22.8 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
+| 26 | kaelith | Legendary | kit | 6.5 | ragged wings on soft-wing chains (gear-1), full gown (kit) | gown/robe | wings | wingx2 | 20 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
+| 27 | selene | Epic | kit | 6.6 | full gown | gown/robe | - | - | 14.5 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
+| 28 | lyra | Epic | kit | 6.6 | full gown | gown/robe | - | - | 14.1 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
+| 29 | ember | Rare | kit | 6.6 | full gown | gown/robe | - | - | 12.6 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
+| 30 | morwenna | Legendary | kit | 6.6 | full gown | gown/robe | - | - | 12.4 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair)+hero-remodel-b |
+| 31 | oriel | Epic | kit | 6.6 | full gown, halo | gown/robe | - | - | 12 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
+| 32 | liora | Epic | kit | 6.6 | full gown (kit) | gown/robe | - | - | 10.7 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
+| 33 | aelira | Legendary | kit | 6.6 | full gown | gown/robe | - | - | 10.3 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
+| 34 | orla | Rare | kit | 6.6 | full gown (kit) | gown/robe | - | - | 10.2 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
+| 35 | solenne | Legendary | kit | 6.7 | full gown | gown/robe | - | - | 7.6 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
+| 36 | azura | Legendary | kit | 6.7 | full gown (kit) | gown/robe | - | - | 7.2 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | aaa/azura-gown |
+| 37 | seraphine | Legendary | kit | 6.7 | full gown | gown/robe | - | - | 7 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | must-fix (hair) |
+| 38 | corran | Rare | i3d | 6.8 | kilt and staff (fused) | gown/robe | - | - | 0 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | free |
+| 39 | odo | Common | i3d | 6.8 | ragged robe skirt (fused) | gown/robe | - | - | 0 | gown standard: skirt-ring + leg colliders or a separate skirt part (L018; research, GEAR_PHYSICS 3.2) | remodel+hero-solids |
+| 40 | rhea | Rare | kit | 7.1 | tabard | coat/tabard | - | - | 29.5 | panel chains (cape kind by box) | must-fix (hair) |
+| 41 | lumen | Rare | kit | 7.2 | white tabard front and back (kit) | coat/tabard | - | - | 25.4 | panel chains (cape kind by box) | must-fix (hair) |
+| 42 | pell | Common | kit | 7.2 | short tabard | coat/tabard | - | - | 25.4 | panel chains (cape kind by box) | remodel |
+| 43 | aurex | Legendary | i3d | 7.4 | rigid back blades and a rayed halo (rigid by design; no feather wings on the model), fused tabard | coat/tabard | - | - | 13.9 | separate panels first (L047) | free |
+| 44 | talvo | Epic | i3d | 7.6 | long dragon tail on a Tail chain (gear-1), coat (fused) | coat/tabard | tail | tailx1 | 1.5 | separate panels first (L047) | free |
+| 45 | lazlo | Rare | i3d | 7.6 | long coat | coat/tabard | - | - | 0.3 | separate panels first (L047) | free |
+| 46 | rook | Common | i3d | 7.6 | feather coat (fused) | coat/tabard | - | - | 0.1 | separate panels first (L047) | free |
+| 47 | nell | Common | i3d | 7.6 | wide hat, long coat (fused) | coat/tabard | - | - | 0 | separate panels first (L047) | free |
+| 48 | holt | Rare | i3d | 8.3 | short clothes, small belt gear | small gear (belt pouch, sheath, scarf end) | - | - | 52.1 | pouch/sash chains in the hip budget (optional, Low tier off) | remodel |
+| 49 | saskia | Epic | i3d | 8.4 | short clothes, small belt gear | small gear (belt pouch, sheath, scarf end) | - | - | 50.4 | pouch/sash chains in the hip budget (optional, Low tier off) | free |
+| 50 | barley | Common | i3d | 8.4 | wool fleece mass (fused) | fur/feather mass | - | - | 0 | secondary jiggle only after remodel | remodel |
+| 51 | tansy | Common | i3d | 8.6 | short cotton tail, hare ears | small gear (belt pouch, sheath, scarf end) | - | - | 33.4 | pouch/sash chains in the hip budget (optional, Low tier off) | free |
+| 52 | kasimir | Epic | kit | 8.7 | nothing long | small gear (belt pouch, sheath, scarf end) | - | - | 32.7 | pouch/sash chains in the hip budget (optional, Low tier off) | must-fix (hair) |
+| 53 | benedict | Rare | i3d | 9.2 | nothing long (bulky armour) | small gear (belt pouch, sheath, scarf end) | - | - | 1.1 | pouch/sash chains in the hip budget (optional, Low tier off) | rig/wystan-soft |
+| 54 | poppy | Common | i3d | 9.2 | sunflower petal hair mass and petal skirt (fused; no wings on the model) | small gear (belt pouch, sheath, scarf end) | - | - | 0.9 | pouch/sash chains in the hip budget (optional, Low tier off) | free |
+| 55 | tindra | Epic | kit | 9.2 | nothing long (the design lists a cloak the model does not have) | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | must-fix (hair) |
+| 56 | clover | Common | kit | 9.2 | kite on a string (prop) | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | must-fix (hair) |
+| 57 | faelan | Epic | kit | 9.2 | nothing long | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | must-fix (hair) |
+| 58 | maelis | Epic | i3d | 9.2 | fin crest on the back (rigid by design) | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | art/maelis-stance |
+| 59 | saoirse | Rare | kit | 9.2 | banner pole on the back (cloth is small: a chain barely shows, gear-2 trial) | banner | - | - | 0 | split the cloth from the pole, chain from the pole edge (low value) | free |
 | 60 | marrow | Epic | i3d | 9.2 | nothing long | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | remodel |
 | 61 | rowan | Epic | kit | 9.2 | nothing long | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | free |
 | 62 | tamsin | Rare | kit | 9.2 | short clothes, small belt gear | small gear (belt pouch, sheath, scarf end) | - | - | 0 | pouch/sash chains in the hip budget (optional, Low tier off) | must-fix (hair) |

@@ -1680,3 +1680,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: L126's rule stands - before chaining a part list every island around it, not only inside the classifier's mask. gear_sim.mjs shows loose ribs in the first sweep; the roster audit lists the other rigid wings (Aurex, Vaelith, Tilly, Poppy, Astrid).
 - Related: L126, L040, L100
 - Evidence: unity/Tools~/blenderforge/physics_rig.py wing(); shared notes gear-physics/batch1/kaelith_sheet_back.jpg
+
+## L167 - The gear audit listed wings two heroes do not have: a 170 px roster grid plus the design text
+- Status: solved
+- Systems: hero-models, character-td, qa
+- Symptom: GEAR_AUDIT.md's first version listed "wings (rigid)" for Poppy and Aurex and planned a fused-wing tool for them. Close-up renders (420 px, back / side / top) show Poppy has a sunflower-petal hair mass and no wings, and Aurex has rigid sword-like back blades and a halo, no feather wings.
+- Cause: the web designs describe wings for both, and in the 170 px grid cells a petal mass and back blades read as what the text said was there. The classifier's "wing" part on Poppy was arm and petal geometry (L040).
+- Fix: both rows corrected; no tool was built. The audit's items now come from the close-up before any hero enters a batch.
+- Prevention: the roster grid only sorts heroes into "look closer" and "nothing long". Before a hero goes on a batch list, render it at 400 px or more from the back, side and top and name each item from that render, not from the design text.
+- Related: L040, L008, L100
+- Evidence: docs/sigilbound/art/GEAR_AUDIT.md (batches section); unity/Tools~/models/gear_sim.mjs still()
