@@ -49,13 +49,23 @@ namespace Sigilbound.Core
             ["stormbearer"] = new ActionSet { Idle = "Sig_Stormbearer_Idle", Ready = "Sig_Stormbearer_Idle", Strike = new[] { "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust" }, Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
             ["ilsabet"] = new ActionSet { Idle = "Sig_Ilsabet_Idle", Ready = "Sig_Ilsabet_Idle", Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
             ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish" },
+            // Rare signature touches. Wynn: an archer with a falcon on his left fist (rebuilt model, regen-a): a falconer's hold
+            // that keeps the bird upright and clear of his face (idle and ready), his own draw-and-loose shot, his own victory.
+            // NOT YET ON: these clips (Sig_Wynn_Idle/Loose/Win, already in the clip file) are built for his rebuilt model (bow in the
+            // right hand, falcon on the left fist; regen-a). The model on main holds no bow in the right hand, so the row goes in
+            // with his rebuilt model:
+            // ["wynn"] = new ActionSet { Idle = "Sig_Wynn_Idle", Ready = "Sig_Wynn_Idle", Cast = "Sig_Wynn_Loose", Win = "Sig_Wynn_Win" },
         };
+
+        // Clips in the clip file whose hero row is not on yet (built for a model still in review): listed so the clip file,
+        // AnimStyle.HdClips and the credits agree. Wynn's go on with his rebuilt model (see the commented row above).
+        public static readonly string[] Pending = { "Sig_Wynn_Idle", "Sig_Wynn_Loose", "Sig_Wynn_Win" };
 
         public static ActionSet For(string heroId) => heroId != null && Table.TryGetValue(heroId, out var s) ? s : null;
 
         // Every hand-authored hero clip: the action sets plus the signature ultimates named Sig_* (HeroUlts.Table, FormUlt).
         public static IEnumerable<string> AllClips() =>
-            Table.Values.SelectMany(s => s.Clips())
+            Table.Values.SelectMany(s => s.Clips()).Concat(Pending)
                 .Concat(HeroUlts.Table.Values.Where(c => c.StartsWith("Sig_")))
                 .Concat(GameData.Heroes.Where(h => h.FormUlt != null && h.FormUlt.StartsWith("Sig_")).Select(h => h.FormUlt))
                 .Distinct();
