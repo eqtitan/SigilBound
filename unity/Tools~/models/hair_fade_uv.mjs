@@ -2,7 +2,7 @@
 // layer from hair_cap.mjs (the last `hairCap` triangles of the hero's primitive, extras) is drawn by the hero shader with
 // the shared tile unity/Assets/Resources/HairFadeTile.png, tinted per hero from unity/Assets/Resources/HairTint.txt.
 // Data layout agreed with the hero-shading session (2026-12-05); every vertex carries it, zeros off the layer:
-//   TEXCOORD_1 float2  tiled hair UV, 1.0 = one tile = 2 cm of scalp: u round the head (cylindrical about the layer's
+//   TEXCOORD_1 float2  tiled hair UV, 1.0 = one tile = 8 cm of scalp (stylised ~1 mm strands, visible up close): u round the head (cylindrical about the layer's
 //                      axis; the seam is at the front of the crown, under the hair shell), v down the head (the tile's
 //                      hairs point down);
 //   COLOR_0    unorm8  R = local fade over the 15 mm above the hairline (hair_cap.json line; 0 at the line, 1 above),
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 
-const TILE_M = 0.02, FADE_M = 0.015;
+const TILE_M = 0.08, FADE_M = 0.015;   // 8 cm a tile (was 2 cm: 8.5 tile texels per pixel even in the face close-up, so the shader always took its far fallback; L168)
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const [hero, inArg, outArg] = process.argv.slice(2);
 const cfg = JSON.parse(fs.readFileSync(path.join(HERE, "hair_cap.json"), "utf8"))[hero];

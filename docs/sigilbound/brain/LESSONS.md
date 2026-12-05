@@ -1713,6 +1713,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: fine hair fade proof run 47490408646 (#130 with #129): SBHAIR on for all 17 heroes, yet every frame, even the face-tour close-ups, showed a smooth solid cap with a hard polygonal lower edge: no hairs, no thinning.
 - Cause: the shader blended to a solid layer from 1 tile texel per pixel up; with a 2 cm tile the face close-up is about 8.5 texels per pixel and the hero page and battle far more, so the fallback was fully on everywhere. Its fixed 0.5 threshold then cut along the vertex-interpolated fade's 0.5 contour, which follows the scalp triangles.
 - Fix: art/hair-fine-fade: the blend starts at 4 texels per pixel (full at 8), and from afar each pixel's threshold is a still screen-space dither (interleaved gradient noise), so the hairline is a soft stippled band at any distance; the must-fix lane coarsens the tile to 8 cm (strands about 1 mm, stylised). Open until a real build shows hairs up close and a soft band from afar.
+- Fix (data, aaa/hair-short): hair_fade_uv.mjs tile 2 cm -> 8 cm (stylised ~1 mm strands: about 2 texels per pixel in the face close-up), re-run on the 17 fade heroes; the 2 cm tile came from an offline mock-up baked into a 2048 atlas with no mip maps, which showed hairs the game never could.
 - Prevention: compute a footprint-based fallback's switch point for the real camera distances (close-up, hero page, battle) before shipping, and check the frames at each; never let a far fallback threshold on an interpolated vertex value (it draws the mesh's triangles), dither it.
 - Related: L166, L167
 - Evidence: Client/Shaders/SigilHairFade.hlsl; run 47490408646 face-tour shots (1912-face-ivo-high-head-neutral.jpg)
+
+## L169 - Tear lines set offline failed every branch the first time the game measured those heroes
+- Status: solved
+- Systems: character-td, ci, tests
+- Symptom: hair batches B, C and D (and later #130) failed the smoke tour's SBTEAR-HERO check on aelira, clemence, imogen, ottavia, rhosyn and ysolde (then abel and faelan): game area 330-844 against offline lines of 105-614, Ysolde still 36 > 0, on models that were byte-identical or offline-identical to main.
+- Cause: the clip tour checks the heroes named in main's own newest What's New entry, not the heroes a branch changed, so any branch built off main measured them; their lines had only ever been measured offline, and the offline tool leaves out spring-cape rows blending with the body, lying poses on the game's ground and the game's higher lunge stretch.
+- Fix: one dispatch with clip_heroes=<the six> to get their frames (the tour only shoots the first 6 named heroes), every flagged frame looked at plus an independent reviewer (PASS), lines raised to the game numbers with the frames named next to them (tear_baseline.txt); same commit on the hair stack and as docs PR #139 to main.
+- Prevention: when a hero fails its tear line, first compare offline numbers on main and the branch (identical = not the branch's change) and read SBCLIPTOUR to see why the hero was measured; get frames with clip_heroes before setting any line; land settled lines on main so every branch stops failing.
+- Related: L008, L006
+- Evidence: runs 47479415230, 47489998346, 47490408646; PR #139; docs/sigilbound/art/tear_baseline.txt notes for these heroes
