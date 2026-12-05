@@ -1721,3 +1721,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: limit every paint to the bones it was made for; never assume a map is square (Ashmira's albedo is 1536x1024; a square writer shipped it 1536x1536 and a direct texel read went black); on a triangle-soup GLB a UV chart is corners with the same position AND UV, not shared vertex indices (else every triangle is its own chart, prepare-models' weld test fails and padding draws a grid); parse VIEW=... at the first "=" only (key=value options were silently dropped); a whole-hero repaint (cape regrow) failed three reviews where the face-only pass passed: ship the narrow pass and take the rest to the lead; review the projected result on renders, not the paint; check the shipped albedo size (Ashmira 1536) and write the same size.
 - Related: L087, L165, L167
 - Evidence: claude/regen-b-994f82; side-session notes ashmira-closeup/ (r1 FAIL sheet, PASS sheet); unity/Tools~/artgen/sources/ashmira/closeup/README.md
+
+## L201 - TRELLIS bakes a dark outfit darker than its image, and a procedural part drawn at the concept's colour then looks pasted on
+- Status: solved
+- Systems: hero-models, art-pipeline
+- Symptom: Maelis's regenerated body (route b) had 22% of its body texels under luma 0.08 where his concept shows dark gunmetal scales with mid-tones; the Fable review FAILED him as "a flat black shape" and his procedural skirt, drawn at the concept's armour colour, as "a pale stuck-on band" (regen-b, 2026-12-05).
+- Cause: the image-to-3D bake loses mid-tones in dark materials; lift_dark (L104) only lifts the near-black floor. The skirt was right and the body wrong, so the skirt stood out.
+- Fix: `unity/Tools~/blenderforge/match_luma.py ALBEDO CUTOUT --amount 0.8`: quantile-maps the atlas body region's luma onto the cut-out's opaque pixels, scaling RGB by new/old luma (hues kept). Maelis mean luma 0.139 -> 0.213 (cut-out 0.231), under 0.08 21.8% -> 0.4%. Then lift_dark, then compare procedural parts with the BODY texels, not the concept.
+- Prevention: before drawing a swatch or tint for a procedural part, measure the shipped body texels' colour (median of armour texels); run match_luma on every TRELLIS body with a dark outfit. The --skirt cell squeezes the swatch to a third of its width and tiles it 3x round the ring (about 1 mm across and 0.58 mm down per swatch pixel on Maelis): draw scales stretched to land round and at real size (fine scales read as grey mail).
+- Related: L104, L133, L170
+- Evidence: claude/regen-b-994f82 98acdb27; unity/Tools~/blenderforge/build_maelis.sh
+
+## L202 - A procedural tail's open tip and two-plate spade are see-through at an angle
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: a magenta speck at the end of Maelis's (and Ashmira's) procedural tail in every solid render; solid_check open=64 cm.
+- Cause: accessory_attach.py's tail tube left its last ring open and the spade was two flat plates 12 mm apart with no rim; a culled back face shows the background.
+- Fix: the last ring is closed with a short cone and the plates are joined by a rim (outward-wound quads). open 0 cm, holes 0.
+- Prevention: every procedural mesh is closed or two-sided; check solid_check `open=` on the part alone, not only the worst %.
+- Related: L035, L133
+- Evidence: claude/regen-b-994f82 98acdb27 (accessory_attach.py add_tail)
+
+## L203 - A face close-up projected detail-only keeps the pale mask and dark eye slits
+- Status: solved
+- Systems: hero-models, art-pipeline
+- Symptom: Maelis's face repaint (Gemini, eyes and brows from his concept) projected with the bake's --radius 16 changed almost nothing: the face still read as a pale mask with dark slits.
+- Cause: detail-only above 16 px keeps the shipped albedo's broad colour; eyes, brows and the face-to-skull blend are broad colour at that scale.
+- Fix: per-view radius in the VIEW spec: `face=paint@3@Head,neck_01@80`; side views stay detail-only at low weight when the image model redrew a fin.
+- Prevention: when the fault is broad colour (a mask, missing eyes), raise that view's radius; keep the bone limit.
+- Related: L170
+- Evidence: claude/regen-b-994f82 98acdb27; unity/Tools~/artgen/sources/maelis/closeup/
