@@ -913,6 +913,25 @@ jobs:
           AAB=$(find build unity/build unity/Builds -name '*.aab' 2>/dev/null | head -n 1)
           if [ -z "$AAB" ]; then echo "::error::No app bundle was produced"; exit 1; fi
           cp "$AAB" "Sigilbound-store-build${{ github.run_number }}.aab"; ls -la Sigilbound-store-*.aab
+      - name: Store base module size (Play's limit is 200 MB; our gate 150 MB; hero models in the install-time pack)
+        # docs/sigilbound/store/PLAY_SPECS.md section 1. Sums the compressed bytes of each module in the bundle:
+        # base/ is what counts against Play's base limit; UnityStreamingAssetsPack/ is the install-time asset pack.
+        run: |
+          python3 - <<'PY'
+          import glob, sys, zipfile
+          aab = glob.glob("Sigilbound-store-*.aab")[0]
+          sizes = {}
+          for i in zipfile.ZipFile(aab).infolist():
+              mod = i.filename.split("/")[0]
+              sizes[mod] = sizes.get(mod, 0) + i.compress_size
+          for m, n in sorted(sizes.items(), key=lambda kv: -kv[1]):
+              print(f"{m}: {n / 1e6:.1f} MB")
+          base, limit = sizes.get("base", 0), 150_000_000
+          if not any(m not in ("base", "BUNDLE-METADATA", "META-INF") and n > 50_000_000 for m, n in sizes.items()):
+              print("::error::No large asset pack in the bundle: the hero models are still in the base module (splitApplicationBinary)"); sys.exit(1)
+          if base > limit:
+              print(f"::error::Base module {base / 1e6:.1f} MB is over the {limit / 1e6:.0f} MB store gate"); sys.exit(1)
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sigilbound-store-aab

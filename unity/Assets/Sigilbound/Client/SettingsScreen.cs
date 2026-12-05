@@ -345,7 +345,10 @@ namespace Sigilbound.Client
                 foreach (var line in GameData.CreditLines)
                 { Ui.Text(new Rect(b.x, y, b.width, 36), line, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperLeft, true); y += 38; }
                 // PLAN step 147: every asset credit and the full licence texts (LicencesScreen.cs).
-                if (Ui.Button(new Rect(b.x, y, Mathf.Min(b.width, 200), Tap), "Licences", Ui.Kind.Secondary, 13)) OpenLicences();
+                float lw = Mathf.Min((b.width - 6) / 2, 200);
+                if (Ui.Button(new Rect(b.x, y, lw, Tap), "Licences", Ui.Kind.Secondary, 13)) OpenLicences();
+                // Play asks for the privacy policy inside the app as well as on the listing (PLAY_SPECS, READINESS item 7).
+                if (Ui.Button(new Rect(b.x + lw + 6, y, lw, Tap), "Privacy policy", Ui.Kind.Secondary, 13)) Application.OpenURL(GameData.PrivacyPolicyUrl);
                 y += Tap + 10;
 
                 // Danger zone (UX review #17: "Reset save" sat on Home beside "How to play").
@@ -359,7 +362,7 @@ namespace Sigilbound.Client
             Scroller.End();
             if (_settingsH > view.height + 1) // a hint that there's more below
                 GUI.DrawTexture(new Rect(view.x, view.yMax - 18, view.width, 18), Ui.GradientTex(new Color(0, 0, 0, 0), new Color(0, 0, 0, 0.45f), null, 2));
-            Ui.Text(new Rect(outer.x, outer.yMax - 70, outer.width, 18), $"Sigilbound (Unity) v{Application.version}{(Updater.MyBuild > 0 ? $" · build {Updater.MyBuild}" : "")}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            Ui.Text(new Rect(outer.x, outer.yMax - 70, outer.width, 18), $"{Application.productName} v{Application.version}{(Updater.MyBuild > 0 ? $" · build {Updater.MyBuild}" : "")}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (Ui.Button(new Rect(outer.x, outer.yMax - 46, outer.width, 44), "Done")) CloseModal();
         }
 
