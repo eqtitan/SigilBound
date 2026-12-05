@@ -1314,7 +1314,7 @@ namespace Sigilbound.Client
                 if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); ShotLog($"SBTEAR-HERO {id} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
-                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
+                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id), id).Where(m.Has).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height);

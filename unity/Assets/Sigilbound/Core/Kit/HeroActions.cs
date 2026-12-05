@@ -1,0 +1,82 @@
+// Hero action sets by rarity (owner rule 2026-12-05: "common can share most action sequences, as the rarity goes up the
+// more unique and dynamic the actions should be"; standard: docs/sigilbound/standards/ACTION_SETS.md).
+// Common heroes keep their weapon family's shared set (AnimStyle.Hd). A hero listed here plays its own clips instead,
+// hand-authored by unity/Tools~/blenderforge/make_hero_clips.py into models/ubc_anims.glb (named Sig_<hero>_<move>):
+//   Mythical  - every move its own, plus form showpieces (a transformation clip and a second set for form 2);
+//   Legendary - its own attack, skill, ultimate (HeroUlts.Table), victory and idle flourish, timed to the effects;
+//   Epic      - its own attack and ultimate;
+//   Rare      - a signature touch (a flourish or a stance layer).
+// Melee strikes need a measured contact (Impact.ClipImpact), melee ultimates an impact time (HeroUlts.Impact); both are
+// re-measured from the clip file by Tests~/AnimStandardTests.
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Sigilbound.Core
+{
+    public sealed class ActionSet
+    {
+        // Any field left null keeps the shared clip. Cast = the hero's enemy-targeted non-melee skill (a caster's attack,
+        // an area skill); Support = an ally-targeted skill. Flourish = the idle flourish (hero page and victory lineups).
+        public string Idle, Ready, Cast, Support, Win, Flourish;
+        public string[] Strike;
+        public float WinSpeed = 1f; public bool WinHold = true;
+        // A two-form hero's second set (form 2). Its null fields fall back to form 1's set, then to the shared clips.
+        public ActionSet Form2;
+        // Played once when the hero changes form (CharacterView.FollowForm).
+        public string Transform;
+        public IEnumerable<string> Clips()
+        {
+            foreach (var c in new[] { Idle, Ready, Cast, Support, Win, Flourish, Transform }) if (c != null) yield return c;
+            if (Strike != null) foreach (var c in Strike) yield return c;
+            if (Form2 != null) foreach (var c in Form2.Clips()) yield return c;
+        }
+    }
+
+    public static class HeroActions
+    {
+        public static readonly Dictionary<string, ActionSet> Table = new Dictionary<string, ActionSet>
+        {
+            // Mythical. Form 1, Orchard Warden: the pomegranate. Form 2, Ember Queen: the seed-blade, a low predator stance.
+            ["ashmira"] = new ActionSet
+            {
+                Cast = "Sig_Ashmira_SeedToss", Support = "Sig_Ashmira_Grace", Win = "Sig_Ashmira_Win", Flourish = "Sig_Ashmira_Flourish",
+                Transform = "Sig_Ashmira_Ignite",
+                Form2 = new ActionSet { Idle = "Sig_Ashmira_QueenIdle", Ready = "Sig_Ashmira_QueenIdle", Strike = new[] { "Sig_Ashmira_SeedBlade" }, Cast = "Sig_Ashmira_Blaze" },
+            },
+            // Legendary batch 1.
+            ["zephyrine"] = new ActionSet { Strike = new[] { "Sig_Zephyrine_WindEdge" }, Cast = "Sig_Zephyrine_GaleDance", Win = "Sig_Zephyrine_Win", Flourish = "Sig_Zephyrine_Flourish" },
+            ["seraphine"] = new ActionSet { Cast = "Sig_Seraphine_BellToll", Support = "Sig_Seraphine_SeventhBell", Win = "Sig_Seraphine_Win", Flourish = "Sig_Seraphine_Flourish" },
+            ["stormbearer"] = new ActionSet { Strike = new[] { "Sig_Stormbearer_GaleBash" }, Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
+            ["ilsabet"] = new ActionSet { Strike = new[] { "Sig_Ilsabet_CometLash" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
+            ["kaelith"] = new ActionSet { Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish" },
+        };
+
+        public static ActionSet For(string heroId) => heroId != null && Table.TryGetValue(heroId, out var s) ? s : null;
+
+        // Every hand-authored hero clip: the action sets plus the signature ultimates named Sig_* (HeroUlts.Table, FormUlt).
+        public static IEnumerable<string> AllClips() =>
+            Table.Values.SelectMany(s => s.Clips())
+                .Concat(HeroUlts.Table.Values.Where(c => c.StartsWith("Sig_")))
+                .Concat(GameData.Heroes.Where(h => h.FormUlt != null && h.FormUlt.StartsWith("Sig_")).Select(h => h.FormUlt))
+                .Distinct();
+
+        // Lays a hero's own set over the shared style (form 2 falls back to form 1's fields).
+        public static void Apply(AnimStyle st, string heroId, int form)
+        {
+            var s = For(heroId); if (s == null) return;
+            void Lay(ActionSet a)
+            {
+                if (a == null) return;
+                if (a.Idle != null) { if (st.Ready == st.Idle || st.Ready == null) st.Ready = a.Ready ?? a.Idle; st.Idle = a.Idle; }
+                if (a.Ready != null) st.Ready = a.Ready;
+                if (a.Strike != null) st.Strike = a.Strike;
+                if (a.Cast != null) st.Cast = a.Cast;
+                if (a.Support != null) st.Support = a.Support;
+                if (a.Win != null) { st.Win = a.Win; st.WinSpeed = a.WinSpeed; st.WinHold = a.WinHold; }
+                if (a.Flourish != null) st.Flourish = a.Flourish;
+            }
+            Lay(s);
+            if (form == 2) Lay(s.Form2);
+        }
+    }
+}

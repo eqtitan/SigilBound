@@ -27,7 +27,7 @@ static class Program
             foreach (var hc in Heroes)
             {
                 var al = Sigilbound.Core.AnimStyle.HdAliasesFor(hc.Id);
-                var cs = ClipTour.Clips(Sigilbound.Core.AnimStyle.Hd(hc.Id), Sigilbound.Core.HeroUlts.ClipFor(hc.Id)).Select(c => al.TryGetValue(c, out var a) ? a : c).Distinct();
+                var cs = ClipTour.Clips(Sigilbound.Core.AnimStyle.Hd(hc.Id), Sigilbound.Core.HeroUlts.ClipFor(hc.Id), hc.Id).Select(c => al.TryGetValue(c, out var a) ? a : c).Distinct();
                 Console.WriteLine(hc.Id + " " + string.Join(" ", cs));
             }
             return 0;
@@ -169,6 +169,7 @@ static class Program
         HdClipTests.Run(Check);
         ImpactTests.Run(Check);
         AnimStandardTests.Run(Check);
+        HeroActionTests.Run(Check);
         CreatureTests.Run(Check);
         ApkSizeTests.Run(Check);
         FlightTests.Run(Check);

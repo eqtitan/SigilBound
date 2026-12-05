@@ -9,6 +9,8 @@ namespace Sigilbound.Core
     public sealed class AnimStyle
     {
         public string Idle; public string[] Strike; public string Cast, Support, Ult; public string[] Hit, BigHit, Death, Fidget; public string Win; public bool Titan;
+        // The hero's own idle flourish (HeroActions; played now and then on the hero page); null = none.
+        public string Flourish;
         // Phase G (high-detail heroes): guard, defeat pose, victory hold, per-hero idle speed (desync).
         public string Block, Defeat; public float WinSpeed = 1f, DefeatSpeed = 1f, IdleSpeed = 1f, HitScale = 1f; public bool WinHold;
         // Ready (MECHANICS.md 3.1): the combat stance taken when the unit's turn starts; null = idle at 1.1x.
@@ -20,7 +22,9 @@ namespace Sigilbound.Core
         // High-detail heroes (phase F): the free CC0 UAL clips retargeted onto the 65-joint rig
         // (models/ubc_anims.glb). Clip choice per weapon family, as docs/sigilbound/MECHANICS.md section 3.
         // The free UAL clips retargeted onto the high-detail rig (models/ubc_anims.glb, MECHANICS.md 3.0).
-        public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry".Split(' ');
+        public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry".Split(' ')
+            // the heroes' own clips (HeroActions: Sig_<hero>_<move>, blenderforge/make_hero_clips.py)
+            .Concat(HeroActions.AllClips()).ToArray();
 
         public static readonly Dictionary<string, string> HdAliases = new Dictionary<string, string>
         {
@@ -65,7 +69,9 @@ namespace Sigilbound.Core
             return !SmallFocus.Contains(p) && !Brawlers.Contains(heroId);
         }
         // Per weapon family (MECHANICS.md 3.2, free clips only) and per role (section 5).
-        public static AnimStyle Hd(string heroId)
+        public static AnimStyle Hd(string heroId) => Hd(heroId, 1);
+        // form: a two-form hero's active form (Unit.Form); form 2 plays its second action set (HeroActions Form2).
+        public static AnimStyle Hd(string heroId, int form)
         {
             var fam = Impact.FamilyOf(heroId);
             var role = GameData.Heroes.FirstOrDefault(h => h.Id == heroId)?.Role ?? Role.Attack;
@@ -110,6 +116,8 @@ namespace Sigilbound.Core
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
             }
+            // Rarity action sets (HeroActions): the hero's own clips, authored for its body, over the shared ones.
+            HeroActions.Apply(st, heroId, form);
             return st;
         }
 
