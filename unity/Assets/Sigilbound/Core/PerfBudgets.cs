@@ -68,7 +68,7 @@ namespace Sigilbound.Core
         public const long HairBytesPerHero = 60_000, HairBytesRoster = 2_500_000;
 
         // Tester APK: the owner's ceiling (2026-12-05: 220 MB, big content after install; was 190), the warning line, and the
-        // safety margin every stage plans in (the stage ship line is 215 MB). Play's 200 MB applies to the store AAB's base (#140).
+        // safety margin every stage plans in (the stage ship line is 215 MB). Play's limits (base 500 MB) apply to the store AAB (#140).
         public const double ApkWallMB = 220.0, ApkWarnMB = 210.0, ApkSafetyMB = 5.0;
 
         public static int TierIndex(string name) => Array.IndexOf(TierNames, name);
