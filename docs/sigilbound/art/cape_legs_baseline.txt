@@ -3,9 +3,9 @@
 # standing clip the hero plays (lying clips are not judged); cm = the deepest point; tent = the widest median spread of the
 # cape over the shoulder width in a clip. Lines re-written 2026-12-05 when the gate moved from the collider to the skin
 # (the colliders are thinner than the legs and hid most of the cloth inside them). `node cape_legs.mjs --check` fails the checks job when a hero
+# goes over (n + 10, cm + 1), so a cape settings change cannot push cloth into the legs unnoticed (gear batch B, L183).
 # The nine gear-C capes (aldric bastian dorian tallow leofric nocturne pyrrhus stormbearer wick) take their lines from the
 # upright-only gravity settings after the owner's GO (decisions/gearc-capes, real build 47573480805, reviewer PASS).
-# goes over (n + 10, cm + 1), so a cape settings change cannot push cloth into the legs unnoticed (gear batch B, L183).
 # Lines written 2026-12-05 from the SHIPPED cape settings (the cape kind's defaults). They record the game as it is, not a
 # target: Hilde, Ilsabet, Kaija and Ottavia already carry a lot. Re-write a line only after looking at the frames
 # (--write-baseline HERO). The number alone is not a pass: recipe W read 0 on every hero and failed review, because the wide
