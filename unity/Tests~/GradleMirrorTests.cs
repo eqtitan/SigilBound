@@ -1,5 +1,6 @@
 // The Maven Central mirror in Android builds (Editor/GradleMirror.cs, Editor/AndroidMavenMirror.cs; L179): the mirror goes
 // first in every repositories block of the Gradle files Unity 6 generates, nothing else changes, and a second pass is a no-op.
+#if SB_GRADLE_MIRROR   // CoreTests.csproj defines it when Editor/GradleMirror.cs is checked out (not in the sims job)
 using System;
 using System.IO;
 using System.Linq;
@@ -60,3 +61,4 @@ dependencyResolutionManagement {
             "gradle mirror: the Android build hook patches every .gradle file of the generated project, tester and store builds alike, and lives in the editor code only");
     }
 }
+#endif
