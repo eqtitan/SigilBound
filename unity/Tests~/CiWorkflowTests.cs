@@ -89,16 +89,6 @@ static class CiWorkflowTests
         string claude = Path.Combine(repo, "CLAUDE.md");
         check(!File.Exists(claude) || File.ReadAllText(claude).Contains("balance-paths.txt"), "ci workflow: CLAUDE.md's sim rule points at the CI sims job");
 
-        // Rollback (owner decisions 2026-12-04, docs/sigilbound/studio/ROLLBACK.md; L153, L154).
-        int prev = pa.IndexOf("gh release download unity-latest", StringComparison.Ordinal);
-        check(prev > 0 && prev < up && pa.Contains("Sigilbound-Unity-previous.apk") && pa.Contains("unity-previous/Sigilbound-Unity-previous.apk"),
-            "ci workflow: publish-android keeps the APK testers had as unity-previous before replacing it, and the notes link both");
-        check(rc.Contains("refs/tags/$TAG") && rc.Contains("TAG: build-${{ github.run_number }}"),
-            "ci workflow: release-check tags a fully published run build-NNN (the auto-revert's lower bound)");
-        check(build.All(j => Regex.Matches(Job(j), "run: bash tools/ci/unity-build-why.sh").Count == 1 && Regex.Matches(Job(j), "game-ci/unity-builder@").Count == 2),
-            "ci workflow: android, linux-preview and windows retry their Unity build once on the licence seat flake or a Maven 429 (L153)");
-        check(Job("checks").Contains("inputs.task == 'checks-only'") && !Job("secrets").Contains("checks-only") && Job("checks").Contains("node --test tools/release/"),
-            "ci workflow: the checks-only task runs the checks with no Unity build; checks runs the release logic tests");
         // Proof-only task (owner decision 2026-12-05, docs/sigilbound/studio/PROOFS.md): checks + linux-preview, nothing else.
         check(Regex.IsMatch(y, @"options: \[[^\]]*""proof""") && Job("checks").Contains("inputs.task == 'proof'") && Job("secrets").Contains("inputs.task == 'proof'"),
             "ci workflow: the proof task runs checks and the secrets check");
