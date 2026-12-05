@@ -17,20 +17,31 @@ namespace Sigilbound.Client
         const string PrefConsent = "sb.tel.consent", PrefConsentVer = "sb.tel.consentV", PrefLocal = "sb.tel.local",
             PrefFeatures = "sb.tel.features", PrefInstallId = "sb.tel.id", PrefFirstDay = "sb.tel.day0";
         public const string LogFile = "telemetry.jsonl";
+        public const string QueueFile = "telemetry-queue.jsonl";   // events waiting to upload (only with a yes and an upload service)
 
         public static Telemetry T { get; private set; }
         public static Func<string> CurrentScreen = () => "none";
         static FeatureFirstUse _features;
-        static readonly List<string> _pending = new List<string>();
+        static readonly List<string> _pending = new List<string>();      // for the play log (tester switch)
+        static readonly List<string> _pendingUp = new List<string>();    // for the upload queue (consent + Upload)
         static bool _inHook;
         static float _nextPerfPoll; static int _lastTier = -1; static bool _lastThermal;
 
         sealed class FileSink : ITelemetrySink
         {
-            public void Write(TelemetryEvent e) { lock (_pending) _pending.Add(e.ToJsonLine()); if (_pending.Count >= 20) Flush(); }
+            public void Write(TelemetryEvent e)
+            {
+                var line = e.ToJsonLine();
+                if (T != null && T.LocalLog) lock (_pending) _pending.Add(line);
+                if (T != null && T.UploadAllowed) lock (_pendingUp) _pendingUp.Add(line);
+                if (_pending.Count + _pendingUp.Count >= 20) Flush();
+            }
         }
 
         public static string LogPath => Path.Combine(Application.persistentDataPath, LogFile);
+        public static string QueuePath => Path.Combine(Application.persistentDataPath, QueueFile);
+        // The random install id, made only on a yes (never a device or advertising id); null otherwise.
+        public static string InstallId => PlayerPrefs.HasKey(PrefInstallId) ? PlayerPrefs.GetString(PrefInstallId) : null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Init()
@@ -75,19 +86,42 @@ namespace Sigilbound.Client
             T.Consent = yes ? ConsentState.Granted : ConsentState.Declined; T.ConsentVersion = TelemetryConfig.PolicyVersion;
             PlayerPrefs.SetInt(PrefConsent, (int)T.Consent); PlayerPrefs.SetInt(PrefConsentVer, T.ConsentVersion);
             if (yes) { if (!PlayerPrefs.HasKey(PrefInstallId)) PlayerPrefs.SetString(PrefInstallId, Guid.NewGuid().ToString("N")); }
-            else PlayerPrefs.DeleteKey(PrefInstallId);
+            else { ForgetAndDrop(InstallId); PlayerPrefs.DeleteKey(PrefInstallId); }
             PlayerPrefs.Save();
         }
 
+        // A no (or a reset): what was sent under the old id is deleted on the server, and nothing still queued is sent.
+        static void ForgetAndDrop(string oldId)
+        {
+            lock (_pendingUp) _pendingUp.Clear();
+            try { if (File.Exists(QueuePath)) File.Delete(QueuePath); } catch (Exception) { }
+#if !SB_STORE
+            if (!string.IsNullOrEmpty(oldId)) TelemetryUpload.Forget(oldId);
+#endif
+        }
+
         // "Reset my analytics id": a new random id, so past events can no longer be linked to this install.
-        public static void ResetId() { if (PlayerPrefs.HasKey(PrefInstallId)) { PlayerPrefs.SetString(PrefInstallId, Guid.NewGuid().ToString("N")); PlayerPrefs.Save(); } }
+        public static void ResetId()
+        {
+            if (!PlayerPrefs.HasKey(PrefInstallId)) return;
+            ForgetAndDrop(InstallId);
+            PlayerPrefs.SetString(PrefInstallId, Guid.NewGuid().ToString("N")); PlayerPrefs.Save();
+        }
 
         // ---------- local file ----------
         public static void Flush()
         {
-            string[] lines;
-            lock (_pending) { if (_pending.Count == 0) return; lines = _pending.ToArray(); _pending.Clear(); }
-            try { File.AppendAllLines(LogPath, lines); } catch (Exception) { /* never log from here: OnLog would loop */ }
+            string[] lines = null, up = null;
+            lock (_pending) { if (_pending.Count > 0) { lines = _pending.ToArray(); _pending.Clear(); } }
+            lock (_pendingUp) { if (_pendingUp.Count > 0) { up = _pendingUp.ToArray(); _pendingUp.Clear(); } }
+            try { if (lines != null) File.AppendAllLines(LogPath, lines); } catch (Exception) { /* never log from here: OnLog would loop */ }
+            try
+            {
+                if (up == null) return;
+                var all = new List<string>(File.Exists(QueuePath) ? File.ReadAllLines(QueuePath) : new string[0]); all.AddRange(up);
+                File.WriteAllLines(QueuePath, TelemetryUploadPlan.Cap(all));   // the newest MaxQueue lines
+            }
+            catch (Exception) { }
         }
 
         static void TrimFile()
@@ -144,11 +178,19 @@ namespace Sigilbound.Client
         public static void Pause(bool paused)
         {
             if (T == null || !T.Recording) return;
-            if (paused) { T.Background(); Flush(); }
+            if (paused) { T.Background(); Flush(); Upload(); }
             else if (T.Foreground()) SessionStart(false);
         }
 
-        public static void Quit() { if (T == null || !T.Recording) return; T.EndSession(); Flush(); }
+        public static void Quit() { if (T == null || !T.Recording) return; T.EndSession(); Flush(); Upload(); }
+
+        // Sends the queue when everything allows it (a yes to this wording, Upload built in, an endpoint); otherwise nothing.
+        static void Upload()
+        {
+#if !SB_STORE
+            if (T != null && TelemetryUploadPlan.Ready(T.UploadAllowed, TelemetryConfig.Endpoint, InstallId)) TelemetryUpload.Flush(QueuePath, InstallId);
+#endif
+        }
 
         public static void Feature(string feature)
         {

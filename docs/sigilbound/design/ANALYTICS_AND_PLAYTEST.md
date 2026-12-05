@@ -141,15 +141,24 @@ another SDK).
 ## 8. Owner actions (not done; only the owner can do these)
 
 ### 8.1 After v1 ships: the Cloudflare sign-up checklist (owner GO 2026-12-05; do not start before v1)
-1. In the existing Cloudflare account (the one that runs `sigilbound.pages.dev`): Workers & Pages > D1 > create a
-   database, for example `sigilbound-telemetry`.
-2. Create a Worker (for example `sigilbound-telemetry`) and bind the D1 database to it. Give it a route such as `/t`
-   on the existing domain, or its `workers.dev` address.
-3. If the Worker checks an ingest key: make a random key in the Cloudflare dashboard (Worker secret) and the same value
-   as a GitHub Actions secret (for example `SB_TELEMETRY_KEY`). Never paste it into the repo, a chat or the brain.
-4. Tell the lead it's done (the database name, the Worker address and the secret's name, never its value).
-5. Engineering then writes the Worker code and schema (in the repo, no secrets), the upload sink, the PRIVACY.md and
-   Data safety update (store-launch, same PR), and flips `TelemetryConfig.Upload`. Tester builds first, the store build only after the form is updated.
+The code is already written (draft PR, owner-hold): the endpoint is a Pages Function at `/api/t` on the **existing**
+`sigilbound` Pages project (`functions/api/t/[[path]].ts`, rules in `functions-lib/telemetry-ingest.mjs`), so no separate
+Worker is needed. Until a database is bound it answers 503 and stores nothing.
+1. In the existing Cloudflare account: Storage & Databases > D1 > Create, name it for example `sigilbound-telemetry`
+   (a separate database from Friends, so telemetry and accounts never mix). Tables are created on first use.
+2. Workers & Pages > `sigilbound` > Settings > Bindings: add a D1 binding named `SIGIL_TELEMETRY` to that database.
+3. Optional anti-spam key: Settings > Variables and secrets > add a secret `SB_TELEMETRY_KEY` with a random value, and the
+   same value as a GitHub Actions secret of the same name. It ships inside the app, so it is not a security boundary.
+   Never paste it into the repo, a chat or the brain.
+4. Tell the lead it's done: the endpoint address (`https://<your Pages domain>/api/t`) and the secret's name, never its value.
+5. Engineering then sets `TelemetryConfig.Endpoint`, has CI write the key in at build time, flips `TelemetryConfig.Upload`,
+   and ships it to **tester builds first**. The store build follows only when `Client/TelemetryUpload.cs` loses its
+   `#if !SB_STORE`, in the same PR as the PRIVACY.md and Data safety update (store-launch).
+
+What the server keeps: raw events with the random install id for 90 days (deleted on `/api/t/forget`, which the game
+sends when the player says no or resets the id), then only daily totals with no id. It never reads an IP address, user
+agent or country. Tests: `node --test functions-lib/*.test.mjs` (real SQL through node:sqlite) and Tests~ TelemetryTests
+(the server accepts exactly the game's events).
 
 The general list:
 

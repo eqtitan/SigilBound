@@ -27,6 +27,12 @@ namespace Sigilbound.Core
         // Compile-time switch for sending anything off the device. false until the owner picks a service, makes the
         // account and key outside the repo, updates PRIVACY.md and the Play data-safety form (design note, "Owner actions").
         public const bool Upload = false;
+        // Where uploads go once the owner has set it up after v1 (design note 8.1): the Pages Function at /api/t on the
+        // existing Cloudflare project. Empty = nothing is sent even with Upload on. An address, not a secret.
+        public const string Endpoint = "";
+        // Optional anti-spam key the server checks (x-sb-key). It ships inside the app, so it is NOT a secret and never a
+        // security boundary; the real value is written in at CI build time from a GitHub secret, never committed.
+        public const string IngestKey = "";
         // The consent text version. Bump it when the consent wording or the event list changes in a way players
         // should see again: a stored Granted for an older version counts as Unasked.
         public const int PolicyVersion = 1;
