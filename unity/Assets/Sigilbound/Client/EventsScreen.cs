@@ -42,10 +42,12 @@ namespace Sigilbound.Client
             // Tester builds: jump this save's event calendar to see later events (no effect once the launch date is set).
             var pr = Ui.ToRect(L.Preview);
             float bw = 104;
-            string pl = LiveOps.LaunchDate.HasValue ? $"Event day {G.EventDay}" : $"Tester tools · day {G.EventDay}"; float plw = pr.width - 2 * bw - 16;
+            string pl = LiveOps.LaunchDate.HasValue ? "Event day" : "Tester tools", pd = $"Day {G.EventDay}"; float plw = pr.width - 2 * bw - 16;
             Plate(new Rect(pr.x, pr.y, plw, pr.height));
             float pin = HuntLayout.PlateInset;
-            Ui.Text(new Rect(pr.x + pin, pr.y, plw - 2 * pin, pr.height), pl, Ui.FitSize(pl, plw - 2 * pin, 13, 11), Palette.Dim, FontStyle.Bold);
+            // Two short lines (v4 build: "Tester tools · day 0" was cut on one line).
+            Ui.Text(new Rect(pr.x + pin, pr.y + 3, plw - 2 * pin, pr.height / 2 - 3), pl, Ui.FitSize(pl, plw - 2 * pin, 12, 10), Palette.Dim, FontStyle.Bold);
+            Ui.Text(new Rect(pr.x + pin, pr.y + pr.height / 2, plw - 2 * pin, pr.height / 2 - 3), pd, 12, Palette.Text, FontStyle.Bold);
             bool canMove = !LiveOps.LaunchDate.HasValue;
             int backPx = Ui.FitSize("Back 7 days", bw - 16, 13, 10), aheadPx = Ui.FitSize("Ahead 7 days", bw - 16, 13, 10); // labels fit the button (phone portrait, first combined build)
             if (Ui.Button(new Rect(pr.xMax - 2 * bw - 8, pr.y, bw, pr.height), "Back 7 days", Ui.Kind.Secondary, backPx, canMove && G.EventDay > 0)) { G.SetEventPreviewDay(Mathf.Max(0, G.EventDay - 7)); Save(); }
