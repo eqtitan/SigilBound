@@ -5,8 +5,11 @@ post-install delivery plan). CI fails the Android build when the APK is over **2
 (`android` job, step "APK size budget"), and the `checks` job estimates it before any build
 (`Tests~/ModelPackTests.cs`: prepared `StreamingAssets/Models` as shipped + landmarks + 50 MB for everything else,
 measured from build 278). Above **210 MB** the test prints a WARN line and the android job a `::warning::`. Art stages plan to a
-**215 MB** ship line, 5 MB under the ceiling. Until 2026-12-05 the lines were 180 / 185 / 190 MB. Google Play caps the base
-download at 200 MB, but that applies to the store AAB's base module, whose models ship in an install-time asset pack (#140).
+**215 MB** ship line, 5 MB under the ceiling. Until 2026-12-05 the lines were 180 / 185 / 190 MB. Google Play's limits apply only to
+the store AAB, whose models ship in an install-time asset pack (#140): base module 500 MB, each asset pack 1.5 GB, at most 100
+packs, 4 GB for the base plus install-time packs, 30 GB for fast-follow and on-demand packs. Over 200 MB Play shows a
+non-blocking "large app on mobile data" note at install; it is not a limit (support.google.com/googleplay/android-developer/
+answer/9859372, checked 2026-12-05). The side-loaded tester APK has no Play limit; 220 MB is the owner's ceiling.
 
 ## Measured: build 296 (step 133 branch, run 46545008011, 2026-12-01)
 

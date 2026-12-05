@@ -13,7 +13,8 @@ static class ModelPackTests
 {
     // The owner's ceiling for the tester APK (2026-12-05: "stay under our max apk size of 220mb; send the big updates after
     // the initial download"). CI fails the APK above this. The store build is an AAB whose models ship in a Play asset pack
-    // (#140), so Play's 200 MB base-download limit applies to that base module, not to this file.
+    // (#140). Play's limits (support.google.com answer 9859372, checked 2026-12-05) apply to that AAB, not to this file:
+    // base module 500 MB, each asset pack 1.5 GB; over 200 MB Play only shows a non-blocking mobile-data note at install.
     public const long ApkBudget = 220_000_000;
     // Everything in the APK besides StreamingAssets/Models and the landmarks (IL2CPP, engine, Resources, dex, the
     // KTX for Unity native plugin), measured from the real APK of build 278 (main 3e4a408): 183,248,085 bytes minus
