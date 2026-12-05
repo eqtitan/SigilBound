@@ -76,6 +76,7 @@ def args():
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
     ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
     ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
+    ap.add_argument("--lash-gauge", type=float, default=1.0, help=":lash chain: link thickness, times the default (1.5 = a heavy chain)")
     ap.add_argument("--lash-at", type=float, default=-1.0, help=":lash chain: start this fraction of the item's length back from its far end (under the shaft) instead of at the far end")
     ap.add_argument("--lash-links", type=int, default=10, help=":lash chain: number of links (one spring bone each)")
     ap.add_argument("--lash-pitch", type=float, default=0.055, help=":lash chain: length of one link in metres")
@@ -90,11 +91,15 @@ def args():
     ap.add_argument("--pauldrons", default="", help="procedural layered shoulder pauldrons grown from the body's shoulder surface, textured with this swatch image (add_pauldrons)")
     ap.add_argument("--pauldron-rim", default="92,100,128", help="R,G,B of the plates' rim walls")
     ap.add_argument("--skirt-side", type=float, default=0.0, help="m: cap on the body half width the skirt wraps (a pouch or sash knot on one hip)")
+    ap.add_argument("--skirt-tuck-to", type=float, default=0.0, help="m: with --skirt-tuck, every ring above this height is tucked (the jacket's hem height)")
+    ap.add_argument("--skirt-rag", type=float, default=0.0, help="m: the hem rises and falls by up to this much (a worn coat)")
+    ap.add_argument("--skirt-underlap", type=float, default=0.0, help="m: with --skirt-vent, a narrow panel behind the vent, set in by this much")
     ap.add_argument("--skirt-vent", type=float, default=0.0, help="degrees: a split at the centre back; the skirt becomes two panels (coat tails)")
     ap.add_argument("--skirt-clear", type=float, default=0.05, help="m: clearance added from waist to hem (0.05 = a robe; coat tails hang closer)")
     ap.add_argument("--skirt-round", type=float, default=0.0, help="m: the hem rises by this much at each open edge (rounded panel corners)")
     ap.add_argument("--hook", default="", help="hand bone (hand_r / hand_l): replace a generated hook hand's strap with a steel socket and an open swept hook built in code (add_hook)")
     ap.add_argument("--hook-cut", type=float, default=0.025, help="m along the arm from the wrist: hand faces past this are the generated hook and are cut off")
+    ap.add_argument("--hook-steel", default="92,98,108", help="R,G,B of the hook's steel (dark worn iron by default)")
     ap.add_argument("--hook-size", type=float, default=0.058, help="m: radius of the hook's curve")
     ap.add_argument("--skirt-flare", type=float, default=1.25, help="the hem ring is at least this times the top ring (1 = no kick: coat tails)")
     ap.add_argument("--tail-under", action="store_true", help="the tail hangs close behind the legs to below a cape's hem before it curls back")
@@ -352,7 +357,7 @@ def add_lash(a, o, arm, bname, key, groups, head):
     Core/Rig/RigChains.cs: collides with the hips, thighs and ground), the chain's root parented to the hand bone.
     Each link is bound 100% to its bone; its UVs come from the item's own faces nearest the tip (the same iron)."""
     N, PITCH = a.lash_links, a.lash_pitch
-    RMAJ, RMIN = PITCH * 0.29, PITCH * 0.09
+    RMAJ, RMIN = PITCH * 0.29 * min(a.lash_gauge, 1.25), PITCH * 0.09 * a.lash_gauge
     palm = head(bname)
     P = [v.co.copy() for v in o.data.vertices]
     tip = max(P, key=lambda p: (p - palm).length)
@@ -644,8 +649,8 @@ def add_hook(a, arm, body, atlas, rect, AW, H, uv_name, head):
     sx0, sy0, sw = rect
     import numpy as _np
     rng = _np.random.default_rng(7); yy, xx = _np.mgrid[0:sw, 0:sw]
-    steel = _np.array([150.0, 158.0, 172.0]); band = 0.80 + 0.28 * _np.cos((xx / sw) * 2 * _np.pi)   # light along one side of the tube
-    cell = steel[None, None, :] * (band + rng.normal(0, 0.03, (sw, sw)))[..., None]
+    steel = _np.array([float(x) for x in a.hook_steel.split(",")]); band = 0.78 + 0.34 * _np.cos((xx / sw) * 2 * _np.pi)   # light along one side of the tube
+    cell = steel[None, None, :] * (band + rng.normal(0, 0.06, (sw, sw)) + 0.08 * _np.sin(yy / sw * 37.0))[..., None]   # worn: grain and faint banding, like the weapon's iron
     atlas.paste(Image.fromarray(_np.clip(cell, 0, 255).astype(_np.uint8)), (sx0, sy0))
     def uv(u, v): return ((sx0 + (0.03 + 0.94 * u) * sw) / AW, 1 - (sy0 + (0.03 + 0.94 * v) * sw) / H)
     M = body.matrix_world; Mi = M.inverted()
@@ -707,8 +712,10 @@ def add_hook(a, arm, body, atlas, rect, AW, H, uv_name, head):
             for l in f.loops: l[uvl].uv = uv(0.5, 0.5)
     # socket: a closed cup over the fist's end
     # a steel cup from the wrist over where the fist was: its rim just outside the cuff's own radius there
-    s0, s1 = hd + A * (fend - 0.03), hd + A * (fend + 0.085)
-    rs = [ring(s0, A, wr + 0.008), ring(hd + A * (fend + 0.035), A, wr + 0.004), ring(s1, A, 0.024)]
+    # its rim reaches 4.5 cm back over the cuff: when the wrist bends (the cup rides the hand, the cuff the forearm) the
+    # join opened and showed the background (review round 2)
+    s0, s1 = hd + A * (-0.045), hd + A * (fend + 0.085)
+    rs = [ring(s0, A, wr + 0.014), ring(hd + A * 0.0, A, wr + 0.010), ring(hd + A * (fend + 0.035), A, wr + 0.004), ring(s1, A, 0.024)]
     skin(rs, 0.0, 0.2); fan(rs[0], vert(s0), True); fan(rs[-1], vert(s1 + A * 0.004), False)
     # hook: stem, then the curve; radius tapers to a point over the last third
     R_, r0 = a.hook_size, a.hook_size * 0.24
@@ -729,7 +736,7 @@ def add_hook(a, arm, body, atlas, rect, AW, H, uv_name, head):
     print(f"[acc] hook: procedural on {bname}, cut {len(kill)} strap faces, capped {len(filled)}, fist end {fend:.3f} m, curve radius {R_:.3f} m")
 
 
-def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, arc=None, K_=None):
+def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, arc=None, K_=None, inset_=0.0):
     """A procedural robe skirt (the gown-wave method, Lune first, R1 2026-12-05): a cloth ring from --skirt-top to
     --skirt-hem round the hips, open at the front by --skirt-gap degrees, textured with the --skirt swatch (cloth with its
     trim along the bottom, tiled three times round), two layers (outside and lining: the shader culls back faces), on
@@ -755,16 +762,20 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, arc=None, K_=
         if a.skirt_back: ryb = min(ryb, a.skirt_back)
         if a.skirt_side: rx = min(rx, a.skirt_side)   # cap on the half width (Pike: a sash knot on one hip was measured as body and the tails stood 8 cm off his hips)
         if a.skirt_tuck and i <= 2: m = (-a.skirt_tuck, 0.004, 0.016)[i]   # tucked top: hidden under the bodice, no shelf
+        if a.skirt_tuck and a.skirt_tuck_to and z > a.skirt_tuck_to: m = -a.skirt_tuck   # every ring above the jacket's hem stays under it (Pike: the tails start 9 cm up inside the jacket, so no sash shows between)
         rx, ryf, ryb = max(rx + m, rx_prev), max(ryf + m, ryf_prev), max(ryb + m, ryb_prev)
         if i == R: rx, ryf, ryb = max(rx, rings[0][1] * a.skirt_flare), max(ryf, rings[0][2] * a.skirt_flare), max(ryb, rings[0][3] * a.skirt_flare)   # a robe's hem kicks out; a coat's tails hang straight (--skirt-flare 1)
         rx_prev, ryf_prev, ryb_prev = rx, ryf, ryb
-        rings.append((z, rx, ryf, ryb))
+        rings.append((z, rx - inset_, ryf - inset_, ryb - inset_))   # inset_: an underlap panel behind a vent
     def pt(i, th_, inset=0.0):
         z, rx, ryf, ryb = rings[i]; c = math.cos(th_); s_ = math.sin(th_)
         ry = ryf if c > 0 else ryb
         if a.skirt_round:   # rounded lower corners at a panel's edges: the hem rises toward each open edge
             u_ = (th_ - a0) / (a1 - a0); e_ = min(u_, 1 - u_) / 0.16; t_ = i / R
             if e_ < 1: z += a.skirt_round * (1 - e_) ** 2 * t_ ** 3
+        if a.skirt_rag:     # a worn hem: the last rings rise and fall a little round the panel (fixed phases: the same hem every build)
+            u_ = (th_ - a0) / (a1 - a0); t_ = i / R
+            z += a.skirt_rag * t_ ** 4 * (0.55 * math.sin(u_ * 17.0 + 0.7) + 0.3 * math.sin(u_ * 41.0 + 2.1) + 0.15 * math.sin(u_ * 89.0 + 4.0))
         return Vector(((rx - inset) * s_, -(ry - inset) * c, z))
     # texture cell: the swatch three times across, full height
     sx0, sy0, sw = rect
@@ -1456,6 +1467,9 @@ def main():
             g_, v_ = math.radians(a.skirt_gap) / 2, math.radians(a.skirt_vent) / 2
             for arc_ in ((g_, math.pi - v_), (math.pi + v_, 2 * math.pi - g_)):
                 add_skirt(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0)), AW, H, uv_name, head, BP, arc=arc_, K_=max(2, a.skirt_k // 2))
+            if a.skirt_underlap > 0:   # a narrow panel behind the vent, set in, so the split shows cloth and not the sash and breeches
+                add_skirt(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0)), AW, H, uv_name, head, BP,
+                          arc=(math.pi - v_ - 0.22, math.pi + v_ + 0.22), K_=1, inset_=a.skirt_underlap)
         else:
             add_skirt(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0)), AW, H, uv_name, head, BP)
     if a.hook:

@@ -27,3 +27,14 @@ Still failing:
 4. Should-fix: magenta at the cup-to-cuff join when the wrist bends (cap the cuff mouth, sink the cup 1-2 cm); chain too
    thin and short (1.5x gauge, 12+ links); hook steel pale against the weapon's dark steel; strap buckle a blob; back dark.
 Spend this round: 1 Gemini image (face) = 0.04 (three more calls returned no image and no image tokens).
+
+## Round 3 (2026-12-05, in progress, no paid calls): NOT reviewed, NOT installed
+
+Done in tools and build_pike.sh: tail cloth sampled from the jacket's own lower back (grain kept, soft folds, worn trim);
+`lift_back.py` lifts the back TRELLIS invented to the front's brightness (gain 1.41); tails start 9 cm up inside the jacket
+(`--skirt-top 1.19 --skirt-tuck-to 1.10`), an underlap panel behind the vent (`--skirt-underlap`), a worn hem (`--skirt-rag`),
+front gap 110 degrees so the shirt rags sit in the opening; hook cup reaches 4.5 cm back over the cuff, darker worn steel;
+chain 12 links at 1.5x gauge.
+Open before a review: the first round 3 build shows see-through 0.24% at rest (3/4 front-left; it was 0.05% in round 2), so
+something new is open or thin (suspects: the underlap panel's edges, the heavier chain links, the longer cup). Check
+solid_check in Idle, Jog and Death01, look at the renders, then send to a reviewer. Cap: if round 3 fails, stop.
