@@ -41,6 +41,21 @@ static class BrainTests
         check(dangling.Count == 0, "brain: Related ids exist" + (dangling.Count > 0 ? " - " + string.Join(", ", dangling) : ""));
         var unmapped = ids.Where(id => !Regex.IsMatch(map, @"\b" + id + @"\b")).ToList();
         check(unmapped.Count == 0, "brain: every lesson is linked from MAP.md" + (unmapped.Count > 0 ? " - " + string.Join(", ", unmapped) : ""));
+        // MAP.md stays well-formed (2026-12-05: an edit script replaced its first lines with "L168 |"; every id still appeared
+        // somewhere, so the check above passed): the header, every table row, every graph edge, and each lesson filed in a row.
+        var mapLines = map.Replace("\r\n", "\n").Split('\n');
+        check(mapLines.Length > 0 && mapLines[0] == "# Systems map", "brain: MAP.md starts with its header (# Systems map)");
+        var rowRx = new Regex(@"^\| [a-z][a-z0-9-]* \| [^|]+ \| L\d{3}( L\d{3})* \|$");
+        var badRows = mapLines.Where(l => l.StartsWith("|") && !l.StartsWith("| System |") && !l.StartsWith("|---") && !rowRx.IsMatch(l)).ToList();
+        check(badRows.Count == 0, "brain: every MAP.md table row is | system | covers | L### ... |" + (badRows.Count > 0 ? " - " + string.Join(" / ", badRows.Select(r => r.Length > 50 ? r.Substring(0, 50) : r)) : ""));
+        var edgeRx = new Regex(@"^  L\d{3}(\[[^\]]+\])? --> L\d{3}(\[[^\]]+\])?$");
+        var badEdges = mapLines.Where(l => Regex.IsMatch(l, @"^\s*L\d{3}") && !edgeRx.IsMatch(l)).ToList();
+        check(badEdges.Count == 0, "brain: every MAP.md graph line is an edge (  L### --> L###[label])" + (badEdges.Count > 0 ? " - " + string.Join(" / ", badEdges.Select(r => r.Length > 50 ? r.Substring(0, 50) : r)) : ""));
+        var stray = mapLines.Where(l => Regex.IsMatch(l, @"^#?\s*L\d{3} \|")).ToList();
+        check(stray.Count == 0, "brain: no stray lesson fragments in MAP.md (a broken edit leaves lines like \"L168 |\")");
+        var inRows = new System.Collections.Generic.HashSet<string>(mapLines.Where(l => rowRx.IsMatch(l)).SelectMany(l => Regex.Matches(l, @"L\d{3}").Cast<Match>().Select(m => m.Value)));
+        var unfiled = ids.Where(id => !inRows.Contains(id)).ToList();
+        check(unfiled.Count == 0, "brain: every lesson is filed in a MAP.md system row" + (unfiled.Count > 0 ? " - " + string.Join(", ", unfiled) : ""));
         bool secretish = Regex.IsMatch(text + map, @"(hf_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_\-]{30,}|ghp_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{20,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,})");
         check(!secretish, "brain: no keys, tokens or email addresses in the brain");
     }
