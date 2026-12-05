@@ -184,8 +184,8 @@ def _leofric(b):   # Breach: a sea wall breaking, the wave crashing through, a h
 
 def _ulfgar(b):    # Avalanche: boulders clattering down a slope, a shield-wall shout
     rocks(b, HIT - 0.1, 1.4, 40, 0.6, 141); slam(b, HIT, 0.4); roar(b, 120, HIT - 0.05, 0.7, 0.35, 0.8, 142)
-def _zephyrine(b): # Thousand Winds: four cuts flying across, on Sig_Zephyrine_ThousandWinds' blows (0.38, ~0.68, ~0.98, 1.4 s)
-    cuts(b, [HIT, HIT + 0.3, HIT + 0.6], [-0.8, 0.8, -0.5], 3400, 0.5, 116); cuts(b, [HIT + 1.02], [0.3], 3800, 0.62, 117)
+def _zephyrine(b): # Thousand Winds: four cuts flying across, on Sig_Zephyrine_ThousandWinds' blows (clip time 0.383, 0.633, 0.933, 1.400 s at speed 1)
+    cuts(b, [HIT, HIT + 0.25, HIT + 0.55], [-0.8, 0.8, -0.5], 3400, 0.5, 116); cuts(b, [HIT + 1.017], [0.3], 3800, 0.62, 117)
 def _stormbearer(b):  # Tempest: a thunder crack and the storm howling round
     thunder(b, HIT, 0.7, 117); whistle(b, 0.1, 2.2, 520, 880, 0.14, -0.4); whistle(b, 0.3, 2.0, 700, 560, 0.1, 0.4)
 def _aveline(b):   # Four Winds: a harp glissando and four gusts from four sides
