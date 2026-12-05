@@ -56,6 +56,19 @@ static class HuntTests
         check(zeph != null && zeph.id == "zephyrine" && zeph.stars == 4 && s1.hero && s1.heroDay == 12 && s1.logins.Count == 7,
             $"hunt: the 7th login day (day 12, logging in every other day) gives Zephyrine at 4 stars (heroDay {s1.heroDay})");
         check(g.PhaseOf(h1) == HuntPhase.Trail && Game.TrailEnd(s1) == 32, "hunt: the Trail opens the day the hero is claimed, for 21 days (to day 32)");
+        // "Put in team" on the arrival card (game design FTUE review): a free slot first, else the weakest hero steps out.
+        {
+            var t = new Game(seed: 31) { Now = () => launch, Uptime = null }; t.StartWith("ysolde");
+            var z1 = t.AddHero("zephyrine");
+            var out1 = t.PutInTeam(z1, out bool ok1);
+            check(ok1 && out1 == null && t.S.team.Contains(z1.uid) && t.S.team.Count == 4, "hunt: Put in team fills a free slot (3 heroes -> 4)");
+            var weakest = t.Team.Where(x => x != z1).OrderBy(t.Power).First();
+            var z2 = t.AddHero("zephyrine"); z2.level = 30;
+            var out2 = t.PutInTeam(z2, out bool ok2);
+            check(ok2 && out2 == weakest && t.S.team.Contains(z2.uid) && !t.S.team.Contains(weakest.uid) && t.S.team.Count == 4, "hunt: in a full team, Put in team swaps out the weakest hero");
+            t.PutInTeam(z2, out bool ok3);
+            check(ok3 && t.S.team.Count(u => u == z2.uid) == 1, "hunt: a hero already in the team stays once");
+        }
 
         // Trail points: caps per objective per day; the hero must be in the team where the objective says so.
         g.HuntPoints(HuntObjective.Win, 50);
