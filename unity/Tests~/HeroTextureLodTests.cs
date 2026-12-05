@@ -222,7 +222,7 @@ static class HeroTextureLodTests
         // L169: the owner could not see Vex (#107 sheet): a near-black robe in a same-hue field. Dark paint is lifted by a gain
         // (hue kept) with a stronger rim and kicker; the page card and halo are paler; a close-up button frames face and torso.
         check(sh.Contains("kDarkFloor") && sh.Contains("albedo *= lerp(1.0, clamp(kDarkFloor / max(lum0, 1e-4), 1.0, kDarkGainMax), darkness);")
-              && sh.Contains("kRimGain * (1.0 + kDarkRim * darkEdge)") && sh.Contains("float darkEdge = darkness * edgeOnly;"),
+              && sh.Contains("kRimGain * (1.0 + kDarkRim * darkEdge)") && sh.Contains("float darkEdge = darkness * edgeOnly;") && sh.Contains("nv = max(nv, saturate(dot(n0, v)) * kEdgeTrue);"),
             "hero shading: near-black paint is lifted by a gain (hue kept) and dark pixels get a stronger rim (L169)");
         var shotsSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
         check(screens.Contains("ToggleHeroClose();") && screens.Contains("if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom") && heroCamSrc.Contains("if (t.name == \"Head\") { _heroHead = t; break; }") && heroCamSrc.Contains("Arena.TeamView = (_closeEye + d, _closeTarget + d, CloseFov);")

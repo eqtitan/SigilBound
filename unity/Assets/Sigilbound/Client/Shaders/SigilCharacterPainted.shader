@@ -184,6 +184,7 @@ Shader "Sigilbound/CharacterPainted"
             static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
             static const float kKickBright = 0.5;      // the kicker eases off on bright paint by up to this share (white shirts, crowns)
             static const float kEnvLift = 0.2;         // share of the lifted highlight colour in the metal reflection (1 = all: pale dark metal)
+            static const float kEdgeTrue = 0.8;        // a camera-facing surface counts as at least this "facing" for every edge term
             static const float kKickTint = 0.65;       // share of the surface's own hue in the kicker (a white kicker chalked lit edges)
             static const float kRimFacing = 0.3;       // rim left on surfaces that face the camera (the capsule share floods props and cloaks held off the body axis)
 
@@ -291,6 +292,11 @@ Shader "Sigilbound/CharacterPainted"
 
                 // --- edges: cloth sheen, element rim (smooth band, lit side brighter), studio kicker, night edge glow ---
                 float nv = saturate(dot(nRim, v));
+                // An edge only where the surface's own normal grazes the view as well: the capsule share of nRim lies sideways
+                // on any part held off the body axis (a club, a cloak train), which made the whole part an "edge" for the rim,
+                // the studio kicker and the night glow (run 47520955732: Odo's club head pale mint-white from behind; he has
+                // no metal map, so it was never the reflection). Facing surfaces get nv >= kEdgeTrue, under every edge band.
+                nv = max(nv, saturate(dot(n0, v)) * kEdgeTrue);
                 col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
                 float rim = smoothstep(0.55 - edgeAA, 0.93 + edgeAA, 1.0 - nv) * rimSoft * (0.4 + 0.6 * saturate(nRim.y + 0.4)) * rimLit * ao;
