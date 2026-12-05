@@ -29,16 +29,14 @@ mkdir -p "$W/face"
 node project_paint.mjs render seraphine "$W/face" face=0,0,0,1.69,0.02,0.13 | tail -1
 node project_paint.mjs bake seraphine "$W/face" "face=$P/closeup/face_paint.png@3@Head,neck_01@40" --radius 16 --size 2048 | tail -1
 cp "$W/face/SB_Hero_seraphine_HD_albedo.jpg" "$H"
-# 2b (art reviews rounds 1-2). The back of her robe top, the hood back and the sleeves came out a cool brown-taupe
-#     (~84,59,40) against the warm ivory front, and a flat fill of the dark texels only left staircase seams where it met
-#     the shaded front. One pass instead: every texel of the upper back, the sides, the sleeves (bind T-pose) and the hood
-#     takes the front's ivory at its OWN relative lightness (shading carried across), gold trim kept (--keep-gold).
-"$PY" ../blenderforge/hair_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H"   -0.24,0.24,1.27,1.62,-0.3,-0.01 -0.62,-0.17,1.28,1.56,-0.3,0.3 0.17,0.62,1.28,1.56,-0.3,0.3 -0.24,-0.13,1.27,1.55,-0.3,0.3   0.13,0.24,1.27,1.55,-0.3,0.3 -0.2,0.2,1.62,1.95,-0.3,0.0 --bones any --keep-gold 1 --own-median 1 --dull 1.01 --vlo 0.0 --vhi 1.01   --colour 226,216,196 --lo 0.72 --hi 1.12 2>&1 | grep hair_tone
-#     The back of the sash came out wood-brown against its gold front: the sash band (y 1.16-1.27) behind her takes the gold.
-"$PY" ../blenderforge/hair_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H" -0.24,0.24,1.16,1.27,-0.3,-0.01   --bones any --own-median 1 --dull 1.01 --vlo 0.0 --vhi 1.01 --colour 196,150,64 --lo 0.75 --hi 1.15 2>&1 | grep hair_tone
-#     The hood lining round her face was a muddy brown smear: the lining faces picked in the front close-up, beside and
-#     below the face (clear of its outline), take the hood's cream at their own lightness (soft shading, no flat fill).
-node pick_paint.mjs seraphine "$H" "$H" --colour 232,222,202 --own-median --lo 0.72 --hi 1.08   "v=0,0,0,1.69,0.02,0.13@170,480,70@170,720,70@200,880,60@860,480,70@860,720,70@830,880,60"
+# 2b (art reviews rounds 1-3). TRELLIS painted the back, sides, sleeves and hood of her robe a cool brown-taupe
+#     (~84,59,40) against the warm ivory front; box-limited repaints left staircase seams where a box edge crossed the
+#     cloth. One pass over the whole robe instead, front and back: every cloth texel of the robe top, tunic, sleeves
+#     (bind T-pose) and hood takes the ivory with only its fine fold shading kept (--detail: the old dark/light split goes), gold trim and skin kept by colour, the face
+#     excluded, the mask edge feathered. The gown below is the procedural skirt (its own swatch) and is not touched.
+"$PY" ../blenderforge/hair_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H"   -0.26,0.26,0.70,1.16,-0.3,0.3 -0.26,0.26,1.27,1.98,-0.3,0.3 -0.64,-0.18,1.26,1.58,-0.3,0.3 0.18,0.64,1.26,1.58,-0.3,0.3   --not "-0.095,0.095,1.58,1.80,0.03,0.3" --skip-prefix sb_ --bones any --keep-gold 1 --detail 12 --feather 3   --dull 1.01 --vlo 0.0 --vhi 1.01 --colour 226,216,196 --lo 0.72 --hi 1.12 2>&1 | grep hair_tone
+#     The sash, gold at the front and brown at the back: the whole band, all round, one gold at its own lightness.
+"$PY" ../blenderforge/hair_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H" -0.26,0.26,1.16,1.27,-0.3,0.3   --bones any --detail 12 --feather 2 --dull 1.01 --vlo 0.0 --vhi 1.01 --colour 196,150,64 --lo 0.75 --hi 1.15 2>&1 | grep hair_tone
 # 3
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs seraphine --force 2>&1 | tail -1
