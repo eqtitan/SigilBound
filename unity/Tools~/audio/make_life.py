@@ -11,7 +11,7 @@ where the creature is on screen (Core/CritterAudio, Sound.Scene), quiet enough t
   life_frog (x3)        a frog's croak in the fens
   life_salamander (x2)  an ember salamander's soft hiss and crackle
   life_crow (x2)        crows far off: a scatter over the Thornwick Road forest and the Wraithmoor moor
-Levels: loudest 400 ms as played -24 to -31 LUFS (the beds sit at -24 integrated), true peak <= -6 dBTP, the 2-5 kHz band
+Levels: loudest 400 ms as played -22 to -28 LUFS (the beds sit at -24 integrated; under the battle music they need it), true peak <= -6 dBTP, the 2-5 kHz band
 under -9 dB of each file, audible on a phone (the calls live in 400 Hz - 2 kHz).
 """
 import os, sys, hashlib
@@ -25,8 +25,8 @@ from make_summon import SR, filt, expd, reverb, limit, place, z, embers   # noqa
 
 OUT = os.path.join(HERE, "..", "..", "Assets", "Resources", "Audio")
 CEIL = -6.5
-SETS = {"life_gull": (3, -25.0), "life_hawk": (2, -28.0), "life_crab": (3, -31.0), "life_frog": (3, -26.0),
-        "life_salamander": (2, -29.0), "life_crow": (2, -27.0)}
+SETS = {"life_gull": (3, -22.0), "life_hawk": (2, -25.0), "life_crab": (3, -28.0), "life_frog": (3, -23.0),
+        "life_salamander": (2, -26.0), "life_crow": (2, -24.0)}
 
 
 def tone(f_of_t, sec, harm=((1, 1.0), (2, 0.35), (3, 0.15)), jitter=0.0, seed=0):

@@ -50,12 +50,12 @@ static class LifeAudioTests
         {
             var r = rows[f]; double loud = V(r, "loud400");
             if (Math.Abs(loud - V(r, "target")) > 0.5) bad.Add($"{f} {loud:0.0} vs {V(r, "target"):0.0}");
-            if (loud > -23 || loud < -32) bad.Add($"{f} {loud:0.0} outside -32..-23");
+            if (loud > -20 || loud < -31) bad.Add($"{f} {loud:0.0} outside -31..-20");
             if (V(r, "tp_dbtp") > -6) bad.Add($"{f} {V(r, "tp_dbtp"):0.0} dBTP");
             if (V(r, "clang_db") > -9) bad.Add($"{f} clang {V(r, "clang_db"):0.0}");
             if (V(r, "phone_loud400") < loud - 3) bad.Add($"{f} {loud - V(r, "phone_loud400"):0.0} dB weaker on a phone");
         }
-        check(bad.Count == 0, "life audio: calls -32..-23 LUFS on target, <= -6 dBTP, no clang, audible on a phone" + (bad.Count > 0 ? " - " + string.Join("; ", bad) : ""));
+        check(bad.Count == 0, "life audio: calls -31..-20 LUFS on target, <= -6 dBTP, no clang, audible on a phone" + (bad.Count > 0 ? " - " + string.Join("; ", bad) : ""));
         check(SceneAudioRules.ScatterOf.TryGetValue("forest", out var fo) && fo.Cue == "life_crow" && SceneAudioRules.ScatterOf.TryGetValue("moor", out var mo) && mo.Cue == "life_crow",
             "life audio: crows call far off over the forest (Thornwick Road) and the moor (Wraithmoor Barrows)");
 
