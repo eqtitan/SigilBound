@@ -226,6 +226,16 @@ namespace Sigilbound.Client
         // Titan cinematic cameras (Core/TitanShots; owner review of build 715, 2026-12-04): a few high shots that keep the
         // whole Titan and the heroes in frame and the frame's top on the ground, in place of the low hand-placed eyes. hero:
         // the one hero an Over shot stands behind.
+        // The leap's eye: side-on for the ground scene, turned toward behind the team until the views that follow the Titan up the
+        // arc (its centre on the way up and at the peak) also pass the edge rule.
+        (Vector3 eye, Vector3 look, float fov) LeapShot(Vector3 T0, Vector3 team, float H, float apex)
+        {
+            var heroes = _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => V(kv.Value.transform.position)).ToList();
+            var aims = new List<V3>();
+            foreach (var k in new[] { 0.2f, 0.35f, 0.5f, 0.65f, 0.8f }) aims.Add(V(Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k) + H * 0.6f)));
+            var v = TitanShots.Solve(ShotKind.Side, V(T0), H, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), 1, new List<V3> { V(team) }, aims);
+            return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
+        }
         (Vector3 eye, Vector3 look, float fov) Shot(ShotKind kind, Vector3 titan, float height, int side = 1, CharacterView hero = null, params Vector3[] also)
         {
             var heroes = hero != null ? new List<V3> { V(hero.transform.position) }
@@ -438,7 +448,11 @@ namespace Sigilbound.Client
             // battle camera, which then looked out from between its legs.
             const float apex = 12f;
             Vector3 Arc(float k) => Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k));
-            var (eye, look0, fov) = Shot(ShotKind.Side, T0, H, 1, null, Arc(0.5f), team); var eye1 = eye; var look1 = look0; var fov1 = fov;
+            // v3 (build 174b6da7 review): a shot holding the whole arc made the Titan small and the heroes specks. The eye is now
+            // solved for the ground scene (its start, the landing in the team, the heroes) and stays put; the aim follows the Titan
+            // up and back down (Aim), so it never leaves the frame and the heroes read on the ground.
+            var (eye, look0, fov) = LeapShot(T0, team, H, apex); var eye1 = eye; var look1 = look0; var fov1 = fov;
+            Vector3 Aim(Vector3 p) => Vector3.Lerp(look0, p + Vector3.up * H * 0.6f, Mathf.Clamp01((p.y - T0.y) / (apex * (float)TitanShots.LeapFollowFrom)));
             arena.BreathTarget = 0;
             string leap = TClip(m, "leap", "Jump"), land = TClip(m, "land", "Jump_Land");
             bool own = leap == TS.ClipOf("leap", null);
@@ -456,7 +470,7 @@ namespace Sigilbound.Client
             {
                 float k = 0.5f * (1f - (1f - t / rise) * (1f - t / rise));   // eases into the peak
                 var p = Arc(k); v.transform.position = p;
-                arena.Override(eye, look0, fov, 1f);
+                arena.Override(eye, Aim(p), fov, 1f);
                 yield return null;
             }
             // Peak: normal speed again; the lens zooms back in as it falls onto the team.
@@ -469,7 +483,7 @@ namespace Sigilbound.Client
                 float f = t / fall, k = 0.5f + 0.5f * f * f;                  // gravity: faster and faster
                 var p = Arc(k); v.transform.position = p;
                 if (!landing && m.Has(land) && t >= fall - lead) { landing = true; if (own) m.PlayFrom(land, 0f, 1f); else m.Play(land, false, 0.05f, 1.2f, true); }
-                arena.Override(Vector3.Lerp(eye, eye1, Ease(f)), Vector3.Lerp(look0, look1, Ease(f)), Mathf.Lerp(fov, fov1, Ease(f)), 1f);
+                arena.Override(eye, Aim(p), fov, 1f);
                 yield return null;
             }
             v.transform.position = team;
@@ -523,10 +537,12 @@ namespace Sigilbound.Client
                 arena.Override(Vector3.Lerp(wA.eye, wB.eye, wk), Vector3.Lerp(wA.look, wB.look, wk), Mathf.Lerp(wA.fov, wB.fov, wk), Ease(t / 0.3f));
                 yield return null;
             }
-            // 2. The fists rise in slow motion. From behind the victim, high: the hero in front, the whole Titan over them (TitanShots; was a 72-degree lens
-            //    at shoulder height looking up, which showed the sky).
+            // 2. The fists rise in slow motion, side-on from the victim's outer flank (TitanShots Side). v2 shot it from behind the
+            //    victim, and the slam bends the Titan toward that camera: its back filled the screen (build 174b6da7). Side-on the
+            //    bend runs across the frame; the fit also holds the Titan bent toward its target (the leaning point).
             var teamC = Arena.ToUnity(BattleLayout.TeamCentre); int outward = Vector3.Dot(side, tp - teamC) >= 0 ? 1 : -1;
-            var (eye, look, ofov) = Shot(ShotKind.Over, v.transform.position, H, outward, target);
+            var lean = v.transform.position - dir * (float)(H * TitanShots.SlamLean);
+            var (eye, look, ofov) = Shot(ShotKind.Side, v.transform.position, H, outward, null, lean);
             var (eye3, look3, fov3) = Shot(ShotKind.Duel, v.transform.position, H, outward);
             string clip = TClip(m, "fists", "Ult_Overhead", "Sword_Attack", "Punch_Cross"); bool own = clip == TS.ClipOf("fists", null);
             float top = own ? (float)TS.Ev("fists", "top", 0.375) : 0.28f, contact = own ? (float)TS.Ev("fists", "impact", 0.56) : 0.55f;
