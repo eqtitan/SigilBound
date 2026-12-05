@@ -114,7 +114,7 @@ perrin,kit,P1,-,-,-,-,-,-,-,-,1.91,1.91,,look: openings or brims
 pike,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (portrait mismatch; route b),portrait: tricorn and shaggy hair; model has a blue cap
 poppy,i3d,P1,-,-,-,-,-,-,-,-,2.41,2.41,,look: openings or brims
 pyrrhus,kit,P1,-,-,-,-,-,-,-,-,0.60,0.60,,
-quill,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,,
+quill,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,,small dark dot on the upper back standing and a jagged dark mark there when kneeling (rover; real build 47516902350 back Idle_Loop-0 and Hit_Kneel-3; in the untrimmed model so it ships on main); holder to be set by the lead
 rhea,kit,P1,-,-,-,-,-,-,-,-,1.27,1.27,,
 rhosyn,kit,P1,-,-,-,-,-,-,-,-,6.43,6.43,must-fix-models (hair),missing surfaces (worst q_fl)
 ronan,kit,P1,-,-,-,-,-,-,-,-,1.44,1.44,,
