@@ -1650,3 +1650,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: BattleLineTests NumbersDense: 21:9 and 4:3, every line-up plus a dense 7-unit one, three numbers per unit, 40 random spreads, then a camera pull-back moves every bar and each covered number is reflowed; none may touch a bar and at most 1 in 10 may be dropped. A placer's fallback never returns a spot that breaks the rule it is placing for, and anything placed once in screen space is re-checked when what it avoids moves.
 - Related: L127, L001
 - Evidence: run 47433832882; Core/NumberLayout.cs Settle/Reflow; Client/Vfx.cs KeepOffBars; fix/stage12-open-bugs
+
+## L164 - A fixed-time run-in skated and a forward jog carried heroes home backwards, unseen until the close camera
+- Status: solved
+- Systems: animation, character-td
+- Symptom: stage 12 beat frames (run 47398702070, frames 128-134 and 210-226): Nyssa crossed the lane in about 8 frames on a jog cycle, slid home backwards while jogging forwards, then turned 150 degrees in one frame.
+- Cause: travel was a fixed 0.26 s ease-in-out lerp whatever the distance (15-23 m/s average, peaks near 2x) under a 1.4x jog whose feet push 8.4 m/s; "Run_Back" is aliased to Jog_Fwd_Loop and played forwards; Face/FaceHome set the rotation in one frame. The far, high old camera hid all three; no test compared body speed with the clip's stride.
+- Fix: art/motion-feel (owner approved 2026-12-04 from the run 47435103975 before/after GIFs; gown heroes on Walk_Formal_Loop still slide - follow-up: a glide clip): Core/Kit/Travel.cs - distance-based time on a steady-speed profile, run clip speed from its measured ground speed, backpedal = the run clip backwards, eased turns.
+- Prevention: AnimStandardTests compares body speed with each locomotion clip's measured ground speed (feet slide under 0.6 m/s); the beat tour logs "travel ... slide=". When the camera moves closer, re-audit motion that the old view hid.
+- Related: L118, L143, L157
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Travel.cs; scratchpad before sheets (nyssa_in.jpg, nyssa_back.jpg)
