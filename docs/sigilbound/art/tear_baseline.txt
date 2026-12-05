@@ -190,7 +190,7 @@ wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
 wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=608 loose=0 still=0 sunk=30 float=9 holes=620
-wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
+wynn area=76 loose=0 still=0 sunk=34 float=0 holes=1
 wystan area=23595 loose=0 still=0 sunk=99 float=0 holes=343
 ysabeau area=143 loose=0 still=0 sunk=17 float=0 holes=7494
 ysolde area=390 loose=0 still=0 sunk=16 float=1199 holes=425
