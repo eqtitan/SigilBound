@@ -414,6 +414,9 @@ namespace Sigilbound.Core
                 r.Common = 1;
                 if (IsBossStage(idx)) { r.Mystic = 1; r.Gold *= 3; }
                 if (IsBossStage(idx) && (idx + 1) % (StagesPerChapter * 3) == 0) r.Radiant = 1;
+                // Owner decision tomes-week1 (2026-12-05, option A): 1 Skill Tome on each Act I boss first clear, so skill upgrades
+                // open in week 1 (FTUE_AND_PACING.md section 12). First clears only: replays never pay it. 10 Tomes in all.
+                if (IsBossStage(idx) && idx < ClassicStages) r.Tome += Curve.ActIBossFirstClearTome;
             }
             return r;
         }
