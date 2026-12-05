@@ -2032,7 +2032,6 @@ namespace Sigilbound.Client
             Go(ScreenId.Modes); yield return Shot("modes-hunt");
             // The Events hub (live ops LO1): launch day (Hunt 1 and The Lamplighting), then day 42 (The Night of Lamps).
             OpenEvents(); yield return Shot("events");
-            if (G.SetEventPreviewDay(42)) { OpenEvents(); yield return Shot("events-day42"); G.SetEventPreviewDay(0); }
             ShotLog($"SBEVENT hub={string.Join(",", G.HubEvents().ConvertAll(x => x.Id))} day={G.EventDay}");
             hs.logins = Enumerable.Range(1, Hunts.LoginsNeeded).Select(i => $"2000-01-0{i}").ToList();
             hs.hero = true; hs.heroDay = 0; hs.points = 1250; hs.pointsDay = G.Today;
@@ -2043,6 +2042,8 @@ namespace Sigilbound.Client
             _huntScroll = new Vector2(0, 1330); yield return Shot("hunt-trail-objectives");
             hs.logins.Clear(); hs.hero = false; hs.heroDay = -1; hs.points = 0; hs.track.Clear(); hs.today.Clear(); hs.sigils = 0; hs.tomes = 0; hs.started = "";
             G.S.retention.hunts.Remove(hs);
+            // Day 42 (The Night of Lamps) last: jumping ahead settles the Hunt (first combined build: the Trail shots showed it closed).
+            if (G.SetEventPreviewDay(42)) { OpenEvents(); yield return Shot("events-day42"); G.SetEventPreviewDay(0); }
         }
 
         IEnumerator RetentionStates(string prefix)
