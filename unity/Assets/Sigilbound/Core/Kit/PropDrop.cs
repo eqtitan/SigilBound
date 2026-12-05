@@ -21,6 +21,27 @@ namespace Sigilbound.Core
 
         public static bool On(string heroId) => heroId != null && Heroes.Contains(heroId);
 
+        // Worn pieces on their own accessory bones (acc_*, rigid, parented to the spine): what each does (2026-12-05, Wynn first:
+        // lying on his back put his quiver half under the floor and his falcon under him and through his face).
+        //   Swing: in a death or defeat clip the piece swings about its bone's head out to the hero's side and lies flat, its far
+        //          end resting on the floor (PropDrop.Lay), instead of passing through the ground under him.
+        //   Fly:   a perched animal stays upright whatever the body does (the jog's lean laid the falcon level, beak forward); in a
+        //          death or defeat clip it rises up and away and shrinks to nothing over FlyTime, as if it took flight.
+        public enum AccMode { Swing, Fly }
+        public static readonly Dictionary<string, (string bone, AccMode mode)[]> Accessories = new Dictionary<string, (string, AccMode)[]>
+        {
+            ["wynn"] = new[] { ("acc_quiver", AccMode.Swing), ("acc_falcon", AccMode.Fly) },
+        };
+        public const double FlyTime = 0.7, FlyUp = 1.6, FlyOut = 0.6;
+        public static bool HasAccessories(string heroId) => heroId != null && Accessories.ContainsKey(heroId);
+
+        // The flight: how far up and out the perched animal is (metres, at hero scale 1) and its size (1 to 0) at progress k (0..1).
+        public static (double up, double outward, double size) Flight(double k)
+        {
+            k = Math.Max(0, Math.Min(1, k)); double e = k * k * (3 - 2 * k);
+            return (FlyUp * e, FlyOut * e, Math.Max(0, 1 - e * 1.15));
+        }
+
         public struct Prop { public V3 Axis; public double Reach, Back; public int Verts; }
 
         // The prop's main axis from its vertices' offsets from the hand joint (any frame: mesh space at bind). False when there is
