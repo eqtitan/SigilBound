@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Arena life sounds
+new: The arena creatures have voices: gulls and crabs on the harbour and the coast, frogs in the Black Fens, a far hawk over the crags, ember salamanders hissing in the groves.
+new: Crows call far off over Thornwick Road and the Wraithmoor Barrows.
+
 ## 2026-12-05 | Swings in time
 fix: A sword, axe or spear now whooshes with the swing itself, not when the hero starts running at the enemy.
 new: Ashmira's change into the Ember Queen has a sound of its own, bursting into flame with her.
@@ -33,6 +37,23 @@ new: Home follows your time of day: a day camp, dusk, and a warm firelit camp at
 new: Fire bowls, braziers, torches and the shoreline sound where they stand.
 change: Music fades smoothly between screens, steps back for ultimates, and the menu theme waits for the victory tune.
 fix: The Titan theme no longer ticks on every note, and the fire ambience no longer clicks every 24 seconds.
+
+## 2026-12-04 | New arena floors, the Titan's crater and a night camp at Home
+new: The Black Fens, Storm Coast, Saltreach Harbor, Stormcrown Heights and Ember Groves have detailed floors: moss and mud, wet shingle, a cobbled quay, crag stone with snow, and grey ash with glowing cracks.
+change: Arena floors now fade into the ground stone by stone, with no hard edge, and stay light enough at dusk and night to see dark heroes.
+change: Saltreach Harbor has new boarded crates and rope-bound pier posts.
+change: The Titan fights on a volcanic floor of cracked basalt with glowing lava seams, inside a closed crater.
+change: The Titan's fire breath leaves the ground burning instead of flat glowing discs under your heroes.
+change: Healing shows as a soft green light and rising sparkles around the hero. Heals, shields and buffs no longer draw rings on the ground.
+new: Home follows your time of day. At dusk and night your team gathers at a warm campfire with torches, under the moon.
+new: These arenas come alive: richer ground, new props, plants swaying in the wind, and gulls, crabs, frogs, butterflies and ember salamanders.
+new: The Titan's crater has basalt boulders and steam rising from the hot rock.
+
+## 2026-12-04 | Brighter battles and a new Sigil Forge
+change: Battles have a bright, warm key light, real shadows and a lighter floor, so heroes stand out.
+change: Dark heroes like Ulfgar, Morwenna and Vex keep a light edge and readable outfits at dusk and in dark lairs.
+change: The Sigil Forge and the Last Pyre have new stone floors, shaded crystals and carved ruins.
+new: Tap a fire bowl, brazier, torch or crystal to make it flare. Look for fire bowls at Home, in the Sigil Forge and in the Titan arena.
 
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.

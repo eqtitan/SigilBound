@@ -47,6 +47,8 @@ namespace Sigilbound.Core
             { "marsh", new Scatter("lairDrip", 0.16f, 0.9f, 1.1f) }, { "fen", new Scatter("lairDrip", 0.18f, 0.8f, 1.0f) },
             { "crystal", new Scatter("lairChime", 0.10f, 1.2f, 1.4f) }, { "glass", new Scatter("lairChime", 0.08f, 0.85f, 1.0f) },
             { "ruins", new Scatter("lairBell", 0.06f, 0.55f, 0.65f) }, { "harbor", new Scatter("lairBell", 0.05f, 1.3f, 1.5f) },
+            // crows far off over Thornwick Road's forest and the Wraithmoor barrows (Tools~/audio/make_life.py)
+            { "forest", new Scatter("life_crow", 0.5f, 0.92f, 1.05f) }, { "moor", new Scatter("life_crow", 0.55f, 0.85f, 0.98f) },
         };
 
         // Crossfades (equal-power, seconds): incoming / outgoing per transition.

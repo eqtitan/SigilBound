@@ -111,7 +111,7 @@ namespace Sigilbound.Client
         void RebuildArena()
         {
             if (Battle != null && Battle.InProgress) return;
-            Arena.Build(Mathf.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false);
+            Arena.Build(Mathf.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false, home: true);
         }
 
         // A group heading in Settings: gold serif title with a gold rule under it.

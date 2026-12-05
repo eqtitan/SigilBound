@@ -238,7 +238,7 @@ namespace Sigilbound.Client
                 ShotLog($"arena {GameData.Chapters[c]}");
                 yield return Shot($"arena-{c + 1}");
             }
-            Arena.Build(0, false);
+            Arena.Build(0, false, home: true);
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
             Go(ScreenId.Home);
 
@@ -284,6 +284,25 @@ namespace Sigilbound.Client
                 ShotLog($"story {GameData.Chapters[c]} stage {st + 1}: {StoryScenes.Of(c, st)?.Name}");
                 yield return Shot(label);
                 LogBudget(label);
+                Battle.End(ScreenId.Home);
+            }
+            // Arena life (Core/ArenaLife; owner, #118 "Build + Titan crater"): each floored biome from the battle camera, then a
+            // motion clip of the harbor (40 frames at a fixed 10 fps game clock, 960 px JPEGs in life-clip/) for sway and creatures.
+            foreach (var (c, label) in new[] { (10, "life-harbor"), (11, "life-fens"), (13, "life-ember"), (14, "life-coast"), (6, "life-crown"), (9, "life-forge") })
+            {
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+                G.S.settings.auto = false; G.S.settings.speed = 1;   // build 47486805770: at 3x the level-2 team fell in 7 s and the Defeat panel covered the shots
+                Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + 1));
+                if (Battle.Engine != null)
+                {
+                    foreach (var w in Battle.Engine.Waves) foreach (var u in w) u.Atk = 1;   // the foes still act, but nobody falls during the shots and the clip
+                    foreach (var u in Battle.Engine.Allies) { u.MaxHp *= 100; u.Hp = u.MaxHp; }   // the Forge's damage is not attack-based (build 47498048917)
+                }
+                yield return new WaitForSecondsRealtime(2.5f);
+                ShotLog($"SBLIFE {label} {GameData.Chapters[c]}: {ArenaLifeView.Summary}");
+                yield return Shot(label);
+                LogBudget(label);
+                if (label == "life-harbor") yield return LifeClip();
                 Battle.End(ScreenId.Home);
             }
             G.S.settings.auto = true;
@@ -1563,21 +1582,24 @@ namespace Sigilbound.Client
         // noon must stay night. Logged as "SBSKY <case> <sky> band .. light pitch/yaw .. disc el/yaw .. moon .." and
         // "SBSKY <case> edge glow <0..1>": the battle-view frames show the edge glow (owner: NY 12:00 and 17:30 must).
         // The rest of the tour runs under SkyClock's fixed moment (midsummer noon, New York): shots never change with the hour.
-        // The night lighting comparison (PLAN step 151, -sbShotsNight; NIGHT_LIGHTING.md): the same night scenes under each
-        // option (NightLights.Option: off = before, A painted, B hybrid, C every source a real light; shipped: C + subtle edge
-        // glow), now before vs final at High, Medium and Low. Every case uses a fixed 22:00 New York sky so ordinary stops are at night too.
+        // The lighting comparison (-sbShotsNight, workflow_dispatch only, the owner's S26+ 2000x923 at the phone UI scale).
+        // Step 151 compared the night-light options; since stages D/F (Core/BattleLight) it compares the battle light before
+        // and after in every light: day and dusk under a fixed New York sky, a dark (indoor-feeling) lair, the Sigil Forge and
+        // night, at High and Low, with the owner's darkest heroes (Ulfgar, Morwenna, Vex) beside Azura. "before" =
+        // BattleLight.Before (the old key, ambient, floor and shadows, no edge light or lift); the night lights stay the
+        // shipped version in both. Each shot logs SBLIGHT: every hero's mean screen luma inside its box (L104: measure the
+        // darkest heroes, not the average), so the sheet's verdict has numbers behind it.
         IEnumerator NightTour()
         {
-            var nyNight = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc);   // 22:00 EST
-            var cases = new (string name, int stage)[]
+            System.DateTime Ny(int h, int m) => new System.DateTime(2026, 11, 29, 0, 0, 0, System.DateTimeKind.Utc).AddHours(h + 5).AddMinutes(m);   // EST -> UTC
+            var cases = new (string name, int stage, int forge, System.DateTime utc)[]
             {
-                ("pyre", 9 * GameData.StagesPerChapter + 5),         // 10-6 The Last Pyre (the owner's S26+ "before")
-                ("lighthouse", 10 * GameData.StagesPerChapter + 5),  // the old lighthouse (night lair, turning beam)
-                ("torches", 9 * GameData.StagesPerChapter + 1),      // 10-2 the torch avenue
-                ("ny2200", 1),                                       // I-2 under the real sky at 22:00 (the common case)
+                ("day", 1, -1, Ny(12, 0)),                                         // I-2 under the noon sky
+                ("dusk", 1, -1, Ny(16, 20)),                                       // I-2 at sunset (golden/dusk band)
+                ("deep", 7 * GameData.StagesPerChapter + 2, -1, Ny(12, 0)),        // the Hollow Deep: a dark, indoor-feeling stop
+                ("forge", -1, 1, Ny(12, 0)),                                       // the Sigil Forge, floor 1
+                ("night", 9 * GameData.StagesPerChapter + 5, -1, Ny(22, 0)),       // 10-6 The Last Pyre by night
             };
-            // A fresh game with the owner's S26+ line-up (Ulfgar, Morwenna, Vex, Azura; build 299 at 10-6): without heroes
-            // Battle.Begin refuses and the shots show the home screen (first dispatch, run 46565506587).
             G = new Game(new SaveData());
             G.EnsureDaily();
             _tipAt = float.MaxValue;
@@ -1585,45 +1607,95 @@ namespace Sigilbound.Client
             G.StartWith(GameData.Starters[0]);
             G.S.team.Clear();
             foreach (var id in new[] { "ulfgar", "morwenna", "vex", "azura" }) { var h = G.AddHero(id); h.stars = 5; h.level = GameData.MaxLevelFor(5); G.S.team.Add(h.uid); }
+            // the Sigil Forge must be open with runs left (a fresh save refuses it: build 47433832882 shot Home instead)
+            G.S.cleared = GameData.TotalStages - 1;
+            var modes = G.EnsureModes(); modes.floorsForge = Trials.DungeonFloors; G.S.daily.runsForge = 99;
+            PlayerPrefs.SetInt("sb.act2Intro", 1);
             _lineupKey = "";
             Go(ScreenId.Intro);
             yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
             G.S.settings.auto = false; G.S.settings.speed = 1;
-            SkySun.FixedUtc = nyNight; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-tour";
-            // Final proof (owner 2026-12-01 picked C + subtle edge glow, no ring): before vs the shipped version at every tier.
-            var round = new[] { (0, false, 0f, "off"), (3, false, NightLights.EdgeSubtle, "final") };
-            var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, float edge, string tag)[]>
+            SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "light-tour";
+            foreach (var tier in new[] { "High", "Low" })
             {
-                ["High"] = round, ["Medium"] = round, ["Low"] = round,
-            };
-            foreach (var tier in new[] { "High", "Medium", "Low" })
-            {
-                PinTier(tier, "night lighting comparison");
+                PinTier(tier, "lighting comparison");
                 yield return new WaitForSecondsRealtime(1f);
                 foreach (var k in cases)
-                    foreach (var (opt, ring, edge, tag) in variants[tier])
+                    foreach (bool before in new[] { true, false })
                     {
-                        NightLights.Option = opt; NightLights.Ring = ring; NightLights.HeroFill = false; NightLights.EdgeGlow = edge;
+                        BattleLight.Before = before;
+                        SkySun.FixedUtc = k.utc;
                         CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
-                        bool boss = k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
-                        Battle.Begin(BattleSpec.ForStage(k.stage));
+                        bool boss = k.stage >= 0 && k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
+                        Battle.Begin(k.forge > 0 ? BattleSpec.ForDungeon(DungeonKey.Forge, k.forge) : BattleSpec.ForStage(k.stage));
                         yield return new WaitForSecondsRealtime(boss ? 4.2f : 3.2f);
-                        if (!Battle.InProgress) ShotLog($"SBNIGHT stage {k.stage} did not start a battle");
-                        string name = $"night-{k.name}-{tier.ToLowerInvariant()}-{tag}";
-                        ShotLog($"SBNIGHT {name} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}; night {Arena.Light?.Night}");
+                        if (!Battle.InProgress || Arena.LineViewFor == null) ShotLog($"SBLIGHT {k.name} did not start a battle");
+                        string name = $"light-{k.name}-{tier.ToLowerInvariant()}-{(before ? "before" : "after")}";
+                        var li = Arena.Light;
+                        ShotLog($"SBLIGHT {name} mood={li?.Mood} night={li?.Night} worldTint={li?.WorldTint:0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}");
                         yield return Shot(name);
+                        yield return HeroLuma(name);
                         LogBudget(name);
-                        // Frame cost, before vs final in the same build (software GL: compare the ratio, not the ms; L096-style).
                         var ft = new System.Collections.Generic.List<float>();
                         for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
-                        ft.Sort(); ShotLog($"SBNIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
-                        if (k.name == "lighthouse" && tier == "High") { yield return new WaitForSecondsRealtime(2.2f); yield return Shot(name + "-sweep"); }
+                        ft.Sort(); ShotLog($"SBLIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
                         Battle.End(ScreenId.Home);
                     }
             }
-            NightLights.Option = 3; NightLights.Ring = false; NightLights.HeroFill = false; NightLights.EdgeGlow = NightLights.EdgeShipped;   // the shipped defaults
+            BattleLight.Before = false;
+            // Tappable props (stages D/F): each scene's fire bowls at rest and mid-flare (as a tap), High, noon.
+            PinTier("High", "tap props"); SkySun.FixedUtc = Ny(12, 0);
+            foreach (var where in new[] { "home", "forge", "titan" })
+            {
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(where == "home" ? 2.5f : 0.4f);
+                if (where == "forge") Battle.Begin(BattleSpec.ForDungeon(DungeonKey.Forge, 1));
+                if (where == "titan") Battle.Begin(BattleSpec.TitanPractice());
+                if (where != "home") yield return new WaitForSecondsRealtime(where == "titan" ? 9f : 3.5f);   // the Titan's intro first
+                ShotLog($"SBTAP {where} bowls={TapProps.BowlCount} tappable={TapProps.PropCount}");
+                yield return Shot($"tap-{where}-rest");
+                int n = TapProps.FlareBowls();
+                yield return new WaitForSecondsRealtime(0.15f);   // near the flare's peak (TapPropRules.Pulse at 0.18)
+                yield return ShotNow($"tap-{where}-flare");
+                ShotLog($"SBTAP {where} flared={n} taps={TapProps.Taps}");
+                if (where != "home") Battle.End(ScreenId.Home);
+            }
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
+        }
+        // Each hero's (and enemy's) mean screen luma (Rec. 709, sRGB values 0-1) inside its renderers' screen box, logged as
+        // SBLIGHT <shot> luma <key>=<value> ... (allies first). The box holds some ground too, so compare before/after of the
+        // same hero in the same shot, not one hero against another.
+        IEnumerator HeroLuma(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            try
+            {
+                var cam = Arena.Cam; var px = tex.GetPixels32(); int W = tex.width, H = tex.height;
+                var parts = new System.Collections.Generic.List<string>();
+                foreach (var v in Battle.Views.OrderBy(v => v != null && v.Unit != null && v.Unit.Ally ? 0 : 1))
+                {
+                    if (v == null || v.Unit == null) continue;
+                    var rs = v.GetComponentsInChildren<SkinnedMeshRenderer>(false);
+                    if (rs.Length == 0) continue;
+                    var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                    float x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+                    for (int c = 0; c < 8; c++)
+                    {
+                        var p = cam.WorldToViewportPoint(new Vector3((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z));
+                        x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x); y0 = Mathf.Min(y0, p.y); y1 = Mathf.Max(y1, p.y);
+                    }
+                    // the middle 60% of the box: mostly body, little ground
+                    float cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) * 0.3f, hh = (y1 - y0) * 0.3f;
+                    int ix0 = Mathf.Clamp((int)((cx - hw) * W), 0, W - 1), ix1 = Mathf.Clamp((int)((cx + hw) * W), 0, W - 1);
+                    int iy0 = Mathf.Clamp((int)((cy - hh) * H), 0, H - 1), iy1 = Mathf.Clamp((int)((cy + hh) * H), 0, H - 1);
+                    double sum = 0; int n = 0;
+                    for (int y = iy0; y <= iy1; y += 2) for (int x = ix0; x <= ix1; x += 2) { var q = px[y * W + x]; sum += (0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b) / 255.0; n++; }
+                    parts.Add($"{(v.Unit.Ally ? "" : "foe-")}{v.Unit.Template?.Id ?? v.Unit.Key}={(n > 0 ? sum / n : 0):0.000}");
+                }
+                ShotLog($"SBLIGHT {name} luma {string.Join(" ", parts)}");
+            }
+            finally { Destroy(tex); }
         }
 
         // ---------- the battle layout tour (-sbShotsLayout, CI: the owner's S26+ 2000x923 at the phone UI scale) ----------
@@ -1695,13 +1767,14 @@ namespace Sigilbound.Client
                 Go(ScreenId.Intro);
                 yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
 
-                // Home at night (the edge glow on Ulfgar, Morwenna and Vex), then by day.
-                foreach (var (tag, utc) in new[] { ("home", new DateTime(2026, 11, 29, 3, 0, 0, DateTimeKind.Utc)), ("home-day", new DateTime(2026, 11, 29, 17, 0, 0, DateTimeKind.Utc)) })
+                // Home at night (the warm camp: fire, torches, moon rim; HomeCampRules), by day, and at dusk.
+                foreach (var (tag, utc) in new[] { ("home", new DateTime(2026, 11, 29, 3, 0, 0, DateTimeKind.Utc)), ("home-day", new DateTime(2026, 11, 29, 17, 0, 0, DateTimeKind.Utc)), ("home-dusk", new DateTime(2026, 11, 29, 21, 40, 0, DateTimeKind.Utc)) })
                 {
                     SkySun.FixedUtc = utc; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "layout-tour";
-                    CloseModal(); Go(ScreenId.Home); Arena.Build(0, false); _lineupKey = "";
+                    CloseModal(); Go(ScreenId.Home); Arena.Build(0, false, home: true); _lineupKey = "";
                     yield return new WaitForSecondsRealtime(8f);
                     LogTeam(tag);
+                    ShotLog($"SBCAMP {tag} {(HomeCamp.Summary.Length > 0 ? HomeCamp.Summary : "none")}");
                     yield return Shot(tag);
                 }
 #if !SB_STORE
@@ -1988,6 +2061,30 @@ namespace Sigilbound.Client
             string why = hy < 0.4f ? "head on the ground" : hy > 1.3f ? "head too high" : hx > 0.8f ? "head off the body"
                        : top > 2.3f ? "stretched up" : wide > 2.6f ? "stretched sideways or bind pose" : null;
             ShotLog($"SBBOUNDS {shot} head={hy:0.00}/{hx:0.00} top={top:0.00} wide={wide:0.00} " + (why == null ? "ok" : "BAD " + why));
+        }
+
+        // A motion clip: frames at a fixed game clock (Time.captureFramerate), downscaled to 960 px JPEGs, in their own folder
+        // (the tour's numbered shots stay as they are). tools: Tests~ / evidence scripts turn them into a GIF.
+        IEnumerator LifeClip()
+        {
+            var dir = Path.Combine(_shotDir, "life-clip"); Directory.CreateDirectory(dir);
+            int w = 960, h = Mathf.RoundToInt(960f * UnityEngine.Screen.height / Mathf.Max(1, UnityEngine.Screen.width));
+            var rt = RenderTexture.GetTemporary(w, h, 0); var small = new Texture2D(w, h, TextureFormat.RGB24, false);
+            Time.captureFramerate = 10;
+            try
+            {
+                for (int i = 0; i < 40; i++)
+                {
+                    yield return new WaitForEndOfFrame();
+                    var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                    Graphics.Blit(tex, rt); Destroy(tex);
+                    var prev = RenderTexture.active; RenderTexture.active = rt;
+                    small.ReadPixels(new Rect(0, 0, w, h), 0, 0); small.Apply(); RenderTexture.active = prev;
+                    File.WriteAllBytes(Path.Combine(dir, $"{i:00}.jpg"), small.EncodeToJPG(82));
+                }
+                ShotLog($"SBLIFECLIP 40 frames at 10 fps in {dir}");
+            }
+            finally { Time.captureFramerate = 0; RenderTexture.ReleaseTemporary(rt); Destroy(small); }
         }
 
         IEnumerator Shot(string name)

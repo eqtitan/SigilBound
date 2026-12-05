@@ -39,7 +39,7 @@ namespace Sigilbound.Client
 
         void InitScene(System.Func<bool, AudioSource> src)
         {
-            _scatter = src(false);
+            _scatter = src(false); _critter = src(false);
             for (int i = 0; i < R.PointVoices; i++) _pt.Add(new PointVoice { S = src(true) });
             _nextScatter = Time.unscaledTime + R.ScatterMinGap;
         }
@@ -54,6 +54,7 @@ namespace Sigilbound.Client
             _a.volume = mus * _aFade; _b.volume = mus * _bFade;
             _amb.volume = amb * _ambIn; _ambOld.volume = amb * _ambOut;
             Scatter(amb);
+            Critters(amb);
             Points(amb);
         }
 
@@ -89,6 +90,25 @@ namespace Sigilbound.Client
             _ambFade = null;
         }
         // A one-shot laid over the bed now and then (thunder over the storm, a drip in the fen, a far bell in the ruins).
+        // The arena's creatures call now and then from where they are (Core/CritterAudio, #118 arena life): each kind on its
+        // own timer, one creature of that kind at random, panned to its place on screen, on the ambience bus.
+        AudioSource _critter;
+        readonly Dictionary<CritterKind, float> _critterNext = new Dictionary<CritterKind, float>();
+        void Critters(float amb)
+        {
+            var list = ArenaLifeView.Callers;
+            if (amb <= 0 || list.Count == 0 || _critter == null) return;
+            float now = Time.unscaledTime;
+            var pick = list[Random.Range(0, list.Count)];
+            if (pick.T == null || !pick.T.gameObject.activeInHierarchy) return;   // a creature gone with its scene (L169)
+            var v = CritterAudio.Of(pick.Kind); if (v == null) return;
+            if (!_critterNext.TryGetValue(pick.Kind, out var next)) { _critterNext[pick.Kind] = now + Random.Range(1f, v.Value.GapMin); return; }
+            if (now < next) return;
+            _critterNext[pick.Kind] = now + Random.Range(v.Value.GapMin, v.Value.GapMax);
+            var set = Clips(v.Value.Cue); if (set.Length == 0) return;
+            _critter.pitch = Random.Range(0.94f, 1.06f); _critter.panStereo = PanOf(pick.T.position);
+            _critter.PlayOneShot(set[Random.Range(0, set.Length)], v.Value.Gain * amb);
+        }
         void Scatter(float amb)
         {
             if (_bed == null || amb <= 0 || Time.unscaledTime < _nextScatter) return;

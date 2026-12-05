@@ -281,14 +281,19 @@ namespace Sigilbound.Client
         // so the ground runs into the painted hills instead of ending on a hard line.
         // path: the road toward the landmark (x, z pairs, Core.SceneGen); world/lane: the stage's mood tint outside and inside the
         // ring (the lane keeps more of its value); lift: raises a very dark biome's worn ring; spots: leaf litter, ash or
-        // shingle blotches in the biome's colour (alpha = amount), seeded per stage.
+        // shingle blotches in the biome's colour (alpha = amount), seeded per stage. floor: the biome's battle floor
+        // (Core/FloorPaint, colours fa/fb/fc x lift), fading out before the arena patch edge.
+        // World space, so the 512 px arena patch (Scenery: GroundArena) and the 256 px field agree where they meet.
         public static Texture2D Ground(Color g1, Color g2, Color worn, Color rock, uint seed, bool flag, Color wet, float waterZ, Color horizon, int n = 256, float extent = 45f,
-                                       float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default)
+                                       float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, Sigilbound.Core.FloorKind floor = Sigilbound.Core.FloorKind.None, Color fa = default, Color fb = default, Color fc = default)
         {
             var t = Tex(n, n, "GroundPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[n * n];
             float sd = seed;
-            for (int y = 0; y < n; y++)
+            // Rows in parallel (build 47464036142: a floored arena's 512 px patch took 1.5-2.1 s of paint on CI, 5-6x a plain
+            // one). Every texel is pure maths on its own coordinates (no shared state), so the rows split across the cores.
+            System.Threading.Tasks.Parallel.For(0, n, y =>
+            {
                 for (int x = 0; x < n; x++)
                 {
                     // Unity's Plane maps u to -X and v to -Z; invert so world (wx, wz) lines up.
@@ -331,12 +336,20 @@ namespace Sigilbound.Client
                             c = L(c, L(rock * 0.6f, rock * tone, tile), Smooth(1.25f, 0.6f, e) * 0.85f);
                         }
                     }
+                    // the battle floor: near the ring, or over the whole field for a wide floor (the Titan's basalt)
+                    if (floor != Sigilbound.Core.FloorKind.None && (e < 2.2f || Sigilbound.Core.FloorPaint.Wide(floor)))
+                    {
+                        var f = Sigilbound.Core.FloorPaint.Texel(floor, wx, wz, new Sigilbound.Core.FloorRgb(c.r, c.g, c.b), new Sigilbound.Core.FloorRgb(fa.r * lift, fa.g * lift, fa.b * lift),
+                                                                 new Sigilbound.Core.FloorRgb(fb.r * lift, fb.g * lift, fb.b * lift), new Sigilbound.Core.FloorRgb(fc.r * lift, fc.g * lift, fc.b * lift));
+                        c = new Color(f.R, f.G, f.B, 1);
+                    }
                     if (waterZ > 0) c = L(c, wet, Smooth(waterZ - 3f, waterZ - 0.5f, wz));
                     c *= (0.94f + 0.12f * Fbm(wx * 3, wz * 3, 83, 2)) * tint;
                     float hn = (Fbm(wx * 0.3f, wz * 0.3f, 91, 2) - 0.5f) * 3f;
                     c = L(c, horizon, Mathf.Max(Smooth(21f, 27.5f, wz + hn), Smooth(23f, 29.5f, Mathf.Abs(wx) + hn)) * 0.75f);
                     px[y * n + x] = C32(c);
                 }
+            });
             t.SetPixels32(px); t.Apply(true, true);
             return t;
         }

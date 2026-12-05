@@ -9,7 +9,7 @@ using System.Collections.Generic;
 
 namespace Sigilbound.Core
 {
-    public enum Layer { Terrain, Scatter, Tuft, Mid, Frame, Skyline, Approach, SetPiece, Landmark, LandmarkPart, Boss, Lantern }
+    public enum Layer { Terrain, Scatter, Tuft, Mid, Frame, Skyline, Approach, SetPiece, Landmark, LandmarkPart, Boss, Lantern, Life }
     public enum Reject { None, Lane, Blocks, Foreground, Unseen, Overlap, Water, Ridge, Reveal, Budget, NoMesh }
 
     public sealed class Placement
@@ -60,6 +60,10 @@ namespace Sigilbound.Core
         public int Tris;
         public float Relief;
         public float Height(float x, float z) => SceneGen.TerrainHeight(this, x, z);
+        // Arena life (Core/ArenaLife): instanced plants with their triangle sum, and the small creatures.
+        public readonly List<PlantSpot> Plants = new List<PlantSpot>();
+        public int PlantTris;
+        public readonly List<CritterSpot> Critters = new List<CritterSpot>();
     }
 
     public static partial class SceneMeshes
@@ -250,9 +254,10 @@ namespace Sigilbound.Core
                 L.Look = SkyLook.Of(mood, L.SunPitch, L.DiscMoon, b.Storm); L.HasLook = true;
                 if (!designNight) { L.Sun = L.Look.Sun; L.Ambient = L.Look.Ambient; }
             }
-            // a floor for the lit lane: L* 16 (Y about 0.022) under this light
-            double lit = LaneAlbedo(b, L) * Light(L);
-            if (lit < 0.0225) L.LaneLift = (float)Math.Min(1.8, 0.0225 / Math.Max(1e-4, lit));
+            // a floor for the lit lane: L* 16 (Y about 0.022) under this light; at dusk and night L* 27 (FloorPaint.MinLitDark,
+            // owner decision 2026-12-04: "a minimum floor brightness at dusk and night"), so dark heroes never stand on black
+            double lit = LaneAlbedo(b, L) * Light(L), want = L.Night || mood == Mood.Dusk ? FloorPaint.MinLitDark : FloorPaint.MinLit;
+            if (lit < want) L.LaneLift = (float)Math.Min(FloorPaint.LiftMax, want / Math.Max(1e-4, lit));
             return L;
         }
 
@@ -351,6 +356,9 @@ namespace Sigilbound.Core
             // ---- toward the lair: fallen stone and dead wood thicken along the road ----
             int ap = (int)Math.Round((2 + 8 * prog) * Density[tier]);
             Sprinkle(L, rng, Biomes.Approach(b), ap, Layer.Approach, budget, (r) => NearPath(L, r));
+            // ---- arena life's frame props, before the scatter so the scatter cannot spend their triangles ----
+            var life = ArenaLife.Of(b);
+            if (life != null) LifeProps(L, rng, life, budget);
             // ---- scatter: thinning out toward the lane ----
             int n = (int)Math.Round(70 * Density[tier]);
             var table = Biomes.Scatter(b);
@@ -372,8 +380,36 @@ namespace Sigilbound.Core
                 p.Y = L.Height(p.X, p.Z);
                 if (L.Tris + Tris(p) <= budget) TryAdd(L, p);
             }
+            // ---- arena life (Core/ArenaLife): plants and creatures (the frame props went in before the scatter) ----
+            if (life != null) { ArenaLife.Plants(L, life); ArenaLife.Critters(L, life); }
             Finish(L);
             return L;
+        }
+
+        // Frame props in small vignettes round the lane (ArenaLife.Anchors), each piece checked like any placement.
+        static void LifeProps(SceneLayout L, Rng rng, LifeSpec life, int budget)
+        {
+            var pool = new List<string>();
+            foreach (var (m, c) in life.Props) if (SceneMeshes.Has(m)) for (int i = 0; i < c; i++) pool.Add(m);
+            for (int i = pool.Count - 1; i > 0; i--) { int j = (int)rng.Range(0, i + 0.999); (pool[i], pool[j]) = (pool[j], pool[i]); }
+            for (int ai = 0; ai < ArenaLife.Anchors.Length && pool.Count > 0; ai++)
+            {
+                var (deg, e0) = ArenaLife.Anchors[ai];
+                var (ax, az) = ArenaLife.At(deg + rng.Range(-6, 6), e0);
+                for (int k = 0; k < (ai < 5 ? 3 : 2) && pool.Count > 0; k++)
+                {
+                    var m = pool[pool.Count - 1]; pool.RemoveAt(pool.Count - 1);
+                    for (int tries = 0; tries < 20; tries++)
+                    {
+                        double x = ax + rng.Range(-1.3, 1.3), z = az + rng.Range(-0.9, 0.9);
+                        if (ArenaLife.Ell(x, z) < 1.22) continue;
+                        var p = new Placement { Mesh = m, X = (float)x, Z = (float)z, Scale = (float)rng.Range(0.95, 1.25), Yaw = (float)rng.Range(0, 360), Layer = Layer.Life };
+                        p.Y = L.Height(p.X, p.Z);
+                        if (L.Tris + Tris(p) > budget) { Count(L, Reject.Budget); return; }
+                        if (TryAdd(L, p)) break;
+                    }
+                }
+            }
         }
 
         static void Finish(SceneLayout L)
@@ -579,7 +615,7 @@ namespace Sigilbound.Core
             double ground = LaneAlbedo(b, li) * li.LaneLift * Light(li), hero = 0.3 * (li.Sun * 0.62 + li.Ambient * 0.55);
             return (LStar(ground), LStar(hero));
         }
-        static double LaneAlbedo(Biome b, SceneLight li) => Lum(b.Worn) * 0.46 * 0.9 * li.LaneTint;   // Scenery AG x the worn patch's 0.9
+        static double LaneAlbedo(Biome b, SceneLight li) => Lum(b.Floor != FloorKind.None ? b.FloorA : b.Worn) * 0.46 * 0.9 * li.LaneTint;   // Scenery AG x 0.9: the floor main tone, or the worn ring
         static double Light(SceneLight li) => li.Sun * Math.Sin(li.SunPitch * Math.PI / 180) + li.Ambient * 0.55;
         static double Lin(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
         static double Lum(string hex)

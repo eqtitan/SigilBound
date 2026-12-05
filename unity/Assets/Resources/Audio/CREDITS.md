@@ -109,6 +109,11 @@ The per-hero ultimate signatures (`sfx_ult_<hero>`: the Legendaries and Ashmira'
 or third-party material: project work. Ashmira's transformation (`sfx_transform_ashmira`, `make_hero_ults.py transforms`)
 is made the same way.
 
+## Arena life sounds (2026-12-05, `unity/Tools~/audio/make_life.py`)
+
+The `sfx_life_*` calls (gulls, a far hawk, crab clicks, frogs, an ember salamander's hiss, far crows) are synthesized from
+scratch in numpy/scipy with `make_summon.py`'s helpers. No samples or third-party material: project work.
+
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
 Every shipped sound falls under a row (the rules are in `public/game/models/CREDITS.md`, "Coverage"): Files are paths
@@ -150,6 +155,7 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_confirm*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_reward*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_summon_*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_life_*.ogg` | Arena life sounds (2026-12-05, `unity/Tools~/audio/make_life.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_reveal_*.ogg` | Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_ui_*.ogg` | UI sound family (2026-12-05, `unity/Tools~/audio/make_ui.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |

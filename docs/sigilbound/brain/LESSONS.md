@@ -1777,3 +1777,81 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L170, L171
 - Evidence: unity/Tools~/audio/make_hero_ults.py (_boom, _tide); sfx_ult.py boom(); hero-ult-measurements.csv
 
+## L176 - A "brighter battle" light that also raised the ambient flattened every shadow, and the key matched the old one at a day sun
+- Status: open
+- Systems: scenes, sky, arena, tests
+- Symptom: stages D/F asked for the owner's reference look (bright warm key, lighter floor, real shadows). The battle light already took the sun x1.5 and the ambient x1.7 + 0.06, so heroes and floor were brighter but the shadow side and the cast shadows washed out; Medium's 16 m shadow distance stopped short of the far enemies at #87's ~20 m camera. The first new key (x1.5, floor 1.45) came out exactly as bright as the old one at a typical day sun 1.15 (1.73 = 1.73): only the new BattleLightTests check caught it.
+- Cause: a shadow reads by the key/ambient ratio, not by brightness; raising both keeps the ratio. A minimum (KeyMin) only bites below it, so changing it changes nothing at an ordinary sun. The shadow distance is a quality-tier number set for the old, closer camera.
+- Fix: Core/BattleLight: warm key x1.65 (min 1.45, max 2.1) from 44 degrees, ambient x1.35 + 0.05 (contrast 2.78 -> 3.83), shadow strength 0.82, battle shadow distance = camera distance + 9 m on Medium and up, the floor's base colour x1.28 (the field and the forge patch). Dark heroes: a key-side edge light by mood and a lift of albedo under 0.25 luma inside both character shaders (L104: separation, not light). Branch aaa/battle-lighting.
+- Prevention: when asked for more contrast, test the ratio (key over ambient) and test at a typical value, not only at the limits; tie shadow distance to the camera's distance, not the tier alone; measure the darkest heroes' screen luma before and after (the lighting tour logs SBLIGHT luma per hero).
+- Related: L104, L060, L110
+- Evidence: unity/Tests~/BattleLightTests.cs; unity/Assets/Sigilbound/Core/BattleLight.cs; the lighting tour (-sbShotsNight, SBLIGHT lines)
+
+## L177 - The lighting tour's Forge case shot the Home screen twice and logged nothing, and the Titan's fire bowls had no floor to stand on
+- Status: open
+- Systems: scenes, tests, smoke tour
+- Symptom: build 47433832882 (PR #111). The four `light-forge-*` shots were the Home screen (oak trees, no heroes, identical before/after); no "did not start" line was logged. `SBTAP titan bowls=0`: the Titan arena got no fire bowls. The Home flare frame looked almost like the rest frame (the flame grew a little, a faint red patch of light, no sparks).
+- Cause: the tour starts from a fresh save, and `Battle.Begin` refuses a dungeon floor when dungeons are locked (`G.CanEnterFloor`) with only a toast; `Battle.InProgress` was still true from the previous case's controller state, so the check passed. The Titan camera looks up at the Titan, so every anchor's ray goes above the horizon (no floor on screen). The flare numbers (light 3.2, flame x2.6, 0.06-0.16 m sparks on a stopped system) were chosen offline and never seen.
+- Fix: the tour opens the Forge (cleared stages, Forge floors, runs) and also checks the battle camera is set (`Arena.LineViewFor`); on the Titan the bowls stand on column0 pillars along the anchor ray behind the heroes (TapPropRules.Pillar*); flare light 6 / 6.5 m, flame x4, bigger sparks and `Play()` before `Emit`. The Forge repaint and its bowls were still proven in this build by the layout tour's boss shot (layout/09-boss).
+- Prevention: a tour case that starts a mode must open that mode on its save and assert the battle really started (camera or screen, not a flag that can be stale); read the SBTAP/SBLIGHT counts (bowls=0, empty luma) before building a sheet; place props by what the scene's camera actually shows; judge an effect's strength from a real-build frame, not its numbers.
+- Related: L176, L004, L005
+- Evidence: docs/sigilbound/qa/evidence/battle-lighting-47433832882/README.md; unity/Assets/Sigilbound/Client/ShotsMode.cs (NightTour); unity/Assets/Sigilbound/Client/TapProps.cs
+## L178 - Painting the battle floors: a lighter floor broke the hero-contrast rule, a Core type name clashed, and Blender re-exports moved props nobody touched
+- Status: open
+- Systems: scenes, tests, scenery kit
+- Symptom: biome floors batch 1 (stacked on PR #111). The first lighter crag and shingle floors failed `scenes: the lane reads on every stage` (7-1 L*51 against a hero mid-tone of 59, 15-1 L*48/59). `Rgb` in the new Core/FloorPaint did not build: Core/SolarClock already has an `Rgb`. A fresh make_props.py export changed dead0, dead1 and oak2 (bounds and triangle counts) although only the crate and posts were edited.
+- Cause: the readability rule wants 12+ L* between the lit floor and a hero's mid-tone in either direction, so a floor made "lighter for dark heroes" can land in the mid-tone band and read worse for average heroes. Core is one namespace compiled together in Tests~ and Unity, so a short type name collides. Blender's skin modifier and decimation are not bit-stable between runs.
+- Fix: crag #a0a29e and shingle #9e9a90 (below the band by day; the dusk/night minimum, FloorPaint.MinLitDark, lifts them at night). The type is `FloorRgb`. Only post0, post1 and crate were swapped into props.bytes (merge_sbp.mjs, as the ruins work did), then mesh_bounds.py.
+- Prevention: pick floor values against SceneGen.LaneValues (both sides of the hero mid-tone), not by eye; grep Core for a type name before adding one; after a kit re-export, swap in only the meshes you edited and check the SceneMeshes diff touches only them. Floors are painted from Core (FloorPaint) so `-- floors DIR` previews the shipped code; a real build is still the verdict (L004).
+- Related: L176, L177, L004
+- Evidence: unity/Assets/Sigilbound/Core/FloorPaint.cs; unity/Tests~/FloorTests.cs; unity/Tools~/scenery/make_props.py (post, crate)
+## L179 - "Element ground discs" under the Titan's targets were the breath's lava pools; the owner names what he sees, not the code
+- Status: open
+- Systems: vfx, titan, tests
+- Symptom: build 715 review asked to "remove the old element ground discs that still show under the heroes in the Titan fight". There is no element disc in the code any more (CharacterView: "No coloured element disc"), and the Titan's own tour shots (101-107) showed none.
+- Cause: the discs were SkillFx.LavaPool's flat decals (glow, two lava layers and a cracked crust) that the Heartfire breath leaves every 0.32 s along its sweep, so they sat under each hero it crossed. The tours shoot the breath mid-stream, before pools pile up under the team.
+- Fix: LavaPool now leaves low flames, embers and smoke (Bubbles without its ring decal); the crust texture is no longer built. The heal effect lost its two ground decals the same way (soft glow particles, a faint column, sparkles spiralling up). FloorTests reads both bodies and fails on any GroundFx in them.
+- Prevention: map an owner's words to the frame first (zoom the screenshot, match the texture: the cracked crust gave it away), then to the code; grep the effect calls that run during the moment shown, not the names the owner used. A tour that proves an effect is gone must shoot the moment after it, not only during it.
+- Related: L177, L004
+- Evidence: owner screenshot 21f0cab8 (build 715); unity/Assets/Sigilbound/Client/SkillFx.cs (LavaPool, Heal); unity/Tests~/FloorTests.cs
+
+## L180 - The first real build of the floors, the crater and the camp: 6x paint time, a glowing ring, a fire under the nav bar and a stale log line
+- Status: open
+- Systems: scenes, perf, titan, vfx, tests
+- Symptom: build 47464036142 (#118): floored arenas painted in 1.5-2.1 s on CI against ~0.35 s for plain ones (the Titan 1.16 s vs 0.39 s); the Titan arena had a thin bright arc round the whole floor (the "horizon curve" the owner had asked to lose); the night camp's fire sat under the nav bar and the team read cool and neon, not firelit; a white rune ring still sat under every hero in the team-heal frame; the day Home shot logged "camp Night".
+- Cause: (1) the 512 px patch repaints the whole base ground (4x the 256 px field's texels) plus the floor, all on the main thread, and the offline "paint cost" check timed .NET on the laptop, not Unity's Mono on CI. (2) The crater wall's glowing foot strip is a perfect ring at r 17: with bloom it read as a drawn line. (3) Home landscape and portrait use a team camera fitted to the heroes (App.TeamCamera), not HomeLayout.MenuEye, so a fire 1.5 m in front of them fell below the frame; and NightLights.Build ran after the camp's fill and moon and overwrote both (cool fill, moon turned off-axis, full element edge glow). (4) The ring was Shield's flat rune (team heals often shield too), not the heal. (5) The camp's Summary was only reset inside HomeCamp.Build, which a day Home never calls.
+- Fix: SceneryPaint.Ground paints rows in Parallel.For (pure maths per texel); the foot strips are gone and FloorPaint.Basalt runs its seams hot in a ragged band under the walls (WallFoot, constants shared with Scenery.Caldera); the fire stands 1 m in front of the front row and the team camera fits it (HomeCamp.FireAt, also restored for a kept menu arena); the camp light is applied after NightLights (Arena.CampLight) with a subtler edge glow (0.6) and a stronger warm fill; Shield and Buff draw no flat ground discs; Arena resets the camp summary when no camp is built.
+- Prevention: time paint in the real build's SBPERF lines (compare a floored chapter with a plain one) before calling a cost fine; anything placed "on screen" must use the camera that screen really uses (check the cam= in SBLAYOUT); set shared shader globals after every builder that also sets them; when the owner says "no discs under healed units", check every effect that fires in the same moment; log state from the caller, not from inside a builder that may be skipped.
+- Related: L178, L179, L004, L104
+- Evidence: run 47464036142 player.log SBPERF arena lines, layout/shots.log SBLAYOUT/SBCAMP, 102-titan-1.png, layout/11-boss-heal.png, layout/01-home.png; docs/sigilbound/qa/evidence/biome-floors-47464036142/
+
+## L181 - Arena life mockup: detail that is right up close disappears at battle distance, and noise contours make scribbles, not cracks
+- Status: open
+- Systems: scenes, tests
+- Symptom: the first arena-life mockup (owner: "Needs more: more detail, more props, procedural plants and wildlife") barely differed from "now" from the battle camera: 260 plants spread over 30 m, props scattered one by one, creatures at real size. Hairline cracks drawn as |noise - 0.5| contours read as curly scribbles from above.
+- Cause: small things spread evenly vanish at the battle camera's distance; what reads is concentration (a dense fringe at the floor edge, props in vignettes). Contour lines of value noise always close into loops.
+- Fix: plants as clustered fringe clumps hugging the floor edge plus a thinning field; props in 2-3-piece vignettes at the back and sides; FloorPaint cracks as short jagged sticks with a branch per cell (Crackle via Sticks). The floor overlay for Blender gets its alpha from painting over black and over white (FloorPaint is linear in the ground).
+- Prevention: judge additions from the battle camera first, then close up; cluster rather than spread; never use noise iso-lines for cracks; keep a "now" column made by the same pipeline so the comparison is fair, and keep new look switches off in the game (FloorPaint.Detail) until the owner picks.
+- Related: L178, L180, L004
+- Evidence: docs/sigilbound/qa/evidence/arena-life-mockup/; unity/Tools~/scenery/mockup.py, arena_life.py; unity/Tests~ floortex
+
+## L182 - Arena life in the game: instancing variants are stripped unless a built material asks for them, and later layout steps starve earlier budgets
+- Status: solved
+- Systems: scenes, perf, build-pipeline, tests
+- Symptom: building the owner-approved arena life (#118): the plan to draw plants with Graphics.RenderMeshInstanced on runtime copies of the ramp material would have rendered nothing in a build (Unity strips INSTANCING_ON variants no material in the build uses); the first layout pass gave Stormcrown 4 no frame props at all (the scatter had spent the stage's triangle budget first); the floors' "single stones on soil" check failed once the ground detail littered the soil.
+- Cause: runtime-created materials never count for variant stripping (ProjectSettings are CI defaults: Strip Unused). SceneGen spends one triangle budget in order, so whatever runs last gets what is left. The border check defined soil as "exactly the ground colour".
+- Fix: Editor/UrpSetup creates SceneryInstanced(.Glow).mat in Resources with enableInstancing on; ArenaLifeView falls back to plain swaying renderers when SystemInfo.supportsInstancing is false. LifeProps run before the scatter. The border check judges the floor with FloorPaint.Detail off. Proven in build 47486805770: every floored arena logs instanced plants (104-150 clumps).
+- Prevention: any runtime-only shader feature (instancing, a keyword) needs a Resources material with it; place the pieces you promised the owner before the filler that competes for the same budget; a test that compares to the bare ground must say which layers it means.
+- Related: L181, L180, L178
+- Evidence: unity/Assets/Sigilbound/Client/ArenaLifeView.cs; unity/Assets/Sigilbound/Editor/UrpSetup.cs; unity/Tests~/ArenaLifeTests.cs
+
+## L183 - A shot tour that stages real fights with a weak team photographs the Defeat panel
+- Status: solved
+- Systems: tests, scenes, build-pipeline
+- Symptom: build 47486805770 (#118 arena life) passed and logged plants and creatures in all six arenas, but four of the six arena-life shots and all 40 frames of the motion clip showed the Defeat panel over the arena.
+- Cause: the tour left the speed at 3x from the earlier battle-result fight, and its level-2 team fought stage 2 of chapters 7-15 (foes level 37-60), so it fell in 4-7 s, before the 2.5 s wait and the clip were over. The log lines only proved the scenery was built, not that it was visible.
+- Fix: the arena-life fights reset the speed to 1x and set every foe's attack to 1, so the foes still act but nobody falls during the shots and the clip.
+- Also: the next build (47498048917) still lost the Forge fight (its damage is not attack-based; the tour now gives the team 100x health) and showed the birds as pure-black shapes in the fog: the wing mesh was two-sided on shared vertices, so RecalculateNormals averaged the faces to zero. A two-sided procedural mesh needs its own vertices per side.
+- Prevention: a tour fight staged for scenery must control its outcome (speed, foe attack and the team's health) and not inherit settings from the step before; look at every shot before calling a build proven, since log counts can pass while the frame shows a modal.
+- Related: L004, L182
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (arena life loop)
