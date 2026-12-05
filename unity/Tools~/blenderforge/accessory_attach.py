@@ -54,6 +54,8 @@ def args():
     ap.add_argument("hero_glb"); ap.add_argument("out"); ap.add_argument("hero_id"); ap.add_argument("items", nargs="+")
     ap.add_argument("--size", action="append", default=[]); ap.add_argument("--grip", action="append", default=[])
     ap.add_argument("--hem", type=float, default=0.0, help="cape hem: 0 = knee, 1 = ankle")
+    ap.add_argument("--planar", action="append", default=[], help="ITEM=IMAGE: map a chain cape's sheet straight onto its painted image (no TRELLIS atlas, holes filled)")
+    ap.add_argument("--planar-flip", action="append", default=[], help="ITEM: mirror the --planar image left-right")
     ap.add_argument("--flare", type=float, default=0.0, help="cape hem width added, as a fraction of the shoulder width")
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
@@ -63,6 +65,7 @@ def args():
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris)
+    a.planar = dict(x.split("=", 1) for x in a.planar); a.planar_flip = set(a.planar_flip)
     return a
 
 
@@ -166,7 +169,7 @@ def oval_links(n, pitch, top, rmaj, rmin, stretch=1.7, seg=12, sid=6, axis=Vecto
     return out
 
 
-def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3):
+def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, planar=False):
     """Image-to-3D models a cape as worn by an invented mannequin (pilot 2026-11-28: a whole torso and legs inside, and
     bits of it survive any face-culling rule). So the cape is rebuilt as a sheet: its outer side is the one that looks
     like a smooth surface from outside (lowest spread of first-hit depth); an nx x nz grid of rays from that side
@@ -204,6 +207,43 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3):
                     grid[(i, j)] = (h[0].copy(), (uv.x, uv.y)); break
                 org = h[0] + dr * 1e-3
     bm.free()
+    if planar: cliff = max(cliff, 0.25)   # a fold's depth step does not cut the sheet: holes there show as see-through spots
+    if planar:
+        # holes in the generated cloth (gaps the rays fell through: the "see-through corners") are filled from the
+        # neighbours, so the sheet is whole inside its outline; UVs are the grid's own (i/nx, j/nz), mapped onto the
+        # painted cape image later (--planar), so no texture seams cross the sheet
+        nfill = 0
+        # a gap with sheet on both sides along a row or a column (searching up to 8 cells) is inside the outline
+        def between(i, j):
+            for di, dj in ((1, 0), (0, 1)):
+                a_ = next((grid[(i - di * s_, j - dj * s_)] for s_ in range(1, 9) if (i - di * s_, j - dj * s_) in grid), None)
+                b_ = next((grid[(i + di * s_, j + dj * s_)] for s_ in range(1, 9) if (i + di * s_, j + dj * s_) in grid), None)
+                if a_ and b_: return [a_, b_]
+            return None
+        for _ in range(20):
+            add = {}
+            for i in range(nx + 1):
+                for j in range(nz + 1):
+                    if (i, j) in grid: continue
+                    ns = [grid[k] for k in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if k in grid]
+                    if len(ns) < 3: ns = between(i, j) or ns
+                    if len(ns) >= 2 and (len(ns) >= 3 or between(i, j)):
+                        x = lo.x + (hi.x - lo.x) * i / nx; z = lo.z + (hi.z - lo.z) * j / nz
+                        add[(i, j)] = (Vector((x, sum(n[0].y for n in ns) / len(ns), z)), (0.0, 0.0))
+            if not add: break
+            grid.update(add); nfill += len(add)
+        # rows: everything between a row's outermost cloth cells is cloth (closes holes and notches near the side
+        # edges, where the generated hem was ragged)
+        for j in range(nz + 1):
+            row = [i for i in range(nx + 1) if (i, j) in grid]
+            if len(row) < 2: continue
+            for i in range(row[0] + 1, row[-1]):
+                if (i, j) in grid: continue
+                l_ = max(k for k in row if k < i); r_ = min(k for k in row if k > i); t_ = (i - l_) / (r_ - l_)
+                y = grid[(l_, j)][0].y * (1 - t_) + grid[(r_, j)][0].y * t_
+                grid[(i, j)] = (Vector((lo.x + (hi.x - lo.x) * i / nx, y, lo.z + (hi.z - lo.z) * j / nz)), (0.0, 0.0)); nfill += 1
+        for (i, j), (co, uv) in list(grid.items()): grid[(i, j)] = (co, (i / nx, j / nz))
+        print(f"[acc] cloth: planar UVs, {nfill} grid points filled inside the outline (gaps and row notches)")
     # soften the relief (depth only, UVs stay): steep walls between grid rows show their inside from the battle camera's
     # angle as dark specks and jagged spikes along the edges (pilot review 2026-11-29)
     for _ in range(relax):
@@ -223,7 +263,7 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3):
             vs = [vid[k] for k in ks] if side < 0 else [vid[k] for k in reversed(ks)]
             f = nb.faces.new(vs); nquads += 1
             uvs = [grid[k][1] for k in ks]
-            if max(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p in uvs for q in uvs) > 0.03:
+            if not planar and max(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p in uvs for q in uvs) > 0.03:
                 # the corners hit different texture islands: interpolating between them paints the atlas gap (dark
                 # padding, other islands) across the quad, the dark zigzags at the cape's edges. One corner's texel
                 # (the one nearest the others) for the whole quad instead
@@ -312,7 +352,13 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
             f = bm.faces.new(q)
             for li, (uu, vv) in zip(f.loops, ((s / SIDES, i / RINGS), ((s + 1) / SIDES, i / RINGS), ((s + 1) / SIDES, (i + 1) / RINGS), (s / SIDES, (i + 1) / RINGS))):
                 li[uvl].uv = uv(uu, vv)
-    bm.faces.new(ring_v[0][::-1])   # cap at the root (hidden in the body)
+    # cap at the root, both sides and in the tail's own colour: seen from the front between the thighs the root sits
+    # outside the body, and a one-sided cap without UVs showed as a grey "plug" (the background through the culled face)
+    f = bm.faces.new(ring_v[0][::-1])
+    for li in f.loops: li[uvl].uv = uv(0.5, 0.02)
+    cap2 = [bm.verts.new(v.co.copy()) for v in ring_v[0]]; f = bm.faces.new(cap2)
+    for li in f.loops: li[uvl].uv = uv(0.5, 0.02)
+    ring_v.append(cap2); tpar.append(0.0)
     # spade: a flat diamond along the tip direction, plane facing sideways, both faces (the shader culls back faces)
     tip, td = pts[-1], (pts[-1] - pts[-3]).normalized(); side = td.cross(Vector((0, 0, 1))).normalized()
     if side.length < 0.5: side = Vector((1, 0, 0))
@@ -338,7 +384,8 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     groups = {}
     flat = [v for ring in ring_v for v in ring]
     for vi, v in enumerate(o.data.vertices):
-        s = tpar[vi // SIDES] if vi < (RINGS + 1) * SIDES else 1.0
+        nr = (RINGS + 1) * SIDES   # tube rings, then the second root cap (SIDES verts, root weights), then the spade
+        s = tpar[vi // SIDES] if vi < nr else (0.0 if vi < nr + SIDES else 1.0)
         g = min(max(s * N - 0.5, 0), N - 1); j0 = min(int(g), N - 2); f = g - j0
         w = {names[j0]: 1 - f, names[j0 + 1]: f}
         pel = max(0.0, 1 - s * L / 0.05)
@@ -399,13 +446,30 @@ def main():
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
             o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
-            if chain: cloth_shell(o)   # strip the invented wearer first: the inner side is flagged for the texture step
+            if chain: cloth_shell(o, planar=key in a.planar)   # strip the invented wearer first: the inner side is flagged for the texture step
         # texture into the slot (right third; slot_rect), UVs remapped
         sx0, sy0, sw = slot_rect(slot)
         if img is not None:
             tmp = os.path.join(a.out, f"_tex_{slot}.png"); os.makedirs(a.out, exist_ok=True)
             img.filepath_raw = tmp; img.file_format = "PNG"; img.save()
             atlas.paste(Image.open(tmp).convert("RGB").resize((sw, sw), Image.LANCZOS), (sx0, sy0)); tmp_img = tmp
+            if key in a.planar:
+                # the painted cape image itself (cropped to its alpha outline, mirrored with --planar-flip) fills the slot;
+                # the sheet's grid UVs map onto it, so the cape shows the painting, not a 512 px TRELLIS atlas
+                pim = Image.open(a.planar[key]).convert("RGBA"); bb = pim.getchannel("A").point(lambda q: 255 if q > 128 else 0).getbbox()
+                pim = pim.crop(bb)
+                # transparent pixels (outside the painted outline) take the nearest cape colour, so a sheet edge that
+                # reaches past the painting shows cloth, not the cut-out's background
+                import numpy as _np
+                from scipy import ndimage as _nd
+                arr = _np.asarray(pim).copy(); hole = arr[..., 3] < 128
+                if hole.any():
+                    idx = _nd.distance_transform_edt(hole, return_distances=False, return_indices=True)
+                    arr[..., :3] = arr[..., :3][idx[0], idx[1]]
+                pim = Image.fromarray(arr[..., :3])
+                if key in a.planar_flip: pim = pim.transpose(Image.FLIP_LEFT_RIGHT)
+                atlas.paste(pim.resize((sw, sw), Image.LANCZOS), (sx0, sy0))
+                pim.resize((sw, sw), Image.LANCZOS).save(tmp)
         if gimg is not None:
             tmp = os.path.join(a.out, f"_glow_{slot}.png")
             gimg.filepath_raw = tmp; gimg.file_format = "PNG"; gimg.save()
