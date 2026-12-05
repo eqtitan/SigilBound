@@ -81,14 +81,14 @@ const FIXES = {
   nocturne: [{ dropFringe: { rel: true } }],
   kaito: [{ dropFringe: { rel: true } }],
   // short-hair batch: strand-card teeth (heroes without a helm or crown, where the band holds only hair and skin)
-  lumen: [{ dropFringe: { rel: true } }],
-  emeric: [{ dropFringe: { rel: true } }],
-  abel: [{ dropFringe: { rel: true } }],
-  ivo: [{ dropFringe: { rel: true } }],
-  faelan: [{ dropFringe: { rel: true } }],
-  wick: [{ dropFringe: { rel: true } }],
-  ansel: [{ dropFringe: { rel: true } }],
-  bastian: [{ dropFringe: { rel: true } }],
+  lumen: [{ dropFringe: { rel: true, frontToo: true } }],
+  emeric: [{ dropFringe: { rel: true, frontToo: true } }],
+  abel: [{ dropFringe: { rel: true, frontToo: true } }],
+  ivo: [{ dropFringe: { rel: true, frontToo: true } }],
+  faelan: [{ dropFringe: { rel: true, frontToo: true } }],
+  wick: [{ dropFringe: { rel: true, frontToo: true } }],
+  ansel: [{ dropFringe: { rel: true, frontToo: true } }],
+  bastian: [{ dropFringe: { rel: true, frontToo: true } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -123,7 +123,7 @@ for (const op of FIXES[hero]) {
   if (op.dropFringe?.rel || op.hairDown?.rel) {
     // offsets from Morwenna's absolute values (scalp top 1.766, z -0.113 .. 0.112)
     const f = scalpFrame();
-    if (op.dropFringe?.rel) Object.assign(op.dropFringe, { bone: "Head", y: [f.top - 0.166, f.top + 0.034], zMax: f.zmin + 0.153, open: 2, shellAbove: f.top - 0.016 });
+    if (op.dropFringe?.rel) Object.assign(op.dropFringe, { bone: "Head", y: [f.top - 0.166, f.top + 0.034], zMax: op.dropFringe.frontToo ? 0.3 : f.zmin + 0.153, open: 2, shellAbove: f.top - 0.016 });   // frontToo: the pale teeth under a fringe too (Abel, Lumen temples)
     if (op.hairDown?.rel) Object.assign(op.hairDown, { shellAbove: f.top + (op.hairDown.shellAboveOffset ?? 0.034), crownMinY: f.top - 0.006, ...(op.hairDown.rings ? { ringMinY: f.top - 0.13, ringDyFront: 0 } : {}), top: f.top, ...(op.hairDown.ride === "hat" ? { rideMinY: f.top - 0.10 } : {}), zBack: f.zmin + 0.003, zFront: f.zmax - 0.012 });
     console.log(`${hero}: scalp top ${f.top.toFixed(3)} m, z ${f.zmin.toFixed(3)} .. ${f.zmax.toFixed(3)}`);
   }
