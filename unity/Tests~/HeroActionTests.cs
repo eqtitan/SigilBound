@@ -90,6 +90,9 @@ static class HeroActionTests
         check(cv.Contains("AnimStyle.Hd(Unit.Template.Id, Unit.Form)") && cv.Contains("?.Transform") && cv.Contains("HeroUlts.SupportUlts.Contains(own)")
               && cv.Contains("public void FlourishTick()") && app.Contains("v.FlourishTick();"),
             "action sets: the client swaps form sets, plays the transformation, plays own support ultimates and hero-page flourishes");
+        check(HeroActions.FormOf("ashmira", "Sig_Ashmira_SeedBlade") == 2 && HeroActions.FormOf("ashmira", "Sig_Ashmira_Pyre") == 2 && HeroActions.FormOf("ashmira", "Sig_Ashmira_Ignite") == 2
+              && HeroActions.FormOf("ashmira", "Sig_Ashmira_SeedToss") == 1 && HeroActions.FormOf("zephyrine", "Sig_Zephyrine_WindEdge") == 1,
+            "action sets: a clip knows which form's props it is seen with (form 2 set, form 2 ultimate, transformation)");
         // the move gate (SBMOVE) checks a hero's own clips on that hero only, every shared clip on every library body
         string shots = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
         check(shots.Contains("clip.StartsWith(\"Sig_\", System.StringComparison.Ordinal) && !own.Contains(clip)) continue;"),

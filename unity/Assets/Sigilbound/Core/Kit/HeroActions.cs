@@ -73,6 +73,17 @@ namespace Sigilbound.Core
                 .Concat(GameData.Heroes.Where(h => h.FormUlt != null && h.FormUlt.StartsWith("Sig_")).Select(h => h.FormUlt))
                 .Distinct();
 
+        // Which form's props a clip is seen with (the clip tour and review renders): 2 for a two-form hero's form 2 clips, its
+        // form 2 ultimate and its transformation, else 1.
+        public static int FormOf(string heroId, string clip)
+        {
+            var s = For(heroId); if (s == null || clip == null) return 1;
+            if (s.Form2 != null && s.Form2.Clips().Contains(clip)) return 2;
+            if (clip == s.Transform) return 2;
+            var h = GameData.Heroes.FirstOrDefault(x => x.Id == heroId);
+            return h != null && h.FormUlt == clip ? 2 : 1;
+        }
+
         // Lays a hero's own set over the shared style (form 2 falls back to form 1's fields).
         public static void Apply(AnimStyle st, string heroId, int form)
         {

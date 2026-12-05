@@ -1338,6 +1338,9 @@ namespace Sigilbound.Client
                         for (int k = 0; k < PilotFrames.Length; k++)
                         {
                             Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
+                            // a two-form hero's form 2 clips are shot with the form 2 props (run 47515188998 showed Ashmira's
+                            // pomegranate in her Ember Queen clips, so her blade was never on screen)
+                            if (def.HasForms) HeroForms.Show(m.Root.transform, HeroActions.FormOf(id, clip));
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
                             m.Pose(clip, PilotFrames[k]);

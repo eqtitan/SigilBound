@@ -463,9 +463,9 @@ reset(); narrow(0.08); lean(6); arm_to("r", V(-0.3, -0.3, -0.9), V(-0.1, -0.7, -
 reset(); narrow(0.0, toes=0.08); lean(-10); nod(-24); arm_to("r", V(-0.15, -0.1, 1), V(0.0, -0.05, 1)); point_weapon("r", V(-0.1, 0.0, 1)); arm_to("l", V(0.6, 0.0, -0.4), V(0.4, -0.2, -0.6))
 finish_pose(); key(15)
 reset(); narrow(0.0, sway=0.05); feet(l=(0.0, -0.02), r=(-0.08, 0.05)); tilt(-6); lean(-3); nod(-4, yaw=-10, roll=8)
-arm_to("r", V(-0.65, -0.3, 0.3), V(-0.1, -0.35, 0.95)); point_weapon("r", V(-0.5, 0.05, 0.85)); hip_hand("l"); finish_pose(); key(26)
+arm_to("r", V(-0.9, -0.25, 0.3), V(-0.5, -0.3, 0.85)); point_weapon("r", V(-0.5, 0.05, 0.85)); hip_hand("l"); finish_pose(); key(26)   # hand well out: clear of her horn from the battle camera
 reset(); narrow(0.0, sway=0.055); feet(l=(0.0, -0.02), r=(-0.08, 0.05)); tilt(-7); lean(-3); nod(-3, yaw=-12, roll=9)
-arm_to("r", V(-0.65, -0.3, 0.28), V(-0.1, -0.35, 0.93)); point_weapon("r", V(-0.5, 0.05, 0.85)); hip_hand("l"); finish_pose(); key(40)
+arm_to("r", V(-0.9, -0.25, 0.28), V(-0.5, -0.3, 0.83)); point_weapon("r", V(-0.5, 0.05, 0.85)); hip_hand("l"); finish_pose(); key(40)
 finish()
 
 # ---- Flourish (form 1, hero page): weight onto one hip, the pomegranate lifted to her face and rolled in her fingers,
@@ -825,7 +825,9 @@ finish()
 # Heavy and fierce: big wind-ups, the flail's ball leads every swing (flail() aims the chain), slams that shake the ground.
 def ils_idle(breath=0.0):
     reset(); legs(0.3, 0.28, 0.08 + breath, 0.0, wide=0.12); twist(-8); lean(5)
-    arm_to("r", V(-0.45, 0.2, -0.85), V(0.2, -0.3, 0.95)); flail(V(0.1, 0.85, 0.35))     # flail over the shoulder, ball behind
+    # the flail hangs from her hand at her side, ball down: its chain does not drape in the game (real build 47515188998:
+    # aimed up over the shoulder, the ball floated on a rising chain), so a rest pose lets gravity agree with the model
+    arm_to("r", V(-0.4, -0.05, -1), V(-0.3, -0.7, -0.6)); flail(V(-0.05, -0.05, -1))
     arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-3)
     finish_pose(open_l=False); grip("l", 0.6)
 
@@ -844,13 +846,13 @@ arm_to("r", V(-0.1, -0.6, -0.8), V(0.0, -0.4, -0.9)); flail(V(0.0, -0.4, -1)); a
 finish_pose(weapon_l=True); key(15)
 key(19)
 reset(); legs(0.45, 0.4, 0.14, 0.12, wide=0.12); twist(-6); lean(10)
-arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); flail(V(0.2, 0.2, 1)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
+arm_to("r", V(-0.5, -0.2, -0.8), V(-0.35, -0.8, -0.2)); flail(V(0.0, -0.4, -0.9)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(25)
 ils_idle(); key(32)
 finish()
 
 # ---- Backswing (strike, chain hit 2): the flail whirled out to her right at waist height and swung flat across the
-# foe at full reach (contact measured), the ball carrying on past her left side, then heaved back over her shoulder.
+# foe at full reach (contact measured), the ball carrying on past her left side, then let down to her side.
 new_action("Sig_Ilsabet_Backswing")
 ils_idle(); key(0)
 reset(); legs(0.3, 0.34, 0.16, -0.04, wide=0.13); twist(-40); lean(8)
@@ -863,7 +865,7 @@ reset(); legs(0.72, 0.58, 0.22, 0.36, wide=0.13); twist(38); lean(12)
 arm_to("r", V(0.45, -0.8, -0.3), V(0.75, -0.55, -0.3)); flail(V(0.9, 0.3, -0.1)); arm_to("l", V(0.5, 0.35, -0.8), V(0.3, 0.25, -0.95))
 finish_pose(open_l=False); grip("l", 0.6); key(14)
 reset(); legs(0.45, 0.4, 0.14, 0.12, wide=0.12); twist(-4); lean(8)
-arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); flail(V(0.1, 0.85, 0.35)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
+arm_to("r", V(-0.5, -0.2, -0.8), V(-0.35, -0.8, -0.2)); flail(V(0.0, -0.4, -0.9)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(22)
 ils_idle(); key(32)
 finish()
@@ -886,7 +888,7 @@ reset(); legs(0.6, 0.55, 0.3, 0.12, wide=0.15); lean(34); nod(4)
 arm_to("r", V(-0.1, -0.85, -0.55), V(0.0, -0.5, -0.85)); flail(V(0, -0.4, -1)); arm_to("l", V(0.1, -0.85, -0.55), V(0.0, -0.5, -0.85))
 finish_pose(weapon_l=True); key(22)                                                                      # wave 2
 key(27)
-reset(); legs(0.4, 0.38, 0.14, 0.05, wide=0.13); lean(10); arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); flail(V(0.2, 0.2, 1))
+reset(); legs(0.4, 0.38, 0.14, 0.05, wide=0.13); lean(10); arm_to("r", V(-0.5, -0.2, -0.8), V(-0.35, -0.8, -0.2)); flail(V(0.0, -0.4, -0.9))
 arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8)); finish_pose(open_l=False); grip("l", 0.6); key(34)
 ils_idle(); key(42)
 finish()
@@ -911,23 +913,23 @@ arm_to("r", V(-0.08, -1, -0.35), V(0.0, -0.8, -0.65)); flail(V(0, -0.3, -1)); ar
 finish_pose(weapon_l=True); key(23)                                                                      # impact
 key(29)
 reset(); legs(0.45, 0.4, 0.16, 0.15, wide=0.13); lean(12); twist(-6)
-arm_to("r", V(-0.5, 0.0, -0.7), V(0.1, -0.5, 0.8)); flail(V(0.2, 0.2, 1)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
+arm_to("r", V(-0.5, -0.2, -0.8), V(-0.35, -0.8, -0.2)); flail(V(0.0, -0.4, -0.9)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(37)
 ils_idle(); key(46)
 finish()
 
-# ---- Victory (held): the flail swung up and slung over her right shoulder, ball behind her, left fist on her hip,
+# ---- Victory (held): the flail swung up and out, then held out at her right side with the ball hanging, left fist on her hip,
 # weight on one leg, chin up.
 new_action("Sig_Ilsabet_Win")
 ils_idle(); key(0)
 reset(); legs(0.3, 0.28, 0.12, 0.0, wide=0.12); twist(-20); lean(8)
-arm_to("r", V(-0.75, -0.4, 0.2), V(-0.5, -0.6, 0.6)); flail(V(-0.6, -0.5, 0.6)); arm_to("l", V(0.3, -0.2, -0.9), V(0.1, -0.5, -0.8))
+arm_to("r", V(-0.95, -0.3, 0.1), V(-0.8, -0.5, 0.45)); flail(V(-0.8, -0.3, 0.5)); arm_to("l", V(0.3, -0.2, -0.9), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(9)
 reset(); narrow(0.0, sway=0.03); tilt(-5); lean(-3); nod(-10, yaw=-6)
-arm_to("r", V(-0.5, 0.05, -0.85), V(0.15, -0.4, 0.9)); flail(V(0.25, 0.9, 0.25)); hip_hand("l")
+arm_to("r", V(-0.75, -0.25, -0.6), V(-0.45, -0.75, 0.1)); flail(V(0.0, -0.05, -1)); hip_hand("l")     # held out at her side, ball hanging
 finish_pose(open_l=False); key(20)
 reset(); narrow(0.0, sway=0.036); tilt(-6); lean(-3); nod(-11, yaw=-7)
-arm_to("r", V(-0.5, 0.05, -0.85), V(0.15, -0.4, 0.9)); flail(V(0.27, 0.9, 0.22)); hip_hand("l")
+arm_to("r", V(-0.75, -0.25, -0.58), V(-0.45, -0.75, 0.12)); flail(V(0.03, -0.05, -1)); hip_hand("l")
 finish_pose(open_l=False); key(40)
 finish()
 
@@ -1169,7 +1171,7 @@ idle_loop("Sig_Stormbearer_Idle", storm_guard, (
     both(breath(3.5, 0.025, 0.01), lambda: nod(1, yaw=0)),
     both(breath(2.5, 0.015, 0.0), lambda: nod(0, yaw=-10)),
 ))
-# Ilsabet: restless power, weight rolling between her feet, the flail rocking on her shoulder, chin up.
+# Ilsabet: restless power, weight rolling between her feet, the flail swaying at her side, chin up.
 idle_loop("Sig_Ilsabet_Idle", ils_idle, (
     both(breath(2.0, 0.015, 0.03), lambda: twist(6), lambda: nod(-3, yaw=8)),
     both(breath(3.0, 0.02, 0.0), lambda: roll_hand("r", 12)),
