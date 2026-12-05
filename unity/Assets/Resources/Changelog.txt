@@ -9,6 +9,7 @@
 fix: Wenna, Fennick, Lune, Marrow, Astrid and Caspian are rebuilt from their portraits: no more torn chests, sliced arms or shards flying off when they move.
 fix: Wenna's shell, Fennick's rocket pack, Lune's feather mantle and Astrid's wings sit on their backs as solid pieces, and Astrid's wings sway as she moves.
 fix: Marrow's broken pillar, Caspian's trident, Lune's owl staff and Fennick's firework pole are held firmly in their hands.
+fix: Hask's and Mira's shields are strapped to the outside of their forearms, facing out, instead of hanging flat under the hand.
 
 ## 2026-12-04 | Six heroes remade from their portraits
 new: Hask, Pell, Ysolde, Wren, Kettle and Mira are rebuilt from their portraits with far more detail, and their faces blink.

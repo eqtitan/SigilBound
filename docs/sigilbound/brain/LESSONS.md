@@ -1661,3 +1661,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: render a raw back item from front, side, top and back before attaching it, and pick --pitch/--yaw from that; bind a back part to the spine bone that carries most of the back's weight (the refit's dominant-bone line), not always spine_03.
 - Related: L048, L158, L091
 - Evidence: unity/Tools~/blenderforge/accessory_attach.py (back seat, --pitch/--yaw/--bone); build_remodels_r1.sh; tear_check loose 1244/876/992 -> 0
+
+## L165 - A shield on the forearm socket faced along the arm: a tray under the hand, not strapped on the outer forearm
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: owner, approving remodel wave 1 (2026-12-04): "shields go on the outer forearm". Hask's heater and Mira's scallop hung flat under the hand like a tray in Idle (top view: the face pointing at the floor) yet looked right in Sword_Idle, where the forearm points forward; offline sweeps, the tear gate and the real build all passed them.
+- Cause: accessory_attach's `shield_arm` turned the shield's face to +X, the forearm's own axis in the bind T-pose, so the shield sat across the arm like a disc on a stick. No check looks at which way a rigid item faces.
+- Fix: new `shield` socket: the shield's back on the back of the forearm (the side facing up in the T-pose, out when the arm hangs), face out, its top toward the elbow (point-up looked wrong on Hask's heater), seated on the measured forearm surface; `--shield-roll` turns the side if a rig differs. Hask and Mira rebuilt with it; owner rule written into the character-td skill, the art-pipeline skill, SKELETON_LIBRARY and the remodel brief.
+- Prevention: every shield uses `shield`; review it from the side and the top in Idle_Loop (arm hanging) as well as Sword_Idle: face out, strapped to the outer forearm, point down. Brega (12-03, `shield_arm`) needs the same rebuild.
+- Related: L091, L164, L008
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (shield); build_remodels_w1.sh; docs/sigilbound/art/remodels/wave1/owner/

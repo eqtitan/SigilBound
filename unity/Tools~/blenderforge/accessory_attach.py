@@ -14,7 +14,9 @@ to Blender's: x_b = -x, y_b = -z, z_b = y):
   hand_r / hand_l   rigid on the hand. The item's long axis (as generated: upright, business end up) points forward
                     out of the fist; the grip point is --grip (fraction of the length from the bottom, default 0.2)
                     and sits in the palm. --size is the item's length (default 0.8 m).
-  shield_arm        rigid on lowerarm_l, face outward (+X), centred on the forearm. --size = diameter (default 0.6 m).
+  shield            (owner rule 2026-12-04) rigid on lowerarm_l, strapped to the OUTER forearm: its back on the back of the
+                    forearm, face pointing out, its top toward the elbow. --size = largest dimension (default 0.6 m).
+  shield_arm        legacy: rigid on lowerarm_l, face along the forearm (a disc on the arm). Not for shields any more.
   head_top          rigid on Head, resting on the top of the head mesh. --size = width (default 0.45 m).
   mantle            a ring-shaped shoulder mantle, rigid on spine_03: its opening round the neck, --size = width
                     (default 1.35 x the shoulder span), --lift ITEM=m its top above the neck joint, --fwd ITEM=m back.
@@ -45,10 +47,10 @@ from mathutils.bvhtree import BVHTree
 
 SOCKETS = {  # name: (bone, glTFast offset)
     "hand_r": ("hand_r", (0, 0, 0)), "hand_l": ("hand_l", (0, 0, 0)), "back": ("spine_03", (0, 0.05, -0.16)),
-    "hip_l": ("pelvis", (-0.17, 0, 0)), "hip_r": ("pelvis", (0.17, 0, 0)), "shield_arm": ("lowerarm_l", (0, 0.12, 0)),
+    "hip_l": ("pelvis", (-0.17, 0, 0)), "hip_r": ("pelvis", (0.17, 0, 0)), "shield_arm": ("lowerarm_l", (0, 0.12, 0)), "shield": ("lowerarm_l", (0, 0, 0)),
     "head_top": ("Head", (0, 0.2, 0)), "mantle": ("spine_03", (0, 0, 0)),
 }
-DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7}
+DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "shield": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7}
 MAX_TRIS = {"chain": 10 ** 9, "rigid": 3500}   # cloth is resampled as a grid sheet (cloth_shell), so sample the full mesh
 
 
@@ -65,6 +67,7 @@ def args():
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
+    ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
     ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
     ap.add_argument("--lash-links", type=int, default=10, help=":lash chain: number of links (one spring bone each)")
     ap.add_argument("--lash-pitch", type=float, default=0.055, help=":lash chain: length of one link in metres")
@@ -731,7 +734,25 @@ def main():
                     # from its top (grip near 1) when the arm hangs; pointed forward it stuck out level in Idle_Loop
                     R = Vector((0, 0, 1)).rotation_difference(-d).to_matrix().to_4x4()
                 M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(Vector((-gx, -gy, -gz)))
-            elif sock == "shield_arm":
+            elif sock == "shield":
+                # a shield strapped to the OUTER forearm (owner rule 2026-12-04: the back of the arm, away from the body,
+                # face out; never the inner forearm or floating in the hand). In the bind T-pose the palms face down, so the
+                # back of the forearm faces up (+Z); --shield-roll turns that side about the forearm if a rig differs.
+                # The shield's height runs along the forearm (its top toward the elbow), its face points out of the arm,
+                # and its back touches the forearm surface.
+                L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2
+                ax = (head("hand_l") - head("lowerarm_l")).normalized()
+                out = Vector((0, 0, 1)); out = (out - ax * out.dot(ax)).normalized()
+                out = Matrix.Rotation(math.radians(a.shield_roll), 3, ax) @ out
+                fa = head("lowerarm_l") + (head("hand_l") - head("lowerarm_l")) * 0.55
+                # the forearm's own surface along "out": the body vertices nearest the forearm segment, furthest out
+                seg = [p for p in BP if (p - fa).cross(ax).length < 0.09 and abs((p - fa).dot(ax)) < 0.08]
+                surf = max([(p - fa).dot(out) for p in seg] or [0.045])
+                up = -ax   # the shield's top toward the elbow: a heater's point hangs down when the arm hangs (point-up looked wrong)
+                Rm = Matrix((((-out).cross(up)), -out, up)).transposed().to_4x4()   # columns: X <- (-F) x U, Y <- -F, Z <- U
+                M = Matrix.Translation(fa + out * (surf + (hi.y - lo.y) * k / 2 - 0.01)) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                print(f"[acc] {key}: shield on the outer forearm, out {tuple(round(x, 2) for x in out)}, forearm surface {surf:.3f} m")
+            elif sock == "shield_arm":   # legacy: face along the forearm (Holt's cauldron, Brega); shields use "shield"
                 L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2
                 fa = (head("lowerarm_l") + head("hand_l")) / 2
                 R = Matrix.Rotation(math.radians(90), 4, "Z")   # face (-Y) -> outward (+X)

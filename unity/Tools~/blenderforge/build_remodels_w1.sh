@@ -28,7 +28,7 @@ for H1 in ${@:-hask pell ysolde wren kettle mira}; do
   cp "$W/$H1/rig/SB_Hero_${H1}_HD_albedo.jpg" "$W/$H1/fit/"
   rm -f "$W/$H1/fit/SB_Hero_${H1}_HD_glow.png"; [ -f "$W/$H1/rig/SB_Hero_${H1}_HD_glow.png" ] && cp "$W/$H1/rig/SB_Hero_${H1}_HD_glow.png" "$W/$H1/fit/"
   case $H1 in
-    hask) ITEMS=("$P/hask_shield.glb:shield_arm" "$P/hask_sword.glb:hand_r"); OPTS=(--size hask_shield=0.85 --size hask_sword=0.9 --grip hask_sword=0.12 --tris hask_shield=1800 --tris hask_sword=700) ;;
+    hask) ITEMS=("$P/hask_shield.glb:shield" "$P/hask_sword.glb:hand_r"); OPTS=(--size hask_shield=0.85 --size hask_sword=0.9 --grip hask_sword=0.12 --tris hask_shield=1800 --tris hask_sword=700) ;;
     pell) ITEMS=("$P/pell_taper.glb:hand_r"); OPTS=(--size pell_taper=0.7 --grip pell_taper=0.3 --tris pell_taper=400) ;;
     # two chain flails: the handles rigid in the fists, 10 iron links each on a Chain-kind spring chain (sb_64, sb_65)
     ysolde) cp "$P/ysolde_flail.glb" "$W/$H1/ysolde_flail_l.glb"   # the left-hand copy (item names come from the file name)
@@ -36,7 +36,7 @@ for H1 in ${@:-hask pell ysolde wren kettle mira}; do
     wren) ITEMS=("$P/wren_crook.glb:hand_r" "$P/wren_lantern.glb:hand_l"); OPTS=(--size wren_crook=1.7 --grip wren_crook=0.45 --size wren_lantern=0.32 --grip wren_lantern=0.92 --along wren_lantern --tris wren_crook=700 --tris wren_lantern=1000) ;;
     kettle) cp "$P/kettle_hook.glb" "$W/$H1/kettle_hook_l.glb"
             ITEMS=("$P/kettle_hook.glb:hand_r" "$W/$H1/kettle_hook_l.glb:hand_l"); OPTS=(--size kettle_hook=0.75 --size kettle_hook_l=0.75 --grip kettle_hook=0.15 --grip kettle_hook_l=0.15 --tris kettle_hook=900 --tris kettle_hook_l=900) ;;
-    mira) ITEMS=("$P/mira_shield.glb:shield_arm" "$P/mira_sword.glb:hand_r"); OPTS=(--size mira_shield=0.75 --size mira_sword=0.7 --grip mira_sword=0.15 --tris mira_shield=1600 --tris mira_sword=600) ;;
+    mira) ITEMS=("$P/mira_shield.glb:shield" "$P/mira_sword.glb:hand_r"); OPTS=(--size mira_shield=0.75 --size mira_sword=0.7 --grip mira_sword=0.15 --tris mira_shield=1600 --tris mira_sword=600) ;;
   esac
   run "$HERE/accessory_attach.py" -- "$W/$H1/fit/SB_Hero_${H1}_HD.glb" "$W/$H1/acc" "$H1" "${ITEMS[@]}" "${OPTS[@]}" | grep '^\[acc\]'
   [ "$STAGE" = rig ] && continue
