@@ -33,11 +33,18 @@ const e = [0, 0, 0], pos = (i) => P.getElement(i, e).slice();
 const L = cfg.line, lineY = (z) => { if (z <= L[0][0]) return L[0][1]; for (let k = 1; k < L.length; k++) if (z <= L[k][0]) { const t = (z - L[k - 1][0]) / (L[k][0] - L[k - 1][0]); return L[k - 1][1] + t * (L[k][1] - L[k - 1][1]); } return L[L.length - 1][1]; };
 let cx = 0, cz = 0, ytop = -9; for (const i of cap) { const p = pos(i); cx += p[0]; cz += p[2]; ytop = Math.max(ytop, p[1]); } cx /= cap.size; cz /= cap.size;
 const rs = [...cap].map((i) => { const p = pos(i); return Math.hypot(p[0] - cx, p[2] - cz); }).sort((a, b) => a - b), r = rs[rs.length >> 1];
+// every open edge of the layer thins out too, not only the hairline: at the temples the layer is cut by its front limit
+// (hair_cap maxZ/sideZ) and a full-density edge there read as a hard vertical line (Abel, Ivo preview)
+const key = (i) => { const p = pos(i); return `${Math.round(p[0] * 1e4)},${Math.round(p[1] * 1e4)},${Math.round(p[2] * 1e4)}`; };
+const ec = new Map(); for (let t = nt - ncap; t < nt; t++) for (let k = 0; k < 3; k++) { const a = key(idx[3 * t + k]), b = key(idx[3 * t + (k + 1) % 3]), kk = a < b ? a + "|" + b : b + "|" + a; ec.set(kk, (ec.get(kk) || 0) + 1); }
+const edgePts = []; for (const [kk, n] of ec) if (n === 1) for (const s of kk.split("|")) edgePts.push(s.split(",").map((v) => +v / 1e4));
+const edgeD = (p) => { let m = 9; for (const q of edgePts) m = Math.min(m, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); return m; };
+const EDGE_M = 0.012;
 const uv1 = new Float32Array(nv * 2), col = new Uint8Array(nv * 4);
 for (const i of cap) {
   const p = pos(i), th = Math.atan2(p[0] - cx, -(p[2] - cz));   // 0 at the back, +-pi at the front (under the shell)
   uv1[2 * i] = (th * r) / TILE_M; uv1[2 * i + 1] = (ytop - p[1]) / TILE_M;
-  const f = Math.min(1, Math.max(0, (p[1] - lineY(p[2])) / FADE_M));
+  const f = Math.min(1, Math.max(0, (p[1] - lineY(p[2])) / FADE_M), edgeD(p) / EDGE_M);
   col[4 * i] = Math.round(f * 255); col[4 * i + 1] = 255;
 }
 const buf = doc.getRoot().listBuffers()[0];
