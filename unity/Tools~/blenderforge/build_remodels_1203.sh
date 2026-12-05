@@ -35,7 +35,7 @@ for H in "${@:-brega holt barley odo}"; do
   cp "$W/$H1/rig/SB_Hero_${H1}_HD_albedo.jpg" "$W/$H1/fit/"
   case $H1 in
     # Brega: the shield on the OUTER forearm, face out (owner rule 2026-12-04, socket shield; shield_arm had it at the hand, L165)
-    brega) ITEMS=("$P/brega_shield.glb:shield" "$P/brega_hammer.glb:hand_r"); OPTS=(--size brega_shield=0.72 --size brega_hammer=0.75 --grip brega_hammer=0.15 --tris brega_shield=2200 --tris brega_hammer=1000) ;;
+    brega) ITEMS=("$P/brega_shield.glb:shield" "$P/brega_hammer.glb:hand_r"); OPTS=(--size brega_shield=0.72 --shield-out brega_shield=0,0.372,0.928 --size brega_hammer=0.75 --grip brega_hammer=0.15 --tris brega_shield=2200 --tris brega_hammer=1000) ;;
     # the cauldron is turned (holt_cauldron_hang.glb: top toward the world-up of his left forearm in Sword_Idle) so it hangs upright from the fist
     # the fur mantle: a ring round the neck, rigid on spine_03 (bone heat split the fused pelt over clavicle and spine: it tore
     # into shards in Sword_Attack, runs 47257375069 and 47268870062)
