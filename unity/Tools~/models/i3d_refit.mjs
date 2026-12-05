@@ -83,7 +83,7 @@ FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 
 // Spell_Simple_Idle_Loop). Without the turn the club sat inside her body in the idle. Brega and Holt were re-rigged the same way
 // but kept their shipped models (no visible gain: L120).
 const RARE = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigidWeighted: true };
-FITS.wenna = { ...RARE, rigid: ["hand_r"], turn: { bone: "hand_r", rot: [[0.25397, -0.306, 0.91753], [0.81986, 0.57142, -0.03637], [-0.51316, 0.76148, 0.39599]], pivot: [-0.9456, 1.38, 0.0] } };
+// (Wenna's entry was tried on #167 and left out: the re-rig put the club in her hand but tore her skirt into shards in the real build.)
 // Lune (Epic batch 4, 2026-12-01): re-rigged the same way; her staff is one rigid part on hand_r and turns about her grip so it
 // stands upright in her idle (hand_r up-in-bind from ubc_anims, Spell_Simple_Idle_Loop; the same sum gives Corran's Sword_Idle value).
 FITS.lune = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.790, 0.522, 0.308], grip: true } };
