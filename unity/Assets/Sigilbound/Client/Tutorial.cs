@@ -26,20 +26,19 @@ namespace Sigilbound.Client
 
         // The hero page's Train row, in screen pixels (it lives inside a scroll view), and the frame it was drawn on: step 4
         // rings it so a new player spends the starting gold on levels (FTUE_AND_PACING.md change A).
-        static Vector2 _trainMin, _trainMax; static int _trainFrame = -10, _trainHero, _trainLevelAt = -1;
+        static Rect _trainRect; static int _trainFrame = -10, _trainHero, _trainLevelAt = -1;
         static bool _trainVisible;
-        public static void NoteTrain(Vector2 screenMin, Vector2 screenMax, int heroUid, bool visible)
+        public static void NoteTrain(Rect guiRect, int heroUid, bool visible)
         {
             if (!Active) return;
             _trainVisible = visible;
             if (heroUid != _trainHero) _trainLevelAt = -1;
-            _trainMin = screenMin; _trainMax = screenMax; _trainFrame = Time.frameCount; _trainHero = heroUid;
+            _trainRect = guiRect; _trainFrame = Time.frameCount; _trainHero = heroUid;
         }
         static Rect TrainRect()
         {
             if (Time.frameCount - _trainFrame > 2 || !_trainVisible) return Rect.zero;   // scrolled out of view: the page brings it back
-            Vector2 a = GUIUtility.ScreenToGUIPoint(_trainMin), b = GUIUtility.ScreenToGUIPoint(_trainMax);
-            return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+            return _trainRect;
         }
 
         // Menus: called from App.OnGUI after the screen and nav are drawn (not under a modal).
@@ -117,13 +116,17 @@ namespace Sigilbound.Client
                 var ring = new Rect(target.x - 4, target.y - 4, target.width + 8, target.height + 8);
                 var c = new Color(1f, 0.82f, 0.35f, 0.35f + 0.45f * pulse);
                 Ui.Round(ring, new Color(0, 0, 0, 0), c, 12);
-                Ui.Round(new Rect(ring.x - 2, ring.y - 2, ring.width + 4, ring.height + 4), new Color(0, 0, 0, 0), new Color(c.r, c.g, c.b, c.a * 0.5f), 14);
+                Ui.Round(new Rect(ring.x - 2, ring.y - 2, ring.width + 4, ring.height + 4), new Color(c.r, c.g, c.b, 0.10f * pulse), new Color(c.r, c.g, c.b, c.a * 0.7f), 14);
+                Ui.Round(new Rect(ring.x - 5, ring.y - 5, ring.width + 10, ring.height + 10), new Color(0, 0, 0, 0), new Color(c.r, c.g, c.b, c.a * 0.4f), 16);
                 bool below = target.center.y < Ui.H * 0.5f;
                 float ay = below ? ring.yMax + 6 + pulse * 6 : ring.y - 30 - pulse * 6;
                 // A drawn arrow (no glyph: fonts on the owner's devices lacked them), turned to point at the target.
                 var keep = GUI.matrix;
                 var ar = new Rect(target.center.x - 11, ay + 1, 22, 22);
-                GUIUtility.RotateAroundPivot(below ? -90 : 90, ar.center);
+                // GUIUtility.RotateAroundPivot uses the pivot without the UI scale, so the arrow turned about the wrong point and was
+                // never seen (reviewer, proof 47517609236): turn about the pivot where it really is on screen.
+                var pv = (Vector3)keep.MultiplyPoint3x4(ar.center);
+                GUI.matrix = Matrix4x4.TRS(pv, Quaternion.Euler(0, 0, below ? -90 : 90), Vector3.one) * Matrix4x4.TRS(-pv, Quaternion.identity, Vector3.one) * keep;
                 Icons.Draw(ar, Icon.Next, Palette.Gold);
                 GUI.matrix = keep;
             }
