@@ -77,6 +77,7 @@ namespace Sigilbound.Client
         // the last frame with clamp, e.g. deaths). With an Animator the controller decides looping.
         public bool Play(string name, bool loop = false, float fade = 0.18f, float speed = 1f, bool clamp = false)
         {
+            Posed = false;
             if (!Has(name)) return false;
             if (_hr != null)
             {
@@ -205,6 +206,7 @@ namespace Sigilbound.Client
         // Plays `name` from `fromT` (normalized) at `speed` (negative = backwards), holding when done.
         public bool PlayFrom(string name, float fromT, float speed)
         {
+            Posed = false;
             if (_hr != null && Has(name)) { _current = name; return _hr.PlayFrom(_names[name], fromT, speed); }
             if (Anim == null || !Has(name)) return false;
             _current = name;
@@ -283,8 +285,12 @@ namespace Sigilbound.Client
         }
 
         // A frozen frame of `name` at normalized time t (screenshot tour): exact, whatever the frame rate.
+        // True after Pose (a frozen frame for a screenshot) until the next Play: layers that ease in (StanceLayer) show their
+        // settled state then, as the game would after the ease (the clip tour shot frames 2 frames after posing).
+        public bool Posed { get; private set; }
         public bool Pose(string name, float t)
         {
+            Posed = true;
             if (!Has(name)) return false;
             _current = name;
             if (_hr != null) { _hr.Pose(_names[name], t); return true; }

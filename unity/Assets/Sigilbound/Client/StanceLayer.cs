@@ -50,6 +50,7 @@ namespace Sigilbound.Client
             bool hit = !idle && _m.Current != null && _m.Current.StartsWith("Hit_", System.StringComparison.Ordinal);
             _w = Mathf.MoveTowards(_w, idle ? 1f : 0f, Time.deltaTime / (float)HeroStance.Fade);
             _ww = Mathf.MoveTowards(_ww, idle || hit ? 1f : 0f, Time.deltaTime / (float)HeroStance.Fade);
+            if (_m.Posed) { _w = idle ? 1f : 0f; _ww = idle || hit ? 1f : 0f; }   // a frozen frame shows the settled layer
             if (_w <= 0.001f && _ww <= 0.001f) return;
             float w = _w * _w * (3f - 2f * _w), ww = _ww * _ww * (3f - 2f * _ww);
             var root = transform; Vector3 up = Vector3.up, right = root.right, fwd = root.forward;
