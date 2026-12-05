@@ -106,8 +106,10 @@ static class CiWorkflowTests
         check(Regex.IsMatch(pa, @"\n    needs: \[[^\]\n]*layout-tours") && Regex.IsMatch(pa, @"\n    if: [^\n]*needs\.layout-tours\.outputs\.battle == 'passed'")
             && Regex.IsMatch(win, @"\n    needs: \[[^\]\n]*layout-tours") && Regex.IsMatch(win, @"Publish to the unity-latest release[\s\S]*needs\.layout-tours\.outputs\.battle == 'passed'"),
             "ci workflow: nothing is published unless the battle layout tour of the same run passed");
-        check(lt.Contains("grep -rH '^SBOVER ' \"$PWD/unity-smoke\" --include=shots.log") && lt.Contains("battle: ${{ steps.budget.outputs.ok == 'yes' && steps.layout.outputs.battle || 'not passed' }}"),
+        check(lt.Contains("grep -rH '^SBOVER ' \"$PWD/unity-smoke\" --include=shots.log") && lt.Contains("battle: ${{ steps.budget.outputs.ok == 'yes' && steps.phone.outputs.popups == 'ok' && steps.layout.outputs.battle || 'not passed' }}"),
             "ci workflow: a layout or phone shot over its performance budget (SBOVER) fails layout-tours and holds the publish");
+        check(lt.Contains("grep -q '^SBPOPUP .*BROKEN' \"$OUT/shots.log\"") && lt.Contains("echo \"popups=broken\" >> \"$GITHUB_OUTPUT\"; exit 1") && !lp.Contains("SBPOPUP"),
+            "ci workflow: a broken pop-up in the phone tour (SBPOPUP) fails layout-tours, where the phone tour now runs, and holds the publish");
         // The short proof tour: only a proof dispatch that did not ask for the whole tour; never a push, build-apk or candidate run.
         check(lp.Contains("PROOF_SHORT: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'proof' && !inputs.full_tour && !inputs.scenes && 'yes' || '' }}")
             && Regex.Matches(y, @"EXTRA\+=\(-sbShotsProof\)").Count == 1 && lp.Contains("if [ -n \"$PROOF_SHORT\" ]; then EXTRA+=(-sbShotsProof)") && Regex.IsMatch(y, @"\n      full_tour:\n"),

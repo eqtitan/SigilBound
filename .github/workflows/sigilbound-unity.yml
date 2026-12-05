@@ -676,8 +676,9 @@ jobs:
       actions: read
       contents: read
     outputs:
-      # passed only when the battle layout rules held AND no layout or phone shot was over its performance budget
-      battle: ${{ steps.budget.outputs.ok == 'yes' && steps.layout.outputs.battle || 'not passed' }}
+      # passed only when the battle layout rules held, no phone pop-up was broken (SBPOPUP) and no layout or phone shot was
+      # over its performance budget
+      battle: ${{ steps.budget.outputs.ok == 'yes' && steps.phone.outputs.popups == 'ok' && steps.layout.outputs.battle || 'not passed' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install xvfb and Mesa software OpenGL
@@ -727,9 +728,12 @@ jobs:
         # A short second tour (-sbShotsPhone, about 3 minutes each) at the phone's UI scale (-sbMobileScale: 480 units tall,
         # 25% bigger than the desktop scale of the main tour) and the Medium tier. Not a gate yet: a tour that does not
         # reach DONE is a warning. Shots go to unity-smoke/phone-portrait and unity-smoke/phone-landscape.
+        # One gate (stage 13's login calendar): a pop-up whose text does not fit above its button (SBPOPUP ... BROKEN) fails
+        # this step and holds the publish (outputs.battle below).
+        id: phone
         if: ${{ !cancelled() }}
         run: |
-          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; POPUP_BAD=0
           for shape in portrait:720x1600 landscape:1600x720; do
             name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
             OUT="$PWD/unity-smoke/phone-$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
@@ -737,9 +741,12 @@ jobs:
               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPhone -sbMobileScale || echo "player exited with $?"
             echo "Phone tour $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET' "$OUT/shots.log" || true
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET|^SBPOPUP' "$OUT/shots.log" || true
             else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
+            if grep -q '^SBPOPUP .*BROKEN' "$OUT/shots.log" 2>/dev/null; then echo "::error::A pop-up's text does not fit above its button at phone $name (SBPOPUP)"; POPUP_BAD=1; fi
           done
+          if [ "$POPUP_BAD" = 1 ]; then echo "popups=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
+          echo "popups=ok" >> "$GITHUB_OUTPUT"
       - name: Performance budget of the layout and phone shots (SBOVER, PERF_BUDGETS.md; a gate, as in display-matrix)
         # These tours left the smoke step's folder, so tools/unity-smoke-check.sh no longer sees their SBOVER lines.
         id: budget
