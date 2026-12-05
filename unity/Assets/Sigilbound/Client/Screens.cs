@@ -306,7 +306,10 @@ namespace Sigilbound.Client
         // One settings entry: the menu button in the top bar (owner's choices, 2026-12-02: there were two).
         void HomeChips(Rect r)
         {
-            if (Ui.Button(r, "How to play", Ui.Kind.Chip, 13)) ShowHelp();
+            // The Lantern Market (stage R3, RETENTION 6.6: an entry on Home) beside the help chip.
+            float half = (r.width - 8) / 2;
+            if (Ui.Button(new Rect(r.x, r.y, half, r.height), "Lantern Market", Ui.Kind.Chip, Ui.FitSize("Lantern Market", half - 12, 13, 11))) OpenMarket();
+            if (Ui.Button(new Rect(r.x + half + 8, r.y, half, r.height), "How to play", Ui.Kind.Chip, 13)) ShowHelp();
         }
 
         // A state, not a button: a grey plate with light text (Done, Claimed, "2/5").
@@ -323,7 +326,7 @@ namespace Sigilbound.Client
                     "Elements: Flame beats Gale, Gale beats Tide, Tide beats Flame. Light and Shadow beat each other.\n\n" +
                     "Grow: win battles for XP or train with gold. At max level, rank up by using heroes with the same star count.\n\n" +
                     "Trials: the Titan (3 tries a day), Dungeons for gold, XP and the gear set you want (3 winning runs each a day), and the Arena (5 fights a day, Bronze to Sigil).\n\n" +
-                    "Free: there's no shop. Every shard is earned by playing.", 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                    "Free: nothing is for sale. Every shard is earned by playing, and the Lantern Market takes only gold and essence.", 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 if (ModalFooter(b)) CloseModal();
             });
 

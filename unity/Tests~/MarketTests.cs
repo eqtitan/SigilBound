@@ -78,6 +78,26 @@ static class MarketTests
         check(bad.board == "" && bad.bought.SequenceEqual(new[] { 2 }), "market: malformed values read as safe ones");
         var fresh = new Game(seed: 12) { Now = () => clock, Uptime = null }; fresh.StartWith("ysolde");
         check(!SaveCodec.ToJson(fresh.S).Contains("\"market\""), "market: a save that never opened the market has no market block");
+
+        // ---- the screen's layout at every display shape (the 390-unit menu column, top bar 44, nav 64) ----
+        int badL = 0; string firstBad = null;
+        double W(string txt, int px) => Accessibility.ApproxWidth(txt, px, false);
+        string longName = Market.Offers.OrderByDescending(x => x.Item.Length).First().Item;
+        foreach (var sh in DisplayShapes.Matrix)
+        {
+            var L = MarketLayout.Screen(new Box(0, 0, DisplayShapes.ColumnW, sh.UnitsH - 44 - 64), 48);
+            var blocks = new List<Box> { L.Header, L.Timer, L.Refresh, L.Note }; blocks.AddRange(L.Cards);
+            bool overlap = false;
+            for (int i = 0; i < blocks.Count; i++) for (int j = i + 1; j < blocks.Count; j++) overlap |= blocks[i].Overlaps(blocks[j]);
+            bool inside = blocks.All(x => x.X >= 0 && x.XMax <= DisplayShapes.ColumnW + 0.25f);
+            var inner = UiLayout.FrameInner(L.Cards[0], new UiLayout.Border9(64, 64, 64, 64), UiLayout.CardFrameK);
+            var (ib, nb, pb, bb) = MarketLayout.Card(inner, 48);
+            bool sizes = L.Cards.All(c => c.W >= MarketLayout.CardMinW) && bb.H >= 48 && L.Refresh.H >= 48 && nb.H >= 32 && ib.Inside(inner) && bb.Inside(inner);
+            bool text = W(longName, 13) <= nb.W * 2 && W("1,000 essence", 13) <= pb.W && W("Not enough essence", 11) <= bb.W - 12 && W("Refresh · 40,000 gold", 11) <= L.Refresh.W - 16
+                        && W("New offers at 16:00 UTC", 11) <= L.Timer.W - 22 && W("in 7h 59m", 12) <= L.Timer.W - 22 && L.Timer.H >= 2 * 16;
+            if (overlap || !inside || !sizes || !text) { badL++; firstBad ??= $"{sh.Name}: overlap={overlap} inside={inside} sizes={sizes} text={text}"; }
+        }
+        check(badL == 0, $"market layout: at all {DisplayShapes.Matrix.Length} shapes the six cards, refresh row and note don't overlap, Buy is 48 units and text fits inside the card frames{(firstBad != null ? "; first bad: " + firstBad : "")}");
     }
 
     static string Econ()
