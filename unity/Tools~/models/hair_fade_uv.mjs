@@ -1,0 +1,49 @@
+// Hair-fade vertex data (owner 2026-12-05 approved the fine fade: "Keep now i like it the best"). The close-cropped hair
+// layer from hair_cap.mjs (the last `hairCap` triangles of the hero's primitive, extras) is drawn by the hero shader with
+// the shared tile unity/Assets/Resources/HairFadeTile.png, tinted per hero from unity/Assets/Resources/HairTint.txt.
+// Data layout agreed with the hero-shading session (2026-12-05); every vertex carries it, zeros off the layer:
+//   TEXCOORD_1 float2  tiled hair UV, 1.0 = one tile = 2 cm of scalp: u round the head (cylindrical about the layer's
+//                      axis; the seam is at the front of the crown, under the hair shell), v down the head (the tile's
+//                      hairs point down);
+//   COLOR_0    unorm8  R = local fade over the 15 mm above the hairline (hair_cap.json line; 0 at the line, 1 above),
+//                      G = 1 on the layer, B = A = 0.
+// The layer's vertices are its own (hair_cap appends them), so the flag never blends into the scalp.
+//
+//   node hair_fade_uv.mjs HERO [IN.glb] [OUT.glb]   (default: heroes_hd/SB_Hero_<hero>_HD.glb in place; run after hair_cap)
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { NodeIO } from "@gltf-transform/core";
+import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+
+const TILE_M = 0.02, FADE_M = 0.015;
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const [hero, inArg, outArg] = process.argv.slice(2);
+const cfg = JSON.parse(fs.readFileSync(path.join(HERE, "hair_cap.json"), "utf8"))[hero];
+if (!cfg) { console.error(`no hairline for ${hero} in hair_cap.json`); process.exit(1); }
+const src = inArg || path.join(HERE, "heroes_hd", `SB_Hero_${hero}_HD.glb`), dst = outArg || src;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const doc = await io.read(src);
+const prim = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).sort((a, b) => b.getAttribute("POSITION").getCount() - a.getAttribute("POSITION").getCount())[0];
+const ncap = (prim.getExtras() || {}).hairCap || 0;
+if (!ncap) { console.error(`${hero}: no hair cap on the mesh (run hair_cap.mjs first)`); process.exit(1); }
+const P = prim.getAttribute("POSITION"), nv = P.getCount(), idx = prim.getIndices().getArray(), nt = idx.length / 3;
+const cap = new Set(); for (let t = nt - ncap; t < nt; t++) for (let k = 0; k < 3; k++) cap.add(idx[3 * t + k]);
+const e = [0, 0, 0], pos = (i) => P.getElement(i, e).slice();
+const L = cfg.line, lineY = (z) => { if (z <= L[0][0]) return L[0][1]; for (let k = 1; k < L.length; k++) if (z <= L[k][0]) { const t = (z - L[k - 1][0]) / (L[k][0] - L[k - 1][0]); return L[k - 1][1] + t * (L[k][1] - L[k - 1][1]); } return L[L.length - 1][1]; };
+let cx = 0, cz = 0, ytop = -9; for (const i of cap) { const p = pos(i); cx += p[0]; cz += p[2]; ytop = Math.max(ytop, p[1]); } cx /= cap.size; cz /= cap.size;
+const rs = [...cap].map((i) => { const p = pos(i); return Math.hypot(p[0] - cx, p[2] - cz); }).sort((a, b) => a - b), r = rs[rs.length >> 1];
+const uv1 = new Float32Array(nv * 2), col = new Uint8Array(nv * 4);
+for (const i of cap) {
+  const p = pos(i), th = Math.atan2(p[0] - cx, -(p[2] - cz));   // 0 at the back, +-pi at the front (under the shell)
+  uv1[2 * i] = (th * r) / TILE_M; uv1[2 * i + 1] = (ytop - p[1]) / TILE_M;
+  const f = Math.min(1, Math.max(0, (p[1] - lineY(p[2])) / FADE_M));
+  col[4 * i] = Math.round(f * 255); col[4 * i + 1] = 255;
+}
+const buf = doc.getRoot().listBuffers()[0];
+const a1 = prim.getAttribute("TEXCOORD_1") || doc.createAccessor().setBuffer(buf); a1.setType("VEC2").setArray(uv1).setNormalized(false);
+const a2 = prim.getAttribute("COLOR_0") || doc.createAccessor().setBuffer(buf); a2.setType("VEC4").setArray(col).setNormalized(true);
+prim.setAttribute("TEXCOORD_1", a1).setAttribute("COLOR_0", a2);
+prim.setExtras({ ...(prim.getExtras() || {}), hairFade: 1 });
+await io.write(dst, doc);
+console.log(`${hero}: hair fade data on ${cap.size} layer vertices of ${nv} (radius ${r.toFixed(3)} m, tile ${TILE_M * 100} cm, fade ${FADE_M * 1000} mm); wrote ${dst}`);

@@ -3,22 +3,22 @@
   "kasimir": {
     "note": "hair batch E (owner 2026-12-04: production-ready heroes): the design is slicked-back hair but the kit built only a top crest over a bare skull; a close-cropped layer over the scalp to a natural hairline (Morwenna's round-5 line moved to the male kit head: eye line +3.9 cm, ear +1.1 cm forward); the crest stays on top",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086, 1.671, -0.022, 0.03, 0.05, 0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.01, "fade": 0.02, "earX": 0.076, "earMargin": 0.003, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086, 1.671, -0.022, 0.03, 0.05, 0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.02, "earX": 0.076, "earMargin": 0.003, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "corwin": {
     "note": "hair batch E (owner 2026-12-04: production-ready heroes): the design is slicked-back hair but the kit built only a top crest over a bare skull; a close-cropped layer over the scalp to a natural hairline (Morwenna's round-5 line moved to the male kit head: eye line +3.9 cm, ear +1.1 cm forward); the crest stays on top",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086, 1.671, -0.022, 0.03, 0.05, 0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.01, "fade": 0.02, "earX": 0.076, "earMargin": 0.003, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086, 1.671, -0.022, 0.03, 0.05, 0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.02, "earX": 0.076, "earMargin": 0.003, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "nocturne": {
     "note": "hair batch E (owner 2026-12-04: production-ready heroes): the design is slicked-back hair but the kit built only a top crest over a bare skull; a close-cropped layer over the scalp to a natural hairline (Morwenna's round-5 line moved to the male kit head: eye line +3.9 cm, ear +1.1 cm forward); the crest stays on top",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086, 1.671, -0.022, 0.03, 0.05, 0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.01, "fade": 0.02, "earX": 0.076, "earMargin": 0.003, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086, 1.671, -0.022, 0.03, 0.05, 0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.02, "earX": 0.076, "earMargin": 0.003, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "kaito": {
     "note": "hair batch E (owner 2026-12-04: production-ready heroes): the design is slicked-back hair but the kit built only a top crest over a bare skull; a close-cropped layer over the scalp to a natural hairline (Morwenna's round-5 line moved to the male kit head: eye line +3.9 cm, ear +1.1 cm forward); the crest stays on top",
     "line": [[-0.2,1.629],[-0.079,1.629],[-0.064,1.637],[-0.057,1.645],[-0.051,1.651],[0.001,1.655],[0.023,1.659],[0.036,1.704],[0.056,1.744],[0.081,1.771],[0.111,1.787],[0.2,1.789]],
-    "ear": [0.086, 1.671, -0.022, 0.03, 0.05, 0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.01, "fade": 0.02, "earX": 0.076, "earMargin": 0.003, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
+    "ear": [0.086, 1.671, -0.022, 0.03, 0.05, 0.035], "maxZ": 0.2, "top": 1.9, "offset": 0.004, "fade": 0.02, "earX": 0.076, "earMargin": 0.003, "fillTop": { "minY": 1.708, "reach": 1.75, "rings": 2 }
   },
   "lumen": {
     "note": "short-hair batch (owner 2026-12-04: production-ready; the cropped fade, option B): the short hair piece stops above the ears and partway down the back; a 4 mm close-cropped layer to a natural hairline (Morwenna's round-5 line moved to the male kit head)",
