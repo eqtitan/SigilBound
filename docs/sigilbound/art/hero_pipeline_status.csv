@@ -101,7 +101,7 @@ nocturne,kit,P1,-,-,-,-,-,-,-,-,0.61,0.61,,
 nyssa,i3d,P1,-,-,-,-,-,-,-,-,4.54,4.54,regen-a (P0 rebuild queue),missing surfaces (worst battle_l)
 nyx,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,
 obrecht,i3d,P1,-,-,-,-,-,-,-,-,11.18,11.18,regen-a (P0 rebuild queue),missing surfaces (worst top)
-odo,i3d,P1,FAIL 2026-12-05 (x9; x5 on the regenerated model): two faults left - pale wedge at the front of each shoulder under the mantle edge; mantle hem teeth at the right armpit in Death01 (feet and club and strap and flanks and face and belly pass),-,-,-,-,-,-,-,17.19,17.19,hero-solids (regenerated; rig and club fixes),GLB kept as main until the lead decides (texel repaint + LOD fix or remodel)
+odo,i3d,P1,FAIL 2026-12-05 (x11; x7 on the regenerated model): club low end through the left forearm in the walk; painted dots on the upper arms read as nipples and arm tops are chest-pale (texture); armpit shards in Death01; strap smear in the run (solid 0.09 % worst; feet and belly and flanks pass) - with the lead,-,-,-,-,-,-,-,17.19,17.19,hero-solids (regenerated; rig and club fixes),GLB kept as main until the lead decides (texel repaint + LOD fix or remodel)
 ondessa,kit,P1,-,-,-,-,-,-,-,-,1.32,1.32,,
 oriel,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,,
 orla,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,,
