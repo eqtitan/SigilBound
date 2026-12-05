@@ -2,6 +2,7 @@
 
 Newest first. In-direction calls the Studio Director made, plus owner decisions. One line each, with the date.
 
+- 2026-12-05 Owner (card for PR #170, relayed by the lead): "Ship it, and treat scored check changes as non-art." A change to a hero gate's threshold or check that carries a verified, better gate-eval score block is `stage:auto-ok` even though the gate code sits under `Core/Rig` (`tools/release/stage-labels.mjs` GATE_FILES; `tools/release/gate-eval/README.md`). Models, rigs, shaders and looks are unchanged: still art.
 - 2026-12-04 Owner: close open work fast with a way back. (1) Every published main build is tagged `build-NNN` and the
   APK before it stays downloadable on `unity-previous` (both links in the release notes). (2) A failed main build
   (checks, build, smoke or layout gate) is reverted automatically: revert PR, merged when its checks pass, main
