@@ -1679,3 +1679,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a placement rule gains an offset (a slot, a lift, a follow), every checker that measures the same thing (gate counts, reflow, tests) takes the same anchor; grep each call of the rule's check (here NumberLayout.Orphan) when adding one.
 - Related: L163, L165
 - Evidence: run 47464732889 smoke tour; Client/Vfx.cs Orphans; fix/beta-715-ui
+## L167 - The edge check and the camera fit measured a unit across, never in depth, so the front hero's hem and ring ran off the bottom
+- Status: solved
+- Systems: ui, runtime
+- Symptom: stage 15 QA (S3-1): in every landscape shape the front-right ally's robe and turn ring were cut at the bottom of the battle screen, while SBLAYOUT logged atEdge=0. TESTER_CHECKLIST said this build "frames them whole".
+- Cause: BattleLine.FramePoints and the client's Extent() took points left and right of the feet and up to the head. The 1.7 m turn ring and a long hem reach toward the camera, which projects lower on screen than the feet, so nothing measured them. Real renderer bounds were used only for Titan allies, and only sideways.
+- Fix: the landscape fit keeps BattleLine.FootDepth (0.75 m; 0.85 squeezed the 4:3 5v5 bars) toward and away from the camera; Extent() widens every unit's box by its renderer bounds across and in depth (capped at TitanReach x width) and by the ring footprint, so atEdge sees what is drawn and the pull-back fixes the rest. BattleLineTests counts the footprint at every landscape shape.
+- Prevention: a screen-edge check measures the drawn thing (renderer bounds, ground decals like rings and shadows) in all three axes, not a nominal box in the screen plane. When a fit gains a margin, re-run the whole display matrix: a wider shot can push bars into each other at 4:3.
+- Related: L039, L163, L166
+- Evidence: stage 15 QA evidence landscape-front-ally-cut-20x9.png / -tablet.png; Core/BattleLine.cs FootDepth; Client/BattleController.Bars.cs Extent; fix/beta-715-ui

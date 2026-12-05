@@ -16,6 +16,10 @@ change: Shields show on the health bar again, as a light segment as big as the s
 fix: Words like "2 debuffs cleansed" sit above the damage numbers instead of on top of them.
 fix: During the Titan's close-up camera, numbers stay on the unit that was hit.
 fix: The Titan fight's camera sits a little further back, so weapons and capes stay on screen.
+fix: In landscape battles the front hero's robe and turn ring are no longer cut off at the bottom of the screen.
+fix: On a hero's page, "Drag to spin · tap to attack" no longer touches the Level panel's frame.
+fix: On tall phones held upright, Home keeps the outer heroes inside the screen and the Login tab text fits its button.
+fix: In a crowded fight a damage number with no free spot waits a moment and then shows, instead of never showing.
 
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.

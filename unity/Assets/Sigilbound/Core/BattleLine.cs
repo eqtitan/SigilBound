@@ -157,13 +157,20 @@ namespace Sigilbound.Core
         // The points the camera keeps on screen for a unit at pos: both shoulders at the feet and above the head plus its bar.
         // A boss also keeps its crown plate on screen, under the HUD (BossRoom more above its bar).
         public const double BossRoom = 0.6;   // candidate 3: 0.45 left Hask's plate above the HUD floor
-        public static void FramePoints(List<V3> pts, V3 pos, double height, double halfW, bool boss = false, double yawDeg = CamYaw)
+        // FootDepth (stage 15 QA S3-1: the front-right ally's hem and turn ring ran off the bottom in every landscape shape):
+        // the ground a unit covers toward and away from the camera, not only across: the turn ring under it (CharacterView's
+        // 1.7 m ring quad) and a long robe or cape hem. The landscape fit keeps that footprint on screen too (portrait looks
+        // down on the rows from higher up, where the footprint sits inside the body's box; adding it there squeezed the 4:3 bars).
+        public const double FootDepth = 0.75;   // the ring's visible rim (it fades past ~0.75 m); 0.85 squeezed the 4:3 5v5 bars
+        public static V3 Depth(double yawDeg) => new V3(-Math.Sin(yawDeg * Math.PI / 180), 0, Math.Cos(yawDeg * Math.PI / 180));
+        public static void FramePoints(List<V3> pts, V3 pos, double height, double halfW, bool boss = false, double yawDeg = CamYaw, double depth = 0)
         {
             var side = new V3(Math.Cos(yawDeg * Math.PI / 180), 0, Math.Sin(yawDeg * Math.PI / 180));
             foreach (double s in new[] { -1.0, 1.0 })
             {
                 pts.Add(pos + side * (halfW * s));
                 pts.Add(pos + side * (halfW * s) + new V3(0, height + HeadRoom + (boss ? BossRoom : 0), 0));
+                if (depth > 0) pts.Add(pos + Depth(yawDeg) * (depth * s));
             }
         }
 
@@ -181,11 +188,11 @@ namespace Sigilbound.Core
             var pts = new List<V3>();
             bool portrait = aspect < 1;
             var a = Slots(allies, true, Centre, portrait);
-            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, FrameHalfW * allies[i].Width, false, c.yaw);
+            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, FrameHalfW * allies[i].Width, false, c.yaw, portrait ? 0 : FootDepth);
             foreach (var w in waves)
             {
                 var s = Slots(w, false, Centre, portrait);
-                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss, c.yaw);
+                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss, c.yaw, portrait ? 0 : FootDepth);
             }
             double fx = portrait ? PortraitFitX : FitX;
             return Fit(pts, c.yaw, c.pitch, c.fov, Math.Max(0.2, aspect), -fx, fx, c.y0, c.y1);

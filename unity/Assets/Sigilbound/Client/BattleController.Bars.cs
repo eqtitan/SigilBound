@@ -178,28 +178,41 @@ namespace Sigilbound.Client
             }
             var t = new Vector3(feet.x, top, feet.z);
             var box = ScreenBox(cam, feet - side * hw, feet + side * hw, t - side * hw, t + side * hw, out _);
-            // A Titan fight's side check counts weapons and capes (owner, build 715: Ulfgar's axe and cape ran off the left):
-            // the renderers' sideways extent, at most TitanReach x line-up width from the feet, widens the box.
-            if (IsTitan && u.Ally && v.Model != null && _rends.TryGetValue(v, out var rr) && rr != null)
+            // The real model, not a standard box (stage 15 QA S3-1: the front-right ally's hem and turn ring ran off the bottom
+            // in every landscape shape while atEdge read 0; build 715: Ulfgar's axe and cape ran off the left). The renderers'
+            // bounds, each corner at most Reach x line-up width from the feet across and in depth (a loose skinned AABB or a
+            // stray effect must not push the camera back for nothing), widen the box on every side; in landscape the turn
+            // ring's footprint (BattleLine.FootDepth toward and away from the camera) counts too.
+            float wu = Mathf.Max(1f, (float)Creatures.LineupWidth(u.Template.Id)) * (u.Boss ? (float)BattleLayout.BossWidth : 1f);
+            float reach = (float)BattleLine.TitanReach * wu;
+            var depth = Vector3.Cross(side, Vector3.up).normalized;
+            float x0 = box.X, x1 = box.X + box.W, y0 = box.Y, y1 = box.Y + box.H;
+            void Grow(PlateBox g) { x0 = Mathf.Min(x0, g.X); x1 = Mathf.Max(x1, g.X + g.W); y0 = Mathf.Min(y0, g.Y); y1 = Mathf.Max(y1, g.Y + g.H); }
+            if (v.Model != null && _rends.TryGetValue(v, out var rr) && rr != null)
             {
-                float reach = (float)BattleLine.TitanReach * Mathf.Max(1f, (float)Creatures.LineupWidth(u.Template.Id)), lo = 0, hi = 0;
+                float lo = 0, hi = 0, near = 0, far = 0;
                 foreach (var r in rr)
                 {
                     if (r == null || !r.enabled || !(r is SkinnedMeshRenderer || r is MeshRenderer)) continue;
                     var b = r.bounds;
-                    for (int c = 0; c < 8; c++)
+                    for (int c = 0; c < 4; c++)
                     {
-                        var p = new Vector3((c & 1) == 0 ? b.min.x : b.max.x, b.center.y, (c & 2) == 0 ? b.min.z : b.max.z);
-                        float d = Vector3.Dot(p - feet, side);
+                        var p = new Vector3((c & 1) == 0 ? b.min.x : b.max.x, feet.y, (c & 2) == 0 ? b.min.z : b.max.z) - feet;
+                        float d = Vector3.Dot(p, side), e = Vector3.Dot(p, depth);
                         lo = Mathf.Min(lo, Mathf.Max(-reach, d)); hi = Mathf.Max(hi, Mathf.Min(reach, d));
+                        near = Mathf.Min(near, Mathf.Max(-reach, e)); far = Mathf.Max(far, Mathf.Min(reach, e));
                     }
                 }
                 float mid = (feet.y + top) / 2;
-                var wide = ScreenBox(cam, feet + side * lo + Vector3.up * (mid - feet.y), feet + side * hi + Vector3.up * (mid - feet.y), t + side * lo, t + side * hi, out _);
-                float x0 = Mathf.Min(box.X, wide.X), x1 = Mathf.Max(box.X + box.W, wide.X + wide.W);
-                box = new PlateBox(x0, box.Y, x1 - x0, box.H);
+                Grow(ScreenBox(cam, feet + side * lo + Vector3.up * (mid - feet.y), feet + side * hi + Vector3.up * (mid - feet.y), t + side * lo, t + side * hi, out _));
+                if (!IsTitan) Grow(ScreenBox(cam, feet + depth * near, feet + depth * far, feet + depth * near, feet + depth * far, out _));
             }
-            return box;
+            if (!IsTitan && Ui.Landscape)
+            {
+                float fd = (float)BattleLine.FootDepth * (u.Boss ? (float)BattleLayout.BossWidth : 1f);
+                Grow(ScreenBox(cam, feet - depth * fd, feet + depth * fd, feet - depth * fd, feet + depth * fd, out _));
+            }
+            return new PlateBox(x0, y0, x1 - x0, y1 - y0);
         }
 
         // Lays out, measures and draws one bar per living unit. hudBottom: the slim HUD's bottom (bars stay under it).

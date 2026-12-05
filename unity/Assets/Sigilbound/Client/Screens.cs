@@ -107,6 +107,9 @@ namespace Sigilbound.Client
                 ("Achievements", ach),
             };
             float g = 6, w = (r.width - g * (tabs.Length - 1)) / tabs.Length;
+            // A narrow tab (21:9 portrait, stage 15 QA S4-2: "LOGIN · CLAIM" ran into its frame even at the smallest size) says
+            // only "Login"; its gold badge already shows a claim is waiting.
+            if (Ui.FitSize(tabs[0].label, w - 2 * Ui.ButtonInset(r.height, Ui.Kind.Chip), 13, Ui.MinText, true) <= Ui.MinText) tabs[0].label = "Login";
             for (int i = 0; i < tabs.Length; i++)
             {
                 var b = new Rect(r.x + i * (w + g), r.y, w, r.height);
@@ -485,10 +488,11 @@ namespace Sigilbound.Client
             y += tap + 8;
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             // The hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack); the hint sits under their feet and
-            // above the Level panel, with a gap.
-            _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
+            // above the Level panel, with a gap. HeroHintGap (stage 15 QA S4-1): the panel's painted frame reaches about 7 units
+            // above its rect, so the hint ends HeroHintGap above the panel, not 8 (it sat on the frame's top edge).
+            _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 22 - UiLayout.HeroHintGap);
             y += stage;
-            Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            Ui.Text(new Rect(Pad, y - 16 - UiLayout.HeroHintGap, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 
