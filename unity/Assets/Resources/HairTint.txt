@@ -1,0 +1,19 @@
+# Hair-fade tints (character TD, 2026-12-05): <heroId> <hex sRGB>, the hero's visible hair colour; the hero shader tints
+# HairFadeTile.bytes with it on the close-cropped hair layer (COLOR_0.g = 1). Hobb stays bald (no entry).
+kasimir 3c3532
+corwin 484647
+nocturne aaaaa9
+kaito 3c3b37
+lumen a4a36d
+emeric 322f2c
+abel a3a295
+vaelith 8f4d32
+ivo aaa975
+faelan 784e34
+merrit 857b49
+wick a1894f
+ansel 5d493a
+bastian 646463
+oswin 737161
+amber 816f3c
+aurelia 807b40

@@ -42,6 +42,9 @@ Shader "Sigilbound/CharacterPainted"
         _Cutoff ("Alpha clip", Range(0, 1)) = 0
         _Hollow ("Hollow tint", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        // Fine hair fade (SigilHairFade.hlsl): set per hero by Client/HairFade.cs; 0 = the hair layer keeps its painted albedo.
+        _HairFade ("Fine hair fade", Range(0, 1)) = 0
+        _HairTint ("Fine hair colour", Color) = (0.2, 0.16, 0.13, 1)
     }
 
     SubShader
@@ -73,6 +76,7 @@ Shader "Sigilbound/CharacterPainted"
             float _Cutoff;
             float _Cull;
             float _Hollow;
+            float _HairFade; float4 _HairTint; // fine hair fade
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -94,6 +98,7 @@ Shader "Sigilbound/CharacterPainted"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SigilHairFade.hlsl"
 
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
@@ -115,6 +120,8 @@ Shader "Sigilbound/CharacterPainted"
                 float3 normalOS : NORMAL;
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
+                float2 uvHair : TEXCOORD1;   // fine hair fade: tiled hair UV
+                float4 color : COLOR;        // fine hair fade: R fade, G hair-layer flag
             };
 
             struct Varyings
@@ -125,6 +132,7 @@ Shader "Sigilbound/CharacterPainted"
                 float4 tangentWS : TEXCOORD2;
                 float2 uv : TEXCOORD3;
                 float fogFactor : TEXCOORD4;
+                float4 hair : TEXCOORD5;     // fine hair fade: xy tiled UV, z fade, w flag
             };
 
             Varyings Vert(Attributes input)
@@ -136,6 +144,7 @@ Shader "Sigilbound/CharacterPainted"
                 o.tangentWS = float4(TransformObjectToWorldDir(input.tangentOS.xyz), input.tangentOS.w * GetOddNegativeScale());
                 o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
+                o.hair = float4(input.uvHair, input.color.r, input.color.g);
                 return o;
             }
 
@@ -173,7 +182,7 @@ Shader "Sigilbound/CharacterPainted"
                     float g = dot(s, float3(0.3, 0.6, 0.1));
                     base.rgb = pow(((s + g) * 0.5 + float3(0.180, 0.122, 0.2)) * 0.5, 2.2);
                 }
-                float3 albedo = base.rgb * _Tint.rgb;
+                float3 albedo = SigilHairFade(i.hair, base.rgb * _Tint.rgb);
                 float metal = mask.r * _Metallic;
                 float smooth = mask.a * _Smoothness;
                 float ao = lerp(1.0, mask.g * lerp(SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, i.uv).r, 1.0, _SigilPre154), _OcclusionStrength);
