@@ -15,6 +15,9 @@ _Last updated: 2026-12-01 (animation standard PR A: impact per clip, cues on the
 
 ---
 
+**Action sets by rarity:** which actions each rarity tier must have of its own (Common shares the base set; Rare adds
+signature touches; Epic its own attack and ultimate; Legendary fully its own; Mythical form showpieces) is in `ACTION_SETS.md`.
+
 ## 1. The battle loop today (read from `Client/BattleController.cs`)
 
 - **Turn order.** `Battle.NextActor()` picks the unit whose turn meter fills first.
