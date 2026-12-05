@@ -79,9 +79,55 @@ const add = (i) => {
 };
 const out = idx.slice();
 for (const v of sel) out.push(add(v[0]), add(v[1]), add(v[2]));
+// fillTop (hair batch E, owner: production-ready heroes): the kit cut the skull away under its hair shell; under a short crest
+// the opening shows from behind (you see the inside of the forehead through it). Every scalp opening that reaches above
+// fillTop.reach (lowest point above fillTop.minY: eyes and mouth stay open) is closed with a dome: rings from the cap's edge
+// (the boundary's cap vertices, so the join has no step) inward onto a sphere fitted to the skull round it, raised by the
+// cap thickness; one texel of the hair shell's own colour, rigid on Head.
+let filled = 0;
+if (cfg.fillTop) {
+  const ft = cfg.fillTop, ec = new Map(), ek = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  for (let t = 0; t < nt; t++) { const v = [idx[3 * t], idx[3 * t + 1], idx[3 * t + 2]]; if (find(r[v[0]]) !== scalp) continue; for (let k = 0; k < 3; k++) { const a = r[v[k]], b = r[v[(k + 1) % 3]], kk = ek(a, b); ec.set(kk, (ec.get(kk) || 0) + 1); } }
+  const adj = new Map(); for (const [kk, n] of ec) if (n === 1) { const [a, b] = kk.split("|").map(Number); (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); }
+  // the hair shell's colour: the largest Head island (not the scalp) reaching above the skull top, its largest triangle's centre
+  let top = -9; for (let i = 0; i < nv0; i++) if (find(r[i]) === scalp) top = Math.max(top, P[3 * i + 1]);
+  const isl = new Map(); for (let t = 0; t < nt; t++) { const c = find(r[idx[3 * t]]); if (c === scalp || dom(idx[3 * t]) !== head) continue; (isl.get(c) || isl.set(c, []).get(c)).push(t); }
+  let shellT = null, best = 0; for (const ts of isl.values()) { const hi = Math.max(...ts.flatMap((t) => [0, 1, 2].map((k) => P[3 * idx[3 * t + k] + 1]))); if (hi > top && ts.length > best) { best = ts.length; shellT = ts; } }
+  let bt = shellT[0], ba = 0; for (const t of shellT) { const [a, b, c] = [0, 1, 2].map((k) => pos(idx[3 * t + k])), ar = Math.hypot(...cross(sub(b, a), sub(c, a))); if (ar > ba) { ba = ar; bt = t; } }
+  const hairUV = [0, 1].map((k) => (UV[2 * idx[3 * bt] + k] + UV[2 * idx[3 * bt + 1] + k] + UV[2 * idx[3 * bt + 2] + k]) / 3);
+  const seen = new Set();
+  for (const s of adj.keys()) {
+    if (seen.has(s)) continue;
+    const loop = [s]; seen.add(s); let prev = -1, cur = s;
+    for (;;) { const nx = (adj.get(cur) || []).find((x) => x !== prev && !seen.has(x)); if (nx === undefined) break; loop.push(nx); seen.add(nx); prev = cur; cur = nx; }
+    const ys = loop.map((i) => P[3 * i + 1]); if (Math.min(...ys) < ft.minY || Math.max(...ys) < ft.reach || loop.length < 4) continue;
+    // sphere through the skull round the opening (least squares on scalp vertices within 4 cm of it)
+    const lp = loop.map(pos), near = []; for (let i = 0; i < nv0; i++) if (find(r[i]) === scalp) { const p = pos(i); if (lp.some((q) => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 < 0.0016)) near.push(p); }
+    const M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], bv = [0, 0, 0, 0];
+    for (const p of near) { const row = [2 * p[0], 2 * p[1], 2 * p[2], 1], rhs = p[0] ** 2 + p[1] ** 2 + p[2] ** 2; for (let a = 0; a < 4; a++) { bv[a] += row[a] * rhs; for (let b = 0; b < 4; b++) M[a][b] += row[a] * row[b]; } }
+    for (let a = 0; a < 4; a++) { let pv = a; for (let b = a + 1; b < 4; b++) if (Math.abs(M[b][a]) > Math.abs(M[pv][a])) pv = b; [M[a], M[pv]] = [M[pv], M[a]]; [bv[a], bv[pv]] = [bv[pv], bv[a]]; for (let b = a + 1; b < 4; b++) { const f = M[b][a] / M[a][a]; for (let c = a; c < 4; c++) M[b][c] -= f * M[a][c]; bv[b] -= f * bv[a]; } }
+    const xs = [0, 0, 0, 0]; for (let a = 3; a >= 0; a--) { let s2 = bv[a]; for (let b = a + 1; b < 4; b++) s2 -= M[a][b] * xs[b]; xs[a] = s2 / M[a][a]; }
+    const C = xs.slice(0, 3), R = Math.sqrt(xs[3] + C[0] ** 2 + C[1] ** 2 + C[2] ** 2) + cfg.offset;
+    const onSphere = (p) => { const d = sub(p, C), l = Math.hypot(...d); return [C[0] + d[0] / l * R, C[1] + d[1] / l * R, C[2] + d[2] / l * R]; };
+    const ring0 = loop.map((i) => (map.has(i) ? pos(map.get(i)) : (() => { const p = pos(i), s = sn.get(key(i)), l = Math.hypot(...s) || 1; return [p[0] + s[0] / l * cfg.offset, p[1] + s[1] / l * cfg.offset, p[2] + s[2] / l * cfg.offset]; })()));
+    const cen = [0, 1, 2].map((k) => ring0.reduce((a, p) => a + p[k], 0) / ring0.length), K = ft.rings ?? 4, n0 = loop.length;
+    const vert = (p) => { const v = P.length / 3, d = sub(p, C), l = Math.hypot(...d); P.push(...p); N.push(d[0] / l, d[1] / l, d[2] / l); UV.push(...hairUV); J.push(head, 0, 0, 0); W.push(1, 0, 0, 0); return v; };
+    const rings = [ring0.map(vert)];
+    for (let k = 1; k <= K; k++) { const f = 1 - k / (K + 1); rings.push(ring0.map((p) => vert(onSphere([cen[0] + (p[0] - cen[0]) * f, cen[1] + (p[1] - cen[1]) * f, cen[2] + (p[2] - cen[2]) * f])))); }
+    const cv = vert(onSphere(cen)), tris = [];
+    for (let k = 0; k < K; k++) for (let a = 0; a < n0; a++) { const b = (a + 1) % n0; tris.push([rings[k][a], rings[k][b], rings[k + 1][b]], [rings[k][a], rings[k + 1][b], rings[k + 1][a]]); }
+    for (let a = 0; a < n0; a++) tris.push([rings[K][a], rings[K][(a + 1) % n0], cv]);
+    // winding: outward (away from the sphere centre)
+    const t0 = tris[Math.floor(tris.length / 2)], [pa, pb, pc] = t0.map((v) => [P[3 * v], P[3 * v + 1], P[3 * v + 2]]), fn = cross(sub(pb, pa), sub(pc, pa));
+    const flip = fn[0] * (pa[0] - C[0]) + fn[1] * (pa[1] - C[1]) + fn[2] * (pa[2] - C[2]) < 0;
+    for (const t of tris) out.push(t[0], flip ? t[2] : t[1], flip ? t[1] : t[2]);
+    filled += tris.length;
+    console.log(`${hero}: scalp opening of ${n0} edge vertices (y ${Math.min(...ys).toFixed(3)}..${Math.max(...ys).toFixed(3)}) closed with ${tris.length} triangles`);
+  }
+}
 A.P.setArray(Float32Array.from(P)); A.N.setNormalized(false).setArray(Float32Array.from(N)); A.UV.setNormalized(false).setArray(Float32Array.from(UV));
 A.J.setArray(new (A.J.getArray().constructor)(J)); A.W.setArray(new (A.W.getArray().constructor)(W));
 prim.getIndices().setArray(P.length / 3 > 65535 ? Uint32Array.from(out) : Uint16Array.from(out));
-prim.setExtras({ ...ex, hairCap: sel.length });
+prim.setExtras({ ...ex, hairCap: sel.length + filled });
 await io.write(dst, doc);
 console.log(`${hero}: hair cap ${sel.length} triangles (${map.size} vertices) over the scalp above the hairline; ${nt} -> ${out.length / 3} triangles; wrote ${dst}`);

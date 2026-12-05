@@ -74,6 +74,12 @@ const FIXES = {
   briar: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, rings: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
   elowen: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, ride: true, dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
   tamsin: [{ dropFringe: { rel: true } }, { hairDown: { rel: true, tails: true, shellAboveOffset: 0.0, hangBelow: 0.08, ride: "hat", dyBack: 0.047, dyFront: 0.018, scaleXZ: 1.06 } }],
+  // hair batch E (owner: production-ready heroes): Kasimir, Corwin, Nocturne and Kaito are slicked-back by design but the kit
+  // built a short top crest over a bare skull; their pale strand-card teeth go here, then hair_cap.mjs adds the close-cropped layer
+  kasimir: [{ dropFringe: { rel: true } }],
+  corwin: [{ dropFringe: { rel: true } }],
+  nocturne: [{ dropFringe: { rel: true } }],
+  kaito: [{ dropFringe: { rel: true } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
