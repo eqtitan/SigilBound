@@ -23,6 +23,7 @@ namespace Sigilbound.Client
         readonly List<Batch> _batches = new List<Batch>();
         readonly List<Critter> _critters = new List<Critter>();
         Material _ramp, _glow;
+        public static bool Menu;   // set by Arena: the arena stands behind a menu (Home), not a battle
         bool _instanced;
         public static string Summary = "";
         static readonly Vector3 Wind = new Vector3(0.8f, 0, 0.6f).normalized;
@@ -72,7 +73,12 @@ namespace Sigilbound.Client
                 tris += SceneMeshes.Box(kv.Key).Tris * n;
                 v._batches.Add(b);
             }
-            foreach (var c in L.Critters) v._critters.Add(MakeCritter(v.transform, c));
+            foreach (var c in L.Critters)
+            {
+                // behind the menus the team is posed close to the camera: birds read as chevrons beside their heads (Bugs and gaps sweep)
+                if (Menu && (c.Kind == CritterKind.Gull || c.Kind == CritterKind.Hawk)) continue;
+                v._critters.Add(MakeCritter(v.transform, c));
+            }
             Summary = $"plants {L.Plants.Count} ({tris} tris, {v._batches.Count} kinds, {(v._instanced ? "instanced" : "renderers")}), critters {L.Critters.Count}";
             return v;
         }

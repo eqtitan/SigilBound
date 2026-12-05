@@ -489,6 +489,7 @@ namespace Sigilbound.Client
             // Scatter density by tier; Ultra stays at High's count (budget pass after build 138: ~25k scenery triangles).
             float density = SceneGen.Density[tier];
             long tScenery = PerfLog.Now;
+            ArenaLifeView.Menu = stage < 0 && !titan && !interactive;   // a menu backdrop (Home and the other screens), not a battle
             Scenery.Build(_scenery.transform, chapter, titan, density, bottom, top, interactive, Sun, set, hard, Layout, skyH, skyT, stars);
             if (lair && night) LairRim(set, Scenery.ShadowColor(chapter, false));
             double msScenery = PerfLog.Ms(tScenery); long tBatch = PerfLog.Now;
