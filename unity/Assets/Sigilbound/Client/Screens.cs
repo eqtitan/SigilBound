@@ -509,11 +509,13 @@ namespace Sigilbound.Client
             {
                 int lvlCost = Mathf.CeilToInt((XpToNext(h.level) - h.xp) / (float)TrainXpPerGold), maxCost = Mathf.CeilToInt(G.XpToCap(h) / (float)TrainXpPerGold);
                 var trainRow = new Rect(r.x + 14, r.y + 50, r.width - 28, tap);
-                Tutorial.NoteTrain(GUIUtility.GUIToScreenPoint(trainRow.min), GUIUtility.GUIToScreenPoint(trainRow.max), h.uid,
+                // In the screen's own GUI space (the scroll view's origin is area.position, offset by the scroll): GUIToScreenPoint
+                // inside a scroll view put the ring half a button too high on portrait phones (reviewer, proof 47517609236).
+                Tutorial.NoteTrain(new Rect(area.x + trainRow.x - _scroll.x, area.y + trainRow.y - _scroll.y, trainRow.width, trainRow.height), h.uid,
                     trainRow.y >= _scroll.y - 1 && trainRow.yMax <= _scroll.y + area.height + 1);   // fully inside the scroll view
                 // Tutorial step 4 rings this row: bring it on screen (on landscape phones it sat under the fold, so the ring was
                 // drawn behind the nav; real-build proof run 47509598389).
-                if (Tutorial.Step == 4 && _scroll.y < trainRow.yMax + 16 - area.height) _scroll.y = trainRow.yMax + 16 - area.height;
+                if (Tutorial.Step == 4 && _scroll.y < trainRow.yMax + 28 - area.height) _scroll.y = trainRow.yMax + 28 - area.height;   // the card's frame too
                 if (Ui.Button(new Rect(r.x + 14, r.y + 50, r.width / 2 - 19, tap), $"Train +1 · {Ui.Fmt(lvlCost)}", Ui.Kind.Secondary, 13, G.S.gold >= lvlCost)) { G.Train(h, false); Save(); }
                 if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 50, r.width / 2 - 19, tap), $"Train to {cap} · {Ui.Fmt(maxCost)}", Ui.Kind.Secondary, 13, G.S.gold >= maxCost)) { G.Train(h, true); Save(); }
             }
@@ -672,7 +674,9 @@ namespace Sigilbound.Client
             bool card = res.Count == 1 && Portraits.Get(res[0].id) != null;
             // The portrait card shrinks to what the screen has room for (on a landscape phone the 240-unit card pushed OK and
             // Again off the bottom; real-build proof run 47509598389).
-            float rest = 120 + res.Count * 26 + 60 + (joined.Count > 0 ? 44 : 0);
+            string joinedText = joined.Count > 0 ? $"{string.Join(", ", joined.Select(j => Hero(j.id).ShortName))} joined your team!" : null;
+            float joinedH = joinedText == null ? 0 : Mathf.Ceil(Ui.Label(13, null, FontStyle.Normal, TextAnchor.MiddleCenter, true).CalcHeight(new GUIContent(joinedText), Mathf.Min(App.ModalW, Ui.W - 40) - 60)) + 6;
+            float rest = 120 + res.Count * 26 + 60 + joinedH;
             float ch = card ? Mathf.Clamp(Ui.H - 48 - rest - 10, 110, 240) : 0, cw = ch * 0.75f;
             Modal(best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", rest + (card ? ch + 10 : 0), b =>
             {
@@ -684,7 +688,7 @@ namespace Sigilbound.Client
                     Ui.Text(new Rect(b.x, b.y + top + i * 26, b.width, 24), $"{Ui.ColorTag(Ui.Stars(res[i].stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.Rarity(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
                 // A summon that filled an empty team slot says so (FTUE change A): one line, names shortened to fit.
-                if (joined.Count > 0) Ui.Text(new Rect(b.x, b.y + top + res.Count * 26 + 4, b.width, 40), $"{string.Join(", ", joined.Select(j => Hero(j.id).ShortName))} joined your team!", 13, Palette.Gold, FontStyle.Normal, TextAnchor.MiddleCenter, true);   // two lines: long names, other languages
+                if (joinedText != null) Ui.Text(new Rect(b.x, b.y + top + res.Count * 26 + 2, b.width, joinedH), joinedText, 13, Palette.Gold, FontStyle.Normal, TextAnchor.MiddleCenter, true);   // two lines: long names, other languages
                 bool again = G.ShardCount(s) >= n; float tp = Mathf.Max(44, Ui.Tap);
                 var row = again ? new[] { ("OK", UiRole.Secondary, true), ($"Again ×{n}", UiRole.Primary, true) } : new[] { ("OK", UiRole.Primary, true) };
                 int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), row);

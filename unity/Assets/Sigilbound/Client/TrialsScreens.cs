@@ -129,7 +129,7 @@ namespace Sigilbound.Client
                 Ui.Card(fr, f == open && runs > 0);
                 int rar = Trials.ForgeRarity(f);
                 string what = (forge ? $"{Ui.ColorTag(GearRarityNames[rar], Palette.GearRarity(rar))} {G.ForgeSet} gear · " : "") + rw + (rw.Xp > 0 ? $" · {Ui.Fmt(rw.Xp)} XP" : "");
-                Ui.Text(new Rect(fr.x + 14, fr.y + 6, fr.width - 70, 22), $"{(Trials.IsBossFloor(f) ? "Boss · " : "")}Floor {f + 1}  {Ui.ColorTag(Trials.FloorLabel(f), Palette.Dim)}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
+                Ui.Text(new Rect(fr.x + 14, fr.y + 6, fr.width - 70, 22), $"{(Trials.IsBossFloor(f) ? "Boss · " : "")}Floor {f + 1} · {Ui.ColorTag(Trials.FloorLabel(f), Palette.Dim)}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
                 Ui.Text(new Rect(fr.x + 14, fr.y + 28, fr.width - 70, 20), what, 11, Palette.Dim);
                 Ui.Text(new Rect(fr.xMax - 90, fr.y, 60, fr.height), runs <= 0 ? "Tomorrow" : done ? "Done" : "Team", 12, done ? Palette.Good : Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
                 Icons.Draw(new Rect(fr.xMax - 28, fr.center.y - 8, 16, 16), done ? Icon.Check : Icon.Next, done ? Palette.Good : Palette.Gold);
