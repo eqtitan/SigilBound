@@ -22,7 +22,8 @@ import { spawnSync, spawn } from "node:child_process";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BASE = path.join(HERE, "..", "..", "..", "docs", "sigilbound", "art", "cape_legs_baseline.txt");
 const NOT_JUDGED = /^Death01$/;
-const SKIN_IN = 0.01;   // inside = more than 1 cm under the hero's own leg skin (bind-pose radius profile); less is cloth resting on it
+const SKIN_IN = 0.01;
+const SKIP_START = 10;   // steps (1/60 s) at the start of each clip not judged: the preview cuts between clips where the game crossfades (0.12 s), so a cape catching up from the last pose read as deep in the legs   // inside = more than 1 cm under the hero's own leg skin (bind-pose radius profile); less is cloth resting on it
 const SKIP = /Idle|Walk_Loop|Enter$|^Interact$/;   // idles are the warm-up; Walk_Loop and the short enters repeat the run / cast poses
 
 function clipsOf(id) {
@@ -54,6 +55,7 @@ export async function measure(id) {
         c.skin = bins.map((b) => { if (b.length < 5) return c.r; b.sort((x, y) => x - y); return Math.max(c.r, b[b.length >> 1]); });
       }
     }
+    if (clip !== clips[0] && step < SKIP_START) return;
     if (clip === clips[0]) {   // the idle: how far behind the hips the rear tenth of the cape stands (cm; a stiff cape stands out)
       if (step > 60) { const pz = world[pel][14]; const zs = cape.map((v) => pz - P[v * 3 + 2]).sort((x, y) => y - x); const k = Math.max(1, zs.length / 10 | 0); back += zs.slice(0, k).reduce((x, y) => x + y, 0) / k; backN++; }
       return;
@@ -78,7 +80,7 @@ export async function measure(id) {
         if (pen > 0.015) { n++; break; }
       }
     }
-    const r = res[clip] || (res[clip] = { n: 0, cm: 0, skin: 0, skinCm: 0, tent: 0, tents: [] }); r.n += n; r.cm = Math.max(r.cm, Math.round(worst * 1000) / 10); r.skin += nSkin; r.skinCm = Math.max(r.skinCm, Math.round(wSkin * 1000) / 10); r.tents.push(tent); const st = r.tents.slice().sort((x, y) => x - y); r.tent = Math.round(st[st.length >> 1] * 100) / 100;
+    const r = res[clip] || (res[clip] = { n: 0, cm: 0, skin: 0, skinCm: 0, tent: 0, tents: [] }); r.n += n; r.cm = Math.max(r.cm, Math.round(worst * 1000) / 10); if (!r.worstStep || nSkin > r.worstN) { r.worstStep = step; r.worstN = nSkin; } r.skin += nSkin; r.skinCm = Math.max(r.skinCm, Math.round(wSkin * 1000) / 10); r.tents.push(tent); const st = r.tents.slice().sort((x, y) => x - y); r.tent = Math.round(st[st.length >> 1] * 100) / 100;
   } });
   let n = 0, cm = 0, lying = 0, tent = 0, skin = 0, skinCm = 0;
   for (const [c, v] of Object.entries(res)) { if (NOT_JUDGED.test(c)) { lying += v.n; continue; } n += v.n; cm = Math.max(cm, v.cm); tent = Math.max(tent, v.tent); skin += v.skin; skinCm = Math.max(skinCm, v.skinCm); }
