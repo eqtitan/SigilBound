@@ -844,7 +844,7 @@ namespace Sigilbound.Client
             Battle.End(ScreenId.Home); yield return null;
             G = TourGame(BeatTeam); _lineupKey = ""; G.Now = () => TitanDay(CineElement);
             var beat = new System.Collections.Generic.List<string>(); int frame0 = 0; string move = "intro";
-            int edge40Frames = 0, insideFrames = 0; float closest = 999f; var elClosest = new System.Collections.Generic.Dictionary<Element, float>(); Element el = CineElement;
+            int edge40Frames = 0, insideFrames = 0, cutFrames = 0; var cutBy = new System.Collections.Generic.Dictionary<string, int>(); float closest = 999f; var elClosest = new System.Collections.Generic.Dictionary<Element, float>(); Element el = CineElement;
             void Log(string s) { string line = $"SBCINE {Time.frameCount - frame0} {s}"; beat.Add(line); ShotLog(line); }
             UnityEngine.Random.InitState(BeatSeed);
             Time.captureFramerate = CineFps;
@@ -864,6 +864,7 @@ namespace Sigilbound.Client
                     {
                         cineFrames++; string m = CineMeasure(Arena.Cam, Battle.Views);
                         if (m.StartsWith("edge=1")) edgeFrames++; if (m.Contains(" edge40=1")) edge40Frames++;
+                        if (m.Contains(" titan=cut")) { cutFrames++; cutBy[move] = (cutBy.TryGetValue(move, out var cb) ? cb : 0) + 1; }
                         int gi = m.IndexOf(" gap="); if (gi >= 0 && float.TryParse(m.Substring(gi + 5).Split(' ')[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var g) && g >= 0)
                         { closest = Mathf.Min(closest, g); elClosest[el] = Mathf.Min(elClosest.TryGetValue(el, out var c) ? c : 999f, g); if (g < 0.5f) insideFrames++; }
                         if (f % 3 == 0) Log($"{move} el={el} {m}");
@@ -915,7 +916,8 @@ namespace Sigilbound.Client
                 CloseModal(); Go(ScreenId.Home);
             }
             string per = string.Join(",", elClosest.Select(kv => $"{kv.Key}:{kv.Value:0.00}"));
-            string doneLine = $"SBCINE-DONE frames={f} cinematic={cineFrames} edge={edgeFrames} edge40={edge40Frames} inside={insideFrames} closest={closest:0.00} elements={per}";
+            string cuts = string.Join(",", cutBy.Select(kv => $"{kv.Key}:{kv.Value}"));
+            string doneLine = $"SBCINE-DONE frames={f} cinematic={cineFrames} edge={edgeFrames} edge40={edge40Frames} inside={insideFrames} closest={closest:0.00} titancut={cutFrames} cutby={cuts} elements={per}";
             beat.Add(doneLine);
             try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }
             ShotLog(doneLine);

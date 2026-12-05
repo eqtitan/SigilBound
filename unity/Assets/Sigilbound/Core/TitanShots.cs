@@ -39,6 +39,18 @@ namespace Sigilbound.Core
         // Bedrock Hammer: the slam bends the Titan this share of its height toward its target (the side-on shot holds it);
         // Faultline Leap: the aim starts following the Titan up once it is this share of the apex off the ground.
         public const double SlamLean = 0.35, LeapFollowFrom = 0.4;
+        // The Faultline Leap's fit: the landing in the team and the take-off, with room round each for the real body (TitanPoints
+        // is a slim stand-in, shoulders 1.4 m out; the landing sprawl is about twice that: build 4a16eca6 showed it off the frame's
+        // edge). LeapRoomHalf of its height each way across and along the leap.
+        public const double LeapRoomHalf = 0.45;
+        public static List<V3> LeapRoom(V3 from, V3 to, double height)
+        {
+            var d = to - from; d = new V3(d.X, 0, d.Z); d = d.Length < 0.1 ? new V3(0, 0, -1) : d.Normalized;
+            var p = new V3(0, 1, 0).Cross(d).Normalized; double r = height * LeapRoomHalf;
+            var l = new List<V3>();
+            foreach (var c in new[] { from, to }) { l.Add(c); l.Add(c + p * r); l.Add(c - p * r); l.Add(c + d * r); l.Add(c - d * r); }
+            return l;
+        }
 
         // Heading (degrees round from straight behind the team, toward +side) and starting elevation per kind.
         static (double yaw, double elev) Pose(ShotKind k) => k switch
@@ -46,16 +58,22 @@ namespace Sigilbound.Core
             ShotKind.Duel => (32, 12), ShotKind.Side => (90, 10), ShotKind.Close => (22, 9), _ => (18, 12),
         };
 
-        // The Titan's points that every shot keeps in frame: feet, head, horn tips (TitanSpec.HornTop) and shoulders.
+        // The Titan's points that every shot keeps in frame: feet, horn tips (TitanSpec.HornTop), and its real bulk: shoulders and
+        // arms BodyWide of its height out each side, BodyDeep front and back (v3 used 1.4 m and 1.2 m, about half the real body: the
+        // landing sprawl and the slam spilled off the frame, build 4a16eca6).
+        public const double BodyWide = 0.45, BodyDeep = 0.35, FistsUp = 1.5;
         public static List<V3> TitanPoints(V3 feet, double height)
         {
-            double horns = height * 1.18;
+            double horns = height * 1.18, w = height * BodyWide, d = height * BodyDeep;
             return new List<V3>
             {
-                feet, feet + new V3(0, horns, 0), feet + new V3(1.4, height * 0.85, 0), feet + new V3(-1.4, height * 0.85, 0),
-                feet + new V3(0, height * 0.45, 1.2), feet + new V3(0, height * 0.45, -1.2),
+                feet, feet + new V3(0, horns, 0), feet + new V3(w, height * 0.8, 0), feet + new V3(-w, height * 0.8, 0),
+                feet + new V3(0, height * 0.8, w), feet + new V3(0, height * 0.8, -w),
+                feet + new V3(0, height * 0.45, d), feet + new V3(0, height * 0.45, -d),
             };
         }
+        // Bedrock Hammer's fists above its horns at the top of the wind-up
+        public static V3 FistsTop(V3 feet, double height) => feet + new V3(0, height * (FistsUp - 1.18), 0);
         public static List<V3> HeroPoints(V3 feet) => new List<V3> { feet + new V3(0, 0.05, 0), feet + new V3(0, 2.2, 0), feet + new V3(0.45, 1.1, 0), feet + new V3(-0.45, 1.1, 0) };
 
         // Solves one shot. titan: its feet and height; heroes: the heroes' feet (all of them for Duel/Side/Close, the one in

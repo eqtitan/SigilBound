@@ -67,12 +67,15 @@ namespace Sigilbound.Client
         }
         // A cinematic camera, blended in with weight w (0 = the battle view).
         // roll: a tilted (Dutch) angle in degrees, for the Titan's cinematics.
-        public void Override(Vector3 pos, Vector3 lookAt, float fov, float w, float roll = 0f)
+        // free: skip the Titan cinematics' ground clamp below (the Faultline Leap follows the Titan up into the sky; clamped, the
+        // aim stopped and the Titan left the top of the frame: build 4a16eca6).
+        public void Override(Vector3 pos, Vector3 lookAt, float fov, float w, float roll = 0f, bool free = false)
         {
-            var d = lookAt - pos;
+            var d = lookAt - pos; _ovFree = free;
             _ovPos = pos; if (d.sqrMagnitude > 1e-4f) _ovRot = Quaternion.LookRotation(d, Quaternion.AngleAxis(roll, d.normalized) * Vector3.up); _ovFov = fov; _ovW = Mathf.Clamp01(w);
         }
-        public void ClearOverride() => _ovW = 0;
+        public void ClearOverride() { _ovW = 0; _ovFree = false; }
+        bool _ovFree;
         public Vector3 PosePosition => _posePos;
         public Quaternion PoseRotation => _poseRot;
 
@@ -100,7 +103,7 @@ namespace Sigilbound.Client
             else if (_ovW > 0) { pos = Vector3.Lerp(pos, _ovPos, _ovW); rot = Quaternion.Slerp(rot, _ovRot, _ovW); fov = Mathf.Lerp(fov, _ovFov, _ovW); }
             // Titan cinematics keep the ground in frame (Faultline Leap, the final blow, Bedrock Hammer's low shot):
             // tilt down until the frame's bottom edge meets the ground within BattleLayout.GroundSeen metres.
-            if (_framedTitan && _ovW > 0)
+            if (_framedTitan && _ovW > 0 && !_ovFree)
             {
                 var f = rot * Vector3.forward;
                 float pitch = Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;

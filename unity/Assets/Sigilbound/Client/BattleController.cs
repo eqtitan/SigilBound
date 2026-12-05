@@ -233,7 +233,7 @@ namespace Sigilbound.Client
             var heroes = _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => V(kv.Value.transform.position)).ToList();
             var aims = new List<V3>();
             foreach (var k in new[] { 0.2f, 0.35f, 0.5f, 0.65f, 0.8f }) aims.Add(V(Vector3.Lerp(T0, team, k) + Vector3.up * (4f * apex * k * (1f - k) + H * 0.6f)));
-            var v = TitanShots.Solve(ShotKind.Side, V(T0), H, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), 1, new List<V3> { V(team) }, aims);
+            var v = TitanShots.Solve(ShotKind.Side, V(T0), H, heroes, Mathf.Max(0.2f, App.Arena.Cam.aspect), 1, TitanShots.LeapRoom(V(T0), V(team), H), aims);
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
         }
         (Vector3 eye, Vector3 look, float fov) Shot(ShotKind kind, Vector3 titan, float height, int side = 1, CharacterView hero = null, params Vector3[] also)
@@ -470,7 +470,7 @@ namespace Sigilbound.Client
             {
                 float k = 0.5f * (1f - (1f - t / rise) * (1f - t / rise));   // eases into the peak
                 var p = Arc(k); v.transform.position = p;
-                arena.Override(eye, Aim(p), fov, 1f);
+                arena.Override(eye, Aim(p), fov, 1f, 0f, true);
                 yield return null;
             }
             // Peak: normal speed again; the lens zooms back in as it falls onto the team.
@@ -483,7 +483,7 @@ namespace Sigilbound.Client
                 float f = t / fall, k = 0.5f + 0.5f * f * f;                  // gravity: faster and faster
                 var p = Arc(k); v.transform.position = p;
                 if (!landing && m.Has(land) && t >= fall - lead) { landing = true; if (own) m.PlayFrom(land, 0f, 1f); else m.Play(land, false, 0.05f, 1.2f, true); }
-                arena.Override(eye, Aim(p), fov, 1f);
+                arena.Override(eye, Aim(p), fov, 1f, 0f, true);
                 yield return null;
             }
             v.transform.position = team;
@@ -542,7 +542,7 @@ namespace Sigilbound.Client
             //    bend runs across the frame; the fit also holds the Titan bent toward its target (the leaning point).
             var teamC = Arena.ToUnity(BattleLayout.TeamCentre); int outward = Vector3.Dot(side, tp - teamC) >= 0 ? 1 : -1;
             var lean = v.transform.position - dir * (float)(H * TitanShots.SlamLean);
-            var (eye, look, ofov) = Shot(ShotKind.Side, v.transform.position, H, outward, null, lean);
+            var (eye, look, ofov) = Shot(ShotKind.Side, v.transform.position, H, outward, null, lean, Arena.ToUnity(TitanShots.FistsTop(V(v.transform.position), H)));
             var (eye3, look3, fov3) = Shot(ShotKind.Duel, v.transform.position, H, outward);
             string clip = TClip(m, "fists", "Ult_Overhead", "Sword_Attack", "Punch_Cross"); bool own = clip == TS.ClipOf("fists", null);
             float top = own ? (float)TS.Ev("fists", "top", 0.375) : 0.28f, contact = own ? (float)TS.Ev("fists", "impact", 0.56) : 0.55f;
