@@ -165,6 +165,10 @@ namespace Sigilbound.Client
             // ready, today's milestone claimed (the "joins you" pop-up), and the calendar once today is claimed.
             yield return RetentionStates("");
             yield return HuntStates();
+            // The Lantern Market (stage R3): a fresh board, then one offer bought ("Bought") and the gold refresh price.
+            G.S.gold += 200000; OpenMarket(); yield return Shot("market");
+            G.BuyOffer(0); G.RefreshMarket(); G.BuyOffer(1); OpenMarket(); yield return Shot("market-bought");
+            ShotLog($"SBMARKET board={G.S.retention.market.board} roll={G.S.retention.market.rolls} refresh={G.MarketRefreshCost}");
             // Sub-screens the UI/UX consistency review could only read from code: hero detail, equip, the Titan,
             // dungeons, the arena and its team setup (the arena opens at stage 12: pretend for these shots).
             if (G.S.heroes.Count > 0)
@@ -531,6 +535,7 @@ namespace Sigilbound.Client
             G.ClaimCalendar(); Go(ScreenId.Calendar); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("calendar-claimed");
             // The Hunt (stage R4): the claim above started Hunt 1 and counted a Muster day.
             OpenHunt(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("hunt");
+            OpenMarket(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("market");
             foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);

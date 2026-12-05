@@ -38,7 +38,9 @@ namespace Sigilbound.Core
         public CalendarSave calendar; public RenownSave renown;
         // Stage R4 (Core/Hunts.cs): Hunt progress, and the event clock (the launch day used before LiveOps.LaunchDate is set).
         public List<HuntSave> hunts = new List<HuntSave>(); public HuntClockSave huntClock;
-        public bool IsDefault => weekly.IsEmpty && monthly.IsEmpty && calendar == null && renown == null && (hunts == null || hunts.Count == 0) && huntClock == null;
+        // Stage R3 (Core/Market.cs): the Lantern Market board, null until the market is first opened.
+        public MarketSave market;
+        public bool IsDefault => weekly.IsEmpty && monthly.IsEmpty && calendar == null && renown == null && (hunts == null || hunts.Count == 0) && huntClock == null && market == null;
     }
 
     public static class Retention
