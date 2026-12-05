@@ -58,7 +58,7 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(tx, banIn.y, tw, 22), t.Name, Ui.FitSize(t.Name, tw, 16, 12, true), Palette.Rarity(t.Rarity), FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
             string kind = $"{t.Rarity} · {ElName(t.Element)} · {RoleName(t.Role)}";
             Ui.Text(new Rect(tx, banIn.y + 22, tw, 18), kind, Ui.FitSize(kind, tw, 12, 10), Palette.Dim); // fits longer translations (access-l10n)
-            Ui.Text(new Rect(tx, banIn.y + 42, tw, banIn.height - 42), Hunts.Hook(t.ShortName), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(tx, banIn.y + 42, tw, banIn.height - 42), Hunts.Hook(e.Id, t.ShortName), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
 
             // Dates in plain words.
             var launch = G.EventLaunch;
@@ -92,6 +92,7 @@ namespace Sigilbound.Client
             // Muster strip.
             int got = s?.logins.Count ?? 0;
             Ui.Text(Ui.ToRect(L.MusterLabel), $"Muster · {got}/{Hunts.LoginsNeeded} login days", 14, Palette.Gold, FontStyle.Bold);
+            Ui.Text(Ui.ToRect(L.MusterLine), Hunts.MusterLine(t.ShortName), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             for (int i = 0; i < Hunts.LoginsNeeded; i++)
             {
                 bool done = i < got, next = i == got && phase == HuntPhase.Muster, heroCell = i == Hunts.LoginsNeeded - 1;
@@ -113,6 +114,7 @@ namespace Sigilbound.Client
             // Trail.
             int pts = s?.points ?? 0;
             Ui.Text(Ui.ToRect(L.TrailLabel), phase == HuntPhase.Trail ? $"Trail · {NumText.Full(pts)}/{NumText.Full(Hunts.TrackTop)} points · today {G.HuntPointsToday(e)}/{Game.HuntDailyCap}" : $"Trail · opens when {t.ShortName} joins you", 14, Palette.Gold, FontStyle.Bold);
+            Ui.Text(Ui.ToRect(L.TrailLine), Hunts.TrailLine(t.ShortName), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Ui.Bar(Ui.ToRect(L.Bar), Mathf.Clamp01(pts / (float)Hunts.TrackTop), Palette.Gold);
             for (int i = 0; i < Hunts.Track.Length; i++)
             {

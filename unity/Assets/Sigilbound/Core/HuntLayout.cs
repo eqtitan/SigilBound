@@ -8,7 +8,7 @@ namespace Sigilbound.Core
 {
     public sealed class HuntBoxes
     {
-        public Box Header, Banner, Portrait, Dates, Action, MusterLabel, TrailLabel, Bar, ObjLabel, Rules;
+        public Box Header, Banner, Portrait, Dates, Action, MusterLabel, MusterLine, TrailLabel, TrailLine, Bar, ObjLabel, Rules;
         public Box[] Muster = new Box[Hunts.LoginsNeeded];
         public Box[] Track = new Box[Hunts.Track.Length];
         public Box[] Objectives = new Box[Hunts.Objectives.Length];
@@ -17,7 +17,7 @@ namespace Sigilbound.Core
 
     public static class HuntLayout
     {
-        public const float Gap = 6, BannerH = 128, DatesH = 44, LabelH = 24, CellMinW = 72, CellH = 84, BarH = 28, TrackH = 58, ObjH = 58, RulesH = 104;
+        public const float Gap = 6, BannerH = 128, DatesH = 44, LabelH = 24, CellMinW = 72, CellH = 84, BarH = 28, TrackH = 58, ObjH = 58, RulesH = 104, LineH = 34;
         public const int MusterCols = 4;
 
         // area: the screen's content rect in layout units (the menu column); tap: Ui.Tap (48 dp).
@@ -31,14 +31,16 @@ namespace Sigilbound.Core
             b.Portrait = new Box(x + 8, y + 8, ph * 0.75f, ph); y += BannerH + Gap;
             b.Dates = new Box(x, y, w, DatesH); y += DatesH + Gap;
             b.Action = new Box(x, y, w, t); y += t + 12;
-            b.MusterLabel = new Box(x, y, w, LabelH); y += LabelH + 4;
+            b.MusterLabel = new Box(x, y, w, LabelH); y += LabelH + 2;
+            b.MusterLine = new Box(x, y, w, LineH); y += LineH + 4; // the phase's story line (two lines at 12)
             // Two rows (4 + 3): each cell is a painted card whose frame takes about 9 units a side (UI_STYLE_GUIDE batch 1),
             // so seven in one row left too little room for 12-unit text (access-l10n review, PR #143).
             float cw = (w - Gap * (MusterCols - 1)) / MusterCols;
             for (int i = 0; i < Hunts.LoginsNeeded; i++) b.Muster[i] = new Box(x + (i % MusterCols) * (cw + Gap), y + (i / MusterCols) * (CellH + Gap), cw, CellH);
             int rows = (Hunts.LoginsNeeded + MusterCols - 1) / MusterCols;
             y += rows * CellH + (rows - 1) * Gap + 14;
-            b.TrailLabel = new Box(x, y, w, LabelH); y += LabelH + 4;
+            b.TrailLabel = new Box(x, y, w, LabelH); y += LabelH + 2;
+            b.TrailLine = new Box(x, y, w, LineH); y += LineH + 4;
             b.Bar = new Box(x, y, w, BarH); y += BarH + 8;
             for (int i = 0; i < b.Track.Length; i++) { b.Track[i] = new Box(x, y, w, TrackH); y += TrackH + 4; }
             y += 10;
