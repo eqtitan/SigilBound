@@ -12,9 +12,12 @@ PY="$HERE/bpyenv/bin/python"; [ -x "$PY" ] || PY="$HERE/bpyenv/Scripts/python.ex
 run() { "$PY" -c "import bpy, runpy, sys; sys.argv = sys.argv[1:]; sys.path.insert(0, '$HERE'); runpy.run_path(sys.argv[0], run_name='__main__')" "$@"; }
 W="$(wp "$(mktemp -d)")"; H1=nettle; mkdir -p "$W/prep" "$W/rig" "$W/fit" "$W/acc" "$W/fl"
 run "$HERE/i3d_prep.py" -- "$P/nettle_body3.glb" $H1 "$W/prep" | grep '^\[prep\] tris'
+# the hood: tip its top back so the fox snout sits above his brow and both eyes show from the battle camera (review
+# 2026-12-05: the snout hid them at 33 degrees); the face below z 1.50 does not move (i3d_hood_tilt.py)
+run "$HERE/i3d_hood_tilt.py" -- "$W/prep/${H1}_clean.blend" "$W/prep/${H1}_clean.blend" --z0 1.50 --z1 1.60 --pivot-y 0.15 --pivot-z 1.46 --deg 12 | grep -F '[hood]'
 # the back of the hood: TRELLIS guessed it pale grey; repaint it as the hood's orange fur (the ears' white fronts and the
 # face ruff are in front of y 0.06 and stay)
-run "$HERE/i3d_repaint_pale.py" -- "$W/prep/${H1}_clean.blend" "$W/prep/${H1}_clean.blend" --box -0.3 0.3 0.06 1 1.42 1.9   --ref -0.12 0.12 -0.10 0.05 1.68 1.80 --vmin 0.12 --smax 0.55 | grep -F '[repaint]'
+run "$HERE/i3d_repaint_pale.py" -- "$W/prep/${H1}_clean.blend" "$W/prep/${H1}_clean.blend" --box -0.3 0.3 0.06 1 1.33 1.72   --ref -0.12 0.12 -0.10 0.05 1.68 1.80 --all --flat 0.35 | grep -F '[repaint]'
 run "$HERE/i3d_rig.py" -- --hero $H1 --clean "$W/prep/${H1}_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 (cd "$HERE/../models" && node i3d_refit.mjs $H1 "$W/rig/SB_Hero_${H1}_HD.glb" "$W/fit/SB_Hero_${H1}_HD.glb" | grep -E "pelvis|dropped")
 cp "$W/rig/SB_Hero_${H1}_HD_albedo.jpg" "$W/fit/"
