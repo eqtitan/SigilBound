@@ -16,17 +16,16 @@
 //          10+ dE bigger than 7 texels in on both sides: gutter bleed or a mismatched bake. A designed colour border
 //          (a belt on a shirt) is flat on both sides and does not count, but narrow painted details can.
 //   pale   LOOK. The same grey test on all faces (flat pale cloth, hair and skin score too).
-//   step   LOOK, with --p0 (a P0 rebuild: welded, new UV islands, one colour field baked onto them). Any edge on an
-//          island border whose colour 0.6 texel in on each side (the same 3D point) steps >= 25/255 in a channel: a
-//          continuous bake shows one colour there, so a step is a bake seam whatever the painted detail. Replaces "bake".
+//   step   GATED with --p0 (a P0 rebuild: welded, new UV islands, one colour field baked onto them). Any edge on an
+//          island border whose sampled colour (2 texels in) steps >= 25/255 in a channel: on a P0 bake every such step
+//          is an artifact. Replaces "bake" in --p0 mode.
 //   split  GATED with --p0, LOOK otherwise. Lighting seams (L170, the kit centre-neck line): a welded edge whose copies
 //          carry normals 10-75 degrees apart at both ends on a smooth-shaded surface (faceted edges and creases over 75
 //          degrees are left out). Kit heroes score high from smooth-shaded armour bevels and hair strands, so it is
 //          only a "look" there; a P0 mesh is welded and should have none. This render is flat-lit, so a split is NOT
 //          visible in the sheet: the purple marks show where the game light will draw a line.
-// Run a P0 rebuild with --p0; run a patched hero (solid_fill) with --before ORIGINAL.glb so patch and paleNew see exactly
-// what was added. --before pairs vertices by order, so on a remeshed GLB it is ignored and the hero is judged as --p0
-// (the output says "remeshed"). The albedo beside a GLB outside heroes_hd is used by default (its own UV layout). Lines (SEAM_LINES) set 2026-12-05: all seven offline-filled S1 heroes (odo kharra nettle perpetua rook
+// Run a P0 rebuild with --p0 (its vertices are new, so --before cannot pair them); run a patched hero (solid_fill)
+// with --before ORIGINAL.glb so patch and paleNew see exactly what was added. Lines (SEAM_LINES) set 2026-12-05: all seven offline-filled S1 heroes (odo kharra nettle perpetua rook
 // marrow caspian) are over, matching the reviewers' FAILs; tighten or loosen only after a reviewer looked at the sheet.
 // Exit code 1 when any hero is over a line (for batch runners), else 0.
 //
@@ -38,8 +37,6 @@
 //                  normal splits PURPLE, cracks YELLOW, grey BLUE (new geometry only with --before), see-through
 //                  MAGENTA; the bar under a pair is red when over a line
 //     --albedo     albedo to use (default heroes_hd/SB_Hero_<id>_HD_albedo.jpg, so a filled copy elsewhere still works)
-//   A GLB with no skin (a raw part from p0_part.mjs) is read as it is (largest primitive, its embedded albedo) and judged
-//   as --p0.
 //   import { checkSeams, SEAM_LINES } from "./seam_check.mjs" for batch tools: checkSeams(file, { before }) returns
 //   { patch, open, paleNew, bake, step, split, pale, over: [...], look: [...], per: {view: {...}}, top: [worst seams] };
 //   pass { p0: true } for a P0 rebuild. seamEdges(h, alb, isNew, { p0, normals: loadNormals(h) }) is the mesh-only part.
@@ -49,18 +46,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
 import jpeg from "jpeg-js";
-import { skin, readGlb } from "./tear_check.mjs";
+import { skin } from "./tear_check.mjs";
 import { loadAll, loadAlbedo, VIEWS } from "./solid_check.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = process.env.SB_HD_DIR || path.join(HERE, "heroes_hd");
 
-export const SEAM_T = { dE: 14, samples: 5, near: 2, far: 7, sharper: 10, rawStep: 25, edge: 0.6, splitMin: 10, splitMax: 75, paleS: 0.35, paleV: 0.55, paleFlat: 6, depthTol: 0.015 };
+export const SEAM_T = { dE: 14, samples: 5, near: 2, far: 7, sharper: 10, rawStep: 25, splitMin: 10, splitMax: 75, paleS: 0.35, paleV: 0.55, paleFlat: 6, depthTol: 0.015 };
 // P0 gate lines (worst view), see the header
-export const SEAM_LINES = { patch: 3, open: 5, paleNew: 0.3, split: 3 };
-export const SEAM_P0_ONLY = ["split"];   // gated with --p0 only
-// step is "look" for now (hero-solids, 2026-12-05): the reviewers' verdicts on P0 heroes set its line
-export const SEAM_LOOK = { bake: 25, pale: 3, step: 4 };   // info only: amber, the reviewer looks (designed colour borders can score)
+export const SEAM_LINES = { patch: 3, open: 5, paleNew: 0.3, step: 4, split: 3 };
+export const SEAM_P0_ONLY = ["step", "split"];   // gated with --p0 only
+export const SEAM_LOOK = { bake: 25, pale: 3 };   // info only: amber, the reviewer looks (designed colour borders can score)
 export const GAME_VIEWS = Object.keys(VIEWS).filter((v) => v !== "under");
 
 // ---------- colour ----------
@@ -110,7 +106,6 @@ const idOf = (file) => { const base = path.basename(file, ".glb"); return (base.
 // isNew(t) says whether triangle t is new geometry.
 // vertex normals in loadAll's order (largest primitive first, then the other skinned ones); zero where a primitive has none
 export function loadNormals(h) {
-  if (h.noSkin) { const N = new Float64Array(h.nv * 3); if (h.prim.attributes.NORMAL !== undefined) N.set(h.j.acc(h.prim.attributes.NORMAL).subarray(0, h.nv * 3)); return N; }
   const j = h.j, meshNode = j.nodes.findIndex((n) => n.mesh !== undefined && n.skin !== undefined);
   const prims = j.meshes[j.nodes[meshNode].mesh].primitives.slice().sort((a, b) => j.accessors[b.attributes.POSITION].count - j.accessors[a.attributes.POSITION].count);
   const N = new Float64Array(h.nv * 3); let base = 0;
@@ -181,16 +176,14 @@ export function seamEdges(h, alb, isNew = () => false, o = {}) {
       const n1 = sideColour(lo1, hi1, op1, f, SEAM_T.near), n2 = sideColour(lo2, hi2, op2, f, SEAM_T.near);
       const g1 = sideColour(lo1, hi1, op1, f, SEAM_T.far), g2 = sideColour(lo2, hi2, op2, f, SEAM_T.far);
       near.push(dE(n1, n2)); far.push(dE(g1, g2));
-      if (o.p0) { const c1 = sideRGB(lo1, hi1, op1, f, SEAM_T.edge), c2 = sideRGB(lo2, hi2, op2, f, SEAM_T.edge); raw.push(Math.max(Math.abs(c1[0] - c2[0]), Math.abs(c1[1] - c2[1]), Math.abs(c1[2] - c2[2]))); }
+      if (o.p0) { const c1 = sideRGB(lo1, hi1, op1, f, SEAM_T.near), c2 = sideRGB(lo2, hi2, op2, f, SEAM_T.near); raw.push(Math.max(Math.abs(c1[0] - c2[0]), Math.abs(c1[1] - c2[1]), Math.abs(c1[2] - c2[2]))); }
       if (p1 !== p2) pm.push(p1 ? dE(n1, g2) : dE(n2, g1));
     }
     const dn = med(near), df = med(far);
     let kind = null, d = 0;
     if (p1 !== p2 && med(pm) >= SEAM_T.dE) { kind = "patch"; d = med(pm); }
     // a P0 rebuild bakes one continuous colour field onto NEW islands, so any step across an island border is an
-    // artifact (hero-solids, 2026-12-05): raw sampled-colour step >= 25/255 in any channel, sampled 0.6 texel in from the
-    // border on each side (the same 3D point: a continuous bake shows the same colour there whatever the painted detail;
-    // 2 texels in, a lava crack running along the border scored on Kharra though nothing was visible)
+    // artifact (hero-solids, 2026-12-05): raw sampled-colour step >= 25/255 in any channel
     else if (o.p0 && med(raw) >= SEAM_T.rawStep) { kind = "step"; d = dn; }
     else if (!o.p0 && dn >= SEAM_T.dE && dn >= df + SEAM_T.sharper) { kind = "bake"; d = dn; }
     if (kind) seams.push({ a, b, f: [f1, f2], dE: d, kind, lo: lo1 });
@@ -265,59 +258,18 @@ function drawEdge(r, a, b, faces, tol, mark, val) {
   return on;
 }
 
-// the albedo beside a GLB outside heroes_hd (a solidified copy has its own UV layout), else heroes_hd's by id
-export function albedoFor(file, id) {
-  const dir = path.dirname(path.resolve(file));
-  if (dir !== path.resolve(DIR)) for (const ext of [".jpg", ".png"]) { const f = path.join(dir, `SB_Hero_${id}_HD_albedo${ext}`); if (fs.existsSync(f)) return f; }
-  return null;
-}
-
-// a raw part (p0_part.mjs output: no skin yet): the largest primitive in its bind shape, one dummy bone, the albedo
-// taken from its own material's embedded image
-export function loadPart(file) {
-  const j = readGlb(file);
-  const prims = j.meshes.flatMap((m) => m.primitives).sort((a, b) => j.accessors[b.attributes.POSITION].count - j.accessors[a.attributes.POSITION].count), pr = prims[0];
-  const P = j.acc(pr.attributes.POSITION), nv = P.length / 3;
-  const I = pr.indices !== undefined ? Uint32Array.from(j.acc(pr.indices)) : Uint32Array.from({ length: nv }, (_, i) => i);
-  const UV = pr.attributes.TEXCOORD_0 !== undefined ? j.acc(pr.attributes.TEXCOORD_0) : new Float64Array(nv * 2);
-  const W = new Float64Array(nv * 4); for (let v = 0; v < nv; v++) W[v * 4] = 1;
-  const h = { j, P, I, UV, nv, onTex: new Uint8Array(nv).fill(1), J: new Float64Array(nv * 4), W, names: ["part"], joints: [0], headIdx: -1, noSkin: true, prim: pr };
-  // embedded base colour image
-  try {
-    const tex = j.materials?.[pr.material]?.pbrMetallicRoughness?.baseColorTexture; const img = tex !== undefined ? j.images[j.textures[tex.index].source] : null;
-    if (img && img.bufferView !== undefined) {
-      const b = fs.readFileSync(file), jl = b.readUInt32LE(12), bin = b.subarray(20 + jl + 8), bv = j.bufferViews[img.bufferView], data = bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength);
-      if (data[0] === 0x89) { const im = PNG.sync.read(Buffer.from(data)); h.albedo = { w: im.width, h: im.height, d: im.data }; }
-      else { const im = jpeg.decode(data, { useTArray: true, maxMemoryUsageInMB: 2048 }); h.albedo = { w: im.width, h: im.height, d: im.data }; }
-    }
-  } catch { /* no embedded albedo */ }
-  return h;
-}
-
 export function checkSeams(file, opts = {}) {
-  opts = { ...opts };
   const id = opts.id || idOf(file);
-  if (!opts.albedo) opts.albedo = albedoFor(file, id);
-  const skinned = readGlb(file).skins?.length > 0, h = skinned ? loadAll(file) : loadPart(file);
+  const h = loadAll(file);
   const clip = opts.rest ? null : opts.clip || clipFor(id);
-  let P, restHead = 1.6;
-  if (h.noSkin) { P = h.P; let mn = 1e9, mx = -1e9; for (let v = 0; v < h.nv; v++) { mn = Math.min(mn, P[v * 3 + 1]); mx = Math.max(mx, P[v * 3 + 1]); } restHead = Math.max(0.3, (mx - mn) * 0.86); opts.p0 = true; }
-  else { try { P = skin(h, clip, opts.u ?? 0.3).pos; } catch { P = skin(h, null, 0).pos; } restHead = skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6; }
+  let P; try { P = skin(h, clip, opts.u ?? 0.3).pos; } catch { P = skin(h, null, 0).pos; }
+  const rest = skin(h, null, 0), restHead = rest.world[h.headIdx]?.[13] ?? 1.6;
   const unit = Math.max(0.3, restHead) / 1.6;
-  const alb = opts.albedo ? readAlbedo(opts.albedo) : h.albedo || loadAlbedo(id);
+  const alb = opts.albedo ? readAlbedo(opts.albedo) : loadAlbedo(id);
   // new geometry = main-primitive vertices past the BEFORE model's main-primitive count (solid_fill appends)
   let newFrom = Infinity;
   const mainNv = (() => { let n = 0; while (n < h.nv && h.onTex[n]) n++; return n; })();
-  // --before pairs vertices by order (solid_fill keeps the old ones first). A remeshed GLB (P0 solidify) has none of the
-  // old vertices, so --before would call arbitrary faces "new": detect that, ignore --before and judge it as a P0 rebuild
-  let remeshed = false;
-  if (opts.before) {
-    const hb = loadAll(opts.before); let nb = 0; while (nb < hb.nv && hb.onTex[nb]) nb++;
-    let same = 0, tried = 0; const step = Math.max(1, Math.floor(nb / 200)), n = Math.min(nb, mainNv);
-    for (let v = 0; v < n; v += step) { tried++; if (Math.abs(hb.P[v * 3] - h.P[v * 3]) + Math.abs(hb.P[v * 3 + 1] - h.P[v * 3 + 1]) + Math.abs(hb.P[v * 3 + 2] - h.P[v * 3 + 2]) < 1e-4) same++; }
-    if (nb > mainNv || same < 0.9 * tried) { remeshed = true; opts.before = null; opts.p0 = true; }
-    else newFrom = nb;
-  }
+  if (opts.before) { const hb = loadAll(opts.before); let nb = 0; while (nb < hb.nv && hb.onTex[nb]) nb++; newFrom = nb; }
   const isNewTri = (t) => { for (let c = 0; c < 3; c++) { const v = h.I[t * 3 + c]; if (v >= newFrom && v < mainNv) return true; } return false; };
   const { open, seams, splits } = seamEdges(h, alb, isNewTri, { p0: !!opts.p0, normals: loadNormals(h) });
   const S = opts.size || 256, views = opts.views || GAME_VIEWS, tol = SEAM_T.depthTol * unit;
@@ -354,7 +306,7 @@ export function checkSeams(file, opts = {}) {
   // the worst on-screen seams, with the bone they sit on, so a builder can find them
   const boneOf = (v) => { let bw = -1, bj = 0; for (let k = 0; k < 4; k++) if (h.W[v * 4 + k] > bw) { bw = h.W[v * 4 + k]; bj = h.J[v * 4 + k]; } return h.names[h.joints[bj]] || "?"; };
   const top = [...edgeHits].sort((x, y) => y[0].dE * y[1] - x[0].dE * x[1]).slice(0, 6).map(([e, px]) => ({ kind: e.kind, bone: boneOf(e.lo), dE: Math.round(e.dE), px, cm: Math.round(Math.hypot(h.P[e.a * 3] - h.P[e.b * 3], h.P[e.a * 3 + 1] - h.P[e.b * 3 + 1], h.P[e.a * 3 + 2] - h.P[e.b * 3 + 2]) / unit * 100) }));
-  return { id, p0: !!opts.p0, remeshed, patch: W.patch[1], patchView: W.patch[0], bake: W.bake[1], bakeView: W.bake[0], step: W.step[1], stepView: W.step[0], split: W.split[1], splitView: W.split[0], open: W.open[1], openView: W.open[0], pale: W.pale[1], paleView: W.pale[0], paleNew: W.paleNew[1], over, look, before: !!opts.before, per, top, nSeamEdges: seams.length, nPatchSeams: seams.filter((e) => e.kind === "patch").length, nOpenEdges: open.length, albedoFile: opts.albedo || null, cells, S, alb: !!alb };
+  return { id, p0: !!opts.p0, patch: W.patch[1], patchView: W.patch[0], bake: W.bake[1], bakeView: W.bake[0], step: W.step[1], stepView: W.step[0], split: W.split[1], splitView: W.split[0], open: W.open[1], openView: W.open[0], pale: W.pale[1], paleView: W.pale[0], paleNew: W.paleNew[1], over, look, before: !!opts.before, per, top, nSeamEdges: seams.length, nPatchSeams: seams.filter((e) => e.kind === "patch").length, nOpenEdges: open.length, cells, S, alb: !!alb };
 }
 
 // one row per hero, two cells per view: the plain game render, then the same with the marks on top (so the reviewer can
@@ -404,11 +356,11 @@ function main() {
   }
   res.sort((a, b) => (b.over.length - a.over.length) || (b.patch - a.patch) || (b.bake - a.bake));
   for (const r of res) {
-    console.log(`${r.id.padEnd(12)} ${r.over.length ? "OVER " : "ok   "} patch=${r.patch.toFixed(1).padStart(5)} (${(r.patchView || "-").padEnd(8)}) ${r.p0 ? "step" : "bake"}=${(r.p0 ? r.step : r.bake).toFixed(1).padStart(5)} split=${r.split.toFixed(1).padStart(5)} open=${r.open.toFixed(1).padStart(5)} pale=${r.pale.toFixed(2).padStart(5)}%` + (r.paleNew !== null ? ` paleNew=${r.paleNew.toFixed(2)}%` : "") + (r.alb ? "" : " (no albedo: seam/pale skipped)") + (r.over.length ? `  over: ${r.over.join(",")}` : "") + (r.look.length ? `  look: ${r.look.join(",")}` : "") + (r.remeshed ? "  (remeshed: --before ignored, judged as --p0)" : r.before || r.p0 ? "" : "  (no --before: patch = flat-UV faces only, paleNew not measured)"));
+    console.log(`${r.id.padEnd(12)} ${r.over.length ? "OVER " : "ok   "} patch=${r.patch.toFixed(1).padStart(5)} (${(r.patchView || "-").padEnd(8)}) ${r.p0 ? "step" : "bake"}=${(r.p0 ? r.step : r.bake).toFixed(1).padStart(5)} split=${r.split.toFixed(1).padStart(5)} open=${r.open.toFixed(1).padStart(5)} pale=${r.pale.toFixed(2).padStart(5)}%` + (r.paleNew !== null ? ` paleNew=${r.paleNew.toFixed(2)}%` : "") + (r.alb ? "" : " (no albedo: seam/pale skipped)") + (r.over.length ? `  over: ${r.over.join(",")}` : "") + (r.look.length ? `  look: ${r.look.join(",")}` : "") + (r.before ? "" : "  (no --before: patch = flat-UV faces only, paleNew not measured)"));
     if (!argv.includes("--quiet") && r.top.length) console.log("    worst seams: " + r.top.map((t) => `${t.kind} ${t.bone} dE${t.dE} ${t.px}px ${t.cm}cm`).join(" | "));
   }
   if (opt("--json")) fs.writeFileSync(opt("--json"), JSON.stringify(res.map(({ cells, ...r }) => r), null, 1));
-  if (opts.sheet && res.length) { writeSeamSheet(res, opt("--sheet"), (r) => { const a = opts.albedo || r.albedoFile; return a ? readAlbedo(a) : loadAlbedo(r.id); }); console.log("wrote", opt("--sheet")); }
+  if (opts.sheet && res.length) { writeSeamSheet(res, opt("--sheet"), (r) => opts.albedo ? readAlbedo(opts.albedo) : loadAlbedo(r.id)); console.log("wrote", opt("--sheet")); }
   process.exitCode = res.some((r) => r.over.length) ? 1 : 0;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
