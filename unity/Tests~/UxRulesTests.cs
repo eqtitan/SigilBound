@@ -175,10 +175,10 @@ static class UxRulesTests
             "ux rule 9: a 6-star hero shows no Rank Up button; portrait fits the hero into the stage above the Level panel (B8)");
         // Owner's build 715 review (beta UI fixes).
         string vfx715 = Src("Vfx.cs"), bars715 = Src("BattleController.Bars.cs"), si715 = Src("StatusIcons.cs"), ach715 = Src("ExtrasScreens.cs");
-        check(app.Contains("public void RewardToast(string text, Reward rw, Rect from)") && app.Contains("_topBarBottom + 6") && app.Contains("Chip(Icons.Cur.Gold, GoldShown(), \"gold\")")
-              && screens.Contains("RewardToast(\"Quest complete: \" + rw, rw, qb)") && screens.Contains("RewardToast(\"Login reward: \" + rw, rw, cb)") && ach715.Contains("RewardToast($\"{a.Name}: {rw}\", rw, ab)"),
+        check(app.Contains("public void RewardToast(string text, Reward rw, Rect from)") && app.Contains("_topBarBottom + 6") && app.Contains("(Icons.Cur.Gold, GoldShown(), \"gold\")")
+              && screens.Contains("RewardToast(\"Quest complete: \" + rw, rw, qb)") && Src("CalendarScreens.cs").Contains("else RewardToast($\"Day {c.Day}: {c.Reward}") && ach715.Contains("RewardToast($\"{a.Name}: {rw}\", rw, _questRowBtn)"),
             "ux rule 11: a reward is a banner under the currency bar (not over the buttons), coins fly to the gold chip and the amount counts up");
-        check(ach715.Contains("Ui.StatePlate(ab, claimed ? \"Done\" : shortProg, claimed)"), "ux rule 11: achievements use the one painted Done / in-progress plate");
+        check(ach715.Contains("Ui.StatePlate(_questRowBtn, label, claimed);") && ach715.Contains("if (ready && !locked) return Ui.Button(_questRowBtn, label, Ui.Kind.Primary, 13);"), "ux rule 11: achievements (and every Quests row) use the one painted Done / in-progress plate");
         check(bars715.Contains("StatusIcons.Group(u.Effects)") && !bars715.Contains("NumText.Plus(more)") && bars715.Contains("Ui.Hint(r, StatusIcons.HoldLine(") && si715.Contains("public const int BarMax = 3;"),
             "ux rule 11: bar status icons: one per kind with a count badge, up to 3, no \"+N\" text; holding the bar lists them all");
         check(vfx715.Contains("Core.NumberLayout.WordLift(boxH)") && vfx715.Contains("if (word && CrossesNumbers(box, riseUsed, null)) return;") && vfx715.Contains("if (!Follow(n)) a = 0;"),

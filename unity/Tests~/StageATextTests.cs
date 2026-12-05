@@ -54,7 +54,7 @@ static class StageATextTests
 
         var g4 = New(); var tomorrow = HomeNext.TomorrowReward(g4); g4.ClaimLogin();
         check(tomorrow.ToString() == Calendar.CellReward(2).ToString() && HomeNext.TomorrowReward(g4).ToString() == Calendar.CellReward(2).ToString()
-              && HomeNext.LoginWaitLine(g4, now) == $"Tomorrow in 5h: {Calendar.CellReward(2)}",
+              && HomeNext.LoginWaitLine(g4, now) == $"Tomorrow in 4h 40m: {Calendar.CellReward(2)}",
               $"login: once claimed, a countdown and tomorrow's calendar reward ({HomeNext.LoginWaitLine(g4, now)})");
         var g4b = New(); g4b.S.loginDay = 6; g4b.S.loginLast = g4b.Today;   // day 6 claimed today: tomorrow is Selene's milestone day
         check(HomeNext.TomorrowDay(g4b) == 7 && HomeNext.LoginWaitLine(g4b, now).EndsWith(GameData.Hero(Calendar.MilestoneOn(7).Hero).Name),
