@@ -517,21 +517,23 @@ LANDMARKS.update(BATCH)
 # (fabian_orrery.glb on hand_l, accessory_attach). Chibi proportions: big head, short legs inside an ankle-length robe.
 def _ramp(z0, z1, top):   # share `top` at z0, fading to 0 at z1 (L099: blend shares must ramp, a hard edge tears)
     return lambda p: top * max(0.0, min(1.0, (z1 - p.z) / (z1 - z0)))
-BATCH["fabian"] = {**_STD, "arm_reach": None,   # wide bell sleeves: arm_reach stripped the back of the arms (remodel note)
-    "tear": 99.0, "split_limbs": False, "fill_holes": False,   # P0 body recipe (HERO_PIPELINE P0 step 0): no tearing, no caps
-    # joints of the first body (fabian_body.glb, arms held forward palm-up). A strict T-pose body (fabian_body_t.glb) was
-    # tried and tore far worse in the clips (35k vs 6k cm2): the battle clips keep his arms low, near the generated pose
-    "joints": _hum((0.72, 0.82, 0.95, 1.10, 1.33, 1.42, 1.88), (0.27, 1.26),
-                   ((0.42, 0.0, 1.05), (0.56, -0.12, 0.97), (0.76, -0.36, 0.97)), ((-0.42, 0.0, 1.05), (-0.56, -0.12, 0.97), (-0.76, -0.36, 0.97)),
-                   (0.12, 0.66), ((0.20, 0.38), (-0.20, 0.38)), ((0.28, 0.10), (-0.28, 0.10)), ((0.30, -0.19, 0.02), (-0.28, -0.19, 0.02))),
-    "rigid": [("Head", lambda p: p.z > 1.45),   # skull, hair top and the pointed ears
-              # the robe below the hips is a stiff bell on the pelvis; only the boots (z < 0.13) follow the legs, and
-              # split_limbs cuts the strips TRELLIS fused between boot tops and the hem (they stretched in Jog_Fwd_Loop)
-              ("pelvis", lambda p: 0.13 < p.z < 0.60 and abs(p.x) < 0.62)],
-    "blend": [("pelvis", _ramp(0.60, 0.95, 1.0), lambda p: 0.60 <= p.z < 0.95 and abs(p.x) < 0.36),   # waist: robe to torso
-              ("spine_03", _ramp(1.15, 1.44, 0.7), lambda p: abs(p.x) < 0.18 and p.y < -0.05 and 1.0 < p.z < 1.45),  # beard
-              ("spine_03", _ramp(1.25, 1.45, 0.6), lambda p: p.y > 0.12 and 1.15 < p.z <= 1.45),   # hair down the back
-              # hair and collar on the shoulders, beside the head: off the clavicles (it tore open at the T-pose)
-              ("spine_03", _ramp(1.22, 1.46, 1.0), lambda p: 0.13 < abs(p.x) < 0.34 and 1.18 < p.z <= 1.46 and p.y > -0.12)],
+BATCH["fabian"] = {**_STD,
+    # v2 body (fabian_body_v2.glb, 2026-12-05): both Fable reviews failed v1 (ankle-length robe over a chibi body with only
+    # boots under it: boots detached and stretched, legs split the robe, a rigid cone in Hit_Kneel). v2 has a knee-length
+    # coat over trousers and boots (the portrait shows him only from the waist up), fitted sleeves, flat lighting.
+    # P0-body rig recipe (HERO_PIPELINE P0 step 0): no tearing, no limb splits, no caps, no arm reach.
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": _hum((0.62, 0.74, 0.88, 1.05, 1.36, 1.46, 1.88), (0.28, 1.30),
+                   ((0.45, 0.02, 1.05), (0.55, -0.15, 0.92), (0.70, -0.32, 0.97)), ((-0.44, 0.02, 1.05), (-0.52, -0.08, 0.80), (-0.68, -0.15, 0.76)),
+                   (0.12, 0.58), ((0.19, 0.32), (-0.18, 0.32)), ((0.26, 0.0, 0.10), (-0.24, 0.0, 0.10)), ((0.27, -0.22, 0.02), (-0.25, -0.22, 0.02))),
+    "rigid": [("Head", lambda p: p.z > 1.47)],   # skull, hair top and the pointed ears
+    "blend": [("pelvis", _ramp(0.42, 0.86, 0.6), lambda p: 0.40 < p.z < 0.86 and abs(p.x) < 0.42 and p.y <= 0.0),   # coat front: sways, legs move under it
+              # coat back: mostly on the pelvis so a thigh swinging back moves inside it, not folding it in (Jog back views)
+              ("pelvis", _ramp(0.42, 0.90, 0.9), lambda p: 0.40 < p.z < 0.90 and abs(p.x) < 0.45 and p.y > 0.0),
+              # shoulder blades and upper back ride the chest, not the arms (folded in when the arms swung back in Jog)
+              ("spine_03", 0.6, lambda p: p.y > 0.08 and 0.95 < p.z < 1.30 and abs(p.x) < 0.26),
+              ("spine_03", _ramp(1.15, 1.46, 0.7), lambda p: abs(p.x) < 0.18 and p.y < -0.05 and 1.0 < p.z < 1.47),  # beard
+              ("spine_03", _ramp(1.25, 1.47, 0.6), lambda p: p.y > 0.12 and 1.15 < p.z <= 1.47),   # hair down the back
+              ("spine_03", _ramp(1.24, 1.47, 1.0), lambda p: 0.13 < abs(p.x) < 0.34 and 1.20 < p.z <= 1.47 and p.y > -0.12)],  # collar
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
