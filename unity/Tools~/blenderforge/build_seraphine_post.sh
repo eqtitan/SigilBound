@@ -40,7 +40,7 @@ cp "$W/face/SB_Hero_seraphine_HD_albedo.jpg" "$H"
 #     The hood lining round her face: the detail pass above kept TRELLIS's speckle there (round 4: mottled grey blocks),
 #     so the lining in front (outside the face, including the hood's inside above the temples) is smoothed to the cream
 #     with only very broad shading (--detail 90, lightness 0.95-1.04).
-"$PY" ../blenderforge/hair_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H" -0.2,0.2,1.36,1.95,-0.09,0.3   --not "-0.078,0.078,1.60,1.79,0.03,0.3" --skip-prefix sb_ --bones any --keep-gold 1 --detail 90 --feather 4   --dull 1.01 --vlo 0.0 --vhi 1.01 --colour 232,222,202 --lo 0.975 --hi 1.025 2>&1 | grep hair_tone
+"$PY" ../blenderforge/hair_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H" -0.27,0.27,1.24,1.95,-0.2,0.3   --not "-0.078,0.078,1.60,1.79,0.03,0.3" --skip-prefix sb_ --bones any --keep-gold 1 --detail 90 --feather 4   --dull 1.01 --vlo 0.0 --vhi 1.01 --colour 232,222,202 --lo 0.975 --hi 1.025 2>&1 | grep hair_tone
 #     The neck slot under the chin, between the hood edges, was a stepped dark-brown triangle (and a dithered skin fill
 #     after it): her portrait has a high gold collar there, so the slot's faces (picked in the front close-up) take the
 #     collar gold with broad shading only.
