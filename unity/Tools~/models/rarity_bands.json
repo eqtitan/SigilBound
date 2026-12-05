@@ -252,9 +252,8 @@
       "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; LOD1 can't stay under 60% below this (L146)"
     },
     "dulcie": {
-      "target": 15000,
-      "tris": 15000,
-      "why": "owner 2026-12-04: batch 3 (Commons) trimmed as far as safe, regenerate later; offline area rises below this (L146)"
+      "tris": 24836,
+      "why": "owner 2026-12-05 (trim sheets): left whole until remodel; trimmed (15k) the apron turned into a flat wedge with a hard crease and the hem hanging free in game; the apron is flat in the bind pose and only curves through its skin weights, and offline it stays wedge-shaped even at 20k (L147)"
     },
     "greta": {
       "target": 15000,
@@ -425,6 +424,15 @@
       "target": 22000,
       "tris": 22000,
       "why": "owner 2026-12-04: batch 4 (Epics) trimmed as far as safe, regenerate later; offline area rises below this (L146)"
+    },
+    "quill": {
+      "target": 20000,
+      "tris": 19999,
+      "why": "owner 2026-12-05 (trim sheets): trimmed less; at the band (14.7k) the upper back showed dark wedges on both shoulder blades in game, at 20k the offline back views match the whole mesh (L147)"
+    },
+    "corvan": {
+      "tris": 24999,
+      "why": "owner 2026-12-05 (trim sheets): left whole until remodel; trimmed (14.7k) it showed dark jagged marks in the white hair at the back of the head in game, and offline they stay even at 21k (L147)"
     }
   },
   "trim": 0.98,
@@ -448,7 +456,6 @@
     "perpetua",
     "agathe",
     "benedict",
-    "corvan",
     "ember",
     "juno",
     "lazlo",
@@ -502,7 +509,6 @@
     "loam",
     "tilly",
     "wren",
-    "dulcie",
     "drift",
     "abel",
     "morag",
