@@ -518,23 +518,21 @@ LANDMARKS.update(BATCH)
 def _ramp(z0, z1, top):   # share `top` at z0, fading to 0 at z1 (L099: blend shares must ramp, a hard edge tears)
     return lambda p: top * max(0.0, min(1.0, (z1 - p.z) / (z1 - z0)))
 BATCH["fabian"] = {**_STD,
-    # v2 body (fabian_body_v2.glb, 2026-12-05): both Fable reviews failed v1 (ankle-length robe over a chibi body with only
-    # boots under it: boots detached and stretched, legs split the robe, a rigid cone in Hit_Kneel). v2 has a knee-length
-    # coat over trousers and boots (the portrait shows him only from the waist up), fitted sleeves, flat lighting.
+    # v3 body (fabian_body_v3.glb, 2026-12-05): jacket to mid-hip over trousers and boots; the coat skirt is a procedural
+    # --skirt part on Skirt-kind spring chains (hero-solids decision: coats and skirts are their own part). v1 (ankle robe)
+    # failed both Fable reviews; v2 (knee coat in the body) folded inside out at the back in Jog.
     # P0-body rig recipe (HERO_PIPELINE P0 step 0): no tearing, no limb splits, no caps, no arm reach.
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
-    "joints": _hum((0.62, 0.74, 0.88, 1.05, 1.36, 1.46, 1.88), (0.28, 1.30),
-                   ((0.45, 0.02, 1.05), (0.55, -0.15, 0.92), (0.70, -0.32, 0.97)), ((-0.44, 0.02, 1.05), (-0.52, -0.08, 0.80), (-0.68, -0.15, 0.76)),
-                   (0.12, 0.58), ((0.19, 0.32), (-0.18, 0.32)), ((0.26, 0.0, 0.10), (-0.24, 0.0, 0.10)), ((0.27, -0.22, 0.02), (-0.25, -0.22, 0.02))),
-    "rigid": [("Head", lambda p: p.z > 1.47)],   # skull, hair top and the pointed ears
-    "blend": [("pelvis", _ramp(0.42, 0.86, 0.6), lambda p: 0.40 < p.z < 0.86 and abs(p.x) < 0.42 and p.y <= 0.0),   # coat front: sways, legs move under it
-              # coat back: mostly on the pelvis so a thigh swinging back moves inside it, not folding it in (Jog back views)
-              ("pelvis", _ramp(0.42, 0.90, 0.9), lambda p: 0.40 < p.z < 0.90 and abs(p.x) < 0.45 and p.y > 0.0),
-              # shoulder blades and upper back ride the chest, not the arms (folded in when the arms swung back in Jog)
-              ("spine_03", 0.6, lambda p: p.y > 0.08 and 0.95 < p.z < 1.30 and abs(p.x) < 0.26),
-              ("spine_03", _ramp(1.15, 1.46, 0.7), lambda p: abs(p.x) < 0.18 and p.y < -0.05 and 1.0 < p.z < 1.47),  # beard
-              ("spine_03", _ramp(1.25, 1.47, 0.6), lambda p: p.y > 0.12 and 1.15 < p.z <= 1.47),   # hair down the back
-              ("spine_03", _ramp(1.24, 1.47, 1.0), lambda p: 0.13 < abs(p.x) < 0.34 and 1.20 < p.z <= 1.47 and p.y > -0.12)],  # collar
+    "joints": _hum((0.70, 0.80, 0.93, 1.10, 1.42, 1.50, 1.88), (0.30, 1.33),
+                   ((0.45, 0.0, 1.08), (0.50, -0.18, 0.95), (0.60, -0.42, 1.00)), ((-0.42, 0.02, 1.05), (-0.50, -0.03, 0.78), (-0.63, -0.05, 0.70)),
+                   (0.13, 0.62), ((0.20, 0.33), (-0.17, 0.33)), ((0.29, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.30, -0.20, 0.02), (-0.23, -0.20, 0.02))),
+    "rigid": [("Head", lambda p: p.z > 1.50)],   # skull, hair top and the pointed ears
+    "blend": [("pelvis", _ramp(0.55, 0.88, 0.6), lambda p: 0.52 < p.z < 0.88 and abs(p.x) < 0.42 and p.y <= 0.0),   # jacket front flaps
+              ("pelvis", _ramp(0.55, 0.92, 0.9), lambda p: 0.52 < p.z < 0.92 and abs(p.x) < 0.45 and p.y > 0.0),     # jacket back flaps
+              ("spine_03", 0.6, lambda p: p.y > 0.08 and 0.98 < p.z < 1.35 and abs(p.x) < 0.26),                    # shoulder blades
+              ("spine_03", _ramp(1.18, 1.50, 0.7), lambda p: abs(p.x) < 0.18 and p.y < -0.05 and 1.0 < p.z < 1.50),  # beard
+              ("spine_03", _ramp(1.28, 1.50, 0.6), lambda p: p.y > 0.12 and 1.18 < p.z <= 1.50),                    # hair down the back
+              ("spine_03", _ramp(1.27, 1.50, 1.0), lambda p: 0.13 < abs(p.x) < 0.36 and 1.22 < p.z <= 1.50 and p.y > -0.12)],  # collar
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
 
@@ -542,11 +540,12 @@ LANDMARKS.update(BATCH)
 # ochre tunic, leather pauldrons and straps, quiver on the back). Bow (hand_r) and falcon (hand_l) are their own parts
 # (accessory_attach). P0-body rig recipe (HERO_PIPELINE P0 step 0).
 BATCH["wynn"] = {**_STD,
+    # v2 body (wynn_body_v2.glb, P0 fast path: the generator's own mesh, turned -90 deg to face -Y): v1 failed both Fable
+    # reviews (fist fused to the tunic hem, a grey slab quiver, dark baked shards). The quiver is now its own part (back).
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
-    "joints": _hum((0.98, 1.08, 1.20, 1.33, 1.53, 1.62, 1.88), (0.24, 1.48),
-                   ((0.33, 0.03, 1.15), (0.36, 0.0, 0.92), (0.36, -0.02, 0.80)), ((-0.33, 0.03, 1.15), (-0.36, 0.0, 0.92), (-0.36, -0.02, 0.80)),
-                   (0.10, 0.92), ((0.15, 0.50), (-0.14, 0.50)), ((0.22, 0.0, 0.10), (-0.21, 0.0, 0.10)), ((0.23, -0.22, 0.02), (-0.22, -0.22, 0.02))),
-    "rigid": [("spine_03", lambda p: p.y > 0.13 and p.z > 0.95 and abs(p.x) < 0.30)],   # the quiver on his back
-    "blend": [("pelvis", _ramp(0.84, 1.06, 0.5), lambda p: 0.82 < p.z < 1.06 and abs(p.x) < 0.24)],   # the tunic skirt over the thighs
+    "joints": _hum((0.98, 1.08, 1.20, 1.34, 1.55, 1.64, 1.86), (0.22, 1.48),
+                   ((0.30, 0.02, 1.18), (0.35, 0.0, 0.97), (0.37, -0.02, 0.86)), ((-0.30, 0.02, 1.18), (-0.35, 0.0, 0.97), (-0.37, -0.02, 0.86)),
+                   (0.09, 0.92), ((0.14, 0.50), (-0.14, 0.50)), ((0.22, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.23, -0.15, 0.02), (-0.23, -0.15, 0.02))),
+    "blend": [("pelvis", _ramp(0.84, 1.08, 0.5), lambda p: 0.82 < p.z < 1.08 and abs(p.x) < 0.24)],   # the tunic skirt over the thighs
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

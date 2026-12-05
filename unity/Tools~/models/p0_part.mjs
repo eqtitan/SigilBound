@@ -5,7 +5,8 @@
 // solid_fill.mjs is skipped (it cuts loops by moving part, which needs bones); the voxel remesh closes open backs and
 // slits (fist/forearm) up to about 1.6 voxels wide, and solid_check's rule then says what is still see-through.
 //
-//   node p0_part.mjs IN.glb [OUT.glb] [--hero ID] [--tris N] [--tex 2048] [--voxel M (default extent/450)] [--sheet OUT.png]
+//   node p0_part.mjs IN.glb [OUT.glb] [--hero ID] [--tris N] [--tex 2048] [--voxel M (default extent/450)] [--sheet OUT.png] [--remesh] [--yaw DEG]
+//     a part that already passes the gate keeps its own mesh and texture (decimated only); --remesh forces the full step
 //     IN     unity/Tools~/artgen/sources/<id>/<id>_<part>.glb (raw TRELLIS)
 //     OUT    default: <IN dir>/p0/<same name>.glb, same name pattern, so i3d_prep.py reads it like the raw file
 //     --hero rarity band for the triangle target (default: the <id> in the file name); a body gets the band top
@@ -119,6 +120,26 @@ export async function p0Part(inFile, outFile, o = {}) {
   // trousers, and the bridge faces baked as dark blotches on the tunic front (regen worker A, 2026-12-05)
   const voxel = o.voxel || +(ext / 450).toFixed(5);
 
+  // Fast path: a fresh generation that is already solid keeps its own mesh and paint, only decimated to the target
+  // (blenderforge/p0_decimate.py). The remesh + re-bake below served the triangle band, and on layered cloth it baked the
+  // trousers behind Wynn's tunic flap onto the flap as dark shards. --remesh forces the full step.
+  const blender = process.env.SB_BLENDER || "C:\\Program Files\\Blender Foundation\\Blender 4.2\\blender.exe";
+  if (!o.remesh) {
+    const raw = checkMesh(src.P, src.I, src.UV);
+    if (raw.worst < SEE_PASS && raw.open <= OPEN_PASS) {
+      fs.mkdirSync(path.dirname(outFile), { recursive: true });
+      const log = execFileSync(blender, ["-b", "--python", path.join(HERE, "..", "blenderforge", "p0_decimate.py"), "--", path.resolve(inFile), path.resolve(outFile), String(target), String(o.yaw || 0)], { encoding: "utf8", maxBuffer: 1 << 28 });
+      const steps = log.split(/\r?\n/).filter((l) => l.startsWith("[p0dec"));
+      const out = await readPart(io, outFile);
+      const chk = checkMesh(out.P, out.I, out.UV, o.sheet ? { sheet: true, edges: true, alb: out.img ? decodeImage(out.img.bytes, out.img.mime) : null } : {});
+      if (o.sheet) writeSheet(chk.cells, chk.S, o.sheet);
+      const pass = chk.worst < SEE_PASS && chk.open <= OPEN_PASS;
+      return { id, part, hero, rarity, pass, see: chk.worst, seeView: chk.worstView, open: chk.open, tris: out.I.length / 3, origTris, target, voxel: 0, texelReliable: 1, out: outFile,
+        steps: [`[p0 raw] the generator's mesh is already solid (see ${raw.worst}%, open ${raw.open} cm): kept with its own texture, decimated only`, ...steps],
+        before: o.before ? raw : null, per: chk.per, mode: "raw" };
+    }
+  }
+
   const work = fs.mkdtempSync(path.join(os.tmpdir(), `p0part-${id}-${part}-`));
   try {
     const wr = (n, a) => fs.writeFileSync(path.join(work, n), Buffer.from(a.buffer, a.byteOffset, a.byteLength));
@@ -129,7 +150,6 @@ export async function p0Part(inFile, outFile, o = {}) {
     const albIn = path.join(work, `albedo_in.${ext_}`); fs.writeFileSync(albIn, Buffer.from(src.img.bytes));
     const tex = o.tex || 2048;
     fs.writeFileSync(path.join(work, "in.json"), JSON.stringify({ voxel, targetTris: target, tex, origTris, maps: { albedo: albIn } }));
-    const blender = process.env.SB_BLENDER || "C:\\Program Files\\Blender Foundation\\Blender 4.2\\blender.exe";
     const log = execFileSync(blender, ["-b", "--python", path.join(HERE, "..", "blenderforge", "i3d_solidify.py"), "--", work], { encoding: "utf8", maxBuffer: 1 << 28 });
     const steps = log.split(/\r?\n/).filter((l) => l.startsWith("[solidify"));
     if (!fs.existsSync(path.join(work, "out.json"))) throw new Error("Blender step failed:\n" + log.slice(-3000));
@@ -164,12 +184,12 @@ export async function p0Part(inFile, outFile, o = {}) {
 async function main() {
   const argv = process.argv.slice(2);
   const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
-  const vals = new Set(["--hero", "--tris", "--tex", "--voxel", "--sheet", "--json"].map(opt).filter(Boolean));
+  const vals = new Set(["--hero", "--tris", "--tex", "--voxel", "--sheet", "--json", "--yaw"].map(opt).filter(Boolean));
   const [inArg, outArg] = argv.filter((a) => !a.startsWith("--") && !vals.has(a));
   if (!inArg) { console.error("usage: node p0_part.mjs IN.glb [OUT.glb] [--hero ID] [--tris N] [--tex 2048] [--voxel M] [--sheet OUT.png] [--before]"); process.exit(2); }
   const out = outArg || path.join(path.dirname(inArg), "p0", path.basename(inArg));
   try {
-    const r = await p0Part(inArg, out, { hero: opt("--hero"), tris: opt("--tris") ? +opt("--tris") : 0, tex: opt("--tex") ? +opt("--tex") : 0, voxel: opt("--voxel") ? +opt("--voxel") : 0, sheet: opt("--sheet"), before: argv.includes("--before") });
+    const r = await p0Part(inArg, out, { hero: opt("--hero"), tris: opt("--tris") ? +opt("--tris") : 0, tex: opt("--tex") ? +opt("--tex") : 0, voxel: opt("--voxel") ? +opt("--voxel") : 0, sheet: opt("--sheet"), before: argv.includes("--before"), remesh: argv.includes("--remesh"), yaw: opt("--yaw") ? +opt("--yaw") : 0 });
     for (const s of r.steps) console.log(s);
     if (r.before) console.log(`before: see=${r.before.worst}% (${r.before.worstView}) open=${r.before.open}cm tris=${r.origTris}`);
     console.log(`views: ${Object.entries(r.per).map(([k, v]) => `${k}:${v}`).join(" ")}  voxel ${(r.voxel * 1000).toFixed(2)} mm  ${(r.texelReliable * 100).toFixed(1)}% texels from the source paint  -> ${r.out}`);
