@@ -2,9 +2,9 @@
 # HairFadeTile.bytes with it on the close-cropped hair layer (COLOR_0.g = 1). Hobb stays bald (no entry).
 kasimir 3c3532
 corwin 484647
-nocturne aaaaa9
+nocturne c8c8c6
 kaito 3c3b37
-lumen a4a36d
+lumen b4b37a
 emeric 322f2c
 abel a3a295
 vaelith 8f4d32
