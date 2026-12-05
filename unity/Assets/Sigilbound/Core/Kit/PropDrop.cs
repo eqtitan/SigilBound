@@ -14,7 +14,7 @@ namespace Sigilbound.Core
     {
         // Opt-in by hero (only heroes whose held prop is long enough to cut the floor when they fall). Add a hero here when its
         // death frames show the prop through the ground.
-        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora", "lucan" };   // liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r that stood through the ground in Death01 and Defeat_Slump; lucan: his 0.67 m mace sank under him in Death01, its head a gold spike by his shoulder (run 47567899831)
+        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora", "lucan", "aurelia" };   // aurelia: on the shipped model her sword stood upright from her hand on the floor in Death01 (shields proof 47575087242 frames 2-3); liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r that stood through the ground in Death01 and Defeat_Slump; lucan: his 0.67 m mace sank under him in Death01, its head a gold spike by his shoulder (run 47567899831)
 
         public const double MinFar = 0.22, MinReach = 0.5, Fade = 0.35, FloorClear = 0.03;
         public const double HandRest = 0.05;   // a lying hero's hand joint rests this high (hero scale 1): the palm on the floor, not through it
