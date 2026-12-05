@@ -26,7 +26,9 @@ namespace Sigilbound.Client
         string _heroFitKey = "";
         float _studio, _heroTouchT, _heroTurn;
         bool _heroClose;   // the page's close-up: face and torso fill the stage (DrawHero's button; owner, #107 sheet)
-        const float CloseFrom = 0.42f;   // the close-up frames from this share of the hero's height up to the head top
+        const float CloseFrom = 0.45f;   // the close-up frames from this share of the hero's height up to the head top
+        const float CloseFov = 20f;      // a longer lens for the close-up: flatter, portrait-like proportions
+        const float CloseKey = 1.12f, CloseKick = 1.3f;   // the close-up's key and kicker, relative to the full-body page
         GameObject _heroHalo, _heroPool, _heroCard;
         public const float HeroStageH = 330f;          // DrawHero's 3D strip height (layout units)
         const float HeroClearRadius = 4.7f;            // x hero scale: scenery hidden around the hero on the page (7 m at 1.5)
@@ -46,7 +48,7 @@ namespace Sigilbound.Client
             bool on = HeroPage && Arena != null && !Arena.Covered;
             UpdateStudioLight(on);
             UpdateBackdrop(on);
-            if (!on || _heroStage == null) { _heroFitKey = ""; if (!on) _heroClose = false; if (Arena != null) Arena.ClearStage(null, default, 0, 0); return false; }
+            if (!on || _heroStage == null) { _heroFitKey = ""; if (!on) _heroClose = false; PostFx.SetHeroFocus(null); if (Arena != null) Arena.ClearStage(null, default, 0, 0); return false; }
             var v = _lineup[0];
             var b = _heroStage.Value;
             float scale = v.transform.lossyScale.y;
@@ -62,9 +64,12 @@ namespace Sigilbound.Client
                 float bottom = _heroClose ? top * CloseFrom : 0f;  // close-up: from the waist to the head top
                 var pts = new List<V3>();
                 foreach (float k in new[] { -w, w }) { pts.Add(new V3(p.x + k, bottom, p.z)); pts.Add(new V3(p.x + k, top, p.z)); }
-                var view = BattleLine.Fit(pts, 0, HeroPitch, HeroFov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
-                Arena.TeamView = (Arena.ToUnity(view.Eye), Arena.ToUnity(view.Target), HeroFov);
+                float fov = _heroClose ? CloseFov : HeroFov;
+                var view = BattleLine.Fit(pts, 0, HeroPitch, fov, Mathf.Max(0.2f, aspect), b.x, b.y, b.z, b.w);
+                Arena.TeamView = (Arena.ToUnity(view.Eye), Arena.ToUnity(view.Target), fov);
             }
+            // Close-up depth of field: focus on the chest, everything behind the hero goes soft (PostFx.SetHeroFocus).
+            PostFx.SetHeroFocus(_heroClose ? Vector3.Distance(Arena.TeamView.Value.eye, p + Vector3.up * top * 0.7f) : (float?)null);
             Arena.ClearStage(p, Arena.TeamView.Value.eye, top, HeroClearRadius * scale);
             UpdateTurntable(v);
             return true;
@@ -77,10 +82,10 @@ namespace Sigilbound.Client
             if (_studio <= 0f && !on) { Shader.SetGlobalColor(KickColId, Color.black); return; }
             var el = _lineup.Count == 1 && _lineup[0] && _lineup[0].Unit != null ? Palette.Element(_lineup[0].Unit.El) : Color.white;
             Shader.SetGlobalVector(KeyDirId, new Vector3(-0.5f, 0.7f, -0.55f).normalized);       // upper left, in front of the hero
-            Shader.SetGlobalColor(KeyColId, new Color(1.0f, 0.95f, 0.86f) * 1.35f);
+            Shader.SetGlobalColor(KeyColId, new Color(1.0f, 0.95f, 0.86f) * 1.35f * (_heroClose ? CloseKey : 1f));
             Shader.SetGlobalVector(KickDirId, new Vector3(0.6f, 0.45f, 0.75f).normalized);       // behind, right, above
             // Mostly white, a little element: a purple hero in a purple field needs a pale edge to separate (owner: "can't really see Vex").
-            Shader.SetGlobalColor(KickColId, Color.Lerp(new Color(0.82f, 0.88f, 1f), el, 0.22f) * 2.4f * _studio);
+            Shader.SetGlobalColor(KickColId, Color.Lerp(new Color(0.82f, 0.88f, 1f), el, 0.22f) * 2.4f * (_heroClose ? CloseKick : 1f) * _studio);
         }
 
         void UpdateBackdrop(bool on)

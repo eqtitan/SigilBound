@@ -228,6 +228,10 @@ static class HeroTextureLodTests
         check(screens.Contains("ToggleHeroClose();") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom")
               && shotsSrc.Contains("shade-{id}-page-close"),
             "hero page: a close-up button refits the camera to face and torso, and the shade tour shoots it (L169)");
+        var postSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "PostFx.cs"));
+        check(postSrc.Contains("DepthOfFieldMode.Gaussian") && postSrc.Contains("_tier >= 2") && heroCamSrc.Contains("PostFx.SetHeroFocus(_heroClose ?") && heroCamSrc.Contains("PostFx.SetHeroFocus(null)")
+              && heroCamSrc.Contains("_heroClose ? CloseFov : HeroFov"),
+            "hero page close-up: a longer lens and a cheap Gaussian depth of field behind the hero (High/Ultra), off everywhere else");
     }
 
     // KTX2 header (Khronos KTX 2.0 spec, section 3): identifier, vkFormat, typeSize, pixelWidth, pixelHeight, depth,
