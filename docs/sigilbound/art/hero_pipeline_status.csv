@@ -26,7 +26,7 @@ calder,kit,P1,-,-,-,-,-,-,-,-,1.77,1.77,,look: openings or brims
 caspian,i3d,P1,-,-,-,-,-,-,-,-,15.42,15.42,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst side_l)
 cinder,kit,P1,-,-,-,-,-,-,-,-,0.89,0.89,,
 clemence,kit,P1,-,-,-,-,-,-,-,-,0.37,0.37,must-fix (triage mesh / UV / texture; lead split 2026-12-05),ragged white flecks at the collar from the front (performance session; build 47514402612); triage (must-fix): collar flecks = cape top edge over the collar (mesh; trim or re-seat); same thigh skin piece as Agathe
-clover,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,,look: openings or brims
+clover,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,,look: openings or brims; red-orange blotches on the trousers (rover; untrimmed real build 47520466023); holder to be set by the lead
 cole,kit,P1,-,-,-,-,-,-,-,-,2.01,2.01,,look: openings or brims
 corran,i3d,P1,-,-,-,-,-,-,-,-,6.84,6.84,regen-a (P0 rebuild queue),missing surfaces (worst under)
 corvan,kit,P1,-,-,-,-,-,-,-,-,0.63,0.63,,
@@ -48,7 +48,7 @@ gideon,kit,P1,-,-,-,-,-,-,-,-,2.80,2.80,,look: openings or brims
 gloam,i3d,P1,-,-,-,-,-,-,-,-,4.41,4.41,regen-b (P0 rebuild queue),missing surfaces (worst under)
 gorrum,kit,P1,-,-,-,-,-,-,-,-,1.10,1.10,,
 greta,kit,P1,-,-,-,-,-,-,-,-,0.66,0.66,,
-grimsby,kit,P1,-,-,-,-,-,-,-,-,1.59,1.59,,look: openings or brims
+grimsby,kit,P1,-,-,-,-,-,-,-,-,1.59,1.59,,look: openings or brims; small dark specks on the lower back (rover; untrimmed real build 47525143786); holder to be set by the lead
 hale,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,,look: openings or brims
 hartwin,i3d,P1,-,-,-,-,-,-,-,-,12.84,12.84,regen-b (P0 rebuild queue),missing surfaces (worst under)
 hask,kit,P1,-,-,-,-,-,-,-,-,0.76,0.76,incoming model (wave 1 #113),
@@ -62,10 +62,10 @@ ignis,kit,P1,-,-,-,-,-,-,-,-,0.39,0.39,,
 ilsabet,kit,P1,-,-,-,-,-,-,-,-,4.71,4.71,must-fix-models (hair),missing surfaces (worst q_fl)
 imogen,kit,P1,-,-,-,-,-,-,-,-,0.57,0.57,remodel-programme (queued G1 gowns),
 isla,kit,P1,-,-,-,-,-,-,-,-,1.76,1.76,,look: openings or brims
-ivo,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
+ivo,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build; large flat white block on his back (rover; untrimmed real build 47525143786); holder to be set by the lead
 jasper,i3d,P1,-,-,-,-,-,-,-,-,3.97,3.97,regen-b (P0 rebuild queue),missing surfaces (worst side_r)
 jory,kit,P1,-,-,-,-,-,-,-,-,0.60,0.60,,
-juno,kit,P1,-,-,-,-,-,-,-,-,0.13,0.13,,
+juno,kit,P1,-,-,-,-,-,-,-,-,0.13,0.13,,two holes at the top of the veil with dark and orange showing through front and back (rover; untrimmed real build 47525143786); holder to be set by the lead
 kaelith,kit,P1,-,-,-,-,-,-,-,-,0.28,0.28,regen-a (purple disc); gear-physics changes her GLB on claude/gear-physics-2,flat purple disc behind the head; gown splits over the legs when lying; check wings on build 47510713869
 kaija,kit,P1,-,-,-,-,-,-,-,-,0.47,0.47,,
 kaito,kit,P1,-,-,-,-,-,-,-,-,1.24,1.24,,
@@ -75,7 +75,7 @@ kettle,kit,P1,-,-,-,-,-,-,-,-,0.70,0.70,incoming model (wave 1 #113),
 kharra,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the thighs; blurred cape inside; grey flank slab; no crown or beard against canon,-,-,-,-,-,-,-,16.77,16.77,hero-solids (P0 proof hero; route b next),follow the concept: no maul or horns (narrative lead)
 lazlo,i3d,P1,-,-,-,-,-,-,-,-,9.02,9.02,regen-a (P0 rebuild queue),missing surfaces (worst battle_l)
 leofric,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
-linnet,kit,P1,-,-,-,-,-,-,-,-,1.23,1.23,,
+linnet,kit,P1,-,-,-,-,-,-,-,-,1.23,1.23,,white blotches on her arms (rover; untrimmed real build 47525143786); holder to be set by the lead
 liora,kit,P1,-,-,-,-,-,-,-,-,1.07,1.07,hero-remodel-b (G1 gown wave; lead split 2026-12-05),a dark opening in the skirt (performance session; build 47514402612)
 loam,kit,P1,-,-,-,-,-,-,-,-,2.29,2.29,,look: openings or brims
 lucan,kit,P1,-,-,-,-,-,-,-,-,0.80,0.80,,
@@ -108,7 +108,7 @@ orla,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,,
 oswin,kit,P1,-,-,-,-,-,-,-,-,1.14,1.14,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 ottavia,kit,P1,-,-,-,-,-,-,-,-,0.17,0.17,,
 pell,kit,P1,-,-,-,-,-,-,-,-,0.65,0.65,incoming model (wave 1 #113),
-pernille,kit,P1,-,-,-,-,-,-,-,-,1.01,1.01,must-fix (triage mesh / UV / texture; lead split 2026-12-05),patchy chest shading; pale shards on the thighs (performance session; build 47514402612); triage (must-fix): thigh shards = body leg skin left under the trousers (mesh; drop the piece); chest = bodice paint (texture; piece check first)
+pernille,kit,P1,-,-,-,-,-,-,-,-,1.01,1.01,must-fix (triage mesh / UV / texture; lead split 2026-12-05),patchy chest shading; pale shards on the thighs (performance session; build 47514402612); triage (must-fix): thigh shards = body leg skin left under the trousers (mesh; drop the piece); chest = bodice paint (texture; piece check first); light speckles on the trousers (rover; untrimmed real build 47520466023; likely the same under-trouser skin piece)
 perpetua,i3d,P1,-,-,-,-,-,-,-,-,26.06,26.06,regen-a (P0 rebuild queue),missing surfaces; floating shards at the hands; near-black body; sinks when lying (gear-physics review)
 perrin,kit,P1,-,-,-,-,-,-,-,-,1.91,1.91,,look: openings or brims
 pike,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (portrait mismatch; route b),portrait: tricorn and shaggy hair; model has a blue cap
@@ -117,7 +117,7 @@ pyrrhus,kit,P1,-,-,-,-,-,-,-,-,0.60,0.60,,
 quill,kit,P1,-,-,-,-,-,-,-,-,1.25,1.25,,small dark dot on the upper back standing and a jagged dark mark there when kneeling (rover; real build 47516902350 back Idle_Loop-0 and Hit_Kneel-3; in the untrimmed model so it ships on main); holder to be set by the lead
 rhea,kit,P1,-,-,-,-,-,-,-,-,1.27,1.27,,
 rhosyn,kit,P1,-,-,-,-,-,-,-,-,6.43,6.43,must-fix-models (hair),missing surfaces (worst q_fl)
-ronan,kit,P1,-,-,-,-,-,-,-,-,1.44,1.44,,
+ronan,kit,P1,-,-,-,-,-,-,-,-,1.44,1.44,,apron is a flat hard-edged cream card with no hem; dark specks in the hair band (rover; untrimmed real build 47520466023); holder to be set by the lead
 rook,i3d,P1,-,-,-,-,-,-,-,-,14.75,14.75,regen-b (P0 rebuild queue),missing surfaces (worst q_br)
 rowan,kit,P1,-,-,-,-,-,-,-,-,1.69,1.69,,look: openings or brims
 sable,kit,P1,-,-,-,-,-,-,-,-,0.23,0.23,,
@@ -152,7 +152,7 @@ wendel,kit,P1,-,-,-,-,-,-,-,-,9.01,9.01,regen-b (P0 rebuild queue),missing surfa
 wenna,i3d,P1,-,-,-,-,-,-,-,-,17.64,17.64,remodel-programme (aaa/remodel-r1b),missing surfaces (worst q_fl)
 wick,kit,P1,-,-,-,-,-,-,-,-,0.55,0.55,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 wren,kit,P1,-,-,-,-,-,-,-,-,0.50,0.50,incoming model (wave 1 #113),
-wynn,kit,P1,-,-,-,-,PASS 2026-12-05 offline (Fable; action-sets PR #168): own set Sig_Wynn_Idle/Loose/Win on the rebuilt model; walk and jog and hits still need the falconer hold via HeroStance,-,-,-,0.87,0.87,regen-a (portrait mismatch; route b),portrait: tousled brown hair and no cap; model has a white cap
+wynn,kit,P1,-,-,-,-,PASS 2026-12-05 offline (Fable; action-sets PR #168): own set Sig_Wynn_Idle/Loose/Win on the rebuilt model; walk and jog and hits still need the falconer hold via HeroStance,-,-,-,0.87,0.87,regen-a (portrait mismatch; route b),portrait: tousled brown hair and no cap; model has a white cap; shipped model: white marks on the left upper arm (rover; untrimmed real build 47525143786); superseded by the regeneration
 wystan,i3d,P1,-,-,-,-,-,-,-,-,4.17,4.17,regen-a (P0 rebuild queue),missing surfaces (worst under)
 ysabeau,kit,P1,-,-,-,-,-,-,-,-,0.44,0.44,,
 ysolde,kit,P1,-,-,-,-,-,-,-,-,1.79,1.79,incoming model (wave 1 #113),look: openings or brims
