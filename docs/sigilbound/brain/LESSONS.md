@@ -1670,3 +1670,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything drawn in screen space for a world object keeps the world point and re-projects it each frame, or is cleared on a camera cut. UxRulesTests ux rule 11 checks the follow and the hide.
 - Related: L163
 - Evidence: owner screenshot 21f0cab8 (build 715); Client/Vfx.cs Follow; fix/beta-715-ui
+## L166 - A gate measured status words from a different anchor than the one they were placed from
+- Status: solved
+- Systems: ui, runtime
+- Symptom: #121 build (dba2965a) smoke tour at 2000x923: "SBLAYOUT battle-wide ... orphans=1 ... BROKEN", same on battle-numbers-1; nothing on screen looked wrong.
+- Cause: the build 715 word slot places a status word from AY + Lift (two rows up), and placement and KeepOffBars used that anchor, but Vfx.Orphans still measured from the bare AY. A word stacked a row or two up in its slot was past NearUp from AY, so the gate counted it as far from its unit.
+- Fix: Vfx.Orphans measures from AY + Lift. BattleLineTests stacks five words in one slot: none is an orphan from the slot, and some would be from the bare anchor (so the test fails if the measure regresses).
+- Prevention: when a placement rule gains an offset (a slot, a lift, a follow), every checker that measures the same thing (gate counts, reflow, tests) takes the same anchor; grep each call of the rule's check (here NumberLayout.Orphan) when adding one.
+- Related: L163, L165
+- Evidence: run 47464732889 smoke tour; Client/Vfx.cs Orphans; fix/beta-715-ui
