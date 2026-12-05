@@ -768,9 +768,12 @@ namespace Sigilbound.Client
                 heroes++;
                 if (r != null) { if (Inside(r.Value)) heroesIn++; heroH += Mathf.Clamp01(r.Value.yMax) - Mathf.Clamp01(r.Value.yMin); }
             }
-            return $"edge={(edge ? 1 : 0)} rays={rays} edge40={(edge40 ? 1 : 0)} top={top:0.0} eye={cam.transform.position.y:0.0} gap={gap:0.00} titan={(titanIn ? "in" : "cut")} titanH={titanH:0.00} heroes={heroesIn}/{heroes} heroH={(heroes > 0 ? heroH / heroes : 0):0.000}";
+            // the camera and the Titan's bounds as the game used them (fit checks against real data, not a model)
+            var tbx = TitanBoxOf(views); string geo = tbx == null ? "" : $" cam={cp.x:0.0},{cp.y:0.0},{cp.z:0.0} fwd={cam.transform.forward.x:0.00},{cam.transform.forward.y:0.00},{cam.transform.forward.z:0.00} fov={cam.fieldOfView:0} tb={tbx.Value.center.x:0.0},{tbx.Value.center.y:0.0},{tbx.Value.center.z:0.0}/{tbx.Value.size.x:0.0},{tbx.Value.size.y:0.0},{tbx.Value.size.z:0.0}";
+            return $"edge={(edge ? 1 : 0)} rays={rays} edge40={(edge40 ? 1 : 0)} top={top:0.0} eye={cam.transform.position.y:0.0} gap={gap:0.00}{geo} titan={(titanIn ? "in" : "cut")} titanH={titanH:0.00} heroes={heroesIn}/{heroes} heroH={(heroes > 0 ? heroH / heroes : 0):0.000}";
         }
 
+        static Bounds? TitanBoxOf(System.Collections.Generic.IEnumerable<CharacterView> views) { foreach (var v in views) if (v != null && v.Unit != null && v.Unit.Titan) return TitanBounds(v); return null; }
         static Bounds? TitanBounds(CharacterView v)
         {
             if (v == null || v.Hero == null || v.Hero.Root == null) return null;

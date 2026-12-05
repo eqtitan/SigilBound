@@ -74,8 +74,11 @@ namespace Sigilbound.Client
             var d = lookAt - pos; _ovFree = free;
             _ovPos = pos; if (d.sqrMagnitude > 1e-4f) _ovRot = Quaternion.LookRotation(d, Quaternion.AngleAxis(roll, d.normalized) * Vector3.up); _ovFov = fov; _ovW = Mathf.Clamp01(w);
         }
-        public void ClearOverride() { _ovW = 0; _ovFree = false; }
+        public void ClearOverride() { _ovW = 0; _ovFree = false; Solved = false; }
         bool _ovFree;
+        // Set by a Titan cinematic whose cameras come from TitanShots (already fitted and edge-checked): the ground clamp below is
+        // for hand-placed eyes and tilted the solved shots down (the hammer's raised fists left the top: build 43483861).
+        public bool Solved;
         public Vector3 PosePosition => _posePos;
         public Quaternion PoseRotation => _poseRot;
 
@@ -103,7 +106,7 @@ namespace Sigilbound.Client
             else if (_ovW > 0) { pos = Vector3.Lerp(pos, _ovPos, _ovW); rot = Quaternion.Slerp(rot, _ovRot, _ovW); fov = Mathf.Lerp(fov, _ovFov, _ovW); }
             // Titan cinematics keep the ground in frame (Faultline Leap, the final blow, Bedrock Hammer's low shot):
             // tilt down until the frame's bottom edge meets the ground within BattleLayout.GroundSeen metres.
-            if (_framedTitan && _ovW > 0 && !_ovFree)
+            if (_framedTitan && _ovW > 0 && !_ovFree && !Solved)
             {
                 var f = rot * Vector3.forward;
                 float pitch = Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;

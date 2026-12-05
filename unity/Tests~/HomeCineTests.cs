@@ -163,9 +163,12 @@ static class HomeCineTests
                 int outward = side.Dot(tp - BattleLayout.TeamCentre) >= 0 ? 1 : -1;
                 // the slam, side-on, holding the Titan bent toward its target (SlamLean)
                 var lean = dest - dir * (H * TitanShots.SlamLean);
-                var slam = TitanShots.Solve(ShotKind.Side, dest, H, heroes, asp, outward, new List<V3> { lean, TitanShots.FistsTop(dest, H) });
+                var slam = TitanShots.Solve(ShotKind.Side, dest, H, new List<V3> { tp }, asp, outward, new List<V3> { lean, TitanShots.FistsTop(dest, H) });
                 Blend("fists", slam, S(ShotKind.Duel, dest, outward), dest);
                 At("fists", slam.Eye, lean);
+                { var ed = slam.Eye - dest; ed = new V3(ed.X, 0, ed.Z).Normalized; double side_on = Math.Acos(Math.Abs(ed.Dot(dir))) * 180 / Math.PI;
+                  check(side_on >= 55, $"titan paths: the slam at {asp:0.00} stays side-on to the blow ({side_on:0} degrees off its line; from behind the victim the Titan bends into the lens)");
+                  if (print) Console.WriteLine($"  slam {asp:0.00} side-on {side_on:0} deg, looks down {-BattleLayout.PitchOf(slam.Eye, slam.Target):0}"); }
                 check(TitanShots.EdgeClear(slam, asp), $"titan paths: the slam shot at {asp:0.00} never looks out of the arena");
             }
             // the walk home after the hammer (TitanWalkHome) under the battle camera: every Titan-fight view, from in front of

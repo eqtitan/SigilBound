@@ -33,7 +33,7 @@ namespace Sigilbound.Core
     public static class TitanShots
     {
         public const double MarginX = 0.9, MarginTop = 0.86, MarginBottom = 0.9;   // NDC the points must stay inside
-        public const double MaxElevation = 34, ElevationStep = 3, YawStep = 10;
+        public const double MaxElevation = 34, ElevationStep = 3, YawStep = 10, KeepClimb = 12, SideLens = 0.72;
         public const double BackMargin = 4, WallTop = 0.8;   // the open side counts this far inside ArcBackZ; the wall's solid share
         public static double FovFor(double aspect) => aspect < 0.75 ? 64 : 42;
         // Bedrock Hammer: the slam bends the Titan this share of its height toward its target (the side-on shot holds it);
@@ -94,12 +94,19 @@ namespace Sigilbound.Core
             var axis = Flat(titan - team); axis = axis.Length < 0.1 ? new V3(0, 0, 1) : axis.Normalized;   // team -> Titan
             var perp = new V3(0, 1, 0).Cross(axis).Normalized;
             var (yaw0, elev0) = Pose(kind);
-            double fov = FovFor(aspect);
+            // side-on shots use a longer lens from further back: a narrower frame keeps its top corners off the open side behind
+            // the team (near the team a 42-degree side-on frame always reached it and turned toward behind the team)
+            double fov = FovFor(aspect) * (kind == ShotKind.Side ? SideLens : 1);
             var target = Mid(pts);
             CamView best = default; bool ok = false;
-            // turn toward straight behind the team first (it faces the far wall), climb only when that is not enough
+            // keep the shot's heading and climb a little first (KeepClimb degrees: a side-on shot near the team only needs to look
+            // down a bit more), then turn toward straight behind the team, climbing only when that is not enough. v2-v4 turned
+            // first, and the hammer's side-on slam became a shot from behind the team with the Titan bending into it.
+            var tries = new List<(double yaw, double e)>();
+            for (double e = elev0; e <= elev0 + KeepClimb + 1e-6 && e <= MaxElevation; e += ElevationStep) tries.Add((yaw0, e));
             for (double e = elev0; e <= MaxElevation; e += ElevationStep)
-                for (double yaw = yaw0; yaw >= -1e-6; yaw -= YawStep)
+                for (double yw = yaw0 - YawStep; yw >= -1e-6; yw -= YawStep) tries.Add((yw, e));
+            foreach (var (yaw, e) in tries)
                 {
                     double y = yaw * Math.PI / 180, el = e * Math.PI / 180;
                     // horizontal heading from the scene to the camera: behind the team (-axis), turned toward side
