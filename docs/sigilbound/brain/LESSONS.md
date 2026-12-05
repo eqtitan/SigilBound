@@ -1540,3 +1540,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a gate starts measuring something new, check every rule against the views that crop on purpose and write the exception down; offline figures match the real build's measured sizes; a failing layout line says which units it means; a placer search range must start from where the first choice already is.
 - Related: L148, L142, L151
 - Evidence: run 47356030070 layout/ and matrix/ shots.log; Core/BattleLine.cs UnitBar.Resolve, LayoutRules.AtEdge
+
+## L153 - "Harsh" was bright beds, a ticking synth loop and a hot battle theme, not one loud file
+- Status: open
+- Systems: audio, scenes, tooling
+- Symptom: owner feedback 2026-12-04: the audio sounds harsh. The first scene audit (BS.1770 loudness, true peak, a presence measure, a click detector and a loop-seam measure over every amb_ and music_ file) found: amb_meadow presence +19.9 dB over its body and amb_marsh +16 (cicadas, birds and crickets at full brightness; meadow at -17.5 LUFS was louder than the Titan music as heard); music_titan ticked on every note start (243 isolated spikes in 70 s, one per 16th note); music_battle at -10.7 LUFS and +0.1 dBTP, music_boss with 3 clipped runs; amb_fire clicked at its wrap every 24 s (a 10x step); act 2 music stepped at its seam; seven of the 17 biomes borrowed a near bed (the crag played rain and sea, the glass desert plain wind).
+- Cause: each bed and track was made by its own script against its own reference; nothing measured brightness, ticks or seams, and nobody can listen on these sessions.
+- Fix: unity/Tools~/audio/scene_audio.py (Blender's Python: numpy + audaspace, since the laptop has no ffmpeg) re-levels every bed to -24 LUFS and every loop to -16 LUFS with a circular true-peak limiter, cuts half a bed's excess presence (up to 9 dB) and all of a track's, softens isolated ticks with a +-2.5 ms blend into a low-passed copy, re-closes broken seams (equal-power for beds, a 6 ms wrap fade for music), and designs 13 new beds (every biome its own, two night variants, Home day/dusk/firelit night) from the shipped CC0 beds plus code-made layers. Client/Sound.Scene.cs adds scatter cues over the beds, equal-power crossfades, the menu theme waiting for the victory sting, a combat/ultimate duck and positional fire/shore loops.
+- Prevention: Tests~/SceneAudioTests.cs gates loudness, true peak, clipping, seams, ticks and presence from a committed measurement table whose rows carry each file's SHA-256 (a re-encode without re-measuring fails). Open: the owner's ear on the before/after clips decides whether the brightness cuts went far enough; act 2's seam still changes texture about 3x (a reverb tail cut at the end), under the 3.5x music gate.
+- Related: L007, L055
+- Evidence: unity/Tools~/audio/scene_audio.py, scene_dsp.py, scene-measurements.csv; unity/Tests~/SceneAudioTests.cs; docs/sigilbound/audio/MIXER.md
+
+## L154 - A clean loop came back from the Vorbis encoder with a click at its seam
+- Status: solved
+- Systems: audio, tooling
+- Symptom: music_map measured a seam step of 1.7 before processing and 17.5 after it was written as Ogg Vorbis and decoded again; music_battle went from 0.8 to 3.8.
+- Cause: the codec does not reproduce the first and last samples exactly (MDCT windowing and end padding), so a loop that wrapped cleanly as floating-point audio no longer did once encoded; the build measured only its float output.
+- Fix: encode_checked in scene_audio.py decodes every file it writes, re-measures true peak and the seam, and if the loop no longer meets itself applies the 6 ms wrap fade and encodes again (music_map 17.5 -> 1.2).
+- Prevention: measure what ships (the decoded file), never the buffer before encoding; the measurement table and SceneAudioTests read the encoded files.
+- Related: L153, L004
+- Evidence: unity/Tools~/audio/scene_audio.py encode_checked; scene-measurements.csv music_map row
+
+## L155 - A thin source bitrate means the audio is compressed twice
+- Status: solved
+- Systems: audio, build-pipeline
+- Symptom: re-encoding at "the original bitrate" turned music_menu (mono) into a 139 KB file, about 16 kbps, and the victory sting into 18 KB.
+- Cause: audaspace passes the bitrate to libvorbis as a nominal VBR target, which undershoots on sparse mono material; and Unity re-encodes every clip at its import quality (AudioImportRules: music 0.45, beds 0.35), so a thin source is compressed twice and the swirly top of low-bitrate Vorbis reads as harsh. The source size does not set the APK size; the import quality and the duration do.
+- Fix: sources are encoded generously (music 192 kbps stereo / 112 mono, beds 112, positional loops 80); the APK estimate is made from durations at the import quality.
+- Prevention: keep shipped audio sources near-transparent; budget APK audio by seconds and import quality, not by source bytes.
+- Related: L153, L075
+- Evidence: unity/Tools~/audio/scene_audio.py (BED_KBPS, music kbps); Editor/Audio/AudioImportRules.cs
+
+## L156 - The ambience test counted zero themes and still passed
+- Status: solved
+- Systems: tests, audio
+- Symptom: SoundTests' "each of the N arena themes has a bed" line read the theme count from `new Theme { Name = "` in Client/Scenery.cs; the themes had moved to Core/Biomes, the regex found nothing and the count was -1, so any bed table passed.
+- Cause: a source-grep test pinned to a file layout that a refactor changed, with no check that the count it compared against was sane.
+- Fix: SoundTests and SceneAudioTests read Core.Biomes.Count and Core.SceneAudioRules.ThemeBeds directly (Core compiles into Tests~) and require the table length to equal the biome count.
+- Prevention: a coverage test asserts its denominator is the real count from the source of truth, not a grep of a file that may move (same family as L145).
+- Related: L145, L153
+- Evidence: unity/Tests~/SoundTests.cs, unity/Tests~/SceneAudioTests.cs
