@@ -64,8 +64,8 @@ namespace Sigilbound.Client
             var launch = G.EventLaunch;
             System.DateTime D(int day) => launch.AddDays(e.StartDay + day);
             string dates = s != null && s.hero
-                ? $"Trail ends {LiveOps.DateText(D(Game.TrailEnd(s)))} · Muster done"
-                : $"Start by {LiveOps.DateText(D(Hunts.StartBy))} · Muster ends {LiveOps.DateText(D(Hunts.MusterDays - 1))} · Trail ends by {LiveOps.DateText(D(Hunts.LastTrailDay))}";
+                ? $"Muster done · the Trail ends {LiveOps.DateText(D(Game.TrailEnd(s)))}, 21 days after {t.ShortName} joined"
+                : $"Start by {LiveOps.DateText(D(Hunts.StartBy))} · Muster ends {LiveOps.DateText(D(Hunts.MusterDays - 1))} · then a 21-day Trail, ending by {LiveOps.DateText(D(Hunts.LastTrailDay))}"; // reviewer: "ends by" read as a fixed date that later changed
             Plate(Ui.ToRect(L.Dates));
             Ui.Text(Inset(L.Dates), dates, 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft, true);
 
@@ -94,7 +94,7 @@ namespace Sigilbound.Client
             int got = s?.logins.Count ?? 0;
             Plate(Span(L.MusterLabel, L.MusterLine));
             Ui.Text(Inset(L.MusterLabel), $"Muster · {got}/{Hunts.LoginsNeeded} login days", 14, Palette.Gold, FontStyle.Bold);
-            Ui.Text(Inset(L.MusterLine), Hunts.MusterLine(t.ShortName), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(Inset(L.MusterLine), Hunts.MusterLine(t.ShortName), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             for (int i = 0; i < Hunts.LoginsNeeded; i++)
             {
                 bool done = i < got, next = i == got && phase == HuntPhase.Muster, heroCell = i == Hunts.LoginsNeeded - 1;
@@ -117,8 +117,8 @@ namespace Sigilbound.Client
             int pts = s?.points ?? 0;
             Plate(Span(L.TrailLabel, L.TrailLine));
             Ui.Text(Inset(L.TrailLabel), phase == HuntPhase.Trail ? $"Trail · {NumText.Full(pts)}/{NumText.Full(Hunts.TrackTop)} points · today {G.HuntPointsToday(e)}/{Game.HuntDailyCap}" : $"Trail · opens when {t.ShortName} joins you", 14, Palette.Gold, FontStyle.Bold);
-            Ui.Text(Inset(L.TrailLine), Hunts.TrailLine(t.ShortName), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            Ui.Bar(Ui.ToRect(L.Bar), Mathf.Clamp01(pts / (float)Hunts.TrackTop), Palette.Gold);
+            Ui.Text(Inset(L.TrailLine), Hunts.TrailLine(t.ShortName), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            if (phase == HuntPhase.Trail || pts > 0) Ui.Bar(Ui.ToRect(L.Bar), Mathf.Clamp01(pts / (float)Hunts.TrackTop), Palette.Gold); // no empty bar before the Trail (reviewer)
             for (int i = 0; i < Hunts.Track.Length; i++)
             {
                 var step = Hunts.Track[i]; var r = Ui.ToRect(L.Track[i]);
@@ -148,7 +148,10 @@ namespace Sigilbound.Client
                 var (tb, cb) = HuntLayout.ObjectiveRow(Ui.ToBox(PaintedRow(r, Palette.Card)));
                 Ui.Text(Ui.ToRect(tb), $"{o.Text} · +{o.Points}", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft, true);
                 int today = s != null && s.pointsDay == G.Today ? s.Today(o.Id) : 0;
-                Ui.Text(Ui.ToRect(cb), $"{today}/{o.DailyCap} today", 12, today >= o.DailyCap ? Palette.Good : Palette.Dim, FontStyle.Bold, TextAnchor.MiddleRight);
+                // A capped objective says so in words with a check, never by colour alone (reviewer).
+                var cr = Ui.ToRect(cb); bool capped = today >= o.DailyCap;
+                if (capped) Icons.Draw(new Rect(cr.x, cr.center.y - 7, 14, 14), Icon.Check, Palette.Good);
+                Ui.Text(capped ? new Rect(cr.x + 18, cr.y, cr.width - 18, cr.height) : cr, capped ? $"Done · {today}/{o.DailyCap}" : $"{today}/{o.DailyCap} today", 12, capped ? Palette.Good : Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
             }
 
             // The rules for late players, always on screen (RETENTION 6.3 put them behind an "i"; here they are simply shown).

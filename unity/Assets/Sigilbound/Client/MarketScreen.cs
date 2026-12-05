@@ -57,9 +57,11 @@ namespace Sigilbound.Client
             var icon = Ui.ToRect(ib);
             switch (o.Kind)
             {
-                case MarketGive.Gear: Icons.Draw(icon, Icon.Helm, Palette.Rarity(o.GearRarity >= 5 ? Rarity.Legendary : Rarity.Epic)); break;
-                case MarketGive.RareHero: Icons.Draw(icon, Icon.Star, Palette.Rarity(Rarity.Rare)); break;
-                case MarketGive.EpicHero: Icons.Draw(icon, Icon.Star, Palette.Rarity(Rarity.Epic)); break;
+                // The owner's painted medallions like the shard icons (reviewer: flat vector glyphs read as placeholders), with
+                // the rarity only as a ring around them (UI style guide: rarity on rims, never as a fill).
+                case MarketGive.Gear: Medallion(icon, "helm", Icon.Helm, Palette.Rarity(o.GearRarity >= 5 ? Rarity.Legendary : Rarity.Epic)); break;
+                case MarketGive.RareHero: Medallion(icon, "star", Icon.Star, Palette.Rarity(Rarity.Rare)); break;
+                case MarketGive.EpicHero: Medallion(icon, "star", Icon.Star, Palette.Rarity(Rarity.Epic)); break;
                 default:
                     var g = o.Give;
                     Icons.Currency(icon, g.Radiant > 0 ? Icons.Cur.RadiantShard : g.Mystic > 0 ? Icons.Cur.MysticShard : g.Tome > 0 ? Icons.Cur.Tome : g.Essence > 0 ? Icons.Cur.Essence : Icons.Cur.WornShard);
@@ -80,6 +82,12 @@ namespace Sigilbound.Client
                     if (ModalFooter(b, $"Buy for {Market.Price(o)}")) { CloseModal(); DoBuy(slot); }
                 });
             else DoBuy(slot);
+        }
+
+        static void Medallion(Rect r, string painted, Icon fallback, Color rim)
+        {
+            Ui.Round(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), new Color(0, 0, 0, 0), rim, Mathf.RoundToInt(r.width / 2 + 2));
+            if (!Icons.Painted(r, painted)) Icons.Draw(r, fallback, rim);
         }
 
         void DoBuy(int slot)
