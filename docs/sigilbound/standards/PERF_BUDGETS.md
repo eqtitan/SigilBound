@@ -80,10 +80,13 @@ So we do not know yet whether the S26+ holds 60 fps at High. Section 4 is the ch
 | Audio | #119 -0.29 MB; #122 +1.8 MB | further cuts (mono beds, a lower music quality) change how it sounds: owner's ear first |
 | Texture size per rarity (Common normals at 512) | about -4 MB (estimate) | visible change: owner decision, not planned |
 
-**Structural fix (owner decision D8, store build):** Play Asset Delivery lets the store build put `heroes_hd` (129 MB) in an
-install-time asset pack. The base module then drops to about 55 MB and the 200 MB base limit stops mattering. The tester
-APK, which installs from GitHub, keeps our 190 MB wall until then. The 2048 plan's PR 3 already adds an asset pack for the
-download maps, and the same pack setup can carry `heroes_hd`.
+**Structural fix (owner decision D8, store build):** the store producer built Play Asset Delivery on
+`claude/store-launch-b7554f` (b959e601). It uses Unity's own split application binary (an install-time pack), so
+`streamingAssetsPath` keeps working and HeroModels does not change. A custom install-time `.androidpack` was not used,
+because Unity 6's `AndroidAssetPacks.GetAssetPackPath` returns no path for install-time packs. The base module comes
+out at about 47-53 MB. Gate: the "Store base module size" step in the android-store job fails if the base is over 150 MB
+or no asset pack is over 50 MB. The first store AAB and a phone install prove it (they need the owner's upload-key
+secrets). The tester APK stays one file, and our 190 MB wall and the plan below still apply to it.
 
 ### 2c. The plan per art stage (release order; gated by `PerfBudgets.ApkPlan`)
 
@@ -221,3 +224,4 @@ Send all five reports. The spike lines name their cause: an `[arena ...]` tag po
 | Hair fade data | PerfBudgetTests (prepared models) | COLOR_0 not unorm8, over 60 KB a hero or 2.5 MB in all |
 | APK plan | PerfBudgetTests | a running total in plan order over 188.5 MB |
 | APK wall | ModelPackTests `apk budget`, android job `APK:` | over 190 MB (warning over 180 MB) |
+| Store base module | android-store job, step "Store base module size" (store producer's branch) | base over 150 MB, or no asset pack over 50 MB |
