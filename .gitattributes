@@ -2,3 +2,6 @@
 # instead of conflicting on every stage merge (lesson L164). Applies to local merges (the release train), not GitHub's button.
 unity/Tests~/Program.cs merge=union
 unity/Assets/Resources/Changelog.txt merge=union
+# Append-only notes every finished task adds to (why-notes, the character TD playbook): the same rule.
+docs/sigilbound/learn/notes.md merge=union
+.claude/skills/character-td/SKILL.md merge=union
