@@ -205,12 +205,11 @@ namespace Sigilbound.Client
             far.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (_arenaFloorMat != null)
             {
-                // flat inside the lane (SceneGen.TerrainHeight is 0 there); where the relief rises at its corners the ground covers it
-                var patch = GameObject.CreatePrimitive(PrimitiveType.Plane);
-                Object.Destroy(patch.GetComponent<Collider>());
-                patch.name = "GroundArena"; patch.transform.SetParent(root, false);
-                patch.transform.localPosition = new Vector3(0, 0.003f, 0); patch.transform.localScale = new Vector3(ArenaFloorHalf / 5f, 1, ArenaFloorHalf / 5f);
-                var pr = patch.GetComponent<Renderer>(); pr.sharedMaterial = _arenaFloorMat; pr.receiveShadows = true;
+                // Draped over the terrain (build 47520016278: a flat patch was cut off wherever the relief rose a few centimetres
+                // past the lane, so every floor sat in a straight-edged pit). Flat inside the lane, where TerrainHeight is 0.
+                var patch = new GameObject("GroundArena"); patch.transform.SetParent(root, false);
+                patch.AddComponent<MeshFilter>().sharedMesh = ArenaPatchMesh(layout);
+                var pr = patch.AddComponent<MeshRenderer>(); pr.sharedMaterial = _arenaFloorMat; pr.receiveShadows = true;
                 pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
@@ -479,6 +478,37 @@ namespace Sigilbound.Client
         // at the shore. The texture mapping is copied from Unity's Plane (fitted to its own vertices), so the painted
         // ground lines up exactly as before.
         static readonly Dictionary<string, Mesh> _terrain = new Dictionary<string, Mesh>();
+        // The arena floor patch as a grid that follows the terrain mesh (the same piecewise-linear surface Terrain builds), a few
+        // millimetres above it; UVs as Unity's Plane (u along -x, v along -z), so SceneryPaint.Ground's world mapping holds.
+        static Mesh ArenaPatchMesh(SceneLayout layout)
+        {
+            const int N = 57; float e = ArenaFloorHalf;
+            int tn = layout != null && layout.Relief > 0 ? SceneGen.TerrainGrid[layout.Tier] + 1 : 0;
+            float TerrainAt(float wx, float wz)
+            {
+                if (tn == 0) return 0;
+                float gx = (wx + 45f) / 90f * (tn - 1), gz = (wz + 45f) / 90f * (tn - 1);
+                int ix = Mathf.Clamp(Mathf.FloorToInt(gx), 0, tn - 2), iz = Mathf.Clamp(Mathf.FloorToInt(gz), 0, tn - 2);
+                float fx = gx - ix, fz = gz - iz;
+                float X(int i) => -45f + 90f * i / (tn - 1);
+                float h00 = layout.Height(X(ix), X(iz)), h10 = layout.Height(X(ix + 1), X(iz)), h01 = layout.Height(X(ix), X(iz + 1)), h11 = layout.Height(X(ix + 1), X(iz + 1));
+                return fx + fz <= 1 ? h00 + fx * (h10 - h00) + fz * (h01 - h00) : h11 + (1 - fx) * (h01 - h11) + (1 - fz) * (h10 - h11);   // Terrain's two triangles per cell
+            }
+            var v = new Vector3[N * N]; var uv = new Vector2[N * N]; var t = new int[(N - 1) * (N - 1) * 6];
+            for (int z = 0; z < N; z++)
+                for (int x = 0; x < N; x++)
+                {
+                    float wx = -e + 2 * e * x / (N - 1), wz = -e + 2 * e * z / (N - 1), h = TerrainAt(wx, wz);
+                    v[z * N + x] = new Vector3(wx, h > 0.0005f ? h + 0.02f : 0.003f, wz);
+                    uv[z * N + x] = new Vector2((e - wx) / (2 * e), (e - wz) / (2 * e));
+                }
+            int k = 0;
+            for (int z = 0; z < N - 1; z++)
+                for (int x = 0; x < N - 1; x++) { int a = z * N + x; t[k++] = a; t[k++] = a + N; t[k++] = a + 1; t[k++] = a + 1; t[k++] = a + N; t[k++] = a + N + 1; }
+            var m = Keep(new Mesh { name = "GroundArena", vertices = v, uv = uv, triangles = t }); m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
         static void Terrain(GameObject ground, SceneLayout layout)
         {
             var mf = ground.GetComponent<MeshFilter>();

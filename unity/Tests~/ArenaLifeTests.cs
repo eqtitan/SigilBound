@@ -83,6 +83,7 @@ static class ArenaLifeTests
             check(view.Contains("4, 6, 5, 4, 7, 6"), "arena life: the creatures' wings are two-sided with their own vertices per side (shared ones averaged the normals to zero: black birds)");
             check(view.Contains("supportsInstancing") && view.Contains("SceneryMoves"), "arena life: devices without instancing get plain swaying renderers, kept out of the static batch");
             check(sc.Contains("ArenaLifeView.Build(root, layout") && sc.Contains("Steam(parent") && sc.Contains("ArenaLife.CalderaBoulders"), "arena life: built with the scenery; the crater's boulders and steam with the caldera");
+            check(sc.Contains("static Mesh ArenaPatchMesh(SceneLayout layout)") && sc.Contains("Terrain's two triangles per cell"), "floors: the sharp floor patch is draped over the terrain mesh (a flat patch was cut off where the relief rose past the lane: a straight-edged pit)");
             check(shots.Contains("LifeClip()") && shots.Contains("captureFramerate") && shots.Contains("SBLIFE"), "arena life: the tour shoots every floored arena and a motion clip at a fixed clock");
         }
     }
