@@ -84,6 +84,7 @@ static class ArenaLifeTests
             check(view.Contains("supportsInstancing") && view.Contains("SceneryMoves"), "arena life: devices without instancing get plain swaying renderers, kept out of the static batch");
             check(sc.Contains("ArenaLifeView.Build(root, layout") && sc.Contains("Steam(parent") && sc.Contains("ArenaLife.CalderaBoulders"), "arena life: built with the scenery; the crater's boulders and steam with the caldera");
             check(sc.Contains("FloorUpgrade.Start(") && sc.Contains("() => SceneryPaint.GroundPixels(") && sc.Contains("Task.Run(p)") && sc.Contains("ArenaFloorQuickPx"), "floors: the sharp 512 px floor patch paints on worker threads behind a quick 128 px one (no main-thread hitch; the chapter-1 menu backdrop cost 1.1 s)");
+            check(sc.Contains("static Mesh ArenaPatchMesh(SceneLayout layout)") && sc.Contains("Terrain's two triangles per cell"), "floors: the sharp floor patch is draped over the terrain mesh (a flat patch was cut off where the relief rose past the lane: a straight-edged pit)");
             check(shots.Contains("LifeClip()") && shots.Contains("captureFramerate") && shots.Contains("SBLIFE"), "arena life: the tour shoots every floored arena and a motion clip at a fixed clock");
         }
     }
