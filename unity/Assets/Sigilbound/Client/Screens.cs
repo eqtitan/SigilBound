@@ -506,7 +506,10 @@ namespace Sigilbound.Client
                 var right = Ui.ToRect(tt.Tag); var name = Ui.ToRect(tt.Title);
                 if (team != null) Ui.TeamChip(new Rect(right.xMax - chipW, r.y + 7, chipW, 18), team);
                 Ui.Text(new Rect(right.x, ti >= 0 ? r.y + 26 : r.y, right.width, ti >= 0 ? 22 : 54), pw, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
-                Ui.Text(new Rect(name.x, r.y + 4, name.width, 24), HeroLine(h), 14, Palette.Text, FontStyle.Bold);
+                // A long title ("Morwenna Abyss-Crowned" with six stars) keeps the stars and the first name; the hero page has
+                // the full name (batch 2 real build: the last 2 SBFIT cuts on the list).
+                bool fullFits = Ui.MeasureText($"{Ui.Stars(h.stars)}  {t.Name}", 14) <= name.width;
+                Ui.Text(new Rect(name.x, r.y + 4, name.width, 24), fullFits ? HeroLine(h) : $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {t.ShortName}", 14, Palette.Text, FontStyle.Bold);
                 // The rarity word goes first when the line is too long: the letter tab and the rim already show it.
                 string full = $"Lv {h.level} · {t.Rarity} · {t.Element} · {RoleName(t.Role)}";
                 Ui.Text(new Rect(name.x, r.y + 28, name.width, 20), Ui.MeasureText(full, 12) <= name.width ? $"Lv {h.level} · {Tag(t)}"
