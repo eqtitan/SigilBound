@@ -20,12 +20,12 @@ cinder area=225 verdict=ok run=47445789329 trimmed=yes
 clemence area=599 verdict=ok run=47271299069 trimmed=no
 clover area=67 verdict=ok run=47411113349 trimmed=yes
 cole area=698 verdict=ok run=47411113349 trimmed=yes
-corvan area=2506 verdict=ok run=47375456699 trimmed=yes
+corvan area=2866 verdict=ok run=47358146078 trimmed=no
 corwin area=180 verdict=ok run=47375456699 trimmed=yes
 dace area=537 verdict=ok run=47411113349 trimmed=yes
 dorian area=362 verdict=ok run=47375456699 trimmed=yes
 drift area=281 verdict=ok run=47411113349 trimmed=yes
-dulcie area=1429 verdict=ok run=47411113349 trimmed=yes
+dulcie area=2170 verdict=ok run=47394524887 trimmed=no
 dunstan area=450 verdict=ok run=47375456699 trimmed=yes
 edric area=764 verdict=ok run=47375456699 trimmed=yes
 elowen area=111 verdict=ok run=47445789329 trimmed=yes
@@ -86,7 +86,6 @@ perpetua area=1813 verdict=ok run=47271299069 trimmed=yes
 perrin area=364 verdict=ok run=47411113349 trimmed=yes
 pike area=322 verdict=ok run=47375456699 trimmed=yes
 pyrrhus area=666 verdict=ok run=47271299069 trimmed=yes
-quill area=219 verdict=ok run=47375456699 trimmed=yes
 rhosyn area=148 verdict=ok run=47375456699 trimmed=yes
 ronan area=905 verdict=ok run=47411113349 trimmed=yes
 rook area=7779 verdict=ok run=47271299069 trimmed=yes

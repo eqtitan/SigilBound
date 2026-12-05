@@ -200,6 +200,7 @@ graph LR
   L122 --> L167[L167 offline tear line is not an in-game gate]
   L166 --> L168[L168 a 41% band trim is not a 4% trim]
   L167 --> L168
+  L146 --> L169[L169 tear check ok passed visibly damaged trims]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]
