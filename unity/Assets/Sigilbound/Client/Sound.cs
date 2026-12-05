@@ -33,6 +33,9 @@ namespace Sigilbound.Client
             // summon reveals by rarity (Core/RevealAudio, Tools~/audio/make_summon.py); Sound.Reveal plays them
             ["reveal_common"] = "sfx_reveal_common", ["reveal_rare"] = "sfx_reveal_rare", ["reveal_epic"] = "sfx_reveal_epic",
             ["reveal_legendary"] = "sfx_reveal_legendary", ["reveal_mythical"] = "sfx_reveal_mythical",
+            // arena life (Core/CritterAudio, SceneAudioRules scatter; Tools~/audio/make_life.py)
+            ["life_gull"] = "sfx_life_gull", ["life_hawk"] = "sfx_life_hawk", ["life_crab"] = "sfx_life_crab", ["life_frog"] = "sfx_life_frog",
+            ["life_salamander"] = "sfx_life_salamander", ["life_crow"] = "sfx_life_crow",
             // the UI family (Core/UiAudio, Tools~/audio/make_ui.py): taps, Back, toggles, deny, rewards by size, level and rank up, the login claim
             ["ui_tap"] = "sfx_ui_tap", ["ui_back"] = "sfx_ui_back", ["ui_toggle_on"] = "sfx_ui_toggle_on", ["ui_toggle_off"] = "sfx_ui_toggle_off", ["ui_deny"] = "sfx_ui_deny",
             ["ui_reward_s"] = "sfx_ui_reward_s", ["ui_reward_m"] = "sfx_ui_reward_m", ["ui_reward_l"] = "sfx_ui_reward_l", ["ui_levelup"] = "sfx_ui_levelup",

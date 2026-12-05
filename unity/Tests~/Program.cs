@@ -182,6 +182,7 @@ static class Program
         HeroUltAudioTests.Run(Check);
         SummonAudioTests.Run(Check);
         UiAudioTests.Run(Check);
+        LifeAudioTests.Run(Check);
         TitanCameraTests.Run(Check);
         TitanMechanicsTests.Run(Check);
         StoryScenesTests.Run(Check);

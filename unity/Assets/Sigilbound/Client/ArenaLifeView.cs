@@ -72,10 +72,16 @@ namespace Sigilbound.Client
                 tris += SceneMeshes.Box(kv.Key).Tris * n;
                 v._batches.Add(b);
             }
-            foreach (var c in L.Critters) v._critters.Add(MakeCritter(v.transform, c));
+            Callers.Clear();
+            foreach (var c in L.Critters) { var cr = MakeCritter(v.transform, c); v._critters.Add(cr); Callers.Add((c.Kind, cr.T)); }
             Summary = $"plants {L.Plants.Count} ({tris} tris, {v._batches.Count} kinds, {(v._instanced ? "instanced" : "renderers")}), critters {L.Critters.Count}";
             return v;
         }
+
+        // The creatures that may call (Sound.Scene reads them; CritterAudio says what each sounds like). Cleared when this
+        // arena life goes; Sound still checks every transform before it reads it (L169: state that outlives a scene).
+        public static readonly List<(CritterKind Kind, Transform T)> Callers = new List<(CritterKind, Transform)>();
+        void OnDestroy() { Callers.Clear(); }
 
         void LateUpdate()
         {

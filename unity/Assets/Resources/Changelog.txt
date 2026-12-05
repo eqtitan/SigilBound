@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Arena life sounds
+new: The arena creatures have voices: gulls and crabs on the harbour and the coast, frogs in the Black Fens, a far hawk over the crags, ember salamanders hissing in the groves.
+new: Crows call far off over Thornwick Road and the Wraithmoor Barrows.
+
 ## 2026-12-05 | Swings in time
 fix: A sword, axe or spear now whooshes with the swing itself, not when the hero starts running at the enemy.
 new: Ashmira's change into the Ember Queen has a sound of its own, bursting into flame with her.
