@@ -8,6 +8,15 @@
 ## 2026-12-04 | Steadier Benedict and Brega
 fix: Benedict and Brega now bend from the middle of their bodies, so their stone and armour stretch less when they swing, run and fall.
 
+## 2026-12-04 | Login calendar and Renown
+new: The daily login is now a calendar: 30 days to a page, with Skill Tomes and Radiant Shards on days 29 and 30. Days you log in count, so missing a day never resets anything. It opens by itself once a day until you claim; tap the login card to see it any time. A new day comes with real time: changing your phone's date doesn't add days.
+new: Milestone heroes on the calendar: Selene on day 7, Lucan on day 30, then the Legendaries Seraphine, Ulfgar and Azura on days 60, 90 and 120. Already past day 7 or 30? Those heroes join you now.
+new: Renown, your account level, grows from quests, logins, first clears and achievements. Every 5 levels pays shards, Skill Tomes or gold: tap your level beside the gold at the top.
+
+## 2026-12-04 | Weekly and monthly quests
+new: Weekly and monthly quests on top of the dailies, with bigger rewards: Mystic and Radiant Shards, Skill Tomes and gold. Finish all your dailies on 5 days a week, or 20 days a month, for extra.
+change: Quests has tabs now: Daily, Weekly and Monthly. Each tab shows when it resets and how many rewards are waiting. Tap the Quests title on Home to open it.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

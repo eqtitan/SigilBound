@@ -123,7 +123,7 @@ static class UxRulesTests
         var unlock = code.SelectMany(kv => Literals(kv.Value)).Where(l => Regex.IsMatch(l, "unlock", RegexOptions.IgnoreCase) && Regex.IsMatch(l, "^(Unlocks|Clear)")).ToList();
         check(Words.Unlock("1-6") == "Clear stage 1-6 to unlock" && unlock.All(l => Regex.IsMatch(l, "^Clear (stage|floor|Hard) .* to unlock")) && Regex.Matches(all, @"Words\.Unlock\(").Count >= 5,
             $"ux rule 5: one unlock phrasing, \"Clear stage X to unlock\" ({unlock.Count} literal(s) checked)");
-        var ach = Method(extras, "void DrawAchievements(Rect area)");
+        var ach = Method(extras, "bool QuestRow(ref float y,"); // the shared row of the Quests screen (daily, weekly, monthly, achievements)
         check(ach.Contains("ready ? \"Claim\" : shortProg") && trials.Contains("y += 12;") && !trials.Contains("GUI.color = col"),
             "ux rule 5: a disabled Claim names its progress; the Trials footer sits below the cards' frames");
 
@@ -439,7 +439,8 @@ static class UxRulesTests
                 if (Regex.IsMatch(l, $@"(?<![A-Za-z_]){Regex.Escape(w)}(?![A-Za-z_])")) banned.Add($"{f}: \"{w}\" in \"{l}\"");
         check(banned.Count == 0, $"ux rule 14: one name per feature (no {string.Join(", ", Words.Banned.Take(4))}… in client strings){(banned.Count > 0 ? "; " + banned[0] : "")}");
         var topBar = Method(app, "void DrawTopBar(Rect r)");
-        check(topBar.Contains("string text = Ui.Fmt(amount)") && !topBar.Contains(".ToString()") && ui.Contains("n >= 100_000 ?"), "ux rule 14: counts go through Ui.Fmt (12,345 up to 99,999)");
+        check(topBar.Contains("full[i + n0] = Ui.Fmt(curs[i].Item2)") && topBar.Contains("TopBarFit.Compact(curs[i].Item2)") && !topBar.Contains(".ToString()") && ui.Contains("n >= 100_000 ?"),
+            "ux rule 14: counts go through Ui.Fmt (12,345 up to 99,999); a condensed top bar uses TopBarFit.Compact (owner \"Fit all\")");
         check(new Reward { Common = 2, Mystic = 1, Tome = 1 }.ToString() == "2 Worn Shards, 1 Mystic Shard, 1 Skill Tome", "ux rule 14: Reward text names items through ShardName and TomeName, as the results do");
         check(Src("ModesScreen.cs").Contains("Words.Unlock(") && map.Contains("Act1Title") && Sigilbound.Core.GameData.Act1Title.StartsWith("Act I · "), "ux rule 14: both acts' banners carry a subtitle");
     }
