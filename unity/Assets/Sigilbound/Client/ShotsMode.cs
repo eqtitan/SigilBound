@@ -441,6 +441,8 @@ namespace Sigilbound.Client
             if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("phone-hero"); }
             int keepTrials = G.S.cleared; G.S.cleared = System.Math.Max(G.S.cleared, Trials.ArenaUnlock);
             Go(ScreenId.Trials); Go(ScreenId.Titan); yield return Shot("phone-titan");
+            // "Its moves" and the daily-element note, lower on the screen (story fixes: the player-side move text must fit).
+            _scroll = new Vector2(0, 520); yield return new WaitForSecondsRealtime(0.3f); yield return Shot("phone-titan-moves"); _scroll = Vector2.zero;
             Go(ScreenId.Trials); Go(ScreenId.Dungeon); yield return Shot("phone-dungeon");
             G.S.cleared = keepTrials;
             Go(ScreenId.Campaign); _chapterOpen = 0; yield return Shot("phone-campaign-stages"); _chapterOpen = -1;
@@ -557,6 +559,9 @@ namespace Sigilbound.Client
             G.S.cleared = Math.Max(G.S.cleared, Game.OrchardKeyStage + 1);
             if (G.S.modes != null && !G.S.modes.tips.Contains(OrchardTip)) G.S.modes.tips.Add(OrchardTip);
             G.S.orchard = new OrchardSave { cleared = 87, seeds = 87 };
+            // The 14-6 "A secret path opens" pop-up (story text, hook A), then the Orchard with the current grove open (its line).
+            Go(ScreenId.Campaign); OrchardRevealModal(); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("orchard-reveal");
             CloseModal(); _groveOpen = -1; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(0.5f);
             yield return snap("orchard");
             // The top of the screen at scroll 0 (QA build 631, L141): the title, the intro plate (B4) and the Seeds card with its
