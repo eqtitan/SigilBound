@@ -49,6 +49,9 @@ namespace Sigilbound.Core
             ["morwenna"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["kasimir"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["sable"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // Seraphine's regenerated model (regen-a 9e7ce73a): the jog's arm swing brought her bell staff's head into her face on
+            // every advance (motion review, battle_l); the formal walk keeps the bell low and her legs inside the gown
+            ["seraphine"] = new ClipOverride { Run = "Walk_Formal_Loop" },
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["rhea"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
