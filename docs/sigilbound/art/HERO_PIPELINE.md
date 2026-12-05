@@ -118,6 +118,8 @@ to the skeleton, and equally on an existing hero's shipped GLB:
      gate does not see it. Until the seam check counts doubly covered texels, look at the face after any `--remesh`
      run; `i3d_face_project.py` (aaa/brega-body, aaa/kettle-portrait) repaints a head from the generation image and
      can give the face its own UV block. The fast path keeps the generator's UVs and does not have this fault.
+   - Chain capes: `accessory_attach.py --planar ITEM=IMAGE` (regen-b, Ashmira) maps the rebuilt cloth sheet straight
+     onto the painted cape image, so the cape has no atlas islands and no seams, and its fold gaps are closed.
    - Check the face after P0 and before rigging: TRELLIS can ruin the face of a dark, hatted character, and a
      ruined face is still solid, so the gate passes it (remodel session, Kettle).
 1. **Close:** `solid_fill.mjs` patches the real holes (never across parts that move apart). An interior fill then
@@ -176,6 +178,7 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
 - 2026-12-05 fabian v4 (regen-a): two images and one TRELLIS (0.06). Total 2.29.
 - 2026-12-05 azura v2 (regen-a): three images and one TRELLIS (0.14). Total 2.43.
 - 2026-12-05 brega body (lucan-ulfgar session): one image and one TRELLIS (0.06). Total 2.49.
+- 2026-12-05 ashmira cape as its own part (regen-b): one image and one TRELLIS (0.06). Total 2.55.
 - For the record, spent by the remodel session earlier the same day, before this approval and not counted in it: G1
   gown wave 1.36, Wenna 0.26.
 
