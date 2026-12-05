@@ -128,7 +128,7 @@ test("helpers", () => {
   assert.ok(!touchesBuild(["docs/a.md", "public/game/data.js", ".github/workflows/sigilbound-rollback.yml"]));
 });
 
-test("a proof dispatch on main is never a build; build-apk is, checks-only is not (isBuildDispatch, L164)", () => {
+test("a proof dispatch on main is never a build; build-apk is, checks-only is not (isBuildDispatch)", () => {
   const jobs = (o) => Object.entries(o).map(([name, conclusion]) => ({ name, conclusion }));
   assert.equal(isBuildDispatch(jobs({ "proof-run": "skipped", checks: "success", secrets: "success", android: "failure" })), true);
   assert.equal(isBuildDispatch(jobs({ "proof-run": "success", checks: "success", secrets: "success", android: "skipped", "linux-preview": "failure" })), false);
