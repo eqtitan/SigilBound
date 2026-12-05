@@ -1620,3 +1620,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: HomeCineTests checks every shot kind at three aspects and three Titan positions (fit, edge, hero and Titan screen height, Titan clearance) and that no cinematic keeps a hand-placed low eye. A camera rule must constrain both frame edges, not only the bottom.
 - Related: L068, L143
 - Evidence: Core/TitanShots.cs; Tests~/HomeCineTests.cs; cine/ recordings of the before/after builds (SBCINE edge=)
+
+## L161 - A smoke tour that plays today's element only tested one element: the Gale Titan's leap camera sat inside its arm unseen
+- Status: open
+- Systems: titan, scenes, ci
+- Symptom: stage 15's art gate (2026-12-04): on a Gale day the Faultline Leap cinematic put the camera inside the Titan's arm (phone-portrait/18-phone-titan-1.png, run 47463393387). Main's builds had all run on Flame days, so no frame had ever shown it.
+- Cause: the Titan's element follows the UTC weekday (GameData.TitanElement), and every tour and smoke run took today's. The element changes who the Titan goes for and so which moves and targets play, so a run proves only one element's fight. The old leap camera never moved while the Titan flew past it, and nothing checked the eye against the moving body.
+- Fix: art/home-titan: TitanShots.BodyGap (the Titan's body box moved with it); HomeCineTests walks every move's camera path as BattleController plays it (the arrival, Earthsplitter, torrent, the leap's arc, the hammer walk and Over shot at each of the four heroes, the battle camera while it goes home) at three aspects, and the eye must stay TitanClear (2 m) outside. The cine tour forces the element (ShotsMode.TitanDay): everything under Gale, then the leap under each other element, and logs gap= per frame and closest= per element.
+- Prevention: anything that depends on the date (Titan element, today's dungeon element, daily rotations) is forced in tours and tests and covered for every value, never left to the day the build runs. Camera paths are checked against moving bodies, not only against the Titan at its slot.
+- Related: L160, L005
+- Evidence: Core/TitanShots.cs BodyGap; Tests~/HomeCineTests.cs Paths; Client/ShotsMode.cs CineTour (SBCINE-DONE inside= closest= elements=)

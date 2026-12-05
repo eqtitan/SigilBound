@@ -23,6 +23,7 @@ static class HomeCineTests
         Spots(check);
         Rest(check, root);
         Shots(check, print);
+        Paths(check, print);
         Sources(check, root);
     }
 
@@ -103,6 +104,63 @@ static class HomeCineTests
                         if (name == "home") check(BattleLayout.TitanGap(v.Eye) >= BattleLayout.TitanClear, $"titan shots: {tag} keeps {BattleLayout.TitanClear} m clear of the Titan's body");
                         if (print) Console.WriteLine($"  {tag,-26} eye {v.Eye} fov {v.Fov:0} top {TitanShots.TopPitch(v):0.0} titanH {th:0.00} heroH {hh:0.000}");
                     }
+    }
+
+    // Stage 15's art gate (2026-12-04): on Gale days the old Faultline Leap camera sat inside the Titan's arm (main's builds
+    // ran on Flame days, so it never showed). The moves are the same for every element; what changes with the element is who
+    // the Titan goes for. So each move's camera path is walked here as BattleController plays it, the Titan moving, for every
+    // hero it can target and every screen shape, and the eye must stay TitanClear outside its body all the way.
+    static double Ease(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
+    static V3 Lerp(V3 a, V3 b, double k) => a + (b - a) * k;
+
+    static void Paths(Action<bool, string> check, bool print)
+    {
+        var T0 = BattleLayout.TitanSlot(); double H = BattleLayout.TitanHead, clear = BattleLayout.TitanClear;
+        var heroes = Enumerable.Range(0, 4).Select(i => BattleLayout.Slot(true, i, 4)).ToList();
+        var team = BattleLayout.TeamCentre; team = new V3(team.X, T0.Y, team.Z);
+        foreach (var asp in Aspects)
+        {
+            CamView S(ShotKind k, V3 t, int side, IList<V3> hs = null) => TitanShots.Solve(k, t, H, hs ?? heroes, asp, side);
+            var worst = new Dictionary<string, double>();
+            void At(string move, V3 eye, V3 feet) { double g = TitanShots.BodyGap(eye, feet, H); worst[move] = worst.TryGetValue(move, out var w) ? Math.Min(w, g) : g; }
+            const int N = 40;
+            // arrival: Duel -> Close at its place; Earthsplitter: Close(-1) -> Duel(-1); torrent: Duel(+1) -> Side(+1) -> Duel(-1)
+            void Blend(string move, CamView a, CamView b, V3 feet) { for (int i = 0; i <= N; i++) At(move, Lerp(a.Eye, b.Eye, Ease(i / (double)N)), feet); }
+            Blend("intro", S(ShotKind.Duel, T0, 1), S(ShotKind.Close, T0, 1), T0);
+            Blend("finale", S(ShotKind.Close, T0, -1), S(ShotKind.Duel, T0, -1), T0);
+            Blend("torrent", S(ShotKind.Duel, T0, 1), S(ShotKind.Side, T0, 1), T0);
+            Blend("torrent", S(ShotKind.Side, T0, 1), S(ShotKind.Duel, T0, -1), T0);
+            // Faultline Leap: Side(start) while it crouches and rises to the apex, then eased to Side(landing) as it falls
+            const double apex = 12;
+            V3 Arc(double k) => Lerp(T0, team, k) + new V3(0, 4 * apex * k * (1 - k), 0);
+            var lA = S(ShotKind.Side, T0, 1); var lB = S(ShotKind.Side, team, 1);
+            for (int i = 0; i <= N; i++) { double t = i / (double)N; At("leap", lA.Eye, Arc(0.5 * (1 - (1 - t) * (1 - t)))); }
+            for (int i = 0; i <= N; i++) { double f = i / (double)N; At("leap", Lerp(lA.Eye, lB.Eye, Ease(f)), Arc(0.5 + 0.5 * f * f)); }
+            for (int i = 0; i <= 4; i++) At("leap", lB.Eye, team);   // the quake
+            // Bedrock Hammer, at each hero: the walk (Side start -> Side stop, the Titan between), Over that hero, then Duel
+            foreach (var tp in heroes)
+            {
+                var dir = new V3(T0.X - tp.X, 0, T0.Z - tp.Z).Normalized; var dest = tp + dir * TitanSpec.Current.Reach;
+                var wA = S(ShotKind.Side, T0, 1); var wB = S(ShotKind.Side, dest, 1);
+                for (int i = 0; i <= N; i++) { double k = Ease(i / (double)N); At("fists", Lerp(wA.Eye, wB.Eye, k), Lerp(T0, dest, k)); }
+                var side = new V3(0, 1, 0).Cross(dir).Normalized;
+                int outward = side.Dot(tp - BattleLayout.TeamCentre) >= 0 ? 1 : -1;
+                Blend("fists", S(ShotKind.Over, dest, outward, new List<V3> { tp }), S(ShotKind.Duel, dest, outward), dest);
+            }
+            // home again (TitanHopHome / TitanWalkHome) under the battle camera: every Titan-fight view, the Titan anywhere
+            // between the team and its place
+            foreach (var c in BattleLayout.TitanCycle)
+            {
+                var v = BattleLayout.View(c.Key, asp, true);
+                for (int i = 0; i <= N; i++) At("home", v.Eye, Lerp(team, T0, i / (double)N));
+                foreach (var tp in heroes) { var d = tp + new V3(T0.X - tp.X, 0, T0.Z - tp.Z).Normalized * TitanSpec.Current.Reach; At("home", v.Eye, d); }
+            }
+            foreach (var kv in worst)
+            {
+                check(kv.Value >= clear, $"titan paths: {kv.Key} at {asp:0.00} keeps the camera {clear} m outside the Titan's body all the way (closest {kv.Value:0.00} m)");
+                if (print) Console.WriteLine($"  path {kv.Key,-8} {asp:0.00} closest {kv.Value:0.00} m");
+            }
+        }
     }
 
     static void Sources(Action<bool, string> check, string root)

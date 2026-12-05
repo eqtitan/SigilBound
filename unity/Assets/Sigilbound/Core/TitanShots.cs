@@ -81,6 +81,18 @@ namespace Sigilbound.Core
             return ok ? best : new CamView { Eye = Mid(pts) + new V3(0, 30, -30), Target = Mid(pts), Fov = fov };
         }
 
+        // How far an eye is from the Titan's body standing (or in the air) with its feet here: the box BattleLayout.TitanGap
+        // uses at its slot (half-width 0.45 of its height, up to the horn tips), moved with it. Stage 15's art gate (2026-12-04)
+        // found the old Faultline Leap camera inside its arm on Gale days; every move's camera path keeps TitanClear outside
+        // this box (HomeCineTests walks each move's path, for every hero it can target). The shots never read the element.
+        public static double BodyGap(V3 eye, V3 feet, double height)
+        {
+            double half = height * 0.45, top = feet.Y + height * 1.18;
+            double dx = Math.Max(0, Math.Abs(eye.X - feet.X) - half), dz = Math.Max(0, Math.Abs(eye.Z - feet.Z) - half);
+            double dy = eye.Y > top ? eye.Y - top : eye.Y < feet.Y ? feet.Y - eye.Y : 0;
+            return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        }
+
         // True when the frame's top meets the ground within FieldSee metres of the eye (no far ground end, no sky).
         public static bool EdgeClear(CamView v) => TopPitch(v) <= -Math.Atan(Math.Max(0.05, v.Eye.Y) / FieldSee) * 180 / Math.PI + 1e-6;
         public static double TopPitch(CamView v) => BattleLayout.PitchOf(v.Eye, v.Target) + v.Fov / 2;

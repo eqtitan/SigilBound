@@ -678,11 +678,17 @@ namespace Sigilbound.Client
         //   cine/: a Titan practice fight's arrival, then each of its moves on demand between turns (BattleController.
         //     TourCinematic); "SBCINE f move edge= titan= heroes=" says per frame whether the frame's top shows the ground's
         //     far end (edge=1: past FieldSee metres or the sky), how much of the screen's height the Titan and the heroes fill,
-        //     and how many heroes are wholly in frame.
-        public const int HomeFps = 30, HomeSeconds = 12, CineFps = 30;
+        //     and how many heroes are wholly in frame; gap= is the eye's distance to the Titan's bounds (0 = inside it).
+        //     The element is forced, never today's (stage 15's art gate, 2026-12-04: the old Faultline Leap camera sat inside
+        //     the Titan's arm on Gale days and main's builds ran on Flame days): the arrival and every move under CineElement,
+        //     then the Faultline Leap again under each other element at CineLeapFps.
+        public const int HomeFps = 30, HomeSeconds = 12, CineFps = 30, CineLeapFps = 10;
+        public const Element CineElement = Element.Gale;
+        // A day whose Titan is this element (GameData.TitanElement follows the weekday): 2026-01-04 was a Sunday.
+        public static DateTime TitanDay(Element e) { var d = new DateTime(2026, 1, 4, 12, 0, 0); while (GameData.TitanElement(d) != e) d = d.AddDays(1); return d; }
         public static readonly string[] HomeTeam = { "ulfgar", "azura", "morwenna", "vaelith" };   // the owner's build 715 Home team
         public static readonly string[] CineMoves = { "fists", "leap", "torrent", "finale" };
-        public const float FieldSee = 40f;   // metres of ground the frame's top may reach (the painted field is 90 m across)
+        public const float FieldSee = 40f;   // edge40=: the stricter first measure (before/after compare); edge= uses TitanShots.FieldSee, the shots' rule
 
         static Game TourGame(string[] team)
         {
@@ -746,18 +752,31 @@ namespace Sigilbound.Client
         {
             var f = cam.transform.forward; float pitch = Mathf.Asin(Mathf.Clamp(f.y, -1, 1)) * Mathf.Rad2Deg, top = pitch + cam.fieldOfView * 0.5f;
             float eyeY = Mathf.Max(0.05f, cam.transform.position.y);
-            bool edge = top > -Mathf.Atan(eyeY / FieldSee) * Mathf.Rad2Deg;
+            bool edge40 = top > -Mathf.Atan(eyeY / FieldSee) * Mathf.Rad2Deg, edge = top > -Mathf.Atan(eyeY / (float)TitanShots.FieldSee) * Mathf.Rad2Deg + 0.05f;
+            float gap = -1;
             float titanH = 0; bool titanIn = false; int heroesIn = 0, heroes = 0; float heroH = 0;
             foreach (var v in views)
             {
                 if (v == null || v.Unit == null) continue;
                 var r = ViewBox(cam, v);
-                if (v.Unit.Titan) { if (r != null) { titanH = Mathf.Clamp01(r.Value.yMax) - Mathf.Clamp01(r.Value.yMin); titanIn = Inside(r.Value); } continue; }
+                if (v.Unit.Titan) { var tb = TitanBounds(v); if (tb != null) gap = Mathf.Sqrt(tb.Value.SqrDistance(cam.transform.position)); if (r != null) { titanH = Mathf.Clamp01(r.Value.yMax) - Mathf.Clamp01(r.Value.yMin); titanIn = Inside(r.Value); } continue; }
                 if (!v.Unit.Ally) continue;
                 heroes++;
                 if (r != null) { if (Inside(r.Value)) heroesIn++; heroH += Mathf.Clamp01(r.Value.yMax) - Mathf.Clamp01(r.Value.yMin); }
             }
-            return $"edge={(edge ? 1 : 0)} top={top:0.0} titan={(titanIn ? "in" : "cut")} titanH={titanH:0.00} heroes={heroesIn}/{heroes} heroH={(heroes > 0 ? heroH / heroes : 0):0.000}";
+            return $"edge={(edge ? 1 : 0)} edge40={(edge40 ? 1 : 0)} top={top:0.0} eye={cam.transform.position.y:0.0} gap={gap:0.00} titan={(titanIn ? "in" : "cut")} titanH={titanH:0.00} heroes={heroesIn}/{heroes} heroH={(heroes > 0 ? heroH / heroes : 0):0.000}";
+        }
+
+        static Bounds? TitanBounds(CharacterView v)
+        {
+            if (v == null || v.Hero == null || v.Hero.Root == null) return null;
+            bool any = false; Bounds b = default;
+            foreach (var r in v.Hero.Root.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || !(r is SkinnedMeshRenderer || r is MeshRenderer)) continue;
+                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+            }
+            return any ? b : (Bounds?)null;
         }
 
         IEnumerator HomeTour()
@@ -811,6 +830,7 @@ namespace Sigilbound.Client
             var real = G; bool keepNoSave = NoSave; var keepSpeed = real.S.settings.speed; var keepAuto = real.S.settings.auto;
             string dir = Path.Combine(_shotDir, "cine"); Directory.CreateDirectory(dir);
             G = TourGame(BeatTeam); NoSave = true; _lineupKey = "";
+            G.Now = () => TitanDay(CineElement);
             CloseModal(); Go(ScreenId.Home);
             // warm-up: every model of the fight loaded and cached, then the recorded fight from the same seed
             Battle.Begin(BattleSpec.TitanPractice());
@@ -818,8 +838,9 @@ namespace Sigilbound.Client
             while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(v => v == null || v.Hero != null))) yield return null;
             yield return new WaitForSecondsRealtime(2f);
             Battle.End(ScreenId.Home); yield return null;
-            G = TourGame(BeatTeam); _lineupKey = "";
+            G = TourGame(BeatTeam); _lineupKey = ""; G.Now = () => TitanDay(CineElement);
             var beat = new System.Collections.Generic.List<string>(); int frame0 = 0; string move = "intro";
+            int edge40Frames = 0, insideFrames = 0; float closest = 999f; var elClosest = new System.Collections.Generic.Dictionary<Element, float>(); Element el = CineElement;
             void Log(string s) { string line = $"SBCINE {Time.frameCount - frame0} {s}"; beat.Add(line); ShotLog(line); }
             UnityEngine.Random.InitState(BeatSeed);
             Time.captureFramerate = CineFps;
@@ -835,7 +856,14 @@ namespace Sigilbound.Client
                 {
                     yield return new WaitForEndOfFrame();
                     GrabFrame(small, Path.Combine(dir, $"beat-{f:0000}.jpg"));
-                    if (Battle.InCinematic) { cineFrames++; string m = CineMeasure(Arena.Cam, Battle.Views); if (m.StartsWith("edge=1")) edgeFrames++; if (f % 3 == 0) Log($"{move} {m}"); }
+                    if (Battle.InCinematic)
+                    {
+                        cineFrames++; string m = CineMeasure(Arena.Cam, Battle.Views);
+                        if (m.StartsWith("edge=1")) edgeFrames++; if (m.Contains(" edge40=1")) edge40Frames++;
+                        int gi = m.IndexOf(" gap="); if (gi >= 0 && float.TryParse(m.Substring(gi + 5).Split(' ')[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var g) && g >= 0)
+                        { closest = Mathf.Min(closest, g); elClosest[el] = Mathf.Min(elClosest.TryGetValue(el, out var c) ? c : 999f, g); if (g < 0.5f) insideFrames++; }
+                        if (f % 3 == 0) Log($"{move} el={el} {m}");
+                    }
                 }
             }
             try
@@ -851,6 +879,29 @@ namespace Sigilbound.Client
                     yield return Rec(() => done, CineFps * 15);
                     yield return Rec(() => false, CineFps / 2);
                 }
+                // the Faultline Leap under every other element: a fresh practice fight on that element's day
+                foreach (var other in GameData.Elements)
+                {
+                    if (other == CineElement) continue;
+                    Battle.HoldTurns = false; Battle.End(ScreenId.Home); yield return null;
+                    el = other; G = TourGame(BeatTeam); _lineupKey = ""; var day = TitanDay(other); G.Now = () => day;
+                    // warm-up: this element's Titan (its runes take the element: its own cached model) loaded before recording
+                    Time.captureFramerate = 0;
+                    Battle.Begin(BattleSpec.TitanPractice());
+                    float w2 = Time.realtimeSinceStartup + 60f;
+                    while (Time.realtimeSinceStartup < w2 && !(Battle.Views.Any() && Battle.Views.All(v => v == null || v.Hero != null))) yield return null;
+                    Battle.End(ScreenId.Home); yield return null;
+                    G = TourGame(BeatTeam); _lineupKey = ""; G.Now = () => day;
+                    Time.captureFramerate = CineLeapFps;
+                    Battle.Begin(BattleSpec.TitanPractice()); Battle.HoldTurns = true;
+                    move = "intro"; Log($"cine el {other} start");
+                    yield return Rec(() => Battle.TurnsHeld, CineLeapFps * 8);
+                    move = "leap"; bool done = false;
+                    IEnumerator Leap() { yield return Battle.TourCinematic("leap"); done = true; }
+                    Battle.StartCoroutine(Leap());
+                    yield return Rec(() => done, CineLeapFps * 15);
+                    Log($"cine el {other} end");
+                }
             }
             finally
             {
@@ -859,9 +910,11 @@ namespace Sigilbound.Client
                 G = real; real.S.settings.speed = keepSpeed; real.S.settings.auto = keepAuto; NoSave = keepNoSave; _lineupKey = "";
                 CloseModal(); Go(ScreenId.Home);
             }
-            beat.Add($"SBCINE-DONE frames={f} cinematic={cineFrames} edge={edgeFrames}");
+            string per = string.Join(",", elClosest.Select(kv => $"{kv.Key}:{kv.Value:0.00}"));
+            string doneLine = $"SBCINE-DONE frames={f} cinematic={cineFrames} edge={edgeFrames} edge40={edge40Frames} inside={insideFrames} closest={closest:0.00} elements={per}";
+            beat.Add(doneLine);
             try { File.WriteAllLines(Path.Combine(dir, "beats.log"), beat); } catch (Exception) { }
-            ShotLog($"SBCINE-DONE frames={f} cinematic={cineFrames} edge={edgeFrames}");
+            ShotLog(doneLine);
         }
         static bool NoCapesArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoCapes");
         static bool NoPuzzleArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsNoPuzzle");
