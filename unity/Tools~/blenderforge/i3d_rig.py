@@ -106,6 +106,31 @@ def main():
                     u_ = min(1.0, (r_ - r0_) / (r1_ - r0_)); k_ = 1 - shr_ * u_
                     p.x *= k_; p.y *= k_; p.z -= drop_ * u_ * u_; v.co = mwi_ @ p
         body.data.update(); print(f"[i3d] {a.hero}: stretched {len(vs_)} vertices above z {z0_} by {sc_}, lean {lean_}")
+    # "fists": (knuckle_x, z_arm) - a T-pose body generated with flat open hands holds its items on open palms (G1 reviews,
+    # 2026-12-05). The fingers beyond the knuckle line fold down and under the palm in two steps, both hands, before
+    # weighting: a closed mitt that the held item passes through. z_arm is the height of the hand's mid-plane.
+    if L.get("fists"):
+        kx_, za_ = L["fists"]; mw_ = body.matrix_world; mwi_ = mw_.inverted(); n_ = 0
+        def _fold(px, pz, x0, z0, ang):   # rotate (px, pz) about (x0, z0) in the XZ plane, toward -Z for +X
+            c_, s_ = math.cos(ang), math.sin(ang); dx, dz = px - x0, pz - z0
+            return x0 + dx * c_ + dz * s_, z0 - dx * s_ + dz * c_
+        for v in body.data.vertices:
+            p = mw_ @ v.co; sx = 1.0 if p.x > 0 else -1.0; ax = abs(p.x)
+            if ax <= kx_ or abs(p.z - za_) > 0.12: continue
+            x1, z1 = ax, p.z
+            if ax > kx_ + 0.035: x1, z1 = _fold(x1, z1, kx_ + 0.035, za_ - 0.004, math.radians(95))   # the second joint
+            x1, z1 = _fold(x1, z1, kx_, za_ - 0.004, math.radians(88))                                 # the knuckles
+            p.x, p.z = sx * x1, z1; v.co = mwi_ @ p; n_ += 1
+        body.data.update(); print(f"[i3d] {a.hero}: {n_} finger vertices folded into fists")
+    # "tilt": (test, y_pivot, z_pivot, degrees) - parts passing the test turn about the X axis through the pivot, the front
+    # (-Y) going up: Kettle's hat brim hid his face in the ready stance (real build 47557778959)
+    if L.get("tilt"):
+        test_, yc_, zc_, deg_ = L["tilt"]; mw_ = body.matrix_world; mwi_ = mw_.inverted(); c_, s_ = math.cos(math.radians(deg_)), math.sin(math.radians(deg_)); n_ = 0
+        for v in body.data.vertices:
+            p = mw_ @ v.co
+            if not test_(p): continue
+            dy, dz = p.y - yc_, p.z - zc_; p.y = yc_ + dy * c_ + dz * s_; p.z = zc_ - dy * s_ + dz * c_; v.co = mwi_ @ p; n_ += 1
+        body.data.update(); print(f"[i3d] {a.hero}: tilted {n_} vertices by {deg_} degrees")
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)
     recol = []
     if L.get("recolor"):

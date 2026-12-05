@@ -52,7 +52,7 @@ namespace Sigilbound.Core
             // Two long grave hooks (real build 47547448477): the boxing guard and punches hold them across his face and through his
             // hat brim, the talking fidget lifts one over his face, the shoot cast curls a blade into his arm, and the kneel left a
             // boot tip out of the ground. He slashes, stands ready with the hooks low, casts with a raise, and takes the head hit.
-            ["kettle"] = new ClipOverride { Run = "Walk_Loop", Ready = "Sword_Idle", Strike = new[] { "Sword_Attack" }, Cast = "Spell_Simple_Enter",
+            ["kettle"] = new ClipOverride { Run = "Walk_Loop", Ready = "Idle_Loop", Strike = new[] { "Sword_Attack" }, Cast = "Spell_Simple_Enter",
                                             BigHit = new[] { "Hit_Head" }, Fidget = new[] { "Idle_Loop", "Interact" } },
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
