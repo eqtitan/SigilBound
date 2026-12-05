@@ -38,6 +38,8 @@ namespace Sigilbound.Core
         // Every accessory bone the layer moves on purpose (the tear check leaves their pieces out of its loose and sunk counts:
         // a falcon that flies off is meant to leave the body; build 6f6d5ce4 counted it as 550 loose vertices).
         public static readonly HashSet<string> MovedBones = new HashSet<string>(Accessories.Values.SelectMany(a => a.Select(x => x.bone)));
+        // a bone this hero's layer moves (its own Accessories entry only: another hero with a bone of the same name is measured in full)
+        public static bool MovedBy(string heroId, string bone) => heroId != null && Accessories.TryGetValue(heroId, out var a) && a.Any(x => x.bone == bone);
 
         // The flight: how far up and out the perched animal is (metres, at hero scale 1) and its size (1 to 0) at progress k (0..1).
         public static (double up, double outward, double size) Flight(double k)
@@ -46,7 +48,7 @@ namespace Sigilbound.Core
             return (FlyUp * e, FlyOut * e, Math.Max(0, 1 - e * 1.15));
         }
 
-        public struct Prop { public V3 Axis; public double Reach, Back; public int Verts; }
+        public struct Prop { public V3 Axis, Side; public double Reach, Back; public int Verts; }   // Side: the prop's width (a bow's curve, a trident's forks), across Axis
 
         // The prop's main axis from its vertices' offsets from the hand joint (any frame: mesh space at bind). False when there is
         // no long piece (fewer than MinVerts past MinFar, or shorter than MinReach).
@@ -68,7 +70,15 @@ namespace Sigilbound.Core
             if (e.Dot(far) < 0) e = e * -1;
             double fwd = 0, back = 0; foreach (var d in pts) { double t = d.Dot(e); fwd = Math.Max(fwd, t); back = Math.Max(back, -t); }
             if (back > HeadShaft * fwd && Spread(pts, e * -1, back) > HeadWider * Spread(pts, e, fwd)) { e = e * -1; (fwd, back) = (back, fwd); }
-            prop = new Prop { Axis = e, Reach = fwd, Back = back, Verts = pts.Count };
+            // the second axis (deflated power iteration): the direction the prop spreads across its length
+            var e2 = Math.Abs(e.X) < 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0);
+            for (int it = 0; it < 60; it++)
+            {
+                e2 = e2 - e * e2.Dot(e); double l0 = e2.Length; if (l0 < 1e-12) break; e2 = e2 * (1.0 / l0);
+                var n = new V3(C[0] * e2.X + C[1] * e2.Y + C[2] * e2.Z, C[3] * e2.X + C[4] * e2.Y + C[5] * e2.Z, C[6] * e2.X + C[7] * e2.Y + C[8] * e2.Z);
+                n = n - e * n.Dot(e); double l = n.Length; if (l < 1e-12) break; e2 = n * (1.0 / l);
+            }
+            prop = new Prop { Axis = e, Side = e2, Reach = fwd, Back = back, Verts = pts.Count };
             return true;
         }
 
@@ -78,6 +88,72 @@ namespace Sigilbound.Core
             double m = 0;
             foreach (var d in pts) { double t = d.Dot(dir); if (t < len * 0.75) continue; m = Math.Max(m, (d - dir * t).Length); }
             return m;
+        }
+
+        // Where the prop lies (2026-12-05 review of Maelis and Wynn: only turning the hand, the old rule tipped the head to the floor
+        // whatever the grip, so a trident held mid-shaft stuck its butt up at 45 degrees out of her body, it lay over her head in
+        // Death01 because its heading ran that way, and Wynn's bow lay on its edge with its curved limbs under the floor):
+        //   - the tilt by grip: a prop held at its end tips its head to the floor (Lay); one held mid-shaft (Back > MidGrip x
+        //     Reach) lies nearly level, its longer side dipped no more than lifts the other end Lift; when the hand is high
+        //     (kneeling, above KneelH) it stands planted beside the body, butt on the ground, as a fighter leans on a spear;
+        //   - the heading: of Headings directions round the hand, the one whose prop passes least through the body (Seg capsules),
+        //     ties going to the heading it had (Turn; a centimetre inside the body outweighs a turn, Deep);
+        //   - the roll (client): its width (Side) lies level, so a bow lies flat, not on its edge.
+        public struct Seg { public V3 A, B; public double R; public Seg(V3 a, V3 b, double r) { A = a; B = b; R = r; } }
+        public const double MidGrip = 0.35, Lift = 0.12, KneelH = 0.35, Turn = 0.05, Deep = 10, Near = 0.2;
+        public const int Headings = 24, Samples = 12;
+
+        // The prop's head direction (unit) for a hand at hand (floor at floorY), the heading it had, its reach and back (metres),
+        // the body's capsules and the hero's scale.
+        public static V3 Rest(V3 hand, double floorY, V3 had, V3 side, double reach, double back, IList<Seg> body, double scale)
+        {
+            double h = Math.Max(0, hand.Y - floorY - FloorClear * scale);
+            double s = Tilt(h, reach, back, scale);
+            double c = Math.Sqrt(Math.Max(0, 1 - s * s));
+            var h0 = new V3(had.X, 0, had.Z); h0 = h0.Length < 0.3 ? new V3(side.X, 0, side.Z) : h0;
+            h0 = h0.Length < 1e-9 ? new V3(1, 0, 0) : h0.Normalized;
+            double a0 = Math.Atan2(h0.Z, h0.X);
+            V3 best = default; double bestCost = double.MaxValue;
+            for (int k = 0; k < Headings; k++)
+            {
+                double a = a0 + 2 * Math.PI * k / Headings;
+                var d = new V3(Math.Cos(a), 0, Math.Sin(a));
+                var axis = d * c + new V3(0, -s, 0);
+                double cost = Turn * (1 - Math.Cos(a - a0)) + Deep * Inside(hand, axis, reach, back, body, scale);
+                if (cost < bestCost - 1e-9) { bestCost = cost; best = axis; }
+            }
+            return best.Normalized;
+        }
+
+        // Head-down tilt (sine, negative = butt down) for a hand h metres above the floor.
+        public static double Tilt(double h, double reach, double back, double scale)
+        {
+            if (reach <= 1e-6) return 0;
+            if (back <= MidGrip * reach) return Math.Min(1, h / reach);                    // held at the end: the head rests on the floor
+            if (h <= KneelH * scale)                                                       // lying: nearly level, the longer side dipped
+                return reach >= back ? Math.Min(h / reach, Lift * scale / back) : -Math.Min(h / back, Lift * scale / reach);
+            if (back >= h) return -h / back;                                               // kneeling: planted, butt on the ground
+            return reach >= h ? h / reach : -1;
+        }
+
+        // How far the prop's samples (past Near from the hand) sink into the body's capsules, summed (metres).
+        public static double Inside(V3 hand, V3 axis, double reach, double back, IList<Seg> body, double scale)
+        {
+            if (body == null) return 0;
+            double sum = 0;
+            for (int i = 0; i <= Samples; i++)
+            {
+                double t = -back + (reach + back) * i / Samples; if (Math.Abs(t) < Near * scale) continue;
+                var p = hand + axis * t;
+                foreach (var g in body) { double d = Dist(p, g.A, g.B); if (d < g.R) sum += g.R - d; }
+            }
+            return sum;
+        }
+
+        static double Dist(V3 p, V3 a, V3 b)
+        {
+            var ab = b - a; double L = ab.Dot(ab); double t = L > 1e-12 ? Math.Max(0, Math.Min(1, (p - a).Dot(ab) / L)) : 0;
+            return (p - (a + ab * t)).Length;
         }
 
         // Where the prop's head should point while lying down: along the ground in its current heading (or the given side when it

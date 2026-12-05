@@ -153,7 +153,9 @@ namespace Sigilbound.Core
         }
 
         // posed: the frame's positions for every mesh vertex, in the worldBind space; floorY in that space.
-        public static TearFrame Measure(TearMesh m, float[] posed, float floorY)
+        // lying: a death or defeat frame, the only frames where PropDrop moves the masked pieces on purpose; elsewhere (and with no
+        // mask) every piece counts as before (perf-devices review of the mask, 2026-12-05)
+        public static TearFrame Measure(TearMesh m, float[] posed, float floorY, bool lying = false)
         {
             float u = m.Unit; var tris = m.Tri;
             var rs = new List<float>();
@@ -182,7 +184,7 @@ namespace Sigilbound.Core
             for (int w = 0; w < nw; w++) for (int c = 0; c < 3; c++) wp[w * 3 + c] = posed[m.Rep[w] * 3 + c] / scale;
             var near = Touching(m, wp, LooseGap * u);
             int loose = 0;
-            for (int p = 0; p < m.Size.Length; p++) if (m.Attached[p] && !near[p] && !m.PieceMoved[p]) loose += m.Size[p];
+            for (int p = 0; p < m.Size.Length; p++) if (m.Attached[p] && !near[p] && !(lying && m.PieceMoved[p])) loose += m.Size[p];
             var disp = new float[nw]; var all = new List<float>();
             for (int w = 0; w < nw; w++)
             {
@@ -199,7 +201,7 @@ namespace Sigilbound.Core
                 for (int p = 0; p < m.Size.Length; p++) if (p != m.Main && m.Size[p] >= MinPiece && mx[p] < StillMove * u) still += m.Size[p];
             }
             int under = 0;
-            for (int w = 0; w < nw; w++) if (!m.Moved[w] && posed[m.Rep[w] * 3 + 1] < floorY - Under * u) under++;   // the floor in the frame's own space
+            for (int w = 0; w < nw; w++) if (!(lying && m.Moved[w]) && posed[m.Rep[w] * 3 + 1] < floorY - Under * u) under++;   // the floor in the frame's own space
             return new TearFrame
             {
                 Area = (float)(area / (u * u) * 1e4), Share = m.Tris > 0 ? torn / (float)m.Tris : 0f, Loose = loose, Still = still,

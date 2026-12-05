@@ -31,10 +31,28 @@ static class PropDropTests
         var low = PropDrop.Lay(new V3(1, 0, 0), new V3(0, 0, 1), 0.01, 1.0);
         check(Math.Abs(low.Y) < 1e-9, "prop drop: a hand already on the floor lays the prop flat");
 
+        // the rest rule (review of Maelis and Wynn, 2026-12-05): tilt by grip, heading clear of the body, width level
+        var bow = new List<V3>();
+        for (int i = -70; i <= 70; i++) { double y = 0.01 * i; bow.Add(new V3(0.12 * (1 - (y / 0.7) * (y / 0.7)), y, 0)); }   // limbs curving out along x
+        check(PropDrop.Measure(bow, out var bp) && Math.Abs(bp.Side.X) > 0.9 && Math.Abs(bp.Side.Dot(bp.Axis)) < 1e-6, $"prop drop: a bow's width runs along its curve (side x {bp.Side.X:0.00}), so it can be laid flat");
+        check(Math.Abs(PropDrop.Tilt(0.4, 1.2, 0.1, 1) - 0.4 / 1.2) < 1e-9, "prop drop: a prop held at its end tips its head to the floor");
+        double ml = PropDrop.Tilt(0.3, 0.77, 0.98, 1);
+        check(ml < 0 && -ml * 0.77 <= PropDrop.Lift + 1e-9, $"prop drop: a trident held mid-shaft lies nearly level when she lies down (its head lifts {-ml * 0.77:0.00} m, not 45 degrees)");
+        double kn = PropDrop.Tilt(0.6, 0.77, 0.98, 1);
+        check(Math.Abs(0.6 + kn * 0.98) < 1e-9, $"prop drop: kneeling, a trident held mid-shaft stands planted, its butt on the ground");
+        var torso = new[] { new PropDrop.Seg(new V3(0.15, 0.1, 0), new V3(1.2, 0.1, 0), 0.14) };   // lying along +x beside the hand
+        var away = PropDrop.Rest(new V3(0, 0.1, 0), 0, new V3(1, 0, 0), new V3(0, 0, 1), 0.9, 0.05, torso, 1);
+        check(PropDrop.Inside(new V3(0, 0.1, 0), away, 0.9, 0.05, torso, 1)< 1e-9 && away.X < 0.8, $"prop drop: a prop heading through the body turns to lie clear of it (heading x {away.X:0.00})");
+        var keep = PropDrop.Rest(new V3(0, 0.1, 0), 0, new V3(0, 0, 1), new V3(1, 0, 0), 0.9, 0.05, torso, 1);
+        check(keep.Z > 0.95, "prop drop: a prop already clear of the body keeps its heading");
+        var head = new[] { new PropDrop.Seg(new V3(0, 0.1, 0.3), new V3(0, 0.1, 0.5), 0.12) };
+        var off = PropDrop.Rest(new V3(0, 0.05, 0), 0, new V3(0, 0, 1), new V3(1, 0, 0), 0.8, 0.9, head, 1);
+        check(PropDrop.Inside(new V3(0, 0.05, 0), off, 0.8, 0.9, head, 1) < 1e-9, "prop drop: a trident whose head would rest on her face lies beside her instead (Death01)");
         check(PropDrop.On("lune"), "prop drop: Lune is on the list (her staff cut the floor in Death01 and Defeat_Slump)");
         check(PropDrop.Accessories.TryGetValue("wynn", out var wa) && wa.Any(x => x.bone == "acc_quiver" && x.mode == PropDrop.AccMode.Swing) && wa.Any(x => x.bone == "acc_falcon" && x.mode == PropDrop.AccMode.Fly),
             "prop drop: Wynn's quiver swings flat beside him and his falcon takes flight when he goes down");
         check(PropDrop.MovedBones.Contains("acc_falcon") && PropDrop.MovedBones.Contains("acc_quiver"), "prop drop: the tear check is told which accessory bones move on purpose (not loose, not sunk)");
+        check(PropDrop.MovedBy("wynn", "acc_quiver") && !PropDrop.MovedBy("lune", "acc_quiver") && !PropDrop.MovedBy(null, "acc_quiver"), "prop drop: the mask is per hero (another hero's bone of the same name is measured in full)");
         check(PropDrop.On("wynn"), "prop drop: Wynn's bow lies flat when he falls (it pointed through the floor on his back)");
         var f0 = PropDrop.Flight(0); var f1 = PropDrop.Flight(1); var fh = PropDrop.Flight(0.5);
         check(f0.up == 0 && f0.size == 1 && f1.up >= 1.5 && f1.size == 0 && fh.size > 0 && fh.size < 1 && fh.up > 0, "prop drop: the flight rises from the perch and shrinks to nothing");
@@ -47,6 +65,7 @@ static class PropDropTests
         string cv = Read("CharacterView.cs"), layer = Read("PropDropLayer.cs");
         check(cv.Contains("PropDropLayer.Attach(view);"), "prop drop: every view of a listed hero gets the layer");
         check(layer.Contains("_m.Style.Death") && layer.Contains("_m.Style.Defeat"), "prop drop: the layer acts only while a death or defeat clip plays");
+        check(layer.Contains("PropDrop.Rest(") && layer.Contains("Vector3.Cross(Vector3.up, target)"), "prop drop: the layer lays the prop clear of the body with its width level");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }

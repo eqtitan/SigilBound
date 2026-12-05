@@ -19,7 +19,8 @@ namespace Sigilbound.Client
         public int Verts => Mesh?.Verts ?? 0;
         public int SpringVerts { get; private set; }
 
-        public static TearProbe Of(Transform root, float heroHeight)
+        // heroId: the hero measured; only its own PropDrop.Accessories bones are masked (none for any other hero)
+        public static TearProbe Of(Transform root, float heroHeight, string heroId = null)
         {
             var p = new TearProbe();
             var bindMesh = new List<float>(); var bindWorld = new List<float>(); var tris = new List<int>(); var spring = new List<bool>(); var moved = new List<bool>();
@@ -37,7 +38,7 @@ namespace Sigilbound.Client
                 }
                 for (int s = 0; s < m.subMeshCount; s++) foreach (var i in m.GetTriangles(s)) tris.Add(b + i);
                 spring.AddRange(SpringVertices(m, r.bones));
-                moved.AddRange(BoneVertices(m, r.bones, PropDrop.MovedBones.Contains));
+                moved.AddRange(BoneVertices(m, r.bones, n => PropDrop.MovedBy(heroId, n)));
                 // the unit: the Head bone's bind height in mesh space (the game sizes heroes by it), in world metres
                 if (headY <= 0f)
                 {
@@ -106,7 +107,7 @@ namespace Sigilbound.Client
         }
 
         // the frame as drawn: call at the end of the frame (after LateUpdate: RigExtras, springs, ground clamp)
-        public TearFrame Measure(float floorY)
+        public TearFrame Measure(float floorY, bool lying = false)
         {
             for (int s = 0; s < _smr.Count; s++)
             {
@@ -120,7 +121,7 @@ namespace Sigilbound.Client
                     _posed[b + i * 3] = w.x; _posed[b + i * 3 + 1] = w.y; _posed[b + i * 3 + 2] = w.z;
                 }
             }
-            return TearCheck.Measure(Mesh, _posed, floorY);
+            return TearCheck.Measure(Mesh, _posed, floorY, lying);
         }
 
         public void Dispose() { if (_baked != null) Object.Destroy(_baked); }
