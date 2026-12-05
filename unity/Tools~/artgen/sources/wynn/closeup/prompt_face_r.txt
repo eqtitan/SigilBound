@@ -1,0 +1,9 @@
+Image 1 is an unlit texture render of a 3D game character's head, seen in three-quarter view from his right side: his nose points toward the RIGHT edge of the picture: Wynn Brightfeather, a young falconer-archer with tousled brown hair and an ochre high collar. Image 2 is his official portrait and image 3 is the approved front-view paint of this same head, for his face, eyes and painting style only.
+
+Task: paint over image 1 like a texture artist doing a detail pass. The output must line up pixel for pixel with image 1 when laid on top of it: the same square framing and zoom, the face exactly as large and in exactly the same place, the eyes, nose tip, mouth, chin, jaw outline, ears, hairline, hair locks and collar at the same positions and sizes. Do not recompose, re-centre, zoom out, crop or tidy the outline. Keep the colours and the flat light-grey background.
+
+Detail to add, matching his portrait: clear open eyes with visible whites, hazel-brown irises and dark lashes, defined straight brown brows, a straight nose, a calm mouth with natural lips, light stubble along the jaw and chin, clean warm skin, crisp brown hair strands with a few lighter highlights.
+
+Lighting: flat, even, texture-like: no cast shadows, no rim light, no glow, no darker half of the face.
+
+Keep the head turned exactly as in image 1: do not turn it to face the viewer and do not mirror it.
