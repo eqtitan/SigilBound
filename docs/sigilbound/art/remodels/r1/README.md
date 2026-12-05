@@ -81,3 +81,22 @@ Owner sheets: `owner/<id>_before_after.jpg`. BEFORE = main's shipped model (offl
 - Lune: the robe below the hips on cape chains from the pelvis (front and back, 4 x 3 each), floor band on (SpringRigs lune:cape); offline area 1382 -> 746. The swing and how it lies are judged in the real build.
 - Hask's and Mira's outer-forearm shields are kept. What's New names Marrow, Wenna and Lune first.
 - Spend: Marrow T-pose body 4 c + TRELLIS 2 c (R1 total 184 c).
+
+## Split (2026-12-05, lead)
+
+Marrow, Fennick, Astrid and Caspian passed the proof build (47477243567) and go to the art stage on this branch. Wenna and Lune
+stay on main's models here; their remodels continue on `aaa/remodel-r1b` (Wenna: new hand parts for the flat club hand in
+Sword_Attack and Hit_Kneel; Lune: the robe skirt as its own cloth piece on chains, the gown-wave method, because the fused robe on
+chains crumpled into strips in Death01). Their R1 work so far (bodies, landmarks, sheets) is kept on that branch.
+
+## aaa/remodel-r1b (2026-12-05)
+
+- Lune: body made again in a T-pose (robe cut at the hips into a tunic over trousers); the robe skirt is its own procedural cloth
+  ring on 8 x 3 skirt chains (accessory_attach --skirt, the gown-wave method; SpringRigs lune:skirt). Offline: area 458, float 0
+  (was 746 / 1892); holes 779 are the skirt's open top and hem. Swing and lying pose to be judged in the proof build.
+- Wenna stays on main's model on this branch too. Tried: a T-pose body with its fused shell cut away (shell seated wrong, holes,
+  torn pieces - rejected); a closed fist as its own part for the club hand (accessory_attach fist_r: right idea, the TRELLIS fist
+  came out small and blotchy); no caps joining an arm to the trunk (cap_split_arms) with the toes on the feet: the left flank
+  flap in Sword_Attack 2 is gone offline, but the right elbow still opens a pale flap in Idle_Loop and the thumb cut leaves
+  jagged edges. Next: a body image with closed fists and the thumbs in them, so no hand needs cutting or replacing.
+- Spend: Wenna fist images 2 x 4 c, fist mesh 2 c.

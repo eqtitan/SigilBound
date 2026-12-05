@@ -1801,3 +1801,22 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after every branch switch, compare the LOD files with the index before running Tests~; the lasting fix is for prepare-models to remove LOD1/LOD2 files it did not write.
 - Related: L001, L160
 - Evidence: this session on aaa/remodel-r1, aaa/remodel-programme and aaa/brega-shield (2026-12-04)
+
+## L179 - A hand grade that spans the whole forearm opens a pale flap at the elbow
+- Status: open
+- Systems: art-pipeline, rig-runtime
+- Symptom: Wenna (A-pose body, R1) showed a long pale flap from the left elbow down the flank in Sword_Attack 2 and at the right elbow in Idle_Loop in the real build (47477243567) and offline.
+- Cause: to keep her thumbs (a separate span below the forearm, x 0.76-0.83) on the hands, the hand weight was graded in over x 0.62-0.78 - in an A-pose that is the whole forearm from the elbow (0.68), so elbow vertices carried hand, forearm and upper-arm shares at once. Large hole caps (fill_max 3.0) joining arm vertices to trunk vertices stretched into sheets too.
+- Fix (partial): drop caps whose vertices are led by an arm bone and a trunk bone (i3d_rig `cap_split_arms`), toes rigid on the feet (bone heat had given them a hand share): the left flank flap is gone offline. Narrowing the hand grade to the wrist and riding the thumbs on the forearm or hand tore 230-290 faces and left fragments (rejected).
+- Prevention: read where the elbow and wrist sit (i3d_xsec) before writing a hand grade; a thumb that hangs off the forearm is fixed in the source image (closed fists, thumb in the fist), not with weights.
+- Related: L174, L177
+- Evidence: aaa/remodel-r1b 2026-12-05 (scratchpad sheets r1cs*, tear_view)
+
+## L180 - Image edits will not remove a turtle's shell; cutting a fused shell off a body leaves holes
+- Status: open
+- Systems: art-pipeline
+- Symptom: asking nano-banana to remove Wenna's shell from her T-pose body returned the same image with the shell; cutting the fused shell away at rig time (trim_faces) and covering the back with the separate shell item left holes, torn pieces and a wrongly seated shell (the back socket seats on the body surface, which the cut moved forward).
+- Fix: none; the A-pose body with its own shell kept.
+- Prevention: generate the base body without the shell from the start (text-to-image with an explicit "no shell"), or keep a fused shell; never rely on an edit to subtract an anatomical part.
+- Related: L177
+- Evidence: aaa/remodel-r1b 2026-12-05

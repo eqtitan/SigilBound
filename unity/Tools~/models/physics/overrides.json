@@ -384,11 +384,6 @@
   "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
   "note": "remodel wave 1 2026-12-04 (separate parts): coat skirt with a graded pelvis share like Kettle's, no chains; scallop shield on lowerarm_l and sword on hand_r rigid."
  },
- "wenna": {
-  "chains": [],
-  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
-  "note": "remodel wave R1 2026-12-04 (separate parts): the turtle shell is its own mesh, rigid on spine_02 and seated on her back (accessory_attach back --bone; fused, it tore into floating shards in stage 14's sword swing); body regenerated in an A-pose so the arms are clear of the flanks; coral club rigid on hand_r; the loincloth is short: no chains."
- },
  "fennick": {
   "chains": [],
   "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
