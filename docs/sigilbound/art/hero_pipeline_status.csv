@@ -83,7 +83,7 @@ lumen,kit,P1,-,-,-,-,-,-,-,-,1.08,1.08,must-fix-models (fade stack #130),see-thr
 lune,i3d,P1,-,-,-,-,-,-,-,-,15.01,15.01,remodel-programme (aaa/remodel-r1b),missing surfaces (worst top)
 lyra,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,remodel-programme (queued G1 gowns),
 mabon,kit,P1,-,-,-,-,-,-,-,-,0.59,0.59,,
-maelis,i3d,P1,-,-,-,-,-,-,-,P5->P1 2026-12-05: see-through ring at the right shoulder (pad; pale collar piece and upper arm) in Spear_Thrust frames 0/1/5 and Ult_Whirlwind frame 5 (smoke 1186/1187/1191 and 1209); the pale collar piece sits detached at the right shoulder in idle,13.88,13.88,anim-polish holds her mesh until the owner GO on art/maelis-stance,missing surfaces (worst top)
+maelis,i3d,P1,-,-,-,-,-,-,-,P5->P1 2026-12-05: see-through ring at the right shoulder (pad; pale collar piece and upper arm) in Spear_Thrust frames 0/1/5 and Ult_Whirlwind frame 5 (smoke 1186/1187/1191 and 1209); the pale collar piece sits detached at the right shoulder in idle,13.88,13.88,regen-b (regenerate after the owner GO on her stance; anim-polish holds her mesh until then),missing surfaces (worst top); ragged white geometry on tail and feet (shading review #107)
 malachar,kit,P1,-,-,-,-,-,-,-,-,0.66,0.66,,
 marisol,kit,P1,-,-,-,-,-,-,-,-,0.93,0.93,,
 marrow,i3d,P1,-,-,-,-,-,-,-,-,16.92,16.92,incoming model on aaa/remodel-r1 (#123),missing surfaces (worst under)
