@@ -171,16 +171,10 @@
   "why": "the moving part is a short shoulder cape that folds into a sharp crease (Jog f14); legs through the gown unchanged"
  },
  "kaelith": {
-  "chains": [
-   "wing"
-  ],
-  "wing": {
-   "J": 3,
-   "ribs": 0.15
-  },
-  "batch": "gear-B",
-  "verdict": "pending (gear batch B: reviewer, real build, owner)",
-  "note": "two ragged wraith wings (separate kit pieces) on soft-wing chains sb_35/36, ribs riding them. Standing frames passed two real builds; lying, the wings now hold their animated pose (SpringRigs LieHeight without FloorBand) after two failed tries at laying them flat (L182)"
+  "chains": [],
+  "batch": "gear-1/2/B",
+  "verdict": "HELD: being rebuilt by the hero regeneration session (new body, gown on Skirt chains), which carries the wing chains onto it",
+  "note": "wing chains: physics_rig wing {J:3, ribs:0.15} + SpringRigs kaelith:softwings LieHeight 0.5 without FloorBand (on branch claude/gear-capes); real build 47563134242 ran them on the old body"
  },
  "drift": {
   "chains": [],

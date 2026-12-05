@@ -61,10 +61,6 @@ namespace Sigilbound.Core
             // the plain ground pushed its joints up into a bunch; FloorBand lays them flat on the floor as capes (L043), a 30-degree
             // swing limit and a stiffer pull keep a heavy tail from whipping, the thighs and calves push it off the legs
             ["talvo:tail"] = new SpringRig { Stiffness = 3.0f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, Inertia = 0.5f },
-            // Kaelith's two ragged wings (separate kit pieces, ribs riding them; physics_rig wing "ribs"): 20-degree swing limit.
-            // LieHeight with no FloorBand: once the wing roots are under 50 cm (she lies; kneeling keeps them at 89 cm) the wings
-            // ease back to their animated pose and hold it, as before they had chains (two real builds failed on laying them flat, L182)
-            ["kaelith:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, LieHeight = 0.5f, Inertia = 0.4f },
             ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },
         };
 
