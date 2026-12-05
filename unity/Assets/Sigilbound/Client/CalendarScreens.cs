@@ -90,10 +90,14 @@ namespace Sigilbound.Client
             for (int i = 0; i < Calendar.PageDays; i++) CalendarCell(Ui.ToRect(L.Cells[i]), first + i);
             CalendarPanel(Ui.ToRect(L.Panel));
             bool can = G.LoginAvailable;
-            string label = can ? $"Claim day {G.CalendarNextDay}" : "Claimed · come back tomorrow";
-            if (!pin && Ui.Button(Ui.ToRect(L.Claim), label, Ui.Kind.Primary, 15, can)) ClaimCalendarNow();
+            // One line on the button at every width (QA r2 S4-2: "tomorrow" wrapped below the plate).
+            float lw = L.Claim.W - 40;
+            const string claimedFull = "Claimed · come back tomorrow";
+            string label = can ? $"Claim day {G.CalendarNextDay}" : Ui.FitSize(claimedFull, lw, 15, 12, true) > 12 ? claimedFull : "Claimed · back tomorrow";
+            int lpx = Ui.FitSize(label, lw, 15, 11, true);
+            if (!pin && Ui.Button(Ui.ToRect(L.Claim), label, Ui.Kind.Primary, lpx, can)) ClaimCalendarNow();
             Scroller.End();
-            if (pin && Ui.Button(new Rect(area.x + L.Claim.X, area.yMax - claimH - 6, L.Claim.W, claimH), label, Ui.Kind.Primary, 15, can)) ClaimCalendarNow();
+            if (pin && Ui.Button(new Rect(area.x + L.Claim.X, area.yMax - claimH - 6, L.Claim.W, claimH), label, Ui.Kind.Primary, lpx, can)) ClaimCalendarNow();
         }
 
         void CalendarCell(Rect r, int day)
@@ -106,7 +110,6 @@ namespace Sigilbound.Client
             // small cell, the frame covered its text); everything sits in the bands inside the frame (Core CalendarLayout.Cell).
             Ui.Round(r, claimed ? Palette.CardAlt : Palette.Card, edge, 8);
             Skin.DrawFrame(r, "card_small", CalendarLayout.CellFrameK, false);
-            if (hero != null) Ui.Round(new Rect(r.x + 6, r.yMax - 4, r.width - 12, 2), Palette.Rarity(hero.Rarity), null, 1); // a rarity rule along the foot
             if (today) { Ui.Round(new Rect(r.x - 2, r.y - 2, r.width + 4, 3), Palette.TrimHi, null, 1); Ui.Round(new Rect(r.x - 2, r.yMax - 1, r.width + 4, 3), Palette.TrimHi, null, 1); Ui.Round(new Rect(r.x - 2, r.y, 3, r.height), Palette.TrimHi, null, 1); Ui.Round(new Rect(r.xMax - 1, r.y, 3, r.height), Palette.TrimHi, null, 1); } // the thick "today" frame
             var c = CalendarLayout.Cell(Ui.ToBox(r), Ui.CardBorder);
             Rect top = Ui.ToRect(c.Top), mid = Ui.ToRect(c.Mid), foot = Ui.ToRect(c.Foot);

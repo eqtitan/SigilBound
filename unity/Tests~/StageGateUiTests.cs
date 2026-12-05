@@ -78,6 +78,13 @@ static partial class RetentionTests
         }
         check(badCells == 0, $"calendar: at all {DisplayShapes.Matrix.Length} shapes each cell has a day, middle and foot band inside its painted frame, every page reward fits its band without an icon on an amount, every milestone name fits the foot, and the panel's \"Day 30 hero · In 11 days\" fits on one or two lines{(firstCell != null ? "; first bad: " + firstCell : "")}");
 
+        // ---- quest rows: the reward line fits in its short words (QA r2 S4-3: "Finish all weekly quests" cut at every shape) ----
+        // ExtrasScreens.QuestRow at the 390 column: the text column is about 221 units; RewardShort's words ("20k gold, 2 Mystic, 1 Tome").
+        string Short(Reward r) => string.Join(", ", new[] { r.Gold > 0 ? (r.Gold >= 1000 && r.Gold % 1000 == 0 ? $"{r.Gold / 1000}k" : r.Gold.ToString("N0")) + " gold" : null, r.Common > 0 ? $"{r.Common} Worn" : null,
+            r.Mystic > 0 ? $"{r.Mystic} Mystic" : null, r.Radiant > 0 ? $"{r.Radiant} Radiant" : null, r.Tome > 0 ? $"{r.Tome} Tome" : null, r.Essence > 0 ? $"{r.Essence} essence" : null }.Where(x => x != null));
+        var longest = Retention.Weekly.Concat(Retention.Monthly).Select(q => Short(q.Reward)).OrderByDescending(x => W(x, 12)).First();
+        check(W(longest, 12) * 1.1 <= 200, $"quests: every weekly and monthly reward fits its row in short words (longest \"{longest}\", {W(longest, 12):0} units)");
+
         // ---- 9-slice snapping (L178): an edge moves by under 1 screen pixel inside groups and scroll views ----
         // Simulated at scale 2.25 (a phone): screen = (local + group offset - scroll) * scale + matrix offset. Also with the
         // offset applied unscaled (the clipY x (scale - 1) error round 2 found in Unity's own round trip): the snap uses

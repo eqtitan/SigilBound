@@ -34,6 +34,8 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 - [ ] Please **don't** change your phone's date to test the calendar. Moving it forward doesn't give extra days, and if
       your clock was ever wrong and is now right again, the calendar should carry on from today (tell us if it says
       "come back tomorrow" for more than a day).
+- [ ] On every screen, do the gold buttons and frames line up with their words? Tap a button on its gold plate: does it
+      respond?
 
 ## 1b. Ashmira and the Ember Orchard (from build 631)
 - [ ] If you have won **14-6**: does a "A secret path opens" pop-up appear once, and is there an **Ember Orchard** card on the

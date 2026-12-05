@@ -78,9 +78,9 @@ namespace Sigilbound.Core
         public static CellBands Cell(Box cell, UiLayout.Border9 frame)
         {
             var c = new CellBands { Inner = UiLayout.FrameInner(cell, frame, CellFrameK) };
-            var i = c.Inner; float line = Math.Min(CellLine, i.H / 3.2f);
+            var i = c.Inner; float line = Math.Min(CellLine, Math.Max(11, (i.H - 18) / 2)); // the middle band keeps 14
             c.Top = new Box(i.X + 1, i.Y, i.W - 2, line);
-            c.Foot = new Box(i.X + 1, i.YMax - line, i.W - 2, line);
+            c.Foot = new Box(i.X + 1, i.YMax - line - 2, i.W - 2, line); // 2 clear of the bottom border (QA r2 S4-1)
             c.Mid = new Box(i.X, c.Top.YMax + 1, i.W, Math.Max(0, c.Foot.Y - c.Top.YMax - 2));
             return c;
         }
