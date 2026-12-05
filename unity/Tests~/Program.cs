@@ -196,6 +196,7 @@ static class Program
         RankUpTests.Run(Check);
         ReleaseTests.Run(Check);
         CachePolicyTests.Run(Check);
+        GradleMirrorTests.Run(Check);
         ModelPackTests.Run(Check);
         CreditsTests.Run(Check);
         BattleBranchTests.Run(Check);
