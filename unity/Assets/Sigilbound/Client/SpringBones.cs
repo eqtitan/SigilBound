@@ -57,6 +57,15 @@ namespace Sigilbound.Client
             return lo;
         }
 
+        // Every simulated node's height above floorY and its name (smoke tour SBGEAR nodes=; L229: lying wings looked right in the
+        // offline preview and wrong in the game, and the frames alone could not say where the chain was)
+        public string NodeHeights(float floorY)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var n in _nodes) { if (n == null) continue; if (sb.Length > 0) sb.Append(','); sb.Append(n.name).Append(':').Append((n.position.y - floorY).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)); }
+            return sb.ToString();
+        }
+
         public static bool Needed(Transform root) => FirstChainRoot(root) != null;
         static Transform FirstChainRoot(Transform t)
         {

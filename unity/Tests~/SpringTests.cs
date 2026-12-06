@@ -196,6 +196,28 @@ static class SpringTests
             check(swung > 1e-4f && held < 1e-6f, $"spring: LieHeight without a floor band holds the animated rest while the hero lies (swing standing {swung:E1}, lying {held:E1})");
         }
 
+        // 6e. upright-only gravity (SpringRig.GravityFrom / GravityFull, stiff capes): gravity pulls the chain down while its root
+        //     stands high, none when it is low (kneel, lunge, slump, lying), eased in between; 0 = gravity always, as before
+        {
+            SpringSolver Drop(float rootY, float from, float full, int frames = 90)
+            {
+                var s4 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = from, GravityFull = full });
+                var ar = new[] { new SQuat(0.3826834f, 0, 0, 0.9238795f) }; var ap = new[] { new SVec(0, rootY, 0) }; var none = new SCapsule[0];   // a chain tilted 45 deg off vertical, as a stiff cape
+                for (int f4 = 0; f4 < frames; f4++) s4.Update(1 / 60f, ar, ap, none, 0, false);
+                return s4;
+            }
+            float Tip(SpringSolver x) => x.Tail(x.Joints - 1).Y;
+            var always = Drop(1.2f, 0f, 0f); var standing = Drop(1.2f, 0.98f, 1.08f); var kneeling = Drop(0.85f, 0.98f, 1.08f); var noGrav = Drop(0.85f, 0f, 0f);
+            var kneelNone = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.02f });
+            { var ar = new[] { new SQuat(0.3826834f, 0, 0, 0.9238795f) }; var ap = new[] { new SVec(0, 0.85f, 0) }; for (int f4 = 0; f4 < 90; f4++) kneelNone.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false); }
+            check(Math.Abs(Tip(standing) - Tip(always)) < 1e-4f && standing.GravityFactor > 0.999f, "spring: upright-only gravity is full gravity while the chain root stands above GravityFull");
+            check(Math.Abs(Tip(kneeling) - Tip(kneelNone)) < 1e-4f && kneeling.GravityFactor < 1e-3f, "spring: upright-only gravity is off while the chain root is below GravityFrom (kneel, slump, lying)");
+            check(Tip(noGrav) < Tip(kneelNone) - 1e-3f, "spring: with GravityFrom/GravityFull at 0 gravity stays on at any height (as before)");
+            var mid = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.98f, GravityFull = 1.08f });
+            { var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.2f, 0) }; for (int f4 = 0; f4 < 30; f4++) mid.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false); ap[0] = new SVec(0, 0.85f, 0); mid.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false); }
+            check(mid.GravityFactor > 0.5f && mid.GravityFactor < 1f, $"spring: upright-only gravity eases out over several steps when the hero drops (one step after: {mid.GravityFactor:0.00})");
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {
