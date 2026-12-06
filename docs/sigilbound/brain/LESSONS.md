@@ -2517,3 +2517,73 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a look decision lives in one shared component and gets a rule test, the same as layout (L017). Make a look that changes a component's inner room opt-in, and audit every caller's content offsets before turning it on. When a component's comment describes a look, check the code draws it. Before layering a tint with painted art, check the art's alpha (`PIL getpixel` on the centre). Mock batches from the real skin textures and fonts before asking for a build.
 - Related: L017, L028, L178
 - Evidence: scratchpad sheets b1mock-pair.jpg (UI art director session); run 47488163576 phone-portrait/15-phone-dungeon.png, 16-phone-campaign-stages.png, 17-phone-orchard.png; unity/Tests~/UxRulesTests.cs "style guide"
+
+## L250 - The campaign probe said chapter 1 was 97-100% for a mid team; the real starting team wins 1-3 to 1-6 at 0-3%
+- Status: open
+- Systems: balance, campaign, economy, tests
+- Symptom: `-- campaign 60` had every Act I stage at 87-100% for its mid lineup and no stage under 50%, while a new save's own team (Game.StartWith: starter, Pell, Odo; one Worn weapon each) won 1-3, 1-4, 1-5 and 1-6 on auto at 0%, 3%, 0% and 0% at the levels the stages give, and still 0-6% at 1-6 with a Rare added. Random first-week teams won Act I bosses 22-76% where the curated team won 73-100%.
+- Cause: CombatProbes.Campaign builds its team at the stars and level the stage expects, with four gear pieces of the stage's rarity at +N, and its mid lineup is the three starters plus an Epic. It answers "is this stage fair for the expected team", never "does a player have that team": new players have three heroes, two Commons capped at 10, weapons only, and summons never join the team by themselves. Same family as L115 (income), here for power.
+- Fix: open. `-- ftue [seeds]` (Tests~/FtueProbe.cs) plays a real new save day by day; `-- ftue bosses [runs]` adds random-collection and real-start columns. Findings and proposed fixes (A first team, B chapter 1 ease, E boss pacing): docs/sigilbound/design/FTUE_AND_PACING.md; the owner decides.
+- Prevention: any curve, boss, early-reward or tutorial change quotes `-- ftue` (day-1 median, first-loss minute, walls) and `-- ftue bosses` next to `campaign 60`; never cite the curated probe alone as proof that the early game is fair.
+- Related: L115, L020, L006, L090
+- Evidence: docs/sigilbound/design/FTUE_AND_PACING.md sections 1.1, 2, 2.2; unity/Tests~/FtueProbe.cs
+
+## L251 - `dotnet run --no-build` after a failed build ran the old binary: the full test suite printed where a new probe's output was expected
+- Status: solved
+- Systems: tests, tooling
+- Symptom: a new `-- ftue` mode printed 150 KB of PASS lines (the default suite) instead of the probe's table; it looked like the argument was ignored.
+- Cause: the preceding `dotnet build` had failed on a compile error that was filtered out of the output by a grep, and `dotnet run --no-build` happily ran the previous CoreTests.dll, which had no `ftue` branch and fell through to the full suite.
+- Fix: read the build's " Error(s)" line before every `--no-build` run (or drop `--no-build`).
+- Prevention: chain `dotnet build ... | grep "rror(s)"` and stop on anything but "0 Error(s)"; when a new mode prints the default suite, suspect a stale binary first.
+- Related: L001, L041
+- Evidence: this session's FtueProbe work (class name clash `Run`, then `Extras.Achievements` -> `Game.Achievements`)
+
+## L252 - A What's New entry that names no hero failed the clip-tour check when it became the newest date
+- Status: open
+- Systems: tests, docs, qa
+- Symptom: adding a player-facing entry dated 2026-12-05 ("A smoother first hour": team fill and defeat advice, no hero named) turned TearCheckTests "cliptour: the newest What's New entries name at least one hero today" red; dated 2026-12-04 it passed.
+- Cause: ClipTour.Newest takes every entry within one day of the top date, and the test demands that window names a hero; the 2026-12-04 entries name none, so a top entry without a hero leaves the window hero-less. Any stage with no model change fails it.
+- Fix: the entry carries 2026-12-04 for now (still on top); the lead re-dates it at merge (L078) and must expect this check. A real fix is to let the clip tour fall back to the last entries that do name heroes (or skip) instead of failing the build.
+- Prevention: before adding a hero-less What's New entry, run the suite; when the cliptour check fails on a hero-less stage, fix the check rather than inventing a hero mention.
+- Related: L128, L078, L013
+- Evidence: unity/Tests~/TearCheckTests.cs:120; unity/Assets/Sigilbound/Core/Rig/TearCheck.cs ClipTour.Newest; branch claude/game-design-ftue-94eb7c
+
+## L253 - The Rank Up button looked ready when auto-fill could fill nothing: CanRankUp counts heroes only a manual pick may use
+- Status: solved
+- Systems: ui, economy, tests
+- Symptom: the FTUE probe's "Prepare fodder" player never prepared anything: its trigger ("capped and !CanRankUp") was never true, although auto-fill found 0 of 3 safe fodder for a 3-star hero.
+- Cause: Game.CanRankUp uses RankUpFodder with Protect.Always (manual picks: any same-star hero outside the team, Epics and last copies included, behind a danger warning), while auto-fill and every planner use Protect.Fodder. The hero page enabled "Rank Up" on the first rule, so a player with spare Epics saw a ready button and an empty auto-fill.
+- Fix: Game.FodderReady (safe count, the auto-pick rules); the hero page shows "N safe ready" and the Rank Up panel offers Prepare fodder when it is short; the probe triggers on FodderReady (FTUE change D).
+- Prevention: when a UI says something is ready, compute it with the same rule set the action's default path uses (auto-fill), not the most permissive one; test the planner with a roster where only manual picks exist.
+- Related: L140, L164
+- Evidence: unity/Assets/Sigilbound/Core/Roster.cs FodderReady/PlanFodder; unity/Tests~/FtueTests.cs "ftue D"; branch claude/ftue-rankup-helper
+
+## L254 - New FTUE screens passed every test and portrait shot, and broke on every landscape phone: fixed heights and a scrolled-away target
+- Status: solved
+- Systems: ui, qa, ci
+- Symptom: proof run 47509598389: on all landscape shapes the tutorial's Train ring was drawn behind the nav (the Train row sat below the fold of the hero page), the summon card pushed OK / Again off the bottom (a fixed 240-unit portrait plus the new "joined" line), and the new Prepare fodder card sat below three empty slots, out of view. Portrait shapes were clean; all tests passed.
+- Cause: the new UI used fixed heights and placed new content at the end of scrolling screens, then pointed a coach ring at it in screen space without checking it was visible; landscape phones are about 480 units tall, so each piece fell off the screen there only.
+- Fix: the hero page scrolls the Train row into view during tutorial step 4 and the tutorial never rings a rect outside the visible area; the summon portrait is sized from Ui.H (110-240); Prepare fodder is drawn above the slots (commits 095dc649, 6dd2bfdd).
+- Prevention: size modal content from the screen height, put new primary content above the fold of a scrolling screen, check a coach target is inside the visible area before ringing it, and read the landscape matrix shots (not only portrait) before calling a screen done; a new screen gets its own tour step (ShotsMode.FtueScreens) so the matrix shoots it.
+- Related: L139, L141, L083, L109
+- Evidence: proof runs 47509598389 (faults) and 47517609236 (fixed); unity/Assets/Sigilbound/Client/ShotsMode.cs FtueScreens
+
+## L255 - A per-item reward that records nothing made the later back-pay unsafe to ship apart from it
+- Status: decision
+- Systems: economy, tests
+- Symptom: the boss-clear Skill Tome (#173) paid on each Act I boss first clear but wrote nothing to the save; the owner then asked to back-pay existing players (#196), and once #173 was already in a release candidate there was no per-boss "paid" marker to tell a pre-#173 clear from one #173 had paid.
+- Cause: the reward was designed as a pure StageRewards change; nobody planned for a follow-up that needs to know what was already paid.
+- Fix: #196 shipped in the SAME build as #173 (stage/18), so no save could have been paid by #173 alone. Fallback built and parked (claude/ftue-tome-backpay-cutoff): every win stamps a best time with its UTC day, so pay only items with no best time or a best dated before the reward's release day - it never double-pays, and may under-pay items bettered later.
+- Prevention: a new per-item reward (per stage, per boss, per hero) writes a small paid marker in the save from day one, so any later back-pay, refund or rule change can read exactly what was paid; when a back-pay must ship after the reward without a marker, use an existing dated record (best times) as the cutoff and accept under-paying over double-paying.
+- Related: L115, L147
+- Evidence: PRs #173, #196 (f7ff4d8c shipped; e08f04eb reverted by 6cb0b2fa); branch claude/ftue-tome-backpay-cutoff
+
+## L256 - The ornate card frame resizes itself with its rect: three tries to fit one list row before using the list's own panel
+- Status: solved
+- Systems: ui, qa
+- Symptom: the open dungeon floor row (Ui.Card, "card_highlight") stood wider than the locked rows; drawn inside the row it ran over the text; drawn on the row shrunk by its growth it came out narrower and one line short with the reward line outside (proofs 47546782592, 47554703617, 47565433773; each found by the reviewer).
+- Cause: Skin.DrawFrame scales its painted borders from the rect size (UiLayout.FrameScale) and, for big panels, grows the frame around the rect; a different rect gives a different frame scale and growth, so no simple inset makes it match a neighbour drawn another way.
+- Fix: the open rows use the same rounded panel as the locked rows (Ui.Round on the row rect) with a gold rim on the next floor; proof 47574909553 passed.
+- Prevention: rows in one list share one drawing primitive; the ornate frames are for standalone panels and cards, not for a row that must line up with differently drawn rows; when a frame misaligns, switch to the neighbours' primitive instead of tuning insets.
+- Related: L254, L028, L141
+- Evidence: unity/Assets/Sigilbound/Client/TrialsScreens.cs floor rows; proof runs above

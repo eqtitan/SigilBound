@@ -80,6 +80,10 @@ namespace Sigilbound.Client
             y += c.height + 12;
             if (maxed) return y;
 
+            // Prepare fodder first when the safe fodder is short: under the slots it sat below the fold on landscape phones
+            // (real-build proof run 47509598389), where a player sees only three empty "+ Pick" slots.
+            y = DrawPrepare(y, h);
+
             // Fodder slots.
             var slotWarn = _slots.Select(f => f == null ? null : G.ProtectWarning(f)).ToList();
             Section(new Rect(Pad, y, RW, RosterLayout.LabelH), $"Fodder  ({h.stars} {(h.stars == 1 ? "hero" : "heroes")} at {h.stars}★)"); y += RosterLayout.LabelH + 2;
@@ -267,6 +271,55 @@ namespace Sigilbound.Client
             y += 58;
             if (Ui.Button(new Rect(Pad, y, RW, Mathf.Max(T, 48)), "Rank Up All \u25B6", Ui.Kind.Primary, 15, plan.Steps.Count > 0)) AskRankAll(plan);
             return y + Mathf.Max(T, 48) + 8;
+        }
+
+        // Prepare fodder (FTUE_AND_PACING.md change D): when the safe fodder at this star is short, plan making it from spare
+        // heroes (Core Game.PlanFodder: duplicate Commons and spare Rares, ranked up step by step) and carry it out on a tap.
+        // The plan is cached per hero, roster size and gold (it walks the roster; IMGUI draws several times a frame).
+        RankAllPlan _prepPlan; string _prepKey;
+        float DrawPrepare(float y, HeroSave h)
+        {
+            int ready = G.FodderReady(h);
+            if (ready >= h.stars) return y;
+            string key = $"{h.uid}:{h.stars}:{G.S.heroes.Count}:{G.S.gold}";
+            if (_prepKey != key) { _prepPlan = G.PlanFodder(h); _prepKey = key; }
+            var plan = _prepPlan;
+            float T = RosterLayout.Tap;
+            var c = new Rect(Pad, y, RW, 92 + T);
+            Ui.Card(c);
+            Ui.Text(new Rect(c.x + 14, c.y + 8, c.width - 28, 22), Loc.F("rankup.prepare.ready", "Safe fodder: {ready} of {need} ready", ("ready", ready), ("need", h.stars)), 14, Palette.Text, FontStyle.Bold);
+            int makes = h.stars - ready - plan.Short;
+            string what = plan.Steps.Count == 0
+                ? (plan.GoldShort ? "Not enough gold to make more yet." : $"No spare heroes to make {h.stars}-star fodder from yet. Summon more, then come back.")
+                : $"Prepare makes {makes} from spare heroes: {plan.Steps.Count} rank-ups, {plan.FodderUsed} heroes used, {Ui.Fmt(plan.Gold)} gold." +
+                  (plan.Short > 0 ? $" Still {plan.Short} short ({(plan.GoldShort ? "gold" : "spare heroes")})." : "");
+            Ui.Text(new Rect(c.x + 14, c.y + 32, c.width - 28, 56), what, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);   // full text colour: dim grey on the card read poorly (reviewer)
+            if (Ui.Button(new Rect(c.x + 14, c.yMax - T - 8, c.width - 28, T), Loc.T("rankup.prepare.button", "Prepare fodder"), Ui.Kind.Secondary, 14, plan.Steps.Count > 0)) AskPrepare(h, plan);
+            return y + c.height + 10;
+        }
+
+        void AskPrepare(HeroSave target, RankAllPlan plan)
+        {
+            var lines = plan.Steps.Select(s => $"{Ui.ColorTag(Hero(s.Hero.id).ShortName, Palette.Text)} {s.From}★→{s.To}★ · {string.Join(", ", s.Fodder.Select(f => Hero(f.id).ShortName))} · {Ui.Fmt(s.Gold + s.TrainGold)}").ToList();
+            int shown = Mathf.Min(lines.Count, 8);
+            float h = 190 + shown * 20 + (lines.Count > shown ? 20 : 0);
+            Modal("Prepare fodder?", h, b =>
+            {
+                float T = RosterLayout.Tap;
+                Ui.Text(new Rect(b.x, b.y, b.width, 22), $"For {Hero(target.id).ShortName}: {plan.Steps.Count} rank-ups · {plan.FodderUsed} heroes used up · {Ui.Fmt(plan.Gold)} gold", 13, Palette.Gold, FontStyle.Bold);
+                for (int i = 0; i < shown; i++) Ui.Text(new Rect(b.x, b.y + 26 + i * 20, b.width, 20), lines[i], 11, Palette.Dim);
+                if (lines.Count > shown) Ui.Text(new Rect(b.x, b.y + 26 + shown * 20, b.width, 20), $"+{lines.Count - shown} more", 11, Palette.Dim);
+                Ui.Text(new Rect(b.x, b.yMax - T - 24, b.width, 20), Loc.T("rankup.prepare.rules", "Never locked, team, saved-team, geared, Epic+ or last copies."), 11, Palette.Dim);
+                if (Ui.Button(new Rect(b.x, b.yMax - T, b.width / 2 - 5, T), "Cancel", Ui.Kind.Secondary)) CloseModal();
+                if (Ui.Button(new Rect(b.x + b.width / 2 + 5, b.yMax - T, b.width / 2 - 5, T), Loc.T("rankup.prepare.confirm", "Prepare"), Ui.Kind.Primary))
+                {
+                    int done = G.ApplyRankAll(plan);
+                    Save(); CloseModal(); _prepKey = null; _rankPlan = null;
+                    Toast(done == plan.Steps.Count ? $"Fodder ready: {G.FodderReady(target)} of {target.stars}" : $"{done} of {plan.Steps.Count} steps done (the rest no longer fit)");
+                    if (done > 0) Vfx.I?.Burst(new Vector3(0, 1.5f, 0.4f), Palette.Gold, true);
+                    FillSlots(target, true);
+                }
+            });
         }
 
         void AskRankAll(RankAllPlan plan)
