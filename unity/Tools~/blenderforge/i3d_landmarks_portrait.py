@@ -614,7 +614,7 @@ BATCH["kaelith"] = {**_STD,
     "strip": [(("pelvis", "thigh_l", "thigh_r", "spine_01"), lambda p: 0.80 < p.z < 1.40 and (abs(p.x) > 0.19 or (abs(p.x) > 0.165 and p.z > 1.10)))],
     # her right hand closes on the staff: the open hand below the wrist is cut away and a modelled fist (props_kaelith.py
     # fist, accessory_attach fist_r) takes its place
-    "trim": [lambda p: p.x < -0.28 and p.z < 0.935],
-    "trim_cap": lambda p: p.x < -0.22 and p.z < 1.00,
+    "trim": [lambda p: p.x < -0.235 and 0.70 < p.z < 0.94],   # r2: her fingers reach in to x -0.25 (at -0.28 they poked out of the fist)
+    "trim_cap": lambda p: p.x < -0.22 and 0.70 < p.z < 1.00,   # hand height only (r2: without the floor the trim cut her right boot)
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

@@ -59,6 +59,12 @@ node pick_paint.mjs kaelith "$H" "$H" --colour 30,24,38 --only grey --greysat 0.
 #    hair above it: pale texels there go hair-black. The tiara itself is never repainted: its triangles' UVs all sit on
 #    one atlas texel each (shared with the staff), and pick_paint skips triangles with no UV area
 node pick_paint.mjs kaelith "$H" "$H" --colour 30,24,38 --only pale --lo 0.8 --hi 1.6   "v=0,0,0,1.75,0.02,0.16@400,300,90@620,300,90@510,250,80@330,370,40@700,370,40" "v=40,10,0,1.77,0.02,0.16@655,420,55@820,420,60@600,330,90"   "v=-40,10,0,1.77,0.02,0.16@369,420,55@204,420,60@424,330,90"
+# 2e her veil (the card; the lead: no exception): a dark violet drape over the back of her head to her shoulder blades,
+#    built round her own head and hair (veil_kaelith.mjs), on Head above the neck and spine_03 below it, textured with
+#    her gown swatch (its folds and dark lace hem). It goes on after every paint pass above: it shares the gown's texels,
+#    and a pass that picked a veil triangle would repaint the gown (art r5: a dark band across her hips)
+node veil_kaelith.mjs heroes_hd/SB_Hero_kaelith_HD.glb "$W/kaelith_veil.glb" | grep '^\[veil\]'
+node append_part.mjs heroes_hd/SB_Hero_kaelith_HD.glb "$H" "$W/kaelith_veil.glb" heroes_hd/SB_Hero_kaelith_HD.glb Head   --blend spine_03:1.62,1.70 --uvlike "^sb_[0-7]_" | grep '^\[append\]'
 # 3
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs kaelith --force 2>&1 | tail -1

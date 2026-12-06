@@ -25,11 +25,11 @@ img[N // 4:N // 2] = np.array([0.24, 0.24, 0.29]) + 0.16 * (band ** 2)[..., None
 img[N // 2:3 * N // 4] = np.array([0.42, 0.12, 0.62]) + 0.4 * (band ** 2)[..., None]         # violet
 img[3 * N // 4:] = np.array([0.14, 0.08, 0.20]) + 0.1 * band[..., None]                      # dark violet
 if kind == "fist":   # pale cool skin, slightly lighter down the middle of each part; the "dark" band = her dark nails
-    img[:] = np.array([0.80, 0.68, 0.70]) + 0.10 * band[..., None]
+    img[:] = np.array([0.43, 0.33, 0.37]) + 0.11 * band[..., None]   # r2: her hand's own skin (her left hand's albedo ~125,98,108; the first fist was a bright cool pink)
     img[3 * N // 4:] = np.array([0.16, 0.10, 0.18])
 tex = os.path.join(tempfile.gettempdir(), "kaelith_props_tex_%s.png" % kind)
 Image.fromarray((img.clip(0, 1) * 255).astype(np.uint8)).save(tex)
-REG = {"black": 0.12, "silver": 0.38, "violet": 0.62, "dark": 0.88}   # glTF v of each band
+REG = {"black": 0.12, "silver": 0.38, "violet": 0.62, "dark": 0.88, "light": 0.25}   # glTF v of each band ("light": the tiara's silver edge)
 bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UV")
 
 def face(vs, reg, us=None):
@@ -103,7 +103,7 @@ elif kind == "fist":
             rings.append([bm.verts.new((cx + r * math.cos(2 * math.pi * j / segr) * nx, y + r * math.sin(2 * math.pi * j / segr), cz + r * math.cos(2 * math.pi * j / segr) * nz)) for j in range(segr)])
         for i in range(seg):
             for j in range(segr):
-                j2 = (j + 1) % segr; face([rings[i][j], rings[i + 1][j], rings[i + 1][j2], rings[i][j2]], "dark" if i >= seg - 2 else "black")
+                j2 = (j + 1) % segr; face([rings[i][j], rings[i + 1][j], rings[i + 1][j2], rings[i][j2]], "dark" if i >= seg - 2 else "black", [j / segr, j / segr, (j + 1) / segr, (j + 1) / segr])   # shaded round each finger, so the four read apart
         for ring, flip in ((rings[0], True), (rings[-1], False)):
             c = bm.verts.new(tuple(sum(v.co[k] for v in ring) / len(ring) for k in range(3)))
             for j in range(segr):
@@ -114,18 +114,22 @@ elif kind == "fist":
     blob((-0.024, 0.004, 0.024), (0.014, 0.036, 0.026))   # heel of the palm under the staff
     blob((0.004, -0.036, 0.030), (0.015, 0.013, 0.021))   # thumb base
     blob((0.016, -0.032, 0.066), (0.009, 0.010, 0.017))   # thumb over the staff
-    blob((0.0, 0.0, 0.002), (0.023, 0.031, 0.018))        # the wrist, closing the cut sleeve end
+    blob((0.0, 0.0, -0.008), (0.030, 0.036, 0.027))       # the wrist, over the cut sleeve end (r2: the cap showed beside a smaller one)
+    for y in (-0.026, -0.009, 0.008, 0.024):                # knuckles on the back of the hand, where each finger starts
+        blob((RX + (RR + 0.009) * math.cos(math.radians(15)) + 0.004, y, RZ + (RR + 0.009) * math.sin(math.radians(15))), (0.008, 0.0085, 0.008), seg=8, rings=6)
 elif kind == "tiara":
     # her tiara as the card has it (art review r1: TRELLIS gave rounded lumps): a thin gunmetal band round the front of
     # her head from ear to ear, seven black spikes rising from it (the middle one tallest), leaning back a little with the
     # head, and a violet gem at the front. Built in the hero's own space (Blender: z up, the face toward -Y), from her
     # head measured at brow height (front 0.115 m, sides 0.086-0.10 m, the old lumps at 1.78-1.82 m): the band's ellipse
     # (0.118 front, 0.099 sides, 1.770-1.786 m, dipping to 1.750 at the front) stands outside them. Appended rigid on Head by models/append_part.mjs.
-    RXT, RZT, Z0, Z1, TH = 0.099, 0.118, 1.770, 1.786, 0.004   # r3: a thin band on the card's line across her brow (the painted tiara)
+    RXT, RZT, Z0, Z1, TH = 0.094, 0.118, 1.770, 1.786, 0.004   # a thin band on the card's line across her brow; r4: closer at the sides
     VDROP, VW = 0.020, math.radians(16)   # its lower edge dips to a point over the middle of her brow, as on the card
-    def ell(t, d=0.0):   # a point on the band's ellipse at angle t (0 = front), pushed d outward
-        x, y = RXT * math.sin(t), -RZT * math.cos(t); n = math.hypot(x, y); return x + d * x / n, y + d * y / n
-    A = [math.radians(-100 + 200 * i / 80) for i in range(81)]   # fine enough for the V point
+    def ell(t, d=0.0):   # a point on the band's ellipse at angle t (0 = front), pushed d outward; r4: its ends (past
+        # 60 deg) taper 8 mm inward into the hair, so they no longer stick out past her silhouette
+        e = 0.008 * max(0.0, (abs(t) - math.radians(60)) / math.radians(25))
+        x, y = RXT * math.sin(t), -RZT * math.cos(t); n = math.hypot(x, y); return x + (d - e) * x / n, y + (d - e) * y / n
+    A = [math.radians(-85 + 170 * i / 80) for i in range(81)]   # fine enough for the V point; r4: ends at +-85 deg, in the hair
     rows = []
     for t in A:
         xo, yo = ell(t, TH / 2); xi, yi = ell(t, -TH / 2)
@@ -133,13 +137,13 @@ elif kind == "tiara":
         rows.append([bm.verts.new((xo, yo, zb)), bm.verts.new((xo, yo, Z1)), bm.verts.new((xi, yi, Z1)), bm.verts.new((xi, yi, zb))])
     for i in range(len(rows) - 1):
         for k in range(4):
-            k2 = (k + 1) % 4; face([rows[i][k], rows[i][k2], rows[i + 1][k2], rows[i + 1][k]], "silver")
+            k2 = (k + 1) % 4; face([rows[i][k], rows[i][k2], rows[i + 1][k2], rows[i + 1][k]], "light" if k == 1 else "silver")   # r4: the top face a lighter silver edge
     face(rows[0][::-1], "silver"); face(rows[-1], "silver")
-    for deg, hgt in ((0, 0.058), (20, 0.042), (-20, 0.042), (40, 0.032), (-40, 0.032), (62, 0.022), (-62, 0.022)):
+    for deg, hgt in ((0, 0.040), (20, 0.034), (-20, 0.034), (40, 0.027), (-40, 0.027), (62, 0.019), (-62, 0.019)):   # r4: the middle one lower (at 5.8 cm it read as a horn in profile)
         t = math.radians(deg); w = math.radians(5.0 if deg else 6.0)
-        p = [ell(t - w, TH / 2), ell(t + w, TH / 2), ell(t + w, -TH / 2), ell(t - w, -TH / 2)]
+        p = [ell(t - w, TH / 2 + 0.001), ell(t + w, TH / 2 + 0.001), ell(t + w, -TH / 2), ell(t - w, -TH / 2)]   # rising from the band's outer face
         base = [bm.verts.new((x, y, Z1 - 0.004)) for x, y in p]
-        cx, cy = ell(t, 0.0); lean = 0.28 * hgt
+        cx, cy = ell(t, 0.0); lean = 0.15 * hgt   # r4: a slight lean back, not lying on the hair
         tip = bm.verts.new((cx * (1 - lean / math.hypot(cx, cy)), cy * (1 - lean / math.hypot(cx, cy)), Z1 + hgt))
         for k in range(4): face([base[k], base[(k + 1) % 4], tip], "black")
         face(base[::-1], "black")

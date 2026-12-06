@@ -88,6 +88,12 @@ def main():
                         try: bm.faces.new(vs)
                         except ValueError: pass
                 print("[i3d] trim cap: %d more edges, %d faces" % (len(rest), len([g for g in r["geom"] if isinstance(g, bmesh.types.BMFace)])))
+            rest = [e for e in bm.edges if e.is_boundary and any(L["trim_cap"](v.co) for v in e.verts)]
+            if rest:   # a sliver no fill closes: merge its vertices into one point
+                vs = list({v for e in rest for v in e.verts}); c = sum((v.co for v in vs), vs[0].co * 0) / len(vs)
+                bmesh.ops.pointmerge(bm, verts=vs, merge_co=c)
+                bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < 1e-12], context="FACES")
+                print("[i3d] trim cap: %d sliver vertices merged" % len(vs))
         bm.to_mesh(body.data); bm.free()
     # weld thin clefts (L["weld"] = [(dist, region)]): Wenna v3's fists were fused to the forearms with a slit that opened
     # into strips when the wrist bent (Sword_Attack, seen from behind); vertices in the region closer than dist merge

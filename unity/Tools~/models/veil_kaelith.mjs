@@ -4,7 +4,7 @@
 // crown and behind the tiara's ends down to the top of her shoulder blades, a closed two-layer shell 1.2 cm outside the
 // outermost hair and head at each angle and height. The last rows are the lighter violet lace hem.
 //   node veil_kaelith.mjs HERO.glb OUT_PART.glb
-// The part is in the hero's own space (glTF y up, face +z); append it with append_part.mjs (UV v: body 0.85, hem 0.35).
+// The part is in the hero's own space (glTF y up, face +z); append it with append_part.mjs --uvlike (UV: u round, v top to hem).
 import { NodeIO, Document } from "@gltf-transform/core";
 import { loadHero, skin } from "./tear_check.mjs";
 
@@ -15,14 +15,14 @@ const handK = new Set(h.joints.map((ji, k) => [k, h.names[ji]]).filter(([, n]) =
 // head only, like a mantilla, framing her hair from the front, and ends at the top of her shoulder blades, above the wings
 const A0 = 100, A1 = 260, NA = 32, NY = 14, OFF = 0.012, TH = 0.004, RMAX = 0.17;   // head and hair lie within 0.15 m; the eclipse ring behind the head is 0.20 m and more out (r2: at 0.26 the veil wrapped it into a box)
 const bk = (t) => (1 + Math.cos((t - 180) * Math.PI / 180)) / 2;   // 1 at the back, ~0.6 at the edges
-const ytop = (t) => 1.79 + 0.05 * bk(t);   // over the crown at the back, behind the tiara's ends at the sides
-const ybot = (t) => 1.60 - 0.05 * bk(t);   // shoulder-blade top at the back (1.55), a little higher at the edges
+const ytop = (t) => 1.79 + 0.08 * bk(t) ** 3;   // r4: falls away from the crown toward the edges (a rounded top, not a flat-topped box)   // r3: up over the crown at the back (a rounded top, no flat ledge), behind the tiara's ends at the sides
+const ybot = (t) => 1.56 - 0.14 * bk(t);   // r3: down to the shoulder blades at the back (1.42) over her hair, higher at the edges
 const pts = [];
 for (let v = 0; v < h.nv; v++) {
   let hw = 0; for (let k = 0; k < 4; k++) if (handK.has(h.J[v * 4 + k])) hw += h.W[v * 4 + k];
   if (hw > 0.5) continue;   // the staff and hand
   const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], r = Math.hypot(x, z);
-  if (y < 1.45 || y > 1.92 || r > RMAX) continue;
+  if (y < 1.38 || y > 1.92 || r > (y < 1.58 ? 0.24 : RMAX)) continue;   // below the ring the back hair hangs further out (r3: it poked through)
   pts.push([Math.atan2(x, z) * 180 / Math.PI, y, r]);
 }
 const ang = (a, b) => { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
@@ -49,11 +49,11 @@ for (let pass = 0; pass < 3; pass++) {
 // cloth: soft vertical folds that deepen toward the hem, and a little flare at the bottom (r3: it read as a stiff panel)
 for (let i = 0; i <= NA; i++) for (let j = 0; j <= NY; j++) {
   const t = (A0 + (A1 - A0) * i / NA) * Math.PI / 180, u = j / NY;
-  R[i][j] = R[i][j] * (1 + 0.12 * u * u) + 0.007 * u * Math.sin(9 * t + 0.6) + 0.003 * u * Math.sin(23 * t);
+  R[i][j] = R[i][j] * (1 + 0.06 * u * u) + 0.006 * u * Math.sin(9 * t + 0.6) + 0.003 * u * Math.sin(23 * t);   // r3: less flare (a bell)
 }
 const pos = [], uv = [], idx = [];
 const vert = (i, j, inset) => { const td = A0 + (A1 - A0) * i / NA, t = td * Math.PI / 180, y = ytop(td) + (ybot(td) - ytop(td)) * j / NY, r = R[i][j] - inset;
-  pos.push(r * Math.sin(t), y, r * Math.cos(t)); uv.push(0.5, j >= NY - 1 ? 0.35 : 0.85); return pos.length / 3 - 1; };
+  pos.push(r * Math.sin(t), y, r * Math.cos(t)); uv.push(i / NA, j / NY); return pos.length / 3 - 1; };   // r3: u round, v down: mapped onto her gown swatch (folds, lace hem at the bottom)
 const outer = [], inner = [];
 for (let i = 0; i <= NA; i++) { outer.push([]); inner.push([]); for (let j = 0; j <= NY; j++) { outer[i].push(vert(i, j, 0)); inner[i].push(vert(i, j, TH)); } }
 const quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
