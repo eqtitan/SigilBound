@@ -225,6 +225,7 @@ sfx_titan_step_5.ogg,sfx_titan_step,sting,33047,db7f0e12f7a540355f97151aa76b12eb
 sfx_titan_swing.ogg,sfx_titan_swing,sting,30469,ac153e994f8a848681703f812b0124eb11b7512c2782a3b418cba99734997323,2,44100,1.8,-13.57,-11.43,-1.44,0,-12.7,165,18.6
 sfx_titan_swing_2.ogg,sfx_titan_swing,sting,30593,e18c2eb8f1ded26671f78b6a2a5ed2b71d784323bab7b5742cbc69f5842531db,2,44100,1.8,-13.35,-10.57,-1.61,0,-13.0,280,13.7
 sfx_titan_swing_3.ogg,sfx_titan_swing,sting,29187,d64c7dffd72c65d468a510d2ca744ae29ef30f0bbb8192ca4afca4dbf4f6e6e1,2,44100,1.8,-13.75,-10.88,-1.47,0,-14.1,275,12.8
+sfx_transform_ashmira.ogg,sfx_transform_ashmira,ult,56782,f266394f6e0daec0adfce6875e1d9dfd784eb368b66ae6b8dc4ed8b71d9065e1,2,44100,1.8,-13.83,-10.98,-2.6,0,-17.8,1225,31.9
 sfx_ui_back.ogg,sfx_ui_back,other,5773,6004a1b855e81cff820039b5e0e16f08c92554aad6a976d43507feed68706e17,1,44100,0.18,-21.39,-21.39,-6.4,0,-33.3,20,16.9
 sfx_ui_calendar.ogg,sfx_ui_calendar,other,10506,630397c176bb634fd899c850ee6dd0912dba065b076e5a4a03dcca9445be5061,1,44100,0.6,-19.68,-18.94,-12.34,0,-25.2,420,55.1
 sfx_ui_calendar_big.ogg,sfx_ui_calendar_big,other,19861,1027f4efe03a3309ffac5b45c5cad602d07e7358692f0433a59ea7e88d0c35b6,1,44100,1.4,-18.39,-15.95,-8.69,0,-23.5,1145,55.5

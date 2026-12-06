@@ -2,6 +2,7 @@
 
   python make_hero_ults.py [out_dir] [hero ...]     (default Assets/Resources/Audio, all)
   python make_hero_ults.py table [audio_dir] [csv]  the measurement table Tests~/HeroUltAudioTests.cs checks
+  python make_hero_ults.py transforms [out_dir]     the Mythical transformation sounds (sfx_transform_<hero>.ogg)
 
 Uniqueness rises with rarity (the owner's rule for actions): Commons, Rares and Epics keep their element's signature
 (sfx_ult.py, #119). Each Legendary, and each of Ashmira's two forms, gets its own, built as that element's signature
@@ -240,6 +241,29 @@ HEROES = {   # id -> (element, motif)
     "aldric": ("shadow", _aldric), "ondessa": ("shadow", _ondessa), "nyssa": ("shadow", _nyssa), "gloam": ("shadow", _gloam),
     "vessa": ("shadow", _vessa),
 }
+# Transformations (Mythical form changes): the sound plays as the form burst starts (CharacterView, with SkillFx.FormBurst)
+# and blooms on the transformation clip's own burst. Sig_Ashmira_Ignite bursts 0.40 s in (frame 12 at 30 fps, speed 1; action-sets session, #168).
+TRANSFORM_BURST = {"ashmira": 0.40}
+
+
+def _transform_ashmira():
+    """Orchard Warden to Ember Queen: embers gathering and a rising rush into the burst, then a fire bloom with a short
+    choir and brass chord in D and bells, embers in the tail (1.8 s)."""
+    T = TRANSFORM_BURST["ashmira"]; b = z(1.8)
+    place(b, embers(T, 60, 151) * 0.6, 0.0)
+    place(b, sweep_air(T + 0.02, 300, 2600, seed=152) * 0.55, 0.0)
+    place(b, air(0.35, 300, 1500, rise=False, seed=153) * 0.8, T)          # the whoomp
+    place(b, boom(1.0, 60, 2.0) * 0.25, T)
+    choir_at(b, [62, 66, 69, 74], T, 1.3, 0.9, attack=0.05)
+    horn(b, [(50, T, 1.0), (57, T, 1.0), (62, T, 1.0)], 3200, 0.4)
+    for i, m in enumerate((78, 81, 86)): place(b, bell(m, 1.1, 0.8, 0.6) * 0.18, T + 0.04 + 0.05 * i, -0.5 + 0.5 * i)
+    place(b, embers(1.2, 22, 154) * 0.4, T + 0.1)
+    b = reverb(b, 1.3, 0.35, seed=155)
+    return U.finish(filt(b, "high", 90))
+
+
+TRANSFORMS = {"ashmira": _transform_ashmira}
+
 MOTIF_DB = -1.5   # the motif's loudest 400 ms relative to the element signature's, before the final level
 
 
@@ -306,6 +330,13 @@ def table(audio_dir, csv_path):
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "table":
         return table(sys.argv[2] if len(sys.argv) > 2 else OUT, sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, "hero-ult-measurements.csv"))
+    if len(sys.argv) > 1 and sys.argv[1] == "transforms":
+        out = sys.argv[2] if len(sys.argv) > 2 else OUT
+        for h, fn in TRANSFORMS.items():
+            p = os.path.join(out, f"sfx_transform_{h}.ogg"); d = write_checked(fn(), p)
+            hh, _r, _t = harshness(d, SR)
+            print(f"transform {h}: {len(d) / SR:4.2f}s loudest {loudest(d, SR):6.2f}  tp {true_peak(d, SR):5.2f}  clang {hh:6.1f}")
+        return
     out = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] not in HEROES else OUT
     names = [a for a in sys.argv[1:] if a in HEROES] or list(HEROES)
     os.makedirs(out, exist_ok=True)
