@@ -14,7 +14,7 @@ namespace Sigilbound.Core
     {
         // Opt-in by hero (only heroes whose held prop is long enough to cut the floor when they fall). Add a hero here when its
         // death frames show the prop through the ground.
-        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora", "lucan", "aurelia", "holt", "silas", "brega", "wenna" };   // wenna: her remodel's 1.25 m coral-crowned club (aaa/wenna-remodel 07d0fdb9) pressed into her chest as she fell in Death01 0-1 (build 47574095765); brega: his 0.66 m club on hand_r stood up like a post face down in Defeat_Slump 4-5 (shields proof 47591385961); silas: his 0.35-0.4 m iron key stood straight up out of his hand face down in Defeat_Slump (regen-b, build 47583680552; ShortProps); holt: his 0.73 m ladle on hand_r pushed its shaft into the ground in Defeat_Slump 4-5 (run 47570257708; must-fix ef7a51c1); aurelia: on the shipped model her sword stood upright from her hand on the floor in Death01 (shields proof 47575087242 frames 2-3); liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r that stood through the ground in Death01 and Defeat_Slump; lucan: his 0.67 m mace sank under him in Death01, its head a gold spike by his shoulder (run 47567899831)
+        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora", "lucan", "aurelia", "holt", "silas", "brega", "wenna", "kettle" };   // kettle: a 0.75 m grave hook in each hand went blade-down through the floor, butts up like pegs, in Defeat_Slump 4-5 (build 47587649482; TwoHands); wenna: her remodel's 1.25 m coral-crowned club (aaa/wenna-remodel 07d0fdb9) pressed into her chest as she fell in Death01 0-1 (build 47574095765); brega: his 0.66 m club on hand_r stood up like a post face down in Defeat_Slump 4-5 (shields proof 47591385961); silas: his 0.35-0.4 m iron key stood straight up out of his hand face down in Defeat_Slump (regen-b, build 47583680552; ShortProps); holt: his 0.73 m ladle on hand_r pushed its shaft into the ground in Defeat_Slump 4-5 (run 47570257708; must-fix ef7a51c1); aurelia: on the shipped model her sword stood upright from her hand on the floor in Death01 (shields proof 47575087242 frames 2-3); liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r that stood through the ground in Death01 and Defeat_Slump; lucan: his 0.67 m mace sank under him in Death01, its head a gold spike by his shoulder (run 47567899831)
 
         public const double MinFar = 0.22, MinReach = 0.5, Fade = 0.35, FloorClear = 0.03;
         public const double HandRest = 0.05;   // a lying hero's hand joint rests this high (hero scale 1): the palm on the floor, not through it
@@ -22,6 +22,9 @@ namespace Sigilbound.Core
         public const double HeadShaft = 0.5, HeadWider = 1.25;   // a mid-shaft grip: the butt runs past half the head side and the head spreads 1.25x wider
 
         public static bool On(string heroId) => heroId != null && Heroes.Contains(heroId);
+        // heroes with a long prop in each hand: both are laid (each clear of the body, its own arm left out); others lay the longer one
+        public static readonly HashSet<string> TwoHands = new HashSet<string> { "kettle" };
+        public static bool TwoHanded(string heroId) => heroId != null && TwoHands.Contains(heroId);
         // a shorter minimum for a listed hero whose prop reads stiff standing up though it is under MinReach (Silas's key)
         public static readonly Dictionary<string, double> ShortProps = new Dictionary<string, double> { ["silas"] = 0.3 };
         public static double MinReachOf(string heroId) => heroId != null && ShortProps.TryGetValue(heroId, out var m) ? m : MinReach;

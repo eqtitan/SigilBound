@@ -15,6 +15,15 @@ namespace Sigilbound.Client
         public string Report, ShieldReport;   // the last laid prop and shield (ShotsMode logs them per lying frame)
         CharacterView _v; HeroModel _m; Transform _hand; Vector3 _axis, _side, _heading; float _reach, _back, _w; bool _ok, _measured, _hasHeading;
         Transform[] _body; string _handSide;   // body capsules' bones (PropDrop.Rest keeps the prop out of the body)
+        // the other hand's prop for a hero holding two (PropDrop.TwoHands): swapped into the fields above and laid the same way
+        sealed class Held { public Transform Hand; public Vector3 Axis, Side, Heading; public float Reach, Back; public bool HasHeading; public string HandSide; }
+        Held _alt;
+        void Swap()
+        {
+            var h = new Held { Hand = _hand, Axis = _axis, Side = _side, Heading = _heading, Reach = _reach, Back = _back, HasHeading = _hasHeading, HandSide = _handSide };
+            _hand = _alt.Hand; _axis = _alt.Axis; _side = _alt.Side; _heading = _alt.Heading; _reach = _alt.Reach; _back = _alt.Back; _hasHeading = _alt.HasHeading; _handSide = _alt.HandSide;
+            _alt = h;
+        }
         // worn pieces (PropDrop.Accessories): bone, mode, its axis in the bone's frame and length (Swing), the flight's progress (Fly)
         sealed class Acc { public Transform Bone; public PropDrop.AccMode Mode; public Vector3 Axis, RestPos; public Quaternion RestRot; public float Reach, Fly; }
         readonly List<Acc> _accs = new List<Acc>(); bool _accBound;
@@ -31,7 +40,7 @@ namespace Sigilbound.Client
         {
             if (_v == null) _v = GetComponent<CharacterView>();
             if (_v == null || _m == _v.Hero) return;
-            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _capR = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null; _shieldFrame = null; _itemBound = false; _itemRoll = null;
+            _m = _v.Hero; _ok = false; _measured = false; _alt = null; _accs.Clear(); _accBound = false; _body = null; _capR = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null; _shieldFrame = null; _itemBound = false; _itemRoll = null;
         }
 
         // The long prop in either hand, from the skinned meshes: the hand with the most vertices past PropDrop.MinFar wins.
@@ -40,6 +49,7 @@ namespace Sigilbound.Client
             _measured = true;
             if (_m == null || _m.Root == null) return;
             PropDrop.Prop best = default; Transform bestHand = null; Matrix4x4 bestBind = default; string bestSide = null;
+            var perSide = new Dictionary<string, (PropDrop.Prop p, Transform hand, Matrix4x4 bind)>();
             foreach (var side in new[] { "r", "l" })
                 foreach (var smr in _m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
@@ -63,13 +73,22 @@ namespace Sigilbound.Client
                         if (!own.Contains(b)) continue;
                         var d = verts[v] - joint; offsets.Add(new V3(d.x, d.y, d.z));
                     }
-                    if (PropDrop.Measure(offsets, out var p, PropDrop.MinReachOf(_v.Unit.Template.Id)) && p.Verts > best.Verts) { best = p; bestHand = bones[h]; bestBind = bind; bestSide = side; }
+                    if (PropDrop.Measure(offsets, out var p, PropDrop.MinReachOf(_v.Unit.Template.Id)))
+                    {
+                        if (!perSide.TryGetValue(side, out var ps) || p.Verts > ps.p.Verts) perSide[side] = (p, bones[h], bind);
+                        if (p.Verts > best.Verts) { best = p; bestHand = bones[h]; bestBind = bind; bestSide = side; }
+                    }
                 }
             if (bestHand == null) return;
             // mesh-space axis into the hand bone's own frame (what its localToWorldMatrix maps to the world)
             _axis = bestBind.MultiplyVector(new Vector3((float)best.Axis.X, (float)best.Axis.Y, (float)best.Axis.Z)).normalized;
             _side = bestBind.MultiplyVector(new Vector3((float)best.Side.X, (float)best.Side.Y, (float)best.Side.Z)).normalized;
             _reach = (float)best.Reach; _back = (float)best.Back; _hand = bestHand; _handSide = bestSide; _ok = true;
+            string other = bestSide == "r" ? "l" : "r";
+            if (PropDrop.TwoHanded(_v.Unit.Template.Id) && perSide.TryGetValue(other, out var o))
+                _alt = new Held { Hand = o.hand, HandSide = other, Reach = (float)o.p.Reach, Back = (float)o.p.Back,
+                    Axis = o.bind.MultiplyVector(new Vector3((float)o.p.Axis.X, (float)o.p.Axis.Y, (float)o.p.Axis.Z)).normalized,
+                    Side = o.bind.MultiplyVector(new Vector3((float)o.p.Side.X, (float)o.p.Side.Y, (float)o.p.Side.Z)).normalized };
         }
 
         // The worn pieces' bones, and for Swing pieces their axis from the vertices bound to them (bone head to the far end).
@@ -384,7 +403,7 @@ namespace Sigilbound.Client
             _w = Mathf.MoveTowards(_w, down ? 1f : 0f, Time.deltaTime / (float)PropDrop.Fade);
             if (_m.Posed) _w = down ? 1f : 0f;   // a frozen frame (the clip tour) shows the settled layer, as play does after the ease
             AccessoriesTick(down);
-            if (!down && _w <= 0.001f) _hasHeading = false;
+            if (!down && _w <= 0.001f) { _hasHeading = false; if (_alt != null) _alt.HasHeading = false; }
             if (_w <= 0.001f) return;
             float ease = _w * _w * (3f - 2f * _w);
             if (PropDrop.HasShield(_v.Unit.Template.Id)) ShieldTick(ease);
@@ -393,6 +412,14 @@ namespace Sigilbound.Client
             if (!PropDrop.On(_v.Unit.Template.Id)) return;
             if (!_measured) Measure();
             if (!_ok || _hand == null) return;
+            var r1 = LayProp(ease);
+            if (_alt != null && _alt.Hand != null) { Swap(); var r2 = LayProp(ease); Swap(); r1 = $"{r1} | {_alt.HandSide}: {r2}"; }
+            Report = r1;
+        }
+
+        // Lays the prop in the fields (_hand, _axis, ...); returns the SBPROP report.
+        string LayProp(float ease)
+        {
             var a = _hand.localToWorldMatrix.MultiplyVector(_axis).normalized;
             float scale = _m.Root.transform.lossyScale.y;
             var side = transform.right; var hp = _hand.position;
@@ -422,7 +449,7 @@ namespace Sigilbound.Client
             // what the clip tour logs (SBPROP): the laid prop's tilt and roll (both 0 = flat), its hand's height and the body overlap
             var ax = _hand.localToWorldMatrix.MultiplyVector(_axis).normalized; var sd = _hand.localToWorldMatrix.MultiplyVector(_side).normalized;
             var hp2 = _hand.position;
-            Report = $"tilt={Mathf.Asin(Mathf.Clamp(ax.y, -1, 1)) * Mathf.Rad2Deg:0} roll={Mathf.Asin(Mathf.Clamp(Mathf.Abs(sd.y), 0, 1)) * Mathf.Rad2Deg:0} handY={hp2.y - transform.position.y:0.00} inside={PropDrop.Inside(new V3(hp2.x, hp2.y, hp2.z), new V3(ax.x, ax.y, ax.z), _reach * scale, _back * scale, Body(scale), scale):0.000}";
+            return $"tilt={Mathf.Asin(Mathf.Clamp(ax.y, -1, 1)) * Mathf.Rad2Deg:0} roll={Mathf.Asin(Mathf.Clamp(Mathf.Abs(sd.y), 0, 1)) * Mathf.Rad2Deg:0} handY={hp2.y - transform.position.y:0.00} inside={PropDrop.Inside(new V3(hp2.x, hp2.y, hp2.z), new V3(ax.x, ax.y, ax.z), _reach * scale, _back * scale, Body(scale), scale):0.000}";
         }
     }
 }

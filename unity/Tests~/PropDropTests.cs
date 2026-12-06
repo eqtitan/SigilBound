@@ -60,6 +60,7 @@ static class PropDropTests
         check(!PropDrop.MeasureShield(arm.Take(300).ToList(), new V3(1, 0, 0), out _), "prop drop: a bare forearm has no shield");
         check(PropDrop.On("lucan") && PropDrop.HasShield("lucan"), "prop drop: Lucan lays both his mace (hand prop) and his forearm shield");
         check(PropDrop.HasShield("brega") && PropDrop.HasShield("lucan") && PropDrop.HasShield("aurelia") && !PropDrop.HasShield("lune"), "prop drop: Brega, Lucan and Aurelia lay their forearm shields flat when they fall");
+        check(PropDrop.On("kettle") && PropDrop.TwoHanded("kettle") && !PropDrop.TwoHanded("lune"), "prop drop: Kettle lays both his grave hooks (one in each hand); one-prop heroes are unchanged");
         check(PropDrop.On("wenna"), "prop drop: Wenna lays her coral club down (it pressed into her chest as she fell)");
         check(PropDrop.On("brega") && PropDrop.HasShield("brega"), "prop drop: Brega lays both his club (it stood up like a post face down) and his wheel shield");
         check(PropDrop.On("holt") && !PropDrop.HasShield("holt"), "prop drop: Holt lays his ladle down (its shaft went into the ground in Defeat_Slump); his cauldron is not a shield");
@@ -104,6 +105,7 @@ static class PropDropTests
             "prop drop: of the clear headings the one lying well away from the head wins, not one grazing it (Maelis Death01, build bfc35698)"); }
         check(PropDrop.HasForearmItem("holt") && PropDrop.ForearmItems["holt"] == "l" && !PropDrop.HasShield("holt"), "prop drop: Holt's cauldron is a forearm item on his left roll bone: his arm swings it clear and it stands upright (must-fix 55cd0d13)");
         check(layer.Contains("ItemTick(ease)") && layer.Contains("_itemRoll.rotation = Quaternion.AngleAxis"), "prop drop: the forearm item turns upright by its roll bone only (no skin twists)");
+        check(layer.Contains("Swap(); var r2 = LayProp(ease); Swap();"), "prop drop: the second hand's prop is laid by the same rule (its own heading, its own arm out of the body)");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }
