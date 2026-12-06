@@ -117,8 +117,11 @@ namespace Sigilbound.Client
                 if (_slots.Any(s => s == null)) Toast($"Only {_slots.Count(s => s != null)} of {h.stars} safe fodder. Pick the rest by hand.");
             }
             y += T + 4;
-            Ui.Text(new Rect(Pad, y, RW, 34), "Picks the lowest rarity, then spare copies, then the lowest level. Never locked, team, saved-team, geared, Epic+ or last copies.", 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            y += 38;
+            // Measured at the column width (FTUE review: the third line was cut in portrait at a fixed 34).
+            const string autoNote = "Picks the lowest rarity, then spare copies, then the lowest level. Never locked, team, saved-team, geared, Epic+ or last copies.";
+            float autoH = Mathf.Max(34, TextH(autoNote, 12, RW));
+            Ui.Text(new Rect(Pad, y, RW, autoH), autoNote, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            y += autoH + 4;
 
             // Cost and the button.
             int gold = RankUpGold(h.stars);
@@ -176,13 +179,16 @@ namespace Sigilbound.Client
             var list = G.RankUpFodder(h).Where(f => !others.Contains(f.uid))
                 .OrderBy(f => G.ProtectWarning(f) == null ? 0 : Game.Dangerous(G.ProtectWarning(f)) ? 2 : 1)
                 .ThenBy(f => (int)Hero(f.id).Rarity).ThenByDescending(f => G.CopiesOf(f.id)).ThenBy(f => f.level).ThenBy(f => f.uid).ToList();
-            float top = 8 + T + 8 + 50;
+            // The note above the list is measured at the column width (FTUE review: three lines in portrait were cut at a fixed 46).
+            string note = list.Count == 0 ? $"No {h.stars}★ heroes can be used. Locked heroes and your team never can." : "Marked heroes are ones Auto-fill skips; you can still pick them. Locked heroes and your team can't be used.";
+            float noteH = Mathf.Max(46, TextH(note, 12, RW));
+            float top = 8 + T + 8 + noteH + 4;
             float content = top + list.Count * (rh + 6) + 20;
             _rpScroll = Scroller.Begin(area, _rpScroll, content);
             float y = 8;
             if (Ui.ScreenHeader(new Rect(Pad, y, RW, T), $"Pick a {h.stars}-star hero")) OpenPanel(RosterPanel.RankUp);
             y += T + 8;
-            Ui.Text(new Rect(Pad, y, RW, 46), list.Count == 0 ? $"No {h.stars}★ heroes can be used. Locked heroes and your team never can." : "Marked heroes are ones Auto-fill skips; you can still pick them. Locked heroes and your team can't be used.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(Pad, y, RW, noteH), note, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y = top;
             int first = Mathf.Max(0, Mathf.FloorToInt((_rpScroll.y - top) / (rh + 6)) - 1);
             int last = Mathf.Min(list.Count - 1, Mathf.CeilToInt((_rpScroll.y + area.height - top) / (rh + 6)) + 1);
@@ -265,14 +271,14 @@ namespace Sigilbound.Client
             float T = RosterLayout.Tap;
             var c = new Rect(Pad, y, RW, 92 + T);
             Ui.Card(c);
-            Ui.Text(new Rect(c.x + 14, c.y + 8, c.width - 28, 22), $"Safe fodder: {ready} of {h.stars} ready", 14, Palette.Text, FontStyle.Bold);
+            Ui.Text(new Rect(c.x + 14, c.y + 8, c.width - 28, 22), Loc.F("rankup.prepare.ready", "Safe fodder: {ready} of {need} ready", ("ready", ready), ("need", h.stars)), 14, Palette.Text, FontStyle.Bold);
             int makes = h.stars - ready - plan.Short;
             string what = plan.Steps.Count == 0
                 ? (plan.GoldShort ? "Not enough gold to make more yet." : $"No spare heroes to make {h.stars}-star fodder from yet. Summon more, then come back.")
                 : $"Prepare makes {makes} from spare heroes: {plan.Steps.Count} rank-ups, {plan.FodderUsed} heroes used, {Ui.Fmt(plan.Gold)} gold." +
                   (plan.Short > 0 ? $" Still {plan.Short} short ({(plan.GoldShort ? "gold" : "spare heroes")})." : "");
             Ui.Text(new Rect(c.x + 14, c.y + 32, c.width - 28, 56), what, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);   // full text colour: dim grey on the card read poorly (reviewer)
-            if (Ui.Button(new Rect(c.x + 14, c.yMax - T - 8, c.width - 28, T), "Prepare fodder", Ui.Kind.Secondary, 14, plan.Steps.Count > 0)) AskPrepare(h, plan);
+            if (Ui.Button(new Rect(c.x + 14, c.yMax - T - 8, c.width - 28, T), Loc.T("rankup.prepare.button", "Prepare fodder"), Ui.Kind.Secondary, 14, plan.Steps.Count > 0)) AskPrepare(h, plan);
             return y + c.height + 10;
         }
 
@@ -287,9 +293,9 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(b.x, b.y, b.width, 22), $"For {Hero(target.id).ShortName}: {plan.Steps.Count} rank-ups · {plan.FodderUsed} heroes used up · {Ui.Fmt(plan.Gold)} gold", 13, Palette.Gold, FontStyle.Bold);
                 for (int i = 0; i < shown; i++) Ui.Text(new Rect(b.x, b.y + 26 + i * 20, b.width, 20), lines[i], 11, Palette.Dim);
                 if (lines.Count > shown) Ui.Text(new Rect(b.x, b.y + 26 + shown * 20, b.width, 20), $"+{lines.Count - shown} more", 11, Palette.Dim);
-                Ui.Text(new Rect(b.x, b.yMax - T - 24, b.width, 20), "Never locked, team, saved-team, geared, Epic+ or last copies.", 11, Palette.Dim);
+                Ui.Text(new Rect(b.x, b.yMax - T - 24, b.width, 20), Loc.T("rankup.prepare.rules", "Never locked, team, saved-team, geared, Epic+ or last copies."), 11, Palette.Dim);
                 if (Ui.Button(new Rect(b.x, b.yMax - T, b.width / 2 - 5, T), "Cancel", Ui.Kind.Secondary)) CloseModal();
-                if (Ui.Button(new Rect(b.x + b.width / 2 + 5, b.yMax - T, b.width / 2 - 5, T), "Prepare", Ui.Kind.Primary))
+                if (Ui.Button(new Rect(b.x + b.width / 2 + 5, b.yMax - T, b.width / 2 - 5, T), Loc.T("rankup.prepare.confirm", "Prepare"), Ui.Kind.Primary))
                 {
                     int done = G.ApplyRankAll(plan);
                     Save(); CloseModal(); _prepKey = null; _rankPlan = null;
