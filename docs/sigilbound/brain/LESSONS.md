@@ -2276,3 +2276,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - A clean main merge still failed the suite: main's new ratchet counted the branch's strings, and both sides' quick runners stayed
+- Status: solved
+- Systems: tests, process
+- Symptom: merging main 21ab21e4 into #143 (Hunts) and #149 (Lantern Market), both green before, left only "keep both" conflicts, yet the suite failed: "370 player-facing literals still written straight into Ui/Toast calls (ratchet 360)" (364 on #149), and balance-paths.txt "doubled: Core/LiveOps.cs". Program.cs also had two `-- liveops` and two `-- retention` quick runners; the first one returns, so the branch's copy (which added HuntTests and MarketTests) never ran, and no check noticed.
+- Cause: a rule main added after the branch forked (L10nTests MaxRawUiLiterals, a ratchet that only goes down) applies to the branch's screens the moment main is merged in; neither side failed alone. Program.cs merges with merge=union (.gitattributes, L179), so both sides' runner lines stay; BrainTests caught a suite called twice, not a quick-runner name defined twice. balance-paths.txt got the same line added at two places, which git keeps (CiWorkflowTests caught that one).
+- Fix: the branches' 20 literals moved into the table (Loc.T / Loc.F / Loc.P) and the ratchet lowered to the new count; one LiveOps.cs line; one runner per name (the first, extended with the branch's suites). BrainTests now fails on a quick-runner name defined twice in Program.cs.
+- Prevention: after merging main into a branch, run the FULL suite (not a quick subset; L210 is the same trap for lesson ids), and read each FAIL as possibly main's new rule meeting the branch's code. When resolving a union-merged runner block, extend the surviving runner with the other side's suites instead of keeping both. Lower a ratchet to the new count when strings move into the table; never raise it.
+- Related: L179, L210, L013
+- Evidence: #143 merge b9777bd + 0b2ddc1, #149 merges 5da388b + 564e0f4 (runs 47591599515, 47591840636); the same merge as resolved in #156 (5edcfe93); unity/Tests~/BrainTests.cs "every quick runner name"
