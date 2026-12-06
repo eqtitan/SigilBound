@@ -26,6 +26,9 @@
 # with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
 # docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
 # and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
+# odo (2026-12-05): club in hand and the Heavy weapon clips (lead, his card); area is Sword_Attack frames 2-3, the belly and
+# chest twisting in the swing (looked at offline: a stretched band across the strap and belly, no gap). The real-frame
+# reviewer judges those frames; lower the line if the build measures less.
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
 aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -128,9 +131,6 @@ nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
 nyssa area=1775 loose=0 still=0 sunk=50 float=43 holes=955
 nyx area=89 loose=38 still=243 sunk=16 float=0 holes=10169
 obrecht area=5042 loose=0 still=0 sunk=90 float=40 holes=3420
-# odo (2026-12-05): club in hand and the Heavy weapon clips (lead, his card); area is Sword_Attack frames 2-3, the belly and
-# chest twisting in the swing (looked at offline: a stretched band across the strap and belly, no gap). The real-frame
-# reviewer judges those frames; lower the line if the build measures less.
 odo area=3030 loose=0 still=0 sunk=94 float=0 holes=0
 ondessa area=159 loose=0 still=0 sunk=15 float=0 holes=3877
 oriel area=425 loose=0 still=0 sunk=16 float=144 holes=6359

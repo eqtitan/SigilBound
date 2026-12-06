@@ -81,6 +81,7 @@ def args():
     ap.add_argument("--lash-pitch", type=float, default=0.055, help=":lash chain: length of one link in metres")
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
+    ap.add_argument("--skirt-enclose", type=float, default=0.0, help="m: rings at or below this height grow until the ellipse holds every body point at their height (from regen-a, Kaelith; Juno 2026-12-05: her calf and boot showed through the skirt back while she stood)")
     ap.add_argument("--skirt", default="", help="procedural robe skirt textured with this swatch image (add_skirt)")
     ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
@@ -750,17 +751,36 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, arc=None, K_=
         pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < 0.45]
         if not pts: return 0.18, 0.12, 0.12
         return max(abs(p.x) for p in pts), max(0.0, -min(p.y for p in pts)), max(0.0, max(p.y for p in pts))
-    rings = []; rx_prev = ryf_prev = ryb_prev = 0.0
+    rings = []; floor_ = []; rx_prev = ryf_prev = ryb_prev = 0.0
     for i in range(R + 1):
         t = i / R; z = z0 + (z1 - z0) * t
         rx, ryf, ryb = section(z); m = 0.025 + a.skirt_clear * t   # clearance grows toward the hem (legs swing under it)
-        if a.skirt_back: ryb = min(ryb, a.skirt_back)
+        enc = a.skirt_enclose and z <= a.skirt_enclose
+        if a.skirt_back and not enc: ryb = min(ryb, a.skirt_back)
+        if enc:   # --skirt-enclose (regen-a): the ellipse grows until it holds every body point at this height (legs inside)
+            pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < 0.45]
+            kk = max([math.hypot(p.x / max(rx, 1e-3), p.y / max(ryf if p.y < 0 else ryb, 1e-3)) for p in pts] or [1.0])
+            if kk > 1: rx, ryf, ryb = rx * kk, ryf * kk, ryb * kk
         if a.skirt_side: rx = min(rx, a.skirt_side)   # cap on the half width (Pike: a sash knot on one hip was measured as body and the tails stood 8 cm off his hips)
         if a.skirt_tuck and i <= 2: m = (-a.skirt_tuck, 0.004, 0.016)[i]   # tucked top: hidden under the bodice, no shelf
+        rx0, ryf0, ryb0 = rx, ryf, ryb
         rx, ryf, ryb = max(rx + m, rx_prev), max(ryf + m, ryf_prev), max(ryb + m, ryb_prev)
         if i == R: rx, ryf, ryb = max(rx, rings[0][1] * a.skirt_flare), max(ryf, rings[0][2] * a.skirt_flare), max(ryb, rings[0][3] * a.skirt_flare)   # a robe's hem kicks out; a coat's tails hang straight (--skirt-flare 1)
         rx_prev, ryf_prev, ryb_prev = rx, ryf, ryb
-        rings.append((z, rx, ryf, ryb))
+        rings.append((z, rx, ryf, ryb)); floor_.append((rx0 + m, ryf0 + m, ryb0 + m))
+    if a.skirt_enclose:
+        # ease the hip (no step where enclosing starts), then smooth the profile below the tuck, never inside the body clearance
+        for i in range(R - 1, 0, -1):
+            if rings[i][0] > a.skirt_enclose and rings[i + 1][0] <= a.skirt_enclose:
+                for ii in range(i, 0, -1):
+                    z_, *r0 = rings[ii]; ra, rb = rings[ii - 1][1:], rings[ii + 1][1:]
+                    rings[ii] = (z_, *[max(r0[c], (ra[c] + rb[c]) / 2) for c in range(3)])
+                break
+        for _ in range(4):
+            new = list(rings)
+            for i in range(3, R):
+                new[i] = (rings[i][0], *[max(floor_[i][c], (rings[i - 1][1 + c] + rings[i][1 + c] + rings[i + 1][1 + c]) / 3) for c in range(3)])
+            rings = new
     def pt(i, th_, inset=0.0):
         z, rx, ryf, ryb = rings[i]; c = math.cos(th_); s_ = math.sin(th_)
         ry = ryf if c > 0 else ryb
