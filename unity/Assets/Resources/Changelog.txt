@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Brega and Dunstan
+fix: Brega's ship-wheel shield is strapped to the outside of his forearm, facing out, instead of hanging from his hand.
+fix: Brega stands with both feet on the ground instead of sinking into it, also when kneeling, lunging and falling.
+fix: Dunstan's shield is smaller and strapped flat to the middle of his forearm, its wide edge toward his body, so it no longer covers his hand.
+
 ## 2026-12-05 | Marrow, Fennick, Astrid and Caspian remade
 fix: Marrow, Fennick, Astrid and Caspian are rebuilt from their portraits: no more torn chests, sliced arms or shards flying off when they move.
 fix: Fennick's rocket pack and Astrid's wings sit on their backs as solid pieces, and Astrid's wings sway as she moves.

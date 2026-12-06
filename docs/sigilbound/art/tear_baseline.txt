@@ -46,6 +46,9 @@
 # the rest of the area is his back skin in the overhead swing, no shards in any frame looked at. Proof build run 47364382958: 2227
 # in game, shards gone, one skin strip from the left flank to the raised arm in Sword_Attack 1-2: the armpit weights smoothed
 # across the arm seam (weight_smooth.json), offline 2282 -> 1153 (prepared 1138). Re-measured in the next proof build.
+# Dunstan takes run 47492662575's area (551 at Sword_Attack-2; offline 373 on the same frame, before and after his shield was
+# re-fitted): the rows blended between his spring cape and the body stretch as the cape swings (frames looked at: front and
+# back Sword_Attack-2 and -3 read whole, the shield flat on the outer forearm).
 abel area=844 loose=0 still=56 sunk=22 float=62 holes=2405
 # aelira clemence imogen ottavia rhosyn ysolde: first real-build measure 2026-12-05 (clip tour run 47489998346 on hair-batch-c 47b521e2,
 # and run 47479415230), named by the 2026-12-04 What's New entry. Offline numbers are identical on main and the hair batches (Ysolde's GLB is
@@ -98,7 +101,7 @@ dace area=626 loose=72 still=116 sunk=12 float=0 holes=6630
 dorian area=309 loose=0 still=44 sunk=12 float=248 holes=8967
 drift area=364 loose=0 still=56 sunk=17 float=0 holes=2123
 dulcie area=1794 loose=0 still=0 sunk=17 float=0 holes=3166
-dunstan area=381 loose=0 still=51 sunk=13 float=16 holes=5606
+dunstan area=551 loose=0 still=51 sunk=13 float=16 holes=5606
 edric area=719 loose=0 still=51 sunk=11 float=0 holes=6436
 elowen area=89 loose=0 still=232 sunk=19 float=0 holes=11477
 ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
