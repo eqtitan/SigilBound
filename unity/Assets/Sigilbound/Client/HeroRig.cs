@@ -105,6 +105,7 @@ namespace Sigilbound.Client
                         {
                             var tint = Color.Lerp(Color.white, Palette.Hex(BattleFx.HollowTintHex), (float)BattleFx.HollowTint);
                             if (v.HasProperty("_Tint")) v.SetColor("_Tint", tint);
+                            if (v.HasProperty("_BackFlip")) v.SetFloat("_BackFlip", 1f);   // Hollow: flipped back faces, a third of the night edge glow
                             else if (v.HasProperty("_BaseColor")) v.SetColor("_BaseColor", v.GetColor("_BaseColor") * tint);
                         }
                         _variants[key] = v;

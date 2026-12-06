@@ -214,7 +214,7 @@ Shader "Sigilbound/Character"
                 // Fresnel rim in the element colour, favouring up-facing surfaces (shading.mjs).
                 float rim = smoothstep(0.5, 0.95, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
                 col += _RimColor.rgb * _Rim * rim;
-                col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
+                col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv)) * (1.0 - 0.7 * _BackFlip);   // Hollow: a third of the night edge glow (it lit grazing capes whole)
 
                 col += emission;
                 col = MixFog(col, i.fogFactor);
