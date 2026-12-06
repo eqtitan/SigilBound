@@ -599,6 +599,8 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
               # the frog hood's capelet over the shoulders rides the chest (on the upper arms it stretched into a flat panel in
               # Punch_Cross); the shoulder tops under it go with it
               ("spine_03", lambda p: 1.30 < p.z < 1.48 and abs(p.x) > 0.24)],
+    "glow_hue": (400, 400)}
+# (main's 12-03 remodel entry above; the regenerated Odo below replaces it while this branch keeps the regenerated model)
 
 # Odo REGENERATED 2026-12-05 (hero pipeline P0, route b): frog hood with a short mantle as on his portrait (no long cape).
 # The body is generated WITHOUT the club (the first body had it in his hand, fused to the thigh); the club is its own
