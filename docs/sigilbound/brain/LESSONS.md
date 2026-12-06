@@ -2276,3 +2276,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - The campaign probe said chapter 1 was 97-100% for a mid team; the real starting team wins 1-3 to 1-6 at 0-3%
+- Status: open
+- Systems: balance, campaign, economy, tests
+- Symptom: `-- campaign 60` had every Act I stage at 87-100% for its mid lineup and no stage under 50%, while a new save's own team (Game.StartWith: starter, Pell, Odo; one Worn weapon each) won 1-3, 1-4, 1-5 and 1-6 on auto at 0%, 3%, 0% and 0% at the levels the stages give, and still 0-6% at 1-6 with a Rare added. Random first-week teams won Act I bosses 22-76% where the curated team won 73-100%.
+- Cause: CombatProbes.Campaign builds its team at the stars and level the stage expects, with four gear pieces of the stage's rarity at +N, and its mid lineup is the three starters plus an Epic. It answers "is this stage fair for the expected team", never "does a player have that team": new players have three heroes, two Commons capped at 10, weapons only, and summons never join the team by themselves. Same family as L115 (income), here for power.
+- Fix: open. `-- ftue [seeds]` (Tests~/FtueProbe.cs) plays a real new save day by day; `-- ftue bosses [runs]` adds random-collection and real-start columns. Findings and proposed fixes (A first team, B chapter 1 ease, E boss pacing): docs/sigilbound/design/FTUE_AND_PACING.md; the owner decides.
+- Prevention: any curve, boss, early-reward or tutorial change quotes `-- ftue` (day-1 median, first-loss minute, walls) and `-- ftue bosses` next to `campaign 60`; never cite the curated probe alone as proof that the early game is fair.
+- Related: L115, L020, L006, L090
+- Evidence: docs/sigilbound/design/FTUE_AND_PACING.md sections 1.1, 2, 2.2; unity/Tests~/FtueProbe.cs
+
+## L227 - `dotnet run --no-build` after a failed build ran the old binary: the full test suite printed where a new probe's output was expected
+- Status: solved
+- Systems: tests, tooling
+- Symptom: a new `-- ftue` mode printed 150 KB of PASS lines (the default suite) instead of the probe's table; it looked like the argument was ignored.
+- Cause: the preceding `dotnet build` had failed on a compile error that was filtered out of the output by a grep, and `dotnet run --no-build` happily ran the previous CoreTests.dll, which had no `ftue` branch and fell through to the full suite.
+- Fix: read the build's " Error(s)" line before every `--no-build` run (or drop `--no-build`).
+- Prevention: chain `dotnet build ... | grep "rror(s)"` and stop on anything but "0 Error(s)"; when a new mode prints the default suite, suspect a stale binary first.
+- Related: L001, L041
+- Evidence: this session's FtueProbe work (class name clash `Run`, then `Extras.Achievements` -> `Game.Achievements`)
+
+## L228 - A What's New entry that names no hero failed the clip-tour check when it became the newest date
+- Status: open
+- Systems: tests, docs, qa
+- Symptom: adding a player-facing entry dated 2026-12-05 ("A smoother first hour": team fill and defeat advice, no hero named) turned TearCheckTests "cliptour: the newest What's New entries name at least one hero today" red; dated 2026-12-04 it passed.
+- Cause: ClipTour.Newest takes every entry within one day of the top date, and the test demands that window names a hero; the 2026-12-04 entries name none, so a top entry without a hero leaves the window hero-less. Any stage with no model change fails it.
+- Fix: the entry carries 2026-12-04 for now (still on top); the lead re-dates it at merge (L078) and must expect this check. A real fix is to let the clip tour fall back to the last entries that do name heroes (or skip) instead of failing the build.
+- Prevention: before adding a hero-less What's New entry, run the suite; when the cliptour check fails on a hero-less stage, fix the check rather than inventing a hero mention.
+- Related: L128, L078, L013
+- Evidence: unity/Tests~/TearCheckTests.cs:120; unity/Assets/Sigilbound/Core/Rig/TearCheck.cs ClipTour.Newest; branch claude/game-design-ftue-94eb7c

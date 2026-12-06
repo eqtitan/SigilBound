@@ -512,6 +512,7 @@ namespace Sigilbound.Client
             _scroll = new Vector2(0, 520); yield return new WaitForSecondsRealtime(0.3f); yield return Shot("phone-titan-moves"); _scroll = Vector2.zero;
             Go(ScreenId.Trials); Go(ScreenId.Dungeon); yield return Shot("phone-dungeon");
             G.S.cleared = keepTrials;
+            yield return FtueScreens(n => Shot("phone-" + n));
             Go(ScreenId.Campaign); _chapterOpen = 0; yield return Shot("phone-campaign-stages"); _chapterOpen = -1;
             yield return OrchardScreens(n => Shot("phone-" + n));
             yield return PlaytestScreens(n => Shot("phone-" + n));
@@ -605,6 +606,7 @@ namespace Sigilbound.Client
             yield return Snap("campaign-ch10");
             _chapterOpen = -1; _act = 0; _scroll = Vector2.zero; _scrollToOpen = false;
             yield return OrchardScreens(n => Snap(n));
+            yield return FtueScreens(n => Snap(n));
             yield return PlaytestScreens(n => Snap(n));
             yield return CodexShot(n => Snap(n));
             G.S.settings.auto = true; G.S.settings.speed = 1;
@@ -636,6 +638,39 @@ namespace Sigilbound.Client
         // The Ember Orchard's screens at this tour's screen shape (in-house report on build 628: they were shot at desktop scale
         // only, L139): the Orchard part way through (87/100: the opening scroll must reach Grove 9), the "MYTHICAL!" awakening
         // pop-up and the Mythical hero's page. Throwaway progress; the hero and the old state are put back.
+        // The first-hour screens (FTUE_AND_PACING.md changes A and C; L139: new screens join the phone tour and the matrix): on a
+        // fresh save of their own, tutorial step 4 ringing Train on the starter's page, the summon card with "joined your
+        // team", and a campaign defeat card with its advice line and button (1-6 lost by the level-1 start, Auto at 3x).
+        // The tour's own save comes back afterwards; nothing is saved (App.NoSave), and the tutorial's step is reset.
+        IEnumerator FtueScreens(Func<string, IEnumerator> snap)
+        {
+            var keepG = G;
+            // Seeded (Core FtueTourSeed): every shape summons the same hero, one not already in the team, so the "joined" line shows
+            // on every shot (a random roll gave a duplicate on one shape in proof 47554703617, and correctly nothing joined).
+            G = new Game(new SaveData(), Game.FtueTourSeed); G.EnsureDaily(); G.StartWith(GameData.Starters[0]);
+            foreach (var tip in Tips.All) Tips.MarkShown(G, tip.Id);   // no first-time tip may cover a shot or end the defeat wait
+            CloseModal();
+            _heroUid = G.Team[0].uid; Tutorial.Step = 4; Go(ScreenId.Hero); _scroll = Vector2.zero;
+            yield return new WaitForSecondsRealtime(2f);
+            yield return snap("ftue-tutorial-train");
+            Tutorial.Step = 0;
+            Go(ScreenId.Summon); yield return new WaitForSecondsRealtime(0.5f);
+            G.S.shardCommon = Math.Max(1, G.S.shardCommon);
+            DoSummon(GameData.Shard.Common, 1); yield return new WaitForSecondsRealtime(1.5f);
+            ShotLog($"SBFTUE summon joined={string.Join(",", G.LastJoined.Select(j => j.id))} team={G.S.team.Count}");
+            yield return snap("ftue-summon-joined");
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+            G.S.settings.auto = true; G.S.settings.speed = 3;
+            int stage = GameData.StagesPerChapter - 1;
+            Battle.Begin(BattleSpec.ForStage(stage));
+            for (float t = 0; t < 120f && !ModalOpen; t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            ShotLog($"SBFTUE defeat modal={ModalOpen} advice=\"{StrengthAdvice.For(G, stage).Text}\"");
+            yield return new WaitForSecondsRealtime(1f);
+            yield return snap("ftue-defeat-advice");
+            Battle.End(ScreenId.Home); CloseModal();
+            G = keepG; Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+        }
+
         // The feedback dialog (with the real screenshot of Home behind it) and the play-data consent question, which today
         // only shows when an upload service is built in. New screens join every tour in the same PR (L139).
         IEnumerator PlaytestScreens(Func<string, IEnumerator> snap)

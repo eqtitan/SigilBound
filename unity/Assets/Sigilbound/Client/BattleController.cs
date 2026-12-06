@@ -1088,10 +1088,20 @@ namespace Sigilbound.Client
                 if (ClimbResult(false, null, 0, null)) return; // a loss ends the climb: its summary
                 if (_auto != null) { _auto.Record(false, null, false, null); ShowAutoSummary("ended by a defeat", _spec.Stage); return; }
                 int stage = _spec.Stage;
-                ShowResults(Words.Defeat, new ResultsSpec { Where = $"Stage {Game.StageLabel(stage)}" }
-                    .Add(Words.BackTo("Map"), UiRole.Secondary, () => End(ScreenId.Campaign))
-                    .Add(Words.EditTeam, UiRole.Secondary, () => { End(ScreenId.Campaign); App.EditTeam(stage); })
-                    .Add(Words.Retry, UiRole.Primary, () => { App.CloseModal(); Begin(stage); }));
+                // "Get stronger" (FTUE change C): the loss names the one biggest fix and its button opens it.
+                var adv = StrengthAdvice.For(G, stage);
+                var spec = new ResultsSpec { Where = $"Stage {Game.StageLabel(stage)}", LoseText = adv.Text, LoseColor = Palette.Text }
+                    .Add(Words.BackTo("Map"), UiRole.Secondary, () => End(ScreenId.Campaign));
+                switch (adv.Kind)
+                {
+                    case AdviceKind.Train: case AdviceKind.RankUp: case AdviceKind.Fodder:
+                        spec.Add(Words.AdviceButton(adv.Kind), UiRole.Secondary, () => { End(ScreenId.Campaign); App.OpenHero(adv.HeroUid); }); break;
+                    case AdviceKind.Gear:
+                        spec.Add(Words.AdviceButton(adv.Kind), UiRole.Secondary, () => { G.AutoEquipTeam(); App.Save(); End(ScreenId.Campaign); App.EditTeam(stage); App.Toast("Best gear equipped on your team"); }); break;
+                    default:
+                        spec.Add(Words.EditTeam, UiRole.Secondary, () => { End(ScreenId.Campaign); App.EditTeam(stage); }); break;
+                }
+                ShowResults(Words.Defeat, spec.Add(Words.Retry, UiRole.Primary, () => { App.CloseModal(); Begin(stage); }));
             }
         }
 
@@ -1502,6 +1512,7 @@ namespace Sigilbound.Client
             public List<(int uid, int level)> Ups; public List<GearSave> Gear = new List<GearSave>();
             public string Headline;               // big text on the rewards strip (the Titan's damage)
             public string Note;                   // a line above the buttons ("2 runs left today")
+            public Color? LoseColor;             // the defeat advice reads in full text colour (it is the message), the generic line dim
             public string LoseText = "No rewards this time. Level and gear up your heroes, bring elements that beat these foes, or summon new heroes.";
             // The buttons by role (design rule 3); drawn through Ui.ButtonRow, so the Primary is always last (right).
             public readonly List<(string label, UiRole role, System.Action go)> Buttons = new List<(string, UiRole, System.Action)>();
@@ -1575,8 +1586,8 @@ namespace Sigilbound.Client
                     Ui.Text(new Rect(ix + 30, iy, iw - 32, ih), it.text, 12, Palette.Text, FontStyle.Bold);
                 }
             }
-            else if (spec.LoseText != null && spec.Headline == null) Ui.Text(strip, spec.LoseText, 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter, true);
-            else if (spec.LoseText != null) Ui.Text(itemsArea, spec.LoseText, 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter, true);
+            else if (spec.LoseText != null && spec.Headline == null) Ui.Text(strip, spec.LoseText, 12, spec.LoseColor ?? Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter, true);
+            else if (spec.LoseText != null) Ui.Text(itemsArea, spec.LoseText, 12, spec.LoseColor ?? Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter, true);
             y = strip.yMax + 10;
 
             // The footer: the Replay / Climb switches and the buttons, side by side or stacked (Core/UiLayout).
