@@ -215,6 +215,7 @@ namespace Sigilbound.Client
         // A short dark pill behind a line of text that sits on art or the 3D scene (art review H5).
         public static void TextOnArt(Rect r, string text, int size, Color color, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleCenter)
         {
+            text = Loc.Show(text);   // the pseudo-language for text-expansion checks; English unchanged (Core/Loc.cs)
             if (Event.current.type == EventType.Repaint)
             {
                 var (px, shown) = FitLine(r, text, size, fs, align, false);
@@ -398,7 +399,7 @@ namespace Sigilbound.Client
             return t;
         }
 
-        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); } // after the skin is switched on or off
+        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); _fitLine.Clear(); _serifOk.Clear(); } // after the skin is switched on or off
         public static GUIStyle Style(string key, System.Func<GUIStyle> make)
         {
             if (!_styles.TryGetValue(key, out var s) || s == null) { s = make(); _styles[key] = s; }
@@ -750,6 +751,7 @@ namespace Sigilbound.Client
             var hitR = HitRect(r);
             bool covered = Cover.HasValue && !OnTop && Cover.Value.Contains(Event.current.mousePosition);
             bool tail = TailIcon(ref text, out var tailIcon);
+            text = Loc.Show(text);
             float iconS = tail ? Mathf.Min(16, r.height * 0.36f) : 0;
             var lr = tail ? new Rect(r.x, r.y, r.width - iconS - 4, r.height) : r; // the label's room, beside the icon
             bool serif = SerifCanDraw(text);
@@ -883,6 +885,7 @@ namespace Sigilbound.Client
         // One line: shrink, then cut with an ellipsis (Core/TextFit, UI_LAYOUT.md rule 4); wrapped: shrink to fit the height.
         public static void Text(Rect r, string text, int size = 15, Color? color = null, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleLeft, bool wrap = false, bool serif = false)
         {
+            text = Loc.Show(text);
             bool sf = serif && SerifCanDraw(text);
             var c = color.HasValue ? Readable(color.Value) : (Color?)null;
             if (wrap) { GUI.Label(r, text, RawLabel(TextPx(r, text, size, fs, align, true, sf), c, fs, align, true, sf)); return; }
@@ -969,6 +972,7 @@ namespace Sigilbound.Client
         // sans face if the serif still doesn't fit.
         public static void FitText(Rect r, string text, int size, Color c, bool serif = true)
         {
+            text = Loc.Show(text);
             bool sf = serif && SerifCanDraw(text);
             _gc.text = text;
             int top = Sized(size), px = top;
