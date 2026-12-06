@@ -1379,13 +1379,15 @@ def main():
                 ax = (head("hand_l") - head("lowerarm_l")).normalized()
                 out = Vector((0, 0, 1)); out = (out - ax * out.dot(ax)).normalized()
                 out = Matrix.Rotation(math.radians(a.shield_roll), 3, ax) @ out
-                fa = head("lowerarm_l") + (head("hand_l") - head("lowerarm_l")) * 0.55
+                # --grip ITEM=F: where along the forearm (elbow 0 -> wrist 1) the shield's centre sits (default 0.55); --lift ITEM=m
+                # pushes it further out (+) or in (-) (Stormbearer 2026-12-05: a domed shield seated by its rim floated by the elbow)
+                fa = head("lowerarm_l") + (head("hand_l") - head("lowerarm_l")) * a.grip.get(key, 0.55)
                 # the forearm's own surface along "out": the body vertices nearest the forearm segment, furthest out
                 seg = [p for p in BP if (p - fa).cross(ax).length < 0.09 and abs((p - fa).dot(ax)) < 0.08]
                 surf = max([(p - fa).dot(out) for p in seg] or [0.045])
                 up = -ax   # the shield's top toward the elbow: a heater's point hangs down when the arm hangs (point-up looked wrong)
                 Rm = Matrix((((-out).cross(up)), -out, up)).transposed().to_4x4()   # columns: X <- (-F) x U, Y <- -F, Z <- U
-                M = Matrix.Translation(fa + out * (surf + (hi.y - lo.y) * k / 2 - 0.01)) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                M = Matrix.Translation(fa + out * (surf + (hi.y - lo.y) * k / 2 - 0.01 + a.lift.get(key, 0.0))) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
                 print(f"[acc] {key}: shield on the outer forearm, out {tuple(round(x, 2) for x in out)}, forearm surface {surf:.3f} m")
             elif sock == "shield_arm":   # legacy: face along the forearm (Holt's cauldron, Brega); shields use "shield"
                 L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2

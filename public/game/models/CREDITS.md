@@ -100,6 +100,14 @@ reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same te
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
 
+## Gale Stormbearer (regenerated from his portrait card, 2026-12-05)
+
+Stormbearer was rebuilt from new front images made with Google Gemini (project-written prompts from his portrait card: the
+body, the shield and the spear as separate images) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same
+terms as above; his face was given a detail pass from one Gemini edit of a close-up render of his own model. His cape is
+built in code (`unity/Tools~/models/make_cape_sheet.mjs`) from a swatch made in code. Build:
+`unity/Tools~/blenderforge/build_stormbearer.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/stormbearer/`.
+
 ## Juno Ashveil (regenerated from her portrait card, 2026-12-05)
 
 Juno was rebuilt from a new front image made with Google Gemini (a project-written prompt from her portrait card) and

@@ -8,9 +8,6 @@ nettle
 # seraphine (regen-a rebuild, 2026-12-05): her hood is one thin shell; when her head turns the camera sees its inside past the rim
 # at her jaw (rated NOTICEABLE in every review round); weighting the rim to the head only moved it and stretched her neck
 seraphine
-# stormbearer (2026-12-05): specks where the inner side of his single-layer cape shows through (six-Legendary trim check, in both
-# trimmed and untrimmed real builds); the cape is thin cloth by design
-stormbearer
 # ulfgar (2026-12-05): his generated cape is single-layer cloth on spring chains (hero-remodel-b, #213); specks where its inner
 # side showed through in the six-Legendary trim check
 ulfgar

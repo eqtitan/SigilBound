@@ -215,8 +215,9 @@ namespace Sigilbound.Core
         // wystan, crusk (AAA rollout, Epic, 2026-12-01): Wystan sank to his feet through the floor in Death01; Crusk lay out of sight under it.
         // odo (regenerated as a solid, 2026-12-05): his first real build (run 47550212306) sank him to the belly through the floor in
         // Death01 from frame 2 on (tear measure sunk 91-94); Defeat_Slump lay on the floor.
+        // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (L171: added with the model).
         // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L171: added with the model).
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "juno" };
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "juno", "stormbearer" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =

@@ -5,7 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-05 | A solid Odo, a new Juno
+## 2026-12-05 | A solid Odo, a new Juno and Stormbearer
+fix: Stormbearer now looks like his card: bright silver armour, his own windswept hair and his gold storm shield.
 fix: Odo is rebuilt as one solid figure and looks like his card: a scowl, warm skin, and his big club in his hand, swung in his attacks.
 fix: Juno now looks like her card: no veil, a dark bob, a crimson robe with a gold collar and a long skirt that moves.
 

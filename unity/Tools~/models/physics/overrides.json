@@ -292,12 +292,10 @@
   "note": "free cape from the shoulders, as on aldric (same armour base)"
  },
  "stormbearer": {
-  "chains": [
-   "cape"
-  ],
-  "batch": "legendary-1",
-  "verdict": "SHIP (fix/legendary-models-1 editor clip check front+back and cape tour; real build pending)",
-  "note": "free cape from the shoulders, as on aldric (same armour base)"
+  "chains": [],
+  "tool": "i3d_rig.py + accessory_attach.py (back:chain cape sb_20..25)",
+  "verdict": "pending (claude/hero-solids-1c4b62: regenerated from his portrait card; reviews and a real build next)",
+  "note": "the cape is its own built sheet on 6 x 4 cape-kind chains sb_20..25 (accessory_attach --chains 6 --bones 4, the names gear-C and action-sets key on); never run physics_rig.py on this GLB, rebuild it with blenderforge/build_stormbearer.sh"
  },
  "ulfgar": {
   "chains": [
