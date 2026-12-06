@@ -70,6 +70,10 @@ for (const clip of clips) {
       let w = [M[0] * d[0] + M[4] * d[1] + M[8] * d[2], M[1] * d[0] + M[5] * d[1] + M[9] * d[2], M[2] * d[0] + M[6] * d[1] + M[10] * d[2]];
       const n = Math.hypot(...w); w = w.map((x) => x / n);
       let c = 0; for (const s of S) if (near(g[0] + w[0] * s, g[1] + w[1] * s, g[2] + w[2] * s)) c++;
+      // floor (motion review r3): in lying clips, staff points under the floor count as clashes too (Defeat_Slump buried
+      // the crescent 0.7 m deep once the standing clips were fixed); the body's own lowest point stands in for the clamp
+      if (lying(clip)) { let lo = Infinity; for (let v = 0; v < h.nv; v += 7) if (wHand[v] < 0.5) lo = Math.min(lo, pos[v * 3 + 1]); const fl = Math.min(0, lo);
+        const tipS = (1 - grip) * L; for (const s2 of [...S, tipS]) if (g[1] + w[1] * s2 < fl - 0.02) c++; }
       const sc = score[i]; sc.clash += c; sc.per[clip] = (sc.per[clip] || 0) + c;
       if (!lying(clip)) { const wt = UPW[clip] ?? 0.5; sc.up += wt * (1 - w[1]) / 2; sc.upW += wt; }
     });

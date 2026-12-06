@@ -48,7 +48,7 @@ fi
 #    size): the blue band of the whole atlas moves to the gown's violet; skin, lips, black hair and the staff have no hue there
 "$SYS_PY" ../blenderforge/hue_shift.py "$H" "$H" --from 195,268 --to 282 | tail -1
 #    and the gown swatch's hem band, which kept its red-magenta under the tint (art review r2: a colour break at the hem)
-"$SYS_PY" ../blenderforge/hue_shift.py "$H" "$H" --from 286,335 --to 282 | tail -1
+"$SYS_PY" ../blenderforge/hue_shift.py "$H" "$H" --from 276,340 --to 271 | tail -1
 # 2c the grey-white hair tips at her sides and the pale patch between the wings at the back go black (pale near-grey texels
 #    only: the violet corset and the skin beside them are left as they are). The cleavage streak is left: repainted it read
 #    as a pale pink blob, worse than the streak
