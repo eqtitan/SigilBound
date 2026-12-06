@@ -308,7 +308,7 @@ namespace Sigilbound.Client
         {
             // The Lantern Market (stage R3, RETENTION 6.6: an entry on Home) beside the help chip.
             float half = (r.width - 8) / 2;
-            if (Ui.Button(new Rect(r.x, r.y, half, r.height), "Lantern Market", Ui.Kind.Chip, Ui.FitSize("Lantern Market", half - 12, 13, 11))) OpenMarket();
+            if (Ui.Button(new Rect(r.x, r.y, half, r.height), Loc.T("market.title", "Lantern Market"), Ui.Kind.Chip, Ui.FitSize(Loc.T("market.title", "Lantern Market"), half - 12, 13, 11))) OpenMarket();
             if (Ui.Button(new Rect(r.x + half + 8, r.y, half, r.height), "How to play", Ui.Kind.Chip, 13)) ShowHelp();
         }
 
@@ -354,6 +354,7 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 60, 20), $"{Game.ChapterElement(c)} · Lv {Game.StageLevel(first)}–{Game.StageLevel(first + 5)} · {done}/{StagesPerChapter}", 12, Palette.Dim);
                 Ui.Text(new Rect(r.xMax - 64, r.y + 8, 54, 40), locked ? "Locked" : isOpen ? "–" : "+", 13, Palette.Dim);
                 if (!locked && Ui.Button(new Rect(r.x, r.y, r.width, 60), "", Ui.Kind.Ghost)) _chapterOpen = isOpen ? 99 : c;
+                if (isOpen && _scrollToOpen) { _scrollToOpen = false; _scroll.y = Mathf.Max(0, r.y - 60); }   // the tour opens a chapter below the fold
                 if (isOpen)
                 {
                     float sw = (r.width - 28 - 5 * 6) / 6f;
@@ -539,7 +540,7 @@ namespace Sigilbound.Client
             // above the Level panel, with a gap.
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
             y += stage;
-            Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            if (!ShotNoHints) Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 
@@ -705,6 +706,7 @@ namespace Sigilbound.Client
             var res = G.Summon(s, n);
             if (res.Count == 0) { Toast("Not enough shards."); return; }
             Save();
+            TelemetryHooks.Summon(s.ToString(), res.Select(h => Hero(h.id).Rarity));
             var best = res.Max(h => Hero(h.id).Rarity);
             // audio.js / ui.js: a low cast, then a fanfare by the best rarity.
             Sound.I?.Play("cast", 0.5f, 0.6f, 0);
@@ -734,7 +736,7 @@ namespace Sigilbound.Client
         float TitanMovesHeight(float w)
         {
             float h = 42;
-            for (int i = 0; i < Titan.Skills.Length; i++) h += 30 + TextH(i < TitanMoveLore.Length ? TitanMoveLore[i] : "", 11, w - 28) + TextH(SkillText.Describe(Titan.Skills[i], 1), 11, w - 28);
+            for (int i = 0; i < Titan.Skills.Length; i++) h += 30 + TextH(i < TitanMoveLore.Length ? TitanMoveLore[i] : "", 11, w - 28) + TextH(SkillText.DescribeFoe(Titan.Skills[i], 1), 11, w - 28);
             return h;
         }
         void DrawTitan(Rect area)
@@ -768,7 +770,7 @@ namespace Sigilbound.Client
             for (int i = 0; i < Titan.Skills.Length; i++)
             {
                 var sk = Titan.Skills[i];
-                string lore = i < TitanMoveLore.Length ? TitanMoveLore[i] : "", what = SkillText.Describe(sk, 1);
+                string lore = i < TitanMoveLore.Length ? TitanMoveLore[i] : "", what = SkillText.DescribeFoe(sk, 1);
                 float tw = r.width - 28, lh = TextH(lore, 11, tw), wh = TextH(what, 11, tw);
                 Ui.Text(new Rect(r.x + 14, sy, tw, 20), sk.Name + (sk.Cooldown > 0 ? $"  ·  cooldown {sk.Cooldown}" : "  ·  basic"), 13, Palette.Gold, FontStyle.Bold);
                 Ui.Text(new Rect(r.x + 14, sy + 20, tw, lh), lore, 11, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
@@ -776,7 +778,7 @@ namespace Sigilbound.Client
                 sy += 30 + lh + wh;
             }
             // The ridges note on its own plate (it floated over the 3D scene).
-            string ridges = "Its crystal ridges crack off as you deal damage: the first at 66% of its health bar, more at 33%.";
+            string ridges = "Its heart-fire drinks whichever shard-wind blows that day, so its element changes daily. Its crystal ridges crack off as you deal damage: the first at 66% of its health bar, more at 33%.";
             var note = Row(ref y, TextH(ridges, 12, r.width - 28) + 16);
             Ui.Round(note, new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), Palette.TrimLo, 10);
             Ui.Text(new Rect(note.x + 14, note.y + 8, note.width - 28, note.height - 16), ridges, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);

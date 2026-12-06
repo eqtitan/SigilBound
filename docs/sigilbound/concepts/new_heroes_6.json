@@ -419,7 +419,7 @@
     ]
    },
    {
-    "name": "Undertow",
+    "name": "Tidal Drag",
     "target": "AllEnemies",
     "mult": 0.8,
     "scale": "Def",
@@ -489,7 +489,7 @@
   "act": 1,
   "skills": [
    {
-    "name": "Sunhammer",
+    "name": "Hoofstrike",
     "target": "Enemy",
     "mult": 0.1,
     "scale": "Hp",

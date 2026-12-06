@@ -71,14 +71,14 @@ namespace Sigilbound.Client
             var pr = Ui.ToRect(pb);
             Ui.Text(pr, Market.Price(o), 13, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
             var br = Ui.ToRect(bb);
-            if (bought) { Ui.Round(br, Ui.DisabledPlate, Palette.Line, 8); Icons.Draw(new Rect(br.center.x - 40, br.center.y - 7, 14, 14), Icon.Check, Palette.Good); Ui.Text(new Rect(br.center.x - 22, br.y, 70, br.height), "Bought", 13, Ui.DisabledText, FontStyle.Bold); return; }
+            if (bought) { Ui.Round(br, Ui.DisabledPlate, Palette.Line, 8); Icons.Draw(new Rect(br.center.x - 40, br.center.y - 7, 14, 14), Icon.Check, Palette.Good); Ui.Text(new Rect(br.center.x - 22, br.y, 70, br.height), Loc.T("market.bought", "Bought"), 13, Ui.DisabledText, FontStyle.Bold); return; }
             bool can = G.CanBuy(slot);
             string label = can ? "Buy" : o.Gold > 0 ? "Not enough gold" : "Not enough essence";
             if (!Ui.Button(br, label, Ui.Kind.Primary, Ui.FitSize(label, br.width - 12, 14, 11), can)) return;
             if (o.Gold > Market.ConfirmOver)
                 InfoModal("Buy this?", 200, b =>
                 {
-                    Ui.Text(new Rect(b.x, b.y, b.width, 70), $"{o.Item} for {Market.Price(o)}? You have {NumText.Full(G.S.gold)} gold.", 14, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                    Ui.Text(new Rect(b.x, b.y, b.width, 70), Loc.F("market.confirm", "{item} for {price}? You have {gold} gold.", ("item", o.Item), ("price", Market.Price(o)), ("gold", NumText.Full(G.S.gold))), 14, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
                     if (ModalFooter(b, $"Buy for {Market.Price(o)}")) { CloseModal(); DoBuy(slot); }
                 });
             else DoBuy(slot);
@@ -95,12 +95,12 @@ namespace Sigilbound.Client
         void DoBuy(int slot)
         {
             var res = G.BuyOffer(slot);
-            if (res == null) { Toast("That offer isn't available any more."); return; }
+            if (res == null) { Toast(Loc.T("market.gone", "That offer isn't available any more.")); return; }
             Save(); Sound.I?.Play("coin");
             Debug.Log($"SBMARKET buy {res.Offer.Id} slot={slot}");
-            if (res.Hero != null) Toast($"{Hero(res.Hero.id).Name} joins you");
-            else if (res.Gear != null) Toast($"New {GearRarityNames[res.Gear.rarity]} gear");
-            else Toast($"Bought {res.Offer.Item}");
+            if (res.Hero != null) Toast(Loc.F("market.hero", "{hero} joins you", ("hero", Hero(res.Hero.id).Name)));
+            else if (res.Gear != null) Toast(Loc.F("market.gear", "New {rarity} gear", ("rarity", GearRarityNames[res.Gear.rarity])));
+            else Toast(Loc.F("market.item", "Bought {item}", ("item", res.Offer.Item)));
         }
     }
 }
