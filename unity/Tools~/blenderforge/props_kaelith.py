@@ -21,7 +21,7 @@ img = np.zeros((N, N, 3), np.float32)
 x = np.linspace(0, 1, N)[None, :]
 band = np.clip(1 - np.abs(x - 0.5) * 2, 0, 1)
 img[:N // 4] = np.array([0.07, 0.06, 0.09]) + 0.12 * band[..., None]                       # black metal
-img[N // 4:N // 2] = np.array([0.55, 0.56, 0.62]) + 0.35 * (band ** 2)[..., None]           # silver
+img[N // 4:N // 2] = np.array([0.24, 0.24, 0.29]) + 0.16 * (band ** 2)[..., None]           # dark gunmetal (r1: a lit silver read white, the brightest thing on her)
 img[N // 2:3 * N // 4] = np.array([0.42, 0.12, 0.62]) + 0.4 * (band ** 2)[..., None]         # violet
 img[3 * N // 4:] = np.array([0.14, 0.08, 0.20]) + 0.1 * band[..., None]                      # dark violet
 tex = os.path.join(tempfile.gettempdir(), "kaelith_props_tex.png")
@@ -71,14 +71,14 @@ if kind == "staff":
     for zc in BANDS:
         lathe([(zc - 0.008, R), (zc - 0.006, R + 0.003), (zc + 0.006, R + 0.003), (zc + 0.008, R)], "silver")
     lathe([(-0.47, 0.012), (-0.4625, 0.015), (-0.455, R)], "silver")
-    lathe([(0.28, R), (0.30, 0.02), (0.33, 0.024), (0.35, 0.016), (0.37, 0.012)], "silver")          # collar under the head
+    lathe([(0.28, R), (0.30, 0.02), (0.33, 0.024), (0.35, 0.016), (0.37, 0.012)], "black")          # collar under the head
     # the crescent: an open arc round the orb, thick at the bottom, tapering to two points at the top
-    Rc, cz = 0.075, 0.44
-    tube_arc(Rc, lambda t: 0.004 + 0.014 * math.sin(math.pi * t) ** 0.7, math.radians(-90 + 150), math.radians(-90 - 150), "silver", cz=cz)
+    Rc, cz = 0.095, 0.46   # r1: the portrait's crescent is large and open (at 0.075 it read as a small orb in a thin hook)
+    tube_arc(Rc, lambda t: 0.004 + 0.014 * math.sin(math.pi * t) ** 0.7, math.radians(-90 + 150), math.radians(-90 - 150), "black", cz=cz)   # black crescent, as her portrait
     lathe([(-0.045, 0.002), (-0.03, 0.03), (0.0, 0.042), (0.03, 0.03), (0.045, 0.002)], "violet", seg=18, c=(0, 0, cz))   # the orb
-    lathe([(0.36, 0.012), (0.375, 0.014)], "silver")
+    lathe([(0.36, 0.012), (0.375, 0.014)], "black")
     # a short stem from the collar into the crescent's bottom
-    lathe([(0.36, 0.009), (cz - Rc + 0.005, 0.009)], "silver")
+    lathe([(0.36, 0.009), (cz - Rc + 0.005, 0.009)], "black")
 elif kind == "ring":
     tube_arc(0.45, lambda t: 0.028, 0.0, 2 * math.pi - 0.001, "dark", segA=96, segr=12)
     tube_arc(0.485, lambda t: 0.012, 0.0, 2 * math.pi - 0.001, "violet", segA=96, segr=10)   # the eclipse's violet rim, just outside the dark ring and overlapping it

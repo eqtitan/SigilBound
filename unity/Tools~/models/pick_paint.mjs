@@ -6,7 +6,7 @@
 // colour at the texel's own relative lightness, so a stray flap of mesh in the hair reads as a lock of hair.
 //   node pick_paint.mjs HERO ALBEDO_IN ALBEDO_OUT --colour R,G,B VIEW=az,el,cx,cy,cz,half@x,y,r[@x,y,r ...] [VIEW=...]
 //     x, y, r in pixels of a 1024 px render of that view. [--lo 0.7] [--hi 1.15] relative-lightness band kept.
-//     [--only pale|dark|skin]  of the picked triangles' texels, change only the ones brighter than / darker than the
+//     [--only pale|dark|skin|grey]  (grey: pale and near-grey, saturation under 0.2)  of the picked triangles' texels, change only the ones brighter than / darker than the
 //     target colour, or the skin-toned ones (red well above blue, not dark), so paint already right is left alone
 // Writes ALBEDO_OUT (JPEG q95); run compress-textures.py afterwards.
 import fs from "node:fs";
@@ -49,6 +49,7 @@ for (const t of tris) {
     if (only === "pale" && v <= cmax * 1.25) continue;
     if (only === "dark" && v >= cmax * 0.7) continue;
     if (only === "skin" && !(R > Bl * 1.35 && v > 110)) continue;
+    if (only === "grey" && !(v > cmax * 1.25 && v - Math.min(R, G, Bl) < 0.2 * v)) continue;   // pale AND near-grey (Kaelith: grey hair tips beside a violet corset)
     const rel = Math.min(hi, Math.max(lo, v / (own ? ownMed : cmax)));
     for (let k = 0; k < 3; k++) alb.d[o + k] = Math.max(0, Math.min(255, Math.round(col[k] * rel)));
     n++;

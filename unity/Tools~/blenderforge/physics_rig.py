@@ -77,6 +77,8 @@ class Builder:
 
     def add_chain(self, k, anchor, pts):
         nodes = self.nodes; sk = self.sk; names = self.body.names
+        # with --keep-chains, two chains must never share a number (a kept skirt chain and a new one would share bone names)
+        if any(n.startswith("sb_%d_" % k) for n in names): raise SystemExit("chain sb_%d_ already exists in the file" % k)
         ai = names.index(anchor); Ga = self.body.G[ai]; ia = np.linalg.inv(Ga); qa = glbio.qinv(mat_rot(Ga[:3, :3])); prev = None; out = []
         for s_, p_ in enumerate(pts):
             n_ = {"name": f"sb_{k}_{s_}", "translation": list(map(float, (ia @ np.r_[p_, 1])[:3] if s_ == 0 else p_ - pts[s_ - 1]))}

@@ -12,6 +12,7 @@ set -euo pipefail
 wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
 P="$(wp "$(cd "$1" && pwd)")"; W="$(wp "$(cd "$2" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"; M="$HERE/../models"
 PY="${SB_BPY:-$HERE/bpyenv/Scripts/python.exe}"; [ -x "$PY" ] || PY="$HERE/bpyenv/bin/python"
+SYS_PY="${SYS_PY:-py}"; command -v "$SYS_PY" >/dev/null || SYS_PY=python3   # PIL + numpy
 cd "$M"
 H=heroes_hd/SB_Hero_kaelith_HD_albedo.jpg
 # 1 (on a copy: WORK_DIR/final stays as build_kaelith.sh left it, so this script can run again)
@@ -26,9 +27,30 @@ node face-rig.mjs kaelith 2>&1 | tail -1
 if [ -f "$P/closeup/face_paint.png" ]; then
   mkdir -p "$W/face"
   node project_paint.mjs render kaelith "$W/face" face=0,0,0,1.69,0.02,0.13 | tail -1
-  node project_paint.mjs bake kaelith "$W/face" "face=$P/closeup/face_paint.png@3@Head,neck_01@40" --radius 16 --size 2048 | tail -1
+  # her portrait's eyes glow: the irises of the committed paint brightened and saturated on a work copy (art review r1:
+  # "violet but not glowing"), without a new paid generation
+  "$SYS_PY" - "$P/closeup/face_paint.png" "$W/face/face_paint_eyes.png" <<'PYEOF'
+import sys, numpy as np
+from PIL import Image
+a = np.asarray(Image.open(sys.argv[1]).convert("RGB")).astype(np.float32)
+H, W_ = a.shape[:2]; yy, xx = np.mgrid[0:H, 0:W_]
+mx = a.max(2); mn = a.min(2); sat = (mx - mn) / np.maximum(mx, 1)
+violet = (a[..., 2] > a[..., 1] * 1.25) & (a[..., 0] > a[..., 1] * 1.05) & (sat > 0.2)
+for cx, cy in ((370, 410), (640, 410)):
+    m = (((xx - cx) ** 2 + (yy - cy) ** 2) < 34 ** 2) & violet
+    a[m] = np.clip((a[m] - a[m].mean(1, keepdims=True)) * 1.35 + a[m].mean(1, keepdims=True) * 1.3 + np.array([10, 0, 25]), 0, 255)
+Image.fromarray(a.astype(np.uint8)).save(sys.argv[2]); print("[eyes] irises brightened")
+PYEOF
+  node project_paint.mjs bake kaelith "$W/face" "face=$W/face/face_paint_eyes.png@3@Head,neck_01@40" --radius 16 --size 2048 | tail -1
   cp "$W/face/SB_Hero_kaelith_HD_albedo.jpg" "$H"
 fi
+# 2b (art review r1) her corset, sleeves and pendant were navy and sapphire against the violet gown (two garments at every
+#    size): the blue band of the whole atlas moves to the gown's violet; skin, lips, black hair and the staff have no hue there
+"$SYS_PY" ../blenderforge/hue_shift.py "$H" "$H" --from 195,268 --to 282 | tail -1
+# 2c the grey-white hair tips at her sides and the pale patch between the wings at the back go black (pale near-grey texels
+#    only: the violet corset and the skin beside them are left as they are). The cleavage streak is left: repainted it read
+#    as a pale pink blob, worse than the streak
+node pick_paint.mjs kaelith "$H" "$H" --colour 30,24,38 --only grey --lo 0.8 --hi 1.6   "v=90,0,0,1.1,0,0.3@735,100,90@735,300,90@735,420,40" "v=60,5,0,1.4,0,0.32@810,700,65@810,840,65"   "v=-60,5,0,1.4,0,0.32@235,700,90@235,860,80" "v=0,5,0,1,0,1.05@450,395,16@580,395,16"   "v=180,0,0,1.1,0,0.3@515,400,40" "v=180,5,0,1.4,0,0.32@525,905,45"
 # 3
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs kaelith --force 2>&1 | tail -1

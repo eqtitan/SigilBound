@@ -635,20 +635,22 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
         pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < 0.45]
         if not pts: return 0.18, 0.12, 0.12
         return max(abs(p.x) for p in pts), max(0.0, -min(p.y for p in pts)), max(0.0, max(p.y for p in pts))
-    rings = []; rx_prev = ryf_prev = ryb_prev = 0.0
+    rings = []; floor_ = []; rx_prev = ryf_prev = ryb_prev = 0.0
     for i in range(R + 1):
         t = i / R; z = z0 + (z1 - z0) * t
         rx, ryf, ryb = section(z); m = 0.025 + 0.05 * t   # clearance grows toward the hem (legs swing under it)
-        if a.skirt_back: ryb = min(ryb, a.skirt_back)
-        if a.skirt_enclose and z <= a.skirt_enclose:
-            pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < 0.45 and (a.skirt_back == 0 or p.y <= a.skirt_back)]
+        enc = a.skirt_enclose and z <= a.skirt_enclose
+        if a.skirt_back and not enc: ryb = min(ryb, a.skirt_back)   # under the waist the hair is gone: the cap would cut through the hips (Kaelith r1)
+        if enc:
+            pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < 0.45]
             k = max([math.hypot(p.x / max(rx, 1e-3), p.y / max(ryf if p.y < 0 else ryb, 1e-3)) for p in pts] or [1.0])
             if k > 1: rx, ryf, ryb = rx * k, ryf * k, ryb * k
         if a.skirt_tuck and i <= 2: m = (-a.skirt_tuck, 0.004, 0.016)[i]   # tucked top: hidden under the bodice, no shelf
+        rx0, ryf0, ryb0 = rx, ryf, ryb
         rx, ryf, ryb = max(rx + m, rx_prev), max(ryf + m, ryf_prev), max(ryb + m, ryb_prev)
         if i == R: rx, ryf, ryb = max(rx, rings[0][1] * a.skirt_flare), max(ryf, rings[0][2] * a.skirt_flare), max(ryb, rings[0][3] * a.skirt_flare)   # a robe's hem kicks out; a coat's tails hang straight (--skirt-flare 1)
         rx_prev, ryf_prev, ryb_prev = rx, ryf, ryb
-        rings.append((z, rx, ryf, ryb))
+        rings.append((z, rx, ryf, ryb)); floor_.append((rx0 + m, ryf0 + m, ryb0 + m))
     if a.skirt_enclose:
         # ease the hip: a narrow ring just above the first enclosed one met it in a step (a boxy shelf at the hips);
         # each narrow ring above takes at least the mean of its neighbours (never less than its own body clearance)
@@ -658,6 +660,14 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
                     z_, *r0 = rings[ii]; ra, rb = rings[ii - 1][1:], rings[ii + 1][1:]
                     rings[ii] = (z_, *[max(r0[c], (ra[c] + rb[c]) / 2) for c in range(3)])
                 break
+        # then smooth the whole profile below the top tuck (Kaelith r1: a hard shoulder at the hip and a second kink above
+        # the hem flare): each ring moves to the mean of its neighbours, never inside its own body clearance
+        for _ in range(4):
+            new = list(rings)
+            for i in range(3, R):
+                z_ = rings[i][0]
+                new[i] = (z_, *[max(floor_[i][c], (rings[i - 1][1 + c] + rings[i][1 + c] + rings[i + 1][1 + c]) / 3) for c in range(3)])
+            rings = new
     def pt(i, th_, inset=0.0):
         z, rx, ryf, ryb = rings[i]; c = math.cos(th_); s_ = math.sin(th_)
         ry = ryf if c > 0 else ryb

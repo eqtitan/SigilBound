@@ -2,7 +2,7 @@
 pointing forward, lay on the ground in front of the next hero in the gallery). The prop (prop_rigid's piece on the
 bone) is rotated about the hand joint so its haft runs along the forearm toward the elbow (upright when the arm
 hangs), and slid so the hand holds it SHIFT of its length from the butt. Positions and normals rewritten in place.
-    python prop_turn.py SRC.glb DST.glb BONE [GRIP=0.3]"""
+    python prop_turn.py SRC.glb DST.glb BONE [GRIP=0.3] [--all]   (--all: every piece rigid on BONE, not only the largest)"""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as glbio
@@ -15,10 +15,17 @@ def rot_to(a, b):
     vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
     return np.eye(3) + vx + vx @ vx * (1 / (1 + c))
 
-def fix(src, dst, bone, grip=0.3):
+def fix(src, dst, bone, grip=0.3, every=False):
     h = glbio.Hero(src); j, b = glbio.load(src); binb = bytearray(b)
     P0, G = h.skin(); pos = lambda n: G[h.names.index(n)][:3, 3]
-    sel = max((s for bn, s in props(h, P0, h.F) if bn == bone), key=lambda s: s.sum())
+    pieces = [s for bn, s in props(h, P0, h.F) if bn == bone]
+    # --all: every piece rigid on the bone turns together (Kaelith's modelled staff: shaft, bands and crescent are
+    # separate pieces; turning only the largest left the rest floating in the air)
+    sel = np.any(pieces, axis=0) if every else max(pieces, key=lambda s: s.sum())
+    if every:
+        # props() skips pieces under 15 cm (her orb): add every vertex rigid on the bone beyond the palm (> 12 cm out)
+        wb = (h.W * (h.J == h.jnames.index(bone))).sum(1)
+        sel = sel | ((wb > 0.9) & (np.linalg.norm(P0 - pos(bone), axis=1) > 0.12))
     hand = pos(bone); elbow = pos("lowerarm_" + bone[-1])
     Q = h.V[sel]; c = Q.mean(0); _, _, vt = np.linalg.svd(Q - c); ax = vt[0]
     t = (Q - c) @ ax; head_end = np.sign(np.abs(t.max()) - np.abs(t.min())) or 1.0
@@ -36,4 +43,4 @@ def fix(src, dst, bone, grip=0.3):
     return int(sel.sum()), round(float(L), 2)
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; print(fix(a[0], a[1], a[2], *(float(x) for x in a[3:4])))
+    al = "--all" in sys.argv; a = [x for x in sys.argv[1:] if x != "--all"]; print(fix(a[0], a[1], a[2], *(float(x) for x in a[3:4]), every=al))
