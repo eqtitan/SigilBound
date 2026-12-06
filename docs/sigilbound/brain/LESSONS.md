@@ -2306,3 +2306,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: AnimStandardTests compares body speed with each locomotion clip's measured ground speed (feet slide under 0.6 m/s); the beat tour logs "travel ... slide=". When the camera moves closer, re-audit motion that the old view hid.
 - Related: L118, L143, L157
 - Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Travel.cs; scratchpad before sheets (nyssa_in.jpg, nyssa_back.jpg)
+
+## L229 - Four base bodies shipped as plain GLBs (3.0 MB) because they were committed files; gzipped they are 1.0 MB
+- Status: solved
+- Systems: build-pipeline, tests, licensing
+- Symptom: the APK space hunt (apk-space, 2026-12-05) found adventurer, hooded_adventurer, monarch and yeti in StreamingAssets/Models as plain .glb, 3.0 MB, next to 165 gzipped .glbz files.
+- Cause: prepare-models gzipped everything it generated but left these four plain on purpose, because they were tracked in git and gzipping would have deleted tracked files. Unity stores StreamingAssets uncompressed in the APK, so the plain bytes shipped as they were.
+- Fix: prepare-models gzips the four like the rest (1.0 MB); the tracked plain copies are removed from git and ignored; the loader already tried NAME.glbz first. ArtTests, the art self-test and ProjectSetup read the .glbz when the plain file is absent; CREDITS rows renamed.
+- Prevention: anything under StreamingAssets ships byte for byte, so every model there ships packed and gzipped. A generated file that is also tracked in git is a smell: untrack it rather than keep it in a worse shipping form.
+- Related: L007
+- Evidence: perf/gzip-base-models; prepare-models output 2.99 MB -> 1.02 MB for the four
