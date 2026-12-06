@@ -70,6 +70,10 @@ PYEOF
 # round 3: the same for the band, sides and back (black holes in the band read as eye sockets from behind). Only the
 # outer ring (--minr: the crown stands 9-11 cm from the head's axis, the hair inside it under 8), from y 1.70 up.
 "$PY" ../blenderforge/hair_tone.py -- "$G" "$H" "$H" -0.2,0.2,1.70,1.95,-0.2,0.2 --minr 0.086   --dull 1.01 --vlo 0.0 --vhi 0.5 --colour 150,200,236 --lo 0.78 --hi 0.9 2>&1 | grep hair_tone
+# 4c (lead, from real build 47563638883): the scalp inside the crown read silver-blue under the battle light (her
+#    portrait has near-black hair there): the hair dome seen inside the crown from above takes the hair's black at its
+#    own shading; the pale crown is left alone (--vmax: only the dark texels)
+node pick_paint.mjs azura "$H" "$H" --colour 24,22,30 --vmax 120 --own-median --lo 0.7 --hi 1.3 "v=0,80,0,1.82,0,0.16@520,560,215" "v=180,30,0,1.8,0,0.18@512,560,130"
 # 5
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs azura --force 2>&1 | tail -1
