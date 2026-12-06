@@ -1,6 +1,6 @@
 # Sigilbound privacy policy
 
-_Last updated: 28 November 2026. Applies to the Sigilbound app for Android and Windows ("Sigilbound (Unity)")._
+_Last updated: 5 December 2026. Applies to the Sigilbound app for Android and Windows ("Sigilbound (Unity)")._
 
 Sigilbound is a single-player fantasy hero game. This page explains what the game stores and sends.
 
@@ -11,7 +11,8 @@ Sigilbound is a single-player fantasy hero game. This page explains what the gam
 - **Your game save**: heroes, progress, currencies, gear and settings. It is stored only on your device (the app's local storage). We never receive it.
 - **Device settings**: graphics quality, frame rate, screen shake, camera view, tutorial progress and which "What's new" notes you have seen.
 - **Phone check reports**: if you use *Settings → Run phone check*, the game measures its own smoothness, memory use, battery level and heat for one minute and shows the result. The report (with your device model, operating system and graphics chip) is saved on your device (`phone-check.txt`) and copied to your clipboard; it is only sent if **you** paste it to us, or attach it to a feedback report.
-- **Feedback reports**: if you use *Settings → Send feedback*, the report is saved on your device (`feedback.txt`) and copied to your clipboard. It is only sent if **you** paste it into a message to us. It contains your note, the game build, your device model, operating system, graphics settings and recent error messages from the game.
+- **Feedback reports**: if you use *Settings → Send feedback*, the report (and, if you choose, a screenshot of the game) is saved on your device and copied to your clipboard. On Android, *Share* opens your phone's share sheet and sends it only where you pick; on Android 10 and later the screenshot is also saved to Pictures/Sigilbound. It contains your note, the game build, your device model, operating system, graphics settings and recent error messages from the game. Nothing is sent unless you send it.
+- **Play log (test builds only)**: test builds downloaded from our GitHub page have an optional *Settings → Play log*, off unless you turn it on. It records battles, summons and errors on your device only (no names or messages), so you can attach it to a feedback report. Turning it off deletes it. The Google Play version doesn't include it.
 
 ## Test builds only: what is sent if you use Friends
 

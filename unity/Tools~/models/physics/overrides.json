@@ -7,6 +7,21 @@
   "tool": "spring_rig.py",
   "verdict": "SHIP WITH NOTE (pilot)"
  },
+ "brega": {
+  "chains": [],
+  "verdict": "no chains (classified 2026-12-03)",
+  "note": "remodel 2026-12-03 (separate parts): plate armour, wheel shield on lowerarm_l and hammer on hand_r are rigid; classifier finds no hanging cloth."
+ },
+ "barley": {
+  "chains": [],
+  "verdict": "no chains (classified 2026-12-03)",
+  "note": "remodel 2026-12-03 (separate parts): the fleece mantle is a thick short shoulder piece (classified cape/wing; short shoulder capes tore on chains, batch 2) and the tunic hugs the legs: no chains."
+ },
+ "odo": {
+  "chains": [],
+  "verdict": "no chains (classified 2026-12-03)",
+  "note": "remodel 2026-12-03 (separate parts): the frog hood's ragged capelet is a short shoulder cape (tore on chains, batch 2) and the breeches hug the legs: no chains."
+ },
  "ashmira": {
   "chains": [],
   "tool": "accessory_attach.py",
@@ -346,7 +361,7 @@
   ],
   "batch": "gear-2",
   "verdict": "pending (gear physics batch 2)",
-  "note": "rig tail_01..06 as Tail chain sb_30; his tail curls up off the floor, so SpringRigs vorgrim:tail uses LieHeight (floor rule only while he lies, L180). Batch 1 tried FloorBand alone (flipped in idle) and the plain ground (stood up in Death01)"
+  "note": "rig tail_01..06 as Tail chain sb_30; his tail curls up off the floor, so SpringRigs vorgrim:tail uses LieHeight (floor rule only while he lies, L227). Batch 1 tried FloorBand alone (flipped in idle) and the plain ground (stood up in Death01)"
  },
  "perpetua": {
   "chains": [],
