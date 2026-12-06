@@ -264,6 +264,18 @@ BATCH["neve"] = {**_STD, "arm_reach": 0.12,
               ("spine_03", lambda p: p.y > 0.1 and 1.0 < p.z < 1.55)],                         # the hair down her back
     "blend": [("pelvis", 0.6, lambda p: p.z < 1.02 and (abs(p.x) > 0.15 or abs(p.y) > 0.1))],
     "glow_hue": (400, 400)}
+BATCH["aurex"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05): A-pose body from his portrait (white-silver plate trimmed in
+    # gold, sun emblems on the breastplate, pauldrons and buckle, dark trousers between the plates, short golden hair off the face);
+    # the golden longsword is its own part on hand_r (accessory_attach). Joints measured on the prep mesh (height slices, arm centre
+    # lines, depth included: L180); his arms hang almost straight down, well clear of the body
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": _hum(((0.0, 0.95), (0.0, 1.05), (-0.01, 1.17), (0.0, 1.29), (0.02, 1.52), (-0.02, 1.60), (-0.02, 1.85)), (0.22, 1.42),
+                   ((0.32, 0.05, 1.12), (0.34, 0.03, 0.90), (0.33, 0.02, 0.78)), ((-0.32, 0.05, 1.12), (-0.34, 0.03, 0.90), (-0.33, 0.02, 0.78)),
+                   (0.10, 0.88), ((0.18, 0.04, 0.50), (-0.18, 0.04, 0.50)), ((0.24, 0.05, 0.12), (-0.24, 0.05, 0.12)),
+                   ((0.27, -0.12, 0.02), (-0.27, -0.12, 0.02))),
+    "blend": [("Head", 0.95, lambda p: p.z > 1.60),                                   # head and hair rigid on the head
+              ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
+    "glow_hue": (400, 400)}
 BATCH["silas"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05): A-pose body from his portrait (dark fitted jacket cut at
     # the belt, scarf collar with a medallion, long hair tied back off the face); the moon-face shield is its own part on the outer
     # left forearm, the iron key its own part in the right hand (accessory_attach)

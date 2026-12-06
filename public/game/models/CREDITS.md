@@ -134,6 +134,14 @@ His body (A-pose, jacket cut at the belt), moon-face shield and iron key images 
 pass: renders of his own model repainted with Gemini and projected onto his UVs (`project_paint.mjs`). Prompts, images, cut-outs
 and raw meshes are in `unity/Tools~/artgen/sources/silas/`. The model is the project's own art.
 
+## Aurex Lightsworn (regenerated from his portrait, 2026-12-05)
+
+His body (A-pose, white-and-gold plate) and golden longsword images were generated with Google's Gemini image model
+(`gemini-2.5-flash-image`, his own portrait card as the reference) and turned into meshes with fal.ai **`fal-ai/trellis`**
+(TRELLIS, Microsoft, **MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_aurex.sh`). Face close-up
+pass: a render of his own model repainted with Gemini and projected onto his UVs (`project_paint.mjs`). Prompts, images, cut-outs
+and raw meshes are in `unity/Tools~/artgen/sources/aurex/`. The model is the project's own art.
+
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
 **Gloam Barrowgate is dedicated to the memory of Sam Kieth.**

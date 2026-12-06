@@ -2,6 +2,7 @@ aelira
 aldric
 aurelia
 auren
+aurex
 barley
 benedict
 calder
