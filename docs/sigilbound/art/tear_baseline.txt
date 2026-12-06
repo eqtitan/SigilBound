@@ -33,6 +33,9 @@
 # abel faelan: real-build measure 2026-12-05 (fine-fade proof run 47490408646 on #130 4e3bdcdd; offline identical on main): the game
 # reads Abel's Sword_Attack-2 lunge (844) and Death01-2, and Faelan's Death01-2 (498), higher than offline, as for Hollis/Bastian/Ronan;
 # frames looked at (independent review PASS): nothing torn, hairline clean. Faelan still 43 = Run-2/5 (36 offline).
+# Dunstan takes run 47492662575's area (551 at Sword_Attack-2; offline 373 on the same frame, before and after his shield was
+# re-fitted): the rows blended between his spring cape and the body stretch as the cape swings (frames looked at: front and
+# back Sword_Attack-2 and -3 read whole, the shield flat on the outer forearm).
 # aelira clemence imogen ottavia rhosyn ysolde: first real-build measure 2026-12-05 (clip tour run 47489998346 on hair-batch-c 47b521e2,
 # and run 47479415230), named by the 2026-12-04 What's New entry. Offline numbers are identical on main and the hair batches (Ysolde's GLB is
 # byte-identical): the game adds what the offline tool leaves out. Frames looked at, nothing torn or floating: Clemence Sword_Attack-2 /

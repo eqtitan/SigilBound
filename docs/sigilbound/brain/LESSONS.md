@@ -2497,3 +2497,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before tuning colliders for a cape-in-leg fault, check whether the cape is one panel across both legs in a lunge. If it is, send it to the model queue instead of sweeping padding. A spring change should touch only the pose it is meant to fix (gate it by pose, as upright gravity does).
 - Related: L246, L039, L008
 - Evidence: real builds 47573480805 and 47563134242; side-session notes gear-physics/ottavia-middle and gearC-real; docs/sigilbound/art/GEAR_PHYSICS.md section 9
+
+## L248 - Short-legged heroes sink their feet: shared clips need a foot plant, not only the trunk clamp
+- Status: open
+- Systems: rig-runtime, art-pipeline
+- Symptom: the owner saw Brega's feet not anchored to the ground on the hero page. Offline (tear_check skinning) the rest mesh stood 3.8 cm under the floor, standing clips 4-6 cm, and the kneels, lunges and the slump pushed a foot 20-37 cm through it.
+- Cause: the i3d rest mesh's soles sit below y 0, and the shared clips are made for reference leg length, so a short body's hips drop too far; the ground clamp (L046) only lifts the trunk, head and arms, never for the feet.
+- Fix: RigProfile.FootDrop/BallDrop (RigProfiles.LegacyFootPlant): the ankle and ball joints' drop to the sole measured on the rest mesh; BodyPhysics lifts the hips so the lower sole is on the floor (never down, at most 40 cm), the larger of that and the trunk lift. Brega first.
+- Prevention: measure every new hero's rest soles and per-clip lowest foot (scratchpad feet.mjs: lowest foot vertex per frame) in the standalone review; give short or long-legged heroes a foot-plant line. Offline sheets do not show the lift: judge it in the real build.
+- Related: L046, L065
+- Evidence: aaa/brega-shield 2026-12-05
