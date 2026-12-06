@@ -219,6 +219,31 @@ static class AccessibilityTests
         check(Regex.Matches(group, @"Ui\.ElementBadge|Ui\.RarityLetter").Count == 0 && Between(settings, "void PalettePreview(", "\n        }").Contains("Ui.ElementBadge(") && Between(settings, "void PalettePreview(", "\n        }").Contains("Ui.RarityLetter("),
             "a11y: palette preview chips keep the element icons and rarity letters (step 106 cues)");
 
+        // ---------- battle cues without colour (ACCESSIBILITY_AND_L10N.md A1/A2; L164, L165) ----------
+        string bars = Src("BattleController.Bars.cs");
+        string badgeArea = Between(bars, "var badge = new Rect(r.x, by, bS, bS);", "float bx = r.x + bS + 3");
+        check(badgeArea.Contains("Icons.ForElement(u.El)") && badgeArea.Contains("new Rect(badge.center.x - iS / 2, iy, iS, iS)") && bars.Contains("float iconsX = r.x + bS + 2;"),
+            "a11y: every battle bar shows its element as a glyph above the level badge (the icon row's free cell), not by the badge colour alone");
+        check(bars.Contains("isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(ir.width / 2) : 1") && pal.Contains("Accessibility.BuffFrame(Access.ColourMode)"),
+            "a11y: battle status icons tell buff from debuff by shape (round vs square), with the colour second");
+        double bfDef = new[] { "deutan", "protan" }.Min(t => De2000(Lab(Sim(Accessibility.BuffFrame(0), t)), Lab(Sim(Accessibility.GoodBadHex[0][1], t))));
+        double bfDp = new[] { "deutan", "protan" }.Min(t => De2000(Lab(Sim(Accessibility.BuffFrame(1), t)), Lab(Sim(Accessibility.GoodBadHex[1][1], t))));
+        double bfTr = De2000(Lab(Sim(Accessibility.BuffFrame(2), "tritan")), Lab(Sim(Accessibility.GoodBadHex[2][1], "tritan")));
+        check(Accessibility.BuffFrame(0) == "#f2c45c" && bfDp >= 25 && bfDp > bfDef && bfTr >= 15,
+            $"a11y: buff rims stay far from debuff rims in every palette, and the red-green palette raises it (default {bfDef:0.0}, red-green {bfDp:0.0}, blue-yellow {bfTr:0.0})");
+
+        // ---------- sounds have a visual twin; Reduce motion follows the phone (A8, A9) ----------
+        string bc = Src("BattleController.cs");
+        check(bc.Contains("_ultBanner = ultCue ? _banner : null;") && bc.Contains("ReferenceEquals(banner, _ultBanner)") && bc.Contains("Icons.ForElement(_ultEl)"),
+            "a11y: an ultimate's banner carries its element glyph and frame (the visual twin of its sting)");
+        check(access.Contains("PlayerPrefs.HasKey(KMotion) ? PlayerPrefs.GetInt(KMotion, 0) == 1 : PhoneReducesMotion()") && access.Contains("\"animator_duration_scale\""),
+            "a11y: until the player chooses, Reduce motion follows Android's Remove animations");
+
+        // ---------- the fit rule's last step on every text path (UI_LAYOUT rule 4; L166) ----------
+        string fitText = Between(ui, "public static void FitText(", "\n        }"), button = Between(ui, "public static bool Button(", "\n        }");
+        check(fitText.Contains("TextFit.Cut(text, r.width - 4, px") && fitText.Contains("Cut.Add(text)") && button.Contains("text = ButtonCut(lr, text, px,") && ui.Contains("shown = fits ? text : TextFit.Cut("),
+            "a11y: nav labels (FitText) and button labels shrink, then cut with an ellipsis and log it; they never run past their room");
+
         // ---------- hold time and tap targets ----------
         check(Accessibility.Hold(1) == 1f && Accessibility.Hold(0) < 1f && Accessibility.Hold(2) > 1f && roster.Contains("public static float HoldSeconds => Access.HoldSeconds;"),
             "a11y: hold-to-confirm takes 1 s by default, shorter or longer by choice");
