@@ -614,6 +614,20 @@ for k, d in enumerate((0, 120, 240, 360)):
 zep_ready(); key(38)
 finish()
 
+# ---- Run: a blade-runner's sprint, low and leaning, both katanas swept back and down behind her hips, edges trailing,
+# so no fist ever pumps a blade up past her face (the shared jog did, side on, with her rebuilt blades). 27 frames like
+# the shared jog (two strides, loops), the arms swinging only a little from the shoulder.
+new_action("Sig_Zephyrine_Run")
+for k, s in enumerate((1, 0, -1, 0, 1)):
+    reset()
+    if s: legs(0.42 * s, 0.38 * s, 0.07, 0.0, wide=0.07)
+    else: legs(0.04, 0.04, 0.0, 0.0, wide=0.07); move("pelvis", Vector((0, 0, 0.03)))
+    lean(16); twist(-6 * s); nod(-10, yaw=3 * s)
+    arm_to("r", V(-0.32, 0.42 - 0.12 * s, -0.85), V(-0.2, 0.75 - 0.1 * s, -0.62)); point_weapon("r", V(-0.3, 0.85, -0.45))
+    arm_to("l", V(0.32, 0.42 + 0.12 * s, -0.85), V(0.2, 0.75 + 0.1 * s, -0.62)); point_weapon("l", V(0.3, 0.85, -0.45))
+    finish_pose(weapon_l=True); key(round(k * 6.75))
+finish()
+
 
 # ==================================================================== SERAPHINE (Legendary support, the Seventh Bell)
 # Gown and wings: her feet stay under her (narrow); all the life is in her arms, chest and head. The bell is in her right hand.
@@ -978,6 +992,8 @@ new_action("Sig_Kaelith_ShadowOrb")
 kae_idle(); key(0)
 reset(); narrow(0.03, sway=-0.015); twist(-18); lean(-6); arm_to("r", V(-0.6, 0.25, -0.2), V(-0.3, -0.2, 0.95)); point_weapon("r", V(-0.1, 0.45, 0.9))
 arm_to("l", V(0.45, -0.6, -0.55), V(0.2, -0.9, -0.1)); nod(-6, yaw=-8); finish_pose(); open_hand("l", 0.3); key(6)
+reset(); narrow(0.035, sway=0.0); twist(-2); lean(1); arm_to("r", V(-0.85, -0.3, -0.3), V(-0.65, -0.65, 0.3)); point_weapon("r", V(-0.75, -0.45, 0.45))
+arm_to("l", V(0.45, -0.3, -0.75), V(0.2, -0.5, -0.6)); nod(-4, yaw=6); finish_pose(); open_hand("l", 0.25); key(9)          # the swing comes round her right side, clear of her face
 reset(); narrow(0.04, sway=0.015); twist(14); lean(8); arm_to("r", V(-0.35, -0.95, 0.05), V(-0.2, -1, 0.15)); point_weapon("r", V(-0.05, -1, 0.3))
 arm_to("l", V(0.45, 0.2, -0.85), V(0.2, 0.0, -1)); nod(0); finish_pose(); open_hand("l", 0.2); key(11)          # release
 reset(); narrow(0.03); twist(6); lean(2); arm_to("r", V(-0.5, -0.45, -0.6), V(-0.2, -0.7, 0.6)); point_weapon("r", V(-0.05, -0.15, 1))

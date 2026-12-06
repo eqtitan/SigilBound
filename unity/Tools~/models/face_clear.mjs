@@ -2,7 +2,7 @@
 // front of the hero's face as the clip tour's cameras see it? Real-build reviews failed clips for a blade, bell or staff
 // crossing the face for one frame, while offline renders and 3-D distances passed them: what counts is the picture.
 //
-//   node face_clear.mjs HERO [--anims ubc_anims.glb] [--json OUT] [CLIP ...]     (default: the hero's own Sig_ clips)
+//   node face_clear.mjs HERO [--anims ubc_anims.glb] [--json OUT] [--side] [CLIP ...]     (default: the hero's own Sig_ clips)
 //
 // The prop is the hero's own geometry: vertices bound >= 90% to hand_r / hand_l and more than 12 cm from the hand joint.
 // Each frame poses the hero's skeleton with the clip's rotations (and the pelvis translation), the legacy path of kit
@@ -18,6 +18,7 @@ import { fileURLToPath } from 'url';
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
 const animsFile = opt('--anims', 'ubc_anims.glb'), jsonOut = opt('--json', null);
+const side = args.includes('--side'); if (side) args.splice(args.indexOf('--side'), 1);
 const hero = args.shift(); const wantClips = args;
 if (!hero) { console.error('usage: node face_clear.mjs HERO [--anims FILE] [--json OUT] [CLIP ...]'); process.exit(2); }
 
@@ -88,8 +89,11 @@ const A = readGlb(path.isAbsolute(animsFile) ? animsFile : path.join(here, anims
 const aNames = aj.nodes.map((n) => n.name);
 const cap = hero.charAt(0).toUpperCase() + hero.slice(1);
 const clips = aj.animations.filter((a) => wantClips.length ? wantClips.includes(a.name) : a.name.startsWith(`Sig_${cap}_`));
-const cams = [[55, 33], [-125, 33]].map(([az, el]) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return nrm([-Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]); });
-const camName = ['front', 'back'];
+// --side adds the battle's side cameras (azimuth 90 and -90): a fist pumping at chest height in a jog carried a blade
+// through the face from the side only (Zephyrine's rebuild, battle_l/battle_r frames)
+const camDefs = side ? [[55, 33], [-125, 33], [90, 33], [-90, 33]] : [[55, 33], [-125, 33]];
+const cams = camDefs.map(([az, el]) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return nrm([-Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]); });
+const camName = ['front', 'back', 'side-l', 'side-r'];
 const rows = [];
 for (const a of clips) {
   const chans = {}; let L = 0;
@@ -119,7 +123,7 @@ for (const a of clips) {
       if (!props[h].length) continue;
       const w = world(hIdx[h], t, memo), pts = props[h].map((p) => add(w.p, qrot(w.q, p)));
       cams.forEach((v, ci) => {
-        if (v[2] <= 0) return;   // a camera behind the hero sees the back of the head, not the face
+        if (v[2] < -0.01) return;   // a camera behind the hero sees the back of the head, not the face
         let cover = 0, minD = 9;
         for (const p of pts) {
           const d = sub(p, face), depth = dot(d, v); if (depth <= 0.03) continue;
