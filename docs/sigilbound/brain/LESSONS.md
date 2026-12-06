@@ -2297,3 +2297,53 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after every i3d rig, print the dominant bone per height band (a 1.45-1.62 m band under 50% Head, or a chest band mostly clavicles, is a fault) and list the separate pieces with their bones (anything on a hand bone that is not the hand or its item is a fault). A head that "looks up" while every bone matches another hero's is weights or facing (L048), never the clip.
 - Related: L065, L071, L048
 - Evidence: BATCH ysolde/wren rules; tear_check "float" pieces before/after (309 and 150 vertices on the hands -> none)
+
+## L228 - Arms generated against the body tear at the flanks; regenerate the base body in an A-pose
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: remodel wave R1. Wenna's first base body (turtle, arms hanging against her hips) tore 7700 cm2 along both flanks in Sword_Attack and Jog offline; hand and wrist rigid rules did not help. Marrow's raised casting arm read as a flat strip from behind in Spell_Simple_Shoot.
+- Cause: TRELLIS joins arms that touch the torso into one surface, so bone heat splits that surface between arm and spine and every arm swing stretches it. The concept pose ("arms slightly away") is not enough on squat or bulky characters.
+- Fix: Wenna's body was edited from her own body image (fal nano-banana, the body as the only reference) to a standard A-pose: "both arms held out to the sides and angled DOWN 40 degrees below horizontal ... hands at the height of her belt, never above the shoulders". 7727 -> 3076 cm2, the flanks clean. "Raised out at 45 degrees" gave a Y-pose with the hands above the head; three tries for Marrow (with and without Wenna's A-pose as a second, pose-only reference) kept his arms down, so he kept his first body and the arm is judged in the real build.
+- Prevention: before TRELLIS, check the body image for daylight between each arm and the torso from armpit to hand; if there is none, edit the body to the A-pose wording above first (4c) instead of tuning weights. Read xsec at mid-height: one continuous span from arm to arm means fused arms.
+- Related: L173, L172, L131
+- Evidence: unity/Tools~/artgen/sources/wenna/wenna_body_prompt.txt (and wenna_body_v1_cut.png); tear_check wenna 7727 -> 3076; docs/sigilbound/art/remodels/r1/README.md
+
+## L229 - A part made to sit on the back needs turning, seating on the back surface and the right bone
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: remodel wave R1. Wenna's shell came out of TRELLIS lying dome-up along the depth axis (scaled by its depth and floating 15 cm behind her); Fennick's rocket pack and Astrid's wings hung 10 cm off their backs; in idle the shell rode up over her head.
+- Cause: TRELLIS picks its own axes for an object seen from behind (L048); accessory_attach's back socket centred the item at a fixed offset from spine_03 and ignored the body; the deepest back point in the item's height range was hair or a hump; a squat turtle's back is weighted to spine_01/02, so a shell on spine_03 swings apart from it.
+- Fix: accessory_attach.py rigid items take --pitch / --yaw (turn first), --lift / --fwd, and --bone; the back socket seats the item's front face 1.5 cm into the back surface, using the median over 4 cm slices of the deepest back point (hair and humps ignored). Wenna: --pitch -90 --bone spine_02 --lift 0.17 --fwd -0.06; Fennick --yaw -90 --lift 0.15; Astrid --yaw 180. The loose/float flags on all three cleared.
+- Prevention: render a raw back item from front, side, top and back before attaching it, and pick --pitch/--yaw from that; bind a back part to the spine bone that carries most of the back's weight (the refit's dominant-bone line), not always spine_03.
+- Related: L048, L169, L091
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (back seat, --pitch/--yaw/--bone); build_remodels_r1.sh; tear_check loose 1244/876/992 -> 0
+
+## L230 - A shield on the forearm socket faced along the arm: a tray under the hand, not strapped on the outer forearm
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: owner, approving remodel wave 1 (2026-12-04): "shields go on the outer forearm". Hask's heater and Mira's scallop hung flat under the hand like a tray in Idle (top view: the face pointing at the floor) yet looked right in Sword_Idle, where the forearm points forward; offline sweeps, the tear gate and the real build all passed them.
+- Cause: accessory_attach's `shield_arm` turned the shield's face to +X, the forearm's own axis in the bind T-pose, so the shield sat across the arm like a disc on a stick. No check looks at which way a rigid item faces.
+- Fix: new `shield` socket: the shield's back on the back of the forearm (the side facing up in the T-pose, out when the arm hangs), face out, its top toward the elbow (point-up looked wrong on Hask's heater), seated on the measured forearm surface; `--shield-roll` turns the side if a rig differs. Hask and Mira rebuilt with it; owner rule written into the character-td skill, the art-pipeline skill, SKELETON_LIBRARY and the remodel brief.
+- Prevention: every shield uses `shield`; review it from the side and the top in Idle_Loop (arm hanging) as well as Sword_Idle: face out, strapped to the outer forearm, point down. Brega (12-03, `shield_arm`) needs the same rebuild.
+- Related: L091, L229, L008
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (shield); build_remodels_w1.sh; docs/sigilbound/art/remodels/wave1/owner/
+
+## L231 - Real-build faults no weight rule fixed: a T-pose body from the concept, thumbs on the hands, a robe on chains
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: R1's real build (47464730497): a pale band over Marrow's hip in Sword_Attack's lunge, a thin flap off Wenna's right wrist in Hit_Kneel, and Lune's knee-length robe standing up stiffly when she lay in Death01. Four weight rules on Marrow and two on Wenna each left the fault in place (or traded it for holes).
+- Cause: Marrow's arms hung with the fists on his hips (one surface at 0.76-0.86 m), and his body was decimated from 19k to 15k so the hip was a few big triangles. Wenna's thumbs hang below the wrist (x 0.75-0.83, i3d_xsec) inside the zone bone heat splits between hand and forearm. Lune's robe was graded onto the pelvis only, so it never swings or lies down.
+- Fix: Marrow's body was generated again from his CONCEPT (not his body image) as a "strict T-POSE, arms stretched straight out sideways" (marrow_body_prompt.txt): it worked first time after three "edit the body to an A-pose" tries kept his arms down. Full TRELLIS detail (no decimation); its thumbs (separate islands) locked to the hands; the red molten wash TRELLIS guessed for his hidden back repainted to stone with i3d_repaint_pale --hot (crack lines kept). Wenna: hands with thumbs rigid from x 0.78, graded in over 0.62-0.78 (loose 51 -> 0, holes 863 -> 5). Lune: the robe's front and back below the hips picked by physics_rig boxes (split at z 0, no cut: `cut` shredded a full robe into strips), on cape chains from the pelvis with the floor band (SpringRigs lune:cape).
+- Prevention: when the body image keeps the arms down, regenerate from the concept with T-pose wording; read xsec at the hands for thumb spans in front of the wrist and put them on the hand rule; a robe or skirt that must lie down needs chains (boxes for fused panels without `cut`, or the gown wave's separate cloth).
+- Related: L228, L172, L165, L040, L043
+- Evidence: BATCH marrow/wenna; models/physics/overrides.json lune; build_remodels_r1.sh (repaint --hot); docs/sigilbound/art/remodels/r1/README.md
+
+## L232 - Switching branches in one worktree fails the LOD2 test on stale generated files
+- Status: open
+- Systems: build-pipeline, tests, tooling
+- Symptom: after `git checkout` of another remodel branch and `node prepare-models.mjs`, Tests~ failed "every shipped LOD2 file is listed in index_lod2.txt" for heroes that branch had not changed (Caspian; then Brega, Kettle, Mira, Pell; then Barley, Caspian, Holt, Odo), three times in one session.
+- Cause: prepare-models writes SB_Hero_<id>_HD_LOD2.sbl into the untracked StreamingAssets folder and rewrites index_lod2.txt, but never deletes a LOD2 file it did not write this run: a hero whose model on the other branch made a LOD2 and on this one does not keeps the old file.
+- Fix: delete the untracked LOD2 files that are not in index_lod2.txt, then rerun the tests (`comm -23` of the files against the index lists them). CI starts clean, so CI never sees it.
+- Prevention: after every branch switch, compare the LOD files with the index before running Tests~; the lasting fix is for prepare-models to remove LOD1/LOD2 files it did not write.
+- Related: L001, L160
+- Evidence: this session on aaa/remodel-r1, aaa/remodel-programme and aaa/brega-shield (2026-12-04)

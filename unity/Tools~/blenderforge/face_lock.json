@@ -1,16 +1,16 @@
 {
  "_doc": "face_lock.py table: the heroes that shipped the face-only lock (character TD faces pass 2026-11-28). cx = model x of the face midline (m), cy = face centre above the Head joint (m), rx/ry = mask radii (m), core = full-strength share of the radius, mode head|avg. Entries {} use the defaults (Head 100%, mask centred on the Head joint).",
  "_wave1": "remodel wave 1 (2026-12-04): new separate-parts bodies, faces measured on the new heads",
+ "_r1": "remodel wave R1 (repairs, 2026-12-04): new separate-parts bodies for the six whose re-rigs tore in stage 14, faces measured on the new heads",
+ "fennick": {"cx": 0, "cy": 0.15, "rx": 0.1, "ry": 0.09, "auto_cx": false, "mode": "avg"},
+ "marrow": {"cx": 0, "cy": 0.1, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
+ "astrid": {"cx": 0.06, "cy": 0.11, "rx": 0.06, "ry": 0.08, "auto_cx": false, "mode": "avg"},
+ "caspian": {"cx": 0, "cy": 0.15, "rx": 0.1, "ry": 0.1, "auto_cx": false, "mode": "avg"},
+ "wenna": {"cx": 0.02, "cy": 0.17, "rx": 0.1, "ry": 0.1, "mode": "avg"},
+ "lune": {"cx": -0.02, "cy": 0.06, "rx": 0.11, "ry": 0.11, "mode": "avg"},
  "hask": {"cx": 0, "cy": 0.06, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "head"},
  "pell": {"cx": 0, "cy": 0.06, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "ysolde": {"cx": 0, "cy": 0.07, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
- "astrid": {
-  "cx": -0.01,
-  "cy": 0.09,
-  "rx": 0.06,
-  "ry": 0.08,
-  "mode": "avg"
- },
  "augustin": {
   "cx": 0.0,
   "cy": 0.05,
@@ -58,26 +58,11 @@
   "auto_cx": false,
   "mode": "head"
  },
- "caspian": {
-  "cx": -0.03,
-  "cy": 0.09,
-  "rx": 0.07,
-  "ry": 0.07,
-  "mode": "avg"
- },
  "crusk": {
   "cx": -0.02,
   "cy": 0.13,
   "rx": 0.09,
   "ry": 0.07,
-  "mode": "avg"
- },
- "fennick": {
-  "cx": -0.095,
-  "cy": 0.1,
-  "rx": 0.17,
-  "ry": 0.13,
-  "auto_cx": false,
   "mode": "avg"
  },
  "holt": {
@@ -102,26 +87,11 @@
   "ry": 0.07,
   "mode": "avg"
  },
- "lune": {
-  "cx": -0.02,
-  "cy": 0.06,
-  "rx": 0.11,
-  "ry": 0.11,
-  "mode": "avg"
- },
  "maelis": {
   "cx": -0.007,
   "cy": 0.025,
   "rx": 0.05,
   "ry": 0.05,
-  "auto_cx": false,
-  "mode": "avg"
- },
- "marrow": {
-  "cx": 0.1,
-  "cy": 0.08,
-  "rx": 0.06,
-  "ry": 0.08,
   "auto_cx": false,
   "mode": "avg"
  },
@@ -221,13 +191,6 @@
   "cy": 0.07,
   "rx": 0.08,
   "ry": 0.09,
-  "mode": "avg"
- },
- "wenna": {
-  "cx": 0.02,
-  "cy": 0.17,
-  "rx": 0.1,
-  "ry": 0.1,
   "mode": "avg"
  },
  "wystan": {
