@@ -75,7 +75,7 @@ mungo area=900 verdict=ok run=47358146078 trimmed=no
 nerys area=115 verdict=ok run=47358146078 trimmed=no
 nocturne area=345 verdict=ok run=47271299069 trimmed=yes
 nyx area=165 verdict=ok run=47358146078 trimmed=no
-ondessa area=159 verdict=ok run=47271299069 trimmed=yes
+ondessa area=159 verdict=ok run=47574421400 trimmed=yes
 oriel area=445 verdict=ok run=47427918136 trimmed=no
 oswin area=464 verdict=ok run=47427918136 trimmed=no
 ottavia area=334 verdict=ok run=47427918136 trimmed=no
@@ -83,7 +83,7 @@ pell area=484 verdict=ok run=47394524887 trimmed=no
 pernille area=112 verdict=ok run=47394524887 trimmed=no
 perrin area=411 verdict=ok run=47394524887 trimmed=no
 pike area=364 verdict=ok run=47358146078 trimmed=no
-pyrrhus area=666 verdict=ok run=47271299069 trimmed=yes
+pyrrhus area=667 verdict=ok run=47574421400 trimmed=yes
 quill area=273 verdict=ok run=47358146078 trimmed=no
 rhosyn area=185 verdict=ok run=47358146078 trimmed=no
 ronan area=902 verdict=ok run=47394524887 trimmed=no
@@ -94,10 +94,10 @@ selene area=794 verdict=ok run=47427918136 trimmed=no
 seraphine area=2954 verdict=ok run=47271299069 trimmed=yes
 sienna area=153 verdict=ok run=47358146078 trimmed=no
 silas area=429 verdict=ok run=47358146078 trimmed=no
-solenne area=429 verdict=ok run=47271299069 trimmed=yes
+solenne area=520 verdict=ok run=47574416251 trimmed=no
 sorrel area=851 verdict=ok run=47358146078 trimmed=no
 sprig area=293 verdict=ok run=47394524887 trimmed=no
-stormbearer area=600 verdict=ok run=47271299069 trimmed=yes
+stormbearer area=600 verdict=ok run=47574421400 trimmed=yes
 tallow area=588 verdict=ok run=47394524887 trimmed=no
 tamsin area=123 verdict=ok run=47358146078 trimmed=no
 thessaly area=131 verdict=ok run=47427918136 trimmed=no
@@ -105,12 +105,12 @@ thrain area=764 verdict=ok run=47427918136 trimmed=no
 tilly area=109 verdict=ok run=47394524887 trimmed=no
 tindra area=329 verdict=ok run=47427918136 trimmed=no
 tobias area=341 verdict=ok run=47358146078 trimmed=no
-ulfgar area=583 verdict=ok run=47271299069 trimmed=yes
+ulfgar area=583 verdict=ok run=47574421400 trimmed=yes
 umbra area=587 verdict=ok run=47427918136 trimmed=no
 vaelith area=294 verdict=ok run=47545208812 trimmed=no
 vesper area=133 verdict=ok run=47358146078 trimmed=no
 wendel area=1172 verdict=ok run=47427918136 trimmed=no
-wick area=498 verdict=ok run=47271299069 trimmed=yes
+wick area=498 verdict=ok run=47574421400 trimmed=yes
 wren area=934 verdict=ok run=47394524887 trimmed=no
 wynn area=310 verdict=ok run=47358146078 trimmed=no
 ysolde area=128 verdict=ok run=47358146078 trimmed=no

@@ -1507,11 +1507,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 ## L149 - Offline checks can't predict in-game trim damage: trims below Legendary wait for the remodels
 - Status: decision
 - Systems: hero-models, tests
-- Symptom: every in-game round of the triangle-trim batches found new damage that no offline check had predicted. Round by round: Quill, Corvan, Dulcie, then Grimsby, Ivo, Wynn, Merrit, Rowan, Kaito, Vaelith (at a 4% trim), then new forearm patches on Pike and Wynn after the layer lock fixed their old holes.
+- Symptom: every in-game round of the triangle-trim batches found new damage that no offline check had predicted. Round by round: Quill, Corvan, Dulcie, then Grimsby, Ivo, Wynn, Merrit, Rowan, Kaito, Vaelith (at a 4% trim), then new forearm patches on Pike and Wynn after the layer lock fixed their old holes, and finally Solenne (a 6% Legendary trim).
 - Cause: the trims change image-to-3D meshes built from stacked shells, painted colour borders and skin weights. The damage shows only in the game's poses, shaders and frames. The offline checks measure parts of that:
   - tear lines, holes, back faces: see none of it (L147, L148);
   - textured renders and the piece-change finder: on the rover's labels it caught 5 of 6 cases with 4 false alarms in 21, and it missed Merrit, Vaelith and the lock's forearm patches.
-- Fix: owner decision 2026-12-05 21:47 UTC (card trim-decision, decisions/trim-decision): no trims below Legendary. The 13 trimmed Legendaries stay (seen clean in game, about 6% trims); Vaelith and every non-Legendary hero ship untrimmed, listed in rarity_bands.json "overUntilRemodel" at their whole counts. They reach their bands through the remodel programme instead.
+- Fix: owner decision 2026-12-05 21:47 UTC (card trim-decision, decisions/trim-decision): no trims below Legendary. 12 Legendaries stay trimmed (each seen clean front and back in game, about 6% trims); Vaelith, Solenne (a fleck on her sleeve in the last proof set, 47574416251/47574421400) and every non-Legendary hero ship untrimmed, listed in rarity_bands.json "overUntilRemodel" at their whole counts. They reach their bands through the remodel programme instead.
   - APK: about 182.2 MB, against 175.5 MB with the trims (6.7 MB).
   - band-decimate.mjs keeps the layer lock code as an unused opt-in; rarity_bands.json "layers" is removed.
 - Prevention: don't put a hero below Legendary back on "decimate" without a remodel or a new owner decision. Any trim ships only after an in-game front-and-back look by eye (owner rule, card gate-170-rescore). Treat offline finders as pointers to where to look.

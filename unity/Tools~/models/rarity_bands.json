@@ -459,6 +459,10 @@
     "tindra": {
       "tris": 24999,
       "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L149)"
+    },
+    "solenne": {
+      "tris": 24999,
+      "why": "owner 2026-12-05 (card trim-decision; Legendary proof set 47574416251/47574421400): untrimmed, a dark fleck on the pale upper-arm sleeve in game at a 6% trim (L149)"
     }
   },
   "trim": 0.98,
@@ -471,7 +475,6 @@
     "nocturne",
     "pyrrhus",
     "seraphine",
-    "solenne",
     "ulfgar",
     "wick",
     "ondessa",
