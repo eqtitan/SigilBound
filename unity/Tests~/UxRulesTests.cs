@@ -18,6 +18,12 @@ static class UxRulesTests
         int b = src.IndexOf(to, a + from.Length, StringComparison.Ordinal); return b < 0 ? src.Substring(a) : src.Substring(a, b - a);
     }
     // A method's body: from its signature to the next method at the same indent (8 spaces).
+    static double Ui_Contrast(int r, int g, int b)
+    {
+        double L(int c) { double v = c / 255.0; return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4); }
+        double la = 0.2126 * L(r) + 0.7152 * L(g) + 0.0722 * L(b), lb = 0.2126 * L(0x0b) + 0.7152 * L(0x0d) + 0.0722 * L(0x10);
+        return (la + 0.05) / (lb + 0.05);
+    }
     static string Method(string src, string sig)
     {
         int a = src.IndexOf(sig, StringComparison.Ordinal); if (a < 0) return "";
@@ -115,6 +121,19 @@ static class UxRulesTests
               && Method(ui, "public static Rect CardFrame(").Contains("if (selected) SelectedMark(r, painted)") && screens.Contains("Ui.CardFrame(r, inTeam,") && !climb.Contains("Ui.Round(m, Palette.Gold, null, 9)"),
             "ux rule 4: tabs are segmented switches, in-team cards take the one selected mark (Ui.CardFrame) and switches the ChipOn look; the extra check badges and HudChip are gone");
 
+        // ---------- FTUE review UI faults (UI art director) ----------
+        {
+            string rank = Src("RankUpPanel.cs"), pal = Src("Palette.cs");
+            check(rank.Contains("float autoH = Mathf.Max(34, TextH(autoNote, 12, RW));") && rank.Contains("float noteH = Mathf.Max(46, TextH(note, 12, RW));"),
+                "FTUE review: the Rank Up notes are measured (no cut third line)");
+            {
+                float ph = UiLayout.ResultsPortraitH(4, 48 * 2 + 10, false), body = ph - 72, need = 10 + 16 + 48 + 10 + 4 * 62 - 6 + 48 * 2 + 10 + 8;
+                check(body >= need && ph < 420 + 4 * 54 - 100 && bc.Contains("UiLayout.ResultsPortraitH(allyCount, foot.Height, spec.Note != null)"),
+                    $"FTUE review: the portrait results card is sized to its content ({ph:0} units for 4 heroes, was {420 + 4 * 54:0}), no empty band");
+            }
+            check(trials.Contains("listTop + (open + 1) * (rowH + rowGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
+        }
+
         // ---------- rule 5: disabled and locked ----------
         // LoadingPlaceholder's light sweep is a decorative band over a picture (no text), so it may be faint.
         check(!code.Where(kv => kv.Key != "LoadingPlaceholder.cs").Any(kv => Regex.IsMatch(kv.Value, @"GUI\.color = new Color\(1, 1, 1, 0\.[0-7]")), "ux rule 5: nothing fades its text with GUI.color alpha under 0.8");
@@ -123,7 +142,7 @@ static class UxRulesTests
         var unlock = code.SelectMany(kv => Literals(kv.Value)).Where(l => Regex.IsMatch(l, "unlock", RegexOptions.IgnoreCase) && Regex.IsMatch(l, "^(Unlocks|Clear)")).ToList();
         check(Words.Unlock("1-6") == "Clear stage 1-6 to unlock" && unlock.All(l => Regex.IsMatch(l, "^Clear (stage|floor|Hard) .* to unlock")) && Regex.Matches(all, @"Words\.Unlock\(").Count >= 5,
             $"ux rule 5: one unlock phrasing, \"Clear stage X to unlock\" ({unlock.Count} literal(s) checked)");
-        var ach = Method(extras, "void DrawAchievements(Rect area)");
+        var ach = Method(extras, "bool QuestRow(ref float y,"); // the shared row of the Quests screen (daily, weekly, monthly, achievements)
         check(ach.Contains("ready ? \"Claim\" : shortProg") && trials.Contains("y += 12;") && !trials.Contains("GUI.color = col"),
             "ux rule 5: a disabled Claim names its progress; the Trials footer sits below the cards' frames");
 
@@ -294,6 +313,13 @@ static class UxRulesTests
                     foreach (var b in parts) InArea("stage row", b, row);
                     Min($"enemy chip ({n})", s.EnemyW, n <= 3 ? 60 : 50);
                 }
+            // results in landscape: the modal's painted frame (about 21 units past its box) stays clear of the HUD's corner buttons
+            {
+                float lw = UiLayout.ModalWidth(fw, UiLayout.ResultsMaxW(fw, tap, true)), left = (fw - lw) / 2 - 21;
+                check(left >= tap + 8 || lw <= 0, $"results ({fw:0} wide, landscape): the frame keeps clear of Pause and speed (left edge {left:0} vs tap {tap:0}; FTUE review)");
+                var f2 = UiLayout.ResultsFooter(new Box(0, 0, lw - 32, 400), 2, 4, tap);
+                NoOverlap("results footer (landscape cap, 4 buttons)", f2.Toggles, f2.Buttons);
+            }
             // results footer (the modal's width on this screen, Replay + Climb, up to four buttons)
             float mw = UiLayout.ModalWidth(fw, UiLayout.WideModalW) - 32;
             var rr = new Box(0, 0, mw, 400);
@@ -439,7 +465,8 @@ static class UxRulesTests
                 if (Regex.IsMatch(l, $@"(?<![A-Za-z_]){Regex.Escape(w)}(?![A-Za-z_])")) banned.Add($"{f}: \"{w}\" in \"{l}\"");
         check(banned.Count == 0, $"ux rule 14: one name per feature (no {string.Join(", ", Words.Banned.Take(4))}… in client strings){(banned.Count > 0 ? "; " + banned[0] : "")}");
         var topBar = Method(app, "void DrawTopBar(Rect r)");
-        check(topBar.Contains("string text = Ui.Fmt(amount)") && !topBar.Contains(".ToString()") && ui.Contains("n >= 100_000 ?"), "ux rule 14: counts go through Ui.Fmt (12,345 up to 99,999)");
+        check(topBar.Contains("full[i + n0] = Ui.Fmt(curs[i].Item2)") && topBar.Contains("TopBarFit.Compact(curs[i].Item2)") && !topBar.Contains(".ToString()") && ui.Contains("n >= 100_000 ?"),
+            "ux rule 14: counts go through Ui.Fmt (12,345 up to 99,999); a condensed top bar uses TopBarFit.Compact (owner \"Fit all\")");
         check(new Reward { Common = 2, Mystic = 1, Tome = 1 }.ToString() == "2 Worn Shards, 1 Mystic Shard, 1 Skill Tome", "ux rule 14: Reward text names items through ShardName and TomeName, as the results do");
         check(Src("ModesScreen.cs").Contains("Words.Unlock(") && map.Contains("Act1Title") && Sigilbound.Core.GameData.Act1Title.StartsWith("Act I · "), "ux rule 14: both acts' banners carry a subtitle");
     }
