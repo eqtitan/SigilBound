@@ -56,6 +56,7 @@ static class PropDropTests
         check(!PropDrop.MeasureShield(arm.Take(300).ToList(), new V3(1, 0, 0), out _), "prop drop: a bare forearm has no shield");
         check(PropDrop.On("lucan") && PropDrop.HasShield("lucan"), "prop drop: Lucan lays both his mace (hand prop) and his forearm shield");
         check(PropDrop.HasShield("brega") && PropDrop.HasShield("lucan") && PropDrop.HasShield("aurelia") && !PropDrop.HasShield("lune"), "prop drop: Brega, Lucan and Aurelia lay their forearm shields flat when they fall");
+        check(PropDrop.On("holt") && !PropDrop.HasShield("holt"), "prop drop: Holt lays his ladle down (its shaft went into the ground in Defeat_Slump); his cauldron is not a shield");
         check(PropDrop.On("lune"), "prop drop: Lune is on the list (her staff cut the floor in Death01 and Defeat_Slump)");
         check(PropDrop.Accessories.TryGetValue("wynn", out var wa) && wa.Any(x => x.bone == "acc_quiver" && x.mode == PropDrop.AccMode.Swing) && wa.Any(x => x.bone == "acc_falcon" && x.mode == PropDrop.AccMode.Fly),
             "prop drop: Wynn's quiver swings flat beside him and his falcon takes flight when he goes down");
@@ -88,6 +89,7 @@ static class PropDropTests
           var (_, inOut) = PropDrop.RestBest(new V3(0, 0.06, 0.6), 0, new V3(1, 0, 0), new V3(0, 0, 1), 1.0, 0.55, torso2, 1);
           check(inUnder > PropDrop.SwingFrom && inOut < inUnder, $"prop drop: a hand under the body has no clear heading ({inUnder:0.00}) and one swung out along the floor does better ({inOut:0.00}), so the arm swings out"); }
         check(layer.Contains("SwingArm(scale, body, had, side, ease)") && layer.Contains("PropDrop.SwingOut"), "prop drop: the layer swings a buried prop arm out, and lifts a worn piece whose pivot is under the floor out beside the body (Wynn's quiver)");
+        check(layer.Contains("lowerarm_roll_") && layer.Contains("_shieldFrame.localToWorldMatrix"), "prop drop: a forearm shield on a twist roll bone is found and read in that bone's frame (Brega with twist bones)");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }
