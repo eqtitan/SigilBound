@@ -2,6 +2,11 @@
 
 Newest first. In-direction calls the Studio Director made, plus owner decisions. One line each, with the date.
 
+- 2026-12-05 Owner: GO on analytics service (Cloudflare Worker + D1 in the existing account, after v1) and consent
+  wording A exactly, two equal buttons. Play Store build collects nothing in v1. Feedback + Play log PR goes to the train.
+- 2026-12-05 Playtest-analytics + store-launch lanes (owner rule: lanes agree, owner gives the final GO): v1 store build
+  collects nothing (Play vitals for crashes); tester builds get the on-device play log and screenshot feedback; after v1,
+  opt-in first-party Cloudflare Worker + D1, consent wording A, 90-day retention. Owner GO on service and wording pending.
 - 2026-12-04 Owner: close open work fast with a way back. (1) Every published main build is tagged `build-NNN` and the
   APK before it stays downloadable on `unity-previous` (both links in the release notes). (2) A failed main build
   (checks, build, smoke or layout gate) is reverted automatically: revert PR, merged when its checks pass, main

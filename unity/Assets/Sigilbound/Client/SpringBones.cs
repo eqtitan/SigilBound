@@ -57,7 +57,7 @@ namespace Sigilbound.Client
             return lo;
         }
 
-        // Every simulated node's height above floorY and its name (smoke tour SBGEAR nodes=; L182: lying wings looked right in the
+        // Every simulated node's height above floorY and its name (smoke tour SBGEAR nodes=; L229: lying wings looked right in the
         // offline preview and wrong in the game, and the frames alone could not say where the chain was)
         public string NodeHeights(float floorY)
         {
