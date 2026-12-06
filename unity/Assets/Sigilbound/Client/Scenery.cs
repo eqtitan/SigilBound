@@ -63,6 +63,10 @@ namespace Sigilbound.Client
             bool bandSky = skyHorizon != default;
             if (!bandSky) { skyHorizon = fog; skyTop = top; }
             if (skyTop == default) skyTop = top;
+            // The Titan's caldera: the dome above the painted cloud strip keeps the clouds' dark red, not the near-black theme top. A
+            // leap camera looking up past the strip's top saw the dome as a dark disc with a soft rim over the Titan (review v11,
+            // the Tide day's steeper rise).
+            if (titan) skyTop = Color.Lerp(skyHorizon, top, 0.35f);
             // the ridges' haze leans to the sky's horizon, so they sit in the same air as the sky behind them
             Color ridgeFog = bandSky ? Color.Lerp(fog, skyHorizon, 0.6f) : fog;
             Color skySun = bandSky ? Color.Lerp(skyHorizon, Color.white, 0.45f) : Color.Lerp(fog, Color.white, 0.45f);

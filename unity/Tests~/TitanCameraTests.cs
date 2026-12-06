@@ -66,6 +66,10 @@ static class TitanCameraTests
         string dir = AppContext.BaseDirectory, hd = null;
         for (int i = 0; i < 8 && dir != null && hd == null; i++, dir = System.IO.Path.GetDirectoryName(dir))
         { var p = System.IO.Path.Combine(dir, "Tools~", "models", "heroes_hd"); if (System.IO.Directory.Exists(p)) hd = p; }
+        // Review v11 (the Tide day): looking up past the caldera's cloud strip showed the dark theme dome as a disc over the Titan
+        { string root = hd == null ? null : System.IO.Path.GetFullPath(System.IO.Path.Combine(hd, "..", "..", ".."));
+          var sc = root == null ? null : System.IO.Path.Combine(root, "Assets", "Sigilbound", "Client", "Scenery.cs");
+          if (sc != null && System.IO.File.Exists(sc)) check(System.IO.File.ReadAllText(sc).Contains("if (titan) skyTop = Color.Lerp(skyHorizon, top, 0.35f);"), "Titan sky: the dome above the cloud strip keeps the clouds' dark red (no dark disc over a leaping Titan)"); }
         var keep = TitanSpec.Current;
         try
         {
