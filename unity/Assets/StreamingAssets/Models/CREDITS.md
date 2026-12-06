@@ -191,10 +191,10 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 
 | Files | Section | Credit |
 |---|---|---|
-| `StreamingAssets/Models/hooded_adventurer.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
-| `StreamingAssets/Models/adventurer.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
-| `StreamingAssets/Models/monarch.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
-| `StreamingAssets/Models/yeti.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/hooded_adventurer.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/adventurer.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/monarch.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/yeti.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
 | `StreamingAssets/Models/anims_ual.json` | Animations: `anims_ual.json` | Quaternius, Universal Animation Library (CC0 1.0) |
 | `StreamingAssets/Models/women_*.glb*` | Unity-only bodies: `women_medieval.glb`, `women_witch.glb`, `women_adventurer.glb` | Quaternius, Ultimate Modular Women (CC0 1.0) |
 | `StreamingAssets/Models/ubc_anims.glb*` | Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G) | Quaternius, Universal Animation Library (CC0 1.0) |

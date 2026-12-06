@@ -2276,3 +2276,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - Four base bodies shipped as plain GLBs (3.0 MB) because they were committed files; gzipped they are 1.0 MB
+- Status: solved
+- Systems: build-pipeline, tests, licensing
+- Symptom: the APK space hunt (apk-space, 2026-12-05) found adventurer, hooded_adventurer, monarch and yeti in StreamingAssets/Models as plain .glb, 3.0 MB, next to 165 gzipped .glbz files.
+- Cause: prepare-models gzipped everything it generated but left these four plain on purpose, because they were tracked in git and gzipping would have deleted tracked files. Unity stores StreamingAssets uncompressed in the APK, so the plain bytes shipped as they were.
+- Fix: prepare-models gzips the four like the rest (1.0 MB); the tracked plain copies are removed from git and ignored; the loader already tried NAME.glbz first. ArtTests, the art self-test and ProjectSetup read the .glbz when the plain file is absent; CREDITS rows renamed.
+- Prevention: anything under StreamingAssets ships byte for byte, so every model there ships packed and gzipped. A generated file that is also tracked in git is a smell: untrack it rather than keep it in a worse shipping form.
+- Related: L007
+- Evidence: perf/gzip-base-models; prepare-models output 2.99 MB -> 1.02 MB for the four
