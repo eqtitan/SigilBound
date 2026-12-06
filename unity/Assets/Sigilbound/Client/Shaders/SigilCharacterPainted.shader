@@ -183,7 +183,11 @@ Shader "Sigilbound/CharacterPainted"
             // Dark paint (owner, #107 sheet: "can't really see Vex"): near-black albedo is raised toward a floor by a pure gain,
             // so hue and saturation stay (a purple robe stays purple, only lighter), and dark pixels get a stronger rim and kicker.
             static const float kDarkFloor = 0.026;     // linear luminance a near-black pixel is lifted toward (about sRGB 0.2)
-            static const float kDarkGainMax = 1.9;     // the most a pixel is brightened (pure black stays black: a gain, not an add)
+            static const float kDarkGainMax = 1.9;
+            // Battle only (no studio light: dark ground, small figures): near-black paint is lifted further, still a pure gain, so
+            // a dark-clad hero's body reads and not only their glowing props (reviewer, run 47577343143: Vex from the front in
+            // battle looked the same as the old look; edge light cannot help a body that faces the camera).
+            static const float kDarkFloorBattle = 0.05, kDarkGainBattle = 2.8;     // the most a pixel is brightened (pure black stays black: a gain, not an add)
             static const float kDarkLo = 0.012, kDarkHi = 0.07;   // luminance band where "dark" fades out (linear)
             static const float kDarkRim = 1.2;         // extra element rim on fully dark pixels (x(1 + kDarkRim)): the battle silhouette
             static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
@@ -216,7 +220,9 @@ Shader "Sigilbound/CharacterPainted"
                 // --- dark paint lift: a gain toward kDarkFloor, strongest on near-black, gone by kDarkHi ---
                 float lum0 = dot(albedo, float3(0.2126, 0.7152, 0.0722));
                 float darkness = 1.0 - smoothstep(kDarkLo, kDarkHi, lum0);
-                albedo *= lerp(1.0, clamp(kDarkFloor / max(lum0, 1e-4), 1.0, kDarkGainMax), darkness);
+                float battle = 1.0 - saturate(_SigilStudio);
+                float floorL = lerp(kDarkFloor, kDarkFloorBattle, battle), gainMax = lerp(kDarkGainMax, kDarkGainBattle, battle);
+                albedo *= lerp(1.0, clamp(floorL / max(lum0, 1e-4), 1.0, gainMax), darkness);
                 // --- material guesses from the painted albedo (gamma space, as an artist would judge the colour) ---
                 float3 hsv = Hsv(sqrt(saturate(albedo)));
                 float hueRed = min(hsv.x, 1.0 - hsv.x);  // distance from red on the hue wheel (0..0.5)

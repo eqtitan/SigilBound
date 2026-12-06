@@ -221,7 +221,7 @@ static class HeroTextureLodTests
             "hero page: the halo and studio card fade out where they meet the ground (no wall edge)");
         // L169: the owner could not see Vex (#107 sheet): a near-black robe in a same-hue field. Dark paint is lifted by a gain
         // (hue kept) with a stronger rim and kicker; the page card and halo are paler; a close-up button frames face and torso.
-        check(sh.Contains("kDarkFloor") && sh.Contains("albedo *= lerp(1.0, clamp(kDarkFloor / max(lum0, 1e-4), 1.0, kDarkGainMax), darkness);")
+        check(sh.Contains("kDarkFloor") && sh.Contains("albedo *= lerp(1.0, clamp(floorL / max(lum0, 1e-4), 1.0, gainMax), darkness);") && sh.Contains("kDarkFloorBattle")
               && sh.Contains("kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge)") && sh.Contains("float darkEdge = darkness * edgeOnly;") && sh.Contains("nv = max(nv, saturate(dot(n0, v)) * kEdgeTrue);") && sh.Contains("clamp(lumNow * kKickBody, kKickFloor, kKickCap)") && sh.Contains("kCloseForm * _SigilClose") && heroCamSrc.Contains("_heroClose ? ClosePitch : HeroPitch"),
             "hero shading: near-black paint is lifted by a gain (hue kept) and dark pixels get a stronger rim (L169)");
         var shotsSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
