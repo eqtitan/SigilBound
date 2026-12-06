@@ -735,7 +735,13 @@ BATCH["aurelia"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, 
     "blend": [("Head", _grade(1.55, 1.62), lambda p: 1.55 < p.z <= 1.62 and abs(p.x) < 0.16),
               ("hand_l", (lambda p: min(1.0, max(0.0, (p.x - 0.68) / 0.06))), lambda p: 0.68 < p.x <= 0.74),
               ("hand_r", (lambda p: min(1.0, max(0.0, (-p.x - 0.68) / 0.06))), lambda p: -0.74 <= p.x < -0.68),
-              ("pelvis", _grade(0.8, 1, 0.6), lambda p: 0.8 < p.z < 1.02 and abs(p.x) < 0.28)],
+              # body v2 (route B): the gold tassets over the hips graded from the pelvis down onto the thighs, and the studded
+              # leather strips hanging between the legs ride the pelvis (split between the thighs they tore at each stride)
+              ("pelvis", _grade(0.62, 1, 0.6), lambda p: 0.62 < p.z < 1.02 and 0.09 <= abs(p.x) < 0.28),
+              ("pelvis", (lambda p: 0.85), lambda p: 0.48 < p.z < 1.02 and abs(p.x) < 0.09 and (p.y < -0.06 or p.y > 0.07))],
+    # the underskirt panel at the back joins both legs (the generator closed it): one sheet across the legs, as Kettle's coat
+    "mix_lr": [(lambda p: 0.42 < p.z < 0.95 and abs(p.x) < 0.11 and p.y > 0.04, 0.11)],
+    "smooth": [(lambda p: 0.42 < p.z < 1.0 and abs(p.x) < 0.12 and abs(p.y) > 0.04, 6)],
     "glow_hue": (400, 400)}
 BATCH["imogen"] = {**_STD, "max_tris": 12500, "arm_reach": None, "tear": 99.0, "fill_holes": False, "split_limbs": False, "keep_detail": (lambda p: 1.57 < p.z < 1.80 and abs(p.x) < 0.095 and p.y < 0.02), "fists": (0.74, 1.375),
     "joints": {**_libspine((1.00, 1.10, 1.22, 1.34, 1.56, 1.64, 1.85), 0.0),

@@ -59,7 +59,6 @@ namespace Sigilbound.Core
             // gravity 0.1 -> 0.6, stiffness 2.4 -> 2.0, so the cloth can fold flat onto her legs and the ground
             ["lune:skirt"] = new SpringRig { Stiffness = 2.0f, Drag = 0.55f, Gravity = 0.6f, JointRadius = 0.03f, MaxAngle = 55f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.12f, CalfR = 0.10f },
             ["liora:skirt"] = new SpringRig { Stiffness = 2.0f, Drag = 0.55f, Gravity = 0.6f, JointRadius = 0.03f, MaxAngle = 55f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.07f, CalfR = 0.07f },   // gown wave G1: as Lune
-            ["aurelia:skirt"] = new SpringRig { Stiffness = 2.0f, Drag = 0.55f, Gravity = 0.6f, JointRadius = 0.03f, MaxAngle = 55f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.09f },   // gown wave G1
             ["imogen:skirt"] = new SpringRig { Stiffness = 2.0f, Drag = 0.55f, Gravity = 0.6f, JointRadius = 0.03f, MaxAngle = 55f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.09f },   // gown wave G1
         };
 
