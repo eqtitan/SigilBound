@@ -501,7 +501,10 @@ namespace Sigilbound.Client
             for (float t = 0; t < 1.0f; t += Time.deltaTime) { arena.Override(eye, look, fov, 1f, 6f * Mathf.Sin(t * 18f) * (1f - t)); yield return null; }
             arena.Override(eye, look, fov, 1f);
             _leapHold = (eye, look, fov);   // held until the hop home lands (or the turn ends)
+            _hopLook = look0;               // the hop home eases the aim back to the take-off look, which frames its home
         }
+        // v10 (build e8267975): holding the landing look through the hop home left the Titan at the frame's right edge, its top cut
+        Vector3? _hopLook;
         // The leap's shot, held from the landing until the Titan is home again (TitanHopHome, or ReleaseLeapHold at the turn's end).
         (Vector3 eye, Vector3 look, float fov)? _leapHold;
         IEnumerator ReleaseLeapHold()
@@ -698,8 +701,15 @@ namespace Sigilbound.Client
             var m = v.Hero; var from = v.transform.position; var to = v.Home;
             string leap = TClip(m, "leap", "Jump"), land = TClip(m, "land", "Jump_Land"); bool own = leap == TS.ClipOf("leap", null);
             if (own) m.PlayFrom(leap, (float)TS.Ev("leap", "takeoff", 0.6), 1.2f); else if (m.Has("Jump")) m.Play("Jump", false, 0.1f, 1.2f, true);
-            for (float t = 0; t < 0.6f; t += Time.deltaTime) { float k = Ease(t / 0.6f); v.transform.position = Vector3.Lerp(from, to, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 3f; yield return null; }
+            var hold = _leapHold; var homeLook = _hopLook; _hopLook = null;
+            for (float t = 0; t < 0.6f; t += Time.deltaTime)
+            {
+                float k = Ease(t / 0.6f); v.transform.position = Vector3.Lerp(from, to, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 3f;
+                if (hold != null && homeLook != null) App.Arena.Override(hold.Value.eye, Vector3.Lerp(hold.Value.look, homeLook.Value, k), hold.Value.fov, 1f, 0f, true);
+                yield return null;
+            }
             v.transform.position = to;
+            if (hold != null && homeLook != null) _leapHold = (hold.Value.eye, homeLook.Value, hold.Value.fov);
             if (m.Has(land)) { if (own) m.PlayFrom(land, (float)TS.Ev("land", "impact", 0.1), 1.3f); else m.Play(land, false, 0.08f, 1.2f); }
             Vfx.I.Shake(0.25f); SkillFx.I?.Dust(to, 2.5f, u.El); Sound.I?.PlayAt("titanStep", to, 1f, 0.9f, 0.03f);
             yield return new WaitForSeconds(own ? 0.9f : 0.3f);
@@ -1351,7 +1361,7 @@ namespace Sigilbound.Client
         // runs (code review M4): restore the camera, the HUD, the Titan's place and pose, and drop "Tap to skip".
         void ResetCinema()
         {
-            _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _revealTitle = null; _leapHold = null;
+            _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _revealTitle = null; _leapHold = null; _hopLook = null;
             if (App?.Arena != null) { App.Arena.ClearOverride(); App.Arena.BreathTarget = 0; }
             foreach (var kv in _views) if (kv.Key.Titan && kv.Value != null) kv.Value.ResetToHome();
         }

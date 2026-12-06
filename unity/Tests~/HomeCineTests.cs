@@ -177,6 +177,16 @@ static class HomeCineTests
                 bool inF = xs.All(q => q != null && Math.Abs(q.Value.x) <= 1 && Math.Abs(q.Value.y) <= 1);
                 double cx = inF ? (xs.Min(q => q.Value.x) + xs.Max(q => q.Value.x)) / 2 : 9;
                 check(inF && Math.Abs(cx) <= 0.35 && TitanShots.EdgeClear(lview, asp), $"titan paths: the leap's landing at {asp:0.00} holds the landed Titan whole near the frame's middle (centre x {cx:0.00}) inside the arena");
+                // the hop home (TitanHopHome): the aim eases from the landing look back to the take-off look; whole Titan, inside the arena
+                bool hopIn = true, hopEdge = true;
+                for (int i = 0; i <= N; i++)
+                {
+                    double k = Ease(i / (double)N); var p = Lerp(team, T0, k) + new V3(0, Math.Sin(k * Math.PI) * 3, 0);
+                    var hv = new CamView { Eye = lv.Eye, Target = Lerp(land, lv.Target, k), Fov = lv.Fov };
+                    hopIn &= TitanShots.TitanPoints(p, H).All(q => { var s3 = BattleLayout.ProjectTo(hv.Eye, hv.Target, hv.Fov, asp, q); return s3 != null && Math.Abs(s3.Value.x) <= 1 && Math.Abs(s3.Value.y) <= 1; });
+                    hopEdge &= TitanShots.EdgeClear(hv, asp);
+                }
+                check(hopIn && hopEdge, $"titan paths: the hop home after the leap at {asp:0.00} keeps the whole Titan in frame inside the arena (v10 held the landing look and lost it at the right edge)");
             }
             double lth = TitanShots.ScreenHeight(lv, asp, TitanShots.TitanPoints(T0, H)), lhh = heroes.Select(h => TitanShots.ScreenHeight(lv, asp, TitanShots.HeroPoints(h))).Average();
             if (asp > 1) check(lth >= 0.35 && lhh >= 0.10, $"titan paths: the leap's ground shot at {asp:0.00} reads (Titan {lth:0.00}, heroes {lhh:0.000} of the screen height)");
