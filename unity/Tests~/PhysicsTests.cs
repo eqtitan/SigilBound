@@ -289,7 +289,7 @@ static class PhysicsTests
             {
                 var shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs")); var sm = File.ReadAllText(smoke);
                 check(shots.Contains("yield return CapeTour();") && shots.Contains("q.Set(\"High\"") && shots.Contains("Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps")
-                      && shots.Contains("{logTag} {id} {state} joints={sb.Joints} active=") && shots.Contains("logTag = gear ? \"SBGEAR\" : \"SBCAPE\"") && shots.Contains("-sbClipHeroes=") && shots.Contains("ClearLineup();") && shots.Contains("nodes={sb.NodeHeights(floorY)}") && sm.Contains("capes tour on") && sm.Contains("active=true")
+                      && shots.Contains("{logTag} {id} {state} joints={sb.Joints} active=") && shots.Contains("logTag = gear ? \"SBGEAR\" : \"SBCAPE\"") && shots.Contains("-sbClipHeroes=") && shots.Contains("clear it by hand") && shots.Contains("ClearLineup();") && sm.Contains("capes tour on") && sm.Contains("active=true")
                       && shots.Contains("low={low:0.000} bounds={bounds}") && shots.Contains("\"death-2-top\"") && sm.Contains("v+0 < -0.05"),
                     "physics: the smoke tour shoots the capes live (High quality, frame time capped at the solver's catch-up, lowest cape node, renderer bounds, a top view of the lying pose) and the smoke check fails a frame without a live solver or with the cape under the floor");
                 // L044: the per-move limb-through-body check gates on the library's standard sizes, so re-measuring or padding

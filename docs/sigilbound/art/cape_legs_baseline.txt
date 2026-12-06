@@ -3,9 +3,13 @@
 # standing clip the hero plays (lying clips are not judged); cm = the deepest point; tent = the widest median spread of the
 # cape over the shoulder width in a clip. Lines re-written 2026-12-05 when the gate moved from the collider to the skin
 # (the colliders are thinner than the legs and hid most of the cloth inside them). `node cape_legs.mjs --check` fails the checks job when a hero
-# goes over (n + 10, cm + 1), so a cape settings change cannot push cloth into the legs unnoticed (gear batch B, L183).
+# goes over (n + 10, cm + 1), so a cape settings change cannot push cloth into the legs unnoticed (gear batch B, L230).
 # The nine gear-C capes (aldric bastian dorian tallow leofric nocturne pyrrhus stormbearer wick) take their lines from the
 # upright-only gravity settings after the owner's GO (decisions/gearc-capes, real build 47573480805, reviewer PASS).
+# Main merge 21ab21e4 (2026-12-05): clemence takes main's shipped clemence:cape (gravity 0.8, 35-degree limit, PR #100, owner-accepted
+# 2026-12-04) plus the batch A inertia, so her line is that cape as it ships; her leg through the cape in Ult_DashStrike is the
+# must-fix model note (GEAR_PHYSICS.md 9). bastian takes main's trimmed model and colliders: Hit_Kneel 20 -> 35 at 1.5 cm, the cape
+# draping over the calf (frames looked at, side-session notes gear-physics/main-merge-lines).
 # Lines written 2026-12-05 from the SHIPPED cape settings (the cape kind's defaults). They record the game as it is, not a
 # target: Hilde, Ilsabet, Kaija and Ottavia already carry a lot. Re-write a line only after looking at the frames
 # (--write-baseline HERO). The number alone is not a pass: recipe W read 0 on every hero and failed review, because the wide
@@ -20,8 +24,8 @@ tallow n=327 cm=3.7 tent=1.48
 dunstan n=217 cm=2.4 tent=1.51
 kaija n=8038 cm=6.4 tent=1.84
 hilde n=5812 cm=4.8 tent=1.62
-bastian n=20 cm=1.4 tent=1.61
-clemence n=5352 cm=9.2 tent=1.72
+bastian n=35 cm=1.5 tent=1.61
+clemence n=16572 cm=9.1 tent=1.87
 ottavia n=12208 cm=6.4 tent=1.85
 ilsabet n=9577 cm=5 tent=1.65
 aldric n=494 cm=5.3 tent=1.47

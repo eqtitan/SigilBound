@@ -14,7 +14,7 @@ namespace Sigilbound.EditorTools
     {
         public const string ScenePath = "Assets/Scenes/Main.unity";
         // The tester APK's app id and name (GitHub unity-latest). The Play Store bundle uses its own id,
-        // BuildScript.StoreAppId (com.sigilbound.game, also the old Capacitor test app's id), set only there.
+        // BuildScript.StoreAppId (com.sigilbound.game; the retired Capacitor app was re-id'd to com.sigilbound.web, L031), set only there.
         public const string AppId = "com.sigilbound.unity";
         public const string AppName = "Sigilbound (Unity)";
 
@@ -61,6 +61,11 @@ namespace Sigilbound.EditorTools
             // GPU skinning (compute; batched where the device supports it) takes the hero meshes'
             // skinning off the CPU. Static batching of the arena happens at runtime (Arena.StaticBatch).
             PlayerSettings.meshDeformation = MeshDeformation.GPUBatched;
+            // No data leaves the phone through Unity's own services (Play Data safety "no data collected",
+            // READINESS item 19, PLAY_SPECS): Unity Analytics and Cloud Diagnostics crash reporting stay off
+            // in every build. ProjectSettings is generated here in CI, so this is the one place that decides it.
+            UnityEditor.Analytics.AnalyticsSettings.enabled = false;
+            UnityEditor.CrashReporting.CrashReportingSettings.enabled = false;
 
             UrpSetup.Apply();
             if (!File.Exists("Assets/StreamingAssets/Models/adventurer.glb"))
