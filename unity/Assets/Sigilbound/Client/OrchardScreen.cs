@@ -40,9 +40,14 @@ namespace Sigilbound.Client
             if (!G.OrchardOpen || G.S.modes == null || G.S.modes.tips.Contains(OrchardTip) || App.NoSave) return;
             G.S.modes.tips.Add(OrchardTip); Save();
             Sound.I?.Play("epic", 1, 1, 0);
+            OrchardRevealModal();
+        }
+        // The pop-up itself (ShotsMode captures it at every shape: the story text must fit).
+        void OrchardRevealModal()
+        {
             Modal("A secret path opens", 250, b =>
             {
-                Ui.Text(new Rect(b.x, b.y, b.width, 130), "Past the Ember Groves the fire has made an orchard of its own. Win its 100 stages: each first win gives a Mythical Seed, and 100 Seeds awaken a hero no shard can summon.", 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                Ui.Text(new Rect(b.x, b.y, b.width, 130), Game.OrchardRevealText, 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
                 float tp = Mathf.Max(44, Ui.Tap);
                 int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), new[] { ("Later", UiRole.Secondary, true), ("Enter ▶", UiRole.Primary, true) });
                 if (hit == 0) CloseModal(); else if (hit == 1) { CloseModal(); Go(ScreenId.Orchard); }
@@ -69,7 +74,7 @@ namespace Sigilbound.Client
             y += tap + 10;
             // QA B4: on a dark plate, not straight over the 3D scene.
             Ui.Round(new Rect(Pad, y - 4, Ui.W - Pad * 2, 64), new Color(0.07f, 0.05f, 0.09f, 0.9f), null, 10);
-            Ui.Text(new Rect(Pad + 10, y, Ui.W - Pad * 2 - 20, 56), "A secret grove past the Ember Groves. Each stage's first win gives a Mythical Seed; 100 Seeds awaken Ashmira Emberseed, a Mythical hero no shard can summon.", 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(Pad + 10, y, Ui.W - Pad * 2 - 20, 56), Game.OrchardIntroText, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y += 70;
 
             // Seeds and the awakening.
@@ -92,20 +97,22 @@ namespace Sigilbound.Client
                 int first = gi * Game.OrchardBossEvery;
                 bool locked = first > o.cleared;
                 bool isOpen = open == gi && !locked;
-                float rowsH = 2 * (tap + OrchardLayout.TileGap);
-                var r = Row(ref y, isOpen ? 64 + rowsH : 60);
+                var r = Row(ref y, isOpen ? OrchardLayout.OpenGroveH(tap) : 60);
                 Ui.Panel(r, ChapterCard(Color.Lerp(Palette.Hex("#3a0f14"), Palette.Panel, 0.4f), locked), Palette.Hex("#8a2a34"));
                 int done = Mathf.Clamp(o.cleared - first, 0, Game.OrchardBossEvery);
-                Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 70, 24), gi == cur && o.cleared < Game.OrchardStages ? $"Grove {gi + 1} · next stage" : $"Grove {gi + 1}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
-                Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 70, 20), $"Flame · Lv {Game.OrchardLevel(first)}–{Game.OrchardLevel(first + 9) + 2} · {done}/{Game.OrchardBossEvery}", 12, Palette.Dim);
+                // The grove's name on its card; "next stage" moved to the second line so a long name still fits a phone.
+                Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 70, 24), $"Grove {gi + 1} · {Game.GroveNames[gi]}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
+                string next = gi == cur && o.cleared < Game.OrchardStages ? "Next stage · " : "";
+                Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 70, 20), $"{next}Flame · Lv {Game.OrchardLevel(first)}–{Game.OrchardLevel(first + 9) + 2} · {done}/{Game.OrchardBossEvery}", 12, Palette.Dim);
                 Ui.Text(new Rect(r.xMax - 64, r.y + 8, 54, 40), locked ? "Locked" : isOpen ? "–" : "+", 13, Palette.Dim);
                 if (!locked && Ui.Button(new Rect(r.x, r.y, r.width, 60), "", Ui.Kind.Ghost)) _groveOpen = isOpen ? 99 : gi;
                 if (!isOpen) continue;
+                Ui.Text(new Rect(r.x + 14, r.y + 58, r.width - 28, OrchardLayout.LoreH - 6), Game.GroveLore[gi], 11, Palette.Hex("#e8d8c0"), FontStyle.Italic, TextAnchor.UpperLeft, true);
                 float sw = (r.width - 28 - 4 * 6) / 5f;
                 for (int s = 0; s < Game.OrchardBossEvery; s++)
                 {
                     int k = first + s;
-                    var b = new Rect(r.x + 14 + (s % 5) * (sw + 6), r.y + 62 + (s / 5) * (tap + OrchardLayout.TileGap), sw, tap);
+                    var b = new Rect(r.x + 14 + (s % 5) * (sw + 6), r.y + 62 + OrchardLayout.LoreH + (s / 5) * (tap + OrchardLayout.TileGap), sw, tap);
                     bool can = G.OrchardStageOpen(k);
                     var kind = k < o.cleared ? Ui.Kind.Secondary : can ? Ui.Kind.Primary : Ui.Kind.Chip;
                     if (Ui.Button(b, Game.IsOrchardBoss(k) ? "Boss" : (k + 1).ToString(), kind, 13, can)) Battle.Begin(BattleSpec.ForOrchard(k));
@@ -126,14 +133,19 @@ namespace Sigilbound.Client
             Sound.I?.Reveal(Rarity.Mythical);   // the Mythical fanfare (Core/RevealAudio)
             Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), OrchardEmber, true);
             Vfx.I.Shake(0.25f);
-            bool card = Portraits.Get(h.id) != null;
-            Modal(Ui.ColorTag(MythicalTitle, OrchardEmber), 120 + 26 + 60 + (card ? 250 : 0), b =>
+            // The portrait card shrinks to fit short screens (stage 17 smoke: on landscape phones the 506-high pop-up ran off the
+            // bottom and hid its buttons; Modal doesn't clamp to the screen). Below 120 high the card is left out.
+            const float baseH = 120 + 26 + 60 + 50;
+            float ch = Portraits.Get(h.id) != null ? Mathf.Min(240, Ui.Safe.height - 40 - baseH - 10) : 0;
+            bool card = ch >= 120;
+            Modal(Ui.ColorTag(MythicalTitle, OrchardEmber), baseH + (card ? ch + 10 : 0), b =>
             {
                 float top = 0;
-                if (card) { float cw = 180, ch = 240; Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), h.id, Palette.Rarity(Rarity.Mythical)); top = ch + 10; }
+                if (card) { float cw = ch * 0.75f; Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), h.id, Palette.Rarity(Rarity.Mythical)); top = ch + 10; }
                 var t = Hero(h.id);
                 Ui.Text(new Rect(b.x, b.y + top, b.width, 24), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.Rarity(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
                 Ui.Text(new Rect(b.x, b.y + top + 26, b.width, 40), SkillText.Forms(t), 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                Ui.Text(new Rect(b.x, b.y + top + 70, b.width, 46), Game.AwakenText, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperCenter, true);
                 float tp = Mathf.Max(44, Ui.Tap);
                 int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), new[] { ("OK", UiRole.Secondary, true), ("See her ▶", UiRole.Primary, true) });
                 if (hit == 0) CloseModal(); else if (hit == 1) { CloseModal(); _heroUid = h.uid; Go(ScreenId.Hero); }

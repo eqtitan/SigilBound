@@ -66,8 +66,8 @@ static class UiAudioTests
             && Loud(UiAudio.LevelUp) < Loud(UiAudio.RankUp) && Loud(UiAudio.Calendar) < Loud(UiAudio.CalendarBig)
             && new[] { UiAudio.RewardS, UiAudio.LevelUp, UiAudio.Calendar }.All(k => Loud(k) > Loud(UiAudio.Tap));
         check(ladder, "ui audio: rewards, level-ups and claims get bigger with what they give, and all sit over the tap");
-        check(UiAudio.Login(6, 7) == UiAudio.CalendarBig && UiAudio.Login(13, 7) == UiAudio.CalendarBig && UiAudio.Login(0, 7) == UiAudio.Calendar && UiAudio.Login(5, 7) == UiAudio.Calendar,
-            "ui audio: the login claim's last day of the week plays the bigger sound");
+        check(UiAudio.CalendarClaim(true) == UiAudio.CalendarBig && UiAudio.CalendarClaim(false) == UiAudio.Calendar,
+            "ui audio: a login-calendar milestone (a hero joins) plays the bigger claim");
         double apk = files.Sum(f => V(rows[f], "dur_s") * V(rows[f], "ch") * 64_000 / 8);
         check(apk <= 150_000, $"ui audio: the UI set is about {apk / 1000:0} KB in the APK (allowance 150 KB, AUDIO_PLAN section 8)");
 
@@ -83,8 +83,8 @@ static class UiAudioTests
               && Regex.IsMatch(ui, @"EventType\.MouseUp && hitR\.Contains\(Event\.current\.mousePosition\) && !covered && GUI\.enabled && !Scroller\.WasDragging\)\s*Sound\.I\?\.Play\(UiAudio\.Deny"),
             "ui audio: buttons tap, chips tick on and off, Back falls, a disabled button answers with the soft deny (not while covered or dragging)");
         var screens = Src("Screens.cs");
-        check(screens.Contains("string snd = UiAudio.Login(G.S.loginDay, LoginRewards.Length); var rw = G.ClaimLogin(); Save(); Sound.I?.Play(snd);"),
-            "ui audio: the login claim plays the calendar sound, chosen before the day is counted");
+        check(Src("CalendarScreens.cs").Contains("Save(); Sound.I?.Play(UiAudio.CalendarClaim(c.Hero != null));"),
+            "ui audio: the login calendar's claim plays the calendar sound (bigger on a milestone)");
         check(Regex.Matches(screens, @"int lv0 = h\.level; G\.Train\(h, (false|true)\); Save\(\); if \(h\.level > lv0\) \{ Sound\.I\?\.Play\(UiAudio\.LevelUp\); Toast\(\$""\{Hero\(h\.id\)\.ShortName\} reached level \{h\.level\}\.""\); \}").Count == 2,
             "ui audio: training a hero to a new level plays the level-up run and says so in a toast (both Train buttons; no information by sound alone)");
         check(screens.Contains("G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS);")
@@ -92,7 +92,7 @@ static class UiAudioTests
               && Src("TrialsScreens.cs").Contains("Sound.I?.Play(UiAudio.RewardL)")
               && Src("RankUpPanel.cs").Contains("Sound.I?.Play(UiAudio.RankUp)"),
             "ui audio: quests, achievements and the arena week pay out small, medium and large; rank-ups play the rank-up chord");
-        var claims = new[] { "Screens.cs", "ExtrasScreens.cs", "TrialsScreens.cs" }.Sum(f => Regex.Matches(Src(f), @"Claim\w*\([^)]*\);[^\n]{0,60}Play\(""coin""\)").Count);
+        var claims = new[] { "Screens.cs", "ExtrasScreens.cs", "TrialsScreens.cs", "CalendarScreens.cs" }.Sum(f => Regex.Matches(Src(f), @"Claim\w*\([^)]*\);[^\n]{0,60}Play\(""coin""\)").Count);
         check(claims == 0, "ui audio: no claim plays the battle coin any more");
     }
 }
