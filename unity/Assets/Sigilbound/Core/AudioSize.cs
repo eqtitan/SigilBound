@@ -17,9 +17,9 @@ namespace Sigilbound.Core
         // stage 3, agreed with the audio director 2026-12-05). The calibration check allows the estimate to grow by this much.
         public const long AudioAllowance = 4_000_000;
 
-        // AudioImportRules' quality per file name.
-        public static float Quality(string file) =>
-            file.StartsWith("amb_", StringComparison.Ordinal) ? 0.35f : file.StartsWith("music_", StringComparison.Ordinal) ? 0.45f : 0.5f;
+        // The import quality per file name: the same pure function AudioImportRules applies (Core/AudioQuality, owner decision
+        // audio-quality 2026-12-05), so the estimate can't drift from the import rules.
+        public static float Quality(string file) => AudioQuality.For(file);
 
         // Vorbis at a 0..1 import quality: about 32 + 64 x q kbps per channel (0.5 -> 64 kbps a channel), before calibration.
         public static double KbpsPerChannel(float q) => 32 + 64 * q;
