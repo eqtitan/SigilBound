@@ -47,6 +47,7 @@ static class HeroActionTests
             if (s.Support != null && st.Support != s.Support) bad.Add(kv.Key + " support");
             if (s.Win != null && st.Win != s.Win) bad.Add(kv.Key + " victory");
             if (s.Flourish != null && st.Flourish != s.Flourish) bad.Add(kv.Key + " flourish");
+            if (s.Defeat != null && st.Defeat != s.Defeat) bad.Add(kv.Key + " defeat");
             if (s.Form2 != null)
             {
                 var f2 = AnimStyle.Hd(kv.Key, 2);

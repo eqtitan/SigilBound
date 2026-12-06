@@ -1042,6 +1042,59 @@ for k, d in enumerate((0, 90, 180)):
 kae_idle(); key(56)
 finish()
 
+# Her rebuilt staff (regen-a) is rigid on hand_r along the fist's index-to-pinky line, like every weapon here, so it stands
+# upright only where a clip aims it. The shared walk, hits and defeat swing it level or bury it in the floor, so she
+# gets her own (all gown-safe: feet under the hips, knees together).
+
+# ---- Glide (run and walk): short gliding steps under the gown, the staff carried upright at her side and planted with
+# each step's rhythm, the free hand low and open. 40 frames like the shared walk (two steps, loops).
+new_action("Sig_Kaelith_Glide")
+for k, s in enumerate((1, 0, -1, 0, 1)):
+    reset(); move("pelvis", Vector((0.012 * s, 0, 0.012 if s == 0 else -0.004)))
+    feet(l=(0.0, -0.13 * s), r=(0.0, 0.13 * s)); lean(2); twist(-4 * s); nod(-4, yaw=2 * s)
+    arm_to("r", V(-0.45, -0.25 - 0.05 * s, -0.86), V(-0.2, -0.6, 0.35)); point_weapon("r", V(-0.05, -0.05 - 0.04 * s, 1))
+    arm_to("l", V(0.25, -0.05 + 0.12 * s, -1), V(0.12, -0.35 + 0.15 * s, -0.95))
+    finish_pose(); open_hand("l", 0.35); key(k * 10)
+finish()
+
+# ---- Hit (light): a flinch back from the chest, the staff kept upright, the free hand up to ward. 10 frames.
+new_action("Sig_Kaelith_Hit")
+kae_idle(); key(0)
+reset(); narrow(0.03); lean(-10); nod(-12, yaw=8)
+arm_to("r", V(-0.5, -0.1, -0.85), V(-0.25, -0.5, 0.45)); point_weapon("r", V(-0.1, 0.1, 1))
+arm_to("l", V(0.45, -0.6, -0.6), V(-0.1, -0.8, 0.55)); finish_pose(); open_hand("l", 0.15); key(3)   # struck
+kae_idle(); key(10)
+finish()
+
+# ---- Big hit: thrown back a half step, she catches herself on the staff (planted beside her right foot, upright),
+# head turned away, then straightens. 14 frames.
+new_action("Sig_Kaelith_BigHit")
+kae_idle(); key(0)
+reset(); move("pelvis", Vector((0, 0.06, -0.03))); feet(l=(0.0, 0.04), r=(0.0, 0.1)); lean(-14); tilt(-6); nod(-16, yaw=18, roll=-8)
+arm_to("r", V(-0.6, -0.1, -0.78), V(-0.3, -0.35, 0.3)); point_weapon("r", V(-0.1, 0.05, 1))
+arm_to("l", V(0.7, 0.1, -0.5), V(0.5, -0.2, 0.2)); finish_pose(); open_hand("l", 0.1); key(4)         # struck
+reset(); move("pelvis", Vector((0, 0.05, -0.05))); feet(l=(0.0, 0.03), r=(0.0, 0.08)); lean(6); tilt(-3); nod(10, yaw=8)
+arm_to("r", V(-0.5, -0.3, -0.8), V(-0.25, -0.6, 0.3)); point_weapon("r", V(-0.05, -0.05, 1))
+arm_to("l", V(0.4, -0.3, -0.85), V(0.15, -0.6, -0.6)); finish_pose(); open_hand("l", 0.3); key(9)    # leaning on the staff
+kae_idle(); key(14)
+finish()
+
+# ---- Defeat (held, PvP losses): she sags and sinks, knees together under the gown, both hands on the planted staff,
+# head bowed against it. Held from frame 46 (the shared defeat lasts 66 frames).
+new_action("Sig_Kaelith_Defeat")
+kae_idle(); key(0)
+reset(); narrow(0.08); lean(10); nod(14)
+arm_to("r", V(-0.4, -0.45, -0.8), V(-0.15, -0.7, 0.4)); point_weapon("r", V(-0.05, -0.15, 1))
+arm_to("l", V(0.3, -0.3, -0.9), V(0.1, -0.5, -0.8)); finish_pose(); open_hand("l", 0.3); key(16)      # the strength goes
+reset(); move("pelvis", Vector((0, 0, -0.22))); feet(l=(0.03, -0.04), r=(-0.03, 0.0)); lean(24); tilt(3); nod(24, yaw=-6)
+arm_to("r", V(-0.3, -0.6, -0.75), V(-0.05, -0.75, 0.6)); point_weapon("r", V(-0.05, -0.2, 1))
+arm_to("l", V(-0.05, -0.75, -0.65), V(-0.55, -0.4, 0.65)); finish_pose(); grip("l", 0.8); key(36)    # sinking onto the staff
+reset(); move("pelvis", Vector((0, 0, -0.26))); feet(l=(0.03, -0.04), r=(-0.03, 0.0)); lean(28); tilt(4); nod(30, yaw=-8, roll=4)
+arm_to("r", V(-0.28, -0.62, -0.74), V(-0.04, -0.76, 0.62)); point_weapon("r", V(-0.05, -0.22, 1))
+arm_to("l", V(-0.05, -0.77, -0.63), V(-0.55, -0.42, 0.66)); finish_pose(); grip("l", 0.8); key(46)
+key(66)                                                                                                  # held
+finish()
+
 
 # ==================================================================== WYNN (Rare archer, a falcon on his left shoulder)
 # Rebuilt model (regen-a, claude/regen-a-5be3d7 @e5ab68f4): the bow is rigid in his RIGHT hand (its long axis along the
