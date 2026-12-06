@@ -63,7 +63,7 @@ namespace Sigilbound.Client
                         if (!own.Contains(b)) continue;
                         var d = verts[v] - joint; offsets.Add(new V3(d.x, d.y, d.z));
                     }
-                    if (PropDrop.Measure(offsets, out var p) && p.Verts > best.Verts) { best = p; bestHand = bones[h]; bestBind = bind; bestSide = side; }
+                    if (PropDrop.Measure(offsets, out var p, PropDrop.MinReachOf(_v.Unit.Template.Id)) && p.Verts > best.Verts) { best = p; bestHand = bones[h]; bestBind = bind; bestSide = side; }
                 }
             if (bestHand == null) return;
             // mesh-space axis into the hand bone's own frame (what its localToWorldMatrix maps to the world)
