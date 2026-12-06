@@ -705,7 +705,7 @@ namespace Sigilbound.Client
             Save();
             TelemetryHooks.Summon(s.ToString(), res.Select(h => Hero(h.id).Rarity));
             var best = res.Max(h => Hero(h.id).Rarity);
-            // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L170).
+            // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L232).
             Sound.I?.Reveal(best);
             Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), Palette.Rarity(best), true);
             if (best >= Rarity.Epic) Vfx.I.Shake(0.15f);

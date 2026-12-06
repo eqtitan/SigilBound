@@ -22,6 +22,8 @@ namespace Sigilbound.Client
     {
         public static Sound I;
         // Sound name the code plays -> file in Resources/Audio. Tests~ checks every name exists.
+        // Legendary and Mythical ultimates: a signature of their own each (Core/UltAudio, Tools~/audio/make_hero_ults.py).
+        static Sound() { foreach (var id in UltAudio.Heroes) Files["ult_" + id] = "sfx_ult_" + id; }
         public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
             ["hit"] = "sfx_hit_unarmed", ["crit"] = "sfx_crit", ["kill"] = "sfx_kill", ["swing"] = "sfx_swing_blade", ["cast"] = "sfx_hit_magic",
@@ -241,12 +243,23 @@ namespace Sigilbound.Client
         }
         // An ultimate: the element's signature, and the rest of the mix steps back under it (music and ambience -8 dB, swings,
         // casts and statuses -5 dB, hits and armour -3 dB; crits, deaths and stings untouched) for most of its length.
-        public void Ult(Element el, float pan = 0)
+        // heroId / form2: a Legendary or Mythical plays its own signature (Core/UltAudio), the others their element's.
+        // contactIn: seconds (scaled) until the ultimate's blow (CharacterView.UltContactIn). Every signature blooms at
+        // UltAudio.Bloom; when the blow comes later the signature starts later, so the bloom lands on it (at most UltAudio.MaxWait).
+        public void Ult(Element el, float pan = 0, string heroId = null, bool form2 = false, float contactIn = 0)
         {
-            string name = "ult_" + el.ToString().ToLowerInvariant();
+            string name = UltAudio.Key(heroId, form2) ?? "ult_" + el.ToString().ToLowerInvariant();
             var set = Clips(name); if (set.Length == 0) return;
+            float wait = UltAudio.Wait(contactIn);
+            if (wait > 0.01f) { StartCoroutine(UltLater(wait, name, set[0].length, pan)); return; }
             Duck(set[0].length * 0.6f);
             Play(name, UltVolume, 1, 0.02f, pan * 0.5f);   // big moments sit near the centre; 0.7 leaves the contact's hits room
+        }
+        IEnumerator UltLater(float wait, string name, float length, float pan)
+        {
+            yield return new WaitForSeconds(wait);   // scaled, like the blow it waits for
+            Duck(length * 0.6f);
+            Play(name, UltVolume, 1, 0.02f, pan * 0.5f);
         }
         public void Duck(float seconds) => _duckUntil = Mathf.Max(_duckUntil, Time.unscaledTime + seconds);
         void UpdateDuck()

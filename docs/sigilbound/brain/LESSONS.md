@@ -2380,7 +2380,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: BS.1770's K-weighting only rolls off under about 100 Hz, so booms, timpani and low brass roots (energy under 200 Hz was -4.5 dB of the file) counted toward the loudness target, but a phone speaker plays nothing under about 400 Hz. The bigger the rarity, the more low layers, so the louder it measured and the more of it a phone threw away.
 - Fix: make_summon.py shelves everything under 130 Hz down 6 dB (the saturated booms keep their harmonics, which phones do play), turns the booms down, opens the brass filter and raises the bells; summon-measurements.csv records each file's loudness through summon_clips.phone_speaker, and SummonAudioTests requires the phone ladder to rise (0.5 dB tolerance) as well as the full-range one.
 - Prevention: measure every new sound through the phone model as well as full range, and compare the two: a gap over about 1.5 dB means the level lives where phones cannot play it. Give a ladder of sizes a phone-speaker check, not only a loudness target.
-- Related: L170, L171
+- Related: L232, L233
 - Evidence: unity/Tools~/audio/make_summon.py (build: the 130 Hz shelf), summon_clips.py (phone_speaker), summon-measurements.csv phone_loud400; unity/Tests~/SummonAudioTests.cs
 
 ## L236 - Two approved PRs cited an audio standard "section 2" that was never committed
@@ -2390,6 +2390,16 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the audio-designer agent's first task was to write the standard; the combat pass kept the numbers in code and tests and cited the file it meant to write. No check reads a document a comment names.
 - Fix: the audio director wrote AUDIO_STANDARD.md from the numbers the two passes already test (no new targets except the summon row) and listed it in standards/README.md.
 - Prevention: when a change cites a document for its numbers, check the document exists in the same PR (git ls-tree on the branch). A doc that tests depend on gets committed before the code that cites it.
-- Related: L170, L029
+- Related: L232, L029
 - Evidence: git ls-tree on origin/main, origin/audio/combat-sfx and origin/audio/scene-ambience-music (no AUDIO_STANDARD.md); docs/sigilbound/standards/AUDIO_STANDARD.md
 - Later (2026-12-05): main gained its own docs/sigilbound/standards/AUDIO_STANDARD.md the same day (f6b1e48d, from the 2026-12-02 principal review); merging main into the audio line kept main's file and added this line's rows as its section 7. Prevention stands: check the cited file exists on the branch you build on.
+
+## L237 - A click sat on the bloom of the approved ultimates: the boom's sine counted its phase from the file's start
+- Status: solved
+- Systems: audio, tooling
+- Symptom: building the per-hero ultimates (2026-12-05), a high-band step detector (9 kHz+ energy against its 20 ms neighbourhood) found 50-200x spikes exactly at 0.45 s in every signature, and 167x on #119's own sfx_ult_gale. A tide bubble cut at 1.68 s scored 54x.
+- Cause: sfx_ult.boom computes its phase as np.cumsum(f) from t = 0 and switches the sine on at the bloom with a step (k = t >= at), so the sine enters mid-cycle at full level. The tide's bubbles stop at 12-30 ms while still at about 20 % of their level. The loudness, true-peak and clang checks cannot see a one-sample step; the hit layered on the same frame hides it from a casual listen.
+- Fix: sfx_ult.boom starts its sine at zero phase on the onset with a 1 ms attack, and the tide's bubbles end on a 3 ms fade (owner chose "fix the clicks", 2026-12-05). The five element files and the 31 hero files were regenerated: gale's worst step 167x -> 7x, flame 48x -> 5x; loudness and phone level unchanged; the element files sit 0.4-1.4 dB from the approved ones by the fingerprint distance (gale 2.7, nearly all of it the click's own 10-16 kHz energy), the hero files about 2 dB (heroes are at least 5.5 apart). A boom phase shift makes a large sample-by-sample difference that is not audible, so compare versions by band energy and loudness, not by subtraction. Also found: make_hero_ults seeded its reverb with Python's hash(), which changes every run (PYTHONHASHSEED), so a rebuild never matched; it now uses zlib.crc32.
+- Prevention: seed every generator from a stable value (never hash(): it is randomized per process). Start every synthesized oscillator at its onset (phase from the onset, not from t = 0) with an attack of a millisecond or more, and end every grain on a fade. Run a step detector over new synthesized sounds alongside loudness and true peak.
+- Related: L232, L233
+- Evidence: unity/Tools~/audio/make_hero_ults.py (_boom, _tide); sfx_ult.py boom(); hero-ult-measurements.csv

@@ -487,6 +487,22 @@ namespace Sigilbound.Client
         // legs reach well ahead of her). The target's reach is added by BattleController to the aim point.
         float MeleeStop => 1.15f + (float)Creatures.MeleeReach(Unit?.Template?.Id);
 
+        // The signature clip an ultimate plays (null: the generic strike). Shared by the action and UltContactIn.
+        string UltClip(bool support)
+        {
+            string sig = Unit.Form == 2 && !support && Unit.Hero?.FormUlt != null ? Unit.Hero.FormUlt : HeroUlts.ClipFor(Unit.Template.Id);
+            return !support ? sig : HeroUlts.ClipFor(Unit.Template.Id) == "Ult_Blessing" ? "Ult_Blessing" : null;
+        }
+        // Seconds (scaled time) from the start of an ultimate's action to its blow: the run-in or step, then the clip's impact
+        // frame at its speed, as the action below plays it. 0 when the ultimate has no signature clip. Sound.Ult starts the
+        // signature so its bloom lands on this blow (audio plan item 4; clips whose blow comes late, e.g. Starfall at 0.77 s).
+        public float UltContactIn(bool melee, bool support)
+        {
+            var m = Hero; string uc = UltClip(support);
+            if (m == null || uc == null || !m.Has(uc) || !HeroUlts.Impact.TryGetValue(uc, out var imp)) return 0f;
+            float lead = melee && HeroUlts.Travels.Contains(uc) ? 0.26f : 0.15f;   // the run-in or the short step (DoAct calls Sound.Ult after its 0.2 s pause)
+            return lead + (float)imp * m.Length(uc) / Mathf.Max(0.1f, (float)Impact.SpeedOf(uc));
+        }
         IEnumerator ModelAttack(Vector3 targetPos, bool melee, bool support, bool ult, System.Action onSlam, int skill = -1)
         {
             _busy = true;
@@ -510,8 +526,7 @@ namespace Sigilbound.Client
             // melee ultimates run in first when the clip travels; the rest play in place with a short step. The
             // action returns at the clip's impact time, so damage, numbers and effects land on the blow.
             // A two-form hero's attack ultimate in form 2 has its own clip (HeroDef.FormUlt; Ashmira's Heart of the Pyre: Ult_Overhead).
-            string sig = Unit.Form == 2 && !support && Unit.Hero?.FormUlt != null ? Unit.Hero.FormUlt : HeroUlts.ClipFor(Unit.Template.Id);
-            string uc = ult && !support ? sig : ult && support && HeroUlts.ClipFor(Unit.Template.Id) == "Ult_Blessing" ? "Ult_Blessing" : null;
+            string uc = ult ? UltClip(support) : null;
             if (uc != null && m.Has(uc))
             {
                 if (melee && HeroUlts.Travels.Contains(uc))
