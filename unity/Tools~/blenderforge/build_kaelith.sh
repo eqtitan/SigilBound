@@ -85,6 +85,10 @@ node piece_tilt.mjs "$W/acc/SB_Hero_kaelith_HD.glb" "$W/t1/SB_Hero_kaelith_HD.gl
 # (black, gunmetal, violet; glTF v of the part: black 0.12, gunmetal 0.38, violet 0.62)
 "$PY" "$HERE/props_kaelith.py" -- tiara "$W/p0/kaelith_tiara.glb" | grep '^\[props\]'
 node append_part.mjs "$W/t1/SB_Hero_kaelith_HD.glb" "$W/t1/SB_Hero_kaelith_HD_albedo.jpg" "$W/p0/kaelith_tiara.glb" "$W/t1/SB_Hero_kaelith_HD.glb" Head   --inside 1.745,1.86,1.786,0.095,0.114 "0.0-0.2=20,17,25" "0.3-0.45=62,62,75" "0.5-0.7=110,35,160" | grep '^\[append\]'
+# her veil (the card; the lead: no exception): a dark violet drape over the back of her head to the top of her shoulder
+# blades, built round her own head and hair (models/veil_kaelith.mjs), on Head above the neck and spine_03 below it
+node veil_kaelith.mjs "$W/t1/SB_Hero_kaelith_HD.glb" "$W/p0/kaelith_veil.glb" | grep '^\[veil\]'
+node append_part.mjs "$W/t1/SB_Hero_kaelith_HD.glb" "$W/t1/SB_Hero_kaelith_HD_albedo.jpg" "$W/p0/kaelith_veil.glb" "$W/t1/SB_Hero_kaelith_HD.glb" Head   --blend spine_03:1.62,1.70 "0.7-1=56,31,80" "0.2-0.5=150,90,200" | grep '^\[append\] [0-9]'
 node compress-hd.mjs "$W/t1" | tail -1
 "$SYS_PY" "$HERE/physics_rig.py" "$W/t1/SB_Hero_kaelith_HD.glb" "$W/final/SB_Hero_kaelith_HD.glb" kaelith --keep-chains 2>&1 | tail -3
 node solid_check.mjs "$W/final/SB_Hero_kaelith_HD.glb" | cut -c1-80
