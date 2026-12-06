@@ -1022,7 +1022,7 @@ kae_idle(); key(0)
 reset(); narrow(0.0, toes=0.02); lean(-6); nod(-8); arm_to("r", V(-0.95, -0.1, 0.1), V(-0.8, -0.1, 0.55)); point_weapon("r", V(-0.3, 0.0, 1))
 arm_to("l", V(0.4, -0.1, -0.9), V(0.2, -0.4, -0.85)); finish_pose(); open_hand("l", 0.3); key(4)
 reset(); narrow(0.0, toes=0.05); lean(-14); nod(-22); arm_to("r", V(-0.65, -0.1, 0.75), V(-0.45, -0.1, 0.95)); point_weapon("r", V(-0.1, 0.05, 1))
-arm_to("l", V(0.6, -0.1, 0.75), V(0.4, -0.1, 0.95)); finish_pose(); open_hand("l", 0.25); key(9)
+arm_to("l", V(0.45, -0.05, 0.88), V(0.12, 0.0, 1)); finish_pose(); open_hand("l", 0.25); key(9)          # left hand high over her head (from her left side, lower it crossed her face)
 reset(); narrow(0.03); lean(4); nod(-6); arm_to("r", V(-0.55, -0.45, -0.7), V(-0.3, -0.85, -0.3)); point_weapon("r", V(-0.7, -0.2, 0.7))
 arm_to("l", V(0.45, -0.5, -0.7), V(0.2, -0.85, -0.3)); finish_pose(); open_hand("l", 0.4); key(16)
 reset(); narrow(0.06); lean(14); nod(-2); arm_to("r", V(-0.3, -0.95, -0.1), V(-0.15, -1, 0.0)); point_weapon("r", V(-0.1, -1, 0.15))
@@ -1031,6 +1031,8 @@ reset(); narrow(0.07); lean(16); nod(0); arm_to("r", V(-0.28, -0.96, -0.05), V(-
 arm_to("l", V(0.5, -0.85, 0.0), V(0.3, -0.9, 0.2)); finish_pose(); open_hand("l", 0.3); key(24)                    # pushed further: the tide rolls out
 reset(); narrow(0.06); lean(12); nod(-4); arm_to("r", V(-0.3, -0.92, -0.15), V(-0.15, -0.98, 0.05)); point_weapon("r", V(-0.1, -0.95, 0.3))
 arm_to("l", V(0.55, -0.7, -0.4), V(-0.2, -0.8, 0.35)); finish_pose(); open_hand("l", 0.65); key(28)
+reset(); narrow(0.05); lean(8); nod(-5); arm_to("r", V(-0.85, -0.35, -0.3), V(-0.65, -0.6, 0.3)); point_weapon("r", V(-0.75, -0.4, 0.5))
+arm_to("l", V(0.45, -0.75, -0.5), V(-0.35, -0.75, 0.4)); finish_pose(); open_hand("l", 0.62); key(32)                # the staff comes back up round her right side, clear of her face
 reset(); narrow(0.04); lean(4); nod(-6); arm_to("r", V(-0.85, -0.3, -0.4), V(-0.6, -0.5, 0.55)); point_weapon("r", V(-0.2, -0.1, 1))
 arm_to("l", V(0.35, -0.75, -0.55), V(-0.5, -0.65, 0.45)); finish_pose(); open_hand("l", 0.6); key(37)
 reset(); narrow(0.03); lean(0); nod(-5); arm_to("r", V(-0.8, -0.3, -0.5), V(-0.5, -0.55, 0.5)); point_weapon("r", V(-0.15, -0.05, 1))
