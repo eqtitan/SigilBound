@@ -2296,3 +2296,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: CiWorkflowTests: the two halves cover every pass between them, the motion job starts with linux-preview and never after it, it is skipped only for a short proof tour, and nothing is published unless it passed. When a gate is split over jobs, each part must require its own lines (a missing pass is a failure, not a quiet pass), and the publish must name every part.
 - Related: L016, L221, L223, L226
 - Evidence: run 47586142499 (whole tour, both halves green): 30.6 minutes for the run, screens half 7.0, motion half 22.0, display matrix 26.1 (a whole-tour run on the stage before: 37.3). Run 47582924451, the first try, also found a tour flake: on a fast runner the story-storm-6 shot was the Defeat panel (the 3x speed left over from the result shot wiped the level-2 team inside the real-time wait) and its SetPass count failed the budget gate; the story and lair shots now run at 1x with a team that stands (ShotsMode.HoldTheLine). .github/workflows/sigilbound-unity.yml motion-tour; Client/ShotsMode.cs HalfArg, ScreensTour, MotionTour; tools/unity-smoke-check.sh
+
+## L228 - A fixed-time run-in skated and a forward jog carried heroes home backwards, unseen until the close camera
+- Status: solved
+- Systems: animation, character-td
+- Symptom: stage 12 beat frames (run 47398702070, frames 128-134 and 210-226): Nyssa crossed the lane in about 8 frames on a jog cycle, slid home backwards while jogging forwards, then turned 150 degrees in one frame.
+- Cause: travel was a fixed 0.26 s ease-in-out lerp whatever the distance (15-23 m/s average, peaks near 2x) under a 1.4x jog whose feet push 8.4 m/s; "Run_Back" is aliased to Jog_Fwd_Loop and played forwards; Face/FaceHome set the rotation in one frame. The far, high old camera hid all three; no test compared body speed with the clip's stride.
+- Fix: art/motion-feel (owner approved 2026-12-04 from the run 47435103975 before/after GIFs; gown heroes on Walk_Formal_Loop still slide - follow-up: a glide clip): Core/Kit/Travel.cs - distance-based time on a steady-speed profile, run clip speed from its measured ground speed, backpedal = the run clip backwards, eased turns.
+- Prevention: AnimStandardTests compares body speed with each locomotion clip's measured ground speed (feet slide under 0.6 m/s); the beat tour logs "travel ... slide=". When the camera moves closer, re-audit motion that the old view hid.
+- Related: L118, L143, L157
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Travel.cs; scratchpad before sheets (nyssa_in.jpg, nyssa_back.jpg)
