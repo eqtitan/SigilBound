@@ -49,6 +49,10 @@ namespace Sigilbound.Client
         public static Color Element(Element e) => Hex(Accessibility.ElementColour(Access.ColourMode, e));
         public static string ElementName(Element e) => e.ToString();
         public static Color Rarity(Rarity r) => Hex(Accessibility.RarityColour(Access.ColourMode, r));
+        // A hero NAME in its rarity colour: Common's grey reads as disabled text, so Common names are near-white (the letter
+        // tab, stars and rim still say Common). UI_STYLE_GUIDE 7; FTUE review (Common names grey on the summon card).
+        public static readonly Color CommonName = Hex("#e3e6ea");
+        public static Color RarityName(Rarity r) => r == Sigilbound.Core.Rarity.Common ? CommonName : Rarity(r);
         public static Color GearRarity(int r) => Hex(Accessibility.GearColour(Access.ColourMode, r));
 
         // Chapter scenery: sky top, sky bottom/fog, ground, prop colour.
