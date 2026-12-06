@@ -914,7 +914,35 @@ From `docs/sigilbound/reviews/2026-11-30-whole-game-review.md` (finding ids R01-
     milestones granted once to testers, Hunt track to 6 stars, understudy Epic for late players, Hunts baked into the APK and
     featured heroes stay in the pools, nothing paid, generosity as designed, no streak, build order R1-R4, names kept).
   - [ ] Stage R1 Quests: `"retention"` save key and migration, weekly and monthly quests, Quests screen with tabs.
+    Built on claude/retention-r1-quests (2026-12-01): `Core/Retention.cs`, counters on `BumpQuest`, dungeon wins, arena starts
+    (quit rule), rank-ups and "finish all" claims; one Quests screen (Daily · Weekly · Monthly; owner 2026-12-04: one
+    Quests entry point, Achievements keep their own screen and card), opened from the Home Quests card's title (chevron,
+    weekly and monthly rewards as its badge); the Home Quests tab shows the dailies count and every quest reward waiting; `Tests~/RetentionTests.cs`
+    (27 checks). Waits for the real-build proof and the owner's stage.
   - [ ] Stage R2 Calendar and Renown.
+    Built on claude/retention-r2-calendar (2026-12-01, on top of R1 #75): `Core/CalendarRenown.cs` (30-day page, milestone
+    heroes Selene 7 / Lucan 30 / Seraphine 60 / Ulfgar 90 / Azura 120, Renown sources, the 30-wins-a-day cap and level
+    rewards), `Core/CalendarLayout.cs` (both screens at every display shape), `"calendar"` and `"renown"` under the
+    `"retention"` key, migration once (Renown from stages, Hard stages, achievements and login days; passed milestone heroes,
+    decision D2), the login claim only on a later UTC day than the last one; Calendar and Renown screens, the calendar opens
+    by itself at most once a day on Home and only while today's reward is unclaimed (PopupQueue.CalendarDue, the day kept
+    on the device; owner 2026-12-04), Renown as a profile chip in the top bar beside the currencies (owner 2026-12-04);
+    `Tests~/RetentionCalendarTests.cs`; `retention-econ.mjs` before/after table and the pillar 4 check. Waits for the
+    real-build proof and the owner's stage.
   - [ ] Stage R3 Lantern Market.
   - [ ] Stage R4 Hunts (framework and the first Hunt).
   - Depends on step 148's real-build save fixture for the migration test (synthetic save until then).
+- [ ] **159. Rebuilding the image-to-3D heroes (owner 2026-12-01/02; `docs/sigilbound/art/BASE_BODY_PLAN.md`).**
+  The ~39 image-to-3D heroes are one fused TRELLIS shell skinned whole, so props and cloth tear in motion (both Corran fixes
+  and PR #18's re-rigs still tore; PR #18 closed). Planned studio route: fit the CC0 UBC base body (skinned on our skeleton)
+  and copy its weights onto the hero, props rigid on hand sockets.
+  - [x] Pilot 1, Benedict (2026-12-02, branch `pilot/benedict-base-body`, not shipped): base-body weights made the sandstone
+    golem stretch about twice as much as his shipped rig (sharpening or mixing them with his own weights was worse still).
+    What helped: his joints moved to the centre of his body (the spine sat 13-19 cm in front of it, on the surface) and
+    a stray leg pole and a floating chip dropped: stretched triangles down 30-55% in most clips (L166).
+  - [x] Sort the heroes into groups (owner 2026-12-04; BASE_BODY_PLAN section 9, `blenderforge/i3d_group_audit.py`, L167):
+    10 hard-surface, 30 soft; source-mesh problems confirmed on Perpetua (right arm missing) and Benedict, suspected on
+    Hartwin, Brega, Obrecht and Corran. 12 heroes have a spine or neck joint on or in front of the chest (worst: Aurex,
+    Brega, Neve, Wystan). Wystan is the worst overall (his coat follows his arm bones).
+  - [ ] Next, owner's pick from section 9's order: recentre and clean up the 12; a soft pilot on Wystan; a hard-surface
+    pilot on Obrecht; regeneration prices for Perpetua and Benedict (paid; ask first).

@@ -12,8 +12,14 @@
          physics cost checks ~9x slower than the documented `-c Release` gate and any player build (L041). -->
     <Optimize>true</Optimize>
   </PropertyGroup>
+  <PropertyGroup Condition="Exists('../Assets/Sigilbound/Editor/GradleMirror.cs')">
+    <DefineConstants>$(DefineConstants);SB_GRADLE_MIRROR</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Assets/Sigilbound/Core/**/*.cs" />
+    <!-- One editor file with no Unity types: the Gradle repositories patch (GradleMirrorTests, L213). Only when it is checked
+         out: the sims job's sparse checkout has Tests~ and Core alone, so there the test is compiled out (SB_GRADLE_MIRROR). -->
+    <Compile Include="../Assets/Sigilbound/Editor/GradleMirror.cs" Condition="Exists('../Assets/Sigilbound/Editor/GradleMirror.cs')" />
     <!-- The Unity compile check is its own project. -->
     <Compile Remove="CompileCheck/**" />
     <None Remove="CompileCheck/**" />
