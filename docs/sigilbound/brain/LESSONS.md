@@ -2276,3 +2276,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - The smoke tour's 2400 s limit cut off a healthy tour: GitHub's runners differ 1.7x on the same work
+- Status: solved
+- Systems: ci
+- Symptom: run 47567722779 (floors) failed its smoke step after 45.9 minutes: "stopping the player: time limit of 2400 s" inside the maps pass, with only the LOD, face and low-tier passes left. No stall lines. The same day the slowest passing tour used 2274 s (95% of the limit), and main's tour was about to grow by the arena-life shots.
+- Cause: runner speed, not a hang. On 2026-12-05 the fixed battle layout tour took 146 s on the fastest runner and 246 s on the slowest, and one branch ran an identical main tour (1474 frames, 1 clip hero) in 1638 s and in 2037 s. Content adds to it: 1 to 24 clip heroes and extra shots move the tour by about 25% on one runner. The 2400 s limit was sized on a median runner (main: 1868 s), which leaves a slow runner about 7%.
+- Fix: the player limit is 3300 s (3900 s with the scene tour) and the smoke step's timeout 75 minutes. A hung tour never waits that long: tools/unity-run-watched.sh stops a stalled main thread after 4 minutes and a stuck tour after 10. A tour past 80% of its limit writes a warning on the run page. Proofs use the short tour (L223) and stay far from the limit.
+- Prevention: CiWorkflowTests pins the limits (main tour at least 3300 s, scenes at least 10 minutes more, the step at least 10 minutes over that) and the 80% warning. Size a time limit on the slowest runner seen, not the median: use a fixed-content step (the battle layout tour) as the speed gauge. The lasting fix is to split the whole tour over two jobs (planned).
+- Related: L045, L128, L223
+- Evidence: 88 smoke steps and 9 job logs of 2026-12-05 (runs 47567722779, 1350, 1200 and 1383 of art/home-titan); .github/workflows/sigilbound-unity.yml smoke step
