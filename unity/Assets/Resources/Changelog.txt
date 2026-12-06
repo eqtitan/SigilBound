@@ -5,6 +5,18 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | The Lantern Market
+new: The Lantern Market: a pedlar's stall with six offers for gold or essence, from shards and Skill Tomes to heroes and gear. Find it on Home, beside How to play.
+new: New offers arrive at 00:00, 08:00 and 16:00 UTC. Each offer can be bought once, and your first refresh each day is free.
+change: Nothing in the game is for sale. The market takes only the gold and essence you earn by playing.
+
+## 2026-12-05 | The Hunt
+new: The Hunt: a chase for one featured Legendary. Log in on 7 of the 21 Muster days and the hero joins you, with a reward on each of the other days. The first Hunt is for Zephyrine.
+new: Once the hero joins, the Trail opens: earn points by battling with them, finishing your dailies, summoning and more, for Hunt Sigils and Hunt Tomes that upgrade that hero.
+new: Hunt Sigils stand in for heroes when you rank up the featured hero, and a Hunt Tome gives one skill level whatever the level. Any left at the end turn into essence.
+new: Short of 7 login days? A hero of the same element joins you instead, and you keep every Muster reward. Featured heroes always stay in the summon pools.
+new: Find the Hunt in Modes. Your daily login counts a Muster day by itself.
+
 ## 2026-12-05 | Quests and the clock
 fix: A phone clock that is briefly wrong no longer wipes this week's and this month's quest progress.
 fix: Setting the clock back and forward again can't pay a weekly or monthly quest twice.
@@ -52,6 +64,7 @@ fix: Ysabeau's wings lie flat when she falls instead of propping her up.
 ## 2026-12-05 | Brega, Barley and Odo remade
 fix: Brega, Barley and Odo are rebuilt from their portraits: no more torn plates, shredded fleece or floating shards when they move.
 fix: Brega keeps his wheel shield and hammer, Barley carries his shears and Odo his log club.
+
 
 ## 2026-12-04 | Login calendar and Renown
 new: The daily login is now a calendar: 30 days to a page, with Skill Tomes and Radiant Shards on days 29 and 30. Days you log in count, so missing a day never resets anything. It opens by itself once a day until you claim; tap the login card to see it any time. A new day comes with real time: changing your phone's date doesn't add days.

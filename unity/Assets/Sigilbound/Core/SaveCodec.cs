@@ -203,6 +203,38 @@ namespace Sigilbound.Core
                     claimed = (Json.Arr(ren, "claimed") ?? new List<object>()).OfType<double>().Where(v => v >= Renown.RewardEvery && v <= 100000 && v % Renown.RewardEvery == 0).Select(v => (int)v).Distinct().OrderBy(v => v).ToList(),
                     winsDay = Json.Str(ren, "winsDay"), winsToday = Clamp(Json.Int(ren, "winsToday"), 0, Renown.WinCapPerDay),
                 };
+            // Stage R4 (Core/Hunts.cs): "hunts": [{ id, started, logins, hero, understudy, heroDay, points, pointsDay, today,
+            // track, sigils, tomes, closed }] and "huntClock": { launch, seen }. Malformed values read as safe ones.
+            foreach (var o in (Json.Arr(ret, "hunts") ?? new List<object>()).OfType<Dictionary<string, object>>())
+            {
+                var id = Json.Str(o, "id");
+                if (string.IsNullOrEmpty(id) || s.retention.hunts.Any(x => x.id == id)) continue;
+                var h = new HuntSave
+                {
+                    id = id, started = DateOrEmpty(Json.Str(o, "started")),
+                    logins = (Json.Arr(o, "logins") ?? new List<object>()).OfType<string>().Where(x => DateOrEmpty(x).Length > 0).Distinct().OrderBy(x => x, StringComparer.Ordinal).Take(Hunts.LoginsNeeded).ToList(),
+                    hero = Json.Bool(o, "hero"), understudy = Json.Bool(o, "understudy"), heroDay = Clamp(Json.Int(o, "heroDay", -1), -1, Hunts.MusterDays),
+                    points = Clamp(Json.Int(o, "points"), 0, 1000000), pointsDay = DateOrEmpty(Json.Str(o, "pointsDay")),
+                    track = (Json.Arr(o, "track") ?? new List<object>()).OfType<double>().Select(v => (int)v).Where(v => Hunts.Track.Any(t => t.Points == v)).Distinct().ToList(),
+                    sigils = Clamp(Json.Int(o, "sigils"), 0, 1000), tomes = Clamp(Json.Int(o, "tomes"), 0, 1000), closed = Json.Bool(o, "closed"),
+                };
+                var td = Json.Obj(o, "today");
+                if (td != null) foreach (var kv in td) if (Enum.TryParse<HuntObjective>(kv.Key, out var ob)) { int v = Clamp(Json.Int(td, kv.Key), 0, Hunts.Objective(ob).DailyCap); if (v > 0) h.today.Add(new CounterSave { id = kv.Key, n = v }); }
+                if (h.hero && h.heroDay < 0) h.heroDay = 0;
+                s.retention.hunts.Add(h);
+            }
+            // Stage R3 (Core/Market.cs): "market": { board, rolls, bought, freeDay, freeUsed, paidDay, paid }.
+            var mk = Json.Obj(ret, "market");
+            if (mk != null)
+                s.retention.market = new MarketSave
+                {
+                    board = Market.IsBoardKey(Json.Str(mk, "board")) ? Json.Str(mk, "board") : "", rolls = Clamp(Json.Int(mk, "rolls"), 0, 100000),
+                    bought = (Json.Arr(mk, "bought") ?? new List<object>()).OfType<double>().Select(v => (int)v).Where(v => v >= 0 && v < Market.Slots).Distinct().ToList(),
+                    freeDay = DateOrEmpty(Json.Str(mk, "freeDay")), freeUsed = Json.Bool(mk, "freeUsed"),
+                    paidDay = DateOrEmpty(Json.Str(mk, "paidDay")), paid = Clamp(Json.Int(mk, "paid"), 0, 64),
+                };
+            var hc = Json.Obj(ret, "huntClock");
+            if (hc != null) s.retention.huntClock = new HuntClockSave { launch = DateOrEmpty(Json.Str(hc, "launch")), seen = DateOrEmpty(Json.Str(hc, "seen")) };
 
             var m = Json.Obj(root, "modes");
             if (m != null)
@@ -229,6 +261,7 @@ namespace Sigilbound.Core
             return s;
         }
         static int Clamp(int v, int lo, int hi) => Math.Max(lo, Math.Min(hi, v));
+        static string DateOrEmpty(string d) => d != null && d.Length == 10 && d[4] == '-' && d[7] == '-' && char.IsDigit(d[0]) && char.IsDigit(d[9]) ? d : "";
 
         static PeriodSave PeriodFrom(Dictionary<string, object> o, string keyName)
         {
@@ -430,6 +463,33 @@ namespace Sigilbound.Core
                     rn["winsDay"] = s.retention.renown.winsDay ?? "";
                     rn["winsToday"] = s.retention.renown.winsToday;
                     ret["renown"] = rn;
+                }
+                // Hunts (stage R4): written once there is one; fields a newer build added to a Hunt entry are kept.
+                if (s.retention.hunts != null && (s.retention.hunts.Count > 0 || ret.ContainsKey("hunts")))
+                {
+                    var old = (Json.Arr(ret, "hunts") ?? new List<object>()).OfType<Dictionary<string, object>>().ToList();
+                    ret["hunts"] = s.retention.hunts.Select(h =>
+                    {
+                        var o = old.FirstOrDefault(x => Json.Str(x, "id") == h.id) ?? new Dictionary<string, object>();
+                        o["id"] = h.id; o["started"] = h.started ?? ""; o["logins"] = h.logins.Select(x => (object)x).ToList();
+                        o["hero"] = h.hero; o["understudy"] = h.understudy; o["heroDay"] = h.heroDay; o["points"] = h.points; o["pointsDay"] = h.pointsDay ?? "";
+                        var td = new Dictionary<string, object>(); foreach (var c in h.today) if (c.n > 0) td[c.id] = c.n; o["today"] = td;
+                        o["track"] = h.track.Select(x => (object)x).ToList(); o["sigils"] = h.sigils; o["tomes"] = h.tomes; o["closed"] = h.closed;
+                        return (object)o;
+                    }).ToList();
+                }
+                if (s.retention.market != null)
+                {
+                    var m = s.retention.market; var mo = Json.Obj(ret, "market") ?? new Dictionary<string, object>();
+                    mo["board"] = m.board ?? ""; mo["rolls"] = m.rolls; mo["bought"] = m.bought.Select(x => (object)x).ToList();
+                    mo["freeDay"] = m.freeDay ?? ""; mo["freeUsed"] = m.freeUsed; mo["paidDay"] = m.paidDay ?? ""; mo["paid"] = m.paid;
+                    ret["market"] = mo;
+                }
+                if (s.retention.huntClock != null)
+                {
+                    var hc = Json.Obj(ret, "huntClock") ?? new Dictionary<string, object>();
+                    hc["launch"] = s.retention.huntClock.launch ?? ""; hc["seen"] = s.retention.huntClock.seen ?? "";
+                    ret["huntClock"] = hc;
                 }
                 root["retention"] = ret;
             }
