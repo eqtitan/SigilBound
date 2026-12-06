@@ -91,12 +91,13 @@ namespace Sigilbound.Client
             CalendarPanel(Ui.ToRect(L.Panel));
             bool can = G.LoginAvailable;
             // One line on the button at every width (QA r2 S4-2: "tomorrow" wrapped below the plate).
-            float lw = L.Claim.W - 40;
+            float lw = UiLayout.LabelRoom(L.Claim, false) - 8;   // the button's own label room (QA r3 N3: W - 40 wrapped on the 4:3 tablet)
             const string claimedFull = "Claimed · come back tomorrow";
             string label = can ? $"Claim day {G.CalendarNextDay}" : Ui.FitSize(claimedFull, lw, 15, 12, true) > 12 ? claimedFull : "Claimed · back tomorrow";
             int lpx = Ui.FitSize(label, lw, 15, 11, true);
             if (!pin && Ui.Button(Ui.ToRect(L.Claim), label, Ui.Kind.Primary, lpx, can)) ClaimCalendarNow();
             Scroller.End();
+            if (pin) ScrollFade(view, _calendarScroll.y, L.Claim.Y - 6);   // more days below the fold (QA r3 N7)
             if (pin && Ui.Button(new Rect(area.x + L.Claim.X, area.yMax - claimH - 6, L.Claim.W, claimH), label, Ui.Kind.Primary, lpx, can)) ClaimCalendarNow();
         }
 
@@ -139,6 +140,10 @@ namespace Sigilbound.Client
         // tablets) also its ultimate, the rule ("days logged in, not a streak") and the milestone after it.
         void CalendarPanel(Rect r)
         {
+            // The painted card frame reaches past its rect: move the rect in by that much so the corner ornaments stay on
+            // screen and off the last column of day cells (QA r3 N5).
+            float reach = Skin.FrameReach(r, "card").Out;
+            r = new Rect(r.x + reach, r.y, Mathf.Max(0, r.width - 2 * reach), r.height);
             Ui.Card(r);
             var inner = Ui.CardContent(r);
             var m = G.CalendarNextMilestone;
@@ -173,6 +178,10 @@ namespace Sigilbound.Client
             if (tall && afterHero != null && Room(18)) Ui.Text(tx, $"Then {afterHero.ShortName} on day {after.Day}", 12, Palette.Dim, FontStyle.Normal, a);
         }
 
+        // The milestone pop-up's hero line at its last draw: the height of its box above Welcome, and the ink that did
+        // not fit it (the tours log both as SBPOPUP; under 18 units of room or any overflow is BROKEN).
+        public static float MilestoneRoom = -1, MilestoneOverflow = -1;
+
         void ClaimCalendarNow()
         {
             var c = G.ClaimCalendar();
@@ -181,11 +190,17 @@ namespace Sigilbound.Client
             if (c.Hero != null)
             {
                 var t = Hero(c.Hero.id);
-                InfoModal($"Day {c.Day}: {t.ShortName} joins you", 250, b =>
+                // 300 tall: on a narrow phone the hero line wraps to two rows, and at 250 the second row sat under Welcome
+                // (stage 13 art gate r3). The line's box is the room between the portrait and the button, whatever the tap size.
+                InfoModal($"Day {c.Day}: {t.ShortName} joins you", 300, b =>
                 {
                     float ph = 110, pw = ph * 0.75f;
                     if (!Portraits.Card(new Rect(b.center.x - pw / 2, b.y + 4, pw, ph), t.Id, Palette.Rarity(t.Rarity))) Ui.ElementBadge(new Rect(b.center.x - 18, b.y + 40, 36, 36), t.Element);
-                    Ui.Text(new Rect(b.x, b.y + ph + 12, b.width, 40), $"{t.Name}, {t.Rarity} {t.Element} {RoleName(t.Role)}, a login calendar milestone hero.", 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                    float foot = b.yMax - Mathf.Max(44, Ui.Tap);   // top of ModalFooter's button
+                    var line = new Rect(b.x, b.y + ph + 12, b.width, foot - 6 - (b.y + ph + 12));
+                    string blurb = $"{t.Name}, {t.Rarity} {t.Element} {RoleName(t.Role)}, a login calendar milestone hero.";
+                    Ui.Text(line, blurb, 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                    if (Event.current.type == EventType.Repaint) { MilestoneRoom = line.height; MilestoneOverflow = Ui.WrapOverflow(line, blurb, 13, FontStyle.Normal, TextAnchor.UpperCenter); }
                     if (ModalFooter(b, "Welcome")) CloseModal();
                 });
             }

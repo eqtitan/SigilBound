@@ -8,7 +8,8 @@ Every change to the game meets the standard for its area; the area's sessions an
 | Hero models | `docs/sigilbound/art/MODEL_STANDARD.md` (rules 1-8 and the AAA+ targets in section 9) | `unity/Tools~/models/model_audit.mjs`, front-and-back clip sweep |
 | Animation and combat feel | `ANIMATION_STANDARD.md` | SBMOVE / SBPOSE lines, clip and timing tests, before/after GIFs |
 | UI, UX and accessibility | `UI_STANDARD.md` (layout mechanics in `docs/sigilbound/art/UI_LAYOUT.md`; the painted look in `UI_STYLE_GUIDE.md`) | UxRules tests at the display matrix, smoke phone passes |
-| Performance, QA and release | `PERF_QA_STANDARD.md` | phone check, SBPERF / SBBUDGET, CI gates, in-house gate |
+| Accessibility audit and localization readiness | `ACCESSIBILITY_AND_L10N.md` (audit 2026-12-05, string table `Core/Loc.cs`, owner options O1-O7) | AccessibilityTests, L10nTests (pseudo-language, German-length and literal ratchets), SBFIT lines |
+| Performance, QA and release | `PERF_QA_STANDARD.md`, numbers and gates in `PERF_BUDGETS.md` | phone check, SBPERF / SBBUDGET (SBOVER gate), CI gates, in-house gate |
 | Audio | `AUDIO_STANDARD.md` (baseline `audits/AUDIO_AUDIT.md`) | SoundTests (coverage), `audits/loudness.py` or ffmpeg `ebur128` per bus (LUFS, dBTP), impact-event timing, the owner's ear in the phone check |
 | Economy | `ECONOMY_STANDARD.md` (baseline `audits/ECONOMY_AUDIT.md`) | `docs/sigilbound/design/retention-econ.mjs` (pace, power step per session), `-- campaign`, `-- roles`, `-- titandmg` per change type |
 | Save data | `SAVE_STANDARD.md` (baseline `audits/SAVE_AUDIT.md`) | SaveFixtureTests over every real-build fixture, SaveSafetyTests, ReleaseTests web save |
@@ -19,3 +20,6 @@ Rules every area shares:
 - **Measure what can be measured** and gate on it; keep a written allowlist that only shrinks while an area is brought up.
 - **Matched before/after** for every change; no visible gain means no change.
 - **Never claim a fix** a tester can still see (L010).
+- **Score a gate before changing it.** A new check or threshold for the hero gates is run on the labelled real cases
+  (`node tools/release/gate-eval.mjs`, `tools/release/gate-eval/README.md`) three times and kept only if it catches more
+  with no more false alarms, or the reverse (L217).
