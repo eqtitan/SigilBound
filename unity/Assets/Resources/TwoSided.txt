@@ -6,3 +6,6 @@ marrow
 obrecht
 maelis
 nettle
+# seraphine (regen-a rebuild, 2026-12-05): her hood is one thin shell; when her head turns the camera sees its inside past the rim
+# at her jaw (rated NOTICEABLE in every review round); weighting the rim to the head only moved it and stretched her neck
+seraphine
