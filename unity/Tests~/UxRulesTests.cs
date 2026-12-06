@@ -284,6 +284,9 @@ static class UxRulesTests
         var icons = Src("Icons.cs");
         var curUsers = new[] { "App.cs", "BattleController.cs", "AutoClimbUi.cs", "PrepScreens.cs", "WorldMap.cs" }.Where(f => !files[f].Contains("Icons.Currency(")).ToList();
         check(icons.Contains("public static void Currency(Rect r, Cur c)") && curUsers.Count == 0, $"ux rule 10: items draw through Icons.Currency everywhere (top bar, results, summaries, stage list, reward track){(curUsers.Count > 0 ? "; not: " + string.Join(", ", curUsers) : "")}");
+        // Shards by shape, not only colour (owner's screenshot plan, 2026-12-02): own vector shapes, and a mark on the painted ones.
+        check(icons.Contains("Icon.ShardWorn") && icons.Contains("Icon.ShardMystic") && icons.Contains("Icon.ShardRadiant") && icons.Contains("ShardPip(r, c)")
+              && !icons.Contains(": Icon.Shard, CurColor(c)"), "ux rule 10: Worn, Mystic and Radiant shards differ by shape as well as colour");
         var glyphs = new List<string>();
         foreach (var kv in code)
             foreach (Match m in Regex.Matches(kv.Value, @"Ui\.Button\([^;]*?""((?:[^""\\\n]|\\.)*)"""))
