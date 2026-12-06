@@ -7,22 +7,10 @@
   "tool": "spring_rig.py",
   "verdict": "SHIP WITH NOTE (pilot)"
  },
- "nettle": {
-  "chains": [
-   "tail"
-  ],
-  "verdict": "pending (claude/nettle-rerig: offline sweep done; springs judged in the real build)",
-  "note": "re-rig 2026-12-03: the fused tail (picked by its fur texels) is rigged on i3d_rig tail_01..06 with tent weights (tail_tent); physics_rig.py turns them into Tail-kind chain sb_30. The pack, bedroll and tunic flaps are fused/rigid: no chains (L040)."
- },
  "brega": {
   "chains": [],
   "verdict": "no chains (classified 2026-12-03)",
   "note": "remodel 2026-12-03 (separate parts): plate armour, wheel shield on lowerarm_l and hammer on hand_r are rigid; classifier finds no hanging cloth."
- },
- "holt": {
-  "chains": [],
-  "verdict": "no chains (classified 2026-12-04)",
-  "note": "remodel 2026-12-03, mantle rebuild 2026-12-04 (separate parts): the fur mantle is its own mesh, rigid on spine_03 (a short ring round the neck; fused into the body it tore into shards in Sword_Attack); cauldron on lowerarm_l and ladle on hand_r rigid; trousers hug the legs: no chains."
  },
  "barley": {
   "chains": [],

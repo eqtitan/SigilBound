@@ -227,7 +227,13 @@ namespace Sigilbound.Core
         {
             ["brega"] = (0.130f, 0.105f),   // re-measured 2026-12-05 on the T-pose rebuild: ankle 0.061 and ball 0.036 above the floor, sole 0.079 under it, less 1 cm
         };
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk" };
+        // odo (owner must-fix 2026-12-02, "Odo sinks in Death01"): his round belly and short legs put most of him under the
+        // floor when the shared clip lays him down (offline 85-88% of the mesh below it, old model and the 12-03 remodel alike).
+        // kaelith, aelira, seraphine (2026-12-04): kit gowns. Lying in Death01 the stiff bell and the body sank 15-22% of the mesh
+        // under the floor and the rim left above it read as a panel stretched to a point past the feet (run 47271299069); the
+        // clamp lifts the body onto its colliders (offline 4-10%). Gown chains were tried again and let the legs out (L018).
+        // holt (from #82, 2026-12-05): Holt (shipped model) lay under the floor in Death01.
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =

@@ -38,7 +38,10 @@ namespace Sigilbound.Core
             // Solenne's hammer strike (Sword_Attack) lunges both legs out through the gown front and back; Punch_Cross/Jab,
             // Ult_Overhead and Ult_GroundPound still push a knee or boot through it. Her cast clip keeps them inside on every
             // frame (owner decision 2026-12-01: swap the strike, no model change).
-            ["solenne"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" }, Strike = new[] { "Spell_Simple_Shoot" } },
+            // That cast swung nothing (owner must-fix 2026-12-02: "her strike shows no action"): Ult_Uppercut is a planted
+            // hammer swing (feet stay under the gown on every frame; low wind-up, then up and over; contact 0.383 s, inside
+            // the strike window) - 2026-12-03.
+            ["solenne"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" }, Strike = new[] { "Ult_Uppercut" } },
             ["aelira"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["ember"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["azura"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },

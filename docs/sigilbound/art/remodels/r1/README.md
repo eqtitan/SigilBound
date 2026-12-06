@@ -8,7 +8,7 @@ goes ahead of wave 2:
 |---|---|---|---|
 | Wenna | shell shards float off in the sword swing; torn chest | the shell fused into the body (bone heat over clavicles and spine) | shell generated alone, rigid on the back socket |
 | Fennick | coat torn open in Hit_Kneel and Run; hat breaks into shards | fused coat and head gear | concept without a long coat; goggles on the head rigid; rocket pack and pole their own items |
-| Lune | slivers off the raised arm in Ult_Channel; torn chest | feather mantle fused over arms and chest | the feather mantle as its own ring on the mantle socket (L169); staff with the owl its own item |
+| Lune | slivers off the raised arm in Ult_Channel; torn chest | feather mantle fused over arms and chest | the feather mantle as its own ring on the mantle socket (L184); staff with the owl its own item |
 | Marrow | casting arm sliced into ribbons; a loose spike at the hip | the pillar fused to the arm and hip | the pillar its own item, rigid in the fist; stone body alone |
 | Astrid | wing membrane smeared through her body in Sword_Attack; floating wing quads in Ult_Whirlwind | wings fused to the back and arms | wings generated alone, on wing chains with the head and shoulder colliders (L091) |
 | Caspian | shards trail off his hip and trident in Run | trident and barnacle bits fused to the hip | trident its own item; helmet rigid on Head with its corals |
@@ -37,9 +37,9 @@ Rebuild: `cd unity/Tools~/blenderforge && bash build_remodels_r1.sh WORK_DIR` (S
 
 | Hero | Rarity / tris | Parts (each its own mesh) | Offline tear: area cm2 (main's line) | Notes for the real build |
 |---|---|---|--:|---|
-| Wenna | Rare / 14.5k | shell rigid on spine_02, seated on her back; coral club on hand_r | 3076 (2426) | body regenerated in an A-pose (L174: arms against her sides tore 7727); a harness-strap end lifts off her left shoulder in Hit_Kneel |
+| Wenna | Rare / 14.5k | shell rigid on spine_02, seated on her back; coral club on hand_r | 3076 (2426) | body regenerated in an A-pose (L229: arms against her sides tore 7727); a harness-strap end lifts off her left shoulder in Hit_Kneel |
 | Fennick | Rare / 12.9k | rocket pack rigid on spine_03; firework pole on hand_r | 32 (13665) | clean offline |
-| Lune | Epic / 16.6k | feather mantle ring (mantle socket, L169); owl staff on hand_r | 1377 (10435) | knee-length robe graded onto the pelvis; the lower legs are separate pieces under the robe hem (float, by design) |
+| Lune | Epic / 16.6k | feather mantle ring (mantle socket, L185); owl staff on hand_r | 1377 (10435) | knee-length robe graded onto the pelvis; the lower legs are separate pieces under the robe hem (float, by design) |
 | Marrow | Epic / 16.1k | broken pillar rigid on hand_r | 1558 (674) | first body kept (three A-pose edits kept his arms down); watch the raised casting arm from behind (Spell_Simple_Shoot) |
 | Astrid | Epic / 14.9k | glider wings seated on her back, a soft-wing chain per side (SpringRigs astrid:softwings); spear on hand_r | 555 (3246) | 1% under the Epic band: her body mesh is used in full |
 | Caspian | Epic / 15.5k | trident rigid on hand_r; helmet and corals rigid on Head | 2132 (379) | the neck ring under the helmet stretches in head turns (graded); visually clean in the sweep |

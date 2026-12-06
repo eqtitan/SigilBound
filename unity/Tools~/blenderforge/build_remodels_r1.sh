@@ -17,7 +17,7 @@ for H1 in ${@:-wenna fennick lune marrow astrid caspian}; do
   P="$SRC/$H1"; mkdir -p "$W/$H1/prep" "$W/$H1/rig" "$W/$H1/fit" "$W/$H1/acc"
   run "$HERE/i3d_prep.py" -- "$P/${H1}_body.glb" "$H1" "$W/$H1/prep" | grep -E '^\[prep\] tris'
   C="$W/$H1/prep/${H1}_clean.blend"
-  # Marrow's T-pose body (R1 fix): TRELLIS guessed his hidden back as a red molten wash (L165): back to the front's stone,
+  # Marrow's T-pose body (R1 fix): TRELLIS guessed his hidden back as a red molten wash (L181): back to the front's stone,
   # the brighter crack lines kept (i3d_repaint_pale --hot)
   case $H1 in
     marrow) run "$HERE/i3d_repaint_pale.py" -- "$C" "$C" --box -1.2 1.2 0.02 1 0.9 1.75 --ref -0.75 0.75 -1 -0.05 1.3 1.5 --ref-all --hot 0.55 | grep '^\[repaint\]' ;;

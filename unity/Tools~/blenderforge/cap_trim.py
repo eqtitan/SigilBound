@@ -7,7 +7,7 @@ leading bone become degenerate (the buffers keep their layout). In place, nothin
     python cap_trim.py SRC DST [Y0 Y1]
 NOT applied to Brega's shipped model: trimming 73 of his 263 caps opened 560 cm of holes and left most caps in place. His
 caps are all over the body (hips, armpits, neck); the real fix is a closed body from the P0 solidify step, which has no caps.
-Kept as a diagnostic: paint the caps' texels a loud colour and render (see lesson L180 on aaa/brega-specks)."""
+Kept as a diagnostic: paint the caps' texels a loud colour and render (see lesson L235 on aaa/brega-specks)."""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as glbio

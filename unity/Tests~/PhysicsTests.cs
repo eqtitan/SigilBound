@@ -293,7 +293,7 @@ static class PhysicsTests
             if (client != null)
             {
                 var shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs")); var sm = File.ReadAllText(smoke);
-                check(shots.Contains("yield return CapeTour();") && shots.Contains("q.Set(\"High\"") && shots.Contains("Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps")
+                check(shots.Contains("yield return CapeTour();") && shots.Contains("clear it by hand") && shots.Contains("ClearLineup();") && shots.Contains("q.Set(\"High\"") && shots.Contains("Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps")
                       && shots.Contains("SBCAPE {id} {state} joints={sb.Joints} active=") && sm.Contains("capes tour on") && sm.Contains("active=true")
                       && shots.Contains("low={low:0.000} bounds={bounds}") && shots.Contains("\"death-2-top\"") && sm.Contains("v+0 < -0.05"),
                     "physics: the smoke tour shoots the capes live (High quality, frame time capped at the solver's catch-up, lowest cape node, renderer bounds, a top view of the lying pose) and the smoke check fails a frame without a live solver or with the cape under the floor");
