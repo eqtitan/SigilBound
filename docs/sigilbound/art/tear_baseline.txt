@@ -154,7 +154,8 @@ selene area=782 loose=0 still=0 sunk=17 float=38 holes=4969
 seraphine area=2973 loose=0 still=0 sunk=19 float=10 holes=6148
 sienna area=89 loose=0 still=232 sunk=17 float=48 holes=11186
 # silas: regenerated from his portrait (route b, 2026-12-05); the old line was the old model's. Real build 47583680552 frames looked at
-# (Opus reviewer): nothing torn or loose; Death01 3-5 lay half of him under the floor (sunk 57), fixed by the ground clamp
+# (Opus reviewer, lying and kneeling clips front and back): nothing torn or loose; Defeat_Slump and Hit_Kneel show no sinking;
+# Death01 3-5 DID sink (both arms, shield and key under the floor: the sunk 57), fixed by the ground clamp
 # (RigProfiles.LegacyGroundClamp, like maelis 54 / aurex 98 here: the offline sweep does not simulate the clamp).
 silas area=246 loose=0 still=0 sunk=54 float=0 holes=0
 solenne area=520 loose=0 still=0 sunk=22 float=0 holes=10321
