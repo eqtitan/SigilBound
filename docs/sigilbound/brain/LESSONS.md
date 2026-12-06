@@ -2346,3 +2346,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a layout test that measures text with ApproxWidth keeps a 10-15% margin for bold, italic or Cinzel text; and before an owner sheet, read the build's SBFIT lines for the screens on the sheet (any cut=N > 0 for your text is a fault), not just the layout test.
 - Related: L148, L139, L231
 - Evidence: runs 47515128878 and 47546679324 (matrix/*/shots.log SBFIT); unity/Tests~/HuntTests.cs, MarketTests.cs
+
+## L233 - A "brighter battle" light that also raised the ambient flattened every shadow, and the key matched the old one at a day sun
+- Status: open
+- Systems: scenes, sky, arena, tests
+- Symptom: stages D/F asked for the owner's reference look (bright warm key, lighter floor, real shadows). The battle light already took the sun x1.5 and the ambient x1.7 + 0.06, so heroes and floor were brighter but the shadow side and the cast shadows washed out; Medium's 16 m shadow distance stopped short of the far enemies at #87's ~20 m camera. The first new key (x1.5, floor 1.45) came out exactly as bright as the old one at a typical day sun 1.15 (1.73 = 1.73): only the new BattleLightTests check caught it.
+- Cause: a shadow reads by the key/ambient ratio, not by brightness; raising both keeps the ratio. A minimum (KeyMin) only bites below it, so changing it changes nothing at an ordinary sun. The shadow distance is a quality-tier number set for the old, closer camera.
+- Fix: Core/BattleLight: warm key x1.65 (min 1.45, max 2.1) from 44 degrees, ambient x1.35 + 0.05 (contrast 2.78 -> 3.83), shadow strength 0.82, battle shadow distance = camera distance + 9 m on Medium and up, the floor's base colour x1.28 (the field and the forge patch). Dark heroes: a key-side edge light by mood and a lift of albedo under 0.25 luma inside both character shaders (L104: separation, not light). Branch aaa/battle-lighting.
+- Prevention: when asked for more contrast, test the ratio (key over ambient) and test at a typical value, not only at the limits; tie shadow distance to the camera's distance, not the tier alone; measure the darkest heroes' screen luma before and after (the lighting tour logs SBLIGHT luma per hero).
+- Related: L104, L060, L110
+- Evidence: unity/Tests~/BattleLightTests.cs; unity/Assets/Sigilbound/Core/BattleLight.cs; the lighting tour (-sbShotsNight, SBLIGHT lines)
+
+## L234 - The lighting tour's Forge case shot the Home screen twice and logged nothing, and the Titan's fire bowls had no floor to stand on
+- Status: open
+- Systems: scenes, tests, smoke tour
+- Symptom: build 47433832882 (PR #111). The four `light-forge-*` shots were the Home screen (oak trees, no heroes, identical before/after); no "did not start" line was logged. `SBTAP titan bowls=0`: the Titan arena got no fire bowls. The Home flare frame looked almost like the rest frame (the flame grew a little, a faint red patch of light, no sparks).
+- Cause: the tour starts from a fresh save, and `Battle.Begin` refuses a dungeon floor when dungeons are locked (`G.CanEnterFloor`) with only a toast; `Battle.InProgress` was still true from the previous case's controller state, so the check passed. The Titan camera looks up at the Titan, so every anchor's ray goes above the horizon (no floor on screen). The flare numbers (light 3.2, flame x2.6, 0.06-0.16 m sparks on a stopped system) were chosen offline and never seen.
+- Fix: the tour opens the Forge (cleared stages, Forge floors, runs) and also checks the battle camera is set (`Arena.LineViewFor`); on the Titan the bowls stand on column0 pillars along the anchor ray behind the heroes (TapPropRules.Pillar*); flare light 6 / 6.5 m, flame x4, bigger sparks and `Play()` before `Emit`. The Forge repaint and its bowls were still proven in this build by the layout tour's boss shot (layout/09-boss).
+- Prevention: a tour case that starts a mode must open that mode on its save and assert the battle really started (camera or screen, not a flag that can be stale); read the SBTAP/SBLIGHT counts (bowls=0, empty luma) before building a sheet; place props by what the scene's camera actually shows; judge an effect's strength from a real-build frame, not its numbers.
+- Related: L233, L004, L005
+- Evidence: docs/sigilbound/qa/evidence/battle-lighting-47433832882/README.md; unity/Assets/Sigilbound/Client/ShotsMode.cs (NightTour); unity/Assets/Sigilbound/Client/TapProps.cs

@@ -41,6 +41,8 @@
 - unity/Assets/Sigilbound/Core/BattleFx.cs
 - unity/Assets/Sigilbound/Core/BattleLayout.cs
 - unity/Assets/Sigilbound/Core/BattleLine.cs
+- unity/Assets/Sigilbound/Core/BattleLight.cs
+- unity/Assets/Sigilbound/Core/TapPropRules.cs
 - unity/Assets/Sigilbound/Core/BestTimes.cs
 - unity/Assets/Sigilbound/Core/Biomes.cs
 - unity/Assets/Sigilbound/Core/CachePolicy.cs
