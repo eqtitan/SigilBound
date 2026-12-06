@@ -62,10 +62,11 @@ if [ "${3:-}" = "--install" ]; then   # into the game: heroes_hd, q82 albedo, AO
   cp "$V/SB_Hero_zephyrine_HD_albedo.jpg" heroes_hd/SB_Hero_zephyrine_HD_albedo.jpg
   # teal irises as in her portrait (review round 2: the face paint's teal did not carry, the irises sampled grey-brown, with a
   # smear over her left eye): the stored eye paint (closeup/eyes_paint.png, drawn by paint_irises.py --iris 40,172,150 --pupil 0.42
-  # --irisr 1.2 --eye 205,445,130,44 --eye 787,445,130,44 on this eye render) projected onto the head, colour up to 60 px
+  # --irisr 1.2 --eye 205,445,130,44 --eye 787,445,130,44 on this eye render) projected onto the head, colour up to 60 px;
+  # hue=360: the bake rejects paint whose hue is over 70 deg from the model's, and teal over a brown iris is exactly that
   E="$W/eyes"; mkdir -p "$E"; cp heroes_hd/SB_Hero_zephyrine_HD_albedo.jpg "$E/base.jpg"
   node project_paint.mjs render zephyrine "$E" eyes=0,0,0,1.66,0.04,0.06 --albedo "$E/base.jpg" > /dev/null
-  node project_paint.mjs bake zephyrine "$E" "eyes=$C/eyes_paint.png@3@Head@60" --radius 16 --size 2048 --albedo "$E/base.jpg" | tail -1
+  node project_paint.mjs bake zephyrine "$E" "eyes=$C/eyes_paint.png@3@Head@60@hue=360" --radius 16 --size 2048 --albedo "$E/base.jpg" | tail -1
   # the ponytail's strand tips kept the generator's dark grey ends (a "small skull" at her shoulder in round 2): dark texels on
   # the strands behind her back (well behind the tunic's surface) take the nearest white texel
   I="$W/inpaint"; mkdir -p "$I"
