@@ -418,6 +418,7 @@ namespace Sigilbound.Client
             if (go == null) { Debug.LogWarning("[scenery] mesh missing: " + it.Mesh); return; }
             bool story = it.Layer == Layer.SetPiece || it.Layer == Layer.Landmark || it.Layer == Layer.LandmarkPart;
             if (story) go.name = "Story_" + it.Mesh;
+            if (lm == null) GlassBody(go, it.Glow, glow);
             if (it.Mesh == "banner_pole") Banner(root, go, react);
             if (react == null) return;
             if (it.Mesh == "brazier") { go.AddComponent<SceneryMoves>(); react.Braziers.Add(go.transform); return; }
@@ -501,6 +502,7 @@ namespace Sigilbound.Client
                 var go = SceneryKit.Place(root, pc.Mesh, new Vector3(pc.X, pc.Y, pc.Z), pc.Scale, pc.Yaw, pc.Far ? _farRamp : _ramp, glow);
                 if (go == null) { Debug.LogWarning("[scenery] story piece missing: " + pc.Mesh); continue; }
                 go.name = "Story_" + pc.Mesh;
+                GlassBody(go, pc.Glow, glow);
                 if (pc.Mesh == "banner_pole") Banner(root, go, react);
                 if (react == null) continue;
                 if (pc.Fx == LairFx.Sway) { go.AddComponent<SceneryMoves>(); react.Sway.Add(go.transform); }
@@ -510,6 +512,20 @@ namespace Sigilbound.Client
                     go.AddComponent<SceneryMoves>();
                     react.Lair.Add(new ArenaReactor.LairPart { T = go.transform, Fx = pc.Fx, Anchor = go.transform.position + Vector3.up * pc.FxY * pc.Scale, Glow = pulses ? glow : null });
                 }
+            }
+        }
+
+        // A glass piece (glow "glass": the Glass Wastes' spires) is glass all through. SceneryKit.Place gives a mesh's first part the
+        // colour ramp and only its second the glow, so the spire bodies were painted from the ramp's shadow end and read as black
+        // obelisks against the sand (VFX review; #194 scenes proof 47568790813). The stop-6 lair is pale: it has its own painting.
+        static void GlassBody(GameObject go, string glowKey, Material glow)
+        {
+            if (go == null || glowKey != "glass" || glow == null) return;
+            foreach (var mr in go.GetComponentsInChildren<MeshRenderer>())
+            {
+                var mats = mr.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = glow;
+                mr.sharedMaterials = mats;
             }
         }
 
