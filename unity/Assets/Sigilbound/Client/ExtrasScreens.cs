@@ -107,8 +107,12 @@ namespace Sigilbound.Client
                 {
                     int cost = Game.SkillUpCost(lv); int k = i;
                     string next = lv + 1 < 4 ? "+8% power" : s.Cooldown > 1 ? "−1 cooldown" : "mastery";
-                    if (Ui.Button(new Rect(r.x + 14, sy + 62, r.width - 28, tap), $"Upgrade · {cost} tome{(cost > 1 ? "s" : "")} · {next}", Ui.Kind.Secondary, 12, G.CanSkillUp(h, i)))
+                    // A featured Hunt hero with Hunt Tomes (stage R4): half the row upgrades with one Hunt Tome, whatever the level.
+                    int ht = G.HuntTomesFor(h); float uw = ht > 0 ? (r.width - 28 - 8) / 2 : r.width - 28;
+                    if (Ui.Button(new Rect(r.x + 14, sy + 62, uw, tap), ht > 0 ? $"{cost} tome{(cost > 1 ? "s" : "")} · {next}" : $"Upgrade · {cost} tome{(cost > 1 ? "s" : "")} · {next}", Ui.Kind.Secondary, 12, G.CanSkillUp(h, i)))
                     { if (G.SkillUp(h, k)) { Save(); Sound.I?.Play("buff"); Toast($"{s.Name} → Lv {lv + 2}"); } }
+                    if (ht > 0 && Ui.Button(new Rect(r.x + 14 + uw + 8, sy + 62, uw, tap), Loc.F("hunt.tome.button", "1 Hunt Tome ({n} left)", ("n", ht)), Ui.Kind.Primary, 12, G.CanSkillUpWithHuntTome(h, i)))
+                    { if (G.SkillUpWithHuntTome(h, k)) { Save(); Sound.I?.Play("buff"); Toast(Loc.F("hunt.tome.toast", "{skill} → Lv {lv} (Hunt Tome)", ("skill", s.Name), ("lv", lv + 2))); } }
                 }
                 else Ui.Text(new Rect(r.x + 14, sy + 62, r.width - 28, tap), "Mastered", 12, Palette.Gold, FontStyle.Bold);
             }

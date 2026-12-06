@@ -5,6 +5,22 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Events
+new: Events: a new card in Modes gathers everything that is on right now, with its dates and how far along you are.
+new: The Lamplighting welcomes you in your first two weeks: seven logins pay gold, shards, a Skill Tome and 2 Radiant Shards. Later come The Night of Lamps and The Turning.
+
+## 2026-12-05 | The Lantern Market
+new: The Lantern Market: a pedlar's stall with six offers for gold or essence, from shards and Skill Tomes to heroes and gear. Find it on Home, beside How to play.
+new: New offers arrive at 00:00, 08:00 and 16:00 UTC. Each offer can be bought once, and your first refresh each day is free.
+change: Nothing in the game is for sale. The market takes only the gold and essence you earn by playing.
+
+## 2026-12-05 | The Hunt
+new: The Hunt: a chase for one featured Legendary. Log in on 7 of the 21 Muster days and the hero joins you, with a reward on each of the other days. The first Hunt is for Zephyrine.
+new: Once the hero joins, the Trail opens: earn points by battling with them, finishing your dailies, summoning and more, for Hunt Sigils and Hunt Tomes that upgrade that hero.
+new: Hunt Sigils stand in for heroes when you rank up the featured hero, and a Hunt Tome gives one skill level whatever the level. Any left at the end turn into essence.
+new: Short of 7 login days? A hero of the same element joins you instead, and you keep every Muster reward. Featured heroes always stay in the summon pools.
+new: Find the Hunt under Events in Modes. Your daily login counts a Muster day by itself.
+
 ## 2026-12-05 | Quests and the clock
 fix: A phone clock that is briefly wrong no longer wipes this week's and this month's quest progress.
 fix: Setting the clock back and forward again can't pay a weekly or monthly quest twice.

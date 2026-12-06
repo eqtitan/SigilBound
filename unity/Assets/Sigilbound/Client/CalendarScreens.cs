@@ -201,10 +201,10 @@ namespace Sigilbound.Client
                     string blurb = $"{t.Name}, {t.Rarity} {t.Element} {RoleName(t.Role)}, a login calendar milestone hero.";
                     Ui.Text(line, blurb, 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
                     if (Event.current.type == EventType.Repaint) { MilestoneRoom = line.height; MilestoneOverflow = Ui.WrapOverflow(line, blurb, 13, FontStyle.Normal, TextAnchor.UpperCenter); }
-                    if (ModalFooter(b, "Welcome")) CloseModal();
+                    if (ModalFooter(b, "Welcome")) { CloseModal(); EventClaimNotes(c); HuntClaimNotes(c); } // a Hunt hero on the same day comes next
                 });
             }
-            else Toast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown");
+            else { Toast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown"); EventClaimNotes(c); HuntClaimNotes(c); }
         }
 
         // ---------- Renown ----------
