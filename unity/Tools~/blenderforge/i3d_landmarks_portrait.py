@@ -660,7 +660,10 @@ BATCH["kettle"] = {**_STD, "max_tris": 9800, "arm_reach": None, "tear": 99.0, "f
     # the hips to 0 at the hem (as his first body, L172)
     "blend": [("Head", (lambda p: min(1.0, max(0.0, (p.z - 1.44) / 0.06))), lambda p: 1.44 < p.z <= 1.50 and abs(p.x) < 0.14),
               ("pelvis", (lambda p: 0.75 * min(1.0, max(0.0, (p.z - 0.42) / 0.30))), lambda p: 0.42 < p.z < 0.80 and abs(p.x) < 0.33)],
-    "fists": (0.735, 1.27), "stretch": (lambda p: p.z > 1.695 and abs(p.x) < 0.115 and abs(p.y) < 0.14, 1.695, 1.45, 0.09, (0.12, 0.20, 0.05, 0.14)),
+    # his hands are closed fist parts of their own (build_remodels_w1.sh fist_r/fist_l): the open hands past the bandage go
+    "trim": [lambda p: abs(p.x) > 0.675 and p.z > 1.12],
+    "relax": (lambda p: 1.55 < p.z < 1.69 and (p.x * p.x + p.y * p.y) > 0.0196, 6, 0.6),   # the brim underside: no sawtooth folds
+    "stretch": (lambda p: p.z > 1.695 and abs(p.x) < 0.115 and abs(p.y) < 0.14, 1.695, 1.45, 0.09, (0.12, 0.20, 0.05, 0.14)),
     "tilt": (lambda p: p.z > 1.655 and abs(p.x) < 0.30 and abs(p.y) < 0.30, 0.06, 1.68, 11.0),   # brim up at the front: his face shows in the ready stance   # the card's tall crooked hat, its brim drooping and a little narrower
     "mix_lr": [(lambda p: 0.30 < p.z < 0.90 and abs(p.x) < 0.33 and p.y > -0.02, 0.20)],   # the coat back is one sheet across both legs
     "smooth": [(lambda p: 0.38 < p.z < 0.95 and abs(p.x) < 0.33, 6)],   # the coat skirt: no single-bone patches

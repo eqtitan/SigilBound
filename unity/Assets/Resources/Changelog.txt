@@ -8,7 +8,12 @@
 ## 2026-12-05 | Kettle matches his portrait
 change: Kettle is rebuilt from his portrait card - gaunt grey face under the top hat, long ragged coat, two grave hooks.
 fix: His coat is one solid piece with no see-through patches, and he walks so his long coat hangs properly.
-change: Kettle slashes with his hooks instead of boxing, so they no longer cross his face.
+change: Kettle holds his head up so his face shows under the brim, grips his hooks in closed bandaged fists, and sweeps them down across his front instead of boxing.
+
+## 2026-12-05 | Signature moves for the top heroes
+new: Ashmira Emberseed has her own moves in both forms, and a fiery transformation when she becomes the Ember Queen.
+new: Zephyrine, Seraphine of the Seventh Bell, Gale Stormbearer, Ilsabet Cometheart and Kaelith Shadowborne each have their own attack, skill, ultimate and victory pose.
+new: Legendary and Mythical heroes now show off with a little flourish of their own on the hero page.
 
 ## 2026-12-05 | Lune remade
 fix: Lune is rebuilt from her portrait: her robe no longer tears into strips when she moves or falls.
@@ -36,11 +41,6 @@ fix: Brega keeps his wheel shield and hammer, Barley carries his shears and Odo 
 
 ## 2026-12-04 | Nettle in one piece
 fix: Nettle's arms no longer tear into slivers when he attacks: both blades stay in his hands, and his tail now swings as he moves.
-## 2026-12-05 | Signature moves for the top heroes
-new: Ashmira Emberseed has her own moves in both forms, and a fiery transformation when she becomes the Ember Queen.
-new: Zephyrine, Seraphine of the Seventh Bell, Gale Stormbearer, Ilsabet Cometheart and Kaelith Shadowborne each have their own attack, skill, ultimate and victory pose.
-new: Legendary and Mythical heroes now show off with a little flourish of their own on the hero page.
-
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

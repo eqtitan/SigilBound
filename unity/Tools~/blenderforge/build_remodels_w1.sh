@@ -34,8 +34,12 @@ for H1 in ${@:-hask pell ysolde wren kettle mira}; do
     ysolde) cp "$P/ysolde_flail.glb" "$W/$H1/ysolde_flail_l.glb"   # the left-hand copy (item names come from the file name)
             ITEMS=("$P/ysolde_flail.glb:hand_r:lash" "$W/$H1/ysolde_flail_l.glb:hand_l:lash"); OPTS=(--size ysolde_flail=0.32 --size ysolde_flail_l=0.32 --grip ysolde_flail=0.35 --grip ysolde_flail_l=0.35 --tris ysolde_flail=600 --tris ysolde_flail_l=600) ;;
     wren) ITEMS=("$P/wren_crook.glb:hand_r" "$P/wren_lantern.glb:hand_l"); OPTS=(--size wren_crook=1.7 --grip wren_crook=0.45 --size wren_lantern=0.32 --grip wren_lantern=0.92 --along wren_lantern --tris wren_crook=700 --tris wren_lantern=1000) ;;
-    kettle) cp "$P/kettle_hook.glb" "$W/$H1/kettle_hook_l.glb"
-            ITEMS=("$P/kettle_hook.glb:hand_r" "$W/$H1/kettle_hook_l.glb:hand_l"); OPTS=(--size kettle_hook=0.75 --size kettle_hook_l=0.75 --grip kettle_hook=0.15 --grip kettle_hook_l=0.15 --tris kettle_hook=900 --tris kettle_hook_l=900) ;;
+    # his hands are closed fists of their own (owner/lead 2026-12-05: proper fist parts, not the folded fingers); the open
+    # hands are cut away at rig time (BATCH trim) and the left fist is the right one mirrored
+    kettle) cp "$P/kettle_hook.glb" "$W/$H1/kettle_hook_l.glb"; run "$HERE/mirror_glb.py" -- "$P/kettle_fist.glb" "$W/$H1/kettle_fist_l.glb" | grep '^\[mirror\]'
+            ITEMS=("$P/kettle_hook.glb:hand_r" "$W/$H1/kettle_hook_l.glb:hand_l" "$P/kettle_fist.glb:fist_r" "$W/$H1/kettle_fist_l.glb:fist_l")
+            OPTS=(--size kettle_hook=0.75 --size kettle_hook_l=0.75 --grip kettle_hook=0.15 --grip kettle_hook_l=0.15 --tris kettle_hook=900 --tris kettle_hook_l=900
+                  --size kettle_fist=0.17 --size kettle_fist_l=0.17 --lift kettle_fist=0.03 --lift kettle_fist_l=0.03 --yaw kettle_fist=-90 --yaw kettle_fist_l=90 --rise kettle_fist=0.05 --rise kettle_fist_l=0.05 --rise kettle_hook=0.04 --rise kettle_hook_l=0.04 --tris kettle_fist=1600 --tris kettle_fist_l=1600) ;;
     mira) ITEMS=("$P/mira_shield.glb:shield" "$P/mira_sword.glb:hand_r"); OPTS=(--size mira_shield=0.75 --size mira_sword=0.7 --grip mira_sword=0.15 --tris mira_shield=1600 --tris mira_sword=600) ;;
   esac
   run "$HERE/accessory_attach.py" -- "$W/$H1/fit/SB_Hero_${H1}_HD.glb" "$W/$H1/acc" "$H1" "${ITEMS[@]}" "${OPTS[@]}" | grep '^\[acc\]'

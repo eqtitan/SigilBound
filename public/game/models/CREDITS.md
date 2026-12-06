@@ -105,6 +105,7 @@ image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; 
 Remodel wave 1 (2026-12-04): Hask the Unbowed, Pell Cinderbrook, Ysolde Emberlash, Sister Wren, Kettle Gravejaw and Mira
 Saltwhistle the same way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each held
 item its own image and fal.ai `fal-ai/trellis` mesh); Ysolde's flail chains are procedural links; same terms.
+Kettle Gravejaw's closed fists (2026-12-05): one right fist image (fal.ai `fal-ai/nano-banana`, from his body concept) made into a mesh with fal.ai `fal-ai/trellis`; the left fist is its mirror; same terms.
 Remodel wave R1 (repairs, 2026-12-04): Marrow Cinderhulk, Fennick Sootpaw, Astrid Windrider and Caspian Deepwell the same
 way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each separate part - Fennick's
 rocket pack and pole, Marrow's pillar, Astrid's glider wings and spear, Caspian's trident - its own image and fal.ai `fal-ai/trellis`

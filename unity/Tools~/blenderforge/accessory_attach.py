@@ -81,12 +81,13 @@ def args():
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
     ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
+    ap.add_argument("--rise", action="append", default=[], help="ITEM=M hand_r/hand_l/fist_r/fist_l: raise the item by M (world up in the bind pose); Kettle's hand bones run 5 cm under his arms")
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
-    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
+    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch); a.rise = kv(a.rise)
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
     return a
 
@@ -873,7 +874,7 @@ def main():
                     if tp: HAND_TOP[sock] = ((sum(p.x for p in tp) / len(tp) - gx) * k, (sum(p.y for p in tp) / len(tp) - gy) * k)
                 hb = SOCKETS[sock][0]   # the socket's own hand bone places the item even when --bone binds it elsewhere (Wenna's club rides the forearm)
                 d = (head(hb) - head("lowerarm" + hb[4:])).normalized()
-                palm = head(hb) + d * 0.06 + Vector((0, 0, -0.015))
+                palm = head(hb) + d * 0.06 + Vector((0, 0, -0.015 + a.rise.get(key, 0.0)))
                 R = Matrix.Rotation(math.radians(90), 4, "X")   # up (+Z) -> forward (-Y)
                 if key in a.along:
                     # --along (Wren's lantern, wave 1): up (+Z) -> back toward the wrist (-d), so the item hangs below the fist
@@ -892,7 +893,7 @@ def main():
                 k = size / max(hi - lo); c = (lo + hi) / 2
                 d = (head(bname) - head("lowerarm" + bname[4:])).normalized()
                 R = Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
-                M = Matrix.Translation(head(bname) + d * a.lift.get(key, 0.05)) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                M = Matrix.Translation(head(bname) + d * a.lift.get(key, 0.05) + Vector((0, 0, a.rise.get(key, 0.0)))) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
                 print(f"[acc] {key}: fist on {bname}, extent {max(hi - lo) * k:.3f} m")
             elif sock == "shield":
                 # a shield strapped to the OUTER forearm (owner rule 2026-12-04: the back of the arm, away from the body,

@@ -122,6 +122,15 @@ def main():
             x1, z1 = _fold(x1, z1, kx_, za_ - 0.004, math.radians(88))                                 # the knuckles
             p.x, p.z = sx * x1, z1; v.co = mwi_ @ p; n_ += 1
         body.data.update(); print(f"[i3d] {a.hero}: {n_} finger vertices folded into fists")
+    # "relax": (test, iterations, factor) - heights only (Z) of the vertices passing the test are smoothed toward their
+    # neighbours: Kettle's hat brim had a sawtooth of folds on its underside (lead review 2026-12-05); heights only, so the
+    # brim keeps its size and outline
+    if L.get("relax"):
+        test_, it_, fac_ = L["relax"]; mw_ = body.matrix_world
+        bm_ = bmesh.new(); bm_.from_mesh(body.data); bm_.verts.ensure_lookup_table()
+        sel_ = [v for v in bm_.verts if test_(mw_ @ v.co)]
+        for _ in range(it_): bmesh.ops.smooth_vert(bm_, verts=sel_, factor=fac_, use_axis_x=False, use_axis_y=False, use_axis_z=True)
+        bm_.to_mesh(body.data); bm_.free(); body.data.update(); print(f"[i3d] {a.hero}: relaxed {len(sel_)} vertices x{it_}")
     # "tilt": (test, y_pivot, z_pivot, degrees) - parts passing the test turn about the X axis through the pivot, the front
     # (-Y) going up: Kettle's hat brim hid his face in the ready stance (real build 47557778959)
     if L.get("tilt"):

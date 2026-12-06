@@ -1881,3 +1881,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before asking for a build, run face_clear.mjs on every changed hero and look at each flagged frame (it also flags accepted cases, such as a staff held upright at the side, so it is a screen, not a gate); treat only the real build's clip tour, judged by reviewers with no history, as the verdict.
 - Related: L004, L008, L184
 - Evidence: runs 47515188998, 47546367580, 47560783435; face_clear.mjs output before and after (claude/action-sets-916fd3)
+
+## L187 - Separate fist parts on a generated T-pose body: the hand bone runs under the arm, and the grip is near the knuckles
+- Status: open
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Kettle's first fist parts (2026-12-05) hung 5 cm under his wrists in the bind pose; in his idle the left sleeve showed as an open see-through ring with the fist below it, and the hook handles ran beside the fists, not through them.
+- Cause: (1) the rig's hand bone sits at the bottom of the generated arm (bone z 1.34, arm mesh 1.36-1.42), and the fist socket centres on the bone line; (2) the fist's bounding-box centre includes its wrist stump, but a handle passes under the curled fingers, about 4 cm further out, so a fist centred 8 cm past the wrist missed the hook grip at 6 cm; (3) the face-centre trim of the open hand left pale bandage spikes past the fist's own bandage.
+- Fix: accessory_attach.py --rise ITEM=M (world-up offset for hand items and fists in the bind pose): fists --rise 0.05 --lift 0.03, hooks --rise 0.04; BATCH trim at |x| > 0.675 so the cut edge hides inside the fist's bandaged stump; the left fist is the right one mirrored (mirror_glb.py), --yaw -90 / +90.
+- Prevention: before placing fist parts, measure the arm mesh centre against the hand bone at the wrist (bpy, vertices in a 3 cm x band) and set --rise to the gap; check every hand with a camera aimed at the hand bone (scratch pose_view TARGET=hand_l,...) in rest, idle and the strike, from front and back. A fist TRELLIS of a small object in a big frame came back as a flat relief: crop the cut-out tight and square first.
+- Related: L181, L179, L176
+- Evidence: aaa/kettle-portrait (this commit); scratch kbrim/hc3_all.png
