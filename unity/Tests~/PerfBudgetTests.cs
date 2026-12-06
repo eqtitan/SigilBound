@@ -130,8 +130,8 @@ static class PerfBudgetTests
                 check(est > 0.75 * AudioSize.MeasuredBuild848 && est < 1.25 * AudioSize.MeasuredBuild848 + AudioSize.AudioAllowance,
                       $"perf budgets: audio estimate {est / 1e6:0.00} MB for {clips.Count} clips, {clips.Sum(c => c.seconds):0} s (build 848's APK had {AudioSize.MeasuredBuild848 / 1e6:0.00} MB, plus a {AudioSize.AudioAllowance / 1e6:0.0} MB approved allowance; recalibrate AudioSize.Scale from the real APK when this drifts)");
             }
-            // A 10 s stereo one-shot at quality 0.5 adds about 90 KB; a mono 22 kHz voice line of 2 s about 9 KB.
-            double add = AudioSize.RawBytes("sfx_new.ogg", 10, 2) * AudioSize.Scale;
+            // A 10 s stereo one-shot at quality 0.5 (a hit: Core/AudioQuality keeps hits at 0.5) adds about 90 KB; a mono 22 kHz voice line of 2 s about 9 KB.
+            double add = AudioSize.RawBytes("sfx_hit_new.ogg", 10, 2) * AudioSize.Scale;
             check(add > 80_000 && add < 100_000, $"perf budgets: a 10 s stereo effect adds {add / 1000:0} KB to the APK estimate");
             var ogg = new byte[58]; // one Ogg page holding a Vorbis identification header: 2 channels, 22050 Hz, granule 44100
             Encoding.ASCII.GetBytes("OggS").CopyTo(ogg, 0); BitConverter.GetBytes(44100L).CopyTo(ogg, 6); ogg[26] = 1; ogg[27] = 30;
