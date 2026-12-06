@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Stormbearer, REGENERATED from his portrait card through the hero pipeline (docs/sigilbound/art/HERO_PIPELINE.md, P0 route b,
+# 2026-12-05; lead decision A): his shipped kit model had near-black armour, a closed helm with a halo and a wooden shield,
+# where his card shows bright silver plate, a bare head with brown hair and a gold swirl shield.
+#   bash build_stormbearer.sh SOURCES_DIR [WORK_DIR]      SOURCES_DIR = unity/Tools~/artgen/sources/stormbearer
+# Steps: p0_part fast path on the body (v2: no hanging tassets; v1's opened up as the legs moved) and the shield and spear
+# -> i3d_prep -> i3d_rig (BATCH["stormbearer"]) -> accessory_attach: a built cape on 6 x 4 cape chains sb_20..25 (the names
+# the gear and action-sets lanes key on; the sheet made in code from sb_cape_swatch.png, 22 x 38 grid, top band seated on
+# the shoulders), the spear in the right hand, the shield on the outer left forearm -> tex_fix (grey flyaway hair) ->
+# project_paint (his face from one painted close-up) -> compress-hd -> solid and tear measures. The result is in WORK_DIR/final;
+# heroes_hd, compress-textures, bake-maps, face-rig, colliders, ground clamp and the tear line follow after the reviews.
+set -euo pipefail
+wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+P="$(wp "$(cd "$1" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"; M="$HERE/../models"
+PY="${SB_BPY:-$HERE/bpyenv/Scripts/python.exe}"; [ -x "$PY" ] || PY="$HERE/bpyenv/bin/python"
+W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/final" "$W/paint"
+( cd "$M" && node p0_part.mjs "$P/sb_body.glb" "$W/p0/sb_body.glb" --hero stormbearer --tex 2048 --tris 15000 | grep '^P0' )
+( cd "$M" && node p0_part.mjs "$P/sb_shield.glb" "$W/p0/sb_shield.glb" --hero stormbearer --tris 1500 --tex 1024 | grep '^P0' )
+( cd "$M" && node p0_part.mjs "$P/sb_spear.glb" "$W/p0/sb_spear.glb" --hero stormbearer --tris 1200 --tex 1024 --remesh | grep '^P0' || true )
+"$PY" "$HERE/i3d_prep.py" -- "$W/p0/sb_body.glb" stormbearer "$W/prep" | grep '^\[prep\]'
+"$PY" "$HERE/i3d_rig.py" -- --hero stormbearer --clean "$W/prep/stormbearer_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
+"$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_stormbearer_HD.glb" "$W/final" stormbearer \
+  "$P/p0/sb_cape.glb:back:chain" "$W/p0/sb_spear.glb:hand_r" "$W/p0/sb_shield.glb:shield" \
+  --chains 6 --bones 4 --planar "sb_cape=$P/sb_cape_swatch.png" --cloth-grid sb_cape=22x38 --yoke-seat \
+  --size sb_spear=1.9 --grip sb_spear=0.38 --tris sb_spear=1200 --size sb_shield=0.68 --tris sb_shield=1500 --hem 0.55 | grep '^\[acc\]'
+cd "$M"
+node tex_fix.mjs "$W/final/SB_Hero_stormbearer_HD.glb" "$W/final/SB_Hero_stormbearer_HD_albedo.jpg" "$W/final/SB_Hero_stormbearer_HD_albedo.jpg" "$P/sb_tex_fix.json" | tail -1
+# his face: one painted close-up (closeup/face_paint.png from closeup/prompt_face.txt with artgen/gemini_edit.mjs, 0.04)
+node project_paint.mjs render stormbearer "$W/paint" face=0,0,0,1.66,0.02,0.15 --glb "$W/final/SB_Hero_stormbearer_HD.glb" --albedo "$W/final/SB_Hero_stormbearer_HD_albedo.jpg" | tail -1
+node project_paint.mjs bake stormbearer "$W/paint" "face=$P/closeup/face_paint.png@3@Head,neck_01@80" --radius 16 --size 2048 --glb "$W/final/SB_Hero_stormbearer_HD.glb" --albedo "$W/final/SB_Hero_stormbearer_HD_albedo.jpg" | tail -1 | cut -c1-60
+cp "$W/paint/SB_Hero_stormbearer_HD_albedo.jpg" "$W/final/"
+node compress-hd.mjs "$W/final" | tail -1
+node solid_check.mjs "$W/final/SB_Hero_stormbearer_HD.glb" | cut -c1-80
+node tear_check.mjs "$W/final/SB_Hero_stormbearer_HD.glb" | grep TEAR || true
+echo "built $W/final/SB_Hero_stormbearer_HD.glb"

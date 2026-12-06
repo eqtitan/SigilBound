@@ -501,6 +501,18 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
 # arm_reach (it strips thick arms onto the clavicle: armpits then stretch into sheets in motion).
 # Juno (regenerated from her portrait card, 2026-12-05): a slim body in a T-pose, the robe cut at the hips
 # (the long skirt is built by accessory_attach --skirt). No tearing, no limb split, arm_reach off (P0 body recipe).
+# Stormbearer (regenerated from his portrait card, 2026-12-05): silver plate knight, bare head, A-pose; shield and spear
+# are their own parts (accessory_attach), the cape a built sheet on cape chains sb_20..25 (the gear and action-sets lanes
+# key on those names).
+BATCH["stormbearer"] = {**_STD,
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # body v2 (no hanging tassets: the v1 tassets opened up as the legs moved, 6-9 % see-through in the attacks)
+    "joints": _hum(((0.0, 0.96), (0.0, 1.05), (0.0, 1.17), (0.0, 1.31), (0.0, 1.52), (0.0, 1.60), (0.0, 1.85)), (0.18, 1.46),
+                   ((0.34, 0.0, 1.175), (0.375, 0.0, 0.95), (0.365, 0.0, 0.81)), ((-0.34, 0.0, 1.175), (-0.375, 0.0, 0.95), (-0.365, 0.0, 0.81)),
+                   (0.09, 0.93), ((0.19, -0.01, 0.54), (-0.19, -0.01, 0.54)), ((0.275, 0.02, 0.12), (-0.275, 0.02, 0.12)),
+                   ((0.29, -0.13, 0.02), (-0.29, -0.13, 0.02))),
+}
+
 BATCH["juno"] = {**_STD,
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # body v2 (round 4): T-pose, temples clear (the v1 body had a strand of hair modelled across her left temple)

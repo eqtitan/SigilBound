@@ -82,6 +82,7 @@ def args():
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--skirt-enclose", type=float, default=0.0, help="m: rings at or below this height grow until the ellipse holds every body point at their height (from regen-a, Kaelith; Juno 2026-12-05: her calf and boot showed through the skirt back while she stood)")
+    ap.add_argument("--cloth-grid", action="append", default=[], help="ITEM=NXxNZ: the rebuilt cape sheet's grid (default 44x76, about 11.6k triangles with its inside; Stormbearer 2026-12-05: a plain cape at 22x38 kept him in his triangle band)")
     ap.add_argument("--skirt", default="", help="procedural robe skirt textured with this swatch image (add_skirt)")
     ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
@@ -934,7 +935,10 @@ def main():
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
             o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
-            if chain: cloth_shell(o, planar=key in a.planar)   # strip the invented wearer first: the inner side is flagged for the texture step
+            if chain:
+                cg = dict(s.split("=") for s in a.cloth_grid).get(key)
+                gx, gz = (int(v) for v in cg.lower().split("x")) if cg else (44, 76)
+                cloth_shell(o, planar=key in a.planar, nx=gx, nz=gz)   # strip the invented wearer first: the inner side is flagged for the texture step
         # texture into the slot (right third; slot_rect), UVs remapped
         sx0, sy0, sw = slot_rect(slot)
         if img is not None:
