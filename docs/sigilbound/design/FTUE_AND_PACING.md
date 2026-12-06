@@ -23,7 +23,7 @@ Minutes in the probe are game-time estimates (1.5 s per action at 1x, 2x from th
 battle). The game has no telemetry, so read them as a shape, not a stopwatch. All fights are auto battles; a player
 choosing skills by hand may do a little better, never 0% -> 60%.
 
-**Why the existing probes missed all of this (lesson L164):** `campaign` gives its team the stars, level and **four gear
+**Why the existing probes missed all of this (lesson L226):** `campaign` gives its team the stars, level and **four gear
 pieces at +N** that the stage expects, and the mid team is the three starters plus an Epic. A new player has three heroes,
 two of them Commons capped at level 10, and one weapon each. The probe measures "is the stage fair for the expected
 team", never "does a player have the expected team" (the same blind spot as L115, for power instead of income).

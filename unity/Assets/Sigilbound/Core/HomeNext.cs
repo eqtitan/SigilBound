@@ -66,9 +66,16 @@ namespace Sigilbound.Core
         }
         public static string QuestsDoneLine(DateTime now) => $"All done · resets in {Countdown(now)}";
 
-        // The login card once today's reward is claimed: tomorrow's reward and the time until it.
-        public static Reward TomorrowReward(Game g) => LoginRewards[(g.S.loginDay + (g.LoginAvailable ? 1 : 0)) % LoginRewards.Length];
-        public static string LoginWaitLine(Game g, DateTime now) => $"Tomorrow in {Countdown(now)}: {TomorrowReward(g)}";
+        // The login card once today's reward is claimed: tomorrow's reward and the time until it. Since stage R2 the login is
+        // the calendar (Core/CalendarRenown.cs): tomorrow is the next calendar day, and a milestone day names its hero.
+        public static int TomorrowDay(Game g) => g.S.loginDay + (g.LoginAvailable ? 2 : 1);
+        public static Reward TomorrowReward(Game g) => Calendar.CellReward(TomorrowDay(g));
+        public static string TomorrowText(Game g)
+        {
+            var ms = Calendar.MilestoneOn(TomorrowDay(g));
+            return ms != null && Hero(ms.Hero) != null ? Hero(ms.Hero).Name : TomorrowReward(g).ToString();
+        }
+        public static string LoginWaitLine(Game g, DateTime now) => $"Tomorrow in {Countdown(now)}: {TomorrowText(g)}";
 
         // The Trials tab: something to claim (the Arena's weekly reward) is the red badge; tries and runs waiting are only a
         // neutral dot (it used to add them up into a red "6" on every screen).
