@@ -102,7 +102,7 @@ nyssa,i3d,P1,-,-,-,-,-,-,-,-,4.54,4.54,regen-a (P0 rebuild queue),missing surfac
 nyx,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,
 obrecht,i3d,P1,-,-,-,-,-,-,-,-,11.18,11.18,regen-a (P0 confirmed: no raw source anywhere; after Seraphine and Kaelith and Fabian),missing surfaces (worst top); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
 odo,i3d,P1,FAIL 2026-12-05 (portrait match; lead): the card shows a scowl and a big club in hand. Now: scowl painted; chest warmed; club 1.0 m in his right hand and Heavy weapon clips (Sword_Idle and Sword_Attack) instead of brawler punches; club clear in idle and strike - within a few mm of thigh and belly in some hits; one build and a fresh reviewer next,-,-,-,-,-,-,-,17.19,0.00,hero-solids (club in hand and weapon clips; one real build next),non-blocking: two-tone skin (arms vs chest); small dark eyes and a smile where the card scowls; club dark behind the shoulder in turned poses; club smaller and on his back (card: big club in hand); face-shape frames mis-framed so the shapes are unproven
-ondessa,kit,P1,-,-,-,-,-,-,-,-,1.32,1.32,,
+ondessa,kit,P1,-,-,-,-,-,-,-,-,1.32,1.32,must-fix (hair stack),pale wedge showing through her hair at the back-left (six-Legendary trim check; in trimmed and untrimmed real builds; crops with perf)
 oriel,kit,P1,-,-,-,-,-,-,-,-,0.20,0.20,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612); triage (must-fix): maps are clean offline so not texture; provisional mesh or rig (legs through the gown or slit insides); confirm on real frames (runs R3 and E2)
 orla,kit,P1,-,-,-,-,-,-,-,-,0.26,0.26,,
 oswin,kit,P1,-,-,-,-,-,-,-,-,1.14,1.14,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
@@ -124,13 +124,13 @@ sable,kit,P1,-,-,-,-,-,-,-,-,0.23,0.23,,
 saoirse,kit,P1,-,-,-,-,-,-,-,-,0.53,0.53,,
 saskia,i3d,P1,FAIL 2026-12-05: P0 own-mesh rebuild - sheet between the left arm and body; loose shards and blade strand remain,-,-,-,-,-,-,-,12.90,12.90,regen-b (P0 confirmed: no raw source anywhere; after its real-frame reviews),missing surfaces (worst top); ragged open-sheet arms from the rig step arm cut (must-fix arm sweep L214); must-fix looks for raw sources first (free re-rig with arm_claim) - P0 only if none
 selene,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,must-fix (triage mesh / UV / texture; lead split 2026-12-05),dark blots on the skirt at battle distance (performance session; build 47514402612); triage (must-fix): maps are clean offline so not texture; provisional mesh or rig (legs through the gown or slit insides); confirm on real frames (runs R3 and E2)
-seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,regen-a (art review PASS round 7; jaw see-through handled by TwoSided.txt on claude/hero-solids-1c4b62); hair stays with must-fix,open slit down the centre back of the gown; gap at the waist when she arches; dark smudges on the white dress at chest and waist (performance session; build 47514402612); gown is a rigid cone (action-sets reviewers; real build 47546367580); needs cloth chains
+seraphine,kit,P1,-,-,-,-,-,-,-,-,1.81,1.81,regen-a (art review PASS round 7; jaw see-through handled by TwoSided.txt on claude/hero-solids-1c4b62); hair stays with must-fix,open slit down the centre back of the gown; gap at the waist when she arches; dark smudges on the white dress at chest and waist (performance session; build 47514402612); gown is a rigid cone (action-sets reviewers; real build 47546367580); needs cloth chains; dark gap between bodice and skirt at the hip; gold neckline trim spikes when her arms go up; grey shard out of her skirt in Run frame 2 (action-sets Fable reviewer; real build 47574009519)
 sienna,kit,P1,-,-,-,-,-,-,-,-,0.46,0.46,,
 silas,kit,P1,-,-,-,-,-,-,-,-,1.67,1.67,regen-b (rebuilt and installed at 6b86706d; Opus reviews passed; proof build with the lead; Fable look on real frames when Fable is back; spend 0.30),portrait: long tied-back hair; model is short with shaved sides; 
-solenne,kit,P1,-,-,-,-,-,-,-,-,0.90,0.90,,
+solenne,kit,P1,-,-,-,-,-,-,-,-,0.90,0.90,hero-solids (queue after Dorian),holes and slits in her skirt (six-Legendary trim check; in trimmed and untrimmed real builds; crops with perf)
 sorrel,kit,P1,-,-,-,-,-,-,-,-,1.17,1.17,,
 sprig,kit,P1,-,-,-,-,-,-,-,-,0.67,0.67,,
-stormbearer,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,,
+stormbearer,kit,P1,-,-,-,-,-,-,-,-,0.54,0.54,hero-solids (two-sided added; black rendering with hero-shading),specks where the inner side of the cape shows through (six-Legendary trim check; in trimmed and untrimmed real builds; crops with perf) - added to TwoSided.txt; renders almost solid black on real build 47574009519 (action-sets reviewer) - hero-shading battle dark-lift
 tallow,kit,P1,-,-,-,-,-,-,-,-,0.47,0.47,,
 talvo,i3d,P1,-,-,-,-,-,-,-,-,2.66,2.66,,look: openings or brims
 tamsin,kit,P1,-,-,-,-,-,-,-,-,1.82,1.82,,look: openings or brims
@@ -140,7 +140,7 @@ thrain,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,,look: openings or brims
 tilly,kit,P1,-,-,-,-,-,-,-,-,1.01,1.01,,
 tindra,kit,P1,-,-,-,-,-,-,-,-,0.80,0.80,,
 tobias,kit,P1,-,-,-,-,-,-,-,-,1.73,1.73,,look: openings or brims
-ulfgar,kit,P1,-,-,-,-,-,-,-,-,0.68,0.68,,
+ulfgar,kit,P1,-,-,-,-,-,-,-,-,0.68,0.68,hero-remodel-b (cape),specks where the inner side of the cape shows through (six-Legendary trim check; in trimmed and untrimmed real builds; crops with perf)
 umbra,kit,P1,-,-,-,-,-,-,-,-,0.10,0.10,,
 vaelith,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 velka,kit,P1,-,-,-,-,-,-,-,-,0.25,0.25,,
@@ -157,4 +157,4 @@ wystan,i3d,P1,-,-,-,-,-,-,-,-,4.17,4.17,regen-a (P0 rebuild queue),missing surfa
 ysabeau,kit,P1,-,-,-,-,-,-,-,-,0.44,0.44,,
 ysolde,kit,P1,-,-,-,-,-,-,-,-,1.79,1.79,incoming model (wave 1 #113),look: openings or brims
 ysra,kit,P1,-,-,-,-,-,-,-,-,0.62,0.62,,
-zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (real-frame arm review: blotches and skin show-through fixed; dark patch under each armhole fixed in 57449c65; one more real build); hair stays with must-fix,thin floating strands beside the head; white blotches on both upper sleeves (action-sets reviewers; real build 47546367580); triage paint or under-layer before any regeneration; cause: every arm face exists twice (skin copy and dark cloth copy) and the depth test picks one per triangle. Fable passed the arms except a small dark rectangle per upper arm - fixed after but checked only on the builder renders; dark flecks at the armhole left; skin shows through both sleeves (rover L2 sheet; builds 47545208812 and 47545211796) - the same double arm layer the texture fix targets; sleeve fix in real build 47564160435 (regen-b)
+zephyrine,kit,P1,-,-,-,-,-,-,-,-,0.94,0.94,regen-b (real-frame arm review: blotches and skin show-through fixed; dark patch under each armhole fixed in 57449c65; one more real build); hair stays with must-fix,thin floating strands beside the head; white blotches on both upper sleeves (action-sets reviewers; real build 47546367580); triage paint or under-layer before any regeneration; cause: every arm face exists twice (skin copy and dark cloth copy) and the depth test picks one per triangle. Fable passed the arms except a small dark rectangle per upper arm - fixed after but checked only on the builder renders; dark flecks at the armhole left; skin shows through both sleeves (rover L2 sheet; builds 47545208812 and 47545211796) - the same double arm layer the texture fix targets; sleeve fix in real build 47564160435 (regen-b); ragged white patches on both upper arms on real build 47574009519 (action-sets Fable reviewer) - check against the armhole fix in run 47583680552
