@@ -2,7 +2,7 @@
 
     bpyenv/bin/python accessory_attach.py -- HERO_HD.glb OUT_DIR HERO_ID ITEM.glb:SOCKET[:chain] [ITEM.glb:SOCKET[:chain]]
         [--size ITEM=METRES] [--grip ITEM=FRACTION] [--chains K] [--bones J] [--links N] [--yaw ITEM=DEGREES]
-        [--hem 0..1] [--flare FRACTION]
+        [--hem 0..1] [--flare FRACTION] [--pitch ITEM=DEGREES] [--lift ITEM=M] [--fwd ITEM=M]
 
 HERO_HD.glb is i3d_rig's output (UBC skeleton in T-pose, placeholder material, SB_Hero_<id>_HD_albedo.jpg [+ _glow.png]
 beside it). Each ITEM.glb is a raw TRELLIS model of one accessory (artgen/prompts/accessory.txt). Writes
@@ -14,11 +14,15 @@ to Blender's: x_b = -x, y_b = -z, z_b = y):
   hand_r / hand_l   rigid on the hand. The item's long axis (as generated: upright, business end up) points forward
                     out of the fist; the grip point is --grip (fraction of the length from the bottom, default 0.2)
                     and sits in the palm. --size is the item's length (default 0.8 m).
-  shield_arm        rigid on lowerarm_l, face outward (+X), centred on the forearm. --size = diameter (default 0.6 m).
+  shield            (owner rule 2026-12-04) rigid on lowerarm_l, strapped to the OUTER forearm: its back on the back of the
+                    forearm, face pointing out, its top toward the elbow. --size = largest dimension (default 0.6 m).
+  shield_arm        legacy: rigid on lowerarm_l, face along the forearm (a disc on the arm). Not for shields any more.
   head_top          rigid on Head, resting on the top of the head mesh. --size = width (default 0.45 m).
   mantle            a ring-shaped shoulder mantle, rigid on spine_03: its opening round the neck, --size = width
                     (default 1.35 x the shoulder span), --lift ITEM=m its top above the neck joint, --fwd ITEM=m back.
   back / hip_l / hip_r  rigid on spine_03 / pelvis, touching the body surface there. --size = length (default 0.7 m).
+                    back (wave R1): the item's front face is seated 1.5 cm into the back surface behind the spine; --pitch
+                    and --yaw turn an item TRELLIS laid its own way first, --lift / --fwd nudge it (m, up / back).
   back:chain        cloth (capes): generated seen from behind, laid flat. Scaled from the shoulders to the knees and
                     the shoulder width, hung just off the back (pushed out of the body where they meet), and weighted
                     to K spring chains of J bones (nodes sb_<k>_<j>, k from 20 = the cape kind, the last node the tip, parented to spine_03),
@@ -43,10 +47,10 @@ from mathutils.bvhtree import BVHTree
 
 SOCKETS = {  # name: (bone, glTFast offset)
     "hand_r": ("hand_r", (0, 0, 0)), "hand_l": ("hand_l", (0, 0, 0)), "back": ("spine_03", (0, 0.05, -0.16)),
-    "hip_l": ("pelvis", (-0.17, 0, 0)), "hip_r": ("pelvis", (0.17, 0, 0)), "shield_arm": ("lowerarm_l", (0, 0.12, 0)),
+    "hip_l": ("pelvis", (-0.17, 0, 0)), "hip_r": ("pelvis", (0.17, 0, 0)), "shield_arm": ("lowerarm_l", (0, 0.12, 0)), "shield": ("lowerarm_l", (0, 0, 0)),
     "head_top": ("Head", (0, 0.2, 0)), "mantle": ("spine_03", (0, 0, 0)),
 }
-DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7}
+DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "shield": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7}
 MAX_TRIS = {"chain": 10 ** 9, "rigid": 3500}   # cloth is resampled as a grid sheet (cloth_shell), so sample the full mesh
 
 
@@ -62,6 +66,9 @@ def args():
     ap.add_argument("--flare", type=float, default=0.0, help="cape hem width added, as a fraction of the shoulder width")
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
+    ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
+    ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
+    ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
     ap.add_argument("--lash-links", type=int, default=10, help=":lash chain: number of links (one spring bone each)")
     ap.add_argument("--lash-pitch", type=float, default=0.055, help=":lash chain: length of one link in metres")
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
@@ -72,8 +79,8 @@ def args():
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
-    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd)
-    a.along = set(a.along)
+    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
+    a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
     return a
 
 
@@ -497,6 +504,7 @@ def main():
             l.uv = ((sx0 + u * sw) / AW, 1 - (sy0 + (1 - v) * sw) / H)
         uvl.name = uv_name
         bname, off = SOCKETS[sock]
+        if key in a.bone: bname = a.bone[key]   # --bone (wave R1): Wenna's shell rides spine_02, where her back's weight is
         P = verts_w(o); lo, hi = bbox(P)
         size = a.size.get(key, DEFAULT_SIZE[sock])
         groups = {}
@@ -726,7 +734,25 @@ def main():
                     # from its top (grip near 1) when the arm hangs; pointed forward it stuck out level in Idle_Loop
                     R = Vector((0, 0, 1)).rotation_difference(-d).to_matrix().to_4x4()
                 M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(Vector((-gx, -gy, -gz)))
-            elif sock == "shield_arm":
+            elif sock == "shield":
+                # a shield strapped to the OUTER forearm (owner rule 2026-12-04: the back of the arm, away from the body,
+                # face out; never the inner forearm or floating in the hand). In the bind T-pose the palms face down, so the
+                # back of the forearm faces up (+Z); --shield-roll turns that side about the forearm if a rig differs.
+                # The shield's height runs along the forearm (its top toward the elbow), its face points out of the arm,
+                # and its back touches the forearm surface.
+                L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2
+                ax = (head("hand_l") - head("lowerarm_l")).normalized()
+                out = Vector((0, 0, 1)); out = (out - ax * out.dot(ax)).normalized()
+                out = Matrix.Rotation(math.radians(a.shield_roll), 3, ax) @ out
+                fa = head("lowerarm_l") + (head("hand_l") - head("lowerarm_l")) * 0.55
+                # the forearm's own surface along "out": the body vertices nearest the forearm segment, furthest out
+                seg = [p for p in BP if (p - fa).cross(ax).length < 0.09 and abs((p - fa).dot(ax)) < 0.08]
+                surf = max([(p - fa).dot(out) for p in seg] or [0.045])
+                up = -ax   # the shield's top toward the elbow: a heater's point hangs down when the arm hangs (point-up looked wrong)
+                Rm = Matrix((((-out).cross(up)), -out, up)).transposed().to_4x4()   # columns: X <- (-F) x U, Y <- -F, Z <- U
+                M = Matrix.Translation(fa + out * (surf + (hi.y - lo.y) * k / 2 - 0.01)) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                print(f"[acc] {key}: shield on the outer forearm, out {tuple(round(x, 2) for x in out)}, forearm surface {surf:.3f} m")
+            elif sock == "shield_arm":   # legacy: face along the forearm (Holt's cauldron, Brega); shields use "shield"
                 L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2
                 fa = (head("lowerarm_l") + head("hand_l")) / 2
                 R = Matrix.Rotation(math.radians(90), 4, "Z")   # face (-Y) -> outward (+X)
@@ -748,8 +774,30 @@ def main():
                 top = max(p.z for p in BP if (Vector((p.x, p.y)) - Vector((hp.x, hp.y))).length < 0.12)
                 M = Matrix.Translation(Vector((hp.x, hp.y, top - 0.03))) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
             else:
+                if key in a.yaw or key in a.pitch:
+                    # --pitch / --yaw on a rigid item (wave R1): TRELLIS lays an item seen from behind its own way (L048):
+                    # Wenna's shell came back lying dome-up (--pitch -90 stands it with the dome out of the back), the
+                    # rocket pack with its straps toward +X (--yaw -90), the glider wings with their outside toward -Y (--yaw 180)
+                    o.data.transform(Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z") @ Matrix.Rotation(math.radians(a.pitch.get(key, 0.0)), 4, "X"))
+                    o.matrix_world = Matrix(); P = verts_w(o); lo, hi = bbox(P)
                 L = max(hi - lo); k = size / L; c = (lo + hi) / 2
-                M = Matrix.Translation(head(bname) + b_off(off)) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                pos = head(bname) + b_off(off) + Vector((0, a.fwd.get(key, 0.0), a.lift.get(key, 0.0)))
+                if sock == "back":
+                    # seat it on the back (wave R1: Wenna's shell, Fennick's rocket pack, Astrid's wings): its front face sinks
+                    # 1.5 cm into the body surface behind the spine where it overlaps, so no gap shows and nothing floats
+                    zlo, zhi = pos.z - (c.z - lo.z) * k, pos.z + (hi.z - c.z) * k
+                    xw = min(0.18, (hi.x - lo.x) * k / 2)
+                    # the median over 4 cm slices of the deepest back point: a hump, the hair or the back of a big head in
+                    # a few slices (Fennick's hair put his pack 10 cm off his back) does not hold the item off the back
+                    sl = {}
+                    for p in BP:
+                        if abs(p.x - pos.x) < xw and zlo < p.z < zhi:
+                            kz = int((p.z - zlo) / 0.04); sl[kz] = max(sl.get(kz, -9.0), p.y)
+                    if sl:
+                        ys = sorted(sl.values()); yb = ys[len(ys) // 2]
+                        pos.y = yb - 0.015 + (c.y - lo.y) * k + a.fwd.get(key, 0.0)
+                        print(f"[acc] {key}: seated on the back surface y {yb:.3f} (median of {len(ys)} slices, deepest {ys[-1]:.3f}; z {zlo:.2f}..{zhi:.2f})")
+                M = Matrix.Translation(pos) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
             o.matrix_world = M @ o.matrix_world
             bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)

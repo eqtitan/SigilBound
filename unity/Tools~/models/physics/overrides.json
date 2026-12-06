@@ -366,5 +366,34 @@
   "chains": [],
   "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
   "note": "remodel wave 1 2026-12-04 (separate parts): coat skirt with a graded pelvis share like Kettle's, no chains; scallop shield on lowerarm_l and sword on hand_r rigid."
+ },
+ "fennick": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave R1 2026-12-04 (separate parts): no coat (his portrait's laced vest); the rocket pack is its own mesh, rigid on spine_03 on his back; firework pole rigid on hand_r; goggles and ears rigid on Head: no chains."
+ },
+ "marrow": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave R1 2026-12-04 (separate parts): the broken stone pillar is its own mesh, rigid on hand_r (fused to the arm and hip it sliced the casting arm into ribbons in stage 14); short loincloth with a graded pelvis share: no chains."
+ },
+ "astrid": {
+  "chains": [
+   "wing"
+  ],
+  "wing": {
+   "anchor": "spine_03",
+   "split_x": true,
+   "islands": 1,
+   "J": 3,
+   "tuck": false
+  },
+  "verdict": "soft-wing chains (2026-12-04; offline sweep done on the rigid wings, the swing judged in the real build)",
+  "note": "remodel wave R1 2026-12-04 (separate parts, owner pick B): the glider wings are one generated piece seated on her back (accessory_attach back); a soft-wing chain per side (split_x, like Ysabeau), the middle mount stays on spine_03; swing limit and floor band in SpringRigs astrid:softwings. Spear rigid on hand_r."
+ },
+ "caspian": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
+  "note": "remodel wave R1 2026-12-04 (separate parts): the brass helmet and its corals rigid on Head (graded over the corselet top); trident its own mesh, rigid on hand_r (fused at the hip it trailed shards in Run); diving suit hugs the body: no chains."
  }
 }

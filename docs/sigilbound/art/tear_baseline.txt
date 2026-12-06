@@ -66,7 +66,7 @@ ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
 # docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
 # and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
 ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
-astrid area=3246 loose=27 still=0 sunk=78 float=174 holes=1806
+astrid area=555 loose=0 still=0 sunk=16 float=0 holes=49
 augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
 aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
@@ -82,7 +82,7 @@ brannoc area=12625 loose=0 still=0 sunk=67 float=27 holes=1016
 brega area=464 loose=0 still=0 sunk=60 float=44 holes=34
 briar area=72 loose=0 still=228 sunk=19 float=0 holes=12456
 calder area=567 loose=0 still=64 sunk=13 float=20 holes=7057
-caspian area=379 loose=0 still=0 sunk=70 float=178 holes=2381
+caspian area=2132 loose=0 still=0 sunk=99 float=0 holes=7
 cinder area=374 loose=0 still=41 sunk=12 float=80 holes=6102
 # clemence: cape on gravity chains 2026-12-04 (aaa/skirt-cape-2, PR #100). Real build run 47431487172 (stage 14 candidate): the
 # cape springs add area in game (609 vs 105 offline, spring=1968). Line = the real build's values: accepted by owner 2026-12-04 after
@@ -105,7 +105,7 @@ ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
 emeric area=332 loose=0 still=147 sunk=14 float=46 holes=7237
 fabian area=520 loose=0 still=0 sunk=19 float=0 holes=4897
 faelan area=498 loose=0 still=43 sunk=13 float=0 holes=11841
-fennick area=13665 loose=449 still=0 sunk=97 float=399 holes=4316
+fennick area=31 loose=0 still=0 sunk=99 float=15 holes=16
 gideon area=734 loose=0 still=0 sunk=10 float=0 holes=9265
 gloam area=7870 loose=0 still=1300 sunk=70 float=1300 holes=1632
 gorrum area=465 loose=0 still=0 sunk=10 float=0 holes=7696
@@ -148,7 +148,7 @@ mabon area=413 loose=0 still=0 sunk=17 float=0 holes=3653
 maelis area=1896 loose=0 still=0 sunk=54 float=111 holes=1391
 malachar area=522 loose=0 still=0 sunk=11 float=128 holes=5697
 marisol area=120 loose=0 still=0 sunk=17 float=0 holes=4207
-marrow area=674 loose=0 still=0 sunk=42 float=1812 holes=2383
+marrow area=1546 loose=0 still=0 sunk=70 float=0 holes=0
 merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
 mira area=244 loose=0 still=0 sunk=46 float=858 holes=380
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
