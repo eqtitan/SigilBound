@@ -59,12 +59,12 @@ static class FtueTests
         {
             var f1 = New();
             var q1 = HomeNext.Goal(f1);
-            check(q1.kind == GoalKind.Unlock && q1.text == "Next: Dungeons open after stage 1-6 (6 stages to go)", $"ftue F: a new save's next goal is the next mode to open ({q1.text})");
+            check(q1.kind == GoalKind.Unlock && q1.text == "Next: Dungeons open at 1-6 (6 to go)", $"ftue F: a new save's next goal is the next mode to open ({q1.text})");
             f1.AddHero("pell");
             check(HomeNext.Goal(f1).kind == GoalKind.FillTeam, "ftue F: an empty team slot with a spare hero comes first");
             var f2 = New(); f2.S.team.Add(f2.AddHero("pell").uid); f2.S.cleared = Trials.DungeonUnlock;
             var q2 = HomeNext.Goal(f2);
-            check(q2.kind == GoalKind.Unlock && q2.text.Contains("The Arena opens") && q2.text.Contains("2-6") && q2.text.Contains("6 stages"), $"ftue F: then the Arena ({q2.text})");
+            check(q2.kind == GoalKind.Unlock && q2.text.Contains("The Arena opens") && q2.text.Contains("2-6") && q2.text.Contains("6 to go"), $"ftue F: then the Arena ({q2.text})");
             f2.S.cleared = Trials.ArenaUnlock; foreach (var h in f2.Team) h.level = MaxLevelFor(h.stars);
             var q3 = HomeNext.Goal(f2);
             check(q3.kind == GoalKind.RankUp && q3.heroUid != 0 && q3.text.Contains("fodder ready") && !q3.text.Contains("★"), $"ftue F: a capped team hero's next star and its safe fodder ({q3.text})");
@@ -73,7 +73,7 @@ static class FtueTests
             check(q4.kind == GoalKind.Essence && q4.text.Contains("2 Mystic Shards"), $"ftue F: idle essence is pointed at the Exchange ({q4.text})");
             f2.S.essence = 0;
             check(HomeNext.Goal(f2).kind == GoalKind.None, "ftue F: nothing to point at: the stats line stays");
-            check(new[] { q1, q2, q3, q4 }.All(x => x.text.Length <= 72), "ftue F: every goal fits one line (72 characters at most; the line also shrinks)");
+            check(new[] { q1, q2, q3, q4 }.All(x => x.text.Length <= 46), "ftue F: every goal fits Home's middle column on landscape (46 characters at most; the line also shrinks)");
         }
 
         // ---- E (display): dungeon floors show the real level and the stars they need ----

@@ -48,27 +48,28 @@ namespace Sigilbound.Core
         // "What's next" (FTUE_AND_PACING.md change F): one short line under the Home title, in place of the stats line, for the
         // first weeks: fill an empty team slot; the next mode to open and how many stages away; a team hero at its level cap
         // and how much safe fodder it has (the 3-to-4-star wall); essence enough for a Mystic Shard. None: the stats line
-        // stays. Tapping it opens the place it names. No star glyph in the text (UI rule 10).
+        // stays. Tapping it opens the place it names. No star glyph in the text (UI rule 10). At most 46 characters: on landscape
+        // the line sits in Home's narrow middle column (63 were cut on five shapes, proof 47585909611).
         public static (GoalKind kind, string text, int heroUid) Goal(Game g)
         {
             var S = g.S;
             if (S.team.Count < Game.TeamSlots && S.heroes.Any(h => !S.team.Contains(h.uid)))
-                return (GoalKind.FillTeam, $"Next: fill your team's empty slot ({S.team.Count} of {Game.TeamSlots} heroes)", 0);
+                return (GoalKind.FillTeam, $"Next: fill the empty team slot ({S.team.Count} of {Game.TeamSlots})", 0);
             foreach (var (at, mode) in new[] { (Trials.DungeonUnlock, "Dungeons open"), (Trials.ArenaUnlock, "The Arena opens") })
                 if (S.cleared < at)
                 {
                     int left = at - S.cleared;
-                    return (GoalKind.Unlock, $"Next: {mode} after stage {Game.StageLabel(at - 1)} ({left} {(left == 1 ? "stage" : "stages")} to go)", 0);
+                    return (GoalKind.Unlock, $"Next: {mode} at {Game.StageLabel(at - 1)} ({left} to go)", 0);
                 }
             var capped = g.Team.Where(h => h.stars < MaxStars && h.level >= MaxLevelFor(h.stars)).OrderByDescending(g.Power).FirstOrDefault();
             if (capped != null)
             {
                 int safe = Math.Min(capped.stars, g.RankUpFodder(capped, Protect.Fodder).Count);
-                return (GoalKind.RankUp, $"Next: rank up {Hero(capped.id).ShortName} to {capped.stars + 1} stars ({safe} of {capped.stars} fodder ready)", capped.uid);
+                return (GoalKind.RankUp, $"Next: rank up {Hero(capped.id).ShortName} ({safe} of {capped.stars} fodder ready)", capped.uid);
             }
             int mystic = S.essence / ExchangeCost(Shard.Mystic);
             if (mystic > 0)
-                return (GoalKind.Essence, $"Next: trade {S.essence} essence for {mystic} Mystic {(mystic == 1 ? "Shard" : "Shards")} (Summon)", 0);
+                return (GoalKind.Essence, $"Next: trade essence for {mystic} Mystic {(mystic == 1 ? "Shard" : "Shards")}", 0);
             return (GoalKind.None, null, 0);
         }
 
