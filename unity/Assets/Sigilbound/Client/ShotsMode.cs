@@ -324,8 +324,12 @@ namespace Sigilbound.Client
             foreach (var (c, st, label) in new[] { (1, 0, "story-mill-1"), (1, 5, "story-mill-6"), (14, 5, "story-storm-6"), (5, 5, "story-glass-6"), (6, 5, "story-crown-6"), (4, 5, "story-bell-6"), (10, 5, "story-light-6") })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
-                G.S.settings.auto = false;
+                // 1x and a team that cannot fall (L227): the speed was still 3x from the result shot above, and on a fast
+                // runner the level-2 team was wiped within the wait, so the shot was the Defeat panel, not the stage (run
+                // 47582924451: story-storm-6 with setpass=229 against 126 in the battle, over the budget gate).
+                G.S.settings.auto = false; G.S.settings.speed = 1;
                 Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + st));
+                HoldTheLine();
                 yield return new WaitForSecondsRealtime(st == GameData.StagesPerChapter - 1 ? 3.2f : 2.5f); // boss stages: after the lair reveal
                 ShotLog($"story {GameData.Chapters[c]} stage {st + 1}: {StoryScenes.Of(c, st)?.Name}");
                 yield return Shot(label);
@@ -340,8 +344,9 @@ namespace Sigilbound.Client
             foreach (var (c, label) in new[] { (4, "lair-reveal-1"), (14, "lair-reveal-2") })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
-                G.S.settings.auto = false;
+                G.S.settings.auto = false; G.S.settings.speed = 1;
                 Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + GameData.StagesPerChapter - 1));
+                HoldTheLine();
                 yield return new WaitForSecondsRealtime(0.35f);   // Shot waits 0.8 s more: the frame lands ~1.1 s in
                 yield return Shot(label);
                 yield return new WaitForSecondsRealtime(1.6f);
@@ -383,6 +388,15 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(4f);
             for (int i = 1; i <= 6 && Battle.InProgress; i++) { yield return Shot($"titan-{i}"); LogBudget($"titan-{i}"); LogTitanBounds($"titan-{i}"); yield return new WaitForSecondsRealtime(3.2f); }
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // the Titan practice fight; the motion passes start from Home
+        }
+
+        // A framing shot of a stage far above the throwaway team's level: the team gets enough health to stand until the shot
+        // (nothing is saved or rewarded; the battle is ended right after).
+        void HoldTheLine()
+        {
+            var eng = Battle.Engine;
+            if (eng == null) return;
+            foreach (var u in eng.Allies) { u.MaxHp = 5000000; u.Hp = u.MaxHp; }
         }
 
         IEnumerator MotionTour()
