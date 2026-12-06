@@ -190,7 +190,9 @@ tilly area=96 loose=0 still=0 sunk=16 float=46 holes=3325
 tindra area=335 loose=0 still=0 sunk=21 float=183 holes=8107
 titan area=12277 loose=0 still=0 sunk=92 float=52 holes=1002
 tobias area=364 loose=0 still=41 sunk=11 float=28 holes=6924
-ulfgar area=614 loose=0 still=0 sunk=15 float=46 holes=11050
+# ulfgar: cape held 2 cm off the back plate (#105, chains Inflate 0.05) as real build 47464005080 measured it: area 896 (Sword_Attack-2,
+# the cape swinging out at the strike stretches the rows blended into the body; Death01-2 656); frames looked at, the cape reads whole
+ulfgar area=896 loose=0 still=0 sunk=15 float=46 holes=11021
 umbra area=602 loose=0 still=0 sunk=19 float=20 holes=6208
 vaelith area=294 loose=0 still=0 sunk=18 float=0 holes=8332
 velka area=1695 loose=0 still=0 sunk=16 float=0 holes=6003
