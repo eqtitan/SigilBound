@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Props at rest when a hero falls
+fix: Lune's staff no longer sinks through the floor when she falls: it lies on the ground beside her.
+
 ## 2026-12-05 | Wenna remade
 change: Wenna Shellback is rebuilt from her portrait: olive skin, a moss-green shell, a maroon loincloth and a long club crowned with branching coral.
 change: She strikes with a thrust and guards standing, so her club no longer passes through her shell.
@@ -88,6 +91,7 @@ new: Weekly and monthly quests on top of the dailies, with bigger rewards: Mysti
 change: Quests has tabs now: Daily, Weekly and Monthly. Each tab shows when it resets and how many rewards are waiting. Tap the Quests title on Home to open it.
 
 balance: Already beaten some of those bosses? You get their Skill Tomes once, the next time you open the game.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
