@@ -20,7 +20,7 @@ const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k);
 const arg = argv[0], file = arg.endsWith(".glb") ? path.resolve(arg) : path.join(HERE, "heroes_hd", `SB_Hero_${arg}_HD.glb`);
 const id = (path.basename(file, ".glb").match(/^SB_Hero_(.+)_HD$/) || [])[1] || arg;
 const bone = opt("--bone", "hand_r"), L = +opt("--len", 1.6), grip = +opt("--grip", 0.3), F = +opt("--frames", 6);
-const CLEAR = +opt("--clear", 0.03), TOP = +opt("--top", 8);
+const CLEAR = +opt("--clear", 0.03), TOP = +opt("--top", 8); const WID = +opt("--width", 0.06);
 const line = fs.readFileSync(path.join(HERE, "clipcheck.txt"), "utf8").split(/\r?\n/).find((l) => l.split(/\s+/)[0] === id);
 const clips = opt("--clips") ? opt("--clips").split(",") : line.trim().split(/\s+/).slice(1);
 const UPW = { Idle_Loop: 3, Spell_Simple_Idle_Loop: 3, Walk_Loop: 2, Walk_Formal_Loop: 1.5, Idle_Talking_Loop: 1, Spell_Simple_Shoot: 1, Spell_Simple_Enter: 1, Ult_Channel: 1.5, Hit_Head: 0.5, Hit_Chest: 0.5 };
@@ -46,15 +46,29 @@ const dom = new Int32Array(h.nv), wHand = new Float64Array(h.nv);
 for (let v = 0; v < h.nv; v++) { let b = -1, bj = 0; for (let k = 0; k < 4; k++) { const w = h.W[v * 4 + k]; if (handLike.has(h.J[v * 4 + k])) wHand[v] += w; if (w > b) { b = w; bj = h.J[v * 4 + k]; } } dom[v] = bj; }
 const obst = []; for (let v = 0; v < h.nv; v++) if (wHand[v] < 0.5) obst.push(v);
 
+// wing triangles: a thin haft can pass between sparse wing vertices, so the wings get an exact segment-triangle test
+// (motion review r4: the 3 cm vertex test missed a staff through the right wing in Walk_Loop)
+const wingTris = []; for (let t = 0; t < h.I.length; t += 3) { const a0 = h.I[t]; if (wHand[a0] >= 0.5) continue; const nm = h.names[h.joints[dom[a0]]] || ""; if (/^sb_3[5-9]_/.test(nm)) wingTris.push(h.I[t], h.I[t + 1], h.I[t + 2]); }
+const segTri = (p, d, P, a, b, c) => { const v0x = P[a * 3], v0y = P[a * 3 + 1], v0z = P[a * 3 + 2];
+  const e1 = [P[b * 3] - v0x, P[b * 3 + 1] - v0y, P[b * 3 + 2] - v0z], e2 = [P[c * 3] - v0x, P[c * 3 + 1] - v0y, P[c * 3 + 2] - v0z];
+  const pv = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * pv[0] + e1[1] * pv[1] + e1[2] * pv[2];
+  if (Math.abs(det) < 1e-12) return false; const inv = 1 / det, tv = [p[0] - v0x, p[1] - v0y, p[2] - v0z];
+  const u = (tv[0] * pv[0] + tv[1] * pv[1] + tv[2] * pv[2]) * inv; if (u < 0 || u > 1) return false;
+  const qv = [tv[1] * e1[2] - tv[2] * e1[1], tv[2] * e1[0] - tv[0] * e1[2], tv[0] * e1[1] - tv[1] * e1[0]];
+  const w = (d[0] * qv[0] + d[1] * qv[1] + d[2] * qv[2]) * inv; if (w < 0 || u + w > 1) return false;
+  const s = (e2[0] * qv[0] + e2[1] * qv[1] + e2[2] * qv[2]) * inv; return s >= 0 && s <= 1; };
 // candidate directions: a Fibonacci sphere
 const N = +opt("--n", 400), dirs = [];
 // --eval X,Y,Z[;X,Y,Z]: score these bind-world directions too (printed first)
 const evals = opt("--eval") ? opt("--eval").split(";").map((t) => { const v = t.split(",").map(Number), n = Math.hypot(...v); return v.map((x) => x / n); }) : [];
 evals.forEach((d) => dirs.push(d));
-for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), a = i * Math.PI * (3 - Math.sqrt(5)); dirs.push([r * Math.cos(a), y, r * Math.sin(a)]); }
+// --around X,Y,Z --cone DEG: only directions within DEG of that one (a local search round a reviewed direction)
+const around = opt("--around") ? (() => { const v = opt("--around").split(",").map(Number), n = Math.hypot(...v); return v.map((x) => x / n); })() : null;
+const coneCos = Math.cos(+opt("--cone", 180) * Math.PI / 180);
+for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), a = i * Math.PI * (3 - Math.sqrt(5)); const d = [r * Math.cos(a), y, r * Math.sin(a)]; if (!around || d[0] * around[0] + d[1] * around[1] + d[2] * around[2] >= coneCos) dirs.push(d); }
 const S = []; for (let s = -grip * L; s <= (1 - grip) * L + 1e-9; s += 0.04) if (Math.abs(s) > 0.12) S.push(s);
 
-const score = dirs.map(() => ({ up: 0, upW: 0, clash: 0, per: {} }));
+const score = dirs.map(() => ({ up: 0, upW: 0, clash: 0, wing: 0, per: {} }));
 for (const clip of clips) {
   for (let f = 0; f < F; f++) {
     const u = (f + 0.5) / F, { pos, world } = skin(h, clip, u);
@@ -74,6 +88,14 @@ for (const clip of clips) {
       // the crescent 0.7 m deep once the standing clips were fixed); the body's own lowest point stands in for the clamp
       if (lying(clip)) { let lo = Infinity; for (let v = 0; v < h.nv; v += 7) if (wHand[v] < 0.5) lo = Math.min(lo, pos[v * 3 + 1]); const fl = Math.min(0, lo);
         const tipS = (1 - grip) * L; for (const s2 of [...S, tipS]) if (g[1] + w[1] * s2 < fl - 0.02) c++; }
+      { // the axis and four lines --width m to its sides (the crescent's horns stand off the shaft line)
+        const p0 = [g[0] - w[0] * grip * L, g[1] - w[1] * grip * L, g[2] - w[2] * grip * L], dd = w.map((x) => x * L);
+        const a1 = Math.abs(w[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; let u1 = [w[1] * a1[2] - w[2] * a1[1], w[2] * a1[0] - w[0] * a1[2], w[0] * a1[1] - w[1] * a1[0]];
+        const n1 = Math.hypot(...u1); u1 = u1.map((x) => x / n1); const u2 = [w[1] * u1[2] - w[2] * u1[1], w[2] * u1[0] - w[0] * u1[2], w[0] * u1[1] - w[1] * u1[0]];
+        let hit = false;
+        for (const [o1, o2] of [[0, 0], [WID, 0], [-WID, 0], [0, WID], [0, -WID]]) { if (hit) break; const ps = p0.map((x, k) => x + u1[k] * o1 + u2[k] * o2);
+          for (let t = 0; t < wingTris.length; t += 3) if (segTri(ps, dd, pos, wingTris[t], wingTris[t + 1], wingTris[t + 2])) { hit = true; break; } }
+        if (hit) { score[i].wing++; score[i].per[clip + "(wing)"] = (score[i].per[clip + "(wing)"] || 0) + 1; } }
       const sc = score[i]; sc.clash += c; sc.per[clip] = (sc.per[clip] || 0) + c;
       if (!lying(clip)) { const wt = UPW[clip] ?? 0.5; sc.up += wt * (1 - w[1]) / 2; sc.upW += wt; }
     });
@@ -83,12 +105,12 @@ const total = (s) => s.up / s.upW + 0.02 * s.clash;
 const tilt = (s) => Math.acos(1 - 2 * s.up / s.upW) * 180 / Math.PI;
 // the trade-off: at each clash budget, the most upright direction
 for (const cap of [0, 5, 10, 20, 30, 50, 80]) {
-  const ok = dirs.map((d, i) => i).filter((i) => score[i].clash <= cap).sort((a, b) => tilt(score[a]) - tilt(score[b]));
+  const ok = dirs.map((d, i) => i).filter((i) => score[i].clash <= cap && score[i].wing === 0).sort((a, b) => tilt(score[a]) - tilt(score[b]));
   if (!ok.length) { console.log(`clash<=${cap}: none`); continue; }
   const i = ok[0], s = score[i];
-  console.log(`clash<=${cap}: dir ${dirs[i].map((x) => x.toFixed(3)).join(",")} tilt ${tilt(s).toFixed(0)} deg clash ${s.clash}  ` + Object.entries(s.per).filter(([, c]) => c).map(([k, c]) => `${k}:${c}`).join(" "));
+  console.log(`(no wing hit) clash<=${cap}: dir ${dirs[i].map((x) => x.toFixed(3)).join(",")} tilt ${tilt(s).toFixed(0)} deg clash ${s.clash}  ` + Object.entries(s.per).filter(([, c]) => c).map(([k, c]) => `${k}:${c}`).join(" "));
 }
-for (let e = 0; e < evals.length; e++) { const s = score[e]; console.log(`eval ${dirs[e].map((x) => x.toFixed(3)).join(",")} tilt ${tilt(s).toFixed(0)} deg clash ${s.clash}  ` + Object.entries(s.per).filter(([, c]) => c).map(([k, c]) => `${k}:${c}`).join(" ")); }
+for (let e = 0; e < evals.length; e++) { const s = score[e]; console.log(`eval ${dirs[e].map((x) => x.toFixed(3)).join(",")} tilt ${tilt(s).toFixed(0)} deg clash ${s.clash} wing-frames ${s.wing}  ` + Object.entries(s.per).filter(([, c]) => c).map(([k, c]) => `${k}:${c}`).join(" ")); }
 console.log("-- ranked by total:");
 const order = dirs.map((d, i) => i).sort((a, b) => total(score[a]) - total(score[b]));
 for (const i of order.slice(0, TOP)) {
