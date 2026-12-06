@@ -2356,3 +2356,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after resolving a merge conflict in a .py, parse it (`python -c "import ast;ast.parse(open(F).read())"`) before committing; CI now catches the rest. A gate only proves what it loads: when a new language or tool family enters the repo, add the cheapest check that at least loads every file.
 - Related: L001, L232
 - Evidence: hero-solids 94ffa0d9 -> 4f41b712 (2026-12-05); claude/gear-stormbearer-cape 6889aef6
+
+## L234 - A cape on three long segments moves as one rigid plane, and no spring setting fixes it
+- Status: open
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: Stormbearer's rebuilt cape (6 strands x 3 segments of about 30 cm) failed its real build (47599543261): a stiff diagonal wing in Punch_Cross four frames running, flat panels in Run, Sword_Attack and Ult_Overhead, an undraped board in Defeat_Slump. Ulfgar's cape (6 x 3, 29 cm segments, proof 47595173700) showed the same "rigid unfolded slab" with a hard bend at a joint, and the lunge shelf on the gear-C capes is the same fault.
+- Cause: cloth only bends at the joints, so a 30 cm segment is a straight board. The swing limit (12-20 degrees) keeps every joint near its animated rest, which follows the torso, so a twist or lean turns the whole sheet with him. Widening the limit (30-45 degrees) lets it hang, but drapes cloth into the legs (Stormbearer: Ult_Overhead 48 -> 628-1180 vertex-frames, Hit_Chest up to 8 cm); gear batch B hit the same wall.
+- Fix: none in settings. Ask the model side for denser chains (6 strands x 5-6 joints, segments 15-18 cm) and a shoulder band weighted to spine_03 and the clavicles, then re-tune (swing limit about 25 with upright gravity) against the cape-in-legs gate.
+- Prevention: before tuning a cape's springs, count its segments: more than about 20 cm per segment is a model fix, not a settings sweep. accessory_attach and physics_rig cape defaults should build 5-6 joints per strand.
+- Related: L230, L231, L039
+- Evidence: real builds 47599543261 (Stormbearer), 47595173700 (Ulfgar); side-session notes gear-physics/stormbearer-real-47599543261
