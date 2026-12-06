@@ -197,6 +197,13 @@ static class AccessibilityTests
             "a11y: crit/ult/break full-screen flash, additive bursts, crit flare and skill lightning follow Flash effects");
         check(react.Contains("_flash * Access.FlashScale") && react.Contains("Access.Flash < 2") && !react.Contains("_flash * Arena.MotionScale"),
             "a11y: sky lightning flashes follow Flash effects (no strobe when Reduced, none when Off)");
+        {
+            // Not a11y, but the source is loaded here: particle renderers draw nothing with the legacy additive shader under URP.
+            int mb = react.IndexOf("ParticleSystem MakeBurst("), end = mb < 0 ? -1 : react.IndexOf("ps.Play();", mb);
+            string burst = mb >= 0 && end > mb ? react.Substring(mb, end - mb) : "";
+            check(burst.Contains("Shader.Find(\"Sprites/Default\")") && !burst.Contains("Legacy Shaders/Particles/Additive"),
+                "arena: brazier flames, lair flares and hazard vents use Sprites/Default, not the legacy additive shader (draws no particles under URP)");
+        }
 
         // ---------- colour-blind palettes ----------
         string[] oldEl = { "#e8553a", "#3fb57a", "#3a8ee8", "#e8c23a", "#9a5ae8" }, oldRar = { "#9aa3ad", "#4aa3ff", "#b46cff", "#ffb02e" };

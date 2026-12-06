@@ -2276,3 +2276,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - Arena flames never showed: the legacy additive particle shader draws nothing on particle renderers under URP
+- Status: solved
+- Systems: arena
+- Symptom: in every build the arena braziers and lair fires showed embers but no flame (stage 18 smoke 90-lair-reveal-1-battle.png). VFX found the same on the Home campfire.
+- Cause: ArenaReact.MakeBurst gave additive bursts a "Legacy Shaders/Particles/Additive" material. Under URP that shader draws nothing on a ParticleSystemRenderer, though mesh quads and line renderers with it do draw. Shader.Find still returned it (UrpSetup keeps it in the build), so no fallback ran and no test noticed.
+- Fix: MakeBurst uses Sprites/Default for every burst (glowing ones lean further toward white); AccessibilityTests source-checks it.
+- Prevention: particle systems use Sprites/Default (or a URP particle shader), never the legacy additive one. A shader that is found is not proof it draws: look at the effect in a build frame. Other legacy-additive particle users to check: Scenery glowy motes, SkillFx.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Client/ArenaReact.cs MakeBurst; HomeCamp.cs (VFX aaa/biome-floors-3 f42b99b9)
