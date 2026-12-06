@@ -71,7 +71,14 @@ namespace Sigilbound.Client
             int c0 = act == 1 ? 0 : ClassicChapters, cn = act == 1 ? ClassicChapters : Chapters.Length - ClassicChapters;
             float trackH = hard ? 0 : 58;
             bool listOpen = _chapterOpen >= 0 && _chapterOpen < Chapters.Length;
-            var map = new Rect(area.x + 10, area.y + 8, area.width - 20, area.height - 16 - trackH);
+            // No room for the switches in the top bar (a 4:3 tablet in landscape): they get their own row above the painting.
+            float switchH = 0;
+            if (Ui.Landscape && !SwitchesInBar)
+            {
+                switchH = Mathf.Max(44, Ui.Tap) + 8;
+                DrawCampaignSwitches(new Rect(area.x + 10, area.y + 4, area.width - 20, switchH - 8));
+            }
+            var map = new Rect(area.x + 10, area.y + 8 + switchH, area.width - 20, area.height - 16 - trackH - switchH);
             // An open stage list also covers the reward track (58 more units for its rows: UX review #1).
             var listArea = new Rect(map.x, map.y, map.width, area.yMax - 8 - map.y);
             // The paintings keep their shape (UI/UX review #8: drawn StretchToFill, landmarks widened up to 55% on
@@ -190,6 +197,8 @@ namespace Sigilbound.Client
         // The campaign's two switches as segmented controls in the top bar (UX review #7: the chips on the
         // painting were violet on violet and 28 dp tall). Locked options keep a readable label and a lock, and
         // say why when tapped.
+        // Whether the landscape top bar had room for the switches last frame (App.DrawTopBar; UiLayout.CampaignSwitchesInBar).
+        public bool SwitchesInBar = true;
         void DrawCampaignSwitches(Rect r)
         {
             bool hard = _hardTab && G.S.cleared > 0, act2Open = G.S.cleared >= ClassicStages;
