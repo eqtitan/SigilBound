@@ -2276,3 +2276,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - A side panel's fixed wording was cut on the 4:3 tablet: the layout check measured the cells, never the panel text
+- Status: solved
+- Systems: ui, economy
+- Symptom: the stage 17+18 QA (matrix tablet-4x3-land/08-matrix-calendar.png) found the Login Calendar hero panel cutting the name to "Lucan Bri..." and the wrapped "not a streak." rule running into "Then Serap...". The calendar layout test passed at every shape.
+- Cause: the panel text is only about 120 px wide there. The name had no short-name fallback, and the rule always wrapped into a fixed two-line box. The layout test checked the cells' text but not the panel's.
+- Fix: FirstFit for the name (full, then short), the rule (three wordings before wrapping, and a wrap only where both lines fit) and the next-hero line. RetentionCalendarTests now measures the panel lines against L.Panel.W at all 13 shapes and names the panel text width when it fails.
+- Prevention: a layout test covers every text line in a region, not only the grid. Give fixed wording FirstFit options and test the shortest one against the narrowest shape.
+- Related: L225, L004
+- Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs

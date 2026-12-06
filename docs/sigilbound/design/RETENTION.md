@@ -172,6 +172,9 @@ closes (Sigil 100, Tome 30) so nothing is lost.
 **Where Hunts come from** (decision D5): a schedule table baked into the build (`GameData.Hunts`: id, hero, understudy,
 start date). The APK updates itself, so a new Hunt ships with a stage. Clock: like the dailies, the game trusts the device
 clock (offline single player); a clock set back never re-opens a closed Hunt because the save keeps the last date seen.
+A clock set far forward is accepted, the same as the dailies and the login calendar: it can open the next day's rewards
+early, and the save then keeps that later date, so setting the clock back afterwards earns nothing more (lead's decision
+2026-12-05; no online time check in an offline single-player game).
 
 ## 4. Account level (Renown) and the rotating market
 
