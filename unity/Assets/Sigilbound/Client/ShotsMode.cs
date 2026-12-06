@@ -660,6 +660,23 @@ namespace Sigilbound.Client
             ShotLog($"SBFTUE summon joined={string.Join(",", G.LastJoined.Select(j => j.id))} team={G.S.team.Count}");
             yield return snap("ftue-summon-joined");
             CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+            // Change F (#164, #166): the Home line under the title on a fresh save (the next modes to open, Hard included), the
+            // locked Hard card on Battle modes and the map's Normal/Hard switch before 1-6, then the rank-up goal for a capped hero.
+            yield return new WaitForSecondsRealtime(2f);
+            ShotLog($"SBFTUE home goal=\"{HomeNext.Goal(G).text}\" hardOpen={G.HardUnlocked}");
+            yield return snap("ftue-home-next");
+            Go(ScreenId.Modes); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("ftue-modes-hard-locked");
+            _act = 1; _chapterOpen = -1; Go(ScreenId.Campaign); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("ftue-map-hard-locked");
+            _act = 0;
+            int keepCl = G.S.cleared; var lead = G.Team[0]; int keepLv = lead.level;
+            G.S.cleared = Trials.ArenaUnlock; lead.level = GameData.MaxLevelFor(lead.stars);
+            Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+            ShotLog($"SBFTUE home goal=\"{HomeNext.Goal(G).text}\"");
+            yield return snap("ftue-home-rankup");
+            G.S.cleared = keepCl; lead.level = keepLv;
+            Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
             G.S.settings.auto = true; G.S.settings.speed = 3;
             int stage = GameData.StagesPerChapter - 1;
             Battle.Begin(BattleSpec.ForStage(stage));

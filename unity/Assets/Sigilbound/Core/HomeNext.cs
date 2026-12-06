@@ -55,7 +55,7 @@ namespace Sigilbound.Core
             var S = g.S;
             if (S.team.Count < Game.TeamSlots && S.heroes.Any(h => !S.team.Contains(h.uid)))
                 return (GoalKind.FillTeam, $"Next: fill the empty team slot ({S.team.Count} of {Game.TeamSlots})", 0);
-            foreach (var (at, mode) in new[] { (Trials.DungeonUnlock, "Dungeons open"), (Trials.ArenaUnlock, "The Arena opens") })
+            foreach (var (at, mode) in new[] { (Trials.DungeonUnlock, Trials.DungeonUnlock == Game.HardUnlock ? "Dungeons and Hard open" : "Dungeons open"), (Trials.ArenaUnlock, "The Arena opens") })
                 if (S.cleared < at)
                 {
                     int left = at - S.cleared;
