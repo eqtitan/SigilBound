@@ -22,7 +22,7 @@ before/after sheet.
 | 3 | One image per accessory: helm/hat, weapon, shield, cape (laid flat, from behind) | `prompts/accessory.txt` | cut-out checked over magenta (L098) |
 | 4 | 3D: body at `--simplify 0.9 --steps 25` (about 10k tris, L131); items small with `--tris` | `cutout.py`, `fal_trellis.py` | raw mesh looked at from the BACK (L098) |
 | 5 | Rig on the library skeleton: landmarks on the body, not the box (L065, L071) | `i3d_prep.py`, landmarks, `i3d_rig.py`, `rig_audit.mjs` | thigh L/R near 1, mid-line within 8 cm |
-| 6 | Attach parts: props rigid on their socket, capes `:chain` (cape kind, chains from 20), tails code-built (L133); **shields on the OUTER forearm** (owner rule 2026-12-04: the back of the arm, away from the body, face out, top toward the elbow; never the inner forearm or floating in the hand): socket `shield`, not the legacy `shield_arm` (L176) | `accessory_attach.py` | printed scale near 1 (L132) |
+| 6 | Attach parts: props rigid on their socket, capes `:chain` (cape kind, chains from 20), tails code-built (L133); **shields on the OUTER forearm** (owner rule 2026-12-04: the back of the arm, away from the body, face out, top toward the elbow; never the inner forearm or floating in the hand): socket `shield`, not the legacy `shield_arm` (L230) | `accessory_attach.py` | printed scale near 1 (L132) |
 | 7 | Physics standard: body colliders from measured girth, chains classified, `SpringRigs` entry | `BodyColliderData`, `RigProfiles`, `SpringRigs` | PhysicsTests |
 | 8 | Maps and face: normal + AO bake, mask (metal only on metal, L023), face rig (blink, jaw, smile/frown) | `bake-maps.mjs`, `hd_materials.py`, `face-rig.mjs --check` | face check sheet |
 | 9 | Every clip the hero plays, every 2nd frame, battle camera both sides + menu + head top/side | character-td sweep | one bad frame = not done (L008) |
@@ -34,7 +34,7 @@ Per hero budget at band: Common 8-12k, Rare 12-15k, Epic 15-19k, Legendary 19-24
 Maps stay 1024 for Common and Rare; Epic and Legendary are generated at 2048 sources but ship at 1024 until Play Asset
 Delivery is decided (POLY_BUDGET_AUDIT texture decision).
 
-Build on the remodel tools of `aaa/remodels-4` (Holt, Odo, Barley): `i3d_repaint_pale.py` for the hidden side TRELLIS guesses pale or black (L165), the `mantle` socket for collars and pauldrons that stand off the body (L169), and its `build_remodels_1203.sh` as the per-hero build script pattern.
+Build on the remodel tools of `aaa/remodels-4` (Holt, Odo, Barley): `i3d_repaint_pale.py` for the hidden side TRELLIS guesses pale or black (L199), the `mantle` socket for collars and pauldrons that stand off the body (L184), and its `build_remodels_1203.sh` as the per-hero build script pattern.
 
 Pipeline traps that apply to every hero: weapons held down at the side, never on a shoulder (L009); legs apart; no
 flames, mist or particles in the concept (fire is VFX, not mesh); items whose parts must move (chains, lanterns on

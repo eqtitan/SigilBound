@@ -65,6 +65,9 @@ namespace Sigilbound.Core
         // rigid binding for weapons, shields and headgear.
         public float Girth = 1f;                            // collider girth on top of the skeleton's (RigPhysics.SkeletonGirth)
         public bool GroundClamp;                            // lift the hips so the trunk never sinks through the floor (BodyPhysics; brutes)
+        // Foot plant (with GroundClamp): the drop from the ankle (foot_*) and the ball joint (ball_*) to the sole, measured on the
+        // hero's rest mesh; the hips are also lifted so the lower sole sits on the floor instead of under it (0 = off)
+        public float FootDrop, BallDrop;
         public readonly List<ChainSpec> Chains = new List<ChainSpec>();
         public readonly List<RigidSpec> Rigid = new List<RigidSpec>();
         public readonly List<MoveOffset> MoveOffsets = new List<MoveOffset>();   // per-clip muscle adjustments (HumanoidRig's posture job)
@@ -204,6 +207,7 @@ namespace Sigilbound.Core
             var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
             if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
             if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
+            if (LegacyFootPlant.TryGetValue(id, out var fp)) { p.GroundClamp = true; p.FootDrop = fp.Foot; p.BallDrop = fp.Ball; }
             return p;
         }
 
@@ -214,9 +218,24 @@ namespace Sigilbound.Core
         // lazlo: re-rigged from his generated-pose mesh (2026-11-30); aveline: remodelled from concept D (2026-11-30, gown on the
         // pelvis, rigid wings, braid down her back). A long coat and a gown lie below the floor in Death01 / Defeat_Slump without it.
         // wystan, crusk (AAA rollout, Epic, 2026-12-01): Wystan sank to his feet through the floor in Death01; Crusk lay out of sight under it.
+        // Feet planted on the floor (owner, 2026-12-05: "brega ... needs feet anchors to ground"). Brega's rest mesh stands 3.8 cm
+        // under the floor and the shared clips, made for longer legs, push the toes 20-35 cm through it in the kneels and lunges:
+        // the hips are lifted so the lower sole (ankle or ball joint minus its drop to the sole, measured on the rest mesh with
+        // tear_check's skinning) sits on the floor. Drops in metres: ankle 0.106 + 0.038, ball 0.054 + 0.038, less 1 cm so the
+        // soles touch rather than hover.
+        public static readonly Dictionary<string, (float Foot, float Ball)> LegacyFootPlant = new Dictionary<string, (float Foot, float Ball)>
+        {
+            ["brega"] = (0.134f, 0.082f),
+        };
+        // odo (owner must-fix 2026-12-02, "Odo sinks in Death01"): his round belly and short legs put most of him under the
+        // floor when the shared clip lays him down (offline 85-88% of the mesh below it, old model and the 12-03 remodel alike).
+        // kaelith, aelira, seraphine (2026-12-04): kit gowns. Lying in Death01 the stiff bell and the body sank 15-22% of the mesh
+        // under the floor and the rim left above it read as a panel stretched to a point past the feet (run 47271299069); the
+        // clamp lifts the body onto its colliders (offline 4-10%). Gown chains were tried again and let the legs out (L018).
+        // holt (from #82, 2026-12-05): Holt (shipped model) lay under the floor in Death01.
         // lune (remodel R1, 2026-12-05): in Death01 her legs lay under the floor with one foot sticking out (real build 47500916441).
         // wenna (remodel 2026-12-05): lying on her shell in Death01 and Defeat_Slump, her body went under the floor.
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "lune", "wenna" };
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "lune", "wenna" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =

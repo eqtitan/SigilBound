@@ -3,7 +3,7 @@
 Shipped on that branch: the approved model plus speck removal and the Crouch_Idle_Loop defeat pose. The P0 rebuild is NOT shipped.
 
 ## Why a rebuild
-His pale waist slivers are the rig's flat hole caps (263 of them, lesson L180 on that branch). Patching cannot remove them.
+His pale waist slivers are the rig's flat hole caps (263 of them, lesson L235 on that branch). Patching cannot remove them.
 
 ## What is in place
 - sources/brega/brega_body_raw.glb = the original TRELLIS body; sources/brega/p0/brega_body.glb = P0 output (PASS see=0 open=0 tris=11000). To build from it: copy p0/brega_body.glb over brega_body.glb, then `bash build_remodels_1203.sh brega`, then waist_fix.py and mesh_fix.py on heroes_hd/SB_Hero_brega_HD.glb.

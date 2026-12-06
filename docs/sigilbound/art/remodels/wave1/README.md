@@ -29,9 +29,9 @@ page and battle, front and back) come from the real proof build.
 |---|---|--:|---|--:|---|
 | Hask | Rare 12-15k | 12.8k (20.0k) | body + kite shield (shield arm) + sword | 1052 (464) | shoulder and helm seams in Sword_Attack / Interact; no face rig (the helm shades the eyes); metal map only 4.4% |
 | Pell | Common 8-12k | 9.9k (18.0k) | body (candle crown, bedroll) + taper | 37 (559) | candle flames on the glow map |
-| Ysolde | Rare 12-15k | 12.9k (18.0k) | body + 2 flail handles, 2 x 10-link chains on springs | 420 (126) | body turned 180 degrees (L048); jaw, chest and skirt weights fixed (L172, L173); the chains only swing in game; her bob hides much of her face when her head dips |
-| Wren | Common 8-12k | 10.4k (17.0k) | body + crook + lantern hanging from her fist | 673 (940) | hood and habit back repainted (L165); habit hem freed from the boots |
-| Kettle | Common 8-12k | 10.9k (21.0k) | body (top hat) + 2 grave hooks | 185 (626) | coat on a graded pelvis share (L172) |
+| Ysolde | Rare 12-15k | 12.9k (18.0k) | body + 2 flail handles, 2 x 10-link chains on springs | 420 (126) | body turned 180 degrees (L048); jaw, chest and skirt weights fixed (L226, L227); the chains only swing in game; her bob hides much of her face when her head dips |
+| Wren | Common 8-12k | 10.4k (17.0k) | body + crook + lantern hanging from her fist | 673 (940) | hood and habit back repainted (L181); habit hem freed from the boots |
+| Kettle | Common 8-12k | 10.9k (21.0k) | body (top hat) + 2 grave hooks | 185 (626) | coat on a graded pelvis share (L226) |
 | Mira | Common 8-12k | 11.1k (17.5k) | body + scallop shield + sword | 254 (30) | coat graded the same way |
 
 Every hero: library skeleton, rig audit in range, pelvis rest set to the library's, colliders re-measured
@@ -58,3 +58,10 @@ Smoke SBTEAR-HERO, untrimmed: hask 1447, pell 32, ysolde 390, wren 608, kettle 1
 Owner sheets (`owner/<id>_before_after.jpg`): BEFORE = main's shipped model, offline render (hero page front/back, battle front/back); AFTER = real-build hero page and battle shots. The tour films only the first two heroes (Hask, Pell) from behind, so the other four's back views and every hero page back are offline renders of the new model, labelled as such.
 
 - Wren's sunk line: the same model measured sunk 16, 17, 20 and 30 in four real builds (runs 47447576929, 47471029849, 47464730497, 47475611197), all from her lying frames (Defeat_Slump 4-5, Death01 3-5). The frames show her lying flat on the floor, so the line holds the highest real value, 30: measurement scatter, not a fault.
+
+## 2026-12-05: Kettle held out of wave 1 (owner rule: every model matches its portrait card)
+Kettle's new model lost his long stringy hair and his face under a wide low hat brim, so it does not match his card. Owner:
+"Yes, match portraits". On this branch Kettle is main's model again (model files, tear line, colliders; his face-rig, face-lock
+and physics entries removed); Hask, Pell, Ysolde, Wren and Mira ship as approved. His rebuild (T-pose body with long hair and a
+tall hat) continues on aaa/remodel-r1b: sources/kettle/kettle_body_v3.*, and the notes kettle-mira-portrait-match.md.
+Mira was checked too: brown ponytail as on her card; the teal hair is main's old model.

@@ -156,6 +156,10 @@ static class PhysicsTests
         check(ChainKinds.BattleBudget >= 10 * ChainKinds.MaxJointsPerHero / 2 && ChainKinds.MaxJointsPerHero <= 64, $"physics: budgets {ChainKinds.MaxJointsPerHero} joints per hero, {ChainKinds.BattleBudget} per battle");
         check(RigPhysics.BodySet(SkeletonKind.Biped).All(c => RigPhysics.Group(c.Name) != BodyGroup.Extra) && BodyColliderData.Names.SequenceEqual(RigPhysics.BodySet(SkeletonKind.Biped).Select(c => c.Name)),
               "physics: every library body collider has a group and the measured data follows RigPhysics.BodySet's order");
+        check(RigProfiles.Legacy("brega").GroundClamp && RigProfiles.Legacy("brega").FootDrop > RigProfiles.Legacy("brega").BallDrop && RigProfiles.Legacy("brega").BallDrop > 0f
+              && RigProfiles.Legacy("ysolde").FootDrop == 0f && RigProfiles.LegacyFootPlant.Keys.All(id => GameData.Hero(id) != null),
+              "foot plant: Brega's soles are planted (ankle and ball drops), heroes without a line are untouched");
+        check(RigPhysics.FootLift(-0.05f) == 0.05f && RigPhysics.FootLift(0.1f) == 0f && RigPhysics.FootLift(-0.6f) == 0f, "foot plant: lifts a sunk sole, never lowers, ignores nonsense");
         check(RigProfiles.Legacy("maelis").GroundClamp && !RigProfiles.Legacy("ysolde").GroundClamp && RigProfiles.LegacyGroundClamp.All(id => GameData.Hero(id) != null),
               "physics: legacy-rig heroes on the ground clamp list (Maelis's back armour, L046/L065) get it, other legacy heroes don't, and every listed id is a hero");
 
@@ -288,7 +292,7 @@ static class PhysicsTests
             if (client != null)
             {
                 var shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs")); var sm = File.ReadAllText(smoke);
-                check(shots.Contains("yield return CapeTour();") && shots.Contains("q.Set(\"High\"") && shots.Contains("Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps")
+                check(shots.Contains("yield return CapeTour();") && shots.Contains("clear it by hand") && shots.Contains("ClearLineup();") && shots.Contains("q.Set(\"High\"") && shots.Contains("Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps")
                       && shots.Contains("SBCAPE {id} {state} joints={sb.Joints} active=") && sm.Contains("capes tour on") && sm.Contains("active=true")
                       && shots.Contains("low={low:0.000} bounds={bounds}") && shots.Contains("\"death-2-top\"") && sm.Contains("v+0 < -0.05"),
                     "physics: the smoke tour shoots the capes live (High quality, frame time capped at the solver's catch-up, lowest cape node, renderer bounds, a top view of the lying pose) and the smoke check fails a frame without a live solver or with the cape under the floor");
