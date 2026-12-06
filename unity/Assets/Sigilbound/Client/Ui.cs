@@ -642,6 +642,15 @@ namespace Sigilbound.Client
             Color? rim = border.HasValue && AccentRim(border.Value) ? new Color(border.Value.r, border.Value.g, border.Value.b, border.Value.a * 0.6f) : (Color?)null;
             Round(CardInner(r), new Color(fill.r, fill.g, fill.b, Mathf.Max(fill.a, 0.85f)), rim, 4);
         }
+        // The in-team mark (UI_STYLE_GUIDE 3): the selected look's check and gold rim on a small well chip with "#N", the slot
+        // in the team. Used where a row has no room for the words "In team #N" (hero list, UI batch 2).
+        public const float TeamChipW = 40;
+        public static void TeamChip(Rect r, string slot)
+        {
+            Round(r, Palette.Well, Palette.Gold, 9);
+            Icons.Draw(new Rect(r.x + 4, r.center.y - 6, 12, 12), Icon.Check, Palette.Gold);
+            Text(new Rect(r.x + 17, r.y, r.width - 19, r.height), slot, 12, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
+        }
         // A panel border worth keeping as a rim inside the painted frame: anything but the neutral drawn-panel edges.
         public static bool AccentRim(Color c) => c.a > 0.05f && c != Palette.Line && c != Palette.Bronze && c != Palette.TrimLo && c != Palette.Trim;
         // Smaller plates keep the plain drawn look: a 9-unit painted band would eat their room.

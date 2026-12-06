@@ -152,7 +152,7 @@ namespace Sigilbound.Client
         int AllQuestsReady => DailyReadyCount() + PeriodQuestsReady;
 
         // One quest row: name and detail, a bar, "progress · reward", and the button (enabled only when ready).
-        bool QuestRow(ref float y, float rh, string name, string detail, long v, long goal, Reward rw, bool claimed, bool ready, string lockText)
+        bool QuestRow(ref float y, float rh, string name, string detail, long v, long goal, Reward rw, bool claimed, bool ready, string lockText, bool detailLine = false)
         {
             string reward = rw.ToString(), rewardShort = RewardShort(rw); // "20k gold, 2 Mystic, 1 Tome" when the full words would be cut
             float tap = Mathf.Max(44, Ui.Tap);
@@ -163,8 +163,20 @@ namespace Sigilbound.Client
             var inner = Skin.Tex("card_small") != null ? Ui.ToRect(UiLayout.FrameInner(Ui.ToBox(r), Skin.Border9("card_small"), 0.3f)) : new Rect(r.x + 8, r.y, r.width - 16, r.height);
             // Text starts clear of the frame's corner ornament (the real-build shots of run 46780181726 had the first letters on it).
             float bw = 84, bx = inner.xMax - bw, tx = Mathf.Max(inner.x + 6, r.x + 22), tw = bx - 8 - tx, ty = r.center.y - 24;
-            string title = string.IsNullOrEmpty(detail) ? $"<b>{name}</b>" : $"<b>{name}</b> · {Ui.ColorTag(detail, Palette.Dim)}";
-            Ui.Text(new Rect(tx, ty, tw, 18), title, 12, locked ? Palette.Dim : Palette.Text);
+            // detailLine (achievements): the name on its own line and the description under it (UI batch 2: "Title · description"
+            // was cut at every shape; A6, O7). The row is DetailLineExtra taller, so the bar and reward keep their spacing.
+            if (detailLine && !string.IsNullOrEmpty(detail))
+            {
+                ty = r.center.y - 24 - DetailLineExtra / 2;
+                Ui.Text(new Rect(tx, ty, tw, 18), $"<b>{name}</b>", 12, locked ? Palette.Dim : Palette.Text);
+                ty += DetailLineExtra;
+                Ui.Text(new Rect(tx, ty, tw, 18), detail, 12, Palette.Dim);
+            }
+            else
+            {
+                string title = string.IsNullOrEmpty(detail) ? $"<b>{name}</b>" : $"<b>{name}</b> · {Ui.ColorTag(detail, Palette.Dim)}";
+                Ui.Text(new Rect(tx, ty, tw, 18), title, 12, locked ? Palette.Dim : Palette.Text);
+            }
             Ui.Bar(new Rect(tx, ty + 21, tw, 5), goal > 0 ? Mathf.Min(1f, v / (float)goal) : 0, Palette.Gold);
             long shown = System.Math.Min(v, goal);
             string prog = goal >= 10000 ? $"{Ui.Fmt(shown)}/{Ui.Fmt(goal)}" : $"{shown}/{goal}";
@@ -231,7 +243,7 @@ namespace Sigilbound.Client
         void DrawAchievements(Rect area)
         {
             float tap = Mathf.Max(44, Ui.Tap);
-            float rh = Mathf.Max(64, tap + 12);
+            float rh = Mathf.Max(64, tap + 12) + DetailLineExtra;   // the description has its own line
             float content = 60 + tap + 28 + Game.Achievements.Length * (rh + 6) + 20;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
@@ -241,18 +253,20 @@ namespace Sigilbound.Client
             y += 28;
             foreach (var a in Game.Achievements)
             {
-                if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null))
+                if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true))
                 { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{a.Name}: {rw}"); } }
             }
             Scroller.End();
         }
 
+        const float DetailLineExtra = 16;
         float AchievementsCard(float y) { AchievementsCard(Row(ref y, 58)); return y; }
         void AchievementsCard(Rect r)
         {
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 6, r.width - 80, 24), "Achievements", 16, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-            Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 80, 20), $"{Game.Achievements.Count(G.AchClaimed)}/{Game.Achievements.Length} claimed · rewards for milestones", 11, Palette.Dim);
+            string got = $"{Game.Achievements.Count(G.AchClaimed)}/{Game.Achievements.Length} claimed";   // the short form when the card is narrow (A6)
+            Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 80, 20), FirstFit(r.width - 80, 11, got + " · rewards for milestones", got), 11, Palette.Dim);
             Icons.Draw(new Rect(r.xMax - 32, r.center.y - 8, 16, 16), Icon.Next, Palette.Dim);
             Ui.Badge(new Vector2(r.xMax - 52, r.center.y), G.AchReadyCount); // the one red "something to collect" badge
             if (Ui.Button(r, "", Ui.Kind.Ghost)) { _scroll = Vector2.zero; Go(ScreenId.Achievements); }
