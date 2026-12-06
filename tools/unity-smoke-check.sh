@@ -29,6 +29,11 @@
 # battle-mid SBBUDGET line, the pose (SBBOUNDS) of the proof's heroes, their tear lines (SBTEAR-HERO), exceptions, KTX2 and
 # LOD1, the pinned tier and magenta. It has no Titan fight, so the titan-* lines are not asked for. It is not the full
 # smoke gate: a stage candidate and every main build run the whole tour.
+# Half tours (-sbShotsHalf=screens|motion, shots.log says "SBHALF <half>"; CI runs them side by side, L227): the screens
+# half is asked for what the whole tour's first part logs (battle and Titan SBBUDGET, gallery and Titan SBBOUNDS); the
+# motion half is asked for its passes instead, and each must be there: the beat tour (SBBEAT-START), the move checks
+# (SBMOVE-TOTAL), the capes (capes tour on) and the clip check (clip check tour on). A pass that silently did not run
+# would otherwise look like a pass. Both halves: DONE, exceptions, KTX2 and LOD1, the pinned tier, magenta.
 #   tools/unity-smoke-check.sh DIR layout: the battle layout tour (-sbShotsLayout, the owner's S26+ 2000x923, phone UI
 #   scale; Core/BattleLine.cs LayoutRules) instead: DONE, at least 6 battle SBLAYOUT lines, and none says BROKEN (a bar on
 #   a body or another bar, a unit at the sides or top, an orphan number, a number on a bar, a hero under 20% of the height).
@@ -59,6 +64,9 @@ fi
 proof=0
 if [ -f "$SHOTS" ] && grep -q '^proof tour on' "$SHOTS"; then proof=1; echo "proof tour: judged on the short tour's own checks ($(grep -m 1 '^SBPROOF ' "$SHOTS"))"; fi
 
+half=whole
+if [ -f "$SHOTS" ]; then h=$(grep -m 1 '^SBHALF ' "$SHOTS" | awk '{print $2}'); case "$h" in screens|motion) half=$h; echo "half tour: $half";; esac; fi
+
 if [ ! -f "$SHOTS" ]; then
   bad "no shots.log (the tour never started)"
 elif grep -q '^DONE ' "$SHOTS"; then
@@ -77,7 +85,7 @@ if [ -f "$SHOTS" ] && grep -q '^SBSTALL ' "$SHOTS"; then
 fi
 
 if [ -f "$SHOTS" ]; then
-  wants="battle titan"; [ "$proof" = 1 ] && wants="battle"
+  wants="battle titan"; [ "$proof" = 1 ] && wants="battle"; [ "$half" = motion ] && wants=""
   if grep -q '^scenes on' "$SHOTS"; then
     wants="$wants scene"
     n=$(grep -cE '^SBBUDGET scene-' "$SHOTS" || true)
@@ -106,7 +114,12 @@ if [ -f "$SHOTS" ]; then
   else echo "ok: no shot over its tier's performance budget (SBOVER)"; fi
 fi
 
-if [ -f "$SHOTS" ]; then
+if [ "$half" = motion ]; then
+  # The motion half has no gallery and no Titan fight; its passes must all have run.
+  for want in "SBBEAT-START:the beat tour" "SBMOVE-TOTAL:the move checks" "capes tour on:the cape tour" "clip check tour on:the clip check"; do
+    if grep -q "^${want%%:*}" "$SHOTS" 2>/dev/null; then echo "ok: ${want#*:} ran"; else bad "the motion half did not run ${want#*:} (no \"${want%%:*}\" line in shots.log)"; fi
+  done
+elif [ -f "$SHOTS" ]; then
   nb=$(grep -c '^SBBOUNDS ' "$SHOTS" || true)
   badb=$(grep -E '^SBBOUNDS .* BAD' "$SHOTS" || true)
   if [ "${nb:-0}" -eq 0 ] && [ "$proof" = 1 ] && grep -q '^SBPROOF heroes=0:' "$SHOTS"; then echo "ok: the proof named no heroes, so no pose check"

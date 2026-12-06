@@ -151,6 +151,37 @@ namespace Sigilbound.Client
             yield return Shot("intro");
             if (ProofArg()) { yield return ProofTour(); yield break; }
 
+            // The whole tour, or one half of it (-sbShotsHalf=screens|motion; CI runs the halves side by side, L227). Each
+            // half is a full run of its own: it pins the tier, starts the same fresh game and ends with DONE.
+            string half = HalfArg();
+            ShotLog($"SBHALF {half ?? "whole"}");
+            if (half != "motion") yield return ScreensTour();
+            else { G.StartWith(GameData.Starters[0]); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(3f); }
+            if (half != "screens") yield return MotionTour();
+
+            // PLAN step 148 (R32): the save this real build writes after the tour, for Tests~/fixtures/save-realbuild-*.json.
+            G.S.gameVersion = Application.version;
+            try { File.WriteAllText(Path.Combine(_shotDir, "save-realbuild.json"), SaveCodec.ToJson(G.S)); ShotLog("SBSAVE written"); } catch (Exception e) { ShotLog("SBSAVE failed " + e.Message); }
+            ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
+            Application.Quit(0);
+        }
+
+        // -sbShotsHalf=screens: what the game shows (every screen, the hero gallery, arenas, a battle and its result, story
+        // stops, lair reveals, skies, the scene tour when asked, the creature hero, the Titan fight).
+        // -sbShotsHalf=motion: how it moves (beat tour, pilot tour and move checks, capes, puzzle, forms, the clip check with
+        // its tear detector, maps, LOD, faces, the low-tier battle). tools/unity-smoke-check.sh asks each half for its own
+        // lines, and the workflow gates the publish on both. Without the argument the tour runs both, as before.
+        static string HalfArg()
+        {
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (a == "-sbShotsHalf=screens" || a == "-sbShotsHalf=motion") return a.Substring(13);
+            return null;
+        }
+
+        IEnumerator ScreensTour()
+        {
+
             G.StartWith(GameData.Starters[0]);
             Go(ScreenId.Home);
             Modal("Welcome!", 230, b =>
@@ -293,8 +324,12 @@ namespace Sigilbound.Client
             foreach (var (c, st, label) in new[] { (1, 0, "story-mill-1"), (1, 5, "story-mill-6"), (14, 5, "story-storm-6"), (5, 5, "story-glass-6"), (6, 5, "story-crown-6"), (4, 5, "story-bell-6"), (10, 5, "story-light-6") })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
-                G.S.settings.auto = false;
+                // 1x and a team that cannot fall (L227): the speed was still 3x from the result shot above, and on a fast
+                // runner the level-2 team was wiped within the wait, so the shot was the Defeat panel, not the stage (run
+                // 47582924451: story-storm-6 with setpass=229 against 126 in the battle, over the budget gate).
+                G.S.settings.auto = false; G.S.settings.speed = 1;
                 Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + st));
+                HoldTheLine();
                 yield return new WaitForSecondsRealtime(st == GameData.StagesPerChapter - 1 ? 3.2f : 2.5f); // boss stages: after the lair reveal
                 ShotLog($"story {GameData.Chapters[c]} stage {st + 1}: {StoryScenes.Of(c, st)?.Name}");
                 yield return Shot(label);
@@ -309,8 +344,9 @@ namespace Sigilbound.Client
             foreach (var (c, label) in new[] { (4, "lair-reveal-1"), (14, "lair-reveal-2") })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
-                G.S.settings.auto = false;
+                G.S.settings.auto = false; G.S.settings.speed = 1;
                 Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + GameData.StagesPerChapter - 1));
+                HoldTheLine();
                 yield return new WaitForSecondsRealtime(0.35f);   // Shot waits 0.8 s more: the frame lands ~1.1 s in
                 yield return Shot(label);
                 yield return new WaitForSecondsRealtime(1.6f);
@@ -351,7 +387,20 @@ namespace Sigilbound.Client
             yield return Shot("titan-intro"); LogTitanBounds("titan-intro");
             yield return new WaitForSecondsRealtime(4f);
             for (int i = 1; i <= 6 && Battle.InProgress; i++) { yield return Shot($"titan-{i}"); LogBudget($"titan-{i}"); LogTitanBounds($"titan-{i}"); yield return new WaitForSecondsRealtime(3.2f); }
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // the Titan practice fight; the motion passes start from Home
+        }
 
+        // A framing shot of a stage far above the throwaway team's level: the team gets enough health to stand until the shot
+        // (nothing is saved or rewarded; the battle is ended right after).
+        void HoldTheLine()
+        {
+            var eng = Battle.Engine;
+            if (eng == null) return;
+            foreach (var u in eng.Allies) { u.MaxHp = 5000000; u.Hp = u.MaxHp; }
+        }
+
+        IEnumerator MotionTour()
+        {
             if (!NoBeatsArg()) yield return BeatTour();
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
             if (!NoCapesArg()) yield return CapeTour();
@@ -362,13 +411,6 @@ namespace Sigilbound.Client
             yield return LodTour();
             yield return FaceTour();
             yield return LowTierPass();
-
-            // PLAN step 148 (R32): the save this real build writes after the tour, for Tests~/fixtures/save-realbuild-*.json.
-            G.S.gameVersion = Application.version;
-            try { File.WriteAllText(Path.Combine(_shotDir, "save-realbuild.json"), SaveCodec.ToJson(G.S)); ShotLog("SBSAVE written"); } catch (Exception e) { ShotLog("SBSAVE failed " + e.Message); }
-            ShotLog($"DONE {_shotCount}");
-            _watchStop = true;
-            Application.Quit(0);
         }
 
         // The proof tour (-sbShotsProof; CI task=proof, docs/sigilbound/studio/PROOFS.md): only what an agent's proof reads.
