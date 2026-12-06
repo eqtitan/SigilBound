@@ -116,7 +116,7 @@ namespace Sigilbound.Core
             var pity = Json.Obj(root, "pity");
             s.pityMystic = Json.Int(pity, "mystic"); s.pityRadiant = Json.Int(pity, "radiant");
             var login = Json.Obj(root, "login");
-            s.loginLast = Json.Str(login, "last"); s.loginDay = Json.Int(login, "day");
+            s.loginLast = Json.Str(login, "last"); s.loginDay = Math.Max(0, Math.Min(Calendar.MaxLoginDay, Json.Int(login, "day")));   // a damaged save can't wrap the next claim (QA r3 N9)
             // Core/LoginGuard.cs (stage 13 fixes): optional; a save without them has no guard yet.
             s.loginRecent = (Json.Arr(login, "recent") ?? new List<object>()).OfType<string>().Where(x => x.Length == 10).Distinct().Take(Game.LoginRecentKeep).ToList();
             var guard = Json.Obj(login, "guard");
@@ -168,6 +168,8 @@ namespace Sigilbound.Core
             // Anything malformed reads as not owned; a holder missing from the roster goes back to the slot.
             var pz = Json.Obj(Json.Obj(root, "relics"), Relics.PuzzleId);
             if (pz != null) { s.puzzleOwned = true; s.puzzleHolder = Json.Int(pz, "holder"); s.puzzleThanked = Json.Bool(pz, "thanked"); }
+            // One-time back-pays (Unity only): "backpay": { "bossTomes": true }. Missing = not paid yet.
+            s.bossTomesBackpaid = Json.Bool(Json.Obj(root, "backpay"), "bossTomes");
             Game.FixPuzzle(s);
             // The Ember Orchard (Unity only, Core/Orchard.cs): "orchard": { "cleared": n, "seeds": n, "built": true }. Missing = not started.
             var orc = Json.Obj(root, "orchard");
@@ -427,6 +429,13 @@ namespace Sigilbound.Core
                 if (s.puzzleThanked) pz["thanked"] = true;
                 rel[Relics.PuzzleId] = pz;
                 root["relics"] = rel;
+            }
+            // Back-pays: written once set; other keys inside are kept.
+            if (s.bossTomesBackpaid)
+            {
+                var bp = Json.Obj(root, "backpay") ?? new Dictionary<string, object>();
+                bp["bossTomes"] = true;
+                root["backpay"] = bp;
             }
             // The Ember Orchard: written only once started (saves without it stay as they were); other keys inside are kept.
             if (s.orchard != null && !s.orchard.IsDefault)

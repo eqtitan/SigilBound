@@ -111,8 +111,8 @@ namespace Sigilbound.Client
                     int ht = G.HuntTomesFor(h); float uw = ht > 0 ? (r.width - 28 - 8) / 2 : r.width - 28;
                     if (Ui.Button(new Rect(r.x + 14, sy + 62, uw, tap), ht > 0 ? $"{cost} tome{(cost > 1 ? "s" : "")} · {next}" : $"Upgrade · {cost} tome{(cost > 1 ? "s" : "")} · {next}", Ui.Kind.Secondary, 12, G.CanSkillUp(h, i)))
                     { if (G.SkillUp(h, k)) { Save(); Sound.I?.Play("buff"); Toast($"{s.Name} → Lv {lv + 2}"); } }
-                    if (ht > 0 && Ui.Button(new Rect(r.x + 14 + uw + 8, sy + 62, uw, tap), $"1 Hunt Tome ({ht} left)", Ui.Kind.Primary, 12, G.CanSkillUpWithHuntTome(h, i)))
-                    { if (G.SkillUpWithHuntTome(h, k)) { Save(); Sound.I?.Play("buff"); Toast($"{s.Name} → Lv {lv + 2} (Hunt Tome)"); } }
+                    if (ht > 0 && Ui.Button(new Rect(r.x + 14 + uw + 8, sy + 62, uw, tap), Loc.F("hunt.tome.button", "1 Hunt Tome ({n} left)", ("n", ht)), Ui.Kind.Primary, 12, G.CanSkillUpWithHuntTome(h, i)))
+                    { if (G.SkillUpWithHuntTome(h, k)) { Save(); Sound.I?.Play("buff"); Toast(Loc.F("hunt.tome.toast", "{skill} → Lv {lv} (Hunt Tome)", ("skill", s.Name), ("lv", lv + 2))); } }
                 }
                 else Ui.Text(new Rect(r.x + 14, sy + 62, r.width - 28, tap), "Mastered", 12, Palette.Gold, FontStyle.Bold);
             }
@@ -171,7 +171,10 @@ namespace Sigilbound.Client
             if (locked)
             {
                 Icons.Draw(new Rect(tx, ty + 30, 14, 14), Icon.Lock, Palette.Dim);
-                Ui.Text(new Rect(tx + 18, ty + 29, tw - 18, 18), FirstFit(tw - 18, 12, $"{lockText} · {reward}", $"{lockText} · {rewardShort}"), 12, Palette.Dim);
+                // The lock icon already says "locked": on a narrow phone the line drops "Clear ... to unlock" to "After stage 2-6"
+                // before it cuts the reward (QA r3 N4).
+                string lockShort = Words.LockShort(lockText);
+                Ui.Text(new Rect(tx + 18, ty + 29, tw - 18, 18), FirstFit(tw - 18, 12, $"{lockText} · {reward}", $"{lockText} · {rewardShort}", $"{lockShort} · {rewardShort}"), 12, Palette.Dim);
             }
             // The button already shows "3/5"; the line repeats the count only where the button shows a percentage.
             else Ui.Text(new Rect(tx, ty + 29, tw, 18), goal >= 1000 ? FirstFit(tw, 12, $"{prog} · {reward}", $"{prog} · {rewardShort}") : FirstFit(tw, 12, reward, rewardShort), 12, Palette.Dim);
@@ -265,7 +268,7 @@ namespace Sigilbound.Client
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             y = HeroTabs(y, owned.Count);
-            Ui.Text(new Rect(Pad, y, Ui.W - Pad * 2, 36), "Every hero in Sigilbound. Undiscovered heroes can be summoned with shards.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(Pad, y, Ui.W - Pad * 2, 36), "Every hero in Sigilbound. Summon undiscovered heroes with shards; Mythical heroes are earned.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y += 40;
             foreach (var (rar, list) in groups)
             {

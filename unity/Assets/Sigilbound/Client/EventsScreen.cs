@@ -49,9 +49,9 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(pr.x + pin, pr.y + 3, plw - 2 * pin, pr.height / 2 - 3), pl, Ui.FitSize(pl, plw - 2 * pin, 12, 10), Palette.Dim, FontStyle.Bold);
             Ui.Text(new Rect(pr.x + pin, pr.y + pr.height / 2, plw - 2 * pin, pr.height / 2 - 3), pd, 12, Palette.Text, FontStyle.Bold);
             bool canMove = !LiveOps.LaunchDate.HasValue;
-            int backPx = Ui.FitSize("Back 7 days", bw - 16, 13, 10), aheadPx = Ui.FitSize("Ahead 7 days", bw - 16, 13, 10); // labels fit the button (phone portrait, first combined build)
-            if (Ui.Button(new Rect(pr.xMax - 2 * bw - 8, pr.y, bw, pr.height), "Back 7 days", Ui.Kind.Secondary, backPx, canMove && G.EventDay > 0)) { G.SetEventPreviewDay(Mathf.Max(0, G.EventDay - 7)); Save(); }
-            if (Ui.Button(new Rect(pr.xMax - bw, pr.y, bw, pr.height), "Ahead 7 days", Ui.Kind.Secondary, aheadPx, canMove)) { G.SetEventPreviewDay(G.EventDay + 7); Save(); }
+            int backPx = Ui.FitSize(Loc.T("events.preview.back", "Back 7 days"), bw - 16, 13, 10), aheadPx = Ui.FitSize(Loc.T("events.preview.ahead", "Ahead 7 days"), bw - 16, 13, 10); // labels fit the button (phone portrait, first combined build)
+            if (Ui.Button(new Rect(pr.xMax - 2 * bw - 8, pr.y, bw, pr.height), Loc.T("events.preview.back", "Back 7 days"), Ui.Kind.Secondary, backPx, canMove && G.EventDay > 0)) { G.SetEventPreviewDay(Mathf.Max(0, G.EventDay - 7)); Save(); }
+            if (Ui.Button(new Rect(pr.xMax - bw, pr.y, bw, pr.height), Loc.T("events.preview.ahead", "Ahead 7 days"), Ui.Kind.Secondary, aheadPx, canMove)) { G.SetEventPreviewDay(G.EventDay + 7); Save(); }
 #endif
             if (list.Count == 0)
             {
@@ -97,7 +97,7 @@ namespace Sigilbound.Client
             foreach (var (ev, reward, claim) in c.Events)
             {
                 Debug.Log($"SBEVENT claim {ev.Id} {claim}/{ev.Claims.Length}");
-                Toast($"{ev.Name}: login {claim} of {ev.Claims.Length} · {reward}");
+                Toast(Loc.F("events.claim", "{event}: login {claim} of {of} · {reward}", ("event", ev.Name), ("claim", claim), ("of", ev.Claims.Length), ("reward", reward)));
             }
         }
     }

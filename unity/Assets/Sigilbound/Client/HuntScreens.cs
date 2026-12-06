@@ -17,7 +17,7 @@ namespace Sigilbound.Client
         void OpenHunt(string id = null)
         {
             var e = id != null ? Hunts.Find(id) : G.CurrentHunt();
-            if (e == null) { Toast("No Hunt is running right now."); return; }
+            if (e == null) { Toast(Loc.T("hunt.none", "No Hunt is running right now.")); return; }
             _huntId = e.Id; _huntScroll = Vector2.zero;
             // Opening the screen starts an open Hunt (RETENTION section 3: "by opening the Hunt screen once").
             if (G.PhaseOf(e) == HuntPhase.Open && G.StartHunt(e.Id)) { Save(); Debug.Log($"SBHUNT start {e.Id} day={G.EventDay}"); }
@@ -76,7 +76,7 @@ namespace Sigilbound.Client
             switch (phase)
             {
                 case HuntPhase.Open:
-                    if (Ui.Button(act, "Start the Hunt", Ui.Kind.Primary, 15)) { G.StartHunt(e.Id); Save(); }
+                    if (Ui.Button(act, Loc.T("hunt.start", "Start the Hunt"), Ui.Kind.Primary, 15)) { G.StartHunt(e.Id); Save(); }
                     break;
                 case HuntPhase.Muster:
                     StatusRow(act, Icon.Clock, G.LoginAvailable ? "Claim today's login to count a Muster day" : "Muster day counted today · come back tomorrow");
@@ -95,7 +95,7 @@ namespace Sigilbound.Client
             // Muster strip.
             int got = s?.logins.Count ?? 0;
             Plate(Span(L.MusterLabel, L.MusterLine));
-            Ui.Text(Inset(L.MusterLabel), $"Muster · {got}/{Hunts.LoginsNeeded} login days", 14, Palette.Gold, FontStyle.Bold);
+            Ui.Text(Inset(L.MusterLabel), Loc.F("hunt.muster.label", "Muster · {got}/{n} login days", ("got", got), ("n", Hunts.LoginsNeeded)), 14, Palette.Gold, FontStyle.Bold);
             Ui.Text(Inset(L.MusterLine), Hunts.MusterLine(t.ShortName), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             for (int i = 0; i < Hunts.LoginsNeeded; i++)
             {
@@ -143,7 +143,7 @@ namespace Sigilbound.Client
 
             // Objectives with today's points against the caps.
             Plate(Ui.ToRect(L.ObjLabel));
-            Ui.Text(Inset(L.ObjLabel), "Trail points (each has a daily cap)", 14, Palette.Gold, FontStyle.Bold);
+            Ui.Text(Inset(L.ObjLabel), Loc.T("hunt.trail.objectives", "Trail points (each has a daily cap)"), 14, Palette.Gold, FontStyle.Bold);
             for (int i = 0; i < Hunts.Objectives.Length; i++)
             {
                 var o = Hunts.Objectives[i]; var r = Ui.ToRect(L.Objectives[i]);
@@ -202,8 +202,8 @@ namespace Sigilbound.Client
         void HuntOutcomeNote(Game.HuntOutcome o)
         {
             Save();
-            if (o.Understudy != null) Toast($"The Muster ended · {Hero(o.Understudy.id).ShortName} joins you");
-            else if (o.Essence > 0) Toast($"The Trail ended · unused Hunt items gave {o.Essence} essence");
+            if (o.Understudy != null) Toast(Loc.F("hunt.understudy", "The Muster ended · {hero} joins you", ("hero", Hero(o.Understudy.id).ShortName)));
+            else if (o.Essence > 0) Toast(Loc.F("hunt.essence", "The Trail ended · unused Hunt items gave {n} essence", ("n", o.Essence)));
         }
 
         // The Hunt part of a login claim: a Muster day's reward, or the featured hero on day 7.
@@ -212,23 +212,23 @@ namespace Sigilbound.Client
             foreach (var (hunt, reward, hero) in c.Hunts)
             {
                 Debug.Log($"SBHUNT muster {hunt.Id} logins={G.HuntState(hunt.Id)?.logins.Count} hero={(hero != null ? hero.id : "-")}");
-                if (hero == null) { Toast($"{hunt.Name}: Muster day {G.HuntState(hunt.Id).logins.Count} · {reward}"); continue; }
+                if (hero == null) { Toast(Loc.F("hunt.muster.toast", "{hunt}: Muster day {day} · {reward}", ("hunt", hunt.Name), ("day", G.HuntState(hunt.Id).logins.Count), ("reward", reward))); continue; }
                 var t = Hero(hero.id);
                 InfoModal($"{t.ShortName} joins the Hunt", 250, b =>
                 {
                     float ph = 110, pw = ph * 0.75f;
                     if (!Portraits.Card(new Rect(b.center.x - pw / 2, b.y + 4, pw, ph), t.Id, Palette.Rarity(t.Rarity))) Ui.ElementBadge(new Rect(b.center.x - 18, b.y + 40, 36, 36), t.Element);
-                    Ui.Text(new Rect(b.x, b.y + ph + 12, b.width, 40), $"{t.Name} answered the Muster. The Trail is open: earn Hunt Sigils and Hunt Tomes for {t.ShortName}.", 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
+                    Ui.Text(new Rect(b.x, b.y + ph + 12, b.width, 40), Loc.F("hunt.joined.body", "{name} answered the Muster. The Trail is open: earn Hunt Sigils and Hunt Tomes for {short}.", ("name", t.Name), ("short", t.ShortName)), 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
                     // Two choices (game design FTUE review): the Trail's best points need the hero in the team, and a new hero never
                     // joins a full team by itself, so "Put in team" comes first.
                     float tap = Mathf.Max(44, Ui.Tap), half = (b.width - 8) / 2;
                     bool inTeam = G.S.team.Contains(hero.uid);
-                    if (Ui.Button(new Rect(b.x, b.yMax - tap, half, tap), inTeam ? "In your team" : "Put in team", Ui.Kind.Primary, 14, !inTeam))
+                    if (Ui.Button(new Rect(b.x, b.yMax - tap, half, tap), inTeam ? Loc.T("hunt.joined.inteam", "In your team") : Loc.T("hunt.joined.putinteam", "Put in team"), Ui.Kind.Primary, 14, !inTeam))
                     {
                         var outH = G.PutInTeam(hero, out bool ok);
                         if (ok) { Save(); _lineupKey = ""; Toast(outH != null ? $"{t.ShortName} joins your team in place of {Hero(outH.id).ShortName}" : $"{t.ShortName} joins your team"); }
                     }
-                    if (Ui.Button(new Rect(b.x + half + 8, b.yMax - tap, half, tap), "To the Trail", Ui.Kind.Secondary, 14)) { CloseModal(); OpenHunt(hunt.Id); }
+                    if (Ui.Button(new Rect(b.x + half + 8, b.yMax - tap, half, tap), Loc.T("hunt.joined.trail", "To the Trail"), Ui.Kind.Secondary, 14)) { CloseModal(); OpenHunt(hunt.Id); }
                 });
             }
         }

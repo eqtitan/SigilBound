@@ -32,7 +32,7 @@ namespace Sigilbound.Core
             new DungeonDef { Key = DungeonKey.Vault, Id = "vault", Name = "Gilded Vault", Reward = "Gold", Chapter = 4,
                 Blurb = "Hoard-guards defend the old treasury. Big gold payouts for upgrading gear and training heroes." },
             new DungeonDef { Key = DungeonKey.Trial, Id = "trial", Name = "Hall of Echoes", Reward = "Hero XP + Essence", Chapter = 2,
-                Blurb = "Echoes of past champions. Every hero on your team earns a large amount of XP." },
+                Blurb = "Echoes of past champions. Every hero on your team earns a large amount of XP, and you earn Essence." },
             new DungeonDef { Key = DungeonKey.Forge, Id = "forge", Name = "Sigil Forge", Reward = "Gear of the set you choose", Chapter = 9,
                 Blurb = "Pick a gear set before you fight. Higher floors drop rarer pieces." },
         };
