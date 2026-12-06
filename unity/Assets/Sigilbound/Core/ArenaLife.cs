@@ -166,7 +166,7 @@ namespace Sigilbound.Core
                         }
                         else
                         {
-                            double cornerDeg = rng.Pick(rng.Range(140, 158), rng.Range(22, 40));   // the back corners only: at the front corners a crab by the camera read as orange mushrooms cut by the screen edge
+                            double cornerDeg = rng.Pick(rng.Range(150, 162), rng.Range(18, 30));   // further out: at 140-158 a crab touched a hero's bar   // the back corners only: at the front corners a crab by the camera read as orange mushrooms cut by the screen edge
                             (x, z) = At(cornerDeg, rng.Range(1.15, 1.3)); range = 0.6;   // the floor's corners: not in the enemy line (bars) nor cut by the screen's sides (reviewer)   // just past the lane; the plants round it are cleared below (in the fringe they were hidden)
                             if (!Free(L, x, z, range)) continue;
                             y = L.Height((float)x, (float)z);
