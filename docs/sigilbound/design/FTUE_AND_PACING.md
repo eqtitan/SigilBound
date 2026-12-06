@@ -399,3 +399,23 @@ lost. The remaining gap is team power (two Commons capped at 10, no rank-up), wh
 Real-build shots at phone scale and the matrix (L083, L109, L139) of: the summon card with "joined your team", tutorial
 step 4 ringing Train on a fresh save, and a campaign defeat card with each advice line (the strip wraps up to 90
 characters). Requested from the lead / Release Captain with the next batched build; not dispatched by this session.
+
+## 10. Built: rank-up helper (change D, no balance change)
+
+| Change | Code | Tests |
+|---|---|---|
+| **Prepare fodder** on the Rank Up panel: when the safe fodder at the hero's star is short, plans making it from spare heroes, building up from 1-star duplicates where needed (spare Rares are mostly last copies, so a 3-star fodder usually starts as a Common: 1 -> 2 -> 3 stars), shows rank-ups, heroes used and gold, and carries it out on a confirm. All the usual protections hold | `Game.FodderReady`, `Game.PlanFodder` / `MakeFodder` (Core/Roster.cs), RankUpPanel.cs `DrawPrepare` / `AskPrepare` | FtueTests "ftue D" (7 checks) |
+| Rank up all: team first, then saved teams, then the bench (was strongest first, bench included) | `PlanRankAll` order | "ftue D: Rank up all spends on the team first" |
+| Hero page at the cap: counts **safe** fodder and always opens Rank Up ("Rank Up · Prepare fodder" when short). Before, the button's enabled state counted Epics a player could only pick by hand with a danger warning, so it looked ready when auto-fill could fill nothing (lesson L229) | Screens.cs `DrawHero` | source check |
+| The defeat advice for a capped hero without fodder points at Prepare fodder | Core/StrengthAdvice.cs | |
+
+**Sim** (`-- ftue 20`, 21 days, engaged player; the helper taps Prepare fodder when stuck on a stage, 3+ losses):
+
+| Stage reached, median (p10) | Day 1 | Day 5 | Day 7 | Day 10 | Day 14 | Day 21 |
+|---|---|---|---|---|---|---|
+| Without (team rank-ups only) | 23 | 36 | 37 | 38 | 38 (30) | 39 (32) |
+| With Prepare fodder | 23 | 29 | 35 | 38 | **41 (33)** | **43 (35)** |
+
+It breaks the week-2 plateau (team heroes reach 4 stars; progress continues after day 10 instead of stopping at 38-39).
+The cost is gold: used on the first wall (days 3-5) it competes with gear upgrades and that player is slower for a few days.
+Gold stays the binding currency, which is RETENTION's intent for the Market. No balance change: `campaign 60` and `roles` unchanged.

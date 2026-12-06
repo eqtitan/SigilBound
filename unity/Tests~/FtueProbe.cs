@@ -33,13 +33,17 @@ static class FtueProbe
 
     // Informed = also presses "Rank up all" (every hero, train to cap) once a day with the gold left after the team, which
     // builds the 2- and 3-star fodder the team's next stars need. Naive = ranks up team heroes only.
-    static bool Informed;
+    // Helper = when stuck (3+ losses on the next stage) taps "Prepare fodder" (Game.PlanFodder, change D) on each capped team
+    // hero short of safe fodder, then ranks up.
+    static bool Informed, Helper;
+    const int Days = 21;
     public static void Run(int seeds)
     {
-        foreach (var inf in new[] { false, true })
+        foreach (var mode in new[] { 0, 1, 2 })
         {
-            Informed = inf; Console.WriteLine();
-            Console.WriteLine(inf ? "===== INFORMED player (also presses Rank up all, every hero, train to cap, daily) =====" : "===== NAIVE player (team rank-ups only) =====");
+            Informed = mode == 1; Helper = mode == 2; Console.WriteLine();
+            Console.WriteLine(mode == 1 ? "===== INFORMED player (also presses Rank up all, every hero, train to cap, daily) ====="
+                : mode == 2 ? "===== HELPER player (taps Prepare fodder on each capped team hero: change D) =====" : "===== NAIVE player (team rank-ups only) =====");
             RunOne(seeds);
         }
     }
@@ -64,7 +68,7 @@ static class FtueProbe
         if (fc.Count > 0) Console.WriteLine($"FIRST TEAM HERO AT LEVEL CAP: median minute {fc[fc.Count / 2]:0}");
         var fr = all.Where(r => r.FirstRankUpMin >= 0).Select(r => r.FirstRankUpMin).OrderBy(x => x).ToList();
         Console.WriteLine($"FIRST RANK-UP: {fr.Count}/{all.Count} runs; median minute {(fr.Count > 0 ? fr[fr.Count / 2].ToString("0") : "-")}");
-        Console.WriteLine("-- days (day 1 60 min, then 30 min a day) --");
+        Console.WriteLine("-- days (day 1 60 min, then 30 min a day, 21 days) --");
         int days = all[0].StageAtDay.Count;
         for (int d = 0; d < days; d++)
         {
@@ -89,7 +93,7 @@ static class FtueProbe
         }
         Console.WriteLine("-- run 1 log (first 40 lines) --");
         foreach (var l in all[0].Log.Take(40)) Console.WriteLine("  " + l);
-        foreach (var l in all[0].Log.Where(x => x.Contains("END DAY"))) Console.WriteLine("  " + l);
+        foreach (var l in all[0].Log.Where(x => x.Contains("END DAY") || x.Contains("PLAN "))) Console.WriteLine("  " + l);
     }
 
     static PRun Play(string starter, int seed, bool log)
@@ -102,7 +106,7 @@ static class FtueProbe
         g.StartWith(starter);
         void L(string s) { if (log) run.Log.Add($"{run.Min,5:0.0}m  {s}"); }
 
-        for (dayN = 0; dayN < 14; dayN++)
+        for (dayN = 0; dayN < Days; dayN++)
         {
             double budget = dayN == 0 ? 60 : 30, start = run.Min;
             g.EnsureDaily(); g.EnsureModes();
@@ -185,6 +189,15 @@ static class FtueProbe
                 if (f.Count >= h.stars && g.RankUp(h, f.Take(h.stars).ToList())) { run.RankUps++; if (run.FirstRankUpMin < 0) run.FirstRankUpMin = run.Min; L($"rank up {h.id} to {h.stars} stars"); }
             }
         }
+        // Change D: prepare fodder for a capped team hero who can't rank up, then rank up.
+        if (Helper && run.LossesAt.TryGetValue(g.S.cleared, out var stuckHere) && stuckHere >= 3)
+            foreach (var h in g.Team.Where(h => h.stars < MaxStars && h.level >= MaxLevelFor(h.stars) && g.FodderReady(h) < h.stars).ToList())
+            {
+                var plan = g.PlanFodder(h);
+                int n = g.ApplyRankAll(plan);
+                if (n > 0) L($"prepare fodder for {h.id}: {n} steps");
+                { var f = g.AutoFill(h); if (f.Count >= h.stars && g.RankUp(h, f.Take(h.stars).ToList())) { run.RankUps++; L($"rank up {h.id} to {h.stars} stars"); } }
+            }
         // Train with gold, weakest first, keeping the next rank-up's gold.
         foreach (var h in g.Team.OrderBy(h => h.level))
             while (h.level < MaxLevelFor(h.stars) && g.S.gold > RankUpGold(h.stars) + 500 && g.Train(h, false)) { }

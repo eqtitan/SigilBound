@@ -551,8 +551,11 @@ namespace Sigilbound.Client
             Ui.Bar(new Rect(r.x + 14, r.y + 34, r.width - 28, 6), atCap ? 1 : h.xp / (float)XpToNext(h.level), Palette.Gold);
             if (atCap)
             {
-                Ui.Text(new Rect(r.x + 14, r.y + 44, r.width - 28, 20), h.stars >= MaxStars ? "Fully ascended!" : $"Rank up: {h.stars} other {h.stars}★ heroes ({G.RankUpFodder(h).Count} available) + {Ui.Fmt(RankUpGold(h.stars))} gold", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
-                if (!maxed && Ui.Button(new Rect(r.x + 14, r.y + 66, r.width - 28, tap), $"Rank Up to {h.stars + 1}\u2605", Ui.Kind.Primary, 14, G.CanRankUp(h))) OpenRankUp(h);
+                // Safe fodder (what auto-fill may use) is the number that matters; the button always opens the Rank Up panel, where
+                // Prepare fodder makes what is missing (FTUE change D).
+                int safe = maxed ? 0 : G.FodderReady(h);
+                Ui.Text(new Rect(r.x + 14, r.y + 44, r.width - 28, 20), h.stars >= MaxStars ? "Fully ascended!" : $"Rank up: {h.stars} other {h.stars}★ heroes ({safe} safe ready) + {Ui.Fmt(RankUpGold(h.stars))} gold", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
+                if (!maxed && Ui.Button(new Rect(r.x + 14, r.y + 66, r.width - 28, tap), safe >= h.stars || G.CanRankUp(h) ? $"Rank Up to {h.stars + 1}\u2605" : "Rank Up · Prepare fodder", Ui.Kind.Primary, 14)) OpenRankUp(h);
             }
             else
             {

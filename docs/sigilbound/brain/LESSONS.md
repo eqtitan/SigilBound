@@ -2306,3 +2306,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before adding a hero-less What's New entry, run the suite; when the cliptour check fails on a hero-less stage, fix the check rather than inventing a hero mention.
 - Related: L128, L078, L013
 - Evidence: unity/Tests~/TearCheckTests.cs:120; unity/Assets/Sigilbound/Core/Rig/TearCheck.cs ClipTour.Newest; branch claude/game-design-ftue-94eb7c
+
+## L229 - The Rank Up button looked ready when auto-fill could fill nothing: CanRankUp counts heroes only a manual pick may use
+- Status: solved
+- Systems: ui, economy, tests
+- Symptom: the FTUE probe's "Prepare fodder" player never prepared anything: its trigger ("capped and !CanRankUp") was never true, although auto-fill found 0 of 3 safe fodder for a 3-star hero.
+- Cause: Game.CanRankUp uses RankUpFodder with Protect.Always (manual picks: any same-star hero outside the team, Epics and last copies included, behind a danger warning), while auto-fill and every planner use Protect.Fodder. The hero page enabled "Rank Up" on the first rule, so a player with spare Epics saw a ready button and an empty auto-fill.
+- Fix: Game.FodderReady (safe count, the auto-pick rules); the hero page shows "N safe ready" and the Rank Up panel offers Prepare fodder when it is short; the probe triggers on FodderReady (FTUE change D).
+- Prevention: when a UI says something is ready, compute it with the same rule set the action's default path uses (auto-fill), not the most permissive one; test the planner with a roster where only manual picks exist.
+- Related: L140, L164
+- Evidence: unity/Assets/Sigilbound/Core/Roster.cs FodderReady/PlanFodder; unity/Tests~/FtueTests.cs "ftue D"; branch claude/ftue-rankup-helper
+
+## L230 - New FTUE screens passed every test and portrait shot, and broke on every landscape phone: fixed heights and a scrolled-away target
+- Status: solved
+- Systems: ui, qa, ci
+- Symptom: proof run 47509598389: on all landscape shapes the tutorial's Train ring was drawn behind the nav (the Train row sat below the fold of the hero page), the summon card pushed OK / Again off the bottom (a fixed 240-unit portrait plus the new "joined" line), and the new Prepare fodder card sat below three empty slots, out of view. Portrait shapes were clean; all tests passed.
+- Cause: the new UI used fixed heights and placed new content at the end of scrolling screens, then pointed a coach ring at it in screen space without checking it was visible; landscape phones are about 480 units tall, so each piece fell off the screen there only.
+- Fix: the hero page scrolls the Train row into view during tutorial step 4 and the tutorial never rings a rect outside the visible area; the summon portrait is sized from Ui.H (110-240); Prepare fodder is drawn above the slots (commits 095dc649, 6dd2bfdd).
+- Prevention: size modal content from the screen height, put new primary content above the fold of a scrolling screen, check a coach target is inside the visible area before ringing it, and read the landscape matrix shots (not only portrait) before calling a screen done; a new screen gets its own tour step (ShotsMode.FtueScreens) so the matrix shoots it.
+- Related: L139, L141, L083, L109
+- Evidence: proof runs 47509598389 (faults) and 47517609236 (fixed); unity/Assets/Sigilbound/Client/ShotsMode.cs FtueScreens
+
+## L231 - A per-item reward that records nothing made the later back-pay unsafe to ship apart from it
+- Status: decision
+- Systems: economy, tests
+- Symptom: the boss-clear Skill Tome (#173) paid on each Act I boss first clear but wrote nothing to the save; the owner then asked to back-pay existing players (#196), and once #173 was already in a release candidate there was no per-boss "paid" marker to tell a pre-#173 clear from one #173 had paid.
+- Cause: the reward was designed as a pure StageRewards change; nobody planned for a follow-up that needs to know what was already paid.
+- Fix: #196 shipped in the SAME build as #173 (stage/18), so no save could have been paid by #173 alone. Fallback built and parked (claude/ftue-tome-backpay-cutoff): every win stamps a best time with its UTC day, so pay only items with no best time or a best dated before the reward's release day - it never double-pays, and may under-pay items bettered later.
+- Prevention: a new per-item reward (per stage, per boss, per hero) writes a small paid marker in the save from day one, so any later back-pay, refund or rule change can read exactly what was paid; when a back-pay must ship after the reward without a marker, use an existing dated record (best times) as the cutoff and accept under-paying over double-paying.
+- Related: L115, L147
+- Evidence: PRs #173, #196 (f7ff4d8c shipped; e08f04eb reverted by 6cb0b2fa); branch claude/ftue-tome-backpay-cutoff
+
+## L232 - The ornate card frame resizes itself with its rect: three tries to fit one list row before using the list's own panel
+- Status: solved
+- Systems: ui, qa
+- Symptom: the open dungeon floor row (Ui.Card, "card_highlight") stood wider than the locked rows; drawn inside the row it ran over the text; drawn on the row shrunk by its growth it came out narrower and one line short with the reward line outside (proofs 47546782592, 47554703617, 47565433773; each found by the reviewer).
+- Cause: Skin.DrawFrame scales its painted borders from the rect size (UiLayout.FrameScale) and, for big panels, grows the frame around the rect; a different rect gives a different frame scale and growth, so no simple inset makes it match a neighbour drawn another way.
+- Fix: the open rows use the same rounded panel as the locked rows (Ui.Round on the row rect) with a gold rim on the next floor; proof 47574909553 passed.
+- Prevention: rows in one list share one drawing primitive; the ornate frames are for standalone panels and cards, not for a row that must line up with differently drawn rows; when a frame misaligns, switch to the neighbours' primitive instead of tuning insets.
+- Related: L230, L028, L141
+- Evidence: unity/Assets/Sigilbound/Client/TrialsScreens.cs floor rows; proof runs above

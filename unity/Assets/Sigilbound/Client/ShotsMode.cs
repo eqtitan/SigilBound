@@ -640,7 +640,8 @@ namespace Sigilbound.Client
         // pop-up and the Mythical hero's page. Throwaway progress; the hero and the old state are put back.
         // The first-hour screens (FTUE_AND_PACING.md changes A and C; L139: new screens join the phone tour and the matrix): on a
         // fresh save of their own, tutorial step 4 ringing Train on the starter's page, the summon card with "joined your
-        // team", and a campaign defeat card with its advice line and button (1-6 lost by the level-1 start, Auto at 3x).
+        // team", a campaign defeat card with its advice line and button (1-6 lost by the level-1 start, Auto at 3x), and the
+        // Rank Up panel's Prepare fodder card (change D).
         // The tour's own save comes back afterwards; nothing is saved (App.NoSave), and the tutorial's step is reset.
         IEnumerator FtueScreens(Func<string, IEnumerator> snap)
         {
@@ -668,6 +669,15 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(1f);
             yield return snap("ftue-defeat-advice");
             Battle.End(ScreenId.Home); CloseModal();
+            // Change D: the Rank Up panel's Prepare fodder card, for a capped 3-star Epic in the team with spare 1-star duplicates.
+            var ep = G.AddHero("kaito"); ep.level = GameData.MaxLevelFor(ep.stars); G.S.team[G.S.team.Count - 1] = ep.uid;
+            foreach (var id in new[] { "pell", "odo" }) for (int i = 0; i < 6; i++) G.AddHero(id);
+            G.S.gold = 200000;
+            OpenRankUp(ep); yield return new WaitForSecondsRealtime(1.5f);
+            var prep = G.PlanFodder(ep);
+            ShotLog($"SBFTUE prepare ready={G.FodderReady(ep)}/{ep.stars} steps={prep.Steps.Count} short={prep.Short} gold={prep.Gold}");
+            yield return snap("ftue-prepare-fodder");
+            CloseModal();
             G = keepG; Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
         }
 
