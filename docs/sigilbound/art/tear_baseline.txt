@@ -33,7 +33,6 @@
 # abel faelan: real-build measure 2026-12-05 (fine-fade proof run 47490408646 on #130 4e3bdcdd; offline identical on main): the game
 # reads Abel's Sword_Attack-2 lunge (844) and Death01-2, and Faelan's Death01-2 (498), higher than offline, as for Hollis/Bastian/Ronan;
 # frames looked at (independent review PASS): nothing torn, hairline clean. Faelan still 43 = Run-2/5 (36 offline).
-abel area=844 loose=0 still=56 sunk=22 float=62 holes=2405
 # aelira clemence imogen ottavia rhosyn ysolde: first real-build measure 2026-12-05 (clip tour run 47489998346 on hair-batch-c 47b521e2,
 # and run 47479415230), named by the 2026-12-04 What's New entry. Offline numbers are identical on main and the hair batches (Ysolde's GLB is
 # byte-identical): the game adds what the offline tool leaves out. Frames looked at, nothing torn or floating: Clemence Sword_Attack-2 /
@@ -41,10 +40,14 @@ abel area=844 loose=0 still=56 sunk=22 float=62 holes=2405
 # Aelira Death01-3..5 (the gown lying on the floor; the game's ground handling); Rhosyn Run-5 still 254 (her sling ball, accepted 238
 # offline); Ysolde Spear_Thrust-2..4 still 36 (her chain weapon held out straight; her model is replaced by remodel wave 1, #113).
 # Area/still take the larger of the two runs; the rest stays offline.
-aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
 # odo (2026-12-05): club in hand and the Heavy weapon clips (lead, his card); area is Sword_Attack frames 2-3, the belly and
 # chest twisting in the swing (looked at offline: a stretched band across the strap and belly, no gap). The real-frame
 # reviewer judges those frames; lower the line if the build measures less.
+# clemence: cape on gravity chains 2026-12-04 (aaa/skirt-cape-2, PR #100). Real build run 47431487172 (stage 14 candidate): the
+# cape springs add area in game (609 vs 105 offline, spring=1968). Line = the real build's values: accepted by owner 2026-12-04 after
+# frame review, run 47431487172. (PR #93 has 599 for her: when it merges, keep the higher.)
+abel area=844 loose=0 still=56 sunk=22 float=62 holes=2405
+aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575
@@ -69,9 +72,6 @@ briar area=72 loose=0 still=228 sunk=19 float=0 holes=12456
 calder area=567 loose=0 still=64 sunk=13 float=20 holes=7057
 caspian area=379 loose=0 still=0 sunk=70 float=178 holes=2381
 cinder area=374 loose=0 still=41 sunk=12 float=80 holes=6102
-# clemence: cape on gravity chains 2026-12-04 (aaa/skirt-cape-2, PR #100). Real build run 47431487172 (stage 14 candidate): the
-# cape springs add area in game (609 vs 105 offline, spring=1968). Line = the real build's values: accepted by owner 2026-12-04 after
-# frame review, run 47431487172. (PR #93 has 599 for her: when it merges, keep the higher.)
 clemence area=609 loose=0 still=0 sunk=13 float=16 holes=4766
 clover area=96 loose=0 still=0 sunk=15 float=103 holes=3180
 cole area=626 loose=0 still=44 sunk=12 float=96 holes=7497
