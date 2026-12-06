@@ -83,7 +83,8 @@ cinder area=374 loose=0 still=41 sunk=12 float=80 holes=6102
 # clemence: cape on gravity chains 2026-12-04 (aaa/skirt-cape-2, PR #100). Real build run 47431487172 (stage 14 candidate): the
 # cape springs add area in game (609 vs 105 offline, spring=1968). Line = the real build's values: accepted by owner 2026-12-04 after
 # frame review, run 47431487172. (PR #93 has 599 for her: when it merges, keep the higher.)
-clemence area=609 loose=0 still=0 sunk=13 float=16 holes=4766
+clemence area=609 loose=0 still=0 sunk=23 float=16 holes=4767
+# clemence 2026-12-06: the higher of each measure from hair batch B (sunk 23, holes 4767) and the cape line above (area 609).
 clover area=96 loose=0 still=0 sunk=15 float=103 holes=3180
 cole area=626 loose=0 still=44 sunk=12 float=96 holes=7497
 corran area=10530 loose=0 still=0 sunk=35 float=0 holes=1041
@@ -199,7 +200,9 @@ tilly area=96 loose=0 still=0 sunk=16 float=46 holes=3325
 tindra area=335 loose=0 still=0 sunk=21 float=183 holes=8107
 titan area=12277 loose=0 still=0 sunk=92 float=52 holes=1002
 tobias area=364 loose=0 still=41 sunk=11 float=28 holes=6924
-ulfgar area=614 loose=0 still=0 sunk=15 float=46 holes=11050
+# ulfgar: cape held 2 cm off the back plate (#105, chains Inflate 0.05) as real build 47464005080 measured it: area 896 (Sword_Attack-2,
+# the cape swinging out at the strike stretches the rows blended into the body; Death01-2 656); frames looked at, the cape reads whole
+ulfgar area=896 loose=0 still=0 sunk=15 float=46 holes=11021
 umbra area=602 loose=0 still=0 sunk=19 float=20 holes=6208
 vaelith area=294 loose=0 still=0 sunk=18 float=0 holes=8332
 velka area=1695 loose=0 still=0 sunk=16 float=0 holes=6003
@@ -213,7 +216,7 @@ wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=608 loose=0 still=0 sunk=30 float=9 holes=620
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
 wystan area=23595 loose=0 still=0 sunk=99 float=0 holes=343
-ysabeau area=139 loose=0 still=0 sunk=17 float=0 holes=7297
+ysabeau area=143 loose=0 still=0 sunk=17 float=0 holes=7494
 ysolde area=390 loose=0 still=0 sunk=16 float=1199 holes=425
 ysra area=72 loose=0 still=226 sunk=18 float=0 holes=11861
 zephyrine area=120 loose=57 still=0 sunk=18 float=0 holes=3740
