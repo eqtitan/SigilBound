@@ -1117,7 +1117,7 @@ namespace Sigilbound.Client
         // Smoke time: the first ClipShotHeroes are shot (the first ClipCheckBothSides from both sides, about 200 frames each),
         // the rest are measured without screenshots (a few seconds each).
         static string[] ClipCheckOverride;
-        const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipTourMax = 24;
+        const int ClipCheckBothSides = 3, ClipShotHeroes = 6, ClipTourMax = 24;   // 3: a three-hero proof had no back view of its third hero (Aurelia, shields proof 47591385961)
 
         System.Collections.Generic.List<string> ClipCheckHeroes()
         {
@@ -1529,7 +1529,7 @@ namespace Sigilbound.Client
         {
             var b = new Bounds(root.position, Vector3.zero);
             foreach (var t in root.GetComponentsInChildren<Transform>()) if (!t.name.StartsWith("acc_")) b.Encapsulate(t.position);   // not a flown-off falcon
-            b.Expand(pad * 2f);
+            b.Expand(pad * 2f + b.size.magnitude * 0.12f);   // armour and shields reach past the bones in proportion to the hero (Brega's wheel was cut off)
             // the widest half-extent across the view (a lying hero spreads on the ground; the square crop shows r at either side)
             return (b.center, Mathf.Max(b.extents.x, b.extents.z, b.extents.y));
         }
