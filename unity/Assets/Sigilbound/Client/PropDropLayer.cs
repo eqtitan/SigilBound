@@ -317,18 +317,25 @@ namespace Sigilbound.Client
         bool SwingArm(float scale, List<PropDrop.Seg> body, Vector3 had, Vector3 side, float e)
         {
             if (_handSide == null || !_arms.TryGetValue(_handSide, out var arm) || arm.up == null) return false;
-            var rest = arm.up.rotation; double bestCost = double.MaxValue; float bestYaw = 0;
+            // face down a bent arm traps the hand under the chest: the shoulder swing and the elbow turn (both about the vertical)
+            // are searched together (proof v7: Lune's staff stayed 0.66 inside her body with the shoulder swing alone)
+            var lower = Bone(_m.Root.transform, "lowerarm_" + _handSide);
+            var rest = arm.up.rotation; var restLo = lower != null ? lower.rotation : Quaternion.identity;
+            double bestCost = double.MaxValue; float bestYaw = 0, bestElbow = 0;
             foreach (var yaw in PropDrop.ArmSwings)
-            {
-                arm.up.rotation = Quaternion.AngleAxis((float)yaw, Vector3.up) * rest;
-                var hp = _hand.position; if (hp.y < transform.position.y + (float)PropDrop.HandRest * scale) { arm.up.rotation = rest; LiftHand(_handSide, 1f); hp = _hand.position; }
-                var (_, inn) = PropDrop.RestBest(new V3(hp.x, hp.y, hp.z), transform.position.y, new V3(had.x, had.y, had.z), new V3(side.x, side.y, side.z), _reach * scale, _back * scale, body, scale);
-                double cost = inn + PropDrop.SwingCost * System.Math.Abs(yaw);
-                if (cost < bestCost - 1e-9) { bestCost = cost; bestYaw = (float)yaw; }
-                arm.up.rotation = rest;
-            }
-            if (Mathf.Abs(bestYaw) < 0.5f) return false;
+                foreach (var elbow in lower != null ? PropDrop.ElbowSwings : new[] { 0.0 })
+                {
+                    arm.up.rotation = Quaternion.AngleAxis((float)yaw, Vector3.up) * rest;
+                    if (lower != null) lower.rotation = Quaternion.AngleAxis((float)elbow, Vector3.up) * lower.rotation;
+                    var hp = _hand.position; hp.y = Mathf.Max(hp.y, transform.position.y + (float)PropDrop.HandRest * scale);   // the lift puts it here
+                    var (_, inn) = PropDrop.RestBest(new V3(hp.x, hp.y, hp.z), transform.position.y, new V3(had.x, had.y, had.z), new V3(side.x, side.y, side.z), _reach * scale, _back * scale, body, scale);
+                    double cost = inn + PropDrop.SwingCost * (System.Math.Abs(yaw) + System.Math.Abs(elbow));
+                    if (cost < bestCost - 1e-9) { bestCost = cost; bestYaw = (float)yaw; bestElbow = (float)elbow; }
+                    arm.up.rotation = rest; if (lower != null) lower.rotation = restLo;
+                }
+            if (Mathf.Abs(bestYaw) < 0.5f && Mathf.Abs(bestElbow) < 0.5f) return false;
             arm.up.rotation = Quaternion.AngleAxis(bestYaw * e, Vector3.up) * rest;
+            if (lower != null) lower.rotation = Quaternion.AngleAxis(bestElbow * e, Vector3.up) * lower.rotation;
             LiftHand(_handSide, e);
             return true;
         }

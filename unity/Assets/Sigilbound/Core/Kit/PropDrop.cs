@@ -154,6 +154,7 @@ namespace Sigilbound.Core
         // shoulder by ArmSwings degrees) to the swing whose best heading sinks least, a small cost per degree (SwingCost)
         public static readonly double[] ArmSwings = { 0, 25, -25, 50, -50, 75, -75 };
         public const double SwingCost = 0.0004, SwingFrom = 0.005;
+        public static readonly double[] ElbowSwings = { 0, 35, -35, 70, -70 };   // the elbow's turn about the vertical, searched with ArmSwings
         // a worn piece whose pivot ends under the floor (Wynn's quiver on his back: 16 cm under when he lies face up) is lifted to
         // rest AccRest above it and pushed SwingOut to the side, so it lies flat beside him instead of turning about a buried pivot
         public const double AccRest = 0.04, SwingOut = 0.28;

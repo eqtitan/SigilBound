@@ -107,6 +107,7 @@ static class PropDropTests
         check(PropDrop.HasForearmItem("holt") && PropDrop.ForearmItems["holt"] == "l" && !PropDrop.HasShield("holt"), "prop drop: Holt's cauldron is a forearm item on his left roll bone: his arm swings it clear (must-fix 55cd0d13, 0ad13f52)");
         check(layer.Contains("ItemTick(ease)") && layer.Contains("_itemSwing") && !layer.Contains("_itemRoll.rotation = Quaternion.AngleAxis"), "prop drop: the forearm item swings clear with the arm and holds that swing while he lies; the item itself is never rolled (Holt's cauldron opens along the forearm: a roll only spun it, review 2026-12-06)");
         check(layer.Contains("Swap(); var r2 = LayProp(ease); Swap();"), "prop drop: the second hand's prop is laid by the same rule (its own heading, its own arm out of the body)");
+        check(layer.Contains("PropDrop.ElbowSwings") && PropDrop.ElbowSwings.Length >= 3, "prop drop: a hand trapped under the chest face down is freed by the shoulder swing and the elbow turn together (Lune's staff stayed under her)");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }
