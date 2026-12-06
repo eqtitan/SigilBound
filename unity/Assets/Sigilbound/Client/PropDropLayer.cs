@@ -31,7 +31,7 @@ namespace Sigilbound.Client
         {
             if (_v == null) _v = GetComponent<CharacterView>();
             if (_v == null || _m == _v.Hero) return;
-            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _capR = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null; _shieldFrame = null;
+            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _capR = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null; _shieldFrame = null; _itemBound = false; _itemRoll = null;
         }
 
         // The long prop in either hand, from the skinned meshes: the hand with the most vertices past PropDrop.MinFar wins.
@@ -238,7 +238,7 @@ namespace Sigilbound.Client
 
         // The forearm shield (PropDrop.Shields): measured once from the skinned mesh, then in a lying clip the forearm twists about
         // its own axis until the shield's face is level.
-        Transform _shieldArm, _shieldHand, _shieldFrame; Vector3 _shieldN, _itemC; float _itemR; string _shieldSide; bool _shieldMeasured;   // _shieldFrame: the bone the shield turns with (lowerarm_roll when the hero has twist bones; must-fix ef7a51c1)
+        Transform _shieldArm, _shieldHand, _shieldFrame; Vector3 _shieldN; string _shieldSide; bool _shieldMeasured;   // _shieldFrame: the bone the shield turns with (lowerarm_roll when the hero has twist bones; must-fix ef7a51c1)
         void MeasureShield()
         {
             _shieldMeasured = true; int best = 0;
@@ -264,7 +264,6 @@ namespace Sigilbound.Client
                     if (PropDrop.MeasureShield(offsets, new V3(ax.x, ax.y, ax.z), out var s) && s.Verts > best)
                     {
                         best = s.Verts; _shieldArm = bones[la]; _shieldHand = bones[ha]; _shieldFrame = lr >= 0 ? bones[lr] : bones[la]; _shieldSide = side;
-                        _itemC = bind.MultiplyPoint3x4(elbow + new Vector3((float)s.Centre.X, (float)s.Centre.Y, (float)s.Centre.Z)); _itemR = (float)s.Size;   // in the forearm bone's frame (the roll bone is bound at its rest)
                         _shieldN = bind.MultiplyVector(new Vector3((float)s.Normal.X, (float)s.Normal.Y, (float)s.Normal.Z)).normalized;
                     }
                 }
@@ -315,26 +314,64 @@ namespace Sigilbound.Client
             return true;
         }
 
-        // A forearm item (PropDrop.ArmItems): its arm swings out along the floor to where the item lies clearest of the head and body.
+        // A rigid item on a forearm roll bone (PropDrop.ForearmItems): bound once, then in a lying clip the arm swings it clear
+        // of head and pelvis and the item stands upright about the forearm axis.
+        Transform _itemRoll, _itemUp, _itemLo, _itemHand; Vector3 _itemC, _itemUpL; bool _itemBound; float _itemR;
+        Transform[] _itemCaps;   // body capsules the item keeps clear of: pairs of bones (head = the skull above the neck), radius each
+        static readonly (string a, string b, float r)[] ItemCaps = { ("pelvis", "spine_03", 0.16f), ("spine_03", "neck_01", 0.16f), ("neck_01", "head", 0.16f), ("thigh_l", "calf_l", 0.10f), ("thigh_r", "calf_r", 0.10f), ("calf_l", "foot_l", 0.08f), ("calf_r", "foot_r", 0.08f) };
+        void BindItem()
+        {
+            _itemBound = true; _itemRoll = null;
+            if (!PropDrop.ForearmItems.TryGetValue(_v.Unit.Template.Id, out var s)) return;
+            var root = _m.Root.transform;
+            var roll = Bone(root, "lowerarm_roll_" + s); _itemUp = Bone(root, "upperarm_" + s); _itemLo = Bone(root, "lowerarm_" + s); _itemHand = Bone(root, "hand_" + s);
+
+            _itemCaps = new Transform[ItemCaps.Length * 2];
+            for (int i = 0; i < ItemCaps.Length; i++) { _itemCaps[i * 2] = Bone(root, ItemCaps[i].a); _itemCaps[i * 2 + 1] = Bone(root, ItemCaps[i].b); }
+            if (roll == null) return;
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = smr.sharedMesh; if (mesh == null || !mesh.isReadable) continue;
+                int bi = System.Array.IndexOf(smr.bones, roll); if (bi < 0) continue;
+                var bind = mesh.bindposes[bi]; var verts = mesh.vertices; var bw = mesh.boneWeights; Vector3 sum = Vector3.zero; int n = 0;
+                for (int v = 0; v < verts.Length && v < bw.Length; v++) { if (bw[v].boneIndex0 != bi || bw[v].weight0 < 0.5f) continue; sum += bind.MultiplyPoint3x4(verts[v]); n++; }
+                if (n < 50) continue;
+                _itemC = sum / n; _itemUpL = bind.MultiplyVector(Vector3.up).normalized; _itemRoll = roll;   // the item's up at rest = mesh up
+                float r2 = 0; for (int v = 0; v < verts.Length && v < bw.Length; v++) if (bw[v].boneIndex0 == bi && bw[v].weight0 >= 0.5f) r2 = Mathf.Max(r2, (bind.MultiplyPoint3x4(verts[v]) - _itemC).sqrMagnitude);
+                _itemR = Mathf.Sqrt(r2) * 0.8f; return;   // the item's own size (a ball round its centre, a little inside its farthest point)
+            }
+        }
         void ItemTick(float e)
         {
-            if (!_shieldMeasured) MeasureShield();
-            if (_shieldArm == null || _shieldFrame == null || _shieldSide == null || e <= 0.001f) return;
-            if (!_arms.TryGetValue(_shieldSide, out var arm)) { LiftHand(_shieldSide, 0f); _arms.TryGetValue(_shieldSide, out arm); }
-            if (arm.up == null) return;
-            float scale = _m.Root.transform.lossyScale.y;
-            var body = Body(scale, _shieldSide);
-            var rest = arm.up.rotation; double bestCost = double.MaxValue; float bestYaw = 0;
-            foreach (var yaw in PropDrop.ArmSwings)
+            if (!_itemBound) BindItem();
+            if (_itemRoll == null || _itemUp == null || _itemLo == null || _itemHand == null || e <= 0.001f) return;
+            float scale = _m.Root.transform.lossyScale.y, clear = (float)PropDrop.ItemClear * scale;
+            // 1. the arm swings about the vertical through the shoulder (heights kept): the angle that keeps the item farthest
+            // from head and pelvis, up to the clearance, a small cost per degree (no swing when it is already clear)
+            var sp = _itemUp.position; var c0 = _itemRoll.TransformPoint(_itemC);
+            float Air(Vector3 c)
             {
-                arm.up.rotation = Quaternion.AngleAxis((float)yaw, Vector3.up) * rest;
-                var c = _shieldArm.localToWorldMatrix.MultiplyPoint3x4(_itemC);
-                double cost = PropDrop.BallCost(new V3(c.x, c.y, c.z), _itemR * scale, body, scale) + PropDrop.SwingCost * System.Math.Abs(yaw);
-                if (cost < bestCost - 1e-9) { bestCost = cost; bestYaw = (float)yaw; }
+                float d = clear;
+                for (int i = 0; i < ItemCaps.Length; i++)
+                {
+                    var A = _itemCaps[i * 2]; var B = _itemCaps[i * 2 + 1]; if (A == null || B == null) continue;
+                    Vector3 a = A.position, b = B.position, ab = b - a; if (ItemCaps[i].b == "head") { a = b; b = b + ab; ab = b - a; }   // the skull above the neck
+                    float t = ab.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector3.Dot(c - a, ab) / ab.sqrMagnitude) : 0;
+                    d = Mathf.Min(d, Vector3.Distance(c, a + ab * t) - (ItemCaps[i].r + _itemR) * scale);
+                }
+                return d;
             }
-            arm.up.rotation = Quaternion.AngleAxis(bestYaw * e, Vector3.up) * rest;
-            var c2 = _shieldArm.localToWorldMatrix.MultiplyPoint3x4(_itemC);
-            ItemReport = $"item swing={bestYaw * e:0} cost={PropDrop.BallCost(new V3(c2.x, c2.y, c2.z), _itemR * scale, body, scale):0.000} itemY={c2.y - transform.position.y:0.00}";
+            float Score(float deg) => Air(sp + Quaternion.AngleAxis(deg, Vector3.up) * (c0 - sp)) - (float)PropDrop.SwingCost * Mathf.Abs(deg);
+            float best = 0, bestS = Score(0);
+            foreach (var a in PropDrop.ArmSwings) { float sc = Score((float)a); if (sc > bestS + 1e-4f) { bestS = sc; best = (float)a; } }
+            if (best != 0) _itemUp.rotation = Quaternion.AngleAxis(best * e, Vector3.up) * _itemUp.rotation;
+            // 2. upright: the item's up turned toward the world's about the forearm axis, by the roll bone only
+            var ax = (_itemHand.position - _itemLo.position).normalized; var n = _itemRoll.TransformDirection(_itemUpL);
+            var nP = n - ax * Vector3.Dot(n, ax); var uP = Vector3.up - ax * Vector3.Dot(Vector3.up, ax);
+            float ang = 0;
+            if (nP.sqrMagnitude > 1e-6f && uP.sqrMagnitude > 0.04f) { ang = Vector3.SignedAngle(nP, uP, ax); _itemRoll.rotation = Quaternion.AngleAxis(ang * e, ax) * _itemRoll.rotation; }
+            var up2 = _itemRoll.TransformDirection(_itemUpL); var c2 = _itemRoll.TransformPoint(_itemC);
+            ItemReport = $"item swing={best * e:0} roll={ang * e:0} tilt={Mathf.Acos(Mathf.Clamp(up2.y, -1, 1)) * Mathf.Rad2Deg:0} air={Air(c2) / scale:0.00} y={(c2.y - transform.position.y) / scale:0.00}";   // tilt 0 = upright; air = gap to the body capsules
         }
         public string ItemReport;
 
@@ -351,7 +388,7 @@ namespace Sigilbound.Client
             if (_w <= 0.001f) return;
             float ease = _w * _w * (3f - 2f * _w);
             if (PropDrop.HasShield(_v.Unit.Template.Id)) ShieldTick(ease);
-            if (PropDrop.HasArmItem(_v.Unit.Template.Id)) ItemTick(ease);
+            if (PropDrop.HasForearmItem(_v.Unit.Template.Id)) ItemTick(ease);
             LiftHand("l", ease); LiftHand("r", ease);
             if (!PropDrop.On(_v.Unit.Template.Id)) return;
             if (!_measured) Measure();

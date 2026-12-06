@@ -35,22 +35,17 @@ namespace Sigilbound.Core
         public const double ShieldOut = 0.12; public const int ShieldMinVerts = 200;
         public const double ShieldTip = 60;   // degrees the forearm may tip at the elbow after the twist to level a shield set at an angle to it
         public static bool HasShield(string heroId) => heroId != null && Shields.Contains(heroId);
-        public static bool HasForearmPiece(string heroId) => HasShield(heroId) || HasArmItem(heroId);
+        public static bool HasForearmPiece(string heroId) => HasShield(heroId) || HasForearmItem(heroId);
         public struct Shield { public V3 Normal, Centre; public double Radius, Size; public int Verts; }   // Centre/Size: the piece's middle and its half-size (80th percentile from the middle)
 
-        // Forearm items that are not shields (Holt's cauldron on his forearm roll bone, must-fix 2026-12-05: beside his face in
-        // Death01 3-5, over his hip in Defeat_Slump 4-5): measured like a shield, but in a lying clip the item's arm swings out
-        // along the floor (ArmSwings) to where the item, a ball of its measured size, sits clearest of the head and body.
-        public static readonly HashSet<string> ArmItems = new HashSet<string> { "holt" };
-        public static bool HasArmItem(string heroId) => heroId != null && ArmItems.Contains(heroId);
-        // how far a ball (centre, radius) sinks into the body, plus the soft term for lying close (as Inside + Near2 for props)
-        public static double BallCost(V3 c, double r, IList<Seg> body, double scale)
-        {
-            if (body == null) return 0;
-            double hard = 0, soft = 0, w = SoftReach * scale;
-            foreach (var g in body) { double d = Dist(c, g.A, g.B) - r; if (d < g.R) hard += g.R - d; if (d < g.R + w) soft += Math.Min(w, g.R + w - d); }
-            return Deep * hard + Soft * soft;
-        }
+        // Rigid items on a forearm twist roll bone that a lying clip leaves against the head or the hips (Holt's cauldron stood on
+        // its rim by his helmet in Death01 and lay over his hip in Defeat_Slump; real build 47583930489; must-fix 55cd0d13): in a
+        // death or defeat clip the upper arm swings about the vertical (heights kept) to the ArmSwings angle that leaves the item
+        // the most air to the body capsules (head, torso, legs; up to ItemClear), and the item turns about the forearm axis to
+        // stand upright; only the roll bone turns, so no skin twists. Value: the side the item is on.
+        public static readonly Dictionary<string, string> ForearmItems = new Dictionary<string, string> { ["holt"] = "l" };
+        public const double ItemClear = 0.12;
+        public static bool HasForearmItem(string heroId) => heroId != null && ForearmItems.ContainsKey(heroId);
         // offsets from the elbow joint (mesh space at bind) of the vertices skinned to the forearm, and the forearm's direction
         public static bool MeasureShield(IList<V3> offsets, V3 axis, out Shield shield)
         {
