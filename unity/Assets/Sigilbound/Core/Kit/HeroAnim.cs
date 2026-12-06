@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Cast; public string[] BigHit, Strike; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -56,7 +56,9 @@ namespace Sigilbound.Core
             // pushed forward; she stands (HeroStance adds chest up, shoulders back, head level and the trident planted upright)
             // her trident is in her LEFT hand, as in her portrait (regenerated model 2026-12-05): the shared Spear_Thrust thrusts with
             // the right, so she thrusts with its mirror (Spear_Thrust_L, unity/Tools~/models/mirror_clip.mjs)
-            ["maelis"] = new ClipOverride { Idle = "Idle_Loop", Strike = new[] { "Spear_Thrust_L" } },
+            // Cast: the shared Spell_Simple_Shoot turns her left-hand, mid-shaft trident backwards, forks into her own chest, for the whole
+            // clip (fresh review of build 4a6b6e76); Spell_Simple_Enter keeps it clear and passed the same review
+            ["maelis"] = new ClipOverride { Idle = "Idle_Loop", Strike = new[] { "Spear_Thrust_L" }, Cast = "Spell_Simple_Enter" },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
@@ -114,6 +116,7 @@ namespace Sigilbound.Core
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
+                if (ov.Cast != null) st.Cast = ov.Cast;
             }
             return st;
         }
