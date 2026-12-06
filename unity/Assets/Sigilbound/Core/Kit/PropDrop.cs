@@ -28,6 +28,14 @@ namespace Sigilbound.Core
         // skinned to the forearm: the forearm's vertices farther than ShieldOut from its axis (elbow to wrist). In a lying clip the
         // layer twists the forearm about its own axis so the shield's face lies level (its flat side up or down, whichever is the
         // smaller turn; the hand stays where the clip put it), then the hand-on-the-floor lift applies.
+        // Rigid items on a forearm twist roll bone (L226) that a lying clip leaves against the head or the hips (Holt's cauldron
+        // stood on its rim by his helmet in Death01 and lay over his hip in Defeat_Slump; real build 47583930489): in a death
+        // or defeat clip the upper arm swings about the vertical (heights kept) to the ArmSwings angle that leaves the item
+        // the most air to the body capsules (head, torso, legs; up to ItemClear), and the item turns about the forearm axis to
+        // stand upright; only the roll bone turns, so no skin twists. Value: the side the item is on.
+        public static readonly Dictionary<string, string> ForearmItems = new Dictionary<string, string> { ["holt"] = "l" };
+        public const double ItemClear = 0.12;
+        public static bool HasForearmItem(string heroId) => heroId != null && ForearmItems.ContainsKey(heroId);
         public static readonly HashSet<string> Shields = new HashSet<string> { "brega", "lucan", "aurelia" };
         public const double ShieldOut = 0.12; public const int ShieldMinVerts = 200;
         public static bool HasShield(string heroId) => heroId != null && Shields.Contains(heroId);

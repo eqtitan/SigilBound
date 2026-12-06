@@ -245,5 +245,19 @@
     }
    }
   }
+ ],
+ "holt": [
+  {
+   "op": "move",
+   "note": "the cauldron sits 8 cm further out from his side (rest +y is outward when the arm hangs): it touched his calf in Idle_Loop and Walk_Loop (0.1-0.9 cm) and crossed his knee in the run; now at least 2.6 cm clear in every standing clip (real build 47583930489, 2026-12-06)",
+   "sel": {
+    "bone": "lowerarm_roll_l"
+   },
+   "by": [
+    0,
+    0.08,
+    0
+   ]
+  }
  ]
 }
