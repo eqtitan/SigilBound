@@ -576,10 +576,13 @@ namespace Sigilbound.Client
             if (_serifOk.TryGetValue(s, out var ok)) return ok;
             ok = true;
             bool tag = false;
-            foreach (var ch in s)
+            for (int i = 0; i < s.Length; i++)
             {
+                char ch = s[i];
                 if (ch == '<') tag = true;
-                if (!tag && ch > 127 && !_serif.HasCharacter(ch)) { ok = false; break; }
+                // A joiner inside a number ("Days 1–30") is drawn in the sans run beside the Cinzel words (TextRuns), so a
+                // missing Cinzel glyph there doesn't send the whole title to sans (art review: the calendar header).
+                if (!tag && ch > 127 && !_serif.HasCharacter(ch) && !TextRuns.InNumber(s, i)) { ok = false; break; }
                 if (ch == '>') tag = false;
             }
             if (_serifOk.Count > 4000) _serifOk.Clear();

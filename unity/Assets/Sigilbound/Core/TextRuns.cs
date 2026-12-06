@@ -19,6 +19,14 @@ namespace Sigilbound.Core
             foreach (var c in s) if (Digit(c)) return true;
             return false;
         }
+        // True when s[i] falls inside a number run (it will be drawn in the sans face).
+        public static bool InNumber(string s, int i)
+        {
+            if (string.IsNullOrEmpty(s) || i < 0 || i >= s.Length) return false;
+            int at = 0;
+            foreach (var (t, num) in Split(s)) { if (i < at + t.Length) return num; at += t.Length; }
+            return false;
+        }
         public static List<(string text, bool number)> Split(string s)
         {
             var runs = new List<(string, bool)>();
