@@ -31,7 +31,7 @@ namespace Sigilbound.Client
         {
             if (_v == null) _v = GetComponent<CharacterView>();
             if (_v == null || _m == _v.Hero) return;
-            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null;
+            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _capR = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null;
         }
 
         // The long prop in either hand, from the skinned meshes: the hand with the most vertices past PropDrop.MinFar wins.
@@ -147,6 +147,39 @@ namespace Sigilbound.Client
             ("upperarm_l", "lowerarm_l", 0.06f), ("upperarm_r", "lowerarm_r", 0.06f), ("lowerarm_l", "hand_l", 0.05f), ("lowerarm_r", "hand_r", 0.05f),
         };
         readonly List<PropDrop.Seg> _segs = new List<PropDrop.Seg>();
+        float[] _capR;   // measured radii (mesh units), PropDrop.CapRadius
+        void MeasureCaps()
+        {
+            _capR = new float[Caps.Length];
+            var dists = new List<double>[Caps.Length];
+            foreach (var smr in _m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = smr.sharedMesh; if (mesh == null || !mesh.isReadable) continue;
+                var bones = smr.bones; var bp = mesh.bindposes;
+                int Index(string n) { for (int i = 0; i < bones.Length; i++) if (bones[i] != null && string.Equals(bones[i].name, n, System.StringComparison.OrdinalIgnoreCase)) return i; return -1; }
+                Vector3 J(int i) => bp[i].inverse.MultiplyPoint3x4(Vector3.zero);
+                var verts = mesh.vertices; var bw = mesh.boneWeights;
+                for (int c = 0; c < Caps.Length; c++)
+                {
+                    int ia = Index(Caps[c].a); if (ia < 0) continue;
+                    Vector3 pa = J(ia), pb;
+                    if (Caps[c].b == "head+") { int ineck = Index("neck_01"); if (ineck < 0) continue; pb = pa + (pa - J(ineck)); }
+                    else { int ib = Index(Caps[c].b); if (ib < 0) continue; pb = J(ib); }
+                    var list = dists[c] ?? (dists[c] = new List<double>());
+                    for (int v = 0; v < verts.Length && v < bw.Length; v++)
+                    {
+                        var w = bw[v]; int b = w.boneIndex0; float top = w.weight0;
+                        if (w.weight1 > top) { top = w.weight1; b = w.boneIndex1; }
+                        if (w.weight2 > top) { top = w.weight2; b = w.boneIndex2; }
+                        if (w.weight3 > top) { b = w.boneIndex3; }
+                        if (b != ia) continue;
+                        var ab = pb - pa; float t = Mathf.Clamp01(Vector3.Dot(verts[v] - pa, ab) / Mathf.Max(1e-8f, ab.sqrMagnitude));
+                        list.Add((verts[v] - (pa + ab * t)).magnitude);
+                    }
+                }
+            }
+            for (int c = 0; c < Caps.Length; c++) _capR[c] = (float)PropDrop.CapRadius(dists[c], Caps[c].r);
+        }
         // a bone by name, any case: image-to-3D rigs name the head "Head" (Maelis, Wynn), the kit rigs "head"; the Maelis build
         // 7086b662 + fix found no head capsule, so the trident still lay over her face
         static Transform Bone(Transform root, string name)
@@ -157,6 +190,7 @@ namespace Sigilbound.Client
         }
         List<PropDrop.Seg> Body(float scale)
         {
+            if (_capR == null) MeasureCaps();
             if (_body == null)
             {
                 _body = new Transform[Caps.Length * 2];
@@ -174,7 +208,7 @@ namespace Sigilbound.Client
                 Vector3 a = A.position, b;
                 if (Caps[i].b == "head+") { var n = _body[4]; b = n != null ? a + (a - n.position) : a + A.up * 0.1f * scale; }   // the skull above the neck
                 else { var B = _body[i * 2 + 1]; if (B == null) continue; b = B.position; }
-                _segs.Add(new PropDrop.Seg(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z), Caps[i].r * scale));
+                _segs.Add(new PropDrop.Seg(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z), (_capR[i] + (float)PropDrop.Clearance) * scale));
             }
             return _segs;
         }
