@@ -1821,3 +1821,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: measure every joint, depth included, from slices (a quick numpy dump of the prep mesh), never from the template; plan subdivide_to for Epic and above; write route (b) prompts with all hair off the face and temples (Silas's wording), and look at the raw mesh's temples from the side before any texture work.
 - Related: L131, L176, L178
 - Evidence: claude/regen-b-zephyrine-wip (build_zephyrine.sh, subdivide_to.py, BATCH['zephyrine'])
+
+## L181 - project_paint's bake drops paint whose hue disagrees with the model: a recoloured eye needs @hue=360
+- Status: solved
+- Systems: tooling, hero-models
+- Symptom: Zephyrine (2026-12-05) failed two offline reviews on grey-brown irises although both the Gemini face paint and a paint_irises.py eye paint were vivid teal; one manual bake showed teal, the scripted install never did (0 teal pixels in the close-up).
+- Cause: project_paint.mjs bake rejects paint whose hue is more than 70 degrees from the model's own (default hue=70; it guards against hair painted onto skin). Teal (about 170 deg) over a brown iris (about 25 deg) is rejected texel by texel, silently: the bake still reports its texel samples and writes the file. The manual run only worked because that base already carried some teal from an earlier pass.
+- Fix: the eye view baked with @hue=360 (build_zephyrine.sh: "eyes=$C/eyes_paint.png@3@Head@60@hue=360"): 5.8k teal pixels in the close-up.
+- Prevention: when a bake is meant to CHANGE a colour (irises, a recoloured emblem), open the hue gate on that view only, and verify by counting target-coloured pixels in a render of the installed albedo, not of a scratch file.
+- Related: L180
+- Evidence: claude/regen-b-zephyrine-wip (build_zephyrine.sh, 1e0a7c13)

@@ -74,6 +74,7 @@ def args():
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
+    ap.add_argument("--tilt", action="append", default=[], help="ITEM=DEGREES hand item: its forward-pointing long axis turned OUTWARD (away from the body's midline) about the vertical (Zephyrine, regen-b 2026-12-05: straight-forward blades crossed her face whenever a clip raised the forearm)")
     ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
     ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
     ap.add_argument("--lash-gauge", type=float, default=1.0, help=":lash chain: link thickness, times the default (1.5 = a heavy chain)")
@@ -115,6 +116,7 @@ def args():
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
+    a.tilt = kv(a.tilt)
     a.tint = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.tint)}
     a.dark_back = dict(t.split("=", 1) for t in a.dark_back)
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
@@ -1292,6 +1294,8 @@ def main():
                 d = (head(hb) - head("lowerarm" + hb[4:])).normalized()
                 palm = head(hb) + d * 0.06 + Vector((0, 0, -0.015))
                 R = Matrix.Rotation(math.radians(90), 4, "X")   # up (+Z) -> forward (-Y)
+                if key in a.tilt:   # outward: toward +X for the left hand, -X for the right (Rz(t) takes -Y toward +X)
+                    R = Matrix.Rotation(math.radians(a.tilt[key] * (1 if head(hb).x > 0 else -1)), 4, "Z") @ R
                 if key in a.along:
                     # --along (Wren's lantern, wave 1): up (+Z) -> back toward the wrist (-d), so the item hangs below the fist
                     # from its top (grip near 1) when the arm hangs; pointed forward it stuck out level in Idle_Loop
