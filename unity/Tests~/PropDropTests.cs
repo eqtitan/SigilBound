@@ -100,6 +100,10 @@ static class PropDropTests
           var pick = PropDrop.Rest(new V3(0, 0.06, 0), 0, graze, new V3(0, 0, 1), 0.77, 0.98, headC, 1);
           check(PropDrop.Near2(new V3(0, 0.06, 0), pick, 0.77, 0.98, headC, 1) < PropDrop.Near2(new V3(0, 0.06, 0), graze, 0.77, 0.98, headC, 1) && PropDrop.Inside(new V3(0, 0.06, 0), pick, 0.77, 0.98, headC, 1) < 1e-9,
             "prop drop: of the clear headings the one lying well away from the head wins, not one grazing it (Maelis Death01, build bfc35698)"); }
+        { var head3 = new[] { new PropDrop.Seg(new V3(0, 0.12, 0), new V3(0, 0.12, 0.2), 0.23) };
+          double nearFace = PropDrop.BallCost(new V3(0.3, 0.1, 0.1), 0.15, head3, 1), clear = PropDrop.BallCost(new V3(0.9, 0.1, 0.1), 0.15, head3, 1);
+          check(PropDrop.HasArmItem("holt") && !PropDrop.HasShield("holt") && nearFace > clear && clear == 0, $"prop drop: Holt's cauldron (an arm item) costs beside his face ({nearFace:0.00}) and nothing well clear, so his arm swings it away"); }
+        check(layer.Contains("ItemTick(ease)") && layer.Contains("Body(scale, _shieldSide)"), "prop drop: the arm item's swing leaves its own arm out of the body it avoids");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }

@@ -35,7 +35,22 @@ namespace Sigilbound.Core
         public const double ShieldOut = 0.12; public const int ShieldMinVerts = 200;
         public const double ShieldTip = 60;   // degrees the forearm may tip at the elbow after the twist to level a shield set at an angle to it
         public static bool HasShield(string heroId) => heroId != null && Shields.Contains(heroId);
-        public struct Shield { public V3 Normal; public double Radius; public int Verts; }
+        public static bool HasForearmPiece(string heroId) => HasShield(heroId) || HasArmItem(heroId);
+        public struct Shield { public V3 Normal, Centre; public double Radius, Size; public int Verts; }   // Centre/Size: the piece's middle and its half-size (80th percentile from the middle)
+
+        // Forearm items that are not shields (Holt's cauldron on his forearm roll bone, must-fix 2026-12-05: beside his face in
+        // Death01 3-5, over his hip in Defeat_Slump 4-5): measured like a shield, but in a lying clip the item's arm swings out
+        // along the floor (ArmSwings) to where the item, a ball of its measured size, sits clearest of the head and body.
+        public static readonly HashSet<string> ArmItems = new HashSet<string> { "holt" };
+        public static bool HasArmItem(string heroId) => heroId != null && ArmItems.Contains(heroId);
+        // how far a ball (centre, radius) sinks into the body, plus the soft term for lying close (as Inside + Near2 for props)
+        public static double BallCost(V3 c, double r, IList<Seg> body, double scale)
+        {
+            if (body == null) return 0;
+            double hard = 0, soft = 0, w = SoftReach * scale;
+            foreach (var g in body) { double d = Dist(c, g.A, g.B) - r; if (d < g.R) hard += g.R - d; if (d < g.R + w) soft += Math.Min(w, g.R + w - d); }
+            return Deep * hard + Soft * soft;
+        }
         // offsets from the elbow joint (mesh space at bind) of the vertices skinned to the forearm, and the forearm's direction
         public static bool MeasureShield(IList<V3> offsets, V3 axis, out Shield shield)
         {
@@ -51,7 +66,8 @@ namespace Sigilbound.Core
             for (int i = 0; i < 80; i++) { var n = Mul(e1); double l = n.Length; if (l < 1e-12) break; e1 = n * (1.0 / l); }
             var e2 = Math.Abs(e1.X) < 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0);
             for (int i = 0; i < 80; i++) { e2 = e2 - e1 * e2.Dot(e1); var n = Mul(e2); n = n - e1 * n.Dot(e1); double l = n.Length; if (l < 1e-12) break; e2 = n * (1.0 / l); }
-            shield = new Shield { Normal = e1.Cross(e2).Normalized, Radius = far, Verts = pts.Count };   // the face's normal: across its two wide axes
+            var dc = pts.Select(p => (p - c).Length).OrderBy(x => x).ToList();
+            shield = new Shield { Normal = e1.Cross(e2).Normalized, Centre = c, Radius = far, Size = dc[(int)(dc.Count * 0.8)], Verts = pts.Count };   // the face's normal: across its two wide axes
             return true;
         }
 

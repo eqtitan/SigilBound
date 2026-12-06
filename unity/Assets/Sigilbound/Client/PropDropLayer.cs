@@ -23,7 +23,7 @@ namespace Sigilbound.Client
         public static void Attach(CharacterView v)
         {
             if (v == null || v.Unit == null || v.Unit.Titan || v.Unit.Template == null) return;
-            string id = v.Unit.Template.Id; if (!PropDrop.On(id) && !PropDrop.HasAccessories(id) && !PropDrop.HasShield(id)) return;
+            string id = v.Unit.Template.Id; if (!PropDrop.On(id) && !PropDrop.HasAccessories(id) && !PropDrop.HasForearmPiece(id)) return;
             if (v.GetComponent<PropDropLayer>() == null) v.gameObject.AddComponent<PropDropLayer>();
         }
 
@@ -191,7 +191,9 @@ namespace Sigilbound.Client
             foreach (Transform c in root) { var f = Bone(c, name); if (f != null) return f; }
             return null;
         }
-        List<PropDrop.Seg> Body(float scale)
+        List<PropDrop.Seg> Body(float scale) => Body(scale, _handSide);
+        readonly List<PropDrop.Seg> _segs2 = new List<PropDrop.Seg>();
+        List<PropDrop.Seg> Body(float scale, string skipSide)
         {
             if (_capR == null) MeasureCaps();
             if (_body == null)
@@ -203,17 +205,18 @@ namespace Sigilbound.Client
                     _body[i * 2 + 1] = Caps[i].b == "head+" ? null : Bone(_m.Root.transform, Caps[i].b);
                 }
             }
-            _segs.Clear();
+            var segs = skipSide == _handSide ? _segs : _segs2;
+            segs.Clear();
             for (int i = 0; i < Caps.Length; i++)
             {
-                if (_handSide != null && Caps[i].a.EndsWith("arm_" + _handSide)) continue;
+                if (skipSide != null && Caps[i].a.EndsWith("arm_" + skipSide)) continue;
                 var A = _body[i * 2]; if (A == null) continue;
                 Vector3 a = A.position, b;
                 if (Caps[i].b == "head+") { var n = _body[4]; b = n != null ? a + (a - n.position) : a + A.up * 0.1f * scale; }   // the skull above the neck
                 else { var B = _body[i * 2 + 1]; if (B == null) continue; b = B.position; }
-                _segs.Add(new PropDrop.Seg(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z), (_capR[i] + (float)PropDrop.Clearance) * scale));
+                segs.Add(new PropDrop.Seg(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z), (_capR[i] + (float)PropDrop.Clearance) * scale));
             }
-            return _segs;
+            return segs;
         }
 
         // A hand the clip puts through the floor is lifted to rest on it, turning the upper arm about the shoulder (proof run
@@ -235,7 +238,7 @@ namespace Sigilbound.Client
 
         // The forearm shield (PropDrop.Shields): measured once from the skinned mesh, then in a lying clip the forearm twists about
         // its own axis until the shield's face is level.
-        Transform _shieldArm, _shieldHand, _shieldFrame; Vector3 _shieldN; bool _shieldMeasured;   // _shieldFrame: the bone the shield turns with (lowerarm_roll when the hero has twist bones; must-fix ef7a51c1)
+        Transform _shieldArm, _shieldHand, _shieldFrame; Vector3 _shieldN, _itemC; float _itemR; string _shieldSide; bool _shieldMeasured;   // _shieldFrame: the bone the shield turns with (lowerarm_roll when the hero has twist bones; must-fix ef7a51c1)
         void MeasureShield()
         {
             _shieldMeasured = true; int best = 0;
@@ -260,7 +263,8 @@ namespace Sigilbound.Client
                     var ax = wrist - elbow;
                     if (PropDrop.MeasureShield(offsets, new V3(ax.x, ax.y, ax.z), out var s) && s.Verts > best)
                     {
-                        best = s.Verts; _shieldArm = bones[la]; _shieldHand = bones[ha]; _shieldFrame = lr >= 0 ? bones[lr] : bones[la];
+                        best = s.Verts; _shieldArm = bones[la]; _shieldHand = bones[ha]; _shieldFrame = lr >= 0 ? bones[lr] : bones[la]; _shieldSide = side;
+                        _itemC = bind.MultiplyPoint3x4(elbow + new Vector3((float)s.Centre.X, (float)s.Centre.Y, (float)s.Centre.Z)); _itemR = (float)s.Size;   // in the forearm bone's frame (the roll bone is bound at its rest)
                         _shieldN = bind.MultiplyVector(new Vector3((float)s.Normal.X, (float)s.Normal.Y, (float)s.Normal.Z)).normalized;
                     }
                 }
@@ -311,6 +315,29 @@ namespace Sigilbound.Client
             return true;
         }
 
+        // A forearm item (PropDrop.ArmItems): its arm swings out along the floor to where the item lies clearest of the head and body.
+        void ItemTick(float e)
+        {
+            if (!_shieldMeasured) MeasureShield();
+            if (_shieldArm == null || _shieldFrame == null || _shieldSide == null || e <= 0.001f) return;
+            if (!_arms.TryGetValue(_shieldSide, out var arm)) { LiftHand(_shieldSide, 0f); _arms.TryGetValue(_shieldSide, out arm); }
+            if (arm.up == null) return;
+            float scale = _m.Root.transform.lossyScale.y;
+            var body = Body(scale, _shieldSide);
+            var rest = arm.up.rotation; double bestCost = double.MaxValue; float bestYaw = 0;
+            foreach (var yaw in PropDrop.ArmSwings)
+            {
+                arm.up.rotation = Quaternion.AngleAxis((float)yaw, Vector3.up) * rest;
+                var c = _shieldArm.localToWorldMatrix.MultiplyPoint3x4(_itemC);
+                double cost = PropDrop.BallCost(new V3(c.x, c.y, c.z), _itemR * scale, body, scale) + PropDrop.SwingCost * System.Math.Abs(yaw);
+                if (cost < bestCost - 1e-9) { bestCost = cost; bestYaw = (float)yaw; }
+            }
+            arm.up.rotation = Quaternion.AngleAxis(bestYaw * e, Vector3.up) * rest;
+            var c2 = _shieldArm.localToWorldMatrix.MultiplyPoint3x4(_itemC);
+            ItemReport = $"item swing={bestYaw * e:0} cost={PropDrop.BallCost(new V3(c2.x, c2.y, c2.z), _itemR * scale, body, scale):0.000} itemY={c2.y - transform.position.y:0.00}";
+        }
+        public string ItemReport;
+
         void LateUpdate()
         {
             Bind();
@@ -324,6 +351,7 @@ namespace Sigilbound.Client
             if (_w <= 0.001f) return;
             float ease = _w * _w * (3f - 2f * _w);
             if (PropDrop.HasShield(_v.Unit.Template.Id)) ShieldTick(ease);
+            if (PropDrop.HasArmItem(_v.Unit.Template.Id)) ItemTick(ease);
             LiftHand("l", ease); LiftHand("r", ease);
             if (!PropDrop.On(_v.Unit.Template.Id)) return;
             if (!_measured) Measure();
