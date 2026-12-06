@@ -2293,3 +2293,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention (owner): check a hair shell's PLACEMENT (its lower edge against the hairline, the gap under it) before painting or adding hair; in the roster bare-scalp check look for "hair shell sits high" first.
 - Prevention (more): measure cape-vs-body clearance in the rest pose before blaming the solver; select a cape by its island, not its chain bones; on coarse kit heads decide hair per texel by its 3D point, never per triangle; render hair checks with specular off (a flat dark patch reads as bare skin under the viewer's highlight); when a repaint follows a line, paint the chart padding too; find what the eye sees by sampling every texel of a triangle, not its centre.
 - Evidence: branch aaa/paint-ulfgar-morwenna; docs/sigilbound/art/rollout/model-finish/ulfgar_repaint_before_after.jpg, morwenna_nape_before_after.jpg
+
+## L227 - Moving a hair shell down left the circlet floating where the hair used to be, then sunk in the forehead
+- Status: open
+- Systems: character-td
+- Symptom: hair batch A (Clover, Orla, Hettie, Lyra, Selene, Isla, Liora, Seraphine, Ondessa; the Morwenna method of L164 round 6). The first sheet showed Lyra's, Selene's and Isla's circlets hovering above the lowered hair; moved down with the hair they sank into the forehead (only Lyra's star tips showed); the first per-hero renders also had empty tiles, and Seraphine's halo was picked as her "hair shell".
+- Cause: hairDown moved only the shell and pieces wholly above the scalp top, and a circlet dips below that at the front; the skull bulges forward under the brow, so a band moved 2.5 cm down there lands inside the skin; a floating halo has more triangles high up than the hair; and the sheet framed each hero's whole bounding box, which a staff or spear stretches.
+- Fix: unity/Tools~/models/piece_fix.mjs hairDown rel mode (the frame comes from each kit scalp, so one entry fits every kit head); rings: true also moves a Head piece that goes all the way round the head axis plus the gems inside its box, then pushes each 5-degree sector of it out by its deepest shortfall below the skin (+4 mm, the fringe and back hair ignored); the shell is the biggest high island that also hangs below the scalp top; renders are framed on the Head bone (scratchpad viewsx HEADC). Hettie keeps her cap (shellAboveOffset 0).
+- Prevention: when you move the hair, list everything that sits ON it (circlets, gems, flowers, clips) and move it too; check a band's front close-up at the brow, not just the four views; frame head sheets on the Head bone.
+- Related: L164, L034, L035
+- Evidence: branch aaa/hair-batch-a; docs/sigilbound/art/rollout/model-finish/hair-batch-a/batch_a_1.jpg, batch_a_2.jpg, batch_a_3.jpg
