@@ -135,6 +135,67 @@ static class SpringTests
             check(us < 100, $"spring: 36 joints x 4 capsules cost {us:0.0} us per frame on this machine, best of 3 (budget 100 us)");
         }
 
+        // 6b. world inertia (SpringRig.Inertia, SpringSolver.Carry; docs/sigilbound/art/GEAR_PHYSICS.md 5): the holder's own
+        //     motion (run-in, knockback, turns, hero page spin) reaches the cloth; off at Inertia 0, never on a teleport
+        {
+            SpringSolver Run2(float inertia, Func<int, (SQuat, SVec)?> carry, int frames = 60)
+            {
+                var s = Rig(8, new SpringRig { Stiffness = 2.2f, Drag = 0.55f, JointRadius = 0.025f, MaxAngle = 30f, Inertia = inertia });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.9f, 0) }; var none = new SCapsule[0];
+                for (int f = 0; f < frames; f++) { var c = carry(f); if (c.HasValue) s.Carry(c.Value.Item1, c.Value.Item2); s.Update(1 / 60f, ar, ap, none, 0, false); }
+                return s;
+            }
+            float MeanZ(SpringSolver s) { float z = 0; for (int i = 0; i < s.Joints; i++) z += s.Tail(i).Z; return z / s.Joints; }
+            float Gap(SpringSolver x, SpringSolver y) { float g = 0; for (int i = 0; i < x.Joints; i++) g = Math.Max(g, QDist(x.Local[i], y.Local[i])); return g; }
+            Func<int, (SQuat, SVec)?> run = f => f >= 20 ? (SQuat.Identity, new SVec(0, 0, -2.6f / 60f)) : ((SQuat, SVec)?)null;   // runs forward (+z) at 2.6 m/s
+            var still = Run2(1f, f => null); var off = Run2(0f, run); var on = Run2(0.8f, run);
+            check(Gap(still, off) == 0f, "spring: Inertia 0 ignores the holder's motion (cloth exactly as before world inertia)");
+            check(MeanZ(still) - MeanZ(on) > 0.02f, $"spring: with world inertia a running hero's cloth trails behind ({(MeanZ(still) - MeanZ(on)) * 100:0.0} cm)");
+            var jump = Run2(1f, f => f == 30 ? (SQuat.Identity, new SVec(0, 0, -1.2f)) : ((SQuat, SVec)?)null);
+            float h90 = (float)Math.Sqrt(0.5);
+            var snap = Run2(1f, f => f == 30 ? (new SQuat(0, h90, 0, h90), new SVec(0, 0, 0)) : ((SQuat, SVec)?)null);
+            check(Gap(still, jump) == 0f && Gap(still, snap) == 0f, "spring: a teleport (1.2 m) or a snapped 90-degree turn is not carried (CarryLimit)");
+            var spin = Run2(1f, f => f >= 20 ? (new SQuat(0, (float)Math.Sin(0.05), 0, (float)Math.Cos(0.05)), new SVec(0, 0, 0)) : ((SQuat, SVec)?)null);
+            check(Gap(still, spin) > 1e-4f && Enumerable.Range(0, spin.Joints).All(i => !float.IsNaN(spin.Tail(i).X)), "spring: a hero page spin swings the cloth out (no NaN)");
+            var a2 = Run2(0.8f, run); check(Gap(on, a2) == 0f, "spring: world inertia stays deterministic");
+            check(ChainKinds.Defaults(ChainKind.Cape).Inertia > 0 && ChainKinds.Defaults(ChainKind.Hair).Inertia > 0 && ChainKinds.Defaults(ChainKind.Tail).Inertia > 0,
+                  "spring: capes, hair and tails keep world inertia by default (GEAR_PHYSICS.md 5)");
+        }
+
+        // 6c. lying mode (SpringRig.LieHeight, L227): a part that curls up off the floor keeps the plain ground while the
+        //     chain root is above LieHeight, and the whole chain lies on the floor once the root is below it
+        {
+            SpringSolver Curl(float floorBand, float lie, float rootY)
+            {
+                // one chain of 5 joints from the root: back, down, then curling up (rest directions point up at the end)
+                var ax = new[] { new SVec(0, -0.1f, -0.15f), new SVec(0, -0.15f, -0.1f), new SVec(0, -0.05f, -0.17f), new SVec(0, 0.12f, -0.12f), new SVec(0, 0.17f, 0.03f) };
+                var par = new int[5]; var anc = new int[5]; var lp = new SVec[5]; var lr = new SQuat[5];
+                for (int i = 0; i < 5; i++) { par[i] = i - 1; anc[i] = i == 0 ? 0 : -1; lp[i] = i == 0 ? new SVec(0, 0, 0) : ax[i - 1]; lr[i] = SQuat.Identity; }
+                var s2 = new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 4f, Drag = 0.5f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = floorBand, LieHeight = lie });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, rootY, 0) }; var caps = new[] { ChainKinds.Ground() };
+                for (int f2 = 0; f2 < 120; f2++) s2.Update(1 / 60f, ar, ap, caps, 1, false);
+                return s2;
+            }
+            var plain = Curl(0f, 0f, 0.39f); var stand = Curl(0.05f, 0.1f, 0.39f); var lying = Curl(0.05f, 0.1f, 0.02f);
+            float gap = 0; for (int i = 0; i < plain.Joints; i++) gap = Math.Max(gap, QDist(plain.Local[i], stand.Local[i]));
+            check(gap == 0f, "spring: with LieHeight a standing hero's curled tail meets only the plain ground (same as no floor band)");
+            float top = 0; for (int i = 0; i < lying.Joints; i++) top = Math.Max(top, lying.Tail(i).Y);
+            check(top < 0.12f && plain.Tail(4).Y > 0.2f, $"spring: with LieHeight the whole chain lies on the floor once its root is down (highest tail {top * 100:0.0} cm)");
+        }
+
+        // 6d. lying hold (LieHeight without FloorBand, wings, L229): while the chain root is low the chain eases back to its
+        //     animated rest and holds it exactly (as a rigid part), whatever it was doing; above LieHeight it swings as usual
+        {
+            var rig = new SpringRig { Stiffness = 3f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, LieHeight = 0.5f, Inertia = 0.4f };
+            var s3 = Rig(4, rig); var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var none = new SCapsule[0];
+            for (int f3 = 0; f3 < 40; f3++) { s3.Carry(SQuat.Identity, new SVec(0, 0, -0.05f)); s3.Update(1 / 60f, ar, ap, none, 0, false); }
+            float swung = 0; for (int i = 0; i < s3.Joints; i++) swung = Math.Max(swung, QDist(s3.Local[i], SQuat.Identity));
+            ap[0] = new SVec(0, 0.2f, 0);
+            for (int f3 = 0; f3 < 60; f3++) s3.Update(1 / 60f, ar, ap, none, 0, false);   // a lying hero does not travel
+            float held = 0; for (int i = 0; i < s3.Joints; i++) held = Math.Max(held, QDist(s3.Local[i], SQuat.Identity));
+            check(swung > 1e-4f && held < 1e-6f, $"spring: LieHeight without a floor band holds the animated rest while the hero lies (swing standing {swung:E1}, lying {held:E1})");
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {
