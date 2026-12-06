@@ -91,6 +91,12 @@ synthesized from scratch by `sfx_ult.py` (numpy and scipy noise, sines, saws and
 no samples, no third-party material; they belong to the project. Measurements of every shipped file:
 `unity/Tools~/audio/sfx-loudness.csv` (checked by `Tests~/SfxLoudnessTests.cs`).
 
+## Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`)
+
+`sfx_reveal_common`, `sfx_reveal_rare`, `sfx_reveal_epic`, `sfx_reveal_legendary` and `sfx_reveal_mythical` are
+synthesized from scratch in numpy/scipy (sines, saws, filtered noise, a generated stereo reverb). No samples or
+third-party material: project work.
+
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
 Every shipped sound falls under a row (the rules are in `public/game/models/CREDITS.md`, "Coverage"): Files are paths
@@ -132,5 +138,6 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_confirm*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_reward*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_summon_*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_reveal_*.ogg` | Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_ult_*.ogg` | Combat and effects pass (2026-12-04, `unity/Tools~/audio/sfx_fix.py`, `sfx_ult.py`) | Sigilbound (project music and sound) |

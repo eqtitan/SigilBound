@@ -18,17 +18,17 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 L168 L189 |
 | campaign | stages, waves, eases | L006 L090 |
 | economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs; built: Core/Retention.cs, Core/CalendarRenown.cs, Core/LoginGuard.cs) | L115 L147 L170 L171 L173 L176 L189 L190 L222 |
-| audio | Client/Sound.cs, Resources/Audio, the make_*.py sound scripts, loudness (standard: docs/sigilbound/standards/AUDIO_STANDARD.md) | L055 L164 L226 L227 L228 L229 L230 L231 L119 L232 L233 L234 |
+| audio | Client/Sound.cs, Resources/Audio, the make_*.py sound scripts, loudness (standard: docs/sigilbound/standards/AUDIO_STANDARD.md) | L055 L164 L226 L227 L228 L229 L230 L231 L119 L232 L233 L234 L235 L236 |
 | save | SaveData, SaveCodec, SaveStore, save fixtures (standard: docs/sigilbound/standards/SAVE_STANDARD.md) | L113 L176 |
 | store | Play policy, READINESS.md, listing, privacy (standard: docs/sigilbound/standards/STORE_STANDARD.md) | L031 L165 L057 L205 L206 |
 | ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 |
 | arena | ArenaReactor, effects | L015 L055 L110 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 L205 |
 | licensing | credits, licences | L007 L075 L112 |
-| docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 L165 L173 L202 L205 L179 |
+| docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 L165 L173 L202 L205 L179 L236 |
 | process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 L174 L188 L193 L209 L210 L179 L207 L215 L220 L223 L224 |
 | runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 L150 L158 L159 L163 L176 L192 L231 |
-| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L164 L169 L177 L183 L184 L199 L206 L210 L179 L215 L224 L226 L227 L230 L234 |
+| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L164 L169 L177 L183 L184 L199 L206 L210 L179 L215 L224 L226 L227 L230 L234 L235 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 L182 |
 | telemetry | play telemetry, crash hashes, the play log, feedback reports, consent (design: docs/sigilbound/design/ANALYTICS_AND_PLAYTEST.md; Core/Telemetry.cs, Core/Playtest.cs, Client/TelemetryHooks.cs, Client/Feedback.cs, Client/ConsentScreen.cs, Tests~/TelemetryTests.cs) | L200 L201 |
 | story | lore bible (docs/sigilbound/story/LORE_BIBLE.md), chapter lines, hero names and stories, LoreTests, lore pages (story/lore/), the ranked fix list (story/FIX_LIST.md) | L202 L203 L204 L225 |
@@ -253,6 +253,8 @@ graph LR
   L119 --> L232[L232 pots and pans: layers summing past full scale]
   L232 --> L233[L233 mono measures 3 LU quiet]
   L232 --> L234[L234 levels drift after limiter and encode]
+  L171 --> L235[L235 sub-bass spent the loudness row: quieter on a phone]
+  L170 --> L236[L236 a standard cited by two PRs never existed]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]
