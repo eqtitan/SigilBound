@@ -113,6 +113,7 @@ namespace Sigilbound.Client
             root.rotation = Quaternion.Euler(0, yaw, 0);
             var view = root.gameObject.AddComponent<CharacterView>();
             view.Unit = unit; view.Gear = gear;
+            PropDropLayer.Attach(view);   // long props laid down when the hero goes down (PropDrop: Lune)
             view.Model = Pivot("Model", root, Vector3.zero);
             view.Model.localScale = Vector3.one * scale;
 

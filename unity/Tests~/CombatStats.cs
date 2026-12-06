@@ -206,13 +206,16 @@ static class CombatProbes
     }
 
     // Average Titan damage over many seeds and teams (Battle.ForTitan, all five Titan elements).
+    // The Titan's element comes from the weekday (GameData.TitanElement(g.Now())), so each fight pins its clock and the
+    // fights cycle through the five elements: without that the probe changed with the day it ran (L038, L192).
+    static void PinTitanDay(Game g, int k) { var day = new DateTime(2026, 11, 29, 12, 0, 0).AddDays(k % 5); g.Now = () => day; }
     public static void TitanDamage()
     {
         var rng = new Random(11); long total = 0; int n = 0;
         foreach (var lv in new[] { 20, 40, 60 })
             for (int k = 0; k < 120; k++)
             {
-                var g = new Game(seed: 5000 + k + lv * 1000);
+                var g = new Game(seed: 5000 + k + lv * 1000); PinTitanDay(g, k);
                 var pick = Heroes.OrderBy(_ => rng.Next()).Take(4).ToList();
                 g.S.team = pick.Select(t => { var h = g.AddHero(t.Id); h.stars = Math.Min(MaxStars, Math.Max(h.stars, lv / 10)); h.level = Math.Min(MaxLevelFor(h.stars), lv); return h.uid; }).ToList();
                 GivePuzzle(g);
@@ -224,7 +227,7 @@ static class CombatProbes
         var dm = new List<long>();
         for (int k = 0; k < 150; k++)
         {
-            var g = new Game(seed: 90000 + k);
+            var g = new Game(seed: 90000 + k); PinTitanDay(g, k);
             var pick = Heroes.OrderBy(_ => rng.Next()).Take(4).ToList();
             g.S.team = pick.Select(t =>
             {

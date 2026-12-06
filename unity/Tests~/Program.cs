@@ -15,6 +15,7 @@ static class Program
         // `dotnet run --project Tests~ -- idles`: each hero's in-game idle clip (review renders pose with it).
         if (args.Length > 0 && args[0] == "credits") { CreditsTests.Run(Check); BattleBranchTests.Run(Check); ClipCoverageTests.Run(Check); SaveFixtureTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "actionsets") { ActionSetTests.Run(Check, true); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "propdrop") { PropDropTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "idles")
         {
             foreach (var hd in Heroes) Console.WriteLine($"{hd.Id} {Sigilbound.Core.AnimStyle.Hd(hd.Id).Idle}");
@@ -51,6 +52,10 @@ static class Program
         if (args.Length > 0 && args[0] == "orchard") { CombatProbes.Orchard(args.Length > 1 ? int.Parse(args[1]) : 60); return 0; }
         if (args.Length > 0 && args[0] == "roles") { CombatProbes.Roles(args.Length > 1 ? int.Parse(args[1]) : 1500); return 0; }
         if (args.Length > 0 && args[0] == "titandmg") { CombatProbes.TitanDamage(); return 0; }
+        // `-- simgate HEAD_DIR [BASE_DIR] [--summary FILE]`: the CI sims job's bands over saved campaign/roles/titandmg output (SimGate.cs).
+        // `-- citests`: only the workflow and sim gate checks (CiWorkflowTests, SimGateTests).
+        if (args.Length > 0 && args[0] == "citests") { CiWorkflowTests.Run(Check); SimGateTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 1 && args[0] == "simgate") { var rest = args.Skip(1).ToList(); int si = rest.IndexOf("--summary"); string sum = null; if (si >= 0) { sum = rest[si + 1]; rest.RemoveRange(si, 2); } return SimGate.Run(rest[0], rest.Count > 1 ? rest[1] : null, sum); }
         if (args.Length > 0 && args[0] == "speed") { SpeedProbe.Run(args.Length > 1 ? int.Parse(args[1]) : 3000); return 0; }
         // `dotnet run --project Tests~ -- stageenemies > fixtures/stage-enemies.json`: the golden enemy ids of every
         // campaign stage (MechanicsTests checks the game against it). Regenerate only for a deliberate pool change.
@@ -106,6 +111,8 @@ static class Program
         if (args.Length > 0 && args[0] == "sky") { SkyTests.Probe(args.Length > 1 && args[1] == "csv"); return 0; }
         // `-- scenetests`: only the scene generator checks (Core/SceneGen.cs).
         if (args.Length > 0 && args[0] == "battleline") { BattleLineTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        // The retention layer and the save checks it touches, quick (PLAN step 156): dotnet run -c Release -- retention
+        if (args.Length > 0 && args[0] == "retention") { RetentionTests.Run(Check); SaveFixtureTests.Run(Check); SaveSafetyTests.Run(Check); PolishTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "scenetests") { SceneGenTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // `dotnet run --project Tests~ -- balance id...`: just the roster balance sims (docs/sigilbound/newheroes.py tunes with it).
         if (args.Length > 0 && args[0] == "balance")
@@ -206,6 +213,7 @@ static class Program
         StoreBuildTests.Run(Check);
         FrameRateTests.Run(Check);
         QuitRuleTests.Run(Check);
+        RetentionTests.Run(Check);
         UxTests.Run(Check);
         UxRulesTests.Run(Check);
         LayoutStandardTests.Run(Check);
@@ -224,8 +232,10 @@ static class Program
         ResultsTimersTests.Run(Check);
         StallWatchTests.Run(Check);
         CiWorkflowTests.Run(Check);
+        SimGateTests.Run(Check);
         FakeNullTests.Run(Check);
         ActionSetTests.Run(Check);
+        PropDropTests.Run(Check);
 
         // Win-rate sweep like the web sim's fixed-team check (geared team at stage level).
         Console.WriteLine("\nStage win rates (fixed teams at stage level, 30 runs):");

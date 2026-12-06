@@ -31,6 +31,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SBBOUNDS titan-<shot> in ShotsMode (intro + 6 shots; BAD past head 0.4-1.3 / 0.8 sideways, top 2.3 or wide 2.6: the baked clips stay under 1.85 wide, the bind pose is 2.65) and unity-smoke-check.sh fails on a BAD line or a missing Titan check; TitanMechanicsTests asserts the RigExtras skip and the guard. The skeleton-library rebuild (L022) removes the patch layer.
 - Related: L002, L004, L016, L022
 - Evidence: docs/sigilbound/qa/inhouse-2026-11-28-4a2723d.md; run 46114432755 (#203) sigilbound-unity-smoke 78-titan-intro..84-titan-6; build 207 (8610b2b) tours at 1280x720, 2400x1080, 1080x2400, 1024x768 show a coherent Titan in every shot (docs/sigilbound/qa/evidence/8610b2b/titan-now-2400-1024.jpg) - likely fixed by the L002 clip-clearing; keep open until confirmed on a phone and the Titan is in the SBBOUNDS guard
+
 ## L004 - Offline previews are not the game
 - Status: solved
 - Systems: ci, qa, hero-models, scenes
@@ -57,7 +58,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: after adding seven heroes, Act II mid-team wins fell (12-6 70% -> 3%).
 - Cause: Game.StageWaves drew Act II enemies from the whole hero list.
 - Fix: frozen GameData.Act2EnemyIds; golden fixture unity/Tests~/fixtures/stage-enemies.json.
-- Prevention: test that adding a hero changes no stage; re-run `-- campaign 60` after any roster/pool/speed change.
+- Prevention: test that adding a hero changes no stage; re-run `-- campaign 60` after any roster/pool/speed change (since L192 the CI `sims` job runs campaign 200 on such changes).
 - Related: L020
 - Evidence: commit fe80ca1
 
@@ -198,7 +199,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: stage 13-6 swung (strong 88% -> 60%) after an unrelated pool change.
 - Cause: stage eases are tuned against a specific enemy pool and roster.
 - Fix: StageEase[77] 0.88 (commit in fix/gameplay-ui-gaps).
-- Prevention: run `-- campaign 60` and `-- roles` after any roster, pool, speed or curve change.
+- Prevention: run `-- campaign 60` and `-- roles` after any roster, pool, speed or curve change (automated: CI job `sims`, L192).
 - Related: L006
 - Evidence: campaign_before.txt / campaign_after.txt
 
@@ -372,7 +373,6 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a new tour step starts from a known screen (end any battle, close modals); judge the real frames, not just the log lines (L004, L016).
 - Related: L004, L016, L025
 - Evidence: run 208 smoke artifact (pilot-*.jpg), ShotsMode.PilotTour
-
 
 ## L038 - A golden battle number depended on the day of the week
 - Status: solved
@@ -783,6 +783,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R01; frames 1167-1172 and 1205-1208 of run 46481287559
 - Update (step 131, claude/beautiful-thompson-pzmc41): Aveline remodelled from a new concept (L098, L099); offline sweep of all 13 clips from front, back and both battle sides with the >3x edge-stretch share per frame (scratchpad tools, same RigExtras rule as glb_io): back to the shipped model's level (Idle 0.08%, Jog 0.37%, Death01 0.44%). Still open until the lead's editor check and a real CI build show her whole.
 - Update (step 136, claude/tear-detector-584d5a): the triangle-stretch metric is in the smoke tour (SBTEAR, Core/Rig/TearCheck.cs) with loose/still/float/holes/sunk beside it, judged per hero against tear_baseline.txt (L122). Aveline's re-rig (cbc8c5d3) and her older model (a37bf4f3) are over her remodel's line on stretch, float and holes; the remodel is the accepted line.
+
 ## L078 - A backdated What's New entry from a long-lived branch is never shown
 - Status: solved
 - Systems: docs, tests
@@ -1831,6 +1832,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: read the fist and forearm in i3d_xsec before writing hand rules; ask the solids sweep (solid_check.mjs) to close clefts before rigging; look at every attack from behind before review.
 - Related: L179, L180
 - Evidence: aaa/remodel-r1b 2026-12-05, two independent reviews (FAIL, then FAIL on the wrist only)
+
 ## L182 - A Blender round trip of the shared clip file moved Ult_Whirlwind's contact by 2 frames
 - Status: solved
 - Systems: animation, tooling, tests
@@ -1861,7 +1863,6 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L008, L004
 - Evidence: scratchpad rev2/*/ review sheets; Fable review batch B (6 PASS, 9 FAIL) and the re-review after the fixes
 
-
 ## L185 - The move gate checked each hero's own clips on every other body
 - Status: solved
 - Systems: animation, ci, tests
@@ -1891,3 +1892,164 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before placing fist parts, measure the arm mesh centre against the hand bone at the wrist (bpy, vertices in a 3 cm x band) and set --rise to the gap; check every hand with a camera aimed at the hand bone (scratch pose_view TARGET=hand_l,...) in rest, idle and the strike, from front and back. A fist TRELLIS of a small object in a big frame came back as a flat relief: crop the cut-out tight and square first.
 - Related: L181, L179, L176
 - Evidence: aaa/kettle-portrait (this commit); scratch kbrim/hc3_all.png
+
+## L188 - Sound was never measured: the first loudness pass found clipping files, hammers quieter than daggers and Titan music 10 LU under battles
+- Status: open
+- Systems: audio, tooling
+- Symptom: the audio standard (2026-12-02) asked for a baseline loudness audit with ffmpeg ebur128; ffmpeg and Python are not installed on the studio laptop, and no earlier session had measured the shipped sounds, only listened to some.
+- Cause: the sounds were designed and loudness-matched one script at a time (make_real.py, make_lairs.py, make_music*.py, make_sfx.py), each against its own reference, with no shared per-bus target or measurement. SoundTests checks that names and files exist, not how loud they are.
+- Fix: docs/sigilbound/standards/audits/loudness.py measures BS.1770-4 integrated loudness, loudest 400 ms and 4x true peak inside Blender's own Python (audaspace decodes Ogg, numpy does the K-weighting via FFT); checked on a 997 Hz full-scale sine (-2.9 vs -3.0 LUFS). The 207 shipped files: 63 above -1 dBTP (29 above 0, sfx_lair_thunder +4.2), heavy hits average 5.5 LU under dagger hits, Titan music heard 10 LU under battle music (AUDIO_AUDIT.md). Re-balancing is a follow-up.
+- Prevention: AUDIO_STANDARD section 2 sets per-bus targets; measure every new or edited sound with loudness.py (or ffmpeg ebur128 where installed) and compare per family, not only per file; proposed Tests~ check over a committed measurement CSV. When a CLI tool is missing, look for a library already installed (Blender bundles audaspace and numpy) before installing anything.
+- Related: L007, L055
+- Evidence: docs/sigilbound/standards/audits/AUDIO_AUDIT.md, audio-loudness-2026-12-01.csv, loudness.py
+
+## L189 - A readiness review dated to one build kept describing merged work as "on a branch"
+- Status: open
+- Systems: store, docs
+- Symptom: the store audit (2026-12-02) found READINESS.md items 8 and 11 still describing approximate location as branch feat/real-sun, while Client/SkySun.cs and Editor/AndroidLocationPermission.cs are on main; the header still says "reviewed against build 188".
+- Cause: READINESS.md was written as a one-time review and patched item by item; merges update code and PRIVACY.md but nothing ties the checklist to the build it will ship with.
+- Fix: STORE_STANDARD section 4 makes a stale "reviewed against build N" a blocker and requires re-running every item against the release candidate; the audit lists the items to update.
+- Prevention: re-date READINESS.md per release candidate; a PR that merges a store-relevant branch (permissions, data, listing claims) updates the READINESS item in the same PR.
+- Related: L010, L031
+- Evidence: docs/sigilbound/standards/audits/STORE_AUDIT.md; docs/sigilbound/store/READINESS.md items 8, 11
+
+## L190 - Human base-body weights do not suit a hard-surface image-to-3D hero; centre the joints first
+- Status: open
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: two independent Corran fixes (PR #32 on main: re-rig from the generated pose; closed PR #18: a hand and staff patch) both still showed loose boards, slivers and torn cloth, and the owner called both "horrible" (2026-12-01). Moving to the studio route (weights copied from the CC0 UBC base body fitted to the hero), the Benedict pilot (2026-12-02) stretched his rock golem about twice as much as his shipped rig (share of triangles > 2x their bind edge, 12 clips); sharpening the weights or keeping his own except where wrong was worse.
+- Cause: a TRELLIS mesh is one shell with body, garments, hands and props fused; the skeleton was never the problem (every hero shares the UBC 65-joint skeleton and clips). Smooth human weights bend each rock block across a joint, where his shipped rig moved whole blocks with one bone. His real fault was the skeleton's placement: the spine 13-19 cm in front of his trunk's centre (on its front surface), the head joint 7.6 cm off his head block, so every bend pivoted about his skin. Also: i3d_unpose.py cannot rebuild a hero whose weights were patched after rigging (Corran).
+- Fix: none shipped. Measured on the pilot branch: joints moved to the centre of loop cross-sections (i3d_refit FITS.benedict, keepWeights, restLike pelvis) plus piece_fix drops (leg pole, a chip 28 cm off the body): stretched triangles down 30-55% in most clips. The owner paused the base-body plan to rethink (PLAN step 157).
+- Prevention: before re-rigging or re-weighting an image-to-3D hero, check the joints against loop cross-sections (rig_audit only checks the mid-line in x; depth was 13-19 cm off here) and compare against the shipped rig with a stretch metric over every clip before calling a new method better; do not apply human base-body weights to hard-surface heroes (golems, plate armour).
+- Related: L065, L071, L072, L008, L039
+- Evidence: branch pilot/benedict-base-body (blenderforge/base_body_weights.py, i3d_refit FITS.benedict, piece_fix benedict); closed PR #18; PR #32; real build 46532156283; matched sheets sent to the owner 2026-12-01 and 2026-12-02
+
+## L191 - A slab-centre depth check reads capes, shells and backpacks as joints off the body
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: sorting the 40 image-to-3D heroes (2026-12-04), joint depth measured as the midpoint of the vertices around each spine joint put Wenna's spine 45 cm off and Wystan's, Barley's and Holt's 25-35 cm off; their side sheets showed joints inside the body.
+- Cause: the slab around a spine joint includes everything at that height: a turtle shell, a fur cape or a backpack stretches the slab backwards, so its centre moves behind the body. The midpoint measures the outfit, not the trunk.
+- Fix: measure the gap from the joint to the FRONT surface of the slab (97th percentile of depth within 3 cm in height and 6 cm sideways); under 4 cm the joint is on the chest, negative means in front of the body. `blenderforge/i3d_group_audit.py` (gap column). It found Aurex (-30 cm), Brega (-14), Neve (-9) and Wystan (-2), all confirmed on side sheets with joints drawn.
+- Prevention: check any automatic body measure against a side sheet with the joints drawn before ranking heroes by it. Joint-to-nearest-vertex distance is also misleading (a thigh inside a thick skirt is far from every surface without floating); use it only where a sheet confirms.
+- Related: L190, L065, L008
+- Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 9; blenderforge/i3d_group_audit.py
+
+## L192 - The balance-sim rule lived only in CLAUDE.md: nothing ran it, campaign 200 takes 17 seconds, and titandmg changed with the weekday
+- Status: solved
+- Systems: balance, ci, tests
+- Symptom: the principal review of 2026-12-02 found that the "run campaign and roles after roster, pool, speed or curve changes" rule (L006, L020) was run by no CI job and no gate script; whether a balance change was probed depended on the agent remembering, and PRs quoted 60-run numbers L090 had shown to be noise.
+- Cause: the rule was written as a manual step when the probes were thought slow. Measured on the laptop: `-- campaign 200` (90 stages x 2 lineups x 200 fights) takes about 17 s, `-- roles` 10 s, `-- titandmg` 2 s, so "run only the stages a change touches" saves nothing and would miss ripples like L020's. The first CI run then gave different Titan numbers from the laptop for the same code (180k reach 22% on the runner, 13% locally; campaign and roles identical): `CombatProbes.TitanDamage` built its fights with the wall clock, and the Titan's element is the weekday's (L038 again; the laptop ran on 1 Dec, the runner on 2 Dec UTC). The owner's 2026-12-01 tier numbers (43% / 13%) were one element's.
+- Fix: CI jobs `sims-scope` and `sims` in sigilbound-unity.yml. sims-scope diffs the change against its base and matches `unity/Tests~/fixtures/balance-paths.txt` (+ paths run the sims); sims builds Tests~ for the change and its base (sparse checkout, 6 MB), runs the three probes on both in parallel and `-- simgate` (Tests~/SimGate.cs) fails outside the bands: strong lineup 50%+ every stage, mid 25%+ every stage but the finale, every role 44-56%, Titan 125k / 180k reach 30-60% / 5-25%. Stages that moved 15+ points are warnings with a before/after table in the job summary. The titandmg probe pins each fight's clock and cycles the five Titan elements (PinTitanDay), so its numbers no longer depend on the day: maxed team 125k 47%, 180k 18%.
+- Prevention: CiWorkflowTests fails when a Core file or folder is not classified in balance-paths.txt, when a listed path is gone, or when the job stops running the probes, SimGate or the 30-minute limit; SimGateTests proves each band fails on a bad number and ties the Titan bands to GameData.TitanTiers; CiWorkflowTests also checks the titandmg clock pin. A probe that feeds a gate must not read the wall clock (L038). A deliberate retune that leaves a band changes the band in SimGate.cs in the same PR, with the owner's decision quoted.
+- Related: L006, L020, L038, L090, L115
+- Evidence: unity/Tests~/SimGate.cs, unity/Tests~/fixtures/balance-paths.txt, .github/workflows/sigilbound-unity.yml (sims-scope, sims); branch claude/sims-ci-9c9fa6 PR description (pass and deliberate-fail runs)
+
+## L193 - PowerShell's [IO.File] calls ignore Set-Location: an edit script wrote an empty file at the repo root
+- Status: solved
+- Systems: tooling
+- Symptom: an edit script did Set-Location into Client/ and then [IO.File]::ReadAllText("ExtrasScreens.cs"); the read failed, every replace failed, and WriteAllText created an empty ExtrasScreens.cs in the worktree root (the real file was untouched). Same session: local `dotnet` died silently (exit 127 in Bash, -1 in PowerShell, no event log entry) for about an hour, then worked again with no change.
+- Cause: .NET's current directory is the process start folder, not PowerShell's location; relative paths in [IO.File] resolve there. The dotnet failure had no cause found (not disk, memory, build servers or a crash).
+- Fix: use absolute paths (or the Edit tool) for file edits; deleted the stray file after checking it was empty and untracked. For dotnet: `dotnet build-server shutdown`, then retry later; never disable the sandbox to get round it.
+- Prevention: never pass relative paths to [IO.File] in PowerShell; after any scripted edit run `git status` and expect only the files you meant; if dotnet dies silently, re-run prepare-models and the gates before pushing (L001).
+- Related: L001, L054
+- Evidence: PR #75 (retention R1) session, 2026-12-01
+
+## L194 - A value rebuilt from save fields is counted twice if the first action moves those fields before the rebuild
+- Status: solved
+- Systems: economy, tests
+- Symptom: building stage R2 (Renown), the migration seeds Renown from what an old save proves (cleared stages, Hard stages, claimed achievements, login days); a lazy migration triggered by the first Renown gain would have run after CompleteStage / ClaimAch / ClaimCalendar had already moved S.cleared, S.ach or S.loginDay, so that first stage, achievement or login was paid twice (once by the rebuild, once by the hook), and a day-60 login could grant Seraphine from both the migration and the claim.
+- Cause: the migration reads the same fields the hooks change, and "migrate on first use" runs at an unplanned point inside the hook.
+- Fix: Game.MigrateRetention runs at app load (App.Start, save import) and is also called first thing in every hook that moves a field it reads (CompleteStage, CompleteHard, ClaimAch, ClaimCalendar); milestone heroes are recorded in retention.calendar.milestones so no path grants one twice.
+- Prevention: RetentionCalendarTests claims an achievement and today's login on an unmigrated save and expects the proven Renown plus exactly one gain; any migration that derives a value from save fields gets the same "first action before migration" test.
+- Related: L113, L115
+- Evidence: unity/Assets/Sigilbound/Core/CalendarRenown.cs MigrateRetention; unity/Tests~/RetentionCalendarTests.cs (migration checks)
+
+## L195 - "Claimed today" checked with != let a clock toggled between two dates claim every time
+- Status: solved
+- Systems: economy
+- Symptom: LoginAvailable was `S.loginLast != Today`; setting the device clock to tomorrow, claiming, then back to today made today claimable again, so two dates could be alternated for unlimited claims. Harmless for 2,000 gold; not for a calendar that pays milestone Legendaries.
+- Cause: the daily check compared for inequality, not order; an offline game trusts the device clock (RETENTION.md section 3), so the save is the only memory of time.
+- Fix: stage R2: a claim needs a later UTC date than the last claim (ordinal compare of yyyy-MM-dd; a malformed date reads as never claimed). Moving the clock forward still works, as for every offline daily.
+- Prevention: RetentionCalendarTests moves the clock back after a claim and expects no claim; any new once-a-day or once-a-period reward compares dates by order and keeps the last date seen.
+- Related: L038
+- Evidence: unity/Assets/Sigilbound/Core/Game.cs LoginAvailable; unity/Tests~/RetentionCalendarTests.cs
+- Update (stage 13, owner 2026-12-04): the calendar pop-up's "opened by itself today" day lived only in memory, so every relaunch on an unclaimed day opened it again. PopupQueue.CalendarDue(loginAvailable, lastAutoDay, today) now decides, and the day is kept on the device (PlayerPrefs); a once-a-day nag needs its day stored, not a field.
+
+## L196 - Painted frames reach past their boxes: the box test passed while frames covered text and cells
+- Status: solved
+- Systems: ui, qa
+- Symptom: stage R2's calendar and Renown screens passed the layout test at all 13 shapes (no box overlaps, text fits), yet the real-build shots (run 46810313185) showed the hero panel's frame over the last row of cells in portrait, the small-card corner art over the day numbers and "Claimed", and the Renown strip cutting its first and last cards.
+- Cause: Ui.Card / Ui.SmallCard paint a 9-slice frame whose ornaments sit inside the box's corners and partly outside its edges; the test measured only the boxes. The strip also scrolled to centre a card, so cards at both ends were half shown.
+- Fix: small calendar cells use a plain rounded panel (Ui.Round) with the thick "today" frame drawn on top; a 16-unit PanelGap between the grid and the framed hero panel; the Renown strip shows exactly three whole cards, pages by three and clips with room for the frames; the Claim button is pinned when a screen is too short (4:3 tablet portrait).
+- Prevention: small cells (under about 80 units) never use the painted card frames; framed panels keep PanelGap from neighbours; a strip shows whole cards only (RetentionCalendarTests checks the three-card fit and the page starts). Look at the real-build shots of every new screen at the matrix before calling it done (L004, L109).
+- Related: L028, L108, L109, L004
+- Evidence: run 46810313185 matrix shots (07-matrix-calendar, 08-matrix-renown); unity/Assets/Sigilbound/Core/CalendarLayout.cs; unity/Assets/Sigilbound/Client/CalendarScreens.cs
+
+## L197 - Two branches redefined the daily login: the merged Home countdown still read the old 7-day table
+- Status: solved
+- Systems: economy, ui, docs
+- Symptom: merging retention R2 (#79, the login becomes a 30-day calendar with milestone heroes) onto stage 12's Home (#88, a claimed login card counts down to "tomorrow's reward") conflicted only on the card's lines. Taking either side's card left HomeNext.TomorrowReward reading GameData.LoginRewards[day % 7], so the countdown would have promised the web game's 7-day reward instead of tomorrow's calendar cell (or Selene on day 7). Every test passed both ways.
+- Cause: #88 wrote a helper against the login rules of its day; R2 changed what a login pays without knowing the helper existed (the branches were opened two days apart). Git conflicts only where both edit the same lines; a helper that reads the old data merges silently.
+- Fix: stage 13 step 5: HomeNext.TomorrowDay/TomorrowReward/TomorrowText read Calendar (a milestone day names its hero); the card keeps R2's calendar title and line, #88's countdown when claimed and the grey Claimed plate; StageATextTests checks the calendar reward and the milestone name.
+- Prevention: when a merge brings in a branch that changes a rule (what a login, quest or stage pays), grep main for every reader of the old data (here LoginRewards) and re-check each against the new rule; add the new rule to the reader's test.
+- Related: L013, L078, L195
+- Evidence: unity/Assets/Sigilbound/Core/HomeNext.cs; unity/Tests~/StageATextTests.cs; stage/13 step 5 (PR #79)
+
+## L198 - An old branch's "classify every file" list failed on files main added after it, and the stage worktree had to move
+- Status: solved
+- Systems: ci, tests, process
+- Symptom: merging #77 (balance sims in CI, opened 2026-12-02) into stage 13 failed CiWorkflowTests: balance-paths.txt did not list BattleLine.cs, BestTimes.cs, HomeNext.cs and Orchard.cs, which stages 11 and 12 had added to Core since; R1 and R2 then added Retention.cs, CalendarRenown.cs and CalendarLayout.cs. Separately, the release train's worktree under .claude/worktrees was refused by the session guard ("belongs to a different worktree") at the first Edit, after several shell edits had already gone through.
+- Cause: a completeness list is right only for the tree it was written on; every later step of a stage adds files the list's branch never saw. The guard checks the Edit and Write tools only, so shell edits slipped past a rule meant for every write.
+- Fix: balance-paths.txt classifies the seven files (+ Orchard, Retention, CalendarRenown: partial class Game; - BattleLine, BestTimes, HomeNext, CalendarLayout). The stage worktree moved to the session scratchpad (as stages 11 and 12 did) and the merge in progress was redone there.
+- Prevention: on a release train run the full Tests~ suite after every step, not only on the tip: a step that adds a Core file must classify it in balance-paths.txt. Make stage worktrees in the session scratchpad, never beside the session's own worktree, and do not use shell writes to get round a guard.
+- Related: L192, L029, L001
+- Evidence: stage/13 steps 3-5; unity/Tests~/fixtures/balance-paths.txt; .claude/skills/release-train/SKILL.md log 2026-12-04
+
+## L199 - Tours shot only each screen's default tab and state, so Weekly, Monthly, claimed and pop-up states shipped unseen
+- Status: solved
+- Systems: qa, ci, ui
+- Symptom: the stage 13 gate (build 858) found no shot of the Quests Weekly or Monthly tab, the calendar after a claim, or the "Selene joins you" milestone pop-up. Tests covered their logic, but no one had looked at them in a real build; the art gate could only judge the Daily tab and the unclaimed calendar.
+- Cause: the tours loop over ScreenId values with Go(screen) and shoot what opens first. A screen's other tabs, its state after the main action and the pop-ups that action raises are never reached by that loop.
+- Fix: ShotsMode.RetentionStates shoots quests-weekly, quests-monthly (with rewards ready), calendar-milestone (claiming day 7 raises the pop-up) and calendar-claimed in the main and phone tours; the matrix tour snaps the two tabs and the claimed calendar at every shape. StageGateUiTests checks the tour names stay.
+- Prevention: a screen with tabs, a claimed or empty state, or a pop-up gets one tour shot per tab and per state in the same PR as the feature (with L139: also in the phone and matrix tours). A gate report lists the states it could not see; each one becomes a shot.
+- Related: L139, L141, L149, L004
+- Evidence: scratchpad gates/stage13-qa.md (2b, 6), stage13-art.md; unity/Assets/Sigilbound/Client/ShotsMode.cs RetentionStates; unity/Tests~/StageGateUiTests.cs
+
+## L200 - A date-order guard had no way out for a clock set into the future; the fix also had to limit the date-forward cheat
+- Status: solved
+- Systems: economy, save, tests, runtime
+- Symptom: QA S3-1 on build 858: after one claim with the phone date a year ahead, setting the date back made every real day say "Claimed · come back tomorrow" until that future date (Game.LoginAvailable was Today > loginLast). The owner then asked that moving the date forward can't claim more days than real time allows.
+- Cause: L195 fixed a two-date toggle by requiring a later date than the last claim, which turned one wrong clock into a lockout as long as the clock was wrong. Dates alone can't tell "clock fixed" from "clock moved to cheat"; only a clock the player can't set (uptime since boot) can.
+- Fix: Core/LoginGuard.cs. Dates: a claim needs a day that is neither the last claim nor one of the 14 before it (save "login.recent"); a last claim dated after today is a clock change, so today claims once and becomes the last claim. Elapsed time: the client gives Game.Uptime (Android elapsedRealtime, which counts deep sleep, with Settings.Global boot_count as the boot id; elsewhere per process). Within one boot the login date can't run ahead of the first reading plus uptime (10 minutes of slack), and after a claim the next waits until that claim's midnight has passed in uptime ("login.guard"). A fixed 20-hour gap was rejected: it would block an honest 23:55 then 00:05 player. A reboot starts a new anchor, which costs a cheater a reboot per extra day. Saves without the new keys read as "no guard yet". QA round 2 found the same trap one level down: a clock BEHIND at the boot's first reading, then corrected, refused real days until a reboot. The anchor may now move forward up to the day after the furthest day ever claimed (one new day at most, still held by the midnight wait in the boot of the last claim), and a damaged anchor or wait in the save (out-of-range times threw every frame) is treated as missing.
+- Prevention: any once-a-day or once-a-period rule has tests for honest play at both sides of midnight, a reboot, a clock moved forward many times in one session, a clock set back, a save whose last date is in the future, a clock behind at the first open after a reboot and then corrected, and out-of-range guard values (LoginGuardTests). Compare dates with a way out: a guard that refuses "until date X" must say what happens when X is wrong.
+- Related: L195, L194, L113
+- Evidence: scratchpad gates/stage13-qa.md S3-1 and Qa.cs check 3; unity/Assets/Sigilbound/Core/LoginGuard.cs; unity/Assets/Sigilbound/Client/DeviceUptime.cs; unity/Tests~/LoginGuardTests.cs
+
+## L201 - Diffing two tours by file name paired the wrong screens once a stage added shots
+- Status: solved
+- Systems: qa, ci, tooling
+- Symptom: comparing stage 13's smoke shots with build 848's by file name compared different screens from shot 10 on: stage 13 added 10-quests, 11-calendar and 12-renown, so every later number moved by three and the diff looked like a regression everywhere.
+- Cause: tour file names start with a running shot number ("47-gallery-19.png"); the number is a position, not a name, and any added or removed shot shifts it.
+- Fix: the art gate stripped the number prefix ("^[0-9]+-") before pairing the 441 PNGs, then diffed by the rest of the name.
+- Prevention: any tour comparison (gate, diff script, contact sheet) pairs shots by name with the shot-number prefix removed, and reports names only in one run as added or removed rather than as changed. Stage 13's own new shots (L199) shift the numbers again.
+- Related: L128, L160, L199
+- Evidence: scratchpad gates/stage13-art.md (Method); gates/s13/ncand and nmain (renamed copies)
+
+## L202 - Pixel-snapping 9-slices through ScreenToGUIPoint moved every frame inside a group or scroll view off its rect
+- Status: solved
+- Systems: ui, qa, ci, tests
+- Symptom: stage 13 re-candidate d8585a52 (run 47488163576) failed the art gate: frames, cards and button plates drawn inside GUI groups and scroll views landed 10 px (desktop) to 30-60 px (phone portrait) up, and sideways on the 4:3 tablet, while their text and hit areas stayed put. Battle prep, Titan, Heroes, Achievements, Renown, Calendar, Quests and Home at 4:3 landscape broke. SBFIT and SBPLATES stayed green.
+- Cause: the Renown seam fix snapped the nine pieces' edges by GUIToScreenPoint, round, then ScreenToGUIPoint. Under the scaled GUI.matrix the reverse call is not the inverse inside clip groups and scroll views (the UI art director measured clipY x (scale - 1)). Top-level UI was right, so the change looked fine where it was meant to help. No check compared where a frame is painted with its rect.
+- Fix: Core/PixelSnap.cs snaps with the forward transform only (screen = a + b * x from GUIToScreenPoint at 0 and 1): x' = (round(a + b x) - a) / b, which moves an edge by half a pixel at most whatever a is. Skin.Snap measures each frame's drawn bounds against its rect; ShotsMode logs SBFRAME per shot (BROKEN past 1 px) and the matrix step of the smoke gate fails on it.
+- Prevention: StageGateUiTests simulates groups and scroll views at scale 2.25 (also with a mis-scaled offset) and requires under 1 px movement; never round-trip through ScreenToGUIPoint for drawing. A change to a shared painter (Skin, Ui) is reviewed on every screen against the previous candidate, not only on the screen it was made for.
+- Related: L200, L196, L028, L004, L148
+- Evidence: scratchpad gates/stage13-art-r2.md and gates/s13r2/ev; unity/Assets/Sigilbound/Core/PixelSnap.cs; unity/Assets/Sigilbound/Client/Skin.cs; unity/Tests~/StageGateUiTests.cs
+
+## L203 - A held staff is part of the body mesh, so it follows the hand through the floor when the hero falls
+- Status: open
+- Systems: animation, hero-models
+- Symptom: Lune's review (aaa/lune-r1b-fix): in Death01 and Defeat_Slump her staff passed through the ground beside her.
+- Cause: image-to-3D heroes carry their weapon inside the body mesh, skinned to the hand. A clip made for an empty-handed or short-weaponed rig drops the hand to the floor; a long prop pointing down from it goes under the ground. Nothing knew the prop was there.
+- Fix: fix/prop-drop: Core/Kit/PropDrop (an opt-in list of heroes; the prop's axis measured from the skinned mesh at runtime: vertices weighted to the hand or fingers past 22 cm, main axis toward the head, the wider end for a mid-shaft grip) and Client/PropDropLayer: while a death or defeat clip plays the prop hand turns so the prop lies flat in its heading, the head tilted just enough to rest on the floor, eased in over 0.35 s. Worn pieces (Wynn first): a quiver or a perched animal rigid on the spine needs its own bone (acc_*, parented to the spine, head at the attach point); PropDrop.Accessories swings a Swing piece out flat beside the hero in lying clips and keeps a Fly animal upright, lifting it away and shrinking it to nothing when he goes down. No clip animates an acc_ bone, so the layer restores its rest pose every frame before changing it.
+- Prevention: a long held prop is checked in every lying clip (death, defeat, the knee drop); when one cuts the floor, add the hero to PropDrop.Heroes rather than editing the shared clip. Measuring the prop from the mesh at runtime keeps the fix valid after a remodel. A worn piece that can end up under a lying body gets its own acc_ bone at build time; without one nothing can move it short of bending the spine. Tipping the head to the floor only suits a prop held at its end: Maelis's mid-shaft trident (combined build 7086b662) stuck its butt up at 45 degrees out of her lying body, crossed her kneeling body like a spear wound, and lay over her face because its animated heading ran that way; Wynn's bow lay on its edge and its curved limbs sank (sunk 26). PropDrop.Rest now picks the tilt by grip (mid-shaft: nearly level lying, planted upright kneeling), the heading whose prop misses the body capsules, and the roll that lays the prop's width level. Judge a lying prop against the body, not only the floor. A prop laid at its hand's height is only as good as the hand: Wynn's Death01 put his right arm, hand and bow ~1,500 vertices under the floor (offline: tear_check per-bone count), so the bow went down with it; the layer now lifts a hand through the floor to rest on it (HandRest) by turning the upper arm, before laying the prop. And the clip tour framed lying heroes with the standing camera, so the review could not see the staff or bow at all: lying frames are now framed on the bones' extent. Count sunk vertices by bone before guessing which piece sinks. Forearm shields (Brega, Lucan, Aurelia; no shield bone, skinned to the left forearm) stood on edge through the floor in lying clips: PropDrop.Shields measures the shield from the forearm vertices past 12 cm off its axis (the face normal across its two wide axes) and twists the forearm about its own axis until the face is level, before the hand lift. A body check that finds no bone fails silently: the capsules looked up "head", the image-to-3D rigs name it "Head", so Maelis's trident kept lying over her face through the new rule (build 83698c7c); bones are now found in any case, and the shaft is checked from 8 cm past the hand (20 cm let a kneeling trident cross her hip). Even found, the head capsule was a slim guess (12 cm at 10 cm up) and Maelis's armoured, crested head lies on the floor: replaying the rule offline on her posed Death01 (tear_check skinning) showed the trident running under the capsule through the back of her head with 'no overlap'. Capsule radii are now measured from the hero's own mesh (85th percentile of each bone's vertices to its segment; her head 19 cm, torso 21-25 cm) plus 4 cm clearance. Replay a body-avoidance rule on the real pose before building. Proof v5 (f4ab5f18) showed flat is not enough: SBPROP said tilt -1/roll 0 while Lune's staff ran under her head and Wynn's bow through his torso (old slim capsules). Replayed with measured radii, face-down poses leave no clear heading at all (Lune 0/24, Wynn 1/24: the hand lies under or against the body), so the arm now swings out along the floor first (PropDrop.ArmSwings). And Wynn's quiver turned about a pivot already 16 cm under the floor when he lay face up, so it never showed: a worn piece's pivot under the floor is lifted onto it and pushed out beside the body. Zero overlap is not 'clear' to the eye: Maelis v4 (bfc35698) measured inside=0 yet her trident grazed her head and lay across her back, so headings now also pay for running within 25 cm of the body (Soft), preferring the one lying well away. A forearm item that is not a shield (Holt's cauldron on his roll bone) cannot use accessory mode (it resets its bone each frame, undoing the forearm): PropDrop.ForearmItems (must-fix 55cd0d13, chosen over a parallel arm-only swing) swings the arm about the vertical to the most air from head, torso and legs, then stands the item upright by its roll bone only. Two lanes wrote the same rule within an hour: say in the PR which lane owns a rule before writing a second one.
+- Related: L008
+- Evidence: Tests~/PropDropTests.cs; the hero's clip tour Death01 and Defeat_Slump frames

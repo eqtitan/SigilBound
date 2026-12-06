@@ -73,3 +73,7 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
   question; build-NNN tags, unity-previous and the auto-revert added (ROLLBACK.md, L153-L155).
 - 2026-12-01: created. Builds 434, 441, 453 and 459 shipped before stages existed (listed as stage 0). Stage 1 = build
   467 (night lighting), stage 2 = build 473 (Corran, animation gap report), stage 3 planned = PR #52 (S26+ screen fixes).
+- 2026-12-04 (stage 13): make the stage worktree in the session scratchpad; the session guard refuses edits in a second
+  worktree under .claude/worktrees (L198). Run Tests~ after every step: an old PR's completeness list (balance-paths.txt)
+  fails on files main or an earlier step added. When a PR changes a rule (the login became a calendar), grep main for
+  readers of the old data and fix them in the step (L197).
