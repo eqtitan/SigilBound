@@ -14,6 +14,9 @@ namespace Sigilbound.Client
         Sword, Shield, Clock, Crown, Skull, Home, Map, Helm, Portal, Tower, Friends, Trophy, Heart,
         Bolt, Pause, Speed, Auto, Camera, Loop, Filter, Sort, Flame, Gale, Tide, Light, Shadow, Plus, Minus, Info,
         Climb, // Auto Climb: two chevrons going up
+        // The three shard kinds by shape, not only colour (owner's screenshot plan, 2026-12-02): Worn is one chipped crystal,
+        // Mystic two, Radiant three with a sparkle. Pip marks for the painted crystals (Icons.Currency): Diamond and Sparkle.
+        ShardWorn, ShardMystic, ShardRadiant, Diamond, Sparkle,
     }
 
     public static class Icons
@@ -81,8 +84,19 @@ namespace Sigilbound.Client
         {
             // The painted art has a little air around it: drawn a touch larger than the vector glyph.
             var pr = new Rect(r.x - r.width * 0.2f, r.y - r.height * 0.2f, r.width * 1.4f, r.height * 1.4f);
-            if (Painted(pr, _curPainted[(int)c])) return;
-            Draw(r, c == Cur.Gold ? Icon.Coin : c == Cur.Essence ? Icon.Essence : c == Cur.Tome ? Icon.Tome : Icon.Shard, CurColor(c));
+            if (Painted(pr, _curPainted[(int)c])) { ShardPip(r, c); return; }
+            Draw(r, c switch { Cur.Gold => Icon.Coin, Cur.Essence => Icon.Essence, Cur.Tome => Icon.Tome, Cur.WornShard => Icon.ShardWorn, Cur.MysticShard => Icon.ShardMystic, _ => Icon.ShardRadiant }, CurColor(c));
+        }
+        // The painted shard crystals share one shape: a dark-edged mark in the top-right corner tells them apart without colour
+        // (Worn none, Mystic a diamond, Radiant a sparkle), at every size the chips and reward rows draw them.
+        static void ShardPip(Rect r, Cur c)
+        {
+            if (c != Cur.MysticShard && c != Cur.RadiantShard) return;
+            var icon = c == Cur.MysticShard ? Icon.Diamond : Icon.Sparkle;
+            float s = Mathf.Max(7f, r.width * 0.55f);
+            var p = new Rect(r.xMax - s * 0.55f, r.y - s * 0.4f, s, s);
+            Draw(new Rect(p.x - 1.5f, p.y - 1.5f, p.width + 3f, p.height + 3f), icon, new Color(0.06f, 0.04f, 0.08f, 0.95f));
+            Draw(p, icon, c == Cur.MysticShard ? Palette.Hex("#cfe3ff") : Palette.Hex("#fff1b8"));
         }
         public static Cur ShardCur(GameData.Shard s) => s == GameData.Shard.Common ? Cur.WornShard : s == GameData.Shard.Mystic ? Cur.MysticShard : Cur.RadiantShard;
 
@@ -130,6 +144,11 @@ namespace Sigilbound.Client
             return pts;
         }
         static Vector2 V(float x, float y) => new Vector2(x, y);
+        static Vector2[] Move(Vector2[] pts, float dx, float dy) { var o = new Vector2[pts.Length]; for (int k = 0; k < pts.Length; k++) o[k] = pts[k] + V(dx, dy); return o; }
+        // A crystal: a pointed top, straight sides and a flat foot (x centre, foot y, half width, top y).
+        static Vector2[] Crystal(float x, float foot, float hw, float top) => new[] { V(x, top), V(x + hw, top - hw * 1.2f), V(x + hw * 0.72f, foot), V(x - hw * 0.72f, foot), V(x - hw, top - hw * 1.2f) };
+        // a beside b with a thin gap where they meet (b in front)
+        static float Behind(float a, float b, float gap = 0.07f) => U(Mathf.Max(a, -(b - gap)), b);
         static float U(float a, float b) => Mathf.Min(a, b);
         static float Cut(float a, float b) => Mathf.Max(a, -b);
         static float Stroke(float d, float w) => Mathf.Abs(d) - w;
@@ -151,7 +170,10 @@ namespace Sigilbound.Client
                 case Icon.Play: return p => Poly(p, new[] { V(-0.5f, 0.8f), V(0.8f, 0), V(-0.5f, -0.8f) });
                 case Icon.Check: return p => U(Seg(p, V(-0.7f, 0), V(-0.2f, -0.55f), 0.14f), Seg(p, V(-0.2f, -0.55f), V(0.75f, 0.6f), 0.14f));
                 case Icon.Lock: return p => U(Box(p, V(0, -0.3f), V(0.6f, 0.48f), 0.1f), Cut(Ring(p, V(0, 0.25f), 0.38f, 0.1f), Box(p, V(0, -0.2f), V(1, 0.45f))));
-                case Icon.Sword: return p => U(U(Seg(p, V(-0.6f, -0.6f), V(0.7f, 0.7f), 0.1f), Seg(p, V(-0.65f, -0.15f), V(-0.15f, -0.65f), 0.09f)), Circle(p, V(-0.78f, -0.78f), 0.12f));
+                // Upright, pointed, with a short guard (screenshot plan 2026-12-02: the diagonal blade with a long guard across it
+                // read as a crossed-out sword, "disarmed", on the intent chip).
+                case Icon.Sword: return p => U(U(Poly(p, new[] { V(0, 0.95f), V(0.17f, 0.68f), V(0.17f, -0.3f), V(-0.17f, -0.3f), V(-0.17f, 0.68f) }), Box(p, V(0, -0.39f), V(0.46f, 0.09f), 0.05f)),
+                                               U(Box(p, V(0, -0.64f), V(0.08f, 0.17f)), Circle(p, V(0, -0.86f), 0.12f)));
                 case Icon.Shield: return p => Poly(p, new[] { V(0, 0.9f), V(0.75f, 0.6f), V(0.65f, -0.1f), V(0, -0.9f), V(-0.65f, -0.1f), V(-0.75f, 0.6f) });
                 case Icon.Clock: return p => U(Ring(p, Vector2.zero, 0.75f, 0.1f), U(Seg(p, Vector2.zero, V(0, 0.48f), 0.09f), Seg(p, Vector2.zero, V(0.35f, -0.12f), 0.09f)));
                 case Icon.Crown: return p => U(Poly(p, new[] { V(-0.8f, -0.5f), V(-0.85f, 0.55f), V(-0.4f, 0.05f), V(0, 0.7f), V(0.4f, 0.05f), V(0.85f, 0.55f), V(0.8f, -0.5f) }), Box(p, V(0, -0.68f), V(0.8f, 0.1f)));
@@ -181,6 +203,12 @@ namespace Sigilbound.Client
                 case Icon.Minus: return p => Box(p, Vector2.zero, V(0.7f, 0.12f), 0.05f);
                 case Icon.Climb: return p => U(U(Seg(p, V(-0.62f, 0.05f), V(0, 0.65f), 0.14f), Seg(p, V(0, 0.65f), V(0.62f, 0.05f), 0.14f)),
                                                 U(Seg(p, V(-0.62f, -0.6f), V(0, 0f), 0.14f), Seg(p, V(0, 0f), V(0.62f, -0.6f), 0.14f)));
+                case Icon.ShardWorn: return p => Poly(p, new[] { V(-0.42f, 0.28f), V(-0.12f, 0.82f), V(0.08f, 0.5f), V(0.22f, 0.66f), V(0.42f, 0.28f), V(0.28f, -0.88f), V(-0.28f, -0.88f) }); // chipped top
+                case Icon.ShardMystic: return p => Behind(Poly(p, Crystal(-0.48f, -0.88f, 0.3f, 0.45f)), Poly(p, Crystal(0.14f, -0.88f, 0.44f, 0.95f)));
+                case Icon.ShardRadiant: return p => U(Behind(U(Poly(p, Crystal(-0.55f, -0.88f, 0.26f, 0.3f)), Poly(p, Crystal(0.55f, -0.88f, 0.26f, 0.3f))), Poly(p, Crystal(0, -0.88f, 0.38f, 0.78f))),
+                                                    Poly(p, Move(StarPts(4, 0.3f, 0.08f), 0.62f, 0.66f)));
+                case Icon.Diamond: return p => Poly(p, new[] { V(0, 0.92f), V(0.62f, 0), V(0, -0.92f), V(-0.62f, 0) });
+                case Icon.Sparkle: return p => Poly(p, StarPts(4, 0.95f, 0.26f));
                 default: return p => U(Ring(p, Vector2.zero, 0.78f, 0.1f), U(Box(p, V(0, -0.15f), V(0.09f, 0.35f)), Circle(p, V(0, 0.4f), 0.11f))); // Info
             }
         }
