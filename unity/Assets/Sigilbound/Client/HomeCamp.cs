@@ -117,8 +117,10 @@ namespace Sigilbound.Client
             col.color = g;
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1f, 1, 0.35f));
             var r = go.GetComponent<ParticleSystemRenderer>();
-            var add = Shader.Find("Legacy Shaders/Particles/Additive");
-            var mat = add != null ? new Material(add) : Materials.Unlit(Color.white);
+            // Sprites/Default, as the crater steam uses: the legacy additive shader drew no particles under URP (no build ever showed
+            // the flames, even prewarmed and playing on awake; mesh quads with it, like the Hollow eyes, do draw)
+            var spr = Shader.Find("Sprites/Default");
+            var mat = spr != null ? new Material(spr) : Materials.Unlit(Color.white);
             mat.mainTexture = Scenery.MoteTex(false);
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", mat.mainTexture);
             r.sharedMaterial = mat;
