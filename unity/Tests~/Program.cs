@@ -15,7 +15,7 @@ static class Program
         // `dotnet run --project Tests~ -- idles`: each hero's in-game idle clip (review renders pose with it).
         if (args.Length > 0 && args[0] == "lore") { LoreTests.Run(Check); BrainTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "credits") { CreditsTests.Run(Check); BattleBranchTests.Run(Check); ClipCoverageTests.Run(Check); SaveFixtureTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
-        if (args.Length > 0 && args[0] == "liveops") { LiveOpsTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "liveops") { LiveOpsTests.Run(Check); HuntTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "idles")
         {
             foreach (var hd in Heroes) Console.WriteLine($"{hd.Id} {Sigilbound.Core.AnimStyle.Hd(hd.Id).Idle}");
@@ -126,7 +126,6 @@ static class Program
         // `-- scenetests`: only the scene generator checks (Core/SceneGen.cs).
         if (args.Length > 0 && args[0] == "battleline") { BattleLineTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // The retention layer and the save checks it touches, quick (PLAN step 156): dotnet run -c Release -- retention
-        if (args.Length > 0 && args[0] == "liveops") { LiveOpsTests.Run(Check); HuntTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "retention") { RetentionTests.Run(Check); HuntTests.Run(Check); SaveFixtureTests.Run(Check); SaveSafetyTests.Run(Check); PolishTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // `-- l10n`: only the localization checks; `-- strings`: the literal inventory as TSV (L10nTests).
         if (args.Length > 0 && args[0] == "l10n") { L10nTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
