@@ -131,6 +131,8 @@ static class UxRulesTests
                   && Runs("Claim day 19") == "Claim day |#19" && Runs("Train to 20 · 15,295") == "Train to |#20| · |#15,295" && Runs("Quests 0/5") == "Quests |#0/5"
                   && Runs("6k gold") == "#6k| gold" && Runs("Rank-Up") == "Rank-Up" && Runs("Days 1–30") == "Days |#1–30" && !TextRuns.HasDigit("Retry"),
                 "type: a label splits into word runs and number runs (\"Continue · Stage \" + \"1-1\")");
+            check(TextRuns.InNumber("Days 1–30", 6) && !TextRuns.InNumber("Days 1–30", 2) && !TextRuns.InNumber("Rank – Up", 5) && Method(ui, "public static bool SerifCanDraw(").Contains("!TextRuns.InNumber(s, i)"),
+                "type: a dash inside a number (\"Days 1–30\") is drawn in the sans run, so the title keeps its Cinzel words");
             check(Method(ui, "public static bool Button(").Contains("LabelRuns(lr, r.height, text, k, px, false, held)") && Method(ui, "public static void Text(Rect r, string text").Contains("TextRunsLabel(r, shown, px, c, fs, align)") && !Method(ui, "public static bool SerifCanDraw(").Contains("ch >= '0'"),
                 "type: button labels keep their words in Cinzel and draw only the numbers in the sans face (Cinzel's 1 reads as I; FTUE review)");
             check(pal.Contains("public static Color RarityName(Rarity r)") && screens.Contains("Ui.ColorTag(t.Name, Palette.RarityName(t.Rarity))") && (lum + 0.05) / (well + 0.05) >= 7,
