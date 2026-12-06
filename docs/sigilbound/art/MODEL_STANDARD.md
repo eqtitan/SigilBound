@@ -14,7 +14,7 @@ checked by eye in the clip sweep (rule 8), because a metric can pass while a fra
 
 ## 1. Source mesh
 
-- **Image-to-3D output is a blockout, not the final mesh.** Before rigging: delete loose specks and filled discs, close
+- **Image-to-3D output is a blockout, not the final mesh.** (PLAN step 159, `BASE_BODY_PLAN.md`: base-body weights were tried on Benedict and made a hard-surface golem worse; centring the joints helped (L166). Approach paused for an owner rethink.) Before rigging: delete loose specks and filled discs, close
   holes on the visible body, and repaint any texels the generator left blank (backs of wings, the inside of sleeves).
 - **Shading:** smooth normals with hard edges only where the form has a real edge. Image-to-3D heroes are welded and
   smoothed at build time (step 133, `weld-hd.mjs`). **[audit: soup share after the weld]**
@@ -46,6 +46,13 @@ A join is **hidden by overlap** (the piece tucks under hair, a collar or a plate
 
 - Every visible texel painted: both sides of thin pieces (wings, capes), no blank generator fill. **[audit: share of near-white texels on separate pieces]**
 - Metal and glow come from the mask maps, never by default (L023). KTX2 maps at the shipped sizes (L075).
+- **Hair covers the whole scalp** (owner 2026-12-04, "where hair should be on every model"): hair meets a natural
+  hairline (forehead, temples, round the top of the ear, behind the ear, down to the nape) with volume. No bare skull
+  shows above or behind the ears, at the sides or at the back unless the design says bald, shaved, hooded, hatted or
+  helmed. A painted band on the scalp is not hair: the hair mass comes down to the line (hair_cap.mjs + hair_cap.json for
+  kit heroes; the hairline paint is limited to the scalp). **[audit: `blenderforge/scalp_check.py` - bare share of the
+  skull zone in the side and back views, flag over 20% (the owner-approved look, Morwenna v6 and hair batch A, reads
+  11-18%; the round-the-ear zones are reported, not flagged); look at its sheet before acting (L008)]**
 
 ## 5. Level of detail and budgets
 

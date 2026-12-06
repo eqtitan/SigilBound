@@ -133,7 +133,8 @@ namespace Sigilbound.Client
         sealed class Num
         {
             public Transform T; public TextMesh Main, Shadow, Tag, TagShadow; public TextMesh[] OutMain, OutTag;
-            public NumBox Box; public float Depth, Rise, Age, Life, Up, MainW, TagW, AX, AY, H; public Color C, TagC;
+            public NumBox Box; public float Depth, Rise, Age, Life, Up, MainW, TagW, AX, AY, H, Th; public Color C, TagC;
+            public Vector3 W;   // its anchor in the world: re-projected when its bar moves under it (KeepOffBars)
         }
         readonly List<Num> _nums = new List<Num>();
         Material _numMat;
@@ -153,6 +154,33 @@ namespace Sigilbound.Client
             foreach (var n in _nums) if (n.T != null) live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
             return Core.NumberLayout.OnPlates(live, Plates);
         }
+        // Bars move after a number is placed (the camera backs off at a battle's start, a bar finds new room when a model
+        // loads): a number its bar now covers is placed again from its anchor, or goes when no spot is left (Core
+        // NumberLayout.Reflow). BattleController calls this right after it sets Plates, before it counts NumbersOnStillBars,
+        // so the count no longer depends on frame timing (stage 15 gate, run 47433832882, L163).
+        public void KeepOffBars()
+        {
+            if (_cam == null || Plates.Count == 0) return;
+            for (int i = _nums.Count - 1; i >= 0; i--)
+            {
+                var n = _nums[i];
+                if (n.T == null) continue;
+                float k = Mathf.Clamp01(n.Age / n.Life);
+                if (!Core.NumberLayout.OnBars(new NumBox(n.Box.X, n.Box.Y + n.Rise * k, n.Box.W, n.Box.H), n.Rise * (1 - k), Plates)) continue;
+                var sp = _cam.WorldToScreenPoint(n.W);
+                if (sp.z > 0.1f) { n.AX = sp.x; n.AY = sp.y; }
+                _live.Clear(); foreach (var o in _nums) if (o != n && o.T != null) _live.Add(new NumBox(o.Box.X, o.Box.Y + o.Up, o.Box.W, o.Box.H));
+                var box = n.Box; double rise = n.Rise;
+                if (!Core.NumberLayout.Reflow(ref box, ref rise, k, n.AX, n.AY, _live, Screen.width, Screen.height, TopBand, Plates))
+                {
+                    _nums.RemoveAt(i); Destroy(n.T.gameObject); n.T = null;   // Float sees T == null and stops
+                    continue;
+                }
+                n.Box = box; n.Rise = (float)rise;
+                Place(n, n.H, n.Th);
+            }
+        }
+        float TopBand => Mathf.Max(Screen.height * 0.12f, TopPx);
         public int NumbersOnStillBars()
         {
             var live = new List<NumBox>(_nums.Count);
@@ -175,6 +203,7 @@ namespace Sigilbound.Client
         public void Number(Vector3 anchor, string text, Color color, float size = 1f, string tag = null, Color? tagColor = null)
         {
             if (_cam == null) return;
+            text = Loc.Show(text); if (tag != null) tag = Loc.Show(tag);   // floating words are text too (Core/Loc.cs; English unchanged)
             var sp = _cam.WorldToScreenPoint(anchor);
             if (sp.z <= 0.1f) return;
             if (_numMat == null)
@@ -189,7 +218,7 @@ namespace Sigilbound.Client
             float mainW = (float)Core.NumberLayout.Width(text, h), tagW = th > 0 ? (float)Core.NumberLayout.Width(tag, th) : 0;
             // The outlined glyphs run past the estimated box, so the box used for stacking is padded (30% taller, 8% wider).
             float boxH = h * 1.3f; double w = (mainW + (th > 0 ? h * TagGap + tagW : 0)) * 1.08f;
-            float top = Mathf.Max(Screen.height * 0.12f, TopPx);
+            float top = TopBand;
             bool word = Core.NumberLayout.IsWord(text, tag);
             if (word && _words.TryGetValue(text, out var g) && g.num.T != null && Time.time - g.t < Core.NumberLayout.MergeWindow)
             {
@@ -198,18 +227,20 @@ namespace Sigilbound.Client
                 float gx = 0, gy = float.MinValue; foreach (var a in g.anchors) { gx += a.x; gy = Mathf.Max(gy, a.y); }
                 gx /= g.anchors.Count;
                 _live.Clear(); foreach (var n in _nums) if (n != g.num) _live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H));
-                g.num.Box = Core.NumberLayout.PlaceBattle(gx, gy, w, boxH, _live, Screen.width, Screen.height, top, rise, 0, Plates, out double gr);
-                g.num.Rise = (float)gr; g.num.AX = gx; g.num.AY = gy;
+                // At its drawn size; when the group has no spot off the bars it keeps the one it has.
+                var gb = Core.NumberLayout.PlaceBattle(gx, gy, g.num.Box.W, g.num.Box.H, _live, Screen.width, Screen.height, top, g.num.Rise, 0, Plates, out double gr, out _, out bool gShow);
+                if (gShow) { g.num.Box = gb; g.num.Rise = (float)gr; g.num.AX = gx; g.num.AY = gy; }
                 Place(g.num, h, th);
                 return;
             }
             _live.Clear(); foreach (var n in _nums) _live.Add(new NumBox(n.Box.X, n.Box.Y + n.Up, n.Box.W, n.Box.H)); // where each is now
-            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y, w, boxH, _live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates, out double riseUsed, out double shrink);
+            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y, w, boxH, _live, Screen.width, Screen.height, top, rise, Random.Range(-1f, 1f), Plates, out double riseUsed, out double shrink, out bool show);
+            if (!show) return;   // no spot off the bars near its unit: not drawn rather than drawn on a bar (stage 15 gate)
             if (shrink < 1) { float k = (float)shrink; h *= k; th *= k; mainW *= k; tagW *= k; }   // drawn smaller to fit between the bars (candidate 3)
 
             var go = new GameObject("num");
             var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = (float)riseUsed, Life = 0.95f, C = color, TagC = tagColor ?? color,
-                                MainW = mainW, TagW = tagW, AX = sp.x, AY = sp.y, H = h };
+                                MainW = mainW, TagW = tagW, AX = sp.x, AY = sp.y, H = h, Th = th, W = anchor };
             num.OutMain = new TextMesh[4]; for (int i = 0; i < 4; i++) num.OutMain[i] = Line(go.transform, text, 99);
             num.Shadow = Line(go.transform, text, 100); num.Main = Line(go.transform, text, 101);
             if (th > 0)

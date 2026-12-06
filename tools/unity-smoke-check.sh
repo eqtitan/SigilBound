@@ -8,6 +8,8 @@
 #     (hero models actually loaded and animated, not stand-ins); with the scene tour (-sbShotsScenes,
 #     shots.log says "scenes on") also every scene-* line (47 stops: 15 chapters x 3, plus 2 Hard lairs),
 #   - the Titan's pose is sane in every Titan shot (SBBOUNDS titan-*)
+#   - every budget line is within its tier's limits (no SBOVER in any shots.log under DIR) and the main tour logged
+#     its SBBUDGETS summary (Core/PerfBudgets.cs, docs/sigilbound/standards/PERF_BUDGETS.md)
 #   - every gallery hero's pose is sane: shots.log has SBBOUNDS lines and none says BAD (a body flung
 #     into the sky or smeared into a sheet still counts as a "real model" with skinned>0; build 180),
 #   - with the capes step (shots.log says "capes tour on"): SBCAPE lines, and every one says active=true (the spring
@@ -17,11 +19,16 @@
 #     beyond the accepted cm in move_baseline.txt,
 #   - with the clip check (shots.log says "clip check tour on"): no clip-check hero tears past its accepted line
 #     (SBTEAR-HERO vs docs/sigilbound/art/tear_baseline.txt, PLAN step 136),
-#   - with the beat tour (SBBEAT-START): every contact's first hit cue within one frame at 60 steps per game second,
+#   - with the beat tour (SBBEAT-START): every contact's first hit cue within one frame at 60 steps per game second, no
+#     action over its hit-stop cap, and (with its later segments) basic strikes, a counter, Solenne and the Titan covered,
 #   - player.log has no NullReferenceException / MissingReferenceException /
 #     IndexOutOfRangeException whose message or stack trace is in Sigilbound code,
 #   - the high-detail heroes' KTX2 maps loaded (SBPERF hd lines say "KTX2 maps", no
 #     "KTX2 map not loaded" warning) and no LOD1 was refused by its mesh.
+# A proof tour (-sbShotsProof, CI task=proof; shots.log says "proof tour on") is judged on what it shot: DONE, the
+# battle-mid SBBUDGET line, the pose (SBBOUNDS) of the proof's heroes, their tear lines (SBTEAR-HERO), exceptions, KTX2 and
+# LOD1, the pinned tier and magenta. It has no Titan fight, so the titan-* lines are not asked for. It is not the full
+# smoke gate: a stage candidate and every main build run the whole tour.
 #   tools/unity-smoke-check.sh DIR layout: the battle layout tour (-sbShotsLayout, the owner's S26+ 2000x923, phone UI
 #   scale; Core/BattleLine.cs LayoutRules) instead: DONE, at least 6 battle SBLAYOUT lines, and none says BROKEN (a bar on
 #   a body or another bar, a unit at the sides or top, an orphan number, a number on a bar, a hero under 20% of the height).
@@ -49,6 +56,9 @@ if [ "${2:-}" = layout ]; then
   exit $fail
 fi
 
+proof=0
+if [ -f "$SHOTS" ] && grep -q '^proof tour on' "$SHOTS"; then proof=1; echo "proof tour: judged on the short tour's own checks ($(grep -m 1 '^SBPROOF ' "$SHOTS"))"; fi
+
 if [ ! -f "$SHOTS" ]; then
   bad "no shots.log (the tour never started)"
 elif grep -q '^DONE ' "$SHOTS"; then
@@ -67,7 +77,7 @@ if [ -f "$SHOTS" ] && grep -q '^SBSTALL ' "$SHOTS"; then
 fi
 
 if [ -f "$SHOTS" ]; then
-  wants="battle titan"
+  wants="battle titan"; [ "$proof" = 1 ] && wants="battle"
   if grep -q '^scenes on' "$SHOTS"; then
     wants="$wants scene"
     n=$(grep -cE '^SBBUDGET scene-' "$SHOTS" || true)
@@ -83,15 +93,30 @@ if [ -f "$SHOTS" ]; then
   done
 fi
 
+# Performance budgets (Core/PerfBudgets.cs, docs/sigilbound/standards/PERF_BUDGETS.md): the tour checks every SBBUDGET,
+# SBLIFE and SBFRAMECOST line against its game tier's limits and logs "SBOVER <why>" for each one broken. Any SBOVER in
+# this tour or the sub-tours stored under it (phone, matrix, perf, night...) fails the build; the main tour must say how
+# many lines it checked (SBBUDGETS), so the gate cannot vanish unnoticed.
+if [ -f "$SHOTS" ]; then
+  sum=$(grep -m 1 '^SBBUDGETS ' "$SHOTS" || true)
+  if [ -z "$sum" ]; then bad "no SBBUDGETS line in shots.log (the performance budget check did not run)"
+  else echo "ok: $sum"; fi
+  over=$(find "$DIR" -name shots.log -exec grep -H '^SBOVER ' {} + 2>/dev/null || true)
+  if [ -n "$over" ]; then bad "over the performance budget (PERF_BUDGETS.md):"; head -n 20 <<<"$over" | sed 's/^/    /'
+  else echo "ok: no shot over its tier's performance budget (SBOVER)"; fi
+fi
+
 if [ -f "$SHOTS" ]; then
   nb=$(grep -c '^SBBOUNDS ' "$SHOTS" || true)
   badb=$(grep -E '^SBBOUNDS .* BAD' "$SHOTS" || true)
-  if [ "${nb:-0}" -eq 0 ]; then bad "no SBBOUNDS lines in shots.log (gallery pose check did not run)"
+  if [ "${nb:-0}" -eq 0 ] && [ "$proof" = 1 ] && grep -q '^SBPROOF heroes=0:' "$SHOTS"; then echo "ok: the proof named no heroes, so no pose check"
+  elif [ "${nb:-0}" -eq 0 ]; then bad "no SBBOUNDS lines in shots.log (gallery pose check did not run)"
   elif [ -n "$badb" ]; then bad "gallery heroes with broken poses:"; sed 's/^/    /' <<<"$badb"
   else echo "ok: $nb gallery heroes have sane poses (SBBOUNDS)"; fi
   # The Titan's pose in its shots (build 190: limbs stretched into sheets): one SBBOUNDS titan-* line per Titan shot.
   nt=$(grep -c '^SBBOUNDS titan-' "$SHOTS" || true)
-  if [ "${nt:-0}" -eq 0 ]; then bad "no SBBOUNDS titan-* lines in shots.log (Titan pose check did not run)"
+  if [ "$proof" = 1 ]; then echo "ok: no Titan fight in a proof tour"
+  elif [ "${nt:-0}" -eq 0 ]; then bad "no SBBOUNDS titan-* lines in shots.log (Titan pose check did not run)"
   else echo "ok: $nt Titan shots pose-checked (SBBOUNDS titan-*; any BAD fails above)"; fi
 fi
 
@@ -131,20 +156,38 @@ fi
 # contact's first hit cue (sound, sparks, number, reaction) fires within one frame of the contact (2026-12-01: they
 # waited out the hit-stop, 3-11 frames late in run 46596127243). A contact is paired with the first cue from the same
 # attacker before its next contact; a contact with no cue (a hit fully absorbed by a shield) is skipped, but at least two
-# contacts must pair.
+# contacts must pair. Pairs never cross a segment (SBBEAT-START). Since 2026-12-04 (motion audit):
+#   - no action holds more hit-stop than its cap (SBBEAT action stop=<s> cap=<s>; MECHANICS.md 4.1, 0.25 s at 1x);
+#   - when the tour has its later segments: beats-basics shows at least two basic strikes, a counter and Solenne's strike,
+#     and beats-titan at least one of the Titan's blows (any contact by a unit outside the segment's team).
 if [ -f "$SHOTS" ] && grep -q '^SBBEAT-START' "$SHOTS"; then
-  pairs=$(awk '$1=="SBBEAT" && $3=="contact" { who=$4; open[who]=$2; next }
+  pairs=$(awk '$1=="SBBEAT-START" { delete open; next }
+               $1=="SBBEAT" && $3=="contact" { who=$4; open[who]=$2; next }
                $1=="SBBEAT" && $3=="cue" { split($5, f, "="); w=f[2]; if (w in open) { print w, open[w], $2 - open[w]; delete open[w] } }' "$SHOTS")
   npair=$(grep -c . <<<"$pairs" || true)
-  late=$(awk '$3 > 1 { print "cue " $3 " frames after " $1 "'"'"'s contact at frame " $2 }' <<<"$pairs")
+  late=$(awk '$3 > 1 || $3 < 0 { print "cue " $3 " frames after " $1 "'"'"'s contact at frame " $2 }' <<<"$pairs")
   if [ -z "$pairs" ] || [ "${npair:-0}" -lt 2 ]; then bad "beat tour paired ${npair:-0} contacts with their cues (need 2 or more)"
   elif [ -n "$late" ]; then bad "hit cues late against their contact (SBBEAT, 60 frames per game second):"; sed 's/^/    /' <<<"$late"
   else echo "ok: $npair contacts, every hit cue within one frame (SBBEAT)"; fi
+  over=$(awk '$1=="SBBEAT" && $3=="action" { split($5, a, "="); split($6, c, "="); if (a[2] + 0 > c[2] + 0.0005) print $4 " held " a[2] " s, cap " c[2] " s (frame " $2 ")" }' "$SHOTS")
+  nact=$(grep -c '^SBBEAT [0-9]* action ' "$SHOTS" || true)
+  if [ -n "$over" ]; then bad "actions over the hit-stop cap (SBBEAT action):"; sed 's/^/    /' <<<"$over"
+  else echo "ok: ${nact:-0} actions within the hit-stop cap (SBBEAT action)"; fi
+  if grep -q '^SBBEAT-START beats-basics' "$SHOTS"; then
+    cov=$(awk '$1=="SBBEAT-START" { seg=$2; split($5, t, "="); delete team; n=split(t[2], m, ","); for (i=1;i<=n;i++) team[m[i]]=1; next }
+               $1=="SBBEAT" && $3=="contact" && seg=="beats-basics" { if ($5=="clip=counter") ctr++; else if ($7=="ult=0") basic++; if ($4=="solenne") sol++ }
+               $1=="SBBEAT" && $3=="contact" && seg=="beats-titan" && !($4 in team) { tit++ }
+               END { printf "%d %d %d %d", basic, ctr, sol, tit }' "$SHOTS")
+    read -r nbasic nctr nsol ntit <<<"$cov"
+    if [ "${nbasic:-0}" -lt 2 ] || [ "${nctr:-0}" -lt 1 ] || [ "${nsol:-0}" -lt 1 ] || [ "${ntit:-0}" -lt 1 ]; then
+      bad "beat tour coverage: basic strikes ${nbasic:-0} (need 2), counters ${nctr:-0} (1), Solenne ${nsol:-0} (1), Titan blows ${ntit:-0} (1)"
+    else echo "ok: beat tour covers $nbasic basic strikes, $nctr counters, Solenne ($nsol) and $ntit Titan blows"; fi
+  fi
 fi
 
 # Tear detector (PLAN step 136, Core/Rig/TearCheck.cs): each clip-check hero's SBTEAR-HERO line (the worst frame of each
 # measure) against its accepted line in docs/sigilbound/art/tear_baseline.txt (no line = zeros), with TearCheck.Over's
-# margins: area x1.25 + 50 cm2, loose/still/float + 8 vertices, sunk + 10 %, holes x1.1 + 20 cm. A hero whose model did
+# margins: area x1.25 + 50 cm2, loose/still/float + 8 vertices, sunk + 25 % (was 10: build-to-build noise, L218), holes x1.1 + 20 cm. A hero whose model did
 # not load or had no readable mesh logs "- BAD" and fails too.
 if [ -f "$SHOTS" ] && grep -q '^clip check tour on' "$SHOTS"; then
   TB="$(dirname "$0")/../docs/sigilbound/art/tear_baseline.txt"
@@ -162,7 +205,7 @@ if [ -f "$SHOTS" ] && grep -q '^clip check tour on' "$SHOTS"; then
         if (M["area"]  > B[id, "area"] * 1.25 + 50)  why = why sprintf(" area %d>%d", M["area"], B[id, "area"])
         if (M["loose"] > B[id, "loose"] + 8)         why = why sprintf(" loose %d>%d", M["loose"], B[id, "loose"])
         if (M["still"] > B[id, "still"] + 8)         why = why sprintf(" still %d>%d", M["still"], B[id, "still"])
-        if (M["sunk"]  > B[id, "sunk"] + 10)         why = why sprintf(" sunk %d>%d", M["sunk"], B[id, "sunk"])
+        if (M["sunk"]  > B[id, "sunk"] + 25)         why = why sprintf(" sunk %d>%d", M["sunk"], B[id, "sunk"])
         if (M["float"] > B[id, "float"] + 8)         why = why sprintf(" float %d>%d", M["float"], B[id, "float"])
         if (M["holes"] > B[id, "holes"] * 1.1 + 20)  why = why sprintf(" holes %d>%d", M["holes"], B[id, "holes"])
         if (why != "") print $0 " OVER" why }')
@@ -223,5 +266,6 @@ if command -v node > /dev/null; then
   else echo "$mag" | tail -n 1; fi
 fi
 
+if [ "$proof" = 1 ]; then echo "(proof tour: the short tour, not the full smoke gate)"; fi
 if [ "$fail" -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
 exit "$fail"

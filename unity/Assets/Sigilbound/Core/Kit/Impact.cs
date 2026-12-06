@@ -45,8 +45,10 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, double> ClipImpact = new Dictionary<string, double>
         {
             ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426,
+            ["Ult_Uppercut"] = 0.383,   // Solenne's strike (2026-12-03); the same contact as its ultimate entry (HeroUlts.Impact)
         };
-        // Cast-style strikes on melee heroes (Solenne strikes with Spell_Simple_Shoot so her legs stay inside her gown,
+        // Cast-style strikes on melee heroes (Solenne struck with Spell_Simple_Shoot until 2026-12-03, now Ult_Uppercut whose
+        // contact is HeroUlts.Impact's; she chose the cast so her legs stayed inside her gown,
         // owner decision 2026-12-01): the clip has no swing to measure (hands peak under 1 m/s, a held cast pose), so the
         // hit lands on the cast's release, the caster beat of MECHANICS.md 3.2 (release 0.45 of the Shoot = 0.225 s).
         public static readonly Dictionary<string, double> ClipRelease = new Dictionary<string, double>
@@ -79,7 +81,33 @@ namespace Sigilbound.Core
             _ => 0.06,
         };
 
-        public const double MaxHitStop = 0.25;   // total per action (MECHANICS.md 4.1)
+        public const double MaxHitStop = 0.25;   // total per action (MECHANICS.md 4.1), enforced by StopBudget
+        // The per-action cap in scaled seconds at battle speed `speed` (scaled like every stop: real time 0.25 x speed^-0.55).
+        public static double ActionStopCap(double speed) => MaxHitStop * Math.Pow(Math.Max(1, speed), 0.45);
+
+        // The cap on the hit-stop one action adds (MECHANICS.md 4.1: 0.25 s total at 1x). Until 2026-12-04 the cap was only a
+        // constant: a 4-hit flurry with a crit kill held 0.26 s, a 5-hit one 0.30 s, and a counter during a multi-hit added
+        // its own stop on top. Holds that start on the same frame (an area blow's targets, the attacker with its target)
+        // overlap, so they cost the budget once: the longest of them.
+        public sealed class StopBudget
+        {
+            public readonly double Cap;
+            public double Left { get; private set; }
+            public double Used => Cap - Left;
+            double _beatBase = -1, _beatMax;
+            public StopBudget(double speed) { Cap = ActionStopCap(speed); Left = Cap; }
+            // A hold of `want` scaled seconds; sameBeat: it starts on the frame of the previous grant (it overlaps that beat).
+            // Returns what may be held (0 once spent).
+            public double Grant(double want, bool sameBeat)
+            {
+                if (want <= 0) return 0;
+                if (!sameBeat || _beatBase < 0) { _beatBase = Left; _beatMax = 0; }
+                double g = Math.Min(want, _beatBase);
+                _beatMax = Math.Max(_beatMax, g);
+                Left = _beatBase - _beatMax;
+                return g;
+            }
+        }
         // One contact holds 0.04-0.14 s at 1x, crits and ultimates at the top (ANIMATION_STANDARD.md 1).
         public const double MinContactStop = 0.04, MaxContactStop = 0.14;
 

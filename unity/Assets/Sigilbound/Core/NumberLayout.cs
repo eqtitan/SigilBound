@@ -141,16 +141,84 @@ namespace Sigilbound.Core
         public static readonly double[] ShrinkSteps = { 1.0, 0.8, 0.65 };
         public static NumBox PlaceBattle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
                                          double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed, out double scale)
+            => PlaceBattle(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, bars, out riseUsed, out scale, out _);
+
+        // show: false when the number has no spot off the bars anywhere near its unit; the caller then does not draw it.
+        // Bars (and the intent chips inside them) are hard obstacles: the returned box, with its whole rise, is never on one
+        // (stage 15 layout gate, run 47433832882: the shrink fallback still let a number touch a bar at 21:9 and 4:3 in one
+        // build and not the next, because when every shrunk spot was taken it returned the full-size spot ON the bar).
+        // Tried in order, the first clear spot wins: each size near the unit off the bars and the other numbers; each size off
+        // the bars only (numbers may touch: a number on a number is still readable, one on a bar hides the bar); the smallest
+        // size just above the bar row over its unit, if that is still the unit's (not an Orphan); otherwise none.
+        public static NumBox PlaceBattle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
+                                         double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed, out double scale, out bool show)
+            => Settle(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, bars, ShrinkSteps, out riseUsed, out scale, out show);
+
+        static readonly double[] FullSize = { 1.0 };
+        static NumBox Settle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
+                             double top, double rise, double rnd, IList<NumBox> bars, double[] steps, out double riseUsed, out double scale, out bool show)
         {
-            NumBox first = default; double firstRise = rise;
-            foreach (var k in ShrinkSteps)
+            show = true;
+            foreach (var pass in new[] { live, null })
             {
-                var b = PlaceOne(ax, ay, w * k, h * k, live, screenW, screenH, top, rise * k, rnd, bars, out riseUsed, out bool clear);
-                if (k == ShrinkSteps[0]) { first = b; firstRise = riseUsed; }
-                if (clear) { scale = k; return b; }
+                if (pass == null && (live == null || live.Count == 0)) break;   // the same as the first pass
+                foreach (var k in steps)
+                {
+                    var b = PlaceOne(ax, ay, w * k, h * k, pass, screenW, screenH, top, rise * k, rnd, bars, out riseUsed, out bool clear);
+                    if (clear) { scale = k; return b; }
+                }
             }
-            scale = 1; riseUsed = firstRise; return first;
+            double s = steps[steps.Length - 1];
+            scale = s; riseUsed = 0;
+            var above = AboveRow(ax, ay, w * s, h * s, screenW, screenH, top, bars);
+            if (above.HasValue && FreeOf(above.Value, bars, 0) && !Orphan(above.Value, ax, ay, h * s)) return above.Value;
+            show = false;
+            return new NumBox(ax, ay + AboveTag * h * s, w * s, h * s);
         }
+
+        // Just above the highest bar over the number's column (its width round the anchor), clamped on screen; null when the
+        // clamp pushes it back down (no room under the HUD).
+        static NumBox? AboveRow(double ax, double ay, double w, double h, double screenW, double screenH, double top, IList<NumBox> bars)
+        {
+            double y = ay + AboveTag * h;
+            if (bars != null)
+                foreach (var p in bars)
+                    if (Math.Abs(p.X - ax) * 2 < p.W + w + GapX * h * 2 && p.Y + p.H / 2 + h / 2 + Pad * h > y && p.Y - p.H / 2 < y + h / 2)
+                        y = p.Y + p.H / 2 + h / 2 + Pad * h;
+            // A bar stacked on the one just cleared: keep climbing until the column is clear.
+            for (int guard = 0; guard < 8 && bars != null; guard++)
+            {
+                bool moved = false;
+                foreach (var p in bars)
+                    if (Math.Abs(p.X - ax) * 2 < p.W + w + GapX * h * 2 && Math.Abs(p.Y - y) * 2 < p.H + h + Pad * h)
+                    { y = p.Y + p.H / 2 + h / 2 + Pad * h; moved = true; }
+                if (!moved) break;
+            }
+            var b = new NumBox(ax, y, w, h);
+            Clamp(ref b, screenW, screenH, top, 0);
+            return Math.Abs(b.Y - y) > 0.5 ? (NumBox?)null : b;
+        }
+
+        // A number already on screen whose bar has moved under it (the camera backs off at a battle's start, a bar finds new
+        // room when a model loads, so the gate's count depended on timing): placed again near its (re-projected) anchor at its
+        // drawn size, for what is left of its rise. box/rise: its start box and total rise (drawn at box.Y + rise * k);
+        // k: its age, 0..1. Returns false when no spot is left and it should go.
+        public static bool Reflow(ref NumBox box, ref double rise, double k, double ax, double ay, IList<NumBox> live,
+                                  double screenW, double screenH, double top, IList<NumBox> bars)
+        {
+            k = Math.Max(0, Math.Min(1, k));
+            double left = rise * (1 - k);
+            var now = new NumBox(box.X, box.Y + rise * k, box.W, box.H);
+            if (FreeOf(new NumBox(now.X, now.Y + left / 2, now.W, now.H + left), bars, 0)) return true;
+            var b = Settle(ax, ay, box.W, box.H, live, screenW, screenH, top, left, 0, bars, FullSize, out double r, out _, out bool show);
+            if (!show) return false;
+            rise = k < 1 ? r / (1 - k) : 0;
+            box = new NumBox(b.X, b.Y - rise * k, b.W, b.H);
+            return true;
+        }
+        // Whether a number now at `now` with `left` still to rise touches a bar (Vfx: the per-frame check before Reflow).
+        public static bool OnBars(NumBox now, double left, IList<NumBox> bars) =>
+            !FreeOf(new NumBox(now.X, now.Y + left / 2, now.W, now.H + left), bars, 0);
         static NumBox PlaceOne(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
                                double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed, out bool clear)
         {
@@ -158,9 +226,9 @@ namespace Sigilbound.Core
             if (bars != null) foreach (var p in bars) swept.Add(new NumBox(p.X, p.Y - rise / 2, p.W, p.H + rise));
             var b = Place(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, swept, true);
             riseUsed = rise; clear = true;
-            if (FreeOf(b, swept, 0) || (rise <= 0 && FreeOf(b, bars, 0))) return b;
+            if (FreeOf(b, swept, 0) && !Orphan(b, ax, ay, h)) return b;
             var still = Place(ax, ay, w, h, live, screenW, screenH, top, 0, rnd, bars, true);
-            if (FreeOf(still, bars, 0)) { riseUsed = 0; return still; }
+            if (FreeOf(still, bars, 0) && !Orphan(still, ax, ay, h)) { riseUsed = 0; return still; }
             clear = false;
             return b;
         }

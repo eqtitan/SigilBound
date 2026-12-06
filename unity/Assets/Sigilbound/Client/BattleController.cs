@@ -41,6 +41,7 @@ namespace Sigilbound.Client
         bool IsTitan => _spec.Mode == BattleMode.Titan;
         public BattleMode Mode => _spec?.Mode ?? BattleMode.Stage;
         public bool InProgress => _b != null && !_finished;
+        bool _telQuit;   // this battle's quit was logged (TelemetryHooks play log)
         // The Titan's figure in this battle, if any (the screenshot tour's pose check).
         public CharacterView TitanView => _views.FirstOrDefault(kv => kv.Key.Titan).Value;
         // Auto-replay is looping campaign battles, or Auto Climb is running (Quality caps both at 30 fps).
@@ -62,7 +63,7 @@ namespace Sigilbound.Client
             if (spec.Mode == BattleMode.Arena) { G.StartArena(spec.Rival); App.Save(); }
             _spec = spec;
             if (spec.Mode == BattleMode.Arena) _arenaSlot = SlotOf(spec.Rival);
-            _climbPending = false; _climbRetreat = false;
+            _climbPending = false; _climbRetreat = false; _telQuit = false;
             _titanShown = 0; // one controller lasts the session: a real Titan fight after practice must start full (in-house report, build 190)
             App.ClearLineup();
             HeroModels.TrimSoon(); // auto-replay starts battles back to back: free the last one's leftovers
@@ -97,10 +98,12 @@ namespace Sigilbound.Client
             App.Arena.FrameBattle(CamKey, IsTitan);
             Clear();
             Spawn(_b.Allies, true); Spawn(_b.Enemies, false);
+            TelemetryHooks.StageStart(spec.Mode, spec.Stage, G.TeamPower, G.Team.Count);   // play log only (TelemetryHooks.cs)
+            if (spec.Mode == BattleMode.Hard) TelemetryHooks.Feature("hard_mode");
             HangPuzzles(); // Hell's Puzzle on its holder's hip (BattleController.Puzzle.cs)
             _finished = false; _awaiting = false; _banner = ""; _actor = null;
             ResetCinema(); // a cinematic cut short by leaving the last battle
-            _t0 = Time.unscaledTime; _paused = false; _taken.Clear(); _healed.Clear();
+            _t0 = Time.unscaledTime; _paused = false; _retreatHold = false; _taken.Clear(); _healed.Clear();
             _tGame0 = Time.time; _waitGame = _waitReal = 0; _battleSecs = -1; _timeKey = null; _timeNew = false; _timeBefore = null;   // the battle clock (game time)
             SnapshotXp();   // each hero's XP room before the fight (the results' "+N XP")
             App.Go(ScreenId.Battle);
@@ -150,7 +153,7 @@ namespace Sigilbound.Client
             App.Arena.RestoreLight();       // the menus get their own light back
             App.Arena.LineViewFor = null;   // the menus' camera
             if (_loop != null) StopCoroutine(_loop);
-            Time.timeScale = 1; _paused = false;
+            Time.timeScale = 1; _paused = false; _retreatHold = false;
             _auto = null;
             _climb = null; _climbPending = false; // leaving the battle ends any climb (its summary has shown)
             Clear();
@@ -704,6 +707,8 @@ namespace Sigilbound.Client
             _banner = sk.Name; bool leap = false, fists = false, torrent = false;
             // The Titan's moves show their numbers at the impact (impact / reached), not after the cinematic.
             Coroutine shownCo = null; bool shown = false; var early = new List<Coroutine>(); var reachedUnits = new HashSet<Unit>();
+            // One action's hit-stop budget (MECHANICS.md 4.1: 0.25 s at 1x in all, counters included).
+            _stopBudget = new Impact.StopBudget(G.S.settings.speed); _holdFrame = -1;
             yield return new WaitForSeconds(0.2f);
             int formBefore = u.Form;
             var events = _b.Act(u, skillIdx, target);
@@ -758,8 +763,9 @@ namespace Sigilbound.Client
                 // choreography keeps time), heroes' strikes hold the attacker as well (melee).
                 float stop = support || hit.Count == 0 ? 0f : (float)Impact.HitStop(u.Titan ? WeaponFamily.Heavy : Impact.FamilyOf(u.Template.Id),
                     events.Any(e => e.Type == EvType.Damage && e.Crit), events.Any(e => e.Type == EvType.Death), ult || finale, G.S.settings.speed);
-                System.Action impact = () => { if (!shown) { shown = true; shownCo = StartCoroutine(ShowEvents(events, showColor, multi, stop, null, u)); } };
-                System.Action<Unit> reached = t => { if (reachedUnits.Add(t)) early.Add(StartCoroutine(ShowEvents(events.Where(e => e.Unit == t).ToList(), showColor, multi, stop, null, u))); };
+                // The Titan's blows land inside its own choreography: the beat tour's contact is logged here, on the blow's frame.
+                System.Action impact = () => { if (!shown) { shown = true; Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee=0 ult={(ult || finale ? 1 : 0)} targets={hit.Count}"); shownCo = StartCoroutine(ShowEvents(events, showColor, multi, stop, null, u)); } };
+                System.Action<Unit> reached = t => { if (reachedUnits.Add(t)) { Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee=0 ult=1 targets=1"); early.Add(StartCoroutine(ShowEvents(events.Where(e => e.Unit == t).ToList(), showColor, multi, stop, null, u))); } };
                 if (u.Titan) { App.Arena.BreathFocus = view.HeadTop ? view.HeadTop.position : view.transform.position + Vector3.up * 5f; App.Arena.BreathTarget = 1; }
                 if (finale) yield return Earthsplitter(u, view, impact);
                 else if (leap) yield return FaultlineLeap(u, view, impact);
@@ -786,13 +792,17 @@ namespace Sigilbound.Client
                         : ult && single && !support ? fx.Beam(from, _views[h].Center, u.El) : fx.Projectile(from, _views[h].Center, u.El, kind))).ToList();
                     foreach (var f in flights) yield return f;
                 }
-                if (!support && hit.Count > 0) Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee={(melee ? 1 : 0)} ult={(ult ? 1 : 0)} targets={hit.Count}");
+                if (!support && hit.Count > 0 && !shown && reachedUnits.Count == 0) Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee={(melee ? 1 : 0)} ult={(ult ? 1 : 0)} targets={hit.Count}");
                 if (melee) foreach (var h in hit) if (_views.ContainsKey(h)) { if (fx != null) fx.Slash(_views[h].Center, u.El, _views[h].transform.position - view.transform.position); else Vfx.I.Slash(_views[h].Center, color); }
                 // The contact (ANIMATION_STANDARD.md 1): the hit cues (sound, sparks, number, flash, shake) and the target's
                 // reaction fire on this frame, and the hit-stop holds attacker (melee) and targets over them; ShowEvents waits
                 // the stop out before the next beat. Before 2026-12-01 every cue waited for the stop to end (3-13 frames late).
+                // The attacker holds with its targets on a blow it lands itself (ANIMATION_STANDARD.md 1): a melee strike, and an
+                // ultimate played in place whose clip has a contact frame (Ground Pound, Whirlwind, Overhead: until 2026-12-04 only
+                // the targets held, the swing ran on through the stop). Ranged blows hold the target only (MECHANICS.md 4.1).
+                bool selfHold = melee || (ult && !support && view.Hero?.Current != null && HeroUlts.Impact.ContainsKey(view.Hero.Current));
                 if (!support && hit.Count > 0 && !u.Titan && !shown)
-                { shown = true; shownCo = StartCoroutine(ShowEvents(events, color, multi, stop, melee ? view : null, u)); }
+                { shown = true; shownCo = StartCoroutine(ShowEvents(events, color, multi, stop, selfHold ? view : null, u)); }
             }
             _ultBy = ult && !support ? u : null;
             // The scenery answers ultimates and boss blows (ArenaReactor on boss stages; presentation only).
@@ -809,8 +819,12 @@ namespace Sigilbound.Client
             if (fists && view != null) yield return TitanWalkHome(u, view);
             if (u.Titan) App.Arena.BreathTarget = 0;
             if (view != null) { yield return view.Recover(); if (view != null) view.FaceHome(); } // the view can be destroyed during Recover (scene change)
+            if (_stopBudget.Used > 0) Beat?.Invoke($"action {u.Template.Id} stop={_stopBudget.Used:0.000} cap={_stopBudget.Cap:0.000}");
             yield return new WaitForSeconds(0.25f);
         }
+        // The acting unit's hit-stop budget (Impact.StopBudget) and the frame of its last granted hold (holds on one frame overlap).
+        Impact.StopBudget _stopBudget = new Impact.StopBudget(1); int _holdFrame = -1;
+        float GrantStop(float want) { if (want <= 0f) return 0f; float g = (float)_stopBudget.Grant(want, Time.frameCount == _holdFrame); if (g > 0f) _holdFrame = Time.frameCount; return g; }
 
         long _titanShown;   // damage on the Titan shown so far this fight (its health bar and crystal ridges follow it)
         // stop: the contact's hit-stop (scaled seconds; 0 = no holds, e.g. turn-start ticks). attacker: the view that holds with
@@ -851,6 +865,7 @@ namespace Sigilbound.Client
                         bool counterHit = counterBy != null && e.Source == counterBy;
                         float holdNow = contact ? (multiHit && hitsLeft.TryGetValue(e.Unit, out var hl0) && hl0 > 1 ? (float)Impact.MultiStop(spd) : stop)
                             : counterHit ? (float)Impact.HitStop(Impact.FamilyOf(e.Source.Template.Id), e.Crit, false, false, spd) : 0f;
+                        holdNow = GrantStop(holdNow);   // the action's 0.25 s budget (MECHANICS.md 4.1)
                         if (holdNow > 0f)
                         {
                             StartCoroutine(v.HitStop(holdNow));
@@ -879,10 +894,11 @@ namespace Sigilbound.Client
                         if (multiHit && hitsLeft.TryGetValue(e.Unit, out var left) && left > 1)
                         {
                             hitsLeft[e.Unit] = left - 1;
-                            if (holdNow <= 0f)   // no contact stop given (no attacker view): the old short holds
+                            float shortStop = holdNow <= 0f ? GrantStop((float)Impact.MultiHitStop) : 0f;   // no contact stop given: the old short holds, inside the budget
+                            if (shortStop > 0f)
                             {
-                                StartCoroutine(v.FreezeFor((float)Impact.MultiHitStop));
-                                if (e.Source != null && _views.TryGetValue(e.Source, out var sv) && sv != null) StartCoroutine(sv.FreezeFor((float)Impact.MultiHitStop));
+                                StartCoroutine(v.FreezeFor(shortStop));
+                                if (e.Source != null && _views.TryGetValue(e.Source, out var sv) && sv != null) StartCoroutine(sv.FreezeFor(shortStop));
                             }
                             yield return new WaitForSeconds(Mathf.Max((float)Impact.MultiHitGap, owed)); owed = 0f;
                         }
@@ -929,7 +945,7 @@ namespace Sigilbound.Client
                             if (hitEv?.Unit != null && _views.TryGetValue(hitEv.Unit, out var av) && av != null)
                             {
                                 float until = v.Counter(av.transform.position);
-                                if (until > 0f) { counterBy = e.Unit; counterView = v; yield return new WaitForSeconds(until); }
+                                if (until > 0f) { counterBy = e.Unit; counterView = v; yield return new WaitForSeconds(until); Beat?.Invoke($"contact {e.Unit.Template.Id} clip=counter melee=1 ult=0 targets=1"); }
                             }
                         }
                         break;
@@ -1001,8 +1017,9 @@ namespace Sigilbound.Client
             if (_finished) return;
             _finished = true;
             _battleSecs = ClockNow();   // the clock stops at the last blow (owner, build 638: it ran on under the results); thinking counts once (B15)
-            Time.timeScale = 1; _paused = false;
+            Time.timeScale = 1; _paused = false; _retreatHold = false;
             if (_b.Result == BattleResult.Victory) RecordBattleTime();
+            if (!_telQuit && _b.Result != BattleResult.None) TelemetryHooks.StageEnd(_b.Result == BattleResult.Victory ? "win" : "lose", _spec.Mode, _spec.Stage, _battleSecs);
             if (_b.Result == BattleResult.None)
             {
                 // Nobody left to fight or to act (an empty side from bad data: code review L1). Not a defeat:
@@ -1232,6 +1249,9 @@ namespace Sigilbound.Client
         public void AskRetreat()
         {
             if (_finished) return;
+            // The dialog pauses the fight while it is open (QA, build 669: the clock ran under it). Opened from the pause panel
+            // it is already paused and stays so; opened by Android Back it pauses here, and Stay (or Back again) resumes.
+            if (!_paused) { _paused = true; Time.timeScale = 0; _retreatHold = true; }
             string why = IsTitan ? (_spec.Practice ? "Practice: nothing is used." : "Damage so far still counts. The try was used when the fight started.") : _spec.Mode == BattleMode.Arena ? "Retreating counts as a loss." : "You get no rewards for this battle.";
             App.Modal("Retreat?", 200, r =>
             {
@@ -1240,6 +1260,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.yMax - 46, r.width / 2 - 5, 44), "Retreat", Ui.Kind.Danger))
                 {
                     App.CloseModal();
+                    if (!_telQuit) { _telQuit = true; TelemetryHooks.StageEnd("quit", _spec.Mode, _spec.Stage, BattleSecs); }   // a retreat is a quit, not a loss, in the play log
                     // Leaving a climb after its first fight stops it (stopped by you) and shows its summary; an arena
                     // retreat still counts as a loss.
                     if (_spec.Mode == BattleMode.Arena && _climb != null) _climbRetreat = true;
@@ -1267,13 +1288,14 @@ namespace Sigilbound.Client
         // both orientations (portrait puts the banner on its own row under the top row).
         public void DrawHud()
         {
+            ResumeAfterRetreat();
             if (_b == null) return;
             if (_cinema)
             {
                 // Titan cinematics and the lair reveal: the HUD steps aside (a skip hint during the arrivals).
                 if (_revealTitle != null) DrawRevealTitle();
                 if (_puzzleCam && !string.IsNullOrEmpty(_banner)) Ui.Text(new Rect(0, Ui.Safe.yMax - 76, Ui.W, 30), _banner, 19, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter, false, true); // Hell's Puzzle's subtitle over its close-up
-                if (_skippable) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
+                if (_skippable && !App.ShotNoHints) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
                 return;
             }
             DrawSlimHud();
@@ -1308,10 +1330,10 @@ namespace Sigilbound.Client
                 ? new[] { $"Turn {Mathf.Min(_b.BossTurns + 1, TitanTurns)}/{TitanTurns}   {clock}" }
                 : new[] { $"{wave}Round {_b.Round}{enr}   {clock}", $"Round {_b.Round}{enr}   {clock}", $"R{_b.Round}{(st > 0 ? $" · x{st}" : "")}   {clock}", clock })
             {
-                _gc.text = cand; pill = cand;
+                _gc.text = Loc.Show(cand); pill = cand;   // measure what Ui.Text will draw (English: the same string)
                 if (Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 22 <= maxPw) break;
             }
-            _gc.text = pill;
+            _gc.text = Loc.Show(pill);
             float pw = Mathf.Min(maxPw, Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 22);
             var pr = new Rect(left + bs + 8, top + (bs - 24) / 2, pw, 24);
             // Opaque enough that a bright sky disc behind it can't wash the words out (UI_LAYOUT.md rule 8).
@@ -1333,7 +1355,7 @@ namespace Sigilbound.Client
             if (portrait) hudBottom += 30;
             if (banner.Length > 0)
             {
-                _gc.text = banner;
+                _gc.text = Loc.Show(banner);
                 float room = portrait ? right - left : au.x - pr.xMax - 24;
                 float bw = Mathf.Min(room, Ui.Label(15, null, FontStyle.Bold).CalcSize(_gc).x + 48);
                 var br = portrait ? new Rect(Ui.W / 2 - bw / 2, top + bs + 4, bw, 26) : new Rect(Ui.W / 2 - bw / 2, top + (bs - 26) / 2, bw, 26);
@@ -1417,6 +1439,7 @@ namespace Sigilbound.Client
         {
             bool climbing = _climbPending;
             AutoClimb.SetReplay(G.S.settings, !G.S.settings.autoReplay); App.Save(); // Replay on turns Auto Climb off
+            if (G.S.settings.autoReplay) TelemetryHooks.Feature("auto_replay");
             App.Toast(G.S.settings.autoReplay ? "Replay on: the stage starts again after each win" : "Replay off");
             if (climbing && G.S.settings.autoReplay) { StopClimb(ClimbStop.ByPlayer); return; }
             // On at a campaign victory screen: the stage starts again after the usual pause.
@@ -1428,6 +1451,16 @@ namespace Sigilbound.Client
         {
             if (Climbing) { App.Toast("Auto stays on while Auto Climb is on"); return; }
             G.S.settings.auto = !G.S.settings.auto; App.Save();
+            if (G.S.settings.auto) TelemetryHooks.Feature("auto_battle");
+        }
+
+        // The Retreat? dialog paused the fight itself: once it closes without a retreat, play resumes at the battle speed.
+        bool _retreatHold;
+        void ResumeAfterRetreat()
+        {
+            if (!_retreatHold || App.ModalOpen) return;
+            _retreatHold = false;
+            if (_paused) { if (_finished) _paused = false; else TogglePause(); }
         }
 
         void TogglePause()
@@ -1479,11 +1512,16 @@ namespace Sigilbound.Client
         // height grows when the footer stacks (the switches over the buttons on narrow screens).
         void ShowResults(string title, ResultsSpec spec)
         {
-            float w = UiLayout.ModalWidth(Ui.SafeContent().width, App.WideModalW) - 32, tap = Mathf.Max(44, Ui.Tap);
+            float tap = Mathf.Max(44, Ui.Tap), maxW = UiLayout.ResultsMaxW(Ui.FullW, tap, Ui.Landscape);
+            float w = UiLayout.ModalWidth(Ui.SafeContent().width, maxW) - 32;
             var foot = UiLayout.ResultsFooter(new Box(0, 0, w, 400), ToggleCount, spec.Buttons.Count, tap);
             float extra = foot.Height - tap + (spec.Note != null ? 18 : 0);
-            float h = Ui.Landscape ? Mathf.Min(Ui.H - 24, ResultsHeight + extra) : Mathf.Min(Ui.H - 40, 420 + extra + allyCount * 54);
-            App.Modal(title, h, r => DrawResults(r, spec), App.WideModalW);
+            // Portrait: the card is as tall as what it holds (modal chrome 72, the banner and tag lines, the rewards strip, one
+            // 56-unit row per hero, the footer), so it no longer leaves a tall empty band above the switches (FTUE review) and,
+            // centred, keeps clear of the battle HUD at the top.
+            float portraitH = UiLayout.ResultsPortraitH(allyCount, foot.Height, spec.Note != null);
+            float h = Ui.Landscape ? Mathf.Min(Ui.H - 24, ResultsHeight + extra) : Mathf.Min(Ui.H - 40, portraitH);
+            App.Modal(title, h, r => DrawResults(r, spec), maxW);
         }
         int allyCount => _b?.Allies.Count ?? 4;
 
@@ -1568,10 +1606,10 @@ namespace Sigilbound.Client
                     if (!Portraits.Thumb(crest, u.Template.Id, rar)) Ui.ElementBadge(crest, u.El, rar);
                     if (!u.Alive) { Ui.Round(crest, new Color(0, 0, 0, 0.55f), null, Mathf.RoundToInt(crest.width / 2)); Icons.Draw(new Rect(crest.center.x - 9, crest.center.y - 9, 18, 18), Icon.Skull, Palette.Bad); }
                     float tx = crest.xMax + 8, tw = row.width * 0.42f;
-                    Ui.Text(new Rect(tx, row.y + 2, tw, rh * 0.5f), u.Template.ShortName + (u == mvp ? "  " + Ui.ColorTag("MVP", Palette.Gold) : ""), 13, u.Alive ? Palette.Text : Palette.Dim, FontStyle.Bold, TextAnchor.LowerLeft);
+                    Ui.Text(new Rect(tx, row.y + 2, tw, rh * 0.5f - 3), u.Template.ShortName + (u == mvp ? "  " + Ui.ColorTag("MVP", Palette.Gold) : ""), 13, u.Alive ? Palette.Text : Palette.Dim, FontStyle.Bold, TextAnchor.LowerLeft);
                     var phs = u.Ally ? G.HeroByUid(u.HeroUid) : null; bool pcap = phs != null && phs.level >= MaxLevelFor(phs.stars);
                     long pgain = phs != null && win && reward != null ? XpGained(u, reward.Xp) : 0;
-                    Ui.Text(new Rect(tx, row.y + rh * 0.5f, tw, rh * 0.5f - 2), levelled ? Ui.ColorTag($"Level Up! Lv {up.Value.level}", Palette.Good) : pcap ? $"Lv {phs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : pgain > 0 ? $"Lv {u.Level} · +{Ui.Fmt(pgain)} XP" : $"Lv {u.Level}", 11, Palette.Hex("#c9b896"), FontStyle.Normal, TextAnchor.UpperLeft);
+                    Ui.Text(new Rect(tx, row.y + rh * 0.5f + 1, tw, rh * 0.5f - 3), levelled ? Ui.ColorTag($"Level Up! Lv {up.Value.level}", Palette.Good) : pcap ? $"Lv {phs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : pgain > 0 ? $"Lv {u.Level} · +{Ui.Fmt(pgain)} XP" : $"Lv {u.Level}", 11, Palette.Hex("#c9b896"), FontStyle.Normal, TextAnchor.UpperLeft);
                     if (u == mvp) Icons.Draw(new Rect(crest.xMax - 12, crest.y - 4, 14, 14), Icon.Crown, Palette.Gold);
                     float sx = tx + tw + 6, sw = row.xMax - 10 - sx;
                     Icons.Draw(new Rect(sx, row.y + 6, 13, 13), Icon.Sword, Palette.Bad);
