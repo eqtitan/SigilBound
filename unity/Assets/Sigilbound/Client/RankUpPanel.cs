@@ -113,8 +113,11 @@ namespace Sigilbound.Client
                 if (_slots.Any(s => s == null)) Toast($"Only {_slots.Count(s => s != null)} of {h.stars} safe fodder. Pick the rest by hand.");
             }
             y += T + 4;
-            Ui.Text(new Rect(Pad, y, RW, 34), "Picks the lowest rarity, then spare copies, then the lowest level. Never locked, team, saved-team, geared, Epic+ or last copies.", 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            y += 38;
+            // Measured at the column width (FTUE review: the third line was cut in portrait at a fixed 34).
+            const string autoNote = "Picks the lowest rarity, then spare copies, then the lowest level. Never locked, team, saved-team, geared, Epic+ or last copies.";
+            float autoH = Mathf.Max(34, TextH(autoNote, 12, RW));
+            Ui.Text(new Rect(Pad, y, RW, autoH), autoNote, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            y += autoH + 4;
 
             // Cost and the button.
             int gold = RankUpGold(h.stars);
@@ -173,13 +176,16 @@ namespace Sigilbound.Client
             var list = G.RankUpFodder(h).Where(f => !others.Contains(f.uid))
                 .OrderBy(f => G.ProtectWarning(f) == null ? 0 : Game.Dangerous(G.ProtectWarning(f)) ? 2 : 1)
                 .ThenBy(f => (int)Hero(f.id).Rarity).ThenByDescending(f => G.CopiesOf(f.id)).ThenBy(f => f.level).ThenBy(f => f.uid).ToList();
-            float top = 8 + T + 8 + 50;
+            // The note above the list is measured at the column width (FTUE review: three lines in portrait were cut at a fixed 46).
+            string note = list.Count == 0 ? $"No {h.stars}★ heroes can be used. Locked heroes and your team never can." : "Marked heroes are ones Auto-fill skips; you can still pick them. Locked heroes and your team can't be used.";
+            float noteH = Mathf.Max(46, TextH(note, 12, RW));
+            float top = 8 + T + 8 + noteH + 4;
             float content = top + list.Count * (rh + 6) + 20;
             _rpScroll = Scroller.Begin(area, _rpScroll, content);
             float y = 8;
             if (Ui.ScreenHeader(new Rect(Pad, y, RW, T), $"Pick a {h.stars}-star hero")) OpenPanel(RosterPanel.RankUp);
             y += T + 8;
-            Ui.Text(new Rect(Pad, y, RW, 46), list.Count == 0 ? $"No {h.stars}★ heroes can be used. Locked heroes and your team never can." : "Marked heroes are ones Auto-fill skips; you can still pick them. Locked heroes and your team can't be used.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(Pad, y, RW, noteH), note, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y = top;
             int first = Mathf.Max(0, Mathf.FloorToInt((_rpScroll.y - top) / (rh + 6)) - 1);
             int last = Mathf.Min(list.Count - 1, Mathf.CeilToInt((_rpScroll.y + area.height - top) / (rh + 6)) + 1);

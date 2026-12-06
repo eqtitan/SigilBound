@@ -13,39 +13,82 @@ namespace Sigilbound.Client
 
         public void OpenSettings()
         {
-            _settingsScroll = Vector2.zero;
+            _settingsScroll = Vector2.zero; TelemetryHooks.Feature("settings");
             Modal("Settings", Mathf.Min(Ui.Safe.height - 40, 740), DrawSettings);
         }
 
-        // Send feedback: a note plus the technical report, copied to the clipboard and saved (Feedback.cs).
-        string _feedback = ""; bool _feedbackErrors = true, _feedbackCheck = true;
-        void OpenFeedback()
+        // Send feedback (Feedback.cs): a note, a kind, a screenshot of the screen behind Settings and the technical report,
+        // saved on the phone (feedback/<stamp>/), copied, and on Android shared through the system share sheet. Nothing is
+        // sent by the game. The Settings button closes Settings first, so the picture shows what the tester was looking at.
+        string _feedback = ""; bool _feedbackErrors = true, _feedbackCheck = true, _feedbackShotOn = true, _feedbackLog = true;
+        int _feedbackKind; Texture2D _feedbackShot; Vector2 _feedbackScroll; float _feedbackH = 300;
+        string _feedbackScreen = "none";
+
+        void StartFeedback()
         {
+            _feedbackScreen = Screen.ToString();
+            CloseModal();
+            TelemetryHooks.Feature("feedback");
+            StartCoroutine(Feedback.Capture(OpenFeedback));
+        }
+
+        void DropFeedbackShot() { if (_feedbackShot != null) Destroy(_feedbackShot); _feedbackShot = null; }
+
+        void OpenFeedback(Texture2D shot)
+        {
+            DropFeedbackShot(); _feedbackShot = shot; _feedbackShotOn = shot != null; _feedbackScroll = Vector2.zero;
             bool hasCheck = !string.IsNullOrEmpty(LastPhoneCheck);
-            Modal("Send feedback", hasCheck ? 430 : 380, b =>
+            Modal("Send feedback", Mathf.Min(Ui.Safe.height - 40, 560), b =>
             {
-                Ui.Text(new Rect(b.x, b.y, b.width, 36), "What happened, or what would you like? Your note and some device details are copied so you can paste them to the developer.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-                _feedback = Ui.Field(new Rect(b.x, b.y + 42, b.width, 120), _feedback, 2000, true);
-                string errs = Feedback.ErrorCount > 0 ? $"Attach the last {Feedback.ErrorCount} error lines" : "Attach recent errors (none so far)";
-                // Real check boxes (drawn), not glyphs, in 48 dp rows.
-                bool CheckRow(float y, bool on, string label)
+                Ui.Text(new Rect(b.x, b.y, b.width, 36), "What happened, or what would you like? It's saved on this phone and copied; Share sends it where you choose.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                // The note stays outside the scrolling part (typing and dragging don't fight); the picture sits beside it.
+                float thumbW = _feedbackShot != null ? Mathf.Min(120, b.width * 0.3f) : 0;
+                _feedback = Ui.Field(new Rect(b.x, b.y + 40, b.width - (thumbW > 0 ? thumbW + 8 : 0), 96), _feedback, 2000, true);
+                if (_feedbackShot != null)
                 {
-                    var cb = new Rect(b.x, y, b.width, Tap);
+                    var tr = new Rect(b.xMax - thumbW, b.y + 40, thumbW, 96);
+                    Ui.Round(tr, Palette.Well, Palette.Trim, 4);
+                    GUI.DrawTexture(new Rect(tr.x + 2, tr.y + 2, tr.width - 4, tr.height - 4), _feedbackShot, ScaleMode.ScaleToFit);
+                    if (!_feedbackShotOn) Ui.Text(tr, "not attached", 11, Palette.Dim, FontStyle.Bold, TextAnchor.MiddleCenter);
+                }
+                float t = Tap, foot = t + 8, top = b.y + 144;
+                var view = new Rect(b.x, top, b.width, b.yMax - foot - top);
+                _feedbackScroll = Scroller.Begin(view, _feedbackScroll, _feedbackH);
+                var r = new Rect(0, 0, b.width - 1, view.height); float y = 0;
+                // Real check boxes (drawn), not glyphs, in 48 dp rows.
+                bool CheckRow(bool on, string label)
+                {
+                    var cb = new Rect(r.x, y, r.width, t);
                     bool hit = Ui.Button(cb, "", Ui.Kind.Ghost);
                     var box = new Rect(cb.x + 4, cb.center.y - 10, 20, 20);
                     Ui.Round(box, on ? Palette.Gold : Palette.Well, Palette.Trim, 4);
                     if (on) Icons.Draw(new Rect(box.x + 3, box.y + 3, 14, 14), Icon.Check, Palette.Hex("#1a1208"));
                     Ui.Text(new Rect(cb.x + 32, cb.y, cb.width - 32, cb.height), label, 12, Palette.Text);
+                    y += t + 2;
                     return hit ? !on : on;
                 }
-                _feedbackErrors = CheckRow(b.y + 166, _feedbackErrors, errs);
-                if (hasCheck) _feedbackCheck = CheckRow(b.y + 168 + Tap, _feedbackCheck, "Attach the last phone check");
-                if (Ui.Button(new Rect(b.x, b.yMax - 46, b.width / 2 - 5, 44), "Cancel", Ui.Kind.Secondary)) CloseModal();
-                if (Ui.Button(new Rect(b.x + b.width / 2 + 5, b.yMax - 46, b.width / 2 - 5, 44), "Copy report"))
+                Ui.Text(new Rect(r.x, y, r.width, 20), "What kind?", 12, Palette.TrimHi, FontStyle.Bold); y += 22;
+                Chips(ref y, r, FeedbackStore.CategoryLabels, _feedbackKind, i => _feedbackKind = i);
+                if (_feedbackShot != null) _feedbackShotOn = CheckRow(_feedbackShotOn, "Attach this screenshot");
+                _feedbackErrors = CheckRow(_feedbackErrors, Feedback.ErrorCount > 0 ? $"Attach the last {Feedback.ErrorCount} error lines" : "Attach recent errors (none so far)");
+                if (hasCheck) _feedbackCheck = CheckRow(_feedbackCheck, "Attach the last phone check");
+                if (TelemetryHooks.LocalLog) _feedbackLog = CheckRow(_feedbackLog, "Attach my play log");
+                _feedbackH = y + 4;
+                Scroller.End();
+                // Footer: Cancel | Save & copy | Share (Android).
+                bool share = Feedback.CanShare; int n = share ? 3 : 2; float w = (b.width - 8 * (n - 1)) / n, by = b.yMax - t;
+                if (Ui.Button(new Rect(b.x, by, w, t), "Cancel", Ui.Kind.Secondary, 13)) { CloseModal(); DropFeedbackShot(); }
+                int act = Ui.Button(new Rect(b.x + w + 8, by, w, t), share ? "Save" : "Save & copy", share ? Ui.Kind.Secondary : Ui.Kind.Primary, 13) ? 1
+                        : share && Ui.Button(new Rect(b.x + 2 * (w + 8), by, w, t), "Share", Ui.Kind.Primary, 13) ? 2 : 0;
+                if (act > 0)
                 {
-                    var path = Feedback.Send(_feedback, _feedbackErrors, hasCheck && _feedbackCheck ? LastPhoneCheck : null);
-                    CloseModal(); _feedback = "";
-                    Toast(path != null ? "Report copied. Paste it in a message to the developer." : "Report copied to the clipboard.");
+                    var saved = Feedback.Save(_feedback, FeedbackStore.Categories[_feedbackKind], _feedbackErrors, hasCheck && _feedbackCheck ? LastPhoneCheck : null,
+                        _feedbackShotOn ? _feedbackShot : null, _feedbackScreen, null, TelemetryHooks.LocalLog && _feedbackLog);
+                    CloseModal(); DropFeedbackShot();
+                    if (saved == null) { Toast("Couldn't save the report. Nothing was lost from your game."); return; }
+                    _feedback = ""; _feedbackKind = 0;
+                    if (act == 2 && Feedback.Share(saved)) Toast("Report saved. Pick where to send it.");
+                    else Toast("Report saved and copied. Paste it in a message to the developer.");
                 }
             });
         }
@@ -189,6 +232,17 @@ namespace Sigilbound.Client
         }
 
         // The rows scroll (drag) inside the modal; the version line and Done stay pinned below.
+        // Settings > Privacy: shown only when an upload service is built in (TelemetryConfig.Upload, false today).
+        void DrawPrivacy(ref float y, Rect b)
+        {
+            SettingGroup(ref y, b, "Privacy");
+            bool on = TelemetryHooks.T != null && TelemetryHooks.T.UploadAllowed;
+            SettingRow(ref y, b, "Share anonymous play data", on ? ConsentText.Body : "Off. " + ConsentText.Never);
+            Chips(ref y, b, new[] { "Off", "On" }, on ? 1 : 0, i => { TelemetryHooks.SetConsent(i == 1); Toast(i == 1 ? "Play data on. Thank you!" : "Play data off"); });
+            if (on && Ui.Button(new Rect(b.x, y, Mathf.Min(b.width, 220), Tap), "Reset my analytics ID", Ui.Kind.Secondary, 13)) { TelemetryHooks.ResetId(); Toast("New anonymous ID"); }
+            if (on) y += Tap + 10;
+        }
+
         void DrawSettings(Rect outer)
         {
             var view = new Rect(outer.x, outer.y, outer.width, outer.height - 78);
@@ -303,13 +357,22 @@ namespace Sigilbound.Client
             float hb = (b.width - 8) / 2; bool stackHelp = hb < 140;
             if (Ui.Button(new Rect(b.x, y, stackHelp ? b.width : hb, Tap), "Replay tutorial", Ui.Kind.Secondary, 13)) { Tutorial.Step = 1; CloseModal(); Go(ScreenId.Home); Toast("Tutorial restarted"); }
             if (stackHelp) y += Tap + 6;
-            if (Ui.Button(new Rect(stackHelp ? b.x : b.x + hb + 8, y, stackHelp ? b.width : hb, Tap), "Send feedback", Ui.Kind.Primary, 13)) OpenFeedback();
+            if (Ui.Button(new Rect(stackHelp ? b.x : b.x + hb + 8, y, stackHelp ? b.width : hb, Tap), "Send feedback", Ui.Kind.Primary, 13)) StartFeedback();
             y += Tap + 10;
+            int savedReports = Feedback.SavedCount;
+            if (savedReports > 0) { Ui.Text(new Rect(b.x, y - 6, b.width, 18), $"{savedReports} report{(savedReports == 1 ? "" : "s")} saved on this phone (the newest {FeedbackStore.Keep} are kept).", 11, Palette.Dim); y += 16; }
+#if !SB_STORE
+            // Tester builds: the play log (TelemetryHooks.cs). On this phone only; attach it to a report to help balance the game.
+            SettingRow(ref y, b, "Play log", TelemetryHooks.LocalLog ? "Recording battles, summons and errors on this phone only (no names or messages). Attach it to a report. Off deletes it."
+                : "Off. For testers: keeps a log of battles, summons and errors on this phone only, to attach to a report.");
+            Chips(ref y, b, new[] { "Off", "On" }, TelemetryHooks.LocalLog ? 1 : 0, i => { TelemetryHooks.LocalLog = i == 1; if (i == 1) TelemetryHooks.SessionStart(false); Toast(i == 1 ? "Play log on (this phone only)" : "Play log off and deleted"); });
+#endif
+            if (TelemetryConfig.Upload) DrawPrivacy(ref y, b);
             if (Screen != ScreenId.Battle)
             {
                 // PLAN step 117: a fixed 60-second sequence measured on this phone; the report is copied (PhoneCheckRun.cs).
                 SettingRow(ref y, b, "Phone check", "60 seconds, hands off: plays a set route (team screen, a big battle, the Titan) and measures smoothness, memory and battery. Copies a report for the developer.");
-                if (Ui.Button(new Rect(b.x, y, Mathf.Min(b.width, 200), Tap), "Run phone check", Ui.Kind.Secondary, 13)) StartPhoneCheck();
+                if (Ui.Button(new Rect(b.x, y, Mathf.Min(b.width, 200), Tap), "Run phone check", Ui.Kind.Secondary, 13)) { TelemetryHooks.Feature("phone_check"); StartPhoneCheck(); }
                 y += Tap + 10;
             }
 
@@ -345,7 +408,10 @@ namespace Sigilbound.Client
                 foreach (var line in GameData.CreditLines)
                 { Ui.Text(new Rect(b.x, y, b.width, 36), line, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperLeft, true); y += 38; }
                 // PLAN step 147: every asset credit and the full licence texts (LicencesScreen.cs).
-                if (Ui.Button(new Rect(b.x, y, Mathf.Min(b.width, 200), Tap), "Licences", Ui.Kind.Secondary, 13)) OpenLicences();
+                float lw = Mathf.Min((b.width - 6) / 2, 200);
+                if (Ui.Button(new Rect(b.x, y, lw, Tap), "Licences", Ui.Kind.Secondary, 13)) OpenLicences();
+                // Play asks for the privacy policy inside the app as well as on the listing (PLAY_SPECS, READINESS item 7).
+                if (Ui.Button(new Rect(b.x + lw + 6, y, lw, Tap), "Privacy policy", Ui.Kind.Secondary, 13)) Application.OpenURL(GameData.PrivacyPolicyUrl);
                 y += Tap + 10;
 
                 // Danger zone (UX review #17: "Reset save" sat on Home beside "How to play").
@@ -359,7 +425,7 @@ namespace Sigilbound.Client
             Scroller.End();
             if (_settingsH > view.height + 1) // a hint that there's more below
                 GUI.DrawTexture(new Rect(view.x, view.yMax - 18, view.width, 18), Ui.GradientTex(new Color(0, 0, 0, 0), new Color(0, 0, 0, 0.45f), null, 2));
-            Ui.Text(new Rect(outer.x, outer.yMax - 70, outer.width, 18), $"Sigilbound (Unity) v{Application.version}{(Updater.MyBuild > 0 ? $" · build {Updater.MyBuild}" : "")}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            Ui.Text(new Rect(outer.x, outer.yMax - 70, outer.width, 18), $"{Application.productName} v{Application.version}{(Updater.MyBuild > 0 ? $" · build {Updater.MyBuild}" : "")}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (Ui.Button(new Rect(outer.x, outer.yMax - 46, outer.width, 44), "Done")) CloseModal();
         }
 

@@ -18,7 +18,7 @@ first beat: the hit is at most 0.08 s in. Size grows with rarity: length, width,
 Rules kept (AUDIO_STANDARD): the 2-5 kHz "clang band" stays under -9 dB of each file (bell partials there are cut;
 the sparkle lives above 5.5 kHz); the loudest 400 ms rises with rarity inside the stings row (-11 +-2 LUFS as
 played, Common a little under it as the smallest reveal); true peak under -1.6 dBTP before the encode and under
--1.0 dBTP decoded. Every file is decoded after writing and re-levelled until it measures in its row (L172).
+-1.0 dBTP decoded. Every file is decoded after writing and re-levelled until it measures in its row (L234).
 """
 import os, sys
 import numpy as np
@@ -326,7 +326,7 @@ def build(name):
 
 
 def write_checked(y, path, target):
-    """Encode, decode, re-measure; correct loudness and peak on the shipped (decoded) file (L172)."""
+    """Encode, decode, re-measure; correct loudness and peak on the shipped (decoded) file (L234)."""
     for _ in range(8):
         sf.write(path, y, SR, format="OGG", subtype="VORBIS", compression_level=0.15)
         d, _sr = sf.read(path, dtype="float64", always_2d=True)
