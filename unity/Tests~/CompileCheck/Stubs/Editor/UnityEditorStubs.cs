@@ -88,6 +88,7 @@ namespace UnityEditor
             public static AndroidSdkVersions targetSdkVersion { get; set; }
             public static AndroidArchitecture targetArchitectures { get; set; }
             public static bool useCustomKeystore { get; set; }
+            public static bool splitApplicationBinary { get; set; }
             public static string keystoreName { get; set; }
             public static string keystorePass { get; set; }
             public static string keyaliasName { get; set; }
@@ -195,4 +196,15 @@ namespace UnityEditor.SceneManagement
         public static UnityEngine.SceneManagement.Scene NewScene(NewSceneSetup setup, NewSceneMode mode) => throw new NotImplementedException();
         public static bool SaveScene(UnityEngine.SceneManagement.Scene scene, string dstScenePath) => throw new NotImplementedException();
     }
+}
+
+// Unity's own services (UnityEditor.CoreModule in 6000.0; ProjectSetup turns both off, READINESS item 19).
+namespace UnityEditor.Analytics
+{
+    public static class AnalyticsSettings { public static bool enabled { get => throw new System.NotImplementedException(); set { } } }
+}
+
+namespace UnityEditor.CrashReporting
+{
+    public static class CrashReportingSettings { public static bool enabled { get => throw new System.NotImplementedException(); set { } } }
 }

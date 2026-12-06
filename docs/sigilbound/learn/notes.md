@@ -16,3 +16,8 @@ Appended by the Studio Director at the end of each finished task (ORG.md §5). T
   build one click away, tag every build that shipped, and let a robot undo a broken merge before a human is awake. The
   robot is only safe with hard limits (never undo an undo, never go past the last good build, one at a time), and it
   is only trusted after it has been replayed on real past failures.
+- 2026-12-05 · analytics and playtests · **Measure the funnel, never the person.** Studios learn where players get stuck
+  from a short, fixed list of events (stage start, win, quit) and group crashes by a fingerprint of the code, not the
+  error text. A closed list and a validator mean a careless hook can't leak a name, and asking with two equal buttons
+  keeps the yes honest. The playtest loop (a report button with a screenshot, a daily checklist, a Friday summary that
+  ends in decisions) turns testers' notes into work.
