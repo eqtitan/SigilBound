@@ -1301,12 +1301,42 @@ namespace Sigilbound.Client
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }
 
+        // The highest point of the head as posed now: the highest vertex skinned mostly to the Head bone (baked skinned mesh).
+        // Returns 0 when it cannot be measured (no Head-weighted vertices, or a mesh without readable bone weights).
+        static float HeadTop(HeroModel m, Transform head)
+        {
+            float top = 0f;
+            foreach (var smr in m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = smr.sharedMesh; if (mesh == null || !mesh.isReadable) continue;
+                int hb = System.Array.IndexOf(smr.bones, head); if (hb < 0) continue;
+                var bw = mesh.boneWeights; if (bw.Length == 0) continue;
+                var baked = new Mesh(); smr.BakeMesh(baked, true);
+                var v = baked.vertices; var tr = smr.transform;
+                for (int i = 0; i < v.Length && i < bw.Length; i++)
+                {
+                    var w = bw[i]; int dom = w.boneIndex0; float dw = w.weight0;
+                    if (w.weight1 > dw) { dom = w.boneIndex1; dw = w.weight1; }
+                    if (w.weight2 > dw) { dom = w.boneIndex2; dw = w.weight2; }
+                    if (w.weight3 > dw) { dom = w.boneIndex3; }
+                    if (dom != hb) continue;
+                    float y = tr.TransformPoint(v[i]).y; if (y > top) top = y;
+                }
+                UnityEngine.Object.Destroy(baked);
+            }
+            return top;
+        }
+
         IEnumerator FaceFrame(HeroModel m, string idle, float azDeg, float elDeg, float lookY, float dist, string name)
         {
             m.Pose(idle, 0.4f); yield return null;
             var head = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Head");
-            // lookY < 0: aim at the Head bone in the idle pose (a fixed height missed the face on shorter heroes), a little above its pivot
-            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+            var neck = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "neck_01");
+            // lookY < 0: aim at the face in the idle pose, measured from the head's own top (Core.FaceAim: 8 cm above the Head
+            // pivot framed Odo's frog hood and cut his mouth off)
+            var look = lookY < 0 && head != null
+                ? new Vector3(head.position.x, FaceAim.LookY(HeadTop(m, head), neck != null ? neck.position.y : head.position.y - 0.1f, head.position.y), head.position.z)
+                : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
             Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
             m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
             yield return ShotCrop(name);
