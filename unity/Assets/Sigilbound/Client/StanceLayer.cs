@@ -54,6 +54,17 @@ namespace Sigilbound.Client
             _w = Mathf.MoveTowards(_w, idle ? 1f : 0f, Time.deltaTime / (float)HeroStance.Fade);
             _ww = Mathf.MoveTowards(_ww, idle || hit ? 1f : 0f, Time.deltaTime / (float)HeroStance.Fade);
             if (_m.Posed) { _w = idle ? 1f : 0f; _ww = idle || hit ? 1f : 0f; }   // a frozen frame shows the settled layer
+            // the strike's aim: the weapon's head turned to the hero's facing around the impact (HeroStance.Thrust)
+            float wt = 0f;
+            if (_grip && _s.Thrust != null && cur == _s.Thrust)
+                wt = (float)HeroStance.ThrustWeight(_m.CurrentNormalized, Impact.ClipImpact.TryGetValue(cur, out var imp) ? imp : 0.45);
+            if (wt > 0.001f && _hand != null)
+            {
+                var rt = transform; float dip = (float)HeroStance.ThrustDip * Mathf.Deg2Rad;
+                var aim = (rt.forward * Mathf.Cos(dip) - Vector3.up * Mathf.Sin(dip)).normalized;
+                var turnT = Quaternion.FromToRotation(_hand.rotation * _axis, aim);
+                _hand.rotation = Quaternion.Slerp(Quaternion.identity, turnT, wt) * _hand.rotation;
+            }
             if (_w <= 0.001f && _ww <= 0.001f) return;
             float w = _w * _w * (3f - 2f * _w), ww = _ww * _ww * (3f - 2f * _ww);
             var root = transform; Vector3 up = Vector3.up, right = root.right, fwd = root.forward;

@@ -30,6 +30,8 @@ static class StanceTests
             check(s.Shoulders == 0, "stance: Maelis's shoulders stay as the clip has them (the clavicle turn stretched her pauldrons)");
         }
         check(AnimStyle.Hd("maelis").Idle == "Idle_Loop", "stance: Maelis idles standing (not the polearm crouch)");
+        check(HeroStance.TryGet("maelis", out var ms) && ms.Thrust == "Spear_Thrust_L" && HeroStance.ThrustWeight(Impact.ClipImpact["Spear_Thrust_L"], Impact.ClipImpact["Spear_Thrust_L"]) == 1 && HeroStance.ThrustWeight(0.05, 0.426) == 0 && HeroStance.ThrustWeight(0.95, 0.426) == 0,
+            "stance: Maelis's thrust aims her trident at her facing, full at the impact, none at the clip's ends (it jabbed out to her left side)");
         check(AnimStyle.Hd("maelis").Cast == "Spell_Simple_Enter", "stance: Maelis casts with Spell_Simple_Enter (the shared Spell_Simple_Shoot pointed her trident into her own chest)");
         check(AnimStyle.Hd("maelis").Strike.SequenceEqual(new[] { "Spear_Thrust_L" }) && Impact.ClipImpact.ContainsKey("Spear_Thrust_L"), "stance: Maelis thrusts with her left hand (Spear_Thrust_L, the mirror of the shared thrust; her trident is in her left hand as in her portrait)");
         check(WeaponRest.Upright("maelis", 0.81), "stance: Maelis's trident stands upright at rest");
