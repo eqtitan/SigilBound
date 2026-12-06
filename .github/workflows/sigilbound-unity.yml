@@ -526,15 +526,16 @@ jobs:
           cp "$APK" Sigilbound-Unity.apk
           cp Sigilbound-Unity.apk "Sigilbound-Unity-$VERSION-build$BUILD.apk"
           ls -la Sigilbound-Unity*.apk
-      - name: APK size budget (Google Play's base download limit is 200 MB)
+      - name: APK size budget (tester APK; the owner's ceiling is 220 MB, big content arrives after install)
         id: apksize
         run: |
-          SIZE=$(stat -c %s Sigilbound-Unity.apk); LIMIT=190000000
+          SIZE=$(stat -c %s Sigilbound-Unity.apk); LIMIT=220000000
           echo "apk_bytes=$SIZE" >> "$GITHUB_OUTPUT"
           echo "APK: $SIZE bytes ($((SIZE / 1000000)) MB), budget $((LIMIT / 1000000)) MB"
-          if [ "$SIZE" -gt "$LIMIT" ]; then echo "::error::APK is $((SIZE / 1000000)) MB, over the $((LIMIT / 1000000)) MB budget (Play's limit is 200 MB). See docs/sigilbound/APK_SIZE.md."; exit 1; fi
-          # Warning band (L080): above 180 MB the next few heroes cross the gate; Play Asset Delivery is an open owner decision.
-          WARN=180000000; if [ "$SIZE" -gt "$WARN" ]; then echo "::warning::APK is $((SIZE / 1000000)) MB, over the $((WARN / 1000000)) MB warning line: $(((LIMIT - SIZE) / 1000000)) MB left under the gate. See docs/sigilbound/APK_SIZE.md."; fi
+          if [ "$SIZE" -gt "$LIMIT" ]; then echo "::error::APK is $((SIZE / 1000000)) MB, over the $((LIMIT / 1000000)) MB budget (owner ceiling, 2026-12-05). See docs/sigilbound/APK_SIZE.md."; exit 1; fi
+          # Warning band (L080): above 210 MB the next few heroes cross the gate. The store build is an AAB whose models go in a
+          # Play asset pack (#140); this file is the tester APK. Owner 2026-12-05: stay under 220 MB, send big content after install.
+          WARN=210000000; if [ "$SIZE" -gt "$WARN" ]; then echo "::warning::APK is $((SIZE / 1000000)) MB, over the $((WARN / 1000000)) MB warning line: $(((LIMIT - SIZE) / 1000000)) MB left under the gate. See docs/sigilbound/APK_SIZE.md."; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sigilbound-unity-android
