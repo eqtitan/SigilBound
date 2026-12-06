@@ -1155,7 +1155,7 @@
   "signature": "Living flame hair and burning wings.",
   "pose": "Floating slightly, wings half open, sword lowered to one side.",
   "fx": "Cinder Rain: the wings beat and embers rain on enemies; Last Pyre engulfs the sword in a white-hot column.",
-  "story": "The last keeper of the Pyre, burned and reborn.",
+  "story": "The Pyre's living flame, burned and reborn.",
   "notes_for_3d": "Legendary: wings + crown + aura. Hair and wings share one fire material with scrolling noise."
  },
  {
@@ -1211,7 +1211,7 @@
   "signature": "A crown of black thorns floating above her head.",
   "pose": "Orb held out at shoulder height, head tilted, gown tendrils drifting.",
   "fx": "Crown of Night drops dark rings that stun; Drown in Dark swallows the target in a black water sphere.",
-  "story": "A queen of the abyss who wants the Sigil's dark half for herself.",
+  "story": "A queen of the abyss who wants the Shadow shard for herself.",
   "notes_for_3d": "Crown floats 15 cm above the head on a helper bone with a slow bob. Thorns stay graceful, not spiky-grim."
  },
  {
@@ -1267,7 +1267,7 @@
   "signature": "Seven small bells ringing on her halo.",
   "pose": "Hand-bell raised, ready to ring, robe flared.",
   "fx": "Seventh Bell rings a gold shockwave that heals; Requiem rings all seven halo bells in turn.",
-  "story": "The bell-saint whose seventh bell, it is said, can wake the fallen.",
+  "story": "The bell-saint whose seventh bell, it is said, can make the weary stand again.",
   "notes_for_3d": "Bells on the halo swing on tiny spring bones. Robe silhouette is literally a bell."
  },
  {
@@ -1874,7 +1874,7 @@
  },
  {
   "id": "vesper",
-  "name": "Vesper Gloam",
+  "name": "Vesper Nightrook",
   "title": "the Beaked Thief",
   "element": "Shadow",
   "role": "Attack",
@@ -2146,7 +2146,7 @@
   "signature": "A half-moon shield with an eclipse face, and a giant gate key.",
   "pose": "Shield across the body, key resting on the shoulder.",
   "fx": "Penumbra Ward: a violet eclipse ring closes around him; Black Gate slams down a gate of shadow.",
-  "story": "The Bellspire gatekeeper sworn to the dark side of the Sigil.",
+  "story": "The Bellspire gatekeeper sworn to keep the Shadow shard's secrets.",
   "notes_for_3d": "Shield is a crescent (cut-out top). Key 1 m long."
  },
  {
@@ -3629,7 +3629,7 @@
  },
  {
   "id": "tallow",
-  "name": "Tallow Firth",
+  "name": "Firth Lowwick",
   "title": "the Night Watchman",
   "element": "Flame",
   "role": "Defense",
@@ -4287,7 +4287,7 @@
   "signature": "A sunrise arc behind her back.",
   "pose": "Hammer head down on the ground, both hands on the haft, arc glowing behind.",
   "fx": "Dawn Vigil: a small sunrise rises behind each ally (revive mark); Saint's Light pours warm gold rays.",
-  "story": "The sun-saint who kept the first Sigil shard.",
+  "story": "The sun-saint who kept the Light shard safe through the first Sigil war.",
   "notes_for_3d": "Arc sits behind the waist and back (not behind the head, which is Oriel's halo). Legendary: crown + arc + aura."
  },
  {
@@ -4449,7 +4449,7 @@
   "signature": "A gull-wing hat and a rowing-oar shield.",
   "pose": "Oar blade held upright in front like a door, cudgel ready, wings on the hat flaring.",
   "fx": "Breakwater: a low wave wall rises before allies and becomes a blue shield; Harbor Bash splashes seawater.",
-  "story": "A harbour guard of Saltreach, the new act's port city.",
+  "story": "A harbour guard of Saltreach who has never once been late for a watch.",
   "notes_for_3d": "The tall narrow oar shape separates him from Mira's round shell buckler. Hat wings are white flat shapes."
  },
  {
@@ -4565,7 +4565,7 @@
  {
   "id": "sienna",
   "name": "Sienna Firethorn",
-  "title": "the Ember-Grove Archer",
+  "title": "the Fire-Watch Archer",
   "element": "Flame",
   "role": "Attack",
   "rarity": "Rare",
@@ -5403,7 +5403,7 @@
  },
  {
   "id": "stormbearer",
-  "name": "Gale Stormbearer",
+  "name": "Skarn Stormbearer",
   "title": "Bearer of the Gale Shard",
   "element": "Gale",
   "role": "Defense",
@@ -5512,7 +5512,7 @@
   "signature": "A horned broken crown and a chained orb.",
   "pose": "Orb swinging slowly from its chain, other hand open in command.",
   "fx": "King's Command: the orb pulses red-violet and heals and shields allies; Crown of Ruin cracks the crown's light down on enemies (stun, strip).",
-  "story": "The Hollow's king, an uneasy ally at the end.",
+  "story": "The Hollow's true king, thrown down by the usurper who now leads them. An uneasy ally who wants his crown back.",
   "notes_for_3d": "Legendary: horns + crown + collar + aura. Red-violet accent marks his Hollow origin."
  }
 ]

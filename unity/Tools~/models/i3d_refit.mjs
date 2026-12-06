@@ -76,17 +76,15 @@ FITS.obrecht = {
 // here: weights, islands and the mesh stay as i3d_rig wrote them.
 for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
 // Remodels 2026-12-03 (separate-parts builds): only the pelvis rest is set to the library's, before accessory_attach.py.
-for (const h of ["brega", "holt", "barley", "odo"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
+for (const h of ["brega", "barley", "odo"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
 // Holt and Odo: chips under 60 vertices the T-pose tear cut loose (pelt and wrist-wrap bits on the wrong bones, run 47257375069).
-for (const h of ["holt", "odo"]) FITS[h].minIsland = 60;
-FITS.holt.minIsland = 300;   // the pelt-free body (2026-12-04): chips of 100-200 unwelded vertices beside the hips and on a clavicle
+for (const h of ["odo"]) FITS[h].minIsland = 60;
 // Remodel wave 1 (2026-12-04, separate-parts builds): the same pelvis-only fit before accessory_attach.py.
 for (const h of ["hask", "pell", "ysolde", "wren", "kettle", "mira"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };
 // Ysolde: skirt-side chips (45-270 vertices) cut loose by the T-pose tear showed as dark shards by her knees and fists
 FITS.ysolde.minIsland = 300;
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
 // Nettle was re-rigged the same way (2026-12-03, arms torn at the T-pose: landmarks 10 cm off his body).
-FITS.nettle = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };   // chips under 40 vertices the tear step cut loose (belt bits riding the arms)
 FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };
 
 const DEFORM = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",

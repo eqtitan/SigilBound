@@ -96,6 +96,38 @@ static class StoreBuildTests
         check(testerBody.Contains("ProjectSetup.Apply()") && !testerBody.Contains("StoreAppId") && !testerBody.Contains("SetApplicationIdentifier"),
             "store: the tester build never uses the store package name");
 
+        // Play Asset Delivery: only the store bundle splits StreamingAssets into an install-time pack; the tester APK stays one file.
+        check(storeBody.Contains("PlayerSettings.Android.splitApplicationBinary = true;") && storeBody.Contains("PlayerSettings.Android.splitApplicationBinary = false;")
+              && storeBody.IndexOf("splitApplicationBinary = true", StringComparison.Ordinal) < storeBody.IndexOf("Build(BuildTarget.Android", StringComparison.Ordinal)
+              && !testerBody.Contains("splitApplicationBinary = true"),
+            "store: the store bundle puts StreamingAssets in an install-time asset pack (and puts it back); the tester APK never splits");
+
+        // Store frames (LISTING.md, tools/store-shots.ps1): the store-look Windows player compiles as SB_STORE and puts the
+        // defines back; the store tour hides hint text and only ever adds known heroes.
+        var lookBody = Block(build, "public static void WindowsStoreLook()", "static bool StoreLookName;");
+        check(lookBody.Contains("SB_STORE") && lookBody.Contains("Windows();") && lookBody.Contains("finally { SetDefines(target, defines);"),
+            "store: WindowsStoreLook builds the Windows player as the store variant and restores the defines");
+        var storeTour = Src("Client/ShotsMode.Store.cs");
+        check(storeTour.Contains("ShotNoHints = true;") && storeTour.Contains("ShotNoHints = false;") && storeTour.Contains("GameData.Heroes.Any(h => h.Id == id)")
+              && Src("Client/BattleController.cs").Contains("_skippable && !App.ShotNoHints") && Src("Client/Screens.cs").Contains("if (!ShotNoHints) Ui.Text(")
+              && Src("Client/ShotsMode.cs").Contains("if (StoreArg()) { yield return StoreTour(); yield break; }"),
+            "store: the store tour (-sbShotsStore) hides the hint text, is reachable from RunShots and only adds known hero ids");
+        var trailer = Src("Client/ShotsMode.Trailer.cs");
+        check(trailer.Contains("Time.captureFramerate = TrailerFps;") && trailer.Contains("Time.captureFramerate = keepCapture;") && trailer.Contains("StoreSetup()")
+              && Src("Client/ShotsMode.cs").Contains("if (TrailerArg()) { yield return TrailerTour(); yield break; }")
+              && new[] { "T2-lair", "T3-battle", "T4-summon", "T5-titan", "T6-night", "T7-victory" }.All(c => trailer.Contains("\"" + c)),
+            "store: the trailer tour (-sbShotsTrailer) records the storyboard's clips T2-T7 at a fixed frame rate and puts captureFramerate back");
+
+        // Data safety "no data collected" (READINESS items 7 and 19): Unity's own services stay off in every build,
+        // and Settings links the public privacy policy.
+        check(setup.Contains("UnityEditor.Analytics.AnalyticsSettings.enabled = false;") && setup.Contains("UnityEditor.CrashReporting.CrashReportingSettings.enabled = false;")
+              && !setup.Contains("AnalyticsSettings.enabled = true") && !setup.Contains("CrashReportingSettings.enabled = true"),
+            "store: ProjectSetup turns Unity Analytics and crash reporting off (no data leaves through Unity's services)");
+        var settingsSrc = Visible(Src("Client/SettingsScreen.cs"), true); var gameData = Src("Core/GameData.cs");
+        check(settingsSrc.Contains("\"Privacy policy\"") && settingsSrc.Contains("Application.OpenURL(GameData.PrivacyPolicyUrl)")
+              && Regex.IsMatch(gameData, "PrivacyPolicyUrl = \"https://[^\"]+PRIVACY[^\"]*\""),
+            "store: Settings has a Privacy policy button in the store build that opens GameData.PrivacyPolicyUrl (an https page)");
+
         // No Friends or chat in the store build.
         foreach (var f in new[] { "Client/Online.cs", "Client/FriendsScreens.cs" })
         {
