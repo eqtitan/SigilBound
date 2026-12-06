@@ -50,6 +50,7 @@ static class Program
         if (args.Length > 0 && args[0] == "campaign") { CombatProbes.Campaign(args.Length > 1 && int.TryParse(args[1], out var cr) ? cr : 60); return 0; }
         if (args.Length > 0 && args[0] == "orchard") { CombatProbes.Orchard(args.Length > 1 ? int.Parse(args[1]) : 60); return 0; }
         if (args.Length > 1 && args[0] == "ftue" && args[1] == "follower") { int fr = args.Length > 2 ? int.Parse(args[2]) : 200; FtueProbe.Follower(fr, null, false, true); FtueProbe.Follower(fr); FtueProbe.Follower(fr, null, true); if (args.Length > 3) foreach (var e in args.Skip(3)) FtueProbe.Follower(fr, e.Split('/').Select(double.Parse).ToArray(), true); return 0; }
+        if (args.Length > 1 && args[0] == "ftue" && args[1] == "fit") { FtueProbe.Fit(args.Length > 2 ? int.Parse(args[2]) : 400); return 0; }
         if (args.Length > 1 && args[0] == "ftue" && args[1] == "bosses") { FtueProbe.Bosses(args.Length > 2 ? int.Parse(args[2]) : 200); return 0; }
         if (args.Length > 0 && args[0] == "ftue") { FtueProbe.Run(args.Length > 1 ? int.Parse(args[1]) : 20); return 0; }
         if (args.Length > 0 && args[0] == "roles") { CombatProbes.Roles(args.Length > 1 ? int.Parse(args[1]) : 1500); return 0; }
