@@ -94,7 +94,9 @@ namespace Sigilbound.Client
             if (_dungeonOpenKey != openKey)
             {
                 _dungeonOpenKey = openKey;
-                _scroll.y = Mathf.Clamp(listTop + open * (rowH + rowGap) - (view.height - rowH) * 0.4f, 0, Mathf.Max(0, content - view.height));
+                // Only as far as needed to show the floor you can play, so the dungeon's own card stays in view whenever it can
+                // (FTUE review: on the tablet the card opened scrolled under the pinned "runs left" box; L141).
+                _scroll.y = Mathf.Clamp(listTop + (open + 1) * (rowH + rowGap) + 8 - view.height, 0, Mathf.Max(0, content - view.height));
             }
             _scroll = Scroller.Begin(view, _scroll, content);
             float ly = 8;

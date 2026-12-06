@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sigilbound: consent and feedback mockups</title>
+<!-- Static mockups for docs/sigilbound/design/ANALYTICS_AND_PLAYTEST.md section 5. Phone landscape frames at the game's
+     reference scale (480 units tall). The in-game versions are Client/ConsentScreen.cs and SettingsScreen.cs OpenFeedback;
+     every screenshot tour also shoots them (feedback, consent, consent-details). -->
+<style>
+  :root { --bg:#0f0d0a; --panel:#1d1812; --well:#2a231a; --trim:#6b5631; --gold:#e3b75a; --text:#efe6d2; --dim:#a99c84; }
+  body { margin:0; background:#09080a; color:var(--text); font:14px/1.35 Georgia, serif; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; } p.note { color:var(--dim); margin:0 0 24px; max-width:900px; }
+  .row { display:flex; flex-wrap:wrap; gap:28px; }
+  figure { margin:0; } figcaption { color:var(--dim); font-size:12px; margin-top:6px; max-width:520px; }
+  .phone { width:520px; height:240px; background:linear-gradient(160deg,#2d3a2a,#1b2430 60%,#2a1d24); border:6px solid #000; border-radius:22px; position:relative; overflow:hidden; }
+  .phone.tall { height:300px; }
+  .dim { position:absolute; inset:0; background:rgba(0,0,0,.55); }
+  .modal { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:330px; background:var(--panel); border:2px solid var(--trim); border-radius:10px; padding:12px 14px; box-shadow:0 8px 30px #000; }
+  .modal h2 { margin:0 0 8px; font-size:16px; color:var(--gold); text-align:center; }
+  .body { font-size:12.5px; margin-bottom:6px; } .small { font-size:11px; color:var(--dim); margin-bottom:4px; }
+  .btns { display:flex; gap:8px; margin-top:8px; } .btn { flex:1; height:30px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:12.5px; }
+  .sec { background:var(--well); border:1.5px solid var(--trim); color:var(--text); }
+  .pri { background:linear-gradient(#f0c96c,#c99a3c); color:#1a1208; border:1.5px solid #f6dc9a; }
+  .ghost { background:none; color:var(--gold); height:24px; text-decoration:underline; }
+  ul { margin:0; padding-left:16px; font-size:11.5px; } li { margin-bottom:2px; }
+  .field { background:var(--well); border:1px solid var(--trim); border-radius:5px; height:58px; padding:5px; font-size:11.5px; color:var(--dim); flex:1; }
+  .thumb { width:92px; height:68px; border:1px solid var(--trim); border-radius:5px; background:linear-gradient(160deg,#4b6b45,#2b3950); margin-left:8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0; } .chip { padding:4px 8px; border-radius:12px; background:var(--well); border:1px solid var(--trim); font-size:11px; }
+  .chip.on { border-color:var(--gold); color:var(--gold); }
+  .check { font-size:11.5px; margin:3px 0; } .check b { display:inline-block; width:12px; height:12px; border-radius:3px; background:var(--gold); margin-right:6px; vertical-align:-2px; }
+  .check i { display:inline-block; width:12px; height:12px; border-radius:3px; background:var(--well); border:1px solid var(--trim); margin-right:6px; vertical-align:-2px; }
+  .settings { position:absolute; inset:14px 70px; background:var(--panel); border:2px solid var(--trim); border-radius:10px; padding:12px 16px; }
+  .group { color:var(--gold); font-weight:bold; border-bottom:1px solid var(--trim); margin:2px 0 8px; padding-bottom:3px; }
+  .title { font-weight:bold; color:#f3dca4; } .sub { font-size:11px; color:var(--dim); margin-bottom:6px; }
+</style>
+</head>
+<body>
+<h1>Consent and feedback mockups</h1>
+<p class="note">Built in but not shown: the consent question only appears once an upload service is switched on
+(<code>TelemetryConfig.Upload</code>, false today). Both answers are the same size and kind. Nothing is pre-chosen.
+Option A is the built-in wording; option B is the alternative for the owner to choose between.</p>
+<div class="row">
+  <figure>
+    <div class="phone"><div class="dim"></div>
+      <div class="modal"><h2>Help improve Sigilbound?</h2>
+        <div class="body">Share anonymous play data: which stages you start, win or leave, summons by rarity, crashes, and how smoothly the game runs on your phone.</div>
+        <div class="small">Never your name, contacts, location, messages or advertising ID. Not sold, no ads.</div>
+        <div class="small">You can change this any time in Settings &gt; Privacy.</div>
+        <div class="btn ghost">What is shared</div>
+        <div class="btns"><div class="btn sec">No thanks</div><div class="btn sec">Share</div></div>
+      </div></div>
+    <figcaption><b>Option A (built in, recommended).</b> Neutral and complete: it names what is and isn't shared.</figcaption>
+  </figure>
+  <figure>
+    <div class="phone"><div class="dim"></div>
+      <div class="modal"><h2>Can the game report crashes and stuck stages?</h2>
+        <div class="body">It helps a solo developer fix what breaks on your phone. Anonymous; nothing personal; turn it off any time in Settings.</div>
+        <div class="btn ghost">What is shared</div>
+        <div class="btns"><div class="btn sec">No thanks</div><div class="btn sec">Share</div></div>
+      </div></div>
+    <figcaption><b>Option B.</b> Shorter and warmer, but it says less until the player opens "What is shared".</figcaption>
+  </figure>
+  <figure>
+    <div class="phone"><div class="dim"></div>
+      <div class="modal"><h2>Help improve Sigilbound?</h2>
+        <ul><li>Sessions: when you play and for how long</li><li>Battles: stage, mode, team power, win, loss or retreat, time</li>
+          <li>Summons: how many heroes of each rarity</li><li>First use of each screen or feature</li>
+          <li>Crashes and errors: the code location only, never the message</li><li>Graphics level and phone memory size</li></ul>
+        <div class="btn ghost">Back</div>
+        <div class="btns"><div class="btn sec">No thanks</div><div class="btn sec">Share</div></div>
+      </div></div>
+    <figcaption><b>What is shared</b> (both options): the full list, in plain words.</figcaption>
+  </figure>
+  <figure>
+    <div class="phone">
+      <div class="settings"><div class="group">Privacy</div>
+        <div class="title">Share anonymous play data</div>
+        <div class="sub">Share anonymous play data: which stages you start, win or leave, summons by rarity, crashes, and how smoothly the game runs on your phone.</div>
+        <div class="chips"><span class="chip">Off</span><span class="chip on">On</span></div>
+        <div class="btns" style="width:200px"><div class="btn sec">Reset my analytics ID</div></div>
+      </div></div>
+    <figcaption><b>Settings &gt; Privacy</b> (only when an upload exists): change the answer, or get a new random ID.</figcaption>
+  </figure>
+  <figure>
+    <div class="phone tall"><div class="dim"></div>
+      <div class="modal" style="width:360px"><h2>Send feedback</h2>
+        <div class="small">What happened, or what would you like? It's saved on this phone and copied; Share sends it where you choose.</div>
+        <div style="display:flex"><div class="field">The Titan froze after its roar...</div><div class="thumb"></div></div>
+        <div class="small" style="margin-top:6px;color:#f3dca4"><b>What kind?</b></div>
+        <div class="chips"><span class="chip on">Bug</span><span class="chip">Looks wrong</span><span class="chip">Balance</span><span class="chip">Idea</span><span class="chip">Slow / hot</span><span class="chip">Other</span></div>
+        <div class="check"><b></b>Attach this screenshot</div><div class="check"><b></b>Attach the last 2 error lines</div><div class="check"><i></i>Attach my play log</div>
+        <div class="btns"><div class="btn sec">Cancel</div><div class="btn sec">Save</div><div class="btn pri">Share</div></div>
+      </div></div>
+    <figcaption><b>Send feedback</b> (built, tester and store builds): the screenshot is the screen behind Settings; the list scrolls on short phones; Share is Android only.</figcaption>
+  </figure>
+</div>
+</body>
+</html>

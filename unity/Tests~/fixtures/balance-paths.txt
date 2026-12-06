@@ -1,0 +1,92 @@
+# Which files can move the balance sims (CI job "sims" in .github/workflows/sigilbound-unity.yml; L006, L020, L090).
+#   + path   a change here runs the sims (campaign 200, roles, titandmg) and the SimGate bands
+#   - path   never moves the sims (art, layout, UI, rigs, saves, tools)
+# A path ending in / covers the whole folder. CiWorkflowTests checks that every top-level entry of
+# unity/Assets/Sigilbound/Core is listed here exactly once and that every listed path exists, so a new Core file
+# has to be classified before the suite passes. When unsure, use +: the job takes a few minutes.
+
+# Combat, roster, enemy pools, speed, stat curves and economy (all of partial class Game is here)
++ unity/Assets/Sigilbound/Core/Battle.cs
++ unity/Assets/Sigilbound/Core/GameData.cs
++ unity/Assets/Sigilbound/Core/Game.cs
++ unity/Assets/Sigilbound/Core/Extras.cs
++ unity/Assets/Sigilbound/Core/Relics.cs
++ unity/Assets/Sigilbound/Core/Roster.cs
++ unity/Assets/Sigilbound/Core/LiveOps.cs
++ unity/Assets/Sigilbound/Core/Trials.cs
++ unity/Assets/Sigilbound/Core/Promo.cs
++ unity/Assets/Sigilbound/Core/Js.cs
++ unity/Assets/Sigilbound/Core/Orchard.cs
++ unity/Assets/Sigilbound/Core/Retention.cs
++ unity/Assets/Sigilbound/Core/CalendarRenown.cs
++ unity/Assets/Sigilbound/Core/LoginGuard.cs
+
+# The sims themselves, the gate and this list
++ unity/Tests~/CombatStats.cs
++ unity/Tests~/SpeedProbe.cs
++ unity/Tests~/SimGate.cs
++ unity/Tests~/Program.cs
++ unity/Tests~/CoreTests.csproj
++ unity/Tests~/fixtures/balance-paths.txt
++ unity/Tests~/fixtures/stage-enemies.json
++ .github/workflows/sigilbound-unity.yml
+
+# Core files that never move the sims
+- unity/Assets/Sigilbound/Core/Accessibility.cs
+- unity/Assets/Sigilbound/Core/Art/
+- unity/Assets/Sigilbound/Core/AutoClimb.cs
+- unity/Assets/Sigilbound/Core/BattleFx.cs
+- unity/Assets/Sigilbound/Core/BattleLayout.cs
+- unity/Assets/Sigilbound/Core/BattleLine.cs
+- unity/Assets/Sigilbound/Core/BestTimes.cs
+- unity/Assets/Sigilbound/Core/Biomes.cs
+- unity/Assets/Sigilbound/Core/CachePolicy.cs
+- unity/Assets/Sigilbound/Core/CalendarLayout.cs
+- unity/Assets/Sigilbound/Core/Changelog.cs
+- unity/Assets/Sigilbound/Core/DisplayShapes.cs
+- unity/Assets/Sigilbound/Core/FaceExpressions.cs
+- unity/Assets/Sigilbound/Core/FrameRate.cs
+- unity/Assets/Sigilbound/Core/HdLod.cs
+- unity/Assets/Sigilbound/Core/HdLodRule.cs
+- unity/Assets/Sigilbound/Core/HeroArt.Generated.cs
+- unity/Assets/Sigilbound/Core/HeroArt.Roster.cs
+- unity/Assets/Sigilbound/Core/HomeLayout.cs
+- unity/Assets/Sigilbound/Core/HomeNext.cs
+- unity/Assets/Sigilbound/Core/Json.cs
+- unity/Assets/Sigilbound/Core/Kit/
+- unity/Assets/Sigilbound/Core/LicenceText.cs
+- unity/Assets/Sigilbound/Core/Looks.cs
+- unity/Assets/Sigilbound/Core/MapLayout.cs
+- unity/Assets/Sigilbound/Core/ModelPack.cs
+- unity/Assets/Sigilbound/Core/NumberLayout.cs
+- unity/Assets/Sigilbound/Core/PerfPolicy.cs
+- unity/Assets/Sigilbound/Core/PhoneCheck.cs
+- unity/Assets/Sigilbound/Core/PixelSnap.cs
+- unity/Assets/Sigilbound/Core/PopupQueue.cs
+- unity/Assets/Sigilbound/Core/PuzzleCloseup.cs
+- unity/Assets/Sigilbound/Core/Rig/
+- unity/Assets/Sigilbound/Core/SaveCodec.cs
+- unity/Assets/Sigilbound/Core/SaveData.cs
+- unity/Assets/Sigilbound/Core/SaveStore.cs
+- unity/Assets/Sigilbound/Core/SceneCameras.cs
+- unity/Assets/Sigilbound/Core/SceneGen.cs
+- unity/Assets/Sigilbound/Core/SceneMeshes.Generated.cs
+- unity/Assets/Sigilbound/Core/Sigilbound.Core.asmdef
+- unity/Assets/Sigilbound/Core/SkillText.cs
+- unity/Assets/Sigilbound/Core/SolarClock.cs
+- unity/Assets/Sigilbound/Core/SpringSolver.cs
+- unity/Assets/Sigilbound/Core/StallWatch.cs
+- unity/Assets/Sigilbound/Core/StoryScenes.cs
+- unity/Assets/Sigilbound/Core/TextFit.cs
+- unity/Assets/Sigilbound/Core/AudioSize.cs
+- unity/Assets/Sigilbound/Core/Loc.cs
+- unity/Assets/Sigilbound/Core/PerfBudgets.cs
+- unity/Assets/Sigilbound/Core/Playtest.cs
+- unity/Assets/Sigilbound/Core/Telemetry.cs
+- unity/Assets/Sigilbound/Core/Tips.cs
+- unity/Assets/Sigilbound/Core/TitanSpec.cs
+- unity/Assets/Sigilbound/Core/TopBarFit.cs
+- unity/Assets/Sigilbound/Core/UiCache.cs
+- unity/Assets/Sigilbound/Core/UiLayout.cs
+- unity/Assets/Sigilbound/Core/UnitFrame.cs
+- unity/Assets/Sigilbound/Core/UpdateCheck.cs
