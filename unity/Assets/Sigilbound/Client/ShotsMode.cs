@@ -1327,11 +1327,13 @@ namespace Sigilbound.Client
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
                 }
                 const float H = 2.3f;
-                var look = new Vector3(0, H * 0.45f, 0);
+                // framed for overhead poses: the head (about 2.2 up) sits a quarter down the frame and a raised hand (about
+                // 2.9) still fits; at 0.45H / 1.7H the head touched the top edge and raised arms left the frame (run 47574009519)
+                var look = new Vector3(0, H * 0.62f, 0);
                 var sides = !shoot ? new[] { ("measure", 55f) } : hi < ClipCheckBothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
                 foreach (var (side, azDeg) in sides)
                 {
-                    float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
+                    float dist = H * 2.2f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
                     var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
                     bool measure = side != "back";   // the pose is the same from behind: measured once
                     foreach (var clip in clips)

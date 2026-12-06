@@ -100,5 +100,8 @@ static class HeroActionTests
         string shots = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
         check(shots.Contains("clip.StartsWith(\"Sig_\", System.StringComparison.Ordinal) && !own.Contains(clip)) continue;"),
             "action sets: the SBMOVE tour checks a hero's own Sig_ clips on their owner only (shared clips on every body)");
+        // the clip tour frames overhead poses (run 47574009519 cut the head and raised arms off at 0.45H / 1.7H)
+        check(shots.Contains("var look = new Vector3(0, H * 0.62f, 0);") && shots.Contains("float dist = H * 2.2f, el = 33f"),
+            "action sets: the clip tour camera keeps the head and a raised hand in frame");
     }
 }
