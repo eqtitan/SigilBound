@@ -130,8 +130,7 @@ namespace Sigilbound.Client
             var h = G.BuildMythical();
             if (h == null) return;
             Save();
-            Sound.I?.Play("cast", 0.5f, 0.6f, 0);
-            Sound.I?.Play("legendary", 1, 0.85f, 0);
+            Sound.I?.Reveal(Rarity.Mythical);   // the Mythical fanfare (Core/RevealAudio)
             Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), OrchardEmber, true);
             Vfx.I.Shake(0.25f);
             // The portrait card shrinks to fit short screens (stage 17 smoke: on landscape phones the 506-high pop-up ran off the

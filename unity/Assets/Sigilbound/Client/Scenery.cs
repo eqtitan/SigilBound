@@ -223,6 +223,7 @@ namespace Sigilbound.Client
                 w.GetComponent<Renderer>().sharedMaterial = _waterMat;
                 w.GetComponent<Renderer>().receiveShadows = false; // tree shadows popping with the quality tier's shadow distance
                 w.AddComponent<SceneryWave>().Lava = titan;
+                if (!titan) Sound.RegisterWater(root, new Vector3(0, 0, waterZ), 45f);   // the shoreline laps where the camera is nearest (Sound.Scene.cs)
             }
             if (titan) Caldera(root, th);
 

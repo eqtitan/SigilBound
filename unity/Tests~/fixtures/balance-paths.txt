@@ -77,6 +77,10 @@
 - unity/Assets/Sigilbound/Core/SaveData.cs
 - unity/Assets/Sigilbound/Core/SaveStore.cs
 - unity/Assets/Sigilbound/Core/SceneCameras.cs
+- unity/Assets/Sigilbound/Core/RevealAudio.cs
+- unity/Assets/Sigilbound/Core/SceneAudioRules.cs
+- unity/Assets/Sigilbound/Core/UiAudio.cs
+- unity/Assets/Sigilbound/Core/UltAudio.cs
 - unity/Assets/Sigilbound/Core/SceneGen.cs
 - unity/Assets/Sigilbound/Core/SceneMeshes.Generated.cs
 - unity/Assets/Sigilbound/Core/Sigilbound.Core.asmdef

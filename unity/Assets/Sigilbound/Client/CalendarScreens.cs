@@ -186,7 +186,7 @@ namespace Sigilbound.Client
         {
             var c = G.ClaimCalendar();
             if (c == null) return;
-            Save(); Sound.I?.Play("coin");
+            Save(); Sound.I?.Play(UiAudio.CalendarClaim(c.Hero != null));   // a milestone hero gets the bigger claim (Core/UiAudio)
             if (c.Hero != null)
             {
                 var t = Hero(c.Hero.id);
@@ -315,7 +315,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(foot, "Claim", Ui.Kind.Primary, 13))
                 {
                     var got = G.ClaimRenown(level);
-                    if (got != null) { Save(); Sound.I?.Play("coin"); Toast($"Renown level {level}: {got}"); }
+                    if (got != null) { Save(); Sound.I?.Play(UiAudio.RewardM); Toast($"Renown level {level}: {got}"); }
                 }
             }
             else if (claimed)

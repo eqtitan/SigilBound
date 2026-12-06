@@ -2614,3 +2614,130 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when you move the hair, list everything that sits ON it (circlets, gems, flowers, clips) and move it too; check a band's front close-up at the brow, not just the four views; frame head sheets on the Head bone.
 - Related: L164, L034, L035
 - Evidence: branch aaa/hair-batch-a; docs/sigilbound/art/rollout/model-finish/hair-batch-a/batch_a_1.jpg, batch_a_2.jpg, batch_a_3.jpg
+
+## L259 - "Harsh" was bright beds, a ticking synth loop and a hot battle theme, not one loud file
+- Status: solved
+- Systems: audio, scenes, tooling
+- Symptom: owner feedback 2026-12-04: the audio sounds harsh. The first scene audit (BS.1770 loudness, true peak, a presence measure, a click detector and a loop-seam measure over every amb_ and music_ file) found: amb_meadow presence +19.9 dB over its body and amb_marsh +16 (cicadas, birds and crickets at full brightness; meadow at -17.5 LUFS was louder than the Titan music as heard); music_titan ticked on every note start (243 isolated spikes in 70 s, one per 16th note); music_battle at -10.7 LUFS and +0.1 dBTP, music_boss with 3 clipped runs; amb_fire clicked at its wrap every 24 s (a 10x step); act 2 music stepped at its seam; seven of the 17 biomes borrowed a near bed (the crag played rain and sea, the glass desert plain wind).
+- Cause: each bed and track was made by its own script against its own reference; nothing measured brightness, ticks or seams, and nobody can listen on these sessions.
+- Fix: unity/Tools~/audio/scene_audio.py (Blender's Python: numpy + audaspace, since the laptop has no ffmpeg) re-levels every bed to -24 LUFS and every loop to -16 LUFS with a circular true-peak limiter, cuts half a bed's excess presence (up to 9 dB) and all of a track's, softens isolated ticks with a +-2.5 ms blend into a low-passed copy, re-closes broken seams (equal-power for beds, a 6 ms wrap fade for music), and designs 13 new beds (every biome its own, two night variants, Home day/dusk/firelit night) from the shipped CC0 beds plus code-made layers. Client/Sound.Scene.cs adds scatter cues over the beds, equal-power crossfades, the menu theme waiting for the victory sting, a combat/ultimate duck and positional fire/shore loops.
+- Prevention: Tests~/SceneAudioTests.cs gates loudness, true peak, clipping, seams, ticks and presence from a committed measurement table whose rows carry each file's SHA-256 (a re-encode without re-measuring fails). The owner's ear passed every clip except Act 2, whose seam is fixed in L263.
+- Related: L007, L055
+- Evidence: unity/Tools~/audio/scene_audio.py, scene_dsp.py, scene-measurements.csv; unity/Tests~/SceneAudioTests.cs; docs/sigilbound/audio/MIXER.md
+
+## L260 - A clean loop came back from the Vorbis encoder with a click at its seam
+- Status: solved
+- Systems: audio, tooling
+- Symptom: music_map measured a seam step of 1.7 before processing and 17.5 after it was written as Ogg Vorbis and decoded again; music_battle went from 0.8 to 3.8.
+- Cause: the codec does not reproduce the first and last samples exactly (MDCT windowing and end padding), so a loop that wrapped cleanly as floating-point audio no longer did once encoded; the build measured only its float output.
+- Fix: encode_checked in scene_audio.py decodes every file it writes, re-measures true peak and the seam, and if the loop no longer meets itself applies the 6 ms wrap fade and encodes again (music_map 17.5 -> 1.2).
+- Prevention: measure what ships (the decoded file), never the buffer before encoding; the measurement table and SceneAudioTests read the encoded files.
+- Related: L259, L004
+- Evidence: unity/Tools~/audio/scene_audio.py encode_checked; scene-measurements.csv music_map row
+
+## L261 - A thin source bitrate means the audio is compressed twice
+- Status: solved
+- Systems: audio, build-pipeline
+- Symptom: re-encoding at "the original bitrate" turned music_menu (mono) into a 139 KB file, about 16 kbps, and the victory sting into 18 KB.
+- Cause: audaspace passes the bitrate to libvorbis as a nominal VBR target, which undershoots on sparse mono material; and Unity re-encodes every clip at its import quality (AudioImportRules: music 0.45, beds 0.35), so a thin source is compressed twice and the swirly top of low-bitrate Vorbis reads as harsh. The source size does not set the APK size; the import quality and the duration do.
+- Fix: sources are encoded generously (music 192 kbps stereo / 112 mono, beds 112, positional loops 80); the APK estimate is made from durations at the import quality.
+- Prevention: keep shipped audio sources near-transparent; budget APK audio by seconds and import quality, not by source bytes.
+- Related: L259, L075
+- Evidence: unity/Tools~/audio/scene_audio.py (BED_KBPS, music kbps); Editor/Audio/AudioImportRules.cs
+
+## L262 - The ambience test counted zero themes and still passed
+- Status: solved
+- Systems: tests, audio
+- Symptom: SoundTests' "each of the N arena themes has a bed" line read the theme count from `new Theme { Name = "` in Client/Scenery.cs; the themes had moved to Core/Biomes, the regex found nothing and the count was -1, so any bed table passed.
+- Cause: a source-grep test pinned to a file layout that a refactor changed, with no check that the count it compared against was sane.
+- Fix: SoundTests and SceneAudioTests read Core.Biomes.Count and Core.SceneAudioRules.ThemeBeds directly (Core compiles into Tests~) and require the table length to equal the biome count.
+- Prevention: a coverage test asserts its denominator is the real count from the source of truth, not a grep of a file that may move (same family as L145).
+- Related: L145, L259
+- Evidence: unity/Tests~/SoundTests.cs, unity/Tests~/SceneAudioTests.cs
+
+## L263 - Act 2's seam was in the arrangement, so no crossfade could fix it
+- Status: solved
+- Systems: audio, tooling
+- Symptom: the owner listened to the scene clips and flagged only Act 2. The pass had left its loop point changing texture 3.4x the track's own window-to-window change, just under a 3.5x gate set for music. A wrap fade had removed the click, but the jump remained.
+- Cause: make_music2.act2 ends with the all-in section (two fiddles, whistle, double kicks, a timpani swell) and loops straight into the sparse bar 1. Bar 32 was 4.8 dB louder, with the mids and highs 10-16 dB up. The swell into bar 1 landed on no kick, unlike every other section. The wind's gust curve (smooth_rand) did not wrap either. The generator already folded reverb tails correctly, so post-processing was treating a composition problem.
+- Fix: in make_music2.act2:
+  - the last melody note is tied over the loop point, so the fiddles and whistle hold the E and die away through bars 1-2;
+  - a pad swells under the tie;
+  - bar 1 gets the landing kick;
+  - the gust curve is periodic.
+
+  scene_audio.py now re-renders act2 from the generator (render_act2) instead of post-processing the shipped file. Result: seam texture 1.72x (from 3.36), level step 1.7 dB. The seam is no longer among the track's 8 largest changes; the fiddle entry at bar 9 (2.8x) is the largest. A whole-track scan found nothing else odd: no clipping, steady stereo correlation, no dropouts, no onset outliers.
+- Prevention: SceneAudioTests' seam gate is 2.5x for music as for beds. When a seam measure stays high after a crossfade, compare the last and first bars per band. A 10 dB band gap means the arrangement changes there, and the fix belongs in the generator. A gate set just above a known-bad value is not a fix: treat it as open.
+- Related: L259, L260
+- Evidence: unity/Tools~/audio/make_music2.py act2(); scene_audio.py render_act2; scene-measurements.csv music_act2 row; laptop_review/audio/scene/seam-music-act2-after.mp3
+
+## L264 - A fading sound voice outlived the prop it was placed at
+- Status: solved
+- Systems: audio, runtime, ci
+- Symptom: the build 47479345512 smoke tour (#122 at 1f2ef360) failed on 3 blocks of NullReferenceException at Transform.get_position in Sound.Where, called from Sound.Points and Sound.LateUpdate.
+- Cause: positional points pruned destroyed props (`p.T == null`) only from the candidate list. A voice already holding a point kept fading out for 0.4 s and read its Transform every frame. When a scene change destroyed the scenery mid-fade, that read threw. Tests~ cannot see this, because it never destroys a GameObject.
+- Fix: Client/Sound.Scene.cs drops points three ways: a PointTag component added at registration calls Unregister in OnDestroy, SceneManager.sceneUnloaded clears all points, and Gone(p), Unity's destroyed-object `== null` check, runs before every read. A voice whose prop is gone stops at once. Where() returns a far, silent position for a gone point. Hidden props (inactive) only fade out.
+- Prevention: anything that keeps a Transform across frames must null-check it on every read, not only when the list is pruned. State that outlives a selection (fading voices, held targets) is where the stale reference hides. SceneAudioTests checks the guards are in place, and the smoke tour's exception gate is the real proof (L004).
+- Related: L102, L004, L259
+- Evidence: CI run 47479345512 smoke log; unity/Assets/Sigilbound/Client/Sound.Scene.cs (Gone, PointTag, ClearPoints); unity/Tests~/SceneAudioTests.cs
+
+## L265 - Every file passed its own peak limit, yet a single crit clipped: the "pots and pans" were layers summing
+- Status: solved
+- Systems: audio, tests
+- Symptom: owner (2026-12-04): combat "sounds like pots and pans banging together". 67 of 207 files were over -1 dBTP, but even after levelling every file to -1.5 dBTP a mixed battle still went over full scale (+3 dBTP). The old mix peaked at +9.8 dBTP, and +12 on an ultimate.
+- Cause: Sound.Hit played three layers per blow at near full gain (weapon 1.0, armour 1.0 x weight, crit 0.6). Their transients start on the same sample, so they sum coherently to about +5 dBFS. The armour and crit layers were modal plate and bell synthesis ringing for 340-710 ms in 2-5 kHz, with pot and tin rattles in mail, swings and body falls. An area blow started 15 of them on one frame from the same few files (only +-5 % pitch apart), on a pool that stole voices at random. Per-file loudness checks can never see this: it only exists in the mix.
+- Fix: Tools~/audio/sfx_fix.py (de-ring notches after the strike, a 2-5 kHz tail cut on the metal layers, shorter armour and crit tails, mono one-shots, levels to AUDIO_STANDARD, a true-peak limiter). Sound.cs buses: voice and per-beat limits, priorities, 1/sqrt(n) on a shared beat, pitch and volume jitter, ducking under the new ultimate signatures. Layer gains share one blow's headroom (0.6/0.45/0.4 normal, 0.75/0.6 crit). sfx_render.py mixes a scripted battle with the game's timing and rules: 0 samples over full scale, -19.4 LUFS.
+- Prevention: judge effects by a rendered mix as well as per file (sfx_render.py prints overs and true peak). SfxLoudnessTests gates the per-beat limits, priorities, jitter and ducking, and checks that the renderer's gains equal Sound.cs's. A new layer on every hit needs a mix render before it merges.
+- Related: L119, L055
+- Evidence: branch audio/combat-sfx; laptop_review/audio/sfx/ (before/after MP3s and README); unity/Tools~/audio/sfx-loudness.csv
+
+## L266 - A mono file measures 3 LU quieter than it plays
+- Status: solved
+- Systems: audio, tests
+- Symptom: after the short one-shots were converted to mono, the summon cues and UI files read 3 LU quieter than in the stereo baseline, although nothing had been turned down.
+- Cause: BS.1770 sums channel energies. A mono file measured as one channel misses the second speaker, which Unity feeds the same signal (a centred mono clip plays at full gain on both channels).
+- Fix: sfx_measure.read measures mono files as played (the channel doubled). Every table and target is "as played".
+- Prevention: loudness numbers for game audio are always "as played". sfx_measure.py's self-test prints the one-channel and two-channel sine values (-23.0 / -20.0 LUFS for a -20 dBFS peak sine).
+- Related: L265
+- Evidence: unity/Tools~/audio/sfx_measure.py
+
+## L267 - Levelled files drifted to the edge of the band after the limiter and the Vorbis encode
+- Status: solved
+- Systems: audio, tooling
+- Symptom: the first full run left 6 files 0.0-0.3 LU outside the +-2 LU row (armour -15.0, swings -15.1, a lair cue -13.4), although each had been gained to its target.
+- Cause: the gain was set before the true-peak limiter and the encode. On spiky one-shots the limiter lowers the loudest 400 ms window and the encode moves peaks. The post-encode check only corrected peaks, so targets placed near the edge of the band fell out of it.
+- Fix: sfx_fix.py re-measures the decoded file and corrects loudness as well as peak (up to 8 passes). Targets sit at least 0.4 LU inside the row.
+- Prevention: measure the shipped (decoded) file, never the buffer before encoding. Keep levelling targets inside the tolerance, not on it. In an isolated worktree, run version-control commands as plain separate commands, because compound shell lines that name them are refused.
+- Related: L265, L266
+- Evidence: unity/Tools~/audio/sfx_fix.py main loop; sfx-loudness.csv
+
+## L268 - The bigger reveals measured louder and played quieter on a phone: their weight was sub-bass
+- Status: solved
+- Systems: audio, tooling
+- Symptom: the first render of the summon reveals (2026-12-05) sat on their full-range targets (Epic -11.8, Legendary -11.2, Mythical -10.8 LUFS loudest 400 ms), yet through the phone-speaker model they came out 2.3-2.7 dB quieter than that, and quieter than the old cues they replaced (Legendary -14.5 vs -11.7 LUFS in context). On a phone the ladder ran backwards: Epic under Rare, Mythical under Legendary.
+- Cause: BS.1770's K-weighting only rolls off under about 100 Hz, so booms, timpani and low brass roots (energy under 200 Hz was -4.5 dB of the file) counted toward the loudness target, but a phone speaker plays nothing under about 400 Hz. The bigger the rarity, the more low layers, so the louder it measured and the more of it a phone threw away.
+- Fix: make_summon.py shelves everything under 130 Hz down 6 dB (the saturated booms keep their harmonics, which phones do play), turns the booms down, opens the brass filter and raises the bells; summon-measurements.csv records each file's loudness through summon_clips.phone_speaker, and SummonAudioTests requires the phone ladder to rise (0.5 dB tolerance) as well as the full-range one.
+- Prevention: measure every new sound through the phone model as well as full range, and compare the two: a gap over about 1.5 dB means the level lives where phones cannot play it. Give a ladder of sizes a phone-speaker check, not only a loudness target.
+- Related: L265, L266
+- Evidence: unity/Tools~/audio/make_summon.py (build: the 130 Hz shelf), summon_clips.py (phone_speaker), summon-measurements.csv phone_loud400; unity/Tests~/SummonAudioTests.cs
+
+## L269 - Two approved PRs cited an audio standard "section 2" that was never committed
+- Status: solved
+- Systems: audio, docs
+- Symptom: Sound.cs, sfx_fix.py, CREDITS.md, ORG.md and the audio-designer agent (#119) and SceneAudioTests / MIXER.md (#122) all cite docs/sigilbound/standards/AUDIO_STANDARD.md section 2 for their targets, but the file was on neither branch nor on main (2026-12-05).
+- Cause: the audio-designer agent's first task was to write the standard; the combat pass kept the numbers in code and tests and cited the file it meant to write. No check reads a document a comment names.
+- Fix: the audio director wrote AUDIO_STANDARD.md from the numbers the two passes already test (no new targets except the summon row) and listed it in standards/README.md.
+- Prevention: when a change cites a document for its numbers, check the document exists in the same PR (git ls-tree on the branch). A doc that tests depend on gets committed before the code that cites it.
+- Related: L265, L029
+- Evidence: git ls-tree on origin/main, origin/audio/combat-sfx and origin/audio/scene-ambience-music (no AUDIO_STANDARD.md); docs/sigilbound/standards/AUDIO_STANDARD.md
+- Later (2026-12-05): main gained its own docs/sigilbound/standards/AUDIO_STANDARD.md the same day (f6b1e48d, from the 2026-12-02 principal review); merging main into the audio line kept main's file and added this line's rows as its section 7. Prevention stands: check the cited file exists on the branch you build on.
+
+## L270 - A click sat on the bloom of the approved ultimates: the boom's sine counted its phase from the file's start
+- Status: solved
+- Systems: audio, tooling
+- Symptom: building the per-hero ultimates (2026-12-05), a high-band step detector (9 kHz+ energy against its 20 ms neighbourhood) found 50-200x spikes exactly at 0.45 s in every signature, and 167x on #119's own sfx_ult_gale. A tide bubble cut at 1.68 s scored 54x.
+- Cause: sfx_ult.boom computes its phase as np.cumsum(f) from t = 0 and switches the sine on at the bloom with a step (k = t >= at), so the sine enters mid-cycle at full level. The tide's bubbles stop at 12-30 ms while still at about 20 % of their level. The loudness, true-peak and clang checks cannot see a one-sample step; the hit layered on the same frame hides it from a casual listen.
+- Fix: sfx_ult.boom starts its sine at zero phase on the onset with a 1 ms attack, and the tide's bubbles end on a 3 ms fade (owner chose "fix the clicks", 2026-12-05). The five element files and the 31 hero files were regenerated: gale's worst step 167x -> 7x, flame 48x -> 5x; loudness and phone level unchanged; the element files sit 0.4-1.4 dB from the approved ones by the fingerprint distance (gale 2.7, nearly all of it the click's own 10-16 kHz energy), the hero files about 2 dB (heroes are at least 5.5 apart). A boom phase shift makes a large sample-by-sample difference that is not audible, so compare versions by band energy and loudness, not by subtraction. Also found: make_hero_ults seeded its reverb with Python's hash(), which changes every run (PYTHONHASHSEED), so a rebuild never matched; it now uses zlib.crc32.
+- Prevention: seed every generator from a stable value (never hash(): it is randomized per process). Start every synthesized oscillator at its onset (phase from the onset, not from t = 0) with an attack of a millisecond or more, and end every grain on a fade. Run a step detector over new synthesized sounds alongside loudness and true peak.
+- Related: L265, L266
+- Evidence: unity/Tools~/audio/make_hero_ults.py (_boom, _tide); sfx_ult.py boom(); hero-ult-measurements.csv

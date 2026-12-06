@@ -165,6 +165,7 @@ namespace Sigilbound.Client
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterials = mesh.subMeshCount > 1 ? new[] { ramp, glow } : new[] { ramp };
             TapProps.Register(go.transform, name);   // glowing props flare when tapped (cosmetic)
+            Sound.RegisterPoint(go.transform, name);   // braziers, torches and lanterns crackle where they stand (Sound.Scene.cs)
             return go;
         }
     }

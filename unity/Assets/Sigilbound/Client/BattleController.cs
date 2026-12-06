@@ -659,7 +659,7 @@ namespace Sigilbound.Client
         {
             if (IsTitan) yield return TitanIntro();
             else yield return LairReveal();
-            if (_bossMusic) Sound.I?.Music("boss");   // MUSIC: the boss theme takes over from the lair reveal (or at once if it was skipped)
+            if (_bossMusic) Sound.I?.Music("boss", SceneAudioRules.FadeBossIn, SceneAudioRules.FadeBossOut);   // MUSIC: the boss theme takes over from the lair reveal (or at once if it was skipped)
             yield return new WaitForSeconds(0.5f);
             while (!_b.Over)
             {
@@ -736,6 +736,8 @@ namespace Sigilbound.Client
             if (u.Titan) Sound.I?.Play("titanSwing", 0.9f, 1, 0.04f, upan);
             else if (melee || Impact.FamilyOf(u.Template.Id) == WeaponFamily.Bow) Sound.I?.Swing(Impact.FamilyOf(u.Template.Id), 0.6f, upan);
             else Sound.I?.Cast(u.El, 0.6f, upan);
+            // A hero's ultimate (the third skill) carries its element's signature from the wind-up, and the mix ducks under it.
+            if (!u.Titan && skillIdx == 2) Sound.I?.Ult(u.El, upan, u.Template?.Id, u.Template != null && u.Template.IsForm2, view != null ? view.UltContactIn(melee, support) : 0f);
             if (view != null)
             {
                 var tgtView = hit.Count > 0 && _views.ContainsKey(hit[0]) ? _views[hit[0]] : null;
@@ -773,6 +775,7 @@ namespace Sigilbound.Client
                 // The Titan's blows land inside its own choreography: the beat tour's contact is logged here, on the blow's frame.
                 System.Action impact = () => { if (!shown) { shown = true; Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee=0 ult={(ult || finale ? 1 : 0)} targets={hit.Count}"); shownCo = StartCoroutine(ShowEvents(events, showColor, multi, stop, null, u)); } };
                 System.Action<Unit> reached = t => { if (reachedUnits.Add(t)) { Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee=0 ult=1 targets=1"); early.Add(StartCoroutine(ShowEvents(events.Where(e => e.Unit == t).ToList(), showColor, multi, stop, null, u))); } };
+                if (ult || finale) Sound.I?.Duck(SceneAudioRules.DuckUltDb, 2.2f);   // MIX: music and beds step back for an ultimate
                 if (u.Titan) { App.Arena.BreathFocus = view.HeadTop ? view.HeadTop.position : view.transform.position + Vector3.up * 5f; App.Arena.BreathTarget = 1; }
                 if (finale) yield return Earthsplitter(u, view, impact);
                 else if (leap) yield return FaultlineLeap(u, view, impact);

@@ -126,8 +126,9 @@ static class PerfBudgetTests
                 int oggs = Directory.GetFiles(Path.Combine(adir, "Assets", "Resources", "Audio"), "*.ogg").Length;
                 long est = AudioSize.Estimate(Path.Combine(adir, "Assets", "Resources", "Audio"));
                 check(clips.Count == oggs && clips.All(c => c.seconds > 0 && c.channels is 1 or 2), $"perf budgets: every clip's length and channels read from its Ogg headers ({clips.Count} of {oggs})");
-                check(Math.Abs(est - AudioSize.MeasuredBuild848) < 0.25 * AudioSize.MeasuredBuild848,
-                      $"perf budgets: audio estimate {est / 1e6:0.00} MB for {clips.Count} clips, {clips.Sum(c => c.seconds):0} s (build 848's APK had {AudioSize.MeasuredBuild848 / 1e6:0.00} MB; recalibrate AudioSize.Scale from the real APK when this drifts)");
+                // Build 848's calibration +-25%, plus the approved audio growth since then (AudioSize.AudioAllowance) on the high side.
+                check(est > 0.75 * AudioSize.MeasuredBuild848 && est < 1.25 * AudioSize.MeasuredBuild848 + AudioSize.AudioAllowance,
+                      $"perf budgets: audio estimate {est / 1e6:0.00} MB for {clips.Count} clips, {clips.Sum(c => c.seconds):0} s (build 848's APK had {AudioSize.MeasuredBuild848 / 1e6:0.00} MB, plus a {AudioSize.AudioAllowance / 1e6:0.0} MB approved allowance; recalibrate AudioSize.Scale from the real APK when this drifts)");
             }
             // A 10 s stereo one-shot at quality 0.5 adds about 90 KB; a mono 22 kHz voice line of 2 s about 9 KB.
             double add = AudioSize.RawBytes("sfx_new.ogg", 10, 2) * AudioSize.Scale;

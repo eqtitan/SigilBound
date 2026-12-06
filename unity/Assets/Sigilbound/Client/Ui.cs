@@ -83,7 +83,9 @@ namespace Sigilbound.Client
         public static float BackW => Mathf.Max(UiLayout.BackW, Tap);
         public static bool BackButton(Rect r)
         {
+            _tapKey = UiAudio.Back;   // Back has its own falling tock (Core/UiAudio)
             bool hit = Button(r, "", Kind.Secondary);
+            _tapKey = null;
             float s = Mathf.Min(18, r.height - 16), tw = Label(14, null, FontStyle.Bold, TextAnchor.MiddleCenter, false, true).CalcSize(new GUIContent("Back")).x;
             float x = r.center.x - (s + 6 + tw) / 2;
             Icons.Draw(new Rect(x, r.center.y - s / 2, s, s), Icon.Back, Palette.Hex("#f3e3c3"));
@@ -826,6 +828,7 @@ namespace Sigilbound.Client
             return false;
         }
 
+        static string _tapKey;   // set by BackButton for the one call: the sound its tap makes
         public static bool Button(Rect r, string text, Kind k = Kind.Primary, int size = 15, bool enabled = true)
         {
             var hitR = HitRect(r);
@@ -871,6 +874,9 @@ namespace Sigilbound.Client
                     if (!(serif && LabelRuns(lr, r.height, text, k, px, true, false))) ButtonStyle(k, px, serif, true, false, !oneLine).Draw(lr, new GUIContent(text), false, false, false, false);
                     DrawTail();
                 }
+                // A tap on a disabled button (not enough gold, locked) answers with a soft "no", not silence.
+                if (Event.current.type == EventType.MouseUp && hitR.Contains(Event.current.mousePosition) && !covered && GUI.enabled && !Scroller.WasDragging)
+                    Sound.I?.Play(UiAudio.Deny, 0.8f, 1, 0.03f);
                 return false;
             }
             var was = GUI.enabled; GUI.enabled = was && !covered;
@@ -892,7 +898,9 @@ namespace Sigilbound.Client
             if (k != Kind.Ghost && !held && Event.current.type == EventType.Repaint) PressOverlay(r, false); // hover only on plates (the press shows on the plate itself)
             GUI.enabled = was;
             hit = hit && !Scroller.WasDragging;
-            if (hit) Sound.I?.Play("tap", k == Kind.Ghost ? 0.3f : 0.45f, 1, 0); // every button taps, as the web (drawn ones too)
+            // Every button sounds (drawn ones too): chips tick on and off, Back falls, the rest tap (three variants with a
+            // little jitter, so a run of taps never machine-guns); ghost buttons quieter (Core/UiAudio, make_ui.py).
+            if (hit) Sound.I?.Play(_tapKey ?? (k == Kind.Chip ? UiAudio.ToggleOn : k == Kind.ChipOn ? UiAudio.ToggleOff : UiAudio.Tap), k == Kind.Ghost ? 0.7f : 1f, 1, 0.04f);
             return hit;
         }
 
