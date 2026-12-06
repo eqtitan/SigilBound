@@ -112,8 +112,8 @@ kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=122 loose=0 still=20 sunk=23 float=83 holes=10316
 # kettle 2026-12-05: portrait-match body through P0 (solid, no holes). Area is the coat stretching in the Sword_Attack lunge (looked at,
 # frames 2-3); float is his two grave hooks, rigid on the hands; sunk is not judged (ground clamp).
-# kettle fists (2026-12-05): holes 0 -> 138 cm are the two open wrist ends where the generated open hands were cut away (BATCH trim, |x| > 0.675); each sits inside the bandaged stump of its fist part (fist_r/fist_l), so neither shows
-kettle area=307 loose=0 still=0 sunk=86 float=1074 holes=138
+# kettle fists (2026-12-05): holes 0 -> 138 (95 after the cut moved back to |x| > 0.65) cm are the two open wrist ends where the generated open hands were cut away (BATCH trim); each sits inside the bandaged stump of its fist part (fist_r/fist_l), so neither shows
+kettle area=307 loose=0 still=0 sunk=86 float=1074 holes=95
 kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
