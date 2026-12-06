@@ -98,7 +98,7 @@ static class FtueTests
             check(bc.Contains("StrengthAdvice.For(G, stage)") && bc.Contains("LoseText = adv.Text"), "ftue C: the campaign defeat card shows the advice and its button");
             check(sc.Contains("Tutorial.NoteTrain(") && tu.Contains("\"Level up\""), "ftue A: the tutorial rings Train on the hero page");
             check(sc.Contains("joined your team"), "ftue A: the summon card says who joined the team");
-            check(sc.Contains("HomeNext.Goal(G)") && sc.Contains("HomeSubtitleLine(new Rect(0, title.y + 36") && sc.Contains("HomeSubtitleLine(new Rect(mid.x, mid.yMax"), "ftue F: Home shows the next goal in both orientations");
+            check(sc.Contains("HomeNext.Goal(G)") && sc.Contains("HomeSubtitleLine(new Rect(0, title.y + 34") && sc.Contains("HomeSubtitleLine(new Rect(mid.x, mid.yMax"), "ftue F: Home shows the next goal in both orientations");
             string ts = File.ReadAllText(Path.Combine(root, "TrialsScreens.cs"));
             check(ts.Contains("Trials.FloorLabel(f)") && !ts.Contains("Game.StageLevel(Trials.DungeonIdx(f))"), "ftue E: the floor list uses the real level and the recommended stars");
         }

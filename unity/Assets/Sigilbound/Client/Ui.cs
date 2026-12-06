@@ -262,9 +262,17 @@ namespace Sigilbound.Client
                 if (on) { Round(seg, Palette.Hex("#3d3020"), Palette.Gold, 10); GoldRule(new Rect(seg.x + seg.width * 0.2f, seg.yMax - 3, seg.width * 0.6f, 2)); }
                 else if (i > 0 && i - 1 != selected) GUI.DrawTexture(new Rect(seg.x, seg.y + 8, 1, seg.height - 16), Solid(Palette.Bronze));
                 var c = on ? Palette.Gold : ok ? Palette.Hex("#e6dccb") : Palette.Dim;
-                float lw = ok ? 0 : 16;
-                if (!ok) Icons.Draw(new Rect(seg.center.x - Label(size, c, FontStyle.Bold).CalcSize(new GUIContent(labels[i])).x / 2 - lw + 2, seg.center.y - 7, 14, 14), Icon.Lock, c);
-                Text(new Rect(seg.x + lw / 2, seg.y, seg.width, seg.height), labels[i], size, c, FontStyle.Bold, TextAnchor.MiddleCenter);
+                if (ok) Text(seg, labels[i], size, c, FontStyle.Bold, TextAnchor.MiddleCenter);
+                else
+                {
+                    // Lock + label centred as one group INSIDE the segment, the label a step smaller when the group would not fit
+                    // (on a narrow tablet-landscape switch the lock sat over the next segment's text: proof 47594956817).
+                    int sz = size; float tw = Label(sz, c, FontStyle.Bold).CalcSize(new GUIContent(labels[i])).x;
+                    while (sz > 10 && 18 + tw > seg.width - 12) { sz--; tw = Label(sz, c, FontStyle.Bold).CalcSize(new GUIContent(labels[i])).x; }
+                    float x0 = Mathf.Max(seg.x + 6, seg.center.x - (18 + tw) / 2);
+                    Icons.Draw(new Rect(x0, seg.center.y - 7, 14, 14), Icon.Lock, c);
+                    Text(new Rect(x0 + 18, seg.y, Mathf.Max(0, seg.xMax - 4 - (x0 + 18)), seg.height), labels[i], sz, c, FontStyle.Bold, TextAnchor.MiddleLeft);
+                }
                 if (Button(seg, "", Kind.Ghost)) hit = i;
             }
             return hit;
