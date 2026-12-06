@@ -10,7 +10,7 @@
 #      and on the curved sword
 #   1b. subdivide_to.py: the body into the Legendary triangle band (simple subdivision, then decimate to 19.2k)
 #   2. i3d_prep -> i3d_rig (BATCH["zephyrine"]: head rigid, ponytail on spine_03)
-#   3. accessory_attach: one slim scimitar in each hand, turned 35 deg outward (--tilt: straight-forward blades crossed her face) (hand_r, hand_l: the bones her TwinCut / ThousandWinds moves use)
+#   3. accessory_attach: one slim scimitar in each hand, turned 15 deg outward (--tilt), along her fists' index_01-pinky_01 lines, which her own clips aim along (action-sets, 2026-12-05: at 35 deg her TwinCut and ThousandWinds swung the blades past her face) (hand_r, hand_l: the bones her TwinCut / ThousandWinds moves use)
 #   4. compress-hd, match_luma, lift_dark, lift_back, foot_weights, solid_check, tear_check (WORK_DIR/final); --install:
 #      heroes_hd, bake-maps, hd_materials. After a model change: physics_classify.py (BodyColliderData).
 # Pythons: SB_BPY = a Python with bpy, or Blender itself (blender.exe, run as blender -b --python); SB_BPY_PATH = PYTHONPATH
@@ -35,7 +35,7 @@ bpy "$HERE/subdivide_to.py" "$W/p0/zephyrine_body.glb" "$W/p0/zephyrine_body_sub
 bpy "$HERE/i3d_prep.py" "$W/p0/zephyrine_body_sub.glb" zephyrine "$W/prep" | grep '^\[prep\]'
 bpy "$HERE/i3d_rig.py" --hero zephyrine --clean "$W/prep/zephyrine_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_zephyrine_HD.glb" "$W/acc" zephyrine "$W/p0/zephyrine_sword.glb:hand_r" "$W/p0/zephyrine_sword_l.glb:hand_l"   --size zephyrine_sword=0.85 --grip zephyrine_sword=0.1 --tris zephyrine_sword=1000 --size zephyrine_sword_l=0.85 --grip zephyrine_sword_l=0.1 --tris zephyrine_sword_l=1000 \
-  --tilt zephyrine_sword=35 --tilt zephyrine_sword_l=35 | grep '^\[acc\]'
+  --tilt zephyrine_sword=15 --tilt zephyrine_sword_l=15 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_zephyrine_HD_albedo.jpg" "$P/zephyrine_body_cut.png" --amount 0.8   # TRELLIS bakes cloth darker than its image (L171)
