@@ -32,12 +32,17 @@ namespace Sigilbound.Client
         // The painted textures for the last arena (they are rebuilt only when the arena changes).
         static string _paintKey; static readonly List<Object> _paint = new List<Object>();
         // The fire and ember glows (lanterns, torch posts, fire story pieces; braziers): NightLights finds its sources by them.
+        public static Material RampMaterial => _ramp;
         public static Material FireMaterial => _fire;
         public static Material EmberMaterial => _ember;
         // Bumped whenever cached paint (materials, textures) or terrain meshes are destroyed: a scenery kept from an earlier
         // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
         public static int PaintVersion;
-        static Material _groundMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
+        public const int ArenaFloorPx = 512; public const float ArenaFloorHalf = 7f;   // the forge floor patch: 512 px over 14 m
+        // A crystal land's crystals: lit facets (smooth, so the key's highlight shows), mote-coloured, with a glow under the
+        // bloom threshold (0.88).
+        static Material CrystalMat(Color mote) { var m = Materials.Glow(mote * 0.42f, mote, 0.12f); m = new Material(m) { name = "SceneryCrystal" }; if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.78f); return Keep(m); }
+        static Material _groundMat, _arenaFloorMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
         static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
         static Color32[] _rampPx, _farRampPx;                                       // the ramps on the CPU, to paint generated landmarks
@@ -86,7 +91,17 @@ namespace Sigilbound.Client
                 // leaf litter, ash or shingle blotches in the biome's colour, seeded per stage
                 Color spots = th.Leaves != null ? D(th.Leaves[th.Leaves.Length - 1], AG) : D(th.Rock, AG); spots.a = layout != null ? 0.35f : 0f;
                 var groundTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
-                                                         path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots));
+                                                         path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge));
+                // The forge floor's sharp patch under the battle: the same world-space paint at 512 px over 14 m (3 cm a texel,
+                // the field is 35 cm), so the stones, joints and cracks read at the battle camera and its edge matches the field.
+                _arenaFloorMat = null;
+                if (th.Forge)
+                {
+                    var floorTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
+                                                             n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: true));
+                    _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
+                    if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", floorTex);
+                }
                 _groundMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "GroundPaint", mainTexture = groundTex });
                 if (_groundMat.HasProperty("_BaseMap")) _groundMat.SetTexture("_BaseMap", groundTex);
                 // sky and three ridge layers: painted strips around the arena, pre-hazed and unlit. The nearest
@@ -155,7 +170,9 @@ namespace Sigilbound.Client
                 // Other crystal lands (gold ruins, amethyst badlands, burning ruins) the same way: a lit body in the mote colour
                 // with a soft glow. At 1.2 the bloom burned them to flat white cut-outs (real screenshots, build 182).
                 _glow = th.Name == "glass desert" ? Materials.Glow(Palette.Hex("#b4a6d6"), Palette.Hex("#d6c8ff"), 0.22f)
-                      : th.Crystals && !th.Mushrooms ? Materials.Glow(mote * 0.7f, mote, 0.3f)
+                      // stages D/F (owner: "unshaded crystals"): under the brighter battle key the 0.7 body burned to a flat
+                      // blob through the bloom. A darker, glossier body with a faint inner glow keeps each facet's own shade.
+                      : th.Crystals && !th.Mushrooms ? CrystalMat(mote)
                       : Materials.Glow(mote * 0.4f, mote, th.Mushrooms ? 0.9f : 1.2f);
                 _fire = Materials.Glow(Palette.Hex("#3a1a08"), Palette.Hex("#ffb050"), 1.8f);
                 // Brazier embers (art review M3: the old coals were a flat overexposed disc, a lamp shade): a dim warm
@@ -183,6 +200,16 @@ namespace Sigilbound.Client
             far.transform.localPosition = new Vector3(0, -0.03f, 0); far.transform.localScale = new Vector3(30, 1, 30);
             far.GetComponent<Renderer>().sharedMaterial = Materials.Lit(Color.Lerp(D(th.Grass, AG), fog, 0.3f), 0, 0.05f);
             far.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (_arenaFloorMat != null)
+            {
+                // flat inside the lane (SceneGen.TerrainHeight is 0 there); where the relief rises at its corners the ground covers it
+                var patch = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                Object.Destroy(patch.GetComponent<Collider>());
+                patch.name = "GroundArena"; patch.transform.SetParent(root, false);
+                patch.transform.localPosition = new Vector3(0, 0.003f, 0); patch.transform.localScale = new Vector3(ArenaFloorHalf / 5f, 1, ArenaFloorHalf / 5f);
+                var pr = patch.GetComponent<Renderer>(); pr.sharedMaterial = _arenaFloorMat; pr.receiveShadows = true;
+                pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
 
             // ---- water / lava beyond the far side ----
             if (waterZ > 0)

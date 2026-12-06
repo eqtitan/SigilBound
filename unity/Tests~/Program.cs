@@ -250,6 +250,7 @@ static class Program
         BrainTests.Run(Check);
         LoreTests.Run(Check);
         BattleVisualsTests.Run(Check);
+        BattleLightTests.Run(Check);
         BattleLineTests.Run(Check);
         StageATextTests.Run(Check);
         ResultsTimersTests.Run(Check);

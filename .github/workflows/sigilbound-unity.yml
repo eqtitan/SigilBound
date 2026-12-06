@@ -756,7 +756,7 @@ jobs:
             "$BIN" -screen-fullscreen 0 -screen-width 2000 -screen-height 923 -force-glcore \
             -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsNight -sbMobileScale || echo "player exited with $?"
           echo "Night tour took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-          if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBNIGHT|^SBBUDGET ' "$OUT/shots.log" || true
+          if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBNIGHT|^SBLIGHT|^SBBUDGET ' "$OUT/shots.log" || true
           else echo "::warning::Night tour did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
       - name: Perf tour (the phone check's 60-second sequence, before/after the step 149 transition fixes)
         # -sbShotsPerf (ShotsMode.PerfShots, PLAN step 149, about 4 minutes): a warm-up pass, then "before" (old transition

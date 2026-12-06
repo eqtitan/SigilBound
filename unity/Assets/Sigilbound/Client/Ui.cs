@@ -567,8 +567,26 @@ namespace Sigilbound.Client
             return ok;
         }
 
+        // Where UI was drawn last frame and this frame (screen pixels, y down), for taps on the 3D view that must not land on
+        // a button, panel or card (Client/TapProps). Recorded on Repaint by Panel, Card, Plate, Button and the painted skin.
+        static readonly List<Rect> _solid = new List<Rect>(), _solidPrev = new List<Rect>(); static int _solidFrame = -1;
+        public static void Solid(Rect r)
+        {
+            if (Event.current == null || Event.current.type != EventType.Repaint) return;
+            if (Time.frameCount != _solidFrame) { _solidPrev.Clear(); _solidPrev.AddRange(_solid); _solid.Clear(); _solidFrame = Time.frameCount; }
+            var m = GUI.matrix; Vector3 a = m.MultiplyPoint(new Vector3(r.xMin, r.yMin, 0)), b = m.MultiplyPoint(new Vector3(r.xMax, r.yMax, 0));
+            _solid.Add(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)));
+        }
+        public static bool OverUi(Vector2 screenYDown)
+        {
+            var last = Time.frameCount == _solidFrame ? _solidPrev : _solid;   // the last complete frame
+            foreach (var r in last) if (r.Contains(screenYDown)) return true;
+            return false;
+        }
+
         public static void Panel(Rect r, Color? fill = null, Color? border = null, int radius = 14)
         {
+            Solid(r);
             // Painted skin (Skin.cs) for the plain panel; tinted or recoloured panels keep the drawn look.
             if (fill == null && border == null && Skin.DrawFrame(r, "panel")) return;
             var key = new UiKey(KBox, Rgba(fill), Rgba(border), x: radius, y: Has(fill, 0) | Has(border, 1));
@@ -579,6 +597,7 @@ namespace Sigilbound.Client
         // The web's framed ".card": dark violet gradient, bronze edge, gold corner studs.
         public static void Card(Rect r, bool highlight = false)
         {
+            Solid(r);
             if (Skin.DrawFrame(r, highlight ? "card_highlight" : "card")) return;
             var key = new UiKey(KCard, x: highlight ? 1 : 0);
             if (!_kstyles.TryGetValue(key, out var s) || s == null)
@@ -746,6 +765,7 @@ namespace Sigilbound.Client
         public static bool Button(Rect r, string text, Kind k = Kind.Primary, int size = 15, bool enabled = true)
         {
             var hitR = HitRect(r);
+            Solid(hitR);
             bool covered = Cover.HasValue && !OnTop && Cover.Value.Contains(Event.current.mousePosition);
             bool tail = TailIcon(ref text, out var tailIcon);
             text = Loc.Show(text);
@@ -812,6 +832,7 @@ namespace Sigilbound.Client
         // A button's plate with no input (cards that take the "selected" look under their own tap area).
         public static void Plate(Rect r, Kind k)
         {
+            Solid(r);
             if (Event.current.type != EventType.Repaint || k == Kind.Ghost) return;
             bool painted = Skin.DrawButton(r, SkinName(k), false);
             if (!painted) ButtonStyle(k, 15).Draw(r, GUIContent.none, false, false, false, false);

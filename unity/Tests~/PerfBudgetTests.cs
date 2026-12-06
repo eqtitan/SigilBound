@@ -150,7 +150,7 @@ static class PerfBudgetTests
               && shots.IndexOf("PerfBudgets.Check(line)", bl, StringComparison.Ordinal) > bl && shots.Contains("ShotLog(\"SBOVER \" + o)"),
               "perf budgets: ShotsMode checks every SBBUDGET line and logs SBOVER for each broken limit");
         check(shots.Contains("draws={Rc(_recDraws)}") && shots.Contains("\"Draw Calls Count\"") && shots.Contains("scenery={scenery}"), "perf budgets: SBBUDGET carries scenery triangles and the render counters");
-        check(shots.Contains("PerfBudgets.FrameCostLine(\"night-lights\"") && shots.Contains("SBBUDGETS checked="), "perf budgets: the night tour logs its frame cost; every tour ends with an SBBUDGETS summary");
+        check((shots.Contains("PerfBudgets.FrameCostLine(\"night-lights\"") || shots.Contains("PerfBudgets.FrameCostLine(\"battle-lighting\"")) && shots.Contains("SBBUDGETS checked="), "perf budgets: the night/lighting tour logs its frame cost (night-lights, or battle-lighting after #111), and every tour ends with an SBBUDGETS summary");
         var repo = Path.GetDirectoryName(root);
         var smoke = Path.Combine(repo ?? "", "tools", "unity-smoke-check.sh");
         if (File.Exists(smoke))

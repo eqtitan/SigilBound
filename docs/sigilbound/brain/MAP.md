@@ -11,10 +11,10 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 L166 L167 L181 L185 L153 L154 |
 | character-td | per-frame visual review method | L137 L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L097 L099 L100 L105 L107 L122 L123 L124 L125 L126 L129 L166 L167 L180 L183 L185 L186 L187 L188 L197 L211 L216 L217 L218 |
 | build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 L116 L117 L184 L191 L193 L194 L213 L214 L219 |
-| tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 L152 L154 L156 L160 L162 L163 L168 L170 L174 L176 L178 L188 L192 L195 L200 L201 L202 L203 L206 L209 L207 L216 L217 L218 L224 |
+| tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 L152 L154 L156 L160 L162 L163 L168 L170 L174 L176 L178 L188 L192 L195 L200 L201 L202 L203 L206 L209 L207 L216 L217 L218 L224 L226 L227 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 L128 L142 L148 L151 L152 L153 L154 L155 L157 L160 L162 L168 L174 L175 L177 L178 L186 L188 L192 L209 L213 L214 L207 L217 L218 L219 L220 L221 L223 |
 | qa | in-house tester, checklists | L139 L140 L141 L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 L128 L142 L148 L149 L151 L157 L172 L175 L177 L178 L186 L192 L208 L212 L216 L217 |
-| scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 |
+| scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 L226 L227 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 L168 L189 |
 | campaign | stages, waves, eases | L006 L090 |
 | economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs; built: Core/Retention.cs, Core/CalendarRenown.cs, Core/LoginGuard.cs) | L115 L147 L170 L171 L173 L176 L189 L190 L222 |
@@ -22,14 +22,14 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | save | SaveData, SaveCodec, SaveStore, save fixtures (standard: docs/sigilbound/standards/SAVE_STANDARD.md) | L113 L176 |
 | store | Play policy, READINESS.md, listing, privacy (standard: docs/sigilbound/standards/STORE_STANDARD.md) | L031 L165 L057 L205 L206 |
 | ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 |
-| arena | ArenaReactor, effects | L015 L055 L110 |
+| arena | ArenaReactor, effects | L015 L055 L110 L226 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 L205 |
 | licensing | credits, licences | L007 L075 L112 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 L165 L173 L202 L205 L179 |
 | process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 L174 L188 L193 L209 L210 L179 L207 L215 L220 L223 L224 |
 | runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 L150 L158 L159 L163 L176 L192 |
 | tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L164 L169 L177 L183 L184 L199 L206 L210 L179 L215 L224 |
-| sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 L182 |
+| sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 L182 L226 |
 | telemetry | play telemetry, crash hashes, the play log, feedback reports, consent (design: docs/sigilbound/design/ANALYTICS_AND_PLAYTEST.md; Core/Telemetry.cs, Core/Playtest.cs, Client/TelemetryHooks.cs, Client/Feedback.cs, Client/ConsentScreen.cs, Tests~/TelemetryTests.cs) | L200 L201 |
 | story | lore bible (docs/sigilbound/story/LORE_BIBLE.md), chapter lines, hero names and stories, LoreTests, lore pages (story/lore/), the ranked fix list (story/FIX_LIST.md) | L202 L203 L204 L225 |
 
@@ -246,6 +246,8 @@ graph LR
   L164 --> L218[L218 sunk margin +10 was inside build noise: +25]
   L005 --> L221[L221 display matrix as its own job beside the smoke tour]
   L166 --> L225[L225 modal ran off landscape screens]
+  L104 --> L226[L226 brighter battle light flattened shadows]
+  L226 --> L227[L227 tour Forge case shot Home, Titan bowls had no floor]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]

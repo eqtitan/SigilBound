@@ -277,58 +277,121 @@ def mound(seed):
     return bm
 
 
-def column(seed, broken):
+def chip(bm, amp, freq, seed):
+    """Small chips and weathering on stone: a noise push along each vertex's own normal (blocks keep their shape)."""
+    bm.normal_update()
+    off = Vector((seed * 1.7, seed * 0.9, seed * 2.3))
+    moves = []
+    for v in bm.verts:
+        n = v.normal if v.normal.length > 1e-5 else Vector((0, 1, 0))
+        moves.append((v, n * amp * noise.noise(v.co * freq + off)))
+    for v, d in moves: v.co += d
+
+
+def block(sx, sy, sz, row, seed, bevel=0.03):
+    """A cut stone block: bevelled edges, a corner knocked off now and then, and weathering."""
     rng = random.Random(seed)
-    bm = box(0.9, 0.3, 0.9, STONE, bevel=0.04)
-    H = rng.uniform(1.4, 2.0) if broken else 2.8
-    prof = [(0.34, 0.3), (0.3, 0.45)] + [(0.3 - 0.03 * k / 4, 0.45 + (H - 0.45) * k / 4) for k in range(1, 5)]
-    rings = lathe(bm, prof, 12, STONE)
-    for k, ring in enumerate(rings[1:], 1):
+    bm = box(sx, sy, sz, row, bevel=bevel)
+    if rng.random() < 0.45:  # a chipped corner: pull the verts near one top corner inward and down
+        cx, cz = rng.choice((-1, 1)) * sx * 0.5, rng.choice((-1, 1)) * sz * 0.5
+        for v in bm.verts:
+            d = math.hypot(v.co.x - cx, v.co.z - cz)
+            if d < min(sx, sz) * 0.35 and v.co.y > sy * 0.6: v.co.y -= sy * 0.18 * (1 - d / (min(sx, sz) * 0.35))
+    chip(bm, min(sx, sy, sz) * 0.045, 7.0, seed)
+    return bm
+
+
+def column(seed, broken):
+    """Stages D/F (owner: "blockout grey cube ruins"): a fluted column on a two-step plinth with a moulded base, drum
+    joints, entasis and weathering; whole ones carry an echinus and abacus, broken ones a jagged top with a fallen drum
+    and rubble at the foot."""
+    rng = random.Random(seed)
+    bm = block(0.98, 0.18, 0.98, STONE, seed + 1, bevel=0.035)
+    p2 = block(0.82, 0.14, 0.82, STONE, seed + 2, bevel=0.03); add_bm(bm, p2, T(0, 0.18, 0)); p2.free()
+    H = rng.uniform(1.5, 2.1) if broken else 2.9
+    y0 = 0.32
+    # moulded base: a torus-like swell, then the fluted shaft in drums with a groove at each joint
+    prof = [(0.36, y0), (0.37, y0 + 0.05), (0.33, y0 + 0.1), (0.31, y0 + 0.13)]
+    drums = 3 if broken else 4
+    for d in range(drums):
+        a, b = y0 + 0.13 + (H - y0 - 0.13) * d / drums, y0 + 0.13 + (H - y0 - 0.13) * (d + 1) / drums
+        ent = lambda y: 0.3 - 0.035 * ((y - y0) / H) ** 1.5      # entasis: slimmer toward the top
+        if d > 0: prof.append((ent(a) - 0.018, a + 0.012))
+        prof += [(ent(a + (b - a) * k / 3), a + (b - a) * k / 3 + (0.02 if k == 0 and d > 0 else 0)) for k in range(0 if d == 0 else 1, 4)]
+    sides = 16
+    rings = lathe(bm, prof, sides, STONE)
+    for k, ring in enumerate(rings[4:], 4):   # flutes: every other vertex of the shaft sits in
         for i, v in enumerate(ring):
             if i % 2: v.co.x *= 0.9; v.co.z *= 0.9
-    if broken:  # a jagged broken top
-        for v in rings[-1]: v.co.y -= rng.uniform(0, 0.35)
-        f = bm.faces.new(list(rings[-1])); f.material_index = STONE
-        chunk = chiselled(0.28, seed + 5, planes=8, subdiv=1)
-        add_bm(bm, chunk, T(0.7, 0.18, 0.35) @ S(1.2, 0.8, 1.0), row=STONE); chunk.free()
+    top = rings[-1]
+    if broken:  # a jagged broken top, a fallen drum and rubble
+        for v in top: v.co.y -= rng.uniform(0.0, 0.42)
+        c = sum((v.co for v in top), Vector()) / len(top)
+        cv = bm.verts.new((c.x, c.y - 0.08, c.z))
+        for i in range(sides): bm.faces.new((top[i], top[(i + 1) % sides], cv)).material_index = STONE
+        dr = bmesh.new(); lathe(dr, [(0.27, 0), (0.28, 0.1), (0.28, 0.46), (0.27, 0.56)], 14, STONE, cap_top=True, cap_bottom=True)
+        chip(dr, 0.02, 6.0, seed + 9)
+        add_bm(bm, dr, T(rng.uniform(0.55, 0.8), 0.27, rng.uniform(-0.5, 0.5)) @ Ry(rng.uniform(0, 180)) @ Rz(88)); dr.free()
+        for k in range(3):
+            ch = chiselled(rng.uniform(0.1, 0.18), seed + 20 + k, planes=7, subdiv=1)
+            add_bm(bm, ch, T(rng.uniform(-0.8, 0.8), 0.06, rng.uniform(-0.8, -0.4)), row=ROCK); ch.free()
     else:
-        f = bm.faces.new(list(rings[-1])); f.material_index = STONE
-        cap = box(0.85, 0.25, 0.85, STONE, bevel=0.04)
-        add_bm(bm, cap, T(0, H, 0)); cap.free()
+        ech = bmesh.new(); r0 = 0.27
+        lathe(ech, [(r0, 0), (r0 + 0.04, 0.05), (0.38, 0.14), (0.4, 0.17)], 16, STONE, cap_top=True)
+        add_bm(bm, ech, T(0, H, 0)); ech.free()
+        ab = block(0.92, 0.18, 0.92, STONE, seed + 3, bevel=0.03); add_bm(bm, ab, T(0, H + 0.17, 0)); ab.free()
+    chip(bm, 0.012, 9.0, seed + 4)
     moss_tops(bm, seed, cut=0.6)
     return bm
 
 
 def ruin_wall(seed):
+    """Coursed stone with mortar gaps: blocks of mixed width, bevelled and chipped, a ragged broken top, a few blocks
+    pushed out of line, and fallen blocks and rubble at the foot."""
     rng = random.Random(seed)
     bm = bmesh.new()
-    W, rows = 5, 4
+    L, rows, H = 3.6, 4, 0.42
     for r in range(rows):
-        n_here = W - (0 if r < 2 else rng.randint(1, 3))
-        start = 0 if r < 2 else rng.randint(0, W - n_here)
-        for i in range(start, start + n_here):
-            if r == rows - 1 and rng.random() < 0.4: continue
-            w = rng.uniform(0.62, 0.72)
-            b = box(w, 0.42, 0.5, STONE)  # plain blocks: the baked AO draws the joints
-            x = (i - W / 2 + 0.5) * 0.72 + (0.36 if r % 2 else 0)
-            add_bm(bm, b, T(x, r * 0.44, rng.uniform(-.03, .03)) @ Ry(rng.uniform(-4, 4))); b.free()
-    for k in range(2):  # fallen blocks
-        b = box(0.6, 0.4, 0.45, STONE)
-        add_bm(bm, b, T(rng.uniform(-1.5, 1.5), 0, rng.uniform(-0.9, -0.6)) @ Ry(rng.uniform(0, 90)) @ Rz(rng.uniform(-10, 10))); b.free()
+        x = -L / 2 + (0.2 if r % 2 else 0)
+        top_drop = rng.uniform(0.3, 1.0)
+        while x < L / 2 - 0.15:
+            w = min(rng.uniform(0.45, 0.85), L / 2 - x)
+            keep = r < 2 or (r == 2 and abs(x) < L * 0.5 * top_drop + 0.4) or (r == 3 and abs(x + 0.4) < L * 0.25 * top_drop)
+            if keep and w > 0.2:
+                b = block(w - 0.03, H - 0.03, rng.uniform(0.46, 0.54), STONE, seed * 31 + r * 7 + int(x * 10))
+                push = rng.uniform(-0.05, 0.05) if rng.random() < 0.25 else 0
+                add_bm(bm, b, T(x + w / 2, r * H, push) @ Ry(rng.uniform(-3, 3))); b.free()
+            x += w
+    for k in range(3):  # fallen blocks
+        b = block(rng.uniform(0.45, 0.7), 0.38, 0.45, STONE, seed + 50 + k)
+        add_bm(bm, b, T(rng.uniform(-1.4, 1.4), 0, rng.uniform(-0.95, -0.55)) @ Ry(rng.uniform(0, 90)) @ Rz(rng.uniform(-12, 12))); b.free()
+    for k in range(4):  # rubble
+        ch = chiselled(rng.uniform(0.09, 0.16), seed + 70 + k, planes=7, subdiv=1)
+        add_bm(bm, ch, T(rng.uniform(-1.6, 1.6), 0.05, rng.uniform(-0.7, -0.35)), row=ROCK); ch.free()
     moss_tops(bm, seed, cut=0.7)
     return bm
 
 
 def arch(seed):
+    """Two pillars of stacked drums with capitals, and a ring of bevelled voussoirs with a keystone (one fallen out)."""
+    rng = random.Random(seed)
     bm = bmesh.new()
-    for x in (-1.0, 1.0):  # two pillars and a lintel arc of voussoirs
-        p = box(0.5, 2.0, 0.5, STONE, bevel=0.035); add_bm(bm, p, T(x, 0, 0)); p.free()
-    n = 7
+    for x in (-1.0, 1.0):
+        y = 0.0
+        pl = block(0.62, 0.16, 0.62, STONE, seed + int(x * 3)); add_bm(bm, pl, T(x, 0, 0)); pl.free(); y = 0.16
+        for d in range(4):
+            h = 0.44
+            b = block(0.48, h - 0.02, 0.48, STONE, seed + 10 + d + int(x * 5))
+            add_bm(bm, b, T(x + rng.uniform(-0.015, 0.015), y, rng.uniform(-0.015, 0.015)) @ Ry(rng.uniform(-3, 3))); b.free(); y += h
+        cap = block(0.6, 0.14, 0.6, STONE, seed + 30 + int(x * 2)); add_bm(bm, cap, T(x, y, 0)); cap.free()
+    n = 9
     for k in range(n):
         a = math.pi * (k + 0.5) / n
-        if k == 5: continue  # one stone fallen out
-        b = box(0.42, 0.34, 0.5, STONE, bevel=0.03)
-        add_bm(bm, b, T(-math.cos(a) * 1.0, 2.0 + math.sin(a) * 0.75 - 0.17, 0) @ Rz(90 - math.degrees(a))); b.free()
+        if k == 6: continue  # one stone fallen out
+        key = k == n // 2
+        b = block(0.36 if not key else 0.42, 0.3 if not key else 0.38, 0.5, STONE, seed + 40 + k)
+        add_bm(bm, b, T(-math.cos(a) * 1.0, 2.0 + math.sin(a) * 0.78 - 0.15, 0) @ Rz(90 - math.degrees(a))); b.free()
+    fb = block(0.36, 0.3, 0.5, STONE, seed + 60); add_bm(bm, fb, T(0.6, 0, -0.5) @ Ry(30) @ Rz(70)); fb.free()
     moss_tops(bm, seed, cut=0.6)
     return bm
 
