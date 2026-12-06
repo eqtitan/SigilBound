@@ -102,7 +102,7 @@ namespace Sigilbound.Client
             {
                 var tr = new Rect(back.xMax + 14, row.y, Mathf.Max(0, row.xMax - right - back.xMax - 22), t);
                 int sz = FitSize(title, tr.width - 20, 18, 13, true);
-                TextOnArt(tr, title, sz, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft);
+                TextOnArt(tr, title, sz, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, true);   // Cinzel, like banners and modal titles (UI_STYLE_GUIDE 2)
             }
             return hit;
         }
@@ -127,7 +127,19 @@ namespace Sigilbound.Client
         // Returns true when tapped (the caller toasts the reason).
         public static bool LockedCard(Rect r, string title, string reason, float progress = -1)
         {
-            Round(r, Palette.Panel, Palette.Hex("#5a5560"), 12);
+            // The shared small-card frame, dimmed (UI_STYLE_GUIDE 3 and 8: one card family; locked reads from the dimmed
+            // frame, the lock and the words, never from fading the text).
+            if (Skin.Tex("card_small") != null)
+            {
+                if (Event.current.type == EventType.Repaint)
+                {
+                    Round(r, new Color(Palette.Panel.r, Palette.Panel.g, Palette.Panel.b, 0.94f), null, 10);
+                    var keep = GUI.color; GUI.color = keep * LockedFrameTint;
+                    Skin.DrawFrame(r, "card_small", UiLayout.CardFrameK, false);
+                    GUI.color = keep;
+                }
+            }
+            else Round(r, Palette.Panel, Palette.Hex("#5a5560"), 12);
             float s = Mathf.Min(22, r.height - 20);
             Icons.Draw(new Rect(r.x + 14, r.y + 12, s, s), Icon.Lock, DisabledText);
             Text(new Rect(r.x + 20 + s, r.y + 8, r.width - 34 - s, 24), title, 15, DisabledText, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
@@ -213,18 +225,19 @@ namespace Sigilbound.Client
         }
 
         // A short dark pill behind a line of text that sits on art or the 3D scene (art review H5).
-        public static void TextOnArt(Rect r, string text, int size, Color color, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleCenter)
+        public static void TextOnArt(Rect r, string text, int size, Color color, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleCenter, bool serif = false)
         {
             text = Loc.Show(text);   // the pseudo-language for text-expansion checks; English unchanged (Core/Loc.cs)
+            bool sf = serif && SerifCanDraw(text);
             if (Event.current.type == EventType.Repaint)
             {
-                var (px, shown) = FitLine(r, text, size, fs, align, false);
-                _gc.text = shown; float w = Mathf.Min(r.width, RawLabel(px, color, fs, align).CalcSize(_gc).x + 24);
+                var (px, shown) = FitLine(r, text, size, fs, align, sf);
+                _gc.text = shown; float w = Mathf.Min(r.width, RawLabel(px, color, fs, align, false, sf).CalcSize(_gc).x + 24);
                 float x = align == TextAnchor.MiddleLeft || align == TextAnchor.UpperLeft || align == TextAnchor.LowerLeft ? r.x - 8
                     : align == TextAnchor.MiddleRight || align == TextAnchor.UpperRight || align == TextAnchor.LowerRight ? r.xMax - w + 8 : r.center.x - w / 2;
                 Round(new Rect(x, r.y + 1, w, r.height - 2), new Color(0.04f, 0.03f, 0.06f, 0.72f), null, Mathf.Clamp(Mathf.RoundToInt(r.height / 2 - 1), 4, 14));
             }
-            Text(r, text, size, color, fs, align);
+            Text(r, text, size, color, fs, align, false, sf);
         }
 
         // Colour-blind safety (UX review #4): rarity also reads as a letter, never by frame colour alone.
@@ -575,6 +588,25 @@ namespace Sigilbound.Client
             if (!_kstyles.TryGetValue(key, out var st) || st == null) _kstyles[key] = st = BoxStyle(fill ?? Palette.Panel, border ?? Palette.Line, radius);
             GUI.Box(r, GUIContent.none, st);
         }
+
+        // A list row or feature card in the one painted card family (UI_STYLE_GUIDE 3): the shared small-card frame, the
+        // row's tint inside the gold (the frame's centre is opaque), and a border colour that means something (rarity,
+        // shard, the Orchard's ember) as a soft inner rim. Content goes inside CardInner(r) (about 9 units in). Opt-in:
+        // plain Ui.Panel stays for toasts, wells, bars and panels whose buttons sit near the edge (art review, batch 1).
+        public static void Row(Rect r, Color fill, Color? border = null)
+        {
+            if (r.width < PaintedPanelMin || r.height < PaintedPanelMin || Skin.Tex("card_small") == null) { Panel(r, fill, border ?? Palette.Line, 10); return; }
+            if (Event.current.type != EventType.Repaint) return;
+            Skin.DrawFrame(r, "card_small", UiLayout.CardFrameK, false);
+            Color? rim = border.HasValue && AccentRim(border.Value) ? new Color(border.Value.r, border.Value.g, border.Value.b, border.Value.a * 0.6f) : (Color?)null;
+            Round(CardInner(r), new Color(fill.r, fill.g, fill.b, Mathf.Max(fill.a, 0.85f)), rim, 4);
+        }
+        // A panel border worth keeping as a rim inside the painted frame: anything but the neutral drawn-panel edges.
+        public static bool AccentRim(Color c) => c.a > 0.05f && c != Palette.Line && c != Palette.Bronze && c != Palette.TrimLo && c != Palette.Trim;
+        // Smaller plates keep the plain drawn look: a 9-unit painted band would eat their room.
+        public const float PaintedPanelMin = 34;
+        // The locked card's frame: the bronze dimmed toward slate.
+        public static readonly Color LockedFrameTint = new Color(0.55f, 0.55f, 0.6f, 1f);
 
         // The web's framed ".card": dark violet gradient, bronze edge, gold corner studs.
         public static void Card(Rect r, bool highlight = false)

@@ -21,3 +21,7 @@ Appended by the Studio Director at the end of each finished task (ORG.md §5). T
   error text. A closed list and a validator mean a careless hook can't leak a name, and asking with two equal buttons
   keeps the yes honest. The playtest loop (a report button with a screenshot, a daily checklist, a Friday summary that
   ends in decisions) turns testers' notes into work.
+- 2026-12-05 · UI style guide batch 1 · **One kit, written down, enforced in code.** AAA studios keep a UI style guide
+  (tokens, type scale, components, motion) and build every screen from a small set of shared widgets, so a look is
+  decided once and fixed once. Our audit found two card families and a header in the wrong face. Each one came from a
+  component that quietly did something else from what its comment said, so the guide's rules are now tests.

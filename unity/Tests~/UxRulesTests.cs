@@ -121,6 +121,19 @@ static class UxRulesTests
               && Method(ui, "public static Rect CardFrame(").Contains("if (selected) SelectedMark(r, painted)") && screens.Contains("Ui.CardFrame(r, inTeam,") && !climb.Contains("Ui.Round(m, Palette.Gold, null, 9)"),
             "ux rule 4: tabs are segmented switches, in-team cards take the one selected mark (Ui.CardFrame) and switches the ChipOn look; the extra check badges and HudChip are gone");
 
+        // ---------- style guide (docs/sigilbound/standards/UI_STYLE_GUIDE.md): one card family, one title face ----------
+        {
+            string row = Method(ui, "public static void Row("), panel = Method(ui, "public static void Panel("), locked = Method(ui, "public static bool LockedCard("), header = Method(ui, "public static bool ScreenHeader(");
+            string orchard = files["OrchardScreen.cs"];
+            check(row.Contains("Skin.DrawFrame(r, \"card_small\", UiLayout.CardFrameK, false)") && row.Contains("Round(CardInner(r)") && row.Contains("AccentRim(border.Value)") && row.Contains("PaintedPanelMin")
+                  && !panel.Contains("card_small")
+                  && locked.Contains("Skin.DrawFrame(r, \"card_small\", UiLayout.CardFrameK, false)") && locked.Contains("LockedFrameTint"),
+                "style guide 3: list rows (Ui.Row) and locked cards draw the shared painted small-card frame with the tint inside it; plain Ui.Panel stays plain for toasts, wells and button bars");
+            check(screens.Contains("Ui.Row(r, ChapterCard(") && extras.Contains("Ui.Row(r, ChapterCard(") && extras.Contains("Ui.Row(r, known ?") && orchard.Contains("Ui.Row(r, ChapterCard(") && orchard.Contains("Ui.Row(card,"),
+                "style guide 3: campaign and Hard chapters, Orchard groves and card, and codex tiles are painted rows");
+            check(header.Contains("TextOnArt(tr, title, sz, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, true)") && Method(ui, "public static void TextOnArt(").Contains("FitLine(r, text, size, fs, align, sf)"),
+                "style guide 2: sub-screen titles use the Cinzel display face, as banners, modal titles and buttons do");
+        }
         // ---------- FTUE review UI faults (UI art director) ----------
         {
             string rank = Src("RankUpPanel.cs"), pal = Src("Palette.cs");

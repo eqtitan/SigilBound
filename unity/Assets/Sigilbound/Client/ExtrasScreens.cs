@@ -42,7 +42,7 @@ namespace Sigilbound.Client
                 bool locked = first >= G.S.cleared || first > hc;
                 bool isOpen = open == c && !locked;
                 var r = Row(ref y, isOpen ? 76 + Mathf.Max(48, Ui.Tap) : 60);
-                Ui.Panel(r, ChapterCard(Color.Lerp(Palette.Hex("#1a0a0a"), Palette.Panel, 0.4f), locked), Palette.Hex("#7a2a2a"));
+                Ui.Row(r, ChapterCard(Color.Lerp(Palette.Hex("#1a0a0a"), Palette.Panel, 0.4f), locked), Palette.Hex("#7a2a2a"));
                 int done = Mathf.Clamp(hc - first, 0, StagesPerChapter);
                 Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 60, 24), $"Hard {c + 1}. {Chapters[c]}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
                 Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 60, 20), $"Lv {Game.StageLevel(first) + Game.HardLvl}–{Game.StageLevel(first + 5) + Game.HardLvl} · {done}/{StagesPerChapter}", 12, Palette.Dim);
@@ -273,11 +273,13 @@ namespace Sigilbound.Client
                 {
                     var t = list[i]; bool known = owned.Contains(t.Id);
                     var r = new Rect(Pad + (i % 4) * (cell + 8), y + (i / 4) * (cell + 8), cell, cell);
-                    Ui.Panel(r, known ? Palette.Panel2 : Palette.Well, known ? Palette.Rarity(t.Rarity) : Palette.Line, 10);
-                    if (known) Ui.Round(new Rect(r.x + 8, r.y + 8, 6, r.height - 34), Palette.Element(t.Element), null, 3);
+                    Ui.Row(r, known ? Palette.Panel2 : Palette.Well, known ? Palette.Rarity(t.Rarity) : Palette.Line);
+                    // Everything inside the painted frame's content rect (UI_STYLE_GUIDE 2: text never on a border).
+                    var ci = Ui.CardInner(r);
+                    if (known) Ui.Round(new Rect(ci.x + 2, ci.y + 2, 6, ci.height - 26), Palette.Element(t.Element), null, 3);
                     // Undiscovered: a dark silhouette mark instead of the name.
-                    Ui.Text(new Rect(r.x, r.y + 4, r.width, r.height - 28), known ? t.ShortName.Substring(0, 1) : "?", known ? 28 : 30, known ? Palette.Text : Palette.ButtonHi, FontStyle.Bold, TextAnchor.MiddleCenter);
-                    Ui.Text(new Rect(r.x + 2, r.yMax - 24, r.width - 4, 20), known ? t.ShortName : "???", 11, known ? Palette.Text : Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+                    Ui.Text(new Rect(ci.x, ci.y, ci.width, ci.height - 20), known ? t.ShortName.Substring(0, 1) : "?", known ? 28 : 30, known ? Palette.Text : Palette.ButtonHi, FontStyle.Bold, TextAnchor.MiddleCenter);
+                    Ui.Text(new Rect(ci.x, ci.yMax - 20, ci.width, 20), known ? t.ShortName : "???", 11, known ? Palette.Text : Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
                     if (Ui.Button(r, "", Ui.Kind.Ghost)) CodexPopup(t, known);
                 }
                 y += Mathf.Ceil(list.Count / 4f) * (cell + 8) + 4;
