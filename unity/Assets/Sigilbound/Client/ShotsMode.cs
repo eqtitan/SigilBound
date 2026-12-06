@@ -1417,7 +1417,7 @@ namespace Sigilbound.Client
         // Smoke time: the first ClipShotHeroes are shot (the first ClipCheckBothSides from both sides, about 200 frames each),
         // the rest are measured without screenshots (a few seconds each).
         static string[] ClipCheckOverride;
-        const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipTourMax = 24;
+        const int ClipCheckBothSides = 3, ClipShotHeroes = 6, ClipTourMax = 24;   // 3: a three-hero proof had no back view of its third hero (Aurelia, shields proof 47591385961)
 
         System.Collections.Generic.List<string> ClipCheckHeroes()
         {
@@ -1642,7 +1642,7 @@ namespace Sigilbound.Client
                     var f = probe.Measure(floorY, clip == m.Style.Defeat || System.Array.IndexOf(m.Style.Death ?? new string[0], clip) >= 0); frames++;
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
-                    var pdl = v.GetComponent<PropDropLayer>(); if (pdl != null && IsDown(m, clip) && (pdl.Report != null || pdl.ShieldReport != null)) { ShotLog($"SBPROP {id} {clip} {k} {pdl.Report} {pdl.ShieldReport}"); pdl.Report = null; pdl.ShieldReport = null; }
+                    var pdl = v.GetComponent<PropDropLayer>(); if (pdl != null && IsDown(m, clip) && (pdl.Report != null || pdl.ShieldReport != null || pdl.ItemReport != null)) { ShotLog($"SBPROP {id} {clip} {k} {pdl.Report} {pdl.ShieldReport} {pdl.ItemReport}"); pdl.Report = null; pdl.ShieldReport = null; pdl.ItemReport = null; }
                 }
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
@@ -1663,7 +1663,7 @@ namespace Sigilbound.Client
                             {
                                 // a lying hero runs out of the standing framing (the prop drop review could not see Wynn's bow or
                                 // Lune's staff): aim at the bones' extent, a prop's reach around it, from the same direction
-                                var (c, r) = DownFrame(m.Root.transform, PropDrop.On(id) || PropDrop.HasShield(id) ? 0.45f : 0.2f);   // a shield reaches past the bones too (Brega's wheel was cut off)
+                                var (c, r) = DownFrame(m.Root.transform, PropDrop.On(id) || PropDrop.HasForearmPiece(id) ? 0.45f : 0.2f);   // a shield reaches past the bones too (Brega's wheel was cut off)
                                 var dir = (camPos - look).normalized;
                                 Arena.Override(c + dir * (r / Mathf.Tan(17f * Mathf.Deg2Rad) * 1.1f), c, 34f, 1f);   // as close as fits (v4: the 3D diagonal put them far and small)
                                 yield return null;
@@ -1829,7 +1829,7 @@ namespace Sigilbound.Client
         {
             var b = new Bounds(root.position, Vector3.zero);
             foreach (var t in root.GetComponentsInChildren<Transform>()) if (!t.name.StartsWith("acc_")) b.Encapsulate(t.position);   // not a flown-off falcon
-            b.Expand(pad * 2f);
+            b.Expand(pad * 2f + b.size.magnitude * 0.12f);   // armour and shields reach past the bones in proportion to the hero (Brega's wheel was cut off)
             // the widest half-extent across the view (a lying hero spreads on the ground; the square crop shows r at either side)
             return (b.center, Mathf.Max(b.extents.x, b.extents.z, b.extents.y));
         }
