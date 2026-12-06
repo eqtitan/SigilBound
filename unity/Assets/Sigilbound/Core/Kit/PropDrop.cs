@@ -44,10 +44,10 @@ namespace Sigilbound.Core
         // Rigid items on a forearm twist roll bone that a lying clip leaves against the head or the hips (Holt's cauldron stood on
         // its rim by his helmet in Death01 and lay over his hip in Defeat_Slump; real build 47583930489; must-fix 55cd0d13): in a
         // death or defeat clip the upper arm swings about the vertical (heights kept) to the ArmSwings angle that leaves the item
-        // the most air to the body capsules (head, torso, legs; up to ItemClear), and the item turns about the forearm axis to
-        // stand upright; only the roll bone turns, so no skin twists. Value: the side the item is on.
+        // the most air to the body capsules (head, torso, legs; up to ItemClear) and holds it while he stays down; the item
+        // itself is not turned (Holt's cauldron opens along the forearm: no roll can stand it up). Value: the side the item is on.
         public static readonly Dictionary<string, string> ForearmItems = new Dictionary<string, string> { ["holt"] = "l" };
-        public const double ItemClear = 0.12;
+        public const double ItemClear = 0.12; public const double ItemKeep = 0.04;   // a held swing changes only for this much more air (m at hero scale 1)
         public static bool HasForearmItem(string heroId) => heroId != null && ForearmItems.ContainsKey(heroId);
         // offsets from the elbow joint (mesh space at bind) of the vertices skinned to the forearm, and the forearm's direction
         public static bool MeasureShield(IList<V3> offsets, V3 axis, out Shield shield)

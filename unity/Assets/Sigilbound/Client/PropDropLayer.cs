@@ -334,8 +334,10 @@ namespace Sigilbound.Client
         }
 
         // A rigid item on a forearm roll bone (PropDrop.ForearmItems): bound once, then in a lying clip the arm swings it clear
-        // of head and pelvis and the item stands upright about the forearm axis.
-        Transform _itemRoll, _itemUp, _itemLo, _itemHand; Vector3 _itemC, _itemUpL; bool _itemBound; float _itemR;
+        // of the body and holds that swing while the hero stays down. (No "stand it upright" step: Holt's cauldron opens along
+        // the forearm, so no roll about the forearm can stand it up - a first version only spun it and its log claimed upright,
+        // review 2026-12-06.)
+        Transform _itemRoll, _itemUp, _itemLo, _itemHand; Vector3 _itemC; bool _itemBound, _itemHas; float _itemR, _itemSwing;
         Transform[] _itemCaps;   // body capsules the item keeps clear of: pairs of bones (head = the skull above the neck), radius each
         static readonly (string a, string b, float r)[] ItemCaps = { ("pelvis", "spine_03", 0.16f), ("spine_03", "neck_01", 0.16f), ("neck_01", "head", 0.16f), ("thigh_l", "calf_l", 0.10f), ("thigh_r", "calf_r", 0.10f), ("calf_l", "foot_l", 0.08f), ("calf_r", "foot_r", 0.08f) };
         void BindItem()
@@ -355,9 +357,11 @@ namespace Sigilbound.Client
                 var bind = mesh.bindposes[bi]; var verts = mesh.vertices; var bw = mesh.boneWeights; Vector3 sum = Vector3.zero; int n = 0;
                 for (int v = 0; v < verts.Length && v < bw.Length; v++) { if (bw[v].boneIndex0 != bi || bw[v].weight0 < 0.5f) continue; sum += bind.MultiplyPoint3x4(verts[v]); n++; }
                 if (n < 50) continue;
-                _itemC = sum / n; _itemUpL = bind.MultiplyVector(Vector3.up).normalized; _itemRoll = roll;   // the item's up at rest = mesh up
-                float r2 = 0; for (int v = 0; v < verts.Length && v < bw.Length; v++) if (bw[v].boneIndex0 == bi && bw[v].weight0 >= 0.5f) r2 = Mathf.Max(r2, (bind.MultiplyPoint3x4(verts[v]) - _itemC).sqrMagnitude);
-                _itemR = Mathf.Sqrt(r2) * 0.8f; return;   // the item's own size (a ball round its centre, a little inside its farthest point)
+                _itemC = sum / n; _itemRoll = roll;
+                // the item's own size: the 60th-percentile distance from its centre (the roll set also carries a bracer, so the
+                // farthest point overstated it and "already clear" almost never held)
+                var ds = new List<float>(n); for (int v = 0; v < verts.Length && v < bw.Length; v++) if (bw[v].boneIndex0 == bi && bw[v].weight0 >= 0.5f) ds.Add((bind.MultiplyPoint3x4(verts[v]) - _itemC).magnitude);
+                ds.Sort(); _itemR = ds[(int)(ds.Count * 0.6f)]; return;
             }
         }
         void ItemTick(float e)
@@ -381,16 +385,15 @@ namespace Sigilbound.Client
                 return d;
             }
             float Score(float deg) => Air(sp + Quaternion.AngleAxis(deg, Vector3.up) * (c0 - sp)) - (float)PropDrop.SwingCost * Mathf.Abs(deg);
+            // hold the swing chosen when he went down (no flip between near-equal angles frame to frame); a frozen frame
+            // chooses fresh; change only for a clearly better angle (ItemKeep more air)
             float best = 0, bestS = Score(0);
             foreach (var a in PropDrop.ArmSwings) { float sc = Score((float)a); if (sc > bestS + 1e-4f) { bestS = sc; best = (float)a; } }
+            if (_itemHas && !_m.Posed && bestS < Score(_itemSwing) + (float)PropDrop.ItemKeep * scale) best = _itemSwing;
+            _itemSwing = best; _itemHas = true;
             if (best != 0) _itemUp.rotation = Quaternion.AngleAxis(best * e, Vector3.up) * _itemUp.rotation;
-            // 2. upright: the item's up turned toward the world's about the forearm axis, by the roll bone only
-            var ax = (_itemHand.position - _itemLo.position).normalized; var n = _itemRoll.TransformDirection(_itemUpL);
-            var nP = n - ax * Vector3.Dot(n, ax); var uP = Vector3.up - ax * Vector3.Dot(Vector3.up, ax);
-            float ang = 0;
-            if (nP.sqrMagnitude > 1e-6f && uP.sqrMagnitude > 0.04f) { ang = Vector3.SignedAngle(nP, uP, ax); _itemRoll.rotation = Quaternion.AngleAxis(ang * e, ax) * _itemRoll.rotation; }
-            var up2 = _itemRoll.TransformDirection(_itemUpL); var c2 = _itemRoll.TransformPoint(_itemC);
-            ItemReport = $"item swing={best * e:0} roll={ang * e:0} tilt={Mathf.Acos(Mathf.Clamp(up2.y, -1, 1)) * Mathf.Rad2Deg:0} air={Air(c2) / scale:0.00} y={(c2.y - transform.position.y) / scale:0.00}";   // tilt 0 = upright; air = gap to the body capsules
+            var c2 = _itemRoll.TransformPoint(_itemC);
+            ItemReport = $"item swing={best * e:0} air={Air(c2) / scale:0.00} y={(c2.y - transform.position.y) / scale:0.00}";   // air = gap to the body capsules after the swing
         }
         public string ItemReport;
 
@@ -403,7 +406,7 @@ namespace Sigilbound.Client
             _w = Mathf.MoveTowards(_w, down ? 1f : 0f, Time.deltaTime / (float)PropDrop.Fade);
             if (_m.Posed) _w = down ? 1f : 0f;   // a frozen frame (the clip tour) shows the settled layer, as play does after the ease
             AccessoriesTick(down);
-            if (!down && _w <= 0.001f) { _hasHeading = false; if (_alt != null) _alt.HasHeading = false; }
+            if (!down && _w <= 0.001f) { _hasHeading = false; _itemHas = false; if (_alt != null) _alt.HasHeading = false; }
             if (_w <= 0.001f) return;
             float ease = _w * _w * (3f - 2f * _w);
             if (PropDrop.HasShield(_v.Unit.Template.Id)) ShieldTick(ease);
