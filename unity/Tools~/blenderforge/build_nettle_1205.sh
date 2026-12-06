@@ -46,3 +46,5 @@ node -e "const f=require('fs'),p='heroes_hd/index_mat.txt';let l=f.readFileSync(
 "$PY" "$HERE/face_lock.py" "$HERE/face_lock.json" heroes_hd "$W/fl" $H1 && cp "$W/fl/SB_Hero_${H1}_HD.glb" heroes_hd/
 node bake-maps.mjs $H1 --force | tail -1
 node face-rig.mjs $H1 | tail -1
+node piece_seat.mjs $H1 | tail -1   # daggers tipped 30 degrees up so the jab shows them (piece_seat.json)
+node bake-maps.mjs $H1 --force | tail -1   # AO re-baked for the turned daggers

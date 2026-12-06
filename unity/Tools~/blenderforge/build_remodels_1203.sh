@@ -58,7 +58,7 @@ for H in "${@:-brega holt barley odo}"; do
   node bake-maps.mjs "$H1" --force | tail -1
   node face-rig.mjs "$H1" | tail -1
   # Holt: forearm twist bones (Brega's are on aaa/brega-body) (attack clips roll the forearm 150-168 degrees; Client/ForearmTwist.cs spreads it, L226)
-  case $H1 in holt) node forearm_twist.mjs $H1 | tail -1; node piece_seat.mjs $H1 | tail -1 ;; esac   # piece_seat: the cauldron 8 cm out from his leg
+  case $H1 in holt) node forearm_twist.mjs $H1 | tail -1; node piece_seat.mjs $H1 | tail -1; node bake-maps.mjs $H1 --force | tail -1 ;; esac   # piece_seat: the cauldron 8 cm out from his leg (AO re-baked after)
   cd "$HERE"
   done
 done
