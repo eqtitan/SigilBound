@@ -5,11 +5,69 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-04 | Ulfgar and Morwenna repainted
+## 2026-12-05 | Ulfgar and Morwenna repainted
 fix: Ulfgar wears slate-blue plate and a storm-blue cape, as in his portrait, instead of black plate and a blank white cape.
 fix: Ulfgar's cape hangs clear of his back armour instead of passing into it.
 fix: Morwenna's hair sits properly on her head, down round her ears and the back of her neck, instead of perched too high.
 
+## 2026-12-05 | Quests and the clock
+fix: A phone clock that is briefly wrong no longer wipes this week's and this month's quest progress.
+fix: Setting the clock back and forward again can't pay a weekly or monthly quest twice.
+
+## 2026-12-05 | Skill Tomes from the first bosses
+balance: Each Act I boss now gives 1 Skill Tome the first time you beat it (10 in all), so you can upgrade skills in your first week.
+
+## 2026-12-05 | Holt stays on the ground
+fix: Holt no longer sinks through the floor when he falls.
+
+## 2026-12-05 | Play log for testers | tester
+new: Testers can turn on Settings > Help > Play log. It keeps a record of your battles, summons and errors on this phone only, and you can attach it to a feedback report. Turning it off deletes it.
+
+## 2026-12-05 | Better feedback
+new: Send feedback now attaches a picture of the screen you were on, asks what kind of report it is (bug, looks wrong, balance, idea, slow) and keeps your last 20 reports on this phone.
+new: On Android, Share sends your report and picture to any app you choose. Nothing is sent unless you share it.
+
+## 2026-12-05 | Story fixes
+fix: Heroes with a title show their own name in battle and the Codex, so Sister Wren is Wren and Saint Wick is Wick.
+fix: Tallow Firth is now Firth Lowwick, so he is no longer mixed up with Ember Tallow.
+fix: The Act II story agrees with itself: the shards scattered along the coast around Saltreach, and the Hollow follow a new king.
+fix: The battle tip now explains skill cooldowns as the game shows them, and the Codex says Mythical heroes are earned, not summoned.
+new: The Ember Orchard has a story: its ten groves have names and lines, and Ashmira's awakening tells you who she is.
+fix: The Titan's moves now say they hit your team, and the Titan screen explains why its element changes each day.
+fix: Achievements that didn't fit the story are renamed: Roadwarden, End of Act I, Titan Breaker and "Discover 24 heroes".
+change: Gale Stormbearer is now Skarn Stormbearer and Vesper Gloam is now Vesper Nightrook, so no two heroes share a name.
+change: Three skills that shared another hero's name are now Tidal Drag (Crusk), Haul Aboard (Jory) and Hoofstrike (Hartwin).
+fix: The Hall of Echoes says it gives Essence too, and the Saltreach chapter hints that someone guards the lighthouse.
+
+## 2026-12-05 | Gowns on the floor
+fix: Kaelith, Aelira and Seraphine lie on the floor when they fall instead of sinking into it, so their gowns no longer stick out in a point past their feet.
+
+## 2026-12-05 | Clemence's cape
+fix: Clemence's cape hangs and swings behind her instead of standing out like a stiff sheet when she lunges and runs.
+
+## 2026-12-05 | Seven hero fixes
+fix: Odo no longer sinks through the floor when he falls.
+fix: Rook's spare spearhead stays at his hip instead of floating beside him.
+fix: The studs on Bastian's shoulder bands stay on them when he swings.
+fix: The loose armour bits that floated above Augustin when he fell are gone.
+fix: Ulfgar's steel no longer glares white at night: metal reflects the moonlight now.
+fix: Solenne swings her hammer when she strikes, and it no longer sits inside her gown.
+fix: Ysabeau's wings lie flat when she falls instead of propping her up.
+
+## 2026-12-05 | Brega, Barley and Odo remade
+fix: Brega, Barley and Odo are rebuilt from their portraits: no more torn plates, shredded fleece or floating shards when they move.
+fix: Brega keeps his wheel shield and hammer, Barley carries his shears and Odo his log club.
+
+## 2026-12-04 | Login calendar and Renown
+new: The daily login is now a calendar: 30 days to a page, with Skill Tomes and Radiant Shards on days 29 and 30. Days you log in count, so missing a day never resets anything. It opens by itself once a day until you claim; tap the login card to see it any time. A new day comes with real time: changing your phone's date doesn't add days.
+new: Milestone heroes on the calendar: Selene on day 7, Lucan on day 30, then the Legendaries Seraphine, Ulfgar and Azura on days 60, 90 and 120. Already past day 7 or 30? Those heroes join you now.
+new: Renown, your account level, grows from quests, logins, first clears and achievements. Every 5 levels pays shards, Skill Tomes or gold: tap your level beside the gold at the top.
+
+## 2026-12-04 | Weekly and monthly quests
+new: Weekly and monthly quests on top of the dailies, with bigger rewards: Mystic and Radiant Shards, Skill Tomes and gold. Finish all your dailies on 5 days a week, or 20 days a month, for extra.
+change: Quests has tabs now: Daily, Weekly and Monthly. Each tab shows when it resets and how many rewards are waiting. Tap the Quests title on Home to open it.
+
+balance: Already beaten some of those bosses? You get their Skill Tomes once, the next time you open the game.
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
