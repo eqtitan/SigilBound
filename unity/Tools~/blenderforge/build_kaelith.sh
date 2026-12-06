@@ -70,13 +70,13 @@ PYEOF
   --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_kaelith_HD_albedo.jpg" "$W/t1/"; cp "$W/acc/SB_Hero_kaelith_HD_albedo.jpg" "$W/final/"
-# the staff in her hand (motion reviews r1-r2): out of the fist it lay level like a lance whenever the arm hangs; along
-# the forearm it went back through the arm, shoulder and wings whenever the forearm points forward (Ult_Channel,
-# Idle_Talking). Its direction is picked by measurement over all her clips (models/grip_sweep.mjs --grip 0.12 --len 1.5:
-# 24-37 degrees off upright in Idle, the spell idle and the walks, with less forward lean and no wing hit in any frame (exact segment test over the staff's width, motion r4) (art r3: leaning further forward it pointed at the battle-R camera; leaning further out it drooped), in Idle, the spell idle, Walk and Shoot, and clear of her body, wings
-# and gown in every clip but a few frames), held 12% up from the butt so the butt clears the gown; every piece on the
-# hand turns together (--all). The bind T-pose is never shown in game.
-"$SYS_PY" "$HERE/prop_turn.py" "$W/acc/SB_Hero_kaelith_HD.glb" "$W/acc/turned.glb" hand_r 0.12 --all --dir 0.617,0.522,0.589 && mv "$W/acc/turned.glb" "$W/acc/SB_Hero_kaelith_HD.glb"
+# the staff in her hand. In battle she plays her own action set (Sig_Kaelith_Idle, Glide, ShadowOrb, Regalia, EclipseTide,
+# Hit, BigHit, Defeat, Win, Flourish; claude/action-sets-916fd3), animated to hold the staff along this bind-world line:
+# 5-26 degrees off upright in idle, glide, hits, defeat and casts (the ult swings to 41), nothing under the floor in her
+# defeat (models/grip_sweep.mjs --grip 0.12 --len 1.5). The shared clips it replaces (Walk, the hits, Defeat_Slump) held
+# a hanging arm that no single direction suits (motion reviews r1-r4). Held 12% up from the butt so the butt clears the
+# gown; every piece on the hand turns together (--all). The bind T-pose is never shown in game.
+"$SYS_PY" "$HERE/prop_turn.py" "$W/acc/SB_Hero_kaelith_HD.glb" "$W/acc/turned.glb" hand_r 0.12 --all --dir -0.198,0.078,0.977 && mv "$W/acc/turned.glb" "$W/acc/SB_Hero_kaelith_HD.glb"
 node piece_tilt.mjs "$W/acc/SB_Hero_kaelith_HD.glb" "$W/t1/SB_Hero_kaelith_HD.glb" Head 0 0 -0.20 -0.14 | tail -1
 node compress-hd.mjs "$W/t1" | tail -1
 "$SYS_PY" "$HERE/physics_rig.py" "$W/t1/SB_Hero_kaelith_HD.glb" "$W/final/SB_Hero_kaelith_HD.glb" kaelith --keep-chains 2>&1 | tail -3
