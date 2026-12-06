@@ -70,6 +70,24 @@ def main():
         bmesh.ops.delete(bm, geom=kill, context="FACES")
         loose = [v for v in bm.verts if not v.link_faces]
         bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        # L["trim_cap"] = region: close the open edge the trim left inside the region (Kaelith: her open hand is cut away
+        # for a modelled fist; the sleeve end stays closed, so the solid and tear checks see no hole)
+        if L.get("trim_cap"):
+            edges = [e for e in bm.edges if e.is_boundary and any(L["trim_cap"](v.co) for v in e.verts)]
+            if edges:
+                new = bmesh.ops.holes_fill(bm, edges=edges, sides=0)["faces"]
+                bmesh.ops.triangulate(bm, faces=new); print("[i3d] trim cap: %d edges closed" % len(edges))
+            # a second loop holes_fill leaves (one sharing a vertex with the first, or not flat): triangle fill
+            for _ in range(3):
+                rest = [e for e in bm.edges if e.is_boundary and any(L["trim_cap"](v.co) for v in e.verts)]
+                if not rest: break
+                r = bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=rest)
+                if len(rest) <= 3:   # a last sliver: close it with one face if triangle_fill could not
+                    vs = list({v for e in rest for v in e.verts})
+                    if len(vs) == 3:
+                        try: bm.faces.new(vs)
+                        except ValueError: pass
+                print("[i3d] trim cap: %d more edges, %d faces" % (len(rest), len([g for g in r["geom"] if isinstance(g, bmesh.types.BMFace)])))
         bm.to_mesh(body.data); bm.free()
     # weld thin clefts (L["weld"] = [(dist, region)]): Wenna v3's fists were fused to the forearms with a slit that opened
     # into strips when the wrist bent (Sword_Attack, seen from behind); vertices in the region closer than dist merge

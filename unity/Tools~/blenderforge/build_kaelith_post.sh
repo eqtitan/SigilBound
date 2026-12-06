@@ -55,6 +55,10 @@ fi
 node pick_paint.mjs kaelith "$H" "$H" --colour 30,24,38 --only grey --lo 0.8 --hi 1.6   "v=90,0,0,1.1,0,0.3@735,100,90@735,300,90@735,420,40" "v=60,5,0,1.4,0,0.32@810,700,65@810,840,65"   "v=-60,5,0,1.4,0,0.32@235,700,90@235,860,80" "v=0,5,0,1,0,1.05@450,395,16@580,395,16"   "v=180,0,0,1.1,0,0.3@515,400,40" "v=180,5,0,1.4,0,0.32@525,905,45"
 #    (art review r2) the lavender-grey side strands and the grey streaks in the back hair: a looser grey test
 node pick_paint.mjs kaelith "$H" "$H" --colour 30,24,38 --only grey --greysat 0.3 --lo 0.8 --hi 1.6   "v=90,0,0,1.1,0,0.3@655,395,30@820,185,40" "v=60,5,0,1.4,0,0.32@790,750,110" "v=-60,5,0,1.4,0,0.32@230,750,110"   "v=180,5,0,1.4,0,0.32@500,410,70"
+# 2d the old generated tiara's lumps, pulled inside her modelled tiara, kept their silver paint as grey patches on the
+#    hair above it: pale texels there go hair-black. The tiara itself is never repainted: its triangles' UVs all sit on
+#    one atlas texel each (shared with the staff), and pick_paint skips triangles with no UV area
+node pick_paint.mjs kaelith "$H" "$H" --colour 30,24,38 --only pale --lo 0.8 --hi 1.6   "v=0,0,0,1.75,0.02,0.16@400,300,90@620,300,90@510,250,80@330,370,40@700,370,40" "v=40,10,0,1.77,0.02,0.16@655,420,55@820,420,60@600,330,90"   "v=-40,10,0,1.77,0.02,0.16@369,420,55@204,420,60@424,330,90"
 # 3
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs kaelith --force 2>&1 | tail -1

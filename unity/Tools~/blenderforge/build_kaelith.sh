@@ -60,13 +60,14 @@ bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", export_image_format
 PYEOF
 "$PY" "$HERE/props_kaelith.py" -- staff "$W/p0/kaelith_staff.glb" | grep '^\[props\]'
 "$PY" "$HERE/props_kaelith.py" -- ring "$W/p0/kaelith_ring.glb" | grep '^\[props\]'
+"$PY" "$HERE/props_kaelith.py" -- fist "$W/p0/kaelith_fist.glb" | grep '^\[props\]'
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/kaelith_body.glb" kaelith "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero kaelith --clean "$W/prep/kaelith_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_kaelith_HD.glb" "$W/acc" kaelith \
-  "$W/p0/kaelith_staff.glb:hand_r" "$W/p0/kaelith_ring.glb:head_top" "$W/p0/kaelith_wings.glb:back" \
-  --size kaelith_staff=1.5 --grip kaelith_staff=0.12 --tris kaelith_staff=2100 --size kaelith_ring=0.42 --tris kaelith_ring=4300 \
+  "$W/p0/kaelith_staff.glb:hand_r" "$W/p0/kaelith_fist.glb:fist_r" "$W/p0/kaelith_ring.glb:head_top" "$W/p0/kaelith_wings.glb:back" \
+  --size kaelith_staff=1.5 --grip kaelith_staff=0.12 --tris kaelith_staff=2100 --size kaelith_fist=0.11 --size kaelith_ring=0.42 --tris kaelith_ring=4300 \
   --size kaelith_wings=1.3 --tris kaelith_wings=3200 \
-  --skirt "$P/kaelith_skirt_swatch.png" --skirt-tint 52,30,74 --skirt-top 1.20 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 --skirt-enclose 1.0 --skirt-enclose-top 0.13 \
+  --skirt "$P/kaelith_skirt_swatch.png" --skirt-tint 52,30,74 --skirt-top 1.20 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 --skirt-enclose 1.0 --skirt-enclose-top 0.13 --skirt-tiles 2 \
   --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_kaelith_HD_albedo.jpg" "$W/t1/"; cp "$W/acc/SB_Hero_kaelith_HD_albedo.jpg" "$W/final/"
@@ -75,9 +76,15 @@ cp "$W/acc/SB_Hero_kaelith_HD_albedo.jpg" "$W/t1/"; cp "$W/acc/SB_Hero_kaelith_H
 # 5-26 degrees off upright in idle, glide, hits, defeat and casts (the ult swings to 41), nothing under the floor in her
 # defeat (models/grip_sweep.mjs --grip 0.12 --len 1.5). The shared clips it replaces (Walk, the hits, Defeat_Slump) held
 # a hanging arm that no single direction suits (motion reviews r1-r4). Held 12% up from the butt so the butt clears the
-# gown; every piece on the hand turns together (--all). The bind T-pose is never shown in game.
-"$SYS_PY" "$HERE/prop_turn.py" "$W/acc/SB_Hero_kaelith_HD.glb" "$W/acc/turned.glb" hand_r 0.12 --all --dir -0.198,0.078,0.977 && mv "$W/acc/turned.glb" "$W/acc/SB_Hero_kaelith_HD.glb"
+# gown; every piece on the hand turns together (--all); the grip sits 7 cm past the wrist, on the line through her
+# modelled fist's curled fingers (--out 0.070). The bind T-pose is never shown in game.
+"$SYS_PY" "$HERE/prop_turn.py" "$W/acc/SB_Hero_kaelith_HD.glb" "$W/acc/turned.glb" hand_r 0.12 --all --dir -0.198,0.078,0.977 --out 0.070 && mv "$W/acc/turned.glb" "$W/acc/SB_Hero_kaelith_HD.glb"
 node piece_tilt.mjs "$W/acc/SB_Hero_kaelith_HD.glb" "$W/t1/SB_Hero_kaelith_HD.glb" Head 0 0 -0.20 -0.14 | tail -1
+# her tiara as the card has it, spikes and a violet gem (the generated one was rounded lumps), modelled at her brow and
+# appended rigid on Head (the old lumps pulled inside it); its colours come from the staff's texels already in the atlas
+# (black, gunmetal, violet; glTF v of the part: black 0.12, gunmetal 0.38, violet 0.62)
+"$PY" "$HERE/props_kaelith.py" -- tiara "$W/p0/kaelith_tiara.glb" | grep '^\[props\]'
+node append_part.mjs "$W/t1/SB_Hero_kaelith_HD.glb" "$W/t1/SB_Hero_kaelith_HD_albedo.jpg" "$W/p0/kaelith_tiara.glb" "$W/t1/SB_Hero_kaelith_HD.glb" Head   --inside 1.745,1.86,1.786,0.095,0.114 "0.0-0.2=20,17,25" "0.3-0.45=62,62,75" "0.5-0.7=110,35,160" | grep '^\[append\]'
 node compress-hd.mjs "$W/t1" | tail -1
 "$SYS_PY" "$HERE/physics_rig.py" "$W/t1/SB_Hero_kaelith_HD.glb" "$W/final/SB_Hero_kaelith_HD.glb" kaelith --keep-chains 2>&1 | tail -3
 node solid_check.mjs "$W/final/SB_Hero_kaelith_HD.glb" | cut -c1-80

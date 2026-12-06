@@ -2,7 +2,7 @@
 pointing forward, lay on the ground in front of the next hero in the gallery). The prop (prop_rigid's piece on the
 bone) is rotated about the hand joint so its haft runs along the forearm toward the elbow (upright when the arm
 hangs), and slid so the hand holds it SHIFT of its length from the butt. Positions and normals rewritten in place.
-    python prop_turn.py SRC.glb DST.glb BONE [GRIP=0.3] [--all] [--tilt FWD,OUT] [--dir X,Y,Z]   (--all: every piece rigid on BONE, not only the largest)"""
+    python prop_turn.py SRC.glb DST.glb BONE [GRIP=0.3] [--all] [--tilt FWD,OUT] [--dir X,Y,Z] [--out M]   (--all: every piece rigid on BONE, not only the largest)"""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as glbio
@@ -15,7 +15,7 @@ def rot_to(a, b):
     vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
     return np.eye(3) + vx + vx @ vx * (1 / (1 + c))
 
-def fix(src, dst, bone, grip=0.3, every=False, tilt=(0.0, 0.0), direction=None):
+def fix(src, dst, bone, grip=0.3, every=False, tilt=(0.0, 0.0), direction=None, out=0.0):
     h = glbio.Hero(src); j, b = glbio.load(src); binb = bytearray(b)
     P0, G = h.skin(); pos = lambda n: G[h.names.index(n)][:3, 3]
     pieces = [s for bn, s in props(h, P0, h.F) if bn == bone]
@@ -45,7 +45,9 @@ def fix(src, dst, bone, grip=0.3, every=False, tilt=(0.0, 0.0), direction=None):
         toward = np.asarray(direction, float) / np.linalg.norm(direction)
     R = rot_to(ax, toward)
     L = t.max() - t.min(); g = c + ax * (t.min() + grip * L)   # grip point on the haft before turning
-    V = h.V.copy(); V[sel] = (V[sel] - g) @ R.T + hand
+    # --out M: the grip sits M past the hand joint along the hand (into a modelled fist: Kaelith's closed hand)
+    gp = hand + out * (hand - elbow) / np.linalg.norm(hand - elbow)
+    V = h.V.copy(); V[sel] = (V[sel] - g) @ R.T + gp
     N = h.N.copy(); N[sel] = N[sel] @ R.T
     at = j["meshes"][0]["primitives"][0]["attributes"]
     write_acc(binb, j, at["POSITION"], V); write_acc(binb, j, at["NORMAL"], N); save(dst, j, binb)
@@ -54,6 +56,7 @@ def fix(src, dst, bone, grip=0.3, every=False, tilt=(0.0, 0.0), direction=None):
 if __name__ == "__main__":
     argv = sys.argv[1:]; tl = (0.0, 0.0)
     if "--tilt" in argv: i = argv.index("--tilt"); tl = tuple(float(v) for v in argv[i + 1].split(",")); del argv[i:i + 2]
-    dr = None
+    dr = None; ot = 0.0
+    if "--out" in argv: i = argv.index("--out"); ot = float(argv[i + 1]); del argv[i:i + 2]
     if "--dir" in argv: i = argv.index("--dir"); dr = [float(v) for v in argv[i + 1].split(",")]; del argv[i:i + 2]
-    al = "--all" in argv; a = [x for x in argv if x != "--all"]; print(fix(a[0], a[1], a[2], *(float(x) for x in a[3:4]), every=al, tilt=tl, direction=dr))
+    al = "--all" in argv; a = [x for x in argv if x != "--all"]; print(fix(a[0], a[1], a[2], *(float(x) for x in a[3:4]), every=al, tilt=tl, direction=dr, out=ot))

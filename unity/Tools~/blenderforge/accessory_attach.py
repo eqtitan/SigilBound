@@ -90,6 +90,7 @@ def args():
     ap.add_argument("--pauldron-rim", default="92,100,128", help="R,G,B of the plates' rim walls")
     ap.add_argument("--skirt-enclose", type=float, default=0.0, help="m: rings at or below this height grow until the ellipse holds every body point at their height (Kaelith, 2026-12-05: the rings took the body's widest and deepest points, and the two thighs' front-outer corners stuck out through the ellipse's front). Keep it under the waist: there the long hair at the sides counts as body and the top ring balloons into a shelf; 0 = off")
     ap.add_argument("--skirt-enclose-top", type=float, default=0.0, help="m: the rings between the tucked top and --skirt-enclose also grow to hold the body points within this distance of the centre line (Kaelith r2: her corset's back flap poked out under the top ring; the side hair, further out, is left out; growing the top ring itself made a ledge)")
+    ap.add_argument("--skirt-tiles", type=int, default=3, help="copies of the swatch round the gown, every second one mirrored (Kaelith: 2, wider uneven folds)")
     ap.add_argument("--skirt-flare", type=float, default=1.25, help="the hem ring is at least this times the top ring (1 = no kick: coat tails)")
     ap.add_argument("--tail-under", action="store_true", help="the tail hangs close behind the legs to below a cape's hem before it curls back")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
@@ -697,8 +698,11 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
         else:
             arr[:top] = np.clip(arr[:top] * (tgt / np.maximum(med, 1.0)), 0, 255)   # the trim band below keeps its gold
         sim = Image.fromarray(arr.astype(np.uint8))
-    tile = sim.resize((max(1, sw // 3), sw)); cell = Image.new("RGB", (sw, sw))
-    for k in range(3): cell.paste(tile, (k * (sw // 3), 0))
+    # --skirt-tiles N copies of the swatch side by side round the gown (default 3); every second copy is mirrored, so
+    # the seam between copies matches and the folds don't repeat in one direction (Kaelith r1: three squeezed copies
+    # read as even candy stripes)
+    nt = max(1, a.skirt_tiles); tw = max(1, sw // nt); tile = sim.resize((tw, sw)); cell = Image.new("RGB", (sw, sw))
+    for k in range(nt): cell.paste(tile.transpose(Image.FLIP_LEFT_RIGHT) if (k % 2 and nt > 1) else tile, (k * tw, 0))
     atlas.paste(cell, (sx0, sy0))
     def uv(u, v): return ((sx0 + (0.01 + 0.98 * u) * sw) / AW, 1 - (sy0 + (0.01 + 0.98 * v) * sw) / H)
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new(uv_name); vpar = []; grids = []

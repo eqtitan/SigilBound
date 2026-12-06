@@ -7,7 +7,7 @@ an open black-silver crescent round a violet orb), and the shipped model's eclip
          tapering to points) and a violet orb held in it
   ring   the eclipse as a thin dark ring with a violet rim, open in the middle (her head shows through it, no disc)
 
-    blender -b --python props_kaelith.py -- staff|ring OUT.glb
+    blender -b --python props_kaelith.py -- staff|ring|fist|tiara OUT.glb
 Blender space: the staff stands along +Z, 1 unit long; the ring stands in the XZ plane, 1 unit wide.
 """
 import bpy, bmesh, sys, math, os, tempfile
@@ -24,7 +24,10 @@ img[:N // 4] = np.array([0.07, 0.06, 0.09]) + 0.12 * band[..., None]            
 img[N // 4:N // 2] = np.array([0.24, 0.24, 0.29]) + 0.16 * (band ** 2)[..., None]           # dark gunmetal (r1: a lit silver read white, the brightest thing on her)
 img[N // 2:3 * N // 4] = np.array([0.42, 0.12, 0.62]) + 0.4 * (band ** 2)[..., None]         # violet
 img[3 * N // 4:] = np.array([0.14, 0.08, 0.20]) + 0.1 * band[..., None]                      # dark violet
-tex = os.path.join(tempfile.gettempdir(), "kaelith_props_tex.png")
+if kind == "fist":   # pale cool skin, slightly lighter down the middle of each part; the "dark" band = her dark nails
+    img[:] = np.array([0.80, 0.68, 0.70]) + 0.10 * band[..., None]
+    img[3 * N // 4:] = np.array([0.16, 0.10, 0.18])
+tex = os.path.join(tempfile.gettempdir(), "kaelith_props_tex_%s.png" % kind)
 Image.fromarray((img.clip(0, 1) * 255).astype(np.uint8)).save(tex)
 REG = {"black": 0.12, "silver": 0.38, "violet": 0.62, "dark": 0.88}   # glTF v of each band
 bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UV")
@@ -79,13 +82,78 @@ if kind == "staff":
     lathe([(0.36, 0.012), (0.375, 0.014)], "black")
     # a short stem from the collar into the crescent's bottom
     lathe([(0.36, 0.009), (cz - 0.045, 0.009)], "black", seg=18)   # up to the orb, ending on the orb's own bottom ring (r3: the larger crescent left the orb floating free)
+elif kind == "fist":
+    # her right hand closed on the staff (art and motion reviews: the open hand only touched the shaft with its heel). The
+    # fist_r socket frame: +Z wrist -> knuckles (along the hand bone), -Y the thumb side (forward), +X the back of the hand.
+    # The staff runs through the curled fingers along Y, on the line x = RX, z = RZ (its 1.55 cm haft plus 1 mm).
+    from mathutils import Matrix, Vector
+    RX, RZ, RR = -0.004, 0.058, 0.0165
+    def blob(c, r, reg="black", seg=12, rings=8):
+        res = bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=1.0)
+        bmesh.ops.transform(bm, matrix=Matrix.Translation(Vector(c)) @ Matrix.Diagonal((r[0], r[1], r[2], 1.0)), verts=res["verts"])
+        for fc in {fc for v in res["verts"] for fc in v.link_faces}:
+            for l in fc.loops: l[uvl].uv = (0.5, 1 - REG[reg])
+    def finger(y, a0, a1, r0, r1, seg=14, segr=8):
+        """a curled finger: a tube along an arc round the staff line in the XZ plane at height y (0 deg = +X, the back of
+        the hand; 90 = +Z, past the knuckles; 180 = -X, the palm), tapering r0 -> r1, nail-dark at its tip, capped"""
+        Rf = RR + r0; rings = []
+        for i in range(seg + 1):
+            t = i / seg; a = math.radians(a0 + (a1 - a0) * t); r = r0 + (r1 - r0) * t
+            cx, cz = RX + Rf * math.cos(a), RZ + Rf * math.sin(a); nx, nz = math.cos(a), math.sin(a)
+            rings.append([bm.verts.new((cx + r * math.cos(2 * math.pi * j / segr) * nx, y + r * math.sin(2 * math.pi * j / segr), cz + r * math.cos(2 * math.pi * j / segr) * nz)) for j in range(segr)])
+        for i in range(seg):
+            for j in range(segr):
+                j2 = (j + 1) % segr; face([rings[i][j], rings[i + 1][j], rings[i + 1][j2], rings[i][j2]], "dark" if i >= seg - 2 else "black")
+        for ring, flip in ((rings[0], True), (rings[-1], False)):
+            c = bm.verts.new(tuple(sum(v.co[k] for v in ring) / len(ring) for k in range(3)))
+            for j in range(segr):
+                j2 = (j + 1) % segr; face([c, ring[j2], ring[j]] if flip else [c, ring[j], ring[j2]], "dark" if not flip else "black")
+    for y, r0 in ((-0.026, 0.0090), (-0.009, 0.0092), (0.008, 0.0088), (0.024, 0.0078)):   # index .. little finger
+        finger(y, 15, 240, r0, r0 * 0.8)
+    blob((0.017, 0.0, 0.034), (0.013, 0.040, 0.034))      # back of the hand, knuckles to wrist
+    blob((-0.024, 0.004, 0.024), (0.014, 0.036, 0.026))   # heel of the palm under the staff
+    blob((0.004, -0.036, 0.030), (0.015, 0.013, 0.021))   # thumb base
+    blob((0.016, -0.032, 0.066), (0.009, 0.010, 0.017))   # thumb over the staff
+    blob((0.0, 0.0, 0.002), (0.023, 0.031, 0.018))        # the wrist, closing the cut sleeve end
+elif kind == "tiara":
+    # her tiara as the card has it (art review r1: TRELLIS gave rounded lumps): a thin gunmetal band round the front of
+    # her head from ear to ear, seven black spikes rising from it (the middle one tallest), leaning back a little with the
+    # head, and a violet gem at the front. Built in the hero's own space (Blender: z up, the face toward -Y), from her
+    # head measured at brow height (front 0.115 m, sides 0.086-0.10 m, the old lumps at 1.78-1.82 m): the band's ellipse
+    # (0.118 front, 0.099 sides, 1.770-1.786 m, dipping to 1.750 at the front) stands outside them. Appended rigid on Head by models/append_part.mjs.
+    RXT, RZT, Z0, Z1, TH = 0.099, 0.118, 1.770, 1.786, 0.004   # r3: a thin band on the card's line across her brow (the painted tiara)
+    VDROP, VW = 0.020, math.radians(16)   # its lower edge dips to a point over the middle of her brow, as on the card
+    def ell(t, d=0.0):   # a point on the band's ellipse at angle t (0 = front), pushed d outward
+        x, y = RXT * math.sin(t), -RZT * math.cos(t); n = math.hypot(x, y); return x + d * x / n, y + d * y / n
+    A = [math.radians(-100 + 200 * i / 80) for i in range(81)]   # fine enough for the V point
+    rows = []
+    for t in A:
+        xo, yo = ell(t, TH / 2); xi, yi = ell(t, -TH / 2)
+        zb = Z0 - VDROP * max(0.0, 1 - abs(t) / VW)
+        rows.append([bm.verts.new((xo, yo, zb)), bm.verts.new((xo, yo, Z1)), bm.verts.new((xi, yi, Z1)), bm.verts.new((xi, yi, zb))])
+    for i in range(len(rows) - 1):
+        for k in range(4):
+            k2 = (k + 1) % 4; face([rows[i][k], rows[i][k2], rows[i + 1][k2], rows[i + 1][k]], "silver")
+    face(rows[0][::-1], "silver"); face(rows[-1], "silver")
+    for deg, hgt in ((0, 0.058), (20, 0.042), (-20, 0.042), (40, 0.032), (-40, 0.032), (62, 0.022), (-62, 0.022)):
+        t = math.radians(deg); w = math.radians(5.0 if deg else 6.0)
+        p = [ell(t - w, TH / 2), ell(t + w, TH / 2), ell(t + w, -TH / 2), ell(t - w, -TH / 2)]
+        base = [bm.verts.new((x, y, Z1 - 0.004)) for x, y in p]
+        cx, cy = ell(t, 0.0); lean = 0.28 * hgt
+        tip = bm.verts.new((cx * (1 - lean / math.hypot(cx, cy)), cy * (1 - lean / math.hypot(cx, cy)), Z1 + hgt))
+        for k in range(4): face([base[k], base[(k + 1) % 4], tip], "black")
+        face(base[::-1], "black")
+    gx, gy = ell(0.0, TH / 2 + 0.003); gz = Z0 - 0.004   # the gem in the V
+    g = [bm.verts.new(c) for c in ((gx, gy - 0.004, gz), (gx - 0.008, gy, gz), (gx, gy, gz + 0.012), (gx + 0.008, gy, gz), (gx, gy, gz - 0.009), (gx, gy + 0.004, gz))]
+    for a_, b_ in ((1, 2), (2, 3), (3, 4), (4, 1)):
+        face([g[0], g[a_], g[b_]], "violet"); face([g[5], g[b_], g[a_]], "violet")
 elif kind == "ring":
     tube_arc(0.45, lambda t: 0.028, 0.0, 2 * math.pi - 0.001, "dark", segA=96, segr=12)
     tube_arc(0.485, lambda t: 0.012, 0.0, 2 * math.pi - 0.001, "violet", segA=96, segr=10)   # the eclipse's violet rim, just outside the dark ring and overlapping it
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=bm.faces)
 me = bpy.data.meshes.new("kaelith_" + kind); bm.to_mesh(me); bm.free()
-for p in me.polygons: p.use_smooth = True
+for p in me.polygons: p.use_smooth = kind != "tiara"   # the tiara's band and spikes stay crisp
 ob = bpy.data.objects.new("kaelith_" + kind, me); bpy.context.scene.collection.objects.link(ob)
 mat = bpy.data.materials.new("kaelith_" + kind); mat.use_nodes = True
 bsdf = mat.node_tree.nodes["Principled BSDF"]; ti = mat.node_tree.nodes.new("ShaderNodeTexImage")
