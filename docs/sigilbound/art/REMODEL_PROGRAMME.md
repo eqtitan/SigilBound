@@ -211,4 +211,4 @@ Re-run: the ranking script lives with the wave notes (`docs/sigilbound/art/remod
 
 | Wave | Concepts | Owner pick | 3D + rig | Before/after approved | Real build | Merged |
 |--:|---|---|---|---|---|---|
-| 1 | done: `remodels/wave1/` (12 images, 48 c) | waiting | - | - | - | - |
+| 1 | done (12 images, 48 c) | Hask B, Pell A, Ysolde A, Wren A, Kettle A, Mira A | built, offline sweep done (aaa/remodel-wave1; $1.66 total) | waiting on the real build | to dispatch | - |

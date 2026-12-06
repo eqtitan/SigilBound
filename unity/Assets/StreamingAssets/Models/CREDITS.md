@@ -100,6 +100,9 @@ held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT
 unity/Tools~/artgen/sources/<id>.
 Holt Ironpot (2026-12-04) the same way: a body without his fur mantle, the mantle, his cauldron and his ladle each their own
 image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; fal.ai `fal-ai/trellis`); same terms.
+Remodel wave 1 (2026-12-04): Hask the Unbowed, Pell Cinderbrook, Ysolde Emberlash, Sister Wren and Mira
+Saltwhistle the same way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each held
+item its own image and fal.ai `fal-ai/trellis` mesh); Ysolde's flail chains are procedural links; same terms.
 
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.

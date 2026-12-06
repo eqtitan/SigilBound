@@ -485,6 +485,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: art-pipeline skill: look at front/side/back before landmarks; pin y on any joint hidden behind cloth; code that moves a node under the rig root converts through the holder, never the root's local axes.
 - Related: L009, L034, L040
 - Evidence: feat/gloam; scratchpad brute/3dwork/prep/g0.png, 3d/wisp_and_heel.jpg
+- Update (remodel wave 1, 2026-12-04): skipping the four-view check cost hours: Ysolde's TRELLIS body faced +Y, and every clip then leaned her "forward" into her back (an arched spine, the head tipped up) while each bone matched the other heroes exactly. i3d_prep.py now takes I3D_TURN=180 (degrees about Z) before cleaning; build_remodels_w1.sh sets it for her. Two further TRELLIS runs of the same cut-out (seeds 7, 21) came back facing -Y: facing changes per run, so check every new mesh.
 
 ## L049 - A shared strike swept the guard hand through a hunched hero's head
 - Status: solved
@@ -2276,3 +2277,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - A hard edge in a weight rule stretches into a band: grade rigid and blended shares instead
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: remodel wave 1 (2026-12-04). Kettle's long coat tore 2600 cm2 between his legs in Jog, Hit_Kneel and Death01 with a constant pelvis share (0.5-0.7) on the coat; Mira's coat tore 1300 cm2 at the knee; Ysolde stretched 1558 cm2 in a band at 1.18 m (where a "chest 70% to spine_03" rule ended) and at 1.55 m (where a rigid head began).
+- Cause: a rule that switches a share on at a height boundary gives neighbouring vertices very different bones; any twist or leg spread stretches the faces across that line. A fused coat is one surface over both thighs, so a constant pelvis share still leaves the hem on the legs and the top on the pelvis with a hard step between.
+- Fix: graded shares (a lambda share in i3d_landmarks_portrait BATCH "blend": 0.75 at the hips falling to 0 at the hem for Kettle, 0.6 -> 0 for Mira; the chest graded in over 16 cm; the jaw graded onto Head over 10 cm under the rigid part). Kettle 2631 -> 169, Mira 1295 -> 254, Ysolde 1558 -> 420 offline. The hem underside joined to the legs or boots is dropped with "trim_faces" (downward normals in a height band) so the hem hangs free (Wren 1344 -> 580).
+- Prevention: write every new weight rule with a graded edge, and run tear_check right after the rig; when the torn triangles sit on one height line, look for the rule that ends there. Not every hard edge is the cause: grading Hask's gorget onto his rigid helm made him worse (1050 -> 3242), so check the number after each change.
+- Related: L018, L047, L146
+- Evidence: unity/Tools~/blenderforge/build_remodels_w1.sh, BATCH kettle/mira/ysolde/wren; scratchpad tear views (kettle_tz, ys_tv)
+
+## L227 - Bone heat gives cloth to the nearest bone, not its own: jaws on the collarbones, skirt edges on the hands
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: remodel wave 1. Ysolde and Wren read with their heads tipped back in every idle; Ysolde's chest arched back; dark shards flew round Ysolde's fists and knees.
+- Cause: i3d_rig's bone heat weights by distance: the jaw and bob ends (1.45-1.62 m) were 74% (Ysolde) and 65% (Wren) on the clavicles, her bodice 43% on the clavicles, and the skirt's side edges (0.56-0.80 m) and two loose back tails nearest the hanging hands went to the hands. The T-pose tear then cut those skirt bits loose and the fists carried them.
+- Fix: rigid Head above the chin (graded below, L226), the chest graded onto spine_03, skirt sides and tails rigid on the pelvis, and i3d_refit minIsland 300 for the chips the tear had already cut.
+- Prevention: after every i3d rig, print the dominant bone per height band (a 1.45-1.62 m band under 50% Head, or a chest band mostly clavicles, is a fault) and list the separate pieces with their bones (anything on a hand bone that is not the hand or its item is a fault). A head that "looks up" while every bone matches another hero's is weights or facing (L048), never the clip.
+- Related: L065, L071, L048
+- Evidence: BATCH ysolde/wren rules; tear_check "float" pieces before/after (309 and 150 vertices on the hands -> none)

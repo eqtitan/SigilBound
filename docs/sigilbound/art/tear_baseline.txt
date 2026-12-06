@@ -33,6 +33,19 @@
 # abel faelan: real-build measure 2026-12-05 (fine-fade proof run 47490408646 on #130 4e3bdcdd; offline identical on main): the game
 # reads Abel's Sword_Attack-2 lunge (844) and Death01-2, and Faelan's Death01-2 (498), higher than offline, as for Hollis/Bastian/Ronan;
 # frames looked at (independent review PASS): nothing torn, hairline clean. Faelan still 43 = Run-2/5 (36 offline).
+# nettle: re-rigged 2026-12-03 (aaa/nettle-rerig; was KNOWN TORN: arms in slivers in Sword_Attack, game loose 188). First real build
+# run 47250843820 (frames looked at: Sword_Attack, Run and Death01 front and back - arms whole, blades in hand; small slivers stay at the
+# hands from behind): game area 7042 sunk 28, offline --prepared area 7042 sunk 38. Line by the header rule: area 7042, sunk 38 (the
+# larger), loose/still/float/holes from --prepared. Holes rose 3017 -> 3341 cm: fan caps over the T-pose tear, looked at, no gaps visible.
+# brega, barley, odo: remodelled 2026-12-03 (aaa/remodels-4, separate-parts builds). First real build run 47257375069 (frames
+# looked at: strikes and Death01 front and back): brega and barley as offline (area/sunk the larger: barley sunk 57 from the game, it lies
+# a little deeper than the old fleece blob); odo was then re-rigged for his capelet (offline --prepared lines here,
+# re-measured in the proof build). The old lines recorded the torn shells (brega 5902, barley 23881, odo 12411 cm2).
+# holt: remodelled 2026-12-04 (aaa/holt-mantle): the body generated without his fur mantle, the mantle its own mesh rigid on spine_03
+# (the fused pelt tore into shards in Sword_Attack: 3024 in run 47268870062). Offline lines (source and --prepared, the larger);
+# the rest of the area is his back skin in the overhead swing, no shards in any frame looked at. Proof build run 47364382958: 2227
+# in game, shards gone, one skin strip from the left flank to the raised arm in Sword_Attack 1-2: the armpit weights smoothed
+# across the arm seam (weight_smooth.json), offline 2282 -> 1153 (prepared 1138). Re-measured in the next proof build.
 abel area=844 loose=0 still=56 sunk=22 float=62 holes=2405
 # aelira clemence imogen ottavia rhosyn ysolde: first real-build measure 2026-12-05 (clip tour run 47489998346 on hair-batch-c 47b521e2,
 # and run 47479415230), named by the 2026-12-04 What's New entry. Offline numbers are identical on main and the hair batches (Ysolde's GLB is
@@ -100,7 +113,7 @@ greta area=96 loose=0 still=62 sunk=15 float=0 holes=3305
 grimsby area=560 loose=0 still=61 sunk=20 float=100 holes=3127
 hale area=454 loose=0 still=44 sunk=15 float=0 holes=2965
 hartwin area=12478 loose=0 still=0 sunk=80 float=869 holes=2685
-hask area=464 loose=0 still=0 sunk=11 float=16 holes=8062
+hask area=1447 loose=13 still=0 sunk=61 float=21 holes=1024
 hendrick area=442 loose=0 still=0 sunk=20 float=43 holes=15760
 hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=126 loose=0 still=0 sunk=25 float=40 holes=9470
@@ -137,7 +150,7 @@ malachar area=522 loose=0 still=0 sunk=11 float=128 holes=5697
 marisol area=120 loose=0 still=0 sunk=17 float=0 holes=4207
 marrow area=674 loose=0 still=0 sunk=42 float=1812 holes=2383
 merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
-mira area=30 loose=19 still=289 sunk=19 float=88 holes=13948
+mira area=244 loose=0 still=0 sunk=46 float=858 holes=380
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
 morvoren area=2845 loose=229 still=0 sunk=68 float=332 holes=1800
 morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
@@ -156,7 +169,7 @@ oriel area=425 loose=0 still=0 sunk=16 float=144 holes=6359
 orla area=935 loose=0 still=0 sunk=20 float=0 holes=6148
 oswin area=464 loose=0 still=0 sunk=11 float=0 holes=6964
 ottavia area=334 loose=0 still=0 sunk=22 float=0 holes=3475
-pell area=559 loose=0 still=41 sunk=17 float=38 holes=3349
+pell area=32 loose=0 still=0 sunk=86 float=0 holes=33
 pernille area=96 loose=0 still=0 sunk=13 float=0 holes=3154
 perpetua area=1792 loose=511 still=0 sunk=71 float=296 holes=997
 perrin area=383 loose=0 still=51 sunk=12 float=0 holes=8904
@@ -201,10 +214,10 @@ vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
 wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
 wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
-wren area=940 loose=0 still=0 sunk=15 float=0 holes=6755
+wren area=608 loose=0 still=0 sunk=30 float=9 holes=620
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
 wystan area=23595 loose=0 still=0 sunk=99 float=0 holes=343
 ysabeau area=139 loose=0 still=0 sunk=17 float=0 holes=7297
-ysolde area=128 loose=0 still=36 sunk=17 float=64 holes=8766
+ysolde area=390 loose=0 still=0 sunk=16 float=1199 holes=425
 ysra area=72 loose=0 still=226 sunk=18 float=0 holes=11861
 zephyrine area=120 loose=57 still=0 sunk=18 float=0 holes=3740
