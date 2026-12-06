@@ -493,12 +493,14 @@ namespace Sigilbound.Client
             if (fx != null) { fx.TitanSlam(team, u.El); fx.Cracks(team, u.El, 4.5f); fx.Shockwave(team, u.El, 6f); }
             ArenaEvents.RaiseShock(team, 1.5f, true); body?.Pulse(); body?.Charge(0, 0.7f);
             Vfx.I.ShakeLong(0.6f, 0.8f); Sound.I?.PlayAt("titanSlam", team, 1f, 1, 0);
-            foreach (var kv in _views) if (kv.Key.Ally && kv.Value != null) kv.Value.Shove(team, 1.4f);
+            foreach (var kv in _views) if (kv.Key.Ally && kv.Value != null) kv.Value.Shove(team, (float)TitanShots.LandShove);
             impact?.Invoke();
-            var look = look1; eye = eye1; fov = fov1;
+            var look = look1; eye = eye1;
+            var landFov = (float)TitanShots.LandFov(V(eye1), V(lookLand), V(team), H, _views.Where(kv => kv.Key.Ally && kv.Key.Alive && kv.Value != null).Select(kv => V(kv.Value.transform.position)).ToList(), Mathf.Max(0.2f, App.Arena.Cam.aspect), fov1);
             // the quake: three aftershock rings roll out while the camera rocks on a tilt
             for (int i = 0; i < 3; i++) { int n = i; StartCoroutine(Later(0.25f * (n + 1), () => { SkillFx.I?.Shockwave(team, u.El, 5f + n * 2f); Vfx.I.Shake(0.18f); })); }
-            for (float t = 0; t < 1.0f; t += Time.deltaTime) { arena.Override(eye, look, fov, 1f, 6f * Mathf.Sin(t * 18f) * (1f - t)); yield return null; }
+            for (float t = 0; t < 1.0f; t += Time.deltaTime) { fov = Mathf.Lerp(fov1, landFov, Ease(t / 0.4f)); arena.Override(eye, look, fov, 1f, 6f * Mathf.Sin(t * 18f) * (1f - t)); yield return null; }
+            fov = landFov;
             arena.Override(eye, look, fov, 1f);
             _leapHold = (eye, look, fov);   // held until the hop home lands (or the turn ends)
             _hopLook = look0;               // the hop home eases the aim back to the take-off look, which frames its home
@@ -704,8 +706,8 @@ namespace Sigilbound.Client
             var hold = _leapHold; var homeLook = _hopLook; _hopLook = null;
             for (float t = 0; t < 0.6f; t += Time.deltaTime)
             {
-                float k = Ease(t / 0.6f); v.transform.position = Vector3.Lerp(from, to, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 3f;
-                if (hold != null && homeLook != null) App.Arena.Override(hold.Value.eye, Vector3.Lerp(hold.Value.look, homeLook.Value, k), hold.Value.fov, 1f, 0f, true);
+                float k = Ease(t / 0.6f); v.transform.position = Vector3.Lerp(from, to, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * (float)TitanShots.HopUp;
+                if (hold != null && homeLook != null) App.Arena.Override(hold.Value.eye, Vector3.Lerp(hold.Value.look, homeLook.Value, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * (float)(TitanShots.HopUp * TitanShots.HopFollow)), hold.Value.fov, 1f, 0f, true);
                 yield return null;
             }
             v.transform.position = to;

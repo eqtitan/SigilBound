@@ -172,7 +172,10 @@ static class HomeCineTests
             check(leapEdge, $"titan paths: the leap's following aim at {asp:0.00} never looks out of the arena");
             {
                 // after touchdown the shot holds the landing: the landed Titan near the frame's middle, not at its edge (v8 frame 365)
-                var lview = new CamView { Eye = lv.Eye, Target = land, Fov = lv.Fov };
+                double lfov = TitanShots.LandFov(lv.Eye, land, team, H, heroes, asp, lv.Fov);
+                var lview = new CamView { Eye = lv.Eye, Target = land, Fov = lfov };
+                bool allHeroes = heroes.Select(hh => { var d = new V3(hh.X - team.X, 0, hh.Z - team.Z); return d.Length > 1e-6 ? hh + d * (TitanShots.LandShove / d.Length) : hh; }).All(hh => TitanShots.HeroPoints(hh).All(q => { var s4 = BattleLayout.ProjectTo(lview.Eye, lview.Target, lview.Fov, asp, q); return s4 != null && Math.Abs(s4.Value.x) <= 1 && Math.Abs(s4.Value.y) <= 1; }));
+                check(allHeroes && TitanShots.EdgeClear(lview, asp), $"titan paths: the leap's landing at {asp:0.00} shows the Titan and all {heroes.Count} heroes (lens {lv.Fov:0} -> {lfov:0}) inside the arena (v11 showed 2 of 4)");
                 var xs = TitanShots.TitanPoints(team, H).Select(q => BattleLayout.ProjectTo(lview.Eye, lview.Target, lview.Fov, asp, q)).ToList();
                 bool inF = xs.All(q => q != null && Math.Abs(q.Value.x) <= 1 && Math.Abs(q.Value.y) <= 1);
                 double cx = inF ? (xs.Min(q => q.Value.x) + xs.Max(q => q.Value.x)) / 2 : 9;
@@ -182,7 +185,7 @@ static class HomeCineTests
                 for (int i = 0; i <= N; i++)
                 {
                     double k = Ease(i / (double)N); var p = Lerp(team, T0, k) + new V3(0, Math.Sin(k * Math.PI) * 3, 0);
-                    var hv = new CamView { Eye = lv.Eye, Target = Lerp(land, lv.Target, k), Fov = lv.Fov };
+                    var hv = new CamView { Eye = lv.Eye, Target = Lerp(land, lv.Target, k) + new V3(0, Math.Sin(k * Math.PI) * TitanShots.HopUp * TitanShots.HopFollow, 0), Fov = lfov };
                     hopIn &= TitanShots.TitanPoints(p, H).All(q => { var s3 = BattleLayout.ProjectTo(hv.Eye, hv.Target, hv.Fov, asp, q); return s3 != null && Math.Abs(s3.Value.x) <= 1 && Math.Abs(s3.Value.y) <= 1; });
                     hopEdge &= TitanShots.EdgeClear(hv, asp);
                 }

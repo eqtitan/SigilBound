@@ -69,6 +69,21 @@ namespace Sigilbound.Core
             var land = LandLook(to, height, heroes);
             return look0 => LeapAimKs.Select(k => LeapAim(look0, land, LeapArc(from, to, apex, k), from.Y, height, apex, k)).Append(land).ToList();
         }
+        // The lens that fits the landed Titan and every hero from the leap's fixed eye (v11 review: only 2 of the 4 heroes showed
+        // at the landing), never narrower than the shot's own, at most LandFovMax.
+        public const double LandFovMax = 62, LandShove = 1.4;
+        public static double LandFov(V3 eye, V3 land, V3 team, double height, IList<V3> heroes, double aspect, double fov0)
+        {
+            // the heroes where the landing's shove leaves them (BattleController: Shove(team, LandShove) pushes each away from the impact)
+            var pts = TitanPoints(team, height);
+            foreach (var h in heroes) { var d = new V3(h.X - team.X, 0, h.Z - team.Z); var o = d.Length > 1e-6 ? d * (LandShove / d.Length) : new V3(0, 0, 0); pts.AddRange(HeroPoints(h + o)); }
+            if (Fits(eye, land, fov0, aspect, pts)) return fov0;
+            double lo = fov0, hi = LandFovMax; if (!Fits(eye, land, hi, aspect, pts)) return hi;
+            for (int i = 0; i < 24; i++) { double m = (lo + hi) / 2; if (Fits(eye, land, m, aspect, pts)) hi = m; else lo = m; }
+            return hi;
+        }
+        // the hop home's aim rises with the Titan (v11 review: the hop's peak cut its head and fists), this share of the hop height
+        public const double HopFollow = 0.6;   // HopUp (the hop height) is defined above
         // the rise's slow motion (v8: 0.4 held about 50 frames on the Titan alone against the sky)
         public const double LeapRiseSpeed = 0.6;
         // The Faultline Leap's fit: the landing in the team and the take-off, with room round each for the real body (TitanPoints
