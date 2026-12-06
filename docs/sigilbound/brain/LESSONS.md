@@ -1801,7 +1801,36 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before a third fix round on any part, open the portrait card and check the part is in it. If it is not, offer removal first (portraits are truth). Cost here: three real builds and two review rounds on a part the owner's reference does not have.
 - Related: L176
 - Evidence: claude/regen-b-994f82 (build_ashmira.sh, SpringRigs.cs)
-## L179 - A Blender round trip of the shared clip file moved Ult_Whirlwind's contact by 2 frames
+## L179 - A cut-out whose transparent pixels carry colour comes back from TRELLIS as a cube; TRELLIS ignores alpha
+- Status: solved
+- Systems: tooling, hero-models
+- Symptom: Zephyrine's sword (2026-12-05) rigged as a huge black box on each hand; the raw GLB spanned the whole -0.5..0.5 cube with 59k vertices.
+- Cause: after patching the blade's alpha I filled every texel outside it with the nearest blade colour (a distance-transform fill over the whole image), so the PNG's transparent area was silver-grey. fal TRELLIS segments the image itself and reconstructed the background as a solid.
+- Fix: transparent pixels set to (0,0,0,0) as cutout_soft leaves them; re-run TRELLIS ($0.02): a 1.1k-vertex blade.
+- Prevention: after any hand edit of a cut-out, check that RGB is zero wherever alpha is zero, and check the raw GLB's bounding box before rigging (a prop spanning the full unit cube is the background).
+- Related: L131
+- Evidence: claude/regen-b-zephyrine-wip (unity/Tools~/artgen/sources/zephyrine/zephyrine_sword_cut.png)
+
+## L180 - Route (b) pitfalls on one hero: forward-standing bodies, the TRELLIS triangle ceiling, and side locks asked for in the prompt
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: Zephyrine (2026-12-05): (1) Sword_Attack bent her forearms like noodles and an arm_reach cut removed weight from 1991 vertices; (2) she was 12.9k triangles, under the Legendary band 19-24k; (3) review round 1 failed on a flat glassy hair lock standing off her temple.
+- Cause: (1) the joints were guessed at depth y ~ 0, but her body stood 6-7 cm forward and her hanging arms 6-12 cm forward of the torso, so the arm chain ran behind the arms; (2) TRELLIS's lowest mesh_simplify is 0.9 (lower values return HTTP 422, unbilled), about 11k body triangles, and p0_part only decimates; (3) my own concept prompt asked for 'two short side locks framing her face', which TRELLIS built as a thin two-sided card welded into the hair cap.
+- Fix: (1) joints measured from height slices of the prep mesh, arm centre lines included (depth too); (2) blenderforge/subdivide_to.py: weld, one level of simple subdivision, collapse-decimate to the band (welding first, or the decimate opens the UV seams: 249 cm of holes); (3) a Gemini edit of the concept removing the locks, then a new body: deleting the card by thinness or pressing it onto a fitted surface both cut into the cheek and side hair.
+- Prevention: measure every joint, depth included, from slices (a quick numpy dump of the prep mesh), never from the template; plan subdivide_to for Epic and above; write route (b) prompts with all hair off the face and temples (Silas's wording), and look at the raw mesh's temples from the side before any texture work.
+- Related: L131, L176, L178
+- Evidence: claude/regen-b-zephyrine-wip (build_zephyrine.sh, subdivide_to.py, BATCH['zephyrine'])
+
+## L181 - project_paint's bake drops paint whose hue disagrees with the model: a recoloured eye needs @hue=360
+- Status: solved
+- Systems: tooling, hero-models
+- Symptom: Zephyrine (2026-12-05) failed two offline reviews on grey-brown irises although both the Gemini face paint and a paint_irises.py eye paint were vivid teal; one manual bake showed teal, the scripted install never did (0 teal pixels in the close-up).
+- Cause: project_paint.mjs bake rejects paint whose hue is more than 70 degrees from the model's own (default hue=70; it guards against hair painted onto skin). Teal (about 170 deg) over a brown iris (about 25 deg) is rejected texel by texel, silently: the bake still reports its texel samples and writes the file. The manual run only worked because that base already carried some teal from an earlier pass.
+- Fix: the eye view baked with @hue=360 (build_zephyrine.sh: "eyes=$C/eyes_paint.png@3@Head@60@hue=360"): 5.8k teal pixels in the close-up.
+- Prevention: when a bake is meant to CHANGE a colour (irises, a recoloured emblem), open the hue gate on that view only, and verify by counting target-coloured pixels in a render of the installed albedo, not of a scratch file.
+- Related: L180
+- Evidence: claude/regen-b-zephyrine-wip (build_zephyrine.sh, 1e0a7c13)
+## L182 - A Blender round trip of the shared clip file moved Ult_Whirlwind's contact by 2 frames
 - Status: solved
 - Systems: animation, tooling, tests
 - Symptom: after adding 35 hero clips with a make_clips.py-style script (import ubc_anims.glb, add actions, export all), AnimStandardTests failed "Ult_Whirlwind table 0.360 measured 0.380 (-2.0 frames)"; the 59 old clips also came back named "<clip>_Armature" (Blender 4.2 importer, as L106).
@@ -1811,7 +1840,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L118, L106
 - Evidence: branch claude/action-sets-916fd3; node clip_contacts.mjs ubc_anims.glb Ult_Whirlwind (0.360 again after the merge)
 
-## L180 - Lowering the pelvis with fixed leg directions sinks the feet instead of bending the knees
+## L183 - Lowering the pelvis with fixed leg directions sinks the feet instead of bending the knees
 - Status: solved
 - Systems: animation, character-td
 - Symptom: first action-set mockups: lunges and crouches barely showed; heroes stood almost straight-legged while the pelvis dropped.
@@ -1821,7 +1850,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L046, L118
 - Evidence: make_hero_clips.py _solve(); action-set batch 1 review sheets (scratchpad rev2)
 
-## L181 - Choreography written from Looks.Prop: the real props were a flail, a spear and a staff
+## L184 - Choreography written from Looks.Prop: the real props were a flail, a spear and a staff
 - Status: solved
 - Systems: animation, character-td
 - Symptom: action-set batch 1 clips were written for Ilsabet's "hammer", Stormbearer's sword and Kaelith's "orb"; the renders showed a flail (ball off the little-finger side, so every slam left the ball in the air), a long spear and a long staff swinging across Kaelith's face. An offhand flung level with the weapon arm read as a T-pose. The independent reviewer failed 9 of 15 clips.
@@ -1832,7 +1861,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: scratchpad rev2/*/ review sheets; Fable review batch B (6 PASS, 9 FAIL) and the re-review after the fixes
 
 
-## L182 - The move gate checked each hero's own clips on every other body
+## L185 - The move gate checked each hero's own clips on every other body
 - Status: solved
 - Systems: animation, ci, tests
 - Symptom: proof run 47515188998 of action-set batch 1 failed SBMOVE with 23 BAD lines, all Sig_ clips on ysolde, corran, nyssa, gloam and the Titan (forearm through chest or head, up to 33 cm on the Titan); the same clips on their owner body (Ashmira's read 0.2-7 cm) were ok.
@@ -1842,22 +1871,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L049, L128, L157
 - Evidence: run 47515188998 shots.log SBMOVE lines; Client/ShotsMode.cs MoveChecks; claude/action-sets-916fd3
 
-## L183 - Offline previews kept passing props that cross the face in the battle camera
+## L186 - Offline previews kept passing props that cross the face in the battle camera
 - Status: solved
 - Systems: animation, character-td, qa
 - Symptom: action-set batch 1 passed independent offline review (35/35, then 45/45) three times, yet each real build failed clips again: 3 of 45, then 13 of 45, then 8 of 13 reworked. Most fails were a blade, bell or staff passing in front of the face for a frame, or a both-arms-level frame between keys; some fixes made new ones (a 'bring the bell down in front' key held both arms level with the bell at her chin).
 - Cause: the offline sheets were small (200-260 px, four cameras, every 2nd or 3rd frame, flat light, rigid chains); the reviewer judged a picture that does not match the game's elevated 33-degree battle camera, and keys were written from intent ('in front of the chest') without measuring where the hand and prop end up. 3-D distance to the head does not predict the fails either (a failed bell was 0.42 m away): what counts is the picture.
 - Fix: unity/Tools~/models/face_clear.mjs poses each hero's own prop vertices (bound >= 90% to a hand) with the clip on the hero's skeleton and reports, per clip, the worst frame's share of prop vertices that the clip tour's front cameras see over the face disc. Hand positions are measured from the clip file before a build. Raises route up the side of the body instead of up the front.
 - Prevention: before asking for a build, run face_clear.mjs on every changed hero and look at each flagged frame (it also flags accepted cases, such as a staff held upright at the side, so it is a screen, not a gate); treat only the real build's clip tour, judged by reviewers with no history, as the verdict.
-- Related: L004, L008, L181
+- Related: L004, L008, L184
 - Evidence: runs 47515188998, 47546367580, 47560783435; face_clear.mjs output before and after (claude/action-sets-916fd3)
 
-## L184 - A pose line appended after a # comment never ran, and the fix was reported as done
+## L187 - A pose line appended after a # comment never ran, and the fix was reported as done
 - Status: solved
 - Systems: animation, qa
 - Symptom: the Tempest shield fix in 6b2cda2a was described in the commit and sent for a rebuild, but the real build still showed the shield over Stormbearer's head; rebuild 4 failed the clip again.
 - Cause: the edit joined the new arm_to/face_shield calls onto the end of an existing line that ended in a # comment, so Python read them as comment text. Blender exported without error and the clip kept the old pose.
 - Fix: split the calls onto their own line; measured hand_l at impact (now 0.75 m, head 1.11 m) from the clip file before asking for a build.
 - Prevention: after every key edit, measure the joint the edit was meant to move (a hand2.py-style probe on the exported clip) and compare with the previous clip; a fix with no measured change is not done. Never insert code by appending to a line that may end in a comment.
-- Related: L183
+- Related: L186
 - Evidence: run 47571583250 (fail) and the 6c2ecf81 measurements (claude/action-sets-916fd3)
+
