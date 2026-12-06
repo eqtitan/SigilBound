@@ -83,6 +83,11 @@ static class PropDropTests
           check(Math.Abs(r - 0.185) < 0.002 && PropDrop.CapRadius(new List<double> { 0.3 }, 0.12) == 0.12 && PropDrop.CapRadius(Enumerable.Repeat(0.9, 50).ToList(), 0.12) == PropDrop.CapMax,
             $"prop drop: a capsule's radius is the bone's own bulk (85th percentile {r:0.000}), the default when too few vertices, capped"); }
         check(layer.Contains("(_capR[i] + (float)PropDrop.Clearance) * scale"), "prop drop: the body capsules use the measured radii plus clearance (fixed slim radii let Maelis's trident run under her head)");
+        { var torso2 = new[] { new PropDrop.Seg(new V3(-0.6, 0.1, 0), new V3(0.6, 0.1, 0), 0.25) };   // face down, the hand at the torso's edge
+          var (_, inUnder) = PropDrop.RestBest(new V3(0, 0.06, 0.1), 0, new V3(1, 0, 0), new V3(0, 0, 1), 1.0, 0.55, torso2, 1);
+          var (_, inOut) = PropDrop.RestBest(new V3(0, 0.06, 0.6), 0, new V3(1, 0, 0), new V3(0, 0, 1), 1.0, 0.55, torso2, 1);
+          check(inUnder > PropDrop.SwingFrom && inOut < inUnder, $"prop drop: a hand under the body has no clear heading ({inUnder:0.00}) and one swung out along the floor does better ({inOut:0.00}), so the arm swings out"); }
+        check(layer.Contains("SwingArm(scale, body, had, side, ease)") && layer.Contains("PropDrop.SwingOut"), "prop drop: the layer swings a buried prop arm out, and lifts a worn piece whose pivot is under the floor out beside the body (Wynn's quiver)");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }

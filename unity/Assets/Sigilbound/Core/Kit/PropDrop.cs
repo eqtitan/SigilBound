@@ -131,6 +131,14 @@ namespace Sigilbound.Core
         public struct Seg { public V3 A, B; public double R; public Seg(V3 a, V3 b, double r) { A = a; B = b; R = r; } }
         public const double MidGrip = 0.35, Lift = 0.12, KneelH = 0.35, Turn = 0.05, Deep = 10, Near = 0.08;   // Near: the hand's own reach (the prop arm is not a capsule); 0.2 let a kneeling trident cross her hip
         public const int Headings = 24, Samples = 12;
+        // face down the prop hand often lies under or against the body and no heading clears it (replayed: Lune's Defeat_Slump
+        // 0 of 24, Wynn's 1): the arm then swings out along the floor (the upper arm turned about the vertical through the
+        // shoulder by ArmSwings degrees) to the swing whose best heading sinks least, a small cost per degree (SwingCost)
+        public static readonly double[] ArmSwings = { 0, 25, -25, 50, -50, 75, -75 };
+        public const double SwingCost = 0.0004, SwingFrom = 0.005;
+        // a worn piece whose pivot ends under the floor (Wynn's quiver on his back: 16 cm under when he lies face up) is lifted to
+        // rest AccRest above it and pushed SwingOut to the side, so it lies flat beside him instead of turning about a buried pivot
+        public const double AccRest = 0.04, SwingOut = 0.28;
         // capsule radii are measured from the hero's own mesh (the CapPercentile distance of each bone's vertices to its segment,
         // clamped to CapMin..CapMax) and padded by Clearance: fixed slim radii let Maelis's trident run under her armoured,
         // crested head on the floor (head capsule 12 cm at 10 cm up; her head measures 19 cm)
@@ -144,6 +152,9 @@ namespace Sigilbound.Core
         // The prop's head direction (unit) for a hand at hand (floor at floorY), the heading it had, its reach and back (metres),
         // the body's capsules and the hero's scale.
         public static V3 Rest(V3 hand, double floorY, V3 had, V3 side, double reach, double back, IList<Seg> body, double scale)
+            => RestBest(hand, floorY, had, side, reach, back, body, scale).axis;
+        // the best heading and how far it still sinks into the body (0 = clear)
+        public static (V3 axis, double inside) RestBest(V3 hand, double floorY, V3 had, V3 side, double reach, double back, IList<Seg> body, double scale)
         {
             double h = Math.Max(0, hand.Y - floorY - FloorClear * scale);
             double s = Tilt(h, reach, back, scale);
@@ -151,16 +162,16 @@ namespace Sigilbound.Core
             var h0 = new V3(had.X, 0, had.Z); h0 = h0.Length < 0.3 ? new V3(side.X, 0, side.Z) : h0;
             h0 = h0.Length < 1e-9 ? new V3(1, 0, 0) : h0.Normalized;
             double a0 = Math.Atan2(h0.Z, h0.X);
-            V3 best = default; double bestCost = double.MaxValue;
+            V3 best = default; double bestCost = double.MaxValue, bestIn = 0;
             for (int k = 0; k < Headings; k++)
             {
                 double a = a0 + 2 * Math.PI * k / Headings;
                 var d = new V3(Math.Cos(a), 0, Math.Sin(a));
                 var axis = d * c + new V3(0, -s, 0);
-                double cost = Turn * (1 - Math.Cos(a - a0)) + Deep * Inside(hand, axis, reach, back, body, scale);
-                if (cost < bestCost - 1e-9) { bestCost = cost; best = axis; }
+                double inn = Inside(hand, axis, reach, back, body, scale), cost = Turn * (1 - Math.Cos(a - a0)) + Deep * inn;
+                if (cost < bestCost - 1e-9) { bestCost = cost; best = axis; bestIn = inn; }
             }
-            return best.Normalized;
+            return (best.Normalized, bestIn);
         }
 
         // Head-down tilt (sine, negative = butt down) for a hand h metres above the floor.

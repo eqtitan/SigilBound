@@ -129,8 +129,11 @@ namespace Sigilbound.Client
                 }
                 else if (e > 0.001f)
                 {
-                    var cur = a.Bone.localToWorldMatrix.MultiplyVector(a.Axis).normalized;
                     var side = Vector3.Dot(a.Bone.position - root.position, root.right) >= 0 ? root.right : -root.right;
+                    float floor = root.position.y + (float)PropDrop.AccRest * scale;
+                    if (a.Bone.position.y < floor)   // a pivot under the floor: lift it onto the floor and out beside the body
+                        a.Bone.position += (Vector3.up * (floor - a.Bone.position.y) + side * (float)PropDrop.SwingOut * scale) * e;
+                    var cur = a.Bone.localToWorldMatrix.MultiplyVector(a.Axis).normalized;
                     float y = a.Bone.position.y - root.position.y;
                     var t = PropDrop.Lay(new V3(side.x, side.y, side.z), new V3(side.x, side.y, side.z), y, a.Reach * scale);
                     var target = new Vector3((float)t.X, (float)t.Y, (float)t.Z);
@@ -277,6 +280,26 @@ namespace Sigilbound.Client
             ShieldReport = $"shield={Mathf.Acos(Mathf.Clamp01(Mathf.Abs(n2.y))) * Mathf.Rad2Deg:0} armUp={Mathf.Asin(Mathf.Clamp(a.y, -1, 1)) * Mathf.Rad2Deg:0} twist={ang * e:0}";   // shield 0 = its face level
         }
 
+        // Swing the prop arm out along the floor (PropDrop.ArmSwings) to where the prop can lie clear of the body; true if it moved.
+        bool SwingArm(float scale, List<PropDrop.Seg> body, Vector3 had, Vector3 side, float e)
+        {
+            if (_handSide == null || !_arms.TryGetValue(_handSide, out var arm) || arm.up == null) return false;
+            var rest = arm.up.rotation; double bestCost = double.MaxValue; float bestYaw = 0;
+            foreach (var yaw in PropDrop.ArmSwings)
+            {
+                arm.up.rotation = Quaternion.AngleAxis((float)yaw, Vector3.up) * rest;
+                var hp = _hand.position; if (hp.y < transform.position.y + (float)PropDrop.HandRest * scale) { arm.up.rotation = rest; LiftHand(_handSide, 1f); hp = _hand.position; }
+                var (_, inn) = PropDrop.RestBest(new V3(hp.x, hp.y, hp.z), transform.position.y, new V3(had.x, had.y, had.z), new V3(side.x, side.y, side.z), _reach * scale, _back * scale, body, scale);
+                double cost = inn + PropDrop.SwingCost * System.Math.Abs(yaw);
+                if (cost < bestCost - 1e-9) { bestCost = cost; bestYaw = (float)yaw; }
+                arm.up.rotation = rest;
+            }
+            if (Mathf.Abs(bestYaw) < 0.5f) return false;
+            arm.up.rotation = Quaternion.AngleAxis(bestYaw * e, Vector3.up) * rest;
+            LiftHand(_handSide, e);
+            return true;
+        }
+
         void LateUpdate()
         {
             Bind();
@@ -299,8 +322,14 @@ namespace Sigilbound.Client
             var side = transform.right; var hp = _hand.position;
             // keep the heading it had while it stays down (no flicker between equal choices); a frozen frame starts from the clip
             var had = _hasHeading && !_m.Posed ? _heading : a;
+            var body = Body(scale);
             var t = PropDrop.Rest(new V3(hp.x, hp.y, hp.z), transform.position.y, new V3(had.x, had.y, had.z), new V3(side.x, side.y, side.z),
-                _reach * scale, _back * scale, Body(scale), scale);
+                _reach * scale, _back * scale, body, scale);
+            if (PropDrop.Inside(new V3(hp.x, hp.y, hp.z), t, _reach * scale, _back * scale, body, scale) > PropDrop.SwingFrom && SwingArm(scale, body, had, side, ease))
+            {
+                a = _hand.localToWorldMatrix.MultiplyVector(_axis).normalized; hp = _hand.position;
+                t = PropDrop.Rest(new V3(hp.x, hp.y, hp.z), transform.position.y, new V3(had.x, had.y, had.z), new V3(side.x, side.y, side.z), _reach * scale, _back * scale, body, scale);
+            }
             var target = new Vector3((float)t.X, (float)t.Y, (float)t.Z);
             _heading = target; _hasHeading = true;
             var turn = Quaternion.FromToRotation(a, target);
