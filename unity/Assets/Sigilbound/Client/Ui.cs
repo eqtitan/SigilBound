@@ -227,6 +227,7 @@ namespace Sigilbound.Client
         // A short dark pill behind a line of text that sits on art or the 3D scene (art review H5).
         public static void TextOnArt(Rect r, string text, int size, Color color, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleCenter, bool serif = false)
         {
+            text = Loc.Show(text);   // the pseudo-language for text-expansion checks; English unchanged (Core/Loc.cs)
             bool sf = serif && SerifCanDraw(text);
             if (Event.current.type == EventType.Repaint)
             {
@@ -411,7 +412,7 @@ namespace Sigilbound.Client
             return t;
         }
 
-        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); } // after the skin is switched on or off
+        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); _fitLine.Clear(); _serifOk.Clear(); } // after the skin is switched on or off
         public static GUIStyle Style(string key, System.Func<GUIStyle> make)
         {
             if (!_styles.TryGetValue(key, out var s) || s == null) { s = make(); _styles[key] = s; }
@@ -471,6 +472,16 @@ namespace Sigilbound.Client
             }
             if (_fit.Count > 3000) _fit.Clear();
             return _fit[key] = px;
+        }
+        // Wrapped text that still overflows its box at the size Text draws it with (the fit rule's floor): units of ink
+        // below the box, 0 when it fits. Repaint only (0 otherwise). The tours log it for pop-ups (SBPOPUP).
+        public static float WrapOverflow(Rect r, string text, int size, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleLeft, bool serif = false)
+        {
+            if (string.IsNullOrEmpty(text) || Event.current == null || Event.current.type != EventType.Repaint) return 0;
+            bool sf = serif && SerifCanDraw(text);
+            int px = TextPx(r, text, size, fs, align, true, sf);
+            _gc.text = text;
+            return Mathf.Max(0, RawLabel(px, null, fs, align, true, sf).CalcHeight(_gc, r.width) - (r.height + 2));
         }
         // How far a button's label keeps from its sides when fitting: the style's 6-unit padding, plus the painted
         // plates' ornamented ends (about 0.3 of the height, at most 18) on every kind but Ghost.
@@ -769,6 +780,7 @@ namespace Sigilbound.Client
             var hitR = HitRect(r);
             bool covered = Cover.HasValue && !OnTop && Cover.Value.Contains(Event.current.mousePosition);
             bool tail = TailIcon(ref text, out var tailIcon);
+            text = Loc.Show(text);
             float iconS = tail ? Mathf.Min(16, r.height * 0.36f) : 0;
             var lr = tail ? new Rect(r.x, r.y, r.width - iconS - 4, r.height) : r; // the label's room, beside the icon
             bool serif = SerifCanDraw(text);
@@ -865,6 +877,7 @@ namespace Sigilbound.Client
         // One line: shrink, then cut with an ellipsis (Core/TextFit, UI_LAYOUT.md rule 4); wrapped: shrink to fit the height.
         public static void Text(Rect r, string text, int size = 15, Color? color = null, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleLeft, bool wrap = false, bool serif = false)
         {
+            text = Loc.Show(text);
             bool sf = serif && SerifCanDraw(text);
             var c = color.HasValue ? Readable(color.Value) : (Color?)null;
             if (wrap) { GUI.Label(r, text, RawLabel(TextPx(r, text, size, fs, align, true, sf), c, fs, align, true, sf)); return; }
@@ -920,6 +933,7 @@ namespace Sigilbound.Client
         // sans face if the serif still doesn't fit.
         public static void FitText(Rect r, string text, int size, Color c, bool serif = true)
         {
+            text = Loc.Show(text);
             bool sf = serif && SerifCanDraw(text);
             _gc.text = text;
             int top = Sized(size), px = top;
