@@ -60,6 +60,10 @@ static class PropDropTests
         check(!PropDrop.MeasureShield(arm.Take(300).ToList(), new V3(1, 0, 0), out _), "prop drop: a bare forearm has no shield");
         check(PropDrop.On("lucan") && PropDrop.HasShield("lucan"), "prop drop: Lucan lays both his mace (hand prop) and his forearm shield");
         check(PropDrop.HasShield("brega") && PropDrop.HasShield("lucan") && PropDrop.HasShield("aurelia") && !PropDrop.HasShield("lune"), "prop drop: Brega, Lucan and Aurelia lay their forearm shields flat when they fall");
+        check(PropDrop.On("zephyrine") && PropDrop.TwoHanded("zephyrine"), "prop drop: Zephyrine lays both curved swords (they pointed down through the floor face down)");
+        check(PropDrop.On("kettle") && PropDrop.TwoHanded("kettle") && !PropDrop.TwoHanded("lune"), "prop drop: Kettle lays both his grave hooks (one in each hand); one-prop heroes are unchanged");
+        check(PropDrop.On("wenna"), "prop drop: Wenna lays her coral club down (it pressed into her chest as she fell)");
+        check(PropDrop.On("brega") && PropDrop.HasShield("brega"), "prop drop: Brega lays both his club (it stood up like a post face down) and his wheel shield");
         check(PropDrop.On("holt") && !PropDrop.HasShield("holt"), "prop drop: Holt lays his ladle down (its shaft went into the ground in Defeat_Slump); his cauldron is not a shield");
         check(PropDrop.On("lune"), "prop drop: Lune is on the list (her staff cut the floor in Death01 and Defeat_Slump)");
         check(PropDrop.Accessories.TryGetValue("wynn", out var wa) && wa.Any(x => x.bone == "acc_quiver" && x.mode == PropDrop.AccMode.Swing) && wa.Any(x => x.bone == "acc_falcon" && x.mode == PropDrop.AccMode.Fly),
@@ -100,8 +104,9 @@ static class PropDropTests
           var pick = PropDrop.Rest(new V3(0, 0.06, 0), 0, graze, new V3(0, 0, 1), 0.77, 0.98, headC, 1);
           check(PropDrop.Near2(new V3(0, 0.06, 0), pick, 0.77, 0.98, headC, 1) < PropDrop.Near2(new V3(0, 0.06, 0), graze, 0.77, 0.98, headC, 1) && PropDrop.Inside(new V3(0, 0.06, 0), pick, 0.77, 0.98, headC, 1) < 1e-9,
             "prop drop: of the clear headings the one lying well away from the head wins, not one grazing it (Maelis Death01, build bfc35698)"); }
-        check(PropDrop.HasForearmItem("holt") && PropDrop.ForearmItems["holt"] == "l" && !PropDrop.HasShield("holt"), "prop drop: Holt's cauldron is a forearm item on his left roll bone: his arm swings it clear and it stands upright (must-fix 55cd0d13)");
+        check(PropDrop.HasForearmItem("holt") && PropDrop.ForearmItems["holt"] == "l" && !PropDrop.HasShield("holt"), "prop drop: Holt's cauldron is a forearm item on his left roll bone: his arm swings it clear (must-fix 55cd0d13, 0ad13f52)");
         check(layer.Contains("ItemTick(ease)") && layer.Contains("_itemSwing") && !layer.Contains("_itemRoll.rotation = Quaternion.AngleAxis"), "prop drop: the forearm item swings clear with the arm and holds that swing while he lies; the item itself is never rolled (Holt's cauldron opens along the forearm: a roll only spun it, review 2026-12-06)");
+        check(layer.Contains("Swap(); var r2 = LayProp(ease); Swap();"), "prop drop: the second hand's prop is laid by the same rule (its own heading, its own arm out of the body)");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }
