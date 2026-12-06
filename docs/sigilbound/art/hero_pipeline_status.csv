@@ -140,7 +140,7 @@ thrain,kit,P1,-,-,-,-,-,-,-,-,2.48,2.48,,look: openings or brims
 tilly,kit,P1,-,-,-,-,-,-,-,-,1.01,1.01,,
 tindra,kit,P1,-,-,-,-,-,-,-,-,0.80,0.80,,
 tobias,kit,P1,-,-,-,-,-,-,-,-,1.73,1.73,,look: openings or brims
-ulfgar,kit,P1,-,-,-,-,-,-,-,-,0.68,0.68,hero-remodel-b (cape),specks where the inner side of the cape shows through (six-Legendary trim check; in trimmed and untrimmed real builds; crops with perf)
+ulfgar,kit,P1,-,-,-,-,-,-,-,-,0.68,0.68,hero-remodel-b (cape),specks where the inner side of the cape shows through (six-Legendary trim check; in trimmed and untrimmed real builds; crops with perf); added to TwoSided.txt (single-layer cape by design; hero-remodel-b)
 umbra,kit,P1,-,-,-,-,-,-,-,-,0.10,0.10,,
 vaelith,kit,P1,-,-,-,-,-,-,-,-,0.72,0.72,must-fix-models (fade stack #130),see-through under the hair shell: two-sided shader on aaa/hair-short (#130); confirm on its build
 velka,kit,P1,-,-,-,-,-,-,-,-,0.25,0.25,,

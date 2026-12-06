@@ -11,3 +11,6 @@ seraphine
 # stormbearer (2026-12-05): specks where the inner side of his single-layer cape shows through (six-Legendary trim check, in both
 # trimmed and untrimmed real builds); the cape is thin cloth by design
 stormbearer
+# ulfgar (2026-12-05): his generated cape is single-layer cloth on spring chains (hero-remodel-b, #213); specks where its inner
+# side showed through in the six-Legendary trim check
+ulfgar
