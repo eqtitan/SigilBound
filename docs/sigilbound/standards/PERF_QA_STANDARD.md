@@ -17,7 +17,8 @@ that blocks a merge or a release.
 - Average at the target, **1% low at 80% of the target or better**, and no frame over 50 ms during a battle, the Titan fight or a
   screen change (load work goes to transitions, spread over frames). **[gate on the phone check before a store release]**
 - Battle budgets: draw calls, triangles, skinned meshes, live particles, lights and sounds within the SBBUDGET limits per tier;
-  night lights within the step 151 budget.
+  night lights within the step 151 budget. The limits per tier, the feature frame-cost ratios and the APK plan are in
+  `PERF_BUDGETS.md` (code: `Core/PerfBudgets.cs`); any SBOVER line fails the smoke gate. **[gate]**
 
 ## 3. Memory, size, loading, heat and battery
 
