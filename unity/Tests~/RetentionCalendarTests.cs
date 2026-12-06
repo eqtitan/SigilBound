@@ -233,6 +233,12 @@ static partial class RetentionTests
                 int bar = app.IndexOf("void DrawTopBar(Rect r)"), chip = app.IndexOf("RenownChip(x, r.y + 8, w, fit)"), gold = app.IndexOf("(Icons.Cur.Gold, (long)G.S.gold");
                 check(bar > 0 && chip > bar && gold > bar && app.Contains("if (lvChip) full[0] = shortT[0] = $\"Lv {G.RenownLevel}\"") && !home.Contains("RenownBadge(") && !home.Contains("RenownRow(") && cal.Contains("OpenRenown();"),
                     "renown: a profile chip in the top bar beside the currencies (tap for details), not on Home's title row or a landscape row");
+                // Stage 17+18 QA (tablet-4x3-land/08-matrix-calendar): the hero name was cut to "Lucan Bri..." and the wrapped rule ran
+                // into "Then Serap...". The name falls back to the short one, the rule takes shorter wording before it wraps, and a
+                // wrapped rule is placed only where both of its lines fit.
+                check(cal.Contains("FirstFit(tx.width, 14, hero.Name, hero.ShortName)") && cal.Contains("\"Days logged in, not a streak.\", \"Logins, not a streak.\", \"Not a streak.\")")
+                      && cal.Contains("if (Room(ruleH))") && cal.Contains("tx.y += ruleH + 2") && !cal.Contains("tx.y += tall ? 36 : 19"),
+                    "calendar panel: the hero name, the rule and the next-hero line each fit their width (short name and shorter wording first; no wrapped rule over the next line)");
             }
         }
 
@@ -254,6 +260,12 @@ static partial class RetentionTests
             // The widest cell text: "6k" + "2" with two icons (CalendarScreens.DrawRewardParts), "Claimed" with its check, "Seraphine" (the longest milestone short name).
             bool text = 2 * (14 + 2) + W("6k", 12) + 2 + W("2", 12) + 2 + 3 <= cw - 6 && 16 + W("10k", 12) + 2 <= cw - 6 && 14 + W("Claimed", 11) <= cw - 6
                         && Calendar.Milestones.All(ms => W(GameData.Hero(ms.Hero).ShortName, 11) <= cw - 6);
+            // The side panel's text lines (CalendarScreens.CalendarPanel, about 40 px of frame, card padding and margins): every
+            // milestone's short name at 14 (bold, so 10% wider), a one-line rule wording and the shortest next-hero line fit (stage 17+18 QA;
+            // the 4:3 tablet in landscape has about 120 px, where "Logins, not a streak." is the wording drawn).
+            float pt = L.Panel.W - 40;
+            text &= Calendar.Milestones.All(ms => 1.1 * W(GameData.Hero(ms.Hero).ShortName, 14) <= pt && W($"Day {ms.Day}: {GameData.Hero(ms.Hero).ShortName}", 12) <= pt)
+                    && (W("Logins, not a streak.", 12) <= pt || W("Not a streak.", 12) <= pt);
             bool fits = L.ContentH <= area.H + 0.5f;
             if (s.Mobile && s.Name.StartsWith("phone") && !fits) scrollPhones++;
             var RL = CalendarLayout.Renown(new Box(0, 0, DisplayShapes.ColumnW, area.H), 48);
@@ -261,7 +273,7 @@ static partial class RetentionTests
             bool strip = RL.CardW >= CalendarLayout.CardMinW && RL.Strip.XMax <= DisplayShapes.ColumnW && Math.Abs(3 * RL.CardW + 2 * RL.Gap - RL.Strip.W) < 0.5f
                          && RL.ScrollFor(0, 20) == 0 && RL.ScrollFor(19, 20) == 17 * (RL.CardW + RL.Gap)
                          && new[] { "10,000 gold", "60,000 gold", "2 Mystic", "3 Radiant", "5 Worn", "3 Skill Tomes" }.All(x => 17 + W(x, 11) <= RL.CardW - 16) && 24 + 2 * 19 + 48 <= RL.CardH - 12;
-            if (overlap || !sizes || !inside || !text || !strip) { bad1++; first ??= $"{s.Name}: overlap={overlap} sizes={sizes} inside={inside} text={text} strip={strip} cell={cw:0}x{L.Cells[0].H:0}"; }
+            if (overlap || !sizes || !inside || !text || !strip) { bad1++; first ??= $"{s.Name}: overlap={overlap} sizes={sizes} inside={inside} text={text} strip={strip} cell={cw:0}x{L.Cells[0].H:0} panelText={pt:0}px"; }
         }
         check(bad1 == 0, $"calendar/renown layout: at all {DisplayShapes.Matrix.Length} shapes the 30 cells, milestone panel and Claim button don't overlap, cells keep {CalendarLayout.MinCellW}x{CalendarLayout.MinCellH}, text fits and the Renown strip shows three whole cards{(first != null ? "; first bad: " + first : "")}");
         check(scrollPhones == 0, $"calendar layout: on every phone shape the page, the hero panel and Claim fit without scrolling ({scrollPhones} need to scroll)");
