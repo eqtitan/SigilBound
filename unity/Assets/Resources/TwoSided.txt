@@ -6,6 +6,3 @@ marrow
 obrecht
 maelis
 nettle
-# seraphine (regen-a 2026-12-05): her hood's inside shell is seen past its rim at the jaw when the head turns (0.46% of a
-# view); it is thin cloth by design, and weighting the rim to the head only moved the gap and stretched her neck
-seraphine
