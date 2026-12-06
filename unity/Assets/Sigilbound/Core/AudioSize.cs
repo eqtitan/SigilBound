@@ -13,6 +13,9 @@ namespace Sigilbound.Core
     {
         // Build 848's audio streams, measured in the APK; the scale factor is fitted so the model gives this for that build's files.
         public const long MeasuredBuild848 = 7_385_600;
+        // The approved growth since build 848: the remaining AAA audio's 4.0 MB allowance (perf-devices, PR #136 PerfBudgets.ApkPlan
+        // stage 3, agreed with the audio director 2026-12-05). The calibration check allows the estimate to grow by this much.
+        public const long AudioAllowance = 4_000_000;
 
         // AudioImportRules' quality per file name.
         public static float Quality(string file) =>
