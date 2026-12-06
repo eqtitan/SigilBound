@@ -78,6 +78,7 @@ on the backlog (§9) and needs the perf lane's OK for APK size.
 | Sub-screen header | `Ui.ScreenHeader` | Back button + Cinzel gold title on a dark pill | every sub-screen (UxRules rule 2) |
 | Tab-root title | `Ui.Banner` | the painted ribbon | Home, Battle, Heroes, Summon, Trials roots |
 | Text over 3D | `Ui.TextOnArt` | text on a dark rounded pill | anything over the scene |
+| In-team mark | `Ui.TeamChip(r, "#2")` | well chip, gold rim, check and the slot number | rows with no room for "In team #N"; the same check and gold as the selected look |
 | Count badge | `Ui.Badge` | red disc, white number | only for "something to collect" |
 | Neutral dot | `Ui.NeutralDot` | small neutral dot | "something waiting", nothing to claim |
 | Progress bar | `Ui.Bar` | rounded track + fill | always an empty track visible |
@@ -143,6 +144,7 @@ a whole panel fill.
 | 7 | Results | six buttons in one row, two of them toggles drawn as buttons | batch 2 (toggles as chips) |
 | 8 | Orchard | its own red panel family | batch 1 brings it into the shared frame with an ember fill; the accent stays |
 | 9 | Tours | summon, arena, settings and results are shot at 1280x720 only, not in the phone tour or the matrix (L139) | batch 2 (tour lists) |
+| 11 | Hero list rows, achievement rows, Home achievements line | name, info line and "In team #N" cut at every shape even in English; achievement "Title · description" cut (access-l10n A6, O7) | **batch 2**: team as a compact "#N" chip, rarity word dropped before cutting (the letter tab shows it), achievement description on its own line, Home line shortens |
 | 10 | Typography in shots | CI sans in italics, so shots don't match phones | backlog: bundle one OFL sans (APK cost about 0.3 MB; perf lane) |
 
 There is no shop screen (the game has nothing to buy); shop styling is out of scope until one exists.
