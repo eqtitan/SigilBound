@@ -256,6 +256,7 @@ static class BattleVisualsTests
         var sc2 = Read("Client/Shaders/SigilCharacter.shader"); var cl = Read("Client/CharacterLook.cs");
         check(sc2.Contains("if (_BackFlip > 0.5 && (!front || dot(n, v) < 0)) n = -n;") && cl.Contains("m.SetFloat(\"_BackFlip\", 1f)") && hm.Contains("HollowBaked(id, bk.mat)"),
             "Hollow copies on the older and baked models: back faces of capes and shields shade with flipped normals (opt-in, heroes unchanged), and baked heroes get the dark tint too");
+        check(kit.Contains("_hollow && m.Finish == KitFinish.Glow"), "Hollow kit glow pieces (wings, spectral cloth) are a dark violet sheet or a dim red glow, not the pale pink-lavender unlit sheet");
         var fx = Read("Client/SkillFx.cs");
         check(!fx.Contains("Take(_walls, PrimitiveType.Cylinder, \"Wall\", _add)") && fx.Contains("LifeOnTarget"), "SkillFx walls use the open tube and FxPillar (no capped opaque cylinders) and short lives on targets");
         var vfx = Read("Client/Vfx.cs");

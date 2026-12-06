@@ -27,6 +27,15 @@ namespace Sigilbound.Client
                 // matte: metal and leather sheen lit Hollow shields and capes pale grey on Low (reviewer, build 47522500856)
                 return CharacterLook.ShaderAvailable ? CharacterLook.For(c, "cloth", rim, hollow: true) : Materials.Lit(c, 0f, 0.1f);
             }
+            if (_hollow && m.Finish == KitFinish.Glow)
+            {
+                // Hollow glow pieces (wings, spectral cloth, runes): KitBuilder mixes them toward the old pink-red and the translucent
+                // ones drew as flat, unlit pale pink-lavender sheets that no tint or lighting fix reached (passes 3-6, the knight's
+                // "cape"). Translucent: a dark violet sheet, fainter; opaque: a dim deep red, like the outline and eyes.
+                var r = BattleFx.HollowRed;
+                if (m.Opacity >= 0.999) return Materials.Glow(Color.black, new Color((float)r[0], (float)r[1], (float)r[2]) * 0.6f, 1f);
+                var d = Palette.Hex(BattleFx.HollowTintHex); d.a = (float)m.Opacity * 0.7f; return Materials.Unlit(d);
+            }
             if (m.Finish != KitFinish.Glow && CharacterLook.ShaderAvailable) return CharacterLook.For(c, CharacterLook.RoleFromFinish(m.Finish), rim);
             switch (m.Finish)
             {
