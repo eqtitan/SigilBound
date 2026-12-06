@@ -57,8 +57,8 @@ for H in "${@:-brega holt barley odo}"; do
   if [ "$H1" = holt ]; then node weight_smooth.mjs holt | tail -1; fi
   node bake-maps.mjs "$H1" --force | tail -1
   node face-rig.mjs "$H1" | tail -1
-  # Holt, Brega: forearm twist bones (attack clips roll the forearm 150-168 degrees; Client/ForearmTwist.cs spreads it, L213)
-  case $H1 in holt|brega) node forearm_twist.mjs $H1 | tail -1 ;; esac
+  # Holt: forearm twist bones (Brega's are on aaa/brega-body) (attack clips roll the forearm 150-168 degrees; Client/ForearmTwist.cs spreads it, L213)
+  case $H1 in holt) node forearm_twist.mjs $H1 | tail -1 ;; esac
   cd "$HERE"
   done
 done
