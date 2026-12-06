@@ -177,7 +177,7 @@ export function loadHero(file) {
 }
 
 // world matrices of every node for clip `name` at normalized time u (null clip = rest)
-function poseWorld(h, name, u) {
+export function poseWorld(h, name, u) {
   const R = ref(), clip = name ? R.clips[name] : null, own = name && h.digi ? h.own[name] : null;
   const t = clip ? u * clip.len : 0, world = new Array(h.j.nodes.length);
   const order = []; const seen = new Set();

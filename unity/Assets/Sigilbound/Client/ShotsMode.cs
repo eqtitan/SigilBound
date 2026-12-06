@@ -982,8 +982,17 @@ namespace Sigilbound.Client
             Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps;
             float tourStart = Time.realtimeSinceStartup;
             yield return new WaitForSecondsRealtime(1f);
-            foreach (var (id, attackPick, attackAt, backAtNote) in CapeHeroes)
+            // Gear pass (docs/sigilbound/art/GEAR_PHYSICS.md 7): the heroes a build was asked to clip-check (-sbClipHeroes) that
+            // carry spring chains get the same live frames, named gear-<hero>-<state> with SBGEAR lines (information: the
+            // cape gates read SBCAPE only), and in the run the hero really travels at the battle's run-in speed, so the frames
+            // show world inertia (L229). The clip tour's frozen poses cannot judge springs (L126).
+            var gearIds = new System.Collections.Generic.List<string>();
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) gearIds.AddRange(a.Substring(14).Split(',').Where(x => x.Length > 0));
+            var tour = CapeHeroes.Select(h => (h.id, h.attack, h.at, h.backAtNote, gear: false)).Concat(gearIds.Select(g => (id: g, attack: (string)null, at: (float[])null, backAtNote: false, gear: true))).ToList();
+            foreach (var (id, attackPick, attackAt, backAtNote, gear) in tour)
             {
+                string shotTag = gear ? "gear" : "cape", logTag = gear ? "SBGEAR" : "SBCAPE"; float travel = 0f;
                 var def = GameData.Hero(id);
                 if (def == null) { ShotLog($"capes {id}: no such hero"); continue; }
                 var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "C0" }, Vector3.zero, 0f, 1f);
@@ -1008,7 +1017,7 @@ namespace Sigilbound.Client
                 IEnumerator Advance(float seconds)
                 {
                     float until = Time.time + seconds;
-                    while (Time.time < until) { Cam(); yield return null; }
+                    while (Time.time < until) { if (travel > 0f) v.transform.position += v.transform.forward * travel * Time.deltaTime; Cam(); yield return null; }
                     Cam();
                 }
                 long lastSteps = sb.StepsRun; float clipStart = Time.time; string curClip = null;
@@ -1016,14 +1025,14 @@ namespace Sigilbound.Client
                 {
                     Cam();
                     if (turned) { yield return null; Cam(); }   // a new camera side: let the arena compose it once first
-                    yield return ShotCrop($"cape-{id}-{state}");
+                    yield return ShotCrop($"{shotTag}-{id}-{state}");
                     long steps = sb.StepsRun - lastSteps; lastSteps = sb.StepsRun;
                     bool active = sb.isActiveAndEnabled && !sb.Kinematic && !SpringBones.LowQuality() && steps > 0;
                     // low: lowest simulated chain node (not the roots on the body) above the hero's floor (m; the solver's ground is the holder's y 0, L043);
                     // bounds: the skinned renderer's world box (y range) and whether it was drawn (stale bounds = culled)
                     float floorY = v.transform.position.y, low = sb.LowestNodeY() - floorY;
                     string bounds = smr != null ? $"{smr.bounds.min.y - floorY:0.00}..{smr.bounds.max.y - floorY:0.00} drawn={(smr.isVisible ? "true" : "false")} offscreenUpdate={(smr.updateWhenOffscreen ? "true" : "false")}" : "none";
-                    ShotLog($"SBCAPE {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00} low={low:0.000} bounds={bounds}");
+                    ShotLog($"{logTag} {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00} low={low:0.000} bounds={bounds}");
                 }
                 bool Begin(string clip, bool loop, bool clamp = false)
                 {
@@ -1042,10 +1051,11 @@ namespace Sigilbound.Client
                 // run (the battle's own speed, HeroModel.Run): half a second into the stride, three frames over one step, then from behind
                 if (m.Has("Run"))
                 {
-                    m.Run(); curClip = "Run"; clipStart = Time.time;
+                    m.Run(); curClip = "Run"; clipStart = Time.time; if (gear) travel = 2.6f;
                     yield return At(0.5f, "run-0"); yield return At(0.65f, "run-1"); yield return At(0.8f, "run-2");
                     yield return Advance(clipStart + 0.95f - Time.time);
                     az = 180f; yield return Frame("run-back", true); az = 90f;
+                    travel = 0f; v.transform.position = Vector3.zero;   // back home in one jump: not carried (SpringSolver.CarryLimit)
                 }
                 else ShotLog($"capes {id}: no clip Run");
                 // the attack or dash
