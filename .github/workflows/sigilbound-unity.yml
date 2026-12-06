@@ -38,11 +38,18 @@ name: Sigilbound Unity
 #   Linux build + smoke tour later than before (see the linux-preview job).
 # - get-license-file: run by hand (Actions > Sigilbound Unity > Run workflow > task
 #   "get-license-file") as a fallback if account activation doesn't work; see unity/README.md.
-# - proof (owner decision 2026-12-05): an agent's visual proof. checks + linux-preview only (the build, smoke tour with
-#   clip/tear checks, layout tour, phone tour and display matrix); android, windows, publish-android, release-check, the
-#   night and perf tours and every publish are skipped: two jobs instead of four, one Unity licence activation instead
-#   of three, about 59 minutes instead of 87 (median of 49 runs). The proof-run job marks the run, so the auto-revert
-#   never counts a proof on main as a build (tools/release/rollback-core.mjs isBuildDispatch).
+# - proof (owner decision 2026-12-05, docs/sigilbound/studio/PROOFS.md): an agent's or a batch's visual proof. checks, then
+#   linux-preview (the build and the smoke tour) beside display-matrix and layout-tours (battle layout and phone tours),
+#   which wait for its build; android, windows, publish-android, release-check, the night and perf tours and every publish
+#   are skipped, with one Unity licence activation instead of three. Its smoke tour is the short proof tour
+#   (ShotsMode.ProofTour: Home, one hero page, one battle, then the clip_heroes: pose, hero page, every clip frame, tear
+#   lines) unless the dispatch sets full_tour or scenes; tools/unity-smoke-check.sh judges it on what it shot. Push,
+#   build-apk and stage candidate runs always run the whole tour. About 33 minutes instead of 87. The proof-run job marks
+#   the run, so the auto-revert never counts a proof on main as a build. linux-preview may run on the owner's laptop
+#   (input "runner", job pick-runner; tools/runner/README.md); every other job, and every release run, stays on GitHub's runners.
+# - Unity Library cache (L079, L219): keyed by Unity version + packages + the tracked asset tree, computed once before the
+#   build; restored on every ref from main's newest entry, saved on main only after a successful build, and older entries
+#   of the same platform are deleted, so there is one Library per platform (about 4.3 GB of the 10 GB limit).
 #
 # Secrets (repo Settings > Secrets and variables > Actions), see unity/README.md:
 #   UNITY_EMAIL, UNITY_PASSWORD   (required to build; a dedicated free Unity account)
@@ -58,22 +65,37 @@ on:
     branches: [main]
     paths: ["unity/**", "public/game/models/**", "public/game/version.js", ".github/workflows/sigilbound-unity.yml"]
   pull_request:
-    paths: ["unity/**", "public/game/models/**", ".github/workflows/sigilbound-unity.yml"]
+    # tools/, the brain and the merge rules too: the checks job tests them (release logic, BrainTests), and a PR that touched
+    # only those never got a checks run, so the release train could not tell it was green (L221).
+    paths: ["unity/**", "public/game/models/**", ".github/workflows/sigilbound-unity.yml", "tools/**", "docs/sigilbound/brain/**", ".gitattributes"]
   workflow_dispatch:
     inputs:
       task:
         description: "What to run"
         type: choice
         # checks-only: the checks job alone, no Unity licence, no build (the auto-revert PR's gate; tools/release/auto-revert.mjs)
-        # proof: checks + linux-preview only, nothing published (agent proofs; use this, not build-apk, to prove a change)
+        # proof: checks + linux-preview only, nothing published (agent and batch proofs; docs/sigilbound/studio/PROOFS.md)
         options: ["build-apk", "proof", "checks-only", "build-store-aab", "get-license-file"]
         default: "build-apk"
+      runner:
+        description: "proof only: where linux-preview runs. auto = the owner's laptop when it is online and idle (needs the RUNNER_STATUS_TOKEN secret), else GitHub; laptop = wait for the laptop; hosted = GitHub"
+        type: choice
+        options: ["auto", "hosted", "laptop"]
+        default: "auto"
       scenes:
         description: "Smoke tour also shoots every campaign scene (stops 1, 3, 6 and the lair reveal of each chapter; adds several minutes)"
         type: boolean
         default: false
+      full_tour:
+        description: "proof only: run the whole smoke tour (every screen, gallery, story stops, Titan, beat, pilot, cape and other passes; about 25 minutes more). Off = the short proof tour: Home, one hero page, one battle, and the clip_heroes"
+        type: boolean
+        default: false
       clip_heroes:
         description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 6 are shot, all are tear-checked)"
+        type: string
+        default: ""
+      locale:
+        description: "Language for the phone and matrix tours (-sbLocale): empty = English; qps = the pseudo-language (text ~35% longer, German-length check; SBFIT lists what gets cut). Core/Loc.cs"
         type: string
         default: ""
 
@@ -95,16 +117,44 @@ jobs:
       - name: What a proof run builds
         env:
           CLIP: ${{ inputs.clip_heroes }}
+          RUNNER_CHOICE: ${{ inputs.runner }}
+          TOUR: ${{ (inputs.full_tour || inputs.scenes) && 'the whole tour' || 'the short proof tour (Home, a hero page, a battle, the clip heroes); full_tour runs everything' }}
         run: |
           { echo "### Proof run (no APK, nothing published)"
-            echo "checks + linux-preview: build, smoke tour (clip and tear checks), layout tour, phone tour, display matrix."
+            echo "checks, linux-preview (build, smoke tour), display-matrix, layout-tours (battle layout and phone tours)."
+            echo "Smoke tour: $TOUR"
             echo "Skipped: android, windows, publish-android, release-check, night and perf tours, unity-preview."
-            echo "Clip heroes: ${CLIP:-the newest changelog entry}."; } >> "$GITHUB_STEP_SUMMARY"
+            echo "Clip heroes: ${CLIP:-the newest changelog entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."; } >> "$GITHUB_STEP_SUMMARY"
+
+  # Where linux-preview runs. Only a proof dispatch can use the owner's laptop (labels self-hosted + sigilbound-proof,
+  # tools/runner/README.md); push, PR, build-apk and every other task always get ubuntu-latest. "auto" asks GitHub whether
+  # the laptop runner is online and idle (RUNNER_STATUS_TOKEN: a fine-grained token with Administration read on this repo;
+  # the workflow token cannot list runners) and falls back to GitHub's runners when it is off, busy or the token is missing.
+  pick-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      labels: ${{ steps.pick.outputs.labels || '"ubuntu-latest"' }}
+      where: ${{ steps.pick.outputs.where || 'hosted' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        continue-on-error: true  # never holds a release run: no answer means ubuntu-latest
+        with:
+          sparse-checkout: tools/runner
+      - id: pick
+        continue-on-error: true
+        env:
+          PROOF: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'proof' && 'yes' || '' }}
+          CHOICE: ${{ inputs.runner }}
+          GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+        run: bash tools/runner/pick-runner.sh
 
   checks:
     if: github.event_name != 'workflow_dispatch' || inputs.task == 'build-apk' || inputs.task == 'checks-only' || inputs.task == 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      apk_estimate: ${{ steps.tests.outputs.apk_estimate }}   # Tests~ "apk budget" estimate in MB, for the build digest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
@@ -125,9 +175,14 @@ jobs:
       - name: Prepare hero models (so the APK budget and packed-model checks run; CI fails them if skipped)
         run: (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
-        run: dotnet run -c Release --project unity/Tests~
+        id: tests
+        # bash runs with -o pipefail, so tee keeps the tests' exit status; the estimate line feeds the build digest.
+        run: |
+          dotnet run -c Release --project unity/Tests~ | tee "$RUNNER_TEMP/tests.log"
+          EST=$(grep -oE 'apk budget: estimated APK [0-9.]+ MB' "$RUNNER_TEMP/tests.log" | head -n 1 | grep -oE '[0-9.]+' || true)
+          echo "apk_estimate=$EST" >> "$GITHUB_OUTPUT"
       - name: Release logic tests (auto-revert decisions and the art label; node --test tools/release)
-        run: node --test tools/release/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
+        run: node --test tools/release/*.test.mjs tools/build-digest/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
       - name: Hand the prepared models to the build jobs (prepared once per run; the bytes the APK budget measured)
         if: github.event_name != 'pull_request' && inputs.task != 'checks-only'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -358,6 +413,11 @@ jobs:
     if: needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && inputs.task != 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: write   # delete the older Library caches after a save
+    outputs:
+      apk_bytes: ${{ steps.apksize.outputs.apk_bytes }}   # for the build digest (tools/build-digest)
     steps:
       - name: Free disk space (the Unity Android image is large)
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -383,21 +443,25 @@ jobs:
           VERSION=$(node -p "require('fs').readFileSync('public/game/version.js','utf8').match(/version: \"([^\"]+)\"/)[1]")
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
-      - name: Week key for the Unity Library cache
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Unity Library cache key (Unity version + packages + tracked asset tree, computed before Unity runs; L219)
+        id: libkey
+        run: bash tools/ci/unity-library-cache.sh key android
       - name: Restore the Unity Library cache
         id: lib
-        # Keyed by packages, Unity version and ISO week, not by every asset (L079/L080 review: one 2.5 GB Android save per
-        # commit put the cache at 12.6 GB of a 10 GB limit and evictions made builds cold). Restore on every ref; save on main
-        # only, once a week per platform (the save step at the end of the job).
+        # Restore on every ref: the exact key, else main's newest Library with the same packages, else any Android Library
+        # (Unity reimports whatever changed; a stale Library only costs import time). Saved on main only, after a successful
+        # build, and older entries are deleted then (the save step at the end of the job): one Library per platform, so the
+        # 10 GB limit holds (L079/L080 review: unpruned per-commit saves reached 12.6 GB and evictions made builds cold).
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
           restore-keys: |
-            unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
+            ${{ steps.libkey.outputs.base }}-
             unity-library-android-
+      - name: Mark the restored Library (a retry starts with an empty one if Unity crashed on it; tools/ci/unity-build-why.sh)
+        if: steps.lib.outputs.cache-matched-key != ''
+        run: bash tools/ci/unity-library-cache.sh mark
       - name: Build the APK (game-ci)
         id: apk1
         # Gradle downloads the Android build tools from Maven Central on every build; when Maven
@@ -434,6 +498,7 @@ jobs:
         # build script: the "assigned no seat" licence flake, L153), retries once; any other build error fails here.
         run: bash tools/ci/unity-build-why.sh "APK build"
       - name: Build the APK (retry after a failure)
+        id: apk2
         if: steps.why.outputs.retry == 'true'
         # unity-builder v6 runs the game-ci CLI. With UNITY_EMAIL + UNITY_PASSWORD and no
         # UNITY_LICENSE it activates a Personal license through Unity's licensing client
@@ -462,8 +527,10 @@ jobs:
           cp Sigilbound-Unity.apk "Sigilbound-Unity-$VERSION-build$BUILD.apk"
           ls -la Sigilbound-Unity*.apk
       - name: APK size budget (tester APK; the owner's ceiling is 220 MB, big content arrives after install)
+        id: apksize
         run: |
           SIZE=$(stat -c %s Sigilbound-Unity.apk); LIMIT=220000000
+          echo "apk_bytes=$SIZE" >> "$GITHUB_OUTPUT"
           echo "APK: $SIZE bytes ($((SIZE / 1000000)) MB), budget $((LIMIT / 1000000)) MB"
           if [ "$SIZE" -gt "$LIMIT" ]; then echo "::error::APK is $((SIZE / 1000000)) MB, over the $((LIMIT / 1000000)) MB budget (owner ceiling, 2026-12-05). See docs/sigilbound/APK_SIZE.md."; exit 1; fi
           # Warning band (L080): above 210 MB the next few heroes cross the gate. The store build is an AAB whose models go in a
@@ -479,25 +546,39 @@ jobs:
           if-no-files-found: error
           # unity-latest keeps the published APK; the run artifact is only for publish-android and branch checks.
           retention-days: 14
-      - name: Save the Unity Library cache (main only, once a week)
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && steps.apk1.outcome != 'skipped' }}
+      - name: Save the Unity Library cache (main only, after a successful build, when the assets changed)
+        id: libsave
+        # The key from the libkey step, not hashFiles here: Unity rewrites files during the build, and a key computed now
+        # (as before 2026-12-05) never matched the next restore. A failed build's Library is never saved.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && (steps.apk1.outcome == 'success' || steps.apk2.outcome == 'success') }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-android-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
+      - name: Delete the older Android Library caches (one per platform)
+        if: ${{ !cancelled() && steps.libsave.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/unity-library-cache.sh prune android "${{ steps.libkey.outputs.key }}"
 
   linux-preview:
-    # Right after android (one Unity job at a time per run), even if the APK build failed. In a proof run android is
-    # skipped and this starts right after checks.
-    needs: [checks, secrets, android]
+    # Right after android (one Unity job at a time per run), even if the APK build failed.
+    # In a proof run android is skipped and this starts right after checks.
+    needs: [checks, secrets, android, pick-runner]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
-    runs-on: ubuntu-latest
+    # ubuntu-latest, or the owner's laptop for a proof dispatch (pick-runner; tools/runner/README.md). Steps that would change
+    # the machine itself (free-disk-space) or that the laptop does differently (the Library cache) check runner.environment.
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.labels || '"ubuntu-latest"') }}
     timeout-minutes: 150
+    permissions:
+      contents: write  # the unity-preview release (main only)
+      actions: write   # delete the older Library caches after a save
     outputs:
       smoke: ${{ steps.smoke.outputs.smoke }}
-      layout: ${{ steps.matrix.outputs.layout }}
     steps:
-      - name: Free disk space
+      - name: Free disk space (GitHub's runners only; it deletes system folders)
+        if: runner.environment == 'github-hosted'
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
         with:
           android: true
@@ -506,6 +587,9 @@ jobs:
           large-packages: false
           docker-images: false
           swap-storage: false
+      - name: Take back the files the last laptop run's Unity container left owned by root (laptop only)
+        if: runner.environment == 'self-hosted'
+        run: sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" 2>/dev/null || true
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -515,21 +599,28 @@ jobs:
         with:
           name: sigilbound-prepared-models
           path: unity/Assets/StreamingAssets/Models
-      - name: Week key for the Unity Library cache
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Unity Library cache key (Unity version + packages + tracked asset tree, computed before Unity runs; L219)
+        id: libkey
+        run: bash tools/ci/unity-library-cache.sh key linux
       - name: Restore the Unity Library cache
         id: lib
-        # Keyed by packages, Unity version and ISO week, not by every asset (L079/L080 review: one 2.5 GB Android save per
-        # commit put the cache at 12.6 GB of a 10 GB limit and evictions made builds cold). Restore on every ref; save on main
-        # only, once a week per platform (the save step at the end of the job).
+        # As in android: exact key, else main's newest Library with the same packages, else any Linux Library. The laptop
+        # keeps its own Library between runs instead (next step), so it never downloads 1 GB from GitHub.
+        if: runner.environment == 'github-hosted'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
           restore-keys: |
-            unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
+            ${{ steps.libkey.outputs.base }}-
             unity-library-linux-
+      - name: Bring in the laptop's own Library (laptop only; kept outside the workspace between runs)
+        id: laplib
+        if: runner.environment == 'self-hosted'
+        run: bash tools/ci/unity-library-cache.sh laptop-in linux
+      - name: Mark the restored Library (a retry starts with an empty one if Unity crashed on it; tools/ci/unity-build-why.sh)
+        if: steps.lib.outputs.cache-matched-key != '' || steps.laplib.outputs.restored == 'true'
+        run: bash tools/ci/unity-library-cache.sh mark
       - name: Build the Linux preview (game-ci)
         id: lin1
         continue-on-error: true
@@ -551,6 +642,7 @@ jobs:
         if: steps.lin1.outcome == 'failure'
         run: bash tools/ci/unity-build-why.sh "Linux build"
       - name: Build the Linux preview (retry after the licence flake)
+        id: lin2
         if: steps.why.outputs.retry == 'true'
         uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
         env:
@@ -565,12 +657,24 @@ jobs:
           buildMethod: Sigilbound.EditorTools.BuildScript.Linux
           versioning: None
           allowDirtyBuild: true
-      - name: Save the Unity Library cache (main only, once a week)
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && true }}
+      - name: Save the Unity Library cache (main only, after a successful build, when the assets changed)
+        id: libsave
+        if: ${{ !cancelled() && runner.environment == 'github-hosted' && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && (steps.lin1.outcome == 'success' || steps.lin2.outcome == 'success') }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-linux-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
+      - name: Delete the older Linux Library caches (one per platform)
+        if: ${{ !cancelled() && steps.libsave.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/unity-library-cache.sh prune linux "${{ steps.libkey.outputs.key }}"
+      - name: Keep the laptop's Library for the next run (laptop only; dropped when the build failed)
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        env:
+          BUILT: ${{ (steps.lin1.outcome == 'success' || steps.lin2.outcome == 'success') && 'yes' || '' }}
+        run: bash tools/ci/unity-library-cache.sh laptop-out linux
       - name: Zip the preview
         id: zip
         run: |
@@ -582,6 +686,14 @@ jobs:
           rm -rf Sigilbound-Linux && cp -r "$DIR" Sigilbound-Linux
           zip -qr9 Sigilbound-Linux.zip Sigilbound-Linux
           ls -la Sigilbound-Linux.zip
+      - name: Hand the Linux build to the display-matrix job (it runs beside the smoke tour)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-linux-preview
+          path: Sigilbound-Linux.zip
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
       - name: Install xvfb and Mesa software OpenGL (for the smoke tour)
         run: |
           for i in 1 2 3; do
@@ -602,6 +714,9 @@ jobs:
         env:
           SCENES: ${{ github.event_name == 'workflow_dispatch' && inputs.scenes && 'yes' || '' }}
           CLIP_HEROES: ${{ github.event_name == 'workflow_dispatch' && inputs.clip_heroes || '' }}
+          # The short proof tour (ShotsMode.ProofTour, -sbShotsProof): only in a proof dispatch, unless it asks for the whole
+          # tour (full_tour) or the scene tour. Push, build-apk and stage candidate runs always run the whole tour.
+          PROOF_SHORT: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'proof' && !inputs.full_tour && !inputs.scenes && 'yes' || '' }}
         run: |
           export NODE_PATH="$RUNNER_TEMP/imgjs/node_modules"
           OUT="$PWD/unity-smoke"; rm -rf "$OUT" && mkdir -p "$OUT"
@@ -615,6 +730,7 @@ jobs:
           if [ -n "$CLIP_HEROES" ]; then
             if [[ "$CLIP_HEROES" =~ ^[a-z]+(,[a-z]+)*$ ]]; then EXTRA+=("-sbClipHeroes=$CLIP_HEROES"); echo "Clip tour heroes: $CLIP_HEROES"; else echo "::error::clip_heroes must be comma-separated lower-case hero ids"; exit 1; fi
           fi
+          if [ -n "$PROOF_SHORT" ]; then EXTRA+=(-sbShotsProof); echo "Short proof tour (Home, a hero page, a battle, the clip heroes); full_tour runs everything"; fi
           # Software GL (llvmpipe) is slow but enough for the tour. -force-glcore avoids Vulkan.
           # unity-run-watched.sh = timeout LIMIT, plus: a player whose main thread stopped (ShotsMode's SBSTALL lines) is
           # stopped after 4 minutes, not 25, with every thread's native stack in unity-smoke/stacks.txt (L045, build 229);
@@ -624,66 +740,15 @@ jobs:
             "$BIN" -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-glcore \
             -logFile "$OUT/player.log" -sbShots="$OUT" "${EXTRA[@]}" || echo "player exited with $?"
           echo "Smoke tour took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-          # The battle layout tour (part of the smoke gate): the owner's S26+ at 2000x923 and the phone UI scale; the
-          # layout rules measured on the real models (SBLAYOUT; Core/BattleLine.cs LayoutRules, BattleLineTests offline).
-          LOUT="$OUT/layout"; mkdir -p "$LOUT"; START=$(date +%s)
-          LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 900 "$LOUT" -- xvfb-run -a -s "-screen 0 2000x923x24" \
-            "$BIN" -screen-fullscreen 0 -screen-width 2000 -screen-height 923 -force-glcore \
-            -logFile "$LOUT/player.log" -sbShots="$LOUT" -sbShotsLayout -sbMobileScale || echo "player exited with $?"
-          echo "Battle layout tour took $(( $(date +%s) - START )) s; $(ls "$LOUT"/*.png 2>/dev/null | wc -l) screenshots."
-          LAYOUT_OK=1; bash tools/unity-smoke-check.sh "$LOUT" layout || LAYOUT_OK=0
-          if bash tools/unity-smoke-check.sh "$OUT" && [ "$LAYOUT_OK" = 1 ]; then
+          if bash tools/unity-smoke-check.sh "$OUT"; then
             echo "smoke=passed" >> "$GITHUB_OUTPUT"
           else
             echo "::error::Smoke tour failed (details above; shots and logs in the sigilbound-unity-smoke artifact). Nothing is published to unity-latest."
             exit 1
           fi
-      - name: Phone tour (phone-shaped screens at the phone UI scale, portrait and landscape; L083)
-        # A short second tour (-sbShotsPhone, about 3 minutes each) at the phone's UI scale (-sbMobileScale: 480 units tall,
-        # 25% bigger than the desktop scale of the main tour) and the Medium tier. Not a gate yet: a tour that does not
-        # reach DONE is a warning. Shots go to unity-smoke/phone-portrait and unity-smoke/phone-landscape.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
-        run: |
-          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; POPUP_BAD=0
-          for shape in portrait:720x1600 landscape:1600x720; do
-            name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
-            OUT="$PWD/unity-smoke/phone-$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
-            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 600 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24" \
-              "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
-              -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPhone -sbMobileScale || echo "player exited with $?"
-            echo "Phone tour $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET|^SBPOPUP' "$OUT/shots.log" || true
-            else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
-            if grep -q '^SBPOPUP .*BROKEN' "$OUT/shots.log" 2>/dev/null; then echo "::error::A pop-up's text does not fit above its button at phone $name (SBPOPUP)"; POPUP_BAD=1; fi
-          done
-          [ "$POPUP_BAD" = 0 ]
-      - name: Display matrix (each fixed screen at every display shape; UI_LAYOUT.md, PLAN step 138)
-        # One short run per shape in Core/DisplayShapes.Matrix (-sbShotsMatrix=<name>, about 1-2 minutes each): phones at
-        # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 both ways round, a 4:3 tablet both ways round
-        # (phone UI scale), and 16:9 and 21:9 desktops (desktop scale). Shots go to unity-smoke/matrix/<shape>. Not a gate yet: a
-        # shape that does not reach DONE is a warning. Keep this list in step with DisplayShapes.Matrix (CiWorkflowTests).
-        # Battle layout gate at every shape (B9, build 669): a BROKEN SBLAYOUT battle line fails this step and holds the
-        # publish (outputs.layout).
-        id: matrix
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
-        run: |
-          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; LAYOUT_BAD=0
-          for shape in phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m phone-16x9-port:1080x1920:m phone-19.5x9-port:1080x2340:m phone-20x9-port:1080x2400:m phone-21x9-port:1080x2520:m tablet-4x3-land:2048x1536:m tablet-4x3-port:1536x2048:m desktop-16x9:1920x1080:d desktop-21x9:2560x1080:d; do
-            name=${shape%%:*}; rest=${shape#*:}; size=${rest%%:*}; kind=${rest#*:}; w=${size%x*}; h=${size#*x}
-            SCALE=(); [ "$kind" = m ] && SCALE=(-sbMobileScale)
-            OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
-            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" || echo "player exited with $?"
-            echo "Matrix $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBPLATES|^SBFLASH|^SBLAYOUT|^SBFRAME|^SBTOPBAR' "$OUT/shots.log" || true
-              if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
-              if grep -q '^SBFRAME .*BROKEN' "$OUT/shots.log"; then echo "::error::Painted frames drawn away from their rects at $name (SBFRAME; L178)"; LAYOUT_BAD=1; fi
-            else echo "::warning::Matrix tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
-          done
-          if [ "$LAYOUT_BAD" = 1 ]; then echo "layout=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
-          echo "layout=passed" >> "$GITHUB_OUTPUT"
-      - name: Night lighting comparison (step 151; workflow_dispatch only, the owner's S26+ landscape 2000x923)
+      - name: Night lighting comparison (step 151; build-apk dispatches only, the owner's S26+ landscape 2000x923)
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
-        # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning.
+        # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning. Not in a proof.
         if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.task != 'proof' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
@@ -718,8 +783,34 @@ jobs:
           path: unity-smoke/
           if-no-files-found: warn
           retention-days: 14
+      - name: Build digest (one page on the run's summary; tools/build-digest)
+        # Exceptions by stack hash, BAD/BROKEN lines, tours, perf, APK size and What's New, plus the day's tester checklist.
+        # Node only, a few seconds; never fails or holds the run. Also uploaded as the small sigilbound-build-digest artifact.
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          APK_BYTES: ${{ needs.android.outputs.apk_bytes }}
+          APK_ESTIMATE_MB: ${{ needs.checks.outputs.apk_estimate }}
+          TASK: ${{ github.event_name == 'workflow_dispatch' && inputs.task || 'build-apk (push)' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build-digest
+          # --compare: the last main build's digest (build-digest.json on the unity-preview release); --since-tag auto: What's New
+          # against the newest build-NNN tag (by content; entries are re-dated at merge).
+          node tools/build-digest/digest.mjs unity-smoke --compare --since-tag auto --out build-digest/digest.md --json build-digest/build-digest.json >> "$GITHUB_STEP_SUMMARY" || true
+          node tools/build-digest/digest.mjs --checklist --since-tag auto > build-digest/tester-checklist.md || true
+          { echo; cat build-digest/tester-checklist.md; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload the build digest
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-build-digest
+          path: build-digest/
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Publish to the unity-preview release
-        # Main only. Published even when the smoke failed (not for players; lets agents reproduce the
+        # Main only, never from a proof. Published even when the smoke failed (not for players; lets agents reproduce the
         # failure with tools/unity-shots.sh); the notes say which.
         if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' && inputs.task != 'proof' }}
         env:
@@ -734,12 +825,204 @@ jobs:
           else
             gh release create unity-preview Sigilbound-Linux.zip --prerelease --title "Sigilbound (Unity) Linux preview" --notes "$NOTES"
           fi
+      - name: Keep this build's digest as the next builds' baseline (main, smoke passed; tools/build-digest --compare)
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' && inputs.task != 'proof' && steps.smoke.outputs.smoke == 'passed' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: if [ -f build-digest/build-digest.json ]; then gh release upload unity-preview build-digest/build-digest.json --clobber; fi
+
+  # The display matrix as its own job, beside the smoke tour (lesson L221): it used to be an 18-minute step at the end of
+  # linux-preview. It starts with linux-preview, waits for that job's Linux build (the sigilbound-linux-preview artifact,
+  # uploaded right after the build), then runs the 13 shapes while linux-preview runs the smoke tour. No Unity, no licence
+  # seat. Always on a GitHub runner, so a proof on the laptop runner gets the second machine for free.
+  display-matrix:
+    needs: [checks, secrets, android]
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      layout: ${{ steps.matrix.outputs.layout }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install xvfb and Mesa software OpenGL
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+              xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libglu1-mesa libxrandr2 libxcursor1 libxi6 libxinerama1 libasound2t64 gdb \
+              && break
+            sleep 20
+          done
+          command -v xvfb-run
+      - name: Wait for linux-preview's Linux build
+        # Polls this run's artifacts (every 20 s, up to 70 minutes: a cold Unity Library build takes about 25). Stops at once
+        # when linux-preview ended without a build. A re-run finds the earlier attempt's build: same commit, same bytes.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for i in $(seq 1 210); do
+            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "sigilbound-linux-preview" and .expired == false)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
+            if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
+            ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
+            if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no display matrix"; exit 1; fi
+            sleep 20
+          done
+          echo "::error::No Linux build after 70 minutes"; exit 1
+      - name: The Linux build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sigilbound-linux-preview
+      - name: Unzip it
+        run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
+      - name: Display matrix (each fixed screen at every display shape; UI_LAYOUT.md, PLAN step 138)
+        # One short run per shape in Core/DisplayShapes.Matrix (-sbShotsMatrix=<name>, about 1-2 minutes each): phones at
+        # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 both ways round, a 4:3 tablet both ways round
+        # (phone UI scale), and 16:9 and 21:9 desktops (desktop scale). Shots go to unity-smoke/matrix/<shape>. Not a gate yet: a
+        # shape that does not reach DONE is a warning. Keep this list in step with DisplayShapes.Matrix (CiWorkflowTests).
+        # Battle layout gate at every shape (B9, build 669): a BROKEN SBLAYOUT battle line fails this step and holds the
+        # publish (outputs.layout). So does a shot over its tier's performance budget (SBOVER, PERF_BUDGETS.md).
+        id: matrix
+        env:
+          SB_LOCALE: ${{ github.event_name == 'workflow_dispatch' && inputs.locale || '' }}
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; LAYOUT_BAD=0
+          LOC=(); [ -n "$SB_LOCALE" ] && LOC=("-sbLocale=$SB_LOCALE")
+          for shape in phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m phone-16x9-port:1080x1920:m phone-19.5x9-port:1080x2340:m phone-20x9-port:1080x2400:m phone-21x9-port:1080x2520:m tablet-4x3-land:2048x1536:m tablet-4x3-port:1536x2048:m desktop-16x9:1920x1080:d desktop-21x9:2560x1080:d; do
+            name=${shape%%:*}; rest=${shape#*:}; size=${rest%%:*}; kind=${rest#*:}; w=${size%x*}; h=${size#*x}
+            SCALE=(); [ "$kind" = m ] && SCALE=(-sbMobileScale)
+            OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
+            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" "${LOC[@]}" || echo "player exited with $?"
+            echo "Matrix $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBPLATES|^SBFLASH|^SBLAYOUT|^SBFRAME|^SBTOPBAR|^SBSHOTDIFF' "$OUT/shots.log" || true
+              if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
+              if grep -q '^SBFRAME .*BROKEN' "$OUT/shots.log"; then echo "::error::Painted frames drawn away from their rects at $name (SBFRAME; L178)"; LAYOUT_BAD=1; fi
+              if grep -q '^SBSHOTDIFF .* SAME$' "$OUT/shots.log"; then echo "::error::Two matrix shots in a row show the same screen at $name (SBSHOTDIFF; a tour step changed nothing)"; LAYOUT_BAD=1; fi
+            else echo "::warning::Matrix tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
+          done
+          if [ "$LAYOUT_BAD" = 1 ]; then echo "layout=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
+          if grep -rH '^SBOVER ' "$PWD/unity-smoke/matrix" --include=shots.log; then echo "::error::A display-matrix shot is over its performance budget (SBOVER lines above)"; echo "layout=over-budget" >> "$GITHUB_OUTPUT"; exit 1; fi
+          echo "layout=passed" >> "$GITHUB_OUTPUT"
+      - name: Upload the matrix shots and logs (every run, pass or fail)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-unity-matrix
+          path: unity-smoke/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The battle layout tour and the phone tour as their own job, beside the smoke tour (like display-matrix; they were about
+  # 6 minutes at the end of linux-preview's smoke step). The battle layout tour is a gate, and so are a broken phone pop-up
+  # (SBPOPUP) and a shot over its performance budget (SBOVER): outputs.battle holds the publish. Same start as
+  # display-matrix: waits for linux-preview's Linux build, no Unity, no licence seat, always on a GitHub runner.
+  layout-tours:
+    needs: [checks, secrets, android]
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      # passed only when the battle layout rules held, no phone pop-up was broken (SBPOPUP) and no layout or phone shot was
+      # over its performance budget
+      battle: ${{ steps.budget.outputs.ok == 'yes' && steps.phone.outputs.popups == 'ok' && steps.layout.outputs.battle || 'not passed' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install xvfb and Mesa software OpenGL
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+              xvfb xauth libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libglu1-mesa libxrandr2 libxcursor1 libxi6 libxinerama1 libasound2t64 gdb \
+              && break
+            sleep 20
+          done
+          command -v xvfb-run
+      - name: Wait for linux-preview's Linux build
+        # As in display-matrix: polls this run's artifacts every 20 s (up to 70 minutes) and stops at once when linux-preview
+        # ended without a build.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for i in $(seq 1 210); do
+            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "sigilbound-linux-preview" and .expired == false)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
+            if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
+            ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
+            if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no layout or phone tour"; exit 1; fi
+            sleep 20
+          done
+          echo "::error::No Linux build after 70 minutes"; exit 1
+      - name: The Linux build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sigilbound-linux-preview
+      - name: Unzip it
+        run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
+      - name: Battle layout tour (the owner's S26+ at 2000x923, phone UI scale; a gate)
+        # The layout rules measured on the real models (SBLAYOUT; Core/BattleLine.cs LayoutRules, BattleLineTests offline),
+        # judged by tools/unity-smoke-check.sh DIR layout. Shots go to unity-smoke/layout.
+        id: layout
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          LOUT="$PWD/unity-smoke/layout"; rm -rf "$LOUT" && mkdir -p "$LOUT"; START=$(date +%s)
+          LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 900 "$LOUT" -- xvfb-run -a -s "-screen 0 2000x923x24" \
+            "$BIN" -screen-fullscreen 0 -screen-width 2000 -screen-height 923 -force-glcore \
+            -logFile "$LOUT/player.log" -sbShots="$LOUT" -sbShotsLayout -sbMobileScale || echo "player exited with $?"
+          echo "Battle layout tour took $(( $(date +%s) - START )) s; $(ls "$LOUT"/*.png 2>/dev/null | wc -l) screenshots."
+          if bash tools/unity-smoke-check.sh "$LOUT" layout; then echo "battle=passed" >> "$GITHUB_OUTPUT"
+          else echo "battle=broken" >> "$GITHUB_OUTPUT"; echo "::error::Battle layout tour failed (details above; shots in the sigilbound-unity-layout artifact). Nothing is published to unity-latest."; exit 1; fi
+      - name: Phone tour (phone-shaped screens at the phone UI scale, portrait and landscape; L083)
+        # A short second tour (-sbShotsPhone, about 3 minutes each) at the phone's UI scale (-sbMobileScale: 480 units tall,
+        # 25% bigger than the desktop scale of the main tour) and the Medium tier. Not a gate yet: a tour that does not
+        # reach DONE is a warning. Shots go to unity-smoke/phone-portrait and unity-smoke/phone-landscape.
+        # One gate (stage 13's login calendar): a pop-up whose text does not fit above its button (SBPOPUP ... BROKEN) fails
+        # this step and holds the publish (outputs.battle).
+        id: phone
+        if: ${{ !cancelled() }}
+        env:
+          SB_LOCALE: ${{ github.event_name == 'workflow_dispatch' && inputs.locale || '' }}
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; POPUP_BAD=0
+          LOC=(); [ -n "$SB_LOCALE" ] && LOC=("-sbLocale=$SB_LOCALE")
+          for shape in portrait:720x1600 landscape:1600x720; do
+            name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
+            OUT="$PWD/unity-smoke/phone-$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
+            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 600 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24" \
+              "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
+              -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPhone -sbMobileScale "${LOC[@]}" || echo "player exited with $?"
+            echo "Phone tour $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET|^SBPOPUP' "$OUT/shots.log" || true
+            else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
+            if grep -q '^SBPOPUP .*BROKEN' "$OUT/shots.log" 2>/dev/null; then echo "::error::A pop-up's text does not fit above its button at phone $name (SBPOPUP)"; POPUP_BAD=1; fi
+          done
+          if [ "$POPUP_BAD" = 1 ]; then echo "popups=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
+          echo "popups=ok" >> "$GITHUB_OUTPUT"
+      - name: Performance budget of the layout and phone shots (SBOVER, PERF_BUDGETS.md; a gate, as in display-matrix)
+        # These tours left the smoke step's folder, so tools/unity-smoke-check.sh no longer sees their SBOVER lines.
+        id: budget
+        if: ${{ !cancelled() }}
+        run: |
+          if grep -rH '^SBOVER ' "$PWD/unity-smoke" --include=shots.log; then echo "::error::A layout or phone shot is over its performance budget (SBOVER lines above)"; exit 1; fi
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
+      - name: Upload the layout and phone shots and logs (every run, pass or fail)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sigilbound-unity-layout
+          path: unity-smoke/
+          if-no-files-found: warn
+          retention-days: 14
 
   # Publishes the APK that android built, but only once the Linux build of the same commit passed the
   # smoke tour. No Unity, no license seat: it just replaces the files on the unity-latest release.
   publish-android:
-    needs: [android, linux-preview]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.linux-preview.outputs.layout == 'passed' }}
+    needs: [android, linux-preview, display-matrix, layout-tours]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.task != 'proof' && needs.android.result == 'success' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.layout-tours.outputs.battle == 'passed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -826,10 +1109,13 @@ jobs:
     # After linux-preview (one Unity job at a time per run) and publish-android (never two jobs editing
     # unity-latest at once). Builds even if the Android build or the smoke failed, so one platform's
     # problem doesn't hide another's; it publishes only when this run's APK was published (L079).
-    needs: [checks, secrets, android, linux-preview, publish-android]
+    needs: [checks, secrets, android, linux-preview, display-matrix, layout-tours, publish-android]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && inputs.task != 'proof' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: write  # the unity-latest release (main only)
+      actions: write   # delete the older Library caches after a save
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -855,21 +1141,22 @@ jobs:
           VERSION=$(node -p "require('fs').readFileSync('public/game/version.js','utf8').match(/version: \"([^\"]+)\"/)[1]")
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
-      - name: Week key for the Unity Library cache
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Unity Library cache key (Unity version + packages + tracked asset tree, computed before Unity runs; L219)
+        id: libkey
+        run: bash tools/ci/unity-library-cache.sh key windows
       - name: Restore the Unity Library cache
         id: lib
-        # Keyed by packages, Unity version and ISO week, not by every asset (L079/L080 review: one 2.5 GB Android save per
-        # commit put the cache at 12.6 GB of a 10 GB limit and evictions made builds cold). Restore on every ref; save on main
-        # only, once a week per platform (the save step at the end of the job).
+        # As in android: exact key, else main's newest Library with the same packages, else any Windows Library.
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
           restore-keys: |
-            unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
+            ${{ steps.libkey.outputs.base }}-
             unity-library-windows-
+      - name: Mark the restored Library (a retry starts with an empty one if Unity crashed on it; tools/ci/unity-build-why.sh)
+        if: steps.lib.outputs.cache-matched-key != ''
+        run: bash tools/ci/unity-library-cache.sh mark
       - name: Build for Windows (game-ci)
         id: win1
         continue-on-error: true
@@ -891,6 +1178,7 @@ jobs:
         if: steps.win1.outcome == 'failure'
         run: bash tools/ci/unity-build-why.sh "Windows build"
       - name: Build for Windows (retry after the licence flake)
+        id: win2
         if: steps.why.outputs.retry == 'true'
         uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
         env:
@@ -905,12 +1193,19 @@ jobs:
           buildMethod: Sigilbound.EditorTools.BuildScript.Windows
           versioning: None
           allowDirtyBuild: true
-      - name: Save the Unity Library cache (main only, once a week)
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && true }}
+      - name: Save the Unity Library cache (main only, after a successful build, when the assets changed)
+        id: libsave
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.lib.outputs.cache-hit != 'true' && (steps.win1.outcome == 'success' || steps.win2.outcome == 'success') }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: unity/Library
-          key: unity-library-windows-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ steps.week.outputs.week }}
+          key: ${{ steps.libkey.outputs.key }}
+      - name: Delete the older Windows Library caches (one per platform)
+        if: ${{ !cancelled() && steps.libsave.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/unity-library-cache.sh prune windows "${{ steps.libkey.outputs.key }}"
       - name: Zip the Windows build
         run: |
           EXE=$(find build unity/build unity/Builds -name 'Sigilbound.exe' 2>/dev/null | head -n 1)
@@ -931,7 +1226,7 @@ jobs:
       - name: Publish to the unity-latest release
         # Main only, only when the Linux smoke tour of the same commit passed, and only when this run's APK was published,
         # so the release never holds an APK and a Windows zip of different builds (build 271 + 275, L079).
-        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.linux-preview.outputs.layout == 'passed' && needs.publish-android.result == 'success'
+        if: github.ref == 'refs/heads/main' && needs.linux-preview.outputs.smoke == 'passed' && needs.display-matrix.outputs.layout == 'passed' && needs.layout-tours.outputs.battle == 'passed' && needs.publish-android.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         # Only touches the Windows files, so the Android APKs on the same release stay as they are.
@@ -1061,6 +1356,25 @@ jobs:
           AAB=$(find build unity/build unity/Builds -name '*.aab' 2>/dev/null | head -n 1)
           if [ -z "$AAB" ]; then echo "::error::No app bundle was produced"; exit 1; fi
           cp "$AAB" "Sigilbound-store-build${{ github.run_number }}.aab"; ls -la Sigilbound-store-*.aab
+      - name: Store base module size (Play's limit is 200 MB; our gate 150 MB; hero models in the install-time pack)
+        # docs/sigilbound/store/PLAY_SPECS.md section 1. Sums the compressed bytes of each module in the bundle:
+        # base/ is what counts against Play's base limit; UnityStreamingAssetsPack/ is the install-time asset pack.
+        run: |
+          python3 - <<'PY'
+          import glob, sys, zipfile
+          aab = glob.glob("Sigilbound-store-*.aab")[0]
+          sizes = {}
+          for i in zipfile.ZipFile(aab).infolist():
+              mod = i.filename.split("/")[0]
+              sizes[mod] = sizes.get(mod, 0) + i.compress_size
+          for m, n in sorted(sizes.items(), key=lambda kv: -kv[1]):
+              print(f"{m}: {n / 1e6:.1f} MB")
+          base, limit = sizes.get("base", 0), 150_000_000
+          if not any(m not in ("base", "BUNDLE-METADATA", "META-INF") and n > 50_000_000 for m, n in sizes.items()):
+              print("::error::No large asset pack in the bundle: the hero models are still in the base module (splitApplicationBinary)"); sys.exit(1)
+          if base > limit:
+              print(f"::error::Base module {base / 1e6:.1f} MB is over the {limit / 1e6:.0f} MB store gate"); sys.exit(1)
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sigilbound-store-aab
