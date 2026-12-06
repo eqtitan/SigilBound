@@ -49,13 +49,34 @@
 # The gear batch B run 47547009207 (new cape settings, Kaelith on chains) read the same within 1 on every one, so the cape and
 # wing changes did not move them. Frames looked at in 47547009207 by an independent reviewer: cape sheets smooth, no tears or
 # spikes; small shirt tabs beside the cape tops on flagged and unflagged heroes alike. Only area changed; other fields kept.
-abel area=844 loose=0 still=56 sunk=22 float=62 holes=2405
+# Rarity bands batch 4 (2026-12-04): 22 of the 33 trimmed Epics take their UNTRIMMED real-build measures from run
+# 47427918136 (aaa/bands-b3-commons 014e5111, clip_heroes list of the 33), each key the larger of the game number and the old
+# line (old lines were offline only, L145): real-build values, lead 2026-12-04. aurelia, brann, faelan, gideon, hilde, imogen,
+# kaija, ottavia, thrain, wendel (area) and ysra (still) read over their old lines untrimmed and take the same real-build values:
+# aurelia, hilde and imogen accepted by owner 2026-12-04 after frames (long gown stretched in the lunge and bunched lying down,
+# no tear; the stiff gown goes to the remodel list), brann, faelan, gideon, kaija, ottavia, thrain, wendel and ysra accepted by
+# owner 2026-12-04 without frames, untrimmed run 47427918136.
+# Rarity bands batch 3 (2026-12-04): 23 of the 26 trimmed Commons take their UNTRIMMED real-build measures from run
+# 47394524887 (aaa/bands-b2-rares 04ea03b1, clip_heroes list of the 26), each key the larger of the game number and the old
+# line (old lines were offline only, L145; they passed in game only on the margin): real-build values, lead 2026-12-04.
+# abel, bram and sprig read over their old area lines untrimmed (842>614, 855>628, 293>96) and take the same real-build
+# values: sprig accepted by owner 2026-12-04 after frames (one Death01 frame lying down, no visible tear), abel and bram
+# accepted by owner 2026-12-04 without frames, untrimmed run 47394524887.
+# Rarity bands batch 2 (2026-12-04): the 39 trimmed Rares take their UNTRIMMED real-build measures from run 47358146078
+# (aaa/bands-b1-trim 57823684, clip_heroes list of the 39), each key the larger of the game number and the old line (old lines
+# were offline only, L145; most passed in game only on the margin). dunstan, gorrum, ivo, linnet, mungo, nyx, rhosyn, sorrel and
+# ysolde read over their old lines untrimmed: accepted by owner 2026-12-04 without frames, untrimmed run 47358146078 (unchanged
+# shipped meshes; the trimmed build is judged as "no worse than untrimmed"). The other 30: real-build values, owner 2026-12-04.
+# aelira, kaelith, clemence, ilsabet: area from real build run 47271299069 (untrimmed; their earlier lines were offline-only, L145),
+# accepted by owner 2026-12-04 after frame review, run 47271299069; Kaelith skirt and Clemence cape queued as must-fix.
+# Their other fields are unchanged (the larger of game and offline).
+abel area=844 loose=0 still=56 sunk=26 float=62 holes=2405
 aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
-agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
+agathe area=153 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
-amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575
-ambrose area=538 loose=0 still=49 sunk=16 float=128 holes=3106
-ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
+amber area=137 loose=0 still=0 sunk=22 float=186 holes=9575
+ambrose area=713 loose=0 still=49 sunk=23 float=128 holes=3106
+ansel area=413 loose=0 still=310 sunk=25 float=256 holes=4138
 # ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
 # sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
 # with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
@@ -72,78 +93,78 @@ azura area=445 loose=0 still=0 sunk=23 float=20 holes=12108
 barley area=65 loose=0 still=0 sunk=57 float=0 holes=49
 bastian area=1005 loose=25 still=43 sunk=24 float=248 holes=7310
 benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
-bram area=628 loose=0 still=44 sunk=15 float=24 holes=8009
-brann area=614 loose=0 still=196 sunk=16 float=22 holes=2648
+bram area=855 loose=0 still=44 sunk=22 float=24 holes=8009
+brann area=867 loose=0 still=196 sunk=24 float=22 holes=2648
 brannoc area=12625 loose=0 still=0 sunk=67 float=27 holes=1016
 brega area=464 loose=0 still=0 sunk=60 float=44 holes=34
 briar area=72 loose=0 still=228 sunk=19 float=0 holes=12456
-calder area=567 loose=0 still=64 sunk=13 float=20 holes=7057
+calder area=678 loose=0 still=64 sunk=13 float=20 holes=7057
 caspian area=2132 loose=0 still=0 sunk=99 float=0 holes=7
-cinder area=374 loose=0 still=41 sunk=12 float=80 holes=6102
+cinder area=399 loose=0 still=41 sunk=12 float=80 holes=6102
 # clemence: cape on gravity chains 2026-12-04 (aaa/skirt-cape-2, PR #100). Real build run 47431487172 (stage 14 candidate): the
 # cape springs add area in game (609 vs 105 offline, spring=1968). Line = the real build's values: accepted by owner 2026-12-04 after
 # frame review, run 47431487172. (PR #93 has 599 for her: when it merges, keep the higher.)
 clemence area=609 loose=0 still=0 sunk=23 float=16 holes=4767
 # clemence 2026-12-06: the higher of each measure from hair batch B (sunk 23, holes 4767) and the cape line above (area 609).
 clover area=96 loose=0 still=0 sunk=15 float=103 holes=3180
-cole area=626 loose=0 still=44 sunk=12 float=96 holes=7497
+cole area=730 loose=0 still=44 sunk=12 float=96 holes=7497
 corran area=10530 loose=0 still=0 sunk=35 float=0 holes=1041
-corvan area=2968 loose=0 still=165 sunk=21 float=0 holes=7011
+corvan area=2968 loose=0 still=165 sunk=28 float=0 holes=7011
 corwin area=236 loose=0 still=522 sunk=25 float=0 holes=2695
 crusk area=6962 loose=0 still=0 sunk=100 float=0 holes=655
 dace area=626 loose=72 still=116 sunk=12 float=0 holes=6630
-dorian area=309 loose=0 still=44 sunk=12 float=248 holes=8967
+dorian area=402 loose=0 still=44 sunk=12 float=248 holes=8967
 drift area=364 loose=0 still=56 sunk=17 float=0 holes=2123
 dulcie area=1794 loose=0 still=0 sunk=17 float=0 holes=3166
 dunstan area=551 loose=0 still=51 sunk=13 float=16 holes=5606
-edric area=719 loose=0 still=51 sunk=11 float=0 holes=6436
+edric area=834 loose=0 still=51 sunk=11 float=0 holes=6436
 elowen area=89 loose=0 still=232 sunk=19 float=0 holes=11477
 ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
 emeric area=332 loose=0 still=147 sunk=14 float=46 holes=7237
-fabian area=520 loose=0 still=0 sunk=19 float=0 holes=4897
+fabian area=520 loose=0 still=0 sunk=20 float=0 holes=4897
 faelan area=498 loose=0 still=43 sunk=13 float=0 holes=11841
 fennick area=31 loose=0 still=0 sunk=99 float=15 holes=16
-gideon area=734 loose=0 still=0 sunk=10 float=0 holes=9265
+gideon area=1019 loose=0 still=0 sunk=13 float=0 holes=9265
 gloam area=7870 loose=0 still=1300 sunk=70 float=1300 holes=1632
-gorrum area=465 loose=0 still=0 sunk=10 float=0 holes=7696
+gorrum area=634 loose=0 still=0 sunk=10 float=0 holes=7696
 greta area=96 loose=0 still=62 sunk=15 float=0 holes=3305
 grimsby area=560 loose=0 still=61 sunk=20 float=100 holes=3127
-hale area=454 loose=0 still=44 sunk=15 float=0 holes=2965
+hale area=548 loose=0 still=44 sunk=23 float=0 holes=2965
 hartwin area=12478 loose=0 still=0 sunk=80 float=869 holes=2685
 hask area=1447 loose=13 still=0 sunk=61 float=21 holes=1024
-hendrick area=442 loose=0 still=0 sunk=20 float=43 holes=15760
+hendrick area=551 loose=0 still=0 sunk=20 float=43 holes=15760
 hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=565 loose=0 still=0 sunk=25 float=40 holes=9470
-hobb area=312 loose=0 still=49 sunk=12 float=0 holes=4577
-hollis area=1029 loose=0 still=44 sunk=13 float=44 holes=7247
+hobb area=418 loose=0 still=49 sunk=12 float=0 holes=4577
+hollis area=1029 loose=0 still=44 sunk=14 float=44 holes=7247
 holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
-ignis area=3185 loose=0 still=0 sunk=18 float=0 holes=6344
+ignis area=3185 loose=0 still=0 sunk=24 float=0 holes=6344
 ilsabet area=345 loose=0 still=38 sunk=25 float=294 holes=4393
 imogen area=348 loose=0 still=0 sunk=23 float=25 holes=8492
 isla area=96 loose=160 still=160 sunk=17 float=0 holes=3180
-ivo area=577 loose=0 still=44 sunk=9 float=114 holes=5458
+ivo area=945 loose=0 still=44 sunk=9 float=114 holes=5458
 jasper area=781 loose=0 still=0 sunk=52 float=0 holes=553
-jory area=626 loose=0 still=44 sunk=13 float=20 holes=7575
-juno area=376 loose=0 still=0 sunk=15 float=0 holes=6479
+jory area=626 loose=0 still=44 sunk=20 float=20 holes=7575
+juno area=475 loose=0 still=0 sunk=15 float=0 holes=6479
 kaelith area=735 loose=0 still=0 sunk=19 float=0 holes=7094
 kaija area=321 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
-kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
-kestrel area=122 loose=0 still=20 sunk=23 float=83 holes=10316
-kettle area=626 loose=0 still=41 sunk=14 float=0 holes=6411
+kasimir area=735 loose=0 still=0 sunk=11 float=0 holes=17103
+kestrel area=168 loose=0 still=20 sunk=23 float=83 holes=10316
+kettle area=626 loose=0 still=41 sunk=18 float=0 holes=6411
 kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
-linnet area=89 loose=0 still=244 sunk=16 float=0 holes=10290
+linnet area=169 loose=0 still=244 sunk=16 float=0 holes=10290
 liora area=3066 loose=0 still=0 sunk=17 float=0 holes=5709
-loam area=614 loose=0 still=44 sunk=16 float=22 holes=2521
-lucan area=441 loose=0 still=0 sunk=14 float=0 holes=9487
-lumen area=724 loose=0 still=0 sunk=11 float=16 holes=5199
+loam area=767 loose=0 still=44 sunk=20 float=22 holes=2521
+lucan area=548 loose=0 still=0 sunk=14 float=0 holes=9487
+lumen area=724 loose=0 still=0 sunk=17 float=16 holes=5199
 lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
 mabon area=413 loose=0 still=0 sunk=17 float=0 holes=3653
 maelis area=1896 loose=0 still=0 sunk=54 float=111 holes=1391
-malachar area=522 loose=0 still=0 sunk=11 float=128 holes=5697
+malachar area=663 loose=0 still=0 sunk=14 float=128 holes=5697
 marisol area=120 loose=0 still=0 sunk=17 float=0 holes=4207
 marrow area=1546 loose=0 still=0 sunk=70 float=0 holes=0
 merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
@@ -151,66 +172,66 @@ mira area=244 loose=0 still=0 sunk=46 float=858 holes=380
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
 morvoren area=2845 loose=229 still=0 sunk=68 float=332 holes=1800
 morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
-mungo area=614 loose=0 still=56 sunk=15 float=102 holes=2793
+mungo area=900 loose=0 still=56 sunk=23 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
 nettle area=7292 loose=188 still=0 sunk=79 float=158 holes=3017
 neve area=16161 loose=0 still=0 sunk=17 float=187 holes=885
 nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
 nyssa area=1775 loose=0 still=0 sunk=50 float=43 holes=955
-nyx area=89 loose=38 still=243 sunk=16 float=0 holes=10169
+nyx area=165 loose=38 still=243 sunk=17 float=0 holes=10169
 obrecht area=5042 loose=0 still=0 sunk=90 float=40 holes=3420
 odo area=456 loose=0 still=0 sunk=84 float=30 holes=608
 ondessa area=159 loose=0 still=0 sunk=15 float=0 holes=3877
-oriel area=425 loose=0 still=0 sunk=16 float=144 holes=6359
+oriel area=445 loose=0 still=0 sunk=16 float=144 holes=6359
 orla area=935 loose=0 still=0 sunk=20 float=0 holes=6148
 oswin area=464 loose=0 still=0 sunk=11 float=0 holes=6964
 ottavia area=334 loose=0 still=0 sunk=22 float=0 holes=3475
 pell area=32 loose=0 still=0 sunk=86 float=0 holes=33
 pernille area=96 loose=0 still=0 sunk=13 float=0 holes=3154
 perpetua area=1792 loose=511 still=0 sunk=71 float=296 holes=997
-perrin area=383 loose=0 still=51 sunk=12 float=0 holes=8904
+perrin area=411 loose=0 still=51 sunk=13 float=0 holes=8904
 pike area=365 loose=0 still=44 sunk=13 float=94 holes=7365
 poppy area=1580 loose=0 still=0 sunk=73 float=49 holes=334
 pyrrhus area=661 loose=0 still=0 sunk=10 float=0 holes=9540
-quill area=314 loose=160 still=216 sunk=18 float=0 holes=2049
+quill area=314 loose=160 still=216 sunk=26 float=0 holes=2049
 rhea area=97 loose=0 still=0 sunk=18 float=24 holes=6988
 rhosyn area=184 loose=0 still=254 sunk=18 float=0 holes=8894
-ronan area=902 loose=0 still=41 sunk=14 float=30 holes=2898
+ronan area=902 loose=0 still=41 sunk=21 float=30 holes=2898
 rook area=7874 loose=0 still=0 sunk=72 float=9 holes=1358
-rowan area=627 loose=0 still=142 sunk=13 float=0 holes=10964
-sable area=562 loose=0 still=0 sunk=19 float=0 holes=7291
-saoirse area=126 loose=0 still=0 sunk=21 float=32 holes=8579
+rowan area=713 loose=0 still=142 sunk=13 float=0 holes=10964
+sable area=717 loose=0 still=0 sunk=19 float=0 holes=7291
+saoirse area=173 loose=0 still=0 sunk=21 float=32 holes=8579
 saskia area=10193 loose=0 still=0 sunk=80 float=527 holes=2229
 selene area=782 loose=0 still=0 sunk=17 float=38 holes=4969
 seraphine area=2973 loose=0 still=0 sunk=19 float=10 holes=6148
-sienna area=89 loose=0 still=232 sunk=17 float=48 holes=11186
-silas area=398 loose=0 still=95 sunk=12 float=84 holes=6331
+sienna area=153 loose=0 still=232 sunk=18 float=48 holes=11186
+silas area=429 loose=0 still=95 sunk=12 float=84 holes=6331
 solenne area=530 loose=0 still=0 sunk=22 float=0 holes=10353
-sorrel area=626 loose=0 still=44 sunk=13 float=0 holes=7773
+sorrel area=851 loose=0 still=44 sunk=16 float=0 holes=7773
 sprig area=293 loose=0 still=0 sunk=20 float=0 holes=4542
 stormbearer area=599 loose=0 still=0 sunk=11 float=0 holes=10350
-tallow area=460 loose=90 still=241 sunk=13 float=0 holes=5150
+tallow area=588 loose=90 still=241 sunk=13 float=0 holes=5150
 talvo area=118 loose=0 still=0 sunk=62 float=0 holes=210
 tamsin area=72 loose=0 still=226 sunk=20 float=48 holes=13431
 tansy area=1700 loose=0 still=0 sunk=67 float=384 holes=374
 thessaly area=111 loose=0 still=0 sunk=21 float=0 holes=7575
-thrain area=559 loose=0 still=103 sunk=13 float=8 holes=3386
+thrain area=764 loose=0 still=103 sunk=13 float=8 holes=3386
 tilly area=96 loose=0 still=0 sunk=16 float=46 holes=3325
 tindra area=335 loose=0 still=0 sunk=21 float=183 holes=8107
 titan area=12277 loose=0 still=0 sunk=92 float=52 holes=1002
-tobias area=364 loose=0 still=41 sunk=11 float=28 holes=6924
+tobias area=364 loose=0 still=41 sunk=14 float=28 holes=6924
 # ulfgar: cape held 2 cm off the back plate (#105, chains Inflate 0.05) as real build 47464005080 measured it: area 896 (Sword_Attack-2,
 # the cape swinging out at the strike stretches the rows blended into the body; Death01-2 656); frames looked at, the cape reads whole
 ulfgar area=896 loose=0 still=0 sunk=15 float=46 holes=11021
-umbra area=602 loose=0 still=0 sunk=19 float=20 holes=6208
+umbra area=602 loose=0 still=0 sunk=22 float=20 holes=6208
 vaelith area=294 loose=0 still=0 sunk=18 float=0 holes=8332
 velka area=1695 loose=0 still=0 sunk=16 float=0 holes=6003
-vesper area=72 loose=0 still=228 sunk=19 float=0 holes=12372
+vesper area=133 loose=0 still=228 sunk=19 float=0 holes=12372
 vessa area=0 loose=0 still=0 sunk=0 float=13 holes=639
 vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
 vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
-wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
+wendel area=1172 loose=0 still=45 sunk=16 float=0 holes=10214
 wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=608 loose=0 still=0 sunk=30 float=9 holes=620
@@ -218,5 +239,5 @@ wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
 wystan area=23595 loose=0 still=0 sunk=99 float=0 holes=343
 ysabeau area=143 loose=0 still=0 sunk=17 float=0 holes=7494
 ysolde area=390 loose=0 still=0 sunk=16 float=1199 holes=425
-ysra area=72 loose=0 still=226 sunk=18 float=0 holes=11861
+ysra area=133 loose=0 still=242 sunk=18 float=0 holes=11861
 zephyrine area=120 loose=57 still=0 sunk=18 float=0 holes=3740
