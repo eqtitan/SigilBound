@@ -34,6 +34,8 @@ mkdir -p "$W/paint"
 node project_paint.mjs render juno "$W/paint" face=0,0,0,1.70,0.02,0.135 sidel=60,0,0.02,1.70,0.02,0.13 --glb "$W/final/SB_Hero_juno_HD.glb" --albedo "$W/final/SB_Hero_juno_HD_albedo.jpg" | tail -1
 node project_paint.mjs bake juno "$W/paint" "face=$P/closeup/face_paint.png@3@Head,neck_01@80" "sidel=$P/closeup/side_paint.png@3@Head,neck_01@80" --radius 16 --size 2048   --glb "$W/final/SB_Hero_juno_HD.glb" --albedo "$W/final/SB_Hero_juno_HD_albedo.jpg" | tail -1 | cut -c1-60
 cp "$W/paint/SB_Hero_juno_HD_albedo.jpg" "$W/final/"
+# pale strips where her hair meets her temples, left by the paintings (first real build, 47580014465)
+node tex_fix.mjs "$W/final/SB_Hero_juno_HD.glb" "$W/final/SB_Hero_juno_HD_albedo.jpg" "$W/final/SB_Hero_juno_HD_albedo.jpg" "$P/juno_tex_fix_after_paint.json" | tail -2
 node compress-hd.mjs "$W/final" | tail -1
 node solid_check.mjs "$W/final/SB_Hero_juno_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_juno_HD.glb" | grep TEAR || true
