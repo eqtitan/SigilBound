@@ -79,6 +79,10 @@ static class PropDropTests
         check(layer.Contains("ShieldTick(ease)") && layer.Contains("Vector3.SignedAngle(nP, uP, a)"), "prop drop: the layer twists the shield forearm so the face lies level");
         check(layer.Contains("OrdinalIgnoreCase") && layer.Contains("_body[i * 2] = Bone(_m.Root.transform"), "prop drop: body capsules find the head whatever its case (image-to-3D rigs name it Head)");
         check(PropDrop.Inside(new V3(0, 0.5, 0), new V3(1, 0, 0), 0.9, 0.9, new[] { new PropDrop.Seg(new V3(0.12, 0, 0), new V3(0.12, 1, 0), 0.06) }, 1) > 0, "prop drop: a shaft crossing the body just past the hand counts as inside it");
+        { var d = Enumerable.Range(0, 100).Select(i => 0.1 + i * 0.001).ToList(); double r = PropDrop.CapRadius(d, 0.12);
+          check(Math.Abs(r - 0.185) < 0.002 && PropDrop.CapRadius(new List<double> { 0.3 }, 0.12) == 0.12 && PropDrop.CapRadius(Enumerable.Repeat(0.9, 50).ToList(), 0.12) == PropDrop.CapMax,
+            $"prop drop: a capsule's radius is the bone's own bulk (85th percentile {r:0.000}), the default when too few vertices, capped"); }
+        check(layer.Contains("(_capR[i] + (float)PropDrop.Clearance) * scale"), "prop drop: the body capsules use the measured radii plus clearance (fixed slim radii let Maelis's trident run under her head)");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }

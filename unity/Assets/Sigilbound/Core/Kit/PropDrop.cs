@@ -131,6 +131,15 @@ namespace Sigilbound.Core
         public struct Seg { public V3 A, B; public double R; public Seg(V3 a, V3 b, double r) { A = a; B = b; R = r; } }
         public const double MidGrip = 0.35, Lift = 0.12, KneelH = 0.35, Turn = 0.05, Deep = 10, Near = 0.08;   // Near: the hand's own reach (the prop arm is not a capsule); 0.2 let a kneeling trident cross her hip
         public const int Headings = 24, Samples = 12;
+        // capsule radii are measured from the hero's own mesh (the CapPercentile distance of each bone's vertices to its segment,
+        // clamped to CapMin..CapMax) and padded by Clearance: fixed slim radii let Maelis's trident run under her armoured,
+        // crested head on the floor (head capsule 12 cm at 10 cm up; her head measures 19 cm)
+        public const double CapPercentile = 0.85, CapMin = 0.05, CapMax = 0.35, Clearance = 0.04;
+        public static double CapRadius(List<double> dists, double fallback)
+        {
+            if (dists == null || dists.Count < 20) return fallback;
+            dists.Sort(); return Math.Max(CapMin, Math.Min(CapMax, dists[(int)(dists.Count * CapPercentile)]));
+        }
 
         // The prop's head direction (unit) for a hand at hand (floor at floorY), the heading it had, its reach and back (metres),
         // the body's capsules and the hero's scale.
