@@ -76,7 +76,7 @@ namespace Sigilbound.Client
             var title = R(lay.title); var strip = R(lay.strip); var sheet = R(lay.sheet); var cta = R(lay.cta);
             LoadingPlaceholder.DrawLineup(Arena != null ? Arena.Cam : null, _lineup); // soft cards where heroes are still loading
             Ui.Heading(new Rect(0, title.y, Ui.W, 36), "SIGILBOUND", 28, TextAnchor.MiddleCenter);
-            Ui.TextOnArt(new Rect(0, title.y + 36, Ui.W, 20), HomeSubtitle(), 12, Palette.Text);
+            HomeSubtitleLine(new Rect(0, title.y + 36, Ui.W, 20), 12);
             HomeTabs(strip);
             if (_homeTab >= 0 && sheet.height >= 60)
             {
@@ -140,7 +140,7 @@ namespace Sigilbound.Client
             var L = UiLayout.Home(Ui.ToBox(area), Ui.Tap, Ui.FullW);
             var mid = Ui.ToRect(L.Title);
             Ui.Heading(new Rect(mid.x - 40, mid.y, mid.width + 80, 40), "SIGILBOUND", 30, TextAnchor.MiddleCenter);
-            Ui.TextOnArt(new Rect(mid.x, mid.yMax, mid.width, 22), HomeSubtitle(), 13, Palette.Text);
+            HomeSubtitleLine(new Rect(mid.x, mid.yMax, mid.width, 22), 13);
             var cta = Ui.ToRect(L.Cta);
             HomeContinue(cta);
             float chipsH = Mathf.Max(44, Ui.Tap);
@@ -183,6 +183,26 @@ namespace Sigilbound.Client
             HomeChips(new Rect(left.x, y, left.width, chipsH));
         }
 
+        // The line under the title: the next goal while there is one (Core HomeNext.Goal, FTUE change F), tappable, in gold;
+        // otherwise the stats. Shrinks to fit one line.
+        void HomeSubtitleLine(Rect r, int size)
+        {
+            var (kind, text, uid) = HomeNext.Goal(G);
+            if (kind == GoalKind.None) { Ui.TextOnArt(r, HomeSubtitle(), size, Palette.Text); return; }
+            Ui.TextOnArt(r, text, Ui.FitSize(text, r.width - 24, size, 10), Palette.Gold);
+            // The tap area stays inside the title block (a taller one would cover the tab strip just below in portrait); the same
+            // places are one tap away on the nav, so the line is a shortcut, not the only way.
+            float w = Mathf.Min(r.width, Ui.Label(size).CalcSize(new GUIContent(text)).x + 24);
+            var hit = new Rect(r.center.x - w / 2, r.y - 4, w, r.height + 6);
+            if (Ui.Button(hit, "", Ui.Kind.Ghost))
+                switch (kind)
+                {
+                    case GoalKind.FillTeam: Go(ScreenId.Heroes); break;
+                    case GoalKind.Unlock: Go(ScreenId.Trials); break;
+                    case GoalKind.RankUp: OpenHero(uid); break;
+                    case GoalKind.Essence: Go(ScreenId.Summon); break;
+                }
+        }
         string HomeSubtitle() => $"Campaign {G.S.cleared}/{TotalStages} · {G.S.heroes.Count} heroes · {G.S.wins} wins";
         float QuestsHeight => HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsH(DailyQuests.Length);   // all done: one line
 
