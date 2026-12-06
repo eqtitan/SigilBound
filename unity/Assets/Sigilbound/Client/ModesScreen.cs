@@ -23,7 +23,7 @@ namespace Sigilbound.Client
             var M = G.EnsureModes(); var A = M.arena; var tier = Trials.TierFor(A.points);
             int total = GameData.TotalStages, cleared = G.S.cleared;
             int runs = Enum.GetValues(typeof(DungeonKey)).Cast<DungeonKey>().Sum(k => G.DungeonRunsLeft(k));
-            return new[]
+            var cards = new System.Collections.Generic.List<ModeCard>
             {
                 new ModeCard { Title = "Campaign", Icon = Icon.Map, Tint = Palette.Hex("#c08a3a"), Open = true,
                     Status = cleared >= total ? $"All {total} stages cleared" : $"Next: stage {Game.StageLabel(cleared)}\n{cleared}/{total} cleared",
@@ -41,6 +41,12 @@ namespace Sigilbound.Client
                     Status = $"Daily boss · {ElName(TitanElement(DateTime.Now))} today\n{G.S.daily.titanTries}/3 tries",
                     Go = () => Go(ScreenId.Titan) },
             };
+            // The Hunt (retention stage R4): a card while one is open, running, or just finished.
+            var hunt = G.CurrentHunt();
+            if (hunt != null)
+                cards.Add(new ModeCard { Title = "The Hunt", Icon = Icon.Star, Tint = Palette.Rarity(Rarity.Legendary), Open = true,
+                    Status = Hero(hunt.Hero).ShortName + "\n" + HuntCardStatus(hunt), Go = () => OpenHunt(hunt.Id) });
+            return cards.ToArray();
         }
 
         void DrawModes(Rect area)

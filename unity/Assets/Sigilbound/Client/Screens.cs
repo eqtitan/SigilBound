@@ -551,7 +551,7 @@ namespace Sigilbound.Client
             if (atCap)
             {
                 Ui.Text(new Rect(r.x + 14, r.y + 44, r.width - 28, 20), h.stars >= MaxStars ? "Fully ascended!" : $"Rank up: {h.stars} other {h.stars}★ heroes ({G.RankUpFodder(h).Count} available) + {Ui.Fmt(RankUpGold(h.stars))} gold", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
-                if (!maxed && Ui.Button(new Rect(r.x + 14, r.y + 66, r.width - 28, tap), $"Rank Up to {h.stars + 1}\u2605", Ui.Kind.Primary, 14, G.CanRankUp(h))) OpenRankUp(h);
+                if (!maxed && Ui.Button(new Rect(r.x + 14, r.y + 66, r.width - 28, tap), $"Rank Up to {h.stars + 1}\u2605", Ui.Kind.Primary, 14, G.CanRankUp(h) || G.CanRankUpWithSigils(h))) OpenRankUp(h); // Hunt Sigils count as fodder (stage R4)
             }
             else
             {

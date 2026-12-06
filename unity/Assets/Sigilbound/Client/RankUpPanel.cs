@@ -137,6 +137,22 @@ namespace Sigilbound.Client
             bool go = danger ? HoldButton(br, "Hold: " + label, "rankup", can) : Ui.Button(br, label, Ui.Kind.Primary, 16, can);
             if (go) DoRankUp(h);
             y += br.height + 14;
+            // Hunt Sigils (stage R4): each fills one slot for the featured hero; the rest come from the filled slots.
+            int sig = G.HuntSigilsFor(h);
+            if (sig > 0)
+            {
+                int use = Mathf.Min(sig, h.stars); var rest = _slots.Where(x => x != null).Take(h.stars - use).ToList();
+                bool ok = rest.Count == h.stars - use && G.CanRankUpWithSigils(h);
+                var sr = new Rect(Pad, y, RW, Mathf.Max(T, 48));
+                if (Ui.Button(sr, use == h.stars ? $"Rank Up with {use} Hunt Sigils" : $"Rank Up with {use} Hunt Sigils + {h.stars - use} heroes", Ui.Kind.Primary, 15, ok))
+                {
+                    if (G.RankUpWithSigils(h, rest, use)) { Save(); Toast(Loc.F("hunt.sigil.done", "{hero} is now {stars}★! (Hunt Sigils)", ("hero", Hero(h.id).ShortName), ("stars", h.stars))); Vfx.I?.Burst(new Vector3(0, 1.5f, 0.4f), Palette.Gold, true); FillSlots(h, true); }
+                    else Toast("That rank-up isn't possible any more.");
+                }
+                y += sr.height + 4;
+                Ui.Text(new Rect(Pad, y, RW, 20), Loc.F("hunt.sigil.left", "{sigils} left · each counts as one {stars}★ hero", ("sigils", Loc.P("hunt.sigil.count", sig, "{n} Hunt Sigil", "{n} Hunt Sigils")), ("stars", h.stars)), 12, Palette.Dim);
+                y += 30;
+            }
             Ui.GoldRule(new Rect(Pad, y, RW, 1));
             return y + 12;
         }

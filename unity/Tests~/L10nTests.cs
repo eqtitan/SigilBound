@@ -16,7 +16,7 @@ static class L10nTests
 {
     // Ratchets (lower them when strings move into the table or labels get room; never raise them).
     public const int MaxGermanCuts = 1;          // key labels cut with an ellipsis at Default size and German length
-    public const int MaxRawUiLiterals = 360;     // player-facing literals written straight into Ui / Toast calls
+    public const int MaxRawUiLiterals = 357;     // player-facing literals written straight into Ui / Toast calls
 
     public static void Run(Action<bool, string> check)
     {
