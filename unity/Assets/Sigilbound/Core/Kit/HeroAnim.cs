@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Ready, Cast, Block; public string[] BigHit, Strike, Fidget; }
+        public sealed class ClipOverride { public string Idle, Run, Ready, Cast, Block, Win; public string[] BigHit, Strike, Fidget; }   // Win: held on its last frame
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -61,7 +61,10 @@ namespace Sigilbound.Core
             // ladle and cauldron: the boxing guard (Punch_Enter) swung his ladle through his helmet and held it before his face,
             // and the talking fidget held the ladle bowl at his forehead (real build 47583930489); he blocks by holding the
             // cauldron out in front (Spell_Simple_Idle_Loop: ladle 70-83 cm from his head) and fidgets with Idle_Loop only (2026-12-06)
-            ["holt"] = new ClipOverride { Block = "Spell_Simple_Idle_Loop", Fidget = new[] { "Idle_Loop" } },
+            // and with the cauldron 15 cm off his leg, Hit_Kneel (1-3 cm) and the Interact victory (3.9 cm at its ends, and a gap
+            // at the bracer in its reach) still touched his leg: big hits play Hit_Head, he wins with Spell_Simple_Enter (both clear)
+            // and the jog pumped his ladle hand up to 3.8 cm into his head and neck: he runs with Walk_Loop (clear), as Kettle
+            ["holt"] = new ClipOverride { Run = "Walk_Loop", Block = "Spell_Simple_Idle_Loop", Fidget = new[] { "Idle_Loop" }, BigHit = new[] { "Hit_Head" }, Win = "Spell_Simple_Enter" },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
@@ -123,6 +126,7 @@ namespace Sigilbound.Core
                 if (ov.Cast != null) { if (st.Ult == st.Cast) st.Ult = ov.Cast; st.Cast = ov.Cast; }
                 if (ov.Block != null) st.Block = ov.Block;
                 if (ov.Fidget != null) st.Fidget = ov.Fidget;
+                if (ov.Win != null) { st.Win = ov.Win; st.WinHold = true; st.WinSpeed = 1f; }
             }
             return st;
         }

@@ -184,15 +184,15 @@ static class SpringTests
         }
 
         // 7. clip overrides name real clips and change only their own heroes
-        check(AnimStyle.Hd("holt").Block == "Spell_Simple_Idle_Loop" && !AnimStyle.Hd("holt").Fidget.Contains("Idle_Talking_Loop"), "clip override: Holt blocks with his cauldron out front and never fidgets with the talking clip (his ladle went through his helmet)");
+        check(AnimStyle.Hd("holt").Block == "Spell_Simple_Idle_Loop" && !AnimStyle.Hd("holt").Fidget.Contains("Idle_Talking_Loop") && AnimStyle.Hd("holt").Win == "Spell_Simple_Enter" && AnimStyle.Hd("holt").BigHit.SequenceEqual(new[] { "Hit_Head" }) && AnimStyle.HdAliasesFor("holt")["Run"] == "Walk_Loop", "clip override: Holt blocks with his cauldron out front and never fidgets with the talking clip (his ladle went through his helmet)");
         foreach (var kv in AnimStyle.HdOverrides)
         {
             var o = kv.Value; var st = AnimStyle.Hd(kv.Key);
-            var names = new[] { o.Idle, o.Run, o.Ready, o.Cast, o.Block }.Concat(o.BigHit ?? new string[0]).Concat(o.Strike ?? new string[0]).Concat(o.Fidget ?? new string[0]).Where(x => x != null).ToList();
+            var names = new[] { o.Idle, o.Run, o.Ready, o.Cast, o.Block, o.Win }.Concat(o.BigHit ?? new string[0]).Concat(o.Strike ?? new string[0]).Concat(o.Fidget ?? new string[0]).Where(x => x != null).ToList();
             bool real = names.All(n => AnimStyle.HdClips.Contains(n));
             bool applied = (o.Idle == null || st.Idle == o.Idle) && (o.Run == null || AnimStyle.HdAliasesFor(kv.Key)["Run"] == o.Run) && (o.Strike == null || st.Strike.SequenceEqual(o.Strike)) && (o.BigHit == null || st.BigHit.SequenceEqual(o.BigHit));
             check(real && applied, $"clip override {kv.Key}: {string.Join(",", names)}");
-            check((o.Block == null || st.Block == o.Block) && (o.Fidget == null || st.Fidget.SequenceEqual(o.Fidget)) && (o.Ready == null || st.Ready == o.Ready) && (o.Cast == null || st.Cast == o.Cast), $"clip override {kv.Key}: block, fidget, ready and cast applied");
+            check((o.Block == null || st.Block == o.Block) && (o.Fidget == null || st.Fidget.SequenceEqual(o.Fidget)) && (o.Ready == null || st.Ready == o.Ready) && (o.Cast == null || st.Cast == o.Cast) && (o.Win == null || (st.Win == o.Win && st.WinHold)), $"clip override {kv.Key}: block, fidget, ready, cast and win applied");
         }
         check(AnimStyle.HdAliasesFor("aldric")["Run"] == "Jog_Fwd_Loop" && ReferenceEquals(AnimStyle.HdAliasesFor("aldric"), AnimStyle.HdAliases), "clip override: other heroes keep the shared aliases");
 
