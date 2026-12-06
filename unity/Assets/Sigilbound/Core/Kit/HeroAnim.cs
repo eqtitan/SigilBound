@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Ready, Cast, Block; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -58,6 +58,10 @@ namespace Sigilbound.Core
             // fox hood: the daggers' crouching idle bows his head, so the hood's snout hid his whole face from the battle
             // camera; standing idle keeps his head up and his eyes show under the snout (2026-12-05, L226)
             ["nettle"] = new ClipOverride { Idle = "Idle_Loop" },
+            // ladle and cauldron: the boxing guard (Punch_Enter) swung his ladle through his helmet and held it before his face,
+            // and the talking fidget held the ladle bowl at his forehead (real build 47583930489); he blocks by holding the
+            // cauldron out in front (Spell_Simple_Idle_Loop: ladle 70-83 cm from his head) and fidgets with Idle_Loop only (2026-12-06)
+            ["holt"] = new ClipOverride { Block = "Spell_Simple_Idle_Loop", Fidget = new[] { "Idle_Loop" } },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
@@ -115,6 +119,10 @@ namespace Sigilbound.Core
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
+                if (ov.Ready != null) st.Ready = ov.Ready;
+                if (ov.Cast != null) { if (st.Ult == st.Cast) st.Ult = ov.Cast; st.Cast = ov.Cast; }
+                if (ov.Block != null) st.Block = ov.Block;
+                if (ov.Fidget != null) st.Fidget = ov.Fidget;
             }
             return st;
         }
