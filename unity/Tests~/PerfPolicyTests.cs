@@ -51,6 +51,10 @@ static class PerfPolicyTests
         string scen = Src("Scenery.cs");
         check(arena.Contains("_menuPaint == Scenery.PaintVersion") && arena.Contains("_menuPaint = Scenery.PaintVersion") && scen.Contains("PaintVersion++; foreach (var m in _terrain.Values)")
               && scen.Contains("if (_paint.Count > 0) PaintVersion++;"), "perf: the kept menu arena is shown again only if no build in between destroyed its paint or terrain");
+        // Scenery (source loaded here): mushroom caps on the 0.9 theme glow bloomed to flat cream discs (VFX report, Sunken Cathedral).
+        check(scen.Contains("_cap = Materials.Glow(mote * 0.55f, mote, 0.3f);") && scen.Contains("name.StartsWith(\"mushrooms\") ? _cap : _glow")
+              && scen.Contains("pc.Mesh.StartsWith(\"mushrooms\")) return _cap;") && !scen.Contains("Palette.Hex(th.MoteColor), 0.9f)"),
+              "scenery: mushroom caps get a lit, softly glowing cap material on every placement path (not the bloom-white theme glow)");
         check(sound.Contains("Resources.LoadAsync<AudioClip>") && sound.Contains("longest step"), "perf: effect clips warm up async, one file at a time");
         check(run.Contains("_checkPerf + \"; \" + line"), "perf: a phone check spike keeps every SBPERF step of its frame");
         check(shots.Contains("-sbShotsPerf") && shots.Contains("(\"before\", false), (\"after\", true)") && shots.Contains("EvictAllIdle()"),
