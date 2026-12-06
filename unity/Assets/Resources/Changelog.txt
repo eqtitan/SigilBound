@@ -21,6 +21,10 @@ fix: Hask's and Mira's shields are strapped to the outside of their forearms, fa
 new: Hask, Pell, Ysolde, Wren, Kettle and Mira are rebuilt from their portraits with far more detail, and their faces blink.
 change: Ysolde fights with two chain flails, Kettle with two grave hooks and Mira with her scallop shield, as on their cards.
 fix: Their weapons and shields stay in their hands, and Kettle's and Mira's long coats no longer tear between their legs.
+## 2026-12-05 | Five heroes remade from their portraits
+new: Hask, Pell, Ysolde, Wren and Mira are rebuilt from their portraits with far more detail, and their faces blink.
+change: Ysolde fights with two chain flails and Mira with her scallop shield, as on their cards.
+fix: Their weapons and shields stay in their hands, and Mira's long coat no longer tears between her legs.
 
 ## 2026-12-05 | Quests and the clock
 fix: A phone clock that is briefly wrong no longer wipes this week's and this month's quest progress.

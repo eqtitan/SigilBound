@@ -720,7 +720,7 @@ BATCH["lune"] = {**_STD, "max_tris": 13600, "fill_max": 3.0, "fan_fill": True,
     "glow_hue": (400, 400)}
 # Marrow's first R1 body (arms hanging, fists on the hips) stretched a pale band over his hip in Sword_Attack's lunge in the
 # real build (47464730497) and no weight rule removed it; his body was generated again in a T-pose (arms out, slightly
-# down: marrow_body_prompt.txt) at full TRELLIS detail, so nothing joins the arms to the hips (L229)
+# down: marrow_body_prompt.txt) at full TRELLIS detail, so nothing joins the arms to the hips (L228)
 BATCH["marrow"] = {**_STD, "max_tris": 15000, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.80, 0.92, 1.06, 1.22, 1.56, 1.66, 1.85), 0.0),
                **_limbs((0.30, 1.47), (0.58, 1.38), (0.84, 1.27), (0.93, 1.24),
@@ -730,7 +730,7 @@ BATCH["marrow"] = {**_STD, "max_tris": 15000, "fill_max": 3.0, "fan_fill": True,
               # and they floated off the fists; they ride the hands
               ("hand_l", lambda p: 0.68 < p.x <= 0.82 and p.y < -0.11 and 1.22 < p.z < 1.38),
               ("hand_r", lambda p: -0.82 <= p.x < -0.68 and p.y < -0.11 and 1.22 < p.z < 1.38)],
-    # the loincloth (0.48-0.95 m) front and back: a pelvis share graded to 0 at the hem, as Kettle's coat (L227)
+    # the loincloth (0.48-0.95 m) front and back: a pelvis share graded to 0 at the hem, as Kettle's coat (L226)
     "blend": [("pelvis", _grade(0.48, 0.92, 0.6), lambda p: 0.48 < p.z < 0.95 and abs(p.x) < 0.25),
               ("Head", _grade(1.62, 1.72), lambda p: 1.62 < p.z <= 1.72 and abs(p.x) < 0.14)],
     "glow_hue": (8, 45)}

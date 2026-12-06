@@ -33,6 +33,22 @@
 # abel faelan: real-build measure 2026-12-05 (fine-fade proof run 47490408646 on #130 4e3bdcdd; offline identical on main): the game
 # reads Abel's Sword_Attack-2 lunge (844) and Death01-2, and Faelan's Death01-2 (498), higher than offline, as for Hollis/Bastian/Ronan;
 # frames looked at (independent review PASS): nothing torn, hairline clean. Faelan still 43 = Run-2/5 (36 offline).
+# nettle: re-rigged 2026-12-03 (aaa/nettle-rerig; was KNOWN TORN: arms in slivers in Sword_Attack, game loose 188). First real build
+# run 47250843820 (frames looked at: Sword_Attack, Run and Death01 front and back - arms whole, blades in hand; small slivers stay at the
+# hands from behind): game area 7042 sunk 28, offline --prepared area 7042 sunk 38. Line by the header rule: area 7042, sunk 38 (the
+# larger), loose/still/float/holes from --prepared. Holes rose 3017 -> 3341 cm: fan caps over the T-pose tear, looked at, no gaps visible.
+# brega, barley, odo: remodelled 2026-12-03 (aaa/remodels-4, separate-parts builds). First real build run 47257375069 (frames
+# looked at: strikes and Death01 front and back): brega and barley as offline (area/sunk the larger: barley sunk 57 from the game, it lies
+# a little deeper than the old fleece blob); odo was then re-rigged for his capelet (offline --prepared lines here,
+# re-measured in the proof build). The old lines recorded the torn shells (brega 5902, barley 23881, odo 12411 cm2).
+# holt: remodelled 2026-12-04 (aaa/holt-mantle): the body generated without his fur mantle, the mantle its own mesh rigid on spine_03
+# (the fused pelt tore into shards in Sword_Attack: 3024 in run 47268870062). Offline lines (source and --prepared, the larger);
+# the rest of the area is his back skin in the overhead swing, no shards in any frame looked at. Proof build run 47364382958: 2227
+# in game, shards gone, one skin strip from the left flank to the raised arm in Sword_Attack 1-2: the armpit weights smoothed
+# across the arm seam (weight_smooth.json), offline 2282 -> 1153 (prepared 1138). Re-measured in the next proof build.
+# Dunstan takes run 47492662575's area (551 at Sword_Attack-2; offline 373 on the same frame, before and after his shield was
+# re-fitted): the rows blended between his spring cape and the body stretch as the cape swings (frames looked at: front and
+# back Sword_Attack-2 and -3 read whole, the shield flat on the outer forearm).
 abel area=844 loose=0 still=56 sunk=22 float=62 holes=2405
 # aelira clemence imogen ottavia rhosyn ysolde: first real-build measure 2026-12-05 (clip tour run 47489998346 on hair-batch-c 47b521e2,
 # and run 47479415230), named by the 2026-12-04 What's New entry. Offline numbers are identical on main and the hair batches (Ysolde's GLB is
@@ -47,6 +63,11 @@ aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575
 ambrose area=538 loose=0 still=49 sunk=16 float=128 holes=3106
 ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
+# ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
+# sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
+# with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
+# docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
+# and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
 ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
 astrid area=555 loose=0 still=0 sunk=16 float=0 holes=49
 augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
@@ -119,7 +140,7 @@ kaija area=122 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=122 loose=0 still=20 sunk=23 float=83 holes=10316
-kettle area=161 loose=0 still=0 sunk=33 float=277 holes=1163
+kettle area=626 loose=0 still=41 sunk=14 float=0 holes=6411
 kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
