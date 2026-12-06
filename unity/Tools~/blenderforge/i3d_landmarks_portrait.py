@@ -511,6 +511,9 @@ BATCH["stormbearer"] = {**_STD,
                    ((0.34, 0.0, 1.175), (0.375, 0.0, 0.95), (0.365, 0.0, 0.81)), ((-0.34, 0.0, 1.175), (-0.375, 0.0, 0.95), (-0.365, 0.0, 0.81)),
                    (0.09, 0.93), ((0.19, -0.01, 0.54), (-0.19, -0.01, 0.54)), ((0.275, 0.02, 0.12), (-0.275, 0.02, 0.12)),
                    ((0.29, -0.13, 0.02), (-0.29, -0.13, 0.02))),
+    # the sides of the hip plates a little on the pelvis, so they overlap the fauld when the arms go up (tiny see-through in
+    # Ult_Overhead and Sword_Attack, review 2); light and soft: a strong share on the whole skirt opened the thighs (v1, L099)
+    "blend": [("pelvis", lambda p: 0.35 * _ramp(p.z, 0.84, 0.92) * _ramp(abs(p.x) - 0.15, 0.0, 0.04), lambda p: 0.84 < p.z < 1.02 and 0.15 < abs(p.x) < 0.32)],
 }
 
 BATCH["juno"] = {**_STD,

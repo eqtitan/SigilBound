@@ -17,12 +17,14 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/final" "
 ( cd "$M" && node p0_part.mjs "$P/sb_body.glb" "$W/p0/sb_body.glb" --hero stormbearer --tex 2048 --tris 15000 | grep '^P0' )
 ( cd "$M" && node p0_part.mjs "$P/sb_shield.glb" "$W/p0/sb_shield.glb" --hero stormbearer --tris 1500 --tex 1024 --yaw 180 | grep '^P0' )
 ( cd "$M" && node p0_part.mjs "$P/sb_spear.glb" "$W/p0/sb_spear.glb" --hero stormbearer --tris 1200 --tex 1024 --remesh | grep '^P0' || true )
+# the spear head TRELLIS made fat and fish-shaped: slimmed toward the card (review 1 and 2)
+( cd "$M" && node part_slim.mjs "$W/p0/sb_spear.glb" "$W/p0/sb_spear.glb" 0.80 0.55 0.04 )
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/sb_body.glb" stormbearer "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero stormbearer --clean "$W/prep/stormbearer_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_stormbearer_HD.glb" "$W/final" stormbearer \
   "$P/p0/sb_cape.glb:back:chain" "$W/p0/sb_spear.glb:hand_r" "$W/p0/sb_shield.glb:shield" \
   --chains 6 --bones 4 --planar "sb_cape=$P/sb_cape_swatch.png" --cloth-grid sb_cape=22x38 --yoke-seat \
-  --size sb_spear=1.9 --grip sb_spear=0.38 --tris sb_spear=1200 --size sb_shield=0.68 --tris sb_shield=1500 --grip sb_shield=${SG:-0.62} --lift sb_shield=${SL:-0} --hem 0.55 | grep '^\[acc\]'
+  --size sb_spear=1.9 --grip sb_spear=0.2 --tris sb_spear=1200 --size sb_shield=0.68 --tris sb_shield=1500 --grip sb_shield=${SG:-0.62} --lift sb_shield=${SL:-0} --hem 0.55 | grep '^\[acc\]'
 cd "$M"
 node tex_fix.mjs "$W/final/SB_Hero_stormbearer_HD.glb" "$W/final/SB_Hero_stormbearer_HD_albedo.jpg" "$W/final/SB_Hero_stormbearer_HD_albedo.jpg" "$P/sb_tex_fix.json" | tail -1
 # his face: one painted close-up (closeup/face_paint.png from closeup/prompt_face.txt with artgen/gemini_edit.mjs, 0.04)
