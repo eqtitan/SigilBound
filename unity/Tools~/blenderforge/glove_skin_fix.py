@@ -77,4 +77,7 @@ for s in ("l", "r"):
         total += n_t
 if not a.dry and total:
     Image.fromarray((A + 0.5).astype(np.uint8)).save(base + "_albedo.jpg", quality=95)
-print(f"{a.hero}: {total} skin-coloured glove triangles {'found (dry run)' if a.dry else 'repainted'}" + ("" if a.dry else "; run compress-textures.py on the folder after"))
+    # the APK check fails any hero texture that skipped the compression pass (Morwenna proof 47589365354), so run it here
+    import subprocess
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models", "compress-textures.py"), a.dir], check=True)
+print(f"{a.hero}: {total} skin-coloured glove triangles {'found (dry run)' if a.dry else 'repainted and recompressed'}")
