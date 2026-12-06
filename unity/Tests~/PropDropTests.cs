@@ -60,6 +60,7 @@ static class PropDropTests
         check(!PropDrop.MeasureShield(arm.Take(300).ToList(), new V3(1, 0, 0), out _), "prop drop: a bare forearm has no shield");
         check(PropDrop.On("lucan") && PropDrop.HasShield("lucan"), "prop drop: Lucan lays both his mace (hand prop) and his forearm shield");
         check(PropDrop.HasShield("brega") && PropDrop.HasShield("lucan") && PropDrop.HasShield("aurelia") && !PropDrop.HasShield("lune"), "prop drop: Brega, Lucan and Aurelia lay their forearm shields flat when they fall");
+        check(PropDrop.On("zephyrine") && PropDrop.TwoHanded("zephyrine"), "prop drop: Zephyrine lays both curved swords (they pointed down through the floor face down)");
         check(PropDrop.On("kettle") && PropDrop.TwoHanded("kettle") && !PropDrop.TwoHanded("lune"), "prop drop: Kettle lays both his grave hooks (one in each hand); one-prop heroes are unchanged");
         check(PropDrop.On("wenna"), "prop drop: Wenna lays her coral club down (it pressed into her chest as she fell)");
         check(PropDrop.On("brega") && PropDrop.HasShield("brega"), "prop drop: Brega lays both his club (it stood up like a post face down) and his wheel shield");
