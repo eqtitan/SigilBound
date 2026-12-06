@@ -473,7 +473,9 @@ namespace Sigilbound.Client
             float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH, area.height * 0.42f);
             // Close-up: the stage runs down to the bottom bar, so the face and torso are really bigger (run 47499256358: fitted
             // into the strip above the Level panel the close-up was barely larger than the full body). The panel scrolls below.
-            if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height - (22 + 2 * tap) - 8);
+            // In close-up the Level panel starts below the visible area (closePush), so no empty frame edge shows under the hero.
+            const float closePush = 24f;
+            if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height - (22 + 2 * tap) + closePush);
             float content = 300 + (stage - 230) + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
@@ -497,7 +499,7 @@ namespace Sigilbound.Client
             // column's, L166); FitHeroCamera uses _heroBox when the presentation is off (the A/B tour's before frames).
             float stageY = area.y + y - _scroll.y;
             // The close-up frames below the stars line, so horns and crowns never touch it; the full body ends above the hint.
-            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 46 : 4), area.xMax - 8, stageY + stage - (_heroClose ? 12 : 50));
+            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 46 : 4), area.xMax - 8, stageY + stage - (_heroClose ? closePush + 8 : 50));
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
             y += stage;
             if (!_heroClose) Ui.Text(new Rect(Pad, y - 30, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);   // not over the close-up
