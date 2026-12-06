@@ -11,8 +11,7 @@ namespace Sigilbound.Core
         // Every key above (Sound.Files maps each to sfx_<key>; ui_tap has variants _2 and _3).
         public static readonly string[] All = { Tap, Back, ToggleOn, ToggleOff, Deny, RewardS, RewardM, RewardL, LevelUp, RankUp, Calendar, CalendarBig };
 
-        // The login claim: the last day of the reward week gets the bigger sound. dayBefore = SaveData.loginDay before the
-        // claim (Game.ClaimLogin pays LoginRewards[loginDay % length], then counts the day).
-        public static string Login(int dayBefore, int weekLength) => weekLength > 0 && dayBefore % weekLength == weekLength - 1 ? CalendarBig : Calendar;
+        // The login calendar's claim (CalendarScreens): a milestone day that brings a hero gets the bigger sound.
+        public static string CalendarClaim(bool milestone) => milestone ? CalendarBig : Calendar;
     }
 }
