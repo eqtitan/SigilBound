@@ -1,6 +1,6 @@
 # Retention and economy layer: design (PLAN step 156)
 
-Status: **design; owner answered all 11 decisions on 2026-12-01 (all as recommended, section 9). Nothing built yet.** Owner chose "design doc first" on 2026-12-01 for four systems:
+Status: **design; owner answered all 11 decisions on 2026-12-01 (all as recommended, section 9). Stage R1 built (#75), stage R2 built on top of it (calendar and Renown; see PLAN step 156).** Owner chose "design doc first" on 2026-12-01 for four systems:
 weekly and monthly quests, a visible login calendar with milestone heroes, limited events (a hero chase), and account
 level rewards with a rotating market. This doc designs all four as one economy, in Sigilbound's own style, free to play.
 
@@ -338,12 +338,13 @@ thumb reach, colour never alone (every claimed / locked / ready state has an ico
 progress, Reduce Motion respected by the claim animations. Each ships with before/after shots at the owner's phone shape and
 the matrix, from a real build (L004).
 
-1. **Quests** (replaces today's daily quest list): tabs Daily · Weekly · Monthly · Achievements (achievements move here
-   from their own screen). Top row of each tab: the "finish all" goal with a progress bar, its reward and the reset time
+1. **Quests** (replaces today's daily quest list): tabs Daily · Weekly · Monthly (owner 2026-12-04: one Quests entry point;
+   achievements keep their own name, screen and Home card). Top row of each tab: the "finish all" goal with a progress bar, its reward and the reset time
    ("Resets Monday 00:00 UTC · 2d 4h"). Rows: quest text, a bar with "3/5", reward icons with their text, one button:
    **Claim** (ready), **Go** (jumps to the mode), or a lock and "Opens at stage 12". Portrait: tabs on top; landscape: tabs
    on the left.
-2. **Login calendar** (opens on the first launch of the day, through `PopupQueue`): 30 cells (6 × 5 landscape, 5 × 6
+2. **Login calendar** (opens by itself once a day while today's reward is unclaimed, through `PopupQueue`; otherwise from
+   the login card; owner 2026-12-04): 30 cells (6 × 5 landscape, 5 × 6
    portrait), each with its day number, reward icon and amount; claimed cells show a check and "Claimed", today's cell a
    thick frame and "Today". The next milestone hero sits beside the grid (below in portrait) with portrait, name, rarity,
    role and "in 18 days". One **Claim** button.
@@ -351,7 +352,7 @@ the matrix, from a real build (L004).
    15 Dec · Muster ends 22 Dec · Trail ends 12 Jan"), phase 1 as a 7-cell strip, phase 2 as a scrolling points track with
    the objectives list and today's points against the caps, and an "i" panel with the late-player rules. Hunt Sigils and
    Tomes show on the featured hero's rank-up and skill panels.
-4. **Renown**: a level badge with a thin bar on the home header; tapping opens a horizontal strip of the 5-level
+4. **Renown**: a level chip with a thin bar in the top bar, beside the currencies (owner 2026-12-04; not on Home); tapping opens a horizontal strip of the 5-level
    rewards (claimed / ready / locked with icon and word), scrolled to the next one.
 5. **Lantern Market**: 6 cards (3 × 2 landscape, 2 × 3 portrait): item art, name, amount, price with currency icon and
    number, Buy (greyed with "Not enough gold" when short); refresh timer and the free / gold refresh button. Buys over
@@ -367,8 +368,8 @@ nothing. `"v"` stays 1 (all fields optional, defaults on load).
 
 ```json
 "retention": {
-  "weekly":  { "week": "2026-11-30", "n": { "w_win50": 31, "w_daily5": 3 }, "claimed": ["w_gear15"] },
-  "monthly": { "month": "2026-12", "n": { "m_win200": 88 }, "claimed": [] },
+  "weekly":  { "week": "2026-11-30", "n": { "win": 31, "dailyall": 3 }, "claimed": ["w_gear15"] },
+  "monthly": { "month": "2026-12", "n": { "win": 88, "weeklyall": 1 }, "claimed": [] },
   "calendar": { "milestones": ["selene"] },
   "renown": { "xp": 5120, "claimed": [5, 10, 15], "winsDay": "2026-12-01", "winsToday": 12 },
   "market": { "board": "2026-12-01T08", "bought": [2, 5], "freeDay": "2026-12-01", "paidRefreshes": 1, "lastSeen": "2026-12-01" },
@@ -377,6 +378,8 @@ nothing. `"v"` stays 1 (all fields optional, defaults on load).
 }
 ```
 
+- Counts are kept per action (`win`, `summon`, `upgrade`, `titan`, `dungeon`, `arena`, `rankup`, `dailyall`, `weeklyall`),
+  so one win counts for the weekly and the monthly quest (built in stage R1, `Core/Retention.cs`).
 - The calendar day stays `S.loginDay` / `S.loginLast` (no new field); `calendar.milestones` records heroes granted, so a
   milestone is never given twice.
 - Renown level is computed from `xp`; `claimed` lists levels whose rewards were taken.
@@ -404,7 +407,7 @@ when building starts; they are named by what they add.
 | Stage | Adds | Code | Tests |
 |---|---|---|---|
 | R1 Quests | Save scaffold (`"retention"` key, migration), weekly and monthly quests, Quests screen with tabs (achievements move in) | `Core/Retention.cs` (data + rules), `SaveData`, `SaveCodec`, `Client` Quests screen | migration and round-trip tests; quest reset at week and month edges (UTC, injected clock) |
-| R2 Calendar and Renown | Login calendar (replaces the cycle), milestone heroes, Renown with level rewards and the home badge | `Retention.cs`, `Game.ClaimLogin`, home header | calendar day from `loginDay`; milestones once; Renown sources and caps; migrated Renown |
+| R2 Calendar and Renown | Login calendar (replaces the cycle), milestone heroes, Renown with level rewards and the top-bar level chip | `Retention.cs`, `Game.ClaimLogin`, top bar | calendar day from `loginDay`; milestones once; Renown sources and caps; migrated Renown |
 | R3 Market | Lantern Market, refresh timer, free and gold refreshes | `Retention.cs` market, Market screen | board is the same after reload; buy-once; refresh costs; no paid path |
 | R4 Hunts | Hunt framework, first Hunt, Hunt Sigil / Tome on rank-up and skills | `Retention.cs` hunts, `GameData.Hunts`, Hunt screen, rank-up and skill panels | start window, 7-of-21 logins, late understudy, phase 2 caps, track, items expire to essence, clock set back |
 

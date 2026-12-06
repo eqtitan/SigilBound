@@ -5,7 +5,7 @@ and "after" come from the same build: the lighting tour switches `BattleLight.Be
 and no lift). Screen: the owner's S26+ size (2000x923), phone UI. This replaces the sheets of build 47433832882.
 
 ## What the 5fa75cea fixes changed in this build
-- The tour's Sigil Forge pairs are now real Forge battles (flagstones, ruins, fire bowls), not the Home screen (L165).
+- The tour's Sigil Forge pairs are now real Forge battles (flagstones, ruins, fire bowls), not the Home screen (L227).
 - The Titan arena has its two fire bowls, standing on ruined pillars behind the heroes (`SBTAP titan bowls=2`, both
   flare on tap).
 - The stronger flare is in. In these CI frames it shows as a brighter glow over the coals at Home and in the Forge,
