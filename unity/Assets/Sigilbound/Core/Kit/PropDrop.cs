@@ -14,7 +14,7 @@ namespace Sigilbound.Core
     {
         // Opt-in by hero (only heroes whose held prop is long enough to cut the floor when they fall). Add a hero here when its
         // death frames show the prop through the ground.
-        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora", "lucan", "aurelia", "holt", "silas" };   // silas: his 0.35-0.4 m iron key stood straight up out of his hand face down in Defeat_Slump (regen-b, build 47583680552; ShortProps); holt: his 0.73 m ladle on hand_r pushed its shaft into the ground in Defeat_Slump 4-5 (run 47570257708; must-fix ef7a51c1); aurelia: on the shipped model her sword stood upright from her hand on the floor in Death01 (shields proof 47575087242 frames 2-3); liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r that stood through the ground in Death01 and Defeat_Slump; lucan: his 0.67 m mace sank under him in Death01, its head a gold spike by his shoulder (run 47567899831)
+        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora", "lucan", "aurelia", "holt", "silas", "brega", "wenna", "kettle" };   // kettle: a 0.75 m grave hook in each hand went blade-down through the floor, butts up like pegs, in Defeat_Slump 4-5 (build 47587649482; TwoHands); wenna: her remodel's 1.25 m coral-crowned club (aaa/wenna-remodel 07d0fdb9) pressed into her chest as she fell in Death01 0-1 (build 47574095765); brega: his 0.66 m club on hand_r stood up like a post face down in Defeat_Slump 4-5 (shields proof 47591385961); silas: his 0.35-0.4 m iron key stood straight up out of his hand face down in Defeat_Slump (regen-b, build 47583680552; ShortProps); holt: his 0.73 m ladle on hand_r pushed its shaft into the ground in Defeat_Slump 4-5 (run 47570257708; must-fix ef7a51c1); aurelia: on the shipped model her sword stood upright from her hand on the floor in Death01 (shields proof 47575087242 frames 2-3); liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r that stood through the ground in Death01 and Defeat_Slump; lucan: his 0.67 m mace sank under him in Death01, its head a gold spike by his shoulder (run 47567899831)
 
         public const double MinFar = 0.22, MinReach = 0.5, Fade = 0.35, FloorClear = 0.03;
         public const double HandRest = 0.05;   // a lying hero's hand joint rests this high (hero scale 1): the palm on the floor, not through it
@@ -22,6 +22,9 @@ namespace Sigilbound.Core
         public const double HeadShaft = 0.5, HeadWider = 1.25;   // a mid-shaft grip: the butt runs past half the head side and the head spreads 1.25x wider
 
         public static bool On(string heroId) => heroId != null && Heroes.Contains(heroId);
+        // heroes with a long prop in each hand: both are laid (each clear of the body, its own arm left out); others lay the longer one
+        public static readonly HashSet<string> TwoHands = new HashSet<string> { "kettle" };
+        public static bool TwoHanded(string heroId) => heroId != null && TwoHands.Contains(heroId);
         // a shorter minimum for a listed hero whose prop reads stiff standing up though it is under MinReach (Silas's key)
         public static readonly Dictionary<string, double> ShortProps = new Dictionary<string, double> { ["silas"] = 0.3 };
         public static double MinReachOf(string heroId) => heroId != null && ShortProps.TryGetValue(heroId, out var m) ? m : MinReach;
@@ -35,22 +38,17 @@ namespace Sigilbound.Core
         public const double ShieldOut = 0.12; public const int ShieldMinVerts = 200;
         public const double ShieldTip = 60;   // degrees the forearm may tip at the elbow after the twist to level a shield set at an angle to it
         public static bool HasShield(string heroId) => heroId != null && Shields.Contains(heroId);
-        public static bool HasForearmPiece(string heroId) => HasShield(heroId) || HasArmItem(heroId);
+        public static bool HasForearmPiece(string heroId) => HasShield(heroId) || HasForearmItem(heroId);
         public struct Shield { public V3 Normal, Centre; public double Radius, Size; public int Verts; }   // Centre/Size: the piece's middle and its half-size (80th percentile from the middle)
 
-        // Forearm items that are not shields (Holt's cauldron on his forearm roll bone, must-fix 2026-12-05: beside his face in
-        // Death01 3-5, over his hip in Defeat_Slump 4-5): measured like a shield, but in a lying clip the item's arm swings out
-        // along the floor (ArmSwings) to where the item, a ball of its measured size, sits clearest of the head and body.
-        public static readonly HashSet<string> ArmItems = new HashSet<string> { "holt" };
-        public static bool HasArmItem(string heroId) => heroId != null && ArmItems.Contains(heroId);
-        // how far a ball (centre, radius) sinks into the body, plus the soft term for lying close (as Inside + Near2 for props)
-        public static double BallCost(V3 c, double r, IList<Seg> body, double scale)
-        {
-            if (body == null) return 0;
-            double hard = 0, soft = 0, w = SoftReach * scale;
-            foreach (var g in body) { double d = Dist(c, g.A, g.B) - r; if (d < g.R) hard += g.R - d; if (d < g.R + w) soft += Math.Min(w, g.R + w - d); }
-            return Deep * hard + Soft * soft;
-        }
+        // Rigid items on a forearm twist roll bone that a lying clip leaves against the head or the hips (Holt's cauldron stood on
+        // its rim by his helmet in Death01 and lay over his hip in Defeat_Slump; real build 47583930489; must-fix 55cd0d13): in a
+        // death or defeat clip the upper arm swings about the vertical (heights kept) to the ArmSwings angle that leaves the item
+        // the most air to the body capsules (head, torso, legs; up to ItemClear), and the item turns about the forearm axis to
+        // stand upright; only the roll bone turns, so no skin twists. Value: the side the item is on.
+        public static readonly Dictionary<string, string> ForearmItems = new Dictionary<string, string> { ["holt"] = "l" };
+        public const double ItemClear = 0.12;
+        public static bool HasForearmItem(string heroId) => heroId != null && ForearmItems.ContainsKey(heroId);
         // offsets from the elbow joint (mesh space at bind) of the vertices skinned to the forearm, and the forearm's direction
         public static bool MeasureShield(IList<V3> offsets, V3 axis, out Shield shield)
         {
