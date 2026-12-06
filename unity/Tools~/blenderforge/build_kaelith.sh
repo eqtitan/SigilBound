@@ -64,17 +64,19 @@ PYEOF
 "$PY" "$HERE/i3d_rig.py" -- --hero kaelith --clean "$W/prep/kaelith_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_kaelith_HD.glb" "$W/acc" kaelith \
   "$W/p0/kaelith_staff.glb:hand_r" "$W/p0/kaelith_ring.glb:head_top" "$W/p0/kaelith_wings.glb:back" \
-  --size kaelith_staff=1.6 --grip kaelith_staff=0.3 --tris kaelith_staff=2100 --size kaelith_ring=0.42 --tris kaelith_ring=4300 \
+  --size kaelith_staff=1.5 --grip kaelith_staff=0.12 --tris kaelith_staff=2100 --size kaelith_ring=0.42 --tris kaelith_ring=4300 \
   --size kaelith_wings=1.3 --tris kaelith_wings=3200 \
-  --skirt "$P/kaelith_skirt_swatch.png" --skirt-tint 52,30,74 --skirt-top 1.15 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 --skirt-enclose 1.10 \
+  --skirt "$P/kaelith_skirt_swatch.png" --skirt-tint 52,30,74 --skirt-top 1.20 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 --skirt-enclose 1.0 --skirt-enclose-top 0.13 \
   --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_kaelith_HD_albedo.jpg" "$W/t1/"; cp "$W/acc/SB_Hero_kaelith_HD_albedo.jpg" "$W/final/"
-# the staff stands upright in her hand (motion review r1: out of the fist it pointed forward, so with the arm hanging in
-# Idle, Walk and the spell idle it lay level like a lance, its head in the gown): turned about the hand so the haft runs
-# along the forearm toward the elbow, held 30% up from the butt (prop_turn.py, as Obrecht's pick). In the bind T-pose it
-# now runs along the arm; that pose is never shown in game
-"$SYS_PY" "$HERE/prop_turn.py" "$W/acc/SB_Hero_kaelith_HD.glb" "$W/acc/turned.glb" hand_r 0.3 --all && mv "$W/acc/turned.glb" "$W/acc/SB_Hero_kaelith_HD.glb"
+# the staff in her hand (motion reviews r1-r2): out of the fist it lay level like a lance whenever the arm hangs; along
+# the forearm it went back through the arm, shoulder and wings whenever the forearm points forward (Ult_Channel,
+# Idle_Talking). Its direction is picked by measurement over all her clips (models/grip_sweep.mjs --grip 0.12 --len 1.5:
+# 30-37 degrees off upright, leaning out and forward, in Idle, the spell idle, Walk and Shoot, and clear of her body, wings
+# and gown in every clip but a few frames), held 12% up from the butt so the butt clears the gown; every piece on the
+# hand turns together (--all). The bind T-pose is never shown in game.
+"$SYS_PY" "$HERE/prop_turn.py" "$W/acc/SB_Hero_kaelith_HD.glb" "$W/acc/turned.glb" hand_r 0.12 --all --dir 0.534,0.537,0.653 && mv "$W/acc/turned.glb" "$W/acc/SB_Hero_kaelith_HD.glb"
 node piece_tilt.mjs "$W/acc/SB_Hero_kaelith_HD.glb" "$W/t1/SB_Hero_kaelith_HD.glb" Head 0 0 -0.20 -0.14 | tail -1
 node compress-hd.mjs "$W/t1" | tail -1
 "$SYS_PY" "$HERE/physics_rig.py" "$W/t1/SB_Hero_kaelith_HD.glb" "$W/final/SB_Hero_kaelith_HD.glb" kaelith --keep-chains 2>&1 | tail -3

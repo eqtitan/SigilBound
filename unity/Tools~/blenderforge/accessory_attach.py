@@ -89,6 +89,7 @@ def args():
     ap.add_argument("--pauldrons", default="", help="procedural layered shoulder pauldrons grown from the body's shoulder surface, textured with this swatch image (add_pauldrons)")
     ap.add_argument("--pauldron-rim", default="92,100,128", help="R,G,B of the plates' rim walls")
     ap.add_argument("--skirt-enclose", type=float, default=0.0, help="m: rings at or below this height grow until the ellipse holds every body point at their height (Kaelith, 2026-12-05: the rings took the body's widest and deepest points, and the two thighs' front-outer corners stuck out through the ellipse's front). Keep it under the waist: there the long hair at the sides counts as body and the top ring balloons into a shelf; 0 = off")
+    ap.add_argument("--skirt-enclose-top", type=float, default=0.0, help="m: the rings between the tucked top and --skirt-enclose also grow to hold the body points within this distance of the centre line (Kaelith r2: her corset's back flap poked out under the top ring; the side hair, further out, is left out; growing the top ring itself made a ledge)")
     ap.add_argument("--skirt-flare", type=float, default=1.25, help="the hem ring is at least this times the top ring (1 = no kick: coat tails)")
     ap.add_argument("--tail-under", action="store_true", help="the tail hangs close behind the legs to below a cape's hem before it curls back")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
@@ -640,6 +641,10 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
         t = i / R; z = z0 + (z1 - z0) * t
         rx, ryf, ryb = section(z); m = 0.025 + 0.05 * t   # clearance grows toward the hem (legs swing under it)
         enc = a.skirt_enclose and z <= a.skirt_enclose
+        if a.skirt_enclose_top and i >= 1 and not (a.skirt_enclose and z <= a.skirt_enclose):
+            pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < a.skirt_enclose_top]
+            k = max([math.hypot(p.x / max(rx, 1e-3), p.y / max(ryf if p.y < 0 else ryb, 1e-3)) for p in pts] or [1.0])
+            if k > 1: rx, ryf, ryb = rx * k, ryf * k, ryb * k
         if a.skirt_back and not enc: ryb = min(ryb, a.skirt_back)   # under the waist the hair is gone: the cap would cut through the hips (Kaelith r1)
         if enc:
             pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < 0.45]

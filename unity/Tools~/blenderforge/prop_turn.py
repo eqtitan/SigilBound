@@ -2,7 +2,7 @@
 pointing forward, lay on the ground in front of the next hero in the gallery). The prop (prop_rigid's piece on the
 bone) is rotated about the hand joint so its haft runs along the forearm toward the elbow (upright when the arm
 hangs), and slid so the hand holds it SHIFT of its length from the butt. Positions and normals rewritten in place.
-    python prop_turn.py SRC.glb DST.glb BONE [GRIP=0.3] [--all]   (--all: every piece rigid on BONE, not only the largest)"""
+    python prop_turn.py SRC.glb DST.glb BONE [GRIP=0.3] [--all] [--tilt FWD,OUT] [--dir X,Y,Z]   (--all: every piece rigid on BONE, not only the largest)"""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as glbio
@@ -15,7 +15,7 @@ def rot_to(a, b):
     vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
     return np.eye(3) + vx + vx @ vx * (1 / (1 + c))
 
-def fix(src, dst, bone, grip=0.3, every=False):
+def fix(src, dst, bone, grip=0.3, every=False, tilt=(0.0, 0.0), direction=None):
     h = glbio.Hero(src); j, b = glbio.load(src); binb = bytearray(b)
     P0, G = h.skin(); pos = lambda n: G[h.names.index(n)][:3, 3]
     pieces = [s for bn, s in props(h, P0, h.F) if bn == bone]
@@ -34,6 +34,15 @@ def fix(src, dst, bone, grip=0.3, every=False):
     w_lo = np.linalg.norm((Q - c)[t < t.min() * 0.7] - np.outer(t[t < t.min() * 0.7], ax), axis=1).mean()
     if w_lo > w_hi: ax = -ax; t = -t
     toward = (elbow - hand) / np.linalg.norm(elbow - hand)
+    if any(tilt):
+        # --tilt FWD,OUT degrees: lean the head forward (+Z in the bind) and outward (bind up: with the arm hanging it
+        # points away from the body), so a long staff clears wings or a cape behind the arm (Kaelith r2)
+        fwd, up = np.array([0.0, 0.0, 1.0]), np.array([0.0, 1.0, 0.0])
+        toward = toward + fwd * np.tan(np.radians(tilt[0])) + up * np.tan(np.radians(tilt[1])); toward /= np.linalg.norm(toward)
+    if direction is not None:
+        # --dir X,Y,Z: the head's bind-world direction, picked by measurement over every clip (models/grip_sweep.mjs;
+        # Kaelith r3: neither the fist axis nor the forearm axis suits both hanging and forward forearms)
+        toward = np.asarray(direction, float) / np.linalg.norm(direction)
     R = rot_to(ax, toward)
     L = t.max() - t.min(); g = c + ax * (t.min() + grip * L)   # grip point on the haft before turning
     V = h.V.copy(); V[sel] = (V[sel] - g) @ R.T + hand
@@ -43,4 +52,8 @@ def fix(src, dst, bone, grip=0.3, every=False):
     return int(sel.sum()), round(float(L), 2)
 
 if __name__ == "__main__":
-    al = "--all" in sys.argv; a = [x for x in sys.argv[1:] if x != "--all"]; print(fix(a[0], a[1], a[2], *(float(x) for x in a[3:4]), every=al))
+    argv = sys.argv[1:]; tl = (0.0, 0.0)
+    if "--tilt" in argv: i = argv.index("--tilt"); tl = tuple(float(v) for v in argv[i + 1].split(",")); del argv[i:i + 2]
+    dr = None
+    if "--dir" in argv: i = argv.index("--dir"); dr = [float(v) for v in argv[i + 1].split(",")]; del argv[i:i + 2]
+    al = "--all" in argv; a = [x for x in argv if x != "--all"]; print(fix(a[0], a[1], a[2], *(float(x) for x in a[3:4]), every=al, tilt=tl, direction=dr))

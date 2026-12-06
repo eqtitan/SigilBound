@@ -75,10 +75,10 @@ if kind == "staff":
     # the crescent: an open arc round the orb, thick at the bottom, tapering to two points at the top
     Rc, cz = 0.095, 0.46   # r1: the portrait's crescent is large and open (at 0.075 it read as a small orb in a thin hook)
     tube_arc(Rc, lambda t: 0.004 + 0.014 * math.sin(math.pi * t) ** 0.7, math.radians(-90 + 150), math.radians(-90 - 150), "black", cz=cz)   # black crescent, as her portrait
-    lathe([(-0.045, 0.002), (-0.03, 0.03), (0.0, 0.042), (0.03, 0.03), (0.045, 0.002)], "violet", seg=18, c=(0, 0, cz))   # the orb
+    lathe([(cz - 0.045, 0.009), (cz - 0.03, 0.03), (cz, 0.042), (cz + 0.03, 0.03), (cz + 0.045, 0.002)], "violet", seg=18)   # the orb, its bottom ring shared with the stem (welded: one piece)
     lathe([(0.36, 0.012), (0.375, 0.014)], "black")
     # a short stem from the collar into the crescent's bottom
-    lathe([(0.36, 0.009), (cz - Rc + 0.005, 0.009)], "black")
+    lathe([(0.36, 0.009), (cz - 0.045, 0.009)], "black", seg=18)   # up to the orb, ending on the orb's own bottom ring (r3: the larger crescent left the orb floating free)
 elif kind == "ring":
     tube_arc(0.45, lambda t: 0.028, 0.0, 2 * math.pi - 0.001, "dark", segA=96, segr=12)
     tube_arc(0.485, lambda t: 0.012, 0.0, 2 * math.pi - 0.001, "violet", segA=96, segr=10)   # the eclipse's violet rim, just outside the dark ring and overlapping it

@@ -47,10 +47,14 @@ fi
 # 2b (art review r1) her corset, sleeves and pendant were navy and sapphire against the violet gown (two garments at every
 #    size): the blue band of the whole atlas moves to the gown's violet; skin, lips, black hair and the staff have no hue there
 "$SYS_PY" ../blenderforge/hue_shift.py "$H" "$H" --from 195,268 --to 282 | tail -1
+#    and the gown swatch's hem band, which kept its red-magenta under the tint (art review r2: a colour break at the hem)
+"$SYS_PY" ../blenderforge/hue_shift.py "$H" "$H" --from 286,335 --to 282 | tail -1
 # 2c the grey-white hair tips at her sides and the pale patch between the wings at the back go black (pale near-grey texels
 #    only: the violet corset and the skin beside them are left as they are). The cleavage streak is left: repainted it read
 #    as a pale pink blob, worse than the streak
 node pick_paint.mjs kaelith "$H" "$H" --colour 30,24,38 --only grey --lo 0.8 --hi 1.6   "v=90,0,0,1.1,0,0.3@735,100,90@735,300,90@735,420,40" "v=60,5,0,1.4,0,0.32@810,700,65@810,840,65"   "v=-60,5,0,1.4,0,0.32@235,700,90@235,860,80" "v=0,5,0,1,0,1.05@450,395,16@580,395,16"   "v=180,0,0,1.1,0,0.3@515,400,40" "v=180,5,0,1.4,0,0.32@525,905,45"
+#    (art review r2) the lavender-grey side strands and the grey streaks in the back hair: a looser grey test
+node pick_paint.mjs kaelith "$H" "$H" --colour 30,24,38 --only grey --greysat 0.3 --lo 0.8 --hi 1.6   "v=90,0,0,1.1,0,0.3@655,395,30@820,185,40" "v=60,5,0,1.4,0,0.32@790,750,110" "v=-60,5,0,1.4,0,0.32@230,750,110"   "v=180,5,0,1.4,0,0.32@500,410,70"
 # 3
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs kaelith --force 2>&1 | tail -1
