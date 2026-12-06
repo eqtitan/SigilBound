@@ -14,6 +14,7 @@ static class Program
     {
         // `dotnet run --project Tests~ -- idles`: each hero's in-game idle clip (review renders pose with it).
         if (args.Length > 0 && args[0] == "credits") { CreditsTests.Run(Check); BattleBranchTests.Run(Check); ClipCoverageTests.Run(Check); SaveFixtureTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "actionsets") { ActionSetTests.Run(Check, true); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "idles")
         {
             foreach (var hd in Heroes) Console.WriteLine($"{hd.Id} {Sigilbound.Core.AnimStyle.Hd(hd.Id).Idle}");
@@ -27,7 +28,7 @@ static class Program
             foreach (var hc in Heroes)
             {
                 var al = Sigilbound.Core.AnimStyle.HdAliasesFor(hc.Id);
-                var cs = ClipTour.Clips(Sigilbound.Core.AnimStyle.Hd(hc.Id), Sigilbound.Core.HeroUlts.ClipFor(hc.Id)).Select(c => al.TryGetValue(c, out var a) ? a : c).Distinct();
+                var cs = ClipTour.Clips(Sigilbound.Core.AnimStyle.Hd(hc.Id), Sigilbound.Core.HeroUlts.ClipFor(hc.Id), hc.Id).Select(c => al.TryGetValue(c, out var a) ? a : c).Distinct();
                 Console.WriteLine(hc.Id + " " + string.Join(" ", cs));
             }
             return 0;
@@ -170,6 +171,7 @@ static class Program
         HdClipTests.Run(Check);
         ImpactTests.Run(Check);
         AnimStandardTests.Run(Check);
+        HeroActionTests.Run(Check);
         CreatureTests.Run(Check);
         ApkSizeTests.Run(Check);
         FlightTests.Run(Check);
@@ -225,6 +227,7 @@ static class Program
         StallWatchTests.Run(Check);
         CiWorkflowTests.Run(Check);
         FakeNullTests.Run(Check);
+        ActionSetTests.Run(Check);
 
         // Win-rate sweep like the web sim's fixed-team check (geared team at stage level).
         Console.WriteLine("\nStage win rates (fixed teams at stage level, 30 runs):");

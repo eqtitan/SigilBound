@@ -1720,3 +1720,63 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any UV re-layout, measure the island count, atlas coverage and the share of area under 0.3x the median texel density, and look at a close-up of the most convoluted part (hair, braids, folds) before and after. When a sheet tool renders a GLB outside heroes_hd, check which folder its maps come from.
 - Related: L116, L165, L166, L085, L004
 - Evidence: branch claude/regen-a-5be3d7 (p0_part.mjs, p0_batch.mjs); notes folder regen-a/ (aveline_smartproject_islands.jpg, aveline_braid_fixed.jpg, wystan_sheet_scrambled_after.jpg, wystan_after_own_albedo.jpg)
+## L171 - A Blender round trip of the shared clip file moved Ult_Whirlwind's contact by 2 frames
+- Status: solved
+- Systems: animation, tooling, tests
+- Symptom: after adding 35 hero clips with a make_clips.py-style script (import ubc_anims.glb, add actions, export all), AnimStandardTests failed "Ult_Whirlwind table 0.360 measured 0.380 (-2.0 frames)"; the 59 old clips also came back named "<clip>_Armature" (Blender 4.2 importer, as L106).
+- Cause: re-exporting every clip resamples them; Whirlwind's hand reach has a flat plateau, so float noise moved its first reach maximum. Any round trip can shift a measured contact on a clip nobody meant to touch.
+- Fix: make_hero_clips.py exports only the new Sig_* clips; unity/Tools~/models/merge_clips.mjs copies them into the untouched ubc_anims.glb (gltf-transform, key values copied as they are), so the shared clips stay byte-exact; imported names lose "_Armature".
+- Prevention: add clips to the shared file by merging, never by re-exporting it; AnimStandardTests re-measures every table entry from the file (L118) and catches a moved contact.
+- Related: L118, L106
+- Evidence: branch claude/action-sets-916fd3; node clip_contacts.mjs ubc_anims.glb Ult_Whirlwind (0.360 again after the merge)
+
+## L172 - Lowering the pelvis with fixed leg directions sinks the feet instead of bending the knees
+- Status: solved
+- Systems: animation, character-td
+- Symptom: first action-set mockups: lunges and crouches barely showed; heroes stood almost straight-legged while the pelvis dropped.
+- Cause: make_clips.py-style stance helpers aim thigh and calf along fixed directions, then move the pelvis down or forward; nothing keeps the feet on the floor, so the drop pushes the feet under it (the game's ground clamp hides part of it) and the knees never bend past the authored angle.
+- Fix: make_hero_clips.py plants the feet: a stance names where each foot stands, the pelvis moves, then a two-bone solver aims thigh and calf so the ankle lands on its mark with the knee forward, and the foot is laid flat or rolled onto its toes; moving the hips again re-solves.
+- Prevention: author stances by foot placement (feet(), legs(), crouch() in make_hero_clips.py); probe a key frame's ankle heights before rendering. make_clips.py's shared ultimates still use the old helpers: re-key them on the solver when they are next touched.
+- Related: L046, L118
+- Evidence: make_hero_clips.py _solve(); action-set batch 1 review sheets (scratchpad rev2)
+
+## L173 - Choreography written from Looks.Prop: the real props were a flail, a spear and a staff
+- Status: solved
+- Systems: animation, character-td
+- Symptom: action-set batch 1 clips were written for Ilsabet's "hammer", Stormbearer's sword and Kaelith's "orb"; the renders showed a flail (ball off the little-finger side, so every slam left the ball in the air), a long spear and a long staff swinging across Kaelith's face. An offhand flung level with the weapon arm read as a T-pose. The independent reviewer failed 9 of 15 clips.
+- Cause: Looks.Prop is the weapon family's label (hammer, shield, orb), not the modelled prop; the kit builds what the hero's design text says, and which end of the fist a prop leaves from differs (a flail hangs off the little finger).
+- Fix: rendered every hero first (blenderforge/action_review.py), aimed each prop on every pose (flail() for the chain, the staff upright or at the foe, face_shield() turns a shield's face to the foe), and kept at most one arm level at a time.
+- Prevention: before choreographing a hero, render its idle from the four review cameras and name the prop and the end it leaves the fist from; the reviewer brief names the real props.
+- Related: L008, L004
+- Evidence: scratchpad rev2/*/ review sheets; Fable review batch B (6 PASS, 9 FAIL) and the re-review after the fixes
+
+
+## L174 - The move gate checked each hero's own clips on every other body
+- Status: solved
+- Systems: animation, ci, tests
+- Symptom: proof run 47515188998 of action-set batch 1 failed SBMOVE with 23 BAD lines, all Sig_ clips on ysolde, corran, nyssa, gloam and the Titan (forearm through chest or head, up to 33 cm on the Titan); the same clips on their owner body (Ashmira's read 0.2-7 cm) were ok.
+- Cause: ShotsMode.MoveChecks runs every clip in the humanoid library on every migrated hero. That is right for shared clips, but a hero's own clip is authored for one body and only that hero plays it; a brute or the Titan can never fit a slim hero's sword draw. Nothing local runs this gate (it needs the real build), so 45 clips were added before it ran once.
+- Fix: MoveChecks skips a Sig_ clip unless the hero's own action set names it (ClipTour.Clips with the hero id); shared clips are still checked on every body. HeroActionTests pins the rule.
+- Prevention: when a gate loops over a shared list, ask what the new entries mean for every member of the loop; ask for a proof build after the first hero of a new kind of asset, not after six.
+- Related: L049, L128, L157
+- Evidence: run 47515188998 shots.log SBMOVE lines; Client/ShotsMode.cs MoveChecks; claude/action-sets-916fd3
+
+## L175 - Offline previews kept passing props that cross the face in the battle camera
+- Status: solved
+- Systems: animation, character-td, qa
+- Symptom: action-set batch 1 passed independent offline review (35/35, then 45/45) three times, yet each real build failed clips again: 3 of 45, then 13 of 45, then 8 of 13 reworked. Most fails were a blade, bell or staff passing in front of the face for a frame, or a both-arms-level frame between keys; some fixes made new ones (a 'bring the bell down in front' key held both arms level with the bell at her chin).
+- Cause: the offline sheets were small (200-260 px, four cameras, every 2nd or 3rd frame, flat light, rigid chains); the reviewer judged a picture that does not match the game's elevated 33-degree battle camera, and keys were written from intent ('in front of the chest') without measuring where the hand and prop end up. 3-D distance to the head does not predict the fails either (a failed bell was 0.42 m away): what counts is the picture.
+- Fix: unity/Tools~/models/face_clear.mjs poses each hero's own prop vertices (bound >= 90% to a hand) with the clip on the hero's skeleton and reports, per clip, the worst frame's share of prop vertices that the clip tour's front cameras see over the face disc. Hand positions are measured from the clip file before a build. Raises route up the side of the body instead of up the front.
+- Prevention: before asking for a build, run face_clear.mjs on every changed hero and look at each flagged frame (it also flags accepted cases, such as a staff held upright at the side, so it is a screen, not a gate); treat only the real build's clip tour, judged by reviewers with no history, as the verdict.
+- Related: L004, L008, L173
+- Evidence: runs 47515188998, 47546367580, 47560783435; face_clear.mjs output before and after (claude/action-sets-916fd3)
+
+## L176 - A pose line appended after a # comment never ran, and the fix was reported as done
+- Status: solved
+- Systems: animation, qa
+- Symptom: the Tempest shield fix in 6b2cda2a was described in the commit and sent for a rebuild, but the real build still showed the shield over Stormbearer's head; rebuild 4 failed the clip again.
+- Cause: the edit joined the new arm_to/face_shield calls onto the end of an existing line that ended in a # comment, so Python read them as comment text. Blender exported without error and the clip kept the old pose.
+- Fix: split the calls onto their own line; measured hand_l at impact (now 0.75 m, head 1.11 m) from the clip file before asking for a build.
+- Prevention: after every key edit, measure the joint the edit was meant to move (a hand2.py-style probe on the exported clip) and compare with the previous clip; a fix with no measured change is not done. Never insert code by appending to a line that may end in a comment.
+- Related: L175
+- Evidence: run 47571583250 (fail) and the 6c2ecf81 measurements (claude/action-sets-916fd3)

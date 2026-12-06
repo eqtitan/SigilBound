@@ -5,7 +5,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | System | What it covers | Lessons |
 |---|---|---|
 | hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L164 L165 L166 L167 L168 L169 L170 |
-| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 |
+| animation | clips, retargeting, Animation/Animator, hero action sets (Core/Kit/HeroActions.cs, blenderforge/make_hero_clips.py) | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 L171 L172 L173 L174 L175 L176 |
 | rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 L114 |
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 L165 L166 L168 L170 |
@@ -25,7 +25,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 |
 | process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 |
 | runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 L150 L158 L159 L163 |
-| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L165 L167 L168 L169 |
+| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L165 L167 L168 L169 L171 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 |
 
 ```mermaid
@@ -196,6 +196,12 @@ graph LR
   L118 --> L120[L120 a cast clip on a melee hero lands on its release]
   L118 --> L127[L127 one-frame cues fused area numbers]
   L118 --> L156[L156 hit-stop cap declared, never enforced]
+  L118 --> L164[L164 clip file round trip moved a contact]
+  L046 --> L165[L165 pelvis drop sank the feet]
+  L004 --> L168[L168 previews passed props over the face]
+  L168 --> L169[L169 code after a comment never ran]
+  L049 --> L167[L167 move gate ran own clips on every body]
+  L008 --> L166[L166 props were not what Looks.Prop said]
   L128 --> L157[L157 beat tour toured only ultimates]
   L122 --> L128[L128 clip tour toured only the last merge]
   L037 --> L121[L121 a tour switched NoSave off for later tours]
