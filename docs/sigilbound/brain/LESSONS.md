@@ -1801,3 +1801,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before a third fix round on any part, open the portrait card and check the part is in it. If it is not, offer removal first (portraits are truth). Cost here: three real builds and two review rounds on a part the owner's reference does not have.
 - Related: L176
 - Evidence: claude/regen-b-994f82 (build_ashmira.sh, SpringRigs.cs)
+
+## L179 - A cut-out whose transparent pixels carry colour comes back from TRELLIS as a cube; TRELLIS ignores alpha
+- Status: solved
+- Systems: tooling, hero-models
+- Symptom: Zephyrine's sword (2026-12-05) rigged as a huge black box on each hand; the raw GLB spanned the whole -0.5..0.5 cube with 59k vertices.
+- Cause: after patching the blade's alpha I filled every texel outside it with the nearest blade colour (a distance-transform fill over the whole image), so the PNG's transparent area was silver-grey. fal TRELLIS segments the image itself and reconstructed the background as a solid.
+- Fix: transparent pixels set to (0,0,0,0) as cutout_soft leaves them; re-run TRELLIS ($0.02): a 1.1k-vertex blade.
+- Prevention: after any hand edit of a cut-out, check that RGB is zero wherever alpha is zero, and check the raw GLB's bounding box before rigging (a prop spanning the full unit cube is the background).
+- Related: L131
+- Evidence: claude/regen-b-zephyrine-wip (unity/Tools~/artgen/sources/zephyrine/zephyrine_sword_cut.png)
+
+## L180 - Route (b) pitfalls on one hero: forward-standing bodies, the TRELLIS triangle ceiling, and side locks asked for in the prompt
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: Zephyrine (2026-12-05): (1) Sword_Attack bent her forearms like noodles and an arm_reach cut removed weight from 1991 vertices; (2) she was 12.9k triangles, under the Legendary band 19-24k; (3) review round 1 failed on a flat glassy hair lock standing off her temple.
+- Cause: (1) the joints were guessed at depth y ~ 0, but her body stood 6-7 cm forward and her hanging arms 6-12 cm forward of the torso, so the arm chain ran behind the arms; (2) TRELLIS's lowest mesh_simplify is 0.9 (lower values return HTTP 422, unbilled), about 11k body triangles, and p0_part only decimates; (3) my own concept prompt asked for 'two short side locks framing her face', which TRELLIS built as a thin two-sided card welded into the hair cap.
+- Fix: (1) joints measured from height slices of the prep mesh, arm centre lines included (depth too); (2) blenderforge/subdivide_to.py: weld, one level of simple subdivision, collapse-decimate to the band (welding first, or the decimate opens the UV seams: 249 cm of holes); (3) a Gemini edit of the concept removing the locks, then a new body: deleting the card by thinness or pressing it onto a fitted surface both cut into the cheek and side hair.
+- Prevention: measure every joint, depth included, from slices (a quick numpy dump of the prep mesh), never from the template; plan subdivide_to for Epic and above; write route (b) prompts with all hair off the face and temples (Silas's wording), and look at the raw mesh's temples from the side before any texture work.
+- Related: L131, L176, L178
+- Evidence: claude/regen-b-zephyrine-wip (build_zephyrine.sh, subdivide_to.py, BATCH['zephyrine'])
