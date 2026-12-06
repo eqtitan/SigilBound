@@ -134,6 +134,14 @@ His body (A-pose, jacket cut at the belt), moon-face shield and iron key images 
 pass: renders of his own model repainted with Gemini and projected onto his UVs (`project_paint.mjs`). Prompts, images, cut-outs
 and raw meshes are in `unity/Tools~/artgen/sources/silas/`. The model is the project's own art.
 
+## Zephyrine (regenerated from her portrait, 2026-12-05)
+
+Her body (A-pose: teal wrap tunic, cream sash, white-silver ponytail) and curved sword images were generated with Google's Gemini
+image model (`gemini-2.5-flash-image`, her own portrait card as the reference) and turned into meshes with fal.ai
+**`fal-ai/trellis`** (TRELLIS, Microsoft, **MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_zephyrine.sh`).
+Face close-up pass: renders of her own model repainted with Gemini and projected onto her UVs (`project_paint.mjs`). Prompts,
+images, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/zephyrine/`. The model is the project's own art.
+
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
 **Gloam Barrowgate is dedicated to the memory of Sam Kieth.**

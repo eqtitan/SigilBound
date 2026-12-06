@@ -264,6 +264,20 @@ BATCH["neve"] = {**_STD, "arm_reach": 0.12,
               ("spine_03", lambda p: p.y > 0.1 and 1.0 < p.z < 1.55)],                         # the hair down her back
     "blend": [("pelvis", 0.6, lambda p: p.z < 1.02 and (abs(p.x) > 0.15 or abs(p.y) > 0.1))],
     "glow_hue": (400, 400)}
+BATCH["zephyrine"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05, lead decision A): A-pose body from her portrait (sleeveless
+    # teal wrap tunic with gold trim, cream sash, teal trousers, dark boots, teal bracers, white-silver high ponytail behind her back);
+    # the two curved swords are their own parts on hand_r and hand_l (accessory_attach), the bones her TwinCut / ThousandWinds moves use
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # joints measured on the prep mesh (height slices, arm centre lines): her body stands 6-7 cm forward of y = 0 and the
+    # hanging arms 6-12 cm forward of the torso's centre plane (a first guess at y ~ 0 left the arm chain behind her arms)
+    "joints": _hum(((-0.06, 0.95), (-0.06, 1.05), (-0.07, 1.17), (-0.07, 1.29), (-0.05, 1.50), (-0.04, 1.59), (-0.04, 1.85)), (0.18, 1.44),
+                   ((0.228, -0.07, 1.14), (0.275, -0.11, 0.90), (0.27, -0.12, 0.76)), ((-0.228, -0.07, 1.14), (-0.275, -0.11, 0.90), (-0.27, -0.12, 0.76)),
+                   (0.09, 0.92), ((0.17, -0.06, 0.50), (-0.17, -0.06, 0.50)), ((0.245, -0.02, 0.11), (-0.245, -0.02, 0.11)),
+                   ((0.28, -0.18, 0.02), (-0.28, -0.18, 0.02))),
+    "blend": [("Head", 0.95, lambda p: p.z > 1.60),                                   # head and the top of the ponytail rigid on the head
+              ("spine_03", 0.7, lambda p: p.y > 0.08 and 1.30 < p.z <= 1.60 and abs(p.x) < 0.30),   # the ponytail hanging down her back
+              ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
+    "glow_hue": (400, 400)}
 BATCH["silas"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05): A-pose body from his portrait (dark fitted jacket cut at
     # the belt, scarf collar with a medallion, long hair tied back off the face); the moon-face shield is its own part on the outer
     # left forearm, the iron key its own part in the right hand (accessory_attach)
