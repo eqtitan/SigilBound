@@ -88,7 +88,7 @@ namespace Sigilbound.Core
             {
                 Props = new[] { ("rock3", 3), ("rock0", 2), ("dead0", 1), ("debris1", 1) },   // no crystal props: their glow part rendered pure black (reviewer); the biome's own scatter crystals stay
                 Plants = new[] { ("tuft2", 3), ("ash_grass", 1) },
-                Critters = new[] { (CritterKind.Salamander, 2), (CritterKind.Hawk, 1) },
+                Critters = new[] { (CritterKind.Butterfly, 3), (CritterKind.Hawk, 1) },   // no salamanders on the sand: they read as bead chains (reviewer)
             },
             ["burning ruins"] = new LifeSpec
             {
